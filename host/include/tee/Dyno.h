@@ -70,6 +70,10 @@ namespace tee
         // the second before, two seconds at least (`settle` at least in the first); then the heat settled again and
         // another round, until a round ends with the shaft's two-second mean within 3 % of the round before's (its swing
         // near the threshold +-1.3 %, a settle's move there +29 %); then measured.
+        // The settle stands in for minutes of the heat's own approach and does not bias the point: first.json at 1733 rpm
+        // reads 272.5 N m at 41.2 kPa held (271.0 stepped from 1000 rpm), and the same point held five minutes with no
+        // settle anywhere 271.6 to 272.7 reached from above, 271.2 from below after some four minutes (253 at 95 s, the
+        // 6 % of a 90 s hold is its climb, not the settle's bias).
         // shaftMostSeconds in all at most: a step that reaches it is measured as it stands, DynoPoint::spooling.
         //   - shaftDrift 0.005: the predictor's rule for the boost (Predict.cpp, boostSteady: 1 % a cycle on the boost's
         //     pressure), on the shaft, which leads the pressure, at half that over a second;
