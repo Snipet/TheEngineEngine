@@ -478,9 +478,17 @@ int main(int argc, char** argv)
         std::printf("%s\n", curve.settled ? "the exhaust's heat settled at each step (steady state)"
                                            : "the exhaust's heat not settled: a step's first seconds, its walls warming");
         for (const tee::DynoPoint& p : curve.points)
-            if (p.knockLimited)
-                std::printf("  %.0f rpm knock-limited: retard %.1f to %.1f deg over its span\n",
-                            p.speed * 60.0 / (2.0 * 3.141592653589793), p.retardMin, p.retardMax);
+            {
+                if (p.knockLimited)
+                    std::printf("  %.0f rpm knock-limited: retard %.1f to %.1f deg over its span\n",
+                                p.speed * 60.0 / (2.0 * 3.141592653589793), p.retardMin, p.retardMax);
+                // a step on a build with a turbine is held until the shaft settles (DynoPlan::shaftDrift)
+                if (p.spooling)
+                    std::printf("  %.0f rpm: the turbo's shaft still moving after %.0f s (no steady state)\n",
+                                p.speed * 60.0 / (2.0 * 3.141592653589793), p.heldSeconds);
+                else if (p.heldSeconds > 0.0)
+                    std::printf("  %.0f rpm held %.1f s\n", p.speed * 60.0 / (2.0 * 3.141592653589793), p.heldSeconds);
+            }
         std::printf("%zu points, %.1f s simulated in %.2f s: %.1f times real time; %s\n", curve.points.size(),
                     curve.simulatedSeconds, curve.wallSeconds, curve.realTime(), csv.c_str());
     }

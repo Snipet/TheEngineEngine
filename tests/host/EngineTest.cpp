@@ -683,6 +683,62 @@ TEST_CASE("a predicted point lands where a 90 s hold without a settle lands: the
     }
 }
 
+// The stepped dyno on a build with a turbine holds a step until the turbo's shaft settles, the heat settled again on it
+// (Dyno.h, DynoPlan::shaftDrift). first.json's boost comes in between 1500 and 1800 rpm, the shaft and the exhaust's heat
+// feeding each other there: held by the default 0.6 s, 1796 rpm read 239 N m at 27 kPa where a 20 s hold reads 384 at
+// 120 (card N1, tip 3a403d19). Measured here on d586682c's program: 1503 rpm 224.6 N m after 6.1 s held, 1796 rpm 383.4
+// after 31.6 s; N1's long holds 224.0 / 225.4 (20 s / 40 s) and 384.2 (20 s).
+namespace
+{
+    DynoPoint heldTurboStep(double rpm)
+    {
+        std::string error;
+        const auto sim = compiled(simDir(), {}, error);
+        REQUIRE(sim != nullptr);
+        Build build(sim->fields());
+        std::vector<std::string> warnings;
+        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/first.json", BuildPart::Whole,
+                               warnings, error));
+        REQUIRE(build.get("boost.kind") >= 1.0);
+        DynoPlan plan;   // the defaults: a 0.6 s settle, a 0.25 s measure
+        plan.steps = {rpm * 3.14159265358979 / 30.0};
+        DynoCurve curve;
+        REQUIRE(runDyno(sim, build, plan, curve, error));
+        INFO(error);
+        REQUIRE(curve.points.size() == 1);
+        const DynoPoint& p = curve.points[0];
+        std::printf("first.json stepped at %.0f rpm: %.1f N m after %.1f s held%s\n", rpm, p.torque, p.heldSeconds,
+                    p.spooling ? " (still spooling)" : "");
+        return p;
+    }
+} // namespace
+
+TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1503 rpm, already steady",
+          "[engine][sim][dyno]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    const DynoPoint p = heldTurboStep(1503.0);
+    CHECK_FALSE(p.spooling);
+    CHECK(p.heldSeconds >= 2.0);    // two seconds of the shaft at least, where a planned step holds 0.6
+    CHECK(p.heldSeconds < 20.0);    // and no more than its rounds need: a step already steady is not held to the most
+    // N1's 20 s and 40 s holds, 224.0 and 225.4: within 2 % of their mean
+    CHECK(std::fabs(p.torque - 224.7) <= 0.02 * 224.7);
+}
+
+TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1796 rpm, inside the boost's "
+          "threshold, reads the long hold's 384 N m",
+          "[engine][sim][dyno][nightly]")
+{
+    // the default run's guard beside it: "... first.json at 1503 rpm, already steady" (the rounds and the shaft's rule)
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    const DynoPoint p = heldTurboStep(1796.0);
+    CHECK_FALSE(p.spooling);
+    // N1's 20 s hold, 384.2 N m: within 2 % (the default 0.6 s read 239, 38 % under)
+    CHECK(std::fabs(p.torque - 384.2) <= 0.02 * 384.2);
+}
+
 // A part with hysteresis holds its state across a band of speed (the two-stage cam: up over 612.6 rad/s, down under
 // 581.2), so a predicted point in the band read the state of the way the rig came to it: on the tip of 25 Nov the 5740 rpm
 // point, reached from 6827 rpm or stepped up from 4110 with the absorber's loop carrying it over the switch, read stage B
