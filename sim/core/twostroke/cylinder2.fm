@@ -421,7 +421,7 @@ module TwoStrokeCylinder
         // the flows
         qE = aE > 0.0f ? vE.flow(p, t, bE, zE, aE, tPipe, 1) : 0.0f;
         qEa = aE > 0.0f ? qE * vE.g : 0.0f;
-        const float ppE = fmaxf(101325.0f + 2.0f * bE + zE * qEa, 8000.0f);
+        const float ppE = fmaxf(pAir + 2.0f * bE + zE * qEa, 8000.0f);
         mE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
         const float kCyl = gammaAt(t) * p / m;
         const float kCc = gammaAt(tc) * pc / mc;

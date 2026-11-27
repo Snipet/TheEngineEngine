@@ -50,6 +50,10 @@
 
 module Exhaust
 {
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+    // builds this part alone), reads as the reference's 101325
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float rate;
     Noise* noiseSrc;    // Engine's noise (the reference's one stream)
     Layout* lay;
@@ -908,7 +912,7 @@ module Exhaust
     {
         const float d = 0.0015f;
         const float mu = 3.3e-7f * expf(0.7f * logf(fmaxf(tg, 300.0f)));
-        const float rho = (101325.0f + pPortMean) / (287.0f * fmaxf(tg, 300.0f));
+        const float rho = (outside() + pPortMean) / (287.0f * fmaxf(tg, 300.0f));
         const float re = rho * fmaxf(tcUMean, 0.0f) * d / mu;
         const float nu = 2.0f + 0.6f * sqrtf(re) * 0.8879f;
         const float h = nu * (mu * 1150.0f / 0.7f) / d;
@@ -1129,7 +1133,7 @@ module Exhaust
         for (int i = 0; i < np; ++i)
         {
             if (qeLet[i] < 0.0f)
-                backBlk += qeLet[i] * fmaxf(101325.0f + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f) / rtBack / rate;
+                backBlk += qeLet[i] * fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f) / rtBack / rate;
             qSur[i] += (qe[i] - qeLet[i] * r - qSur[i]) * kSur;
             qc[i] = qe[i] - qSur[i];
             blkGiven += qc[i];
@@ -1782,7 +1786,7 @@ module Exhaust
             pPortSum = 0.0f;
             pPortN = 0;
         }
-        t->portPressure = 101325.0f + pPortMean;
+        t->portPressure = outside() + pPortMean;
         t->portHeat = qPort;
         if (tcN > 0)
         {

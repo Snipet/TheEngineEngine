@@ -48,6 +48,10 @@ module WallHeat
     float rotR;         // a rotary's generating radius, eccentricity and housing width (m); rotR 0: not set
     float rotE;
     float rotB;
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+    // builds this part alone), reads as the reference's 101325
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
 
     void setup(float boreIn, float swept)
     {
@@ -59,7 +63,7 @@ module WallHeat
         vd = swept;
         for (int c = 0; c < MAX_CYL; ++c)
         {
-            pr[c] = 101325.0f;
+            pr[c] = outside();
             vr[c] = swept;
             tr[c] = 330.0f;
             hNow[c] = 0.0f;
