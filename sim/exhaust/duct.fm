@@ -652,17 +652,41 @@ const float kPsiI[65] = {0.68304f, 0.68844f, 0.69397f, 0.69963f, 0.70544f, 0.711
 // passes from the pipe at rest. Below it, choked: the flow set by the upstream state alone, also in closed form, and
 // the two meet at the critical ratio. (A Newton iteration on the compressible law chattered where the drop is tiny;
 // this does not.)
+// The three passes are not converged where a pulse meets a deep rarefaction (a first firing into pipes a cut has
+// emptied, the primaries' return at low speed under load): the third pass's ratio wanders across the critical one and
+// the flow jumps between the open and the choked closed form, 0.6 against 1.2 m^3/s sample to sample (X-051). Where
+// its side's model is on (the cylinder sets conv: exhaust.model with spec.exhaust.valveSolve for vE, intake.model with
+// spec.intake.valveSolve for vI), the flow is solved to convergence instead (flowConv): the one continuous equation,
+// a secant started from the last sample's root, kept in its bracket (docs/plan/x051-valve-solve.md). Otherwise the
+// passes run as they always have, to the bit (flowPasses).
 module Valve
 {
     // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
     // builds this part alone), reads as the reference's 101325
     float pAmb;
     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+    int conv;           // 1: solved to convergence (flowConv); 0: the three passes (flowPasses). Set by the cylinder
+    float wq;           // the last solve's root (m^3/s; out of the volume positive) and its secant's slope: the next
+    float ws;           // solve's start, when the valve flowed the same way (wOn 1)
+    int wOn;            // 0: no root to start from (a closed valve, a reversal, a reset, the passes running)
+    float nChat;        // the instruments (tel.exhaust.valveChatter, valveFloored, valveRanOut): a returned flow (q g)
+    float lOut;         // reversing twice running by more than a quarter of its size and 0.15 m^3/s (the chatter's
+    float lD;           // signature); a solve whose pipe pressure (the outside's + 2 b) fell under the 8000 Pa floor (the
+    float nFloor;       // linear wave beyond its range: a root there is the clamp's, not the gas's); a converged solve
+    float nOut;         // that ran out of evaluations (to be 0)
     float r;            // the ratio across it (downstream over upstream) at the last solve
     float g;            // how much harder the pipe's gas pushes back than its linear model for this flow's speed: a
                         // finite wave's pressure over the linear one for the same piston (the gas the valve lets in
                         // pushes the pipe's like a piston; the simple wave's p = p0 (1 + (g-1)/2 u/c)^(2g/(g-1)),
                         // 1 + (gamma + 1)/4 u/c to first order): the pipe is given g times the flow
+
+    // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it): with z at the
+    // outside's pressure (Duct::set, item 15 stage 2), gk does not depend on it
+    float gkOf(float z)
+    {
+        const float gk = 0.59f * z / (1.4f * outside());             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
+        return gk;
+    }
 
     // psi / sqrt(1 - r) for the exhaust's gas (ex 1) or air
     float tOf(float rr, int ex)
@@ -683,7 +707,7 @@ module Valve
     // area (m^2, the discharge coefficient in it); ex: the exhaust's gas (1) or air (0). Leaves in g the factor the
     // pipe is to be given it by (the waves it makes are z g q). Each solve starts from the pipe with nothing flowing
     // (no memory of the last one), so it is the same function of where things stand whoever asks and how often.
-    float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
+    float flowPasses(float pc, float tc, float b, float z, float area, float tp, int ex)
     {
         const float pq = fmaxf(outside() + 2.0f * b, 8000.0f);       // the pipe's pressure with nothing flowing
         if (area <= 1.0e-9f)
@@ -694,8 +718,7 @@ module Valve
         }
         const float rc = ex != 0 ? 0.5457f : 0.5300f;
         const float psiS = ex != 0 ? 0.66726f : 0.68304f;
-        const float gk = 0.59f * z / (1.4f * outside());             // (gamma + 1)/4 over rho c^2, times z: per m^3/s (with z at the
-                                                                       // outside's pressure, Duct::set: gk does not depend on it)
+        const float gk = gkOf(z);
         if (pc >= pq)
         {
             // out of the volume: q pp = kd area pc sqrt(R tc) psi(pp / pc), pp = pq + z g q. With psi = t(r) sqrt(1 - r)
@@ -759,6 +782,187 @@ module Valve
         r = rr;
         g = gg;
         return -qi;
+    }
+
+    // Psi = t(r) sqrt(1 - r), the flow function, flat below the critical ratio as the table holds it
+    float psiOf(float rr, int ex)
+    {
+        const float rc1 = fminf(fmaxf(rr, 0.0f), 1.0f);
+        return tOf(rc1, ex) * sqrtf(fmaxf(1.0f - rc1, 1.0e-7f));
+    }
+
+    // The flow solved to convergence (X-051), the same law as the passes, as one continuous equation:
+    // - out of the volume (pc >= pq): F(q) = q pp(q) - kd A pc sqrt(R tc) Psi(pp(q) / pc) = 0, pp = pq + z g(q) q,
+    //   g = min(1 + gk q, 1.6). F rises with q, F(0) < 0, and F >= 0 at C psi* / pq (pp >= pq, Psi <= psi*): one root;
+    // - into it (pq > pc): G(qi) = qi - A sqrt(R tp) Psi(pc / pp(qi)) = 0, pp = max(pq - z g qi, 1000), g = max(1 -
+    //   gk qi, 0.5): G rises, G(0) < 0, G >= 0 at A sqrt(R tp) Psi(pc / pq).
+    // A secant from the last sample's root and slope (warm: the valve flowed the same way), the bracket kept: a step
+    // that would leave it bisects instead. A cold start (an opening, a reversal, a reset) takes the tighter top (one
+    // lookup) and the bracket's middle. The test: |F| under 1e-6 of its scale FIRST, keeping the evaluated root (a
+    // step can land on the root exactly in float, F 0.0; tested after the bracket's update, the root became the top,
+    // the next step left the open bracket and bisected away: half the flow, sample to sample), then the step under
+    // 1e-4 of the valve's own scale (its choked flow) + 1e-4 q, or the bracket under the same (an absolute floor of a
+    // fixed 1e-6 m^3/s left a trickle at a tiny drop bisecting to 24 evaluations: the flat-plane V8's lug, 27 Nov). A secant step is taken only while the bracket halves at least
+    // every two steps; else it bisects (where the drop is tiny, Psi goes as sqrt(1 - r) and float's 1 - r carries some
+    // 0.3 %: G's noise outgrows its test and the secant wanders inside the bracket; this is what an earlier Newton's
+    // "chatter where the drop is tiny" was). At most 24 evaluations (counted in nOut if reached; 0 on the turbo six). On the turbo six's pull: 2.3 a call in
+    // running, 2.7 over the pull, against the passes' 3, and per call 38 ns against 50 (G's replay, 26 Nov).
+    float flowConv(float pc, float tc, float b, float z, float area, float tp, int ex)
+    {
+        const float pq = fmaxf(outside() + 2.0f * b, 8000.0f);
+        const float rc = ex != 0 ? 0.5457f : 0.5300f;
+        const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
+        const float gk = gkOf(z);
+        int done = 0;
+        if (pc >= pq)
+        {
+            const float r0 = pq / pc;
+            const float kd = r0 < rc ? 0.9f : (r0 < rc + 0.15f ? 0.9f + 0.6666667f * (r0 - rc) : 1.0f);
+            const float C = kd * area * pc * sqrtf(287.0f * tc);
+            const int warm = wOn != 0 && wq > 0.0f ? 1 : 0;
+            float hi = warm != 0 ? C * psiMax / pq : C * psiOf(r0, ex) / pq;
+            const float tolA = 1.0e-4f * C * psiMax / pq;     // 1e-4 of the valve's own scale (its choked flow at pq)
+            float lo = 0.0f;
+            float q = warm != 0 && wq < hi ? wq : 0.5f * hi;
+            float slope = warm != 0 && ws > 0.0f ? ws : 0.0f;
+            float qPrev = 0.0f;
+            float fPrev = 0.0f;
+            int havePrev = 0;
+            float w1 = hi - lo;
+            float w2 = hi - lo;
+            for (int it = 0; it < 24; ++it)
+            {
+                const float gg = fminf(1.0f + gk * q, 1.6f);
+                const float pp = pq + z * gg * q;
+                const float F = q * pp - C * psiOf(pp / pc, ex);
+                if (fabsf(F) < 1.0e-6f * C)
+                {
+                    done = 1;
+                    break;
+                }
+                if (F < 0.0f)
+                    lo = q;
+                else
+                    hi = q;
+                const float dF = havePrev != 0 && q != qPrev ? (F - fPrev) / (q - qPrev) : slope;
+                float qn = dF > 0.0f ? q - F / dF : 0.5f * (lo + hi);
+                if (!(qn > lo && qn < hi) || (it >= 2 && hi - lo > 0.5f * w2))
+                    qn = 0.5f * (lo + hi);
+                w2 = w1;
+                w1 = hi - lo;
+                if (hi - lo < tolA + 1.0e-4f * q)
+                {
+                    q = 0.5f * (lo + hi);
+                    done = 1;
+                    break;
+                }
+                if (dF > 0.0f)
+                    slope = dF;
+                qPrev = q;
+                fPrev = F;
+                havePrev = 1;
+                const float step = fabsf(qn - q);
+                q = qn;
+                if (step < tolA + 1.0e-4f * q)
+                {
+                    done = 1;
+                    break;
+                }
+            }
+            if (done == 0)
+                nOut += 1.0f;
+            const float gg = fminf(1.0f + gk * q, 1.6f);
+            r = (pq + z * gg * q) / pc;
+            g = gg;
+            wq = q;
+            ws = slope;
+            wOn = 1;
+            return q;
+        }
+        const float ci = area * sqrtf(287.0f * tp);
+        const int warm = wOn != 0 && wq < 0.0f ? 1 : 0;
+        float hi = warm != 0 ? ci * psiMax : ci * psiOf(pc / pq, ex);
+        const float tolA = 1.0e-4f * ci * psiMax;
+        float lo = 0.0f;
+        float qi = warm != 0 && -wq < hi ? -wq : 0.5f * hi;
+        float slope = warm != 0 && ws > 0.0f ? ws : 0.0f;
+        float qPrev = 0.0f;
+        float gPrev = 0.0f;
+        int havePrev = 0;
+        float w1 = hi - lo;
+        float w2 = hi - lo;
+        for (int it = 0; it < 24; ++it)
+        {
+            const float gg = fmaxf(1.0f - gk * qi, 0.5f);
+            const float pp = fmaxf(pq - z * gg * qi, 1000.0f);
+            const float G = qi - ci * psiOf(pc / pp, ex);
+            if (fabsf(G) < 1.0e-6f * fmaxf(hi, 1.0e-6f))
+            {
+                done = 1;
+                break;
+            }
+            if (G < 0.0f)
+                lo = qi;
+            else
+                hi = qi;
+            const float dG = havePrev != 0 && qi != qPrev ? (G - gPrev) / (qi - qPrev) : slope;
+            float qn = dG > 0.0f ? qi - G / dG : 0.5f * (lo + hi);
+            if (!(qn > lo && qn < hi) || (it >= 2 && hi - lo > 0.5f * w2))
+                qn = 0.5f * (lo + hi);
+            w2 = w1;
+            w1 = hi - lo;
+            if (hi - lo < tolA + 1.0e-4f * qi)
+            {
+                qi = 0.5f * (lo + hi);
+                done = 1;
+                break;
+            }
+            if (dG > 0.0f)
+                slope = dG;
+            qPrev = qi;
+            gPrev = G;
+            havePrev = 1;
+            const float step = fabsf(qn - qi);
+            qi = qn;
+            if (step < tolA + 1.0e-4f * qi)
+            {
+                done = 1;
+                break;
+            }
+        }
+        if (done == 0)
+            nOut += 1.0f;
+        const float gg = fmaxf(1.0f - gk * qi, 0.5f);
+        r = pc / fmaxf(pq - z * gg * qi, 1000.0f);
+        g = gg;
+        wq = -qi;
+        ws = slope;
+        wOn = 1;
+        return -qi;
+    }
+
+    // The valve's flow: converged where the cylinder set conv, else the passes (and the memory forgotten, so that a
+    // switch to conv starts cold); the instruments counted either way (they read the result, never change it)
+    float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
+    {
+        if (area > 1.0e-9f && outside() + 2.0f * b < 8000.0f)
+            nFloor += 1.0f;
+        float q = 0.0f;
+        if (conv != 0 && area > 1.0e-9f)
+            q = flowConv(pc, tc, b, z, area, tp, ex);
+        else
+        {
+            wOn = 0;
+            q = flowPasses(pc, tc, b, z, area, tp, ex);
+        }
+        const float o = q * g;
+        const float dd = o - lOut;
+        const float m = fmaxf(fabsf(o), fabsf(lOut));
+        if (fabsf(dd) > fmaxf(0.25f * m, 0.15f) && fabsf(lD) > fmaxf(0.25f * m, 0.15f) && dd * lD < 0.0f)
+            nChat += 1.0f;
+        lD = dd;
+        lOut = o;
+        return q;
     }
 };
 

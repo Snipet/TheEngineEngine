@@ -162,6 +162,12 @@ module ExhaustTel
         [[ui::help("1 while a bang burns near a tail in hot gas (a view draws flame)")]];
     float headerTemperature [[ui::label("Header gas")]] [[ui::quantity("temperature")]]
         [[ui::help("The gas in the primaries after the port's and the pipe's cooling: a header thermocouple's reading")]];
+    float valveChatter [[ui::label("Valve chatter")]]
+        [[ui::help("The exhaust valves' flow reversing twice running by more than a quarter of itself and 0.15 m^3/s, counted since the start (X-051's signature: the fixed passes' flow jumping between the open and the choked form); 0 where the solve converges")]];
+    float valveFloored [[ui::label("Valve solves floored")]]
+        [[ui::help("The exhaust valves' solves whose pipe pressure, the outside's plus twice the arriving wave, fell under the 8000 Pa floor, counted since the start: the linear wave beyond its range, the solve's root the clamp's")]];
+    float valveRanOut [[ui::label("Valve solves unfinished")]]
+        [[ui::help("The exhaust valves' converged solves that ran out of evaluations, counted since the start; to be 0")]];
     float portPressure [[ui::label("Port pressure")]] [[ui::quantity("pressure")]]
         [[ui::help("The exhaust ports' mean pressure, absolute: the back pressure the cylinders blow down and pump against (over some 0.1 s)")]];
     float flap [[ui::label("Exhaust flap")]] [[ui::quantity("fraction")]]

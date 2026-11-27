@@ -1,0 +1,250 @@
+// tests/sim/exhaust/ValveTest.cpp: X-051, the valve's flow solved to convergence (docs/plan/x051-valve-solve.md):
+// the hazard of a root hit exactly, the gate (each valve converges only under its own side's model, the reference's
+// passes to the bit otherwise), the cure and its instrument on the fixture that chatters, and the shipped builds' 0.
+#include "Rig.h"
+#include "sim/Twin.h"
+
+#include "tee/SimHost.h"
+#include "tee/Telemetry.h"
+#include "tee/Timeline.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+using namespace tee;
+
+namespace
+{
+    // The equation in double, solved by bisection to the bottom (the test's own reference root): out of the volume
+    double rootOut(double pc, double tc, double b, double z, double area)
+    {
+        const double pq = std::fmax(101325.0 + 2.0 * b, 8000.0);
+        const double rc = 0.5457;
+        const double r0 = pq / pc;
+        const double kd = r0 < rc ? 0.9 : (r0 < rc + 0.15 ? 0.9 + 0.6666667 * (r0 - rc) : 1.0);
+        const double C = kd * area * pc * std::sqrt(287.0 * tc);
+        const double gk = 0.59 * z / (1.4 * 101325.0);
+        static const double kE[65] = {0.66726, 0.67254, 0.67794, 0.68347, 0.68915, 0.69496, 0.70093, 0.70705, 0.71333, 0.71979, 0.72642, 0.73324, 0.74026, 0.74748, 0.75492, 0.76259, 0.77049, 0.77864, 0.78706, 0.79576, 0.80475, 0.81405, 0.82369, 0.83367, 0.84403, 0.85478, 0.86595, 0.87758, 0.88968, 0.90230, 0.91548, 0.92924, 0.94365, 0.95875, 0.97460, 0.99126, 1.00816, 1.02484, 1.04131, 1.05758, 1.07366, 1.08954, 1.10525, 1.12078, 1.13614, 1.15134, 1.16637, 1.18126, 1.19599, 1.21057, 1.22501, 1.23932, 1.25349, 1.26753, 1.28144, 1.29523, 1.30890, 1.32245, 1.33588, 1.34920, 1.36241, 1.37552, 1.38852, 1.40142, 1.41421};
+        auto psi = [&](double r) {
+            r = std::fmin(std::fmax(r, 0.0), 1.0);
+            const double x = r * 64.0;
+            int i = static_cast<int>(x);
+            if (i > 63)
+                i = 63;
+            return (kE[i] + (kE[i + 1] - kE[i]) * (x - i)) * std::sqrt(std::fmax(1.0 - r, 1e-7));
+        };
+        auto F = [&](double q) {
+            const double g = std::fmin(1.0 + gk * q, 1.6);
+            const double pp = pq + z * g * q;
+            return q * pp - C * psi(pp / pc);
+        };
+        double lo = 0.0, hi = C * psi(r0) / pq;
+        for (int i = 0; i < 200; ++i)
+        {
+            const double m = 0.5 * (lo + hi);
+            (F(m) < 0.0 ? lo : hi) = m;
+        }
+        return 0.5 * (lo + hi);
+    }
+
+    float solveOne(float pc, float tc, float b, float z, float area, int conv, float wq, float ws, int warm)
+    {
+        tee::Program& p = tee::test::exhaust::program();
+        std::string error;
+        const auto* module = p.fminus().module("XTest");
+        REQUIRE(module != nullptr);
+        static tee::Instance* inst = new tee::Instance(*module);
+        auto fn = p.function<float(void*, float, float, float, float, float, float, int, int, float, float, int)>(
+            "XTest::valveSolve", error);
+        INFO(error);
+        REQUIRE(fn != nullptr);
+        return fn(inst->data(), pc, tc, b, z, area, tc, 1, conv, wq, ws, warm);
+    }
+
+    // A run of a build through a scenario on the source tree's simulator: the exhaust valves' instruments at its end
+    struct Counts
+    {
+        double chatter = 0.0, floored = 0.0, ranOut = 0.0;
+    };
+    Counts counts(const std::filesystem::path& build, Timeline t, double seconds, const std::vector<std::pair<std::string, double>>& sets)
+    {
+        const std::filesystem::path root = TEE_SOURCE_DIR;
+        std::string error;
+        static const std::shared_ptr<Sim>* const kept = new std::shared_ptr<Sim>(Sim::compile(root / "sim", {}, error));
+        INFO(error);
+        REQUIRE(*kept != nullptr);
+        SimHost host;
+        LoadOptions load;
+        load.sampleRate = t.rate;
+        load.maxBlock = t.block;
+        load.worker = false;
+        REQUIRE(host.attach(*kept, load, error));
+        Build b((*kept)->fields());
+        std::vector<std::string> warnings;
+        REQUIRE(b.loadFile(build, BuildPart::Whole, warnings, error));
+        for (const auto& [path, value] : sets)
+            REQUIRE(b.set(path, value));
+        b.attach(&host);
+        RunOptions o;
+        o.seconds = seconds;
+        o.telemetry = {"exhaust.valveChatter", "exhaust.valveFloored", "exhaust.valveRanOut"};
+        RunResult r;
+        REQUIRE(runTimeline(host, b, t, o, r, error));
+        REQUIRE(r.rowCount() > 0);
+        const std::size_t k = r.rowCount() - 1;
+        return {r.at(k, 0), r.at(k, 1), r.at(k, 2)};
+    }
+
+    Timeline scenarioFile(const char* name)
+    {
+        Timeline t;
+        std::string error;
+        REQUIRE(loadTimeline(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "scenarios" / "combo" / name, t, error));
+        return t;
+    }
+
+    // A lug: the combo pull to its first gear, then up to 4th at a light pedal, then the pedal to the floor from low speed
+    Timeline lug()
+    {
+        Timeline t = scenarioFile("pull.json");
+        std::vector<TimelineEvent> kept;
+        for (const TimelineEvent& e : t.events)
+            if (e.time <= 3.0)
+                kept.push_back(e);
+        auto ctl = [&](double at, const char* name, double v, double ramp) {
+            TimelineEvent e;
+            e.time = at;
+            e.kind = TimelineEvent::Kind::Control;
+            e.name = name;
+            e.value = v;
+            e.ramp = ramp;
+            kept.push_back(e);
+        };
+        auto press = [&](double at) {
+            TimelineEvent e;
+            e.time = at;
+            e.kind = TimelineEvent::Kind::Press;
+            e.name = "shiftUp";
+            kept.push_back(e);
+        };
+        ctl(3.3, "throttle", 0.25, 0.3);
+        press(5.0);
+        press(6.5);
+        press(8.0);
+        ctl(9.5, "throttle", 1.0, 0.1);
+        ctl(15.0, "throttle", 0.0, 0.1);
+        t.events = kept;
+        t.seconds = 15.5;
+        t.sort();
+        return t;
+    }
+} // namespace
+
+// The hazard (docs/plan/x051-valve-solve.md, "a named hazard"): in float a secant step can land on the root exactly (F
+// 0.0). Tested after the bracket's update, that root became the bracket's top and the next step bisected away from it:
+// half the flow. The case is one G's replay found on the turbo six's pull (a warm start from the last sample's root and
+// slope); the converged solve returns the root, within the solve's tolerance, never half of it; the passes are kept
+TEST_CASE("the valve's converged solve keeps a root it hits exactly (X-051)", "[exhaust][valve]")
+{
+    const float pc = 955869.0f, tc = 1802.02002f, b = 8025.97998f, z = 278903.0f, area = 1.17309e-05f;
+    const double want = rootOut(pc, tc, b, z, area);
+    const float q = solveOne(pc, tc, b, z, area, 1, 0.0367036238f, 139247.516f, 1);
+    std::printf("X-051 hazard: the converged solve %.7f m^3/s, the root %.7f\n", q, want);
+    CHECK(std::fabs(q - want) <= 2.0e-4 * want + 1.0e-6);
+    // a cold start (no memory) lands on the same root
+    const float qc = solveOne(pc, tc, b, z, area, 1, 0.0f, 0.0f, 0);
+    CHECK(std::fabs(qc - want) <= 2.0e-4 * want + 1.0e-6);
+    // and from a memory far off either side
+    for (float w : {0.001f, 0.2f})
+    {
+        const float qw = solveOne(pc, tc, b, z, area, 1, w, 1.0e5f, 1);
+        INFO("warm from " << w);
+        CHECK(std::fabs(qw - want) <= 2.0e-4 * want + 1.0e-6);
+    }
+}
+
+// The gate: with the exhaust model off the switch changes nothing, to the bit; with the builder it changes the flow.
+// The cure: the combo turbo six's pull with the builder chatters on the passes (the start and the low gear's deep
+// rarefactions, G's probes of 26 Nov) and not at all converged, and the instrument says so
+TEST_CASE("the valve's solve converges only under its model, and ends the turbo six's chatter (X-051)", "[exhaust][valve]")
+{
+    const std::filesystem::path six = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six.json";
+    const Timeline pull = scenarioFile("pull.json");
+    // the instrument reads the passes' chatter, and the converged solve's absence of it
+    const Counts passes = counts(six, pull, 5.0, {{"exhaust.model", 1.0}, {"exhaust.valveSolve", 0.0}});
+    const Counts converged = counts(six, pull, 5.0, {{"exhaust.model", 1.0}, {"exhaust.valveSolve", 1.0}});
+    std::printf("X-051 turbo six pull 0-5 s, builder: chatter %.0f with the passes, %.0f converged (floored %.0f / %.0f; "
+                "converged solves unfinished %.0f)\n",
+                passes.chatter, converged.chatter, passes.floored, converged.floored, converged.ranOut);
+    CHECK(passes.chatter > 20.0);
+    CHECK(converged.chatter == 0.0);
+    CHECK(converged.ranOut == 0.0);
+    // with the exhaust model off the switch is not read: the reference's passes either way
+    const Counts off0 = counts(six, pull, 5.0, {{"exhaust.model", 0.0}, {"exhaust.valveSolve", 0.0}});
+    const Counts off1 = counts(six, pull, 5.0, {{"exhaust.model", 0.0}, {"exhaust.valveSolve", 1.0}});
+    CHECK(off0.chatter == off1.chatter);
+    CHECK(off0.floored == off1.floored);
+}
+
+// Model 0 with the switch on is model 0 with it off, to the bit (the null's condition for X-051: the reference's
+// passes wherever the exhaust model is off), on route 1's free rev
+TEST_CASE("with the exhaust model off the valve's switch is not heard, to the bit (X-051)", "[exhaust][valve]")
+{
+    EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
+    auto render = [&](double solve) {
+        EngineBuild b = tee::test::engineBuild(*p, "v8");
+        b.values["exhaust.model"] = {0.0};
+        b.values["exhaust.valveSolve"] = {solve};
+        p->reset();
+        applyBuild(*p, b);
+        p->reset(48000.0, true);
+        std::vector<float> l(512), r(512), all;
+        EnginePlayer::Controls& c = p->controls();
+        c.mode = EnginePlayer::kModeBench;
+        for (int k = 0; k < static_cast<int>(4.0 * 48000.0 / 512.0); ++k)
+        {
+            const double t = k * 512.0 / 48000.0;
+            c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
+            c.throttle = t > 2.0 && t < 3.0 ? 1.0f : 0.0f;
+            p->process(l.data(), r.data(), 512);
+            all.insert(all.end(), l.begin(), l.end());
+        }
+        return all;
+    };
+    const std::vector<float> a = render(0.0);
+    const std::vector<float> b = render(1.0);
+    REQUIRE(a.size() == b.size());
+    std::size_t differ = 0;
+    for (std::size_t i = 0; i < a.size(); ++i)
+        differ += a[i] != b[i] ? 1 : 0;
+    CHECK(differ == 0);
+}
+
+// The shipped boosted builds, as built (every model on, so both valves converged where their models say): no chatter,
+// no unfinished solve on the combo cold start, its pull, and a lug (the fault's absence on what ships, guarded; G's
+// probe of 26 Nov found 0 everywhere but 4 events on the kei 660's pull, on the passes)
+TEST_CASE("the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)", "[exhaust][valve][nightly]")
+{
+    const std::filesystem::path dir = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
+    for (const char* name : {"turbo-four-20-gdi", "kei-660-triple-turbo", "straight-six-twin-turbo-30", "three-cylinder-10-turbo",
+                             "v6-35-twin-turbo-pickup", "boxer-four-turbo-unequal", "inline-five-turbo-rally",
+                             "flat-plane-v8-39-twin-turbo", "twin-turbo-hot-vee-v8-40"})
+    {
+        const std::filesystem::path f = dir / (std::string(name) + ".json");
+        for (int k = 0; k < 3; ++k)
+        {
+            const Timeline t = k == 0 ? scenarioFile("cold.json") : (k == 1 ? scenarioFile("pull.json") : lug());
+            const Counts c = counts(f, t, t.seconds, {});
+            std::printf("X-051 %s, %s: chatter %.0f, unfinished %.0f, floored %.0f\n", name, k == 0 ? "cold start" : (k == 1 ? "pull" : "lug"),
+                        c.chatter, c.ranOut, c.floored);
+            INFO(name << " " << k);
+            CHECK(c.chatter == 0.0);
+            CHECK(c.ranOut == 0.0);
+        }
+    }
+}

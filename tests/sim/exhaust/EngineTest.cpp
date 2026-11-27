@@ -103,6 +103,7 @@ static void engineIdentity(bool full)
         const Audio a = renderRoute1(b, 8.0);
         b.values["exhaust.model"] = {1.0};
         b.values["exhaust.portHeat"] = {0.0};   // (the port's cooling off: the reference has none)
+        b.values["exhaust.valveSolve"] = {0.0}; // (the valves' three fixed passes: the reference's, X-051)
         b.values["exhaust.flowClose"] = {0.0};  // (the valves' mean flow not closed: the reference's g q)
         const Audio m = renderRoute1(b, 8.0);
         const double dl = test::nullDepth(a.left, m.left);

@@ -296,6 +296,8 @@ module Cylinder
         tq = 0.0f;
         vE.r = 1.0f;
         vI.r = 1.0f;
+        vE.wOn = 0;     // (G's line for X-051, 27 Nov: the converged solve starts cold after a reset)
+        vI.wOn = 0;
         vE.g = 1.0f;
         vI.g = 1.0f;
         nHeldI = 0;

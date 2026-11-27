@@ -1798,6 +1798,13 @@ module Engine
         // once above, with no configure to follow it; while running a held switch leaves them as they were)
         physicalCylinder();
         exh.implied = builderImplied();
+        // (G's line for X-051, the integrator's file, 27 Nov: each valve converges under its own side's model. The
+        // intake's half waits for N1's spec.intake.valveSolve: vI keeps the passes until then)
+        for (int i = 0; i < MAX_CYL; ++i)
+        {
+            cyl[i].vE.conv = modelUse[3] != 0 && spec.exhaust.valveSolve != 0 ? 1 : 0;
+            cyl[i].vI.conv = 0;
+        }
     }
 
     // Section k's model switch as the host wrote it: stopped, taken at once; running, a change held until the fade's
@@ -1985,6 +1992,21 @@ module Engine
         const bool driven = set.drive != 0;
         tel.engine.state = ecu.state;
         tel.engine.speed = crank.rpm * 0.10471976f;
+        {
+            // (G's lines for X-051, the integrator's file, 27 Nov: the exhaust valves' instruments, summed)
+            float nc = 0.0f;
+            float nf = 0.0f;
+            float no = 0.0f;
+            for (int i = 0; i < MAX_CYL; ++i)
+            {
+                nc += cyl[i].vE.nChat;
+                nf += cyl[i].vE.nFloor;
+                no += cyl[i].vE.nOut;
+            }
+            tel.exhaust.valveChatter = nc;
+            tel.exhaust.valveFloored = nf;
+            tel.exhaust.valveRanOut = no;
+        }
         tel.engine.redline = ecu.redRpm * 0.10471976f;
         tel.engine.idle = ecu.idleRpm * 0.10471976f;
         tel.engine.throttle = ecu.throttle;
