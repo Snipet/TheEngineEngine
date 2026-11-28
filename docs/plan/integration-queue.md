@@ -3080,6 +3080,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**28 Nov 23:07 UTC, the lead: 13 of the 21 red rows measured at 17 copies WITH A CONTROL; four are separable; no entries yet.**
+The steward's measurements, on X's code at 7c9f9b44 (`[.boundproof]`, `[.flipproof]`; "flip all at once" and the no-flip
+controls through scratch patches that are NOT pushed: `TEE_PROBE_DT`, `TEE_PROBE_NOFLIP`). Every nominal matches the
+soak's row digit for digit on the steward's machine, so "deterministic on one tree" stands; the five near-limit triples
+were missed by selection (the 120 came from the variant's whole-run column), not by the machine.
+- **The control** (the same 17 nudges with nothing switched on, or no flip): none / turbo-six / tour 0 of 17 (median 0.67
+  of the bound); none / v8 / pull 0 (0.75); none / turbo-v8-dual / pull 0 (0.79); no-flip turbo-six pull 0 (0.76);
+  **no-flip v8 pull 2 of 17** (2.15 and 2.38 against 2.07, the flip window by time, at dT -0.03 and +0.15; -0.03 is one
+  of the reference's own five copies). So on tour and pull the restated bound holds for the reference's own
+  combination; in the v8 flip window by time it does not.
+- **The rows against their controls** (over of 17; Fisher two-sided p): `exhaust+sound+voices / turbo-v8-dual / pull`
+  5 v 0 (0.044); `engine.custom+car+sound / turbo-v8-dual / pull` 10 v 0 (0.0003); flip `intake.model` / turbo-six 6 v 0
+  (0.018); flip `boost.model` / turbo-six 8 v 0 (0.003): **separable**. `boost+ecu+sound` 3 v 0 (0.23), `boost+exhaust+ecu`
+  1 v 0, `boost+ecu+voices` 1 v 0 (turbo-six / tour lifts); `valve+ecu+car / v8 / pull` 2 v 0; `boost+fuel+car /
+  turbo-v8-dual / pull` 4 v 0 (0.10); flip `valve.model` / turbo-six 4 v 0 (0.10); flip all at once / turbo-six 3 v 0
+  (0.23); flip `engine.custom` / v8 6 v 2 (0.23); flip `engine.wallHeat` / v8 7 v 2 (0.12): **not separable**. All
+  medians are under the bound except the 10-of-17 row's (1.02).
+- **The rule restated (the steward's point: with 17 a side, 3 of 17 cannot be told from a clean control)**: every
+  17-copy measurement carries its control row and states both counts and p; a finding is separable from its control (p
+  under 0.05) or has its median over the bound; a sometimes-row is over at nominal and not separable; a row whose
+  control itself goes over is read against the control's rate and the bound for that window goes back to X. The 120
+  rows already in `Known.h` keep their recorded class until next measured. It goes into `docs/testing.md` when the judge
+  settles.
+- **Still open, with X**: the count of windows where one of the reference's own five copies exceeds twice the lowest
+  (from the reference sets, no new runs) and a bound for such a window; the table of three bounds for the other 8 rows
+  (X-001, the `none` dyno row twice, dog-box, limiter-1, the three wet rows); the check-name audit. No entry, no judge
+  change and no test push until the lead rules. `main` holds at 7d2d91b9.
+
 **28 Nov 22:54 UTC, the lead: THE FIRST SOAK UNDER THE RESTATED JUDGE IS RED (21 rows); `main` HOLDS at 7d2d91b9.**
 - **The run**: 46190870701 on 7c9f9b44. Linux, macOS and Windows green; `linux-x64-soak` failed. Read by the steward and
   again by the lead from the kept log (`tests-linux-x64-soak`): 2695 combo rows, 2558 ok, 116 "ok (known findings
