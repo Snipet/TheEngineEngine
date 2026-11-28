@@ -3080,6 +3080,31 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 17:54 UTC: X-068, THE JUDGE COMPARES A PER-EVENT READING WITH A WHOLE-RUN BOUND; AND A PLACES ROW IS JUDGED
+  AGAINST THE OTHER LISTENER.** Found by L reading the code for X-065b; confirmed by the lead's own read of
+  `tests/sim/combo/Combo.cpp` at 21c18657.
+  - The bound: `reference()` (`:944-:967`) takes, for each of five copies, `stepExcess`, the excess at the run's
+    single largest step, and the bound is twice the lowest (`:1108`). The case (`:1149-:1157`): each event
+    window's worst step, its excess there, failed when over that bound. Since part B (the lead's ruling of 26 Nov
+    08:07) the case is read per event and the bound is still whole-run: the same mismatch as `spread.sh`'s,
+    inside the judge. It came in with the lead's ruling, which asked for the case per event and not what the
+    reference then was.
+  - The listener: the reference of every row is the build with no switch set, so a row with `sound.model` is
+    Places at its camera (since item 20: 0.5 m back on the ground) judged against model 0, which has no position
+    (about 1.7 m by its distance dial). Moving the camera moves every such row with the engine unchanged.
+  - **Not ruled.** Asked of the steward, docs and local runs only: who wrote each half; the like-for-like bound
+    stated (the reference's excess at the same event; for a row holding `sound.model`, the reference with
+    `sound.model` kept on, the single `sound.model` row keeping model 0); its effect on the 43 rows over and the
+    167 near their bound, and whether it can tighten as well as loosen; the proof it still bites (X-014 and
+    X-015 on their old trees still fail; the diesel's firing trains still pass).
+  - **So X-065b is not ruled a fault of the sound:** part or all of it may be the distance between two
+    listeners. The other half is the owner's ear on L's clips (the turbo six's tour at the limiter: old tree, new
+    tree, the new tree with the old spot; in L's session).
+  - L's correction of its own: the output limiter DOES act on the turbo six's tour: 19.7 dB deep at the rev
+    limiter on the new tree (14.4 with the old spot; idle on the old tree); taking it out of play changes nothing
+    for rows 3 to 6. On the rotary the spot acts through the limiter (how hard it drives it). Asked of L: a table
+    of the limiter's depth at the rev limiter and at mid load, at the Tailpipe and the Driver cameras, for four
+    builds: the owner's loudness question needs it.
 - **28 Nov 17:50 UTC: X-065 RERUN IN THE JUDGE'S MEASURE (L, `scripts/combo-spread.sh` at 383a96a6): THE LEAD'S RULING
   OF 27 Nov IS WRONG FOR FOUR ROWS, AND X-065 HAS TWO PARTS.** Counts over of 17, old (efec3052) then new
   (3ba103f4), medians in brackets:
