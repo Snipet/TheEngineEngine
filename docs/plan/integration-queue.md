@@ -3080,6 +3080,13 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 18:45 UTC: `main` IS AT 7d2d91b9** (run 46173928190: three green; gated trees unchanged: sim
+  22314cde, host ef1715f6, tools 7c3e4d59), in one move past 73924cf3 over 383a96a6. In it: the steward's
+  `scripts/combo-spread.sh`, `spread.sh` labelled, `Known.h`'s nine rows in the judge's measure. Owed: `main`'s own
+  run on it, read when it ends. Nothing code-bearing is in flight.
+  - X-068: X's review of the steward's variant is in (faithful in mechanism; no reason in its notes for the
+    whole-run reference; where an event is lacking, match by time first). The scale run (2189 rows on `main`'s
+    sim, then X-014 and X-015 on their old tree and the diesel's trains) started about 18:17. Not ruled.
 - **28 Nov 17:58 UTC: THE OUTPUT LIMITER'S DEPTH IN PLACES, BY BUILD AND CAMERA (L's renders of `main`'s sim; on its
   page at 900435c5). The owner's loudness question is wider than two builds.** Median / deepest, dB:
   - first.json: 0 everywhere (the staging was matched there).

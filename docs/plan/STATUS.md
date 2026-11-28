@@ -43,6 +43,15 @@
 
 ## Landed
 
+- **28 Nov 18:45 UTC: `main` at 7d2d91b9.** Run 46173928190: Windows, macOS and Linux green (the lead read the
+  three jobs' conclusions). Gated trees unchanged: `sim` 22314cde, `host` ef1715f6, `tools` 7c3e4d59. In it,
+  past 73924cf3, the steward's two pushes, tests only: `scripts/combo-spread.sh` (a soak's red rows on two sim
+  trees in the judge's own measure, 17 nudges, the nominal in its own column) with `tests/sim/combo/spread.sh`
+  labelled as the old judge's measure; and `Known.h`'s nine rows restated in the judge's measure from L's rerun
+  (three sometimes-rows; four made by item 20's near spot, X-065b; two by the output limiter under true
+  levels, X-065a). Nothing the owner would notice. Open on what `main` holds: X-065 (the owner's choice of A,
+  B or C for Places at the Tailpipe camera, with L's clips) and X-068 (the judge's bound is whole-run and its
+  case per event; a Places row is judged against the other listener: being measured, not ruled).
 - **28 Nov 15:02 UTC: `main` at 73924cf3.** Run 46155625398: Linux 600, macOS 599, Windows 590, green (the
   steward's counts; the lead read the three jobs' conclusions); its soak still running at the move. Gated trees
   unchanged: `sim` 22314cde, `host` ef1715f6, `tools` 7c3e4d59. In it, past f7c54737, the steward's one push: the
