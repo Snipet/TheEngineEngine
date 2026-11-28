@@ -2902,11 +2902,28 @@ of 228.
 - Its wall time was 4463 s (11:59:29 to 13:13:52Z), +212 over 4251, inside the line. ctest's total was 4333 s.
 - Per case against ddacdf97's soak, the summed case time is 15569 to 15526 s (-42). The one grower is
   ui.build.bake.pictures (243.6 to 357.6 s, J2's restatement, by design).
-- Nothing was red, so nothing outside Known.h. Last night's seven sometimes rows (X-048's three, X-052's four) and
-  X-065's two all passed their one draw: that is what sometimes rows do.
+- Nothing was red outside Known.h. ~~Last night's seven sometimes rows (X-048's three, X-052's four) and X-065's two all
+  passed their one draw: that is what sometimes rows do.~~ WRONG, corrected 28 Nov from the soak log that the soak tier now
+  keeps every night (run 46155625398 on 73924cf3, the same sim tree 22314cde). All nine are OVER their bounds every night
+  on this tree, and the soak is green only because Known.h holds them ("ok (known findings only)"). The seven triples read
+  exactly the baked soak's excesses: 3.39, 2.71, 3.12 (X-048) and 3.16, 3.07, 3.18, 3.00 (X-052); X-065 reads 2.62 of
+  2.35 and 3.55 of 3.35. A soak copy runs at the nominal 293.15 K, so on one sim tree a row reads the same value every
+  night. A row "passing" on one tree and failing on the next is a change of tree, not a draw: their passes at 52cda676
+  and 0f5dc0c9 were on other trees. Only a nudged copy (X's +-0.15 K spread) is a new draw, and the spread is the only
+  rate.
 - A green night's log shows no row's "combo |" line: ctest prints a test's output only when it fails, and the test log
   was kept only on failure. From 28 Nov the soak tier keeps it every night (the lead's ruling), so a green night's
   rows, and their excess against their bound, can be read.
+
+**The first soak with its log kept on a green night** (run 46155625398 on 73924cf3, [soak]; green, 228 of 228; wall
+7887 s).
+
+- The artifact tests-linux-x64-soak is 51,827,366 bytes and holds LastTest.log with 2695 "combo |" rows.
+- The runner was slow, not the tree. Every case ran slower than this morning's, x1.80 summed and x1.73 over the 21
+  heavy cases, with no test standing out. The quick bench read x1.44 (-O2 1.35 s against 0.94).
+- Of 2280 rows with an excess and a bound, 167 sit at or over 0.85 x their bound, and 43 are over it, all of them
+  known. They concentrate on turbo-six pull 46, turbo-six tour 43, turbo-six-mild pull 26, small-four pull 14, v8 pull
+  10 and v8 tour 8.
 
 **The schedule's hour.** build.yml's schedule says `cron: "23 3 * * *"` (03:23 UTC). GitHub delivers it here about
 nine hours late: the 27 Nov run was created at 12:46:08Z and the 28 Nov run at 11:59:21Z. Plan on a nightly soak
