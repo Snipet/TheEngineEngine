@@ -3052,6 +3052,28 @@ Known.h rests on tables whose tool is not stated.
 (c) **Not row rates:** X-054's planted-click detection counts (7, 17, 14 of 17; 0 to 15), and the truck pull's "0 / 17"
 stalls (GEARPROBE).
 
+**The rows that left Known.h on a spread.sh or unstated "0 of 17", rerun in the judge's measure** (the lead's
+ruling, 28 Nov 17:39; the steward). One tree, main's sim 22314cde, scripts/combo-spread.sh, the 17 nudges with the
+nominal.
+
+- The prediction, written first at 17:40:17 UTC, was "at least two of the five not cured". IT WAS WRONG.
+
+  | row | over of 17 | nominal | median | highest copy (event, dT) | bound |
+  |---|---|---|---|---|---|
+  | X-049 valve+exhaust+sound / turbo-six / pull | 0 | 1.73 | 1.78 | 2.28 (the rest, +0.09) | 2.67 |
+  | X-041 valve+boost+ecu / turbo-six / tour (the lift) | 0 | 1.98 | 2.01 | 2.50 (limiter, -0.03) | 2.97 |
+  | X-052 valve+intake+car / turbo-six / tour | 0 | 2.07 | 2.30 | 2.87 (start, -0.13) | 2.97 |
+  | X-048 wallHeat+valve+boost / turbo-six / pull | 0 | 2.18 | 1.94 | 2.25 (shift 2-3, -0.03) | 2.67 |
+  | X-048 valve+boost+fuel / turbo-six / pull | 0 | 1.76 | 1.90 | 2.54 (shift 3-2, +0.03) | 2.67 |
+
+- All five cures STAND, now in the judge's measure (`[.boundproof]`, main's sim, 28 Nov). Nothing goes back into
+  Known.h. The tightest is X-052 valve+intake+car's tour, 2.87 against 2.97 at the start, in one copy.
+- Each row was played twice on the same tree, and the window lines are byte-identical.
+- X-043's tour and pull rows were never removed from Known.h (their deletions were rewrites in place), so they are not
+  in this rerun.
+- docs/handoffs/x-combo.md's cure rule now names `[.boundproof]` through scripts/combo-spread.sh. x051-valve-solve.md's
+  Acceptance 2 is marked as measured by spread.sh, with this table restated under it.
+
 **The schedule's hour.** build.yml's schedule says `cron: "23 3 * * *"` (03:23 UTC). GitHub delivers it here about
 nine hours late: the 27 Nov run was created at 12:46:08Z and the 28 Nov run at 11:59:21Z. Plan on a nightly soak
 between about noon and 14:00 UTC, not on 03:23.

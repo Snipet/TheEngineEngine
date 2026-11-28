@@ -335,6 +335,10 @@ tree): +0.7 % in median, pairs from -1.3 to +1.0 points, within the noise.
 1. **The null, to the bit,** with both models off or both switches off: ref.null (every preset, the layouts, the
    rates and blocks) and test 2 on every layout (the nightly's 17).
 2. **The rows, by the evidence rule** (X's spread.sh, 17 copies, the two-tree mode, the source against the new code):
+   > **28 Nov (the steward, the lead's ruling):** the figures in this item were MEASURED BY spread.sh, the old judge's
+   > measure (the excess at a run's single largest step), not the judge's own per-event measure. "Read per event" here
+   > conflated the two. Restated below the list, in the judge's measure on main's sim. X-043's two rows were never
+   > removed from Known.h, so their acceptance is read in the judge's measure when this item's code is.
    - **cured, read per event** (X's part B), against today's unchanged bounds: X-043's event, the start's catch (2.7
      to 4.8 s), at 0 of 17 on both its rows (intake+exhaust+car, the turbo six's tour and pull), and whatever the turbo
      six's mild-cam twin (X's, a dial equal to the lab's default cam) shows. On the secant's scratch tree, against X's
@@ -350,6 +354,21 @@ tree): +0.7 % in median, pairs from -1.3 to +1.0 points, within the noise.
      17 on the tip too (N1, 26 Nov). Its valve rows were comparing the lab's default 231 degree cam with the dial's
      300. The chatter itself (§1, the relight and the low-gear captures) was measured with valve.model off, the
      reference valves on the dial's cam, and stands.
+
+   **Restated 28 Nov, in the judge's measure** (`[.boundproof]` through scripts/combo-spread.sh; main's sim 22314cde;
+   the 17 nudges with the nominal; a copy's value is its worst window). These are the rows that left Known.h on a
+   spread.sh or unstated "0 of 17":
+
+   | row | over of 17 | nominal | median | highest copy (event, dT) | bound |
+   |---|---|---|---|---|---|
+   | X-049 valve+exhaust+sound / turbo-six / pull | 0 | 1.73 | 1.78 | 2.28 (the rest, +0.09) | 2.67 |
+   | X-041 valve+boost+ecu / turbo-six / tour (the lift) | 0 | 1.98 | 2.01 | 2.50 (limiter, -0.03) | 2.97 |
+   | X-052 valve+intake+car / turbo-six / tour | 0 | 2.07 | 2.30 | 2.87 (start, -0.13) | 2.97 |
+   | X-048 wallHeat+valve+boost / turbo-six / pull | 0 | 2.18 | 1.94 | 2.25 (shift 2-3, -0.03) | 2.67 |
+   | X-048 valve+boost+fuel / turbo-six / pull | 0 | 1.76 | 1.90 | 2.54 (shift 3-2, +0.03) | 2.67 |
+
+   The cures stand in the judge's measure. The tightest is X-052 valve+intake+car's tour: 2.87 against 2.97 at the
+   start, in one copy.
 3. **The instrument kept, the absence guarded** (the lead's ruling of 11:46, whatever is decided about the solve):
    - the chatter counter (§1) as a hidden telemetry field, `tel.exhaust.valveChatter` (a running count), written by
      the cylinders' valves;

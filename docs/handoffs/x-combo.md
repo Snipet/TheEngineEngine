@@ -16,7 +16,9 @@ their old tree (62a6a7fd) 7.33/3.19, 4.07/3.64 (its weakest), 7.77/4.60. An upsh
 fuel.model 0 is bounded at a step of 42 (the lead's ruling, 24 Nov 23:15; "click-shift-cut"). A click row is a SOMETIMES row
 (the lead, 26 Nov 07:30): one run is one draw (a millikelvin of air moves a row's excess by 2), so Known.h gives each
 row n of 17 copies over at 293.15 +- 0.15 K, and a cure is accepted only as 0 of 17 (tests/sim/combo/spread.sh, in no
-tier). The nightly's bound is twice the reference's LOWEST excess over 5 fixed copies (Combo.h kBoundNudges; never above
+tier). **Restated 28 Nov (the lead's ruling):** a cure is accepted as 0 of 17 in the
+judge's own measure, `[.boundproof]` through scripts/combo-spread.sh (docs/testing.md). spread.sh counts the old judge's
+measure, the excess at a run's single largest step, and does not judge a row. The nightly's bound is twice the reference's LOWEST excess over 5 fixed copies (Combo.h kBoundNudges; never above
 the default tier's single draw); it brought in X-048 and X-049 and two pull rows of X-043 (the turbo six's pull bound
 3.37 to 2.67). Next (the lead's order): per-event windows (part B; the rows "at its shifts" may then split), then the
 judge at a cut (part C, measured first behind a local variant).
