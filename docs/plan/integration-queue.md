@@ -3080,6 +3080,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**28 Nov 22:18 UTC, the lead: X's pin on the silent count verified (9ed9adef); L's page restated; `main` waits for 9ed9adef.**
+- **X's fourth push, 9ed9adef** (tests and docs): `tests/sim/combo/SilentKnownTest.cpp` (fast-1, plays nothing), `known()`
+  written through `knownRecords()` and `knownHolds()`, `docs/testing.md`'s item 6 with the line that sums a night's total.
+  In the lead's tree (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found): the pin passes (9 assertions); with
+  every record held at `Report.cpp:89` it fails at `SilentKnownTest.cpp:54` ("0 == 2"); restored, it passes;
+  `combo.fast-1..3` and `fast-tags` 4/4. (The lead's first form of the edit did not compile under `-Werror`; the result is
+  from the second, which linked.) Noted, not asked: the pin's `report()` appends two made rows to `out/combo/runs.csv`
+  of the default tier; the soak runs only `[nightly]` cases, so its table is untouched.
+- **L's page, `docs/plan/x065-limiter.md` (29441907, docs only)**: X-065b marked withdrawn and kept; X-065a under the
+  restated judge with six trees by `scripts/combo-spread.sh` (17 nudges): the rotary's limiter row 4 of 17 on main's sim
+  (median 2.61 over 2.70, which agrees with X's 4 of 17 at 0.97: two sources), 0 of 17 with true levels turned back, with
+  the old spot, or with the limiter out of play; 7 of 17 without the ground fold (the fold is not a cause); the V8 guard
+  0 of 17 on every tree. **Choice B alone** (the staging 11 dB lower, no look-ahead; a scratch tree, not pushed): the
+  rotary 2 of 17, median 0.90 of the bound: a sometimes-row by the one-tree rule, not separable at 17 draws from main's 4
+  (p 0.66) nor from the old tree's 0 (p 0.48). Not settled, and need not be: A and B both carry the look-ahead. No
+  look-ahead prototype exists; its predictions are untested. L is idle until the owner chooses.
+- **CI at this entry**: 88094ba1 green on three platforms (run 46192537163); ebb600c1 has Linux and macOS green, Windows
+  running (46193610739); 9ed9adef pending (46195682624); the first soak under the restated judge still running on
+  7c9f9b44 (46190870701). **`main`** stays at 7d2d91b9 and moves ONCE, to 9ed9adef when its three platform jobs are green
+  (a change from the entry below, to save a run); ebb600c1 is the fallback. Nobody pushes tests before 9ed9adef's three
+  jobs have started.
+
 **28 Nov 22:00 UTC, the lead: the silent-records push (ebb600c1) reviewed; one gap, asked of X; L may restate its page.**
 Read, built and run in the lead's tree (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found). `combo.fast-1..3` and
 `fast-tags` pass 4/4; none of the default tier's 20 rows prints "known silent" (the default tier shows nothing of this
