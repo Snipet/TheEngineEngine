@@ -3080,6 +3080,29 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 19:16 UTC: X-068 MEASURED (the steward; `docs/plan/x068-like-for-like-bound.md`) AND RULED: THE JUDGE IS
+  RESTATED LIKE FOR LIKE PER EVENT, BY NAME. `main`'s own run on 7d2d91b9 (46177624416) is green on all three.**
+  - The measurement, one nominal draw a row on `main`'s sim (2189 rows, 95,976 windows), so it nominates only:
+    rows over their bound: 40 today; 109 with the reference read per event by name (29 of the 40 stay, 11 leave,
+    80 are new: mostly pulls at shifts and lifts, median 1.07 of the bound); 226 by time (its growth mostly the
+    tour's limiter, a by-time blind spot); the same-listener reference adds 9. Per event by name loosens 78,488
+    windows and tightens 15,805: it is not a loosening. It takes X-065b's four turbo-six rows under (0.75 to
+    0.83) and the rotary to 0.97: the per-event reference does that, not the listener.
+  - It still bites: X-014 and X-015 fail under every bound on 62a6a7fd's sim AND content (the steward's method
+    note: on that sim with today's content X-015's pull passes, so "their old tree" means both); the diesel's
+    firing trains pass under every bound.
+  - The steward's predictions of 17:55, written first: several wrong and said so (80 newly over against 10 to
+    40; the same-listener count rising, not falling).
+  - **Ruled:** per event by name is the judge; by time only where the reference has no event of that name,
+    flagged; whole-run only where neither exists. The same-listener reference is not adopted now (a row with
+    `sound.model` stays judged against model 0, so a change in Places stays visible; looked at again after the
+    owner's choice for Places). X writes it in the harness from the steward's reviewed variant; the steward
+    measures every row it puts over at 17 copies, X-065b's four and the rotary first. On one tree: 3 or more
+    of 17, or the median over the bound: a finding's row; 1 or 2 with the median under: a sometimes-row; 0 of 17
+    for a row in `Known.h`: it leaves. One push by X with the judge, its proofs and `Known.h`, a soak on it.
+    No sim change. If X-065b's rows are under at 17 copies, X-065b is withdrawn as made by the mismatched bound.
+  - The lead's reason for doing it now: the sim is still, so the judge is corrected on a fixed tree, before a
+    window moves the sound under it.
 - **28 Nov 18:45 UTC: `main` IS AT 7d2d91b9** (run 46173928190: three green; gated trees unchanged: sim
   22314cde, host ef1715f6, tools 7c3e4d59), in one move past 73924cf3 over 383a96a6. In it: the steward's
   `scripts/combo-spread.sh`, `spread.sh` labelled, `Known.h`'s nine rows in the judge's measure. Owed: `main`'s own
