@@ -3080,6 +3080,92 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 20:23 UTC: X-068's COUNT CORRECTED, AND THE MAPPING RULED (the steward's page, section 7, at 5e386306).**
+  - **62 findings, 29 sometimes-rows, 29 at 0 of 17, not 78 / 35 / 7** (the 20:03 entry). The first count took
+    every window over its bound as over; the judge already accepts an upshift's spark cut under `ecu.model`
+    without `fuel.model` (the lead's shift-cut ruling, `Report.cpp`'s `shiftCutRuled`). With those windows out,
+    22 of the 35 such rows read 0 of 17. The lead had told the owner 78 and "51 at gear changes": corrected.
+  - X's harness and the steward's variant agree on all ten rows of X's cache proof (two looked different by a
+    flag printed for a basis: X's report's slip, said by X). The cache proof on its subset: every figure
+    identical with the store off and on, 20 of 20 cases, store format 2.
+  - The mapping: 146 entries on 91 rows, one an event family a row is over in. Existing numbers: X-048 34, X-030
+    10, X-031 7, X-044 7, X-043 4, X-052 3, X-041 2, X-055 2, X-065a 1. Where two fit (18 entries), one fixed
+    order and both named, "not separated": `boost.model` in the set: X-048; else the V8's pull downshift with
+    fuel+ecu: X-031; else X-044.
+  - **New numbers:** X-069 the lift on the pull (N2 for the mild six's boost rows); X-070 the start (two
+    sometimes-rows; the integrator's list); X-071 "the rest" (eight; the integrator's list); X-072 `car.model`
+    with neither `boost.model` nor `ecu.model` on a pull: upshift, downshift and the limiter (18 entries; the
+    steward); X-073 an upshift or the limiter with none of the three (three; the integrator's list); X-074 a
+    cut without `ecu.model`: the mild six's tour with `boost.model` (N2).
+  - Seven rows are over on windows bounded by time or by the whole run, not by name (the flat-plane V8's pull
+    limiter above all): they say so and are not counted as proved like for like.
+  - Before the soak: the count of rows over the whole nightly that fall back and replay their reference, and
+    the time it adds; over about ten minutes, one replay a shard process.
+  - Then X's one push (the judge, its proofs, `Known.h`), the soak on it, `main` on three greens and its own run.
+- **28 Nov 20:03 UTC: X-068's 17 COPIES ARE IN (the steward; `docs/plan/x068-like-for-like-bound.md` section 6, pushed
+  38996ec3): 120 ROWS UNDER THE RESTATED BOUND: 78 FINDINGS, 35 SOMETIMES-ROWS, 7 AT 0 OF 17.** `main`'s sim; the
+  steward's variant's bound, equal to X's code to the digit on the six proof rows.
+  - By group (finding / sometimes / 0 of 17): the 29 that stay over 20 / 9 / 0; the 80 new 55 / 25 / 0; the 11
+    that leave on the nominal draw 3 / 1 / 7.
+  - By family: upshift 36 / 19 / 1; downshift 15 / 3 / 0; lift 10 / 6 / 0; cut 6 / 5 / 1; limiter 5 / 0 / 3;
+    start 3 / 1 / 0; the rest 3 / 1 / 2. Shifts on pulls lead: 51 of the 78 findings, on the twin-turbo V8 (17
+    upshift rows), the V8, the two turbo sixes and the small four.
+  - **The seven that leave `Known.h`:** X-065b's four; all / small-four / pull; engine.wallHeat+ecu+car /
+    turbo-six / tour; **and the supercharged 6.2 V8 as built / tour. X-065a is the rotary alone (4 of 17,
+    median 0.97).**
+  - As built, still findings: the rally five's tour limiter (15 of 17); the flat-plane V8's pull limiter (17 of
+    17, but on windows bounded by time or by the whole run, not by name: not counted as proved by the
+    like-for-like bound); the rotary (4 of 17).
+  - X's harness build (local, nothing pushed): to the digit against the steward's on six rows; the default tier
+    594 of 594 under the restated judge (no default row goes over; X had predicted 1 to 6); `[.boundproof]` read
+    the row "all" as no switches: fixed, the two "all" rows to be re-read; `tools/tee-fuzz` keeps the whole-run
+    bound (`tools/` is closed): on the next window's list.
+  - Ruled, how the rows get numbers: a row that stays keeps its number; a new row takes an existing finding's
+    number when its event family and that finding's own switch match (X-048, X-030/X-031, X-044, X-052, X-041,
+    X-065a); a family that fits none gets one new number for the family, from X-069; a row bounded by time or
+    by the whole run says so and is listed apart. The steward proposes the row-by-row mapping for the lead to
+    read before X writes `Known.h`.
+  - Not a regression of this week's work: the old judge's blind side at shifts, made visible.
+- **28 Nov 19:20 UTC: X-065b IS WITHDRAWN: MADE BY THE JUDGE'S MISMATCHED BOUND, NOT BY THE NEAR SPOT.** The steward's
+  17 copies on `main`'s sim under the like-for-like bound ruled for X-068 (its own variant: per event by name;
+  every window of these rows bounded by name; each nominal copy reproducing the earlier read):
+  - the four turbo-six tour rows with `sound.model` (wallHeat+voices; custom+exhaust; fuel+ecu; intake+exhaust):
+    0 of 17 each, medians 0.72, 0.70, 0.75 and 0.80 of the bound. Under the old bound they read 7, 1, 1 and 1 of
+    17 and were called made by item 20's near spot (17:50 today). That is withdrawn. L's readings with each part
+    turned back were true readings of a mismatched judge.
+  - the rotary as built / tour (X-065a): 4 of 17 at the limiter, median 0.97: a finding by the 3-of-17 rule; it
+    was 15 of 17 under the old bound. It stays. The V8's row comes with the steward's next table.
+  - Caveat: the measure is the steward's variant until a sample is re-read against X's code.
+  - What does not move: L's limiter-depth table (the Tailpipe camera 11 dB into the limiter at a third of throttle
+    on two of four builds, 12 to 19 dB at the rev limiter on three) and the owner's choice A, B or C.
+  - X's three points before building, all accepted: the reference store's v2 keeps per-name worsts and a row
+    whose case has an event name the reference lacks replays the reference (flagged; counted in the steward's
+    table); the default tier is judged by the same restated bound from its single draw, its newly over rows
+    measured at 17 copies and entered in `Known.h` in the same push, so the branch never sees a red default
+    tier from this; the cache's exactness proof retaken on a named subset.
+- **28 Nov 19:16 UTC: X-068 MEASURED (the steward; `docs/plan/x068-like-for-like-bound.md`) AND RULED: THE JUDGE IS
+  RESTATED LIKE FOR LIKE PER EVENT, BY NAME. `main`'s own run on 7d2d91b9 (46177624416) is green on all three.**
+  - The measurement, one nominal draw a row on `main`'s sim (2189 rows, 95,976 windows), so it nominates only:
+    rows over their bound: 40 today; 109 with the reference read per event by name (29 of the 40 stay, 11 leave,
+    80 are new: mostly pulls at shifts and lifts, median 1.07 of the bound); 226 by time (its growth mostly the
+    tour's limiter, a by-time blind spot); the same-listener reference adds 9. Per event by name loosens 78,488
+    windows and tightens 15,805: it is not a loosening. It takes X-065b's four turbo-six rows under (0.75 to
+    0.83) and the rotary to 0.97: the per-event reference does that, not the listener.
+  - It still bites: X-014 and X-015 fail under every bound on 62a6a7fd's sim AND content (the steward's method
+    note: on that sim with today's content X-015's pull passes, so "their old tree" means both); the diesel's
+    firing trains pass under every bound.
+  - The steward's predictions of 17:55, written first: several wrong and said so (80 newly over against 10 to
+    40; the same-listener count rising, not falling).
+  - **Ruled:** per event by name is the judge; by time only where the reference has no event of that name,
+    flagged; whole-run only where neither exists. The same-listener reference is not adopted now (a row with
+    `sound.model` stays judged against model 0, so a change in Places stays visible; looked at again after the
+    owner's choice for Places). X writes it in the harness from the steward's reviewed variant; the steward
+    measures every row it puts over at 17 copies, X-065b's four and the rotary first. On one tree: 3 or more
+    of 17, or the median over the bound: a finding's row; 1 or 2 with the median under: a sometimes-row; 0 of 17
+    for a row in `Known.h`: it leaves. One push by X with the judge, its proofs and `Known.h`, a soak on it.
+    No sim change. If X-065b's rows are under at 17 copies, X-065b is withdrawn as made by the mismatched bound.
+  - The lead's reason for doing it now: the sim is still, so the judge is corrected on a fixed tree, before a
+    window moves the sound under it.
 - **28 Nov 18:45 UTC: `main` IS AT 7d2d91b9** (run 46173928190: three green; gated trees unchanged: sim
   22314cde, host ef1715f6, tools 7c3e4d59), in one move past 73924cf3 over 383a96a6. In it: the steward's
   `scripts/combo-spread.sh`, `spread.sh` labelled, `Known.h`'s nine rows in the judge's measure. Owed: `main`'s own
