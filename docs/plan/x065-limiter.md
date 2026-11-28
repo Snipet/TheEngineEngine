@@ -4,37 +4,57 @@ The lead's ruling on X-065 (27 Nov, 19:01 UTC): the cure is an attack that does 
 now and built in the next window. Nothing in sim/ changes before then. This page records the evidence, the design,
 its sources, and the predictions, written before any code.
 
-> **The measure (28 Nov):** every count and median on this page is spread.sh's. That is tee-fuzz --play's first
-> "excess:" line, the excess at the run's single largest step, counted against bounds passed in by hand. It is not
-> the test's measure (each named event's worst window, as `[.boundproof]` and the soak judge), and it reads at or
-> below it: the steward measured the rotary new at 15 of 17, median 2.61, against 3 and 2.10 here. The relative
-> findings (old against new, true levels as the part, the limiter out of play) and the predictions below are restated
-> in the test's measure on the steward's rerun, before any code. **Every prediction on this page is suspended until
-> then** (the lead, 28 Nov).
+> **The measure (restated 28 Nov):** the counts and medians below are the judge's own, from `scripts/combo-spread.sh`
+> at 383a96a6 (`[.boundproof]`: each named event's worst window; 17 nudges, 293.15 ± 0.15 K, the nominal among them).
+> The 27 Nov figures were spread.sh's excess at the run's single largest step, which reads at or below the judge's;
+> they are withdrawn from this page. The predictions were written before the rerun and are listed right or wrong.
 
-## What was found (measured on frozen copies of the sim tree; 17 draws a row, 293.15 ± 0.15 K)
+## What was found (frozen copies of sim/: old = efec3052, the tree just before 2f6bbbeb; new = 3ba103f4)
 
-- **Old and new trees.** Old is the tree just before 2f6bbbeb; new is 3ba103f4.
-  - The seven triple rows are alike on both trees (5 of 119 red on old, 6 of 119 on new). They are sometimes-rows
-    of the click families already numbered, and they leave X-065.
-  - The two archetype rows were made red by item 20. The rotary twin's tour went from 0 to 3 of 17, its median
-    excess from 1.52 to 2.10 (bound 2.35). The supercharged V8's tour went from 0 to 3 of 17, its median from
-    2.15 to 3.09 (bound 3.35).
-- **Item 20's parts, each turned back alone** (count over 17, then median excess):
+- **The nine rows, old against new** (count over of 17, median, the nominal draw):
 
-  | tree | rotary | V8 |
-  |---|---|---|
-  | old | 0, 1.52 | 0, 2.15 |
-  | new | 3, 2.10 | 3, 3.09 |
-  | true levels back to Auto | 0, 1.75 | 0, 2.63 |
-  | the Tailpipe camera at its old spot | 2, 2.09 | 0, 2.28 |
-  | no fold | 6, 2.20 | 0, 3.01 |
-  | PROBE "quiet": new, staging × 0.125 (limiter out of play) | 0, 1.58 | 0, 2.63 |
+  | row | event | old | new | bound | the script's word |
+  |---|---|---|---|---|---|
+  | 1 valve+boost+sound, turbo-six pull | shift 3-2 | 2, 2.18 (2.18) | 2, 2.32 (3.39) | 2.67 | same rate |
+  | 2 intake+boost+sound, turbo-six pull | shift 2-3 | 1, 2.02 (1.49) | 3, 2.07 (2.71) | 2.67 | same rate |
+  | 3 wallHeat+sound+voices, turbo-six tour | limiter | 0, 2.38 (2.29) | 7, 2.91 (3.16) | 2.97 | moved (p 0.007) |
+  | 4 custom+exhaust+sound, turbo-six tour | limiter | 0, 2.25 (2.18) | 1, 2.65 (3.07) | 2.97 | moved (median) |
+  | 5 fuel+ecu+sound, turbo-six tour | limiter | 0, 2.27 (2.79) | 1, 2.57 (3.18) | 2.97 | moved (median) |
+  | 6 intake+exhaust+sound, turbo-six tour | limiter | 0, 2.22 (2.46) | 1, 2.63 (3.00) | 2.97 | moved (median) |
+  | 7 boost+fuel+sound, turbo-six-mild pull | shift 3-2 | 1, 2.13 (1.69) | 5, 2.43 (3.12) | 3.04 | same rate |
+  | rotary twin as built, tour | limiter | 0, 1.79 (1.74) | 15, 2.61 (2.62) | 2.35 | moved |
+  | supercharged V8 as built, tour | limiter | 0, 2.15 (2.56) | 4, 3.09 (3.55) | 3.35 | moved |
 
-  - Predictions for the quiet probe: 0 of 17 on both rows (right); rotary median about 1.75 (it came in lower, at
-    1.58); V8 median about 2.6 (right).
-  - The staging is a constant gain, and a constant gain cannot move a relative judge. It moves the judge only
-    through the output limiter: take the limiter out of play and both rows pass, with new's spot and fold kept.
+  - Rows 1, 2 and 7 (the shift's click) are the same rate on both trees: not item 20's.
+  - Rows 3 to 6 (the limiter's events on the turbo six's tour) MOVED with item 20: every median rose by 0.10 to 0.18
+    of the bound, and row 3 went from 0 to 7 of 17. On 27 Nov, in the weaker measure, I had them as alike; that was
+    wrong. They are item 20's too, by another part (below).
+  - Predictions (17:35Z): triples "same rate", each 1 to 8 of 17 on both trees: right for rows 1, 2 and 7, WRONG for
+    3 to 6 (moved; 0 of 17 on old). Rotary old 0 to 2, new 12 to 17: right. V8 old 0 to 2 (right), new 6 to 15
+    (WRONG: 4).
+- **Item 20's parts, each turned back alone** (count over of 17, median):
+
+  | tree | rotary | V8 | rows 3, 4, 5, 6 |
+  |---|---|---|---|
+  | old | 0, 1.79 | 0, 2.15 | 0 0 0 0; 2.38 2.25 2.27 2.22 |
+  | new | 15, 2.61 | 4, 3.09 | 7 1 1 1; 2.91 2.65 2.57 2.63 |
+  | true levels back to Auto (noTL) | 0, 2.07 | 0, 2.63 | 8 1 1 1; 2.90 2.61 2.41 2.62 |
+  | the Tailpipe camera at its old spot (noSpot) | 7, 2.34 | 0, 2.28 | 0 0 0 0; 2.41 2.19 2.41 2.24 |
+  | no fold (noFold) | 16, 2.63 | 0, 3.01 | 5 0 1 0; 2.86 2.46 2.51 2.45 |
+  | PROBE "quiet": new, staging × 0.125 (limiter out of play) | 0, 1.89 | 0, 2.63 | 8 1 1 1; 2.90 2.61 2.44 2.62 |
+
+  - Predictions: noTL rotary 0 to 4, V8 0 to 3 (right); noSpot rotary 6 to 15, V8 0 to 5 (right); noFold as new
+    (right within Fisher; the V8's 0 against 4 is p 0.10); quiet rotary 0 to 4, V8 0 to 3 (right). Rows 3 to 6 on
+    noTL and quiet: predicted back to old (WRONG: as new); on noSpot back to old (right); on noFold as new (partly
+    wrong: rows 4 and 6 fell halfway).
+  - **The two archetype rows: the output limiter.** With the limiter out of play (quiet), and with true levels turned
+    back (noTL), both pass at 0 of 17, the new spot and fold kept. The design below stands for them.
+  - **Rows 3 to 6: the near spot, not the limiter.** On the turbo six's tour the output limiter does not act: noTL and
+    quiet read the same as each other, the nominal draws to the hundredth, and the same as new. The Tailpipe camera at
+    its old spot takes all four back to old; removing the fold takes part of the way. The look-ahead limiter will not
+    touch them. Whether the boundary microphone's steeper fronts are a click a person hears, or a judge whose bound
+    was set against a microphone 1.7 m back, is the lead's to rule on; it is a second question, not this design's.
+
 - **The limiter's depth on the tour while the rev limiter acts** (deepest / median):
 
   | tree | rotary | V8 |
@@ -77,11 +97,12 @@ its sources, and the predictions, written before any code.
 
 ## Predictions (written before any code)
 
-1. **The two rows.**
-   - Rotary: 0 of 17, median 1.5 to 1.8 (quiet: 1.58).
-   - V8: 0 of 17, median 2.5 to 2.8 (quiet: 2.63).
+1. **The two rows, in the judge's measure (scripts/combo-spread.sh, the 17 nudges).**
+   - Rotary: 0 or 1 of 17, median 1.8 to 2.1 (quiet: 0, 1.89).
+   - V8: 0 or 1 of 17, median 2.5 to 2.8 (quiet: 0, 2.63).
    - Two or more of 17 on either row means the design is wrong.
-   - The seven triples are unchanged within their rates (each 0 to 2 of 17).
+   - Rows 1 to 7 unchanged against new (the script's "same rate"): the limiter does not act on rows 3 to 6, so the
+     look-ahead neither cures nor worsens them.
 2. **The limiter's depth is unchanged within 1 dB.** Rotary about −18.6 dB median on the rev limiter, V8 about −12 dB.
    Look-ahead changes when the gain falls, not how far.
    - What a person should hear, comparing against the clips below (level-matched):
