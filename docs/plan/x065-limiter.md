@@ -4,6 +4,13 @@ The lead's ruling on X-065 (27 Nov, 19:01 UTC): the cure is an attack that does 
 now and built in the next window. Nothing in sim/ changes before then. This page records the evidence, the design,
 its sources, and the predictions, written before any code.
 
+> **The measure (28 Nov):** every count and median on this page is spread.sh's. That is tee-fuzz --play's first
+> "excess:" line, the excess at the run's single largest step, counted against bounds passed in by hand. It is not
+> the test's measure (each named event's worst window, as `[.boundproof]` and the soak judge), and it reads at or
+> below it: the steward measured the rotary new at 15 of 17, median 2.61, against 3 and 2.10 here. The relative
+> findings (old against new, true levels as the part, the limiter out of play) and the predictions below are restated
+> in the test's measure on the steward's rerun, before any code.
+
 ## What was found (measured on frozen copies of the sim tree; 17 draws a row, 293.15 ± 0.15 K)
 
 - **Old and new trees.** Old is the tree just before 2f6bbbeb; new is 3ba103f4.
