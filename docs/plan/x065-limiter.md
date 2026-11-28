@@ -49,11 +49,13 @@ its sources, and the predictions, written before any code.
     wrong: rows 4 and 6 fell halfway).
   - **The two archetype rows: the output limiter.** With the limiter out of play (quiet), and with true levels turned
     back (noTL), both pass at 0 of 17, the new spot and fold kept. The design below stands for them.
-  - **Rows 3 to 6: the near spot, not the limiter.** On the turbo six's tour the output limiter does not act: noTL and
-    quiet read the same as each other, the nominal draws to the hundredth, and the same as new. The Tailpipe camera at
-    its old spot takes all four back to old; removing the fold takes part of the way. The look-ahead limiter will not
-    touch them. Whether the boundary microphone's steeper fronts are a click a person hears, or a judge whose bound
-    was set against a microphone 1.7 m back, is the lead's to rule on; it is a second question, not this design's.
+  - **Rows 3 to 6 (X-065b): the near spot, not the limiter.** The limiter does act on the turbo six's tour (a render of
+    row 3, tour.json: −19.7 dB median at the rev limiter on new, −14.4 with the old spot, idle on old). But taking it
+    out of play changes nothing: noTL and quiet read the same as each other, the nominal draws to the hundredth, and
+    within the spread of new. (My message of 28 Nov said the limiter "does not act" there; that was an inference
+    from the counts and it was wrong: it acts, and does not matter to these rows.) The Tailpipe camera at its old spot
+    takes all four back to old; removing the fold takes part of the way on rows 4 and 6. The look-ahead limiter will
+    not touch them. What they are is the lead's to rule after the owner has heard the clips (below).
 
 - **The limiter's depth on the tour while the rev limiter acts** (deepest / median):
 
@@ -101,6 +103,14 @@ its sources, and the predictions, written before any code.
    - Rotary: 0 or 1 of 17, median 1.8 to 2.1 (quiet: 0, 1.89).
    - V8: 0 or 1 of 17, median 2.5 to 2.8 (quiet: 0, 2.63).
    - Two or more of 17 on either row means the design is wrong.
+   - Why 0 to 1 on the rotary although the old spot alone leaves it at 7 of 17 (median 2.34): the old-spot tree keeps
+     true levels, and there the limiter is still 11 dB deep (median, on the rev limiter); the rotary's 7 of 17 is the
+     limiter's knee at a smaller depth. With the limiter out of play at the NEW spot (quiet: 0 of 17, 1.89; noTL:
+     0, 2.07) the near fronts alone pass. So on the rotary the spot acts through the limiter, by how hot it drives
+     it, not by a click of its own. The look-ahead is predicted to leave what quiet leaves on the condition that a
+     2 ms gain ramp is invisible to the step measure (a sample difference over a ±10 ms level). If the rotary reads 2
+     or more with the look-ahead in, it is that condition that failed: 18 dB of gain riding on 2 ms ramps still
+     reaches the measure, and the design is wrong.
    - Rows 1 to 7 unchanged against new (the script's "same rate"): the limiter does not act on rows 3 to 6, so the
      look-ahead neither cures nor worsens them.
 2. **The limiter's depth is unchanged within 1 dB.** Rotary about −18.6 dB median on the rev limiter, V8 about −12 dB.
@@ -141,6 +151,63 @@ its sources, and the predictions, written before any code.
    - The listen.sim tests that time events (the start case from 3 s) move by 2 ms and keep their margins.
 6. **Cost.** A 192-sample stereo ring plus a deque: under 1 % of a core at 96 kHz, measured as the case's R.
 
+## The output limiter's depth under true levels, four builds and two cameras (the lead's ask, 28 Nov; numbers only)
+
+Renders of the branch's sim (identical to 3ba103f4's), Places on (`sound.model` 1), everything else as each build
+has it. Each cell gives the limiter's median and deepest gain reduction, in dB:
+- **Rev limiter:** the tour (tour.json) while engine.flags or ecu.flags bit 1 is set (1.9 to 3.0 s of it).
+- **Mid load:** on the dyno at 0.45 of the redline, throttle 0.3, from 5 to 8 s.
+
+| build | Tailpipe, rev limiter | Tailpipe, mid load | Driver, rev limiter | Driver, mid load |
+|---|---|---|---|---|
+| first.json | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 |
+| turbo six (content/builds/combo; its level dial +2.8 dB) | −19.4 / −20.3 | −11.4 / −12.1 | −0.4 / −0.5 | 0.0 / 0.0 |
+| rotary twin, side ports | −18.6 / −19.6 | −11.3 / −11.7 | 0.0 / 0.0 | 0.0 / 0.0 |
+| supercharged V8 6.2 | −11.9 / −13.7 | −1.5 / −2.6 | 0.0 / 0.0 | 0.0 / 0.0 |
+
+Predictions (written before the renders): right on all four Tailpipe rev-limiter cells, on first.json everywhere, on
+the V8 at mid load and on the Driver camera at mid load. Wrong on the turbo six and the rotary at the Tailpipe at mid
+load (predicted 0 to −3 and −3 to −8 dB; they are 11 dB deep) and on the same two at the Driver camera on the rev
+limiter (predicted −5 to −10 dB; they are 0 to −0.5).
+
+At the Tailpipe camera with the fixed staging, three of the four builds sit 12 to 19 dB inside the limiter at the
+rev limiter, and two of them 11 dB inside it at a third of throttle. first.json, on which the staging was matched,
+never touches it. At the Driver camera none of them does.
+
+## What the judge's bound for a Places row is set against (the lead's ask, 28 Nov; a statement, not a proposal)
+
+- **The bound.** Twice the lowest excess, over five copies (dT 0, −0.07, −0.03, +0.03, +0.07 K), of the row's
+  reference play (tests/sim/combo/Combo.cpp, `reference()`; ComboTest.cpp's corpus loop for an as-built build).
+- **The reference play.** The same build and scenario with no switch set:
+  - A combo build (content/builds/combo/, e.g. turbo-six.json) is played from its own file with no switch spec'd
+    (`referenceScenario`, mask 0). Its file sets no `sound.model`, so the reference is `sound.model` 0.
+  - A corpus build as built (the archetypes) is played with every switch spec'd to 0, `sound.model` among them.
+  - So the reference of every Places row is the other listener: model 0, the reference's five views.
+- **Where its microphone stands.** Model 0 has no geometry. It is the build's view (turbo-six.json: Exhaust; the
+  archetypes name none, so the default, Exhaust) at the build's distance dial. turbo-six.json's 0.2994 (the
+  archetypes' default 0.3) maps to 0.5 · e^(4.094 · 0.2994) ≈ 1.70 m, which sets the level, the highs and the room's
+  share. No position is there to stand at.
+- **Where the case's microphone stands.** `sound.model` 1 at camera 0, Tailpipe:
+  - before item 20: 1.71 m behind the pipe and 0.7 m up, placed to stand where the reference's Exhaust view at 0.3
+    "stands";
+  - since item 20: the boundary microphone, 0.4 m to the side (0.55 with two pipes), max(0.25, 0.293 · 1.71) ≈ 0.50 m
+    back and 1 cm above the ground.
+  - The reference did not move. So since item 20 a Places row is judged against a listener about 1.2 m further back
+    and 0.7 m higher, with no ground, and moving the spot moves the row without the engine changing. This is what
+    X-065b's four rows show: the old spot takes them back to old.
+- **A second difference, in the measure itself.** The reference's copies are taken with `stepExcess` (Combo.cpp
+  `reference()`, ComboTest.cpp: `excess.push_back(stepExcess(...))`): the excess at the run's single largest step.
+  The case is judged on each named event's worst window. So the bound is set in the measure that reads at or below
+  the one it is compared with: the same difference as my spread.sh table of 27 Nov, here inside the judge.
+- **Can "twice the reference at the same listening position" be computed?** Not from model 0: it has no position. The
+  only listener at the same position is Places itself, so a same-position reference would be the build with
+  `sound.model` 1 kept on, every other switch off, at the same camera. The harness has every piece for it (a
+  reference scenario with one spec set). What it would measure: the engine's switches as heard by Places, with
+  Places held fixed on both sides. A change in Places itself (a spot, a fold, a limiter) would then move case and
+  bound together, so it could not be seen by that bound. What today's bound measures: the row as heard by Places
+  against the reference engine as heard by the reference listener, so a change in Places is seen, and so is the
+  distance between the two listeners. Which of the two the rows should judge is not mine to propose.
+
 ## The question for the owner (not in this design)
 
 A per-build ceiling that only falls would take the hot builds out of the limiter's depth. It is levelling by another
@@ -161,6 +228,20 @@ They are in the scratchpad of session 01LFAGgSygRoYnUE3ciPH5pw, `clips7/`, in tw
 
 The quiet probe sounds like new without the limiter's knee, so it is the sound the cure aims at on the pulses'
 attacks.
+
+## Clips for X-065b (row 3, engine.wallHeat + sound.model + voices.model on the turbo six; the tour at the rev limiter)
+
+In the same scratchpad, `clips8/`, 4.9 to 6.9 s of tour.json (render of row 3's build), unmatched and matched (RMS to
+the old tree's clip): `x065b-turbo-six-tour-limiter-{1-old-tree, 2-new-tree, 3-PROBE-new-tree-old-tailpipe-spot}`.
+
+- The instants: the judge's worst limiter windows on the nominal draw are at 5.898 s on new (3.16, then 5.936 s,
+  2.61) and 5.902 s on old (2.29): 1.00 and 1.04 s into each clip.
+- 1, old tree: auto level, old spot; the output limiter idle on the rev limiter; crest 18.5 dB.
+- 2, new tree: true levels, boundary microphone; the limiter −19.7 dB median there; crest 13.6 dB; unmatched 7.4 dB
+  louder than old.
+- 3, PROBE (new tree with the Tailpipe camera at its old spot): the limiter −14.4 dB; crest 14.5 dB; unmatched
+  6.6 dB louder than old. The judge reads it as old (0 of 17 on all four rows).
+- The question for the owner's ear: do the cuts at the limiter have an edge in 2 that 3 does not have?
 
 ## Sources
 

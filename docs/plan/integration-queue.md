@@ -3080,6 +3080,77 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 17:58 UTC: THE OUTPUT LIMITER'S DEPTH IN PLACES, BY BUILD AND CAMERA (L's renders of `main`'s sim; on its
+  page at 900435c5). The owner's loudness question is wider than two builds.** Median / deepest, dB:
+  - first.json: 0 everywhere (the staging was matched there).
+  - the turbo six: Tailpipe at the rev limiter -19.4 / -20.3; Tailpipe at mid load -11.4 / -12.1; Driver about 0.
+  - the rotary: -18.6 / -19.6; -11.3 / -11.7; Driver 0.
+  - the V8 6.2: -11.9 / -13.7; -1.5 / -2.6; Driver 0.
+  ("Mid load": the dyno at 0.45 of the redline, throttle 0.3.) L predicted the two mid-load cells at 0 to -8
+  and the Driver camera at -5 to -10: both wrong, and said so.
+  - So at the Tailpipe camera, with true levels and the one staging gain, the limiter is 11 dB deep at a third
+    of throttle on two of four builds and 12 to 19 dB at the rev limiter on three: it is doing the levelling
+    the owner ruled out, for every build louder than first.json. At the Driver camera it never acts.
+  - Put to the owner, with L's clips (a probe with the Tailpipe camera's staging 11 dB lower is being rendered):
+    (A) the gain as it is with the look-ahead limiter; (B) the Tailpipe camera's fixed gain set lower, so the
+    limiter is a safety and not the sound, that camera then quieter for a quiet build; (C) a ceiling per build,
+    which is levelling. Theirs to choose; nothing in `sim/` until they do and a window opens.
+  - X-068's measurement: the steward builds the like-for-like judge locally (about three hours) with X, its
+    author, reviewing the variant before it runs at scale (every commit of both halves of the judge is X's;
+    nothing in the notes says the reference was meant to stay whole-run).
+- **28 Nov 17:54 UTC: X-068, THE JUDGE COMPARES A PER-EVENT READING WITH A WHOLE-RUN BOUND; AND A PLACES ROW IS JUDGED
+  AGAINST THE OTHER LISTENER.** Found by L reading the code for X-065b; confirmed by the lead's own read of
+  `tests/sim/combo/Combo.cpp` at 21c18657.
+  - The bound: `reference()` (`:944-:967`) takes, for each of five copies, `stepExcess`, the excess at the run's
+    single largest step, and the bound is twice the lowest (`:1108`). The case (`:1149-:1157`): each event
+    window's worst step, its excess there, failed when over that bound. Since part B (the lead's ruling of 26 Nov
+    08:07) the case is read per event and the bound is still whole-run: the same mismatch as `spread.sh`'s,
+    inside the judge. It came in with the lead's ruling, which asked for the case per event and not what the
+    reference then was.
+  - The listener: the reference of every row is the build with no switch set, so a row with `sound.model` is
+    Places at its camera (since item 20: 0.5 m back on the ground) judged against model 0, which has no position
+    (about 1.7 m by its distance dial). Moving the camera moves every such row with the engine unchanged.
+  - **Not ruled.** Asked of the steward, docs and local runs only: who wrote each half; the like-for-like bound
+    stated (the reference's excess at the same event; for a row holding `sound.model`, the reference with
+    `sound.model` kept on, the single `sound.model` row keeping model 0); its effect on the 43 rows over and the
+    167 near their bound, and whether it can tighten as well as loosen; the proof it still bites (X-014 and
+    X-015 on their old trees still fail; the diesel's firing trains still pass).
+  - **So X-065b is not ruled a fault of the sound:** part or all of it may be the distance between two
+    listeners. The other half is the owner's ear on L's clips (the turbo six's tour at the limiter: old tree, new
+    tree, the new tree with the old spot; in L's session).
+  - L's correction of its own: the output limiter DOES act on the turbo six's tour: 19.7 dB deep at the rev
+    limiter on the new tree (14.4 with the old spot; idle on the old tree); taking it out of play changes nothing
+    for rows 3 to 6. On the rotary the spot acts through the limiter (how hard it drives it). Asked of L: a table
+    of the limiter's depth at the rev limiter and at mid load, at the Tailpipe and the Driver cameras, for four
+    builds: the owner's loudness question needs it.
+- **28 Nov 17:50 UTC: X-065 RERUN IN THE JUDGE'S MEASURE (L, `scripts/combo-spread.sh` at 383a96a6): THE LEAD'S RULING
+  OF 27 Nov IS WRONG FOR FOUR ROWS, AND X-065 HAS TWO PARTS.** Counts over of 17, old (efec3052) then new
+  (3ba103f4), medians in brackets:
+  - Rows 1, 2, 7 (the shift's click with `sound.model`): 2 then 2 (2.18, 2.32; bound 2.67); 1 then 3 (2.02,
+    2.07; 2.67); 1 then 5 (2.13, 2.43; 3.04; p 0.18). Same rate: sometimes-rows, not item 20's. This part of
+    the 27 Nov ruling stands.
+  - Rows 3 to 6 (the turbo six's tour at the rev limiter with `sound.model`): 0 then 7 (2.38, 2.91); 0 then 1
+    (2.25, 2.65); 0 then 1 (2.27, 2.57); 0 then 1 (2.22, 2.63); bound 2.97. **They MOVED with item 20.** "The
+    seven triples are not item 20's" was ruled on `spread.sh`'s figures and is withdrawn for these four.
+  - The rotary 0 then 15 (1.79, 2.61; bound 2.35); the V8 0 then 4 (2.15, 3.09; 3.35).
+  - Each part of item 20 turned back alone (rotary | V8 | rows 3 to 6): true levels back: 0 | 0 | 8 1 1 1; the
+    old spot back: 7 | 0 | 0 0 0 0; the fold removed: 16 | 0 | 5 0 1 0; the limiter out of play (the quiet tree):
+    0 | 0 | 8 1 1 1.
+  - **X-065a, the output limiter under true levels:** the two archetype rows. Both 0 of 17 with the limiter out of
+    play and with true levels turned back. The look-ahead design stands for them, its first prediction restated
+    in the judge's measure (rotary 0 to 1 of 17, V8 0 to 1; two or more on either means the design is wrong). On
+    the rotary the old spot alone still leaves 7 of 17: the page is to say what the look-ahead leaves there.
+  - **X-065b, the near spot (the Tailpipe camera's boundary microphone 0.5 m behind the mouth):** rows 3 to 6.
+    The limiter does not act there (true levels back and the quiet tree read as new to the hundredth); the old
+    spot alone takes all four back to 0. The look-ahead will not touch them. NOT RULED YET what it is: an edge
+    a person hears at the limiter's cuts, or a bound set against a listener that stands elsewhere (the row's
+    reference is the same build with every model off). Asked of L: clips for the owner (the turbo six's tour at
+    the limiter: old, new, the old spot) and what the bound of a Places row is measured against, from the code.
+  - L's predictions, written first: five of them wrong and said so (rows 3 to 6 "same rate"; the V8's new count;
+    rows 3 to 6 back to old without true levels and without the limiter).
+  - `Known.h`'s nine rows are restated by the steward from this table (its own push).
+  - Earlier today, the steward's rerun of the five rows that LEFT `Known.h` on 26 Nov on "0 of 17" by the old
+    measure: all five 0 of 17 in the judge's measure on `main`'s sim; the cures stand (5d388221, docs).
 - **28 Nov 17:17 UTC: THE METHOD QUESTION IS SETTLED BY ONE ROW RUN BOTH WAYS (the steward).** On the steward's
   machine and trees, L's own command (`tests/sim/combo/spread.sh`) gives L's figures exactly for the turbo six's
   3-2 (2 then 1 of 17; medians 2.06 then 2.10); `[.boundproof]` gives 2 then 2 (2.18 then 2.32). The machine
