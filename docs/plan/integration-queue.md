@@ -3080,6 +3080,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 17:50 UTC: X-065 RERUN IN THE JUDGE'S MEASURE (L, `scripts/combo-spread.sh` at 383a96a6): THE LEAD'S RULING
+  OF 27 Nov IS WRONG FOR FOUR ROWS, AND X-065 HAS TWO PARTS.** Counts over of 17, old (efec3052) then new
+  (3ba103f4), medians in brackets:
+  - Rows 1, 2, 7 (the shift's click with `sound.model`): 2 then 2 (2.18, 2.32; bound 2.67); 1 then 3 (2.02,
+    2.07; 2.67); 1 then 5 (2.13, 2.43; 3.04; p 0.18). Same rate: sometimes-rows, not item 20's. This part of
+    the 27 Nov ruling stands.
+  - Rows 3 to 6 (the turbo six's tour at the rev limiter with `sound.model`): 0 then 7 (2.38, 2.91); 0 then 1
+    (2.25, 2.65); 0 then 1 (2.27, 2.57); 0 then 1 (2.22, 2.63); bound 2.97. **They MOVED with item 20.** "The
+    seven triples are not item 20's" was ruled on `spread.sh`'s figures and is withdrawn for these four.
+  - The rotary 0 then 15 (1.79, 2.61; bound 2.35); the V8 0 then 4 (2.15, 3.09; 3.35).
+  - Each part of item 20 turned back alone (rotary | V8 | rows 3 to 6): true levels back: 0 | 0 | 8 1 1 1; the
+    old spot back: 7 | 0 | 0 0 0 0; the fold removed: 16 | 0 | 5 0 1 0; the limiter out of play (the quiet tree):
+    0 | 0 | 8 1 1 1.
+  - **X-065a, the output limiter under true levels:** the two archetype rows. Both 0 of 17 with the limiter out of
+    play and with true levels turned back. The look-ahead design stands for them, its first prediction restated
+    in the judge's measure (rotary 0 to 1 of 17, V8 0 to 1; two or more on either means the design is wrong). On
+    the rotary the old spot alone still leaves 7 of 17: the page is to say what the look-ahead leaves there.
+  - **X-065b, the near spot (the Tailpipe camera's boundary microphone 0.5 m behind the mouth):** rows 3 to 6.
+    The limiter does not act there (true levels back and the quiet tree read as new to the hundredth); the old
+    spot alone takes all four back to 0. The look-ahead will not touch them. NOT RULED YET what it is: an edge
+    a person hears at the limiter's cuts, or a bound set against a listener that stands elsewhere (the row's
+    reference is the same build with every model off). Asked of L: clips for the owner (the turbo six's tour at
+    the limiter: old, new, the old spot) and what the bound of a Places row is measured against, from the code.
+  - L's predictions, written first: five of them wrong and said so (rows 3 to 6 "same rate"; the V8's new count;
+    rows 3 to 6 back to old without true levels and without the limiter).
+  - `Known.h`'s nine rows are restated by the steward from this table (its own push).
+  - Earlier today, the steward's rerun of the five rows that LEFT `Known.h` on 26 Nov on "0 of 17" by the old
+    measure: all five 0 of 17 in the judge's measure on `main`'s sim; the cures stand (5d388221, docs).
 - **28 Nov 17:17 UTC: THE METHOD QUESTION IS SETTLED BY ONE ROW RUN BOTH WAYS (the steward).** On the steward's
   machine and trees, L's own command (`tests/sim/combo/spread.sh`) gives L's figures exactly for the turbo six's
   3-2 (2 then 1 of 17; medians 2.06 then 2.10); `[.boundproof]` gives 2 then 2 (2.18 then 2.32). The machine
