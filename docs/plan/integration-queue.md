@@ -2992,6 +2992,66 @@ excess at the run's single largest step (v.stepExcess), not the judge's per-even
   twin's rows; the shipped builds' rows and X-055's (X's per-event survey); item 16's evidence rows (the steward's
   BOUNDPROOF runs); the lead's own 17 draws of the three-cylinder.
 
+**Every "N of 17" since spread.sh, by the tool that drew it** (the steward, 28 Nov; listed from the text and git, not
+re-measured). The times: spread.sh d6e09b38 at 07:49; its two-tree mode 60b1eb7c at 10:37; part B, the per-event judge
+and per-event `[.boundproof]`, 5f9d7431 at 11:10; `[.boundproof]`'s corpus mode 93b76f5a at 14:57. spread.sh never had a
+per-event mode.
+
+(a) **Cures and "0 of 17" acceptances on spread.sh after part B: to rerun in the judge's measure (not run yet; the
+lead says which).**
+1. **X-051's stand-in table**, the 30-pass tree. Stated as spread.sh's (this queue: "X's spread.sh in its two-tree
+   mode"; x051-valve-solve.md: "spread.sh, 17 copies, one hand"). Published 11:39 and 11:48; drawn after 10:37; drawn
+   before or after 11:10 is not stated.
+   - X-049 valve+exhaust+sound pull, 2 to 0;
+   - X-043 tour 11 to 0 and pull 7 to 0;
+   - with X-048 14 to 8, X-030 13 to 9, X-031 7 to 2, X-044 11 to 12, X-041 lift 3 to 3, the rally five 1 to 1.
+   - Called "cured on the stand-in", with "no verdict until the real solve".
+2. **x051-valve-solve.md, Acceptance 2** (432cfc3a, 12:34): X-043 "cured, read per event" at 0 of 17 on both rows,
+   while it names "X's spread.sh, 17 copies, the two-tree mode" as the instrument. The two measures are conflated: rerun.
+3. **X-043 on G's secant tree** (this queue, 12:34): pull 7 to 0, tour 11 to 0 "at its own event". The tool is not
+   stated; the wording is per event, and item 2 names spread.sh. Rerun.
+4. **X-049's row and X-041's tour lift left Known.h** (the cam swap, 11:46; lift-matched, 13:41): X-049 2 to 0, X-041
+   3 to 0. The tool is not stated ("copies over the nightly bound"). Rerun.
+5. **X-065** (L, 27 Nov): spread.sh, stated. Already suspended by the lead; L reruns it with scripts/combo-spread.sh.
+6. **The rule's text** (docs/handoffs/x-combo.md:18, written before part B): "a cure is accepted only as 0 of 17
+   (tests/sim/combo/spread.sh...)". To be restated to name the judge's measure.
+
+On the lead's record: X-051 is CONFIRMED spread.sh. X-043 is CONFIRMED for the stand-in; its secant-tree cure is
+unstated. X-049 is PARTLY: its stand-in 0 is spread.sh's, its first 0 (10:36) came before part B, and its removal from
+Known.h rests on tables whose tool is not stated.
+
+**Item 16's rows (X-048 as built, three-cylinder and kei): the judge's measure.**
+- The steward's real-code runs were `[.boundproof]`. The steward's probe script set BOUNDPROOF="corpus <stem> pull"
+  and BOUNDPROOF="v8 pull fuel.model+ecu.model" with BOUNDPROOF_DT, the 17.
+- The lead's own check was "([.boundproof], corpus mode, the reference store off)", in the lead's message of 27 Nov
+  13:49.
+- The FREEZE STATE's "item 16's rows unknown" can read: `[.boundproof]`, the judge's measure; no rerun.
+
+(b) **Rates kept in Known.h, by tool.**
+- **spread.sh, stated:** the nine rows entered 27 Nov from L's table (X-048 three, X-052 four, X-065 two). Corrected
+  from L's rerun, as their own push. Known.h's comment over them says "per event", which is WRONG (the steward's words):
+  corrected in the same push.
+- **`[.boundproof]` / `[.flipproof]`, stated or worded "per EVENT":**
+  - part B's rows of 11:11: X-044 5, 2, 5, 2 and 8; X-052 6, 3, 1; X-053's flips 3 and 10 (`[.flipproof]`);
+  - the mild twin's rows of 14:25: X-044 1, 1; X-030 1, 1; X-048 4, 1, 1, 3;
+  - the shipped builds' pairs (left with item 16);
+  - X-055's rows (the 18:11 survey, BOUNDPROOF stated);
+  - the part C tables (part-c.md: "How read: `[.boundproof]`");
+  - the automatic pull and X-058.
+- **Neither script (drawn 07:30, before spread.sh existed):** X's 26 Nov spreads on fb32d4fc: X-031 6, X-030 12, X-043
+  11, the rally five 1, X-041 lift 3, X-044 11. They are the whole run's measure, the old judge's. They stay as
+  written, with that named.
+- **Not stated, the old judge's measure by their hour (08:07 to 10:08, before part B):**
+  - part A's comparison (6 to 9, 12 to 15, 11 to 11, 1 to 5, 3 to 3, 11 to 11) and the "under the nightly bound ...
+    13/7/5/11/11 of 17" figures in Known.h;
+  - the 10:08 new reds: X-043 pull 7 and 3; X-048 2, 4, 14, 8; X-049 2.
+  - Likely spread.sh's.
+- **Not stated, after part B:** the lift-matched and twin X-048 entries of 13:41 (2, and 2 and 3 of 17), worded "over
+  its nightly bound", not "per event".
+
+(c) **Not row rates:** X-054's planted-click detection counts (7, 17, 14 of 17; 0 to 15), and the truck pull's "0 / 17"
+stalls (GEARPROBE).
+
 **The schedule's hour.** build.yml's schedule says `cron: "23 3 * * *"` (03:23 UTC). GitHub delivers it here about
 nine hours late: the 27 Nov run was created at 12:46:08Z and the 28 Nov run at 11:59:21Z. Plan on a nightly soak
 between about noon and 14:00 UTC, not on 03:23.
