@@ -59,9 +59,11 @@ its sources, and the predictions, written before any code.
     on the rotary. The spot and true levels move the median too (noTL 2.07, noSpot 2.34, against old's 1.79). Under
     the bound of 2.70 only the limiter's share takes copies over.
   - The V8 moved by median (+0.26 of its bound) but takes no copy over.
-  - **B alone does not clear the rotary:** 2 of 17 over (Fisher p 0.66 against new's 4, "same rate"), median 2.43,
-    with the limiter still about 8 dB deep on the rev limiter. So under B the look-ahead is still needed for the
-    finding, not only for the sound.
+  - **B leaves the rotary at 2 of 17, median 2.43 (0.90 of the bound).** By docs/testing.md's one-tree rule that is a
+    sometimes-row, not a finding. At 17 draws it cannot be told from new's 4 (Fisher p 0.66) nor from old's 0
+    (p 0.48). The limiter is still about 8 dB deep on the rev limiter there, so the look-ahead stays in the design
+    under A and under B. Whether B alone would be enough for the row is not settled by this, and need not be: both
+    options carry the look-ahead (the lead, 28 Nov 22:11).
 - **No look-ahead prototype exists.** Nothing of one was built or pushed; the predictions below are untested.
 
 ## What was found under the old bound (kept for the record; frozen copies of sim/: old = efec3052, new = 3ba103f4)
