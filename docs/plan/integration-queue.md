@@ -3080,6 +3080,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 20:23 UTC: X-068's COUNT CORRECTED, AND THE MAPPING RULED (the steward's page, section 7, at 5e386306).**
+  - **62 findings, 29 sometimes-rows, 29 at 0 of 17, not 78 / 35 / 7** (the 20:03 entry). The first count took
+    every window over its bound as over; the judge already accepts an upshift's spark cut under `ecu.model`
+    without `fuel.model` (the lead's shift-cut ruling, `Report.cpp`'s `shiftCutRuled`). With those windows out,
+    22 of the 35 such rows read 0 of 17. The lead had told the owner 78 and "51 at gear changes": corrected.
+  - X's harness and the steward's variant agree on all ten rows of X's cache proof (two looked different by a
+    flag printed for a basis: X's report's slip, said by X). The cache proof on its subset: every figure
+    identical with the store off and on, 20 of 20 cases, store format 2.
+  - The mapping: 146 entries on 91 rows, one an event family a row is over in. Existing numbers: X-048 34, X-030
+    10, X-031 7, X-044 7, X-043 4, X-052 3, X-041 2, X-055 2, X-065a 1. Where two fit (18 entries), one fixed
+    order and both named, "not separated": `boost.model` in the set: X-048; else the V8's pull downshift with
+    fuel+ecu: X-031; else X-044.
+  - **New numbers:** X-069 the lift on the pull (N2 for the mild six's boost rows); X-070 the start (two
+    sometimes-rows; the integrator's list); X-071 "the rest" (eight; the integrator's list); X-072 `car.model`
+    with neither `boost.model` nor `ecu.model` on a pull: upshift, downshift and the limiter (18 entries; the
+    steward); X-073 an upshift or the limiter with none of the three (three; the integrator's list); X-074 a
+    cut without `ecu.model`: the mild six's tour with `boost.model` (N2).
+  - Seven rows are over on windows bounded by time or by the whole run, not by name (the flat-plane V8's pull
+    limiter above all): they say so and are not counted as proved like for like.
+  - Before the soak: the count of rows over the whole nightly that fall back and replay their reference, and
+    the time it adds; over about ten minutes, one replay a shard process.
+  - Then X's one push (the judge, its proofs, `Known.h`), the soak on it, `main` on three greens and its own run.
 - **28 Nov 20:03 UTC: X-068's 17 COPIES ARE IN (the steward; `docs/plan/x068-like-for-like-bound.md` section 6, pushed
   38996ec3): 120 ROWS UNDER THE RESTATED BOUND: 78 FINDINGS, 35 SOMETIMES-ROWS, 7 AT 0 OF 17.** `main`'s sim; the
   steward's variant's bound, equal to X's code to the digit on the six proof rows.
