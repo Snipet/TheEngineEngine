@@ -2968,6 +2968,18 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 17:17 UTC: THE METHOD QUESTION IS SETTLED BY ONE ROW RUN BOTH WAYS (the steward).** On the steward's
+  machine and trees, L's own command (`tests/sim/combo/spread.sh`) gives L's figures exactly for the turbo six's
+  3-2 (2 then 1 of 17; medians 2.06 then 2.10); `[.boundproof]` gives 2 then 2 (2.18 then 2.32). The machine
+  plays no part. `spread.sh` reads `v.stepExcess`, the run's single largest step wherever it falls, **which is
+  the reading the judge used before the per-event judge went in on 26 Nov; the judge now fails a row on each
+  event window's worst step (`Combo.cpp:1148-1157`).** So `spread.sh` has measured the old judge since then. For
+  the rotary the limiter's window is over in 15 copies while the run's largest step mostly lies elsewhere: hence
+  3 of 17 by one and 15 by the other. L's page carries the note that its predictions are suspended (feab223e).
+  - In hand: the steward pushes its script and fixes or labels `spread.sh`; L reruns X-065's table with it; the
+    steward lists every "N of 17" since `spread.sh` was written, with the tool that drew it, and names the cures
+    called on "0 of 17" by `spread.sh` after the per-event judge (X-049, X-043 and X-051 by the lead's record;
+    item 16's rows unknown). Those are rerun in the judge's measure on the lead's word, after the list.
 - **28 Nov 17:13 UTC: THE TWO MEASURES OF X-065 ARE EXPLAINED: L's WAS NOT THE JUDGE's. THE JUDGE's FIGURES ARE THE
   STEWARD's.** L's answer, from its files: its "17 draws" came from `tests/sim/combo/spread.sh`, which takes
   `tee-fuzz --play`'s first "excess:" line: the excess at the run's single largest step, counted against bounds
