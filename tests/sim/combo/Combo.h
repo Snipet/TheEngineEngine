@@ -261,6 +261,17 @@ namespace combo
         // row written before the field: its coverage unchanged)
         const char* event = nullptr;
     };
+    // The Known.h records that apply to a row (its combination, build and scenario match), whatever their check and
+    // event; and whether one of them holds a failure of that row (its check and event match)
+    std::vector<const Known*> knownRecords(const std::string& comboName, const std::string& build, const std::string& scenario);
+    bool knownHolds(const Known& record, const Failure& failure);
+    // The silent records (the lead's ruling, 28 Nov 21:26): per record and played row, one that holds none of the row's
+    // failures. Counted by report() over a case (reset at each case's start), printed at a nightly case's end as
+    // "known records silent: N of M played"; never a failure (docs/testing.md)
+    void resetSilentKnown();
+    int silentKnown();
+    int playedKnown();
+    void countKnown(int played, int silent);
     const Known* known(const std::string& comboName, const std::string& build, const std::string& scenario,
                        const std::string& check, const std::string& event = std::string());
 

@@ -343,8 +343,9 @@ const Known kKnown[] = {
      "a cut without ecu.model: cut on the tour, a finding: 4 of 17 over, median 0.93; this family 4 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound))", "cut"},
     {"X-074", "2026-11-28", "none: the integrator's list", "engine.wallHeat+car.model+voices.model", "turbo-six-mild", "tour", "click",
      "a cut without ecu.model: cut on the tour, a sometimes: 1 of 17 over, median 0.74; this family 1 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound))", "cut"},
-    {"X-048", "2026-11-26", "N2 (boost.model)", "all", "turbo-v8-dual", "pull", "click",
-     "upshift on the pull, a finding: 3 of 17 over, median 0.93; this family 3 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound)); two fit, not separated: also X-030 (the steward (the ECU's shift cut)); filed X-048 (N2 (boost.model))", "shift 2-3"},
+    // (all / turbo-v8-dual / pull's upshift, 3 of 17: its over windows are click-shift-cuts at the 2-3, held by X-030's
+    // family entry, +fuel.model+ecu.model / * / pull, since "all" holds fuel.model; no record of its own: the steward's
+    // re-read on 7c9f9b44, 28 Nov)
     {"X-048", "2026-11-26", "N2 (boost.model)", "boost.model+fuel.model+car.model", "turbo-v8-dual", "pull", "click",
      "upshift on the pull, a finding: 4 of 17 over, median 0.84; this family 4 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound))", "shift 2-3"},
     {"X-048", "2026-11-26", "N2 (boost.model)", "boost.model+fuel.model+ecu.model", "turbo-v8-dual", "pull", "click",

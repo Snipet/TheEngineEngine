@@ -1546,6 +1546,42 @@ namespace combo
         }
     } // namespace
 
+    std::vector<const Known*> knownRecords(const std::string& c, const std::string& build, const std::string& scenario)
+    {
+        std::vector<const Known*> out;
+        for (const Known& k : kKnown)
+            if (k.id != nullptr && comboMatches(k.combo, c) && matches(k.build, build) && matches(k.scenario, scenario))
+                out.push_back(&k);
+        return out;
+    }
+
+    bool knownHolds(const Known& k, const Failure& f)
+    {
+        return matches(k.check, f.check) && (k.event == nullptr || f.event == k.event);
+    }
+
+    namespace
+    {
+        int gPlayedKnown = 0, gSilentKnown = 0;
+    }
+    void resetSilentKnown()
+    {
+        gPlayedKnown = gSilentKnown = 0;
+    }
+    int silentKnown()
+    {
+        return gSilentKnown;
+    }
+    int playedKnown()
+    {
+        return gPlayedKnown;
+    }
+    void countKnown(int played, int silent)
+    {
+        gPlayedKnown += played;
+        gSilentKnown += silent;
+    }
+
     const Known* known(const std::string& c, const std::string& build, const std::string& scenario,
                        const std::string& check, const std::string& event)
     {

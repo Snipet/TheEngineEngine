@@ -40,6 +40,17 @@ namespace
                 if (tag.original == Catch::StringRef("nightly"))
                     nightly = true;
             combo::setNightlyCase(nightly);
+            combo::resetSilentKnown();
+        }
+        // a nightly case's tally of silent Known.h records (the lead's ruling, 28 Nov 21:26): a figure of the night
+        void testCaseEnded(const Catch::TestCaseStats& stats) override
+        {
+            bool nightly = false;
+            for (const auto& tag : stats.testInfo->tags)
+                if (tag.original == Catch::StringRef("nightly"))
+                    nightly = true;
+            if (nightly && combo::playedKnown() > 0)
+                std::printf("known records silent: %d of %d played\n", combo::silentKnown(), combo::playedKnown());
         }
     };
 } // namespace

@@ -74,14 +74,36 @@ namespace combo
                           byTime > 0 ? " | fallback by time" : "", byWhole > 0 ? " | fallback to the whole run" : "");
         else
             std::snprintf(margin, sizeof margin, "excess n/a");
+        // the records of Known.h that apply to this row and hold none of its failures (the lead's ruling, 28 Nov 21:26:
+        // per record, where the row was played; a note, never a failure): on one sim tree the nominal draw reads the same
+        // every night, so a record silent tonight stays silent until the tree changes, and a silent record nominates a
+        // cure as a red row nominates a finding
+        std::string silent;
+        {
+            const auto records = knownRecords(c, build, scenario);
+            int quiet = 0;
+            for (const Known* k : records)
+            {
+                bool held = false;
+                for (const Failure& f : v.failures)
+                    held = held || knownHolds(*k, f);
+                if (!held)
+                {
+                    ++quiet;
+                    silent += std::string(silent.empty() ? " | known silent: " : ", ") + k->id + " " +
+                              (k->event != nullptr ? k->event : "(any event)") + " " + k->check;
+                }
+            }
+            countKnown(static_cast<int>(records.size()), quiet);
+        }
         std::printf("combo | %-40s | %-13s | %-12s | step %5.1f | dc %.4f | idle %s | revs %s | %.2f R | %4.1f %% core | "
-                    "%s | %s\n",
+                    "%s | %s%s\n",
                     c.c_str(), build.c_str(), scenario.c_str(), v.stepMax, v.dcMax, idle, revs,
                     r > 0 ? v.coreShare / r : 0.0, 100.0 * v.coreShare,
                     v.failures.empty() ? "ok" : (v.failures.size() == static_cast<std::size_t>(knownOf(v, c, build, scenario))
                                                      ? "ok (known findings only)"
                                                      : "FAILED"),
-                    margin);
+                    margin, silent.c_str());
         std::fflush(stdout);
         // a row a run for the measurements' table (docs/measurements/combo/), under out/ (never committed)
         {
