@@ -618,6 +618,10 @@ The lead accepted section 7 with these rulings:
 (+fuel+ecu / v8 / pull). One mild-six row stays X-048's, through its event-less entry (wallHeat+valve+boost / mild six
 / pull).
 
+**The event-less entries that take an entry from the rules:** 12 entries on 7 new rows, 11 to X-031 and 1 to X-048.
+(Commit 260b2632's message also names X-041. That is wrong: the rally five's tour is a row that stays, numbered by
+rule 1.)
+
 **"The rest", as a window:** the whole running stretch. A sample is judged there only if it lies in no other event's
 window: not the start (to 2 s after the key), a flip, a shift (0.3 s either side of a gear change), a limiter
 episode, an ECU cut, or a lift (0.05 s before to 0.5 s after the throttle falls through 0.1). It is the steady
