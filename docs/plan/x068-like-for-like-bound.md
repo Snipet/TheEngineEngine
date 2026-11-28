@@ -819,3 +819,44 @@ For the 4 X-030 entries below, X's binary decides click against click-shift-cut,
 | engine.wallHeat+fuel.model+ecu.model|v8|tour | sometimes (1, 0.75) | cut | 1 | cut | X-044 |  |
 | fuel.model+ecu.model+voices.model|v8|tour | sometimes (1, 0.75) | cut | 1 | cut | X-044 |  |
 | fuel.model+ecu.model|v8|tour | sometimes (1, 0.75) | cut | 1 | cut | X-044 |  |
+
+## 9. Re-read on X's binary (7c9f9b44, the restated judge; 28 Nov 21:19:58 to 21:26:42 UTC)
+
+The rows below were read with `[.boundproof]` and `[.flipproof]` at the 17 nudges, in a dev build of 7c9f9b44 (its own
+worktree). A copy is over where a window reads "over", except a "click-shift-cut" window in a set with ecu.model and
+without fuel.model (the shift-cut ruling).
+
+| row | X's binary, over of 17 | the steward's variant | over windows: event (basis, check) |
+|---|---|---|---|
+| all / small-four / pull | 0 | 0 | none |
+| all / turbo-v8-dual / pull | 3 | 3 | shift 2-3 ×3 (by name, click-shift-cut) |
+| wallHeat+boost+ecu / mild six / pull (X-069, X-048) | 13 | 13 | shift 3-2 ×9, lift ×11 (by name, click) |
+| custom+exhaust+car / mild six / pull (X-070) | 2 | 2 | start ×2 (by name, click) |
+| exhaust+ecu+sound / turbo-six / tour (X-071) | 3 | 3 | the rest ×3 (by name, click) |
+| wallHeat+car+sound / turbo-v8-dual / pull (X-072) | 16 | 16 | limiter ×21, shift 2-3 ×9, shift 1-2 ×2 (by name; 28 click, 4 click-shift-cut by car.flags, not ruled) |
+| wallHeat+exhaust+voices / v8 / pull (X-073) | 1 | 1 | shift 2-3 ×1 (by name, click) |
+| custom+boost+sound / mild six / tour (X-074) | 6 | 6 | cut ×6 (by name, click) |
+| boost+exhaust+sound / mild six / pull (X-048) | 13 | 13 | shift 2-3 ×11, 3-2 ×6, 1-2 ×3, the rest ×1 (by name, click) |
+| valve+fuel+ecu / v8 / pull (X-031) | 14 | 14 | 1-2 ×8, 3-2 ×7, 2-3 ×3, lift ×1 (by name; 8 click, 11 click-shift-cut) |
+| wallHeat+ecu+voices / v8 / pull (X-069, the tie row) | 1 | 0 | lift ×1 (by name, click): the tie at -0.11 K, unrounded over, as X said |
+| flip engine.wallHeat / turbo-six | 6 | (not run) | flip ×6 (by time: the reference has no flip); X-053 |
+| flip exhaust.model / turbo-six | 15 | (not run) | flip ×23 windows (by time); X-053 |
+
+- Every over-of-17 count agrees with the variant, except the tie row, which is resolved as X said.
+- Every over window's basis agrees with the table.
+- The "all" rows agree. The variant read "all" as every switch.
+- **all / turbo-v8-dual / pull:** all three of its over windows are "click-shift-cut". The set holds fuel.model, so the
+  ruling does not accept them, but X-030's family entry (+fuel+ecu, pull, click-shift-cut) matches them. They are X-030's,
+  not the X-048 that section 8's order gave.
+- **valve+fuel+ecu / v8 / pull:** its 11 click-shift-cut windows are likewise held by X-030's family entry. Its 8 click
+  windows are held by X-031.
+- **The two flip rows** are judged by time, as the reference has no flip. Like rule 4's rows, they are not proved like
+  for like.
+
+**Against the prediction (21:18:41 UTC):**
+- Right:
+  - all / small-four at 0;
+  - all / turbo-v8-dual at 3, at shift 2-3;
+  - both flips over in at least 1 of 17, X-053 unchanged;
+  - the sample within 1 and on the same basis.
+- Wrong: "all click" for all / turbo-v8-dual. All three are click-shift-cut, held by X-030's family entry.
