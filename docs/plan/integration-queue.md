@@ -3080,6 +3080,24 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 17:58 UTC: THE OUTPUT LIMITER'S DEPTH IN PLACES, BY BUILD AND CAMERA (L's renders of `main`'s sim; on its
+  page at 900435c5). The owner's loudness question is wider than two builds.** Median / deepest, dB:
+  - first.json: 0 everywhere (the staging was matched there).
+  - the turbo six: Tailpipe at the rev limiter -19.4 / -20.3; Tailpipe at mid load -11.4 / -12.1; Driver about 0.
+  - the rotary: -18.6 / -19.6; -11.3 / -11.7; Driver 0.
+  - the V8 6.2: -11.9 / -13.7; -1.5 / -2.6; Driver 0.
+  ("Mid load": the dyno at 0.45 of the redline, throttle 0.3.) L predicted the two mid-load cells at 0 to -8
+  and the Driver camera at -5 to -10: both wrong, and said so.
+  - So at the Tailpipe camera, with true levels and the one staging gain, the limiter is 11 dB deep at a third
+    of throttle on two of four builds and 12 to 19 dB at the rev limiter on three: it is doing the levelling
+    the owner ruled out, for every build louder than first.json. At the Driver camera it never acts.
+  - Put to the owner, with L's clips (a probe with the Tailpipe camera's staging 11 dB lower is being rendered):
+    (A) the gain as it is with the look-ahead limiter; (B) the Tailpipe camera's fixed gain set lower, so the
+    limiter is a safety and not the sound, that camera then quieter for a quiet build; (C) a ceiling per build,
+    which is levelling. Theirs to choose; nothing in `sim/` until they do and a window opens.
+  - X-068's measurement: the steward builds the like-for-like judge locally (about three hours) with X, its
+    author, reviewing the variant before it runs at scale (every commit of both halves of the judge is X's;
+    nothing in the notes says the reference was meant to stay whole-run).
 - **28 Nov 17:54 UTC: X-068, THE JUDGE COMPARES A PER-EVENT READING WITH A WHOLE-RUN BOUND; AND A PLACES ROW IS JUDGED
   AGAINST THE OTHER LISTENER.** Found by L reading the code for X-065b; confirmed by the lead's own read of
   `tests/sim/combo/Combo.cpp` at 21c18657.
