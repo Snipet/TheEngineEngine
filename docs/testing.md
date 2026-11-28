@@ -1,0 +1,69 @@
+# Testing: how a soak's red is judged
+
+The lead's ruling of 28 Nov, written down by the steward. It replaces "a second draw before it counts" and "three draws
+nightly near the bound", which were both refused.
+
+## Why a single soak cannot judge a row
+
+- The soak runs each combo row once, at the nominal 293.15 K.
+- On an unchanged sim tree, a row therefore reads the same number every night. For example, the seven sometimes rows
+  of 27 Nov read exactly the same excesses on 28 Nov: 3.39, 2.71, 3.12, 3.16, 3.07, 3.18 and 3.00.
+- A second draw at the same temperature is the same number. A row that passes on one tree and fails on the next has
+  met a change of tree, not a draw.
+- A green log does not mean a known row passed: the soak is also green when Known.h holds the row ("ok (known
+  findings only)").
+
+## The rule
+
+1. **The nominal draw only nominates.** A row over its bound and not in Known.h is a candidate, nothing more. Nothing
+   is called "made by" a commit on the nominal draw alone, and nothing is called "passed" on a green log.
+2. **A candidate is judged by its 17-nudge spread on two trees:** the sim tree of the last green soak, and the tree it
+   went red on. Run each on a frozen copy of that tree (below).
+3. **The verdict:**
+   - **The rate is the same on both trees within the spread:** a sometimes row (the seven of 27 Nov read 5 of 119
+     before and 6 of 119 after). It goes into Known.h under its family, with both rates and the date, saying plainly
+     "not made by" the change.
+   - **The rate moved:** a finding, numbered, with the change that made it (X-065's two read 0 of 17 before and 3 of
+     17 after).
+4. **When it applies.** A soak can go newly red only when the sim tree changes, and the sim tree changes only in a
+   window. So after each window's bake, the first soak's new reds are measured this way before the window is called
+   closed.
+
+## The command (X's spread, `[.boundproof]` in tests/sim/combo/ComboTest.cpp)
+
+A row as a soak prints it, `combo | <switches> | <build> | <scenario> | ... | excess E of B`, is run as follows. The
+two `<tree>`s are each a frozen copy of sim/ at that commit (for example `git archive <sha> sim | tar -x -C <dir>`).
+
+```sh
+DTS="-0.15 -0.13 -0.11 -0.09 -0.07 -0.05 -0.03 -0.01 0 0.01 0.03 0.05 0.07 0.09 0.11 0.13 0.15"
+# a switch triple on an archetype:
+TEE_SIM_DIR=<tree>/sim BOUNDPROOF="<build> <scenario> <switches joined by +>" BOUNDPROOF_DT="$DTS" \
+  build-dev/bin/tee-tests-combo "[.boundproof]"
+# a corpus row as built ("as built" in the soak's line):
+TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DTS" \
+  build-dev/bin/tee-tests-combo "[.boundproof]"
+```
+
+- It prints the reference's bound (twice the lowest of its five copies), then a `window | dT | event | excess | at |
+  over/under` line per event per copy. A row's rate is the number of its event's `over` lines out of 17.
+- A flip row (scenario `flip`) uses `FLIPPROOF="<switch index> <archetype>"` with the same `BOUNDPROOF_DT`
+  (tests/sim/combo/SwitchTest.cpp).
+- Nothing is missing to run a single row on a single tree. Two trees means two runs. Counting the `over` lines per
+  event is a shell one-liner; no tool does the two runs and the count together.
+
+## What the soak's log shows (from 28 Nov)
+
+- The soak tier keeps its test log every night (the artifact tests-linux-x64-soak, seven days). Its LastTest.log holds
+  every row's `combo |` line, green or not.
+- Each line ends with `excess E of B`, the row's worst excess over its firing periods against its bound.
+- That worst excess is the row's worst WINDOW, while Known.h matches per EVENT. So a known row can read over its bound
+  here and still be "ok (known findings only)".
+
+The first such log (run 46155625398, 73924cf3):
+
+- 2280 rows carry an excess and a bound; 415 read n/a.
+- 167 sit at or over 0.85 of their bound. 43 are over it, all known.
+- The three highest, all known:
+  - the rally five's tour as built, 4.25 of 2.49;
+  - the small four's pull with custom+wallHeat+ecu, 4.12 of 2.82;
+  - the flat-plane V8's pull as built, 3.19 of 2.33.

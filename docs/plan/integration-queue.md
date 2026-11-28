@@ -2925,6 +2925,18 @@ of 228.
   known. They concentrate on turbo-six pull 46, turbo-six tour 43, turbo-six-mild pull 26, small-four pull 14, v8 pull
   10 and v8 tour 8.
 
+**RULED (the lead, 28 Nov 17:05): how a soak's red is judged.** Written out in docs/testing.md.
+
+- The soak's nominal draw only NOMINATES a row.
+- A row over its bound and not in Known.h is judged by its 17-nudge spread (`[.boundproof]`, TEE_SIM_DIR on frozen
+  copies) on two trees: the last green soak's and the one it went red on.
+- The same rate on both makes it a sometimes row: into Known.h under its family with both rates, "not made by" the
+  change. A moved rate makes it a finding of the change.
+- Nothing is "made by" a commit on the nominal draw, and nothing "passed" on a green log.
+- A soak goes newly red only when the sim tree changes, in a window. After each window's bake, the first soak's new
+  reds are measured this way before the window is called closed.
+- Refused: a second draw before a red counts (the same number on one tree), and three nightly draws near the bound.
+
 **The schedule's hour.** build.yml's schedule says `cron: "23 3 * * *"` (03:23 UTC). GitHub delivers it here about
 nine hours late: the 27 Nov run was created at 12:46:08Z and the 28 Nov run at 11:59:21Z. Plan on a nightly soak
 between about noon and 14:00 UTC, not on 03:23.
