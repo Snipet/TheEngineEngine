@@ -9,7 +9,64 @@ its sources, and the predictions, written before any code.
 > The 27 Nov figures were spread.sh's excess at the run's single largest step, which reads at or below the judge's;
 > they are withdrawn from this page. The predictions were written before the rerun and are listed right or wrong.
 
-## What was found (frozen copies of sim/: old = efec3052, the tree just before 2f6bbbeb; new = 3ba103f4)
+> **Restated again (28 Nov, 22 h UTC), under the restated judge (X-068: the bound per event, the reference read by
+> the event of the same name, as the case is).** X-065 is now the rotary alone; X-065b is withdrawn and the
+> supercharged V8 has left Known.h. The section directly below has the figures under the restated judge. The
+> sections after it ("What was found" and on) were measured under the old bound (the reference's whole-run worst
+> step against the case's per-event window) and are kept for the record, not as findings.
+
+## X-065a under the restated judge (28 Nov; the rotary, and the V8 as a guard)
+
+- **How measured.** `scripts/combo-spread.sh` with tee-tests-combo, both at 000099df. The build tree is build-dev:
+  preset dev, RelWithDebInfo, Ninja, TEE_BUILD_APP OFF, libsecret not found, libcurl not found. 17 nudges,
+  293.15 ± 0.15 K, the nominal among them; the bound per event ("(event)" in the script's table), 2.70 for the
+  rotary's limiter and 3.64 for the V8's.
+- **The trees** (the git tree hash of each sim/; scratch trees are copies of new with one part turned back):
+
+  | tree | sim/ tree hash | what it is |
+  |---|---|---|
+  | old | ff68cf13 | efec3052, just before item 20 |
+  | new | 22314cde | 3ba103f4, the same as main's sim at 000099df |
+  | noTL | 14f27075 | new, autoLevel's default back to 1 |
+  | noSpot | 33788f8a | new, the Tailpipe camera at its old spot |
+  | noFold | 0fe88717 | new, without the ground fold |
+  | quiet | 9fe0863d | new, the staging × 0.125 (the limiter out of play) |
+  | B | 435decc5 | new, the staging × 0.28183815 (10^(−11/20), choice B's 11 dB; in finish1, so every camera, and these rows play camera 0, the Tailpipe) |
+
+- **The figures** (count over of 17, median, the nominal draw; bound in brackets):
+
+  | tree | rotary, limiter (2.70) | V8, limiter (3.64) |
+  |---|---|---|
+  | old | 0, 1.79 (1.74) | 0, 2.15 (2.56) |
+  | new | 4, 2.61 (2.62) | 0, 3.09 (3.55) |
+  | noTL | 0, 2.07 (1.87) | 0, 2.63 (2.63) |
+  | noSpot | 0, 2.34 (2.29) | 0, 2.28 (2.89) |
+  | noFold | 7, 2.63 (2.35) | 0, 3.01 (3.19) |
+  | quiet | 0, 1.89 (1.63) | 0, 2.63 (2.63) |
+  | B (11 dB lower) | 2, 2.43 (2.57) | 0, 2.59 (2.42) |
+
+- **Predictions** (written 22:01:58Z, before the run; /tmp/claude-0/x065/pred-x068.txt):
+  - Rotary: old 0 to 1, new 2 to 6, noTL 0 to 1, noSpot 0 to 3, noFold 2 to 7, quiet 0 to 1. All RIGHT.
+  - V8: 0 to 1 on every tree. RIGHT: 0 on all six.
+  - B (written 22:08:48Z, before its run; /tmp/claude-0/x065/pred-B.txt): rotary 0 to 2 of 17, median 2.0 to 2.3;
+    V8 0 of 17, median 2.6 to 2.9. Counts RIGHT (rotary 2, at the edge; V8 0). Medians WRONG: rotary 2.43, above the
+    range; V8 2.59, 0.01 under it.
+- **What it says.**
+  - The rotary is red only with true levels AND the new spot AND the limiter in play. Turning back either of the
+    first two, or taking the limiter out of play, gives 0 of 17. The fold is not a cause: without it the rotary is
+    7 of 17, as bad or worse.
+  - The medians, though, are not just the limiter's. new is 2.61 and quiet 1.89, so the limiter's part is about 0.7
+    on the rotary. The spot and true levels move the median too (noTL 2.07, noSpot 2.34, against old's 1.79). Under
+    the bound of 2.70 only the limiter's share takes copies over.
+  - The V8 moved by median (+0.26 of its bound) but takes no copy over.
+  - **B leaves the rotary at 2 of 17, median 2.43 (0.90 of the bound).** By docs/testing.md's one-tree rule that is a
+    sometimes-row, not a finding. At 17 draws it cannot be told from new's 4 (Fisher p 0.66) nor from old's 0
+    (p 0.48). The limiter is still about 8 dB deep on the rev limiter there, so the look-ahead stays in the design
+    under A and under B. Whether B alone would be enough for the row is not settled by this, and need not be: both
+    options carry the look-ahead (the lead, 28 Nov 22:11).
+- **No look-ahead prototype exists.** Nothing of one was built or pushed; the predictions below are untested.
+
+## What was found under the old bound (kept for the record; frozen copies of sim/: old = efec3052, new = 3ba103f4)
 
 - **The nine rows, old against new** (count over of 17, median, the nominal draw):
 
@@ -49,7 +106,11 @@ its sources, and the predictions, written before any code.
     wrong: rows 4 and 6 fell halfway).
   - **The two archetype rows: the output limiter.** With the limiter out of play (quiet), and with true levels turned
     back (noTL), both pass at 0 of 17, the new spot and fold kept. The design below stands for them.
-  - **Rows 3 to 6 (X-065b): the near spot, not the limiter.** The limiter does act on the turbo six's tour (a render of
+  - **WITHDRAWN, 28 Nov (X-065b).** Under the restated judge all four rows are 0 of 17 on main's sim (the steward:
+    medians 0.70, 0.72, 0.75 and 0.80 of the bound). They were over only because the judge compared a per-event
+    reading with a whole-run bound. The counts below with each part turned back were true readings of that
+    mismatched judge, and they are kept as such, not as a finding about the sound.
+  - ~~**Rows 3 to 6 (X-065b): the near spot, not the limiter.**~~ The limiter does act on the turbo six's tour (a render of
     row 3, tour.json: −19.7 dB median at the rev limiter on new, −14.4 with the old spot, idle on old). But taking it
     out of play changes nothing: noTL and quiet read the same as each other, the nominal draws to the hundredth, and
     within the spread of new. (My message of 28 Nov said the limiter "does not act" there; that was an inference
@@ -99,10 +160,12 @@ its sources, and the predictions, written before any code.
 
 ## Predictions (written before any code)
 
-1. **The two rows, in the judge's measure (scripts/combo-spread.sh, the 17 nudges).**
-   - Rotary: 0 or 1 of 17, median 1.8 to 2.1 (quiet: 0, 1.89).
-   - V8: 0 or 1 of 17, median 2.5 to 2.8 (quiet: 0, 2.63).
-   - Two or more of 17 on either row means the design is wrong.
+1. **The rotary, and the V8 as a guard, under the restated judge (scripts/combo-spread.sh, the bound per event).**
+   - Rotary: 0 or 1 of 17 over 2.70, median 1.8 to 2.1, that is 0.67 to 0.78 of the bound (quiet: 0, 1.89).
+     Two or more of 17 means the design is wrong.
+   - V8 (guard): 0 of 17 over 3.64, as on every tree now. One or more means the look-ahead has made it worse.
+   - (Superseded: the prediction of 28 Nov 18 h for both rows under the old bound, rotary 0 to 1 and V8 0 to 1, with
+     rows 1 to 7 unchanged. Rows 3 to 6 are no longer findings, and the V8 is no longer red.)
    - Why 0 to 1 on the rotary although the old spot alone leaves it at 7 of 17 (median 2.34): the old-spot tree keeps
      true levels, and there the limiter is still 11 dB deep (median, on the rev limiter); the rotary's 7 of 17 is the
      limiter's knee at a smaller depth. With the limiter out of play at the NEW spot (quiet: 0 of 17, 1.89; noTL:
@@ -208,6 +271,17 @@ never touches it. At the Driver camera none of them does.
   against the reference engine as heard by the reference listener, so a change in Places is seen, and so is the
   distance between the two listeners. Which of the two the rows should judge is not mine to propose.
 
+## The owner's choice at the Tailpipe camera (open): what each does to the staging the limiter sees
+
+- **A, the gain as it is, with the look-ahead limiter.** The staging stays at 1.531. The limiter sees what it sees
+  now: per the depth table below, 12 to 19 dB of reduction on the rev limiter for the turbo six, the rotary and the
+  V8, and 11 dB at mid load for the turbo six and the rotary. Only the shape of the attack changes.
+- **B, a lower fixed gain at that camera.** The staging is lowered by one fixed amount at the Tailpipe camera. With
+  11 dB (the probe of clips9), the limiter sees about 0 dB of reduction at mid load and about 8 dB on the rev limiter
+  for the turbo six and the rotary. first.json is 11 dB quieter there, and the hot builds 1 to 2 dB quieter.
+- **C, a ceiling per build.** The staging the limiter sees is set per build, so that each build's loudest moment
+  stays near the limiter's threshold. That is levelling.
+
 ## The question for the owner (not in this design)
 
 A per-build ceiling that only falls would take the hot builds out of the limiter's depth. It is levelling by another
@@ -229,7 +303,7 @@ They are in the scratchpad of session 01LFAGgSygRoYnUE3ciPH5pw, `clips7/`, in tw
 The quiet probe sounds like new without the limiter's knee, so it is the sound the cure aims at on the pulses'
 attacks.
 
-## Clips for X-065b (row 3, engine.wallHeat + sound.model + voices.model on the turbo six; the tour at the rev limiter)
+## Clips for X-065b (WITHDRAWN 28 Nov with X-065b; kept because the owner has them) (row 3, engine.wallHeat + sound.model + voices.model on the turbo six; the tour at the rev limiter)
 
 In the same scratchpad, `clips8/`, 4.9 to 6.9 s of tour.json (render of row 3's build), unmatched and matched (RMS to
 the old tree's clip): `x065b-turbo-six-tour-limiter-{1-old-tree, 2-new-tree, 3-PROBE-new-tree-old-tailpipe-spot}`.
