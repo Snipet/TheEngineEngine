@@ -2943,6 +2943,26 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 17:12 UTC: X-065's NUMBERS: A SECOND MEASUREMENT DISAGREES WITH L's IN SIZE (NOT IN KIND). BOTH SETS STAND
+  SIDE BY SIDE UNTIL THE METHODS ARE RECONCILED.** The steward, writing the script the rule needs, ran the test's
+  own tool (`[.boundproof]`, built from fc71366a) on frozen copies by git archive (old = 2f6bbbeb^ = efec3052,
+  new = 3ba103f4; they differ in item 20's three files), 17 nudges from -0.15 to +0.15 K with the nominal among
+  them, each copy's value the named event's worst window:
+  - valve.model+boost.model+sound.model / turbo-six / pull, shift 3-2: the steward 2 then 2 of 17, medians 2.18
+    then 2.32 (bound 2.67). L's of 27 Nov: 2 then 1, medians 2.06 then 2.10.
+  - as built / rotary-twin-na-side-port / tour, the limiter: the steward 0 then 15 of 17, medians 1.79 then 2.61
+    (bound 2.35). L's: 0 then 3, medians 1.52 then 2.10.
+  - The steward's nominal draws on the new tree (3.39; 2.62) are exactly the CI soak's, so its container draws
+    what CI draws. And L's rows 4 and 5 read 0 of 17 on the new tree while the soak's nominal draw there is over
+    on both: L's 17 did not hold that draw, or counted differently, or its harness differed.
+  - The verdicts agree: the triple at the same rate on both trees; the rotary moved by item 20. What is open is
+    the size: by the test's own measure the rotary is over its bound in 15 of 17 draws on what `main` holds.
+  - Asked of L (to the steward and the lead): its exact commands and binary, its 17 temperatures, how the trees
+    were frozen, what excess it tabulated and how "over" was counted, and what "3.39 against 3.37" was against.
+    The steward then reruns one row both ways. Its script stays local and untuned until then.
+  - What follows whatever L answers: the window judges the look-ahead limiter in the test's own measure, so
+    `docs/plan/x065-limiter.md`'s predictions are restated in it before any code.
+  - The steward's rule is written: `docs/testing.md` (new), with the command for one row on one tree.
 - **28 Nov 17:05 UTC: A CORRECTION TO THE 14:23 ENTRY, AND THE RULE FOR A SOAK'S RED ROWS.**
   - The 14:23 entry says the nine rows "each passed their one draw of the night". WRONG, and the lead told the
     owner so. The steward's read of the first kept soak log (run 46155625398 on 73924cf3, artifact
