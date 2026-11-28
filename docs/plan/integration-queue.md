@@ -3080,6 +3080,30 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 20:03 UTC: X-068's 17 COPIES ARE IN (the steward; `docs/plan/x068-like-for-like-bound.md` section 6, pushed
+  38996ec3): 120 ROWS UNDER THE RESTATED BOUND: 78 FINDINGS, 35 SOMETIMES-ROWS, 7 AT 0 OF 17.** `main`'s sim; the
+  steward's variant's bound, equal to X's code to the digit on the six proof rows.
+  - By group (finding / sometimes / 0 of 17): the 29 that stay over 20 / 9 / 0; the 80 new 55 / 25 / 0; the 11
+    that leave on the nominal draw 3 / 1 / 7.
+  - By family: upshift 36 / 19 / 1; downshift 15 / 3 / 0; lift 10 / 6 / 0; cut 6 / 5 / 1; limiter 5 / 0 / 3;
+    start 3 / 1 / 0; the rest 3 / 1 / 2. Shifts on pulls lead: 51 of the 78 findings, on the twin-turbo V8 (17
+    upshift rows), the V8, the two turbo sixes and the small four.
+  - **The seven that leave `Known.h`:** X-065b's four; all / small-four / pull; engine.wallHeat+ecu+car /
+    turbo-six / tour; **and the supercharged 6.2 V8 as built / tour. X-065a is the rotary alone (4 of 17,
+    median 0.97).**
+  - As built, still findings: the rally five's tour limiter (15 of 17); the flat-plane V8's pull limiter (17 of
+    17, but on windows bounded by time or by the whole run, not by name: not counted as proved by the
+    like-for-like bound); the rotary (4 of 17).
+  - X's harness build (local, nothing pushed): to the digit against the steward's on six rows; the default tier
+    594 of 594 under the restated judge (no default row goes over; X had predicted 1 to 6); `[.boundproof]` read
+    the row "all" as no switches: fixed, the two "all" rows to be re-read; `tools/tee-fuzz` keeps the whole-run
+    bound (`tools/` is closed): on the next window's list.
+  - Ruled, how the rows get numbers: a row that stays keeps its number; a new row takes an existing finding's
+    number when its event family and that finding's own switch match (X-048, X-030/X-031, X-044, X-052, X-041,
+    X-065a); a family that fits none gets one new number for the family, from X-069; a row bounded by time or
+    by the whole run says so and is listed apart. The steward proposes the row-by-row mapping for the lead to
+    read before X writes `Known.h`.
+  - Not a regression of this week's work: the old judge's blind side at shifts, made visible.
 - **28 Nov 19:20 UTC: X-065b IS WITHDRAWN: MADE BY THE JUDGE'S MISMATCHED BOUND, NOT BY THE NEAR SPOT.** The steward's
   17 copies on `main`'s sim under the like-for-like bound ruled for X-068 (its own variant: per event by name;
   every window of these rows bounded by name; each nominal copy reproducing the earlier read):
