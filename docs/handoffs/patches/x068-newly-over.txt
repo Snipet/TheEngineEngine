@@ -1,0 +1,585 @@
+# X-068: rows NOT over their bound in the kept soak log (73924cf3) that go over under each restated bound.
+# Measured on checkout 55fc0ecc (sim tree 22314cde, content tree d17e3b18), the nominal 293.15 K, the steward's [.x068] variant (x068-variant.patch).
+# Each line: combo|build|scenario  (worst window's excess / its bound)  the event of that window.
+# a = per event by name, model-0 reference; b = a with the same listener; t = per event by time; tb = t, same listener.
+
+## a: 80 rows
+all|turbo-v8-dual|pull  1.11x  worst shift 2-3
+boost.model+car.model+sound.model|turbo-six-mild|tour  1.06x  worst cut
+boost.model+ecu.model+sound.model|turbo-six-mild|pull  1.16x  worst lift
+boost.model+ecu.model+sound.model|v8|pull  1.05x  worst shift 1-2
+boost.model+ecu.model+voices.model|v8|pull  1.07x  worst shift 2-3
+boost.model+exhaust.model+ecu.model|v8|pull  1.07x  worst shift 2-3
+boost.model+exhaust.model+fuel.model|v8|pull  1.15x  worst lift
+boost.model+exhaust.model+voices.model|turbo-six|pull  1.09x  worst shift 2-3
+boost.model+fuel.model+car.model|small-four|tour  1.01x  worst lift
+boost.model+fuel.model+car.model|turbo-v8-dual|pull  1.12x  worst shift 2-3
+boost.model+fuel.model+ecu.model|turbo-six-mild|pull  1.02x  worst shift 3-2
+boost.model+fuel.model+ecu.model|turbo-six|pull  1.03x  worst shift 2-3
+boost.model+fuel.model+ecu.model|turbo-v8-dual|pull  1.01x  worst shift 2-3
+boost.model+fuel.model+voices.model|v8|pull  1.15x  worst lift
+boost.model+voices.model|turbo-six|pull  1.09x  worst shift 2-3
+car.model+sound.model+voices.model|turbo-v8-dual|pull  1.16x  worst limiter
+ecu.model+car.model+voices.model|turbo-v8-dual|pull  1.05x  worst shift 2-3
+ecu.model+sound.model+voices.model|v8|pull  1.08x  worst shift 1-2
+engine.custom+boost.model+ecu.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.custom+boost.model+exhaust.model|turbo-six-mild|pull  1.17x  worst lift
+engine.custom+boost.model+exhaust.model|turbo-six-mild|tour  1.06x  worst cut
+engine.custom+boost.model+fuel.model|turbo-six-mild|pull  1.05x  worst shift 3-2
+engine.custom+boost.model+sound.model|turbo-six-mild|pull  1.23x  worst lift
+engine.custom+boost.model+sound.model|turbo-six-mild|tour  1.43x  worst cut
+engine.custom+boost.model+voices.model|turbo-six-mild|pull  1.18x  worst lift
+engine.custom+boost.model+voices.model|turbo-six-mild|tour  1.06x  worst cut
+engine.custom+car.model+sound.model|turbo-v8-dual|pull  1.19x  worst shift 2-3
+engine.custom+ecu.model+car.model|turbo-v8-dual|pull  1.03x  worst shift 2-3
+engine.custom+ecu.model+sound.model|turbo-v8-dual|pull  1.00x  worst shift 2-3
+engine.custom+engine.wallHeat+car.model|turbo-v8-dual|pull  1.26x  worst shift 2-3
+engine.custom+engine.wallHeat+ecu.model|turbo-v8-dual|pull  1.38x  worst shift 2-3
+engine.custom+engine.wallHeat+ecu.model|v8|pull  1.06x  worst shift 2-3
+engine.custom+engine.wallHeat+fuel.model|turbo-v8-dual|pull  1.23x  worst shift 2-3
+engine.custom+exhaust.model+car.model|turbo-six-mild|pull  1.01x  worst start
+engine.custom+exhaust.model+fuel.model|turbo-v8-dual|tour  1.18x  worst the rest
+engine.custom+exhaust.model+fuel.model|v8|pull  1.06x  worst lift
+engine.custom+fuel.model+car.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.custom+fuel.model+car.model|turbo-v8-dual|tour  1.03x  worst the rest
+engine.custom+fuel.model+ecu.model|v8|pull  1.15x  worst shift 3-2
+engine.custom+fuel.model+voices.model|turbo-v8-dual|pull  1.24x  worst shift 2-3
+engine.custom+valve.model+intake.model|v8|pull  1.06x  worst lift
+engine.wallHeat+boost.model+ecu.model|turbo-six-mild|pull  1.23x  worst lift
+engine.wallHeat+boost.model+ecu.model|v8|pull  1.04x  worst shift 2-3
+engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull  1.01x  worst shift 3-2
+engine.wallHeat+boost.model+fuel.model|v8|pull  1.15x  worst lift
+engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull  1.02x  worst shift 3-2
+engine.wallHeat+car.model+sound.model|turbo-v8-dual|pull  1.28x  worst shift 2-3
+engine.wallHeat+car.model+voices.model|turbo-six-mild|tour  1.01x  worst cut
+engine.wallHeat+car.model+voices.model|turbo-v8-dual|pull  1.17x  worst limiter
+engine.wallHeat+ecu.model+voices.model|turbo-six-mild|pull  1.01x  worst shift 1-2
+engine.wallHeat+ecu.model+voices.model|v8|pull  1.23x  worst shift 2-3
+engine.wallHeat+exhaust.model+ecu.model|turbo-six|pull  1.05x  worst shift 2-3
+engine.wallHeat+exhaust.model+ecu.model|turbo-v8-dual|pull  1.04x  worst shift 2-3
+engine.wallHeat+exhaust.model+voices.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.wallHeat+exhaust.model+voices.model|v8|pull  1.03x  worst shift 2-3
+engine.wallHeat+fuel.model+ecu.model|v8|pull  1.13x  worst shift 3-2
+engine.wallHeat+fuel.model+ecu.model|v8|tour  1.10x  worst cut
+engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull  1.11x  worst shift 3-2
+exhaust.model+ecu.model+sound.model|turbo-six|tour  1.04x  worst the rest
+exhaust.model+fuel.model+car.model|v8|pull  1.14x  worst shift 3-2
+exhaust.model+fuel.model+ecu.model|turbo-v8-dual|pull  1.01x  worst shift 2-3
+exhaust.model+fuel.model+sound.model|large-diesel|tour  1.01x  worst cut
+fuel.model+ecu.model+car.model|turbo-v8-dual|pull  1.05x  worst limiter
+fuel.model+ecu.model+sound.model|v8|pull  1.08x  worst lift
+fuel.model+ecu.model+voices.model|v8|pull  1.13x  worst shift 3-2
+fuel.model+ecu.model+voices.model|v8|tour  1.10x  worst cut
+fuel.model+ecu.model|v8|tour  1.10x  worst cut
+intake.model+car.model+sound.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+intake.model+ecu.model+voices.model|v8|pull  1.07x  worst shift 2-3
+intake.model+exhaust.model+car.model|turbo-v8-dual|pull  1.10x  worst shift 2-3
+intake.model+fuel.model+ecu.model|small-four|tour  1.30x  worst cut
+intake.model+fuel.model+ecu.model|v8|pull  1.05x  worst shift 3-2
+valve.model+boost.model+fuel.model|v8|pull  1.03x  worst lift
+valve.model+boost.model+sound.model|turbo-six-mild|pull  1.04x  worst shift 2-3
+valve.model+ecu.model+voices.model|turbo-v8-dual|pull  1.06x  worst shift 2-3
+valve.model+ecu.model+voices.model|v8|pull  1.04x  worst shift 1-2
+valve.model+exhaust.model+ecu.model|v8|pull  1.08x  worst shift 2-3
+valve.model+fuel.model+ecu.model|turbo-v8-dual|tour  1.51x  worst cut
+valve.model+fuel.model+ecu.model|v8|pull  1.08x  worst shift 1-2
+valve.model+intake.model+ecu.model|v8|pull  1.10x  worst shift 2-3
+
+## b: 88 rows
+all|small-four|launch  1.02x  worst shift 1-2
+boost.model+car.model+sound.model|turbo-v8-dual|tour  1.00x  worst the rest
+boost.model+ecu.model+sound.model|turbo-six-mild|pull  1.07x  worst shift 1-2
+boost.model+ecu.model+sound.model|v8|pull  1.15x  worst shift 1-2
+boost.model+ecu.model+voices.model|v8|pull  1.07x  worst shift 2-3
+boost.model+exhaust.model+ecu.model|v8|pull  1.07x  worst shift 2-3
+boost.model+exhaust.model+fuel.model|v8|pull  1.15x  worst lift
+boost.model+exhaust.model+voices.model|turbo-six|pull  1.09x  worst shift 2-3
+boost.model+fuel.model+car.model|small-four|tour  1.01x  worst lift
+boost.model+fuel.model+car.model|turbo-v8-dual|pull  1.12x  worst shift 2-3
+boost.model+fuel.model+ecu.model|turbo-six-mild|pull  1.02x  worst shift 3-2
+boost.model+fuel.model+ecu.model|turbo-six|pull  1.03x  worst shift 2-3
+boost.model+fuel.model+ecu.model|turbo-v8-dual|pull  1.01x  worst shift 2-3
+boost.model+fuel.model+sound.model|v8|tour  1.02x  worst lift
+boost.model+fuel.model+voices.model|v8|pull  1.15x  worst lift
+boost.model+voices.model|turbo-six|pull  1.09x  worst shift 2-3
+car.model+sound.model+voices.model|turbo-v8-dual|pull  1.22x  worst limiter
+ecu.model+car.model+voices.model|turbo-v8-dual|pull  1.05x  worst shift 2-3
+ecu.model+sound.model+voices.model|turbo-six|pull  1.02x  worst start
+ecu.model+sound.model+voices.model|v8|pull  1.19x  worst shift 1-2
+ecu.model+sound.model|turbo-six|pull  1.02x  worst start
+engine.custom+boost.model+ecu.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.custom+boost.model+exhaust.model|turbo-six-mild|pull  1.17x  worst lift
+engine.custom+boost.model+exhaust.model|turbo-six-mild|tour  1.06x  worst cut
+engine.custom+boost.model+fuel.model|turbo-six-mild|pull  1.05x  worst shift 3-2
+engine.custom+boost.model+sound.model|turbo-six-mild|pull  1.12x  worst lift
+engine.custom+boost.model+sound.model|turbo-six-mild|tour  1.22x  worst cut
+engine.custom+boost.model+voices.model|turbo-six-mild|pull  1.18x  worst lift
+engine.custom+boost.model+voices.model|turbo-six-mild|tour  1.06x  worst cut
+engine.custom+ecu.model+car.model|turbo-v8-dual|pull  1.03x  worst shift 2-3
+engine.custom+ecu.model+sound.model|v8|pull  1.08x  worst shift 1-2
+engine.custom+engine.wallHeat+car.model|turbo-v8-dual|pull  1.26x  worst shift 2-3
+engine.custom+engine.wallHeat+ecu.model|turbo-v8-dual|pull  1.38x  worst shift 2-3
+engine.custom+engine.wallHeat+ecu.model|v8|pull  1.06x  worst shift 2-3
+engine.custom+engine.wallHeat+fuel.model|turbo-v8-dual|pull  1.23x  worst shift 2-3
+engine.custom+exhaust.model+car.model|turbo-six-mild|pull  1.01x  worst start
+engine.custom+exhaust.model+fuel.model|turbo-v8-dual|tour  1.18x  worst the rest
+engine.custom+exhaust.model+fuel.model|v8|pull  1.06x  worst lift
+engine.custom+fuel.model+car.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.custom+fuel.model+car.model|turbo-v8-dual|tour  1.03x  worst the rest
+engine.custom+fuel.model+ecu.model|v8|pull  1.15x  worst shift 3-2
+engine.custom+fuel.model+voices.model|turbo-v8-dual|pull  1.24x  worst shift 2-3
+engine.custom+valve.model+intake.model|v8|pull  1.06x  worst lift
+engine.wallHeat+boost.model+ecu.model|turbo-six-mild|pull  1.23x  worst lift
+engine.wallHeat+boost.model+ecu.model|v8|pull  1.04x  worst shift 2-3
+engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull  1.01x  worst shift 3-2
+engine.wallHeat+boost.model+fuel.model|v8|pull  1.15x  worst lift
+engine.wallHeat+boost.model+sound.model|turbo-six-mild|pull  1.13x  worst shift 2-3
+engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull  1.02x  worst shift 3-2
+engine.wallHeat+car.model+sound.model|turbo-v8-dual|pull  1.15x  worst limiter
+engine.wallHeat+car.model+voices.model|turbo-six-mild|tour  1.01x  worst cut
+engine.wallHeat+car.model+voices.model|turbo-v8-dual|pull  1.17x  worst limiter
+engine.wallHeat+ecu.model+sound.model|turbo-six-mild|pull  1.00x  worst shift 1-2
+engine.wallHeat+ecu.model+voices.model|turbo-six-mild|pull  1.01x  worst shift 1-2
+engine.wallHeat+ecu.model+voices.model|v8|pull  1.23x  worst shift 2-3
+engine.wallHeat+exhaust.model+ecu.model|turbo-six|pull  1.05x  worst shift 2-3
+engine.wallHeat+exhaust.model+ecu.model|turbo-v8-dual|pull  1.04x  worst shift 2-3
+engine.wallHeat+exhaust.model+voices.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.wallHeat+exhaust.model+voices.model|v8|pull  1.03x  worst shift 2-3
+engine.wallHeat+fuel.model+ecu.model|v8|pull  1.13x  worst shift 3-2
+engine.wallHeat+fuel.model+ecu.model|v8|tour  1.10x  worst cut
+engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull  1.11x  worst shift 3-2
+exhaust.model+ecu.model+sound.model|turbo-six-mild|pull  1.02x  worst shift 2-3
+exhaust.model+ecu.model+sound.model|turbo-six|tour  1.11x  worst the rest
+exhaust.model+fuel.model+car.model|v8|pull  1.14x  worst shift 3-2
+exhaust.model+fuel.model+ecu.model|turbo-v8-dual|pull  1.01x  worst shift 2-3
+exhaust.model+fuel.model+sound.model|large-diesel|tour  1.00x  worst cut
+exhaust.model+sound.model+voices.model|turbo-v8-dual|pull  1.02x  worst lift
+fuel.model+ecu.model+car.model|turbo-v8-dual|pull  1.05x  worst limiter
+fuel.model+ecu.model+voices.model|v8|pull  1.13x  worst shift 3-2
+fuel.model+ecu.model+voices.model|v8|tour  1.10x  worst cut
+fuel.model+ecu.model|v8|tour  1.10x  worst cut
+intake.model+boost.model+sound.model|turbo-six-mild|pull  1.13x  worst shift 2-3
+intake.model+ecu.model+voices.model|v8|pull  1.07x  worst shift 2-3
+intake.model+exhaust.model+car.model|turbo-v8-dual|pull  1.10x  worst shift 2-3
+intake.model+fuel.model+ecu.model|small-four|tour  1.30x  worst cut
+intake.model+fuel.model+ecu.model|v8|pull  1.05x  worst shift 3-2
+intake.model+sound.model+voices.model|v8|tour  1.03x  worst the rest
+intake.model+sound.model|v8|tour  1.02x  worst the rest
+valve.model+boost.model+fuel.model|v8|pull  1.03x  worst lift
+valve.model+boost.model+sound.model|turbo-six-mild|pull  1.21x  worst shift 2-3
+valve.model+ecu.model+voices.model|turbo-v8-dual|pull  1.06x  worst shift 2-3
+valve.model+ecu.model+voices.model|v8|pull  1.04x  worst shift 1-2
+valve.model+exhaust.model+ecu.model|v8|pull  1.08x  worst shift 2-3
+valve.model+fuel.model+ecu.model|turbo-v8-dual|tour  1.51x  worst cut
+valve.model+fuel.model+ecu.model|v8|pull  1.08x  worst shift 1-2
+valve.model+intake.model+ecu.model|v8|pull  1.10x  worst shift 2-3
+valve.model+sound.model+voices.model|v8|tour  1.00x  worst lift
+
+## t: 189 rows
+all|turbo-v8-dual|pull  1.11x  worst shift 2-3
+as built|flat-plane-v8-39-twin-turbo|tour  1.05x  worst limiter
+as built|small-block-57-carb|tour  1.11x  worst limiter
+boost.model+car.model+sound.model|turbo-six-mild|tour  1.07x  worst cut
+boost.model+ecu.model+sound.model|turbo-six-mild|pull  1.16x  worst lift
+boost.model+ecu.model+sound.model|turbo-six|tour  1.02x  worst lift
+boost.model+ecu.model+sound.model|v8|pull  1.05x  worst shift 1-2
+boost.model+ecu.model+voices.model|turbo-six|tour  1.03x  worst lift
+boost.model+ecu.model+voices.model|v8|pull  1.07x  worst shift 2-3
+boost.model+exhaust.model+ecu.model|turbo-six|tour  1.04x  worst lift
+boost.model+exhaust.model+ecu.model|v8|pull  1.07x  worst shift 2-3
+boost.model+exhaust.model+voices.model|turbo-six|pull  1.09x  worst shift 2-3
+boost.model+fuel.model+car.model|small-four|tour  1.07x  worst cut
+boost.model+fuel.model+car.model|turbo-v8-dual|pull  1.12x  worst shift 2-3
+boost.model+fuel.model+ecu.model|turbo-six-mild|pull  1.02x  worst shift 3-2
+boost.model+fuel.model+ecu.model|turbo-six|pull  1.03x  worst shift 2-3
+boost.model+fuel.model+ecu.model|turbo-v8-dual|pull  1.01x  worst shift 2-3
+boost.model+voices.model|turbo-six|pull  1.09x  worst shift 2-3
+car.model+sound.model+voices.model|turbo-six-mild|tour  1.02x  worst limiter
+car.model+sound.model+voices.model|turbo-v8-dual|pull  1.12x  worst limiter
+ecu.model+car.model+sound.model|turbo-six-mild|tour  1.03x  worst limiter
+ecu.model+car.model+sound.model|turbo-v8-dual|pull  1.04x  worst limiter
+ecu.model+car.model+voices.model|turbo-v8-dual|pull  1.25x  worst limiter
+ecu.model+sound.model+voices.model|v8|pull  1.08x  worst shift 1-2
+engine.custom+boost.model+car.model|turbo-six-mild|tour  1.20x  worst limiter
+engine.custom+boost.model+ecu.model|turbo-six-mild|tour  1.15x  worst limiter
+engine.custom+boost.model+ecu.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.custom+boost.model+exhaust.model|turbo-six-mild|pull  1.17x  worst lift
+engine.custom+boost.model+exhaust.model|turbo-six-mild|tour  1.05x  worst limiter
+engine.custom+boost.model+fuel.model|turbo-six-mild|pull  1.05x  worst shift 3-2
+engine.custom+boost.model+fuel.model|turbo-six-mild|tour  1.08x  worst limiter
+engine.custom+boost.model+sound.model|turbo-six-mild|pull  1.23x  worst lift
+engine.custom+boost.model+sound.model|turbo-six-mild|tour  1.32x  worst cut
+engine.custom+boost.model+voices.model|turbo-six-mild|pull  1.18x  worst lift
+engine.custom+boost.model+voices.model|turbo-six-mild|tour  1.05x  worst limiter
+engine.custom+car.model+sound.model|turbo-v8-dual|pull  1.19x  worst shift 2-3
+engine.custom+ecu.model+car.model|turbo-v8-dual|pull  1.03x  worst shift 2-3
+engine.custom+ecu.model+sound.model|turbo-v8-dual|pull  1.00x  worst shift 2-3
+engine.custom+engine.wallHeat+boost.model|small-four|tour  1.09x  worst cut
+engine.custom+engine.wallHeat+boost.model|turbo-six-mild|tour  1.17x  worst limiter
+engine.custom+engine.wallHeat+car.model|turbo-v8-dual|pull  1.26x  worst shift 2-3
+engine.custom+engine.wallHeat+ecu.model|turbo-six-mild|tour  1.02x  worst limiter
+engine.custom+engine.wallHeat+ecu.model|turbo-v8-dual|pull  1.38x  worst shift 2-3
+engine.custom+engine.wallHeat+ecu.model|v8|pull  1.06x  worst shift 2-3
+engine.custom+engine.wallHeat+fuel.model|turbo-six|tour  1.11x  worst limiter
+engine.custom+engine.wallHeat+fuel.model|turbo-v8-dual|pull  1.23x  worst shift 2-3
+engine.custom+engine.wallHeat+intake.model|turbo-v8-dual|tour  1.02x  worst limiter
+engine.custom+engine.wallHeat+sound.model|turbo-six-mild|tour  1.16x  worst limiter
+engine.custom+engine.wallHeat+valve.model|turbo-six-mild|tour  1.05x  worst limiter
+engine.custom+exhaust.model+car.model|turbo-six-mild|pull  1.01x  worst start
+engine.custom+exhaust.model+car.model|turbo-v8-dual|pull  1.14x  worst limiter
+engine.custom+fuel.model+car.model|turbo-v8-dual|pull  1.31x  worst limiter
+engine.custom+fuel.model+ecu.model|turbo-six|tour  1.06x  worst cut
+engine.custom+fuel.model+ecu.model|v8|pull  1.15x  worst shift 3-2
+engine.custom+fuel.model+sound.model|turbo-six-mild|tour  1.00x  worst limiter
+engine.custom+fuel.model+voices.model|turbo-six|tour  1.15x  worst limiter
+engine.custom+fuel.model+voices.model|turbo-v8-dual|pull  1.24x  worst shift 2-3
+engine.custom+intake.model+car.model|turbo-v8-dual|pull  1.18x  worst limiter
+engine.custom+intake.model+exhaust.model|turbo-six|tour  1.08x  worst limiter
+engine.custom+intake.model+sound.model|small-four|tour  1.04x  worst cut
+engine.custom+intake.model+voices.model|small-four|tour  1.12x  worst cut
+engine.custom+valve.model+boost.model|turbo-six-mild|tour  1.06x  worst limiter
+engine.custom+valve.model+car.model|turbo-v8-dual|pull  1.00x  worst limiter
+engine.custom+valve.model+exhaust.model|small-four|tour  1.05x  worst cut
+engine.custom+valve.model+fuel.model|turbo-six-mild|tour  1.09x  worst limiter
+engine.custom+valve.model+fuel.model|turbo-six|tour  1.03x  worst limiter
+engine.wallHeat+boost.model+ecu.model|turbo-six-mild|pull  1.23x  worst lift
+engine.wallHeat+boost.model+ecu.model|v8|pull  1.04x  worst shift 2-3
+engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull  1.01x  worst shift 3-2
+engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|tour  1.15x  worst limiter
+engine.wallHeat+boost.model+sound.model|turbo-six-mild|tour  1.33x  worst limiter
+engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull  1.02x  worst shift 3-2
+engine.wallHeat+boost.model+voices.model|turbo-six-mild|tour  1.16x  worst limiter
+engine.wallHeat+car.model+sound.model|turbo-six-mild|tour  1.01x  worst limiter
+engine.wallHeat+car.model+sound.model|turbo-v8-dual|pull  1.46x  worst limiter
+engine.wallHeat+car.model+voices.model|turbo-six|tour  1.10x  worst limiter
+engine.wallHeat+car.model+voices.model|turbo-v8-dual|pull  1.25x  worst limiter
+engine.wallHeat+ecu.model+sound.model|turbo-six|tour  1.05x  worst limiter
+engine.wallHeat+ecu.model+voices.model|turbo-six-mild|pull  1.01x  worst shift 1-2
+engine.wallHeat+ecu.model+voices.model|turbo-six|tour  1.05x  worst limiter
+engine.wallHeat+ecu.model+voices.model|v8|pull  1.23x  worst shift 2-3
+engine.wallHeat+exhaust.model+car.model|turbo-v8-dual|pull  1.13x  worst limiter
+engine.wallHeat+exhaust.model+ecu.model|turbo-six-mild|tour  1.10x  worst limiter
+engine.wallHeat+exhaust.model+ecu.model|turbo-six|pull  1.05x  worst shift 2-3
+engine.wallHeat+exhaust.model+ecu.model|turbo-v8-dual|pull  1.04x  worst shift 2-3
+engine.wallHeat+exhaust.model+fuel.model|small-four|tour  1.01x  worst cut
+engine.wallHeat+exhaust.model+fuel.model|turbo-six-mild|tour  1.02x  worst limiter
+engine.wallHeat+exhaust.model+voices.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.wallHeat+exhaust.model+voices.model|v8|pull  1.03x  worst shift 2-3
+engine.wallHeat+fuel.model+car.model|turbo-six-mild|tour  1.02x  worst limiter
+engine.wallHeat+fuel.model+car.model|turbo-v8-dual|pull  1.31x  worst limiter
+engine.wallHeat+fuel.model+ecu.model|small-four|tour  1.14x  worst cut
+engine.wallHeat+fuel.model+ecu.model|turbo-six|tour  1.24x  worst cut
+engine.wallHeat+fuel.model+ecu.model|v8|pull  1.13x  worst shift 3-2
+engine.wallHeat+fuel.model+ecu.model|v8|tour  1.09x  worst cut
+engine.wallHeat+fuel.model+sound.model|turbo-six|tour  1.01x  worst limiter
+engine.wallHeat+intake.model+boost.model|turbo-six-mild|tour  1.07x  worst limiter
+engine.wallHeat+intake.model+car.model|turbo-v8-dual|pull  1.07x  worst limiter
+engine.wallHeat+intake.model+fuel.model|turbo-six-mild|tour  1.12x  worst limiter
+engine.wallHeat+intake.model+sound.model|turbo-six-mild|tour  1.01x  worst limiter
+engine.wallHeat+intake.model+sound.model|turbo-six|tour  1.10x  worst limiter
+engine.wallHeat+intake.model+voices.model|turbo-six-mild|tour  1.04x  worst limiter
+engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull  1.11x  worst shift 3-2
+engine.wallHeat+valve.model+boost.model|turbo-six-mild|tour  1.09x  worst limiter
+engine.wallHeat+valve.model+car.model|turbo-six-mild|tour  1.06x  worst limiter
+engine.wallHeat+valve.model+car.model|turbo-six|tour  1.04x  worst limiter
+engine.wallHeat+valve.model+car.model|turbo-v8-dual|pull  1.03x  worst limiter
+engine.wallHeat+valve.model+ecu.model|turbo-six-mild|tour  1.09x  worst limiter
+engine.wallHeat+valve.model+exhaust.model|turbo-six-mild|tour  1.06x  worst limiter
+engine.wallHeat+valve.model+fuel.model|turbo-six-mild|tour  1.02x  worst limiter
+engine.wallHeat+valve.model+intake.model|small-four|tour  1.10x  worst cut
+exhaust.model+car.model+sound.model|turbo-six-mild|tour  1.26x  worst limiter
+exhaust.model+car.model+sound.model|turbo-v8-dual|pull  1.02x  worst limiter
+exhaust.model+car.model+voices.model|turbo-six-mild|tour  1.30x  worst limiter
+exhaust.model+car.model+voices.model|turbo-v8-dual|pull  1.21x  worst limiter
+exhaust.model+ecu.model+car.model|turbo-v8-dual|pull  1.28x  worst limiter
+exhaust.model+ecu.model+sound.model|turbo-six|tour  1.01x  worst limiter
+exhaust.model+ecu.model+voices.model|v8|tour  1.06x  worst cut
+exhaust.model+ecu.model|v8|tour  1.06x  worst cut
+exhaust.model+fuel.model+car.model|turbo-v8-dual|pull  1.29x  worst limiter
+exhaust.model+fuel.model+car.model|v8|pull  1.14x  worst shift 3-2
+exhaust.model+fuel.model+ecu.model|turbo-six-mild|tour  1.04x  worst limiter
+exhaust.model+fuel.model+ecu.model|turbo-v8-dual|pull  1.01x  worst shift 2-3
+exhaust.model+fuel.model+sound.model|large-diesel|tour  1.05x  worst cut
+exhaust.model+fuel.model+sound.model|turbo-six-mild|tour  1.10x  worst limiter
+exhaust.model+fuel.model+voices.model|small-four|tour  1.02x  worst cut
+exhaust.model+fuel.model+voices.model|turbo-six-mild|tour  1.01x  worst limiter
+exhaust.model+sound.model+voices.model|turbo-six-mild|tour  1.14x  worst limiter
+fuel.model+car.model+sound.model|turbo-six-mild|tour  1.02x  worst limiter
+fuel.model+car.model+sound.model|turbo-v8-dual|pull  1.19x  worst limiter
+fuel.model+car.model+voices.model|turbo-v8-dual|pull  1.32x  worst limiter
+fuel.model+ecu.model+car.model|small-four|tour  1.34x  worst cut
+fuel.model+ecu.model+car.model|turbo-six-mild|tour  1.01x  worst limiter
+fuel.model+ecu.model+car.model|turbo-v8-dual|pull  1.31x  worst limiter
+fuel.model+ecu.model+car.model|v8|pull  1.20x  worst limiter
+fuel.model+ecu.model+sound.model|small-four|tour  1.12x  worst cut
+fuel.model+ecu.model+sound.model|turbo-six-mild|tour  1.16x  worst limiter
+fuel.model+ecu.model+voices.model|small-four|tour  1.14x  worst cut
+fuel.model+ecu.model+voices.model|turbo-six|tour  1.24x  worst cut
+fuel.model+ecu.model+voices.model|v8|pull  1.13x  worst shift 3-2
+fuel.model+ecu.model+voices.model|v8|tour  1.09x  worst cut
+fuel.model+ecu.model|v8|tour  1.09x  worst cut
+fuel.model+sound.model+voices.model|turbo-six|tour  1.01x  worst limiter
+intake.model+boost.model+ecu.model|small-four|tour  1.20x  worst cut
+intake.model+boost.model+fuel.model|turbo-six-mild|tour  1.13x  worst limiter
+intake.model+boost.model+sound.model|turbo-six-mild|tour  1.07x  worst limiter
+intake.model+car.model+sound.model|turbo-six-mild|tour  1.11x  worst limiter
+intake.model+car.model+sound.model|turbo-six|tour  1.08x  worst limiter
+intake.model+car.model+sound.model|turbo-v8-dual|pull  1.20x  worst limiter
+intake.model+car.model+voices.model|turbo-six-mild|tour  1.24x  worst limiter
+intake.model+car.model+voices.model|turbo-v8-dual|pull  1.11x  worst limiter
+intake.model+ecu.model+car.model|turbo-v8-dual|pull  1.17x  worst limiter
+intake.model+ecu.model+sound.model|turbo-six-mild|tour  1.01x  worst limiter
+intake.model+ecu.model+voices.model|v8|pull  1.07x  worst shift 2-3
+intake.model+exhaust.model+car.model|turbo-v8-dual|pull  1.10x  worst shift 2-3
+intake.model+exhaust.model+ecu.model|turbo-six-mild|tour  1.03x  worst limiter
+intake.model+exhaust.model+fuel.model|turbo-six-mild|tour  1.11x  worst limiter
+intake.model+exhaust.model+fuel.model|v8|tour  1.02x  worst limiter
+intake.model+fuel.model+car.model|turbo-v8-dual|pull  1.08x  worst limiter
+intake.model+fuel.model+ecu.model|small-four|tour  2.21x  worst cut
+intake.model+fuel.model+ecu.model|turbo-six-mild|tour  1.16x  worst limiter
+intake.model+fuel.model+ecu.model|turbo-six|tour  1.36x  worst cut
+intake.model+fuel.model+ecu.model|v8|pull  1.05x  worst shift 3-2
+intake.model+fuel.model+ecu.model|v8|tour  1.02x  worst limiter
+intake.model+fuel.model+sound.model|turbo-six-mild|tour  1.25x  worst limiter
+intake.model+fuel.model+voices.model|turbo-six-mild|tour  1.07x  worst limiter
+valve.model+boost.model+sound.model|turbo-six-mild|pull  1.04x  worst shift 2-3
+valve.model+car.model+sound.model|turbo-six-mild|tour  1.32x  worst limiter
+valve.model+car.model+voices.model|turbo-six-mild|tour  1.10x  worst limiter
+valve.model+car.model+voices.model|turbo-v8-dual|pull  1.23x  worst limiter
+valve.model+ecu.model+car.model|turbo-v8-dual|pull  1.12x  worst limiter
+valve.model+ecu.model+car.model|v8|pull  1.06x  worst limiter
+valve.model+ecu.model+voices.model|turbo-v8-dual|pull  1.06x  worst shift 2-3
+valve.model+ecu.model+voices.model|v8|pull  1.04x  worst shift 1-2
+valve.model+exhaust.model+ecu.model|v8|pull  1.08x  worst shift 2-3
+valve.model+exhaust.model+fuel.model|small-four|tour  1.01x  worst cut
+valve.model+exhaust.model+fuel.model|turbo-six-mild|tour  1.01x  worst limiter
+valve.model+exhaust.model+sound.model|turbo-six-mild|tour  1.06x  worst limiter
+valve.model+fuel.model+car.model|turbo-six|tour  1.00x  worst cut
+valve.model+fuel.model+car.model|turbo-v8-dual|pull  1.07x  worst limiter
+valve.model+fuel.model+ecu.model|small-four|tour  1.20x  worst cut
+valve.model+fuel.model+ecu.model|turbo-six-mild|tour  1.03x  worst limiter
+valve.model+fuel.model+ecu.model|turbo-six|tour  1.16x  worst cut
+valve.model+fuel.model+ecu.model|turbo-v8-dual|tour  1.12x  worst cut
+valve.model+fuel.model+ecu.model|v8|pull  1.08x  worst shift 1-2
+valve.model+fuel.model+sound.model|turbo-six|tour  1.02x  worst limiter
+valve.model+intake.model+boost.model|turbo-six-mild|tour  1.07x  worst limiter
+valve.model+intake.model+ecu.model|v8|pull  1.10x  worst shift 2-3
+valve.model+intake.model+fuel.model|turbo-six-mild|tour  1.02x  worst limiter
+
+## tb: 216 rows
+all|small-four|launch  1.02x  worst shift 1-2
+as built|pushrod-v6-38|tour  1.16x  worst limiter
+as built|small-block-57-carb|tour  1.17x  worst limiter
+as built|straight-six-32-high-rev|tour  1.04x  worst limiter
+as built|v10-52|tour  1.13x  worst limiter
+as built|v12-65|tour  1.07x  worst limiter
+boost.model+car.model+sound.model|turbo-six-mild|tour  1.22x  worst cut
+boost.model+car.model+sound.model|v8|tour  1.32x  worst cut
+boost.model+ecu.model+sound.model|turbo-six-mild|pull  1.07x  worst shift 1-2
+boost.model+ecu.model+sound.model|v8|pull  1.15x  worst shift 1-2
+boost.model+ecu.model+sound.model|v8|tour  1.06x  worst cut
+boost.model+ecu.model+voices.model|turbo-six|tour  1.03x  worst lift
+boost.model+ecu.model+voices.model|v8|pull  1.07x  worst shift 2-3
+boost.model+exhaust.model+ecu.model|turbo-six|tour  1.04x  worst lift
+boost.model+exhaust.model+ecu.model|v8|pull  1.07x  worst shift 2-3
+boost.model+exhaust.model+voices.model|turbo-six|pull  1.09x  worst shift 2-3
+boost.model+fuel.model+car.model|small-four|tour  1.07x  worst cut
+boost.model+fuel.model+car.model|turbo-v8-dual|pull  1.12x  worst shift 2-3
+boost.model+fuel.model+ecu.model|turbo-six-mild|pull  1.02x  worst shift 3-2
+boost.model+fuel.model+ecu.model|turbo-six|pull  1.03x  worst shift 2-3
+boost.model+fuel.model+ecu.model|turbo-v8-dual|pull  1.01x  worst shift 2-3
+boost.model+fuel.model+sound.model|v8|tour  1.02x  worst lift
+boost.model+voices.model|turbo-six|pull  1.09x  worst shift 2-3
+car.model+sound.model+voices.model|small-four|tour  1.02x  worst limiter
+car.model+sound.model+voices.model|turbo-six-mild|tour  1.02x  worst limiter
+car.model+sound.model+voices.model|turbo-v8-dual|pull  1.05x  worst limiter
+ecu.model+car.model+sound.model|turbo-v8-dual|pull  1.07x  worst limiter
+ecu.model+car.model+sound.model|v8|pull  1.02x  worst limiter
+ecu.model+car.model+voices.model|turbo-v8-dual|pull  1.25x  worst limiter
+ecu.model+sound.model+voices.model|turbo-six|pull  1.02x  worst start
+ecu.model+sound.model+voices.model|v8|pull  1.19x  worst shift 1-2
+ecu.model+sound.model|turbo-six|pull  1.02x  worst start
+engine.custom+boost.model+car.model|turbo-six-mild|tour  1.20x  worst limiter
+engine.custom+boost.model+ecu.model|turbo-six-mild|tour  1.15x  worst limiter
+engine.custom+boost.model+ecu.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.custom+boost.model+exhaust.model|turbo-six-mild|pull  1.17x  worst lift
+engine.custom+boost.model+exhaust.model|turbo-six-mild|tour  1.05x  worst limiter
+engine.custom+boost.model+fuel.model|turbo-six-mild|pull  1.05x  worst shift 3-2
+engine.custom+boost.model+fuel.model|turbo-six-mild|tour  1.08x  worst limiter
+engine.custom+boost.model+sound.model|turbo-six-mild|pull  1.12x  worst lift
+engine.custom+boost.model+sound.model|turbo-six-mild|tour  1.64x  worst cut
+engine.custom+boost.model+sound.model|turbo-six|pull  1.03x  worst shift 3-2
+engine.custom+boost.model+voices.model|turbo-six-mild|pull  1.18x  worst lift
+engine.custom+boost.model+voices.model|turbo-six-mild|tour  1.05x  worst limiter
+engine.custom+car.model+sound.model|turbo-v8-dual|pull  1.07x  worst limiter
+engine.custom+car.model+sound.model|turbo-v8-dual|tour  1.05x  worst limiter
+engine.custom+ecu.model+car.model|turbo-v8-dual|pull  1.03x  worst shift 2-3
+engine.custom+ecu.model+sound.model|v8|pull  1.08x  worst shift 1-2
+engine.custom+ecu.model+sound.model|v8|tour  1.15x  worst cut
+engine.custom+engine.wallHeat+boost.model|small-four|tour  1.09x  worst cut
+engine.custom+engine.wallHeat+boost.model|turbo-six-mild|tour  1.17x  worst limiter
+engine.custom+engine.wallHeat+car.model|turbo-v8-dual|pull  1.26x  worst shift 2-3
+engine.custom+engine.wallHeat+ecu.model|turbo-six-mild|tour  1.02x  worst limiter
+engine.custom+engine.wallHeat+ecu.model|turbo-v8-dual|pull  1.38x  worst shift 2-3
+engine.custom+engine.wallHeat+ecu.model|v8|pull  1.06x  worst shift 2-3
+engine.custom+engine.wallHeat+fuel.model|turbo-six|tour  1.11x  worst limiter
+engine.custom+engine.wallHeat+fuel.model|turbo-v8-dual|pull  1.23x  worst shift 2-3
+engine.custom+engine.wallHeat+intake.model|turbo-v8-dual|tour  1.02x  worst limiter
+engine.custom+engine.wallHeat+sound.model|turbo-six|tour  1.19x  worst limiter
+engine.custom+engine.wallHeat+sound.model|turbo-v8-dual|tour  1.06x  worst limiter
+engine.custom+engine.wallHeat+valve.model|turbo-six-mild|tour  1.05x  worst limiter
+engine.custom+exhaust.model+car.model|turbo-six-mild|pull  1.01x  worst start
+engine.custom+exhaust.model+car.model|turbo-v8-dual|pull  1.14x  worst limiter
+engine.custom+fuel.model+car.model|turbo-v8-dual|pull  1.31x  worst limiter
+engine.custom+fuel.model+ecu.model|turbo-six|tour  1.06x  worst cut
+engine.custom+fuel.model+ecu.model|v8|pull  1.15x  worst shift 3-2
+engine.custom+fuel.model+sound.model|turbo-six-mild|tour  1.02x  worst limiter
+engine.custom+fuel.model+sound.model|turbo-six|tour  1.09x  worst limiter
+engine.custom+fuel.model+voices.model|turbo-six|tour  1.15x  worst limiter
+engine.custom+fuel.model+voices.model|turbo-v8-dual|pull  1.24x  worst shift 2-3
+engine.custom+intake.model+car.model|turbo-v8-dual|pull  1.18x  worst limiter
+engine.custom+intake.model+exhaust.model|turbo-six|tour  1.08x  worst limiter
+engine.custom+intake.model+voices.model|small-four|tour  1.12x  worst cut
+engine.custom+sound.model+voices.model|v8|tour  1.14x  worst cut
+engine.custom+sound.model|v8|tour  1.11x  worst cut
+engine.custom+valve.model+boost.model|turbo-six-mild|tour  1.06x  worst limiter
+engine.custom+valve.model+car.model|turbo-v8-dual|pull  1.00x  worst limiter
+engine.custom+valve.model+exhaust.model|small-four|tour  1.05x  worst cut
+engine.custom+valve.model+fuel.model|turbo-six-mild|tour  1.09x  worst limiter
+engine.custom+valve.model+fuel.model|turbo-six|tour  1.03x  worst limiter
+engine.wallHeat+boost.model+ecu.model|turbo-six-mild|pull  1.23x  worst lift
+engine.wallHeat+boost.model+ecu.model|v8|pull  1.04x  worst shift 2-3
+engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull  1.01x  worst shift 3-2
+engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|tour  1.15x  worst limiter
+engine.wallHeat+boost.model+sound.model|turbo-six-mild|pull  1.13x  worst shift 2-3
+engine.wallHeat+boost.model+sound.model|turbo-six-mild|tour  1.04x  worst limiter
+engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull  1.02x  worst shift 3-2
+engine.wallHeat+boost.model+voices.model|turbo-six-mild|tour  1.16x  worst limiter
+engine.wallHeat+car.model+sound.model|turbo-six|tour  1.13x  worst limiter
+engine.wallHeat+car.model+sound.model|turbo-v8-dual|pull  1.38x  worst limiter
+engine.wallHeat+car.model+voices.model|turbo-six|tour  1.10x  worst limiter
+engine.wallHeat+car.model+voices.model|turbo-v8-dual|pull  1.25x  worst limiter
+engine.wallHeat+ecu.model+sound.model|turbo-six-mild|pull  1.00x  worst shift 1-2
+engine.wallHeat+ecu.model+sound.model|turbo-six|tour  1.00x  worst limiter
+engine.wallHeat+ecu.model+voices.model|turbo-six-mild|pull  1.01x  worst shift 1-2
+engine.wallHeat+ecu.model+voices.model|turbo-six|tour  1.05x  worst limiter
+engine.wallHeat+ecu.model+voices.model|v8|pull  1.23x  worst shift 2-3
+engine.wallHeat+exhaust.model+car.model|turbo-v8-dual|pull  1.13x  worst limiter
+engine.wallHeat+exhaust.model+ecu.model|turbo-six-mild|tour  1.10x  worst limiter
+engine.wallHeat+exhaust.model+ecu.model|turbo-six|pull  1.05x  worst shift 2-3
+engine.wallHeat+exhaust.model+ecu.model|turbo-v8-dual|pull  1.04x  worst shift 2-3
+engine.wallHeat+exhaust.model+fuel.model|small-four|tour  1.01x  worst cut
+engine.wallHeat+exhaust.model+fuel.model|turbo-six-mild|tour  1.02x  worst limiter
+engine.wallHeat+exhaust.model+voices.model|turbo-v8-dual|pull  1.02x  worst shift 2-3
+engine.wallHeat+exhaust.model+voices.model|v8|pull  1.03x  worst shift 2-3
+engine.wallHeat+fuel.model+car.model|turbo-six-mild|tour  1.02x  worst limiter
+engine.wallHeat+fuel.model+car.model|turbo-v8-dual|pull  1.31x  worst limiter
+engine.wallHeat+fuel.model+ecu.model|small-four|tour  1.14x  worst cut
+engine.wallHeat+fuel.model+ecu.model|turbo-six|tour  1.24x  worst cut
+engine.wallHeat+fuel.model+ecu.model|v8|pull  1.13x  worst shift 3-2
+engine.wallHeat+fuel.model+ecu.model|v8|tour  1.09x  worst cut
+engine.wallHeat+fuel.model+sound.model|turbo-six|tour  1.01x  worst limiter
+engine.wallHeat+intake.model+boost.model|turbo-six-mild|tour  1.07x  worst limiter
+engine.wallHeat+intake.model+car.model|turbo-v8-dual|pull  1.07x  worst limiter
+engine.wallHeat+intake.model+fuel.model|turbo-six-mild|tour  1.12x  worst limiter
+engine.wallHeat+intake.model+voices.model|turbo-six-mild|tour  1.04x  worst limiter
+engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull  1.11x  worst shift 3-2
+engine.wallHeat+valve.model+boost.model|turbo-six-mild|tour  1.09x  worst limiter
+engine.wallHeat+valve.model+car.model|turbo-six-mild|tour  1.06x  worst limiter
+engine.wallHeat+valve.model+car.model|turbo-six|tour  1.04x  worst limiter
+engine.wallHeat+valve.model+car.model|turbo-v8-dual|pull  1.03x  worst limiter
+engine.wallHeat+valve.model+ecu.model|turbo-six-mild|tour  1.09x  worst limiter
+engine.wallHeat+valve.model+exhaust.model|turbo-six-mild|tour  1.06x  worst limiter
+engine.wallHeat+valve.model+fuel.model|turbo-six-mild|tour  1.02x  worst limiter
+engine.wallHeat+valve.model+intake.model|small-four|tour  1.10x  worst cut
+engine.wallHeat+valve.model+sound.model|turbo-six-mild|tour  1.03x  worst limiter
+exhaust.model+car.model+sound.model|turbo-v8-dual|pull  1.02x  worst limiter
+exhaust.model+car.model+voices.model|turbo-six-mild|tour  1.30x  worst limiter
+exhaust.model+car.model+voices.model|turbo-v8-dual|pull  1.21x  worst limiter
+exhaust.model+ecu.model+car.model|turbo-v8-dual|pull  1.28x  worst limiter
+exhaust.model+ecu.model+sound.model|turbo-six-mild|pull  1.02x  worst shift 2-3
+exhaust.model+ecu.model+sound.model|turbo-six|tour  1.10x  worst limiter
+exhaust.model+ecu.model+sound.model|turbo-v8-dual|tour  1.05x  worst limiter
+exhaust.model+ecu.model+sound.model|v8|tour  1.13x  worst cut
+exhaust.model+ecu.model+voices.model|v8|tour  1.06x  worst cut
+exhaust.model+ecu.model|v8|tour  1.06x  worst cut
+exhaust.model+fuel.model+car.model|turbo-v8-dual|pull  1.29x  worst limiter
+exhaust.model+fuel.model+car.model|v8|pull  1.14x  worst shift 3-2
+exhaust.model+fuel.model+ecu.model|turbo-six-mild|tour  1.04x  worst limiter
+exhaust.model+fuel.model+ecu.model|turbo-v8-dual|pull  1.01x  worst shift 2-3
+exhaust.model+fuel.model+sound.model|turbo-six-mild|tour  1.01x  worst limiter
+exhaust.model+fuel.model+sound.model|turbo-six|tour  1.01x  worst limiter
+exhaust.model+fuel.model+sound.model|turbo-v8-dual|tour  1.14x  worst limiter
+exhaust.model+fuel.model+voices.model|small-four|tour  1.02x  worst cut
+exhaust.model+fuel.model+voices.model|turbo-six-mild|tour  1.01x  worst limiter
+exhaust.model+sound.model+voices.model|turbo-six-mild|tour  1.14x  worst limiter
+exhaust.model+sound.model+voices.model|turbo-v8-dual|pull  1.00x  worst lift
+exhaust.model+sound.model+voices.model|turbo-v8-dual|tour  1.29x  worst limiter
+fuel.model+car.model+sound.model|turbo-six-mild|tour  1.02x  worst limiter
+fuel.model+car.model+sound.model|turbo-v8-dual|pull  1.05x  worst limiter
+fuel.model+car.model+sound.model|turbo-v8-dual|tour  1.04x  worst limiter
+fuel.model+car.model+sound.model|v8|tour  1.08x  worst cut
+fuel.model+car.model+voices.model|turbo-v8-dual|pull  1.32x  worst limiter
+fuel.model+ecu.model+car.model|small-four|tour  1.34x  worst cut
+fuel.model+ecu.model+car.model|turbo-six-mild|tour  1.01x  worst limiter
+fuel.model+ecu.model+car.model|turbo-v8-dual|pull  1.31x  worst limiter
+fuel.model+ecu.model+car.model|v8|pull  1.20x  worst limiter
+fuel.model+ecu.model+sound.model|turbo-v8-dual|tour  1.08x  worst limiter
+fuel.model+ecu.model+sound.model|v8|tour  1.02x  worst limiter
+fuel.model+ecu.model+voices.model|small-four|tour  1.14x  worst cut
+fuel.model+ecu.model+voices.model|turbo-six|tour  1.24x  worst cut
+fuel.model+ecu.model+voices.model|v8|pull  1.13x  worst shift 3-2
+fuel.model+ecu.model+voices.model|v8|tour  1.09x  worst cut
+fuel.model+ecu.model|v8|tour  1.09x  worst cut
+intake.model+boost.model+ecu.model|small-four|tour  1.20x  worst cut
+intake.model+boost.model+fuel.model|turbo-six-mild|tour  1.13x  worst limiter
+intake.model+boost.model+sound.model|turbo-six-mild|pull  1.13x  worst shift 2-3
+intake.model+boost.model+sound.model|turbo-six-mild|tour  1.00x  worst limiter
+intake.model+boost.model+sound.model|v8|tour  1.04x  worst cut
+intake.model+car.model+sound.model|turbo-six-mild|tour  1.04x  worst limiter
+intake.model+car.model+sound.model|turbo-v8-dual|pull  1.15x  worst limiter
+intake.model+car.model+sound.model|turbo-v8-dual|tour  1.03x  worst limiter
+intake.model+car.model+voices.model|turbo-six-mild|tour  1.24x  worst limiter
+intake.model+car.model+voices.model|turbo-v8-dual|pull  1.11x  worst limiter
+intake.model+ecu.model+car.model|turbo-v8-dual|pull  1.17x  worst limiter
+intake.model+ecu.model+voices.model|v8|pull  1.07x  worst shift 2-3
+intake.model+exhaust.model+car.model|turbo-v8-dual|pull  1.10x  worst shift 2-3
+intake.model+exhaust.model+ecu.model|turbo-six-mild|tour  1.03x  worst limiter
+intake.model+exhaust.model+fuel.model|turbo-six-mild|tour  1.11x  worst limiter
+intake.model+exhaust.model+fuel.model|v8|tour  1.02x  worst limiter
+intake.model+exhaust.model+sound.model|turbo-six-mild|tour  1.02x  worst limiter
+intake.model+fuel.model+car.model|turbo-v8-dual|pull  1.08x  worst limiter
+intake.model+fuel.model+ecu.model|small-four|tour  2.21x  worst cut
+intake.model+fuel.model+ecu.model|turbo-six-mild|tour  1.16x  worst limiter
+intake.model+fuel.model+ecu.model|turbo-six|tour  1.36x  worst cut
+intake.model+fuel.model+ecu.model|v8|pull  1.05x  worst shift 3-2
+intake.model+fuel.model+ecu.model|v8|tour  1.02x  worst limiter
+intake.model+fuel.model+sound.model|turbo-six-mild|tour  1.02x  worst limiter
+intake.model+fuel.model+sound.model|turbo-six|tour  1.02x  worst limiter
+intake.model+fuel.model+voices.model|turbo-six-mild|tour  1.07x  worst limiter
+sound.model+voices.model|v8|tour  1.03x  worst cut
+valve.model+boost.model+sound.model|turbo-six-mild|pull  1.21x  worst shift 2-3
+valve.model+car.model+sound.model|turbo-six-mild|tour  1.12x  worst limiter
+valve.model+car.model+sound.model|v8|pull  1.03x  worst limiter
+valve.model+car.model+voices.model|turbo-six-mild|tour  1.10x  worst limiter
+valve.model+car.model+voices.model|turbo-v8-dual|pull  1.23x  worst limiter
+valve.model+ecu.model+car.model|turbo-v8-dual|pull  1.12x  worst limiter
+valve.model+ecu.model+car.model|v8|pull  1.06x  worst limiter
+valve.model+ecu.model+sound.model|v8|tour  1.01x  worst cut
+valve.model+ecu.model+voices.model|turbo-v8-dual|pull  1.06x  worst shift 2-3
+valve.model+ecu.model+voices.model|v8|pull  1.04x  worst shift 1-2
+valve.model+exhaust.model+ecu.model|v8|pull  1.08x  worst shift 2-3
+valve.model+exhaust.model+fuel.model|small-four|tour  1.01x  worst cut
+valve.model+exhaust.model+fuel.model|turbo-six-mild|tour  1.01x  worst limiter
+valve.model+exhaust.model+sound.model|turbo-v8-dual|tour  1.06x  worst limiter
+valve.model+fuel.model+car.model|turbo-six|tour  1.00x  worst cut
+valve.model+fuel.model+car.model|turbo-v8-dual|pull  1.07x  worst limiter
+valve.model+fuel.model+ecu.model|small-four|tour  1.20x  worst cut
+valve.model+fuel.model+ecu.model|turbo-six-mild|tour  1.03x  worst limiter
+valve.model+fuel.model+ecu.model|turbo-six|tour  1.16x  worst cut
+valve.model+fuel.model+ecu.model|turbo-v8-dual|tour  1.12x  worst cut
+valve.model+fuel.model+ecu.model|v8|pull  1.08x  worst shift 1-2
+valve.model+intake.model+boost.model|turbo-six-mild|tour  1.07x  worst limiter
+valve.model+intake.model+ecu.model|v8|pull  1.10x  worst shift 2-3
+valve.model+intake.model+fuel.model|turbo-six-mild|tour  1.02x  worst limiter
+valve.model+sound.model+voices.model|v8|tour  1.00x  worst lift
