@@ -9,7 +9,8 @@ its sources, and the predictions, written before any code.
 > the test's measure (each named event's worst window, as `[.boundproof]` and the soak judge), and it reads at or
 > below it: the steward measured the rotary new at 15 of 17, median 2.61, against 3 and 2.10 here. The relative
 > findings (old against new, true levels as the part, the limiter out of play) and the predictions below are restated
-> in the test's measure on the steward's rerun, before any code.
+> in the test's measure on the steward's rerun, before any code. **Every prediction on this page is suspended until
+> then** (the lead, 28 Nov).
 
 ## What was found (measured on frozen copies of the sim tree; 17 draws a row, 293.15 ± 0.15 K)
 
