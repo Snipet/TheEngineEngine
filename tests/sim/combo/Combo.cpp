@@ -1585,10 +1585,12 @@ namespace combo
     const Known* known(const std::string& c, const std::string& build, const std::string& scenario,
                        const std::string& check, const std::string& event)
     {
-        for (const Known& k : kKnown)
-            if (k.id != nullptr && comboMatches(k.combo, c) && matches(k.build, build) && matches(k.scenario, scenario) &&
-                matches(k.check, check) && (k.event == nullptr || event == k.event))
-                return &k;
+        // through the same two halves as the silent records' tally (the lead's ask, 28 Nov 21:59): the records that
+        // apply to the row, and the first of them that holds this failure, so the two readings cannot drift apart
+        const Failure f{check, std::string(), event};
+        for (const Known* k : knownRecords(c, build, scenario))
+            if (knownHolds(*k, f))
+                return k;
         return nullptr;
     }
 

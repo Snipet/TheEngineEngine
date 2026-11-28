@@ -28,14 +28,16 @@ nightly near the bound", which were both refused.
 4. **When it applies.** A soak can go newly red only when the sim tree changes, and the sim tree changes only in a
    window. So after each window's bake, the first soak's new reds are measured this way before the window is called
    closed.
-5. **A silent record nominates a cure exactly as a red row nominates a finding** (the lead's ruling, 28 Nov 21:26). A
+5. **A "17 draws" figure names the tool that drew it.** Different tools measure different things under the same word
+   (below).
+6. **A silent record nominates a cure exactly as a red row nominates a finding** (the lead's ruling, 28 Nov 21:26). A
    nightly case's row line names the Known.h records that apply to it and hold none of its failures ("known silent:"),
    and each nightly case ends "known records silent: N of M played"; never a failure. On an unchanged sim tree the
    nominal draw reads the same every night, so the soak's total must be the same number every night: a change in it
    without a sim change is read at once (a judge change that loosens shows there). After a window's bake, the records
    that fell silent are the candidates for "cured", measured at 17 copies, not announced.
-5. **A "17 draws" figure names the tool that drew it.** Different tools measure different things under the same word
-   (below).
+   A night's total, from the soak's test log (each nightly case prints its own line):
+   `grep -h '^known records silent' LastTest.log | awk '{n += $4; m += $6} END {print n " of " m " played"}'`
 
 ## The script: scripts/combo-spread.sh (the judge's own measure, two trees, one table)
 
