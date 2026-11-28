@@ -2931,6 +2931,26 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 17:05 UTC: A CORRECTION TO THE 14:23 ENTRY, AND THE RULE FOR A SOAK'S RED ROWS.**
+  - The 14:23 entry says the nine rows "each passed their one draw of the night". WRONG, and the lead told the
+    owner so. The steward's read of the first kept soak log (run 46155625398 on 73924cf3, artifact
+    `tests-linux-x64-soak`, 51,827,366 bytes): all nine are OVER their bounds, with exactly the excesses of the
+    27 Nov soak (3.39, 2.71, 3.12; 3.16, 3.07, 3.18, 3.00; the rotary 2.62 of 2.35, the V8 3.55 of 3.35). A soak
+    copy runs at the nominal 293.15 K and the sim tree has not changed since the bake, so a row reads the same
+    number every night. The soaks since are green because `Known.h` holds the nine, not because they passed.
+  - That soak: GREEN, 228 of 228, but 7887 s against this morning's 4463: every case slower by about the same
+    factor (summed case time x1.80; the 21 heavy cases x1.73): the runner, not a hang, not a finding. `main`'s
+    own run on 73924cf3 (46157749845) is green on all three (the lead's read).
+  - The count the new column gives: 2280 rows carry an excess and a bound; 167 sit at or over 0.85 of their
+    bound; 43 are over, every one known. Most on the turbo six (pull 46, tour 43) and its mild form (pull 26).
+  - **Ruled:** the soak's nominal draw only nominates a row. A row over its bound and not in `Known.h` is judged
+    by its 17-nudge spread on two trees (the last green soak's, and the one it went red on): the same rate on
+    both makes it a sometimes-row (into `Known.h` under its family with both rates); a moved rate makes it a
+    finding of the change. Nothing is called "made by" a commit, or "passed", on one nominal draw or on a green
+    log. A soak can go newly red only when the sim tree changes, so after each window's bake the first soak's new
+    reds are measured this way before the window is closed. A second draw at the same temperature, and three
+    nightly draws of the rows near their bound, are both refused: the first is the same number, the second a
+    rate nobody reads on an unchanged tree. The steward writes the rule into `docs/testing.md` (docs only).
 - **28 Nov 15:02 UTC: `main` IS AT 73924cf3** (run 46155625398: Linux 600, macOS 599, Windows 590, green; gated
   trees unchanged: sim 22314cde, host ef1715f6, tools 7c3e4d59). In it: the steward's push (the soak keeps its
   log every night; the excess and bound at the end of each `runs.csv` row; tier of record 600 of 600 in its
