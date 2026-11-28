@@ -31,6 +31,7 @@ its sources, and the predictions, written before any code.
   | noSpot | 33788f8a | new, the Tailpipe camera at its old spot |
   | noFold | 0fe88717 | new, without the ground fold |
   | quiet | 9fe0863d | new, the staging × 0.125 (the limiter out of play) |
+  | B | 435decc5 | new, the staging × 0.28183815 (10^(−11/20), choice B's 11 dB; in finish1, so every camera, and these rows play camera 0, the Tailpipe) |
 
 - **The figures** (count over of 17, median, the nominal draw; bound in brackets):
 
@@ -42,10 +43,14 @@ its sources, and the predictions, written before any code.
   | noSpot | 0, 2.34 (2.29) | 0, 2.28 (2.89) |
   | noFold | 7, 2.63 (2.35) | 0, 3.01 (3.19) |
   | quiet | 0, 1.89 (1.63) | 0, 2.63 (2.63) |
+  | B (11 dB lower) | 2, 2.43 (2.57) | 0, 2.59 (2.42) |
 
 - **Predictions** (written 22:01:58Z, before the run; /tmp/claude-0/x065/pred-x068.txt):
   - Rotary: old 0 to 1, new 2 to 6, noTL 0 to 1, noSpot 0 to 3, noFold 2 to 7, quiet 0 to 1. All RIGHT.
   - V8: 0 to 1 on every tree. RIGHT: 0 on all six.
+  - B (written 22:08:48Z, before its run; /tmp/claude-0/x065/pred-B.txt): rotary 0 to 2 of 17, median 2.0 to 2.3;
+    V8 0 of 17, median 2.6 to 2.9. Counts RIGHT (rotary 2, at the edge; V8 0). Medians WRONG: rotary 2.43, above the
+    range; V8 2.59, 0.01 under it.
 - **What it says.**
   - The rotary is red only with true levels AND the new spot AND the limiter in play. Turning back either of the
     first two, or taking the limiter out of play, gives 0 of 17. The fold is not a cause: without it the rotary is
@@ -54,6 +59,9 @@ its sources, and the predictions, written before any code.
     on the rotary. The spot and true levels move the median too (noTL 2.07, noSpot 2.34, against old's 1.79). Under
     the bound of 2.70 only the limiter's share takes copies over.
   - The V8 moved by median (+0.26 of its bound) but takes no copy over.
+  - **B alone does not clear the rotary:** 2 of 17 over (Fisher p 0.66 against new's 4, "same rate"), median 2.43,
+    with the limiter still about 8 dB deep on the rev limiter. So under B the look-ahead is still needed for the
+    finding, not only for the sound.
 - **No look-ahead prototype exists.** Nothing of one was built or pushed; the predictions below are untested.
 
 ## What was found under the old bound (kept for the record; frozen copies of sim/: old = efec3052, new = 3ba103f4)
