@@ -341,3 +341,254 @@ where neither exists. The reference is five copies at kBoundNudges; the case is 
 - engine.wallHeat+fuel.model+ecu.model|v8|tour | new | 1 | 0.75 | 1.10 | sometimes | cut | 0, 0
 - fuel.model+ecu.model|v8|tour | new | 1 | 0.75 | 1.10 | sometimes | cut | 0, 0
 - fuel.model+ecu.model+voices.model|v8|tour | new | 1 | 0.75 | 1.10 | sometimes | cut | 0, 0
+
+## 7. The proposed row-by-row mapping (for the lead to read before X writes Known.h)
+
+The lead's rules (28 Nov 20:02), applied by the steward. Nothing here is in Known.h. The numbers NEW-A to NEW-G are
+placeholders; the lead gives the numbers, from X-069.
+
+**First, a correction to section 6: the shift-cut ruling.**
+- 11 of the 29 rows that stay over have no Known.h number. They read "ok (known findings only)" in the soak because of
+  the lead's shift-cut ruling: report() accepts "click-shift-cut" (a step of at most 42 inside an upshift's cut) for a
+  set with ecu.model and without fuel.model (Report.cpp, shiftCutRuled).
+- Section 6 counted every window over its bound, whatever its check.
+- The variant now copies the judge's own shift-cut test. The 35 rows with ecu.model, without fuel.model and over at an
+  upshift were rerun at 17 nudges (20:06:28 to 20:20:00 UTC). Their over counts before acceptance equal section 6's.
+- Once the windows the ruling accepts are taken out, 22 of the 35 read 0 of 17. That includes 6 of the 11 rows that
+  stay over, and those 6 are consistent with today's soak.
+- **The classes after the ruling** (120 rows):
+
+  | group | finding | sometimes | 0 of 17 |
+  |---|---|---|---|
+  | the 29 that stay | 15 | 8 | 6 |
+  | the 80 new | 46 | 19 | 15 |
+  | the 11 that leave | 1 | 2 | 8 |
+  | all | 62 | 29 | 29 |
+
+- **Prediction (20:05:49 UTC):**
+  - all 11 stay rows' upshift over windows are shift cuts: right;
+  - at least 18 of the other 24 have every upshift over window at the cut: right, 22 of 24;
+  - the mild six's boost+ecu lifts and downshifts are not shift cuts and keep their numbers: right.
+  - The two exceptions both hold car.model: ecu+car+voices and custom+ecu+car on the turbo-v8-dual's pull.
+
+**Rules as applied:**
+- A row is numbered once per event family it is over in, because Known.h matches per event. "Copies over in it" is that
+  family's own rate.
+- Where rule 2 leaves two, the steward proposes X-031 for a downshift on the V8's pull with fuel.model+ecu.model, since
+  X-031's words name the V8's downshift. Every other "two fit" is left for the lead.
+- The column "already matched today by" is Known.h's own matcher on the row and the event, check "click".
+  - X-031 (+fuel+ecu / v8 / pull, no event field) and one X-048 row (wallHeat+valve+boost / mild six / pull, no event
+    field) already match every event of their rows.
+  - X-030's "+fuel+ecu" entry carries the check "click-shift-cut", so it applies only where the window is at an
+    upshift's cut.
+
+**The proposed new numbers** (rule 3; one a family):
+
+| placeholder | family | entries | rows | owner from the switches |
+|---|---|---|---|---|
+| NEW-A | the lift (27 on the pull: the mild six's boost rows, the V8's; 1 tour row, small four, a sometimes row: folded in, or apart if the lead prefers) | 28 | 28 | the mild six's: boost.model (N2); the V8's: mostly fuel+ecu, already matched by X-031 |
+| NEW-B | the start: two sometimes rows (the turbo six's start findings are X-043, rule 1) | 2 | 2 | not read |
+| NEW-C | the rest | 8 | 8 | not read |
+| NEW-D | a downshift with neither boost.model nor ecu.model: exhaust+fuel+car / v8 / pull | 1 | 1 | car.model |
+| NEW-E | an upshift with neither boost.model nor ecu.model: 10 of 12 hold car.model on the turbo-v8-dual's pull | 12 | 12 | car.model (the steward) |
+| NEW-F | a cut without ecu.model: the mild six's tour with boost.model (4 findings), 2 sometimes rows | 6 | 6 | boost.model (N2) |
+| NEW-G | the limiter without ecu.model: 7 of 8 hold car.model on the turbo-v8-dual's pull | 8 | 8 | car.model (the steward) |
+
+That makes 7 new numbers, or 8 with the tour's lift apart.
+
+**Rule 4: the rows whose over windows are not bounded by name.** These are not proved by the like-for-like bound.
+
+| row | family | over windows not by name (copies) |
+|---|---|---|
+| as built / flat-plane-v8-39-twin-turbo / pull | limiter | 42 |
+| fuel+ecu+car / turbo-v8-dual / pull | downshift | 8 |
+| exhaust+fuel+car / v8 / pull | limiter | 2 |
+| valve+boost / turbo-six / pull | downshift | 1 |
+| valve+boost+exhaust / turbo-six / pull | downshift | 1 |
+| valve+boost+sound / turbo-six / pull | downshift | 1 |
+| valve+boost+voices / turbo-six / pull | downshift | 1 |
+
+The turbo six's pull reference has no "shift 3-2" (X, 20:18), so its 3-2 is judged by time.
+
+**Every entry:**
+
+| row | class (over of 17, median) | family | copies over in it | events | number | rule | already matched today by | windows not by name |
+|---|---|---|---|---|---|---|---|---|
+| as built|flat-plane-v8-39-twin-turbo|pull | finding (17, 1.30) | limiter | 16 | limiter | X-055 | rule 1 | X-055 | 42 |
+| as built|flat-plane-v8-39-twin-turbo|pull | finding (17, 1.30) | upshift | 13 | shift 1-2 | X-055 | rule 1 | X-055 |  |
+| as built|inline-five-turbo-rally|tour | finding (15, 1.10) | limiter | 15 | limiter | X-041 | rule 1 | X-041 |  |
+| as built|inline-five-turbo-rally|tour | finding (15, 1.10) | the rest | 2 | the rest | X-041 | rule 1 | X-041 |  |
+| exhaust.model+fuel.model+sound.model|large-diesel|tour | sometimes (1, 0.69) | cut | 1 | cut | NEW-F (a cut, no ecu) | rule 3 |  |  |
+| as built|rotary-twin-na-side-port|tour | finding (4, 0.97) | limiter | 4 | limiter | X-065a | rule 2 | X-065a |  |
+| engine.custom+fuel.model+ecu.model|small-four|pull | finding (12, 1.17) | downshift | 11 | shift 3-2 | X-044 | rule 1 | X-044 |  |
+| engine.custom+fuel.model+ecu.model|small-four|pull | finding (12, 1.17) | upshift | 2 | shift 1-2, shift 2-3 | X-044 | rule 1 | X-044 |  |
+| boost.model+fuel.model+car.model|small-four|tour | sometimes (1, 0.78) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| intake.model+fuel.model+ecu.model|small-four|tour | finding (3, 0.78) | cut | 2 | cut | X-044 | rule 2 |  |  |
+| intake.model+fuel.model+ecu.model|small-four|tour | finding (3, 0.78) | the rest | 1 | the rest | NEW-C (the rest) | rule 3 |  |  |
+| boost.model+exhaust.model+voices.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 | rule 2 |  |  |
+| boost.model+exhaust.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 | rule 1 | X-048 |  |
+| boost.model+fuel.model+ecu.model|turbo-six|pull | sometimes (1, 0.71) | upshift | 1 | shift 2-3 | two fit: X-048 / X-030 | rule 2 |  |  |
+| boost.model+voices.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 | rule 2 |  |  |
+| boost.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 | rule 1 | X-048 |  |
+| engine.custom+intake.model+exhaust.model|turbo-six|pull | finding (3, 0.68) | start | 3 | start | X-043 | rule 1 | X-043 |  |
+| intake.model+boost.model+sound.model|turbo-six|pull | finding (4, 0.87) | upshift | 4 | shift 2-3 | X-048 | rule 1 | X-048 |  |
+| intake.model+exhaust.model+car.model|turbo-six|pull | finding (7, 0.75) | start | 7 | start | X-043 | rule 1 | X-043 |  |
+| intake.model+exhaust.model+ecu.model|turbo-six|pull | sometimes (1, 0.67) | start | 1 | start | NEW-B (the start) | rule 3 |  |  |
+| valve.model+boost.model+exhaust.model|turbo-six|pull | sometimes (1, 0.87) | downshift | 1 | shift 3-2 | X-048 | rule 1 | X-048 | 1 |
+| valve.model+boost.model+sound.model|turbo-six|pull | sometimes (2, 0.90) | upshift | 1 | shift 2-3 | X-048 | rule 2 |  |  |
+| valve.model+boost.model+sound.model|turbo-six|pull | sometimes (2, 0.90) | downshift | 1 | shift 3-2 | X-048 | rule 1 | X-048 | 1 |
+| valve.model+boost.model+voices.model|turbo-six|pull | sometimes (1, 0.87) | downshift | 1 | shift 3-2 | X-048 | rule 1 | X-048 | 1 |
+| valve.model+boost.model|turbo-six|pull | sometimes (1, 0.87) | downshift | 1 | shift 3-2 | X-048 | rule 1 | X-048 | 1 |
+| exhaust.model+ecu.model+sound.model|turbo-six|tour | finding (3, 0.74) | the rest | 3 | the rest | NEW-C (the rest) | rule 3 |  |  |
+| intake.model+exhaust.model+car.model|turbo-six|tour | finding (13, 1.14) | start | 13 | start | X-043 | rule 1 | X-043 |  |
+| intake.model+exhaust.model+car.model|turbo-six|tour | finding (13, 1.14) | cut | 5 | cut | X-043 | rule 1 | X-043 |  |
+| intake.model+exhaust.model+voices.model|turbo-six|tour | sometimes (1, 0.85) | the rest | 1 | the rest | NEW-C (the rest) | rule 3 |  |  |
+| boost.model+ecu.model+sound.model|turbo-six-mild|pull | finding (7, 0.90) | lift | 4 | lift | NEW-A (the lift) | rule 3 |  |  |
+| boost.model+ecu.model+sound.model|turbo-six-mild|pull | finding (7, 0.90) | downshift | 4 | shift 3-2 | two fit: X-048 / X-031 / X-044 | rule 2 |  |  |
+| boost.model+ecu.model+voices.model|turbo-six-mild|pull | finding (5, 0.77) | lift | 4 | lift | NEW-A (the lift) | rule 3 |  |  |
+| boost.model+ecu.model+voices.model|turbo-six-mild|pull | finding (5, 0.77) | downshift | 1 | shift 3-2 | two fit: X-048 / X-031 / X-044 | rule 2 |  |  |
+| boost.model+exhaust.model+ecu.model|turbo-six-mild|pull | finding (5, 0.77) | lift | 4 | lift | NEW-A (the lift) | rule 3 |  |  |
+| boost.model+exhaust.model+ecu.model|turbo-six-mild|pull | finding (5, 0.77) | downshift | 1 | shift 3-2 | two fit: X-048 / X-031 / X-044 | rule 2 |  |  |
+| boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | upshift | 11 | shift 1-2, shift 2-3 | X-048 | rule 1 for shift 2-3; uncovered: shift 1-2; rule 2 | X-048 |  |
+| boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | downshift | 6 | shift 3-2 | X-048 | rule 2 |  |  |
+| boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | the rest | 1 | the rest | NEW-C (the rest) | rule 3 |  |  |
+| boost.model+exhaust.model+voices.model|turbo-six-mild|pull | finding (8, 1.00) | upshift | 6 | shift 1-2, shift 2-3 | X-048 | rule 1 for shift 2-3; uncovered: shift 1-2; rule 2 | X-048 |  |
+| boost.model+exhaust.model+voices.model|turbo-six-mild|pull | finding (8, 1.00) | downshift | 3 | shift 3-2 | X-048 | rule 2 |  |  |
+| boost.model+fuel.model+ecu.model|turbo-six-mild|pull | finding (11, 1.18) | downshift | 8 | shift 3-2 | two fit: X-048 / X-031 / X-044 | rule 2 |  |  |
+| boost.model+fuel.model+ecu.model|turbo-six-mild|pull | finding (11, 1.18) | lift | 7 | lift | NEW-A (the lift) | rule 3 |  |  |
+| boost.model+fuel.model+sound.model|turbo-six-mild|pull | finding (10, 1.09) | downshift | 8 | shift 3-2 | X-048 | rule 1 | X-048 |  |
+| boost.model+fuel.model+sound.model|turbo-six-mild|pull | finding (10, 1.09) | upshift | 3 | shift 1-2, shift 2-3 | X-048 | rule 2 |  |  |
+| boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | upshift | 11 | shift 1-2, shift 2-3 | X-048 | rule 1 for shift 2-3; uncovered: shift 1-2; rule 2 | X-048 |  |
+| boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | downshift | 5 | shift 3-2 | X-048 | rule 2 |  |  |
+| boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | the rest | 1 | the rest | NEW-C (the rest) | rule 3 |  |  |
+| engine.custom+boost.model+exhaust.model|turbo-six-mild|pull | finding (5, 0.97) | lift | 4 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.custom+boost.model+exhaust.model|turbo-six-mild|pull | finding (5, 0.97) | upshift | 1 | shift 1-2 | X-048 | rule 2 |  |  |
+| engine.custom+boost.model+fuel.model|turbo-six-mild|pull | finding (5, 0.99) | downshift | 4 | shift 3-2 | X-048 | rule 2 |  |  |
+| engine.custom+boost.model+fuel.model|turbo-six-mild|pull | finding (5, 0.99) | upshift | 1 | shift 2-3 | X-048 | rule 2 |  |  |
+| engine.custom+boost.model+sound.model|turbo-six-mild|pull | finding (8, 1.00) | lift | 5 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.custom+boost.model+sound.model|turbo-six-mild|pull | finding (8, 1.00) | downshift | 4 | shift 3-2 | X-048 | rule 2 |  |  |
+| engine.custom+boost.model+voices.model|turbo-six-mild|pull | finding (7, 0.95) | lift | 5 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.custom+boost.model+voices.model|turbo-six-mild|pull | finding (7, 0.95) | upshift | 2 | shift 1-2 | X-048 | rule 2 |  |  |
+| engine.custom+exhaust.model+car.model|turbo-six-mild|pull | sometimes (2, 0.70) | start | 2 | start | NEW-B (the start) | rule 3 |  |  |
+| engine.wallHeat+boost.model+ecu.model|turbo-six-mild|pull | finding (13, 1.19) | lift | 11 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.wallHeat+boost.model+ecu.model|turbo-six-mild|pull | finding (13, 1.19) | downshift | 9 | shift 3-2 | two fit: X-048 / X-031 / X-044 | rule 2 |  |  |
+| engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull | finding (9, 1.01) | downshift | 5 | shift 3-2 | X-048 | rule 2 |  |  |
+| engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull | finding (9, 1.01) | upshift | 4 | shift 1-2, shift 2-3 | X-048 | rule 2 |  |  |
+| engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull | finding (9, 1.01) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull | finding (9, 1.02) | downshift | 5 | shift 3-2 | X-048 | rule 2 |  |  |
+| engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull | finding (9, 1.02) | upshift | 4 | shift 1-2, shift 2-3 | X-048 | rule 2 |  |  |
+| engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull | finding (9, 1.02) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull | finding (9, 1.01) | downshift | 8 | shift 3-2 | X-048 | rule 2 | X-048 |  |
+| engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull | finding (9, 1.01) | upshift | 1 | shift 1-2 | X-048 | rule 2 | X-048 |  |
+| engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull | finding (9, 1.01) | lift | 1 | lift | NEW-A (the lift) | rule 3 | X-048 |  |
+| intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | upshift | 5 | shift 1-2 | X-048 | rule 1 | X-048 |  |
+| intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | downshift | 3 | shift 3-2 | X-048 | rule 2 |  |  |
+| intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | the rest | 1 | the rest | NEW-C (the rest) | rule 3 |  |  |
+| valve.model+boost.model+ecu.model|turbo-six-mild|pull | finding (5, 0.88) | lift | 4 | lift | NEW-A (the lift) | rule 3 |  |  |
+| valve.model+boost.model+ecu.model|turbo-six-mild|pull | finding (5, 0.88) | downshift | 2 | shift 3-2 | two fit: X-048 / X-031 / X-044 | rule 2 |  |  |
+| valve.model+boost.model+sound.model|turbo-six-mild|pull | finding (9, 1.01) | downshift | 6 | shift 3-2 | X-048 | rule 2 |  |  |
+| valve.model+boost.model+sound.model|turbo-six-mild|pull | finding (9, 1.01) | upshift | 5 | shift 1-2, shift 2-3 | X-048 | rule 2 |  |  |
+| boost.model+car.model+sound.model|turbo-six-mild|tour | finding (7, 0.95) | cut | 7 | cut | NEW-F (a cut, no ecu) | rule 3 |  |  |
+| engine.custom+boost.model+exhaust.model|turbo-six-mild|tour | finding (4, 0.92) | cut | 4 | cut | NEW-F (a cut, no ecu) | rule 3 |  |  |
+| engine.custom+boost.model+sound.model|turbo-six-mild|tour | finding (6, 0.90) | cut | 6 | cut | NEW-F (a cut, no ecu) | rule 3 |  |  |
+| engine.custom+boost.model+voices.model|turbo-six-mild|tour | finding (4, 0.93) | cut | 4 | cut | NEW-F (a cut, no ecu) | rule 3 |  |  |
+| engine.wallHeat+car.model+voices.model|turbo-six-mild|tour | sometimes (1, 0.74) | cut | 1 | cut | NEW-F (a cut, no ecu) | rule 3 |  |  |
+| all|turbo-v8-dual|pull | finding (3, 0.93) | upshift | 3 | shift 2-3 | two fit: X-048 / X-030 | rule 2 |  |  |
+| boost.model+fuel.model+car.model|turbo-v8-dual|pull | finding (4, 0.84) | upshift | 4 | shift 2-3 | X-048 | rule 2 |  |  |
+| boost.model+fuel.model+ecu.model|turbo-v8-dual|pull | finding (4, 0.96) | upshift | 4 | shift 2-3 | two fit: X-048 / X-030 | rule 2 |  |  |
+| car.model+sound.model+voices.model|turbo-v8-dual|pull | finding (11, 1.07) | upshift | 9 | shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| car.model+sound.model+voices.model|turbo-v8-dual|pull | finding (11, 1.07) | limiter | 3 | limiter | NEW-G (the limiter, no ecu) | rule 3 |  |  |
+| ecu.model+car.model+voices.model|turbo-v8-dual|pull | finding (8, 1.00) | upshift | 8 | shift 2-3 | X-030 | rule 2 |  |  |
+| ecu.model+car.model+voices.model|turbo-v8-dual|pull | finding (8, 1.00) | limiter | 1 | limiter | X-052 | rule 2 |  |  |
+| engine.custom+car.model+sound.model|turbo-v8-dual|pull | finding (10, 1.02) | limiter | 6 | limiter | NEW-G (the limiter, no ecu) | rule 3 |  |  |
+| engine.custom+car.model+sound.model|turbo-v8-dual|pull | finding (10, 1.02) | upshift | 6 | shift 1-2, shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| engine.custom+ecu.model+car.model|turbo-v8-dual|pull | finding (3, 0.93) | upshift | 2 | shift 2-3 | X-030 | rule 2 |  |  |
+| engine.custom+ecu.model+car.model|turbo-v8-dual|pull | finding (3, 0.93) | limiter | 1 | limiter | X-052 | rule 2 |  |  |
+| engine.custom+engine.wallHeat+car.model|turbo-v8-dual|pull | finding (10, 1.02) | upshift | 7 | shift 1-2, shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| engine.custom+engine.wallHeat+car.model|turbo-v8-dual|pull | finding (10, 1.02) | limiter | 5 | limiter | NEW-G (the limiter, no ecu) | rule 3 |  |  |
+| engine.custom+engine.wallHeat+fuel.model|turbo-v8-dual|pull | finding (3, 0.87) | upshift | 3 | shift 1-2, shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| engine.custom+fuel.model+car.model|turbo-v8-dual|pull | finding (9, 1.01) | upshift | 6 | shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| engine.custom+fuel.model+car.model|turbo-v8-dual|pull | finding (9, 1.01) | limiter | 6 | limiter | NEW-G (the limiter, no ecu) | rule 3 |  |  |
+| engine.custom+fuel.model+voices.model|turbo-v8-dual|pull | finding (3, 0.86) | upshift | 3 | shift 1-2, shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| engine.wallHeat+car.model+sound.model|turbo-v8-dual|pull | finding (16, 1.07) | limiter | 12 | limiter | NEW-G (the limiter, no ecu) | rule 3 |  |  |
+| engine.wallHeat+car.model+sound.model|turbo-v8-dual|pull | finding (16, 1.07) | upshift | 10 | shift 1-2, shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| engine.wallHeat+car.model+voices.model|turbo-v8-dual|pull | finding (7, 0.98) | upshift | 5 | shift 1-2, shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| engine.wallHeat+car.model+voices.model|turbo-v8-dual|pull | finding (7, 0.98) | limiter | 3 | limiter | NEW-G (the limiter, no ecu) | rule 3 |  |  |
+| engine.wallHeat+exhaust.model+voices.model|turbo-v8-dual|pull | finding (3, 0.87) | upshift | 3 | shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| exhaust.model+fuel.model+ecu.model|turbo-v8-dual|pull | finding (5, 0.94) | upshift | 5 | shift 2-3 | X-030 | rule 2 |  |  |
+| fuel.model+ecu.model+car.model|turbo-v8-dual|pull | finding (9, 1.02) | downshift | 8 | shift 3-2 | two fit: X-031 / X-044 | rule 2 |  | 8 |
+| fuel.model+ecu.model+car.model|turbo-v8-dual|pull | finding (9, 1.02) | limiter | 1 | limiter | X-052 | rule 2 |  |  |
+| fuel.model+ecu.model+car.model|turbo-v8-dual|pull | finding (9, 1.02) | upshift | 1 | shift 2-3 | X-030 | rule 2 |  |  |
+| intake.model+car.model+sound.model|turbo-v8-dual|pull | finding (12, 1.04) | upshift | 9 | shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| intake.model+car.model+sound.model|turbo-v8-dual|pull | finding (12, 1.04) | limiter | 6 | limiter | NEW-G (the limiter, no ecu) | rule 3 |  |  |
+| intake.model+exhaust.model+car.model|turbo-v8-dual|pull | sometimes (2, 0.89) | upshift | 2 | shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| engine.custom+exhaust.model+fuel.model|turbo-v8-dual|tour | finding (3, 0.83) | the rest | 3 | the rest | NEW-C (the rest) | rule 3 |  |  |
+| engine.custom+fuel.model+car.model|turbo-v8-dual|tour | finding (4, 0.88) | the rest | 4 | the rest | NEW-C (the rest) | rule 3 |  |  |
+| valve.model+fuel.model+ecu.model|turbo-v8-dual|tour | finding (4, 0.86) | cut | 4 | cut | X-044 | rule 2 |  |  |
+| boost.model+ecu.model+sound.model|v8|pull | sometimes (1, 0.83) | downshift | 1 | shift 3-2 | two fit: X-048 / X-031 / X-044 | rule 2 |  |  |
+| boost.model+exhaust.model+fuel.model|v8|pull | sometimes (1, 0.84) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| boost.model+fuel.model+voices.model|v8|pull | sometimes (1, 0.85) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| ecu.model+sound.model+voices.model|v8|pull | sometimes (1, 0.67) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.custom+exhaust.model+fuel.model|v8|pull | sometimes (2, 0.77) | lift | 2 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.custom+fuel.model+ecu.model|v8|pull | finding (13, 1.06) | downshift | 9 | shift 3-2 | X-031 | rule 2: X-031's words name the V8's downshift (X-044 also fits by family) | X-031 |  |
+| engine.custom+fuel.model+ecu.model|v8|pull | finding (13, 1.06) | upshift | 6 | shift 1-2, shift 2-3 | X-030 | rule 2 | X-031 |  |
+| engine.custom+valve.model+ecu.model|v8|pull | sometimes (1, 0.70) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.custom+valve.model+intake.model|v8|pull | sometimes (1, 0.73) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.wallHeat+boost.model+ecu.model|v8|pull | finding (3, 0.83) | lift | 2 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.wallHeat+boost.model+ecu.model|v8|pull | finding (3, 0.83) | downshift | 1 | shift 3-2 | two fit: X-048 / X-031 / X-044 | rule 2 |  |  |
+| engine.wallHeat+boost.model+fuel.model|v8|pull | sometimes (1, 0.84) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| engine.wallHeat+exhaust.model+voices.model|v8|pull | sometimes (1, 0.85) | upshift | 1 | shift 2-3 | NEW-E (an upshift, no boost or ecu) | rule 3 |  |  |
+| engine.wallHeat+fuel.model+ecu.model|v8|pull | finding (10, 1.01) | downshift | 7 | shift 3-2 | X-031 | rule 2: X-031's words name the V8's downshift (X-044 also fits by family) | X-031 |  |
+| engine.wallHeat+fuel.model+ecu.model|v8|pull | finding (10, 1.01) | upshift | 4 | shift 1-2, shift 2-3 | X-030 | rule 2 | X-031 |  |
+| engine.wallHeat+fuel.model+ecu.model|v8|pull | finding (10, 1.01) | lift | 2 | lift | NEW-A (the lift) | rule 3 | X-031 |  |
+| engine.wallHeat+valve.model+ecu.model|v8|pull | sometimes (1, 0.72) | lift | 1 | lift | NEW-A (the lift) | rule 3 |  |  |
+| exhaust.model+fuel.model+car.model|v8|pull | finding (6, 0.86) | downshift | 4 | shift 3-2 | NEW-D (a downshift, no boost or ecu) | rule 3 |  |  |
+| exhaust.model+fuel.model+car.model|v8|pull | finding (6, 0.86) | limiter | 2 | limiter | NEW-G (the limiter, no ecu) | rule 3 |  | 2 |
+| fuel.model+ecu.model+sound.model|v8|pull | finding (9, 1.01) | downshift | 6 | shift 3-2 | X-031 | rule 2: X-031's words name the V8's downshift (X-044 also fits by family) | X-031 |  |
+| fuel.model+ecu.model+sound.model|v8|pull | finding (9, 1.01) | upshift | 3 | shift 1-2, shift 2-3 | X-030 | rule 2 | X-031 |  |
+| fuel.model+ecu.model+sound.model|v8|pull | finding (9, 1.01) | lift | 1 | lift | NEW-A (the lift) | rule 3 | X-031 |  |
+| fuel.model+ecu.model+voices.model|v8|pull | finding (10, 1.01) | downshift | 7 | shift 3-2 | X-031 | rule 2: X-031's words name the V8's downshift (X-044 also fits by family) | X-031 |  |
+| fuel.model+ecu.model+voices.model|v8|pull | finding (10, 1.01) | upshift | 4 | shift 1-2, shift 2-3 | X-030 | rule 2 | X-031 |  |
+| fuel.model+ecu.model+voices.model|v8|pull | finding (10, 1.01) | lift | 2 | lift | NEW-A (the lift) | rule 3 | X-031 |  |
+| intake.model+fuel.model+ecu.model|v8|pull | finding (11, 1.13) | downshift | 9 | shift 3-2 | X-031 | rule 2: X-031's words name the V8's downshift (X-044 also fits by family) | X-031 |  |
+| intake.model+fuel.model+ecu.model|v8|pull | finding (11, 1.13) | upshift | 2 | shift 2-3 | X-030 | rule 2 | X-031 |  |
+| intake.model+fuel.model+ecu.model|v8|pull | finding (11, 1.13) | lift | 1 | lift | NEW-A (the lift) | rule 3 | X-031 |  |
+| valve.model+boost.model+fuel.model|v8|pull | finding (3, 0.80) | lift | 3 | lift | NEW-A (the lift) | rule 3 |  |  |
+| valve.model+fuel.model+ecu.model|v8|pull | finding (14, 1.23) | upshift | 10 | shift 1-2, shift 2-3 | X-030 | rule 2 | X-031 |  |
+| valve.model+fuel.model+ecu.model|v8|pull | finding (14, 1.23) | downshift | 7 | shift 3-2 | X-031 | rule 2: X-031's words name the V8's downshift (X-044 also fits by family) | X-031 |  |
+| valve.model+fuel.model+ecu.model|v8|pull | finding (14, 1.23) | lift | 1 | lift | NEW-A (the lift) | rule 3 | X-031 |  |
+| engine.wallHeat+fuel.model+ecu.model|v8|tour | sometimes (1, 0.75) | cut | 1 | cut | X-044 | rule 2 |  |  |
+| fuel.model+ecu.model+voices.model|v8|tour | sometimes (1, 0.75) | cut | 1 | cut | X-044 | rule 2 |  |  |
+| fuel.model+ecu.model|v8|tour | sometimes (1, 0.75) | cut | 1 | cut | X-044 | rule 2 |  |  |
+
+**At 0 of 17 once the shift-cut ruling's windows are taken out** (no number; a row in Known.h today leaves):
+
+- all|small-four|pull (leave; 0 of 17 copies had an over window the ruling accepts)
+- as built|supercharged-v8-62|tour (leave; 0 of 17 copies had an over window the ruling accepts)
+- boost.model+ecu.model+voices.model|v8|pull (new; 1 of 17 copies had an over window the ruling accepts)
+- boost.model+exhaust.model+ecu.model|v8|pull (new; 1 of 17 copies had an over window the ruling accepts)
+- engine.custom+boost.model+ecu.model|small-four|pull (stay; 13 of 17 copies had an over window the ruling accepts)
+- engine.custom+boost.model+ecu.model|turbo-v8-dual|pull (new; 4 of 17 copies had an over window the ruling accepts)
+- engine.custom+ecu.model+sound.model|turbo-v8-dual|pull (new; 2 of 17 copies had an over window the ruling accepts)
+- engine.custom+engine.wallHeat+ecu.model|small-four|pull (stay; 2 of 17 copies had an over window the ruling accepts)
+- engine.custom+engine.wallHeat+ecu.model|turbo-v8-dual|pull (new; 1 of 17 copies had an over window the ruling accepts)
+- engine.custom+engine.wallHeat+ecu.model|v8|pull (new; 1 of 17 copies had an over window the ruling accepts)
+- engine.custom+exhaust.model+ecu.model|small-four|pull (stay; 13 of 17 copies had an over window the ruling accepts)
+- engine.custom+exhaust.model+ecu.model|turbo-six|pull (stay; 7 of 17 copies had an over window the ruling accepts)
+- engine.custom+exhaust.model+sound.model|turbo-six|tour (leave; 0 of 17 copies had an over window the ruling accepts)
+- engine.custom+intake.model+ecu.model|small-four|pull (stay; 1 of 17 copies had an over window the ruling accepts)
+- engine.wallHeat+ecu.model+car.model|turbo-six|tour (leave; 0 of 17 copies had an over window the ruling accepts)
+- engine.wallHeat+ecu.model+voices.model|turbo-six-mild|pull (new; 1 of 17 copies had an over window the ruling accepts)
+- engine.wallHeat+ecu.model+voices.model|v8|pull (new; 2 of 17 copies had an over window the ruling accepts)
+- engine.wallHeat+exhaust.model+ecu.model|turbo-six|pull (new; 8 of 17 copies had an over window the ruling accepts)
+- engine.wallHeat+exhaust.model+ecu.model|turbo-v8-dual|pull (new; 8 of 17 copies had an over window the ruling accepts)
+- engine.wallHeat+sound.model+voices.model|turbo-six|tour (leave; 0 of 17 copies had an over window the ruling accepts)
+- engine.wallHeat+valve.model+ecu.model|small-four|pull (stay; 1 of 17 copies had an over window the ruling accepts)
+- fuel.model+ecu.model+sound.model|turbo-six|tour (leave; 0 of 17 copies had an over window the ruling accepts)
+- intake.model+ecu.model+voices.model|v8|pull (new; 4 of 17 copies had an over window the ruling accepts)
+- intake.model+exhaust.model+sound.model|turbo-six|tour (leave; 0 of 17 copies had an over window the ruling accepts)
+- valve.model+ecu.model+voices.model|turbo-v8-dual|pull (new; 4 of 17 copies had an over window the ruling accepts)
+- valve.model+ecu.model+voices.model|v8|pull (new; 5 of 17 copies had an over window the ruling accepts)
+- valve.model+exhaust.model+ecu.model|turbo-six|pull (leave; 3 of 17 copies had an over window the ruling accepts)
+- valve.model+exhaust.model+ecu.model|v8|pull (new; 4 of 17 copies had an over window the ruling accepts)
+- valve.model+intake.model+ecu.model|v8|pull (new; 3 of 17 copies had an over window the ruling accepts)
