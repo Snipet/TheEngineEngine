@@ -1,28 +1,33 @@
 diff --git a/tests/sim/combo/X068Test.cpp b/tests/sim/combo/X068Test.cpp
 new file mode 100644
-index 00000000..6b8b46fe
+index 00000000..89670250
 --- /dev/null
 +++ b/tests/sim/combo/X068Test.cpp
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,298 @@
 +// tests/sim/combo/X068Test.cpp: X-068's like-for-like bound, MEASURED ONLY (the lead's ask, 28 Nov; the steward's local
-+// variant, reviewed by X for faithfulness to the harness; never in a tier). The judge reads a case per event (part B) and
-+// bounds it by twice the reference's WHOLE-RUN excess (stepExcess at the run's largest step, the lowest of its five
-+// copies). This plays each row as the soak plays it (the nominal 293.15 K, the unchanged judge) and prints, per event of
-+// the case, its excess against three bounds:
++// variant, reviewed by X for faithfulness to the harness, 28 Nov 18:13; never in a tier). The judge reads a case per
++// event (part B) and bounds it by twice the reference's WHOLE-RUN excess (stepExcess at the run's largest step, the
++// lowest of its five copies). This plays each row as the soak plays it (the nominal 293.15 K, the unchanged judge) and
++// prints, per WINDOW of the case, its excess against these bounds:
 +//   old: today's (twice the reference's lowest whole-run excess over kBoundNudges);
-+//   (a) per event: twice the reference's lowest, over the same five copies, of each copy's WORST window at the SAME
-+//       event (the reference judged into windows exactly as the case is: judge() with no bound; an event can have many
-+//       windows, the limiter's cuts, and a copy's figure is its worst, as a case copy fails on its worst);
-+//   (b) (a) with the reference keeping sound.model on (the same listener and camera as the case) where the row's set
-+//       holds sound.model; for an as-built corpus row, every switch off but sound.model at the build's own value.
-+//       The single row "sound.model" alone keeps (a)'s model-0 reference (the one place Places is judged against the
-+//       other listener).
-+// Where the reference has no such event (a cut its ECU does not make, a flip), (a) and (b) fall back to the old bound
-+// for that event and say so ("fallback").
++//   a:   per event BY NAME: twice the lowest, over the five copies, of each reference copy's WORST window at the event of
++//        the same name (the reference judged into windows by the same judge(), no bound); "fallback" where the reference
++//        has no event of that name (then the old bound);
++//   b:   a with the reference keeping sound.model on (the case's listener), where the row's set holds sound.model (an
++//        as-built corpus row: every switch off but sound.model at the build's own value); the row "sound.model" alone
++//        keeps a's model-0 reference;
++//   t:   per event BY TIME (X's review, 3): twice the lowest, over the copies, of the reference's worst step-profile
++//        sample over THIS window's own span (both channels, the run's step profile as judge() computes it), its excess
++//        by excessAt; the old bound only where the span has no running reference sample ("no-time-match");
++//   tb:  t with the same-listener reference (as b).
++// and the counts (X's review, 1b): the case's windows at that event, and the reference's per copy (lowest-highest);
++// "name-time" where the event's first window starts more than 0.3 s apart in the case and the reference's first copy
++// (X's review, 1a).
 +//
-+//   X068_ROWS=<file of "combo|build|scenario" lines> [X068_SHARD=i/n] tee-tests-combo "[.x068]"
-+// prints "x068 | combo | build | scenario | event | excess | old | a | b | flags" per event, and
-+// "x068ref | build | scenario | listener | event | lowest over copies" per reference event.
++//   X068_ROWS=<file of "combo|build|scenario" lines, sorted by build and scenario> [X068_SHARD=i/n]
++//     tee-tests-combo "[.x068]"
++// prints "x068 | combo | build | scenario | event | excess | old | a | b | t | tb | ncase | nref | flags" per window
++// and "x068ref | build | scenario | listener | event | lowest worst-window over copies" per reference event.
 +#include "Combo.h"
 +
 +#include <catch2/catch_test_macros.hpp>
@@ -41,20 +46,33 @@ index 00000000..6b8b46fe
 +
 +namespace
 +{
-+    struct RefEvents
++    // One reference copy: its run, times, running span, step profiles and events
++    struct Copy
 +    {
-+        std::map<std::string, double> lowest;   // event -> the lowest excess over the copies (>= 0)
++        tee::test::Run run;
++        Times tm;
++        double from = 0.0, to = 0.0, rate = 48000.0;
++        std::vector<float> lp, rp;
++        std::vector<Event> evs;
++        std::map<std::string, double> worst;   // this copy's worst window per event name
++        std::map<std::string, int> count;      // its windows per event name
++    };
++    struct Reference
++    {
++        std::vector<Copy> copies;
++        std::map<std::string, double> lowest;  // event -> the lowest over copies of each copy's worst window
 +    };
 +
-+    // A reference played at the five copies and judged into windows; soundOn keeps sound.model on (b). For a corpus
-+    // build (file), every switch off but sound.model where soundOn (its own value kept).
-+    RefEvents referenceEvents(Kind kind, const std::string& build, bool corpus, bool soundOn, const Archetype* arch)
++    double runningFrom(const Times& tm) { return tm.started + 0.5; }
++    double runningTo(const Times& tm) { return tm.off > 0.0 ? tm.off : tm.end; }
++
++    Reference playReference(Kind kind, const std::string& build, bool corpus, bool soundOn, const Archetype* arch)
 +    {
-+        RefEvents out;
++        Reference out;
 +        for (double dT : kBoundNudges)
 +        {
-+            Times tm;
-+            tee::test::Scenario off = referenceScenario(kind, build, tm);
++            Copy c;
++            tee::test::Scenario off = referenceScenario(kind, build, c.tm);
 +            off.at(0.0);
 +            if (corpus)
 +                for (const Switch& w : switches())
@@ -65,23 +83,72 @@ index 00000000..6b8b46fe
 +                    if (w.path == "sound.model")
 +                        off.spec(w.path, w.on);
 +            off.spec("env.temperature", 293.15 + dT);
-+            const tee::test::Run r0 = off.run(tm.end);
-+            requireReferenceRuns(r0, tm, build + " " + kindName(kind));
-+            const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
-+            const double refStep =
-+                std::max(r0.left().during(from, to).largestStep(), r0.right().during(from, to).largestStep());
-+            const Verdict v0 = judge(r0, tm, arch, true, refStep, -1.0);
-+            // this copy's worst window at each event (an event can have many windows: the limiter's cuts)
-+            std::map<std::string, double> worst;
++            c.run = off.run(c.tm.end);
++            requireReferenceRuns(c.run, c.tm, build + " " + kindName(kind));
++            c.from = runningFrom(c.tm);
++            c.to = runningTo(c.tm);
++            const auto lch = c.run.left().during(c.from, c.to), rch = c.run.right().during(c.from, c.to);
++            c.lp = stepProfile(lch.samples(), lch.rate());
++            c.rp = stepProfile(rch.samples(), rch.rate());
++            c.rate = lch.rate();
++            c.evs = events(c.run, c.tm, c.from, c.to);
++            const double refStep = std::max(lch.largestStep(), rch.largestStep());
++            const Verdict v0 = judge(c.run, c.tm, arch, true, refStep, -1.0);
 +            for (const auto& w : v0.windows)
-+                if (w.excess >= 0.0 && (!worst.count(w.event) || w.excess > worst[w.event]))
-+                    worst[w.event] = w.excess;
-+            // then the lowest over the copies, as today's bound takes the lowest copy
-+            for (const auto& [e, x] : worst)
++            {
++                c.count[w.event] += 1;
++                if (w.excess >= 0.0 && (!c.worst.count(w.event) || w.excess > c.worst[w.event]))
++                    c.worst[w.event] = w.excess;
++            }
++            for (const auto& [e, x] : c.worst)
 +                if (!out.lowest.count(e) || x < out.lowest[e])
 +                    out.lowest[e] = x;
++            out.copies.push_back(std::move(c));
 +        }
 +        return out;
++    }
++
++    // X's (3): the reference's worst step-profile sample over [a, b] (absolute seconds), its excess; the lowest over the
++    // copies; -1 where no copy has a running sample there
++    double byTime(const Reference& ref, double a, double b)
++    {
++        double lowest = -1.0;
++        for (const Copy& c : ref.copies)
++        {
++            const double lo = std::max(a, c.from), hi = std::min(b, c.to);
++            if (hi <= lo)
++                continue;
++            const auto i0 = static_cast<std::size_t>((lo - c.from) * c.rate);
++            const auto i1 = std::min(c.lp.size(), static_cast<std::size_t>((hi - c.from) * c.rate));
++            float best = -1.0f;
++            std::size_t at = 0;
++            bool left = true;
++            for (std::size_t k = i0; k < i1; ++k)
++            {
++                const bool l = c.lp[k] >= (k < c.rp.size() ? c.rp[k] : 0.0f);
++                const float r = l ? c.lp[k] : c.rp[k];
++                if (r > best)
++                {
++                    best = r;
++                    at = k;
++                    left = l;
++                }
++            }
++            if (best < 0.0f)
++                continue;
++            const double x = excessAt(c.run, left, c.from + static_cast<double>(at) / c.rate, c.from, c.to, nullptr);
++            if (x >= 0.0 && (lowest < 0.0 || x < lowest))
++                lowest = x;
++        }
++        return lowest;
++    }
++
++    double firstStart(const std::vector<Event>& evs, const std::string& name)
++    {
++        for (const Event& e : evs)
++            if (e.name == name)
++                return e.from;
++        return -1.0;
 +    }
 +} // namespace
 +
@@ -102,10 +169,12 @@ index 00000000..6b8b46fe
 +    const auto corpusFile = [](const std::string& stem) {
 +        return (tee::test::contentDirectory() / "builds" / "archetypes" / (stem + ".json")).string();
 +    };
-+    std::map<std::string, RefEvents> refs;   // build|scenario|listener
++    std::map<std::string, Reference> refs;   // listener -> the current build and scenario's reference
++    std::string current;
 +    for (std::size_t i = 0; i < rows.size(); ++i)
 +    {
-+        if (static_cast<int>(i % static_cast<std::size_t>(shards)) != shard)
++        // contiguous blocks (the rows sorted by build and scenario): each reference is played in one shard only
++        if (i * static_cast<std::size_t>(shards) / rows.size() != static_cast<std::size_t>(shard))
 +            continue;
 +        std::istringstream f(rows[i]);
 +        std::string combo, build, scen;
@@ -139,11 +208,17 @@ index 00000000..6b8b46fe
 +                const std::string one = rest.substr(0, plus);
 +                rest = plus == std::string::npos ? std::string() : rest.substr(plus + 1);
 +                for (std::size_t k = 0; k < switches().size(); ++k)
-+                    if (switches()[k].path == one || (one == "all"))
++                    if (switches()[k].path == one || one == "all")
 +                        mask |= 1u << k;
 +            }
 +        }
 +        const bool holdsSound = corpus || (combo != "sound.model" && holds(combo, "sound.model"));
++        const std::string key = target + "|" + scen;
++        if (key != current)
++        {
++            refs.clear();   // the rows are sorted: this build and scenario's references are done with
++            current = key;
++        }
 +        // today's bound, as the soak draws it
 +        double refStep = 0.0, oldExcess = -1.0;
 +        if (corpus)
@@ -158,7 +233,8 @@ index 00000000..6b8b46fe
 +                    off.spec(w.path, 0);
 +                off.spec("env.temperature", 293.15 + dT);
 +                const tee::test::Run r0 = off.run(tm.end);
-+                const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
++                requireReferenceRuns(r0, tm, "corpus " + build + " " + kindName(kind));   // X's review: as corpusBuild
++                const double from = runningFrom(tm), to = runningTo(tm);
 +                if (dT == 0.0)
 +                    refStep = std::max(r0.left().during(from, to).largestStep(), r0.right().during(from, to).largestStep());
 +                ex.push_back(stepExcess(r0, from, to));
@@ -170,39 +246,58 @@ index 00000000..6b8b46fe
 +            refStep = referenceStep(build, kind);
 +            oldExcess = referenceExcess(build, kind);
 +        }
-+        const std::string keyA = target + "|" + scen + "|model0", keyB = target + "|" + scen + "|same";
-+        if (!refs.count(keyA))
++        if (!refs.count("model0"))
 +        {
-+            refs[keyA] = referenceEvents(kind, target, corpus, false, arch);
-+            for (const auto& [e, x] : refs[keyA].lowest)
++            refs["model0"] = playReference(kind, target, corpus, false, arch);
++            for (const auto& [e, x] : refs["model0"].lowest)
 +                std::printf("x068ref | %s | %s | model0 | %s | %.2f\n", build.c_str(), scen.c_str(), e.c_str(), x);
 +        }
-+        if (holdsSound && !refs.count(keyB))
++        if (holdsSound && !refs.count("same"))
 +        {
-+            refs[keyB] = referenceEvents(kind, target, corpus, true, arch);
-+            for (const auto& [e, x] : refs[keyB].lowest)
++            refs["same"] = playReference(kind, target, corpus, true, arch);
++            for (const auto& [e, x] : refs["same"].lowest)
 +                std::printf("x068ref | %s | %s | same | %s | %.2f\n", build.c_str(), scen.c_str(), e.c_str(), x);
 +        }
++        const Reference& ra = refs["model0"];
++        const Reference& rb = holdsSound ? refs["same"] : refs["model0"];
 +        Times tm;
 +        const tee::test::Run r = scenario(kind, target, mask, tm).run(tm.end);
 +        const Verdict v = judge(r, tm, arch, true, refStep, oldExcess);
++        const double from = runningFrom(tm), to = runningTo(tm);
++        const std::vector<Event> evs = events(r, tm, from, to);
++        std::map<std::string, int> ncase;
++        for (const auto& w : v.windows)
++            ncase[w.event] += 1;
 +        for (const auto& w : v.windows)
 +        {
 +            const double oldB = v.excessBound;
-+            const auto& ra = refs[keyA].lowest;
-+            const bool hasA = ra.count(w.event) > 0;
-+            const double a = hasA ? 2.0 * ra.at(w.event) : oldB;
-+            double b = a;
-+            bool hasB = hasA;
-+            if (holdsSound)
++            const bool hasA = ra.lowest.count(w.event) > 0, hasB = rb.lowest.count(w.event) > 0;
++            const double a = hasA ? 2.0 * ra.lowest.at(w.event) : oldB;
++            const double b = hasB ? 2.0 * rb.lowest.at(w.event) : oldB;
++            // this window's span: the case event (of this name) that holds its worst step
++            double spanFrom = w.at, spanTo = w.at;
++            for (const Event& e : evs)
++                if (e.name == w.event && w.at >= e.from && w.at <= e.to)
++                {
++                    spanFrom = e.from;
++                    spanTo = e.to;
++                    break;
++                }
++            const double ta = byTime(ra, spanFrom, spanTo), tbx = byTime(rb, spanFrom, spanTo);
++            const double t = ta >= 0.0 ? 2.0 * ta : oldB, tb = tbx >= 0.0 ? 2.0 * tbx : oldB;
++            int nlo = 1 << 30, nhi = 0;
++            for (const Copy& c : ra.copies)
 +            {
-+                const auto& rb = refs[keyB].lowest;
-+                hasB = rb.count(w.event) > 0;
-+                b = hasB ? 2.0 * rb.at(w.event) : oldB;
++                const int n = c.count.count(w.event) ? c.count.at(w.event) : 0;
++                nlo = std::min(nlo, n);
++                nhi = std::max(nhi, n);
 +            }
-+            std::printf("x068 | %s | %s | %s | %s | %.2f | %.2f | %.2f | %.2f |%s%s\n", combo.c_str(), build.c_str(),
-+                        scen.c_str(), w.event.c_str(), w.excess, oldB, a, b, hasA ? "" : " fallback-a",
-+                        hasB ? "" : " fallback-b");
++            const double cs = firstStart(evs, w.event), rs = ra.copies.empty() ? -1.0 : firstStart(ra.copies[0].evs, w.event);
++            const bool nameTime = cs >= 0.0 && rs >= 0.0 && std::abs(cs - rs) > 0.3;
++            std::printf("x068 | %s | %s | %s | %s | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %d | %d-%d |%s%s%s%s\n",
++                        combo.c_str(), build.c_str(), scen.c_str(), w.event.c_str(), w.excess, oldB, a, b, t, tb,
++                        ncase[w.event], nlo, nhi, hasA ? "" : " fallback-a", hasB ? "" : " fallback-b",
++                        ta >= 0.0 ? "" : " no-time-match", nameTime ? " name-time" : "");
 +        }
 +        std::fflush(stdout);
 +    }

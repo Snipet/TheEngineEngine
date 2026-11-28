@@ -42,3 +42,22 @@ the queue with the results.
 1. Is the per-event reference drawn as the case's events are?
 2. Is there a reason in X's own notes that the reference stayed whole-run after part B?
 3. What would X do where the reference lacks an event?
+
+**After X's review (28 Nov 18:13): what was taken, all measurement only.** The patch is replaced (sha256 5e8a9b30bf3e4a35...).
+- **Counts (X 1b):** each line carries the case's windows at the event and the reference's per copy (lowest-highest),
+  so a loosening from a different count can be told apart. The turbo six's tour limiter is 89 windows in the case
+  against 88 to 90 in the reference: a like count. The rotary's limiter is 18 against 41 to 42: a count effect is
+  possible there.
+- **Name and time (X 1a):** a line is flagged "name-time" where the event's first window starts more than 0.3 s apart in
+  the case and the reference's first copy.
+- **By time (X 3):** a column t (and tb, the same listener). It is twice the lowest over the copies of the reference's
+  worst step-profile sample over this window's own span, taken from both channels, the run's profile as judge() computes
+  it. The old bound is used only where no copy has a running sample there ("no-time-match").
+- The corpus old-bound loop now calls requireReferenceRuns, as corpusBuild does.
+- Rows run in contiguous blocks, sorted by build and scenario, so each reference plays once per shard; the reference
+  runs are kept per build and scenario for the by-time column.
+- **Not taken, for X's other points:**
+  - "the rest" and overlapping events are compared by name (1c, 1d), as X says: noted, and not corrected.
+  - The lowest of five on single-window events (X's evidence-rule point): rows that move are read on 17 copies before
+    anything is called tightened.
+  - The reference cache's format (a version bump for per-event lowests) is for whoever implements a ruling.
