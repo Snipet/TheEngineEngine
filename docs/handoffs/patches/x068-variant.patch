@@ -1,0 +1,209 @@
+diff --git a/tests/sim/combo/X068Test.cpp b/tests/sim/combo/X068Test.cpp
+new file mode 100644
+index 00000000..6b8b46fe
+--- /dev/null
++++ b/tests/sim/combo/X068Test.cpp
+@@ -0,0 +1,203 @@
++// tests/sim/combo/X068Test.cpp: X-068's like-for-like bound, MEASURED ONLY (the lead's ask, 28 Nov; the steward's local
++// variant, reviewed by X for faithfulness to the harness; never in a tier). The judge reads a case per event (part B) and
++// bounds it by twice the reference's WHOLE-RUN excess (stepExcess at the run's largest step, the lowest of its five
++// copies). This plays each row as the soak plays it (the nominal 293.15 K, the unchanged judge) and prints, per event of
++// the case, its excess against three bounds:
++//   old: today's (twice the reference's lowest whole-run excess over kBoundNudges);
++//   (a) per event: twice the reference's lowest, over the same five copies, of each copy's WORST window at the SAME
++//       event (the reference judged into windows exactly as the case is: judge() with no bound; an event can have many
++//       windows, the limiter's cuts, and a copy's figure is its worst, as a case copy fails on its worst);
++//   (b) (a) with the reference keeping sound.model on (the same listener and camera as the case) where the row's set
++//       holds sound.model; for an as-built corpus row, every switch off but sound.model at the build's own value.
++//       The single row "sound.model" alone keeps (a)'s model-0 reference (the one place Places is judged against the
++//       other listener).
++// Where the reference has no such event (a cut its ECU does not make, a flip), (a) and (b) fall back to the old bound
++// for that event and say so ("fallback").
++//
++//   X068_ROWS=<file of "combo|build|scenario" lines> [X068_SHARD=i/n] tee-tests-combo "[.x068]"
++// prints "x068 | combo | build | scenario | event | excess | old | a | b | flags" per event, and
++// "x068ref | build | scenario | listener | event | lowest over copies" per reference event.
++#include "Combo.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cstdio>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <map>
++#include <sstream>
++#include <string>
++#include <vector>
++
++using namespace combo;
++
++namespace
++{
++    struct RefEvents
++    {
++        std::map<std::string, double> lowest;   // event -> the lowest excess over the copies (>= 0)
++    };
++
++    // A reference played at the five copies and judged into windows; soundOn keeps sound.model on (b). For a corpus
++    // build (file), every switch off but sound.model where soundOn (its own value kept).
++    RefEvents referenceEvents(Kind kind, const std::string& build, bool corpus, bool soundOn, const Archetype* arch)
++    {
++        RefEvents out;
++        for (double dT : kBoundNudges)
++        {
++            Times tm;
++            tee::test::Scenario off = referenceScenario(kind, build, tm);
++            off.at(0.0);
++            if (corpus)
++                for (const Switch& w : switches())
++                    if (!(soundOn && w.path == "sound.model"))
++                        off.spec(w.path, 0);
++            if (soundOn && !corpus)
++                for (const Switch& w : switches())
++                    if (w.path == "sound.model")
++                        off.spec(w.path, w.on);
++            off.spec("env.temperature", 293.15 + dT);
++            const tee::test::Run r0 = off.run(tm.end);
++            requireReferenceRuns(r0, tm, build + " " + kindName(kind));
++            const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
++            const double refStep =
++                std::max(r0.left().during(from, to).largestStep(), r0.right().during(from, to).largestStep());
++            const Verdict v0 = judge(r0, tm, arch, true, refStep, -1.0);
++            // this copy's worst window at each event (an event can have many windows: the limiter's cuts)
++            std::map<std::string, double> worst;
++            for (const auto& w : v0.windows)
++                if (w.excess >= 0.0 && (!worst.count(w.event) || w.excess > worst[w.event]))
++                    worst[w.event] = w.excess;
++            // then the lowest over the copies, as today's bound takes the lowest copy
++            for (const auto& [e, x] : worst)
++                if (!out.lowest.count(e) || x < out.lowest[e])
++                    out.lowest[e] = x;
++        }
++        return out;
++    }
++} // namespace
++
++TEST_CASE("X-068: each row's events against today's bound, the per-event reference's, and the same listener's",
++          "[.x068][nightly]")
++{
++    const char* rowsFile = std::getenv("X068_ROWS");
++    REQUIRE(rowsFile != nullptr);
++    int shard = 0, shards = 1;
++    if (const char* s = std::getenv("X068_SHARD"); s != nullptr)
++        std::sscanf(s, "%d/%d", &shard, &shards);
++    std::ifstream in(rowsFile);
++    std::vector<std::string> rows;
++    for (std::string line; std::getline(in, line);)
++        if (!line.empty())
++            rows.push_back(line);
++    const Archetype generic{"corpus", 36.6, 209.4, false};
++    const auto corpusFile = [](const std::string& stem) {
++        return (tee::test::contentDirectory() / "builds" / "archetypes" / (stem + ".json")).string();
++    };
++    std::map<std::string, RefEvents> refs;   // build|scenario|listener
++    for (std::size_t i = 0; i < rows.size(); ++i)
++    {
++        if (static_cast<int>(i % static_cast<std::size_t>(shards)) != shard)
++            continue;
++        std::istringstream f(rows[i]);
++        std::string combo, build, scen;
++        std::getline(f, combo, '|');
++        std::getline(f, build, '|');
++        std::getline(f, scen, '|');
++        Kind kind = Kind::Tour;
++        bool found = false;
++        for (Kind k : allKinds())
++            if (scen == kindName(k))
++            {
++                kind = k;
++                found = true;
++            }
++        if (!found)
++        {
++            std::printf("x068skip | %s | %s | %s | not a tour, pull, launch or cold\n", combo.c_str(), build.c_str(),
++                        scen.c_str());
++            continue;
++        }
++        const bool corpus = combo == "as built";
++        const std::string target = corpus ? corpusFile(build) : build;
++        const Archetype* arch = corpus ? &generic : archetype(build);
++        std::uint32_t mask = 0;
++        if (!corpus)
++        {
++            std::string rest = combo;
++            while (!rest.empty() && rest != "none")
++            {
++                const auto plus = rest.find('+');
++                const std::string one = rest.substr(0, plus);
++                rest = plus == std::string::npos ? std::string() : rest.substr(plus + 1);
++                for (std::size_t k = 0; k < switches().size(); ++k)
++                    if (switches()[k].path == one || (one == "all"))
++                        mask |= 1u << k;
++            }
++        }
++        const bool holdsSound = corpus || (combo != "sound.model" && holds(combo, "sound.model"));
++        // today's bound, as the soak draws it
++        double refStep = 0.0, oldExcess = -1.0;
++        if (corpus)
++        {
++            std::vector<double> ex;
++            for (double dT : kBoundNudges)
++            {
++                Times tm;
++                tee::test::Scenario off = referenceScenario(kind, target, tm);
++                off.at(0.0);
++                for (const Switch& w : switches())
++                    off.spec(w.path, 0);
++                off.spec("env.temperature", 293.15 + dT);
++                const tee::test::Run r0 = off.run(tm.end);
++                const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
++                if (dT == 0.0)
++                    refStep = std::max(r0.left().during(from, to).largestStep(), r0.right().during(from, to).largestStep());
++                ex.push_back(stepExcess(r0, from, to));
++            }
++            oldExcess = lowestExcess(ex);
++        }
++        else
++        {
++            refStep = referenceStep(build, kind);
++            oldExcess = referenceExcess(build, kind);
++        }
++        const std::string keyA = target + "|" + scen + "|model0", keyB = target + "|" + scen + "|same";
++        if (!refs.count(keyA))
++        {
++            refs[keyA] = referenceEvents(kind, target, corpus, false, arch);
++            for (const auto& [e, x] : refs[keyA].lowest)
++                std::printf("x068ref | %s | %s | model0 | %s | %.2f\n", build.c_str(), scen.c_str(), e.c_str(), x);
++        }
++        if (holdsSound && !refs.count(keyB))
++        {
++            refs[keyB] = referenceEvents(kind, target, corpus, true, arch);
++            for (const auto& [e, x] : refs[keyB].lowest)
++                std::printf("x068ref | %s | %s | same | %s | %.2f\n", build.c_str(), scen.c_str(), e.c_str(), x);
++        }
++        Times tm;
++        const tee::test::Run r = scenario(kind, target, mask, tm).run(tm.end);
++        const Verdict v = judge(r, tm, arch, true, refStep, oldExcess);
++        for (const auto& w : v.windows)
++        {
++            const double oldB = v.excessBound;
++            const auto& ra = refs[keyA].lowest;
++            const bool hasA = ra.count(w.event) > 0;
++            const double a = hasA ? 2.0 * ra.at(w.event) : oldB;
++            double b = a;
++            bool hasB = hasA;
++            if (holdsSound)
++            {
++                const auto& rb = refs[keyB].lowest;
++                hasB = rb.count(w.event) > 0;
++                b = hasB ? 2.0 * rb.at(w.event) : oldB;
++            }
++            std::printf("x068 | %s | %s | %s | %s | %.2f | %.2f | %.2f | %.2f |%s%s\n", combo.c_str(), build.c_str(),
++                        scen.c_str(), w.event.c_str(), w.excess, oldB, a, b, hasA ? "" : " fallback-a",
++                        hasB ? "" : " fallback-b");
++        }
++        std::fflush(stdout);
++    }
++}
