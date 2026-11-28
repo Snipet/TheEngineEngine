@@ -3080,6 +3080,22 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**28 Nov 22:00 UTC, the lead: the silent-records push (ebb600c1) reviewed; one gap, asked of X; L may restate its page.**
+Read, built and run in the lead's tree (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found). `combo.fast-1..3` and
+`fast-tags` pass 4/4; none of the default tier's 20 rows prints "known silent" (the default tier shows nothing of this
+change). One nightly case by hand ("archetype turbo-v8-dual with every switch on through every scenario"): the pull row
+ends "known silent: X-036 (any event) dc", the case ends "known records silent: 1 of 2 played". `known()` and
+`knownRecords()` + `knownHolds()` agree today. **The gap (by reading; every reader searched):** nothing asserts on the
+count; `silentKnown()` and `playedKnown()` are read only by the `printf`, so an edit that makes every record "held"
+(`Report.cpp:89`) fails no test. Asked of X, one push, tests and docs only, after ebb600c1's three platform jobs have
+started: (1) a default-tier case that pins the count on a made verdict, red under that edit; (2) `known()` written through
+the two helpers; (3) `docs/testing.md`: its two items numbered 5, and the one line that sums a night's total.
+**`main`** stays at 7d2d91b9 until ebb600c1 has Linux, macOS and Windows green (run 46193610739; 7c9f9b44's three are
+green, its soak still running; 88094ba1 has macOS and Linux green, Windows running); then one move, and its own run is
+read. X's fourth push rides the next move. **L** has the word to restate `docs/plan/x065-limiter.md` (X-065b's section
+marked withdrawn, kept; X-065a = the rotary, 4 of 17, median 0.97; the V8 a guard row at 0 of 17; the judge's measure
+through `scripts/combo-spread.sh`; docs only).
+
 - **28 Nov 21:45 UTC: X-068's RESTATED JUDGE IS ON THE BRANCH (X's 7c9f9b44; its soak running, run 46190870701), AND A
   GAP THE LEAD's BREAK FOUND IS CLOSED (88094ba1).** Tests only; gated trees unchanged; `main` still 7d2d91b9.
   - 7c9f9b44: the judge per event by name, by time where the reference lacks the name, the whole run where
