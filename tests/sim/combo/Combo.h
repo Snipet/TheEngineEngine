@@ -19,6 +19,7 @@
 #include <functional>
 #include <random>
 #include <span>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -120,6 +121,13 @@ namespace combo
         {
             std::string event;
             double excess = -1.0, step = 0.0, at = 0.0;
+            // the bound it was judged against (twice the reference's excess; -1: none given) and how it was drawn (X-068):
+            // "event" (the reference's own windows at the event of the same name), "time" (the reference's worst step
+            // over this window's span: no event of that name in the reference), "whole run" (neither: the bound before
+            // X-068), "" (no per-event reference given: the whole-run bound as the caller passed it, or none; or no
+            // firing period, so the step decides)
+            double bound = -1.0;
+            std::string basis;
         };
         std::vector<Window> windows;
         double stepMax = 0.0;       // the largest step over the local level while running
@@ -144,6 +152,40 @@ namespace combo
     // the run fires, the excess decides a click (the lead's ruling, 25 Nov), else the step does.
     Verdict judge(const tee::test::Run& run, const Times& times, const Archetype* archetype, bool expectRunning,
                   double refStep, double refExcess = -1.0);
+
+    // The reference's bound for a case, LIKE FOR LIKE (X-068, the lead's ruling, 28 Nov 19:15; the steward's measured
+    // variant, docs/plan/x068-like-for-like-bound.md): the case's window at event E is judged against twice the
+    // reference's excess at E: each reference copy judged into windows by the same judge(), its WORST window at the
+    // event of the same NAME, the LOWEST of those over the copies (kBoundNudges in a [nightly] case; the 293.15 K copy
+    // alone in the default tier). Where the reference has no event of that name, by TIME: the reference's worst step
+    // over the case window's own span, its excess, the lowest over the copies. Where neither exists, the whole-run
+    // bound (twice the lowest whole-run excess, as before X-068). Each window records which (Verdict::Window::basis).
+    struct ReferenceBound
+    {
+        double step = 0.0;                      // the reference's largest step at 293.15 K (the click bound's)
+        double whole = -1.0;                    // the lowest whole-run excess over the copies (the fallback)
+        std::map<std::string, double> byName;   // event -> the lowest over the copies of each copy's worst window
+        // the lowest over the copies of the reference's excess at its worst step in [a, b] (absolute seconds); -1 where
+        // no copy runs there. Lazy: the copies are played again the first time a case asks (the kept store holds the
+        // by-name figures, not the runs), so it reads the same with the store and without it
+        std::function<double(double, double)> byTime;
+    };
+    Verdict judge(const tee::test::Run& run, const Times& times, const Archetype* archetype, bool expectRunning,
+                  const ReferenceBound& reference);
+    // One copy of a reference at a nudge (K from 293.15): its scenario, its Times filled
+    using ReferenceCopy = std::function<tee::test::Scenario(double dT, Times& times)>;
+    // A reference's bound, played (or read from the kept store under `name`) once a process: its copies at
+    // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
+    // error and the printed reference line
+    const ReferenceBound& referenceBound(const std::string& name, Kind kind, const Archetype* archetype,
+                                         const ReferenceCopy& copy, const std::string& what);
+    // A bound from runs in hand (the targeted cases' own baselines, TargetsTest): per event the lowest (largest: the
+    // largest) over the runs of each run's worst window, by time and the whole run the same, each times `scale`; the
+    // step the largest over the runs times `scale`. The runs are kept for the by-time read.
+    ReferenceBound boundFromRuns(std::vector<tee::test::Run> runs, const Times& times, const Archetype* archetype,
+                                 bool largest, double scale);
+    // The generator's (an archetype of content/builds/combo, every switch off as built)
+    const ReferenceBound& referenceBound(const std::string& build, Kind kind);
     // The reference's (every switch off) largest step while running, on a build through a scenario: measured once a
     // process and kept.
     double referenceStep(const std::string& build, Kind kind);
@@ -180,8 +222,12 @@ namespace combo
     // The reference sets kept across one job's processes (Combo.cpp): a set's file name from everything that decides it
     // (empty: nothing kept); a kept set read back (false: a miss, the set is played); one written; a tree's hash
     std::string referenceKey(const std::string& build, Kind kind, bool copies);
-    bool readKeptReference(const std::string& key, double& step, std::vector<double>& excess);
-    void keepReference(const std::string& key, double step, const std::vector<double>& excess);
+    // The kept store's file (format 2, X-068): the step, then per copy its whole-run excess and its worst window per
+    // event name. A file of format 1, or any mismatch, is a miss (false) and the set is played.
+    bool readKeptReference(const std::string& key, double& step, std::vector<double>& excess,
+                           std::vector<std::map<std::string, double>>& events);
+    void keepReference(const std::string& key, double step, const std::vector<double>& excess,
+                       const std::vector<std::map<std::string, double>>& events);
     std::uint64_t referenceTreeHash(const std::filesystem::path& dir);
     std::filesystem::path referenceDirectory();   // where the sets are kept (empty: none)
     // The bang rule's baseline (cuts that send fuel to the pipe, the new ECU's): the largest step of three reference

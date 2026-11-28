@@ -63,6 +63,9 @@ The nominal draws on 3ba103f4 (3.39 and 2.62) are exactly the CI soak's values o
 run's single largest step wherever it falls (v.stepExcess). That is at or below the judge's measure, and it does not
 judge a row. Its own head and its first line of output now say so. For the same two rows on the same trees it reads 2
 to 1 (medians 2.06 to 2.10) and 0 to 3 (1.52 to 2.10). Figures made with it are listed in the queue (28 Nov).
+Since X-068 (28 Nov) it differs from the judge in its bound too: tee-fuzz (tools/, closed in this window) still bounds
+a row by the reference's WHOLE-RUN excess, not the judge's per-event reference, so nothing quotes tee-fuzz's bound as
+the judge's. Moving tee-fuzz to the per-event reference is on the next window's list.
 
 ## The command underneath (X's spread, `[.boundproof]` in tests/sim/combo/ComboTest.cpp)
 
@@ -79,8 +82,12 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
   build-dev/bin/tee-tests-combo "[.boundproof]"
 ```
 
-- It prints the reference's bound (twice the lowest of its five copies), then a `window | dT | event | excess | at |
-  over/under` line per event per copy. A row's rate is the number of its event's `over` lines out of 17.
+- It prints the reference's whole-run bound (twice the lowest of its five copies), then a `window | dT | event | excess
+  | at | over/under | bound | basis | check` line per event per copy (check: the failure an over window made, `click` or
+  `click-shift-cut`): since X-068 each window is judged against its own bound,
+  twice the reference's excess at the same event (basis `event`), by time where the reference has no event of that
+  name (`time`), or the whole run where neither (`whole run`). A row's rate is the number of its event's `over` lines
+  out of 17.
 - A flip row (scenario `flip`) uses `FLIPPROOF="<switch index> <archetype>"` with the same `BOUNDPROOF_DT`
   (tests/sim/combo/SwitchTest.cpp).
 - scripts/combo-spread.sh does the two runs and the count together (above).
@@ -89,7 +96,9 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
 
 - The soak tier keeps its test log every night (the artifact tests-linux-x64-soak, seven days). Its LastTest.log holds
   every row's `combo |` line, green or not.
-- Each line ends with `excess E of B`, the row's worst excess over its firing periods against its bound.
+- Each line ends with `excess E of B`, the row's worst excess over its firing periods against its bound; since X-068
+  the window nearest its own bound and that window's bound, followed by `| fallback by time` or `| fallback to the
+  whole run` where a window had no reference event of its name.
 - That worst excess is the row's worst WINDOW, while Known.h matches per EVENT. So a known row can read over its bound
   here and still be "ok (known findings only)".
 

@@ -5,6 +5,9 @@
 # count is at or below the judge's, it does not judge a row, and a "17 draws" figure made with it is not a soak row's
 # rate. For a row's rate in the judge's own measure, on one tree or two, use scripts/combo-spread.sh (docs/testing.md).
 # It is kept, labelled, because figures of 26 to 28 Nov were made with it (docs/plan/integration-queue.md, 28 Nov).
+# And its BOUND is not the judge's either since X-068 (28 Nov): tee-fuzz (tools/, closed this window) bounds by the
+# reference's WHOLE-RUN excess, the judge by the reference's excess at the same event. Never quote its bound as the
+# judge's; moving tee-fuzz to the per-event reference is on the next window's list (docs/handoffs/x-combo.md).
 #
 # tests/sim/combo/spread.sh: a combo row's spread over temperature nudges, on demand and in no tier (the lead's ruling,
 # 26 Nov 07:30: a click row is a sometimes row; this is how a cure is accepted). Every copy plays the row and its
@@ -67,7 +70,7 @@ done | xargs -P "$jobs" -d '\n' -I{} bash -c 'IFS=$'"'"'\t'"'"' read -r tr w d a
 
 for tree in $trees; do
     if [ "$tree" = A ]; then
-        echo "spread.sh: per copy, the excess at the run's single largest step (v.stepExcess), NOT the judge's per-event measure; it does not judge a row (scripts/combo-spread.sh does: docs/testing.md)"
+        echo "spread.sh: per copy, the excess at the run's single largest step (v.stepExcess), NOT the judge's per-event measure, and against tee-fuzz's WHOLE-RUN bound, not the judge's per-event one (X-068); it does not judge a row (scripts/combo-spread.sh does: docs/testing.md)"
         echo "== tree A: $name_a"
     else
         echo "== tree B: $tree_b"

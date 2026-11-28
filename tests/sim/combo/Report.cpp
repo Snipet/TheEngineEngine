@@ -43,12 +43,35 @@ namespace combo
         // the row's worst excess over its firing periods (its event windows', else the whole run's) against its bound,
         // pass or fail, at the line's end (no column before it moves): how near its bound a passing row sits, read from
         // one night's log (the lead's ruling, 27 Nov 19:03). "n/a" where no period or no bound is given
-        double excess = v.stepExcess;
+        // (X-068: each window has its own bound, so the row's figure is the window nearest its bound, its excess and
+        // that bound; the same column. Where any window was judged by time or by the whole run, for want of a
+        // reference event of its name, the line says so after it)
+        double excess = -1.0, bound = -1.0, ratio = -1.0;
+        int byTime = 0, byWhole = 0;
         for (const auto& w : v.windows)
-            excess = std::max(excess, w.excess);
-        char margin[48];
-        if (excess >= 0.0 && v.excessBound > 0.0)
-            std::snprintf(margin, sizeof margin, "excess %.2f of %.2f", excess, v.excessBound);
+        {
+            if (w.basis == "time")
+                ++byTime;
+            else if (w.basis == "whole run" && !w.event.empty())
+                ++byWhole;
+            if (w.excess >= 0.0 && w.bound > 0.0 && w.excess / w.bound > ratio)
+            {
+                ratio = w.excess / w.bound;
+                excess = w.excess;
+                bound = w.bound;
+            }
+        }
+        if (ratio < 0.0 && v.excessBound > 0.0)   // no window with a bound: the run's worst against the whole-run bound
+        {
+            excess = v.stepExcess;
+            for (const auto& w : v.windows)
+                excess = std::max(excess, w.excess);
+            bound = v.excessBound;
+        }
+        char margin[96];
+        if (excess >= 0.0 && bound > 0.0)
+            std::snprintf(margin, sizeof margin, "excess %.2f of %.2f%s%s", excess, bound,
+                          byTime > 0 ? " | fallback by time" : "", byWhole > 0 ? " | fallback to the whole run" : "");
         else
             std::snprintf(margin, sizeof margin, "excess n/a");
         std::printf("combo | %-40s | %-13s | %-12s | step %5.1f | dc %.4f | idle %s | revs %s | %.2f R | %4.1f %% core | "
@@ -69,7 +92,7 @@ namespace combo
                 csv << c << "," << build << "," << scenario << "," << v.stepMax << "," << v.dcMax << ","
                     << v.idle * 30.0 / 3.14159265 << "," << v.revMax * 30.0 / 3.14159265 << ","
                     << (r > 0 ? v.coreShare / r : 0.0) << "," << v.coreShare << "," << v.failures.size() << ","
-                    << excess << "," << v.excessBound << "\n";   // the row's excess and its bound, at the end (-1: none)
+                    << excess << "," << bound << "\n";   // the row's excess and its bound, at the end (-1: none)
         }
         int knownCount = 0;
         for (const Failure& f : v.failures)

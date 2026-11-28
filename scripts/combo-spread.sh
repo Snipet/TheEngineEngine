@@ -4,7 +4,11 @@
 # 293.15 -0.15 to +0.15 K on the OLD tree and on the NEW tree (each a frozen copy of sim/, through TEE_SIM_DIR), and
 # prints one table:
 #
-#   row | event | nominal old new | over of 17 old new | median old new | bound | d median/bound | Fisher p | word
+#   row | event | nominal old new | over of 17 old new | median old new | bound old new (how drawn) | d median/bound | Fisher p | word
+#
+# The bound is each copy's own window's (X-068: per event, by the event of the same name in the reference, else by
+# time, else the whole run), its median over the copies printed with how it was drawn; a copy's value is its window
+# nearest its own bound.
 #
 # The word is "same rate" or "moved", by a stated test: "moved" where the median excess moved by at least 10 % of the
 # bound, or the two counts differ at Fisher's exact p < 0.05 (two-sided); else "same rate". It decides nothing else: a
@@ -106,20 +110,30 @@ def fisher(a, b, n=17):
     return min(1.0, sum(p(x) for x in range(max(0, k - n), min(k, n) + 1) if p(x) <= obs * (1 + 1e-9)))
 
 def read(path, event):
-    copies, bound, err = {}, None, None
+    # X-068: each window line carries the bound it was judged by (f[6]) and how it was drawn (f[7]: event, time, whole
+    # run). A copy's value is its window nearest its own bound (the largest excess / bound), kept with that window's
+    # excess and bound; with an event named, among that event's windows only. An older line without a bound takes the
+    # reference line's whole-run bound.
+    copies, whole, err = {}, None, None
     for line in open(path, errors="replace"):
         f = [x.strip() for x in line.split("|")]
         if f[0] == "reference" and "the bound twice the lowest" in line:
-            bound = float(line.rsplit(",", 1)[1])
+            whole = float(line.rsplit(",", 1)[1])
         elif f[0] == "window" and len(f) >= 6:
             if event and f[2] != event:
                 continue
             dT, ex, over = float(f[1]), float(f[3]), f[5] == "over"
-            v = copies.get(dT, (-1.0, False))
-            copies[dT] = (max(v[0], ex), v[1] or over)
+            b = float(f[6]) if len(f) >= 8 and float(f[6]) > 0 else whole
+            basis = f[7] if len(f) >= 8 else "whole run"
+            ratio = ex / b if b else float("nan")
+            v = copies.get(dT)
+            if v is None or ratio > v[0]:
+                copies[dT] = (ratio, (v[1] if v else False) or over, ex, b, basis)
+            else:
+                copies[dT] = (v[0], v[1] or over, v[2], v[3], v[4])
         elif line.startswith("error") or "FAILED" in line and "REQUIRE" in line:
             err = line.strip()
-    return copies, bound, err
+    return copies, whole, err
 
 print("row | event | nominal old new | over of 17 old new | median old new | bound old new | d median/bound | Fisher p | word")
 for i, row in enumerate(rows):
@@ -131,13 +145,16 @@ for i, row in enumerate(rows):
         print(f"{row} | {event or 'worst window'} | NOT READ: old {len(o)} copies, new {len(n)} ({eo or en or 'see ' + out})")
         continue
     ko, kn = sum(v[1] for v in o.values()), sum(v[1] for v in n.values())
-    mo, mn = statistics.median(v[0] for v in o.values()), statistics.median(v[0] for v in n.values())
-    bound = bn if bn is not None else bo
-    dm = (mn - mo) / bound if bound else float("nan")
+    # the medians of the copies' excess, and of the bound each was judged by (per event: X-068); d median/bound is
+    # the move of the median's ratio to its bound, the old formula where the bound is one number
+    mo, mn = statistics.median(v[2] for v in o.values()), statistics.median(v[2] for v in n.values())
+    bmo, bmn = statistics.median(v[3] for v in o.values()), statistics.median(v[3] for v in n.values())
+    dm = statistics.median(v[0] for v in n.values()) - statistics.median(v[0] for v in o.values())
     p = fisher(ko, kn)
     word = "moved" if (abs(dm) >= 0.10 or p < 0.05) else "same rate"
-    nom_o, nom_n = o.get(0.0, (float("nan"),))[0], n.get(0.0, (float("nan"),))[0]
-    bstr = f"{bo:.2f} {bn:.2f}" if bo is not None and bn is not None else "?"
+    nom_o, nom_n = o.get(0.0, (float("nan"),) * 3)[2], n.get(0.0, (float("nan"),) * 3)[2]
+    bases = sorted({v[4] for v in list(o.values()) + list(n.values())})
+    bstr = f"{bmo:.2f} {bmn:.2f} ({', '.join(bases)})"
     print(f"{row} | {event or 'worst window'} | {nom_o:.2f} {nom_n:.2f} | {ko} {kn} | {mo:.2f} {mn:.2f} | {bstr} | {dm:+.2f} | {p:.3f} | {word}")
 print("the word: \"moved\" where |median new - median old| >= 0.10 x the bound, or Fisher's exact p < 0.05 on the two counts; else \"same rate\"")
 EOF

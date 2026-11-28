@@ -60,8 +60,9 @@ namespace
         Times tm;
         const tee::test::Run r = scenario(kind, build, mask, tm).run(tm.end);
         const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
-        const Verdict v = judge(r, tm, archetype(build), true, mask == 0 ? v0(r, tm) : referenceStep(build, kind),
-                                mask == 0 ? stepExcess(r, from, to) : referenceExcess(build, kind));
+        // (the reference itself, every switch off, judged against its own run: its own step and excess)
+        const Verdict v = mask == 0 ? judge(r, tm, archetype(build), true, v0(r, tm), stepExcess(r, from, to))
+                                    : judge(r, tm, archetype(build), true, referenceBound(build, kind));
         report(v, comboName(mask), build, kindName(kind));
     }
 
@@ -226,58 +227,58 @@ TEST_CASE("the scenario files of content/scenarios/combo are the ones the tests 
 
 namespace
 {
+    // [.boundproof]'s window lines: "window | dT | event | excess | at | over|under | bound | basis" (X-068: each window
+    // against the bound it was judged by, and how that bound was drawn: event, time or whole run)
+    void printWindows(const Verdict& v, double dT)
+    {
+        for (const auto& w : v.windows)
+        {
+            // the check an over window failed under (click, or click-shift-cut at an upshift's cut, the lead's ruling
+            // for ecu.model 1 under fuel.model 0): the failure of the same event at the same moment
+            char at[32];
+            std::snprintf(at, sizeof at, "at %.3f s", w.at);
+            std::string check;
+            for (const Failure& f : v.failures)
+                if (f.event == w.event && f.detail.find(at) != std::string::npos)
+                    check = f.check;
+            std::printf("window | %+.2f | %s | %.2f | %.3f | %s | %.2f | %s | %s\n", dT, w.event.c_str(), w.excess, w.at,
+                        w.bound >= 0.0 && w.excess > w.bound ? "over" : "under", w.bound, w.basis.c_str(), check.c_str());
+        }
+    }
+
+    // A corpus build's reference: the build with every switch off (nightly: its copies at kBoundNudges; the default
+    // tier: the 293.15 K copy alone)
+    const ReferenceBound& corpusReference(const std::filesystem::path& f, Kind kind)
+    {
+        const Archetype generic{"corpus", 36.6, 209.4, false};
+        static const Archetype* g = new Archetype(generic);
+        const std::string file = f.string();
+        return referenceBound("corpus, every switch off: " + f.generic_string(), kind, g,
+                              [file, kind](double dT, Times& tm) {
+                                  tee::test::Scenario off = referenceScenario(kind, file, tm);
+                                  off.at(0.0);
+                                  for (const Switch& w : switches())
+                                      off.spec(w.path, 0);
+                                  if (dT != 0.0)
+                                      off.spec("env.temperature", 293.15 + dT);
+                                  return off;
+                              },
+                              "corpus " + f.stem().string());
+    }
+
     // One build of the corpus as built through a scenario (the tour unless named), judged against its own reference
     // (every switch off).
     void corpusBuild(const std::filesystem::path& f, Kind kind = Kind::Tour)
     {
         const Archetype generic{"corpus", 36.6, 209.4, false};
+        // its reference, every switch off, per event (X-068), kept across the job's processes as the generator's are: a
+        // corpus build with every switch off is its own key, the build's file named in it and its bytes in the content
+        // tree's hash
+        const std::string file = f.string();
+        const ReferenceBound& ref = corpusReference(f, kind);
         Times tm;
-        double ref = 0.0, from = 0.0, to = 0.0;
-        // (nightly: the reference's lowest excess over its copies at kBoundNudges, as referenceExcess; the default
-        // tier: the 293.15 K copy alone)
-        std::vector<double> excess;
-        // (kept across the job's processes as reference() keeps its own: a corpus build with every switch off is its
-        // own key, the build's file named in it and its bytes in the content tree's hash)
-        const std::string kept = referenceKey("corpus, every switch off: " + f.generic_string(), kind, nightlyCase());
-        const bool fromFile = readKeptReference(kept, ref, excess);
-        {
-            Times t0;
-            (void)scenario(kind, f.string(), 0u, t0);
-            from = t0.started + 0.5;
-            to = t0.off > 0.0 ? t0.off : t0.end;
-        }
-        for (double dT : kBoundNudges)
-        {
-            if (fromFile)
-                break;
-            tee::test::Scenario off = referenceScenario(kind, f.string(), tm);
-            off.at(0.0);
-            for (const Switch& w : switches())
-                off.spec(w.path, 0);
-            if (dT != 0.0)
-                off.spec("env.temperature", 293.15 + dT);
-            const tee::test::Run r0 = off.run(tm.end);
-            requireReferenceRuns(r0, tm, "corpus " + f.stem().string() + " " + kindName(kind));
-            from = tm.started + 0.5;
-            to = tm.off > 0.0 ? tm.off : tm.end;
-            if (dT == 0.0)
-                ref = std::max(r0.left().during(from, to).largestStep(), r0.right().during(from, to).largestStep());
-            excess.push_back(stepExcess(r0, from, to));
-            if (!nightlyCase())
-                break;
-        }
-        if (!fromFile)
-            keepReference(kept, ref, excess);
-        if (nightlyCase())
-        {
-            std::printf("reference | %-28s | %s | excess over its copies%s:", f.stem().string().c_str(), kindName(kind),
-                        fromFile ? " (kept)" : "");
-            for (double e : excess)
-                std::printf(" %.2f", e);
-            std::printf("; the bound twice the lowest, %.2f\n", 2.0 * lowestExcess(excess));
-        }
-        const tee::test::Run r = scenario(kind, f.string(), 0u, tm).run(tm.end);
-        const Verdict v = judge(r, tm, &generic, true, ref, lowestExcess(excess));
+        const tee::test::Run r = scenario(kind, file, 0u, tm).run(tm.end);
+        const Verdict v = judge(r, tm, &generic, true, ref);
         report(v, "as built", f.stem().string(), kindName(kind));
     }
 
@@ -371,14 +372,14 @@ TEST_CASE("a handful of pairs where packages meet: fuel and ECU then boost and e
         // The cut's bang depends on where it ends among the firings: the worst of six phases, the upshift moved 0 to
         // 5 ms (the steward's ask; a single draw read 31.7 against the ruled 42)
         const std::uint32_t m = bit("ecu.model") | bit("car.model");
-        const double ref = 0.5 * referenceStepWithPops("v8", Kind::Launch);
-        const double refExcess = referenceExcess("v8", Kind::Launch);
+        ReferenceBound ref = referenceBound("v8", Kind::Launch);   // per event (X-068); the step's bound the pops'
+        ref.step = 0.5 * referenceStepWithPops("v8", Kind::Launch);
         Verdict v;
         for (int k = 0; k < 6; ++k)
         {
             Times tm;
             const tee::test::Run r = scenario(Kind::Launch, "v8", m, tm, 0.001 * k).run(tm.end);
-            const Verdict one = judge(r, tm, archetype("v8"), true, ref, refExcess);
+            const Verdict one = judge(r, tm, archetype("v8"), true, ref);
             std::printf("pairs: ecu.model+car.model / v8 / launch, the upshift %d ms later: largest step %.1f\n", k,
                         one.stepMax);
             if (k == 0 || one.stepMax > v.stepMax)
@@ -413,37 +414,27 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
         for (Kind k : allKinds())
             if (comboArg == kindName(k))
                 kind = k;
-        std::vector<double> excess;
-        double ref = 0.0;
-        for (double dT : kBoundNudges)
-        {
-            Times tm;
-            tee::test::Scenario off = referenceScenario(kind, file, tm);
-            off.at(0.0);
-            // BOUNDPROOF_OFF="boost.model exhaust.model": the reference turns only those off (X-014's own reference, the
-            // build with boost and exhaust off); unset, every switch
-            if (const char* only = std::getenv("BOUNDPROOF_OFF"); only != nullptr)
-            {
-                std::istringstream names(only);
-                std::string name;
-                while (names >> name)
-                    off.spec(name, 0);
-            }
-            else
-                for (const Switch& w : switches())
-                    off.spec(w.path, 0);
-            off.spec("env.temperature", 293.15 + dT);
-            const tee::test::Run r0 = off.run(tm.end);
-            requireReferenceRuns(r0, tm, "corpus " + kindArg + " " + kindName(kind));
-            const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
-            if (dT == 0.0)
-                ref = std::max(r0.left().during(from, to).largestStep(), r0.right().during(from, to).largestStep());
-            excess.push_back(stepExcess(r0, from, to));
-        }
-        std::printf("reference | %s | %s | excess over its copies:", kindArg.c_str(), kindName(kind));
-        for (double e : excess)
-            std::printf(" %.2f", e);
-        std::printf("; the bound twice the lowest, %.2f\n", 2.0 * lowestExcess(excess));
+        // BOUNDPROOF_OFF="boost.model exhaust.model": the reference turns only those off (X-014's own reference, the
+        // build with boost and exhaust off); unset, every switch (corpusReference, as the nightly's)
+        const char* only = std::getenv("BOUNDPROOF_OFF");
+        const std::string offList = only != nullptr ? only : "";
+        const ReferenceBound& ref =
+            only == nullptr
+                ? corpusReference(file, kind)
+                : referenceBound("corpus, only " + offList + " off: " + file, kind, nullptr,
+                                 [file, kind, offList](double dT, Times& tm) {
+                                     tee::test::Scenario off = referenceScenario(kind, file, tm);
+                                     off.at(0.0);
+                                     std::istringstream names(offList);
+                                     std::string name;
+                                     while (names >> name)
+                                         off.spec(name, 0);
+                                     if (dT != 0.0)
+                                         off.spec("env.temperature", 293.15 + dT);
+                                     return off;
+                                 },
+                                 "corpus " + kindArg + " (" + offList + " off)");
+        std::printf("reference | %s | %s | the bound twice the lowest, %.2f\n", kindArg.c_str(), kindName(kind), 2.0 * ref.whole);
         const Archetype generic{"corpus", 36.6, 209.4, false};
         const char* dts = std::getenv("BOUNDPROOF_DT");
         std::istringstream list(dts != nullptr ? dts : "0");
@@ -454,10 +445,8 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
             tee::test::Scenario sc = scenario(kind, file, 0u, tm);
             sc.at(0.0).spec("env.temperature", 293.15 + dT);
             const tee::test::Run r = sc.run(tm.end);
-            const Verdict v = judge(r, tm, &generic, true, ref, lowestExcess(excess));
-            for (const auto& w : v.windows)
-                std::printf("window | %+.2f | %s | %.2f | %.3f | %s\n", dT, w.event.c_str(), w.excess, w.at,
-                            v.excessBound >= 0.0 && w.excess > v.excessBound ? "over" : "under");
+            const Verdict v = judge(r, tm, &generic, true, ref);
+            printWindows(v, dT);
         }
         return;
     }
@@ -474,7 +463,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
         const std::string one = rest.substr(0, plus);
         rest = plus == std::string::npos ? std::string() : rest.substr(plus + 1);
         for (std::size_t k = 0; k < sw.size(); ++k)
-            if (sw[k].path == one)
+            if (sw[k].path == one || one == "all")   // "all": every switch, as the soak's row names it
                 mask |= 1u << k;
     }
     // BOUNDPROOF_DT="dT dT ...": a spread, every window's excess at each copy (the reference's copies played once);
@@ -495,7 +484,6 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
     }
     if (const char* dts = std::getenv("BOUNDPROOF_DT"); dts != nullptr)
     {
-        double refStep = referenceStep(build, kind), refExcess = referenceExcess(build, kind);
         auto playRef = [&](double dT, Times& tm) {
             tee::test::Scenario off = referenceScenario(kind, build, tm);
             off.at(0.0).spec("env.temperature", 293.15 + dT);
@@ -505,24 +493,21 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
             requireReferenceRuns(r0, tm, build + " " + kindName(kind));
             return r0;
         };
-        if (withRef)
-        {
-            std::vector<double> excess;
-            for (double dT : kBoundNudges)
-            {
-                Times tm;
-                const tee::test::Run r0 = playRef(dT, tm);
-                const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
-                if (dT == 0.0)
-                    refStep = std::max(r0.left().during(from, to).largestStep(), r0.right().during(from, to).largestStep());
-                excess.push_back(stepExcess(r0, from, to));
-            }
-            refExcess = lowestExcess(excess);
-            std::printf("reference | %s | %s | with BOUNDPROOF_SET | excess over its copies:", build.c_str(), kindName(kind));
-            for (double e : excess)
-                std::printf(" %.2f", e);
-            std::printf("; the bound twice the lowest, %.2f\n", 2.0 * refExcess);
-        }
+        std::string setList;
+        for (const auto& [path, value] : sets)
+            setList += path + "=" + std::to_string(value) + " ";
+        const ReferenceBound& rb =
+            !withRef ? referenceBound(build, kind)
+                     : referenceBound("boundproof, with " + setList + ": " + build, kind, archetype(build),
+                                      [kind, build, sets](double dT, Times& tm) {
+                                          tee::test::Scenario off = referenceScenario(kind, build, tm);
+                                          off.at(0.0).spec("env.temperature", 293.15 + dT);
+                                          for (const auto& [path, value] : sets)
+                                              off.spec(path, value);
+                                          return off;
+                                      },
+                                      build + " (with BOUNDPROOF_SET)");
+        std::printf("reference | %s | %s | the bound twice the lowest, %.2f\n", build.c_str(), kindName(kind), 2.0 * rb.whole);
         std::istringstream list(dts);
         double dT = 0.0;
         while (list >> dT)
@@ -533,15 +518,13 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
             for (const auto& [path, value] : sets)
                 sc.spec(path, value);
             const tee::test::Run r = sc.run(tm.end);
-            const Verdict v = judge(r, tm, archetype(build), true, refStep, refExcess);
-            for (const auto& w : v.windows)
-                std::printf("window | %+.2f | %s | %.2f | %.3f | %s\n", dT, w.event.c_str(), w.excess, w.at,
-                            v.excessBound >= 0.0 && w.excess > v.excessBound ? "over" : "under");
+            const Verdict v = judge(r, tm, archetype(build), true, rb);
+            printWindows(v, dT);
             if (withRef)
             {
                 Times t0;
                 const tee::test::Run r0 = playRef(dT, t0);
-                const Verdict v0 = judge(r0, t0, archetype(build), true, refStep, -1.0);
+                const Verdict v0 = judge(r0, t0, archetype(build), true, rb.step, -1.0);
                 for (const auto& w : v0.windows)
                     std::printf("refwindow | %+.2f | %s | %.2f | %.3f\n", dT, w.event.c_str(), w.excess, w.at);
             }
@@ -550,7 +533,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
     }
     Times tm;
     const tee::test::Run r = scenario(kind, build, mask, tm).run(tm.end);
-    const Verdict v = judge(r, tm, archetype(build), true, referenceStep(build, kind), referenceExcess(build, kind));
+    const Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, kind));
     std::printf("boundproof | %s / %s / %s: excess %.2f at %.3f s against %.2f\n", comboName(mask).c_str(), build.c_str(),
                 kindName(kind), v.stepExcess, v.stepAt, v.excessBound);
     report(v, comboName(mask), build, kindName(kind));

@@ -193,7 +193,9 @@ and no more: (1) a measure whose numerator unsaturates without moving its neighb
 family, e.g. the click's level from its neighbouring periods only: it moves every reference and needs its own list);
 (2) a limiter's rows read per episode (how many of its episodes are over, and the reference's the same way), not the
 worst of all of them; (3) part C's one question on the fixed cut: with item 16's cut at 60 ms and item 17's valve
-converged, does dropping a shift's silent periods move any row's verdict.
+converged, does dropping a shift's silent periods move any row's verdict. Added 28 Nov (the lead's ruling on X-068):
+(4) tee-fuzz's bound to the per-event reference (tools/ was closed: until then tee-fuzz --play and
+tests/sim/combo/spread.sh bound by the whole run, and nothing quotes their bound as the judge's).
 
 ## 27 Nov: the pull in D for an automatic and a CVT (the lead's ruling, 11:37)
 
@@ -229,3 +231,87 @@ pull-away (the lead's 3(b)): 17 nudges without a stall, no shifts, its cost stat
 1 s, no shifts; picked on 17 nudges (no stall, 2.34 to 2.36 m/s, gear 1 in every copy); one nightly case on
 archetypes/tractor-15-inline-six, 0 of 17 at every event against its bound 5.28; about 27 s a soak
 (docs/measurements/combo/2026-11-27-truck-pull.md). The other four eighteen-speeds (top level) are in no case.
+
+## 28 Nov: X-068, the judge like for like (the lead's ruling, 19:15)
+
+The judge judges each event of a case against twice the reference's excess at the SAME event: each reference copy
+judged into windows by the same judge(), its worst window at the event of the same name, the lowest over the copies
+(nightly: the five kBoundNudges copies; the default tier: the 293.15 K copy alone). Only where the reference has no
+event of that name is the bound drawn by time: the reference's worst step over the case window's own span. Where
+neither exists, the whole-run bound is used, as before. Each window records which (Verdict::Window::basis), and the
+row's line says "fallback by time" or "fallback to the whole run" after its excess column. Written from the steward's
+reviewed variant (docs/handoffs/patches/x068-variant.patch); the same listener is NOT adopted (the ruling's 2).
+
+- **The store, format 2.** Per copy it keeps the whole-run excess and its worst window per event name.
+  - A format-1 file is a miss.
+  - A row that needs a by-time bound plays its reference's copies again in its own process (the runs are not kept in
+    the store), so a figure reads the same with the store and without it.
+- **Every judged case uses it.** That covers the generator's rows, the corpus, the shipped pulls, the tractor, the
+  flips, the targeted cases (TargetsTest's baselines by boundFromRuns: the bang's still the largest of three, halved)
+  and the launch case (its step bound still the pops').
+  - Not tools/tee-fuzz (tools/ closed by the ruling's 7): it keeps the whole-run bound until opened.
+  - Not a mask-0 row (the reference against itself): its own step and whole-run excess.
+- **The tools print the bound.** [.boundproof], [.flipproof] and scripts/combo-spread.sh print each window's bound and
+  how it was drawn; the script reads a copy's value as its window nearest its own bound. [.boundproof] now reads the
+  row "all" as every switch; it read it as none before, which was wrong for the spread script's "all" rows.
+
+**The proof it bites** (nominal draws, `BOUNDPROOF_DT=0`, TEE_COMBO_REFERENCES=off; the steward's method note: X-014's
+and X-015's old tree is 62a6a7fd's sim AND content, TEE_SIM_DIR and TEE_CONTENT_DIR together):
+
+| row | tree | worst window, excess / its bound (basis) | x | the steward's (a) |
+|---|---|---|---|---|
+| X-015 pull: engine.custom+valve+boost+exhaust / large-diesel | 62a6a7fd sim + content | shift 1-2, 6.58 / 2.37 (event) | 2.78 | 2.78 |
+| X-015 tour, the same row | 62a6a7fd sim + content | limiter, 13.33 / 2.45 (event) | 5.44 | 5.44 |
+| X-014: straight-six-twin-turbo-30 / tour, as built | 62a6a7fd sim + content | the rest, 8.84 / 2.47 (event) | 3.58 | 3.58 |
+| X-015 pull | 62a6a7fd sim, today's content | lift, 2.47 / 2.46 (event) | 1.004 | (not given) |
+| the diesel's train: engine.custom+boost.model / pull | this tree | shift 1-2, 1.60 / 2.37 | 0.68 | 0.68 |
+| the diesel's train: all / pull | this tree | cut, 1.27 / 2.00 | 0.64 | 0.64 |
+| the diesel's train: engine.custom / pull | this tree | shift 1-2, 1.51 / 2.37 | 0.64 | 0.64 |
+
+- X-014 and X-015 fail on their old tree. The diesel's firing trains pass, at 0.64 to 0.68 of their bounds.
+- Every row equals the steward's measured (a) column to the digit: prediction P1, held.
+- X-015's pull on 62a6a7fd's sim with today's content reads 1.004 at its lift (2.47 over 2.46): one draw, so no
+  evidence either way. Do NOT read "passes with today's content" (the steward's old-bound reading) or "fails with it"
+  (this one) as a property of the row: it sits at its bound, and only its 17 copies would say which side it lies on.
+- tools/tee-fuzz keeps the whole-run bound (tools/ closed this window): so do `tee-fuzz --play` and
+  tests/sim/combo/spread.sh, labelled in docs/testing.md and in spread.sh's head; on the next window's list (4) above.
+
+**The store's proof on format 2, a SUBSET** (the lead's ruling 3 of 19:18, as proposed): 20 nightly cases, each in its own
+process. The cases:
+- the four shipped pulls;
+- the tractor;
+- the handful of pairs;
+- the fifteen "switch N with each switch after it";
+- the triple shards 3 and 11 of 16.
+
+They ran with the store off (19:41:47 to 19:53:49 UTC) and then on from an empty store (to 20:05:12). Every figure is
+identical in 20 of 20 cases; only timings, R and the "(kept)" mark differ. The exit codes are the same both ways: 11
+pass, 4 skip, and 5 fail. The five fail on rows the restated judge puts over that are not yet in Known.h (the
+steward's table). The store ends with 18 format-2 sets and no leftovers.
+
+Time: 2253 s off against 1997 s on, 11 % less in this subset. It shares fewer references than the whole nightly, and
+its by-time rows play their references again.
+
+This was not the whole nightly. The 135-case proof of 27 Nov was on format 1.
+
+**The by-time fallback's cost** (measured 28 Nov 20:24 to 20:33:01 UTC; the lead's ruling 20:33: taken as it lands).
+- A window judged by time plays its reference's five copies again once per process: the store keeps the by-name
+  figures, not the runs.
+- About a quarter of the nightly's rows have such a window (32 of 132 in triple shard 3, 31 of 120 in shard 11), so
+  nearly every reference of a shard is played again.
+- Side by side on this box, store format 2 with a FULL store against format 1 with NONE (the sim tree had moved, so its
+  store missed):
+
+  | shard | format 2, full store | format 1, no store |
+  |---|---|---|
+  | 3 | 505 s | 567 s |
+  | 11 | 485 s | 514 s |
+
+- Scaled to the nightly: most of the store's 5037 s saving is lost, about +3000 s of a process, **about +13 min of
+  soak wall at 4 in parallel**, on top of the +6 the line held. The steward's CI record takes the new expected wall.
+- **A known way to buy it back, for the day the soak's wall matters (not taken):** keep in the store, per copy, the step
+  profile's worst sample and its excess per telemetry block (16 samples). That is about 1.7 MB a set, about 100 MB a
+  soak, and about 1.5 h of work plus the off/on proof again.
+  - Its one invariant: every window's edges fall on telemetry blocks. They come from telemetry times and fixed offsets
+    today, but nothing yet checks that.
+  - Not by window span: each soak row plays one draw, so a span store would still replay for nearly every row.

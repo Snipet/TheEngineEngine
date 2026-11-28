@@ -38,8 +38,7 @@ namespace
         const Switch& w = s[i];
         Times tm;
         const tee::test::Run r = flipRun(w, build, 0.0, tm);
-        Verdict v = judge(r, tm, archetype(build), true, referenceStep(build, Kind::Pull),
-                              referenceExcess(build, Kind::Pull));
+        Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, Kind::Pull));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip " + w.path, build, "flip");
     }
@@ -105,7 +104,7 @@ namespace
         std::printf("combo: stepping %zu fields of %s over %.1f s:%s\n", list.size(), section.c_str(), t - 4.0,
                     names.c_str());
         const tee::test::Run r = sc.run(tm.end);
-        Verdict v = judge(r, tm, nullptr, false, referenceStep("v8", Kind::Tour), referenceExcess("v8", Kind::Tour));
+        Verdict v = judge(r, tm, nullptr, false, referenceBound("v8", Kind::Tour));
         mustRun(r, 3.0, tm.end, v);
         // the key stays on: a layout or a fuel swapped under the fade must leave it running (the reference's fade does)
         report(v, "step " + section, "v8", "step");
@@ -266,8 +265,7 @@ namespace
         sc.at(10.6).brake(0.7).ramp(0.2);
         sc.at(12.0).ignition(tee::Off);
         const tee::test::Run r = sc.run(tm.end);
-        Verdict v = judge(r, tm, archetype(build), true, referenceStep(build, Kind::Pull),
-                              referenceExcess(build, Kind::Pull));
+        Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, Kind::Pull));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip all at once", build, "flip");
     }
@@ -303,10 +301,10 @@ TEST_CASE("the flip case's spread: every window's excess at each copy", "[.flipp
     {
         Times tm;
         const tee::test::Run r = flipRun(s[i], build.c_str(), dT, tm);
-        const Verdict v = judge(r, tm, archetype(build), true, referenceStep(build, Kind::Pull),
-                                referenceExcess(build, Kind::Pull));
+        const Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, Kind::Pull));
+        // (as [.boundproof]'s: each window against the bound it was judged by and how that bound was drawn, X-068)
         for (const auto& w : v.windows)
-            std::printf("window | %+.2f | %s | %.2f | %.3f | %s\n", dT, w.event.c_str(), w.excess, w.at,
-                        v.excessBound >= 0.0 && w.excess > v.excessBound ? "over" : "under");
+            std::printf("window | %+.2f | %s | %.2f | %.3f | %s | %.2f | %s\n", dT, w.event.c_str(), w.excess, w.at,
+                        w.bound >= 0.0 && w.excess > w.bound ? "over" : "under", w.bound, w.basis.c_str());
     }
 }
