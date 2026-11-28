@@ -2937,6 +2937,31 @@ of 228.
   reds are measured this way before the window is called closed.
 - Refused: a second draw before a red counts (the same number on one tree), and three nightly draws near the bound.
 
+**Two figures for the same rows: a finding about the method** (the steward, 28 Nov 17:11; the lead's ruling: both sets
+side by side until L's method is read; nobody restates X-065's numbers until then).
+
+The steward's spread was run with scripts/combo-spread.sh, kept local and untuned. Its trees were frozen with git
+archive: OLD 2f6bbbeb^ = efec3052, NEW 3ba103f4, which differ in exactly item 20's three files. It used the 17 nudges
+-0.15 to +0.15 K, the nominal 293.15 K among them, and took a copy's value as the named event's worst window, "over" as
+[.boundproof] prints it.
+
+| row, event | over of 17, old to new | median, old to new | bound |
+|---|---|---|---|
+| valve+boost+sound / turbo-six / pull, shift 3-2: the steward | 2 to 2 | 2.18 to 2.32 | 2.67 |
+| the same row: L, 27 Nov | 2 to 1 | 2.06 to 2.10 | 2.67 |
+| as built / rotary-twin-na-side-port / tour, limiter: the steward | 0 to 15 | 1.79 to 2.61 | 2.35 |
+| the same row: L, 27 Nov | 0 to 3 | 1.52 to 2.10 | 2.35 |
+
+- The steward's nominal draws on NEW (3.39 and 2.62) are exactly the CI soak's on that tree. This container draws what
+  CI draws, and the difference is in the method, not the machine.
+- L's rows 4 and 5 read 0 of 17 on NEW where the soak's nominal is over, so L's copies cannot have held this nominal
+  draw.
+- The lead has asked L for its commands, binary, temperatures, trees, and the excess it tabulated. When they come, one
+  row is rerun both ways to say which method gives which number, and which is the judge's own measure.
+- What follows already (the lead): the window judges the look-ahead limiter in the test's own measure, so
+  x065-limiter.md's predictions are restated in it before any code. By the steward's numbers the rotary is over its
+  bound in 15 of 17 draws, not 3.
+
 **The schedule's hour.** build.yml's schedule says `cron: "23 3 * * *"` (03:23 UTC). GitHub delivers it here about
 nine hours late: the 27 Nov run was created at 12:46:08Z and the 28 Nov run at 11:59:21Z. Plan on a nightly soak
 between about noon and 14:00 UTC, not on 03:23.
