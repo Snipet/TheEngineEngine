@@ -592,3 +592,204 @@ The turbo six's pull reference has no "shift 3-2" (X, 20:18), so its 3-2 is judg
 - valve.model+exhaust.model+ecu.model|turbo-six|pull (leave; 3 of 17 copies had an over window the ruling accepts)
 - valve.model+exhaust.model+ecu.model|v8|pull (new; 4 of 17 copies had an over window the ruling accepts)
 - valve.model+intake.model+ecu.model|v8|pull (new; 3 of 17 copies had an over window the ruling accepts)
+
+## 8. The numbers, by the lead's rulings (28 Nov 20:23): the table X writes Known.h from
+
+The lead accepted section 7 with these rulings:
+- **Two fit:** filed under one number by a fixed order, naming the other as "two fit, not separated":
+  - boost.model in the set: X-048;
+  - otherwise, a downshift on the V8's pull with fuel+ecu: X-031;
+  - otherwise X-044.
+- **New numbers:** X-069 to X-074, by suspect where the switches name one.
+- **Rule 4's rows** keep their number and say "not proved like for like".
+- **Rows that an existing event-less entry already matches** are that finding's rows, and the entry is left as it is.
+
+**Corrections to the steward's 20:22 message, from the table:**
+- NEW-E's upshifts: 8 of 12 hold car.model, not 10.
+- NEW-G's limiters: all 8 hold car.model, not 7.
+- So X-072 is 8 upshifts, 1 downshift and 8 limiters (17 entries on 9 rows), and X-073 is 4 upshifts and no limiter.
+- X-074's six rows: only 4 hold boost.model, the mild six's tour findings. The two sometimes rows do not:
+  - exhaust+fuel+sound / large-diesel / tour;
+  - wallHeat+car+voices / mild six / tour.
+
+  So N2 owns only the four.
+
+**The lift:** X-069 takes 22 rows. Of the 28 lift rows, 5 V8 rows stay X-031's, through its event-less entry
+(+fuel+ecu / v8 / pull). One mild-six row stays X-048's, through its event-less entry (wallHeat+valve+boost / mild six
+/ pull).
+
+**"The rest", as a window:** the whole running stretch. A sample is judged there only if it lies in no other event's
+window: not the start (to 2 s after the key), a flip, a shift (0.3 s either side of a gear change), a limiter
+episode, an ECU cut, or a lift (0.05 s before to 0.5 s after the throttle falls through 0.1). It is the steady
+running between events (Combo.cpp, events()).
+
+**Check of X-030's entry:** X-030 covers +fuel+ecu on the pull with the check "click-shift-cut", so it holds an
+upshift window only where the judge puts it at the cut. The variant measured the cut only on rows without fuel.model.
+For the 4 X-030 entries below, X's binary decides click against click-shift-cut, and the words should say which.
+
+| number | entries | rows | rows: findings / sometimes |
+|---|---|---|---|
+| X-030 | 4 | 4 | 4 / 0 |
+| X-031 | 17 | 6 | 6 / 0 |
+| X-041 | 2 | 1 | 1 / 0 |
+| X-043 | 4 | 3 | 3 / 0 |
+| X-044 | 8 | 7 | 4 / 3 |
+| X-048 | 46 | 34 | 24 / 10 |
+| X-052 | 3 | 3 | 3 / 0 |
+| X-055 | 2 | 1 | 1 / 0 |
+| X-065a | 1 | 1 | 1 / 0 |
+| X-069 | 22 | 22 | 13 / 9 |
+| X-070 | 2 | 2 | 0 / 2 |
+| X-071 | 8 | 8 | 7 / 1 |
+| X-072 | 17 | 9 | 8 / 1 |
+| X-073 | 4 | 4 | 3 / 1 |
+| X-074 | 6 | 6 | 4 / 2 |
+
+| row | class (over of 17, median) | family | copies over in it | events | number | words |
+|---|---|---|---|---|---|---|
+| as built|flat-plane-v8-39-twin-turbo|pull | finding (17, 1.30) | limiter | 16 | limiter | X-055 | bounded by time / by the whole run in 42 over windows: not proved like for like |
+| as built|flat-plane-v8-39-twin-turbo|pull | finding (17, 1.30) | upshift | 13 | shift 1-2 | X-055 |  |
+| as built|inline-five-turbo-rally|tour | finding (15, 1.10) | limiter | 15 | limiter | X-041 | already matched today by X-041's event-less entry |
+| as built|inline-five-turbo-rally|tour | finding (15, 1.10) | the rest | 2 | the rest | X-041 | already matched today by X-041's event-less entry |
+| exhaust.model+fuel.model+sound.model|large-diesel|tour | sometimes (1, 0.69) | cut | 1 | cut | X-074 |  |
+| as built|rotary-twin-na-side-port|tour | finding (4, 0.97) | limiter | 4 | limiter | X-065a |  |
+| engine.custom+fuel.model+ecu.model|small-four|pull | finding (12, 1.17) | downshift | 11 | shift 3-2 | X-044 | already matched today by X-044's event-less entry |
+| engine.custom+fuel.model+ecu.model|small-four|pull | finding (12, 1.17) | upshift | 2 | shift 1-2, shift 2-3 | X-044 | already matched today by X-044's event-less entry |
+| boost.model+fuel.model+car.model|small-four|tour | sometimes (1, 0.78) | lift | 1 | lift | X-069 |  |
+| intake.model+fuel.model+ecu.model|small-four|tour | finding (3, 0.78) | cut | 2 | cut | X-044 |  |
+| intake.model+fuel.model+ecu.model|small-four|tour | finding (3, 0.78) | the rest | 1 | the rest | X-071 |  |
+| boost.model+exhaust.model+voices.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 |  |
+| boost.model+exhaust.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| boost.model+fuel.model+ecu.model|turbo-six|pull | sometimes (1, 0.71) | upshift | 1 | shift 2-3 | X-048 | two fit, not separated: also X-030 (the steward (the ECU's shift cut)); filed X-048 (N2 (boost.model)) |
+| boost.model+voices.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 |  |
+| boost.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| engine.custom+intake.model+exhaust.model|turbo-six|pull | finding (3, 0.68) | start | 3 | start | X-043 | already matched today by X-043's event-less entry |
+| intake.model+boost.model+sound.model|turbo-six|pull | finding (4, 0.87) | upshift | 4 | shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| intake.model+exhaust.model+car.model|turbo-six|pull | finding (7, 0.75) | start | 7 | start | X-043 | already matched today by X-043's event-less entry |
+| intake.model+exhaust.model+ecu.model|turbo-six|pull | sometimes (1, 0.67) | start | 1 | start | X-070 |  |
+| valve.model+boost.model+exhaust.model|turbo-six|pull | sometimes (1, 0.87) | downshift | 1 | shift 3-2 | X-048 | already matched today by X-048's event-less entry; bounded by time / by the whole run in 1 over windows: not proved like for like |
+| valve.model+boost.model+sound.model|turbo-six|pull | sometimes (2, 0.90) | upshift | 1 | shift 2-3 | X-048 |  |
+| valve.model+boost.model+sound.model|turbo-six|pull | sometimes (2, 0.90) | downshift | 1 | shift 3-2 | X-048 | already matched today by X-048's event-less entry; bounded by time / by the whole run in 1 over windows: not proved like for like |
+| valve.model+boost.model+voices.model|turbo-six|pull | sometimes (1, 0.87) | downshift | 1 | shift 3-2 | X-048 | already matched today by X-048's event-less entry; bounded by time / by the whole run in 1 over windows: not proved like for like |
+| valve.model+boost.model|turbo-six|pull | sometimes (1, 0.87) | downshift | 1 | shift 3-2 | X-048 | already matched today by X-048's event-less entry; bounded by time / by the whole run in 1 over windows: not proved like for like |
+| exhaust.model+ecu.model+sound.model|turbo-six|tour | finding (3, 0.74) | the rest | 3 | the rest | X-071 |  |
+| intake.model+exhaust.model+car.model|turbo-six|tour | finding (13, 1.14) | start | 13 | start | X-043 | already matched today by X-043's event-less entry |
+| intake.model+exhaust.model+car.model|turbo-six|tour | finding (13, 1.14) | cut | 5 | cut | X-043 | already matched today by X-043's event-less entry |
+| intake.model+exhaust.model+voices.model|turbo-six|tour | sometimes (1, 0.85) | the rest | 1 | the rest | X-071 |  |
+| boost.model+ecu.model+sound.model|turbo-six-mild|pull | finding (7, 0.90) | lift | 4 | lift | X-069 |  |
+| boost.model+ecu.model+sound.model|turbo-six-mild|pull | finding (7, 0.90) | downshift | 4 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
+| boost.model+ecu.model+voices.model|turbo-six-mild|pull | finding (5, 0.77) | lift | 4 | lift | X-069 |  |
+| boost.model+ecu.model+voices.model|turbo-six-mild|pull | finding (5, 0.77) | downshift | 1 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
+| boost.model+exhaust.model+ecu.model|turbo-six-mild|pull | finding (5, 0.77) | lift | 4 | lift | X-069 |  |
+| boost.model+exhaust.model+ecu.model|turbo-six-mild|pull | finding (5, 0.77) | downshift | 1 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
+| boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | upshift | 11 | shift 1-2, shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | downshift | 6 | shift 3-2 | X-048 |  |
+| boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | the rest | 1 | the rest | X-071 |  |
+| boost.model+exhaust.model+voices.model|turbo-six-mild|pull | finding (8, 1.00) | upshift | 6 | shift 1-2, shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| boost.model+exhaust.model+voices.model|turbo-six-mild|pull | finding (8, 1.00) | downshift | 3 | shift 3-2 | X-048 |  |
+| boost.model+fuel.model+ecu.model|turbo-six-mild|pull | finding (11, 1.18) | downshift | 8 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
+| boost.model+fuel.model+ecu.model|turbo-six-mild|pull | finding (11, 1.18) | lift | 7 | lift | X-069 |  |
+| boost.model+fuel.model+sound.model|turbo-six-mild|pull | finding (10, 1.09) | downshift | 8 | shift 3-2 | X-048 | already matched today by X-048's event-less entry |
+| boost.model+fuel.model+sound.model|turbo-six-mild|pull | finding (10, 1.09) | upshift | 3 | shift 1-2, shift 2-3 | X-048 |  |
+| boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | upshift | 11 | shift 1-2, shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | downshift | 5 | shift 3-2 | X-048 |  |
+| boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | the rest | 1 | the rest | X-071 |  |
+| engine.custom+boost.model+exhaust.model|turbo-six-mild|pull | finding (5, 0.97) | lift | 4 | lift | X-069 |  |
+| engine.custom+boost.model+exhaust.model|turbo-six-mild|pull | finding (5, 0.97) | upshift | 1 | shift 1-2 | X-048 |  |
+| engine.custom+boost.model+fuel.model|turbo-six-mild|pull | finding (5, 0.99) | downshift | 4 | shift 3-2 | X-048 |  |
+| engine.custom+boost.model+fuel.model|turbo-six-mild|pull | finding (5, 0.99) | upshift | 1 | shift 2-3 | X-048 |  |
+| engine.custom+boost.model+sound.model|turbo-six-mild|pull | finding (8, 1.00) | lift | 5 | lift | X-069 |  |
+| engine.custom+boost.model+sound.model|turbo-six-mild|pull | finding (8, 1.00) | downshift | 4 | shift 3-2 | X-048 |  |
+| engine.custom+boost.model+voices.model|turbo-six-mild|pull | finding (7, 0.95) | lift | 5 | lift | X-069 |  |
+| engine.custom+boost.model+voices.model|turbo-six-mild|pull | finding (7, 0.95) | upshift | 2 | shift 1-2 | X-048 |  |
+| engine.custom+exhaust.model+car.model|turbo-six-mild|pull | sometimes (2, 0.70) | start | 2 | start | X-070 |  |
+| engine.wallHeat+boost.model+ecu.model|turbo-six-mild|pull | finding (13, 1.19) | lift | 11 | lift | X-069 |  |
+| engine.wallHeat+boost.model+ecu.model|turbo-six-mild|pull | finding (13, 1.19) | downshift | 9 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
+| engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull | finding (9, 1.01) | downshift | 5 | shift 3-2 | X-048 |  |
+| engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull | finding (9, 1.01) | upshift | 4 | shift 1-2, shift 2-3 | X-048 |  |
+| engine.wallHeat+boost.model+exhaust.model|turbo-six-mild|pull | finding (9, 1.01) | lift | 1 | lift | X-069 |  |
+| engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull | finding (9, 1.02) | downshift | 5 | shift 3-2 | X-048 |  |
+| engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull | finding (9, 1.02) | upshift | 4 | shift 1-2, shift 2-3 | X-048 |  |
+| engine.wallHeat+boost.model+voices.model|turbo-six-mild|pull | finding (9, 1.02) | lift | 1 | lift | X-069 |  |
+| engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull | finding (9, 1.01) | downshift | 8 | shift 3-2 | X-048 | already matched today by X-048's event-less entry |
+| engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull | finding (9, 1.01) | upshift | 1 | shift 1-2 | X-048 | already matched today by X-048's event-less entry |
+| engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull | finding (9, 1.01) | lift | 1 | lift | X-048 | an event-less X-048 entry already matches it (by the rules alone X-069): leave the entry |
+| intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | upshift | 5 | shift 1-2 | X-048 | already matched today by X-048's event-less entry |
+| intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | downshift | 3 | shift 3-2 | X-048 |  |
+| intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | the rest | 1 | the rest | X-071 |  |
+| valve.model+boost.model+ecu.model|turbo-six-mild|pull | finding (5, 0.88) | lift | 4 | lift | X-069 |  |
+| valve.model+boost.model+ecu.model|turbo-six-mild|pull | finding (5, 0.88) | downshift | 2 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
+| valve.model+boost.model+sound.model|turbo-six-mild|pull | finding (9, 1.01) | downshift | 6 | shift 3-2 | X-048 |  |
+| valve.model+boost.model+sound.model|turbo-six-mild|pull | finding (9, 1.01) | upshift | 5 | shift 1-2, shift 2-3 | X-048 |  |
+| boost.model+car.model+sound.model|turbo-six-mild|tour | finding (7, 0.95) | cut | 7 | cut | X-074 |  |
+| engine.custom+boost.model+exhaust.model|turbo-six-mild|tour | finding (4, 0.92) | cut | 4 | cut | X-074 |  |
+| engine.custom+boost.model+sound.model|turbo-six-mild|tour | finding (6, 0.90) | cut | 6 | cut | X-074 |  |
+| engine.custom+boost.model+voices.model|turbo-six-mild|tour | finding (4, 0.93) | cut | 4 | cut | X-074 |  |
+| engine.wallHeat+car.model+voices.model|turbo-six-mild|tour | sometimes (1, 0.74) | cut | 1 | cut | X-074 |  |
+| all|turbo-v8-dual|pull | finding (3, 0.93) | upshift | 3 | shift 2-3 | X-048 | two fit, not separated: also X-030 (the steward (the ECU's shift cut)); filed X-048 (N2 (boost.model)) |
+| boost.model+fuel.model+car.model|turbo-v8-dual|pull | finding (4, 0.84) | upshift | 4 | shift 2-3 | X-048 |  |
+| boost.model+fuel.model+ecu.model|turbo-v8-dual|pull | finding (4, 0.96) | upshift | 4 | shift 2-3 | X-048 | two fit, not separated: also X-030 (the steward (the ECU's shift cut)); filed X-048 (N2 (boost.model)) |
+| car.model+sound.model+voices.model|turbo-v8-dual|pull | finding (11, 1.07) | upshift | 9 | shift 2-3 | X-072 |  |
+| car.model+sound.model+voices.model|turbo-v8-dual|pull | finding (11, 1.07) | limiter | 3 | limiter | X-072 |  |
+| ecu.model+car.model+voices.model|turbo-v8-dual|pull | finding (8, 1.00) | upshift | 8 | shift 2-3 | X-030 |  |
+| ecu.model+car.model+voices.model|turbo-v8-dual|pull | finding (8, 1.00) | limiter | 1 | limiter | X-052 |  |
+| engine.custom+car.model+sound.model|turbo-v8-dual|pull | finding (10, 1.02) | limiter | 6 | limiter | X-072 |  |
+| engine.custom+car.model+sound.model|turbo-v8-dual|pull | finding (10, 1.02) | upshift | 6 | shift 1-2, shift 2-3 | X-072 |  |
+| engine.custom+ecu.model+car.model|turbo-v8-dual|pull | finding (3, 0.93) | upshift | 2 | shift 2-3 | X-030 |  |
+| engine.custom+ecu.model+car.model|turbo-v8-dual|pull | finding (3, 0.93) | limiter | 1 | limiter | X-052 |  |
+| engine.custom+engine.wallHeat+car.model|turbo-v8-dual|pull | finding (10, 1.02) | upshift | 7 | shift 1-2, shift 2-3 | X-072 |  |
+| engine.custom+engine.wallHeat+car.model|turbo-v8-dual|pull | finding (10, 1.02) | limiter | 5 | limiter | X-072 |  |
+| engine.custom+engine.wallHeat+fuel.model|turbo-v8-dual|pull | finding (3, 0.87) | upshift | 3 | shift 1-2, shift 2-3 | X-073 |  |
+| engine.custom+fuel.model+car.model|turbo-v8-dual|pull | finding (9, 1.01) | upshift | 6 | shift 2-3 | X-072 |  |
+| engine.custom+fuel.model+car.model|turbo-v8-dual|pull | finding (9, 1.01) | limiter | 6 | limiter | X-072 |  |
+| engine.custom+fuel.model+voices.model|turbo-v8-dual|pull | finding (3, 0.86) | upshift | 3 | shift 1-2, shift 2-3 | X-073 |  |
+| engine.wallHeat+car.model+sound.model|turbo-v8-dual|pull | finding (16, 1.07) | limiter | 12 | limiter | X-072 |  |
+| engine.wallHeat+car.model+sound.model|turbo-v8-dual|pull | finding (16, 1.07) | upshift | 10 | shift 1-2, shift 2-3 | X-072 |  |
+| engine.wallHeat+car.model+voices.model|turbo-v8-dual|pull | finding (7, 0.98) | upshift | 5 | shift 1-2, shift 2-3 | X-072 |  |
+| engine.wallHeat+car.model+voices.model|turbo-v8-dual|pull | finding (7, 0.98) | limiter | 3 | limiter | X-072 |  |
+| engine.wallHeat+exhaust.model+voices.model|turbo-v8-dual|pull | finding (3, 0.87) | upshift | 3 | shift 2-3 | X-073 |  |
+| exhaust.model+fuel.model+ecu.model|turbo-v8-dual|pull | finding (5, 0.94) | upshift | 5 | shift 2-3 | X-030 |  |
+| fuel.model+ecu.model+car.model|turbo-v8-dual|pull | finding (9, 1.02) | downshift | 8 | shift 3-2 | X-044 | two fit, not separated: also X-031 (the steward (the ECU's downshift)); filed X-044 (the steward (the ECU's overrun cut)); bounded by time / by the whole run in 8 over windows: not proved like for like |
+| fuel.model+ecu.model+car.model|turbo-v8-dual|pull | finding (9, 1.02) | limiter | 1 | limiter | X-052 |  |
+| fuel.model+ecu.model+car.model|turbo-v8-dual|pull | finding (9, 1.02) | upshift | 1 | shift 2-3 | X-030 |  |
+| intake.model+car.model+sound.model|turbo-v8-dual|pull | finding (12, 1.04) | upshift | 9 | shift 2-3 | X-072 |  |
+| intake.model+car.model+sound.model|turbo-v8-dual|pull | finding (12, 1.04) | limiter | 6 | limiter | X-072 |  |
+| intake.model+exhaust.model+car.model|turbo-v8-dual|pull | sometimes (2, 0.89) | upshift | 2 | shift 2-3 | X-072 |  |
+| engine.custom+exhaust.model+fuel.model|turbo-v8-dual|tour | finding (3, 0.83) | the rest | 3 | the rest | X-071 |  |
+| engine.custom+fuel.model+car.model|turbo-v8-dual|tour | finding (4, 0.88) | the rest | 4 | the rest | X-071 |  |
+| valve.model+fuel.model+ecu.model|turbo-v8-dual|tour | finding (4, 0.86) | cut | 4 | cut | X-044 |  |
+| boost.model+ecu.model+sound.model|v8|pull | sometimes (1, 0.83) | downshift | 1 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
+| boost.model+exhaust.model+fuel.model|v8|pull | sometimes (1, 0.84) | lift | 1 | lift | X-069 |  |
+| boost.model+fuel.model+voices.model|v8|pull | sometimes (1, 0.85) | lift | 1 | lift | X-069 |  |
+| ecu.model+sound.model+voices.model|v8|pull | sometimes (1, 0.67) | lift | 1 | lift | X-069 |  |
+| engine.custom+exhaust.model+fuel.model|v8|pull | sometimes (2, 0.77) | lift | 2 | lift | X-069 |  |
+| engine.custom+fuel.model+ecu.model|v8|pull | finding (13, 1.06) | downshift | 9 | shift 3-2 | X-031 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-031 (the steward (the ECU's downshift)); already matched today by X-031's event-less entry |
+| engine.custom+fuel.model+ecu.model|v8|pull | finding (13, 1.06) | upshift | 6 | shift 1-2, shift 2-3 | X-031 | an event-less X-031 entry already matches it (by the rules alone X-030): leave the entry |
+| engine.custom+valve.model+ecu.model|v8|pull | sometimes (1, 0.70) | lift | 1 | lift | X-069 |  |
+| engine.custom+valve.model+intake.model|v8|pull | sometimes (1, 0.73) | lift | 1 | lift | X-069 |  |
+| engine.wallHeat+boost.model+ecu.model|v8|pull | finding (3, 0.83) | lift | 2 | lift | X-069 |  |
+| engine.wallHeat+boost.model+ecu.model|v8|pull | finding (3, 0.83) | downshift | 1 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
+| engine.wallHeat+boost.model+fuel.model|v8|pull | sometimes (1, 0.84) | lift | 1 | lift | X-069 |  |
+| engine.wallHeat+exhaust.model+voices.model|v8|pull | sometimes (1, 0.85) | upshift | 1 | shift 2-3 | X-073 |  |
+| engine.wallHeat+fuel.model+ecu.model|v8|pull | finding (10, 1.01) | downshift | 7 | shift 3-2 | X-031 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-031 (the steward (the ECU's downshift)); already matched today by X-031's event-less entry |
+| engine.wallHeat+fuel.model+ecu.model|v8|pull | finding (10, 1.01) | upshift | 4 | shift 1-2, shift 2-3 | X-031 | an event-less X-031 entry already matches it (by the rules alone X-030): leave the entry |
+| engine.wallHeat+fuel.model+ecu.model|v8|pull | finding (10, 1.01) | lift | 2 | lift | X-031 | an event-less X-031 entry already matches it (by the rules alone X-069): leave the entry |
+| engine.wallHeat+valve.model+ecu.model|v8|pull | sometimes (1, 0.72) | lift | 1 | lift | X-069 |  |
+| exhaust.model+fuel.model+car.model|v8|pull | finding (6, 0.86) | downshift | 4 | shift 3-2 | X-072 |  |
+| exhaust.model+fuel.model+car.model|v8|pull | finding (6, 0.86) | limiter | 2 | limiter | X-072 | bounded by time / by the whole run in 2 over windows: not proved like for like |
+| fuel.model+ecu.model+sound.model|v8|pull | finding (9, 1.01) | downshift | 6 | shift 3-2 | X-031 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-031 (the steward (the ECU's downshift)); already matched today by X-031's event-less entry |
+| fuel.model+ecu.model+sound.model|v8|pull | finding (9, 1.01) | upshift | 3 | shift 1-2, shift 2-3 | X-031 | an event-less X-031 entry already matches it (by the rules alone X-030): leave the entry |
+| fuel.model+ecu.model+sound.model|v8|pull | finding (9, 1.01) | lift | 1 | lift | X-031 | an event-less X-031 entry already matches it (by the rules alone X-069): leave the entry |
+| fuel.model+ecu.model+voices.model|v8|pull | finding (10, 1.01) | downshift | 7 | shift 3-2 | X-031 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-031 (the steward (the ECU's downshift)); already matched today by X-031's event-less entry |
+| fuel.model+ecu.model+voices.model|v8|pull | finding (10, 1.01) | upshift | 4 | shift 1-2, shift 2-3 | X-031 | an event-less X-031 entry already matches it (by the rules alone X-030): leave the entry |
+| fuel.model+ecu.model+voices.model|v8|pull | finding (10, 1.01) | lift | 2 | lift | X-031 | an event-less X-031 entry already matches it (by the rules alone X-069): leave the entry |
+| intake.model+fuel.model+ecu.model|v8|pull | finding (11, 1.13) | downshift | 9 | shift 3-2 | X-031 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-031 (the steward (the ECU's downshift)); already matched today by X-031's event-less entry |
+| intake.model+fuel.model+ecu.model|v8|pull | finding (11, 1.13) | upshift | 2 | shift 2-3 | X-031 | an event-less X-031 entry already matches it (by the rules alone X-030): leave the entry |
+| intake.model+fuel.model+ecu.model|v8|pull | finding (11, 1.13) | lift | 1 | lift | X-031 | an event-less X-031 entry already matches it (by the rules alone X-069): leave the entry |
+| valve.model+boost.model+fuel.model|v8|pull | finding (3, 0.80) | lift | 3 | lift | X-069 |  |
+| valve.model+fuel.model+ecu.model|v8|pull | finding (14, 1.23) | upshift | 10 | shift 1-2, shift 2-3 | X-031 | an event-less X-031 entry already matches it (by the rules alone X-030): leave the entry |
+| valve.model+fuel.model+ecu.model|v8|pull | finding (14, 1.23) | downshift | 7 | shift 3-2 | X-031 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-031 (the steward (the ECU's downshift)); already matched today by X-031's event-less entry |
+| valve.model+fuel.model+ecu.model|v8|pull | finding (14, 1.23) | lift | 1 | lift | X-031 | an event-less X-031 entry already matches it (by the rules alone X-069): leave the entry |
+| engine.wallHeat+fuel.model+ecu.model|v8|tour | sometimes (1, 0.75) | cut | 1 | cut | X-044 |  |
+| fuel.model+ecu.model+voices.model|v8|tour | sometimes (1, 0.75) | cut | 1 | cut | X-044 |  |
+| fuel.model+ecu.model|v8|tour | sometimes (1, 0.75) | cut | 1 | cut | X-044 |  |
