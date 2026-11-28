@@ -3080,6 +3080,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 19:20 UTC: X-065b IS WITHDRAWN: MADE BY THE JUDGE'S MISMATCHED BOUND, NOT BY THE NEAR SPOT.** The steward's
+  17 copies on `main`'s sim under the like-for-like bound ruled for X-068 (its own variant: per event by name;
+  every window of these rows bounded by name; each nominal copy reproducing the earlier read):
+  - the four turbo-six tour rows with `sound.model` (wallHeat+voices; custom+exhaust; fuel+ecu; intake+exhaust):
+    0 of 17 each, medians 0.72, 0.70, 0.75 and 0.80 of the bound. Under the old bound they read 7, 1, 1 and 1 of
+    17 and were called made by item 20's near spot (17:50 today). That is withdrawn. L's readings with each part
+    turned back were true readings of a mismatched judge.
+  - the rotary as built / tour (X-065a): 4 of 17 at the limiter, median 0.97: a finding by the 3-of-17 rule; it
+    was 15 of 17 under the old bound. It stays. The V8's row comes with the steward's next table.
+  - Caveat: the measure is the steward's variant until a sample is re-read against X's code.
+  - What does not move: L's limiter-depth table (the Tailpipe camera 11 dB into the limiter at a third of throttle
+    on two of four builds, 12 to 19 dB at the rev limiter on three) and the owner's choice A, B or C.
+  - X's three points before building, all accepted: the reference store's v2 keeps per-name worsts and a row
+    whose case has an event name the reference lacks replays the reference (flagged; counted in the steward's
+    table); the default tier is judged by the same restated bound from its single draw, its newly over rows
+    measured at 17 copies and entered in `Known.h` in the same push, so the branch never sees a red default
+    tier from this; the cache's exactness proof retaken on a named subset.
 - **28 Nov 19:16 UTC: X-068 MEASURED (the steward; `docs/plan/x068-like-for-like-bound.md`) AND RULED: THE JUDGE IS
   RESTATED LIKE FOR LIKE PER EVENT, BY NAME. `main`'s own run on 7d2d91b9 (46177624416) is green on all three.**
   - The measurement, one nominal draw a row on `main`'s sim (2189 rows, 95,976 windows), so it nominates only:
