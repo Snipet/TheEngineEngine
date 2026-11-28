@@ -3080,6 +3080,27 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 21:45 UTC: X-068's RESTATED JUDGE IS ON THE BRANCH (X's 7c9f9b44; its soak running, run 46190870701), AND A
+  GAP THE LEAD's BREAK FOUND IS CLOSED (88094ba1).** Tests only; gated trees unchanged; `main` still 7d2d91b9.
+  - 7c9f9b44: the judge per event by name, by time where the reference lacks the name, the whole run where
+    neither; the reference store's format 2; one judge in every tier; `Known.h` from the steward's table (116
+    records added, 8 removed; X-069 to X-074 new); the proofs (X-014 and X-015 fail on 62a6a7fd's sim and
+    content; the diesel's trains pass). X's tier: 594 of 594 in a clean worktree. The soak's wall is expected
+    about 13 minutes over the old line (the by-time replays; measured on two shards side by side; accepted by
+    the lead inside a 15-minute line; the cheaper way is on X's handoff list with its one invariant).
+  - The steward's re-reads on X's binary agree with its table: the two "all" rows (0 and 3 of 17), the two flips
+    (X-053, by time), a sample of eleven; one tie row differs by one copy (X's unrounded figure).
+  - **The lead's break of 7c9f9b44:** the per-event reference switched off (`Combo.cpp:1376`): every default combo
+    case still passed (4 of 4). Nothing pinned the restated judge. X's case
+    (`tests/sim/combo/PerEventBoundTest.cpp`, in combo.fast-3) plays the reference, asserts each named window's
+    basis and bound against that play, the by-time fallback on the turbo six's 3-2, and that a named bound
+    differs from the whole run's. In the lead's own tree at 88094ba1 it passes, and under the same edit it fails
+    at `:57`, `:58`, `:65`, `:72`.
+  - Ruled, coming as X's next small push: the nightly notes each `Known.h` record whose row was played and did
+    not fire, and prints "known records silent: N of M played"; never a failure. On an unchanged sim tree the
+    total is the same every night; a change without a sim change is read at once; after a bake the silent
+    records are candidates for "cured", measured at 17 copies. `docs/testing.md` rule 5.
+  - `main` moves once, to the newest of X's pushes with three green platform jobs.
 - **28 Nov 20:23 UTC: X-068's COUNT CORRECTED, AND THE MAPPING RULED (the steward's page, section 7, at 5e386306).**
   - **62 findings, 29 sometimes-rows, 29 at 0 of 17, not 78 / 35 / 7** (the 20:03 entry). The first count took
     every window over its bound as over; the judge already accepts an upshift's spark cut under `ecu.model`
