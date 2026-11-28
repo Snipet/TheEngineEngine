@@ -151,6 +151,29 @@ its sources, and the predictions, written before any code.
    - The listen.sim tests that time events (the start case from 3 s) move by 2 ms and keep their margins.
 6. **Cost.** A 192-sample stereo ring plus a deque: under 1 % of a core at 96 kHz, measured as the case's R.
 
+## The output limiter's depth under true levels, four builds and two cameras (the lead's ask, 28 Nov; numbers only)
+
+Renders of the branch's sim (identical to 3ba103f4's), Places on (`sound.model` 1), everything else as each build
+has it. Each cell gives the limiter's median and deepest gain reduction, in dB:
+- **Rev limiter:** the tour (tour.json) while engine.flags or ecu.flags bit 1 is set (1.9 to 3.0 s of it).
+- **Mid load:** on the dyno at 0.45 of the redline, throttle 0.3, from 5 to 8 s.
+
+| build | Tailpipe, rev limiter | Tailpipe, mid load | Driver, rev limiter | Driver, mid load |
+|---|---|---|---|---|
+| first.json | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 | 0.0 / 0.0 |
+| turbo six (content/builds/combo; its level dial +2.8 dB) | −19.4 / −20.3 | −11.4 / −12.1 | −0.4 / −0.5 | 0.0 / 0.0 |
+| rotary twin, side ports | −18.6 / −19.6 | −11.3 / −11.7 | 0.0 / 0.0 | 0.0 / 0.0 |
+| supercharged V8 6.2 | −11.9 / −13.7 | −1.5 / −2.6 | 0.0 / 0.0 | 0.0 / 0.0 |
+
+Predictions (written before the renders): right on all four Tailpipe rev-limiter cells, on first.json everywhere, on
+the V8 at mid load and on the Driver camera at mid load. Wrong on the turbo six and the rotary at the Tailpipe at mid
+load (predicted 0 to −3 and −3 to −8 dB; they are 11 dB deep) and on the same two at the Driver camera on the rev
+limiter (predicted −5 to −10 dB; they are 0 to −0.5).
+
+At the Tailpipe camera with the fixed staging, three of the four builds sit 12 to 19 dB inside the limiter at the
+rev limiter, and two of them 11 dB inside it at a third of throttle. first.json, on which the staging was matched,
+never touches it. At the Driver camera none of them does.
+
 ## What the judge's bound for a Places row is set against (the lead's ask, 28 Nov; a statement, not a proposal)
 
 - **The bound.** Twice the lowest excess, over five copies (dT 0, −0.07, −0.03, +0.03, +0.07 K), of the row's
