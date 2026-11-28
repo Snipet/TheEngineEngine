@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# WHAT THIS MEASURES (the lead's ruling, 28 Nov): per copy, tee-fuzz --play's FIRST "excess:" line, which is the
+# excess at the run's single LARGEST STEP wherever it falls (v.stepExcess), NOT the judge's measure. The judge (and the
+# soak) takes each named event's worst window and fails a row on any window over its bound (Combo.cpp judge()). So this
+# count is at or below the judge's, it does not judge a row, and a "17 draws" figure made with it is not a soak row's
+# rate. For a row's rate in the judge's own measure, on one tree or two, use scripts/combo-spread.sh (docs/testing.md).
+# It is kept, labelled, because figures of 26 to 28 Nov were made with it (docs/plan/integration-queue.md, 28 Nov).
+#
 # tests/sim/combo/spread.sh: a combo row's spread over temperature nudges, on demand and in no tier (the lead's ruling,
 # 26 Nov 07:30: a click row is a sometimes row; this is how a cure is accepted). Every copy plays the row and its
 # reference with env.temperature at 293.15 + dT (the pressure is no nudge: the engine never reads it, X-046), and prints
@@ -18,7 +25,7 @@
 set -euo pipefail
 
 if [ $# -lt 2 ]; then
-    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
 fi
 case_args=$1
@@ -60,6 +67,7 @@ done | xargs -P "$jobs" -d '\n' -I{} bash -c 'IFS=$'"'"'\t'"'"' read -r tr w d a
 
 for tree in $trees; do
     if [ "$tree" = A ]; then
+        echo "spread.sh: per copy, the excess at the run's single largest step (v.stepExcess), NOT the judge's per-event measure; it does not judge a row (scripts/combo-spread.sh does: docs/testing.md)"
         echo "== tree A: $name_a"
     else
         echo "== tree B: $tree_b"

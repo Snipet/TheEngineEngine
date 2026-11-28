@@ -2961,6 +2961,36 @@ archive: OLD 2f6bbbeb^ = efec3052, NEW 3ba103f4, which differ in exactly item 20
 - What follows already (the lead): the window judges the look-ahead limiter in the test's own measure, so
   x065-limiter.md's predictions are restated in it before any code. By the steward's numbers the rotary is over its
   bound in 15 of 17 draws, not 3.
+- **RESOLVED (28 Nov 17:16).** L's method on the steward's trees (L's own command: tests/sim/combo/spread.sh, tee-fuzz
+  --play) gives L's figures exactly: 2 to 1, medians 2.06 to 2.10. So the machine plays no part. The difference is the
+  measure:
+  - spread.sh counts the excess at the run's single largest step, wherever it falls (v.stepExcess);
+  - the judge fails a row on each named event's worst window over its bound (tests/sim/combo/Combo.cpp:1148-1157,
+    judge()), which `[.boundproof]` prints and scripts/combo-spread.sh counts.
+  - v.stepExcess is the whole-run reading the judge itself used before part B's per-event judge went in (26 Nov,
+    5f9d7431). **spread.sh has been measuring the OLD judge since that hour.**
+  - The judge's own measure is the steward's: on these trees the sometimes row reads 2 to 2 and the rotary 0 to 15.
+  - L reruns X-065's whole table with scripts/combo-spread.sh. The nine rows' Known.h rates are corrected from that
+    table afterwards, as their own push.
+
+**Figures made with tests/sim/combo/spread.sh: a first list** (the lead's ask, 28 Nov; not re-measured; the full list, every "N of 17" since spread.sh with its tool and its hour, follows after this push). spread.sh counts the
+excess at the run's single largest step (v.stepExcess), not the judge's per-event worst window. It was written 26 Nov
+07:49 (d6e09b38); the per-event judge (part B) came at 11:10 (5f9d7431). Two groups rest on it:
+
+- **Named as spread.sh's:**
+  - X-051: docs/plan/x051-valve-solve.md, section 2's rows and "the rows as measured on the stand-in"; the queue's 26
+    Nov entry "X-051, the tip against a tree differing only in the valve solve's passes ... X's spread.sh".
+  - X-065: L's table of 27 Nov, and every count and median in docs/plan/x065-limiter.md. That includes the nine rows'
+    rates entered in Known.h on 27 Nov (X-048's three, X-052's four, X-065's two), which came from L's table.
+- **Very likely spread.sh's (X's spreads of 26 Nov 07:30, before part B: X to confirm):** the "sometimes row (the lead,
+  26 Nov 07:30): n of 17 copies over ... on fb32d4fc" rates in Known.h for X-030 (12 of 17), X-031 (1 of 17 at the
+  downshift; 6 of 17 over the pull), X-041 (the rally five 1 of 17, the turbo six 3 of 17), X-043 (11 of 17) and X-044
+  (11 of 17).
+- **Also pointing at it:** docs/handoffs/x-combo.md's "a cure is accepted only as 0 of 17 (tests/sim/combo/spread.sh)"
+  and Combo.h:157's comment ("anyone can recompute it (tests/sim/combo/spread.sh ...)").
+- **Not spread.sh's** (made with `[.boundproof]`, the judge's per-event measure): part B's rows of 26 Nov 11:11; the mild
+  twin's rows; the shipped builds' rows and X-055's (X's per-event survey); item 16's evidence rows (the steward's
+  BOUNDPROOF runs); the lead's own 17 draws of the three-cylinder.
 
 **The schedule's hour.** build.yml's schedule says `cron: "23 3 * * *"` (03:23 UTC). GitHub delivers it here about
 nine hours late: the 27 Nov run was created at 12:46:08Z and the 28 Nov run at 11:59:21Z. Plan on a nightly soak

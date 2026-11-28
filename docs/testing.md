@@ -28,8 +28,43 @@ nightly near the bound", which were both refused.
 4. **When it applies.** A soak can go newly red only when the sim tree changes, and the sim tree changes only in a
    window. So after each window's bake, the first soak's new reds are measured this way before the window is called
    closed.
+5. **A "17 draws" figure names the tool that drew it.** Different tools measure different things under the same word
+   (below).
 
-## The command (X's spread, `[.boundproof]` in tests/sim/combo/ComboTest.cpp)
+## The script: scripts/combo-spread.sh (the judge's own measure, two trees, one table)
+
+```sh
+scripts/combo-spread.sh OLD_SIM NEW_SIM "<switches>|<build>|<scenario>[|<event>]" ...
+scripts/combo-spread.sh OLD_SIM NEW_SIM --log LastTest.log      # the log's FAILED rows
+```
+
+OLD_SIM and NEW_SIM are frozen copies of sim/ (`git archive <sha> sim | tar -x -C <dir>`). For each row the script runs
+`[.boundproof]` (or `[.flipproof]` for a flip row) at the 17 nudges on each tree, from a scratch folder of its own, and
+prints one table:
+
+    row | event | nominal old new | over of 17 old new | median old new | bound old new | d median/bound | Fisher p | word
+
+- A copy's value is the named event's worst window, which is the judge's own measure; without an event, the copy's
+  worst window. The 17 nudges include the nominal 293.15 K, printed as "nominal": the draw that nominated the row.
+- The word is "moved" where the median moved by at least 10 % of the bound, or the counts differ at Fisher's exact
+  p < 0.05; else "same rate". It decides nothing else.
+- It is not run by ctest or CI.
+
+Its acceptance (28 Nov 17:11; frozen trees efec3052, just before item 20, and 3ba103f4):
+
+| row | event | nominal | over of 17 | median | bound | word |
+|---|---|---|---|---|---|---|
+| valve+boost+sound / turbo-six / pull | shift 3-2 | 2.18 to 3.39 | 2 to 2 | 2.18 to 2.32 | 2.67 | same rate |
+| as built / rotary-twin-na-side-port / tour | limiter | 1.74 to 2.62 | 0 to 15 | 1.79 to 2.61 | 2.35 | moved |
+
+The nominal draws on 3ba103f4 (3.39 and 2.62) are exactly the CI soak's values on that tree.
+
+**Not this measure: tests/sim/combo/spread.sh.** It counts tee-fuzz --play's first "excess:" line, the excess at the
+run's single largest step wherever it falls (v.stepExcess). That is at or below the judge's measure, and it does not
+judge a row. Its own head and its first line of output now say so. For the same two rows on the same trees it reads 2
+to 1 (medians 2.06 to 2.10) and 0 to 3 (1.52 to 2.10). Figures made with it are listed in the queue (28 Nov).
+
+## The command underneath (X's spread, `[.boundproof]` in tests/sim/combo/ComboTest.cpp)
 
 A row as a soak prints it, `combo | <switches> | <build> | <scenario> | ... | excess E of B`, is run as follows. The
 two `<tree>`s are each a frozen copy of sim/ at that commit (for example `git archive <sha> sim | tar -x -C <dir>`).
@@ -48,8 +83,7 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
   over/under` line per event per copy. A row's rate is the number of its event's `over` lines out of 17.
 - A flip row (scenario `flip`) uses `FLIPPROOF="<switch index> <archetype>"` with the same `BOUNDPROOF_DT`
   (tests/sim/combo/SwitchTest.cpp).
-- Nothing is missing to run a single row on a single tree. Two trees means two runs. Counting the `over` lines per
-  event is a shell one-liner; no tool does the two runs and the count together.
+- scripts/combo-spread.sh does the two runs and the count together (above).
 
 ## What the soak's log shows (from 28 Nov)
 
