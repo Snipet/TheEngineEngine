@@ -631,6 +631,28 @@ running between events (Combo.cpp, events()).
 upshift window only where the judge puts it at the cut. The variant measured the cut only on rows without fuel.model.
 For the 4 X-030 entries below, X's binary decides click against click-shift-cut, and the words should say which.
 
+**Correction (28 Nov, after X wrote Known.h at 153db493):**
+- **Seven false notes.** The steward's "already matched today by X-048's event-less entry" was wrong on 7 entries. The
+  test matched an entry's id, build and scenario but not its combination. X found three of them: shift 1-2 on
+  boost+exhaust+sound, boost+exhaust+voices and boost+sound+voices on the mild six's pull.
+  - The other four are:
+    - intake+boost+sound / turbo-six / pull, upshift;
+    - valve+boost+sound / turbo-six / pull, downshift;
+    - boost+fuel+sound / mild six / pull, downshift;
+    - intake+boost+fuel / mild six / pull, upshift.
+  - All seven were X-048 by the rules anyway, so no number changes.
+  - The 12 genuine event-less matches (X-031 ×11, X-048 ×1) stand.
+  - The table below is regenerated with the matcher's own result.
+- **Ties at the printed digits.** The variant compares the printed two-decimal figures, so a tie reads as under. X's
+  binary compares them unrounded, and its ecu+car+voices / turbo-v8-dual / pull reads 9 of 17 against the variant's
+  8, where its -0.13 K copy is 2.58 against 2.58.
+  - 18 rows hold such a tie in a window the ruling does not accept. 16 are findings already.
+  - The two whose class it could change:
+    - engine.wallHeat+ecu.model+voices.model / v8 / pull: 0 of 17, one tie at the lift. It could be 1 of 17, a
+      sometimes row.
+    - engine.wallHeat+exhaust.model+voices.model / v8 / pull: 1 of 17. It could be 2, still a sometimes row.
+  - X's binary decides both.
+
 | number | entries | rows | rows: findings / sometimes |
 |---|---|---|---|
 | X-030 | 4 | 4 | 4 / 0 |
@@ -668,12 +690,12 @@ For the 4 X-030 entries below, X's binary decides click against click-shift-cut,
 | boost.model+voices.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 |  |
 | boost.model|turbo-six|pull | sometimes (1, 0.84) | upshift | 1 | shift 2-3 | X-048 | already matched today by X-048's event-less entry |
 | engine.custom+intake.model+exhaust.model|turbo-six|pull | finding (3, 0.68) | start | 3 | start | X-043 | already matched today by X-043's event-less entry |
-| intake.model+boost.model+sound.model|turbo-six|pull | finding (4, 0.87) | upshift | 4 | shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| intake.model+boost.model+sound.model|turbo-six|pull | finding (4, 0.87) | upshift | 4 | shift 2-3 | X-048 |  |
 | intake.model+exhaust.model+car.model|turbo-six|pull | finding (7, 0.75) | start | 7 | start | X-043 | already matched today by X-043's event-less entry |
 | intake.model+exhaust.model+ecu.model|turbo-six|pull | sometimes (1, 0.67) | start | 1 | start | X-070 |  |
 | valve.model+boost.model+exhaust.model|turbo-six|pull | sometimes (1, 0.87) | downshift | 1 | shift 3-2 | X-048 | already matched today by X-048's event-less entry; bounded by time / by the whole run in 1 over windows: not proved like for like |
 | valve.model+boost.model+sound.model|turbo-six|pull | sometimes (2, 0.90) | upshift | 1 | shift 2-3 | X-048 |  |
-| valve.model+boost.model+sound.model|turbo-six|pull | sometimes (2, 0.90) | downshift | 1 | shift 3-2 | X-048 | already matched today by X-048's event-less entry; bounded by time / by the whole run in 1 over windows: not proved like for like |
+| valve.model+boost.model+sound.model|turbo-six|pull | sometimes (2, 0.90) | downshift | 1 | shift 3-2 | X-048 | bounded by time / by the whole run in 1 over windows: not proved like for like |
 | valve.model+boost.model+voices.model|turbo-six|pull | sometimes (1, 0.87) | downshift | 1 | shift 3-2 | X-048 | already matched today by X-048's event-less entry; bounded by time / by the whole run in 1 over windows: not proved like for like |
 | valve.model+boost.model|turbo-six|pull | sometimes (1, 0.87) | downshift | 1 | shift 3-2 | X-048 | already matched today by X-048's event-less entry; bounded by time / by the whole run in 1 over windows: not proved like for like |
 | exhaust.model+ecu.model+sound.model|turbo-six|tour | finding (3, 0.74) | the rest | 3 | the rest | X-071 |  |
@@ -686,16 +708,16 @@ For the 4 X-030 entries below, X's binary decides click against click-shift-cut,
 | boost.model+ecu.model+voices.model|turbo-six-mild|pull | finding (5, 0.77) | downshift | 1 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
 | boost.model+exhaust.model+ecu.model|turbo-six-mild|pull | finding (5, 0.77) | lift | 4 | lift | X-069 |  |
 | boost.model+exhaust.model+ecu.model|turbo-six-mild|pull | finding (5, 0.77) | downshift | 1 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
-| boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | upshift | 11 | shift 1-2, shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | upshift | 11 | shift 1-2, shift 2-3 | X-048 |  |
 | boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | downshift | 6 | shift 3-2 | X-048 |  |
 | boost.model+exhaust.model+sound.model|turbo-six-mild|pull | finding (13, 1.06) | the rest | 1 | the rest | X-071 |  |
-| boost.model+exhaust.model+voices.model|turbo-six-mild|pull | finding (8, 1.00) | upshift | 6 | shift 1-2, shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| boost.model+exhaust.model+voices.model|turbo-six-mild|pull | finding (8, 1.00) | upshift | 6 | shift 1-2, shift 2-3 | X-048 |  |
 | boost.model+exhaust.model+voices.model|turbo-six-mild|pull | finding (8, 1.00) | downshift | 3 | shift 3-2 | X-048 |  |
 | boost.model+fuel.model+ecu.model|turbo-six-mild|pull | finding (11, 1.18) | downshift | 8 | shift 3-2 | X-048 | two fit, not separated: also X-044 (the steward (the ECU's overrun cut)); filed X-048 (N2 (boost.model)) |
 | boost.model+fuel.model+ecu.model|turbo-six-mild|pull | finding (11, 1.18) | lift | 7 | lift | X-069 |  |
-| boost.model+fuel.model+sound.model|turbo-six-mild|pull | finding (10, 1.09) | downshift | 8 | shift 3-2 | X-048 | already matched today by X-048's event-less entry |
+| boost.model+fuel.model+sound.model|turbo-six-mild|pull | finding (10, 1.09) | downshift | 8 | shift 3-2 | X-048 |  |
 | boost.model+fuel.model+sound.model|turbo-six-mild|pull | finding (10, 1.09) | upshift | 3 | shift 1-2, shift 2-3 | X-048 |  |
-| boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | upshift | 11 | shift 1-2, shift 2-3 | X-048 | already matched today by X-048's event-less entry |
+| boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | upshift | 11 | shift 1-2, shift 2-3 | X-048 |  |
 | boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | downshift | 5 | shift 3-2 | X-048 |  |
 | boost.model+sound.model+voices.model|turbo-six-mild|pull | finding (13, 1.07) | the rest | 1 | the rest | X-071 |  |
 | engine.custom+boost.model+exhaust.model|turbo-six-mild|pull | finding (5, 0.97) | lift | 4 | lift | X-069 |  |
@@ -718,7 +740,7 @@ For the 4 X-030 entries below, X's binary decides click against click-shift-cut,
 | engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull | finding (9, 1.01) | downshift | 8 | shift 3-2 | X-048 | already matched today by X-048's event-less entry |
 | engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull | finding (9, 1.01) | upshift | 1 | shift 1-2 | X-048 | already matched today by X-048's event-less entry |
 | engine.wallHeat+valve.model+boost.model|turbo-six-mild|pull | finding (9, 1.01) | lift | 1 | lift | X-048 | an event-less X-048 entry already matches it (by the rules alone X-069): leave the entry |
-| intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | upshift | 5 | shift 1-2 | X-048 | already matched today by X-048's event-less entry |
+| intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | upshift | 5 | shift 1-2 | X-048 |  |
 | intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | downshift | 3 | shift 3-2 | X-048 |  |
 | intake.model+boost.model+fuel.model|turbo-six-mild|pull | finding (8, 0.99) | the rest | 1 | the rest | X-071 |  |
 | valve.model+boost.model+ecu.model|turbo-six-mild|pull | finding (5, 0.88) | lift | 4 | lift | X-069 |  |
