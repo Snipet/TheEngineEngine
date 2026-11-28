@@ -3080,6 +3080,41 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**28 Nov 22:54 UTC, the lead: THE FIRST SOAK UNDER THE RESTATED JUDGE IS RED (21 rows); `main` HOLDS at 7d2d91b9.**
+- **The run**: 46190870701 on 7c9f9b44. Linux, macOS and Windows green; `linux-x64-soak` failed. Read by the steward and
+  again by the lead from the kept log (`tests-linux-x64-soak`): 2695 combo rows, 2558 ok, 116 "ok (known findings
+  only)", **21 FAILED on 18 tests, none of them in `Known.h`**. The sim tree is unchanged (22314cde): the judge changed,
+  so these are the judge's rows, and the one-tree rule reads them.
+- **The 21, in three groups (the steward's):** (A) 14 in scenarios the scale run never played: `engine.custom / defaults /
+  X-001` (cut 3.31 of 3.30, by event); six flip rows (2.18 to 2.65 over 2.07 to 2.46, by time; one a tie at the printed
+  digits); `none / turbo-v8-dual / dyno` twice ("the rest" 3.65 of 2.67, by event: **the reference's own combination
+  failing against its reference**); `ecu.model+car.model / v8` on dog-box, limiter-1, wet-traction-on,
+  wet-rolling-traction-off and -on (some with 20 limiter windows, by time). (B) 2 rows `Known.h` holds under the wrong
+  check name (`click`, where the judge says `click-shift-cut` at a shift on a row without `ecu.model`): X-072's and
+  X-048's at shift 2-3 on turbo-v8-dual / pull (the steward's 17 copies: 10 and 4 of 17). (C) 5 nightly triples not
+  among the steward's 120 (under on the steward's draw, over on CI's nominal): three `boost+ecu+…` / turbo-six / tour
+  lifts (2.24 to 2.28 of 2.19, by time), `valve+ecu+car / v8 / pull` limiter (2.89 of 2.73, by time),
+  `exhaust+sound+voices / turbo-v8-dual / pull` lift (2.47 of 2.47, by event).
+- **The lead's own figure from the log**: 540 of the 2695 rows carry a window bounded **by time** (272 pull, 235 tour, 23
+  flip, 8 others; 525 pass); failure windows 126 by event, 65 by time. The lead flagged "by time" as not proved like for
+  like in the ruling of 28 Nov 19:16 and took it for a handful of rows; it is a fifth of the table.
+- **The lead's part**: accepted "green on `Known.h` as it stands" without asking which scenarios the scale run had played
+  (tour and pull only); and planned to move `main` on the fast tier alone for a change whose work is all in the nightly
+  tier. **Rule from now: a change to the judge moves `main` only after a soak under it is green.**
+- **Rulings**: (1) `main` holds at 7d2d91b9; nothing of X-068 reaches it until a soak under it is green. 9ed9adef's fast
+  tier is read for the record only. (2) Nothing is called before 17 copies. (3) The steward measures C's 5 rows and the 6
+  flip rows now (by time is fair for a flip: the same pull at the same times), and says why C's rows read under on its
+  draw (which binary; if X's code, the nominal differs by machine and "deterministic on one tree" is restated). (4) A's
+  other 8 rows WAIT for X's table: per failing window, the event, scripted or emergent, where the reference came from,
+  and the reading against three bounds (by time; the whole run; the reference's worst event window); and X explains the
+  `none` dyno row and audits every record's check name. No judge change and no test push until the lead rules on the
+  fallback for an event the reference lacks.
+- **Wall**: the job took 5296 s (21:18:15 to 22:46:31Z); the last two normal soaks 4463 s and 4512 s, so +784 to +833 s:
+  X-068's predicted +13 min, RIGHT (the steward first compared with the slow runner's 129 min; corrected). Against 4251 s
+  it is +1045 s. **The reference from now is 4251 + 780 = 5031 s**; this soak is +265 s over it, inside the line.
+- **Tonight's scheduled soak** (about 12:00 UTC, 29 Nov) runs on the branch tip and is expected red in the same 21 rows
+  unless something lands first; that the same rows come back is itself the check.
+
 **28 Nov 22:18 UTC, the lead: X's pin on the silent count verified (9ed9adef); L's page restated; `main` waits for 9ed9adef.**
 - **X's fourth push, 9ed9adef** (tests and docs): `tests/sim/combo/SilentKnownTest.cpp` (fast-1, plays nothing), `known()`
   written through `knownRecords()` and `knownHolds()`, `docs/testing.md`'s item 6 with the line that sums a night's total.
