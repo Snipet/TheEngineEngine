@@ -2968,6 +2968,25 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+- **28 Nov 17:13 UTC: THE TWO MEASURES OF X-065 ARE EXPLAINED: L's WAS NOT THE JUDGE's. THE JUDGE's FIGURES ARE THE
+  STEWARD's.** L's answer, from its files: its "17 draws" came from `tests/sim/combo/spread.sh`, which takes
+  `tee-fuzz --play`'s first "excess:" line: the excess at the run's single largest step, counted against bounds
+  passed by hand. The judge (`Report.cpp`, and `[.boundproof]`) reads each named event's worst window. L's figure
+  is at or below the judge's; the temperatures (the nominal among the 17) and the two trees were the same.
+  - So, by the judge's own measure: the rotary's tour 0 then 15 of 17 (medians 1.79 then 2.61, bound 2.35), not
+    0 then 3; the turbo six's 3-2 2 then 2 (2.18 then 2.32, bound 2.67).
+  - Unproven in the judge's measure until rerun: which part of item 20 does it (true levels alone turned back),
+    and that the limiter out of play clears both rows. **Every prediction on `docs/plan/x065-limiter.md` is
+    suspended until restated in the judge's measure**; if the rotary is still over with the limiter out of play,
+    the design is reopened.
+  - Ruled: the steward pushes its script (it wraps `[.boundproof]` on two trees) and fixes or labels `spread.sh`,
+    a tool that reported another measure under the same word; L then reruns X-065's whole table with it and
+    restates the page; the steward corrects `Known.h`'s rates from that table. A "17 draws" figure names the
+    tool that drew it.
+  - Asked of the steward: who else has used `spread.sh` for a "17 draws" figure, and which findings rest on it.
+    The lead's own 17-copy check of item 16's cure on 27 Nov (the three-cylinder's shifts, 6 and 8 then 0 and 0)
+    may be one of them: to be said plainly when the list is in. The soak's nominal draw, in the judge's measure,
+    has been green without those rows in `Known.h` since 4524113b.
 - **28 Nov 17:12 UTC: X-065's NUMBERS: A SECOND MEASUREMENT DISAGREES WITH L's IN SIZE (NOT IN KIND). BOTH SETS STAND
   SIDE BY SIDE UNTIL THE METHODS ARE RECONCILED.** The steward, writing the script the rule needs, ran the test's
   own tool (`[.boundproof]`, built from fc71366a) on frozen copies by git archive (old = 2f6bbbeb^ = efec3052,
