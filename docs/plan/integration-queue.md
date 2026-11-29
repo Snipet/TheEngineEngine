@@ -3080,6 +3080,30 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 15:54 UTC, the lead: THE OWNER'S THREE ANSWERS ("all as recommended", about 15:50Z); THE SIM WINDOW OPENS, for L's item first.**
+- **Places: B.** The Tailpipe camera's fixed gain lowered about 11 dB, with the look-ahead limiter
+  (`docs/plan/x065-limiter.md`). **Compaction for the chat: yes.** **The Mac try** (Claude Desktop with the app
+  minimised) is the owner's own to do; `docs/handoffs/b-owner-mac-wake.md` says how; extension 0.2.3.
+- **`sim/` IS OPEN TO L ALONE**, for that item: (1) the Tailpipe camera's staging lowered 11 dB at that camera only
+  (L's probe factor 0.28183815, which the probe applied to every camera); (2) the look-ahead limiter as designed (2 ms,
+  model 1 only). `host/` and `tools/` stay closed. `main` (f4788590) stays the stable build until the window's bake.
+  L's order: predictions first in the judge's measure with controls (the rotary's limiter row, the V8 as a guard, each
+  part alone); the patch as a file before code; a default-tier case per part; what else hears the staging or the 2 ms
+  (recordings, the scope, the listen packs, the assistant's tools, timed tests); a whole default tier green except the
+  shipped-bake-current cases by name; clips for the owner before and after; the push on the lead's word after the read.
+- **The rest of the window's list is NOT open yet.** The integrator states it first (each item's owner, files, state:
+  a patch, designed, measured, or only named; which meet whose files; what can join this window without holding its
+  bake). The lead rules on that list and calls the owners. Nobody else is woken until then; P is needed at the freeze.
+- **Compaction**: card A writes the design first (docs only): the API's facts read from the live page and quoted
+  (the beta header, the edit in the request, the trigger, the instructions parameter, the compaction block sent back
+  whole, the stream's events, the newer on-demand beta), the chat's model and its rule on edited history, what the app
+  stores and replays, this app's trigger and instructions text with reasons, what the owner sees, the fallback when the
+  beta is refused, and the scripted-transport cases with the edit each fails under. No agent calls the API. Its code
+  waits for the lead's read and word (the window's pushes have first call on CI).
+- **From last night, binding on the window**: a change that moves what the combo rows read is played at nominal across
+  the whole nightly tier before it lands, and each row over is measured at 17 copies against its control
+  (`docs/testing.md`, item 7); a soak's wall is read scaled by the gauge.
+
 **29 Nov 14:03 UTC, the lead: the scheduled soak under the ruled judge is green and gives the same figures; THE WALL IS NOW READ SCALED BY A GAUGE.**
 - **Run 46261040820** (schedule), `linux-x64-soak` success, 12:12:27 to 14:01:08Z. Read by the steward and again by the
   lead from the kept log: 2695 rows, 0 FAILED, 126 "ok (known findings only)", **139 of 251 silent** in 42 lines, no

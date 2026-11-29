@@ -43,6 +43,11 @@
 
 ## Landed
 
+- **29 Nov 15:54 UTC: the owner's decisions; a sim window opens.** Places: B (the Tailpipe camera's fixed gain
+  lowered about 11 dB, with the look-ahead limiter), L building it, `sim/` open to L alone until the lead rules on the
+  rest of the window's list (the integrator is stating it). Conversation compaction for the chat: yes, card A writing
+  the design first. The Mac try of Claude Desktop with the app minimised is the owner's
+  (`docs/handoffs/b-owner-mac-wake.md`). `main` stays f4788590 until the window's bake.
 - **29 Nov 09:05 UTC: `main` moved `7d2d91b9..f4788590`.** For the app: the Claude Desktop link ends a call before it
   answers it (card A; a call could read as still running just after its answer, and a cancel in that gap was told it
   had cancelled a finished call). For the tests: the combo judge as ruled after the red soak of 28 Nov (every scenario
