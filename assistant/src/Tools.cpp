@@ -706,7 +706,13 @@ namespace tee::assistant
                             build.set(c.f->path, c.values[i], i);
                     else
                         build.set(c.f->path, c.value);
-                    done.push_back({{"path", shortPath(*c.f)}, {"before", before}, {"after", currentOf(build, *c.f)}});
+                    json one = {{"path", shortPath(*c.f)}, {"before", before}, {"after", currentOf(build, *c.f)}};
+                    // the unit in words beside the numbers, so a value in the wrong unit shows in the reply
+                    if (!c.f->quantity.empty())
+                        one["quantity"] = c.f->quantity;
+                    if (!c.f->unit.empty())
+                        one["unit"] = c.f->unit;
+                    done.push_back(std::move(one));
                 }
                 const std::uint64_t had = build.undoStep();
                 build.endGesture();
