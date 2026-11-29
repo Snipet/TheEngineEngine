@@ -3080,6 +3080,41 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 17:02 UTC, the lead: `main` MOVED `f4788590..cf8a66c7` at 17:01:46Z: conversation compaction for the chat. L's hold is lifted for when its patch has been read.**
+- **The gate, read by the lead**: run 46284841399 on cf8a66c7: Linux, macOS and Windows success (card A read the logs:
+  the environment case's first compile and run on Windows passed; 601, 600 and 591 tests); gated trees unchanged (sim
+  22314cde, host ef1715f6, tools 7c3e4d59); descends from f4788590; outside `docs/` the move is `assistant/` and its
+  cases only (4 files, +597/-19). No judge change, so no soak is owed.
+- **The lead's own check of cf8a66c7** (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found): the 11 compaction
+  cases pass, 133 assertions; with the role condition at the cut dropped they are red at `ChatTest.cpp:1072, :1146,
+  :1258, :1260`. Card A's cure for the lead's missing case: the chat never puts two user messages side by side, so the
+  role check had been shadowed by the cut-0 test; the role is now the cut's one test, pinned by a two-section case (a
+  first turn that failed: everything summarized; a later one: the joined turn kept).
+- **`main`'s own run**: 46287274554; to be read before the move is called done.
+- **For the owner**: `docs/handoffs/a-owner-compaction-check.md` (start the app from a Terminal with
+  `TEE_CHAT_COMPACT_AT` in front, floor 30,000; what to see; what to send if it fails). Two points the documentation is
+  silent on are for that run to answer: top-level `cache_control` on the compaction request; `fallbacks` on later
+  requests that carry the block.
+- **The ENGINE sidebar, as it stands** (all local or as patch files; nothing pushed): U2's page is built on J2's patch
+  (`docs/handoffs/patches/j2-rows-kinds.patch`: result, action and absent rows; the Binding fix; the `ui.build.engine`
+  split, baseline 24.68 s) and meets U1's (`u1-frame-actions.patch`: `inspectorAction` in one gesture with the remake
+  deferred, the page and focus kept, rest_'s pages after a workspace's own page; U1's tier 602 of 602). Settled between
+  J2 and U1 on the lead's lean: the page's `absent "<path>" "<reason>"` lines are the ONE declaration of a field that
+  is not read; `Workspace::notRead()` is dropped. U1's first probe of rest_ was incomplete: rest_ is { voices }, and
+  without the mend voices.* is on no page under U2's page. The lead's rulings on U2's page: MY OWN ENGINE always starts
+  from the dial's layout, with a line in figures when an earlier own engine would be replaced; the long words moved to
+  the buttons' hover help (they pushed the controls under the fold at 1100 x 700).
+- **X-081 (U2's report, numbered by the lead)**: one segfault in `tee-ui-build-tests all` on U2's tree (J2's patch and
+  U2's page), not reproduced in three runs. Not waved off: U2 loops 50 on its tree, on the full stack and on the
+  unpatched tip, with a backtrace; J2 found and fixed one undefined read in its new paths (an action whose `help=` is
+  only spaces) and runs the tests under valgrind (this container's clang has no ASan runtime; gcc cannot compile
+  FMinus's builtins). Nothing of the sidebar lands until it is understood or shown to be on the tip.
+- **L (the window)**: the validation's limiter guard written as a MEAN (the validator has no median; `host/` stays
+  closed): no deeper than -13.5 dB on the floored free rev. A camera change into and out of the Tailpipe with Places
+  on: on `main` the Tailpipe is +10.2 dB over Rear for first.json, under B within about 1 dB; no switch step over 1.5
+  times the run's median on B. L's tier is running (host.sim.bakes red, as named); then tee-validate over the 31, then
+  the patch file for the lead's read.
+
 **29 Nov 16:23 UTC, the lead: L's TABLE OF ALL 31 ARCHETYPES under B; the validation's level checks restated; A CORRECTION to what the lead told the owner.**
 - **L's table** (tee-render of the validation's own free-rev and warm-idle scenarios at each build's defaults, the
   Tailpipe; `main`'s sim against B with the look-ahead; cross-checked against tee-validate on rotary-twin-13: 0.585

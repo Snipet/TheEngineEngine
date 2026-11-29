@@ -43,6 +43,11 @@
 
 ## Landed
 
+- **29 Nov 17:01 UTC: `main` moved `f4788590..cf8a66c7`: conversation compaction for the in-app chat** (card A). When a
+  conversation's last response has used 200,000 tokens, the owner's next turn first asks the API for a summary
+  (on-demand compaction, beta `compact-2026-09-04`), keeps the last turn word for word, and carries on; a failure
+  leaves the conversation whole and says the service's reason once. Gate: run 46284841399 green on Linux, macOS and
+  Windows; gated trees unchanged. The owner's own check: `docs/handoffs/a-owner-compaction-check.md`.
 - **29 Nov 15:56 UTC: the owner's ask for the ENGINE view's sidebar** (the Engine and Custom engine modes and the
   duplicate size controls confuse a new user; the displacement should be in sight): given to U2, design first
   (`docs/handoffs/u2-engine-sidebar.md`), in `ui/` only.
