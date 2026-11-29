@@ -1531,7 +1531,17 @@ namespace
                     f.push_back(ctx_.doc.find(p));
             if (!seamDropRod)
                 f.push_back(ctx_.doc.find("engine.rod"));
-            return tee::ui::pageGui(ctx_.doc, f, {});
+            // The two actions first (J2's element), the one in force lit; then the generated rows.
+            std::string g = tee::ui::pageGui(ctx_.doc, f, {});
+            const std::string actions = std::string(" section \"THE ENGINE\" layout=column gap=10 {")
+                                        + " action \"toList\" \"FROM THE LIST\"" + (fromList() ? " lit=1" : "")
+                                        + " help=\"An engine from the layout list\" ;"
+                                        + " action \"toOwn\" \"MY OWN\"" + (fromList() ? "" : " lit=1")
+                                        + " help=\"An engine of one's own\" ; } ;";
+            const std::size_t open = g.find('{');
+            if (open != std::string::npos)
+                g.insert(open + 1, actions);
+            return g;
         }
         std::vector<std::string> notRead() const override
         {
@@ -1619,7 +1629,8 @@ namespace
     // refusal or an unknown id writes nothing and makes no step; undo puts every field back; the inspector is made again
     // on the page the person was on, after the action and after its undo.
     // Fails under: the frame calling current().inspectorAction(id) without its beginGesture/endGesture ("toList" is then
-    // two steps); or makeInspector() in place of remakeInspectorKeepingPage() (back to page 0).
+    // two steps); the remake done inside the call (not deferred to the tick); or makeInspector() in place of
+    // remakeInspectorKeepingPage() (back to page 0).
     VIEW_TEST(testFrameInspectorAction, "frame.inspector.action")
     {
         seamOwnPage = true;
@@ -1654,10 +1665,71 @@ namespace
                 fuel = p;
         CHECK_MSG(fuel > 0, "no FUEL page after ENGINE's own");
         f.showInspectorPage(fuel);
-        CHECK(f.inspectorAction("toList") && f.inspectorTitle(f.inspectorPageIndex()) == "FUEL");
+        const tee::ui::RowsPage* before = f.inspectorRows();
+        CHECK(f.inspectorAction("toList"));
+        // Not remade inside the call (the press comes from inside the page's own handlers: J2's seam): at the tick.
+        CHECK(f.inspectorActionPending() && f.inspectorRows() == before);
+        rig.host->tick(1);
+        CHECK(!f.inspectorActionPending() && f.inspectorTitle(f.inspectorPageIndex()) == "FUEL");
         doc.undo();
         rig.host->tick(2);
         CHECK_MSG(f.inspectorTitle(f.inspectorPageIndex()) == "FUEL", f.inspectorTitle(f.inspectorPageIndex()));
+        return 0;
+    }
+
+    // The action row pressed for real, through J2's Rows (RowsPage::setOnAction): a click on MY OWN is the action, one
+    // step, the page made again after the press returns (no use of a page gone: the frame defers it), the row now lit;
+    // Enter on FROM THE LIST from the keys is the action too, and the keys are back on that action's row after the
+    // remake (RowsPage::focusAction, Panes::giveKeys), so a second Enter needs no Tab.
+    // Fails under: the tick not calling focusAction/giveKeys (focusedAction() empty after the remake, Right goes
+    // nowhere); and the frame remaking inside inspectorAction (the page destroyed under the press, J2's warning) fails
+    // here the same way and in frame.inspector.action ("not remade inside the call").
+    VIEW_TEST(testFrameInspectorPress, "frame.inspector.press")
+    {
+        seamOwnPage = true;
+        seamDropRod = false;
+        SeamRig rig;
+        AppFrame& f = *rig.frame;
+        tee::ui::MemoryDoc& doc = rig.demo.doc;
+        doc.set(rig.at("engine.layout"), 0.0);   // from the list
+        rig.host->tick(3);
+        f.showInspectorPage(0);
+        rig.host->tick(2);
+        const auto actionAt = [&](const std::string& id) {
+            const tee::ui::RowsPage* rows = f.inspectorRows();
+            if (rows == nullptr)
+                return funkgui::Rect{};
+            const tee::ui::FieldInspector& col = rows->rows();
+            for (std::size_t i = 0; i < col.rows().size(); ++i)
+                for (int k = 0; k < col.rows()[i].count; ++k)
+                    if (col.outline()[static_cast<std::size_t>(col.rows()[i].entry + k)].kind == tee::ui::OutlineEntry::Kind::action
+                        && col.outline()[static_cast<std::size_t>(col.rows()[i].entry + k)].value == id)
+                        return col.actionRect(static_cast<int>(i), k);
+            return funkgui::Rect{};
+        };
+        const funkgui::Rect own = actionAt("toOwn");
+        CHECK_MSG(!own.isEmpty(), "no MY OWN on ENGINE's page");
+        const int s0 = doc.steps();
+        rig.host->click(own.centreX(), own.centreY());
+        rig.host->tick(2);
+        CHECK_MSG(rig.value("engine.layout") == 3.0 && doc.steps() == s0 + 1, std::to_string(rig.value("engine.layout")));
+        CHECK(f.inspectorTitle(f.inspectorPageIndex()) == "ENGINE" && !actionAt("toList").isEmpty());
+        // From the keys: the focus on FROM THE LIST, Enter; after the remake the keys are on that row still.
+        tee::ui::RowsPage* rows = f.inspectorRows();
+        CHECK(rows != nullptr && rows->focusAction("toList"));
+        CHECK(f.giveInspectorKeys());
+        rig.host->keys("return");
+        rig.host->tick(2);
+        CHECK_MSG(rig.value("engine.layout") == 0.0 && doc.steps() == s0 + 2, std::to_string(rig.value("engine.layout")));
+        CHECK(f.inspectorRows() != nullptr && f.inspectorRows() != rows);   // made again
+        CHECK_MSG(f.inspectorRows()->rows().focusedAction() == "toList", "focus on '" + f.inspectorRows()->rows().focusedAction() + "'");
+        // A second Enter reaches the same row with no Tab: the keys are the page's.
+        rig.host->keys("right");
+        CHECK_MSG(f.inspectorHasKeys() && f.inspectorRows()->rows().focusedAction() == "toOwn",
+                  "Right went to '" + f.inspectorRows()->rows().focusedAction() + "'");
+        rig.host->keys("return");   // MY OWN, pressed
+        rig.host->tick(2);
+        CHECK_MSG(rig.value("engine.layout") == 3.0 && doc.steps() == s0 + 3, std::to_string(rig.value("engine.layout")));
         return 0;
     }
 

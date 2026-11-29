@@ -93,13 +93,16 @@ the seam agreed with J2):**
   `action "id" "LABEL" [lit=1]`, through `RowsPage::setOnAction`). `AppFrame::inspectorAction(id)` opens ONE gesture
   around the call, so all it writes is one Build undo step; a refusal writes nothing (no step). The inspector is then
   made again on the page of the same title (`remakeInspectorKeepingPage`), as it now is whenever `inspectorKey()` moves
-  (an action undone included). The Rows wiring (`setOnAction`, and the focus back on the row: J2's `focusAction`) is
-  one line each once J2's element is in.
+  (an action undone included). The remake is DEFERRED to the frame's next tick, never inside the call: the press comes
+  from inside the page's own handlers (J2's warning: a remake there frees the page under its own stack). Pressed from
+  the keys (or a controller), the keys go back to that action's row (J2's `RowsPage::focusAction`, `Panes::giveKeys`).
+  Wired: every Rows page's `setOnAction` calls `AppFrame::inspectorAction`; each page's search also answers the other
+  pages' `absent` fields (`setAbsent`).
 - `Workspace::notRead()` (virtual, default none): Spec paths the build, as it is now, does not read. The generated
   pages leave them out as they do `sectionOmits()`; `AppFrame::fieldsNotRead()` counts both, so "every field on some
   page" reads: a non-hidden field is shown OR declared not read (frame.inspector.notread; J2's build.frame the same).
 - A workspace with a page of its own (inspectorPage() with nothing selected) on ENGINE still gets rest_ (the sections
   no workspace names) as generated pages after its own. rest_ is empty on the real Spec today (29 Nov).
 - `WorkspaceSlot::make`: a slot's own workspace (a test's frame), before the registered one.
-Tests: frame.inspector.action, frame.inspector.notread, frame.inspector.rest, each with the edit it fails under in its
-comment, each edit tried.
+Tests: frame.inspector.action, frame.inspector.press (a real click and Return through J2's Rows), frame.inspector.notread,
+frame.inspector.rest, each with the edit it fails under in its comment, each edit tried.

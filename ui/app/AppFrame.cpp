@@ -853,12 +853,24 @@ namespace tee::ui
         for (const Page& page : pages_)
             if (page.rows)
                 searchable.insert(searchable.end(), page.rows->fields().begin(), page.rows->fields().end());
+        // The fields a page leaves out in this state (J2's `absent`): every other page's search answers them too.
+        for (Page& page : pages_)
+            if (page.rows)
+            {
+                Outline others;
+                for (const Page& o : pages_)
+                    if (o.rows && &o != &page)
+                        others.insert(others.end(), o.rows->absent().begin(), o.rows->absent().end());
+                if (!others.empty())
+                    page.rows->setAbsent(std::move(others));
+            }
         for (Page& page : pages_)
             if (page.rows)
             {
                 page.rows->setSearchable(searchable);
                 page.rows->place(width(), height(), room);
                 page.rows->setOnTable([this](const RowsPage::Table& t) { openTable(t); });
+                page.rows->setOnAction([this](const std::string& id) { inspectorAction(id); });
                 if (host() != nullptr)
                     page.rows->attach(*host());
             }
@@ -893,9 +905,17 @@ namespace tee::ui
         doc_.beginGesture();
         const bool done = current().inspectorAction(id);
         doc_.endGesture();
-        remakeInspectorKeepingPage();
+        // Not now: the press comes from inside the page's own handlers, which must not see it go (J2's seam, 29 Nov).
+        actionRemake_ = true;
+        actionFocus_ = keysLast_ ? id : std::string();
         dirty_ = true;
         return done;
+    }
+
+    bool AppFrame::giveInspectorKeys()
+    {
+        funkgui::Panel* pane = inspectorPane();
+        return pane != nullptr && panes_->giveKeys(pane);
     }
 
     const std::string& AppFrame::inspectorTitle(int p) const
@@ -1758,6 +1778,17 @@ namespace tee::ui
     void AppFrame::tick(float dt)
     {
         nextQuestion();   // the assistant's next question, once nothing else is asking
+        // An action row was pressed (inspectorAction): the inspector again, on the same page, before anything is drawn;
+        // pressed from the keys, the keys back on that action's row.
+        if (actionRemake_)
+        {
+            actionRemake_ = false;
+            remakeInspectorKeepingPage();
+            if (!actionFocus_.empty())
+                if (RowsPage* rows = inspectorRows(); rows != nullptr && rows->focusAction(actionFocus_))
+                    panes_->giveKeys(rows);
+            actionFocus_.clear();
+        }
         dyno_->tick(dt);
 #ifdef TEE_UI_HAS_LIBRARY
         if (ctx_->library != nullptr)
@@ -1882,6 +1913,7 @@ namespace tee::ui
         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
         pointerHeld_ = true;
+        keysLast_ = false;
         Board::pointerDown(e);
         if (onStage)
             card_->afterPress(before, selection_.path(), selection_.hovered(), p);
@@ -1929,6 +1961,7 @@ namespace tee::ui
     bool AppFrame::key(const funkgui::KeyEvent& e)
     {
         dirty_ = true;
+        keysLast_ = true;
         // The key dialog takes every key while it is open; an item that takes all keys (the chat's message box) has
         // them first, the frame's undo only what it leaves.
         if (askOpen())
@@ -2004,6 +2037,7 @@ namespace tee::ui
         if (askOpen() || keyDialogOpen())
             return false;
         dirty_ = true;
+        keysLast_ = true;   // a controller's command: the keys' way, the focus kept on the inspector
         // The item in focus first: the frame's own (a button: none takes one today), then the inspector's.
         if (focus() >= 0 && item(focus()).edit(c, fine))
             return true;

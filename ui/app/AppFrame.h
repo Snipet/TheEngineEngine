@@ -221,10 +221,15 @@ namespace tee::ui
         // Every field a workspace says the build, as it is now, does not read (Workspace::notRead, sectionOmits), by the
         // document's index, over every workspace: such a field needs no page.
         std::vector<int> fieldsNotRead();
-        // A press on the inspector's action row `id` (J2's `action` element): the shown workspace's inspectorAction, in
-        // one gesture (one step of undo, none when it writes nothing); then the inspector again, on the same page. True:
-        // the workspace did it.
+        // A press on the inspector's action row `id` (J2's `action` element, RowsPage::setOnAction): the shown workspace's
+        // inspectorAction, in one gesture (one step of undo, none when it writes nothing). The inspector is made again on
+        // the frame's next tick, on the same page, never inside this call (the press comes from inside the page's own
+        // handlers: J2's seam); pressed from the keys, the keys go back to the action's row. True: the workspace did it.
         bool inspectorAction(const std::string& id);
+        bool inspectorActionPending() const noexcept { return actionRemake_; }
+        // The keys to the inspector's page (as a Tab into it gives them); false when it has none.
+        bool giveInspectorKeys();
+        bool inspectorHasKeys() const { return panes_->hasKeys(inspectorPane()); }   // and whether it has them
 
         // How many frames were drawn (draw() calls), and whether one is wanted now.
         int drawCount() const noexcept { return draws_; }
@@ -262,6 +267,9 @@ namespace tee::ui
         void makeCockpit();
         void makeInspector();                                // the pages for the current workspace and selection
         void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
+        bool actionRemake_ = false;                          // an action row was pressed: the inspector again at the tick
+        std::string actionFocus_;                            // ... and the keys back on that action (pressed from the keys)
+        bool keysLast_ = false;                              // the last input was a key (not a press)
         int homeWorkspace() const;                           // ENGINE's index (else 0): rest_'s pages go there
         void placeInspector();
         void setPanes();
