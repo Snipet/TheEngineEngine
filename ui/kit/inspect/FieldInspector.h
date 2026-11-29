@@ -126,6 +126,10 @@ namespace tee::ui
         bool focusTable(int field);
         // The text a field's value shows (its number, or a choice's name, or ON / OFF) and its unit.
         std::string valueText(int field) const;
+        // The stored figure in the user's unit (J2, 29 Nov, the owner's report 7.8): the shortest text, at most nine
+        // significant digits, that reads back to the stored number (a number's: else as valueText). Typing begins
+        // with it, all selected; at rest the row shows valueText (the field's decimals).
+        std::string storedText(int field) const;
         std::string unitText(int field) const;
 
         // Item
@@ -210,6 +214,7 @@ namespace tee::ui
         // typing a value
         int editing_ = -1;                   // the field typed, -1: none
         funkgui::text::LineEdit edit_;
+        std::string typedFrom_;              // the text typing began with: left unchanged, it writes nothing
         std::string refusal_;
         int refusedField_ = -1;
         // a press: scrub (sideways on a value) or a click

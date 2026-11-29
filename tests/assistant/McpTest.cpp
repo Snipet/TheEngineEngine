@@ -372,7 +372,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
                                   {"clientInfo", {{"name", "test"}, {"version", "0"}}}});
     REQUIRE(init.contains("result"));
     CHECK(init["result"]["protocolVersion"] == "2025-06-18");
-    CHECK(init["result"]["capabilities"]["tools"]["listChanged"] == true);
+    CHECK(init["result"]["capabilities"]["tools"]["listChanged"] == false);   // (the list never changes)
     // what Claude is told the owner sees is what the app draws: the app's Undo and its status line, no card (the app
     // draws none yet: nothing outside assistant/ calls Session::cards())
     {
@@ -454,7 +454,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
     CHECK(bridge.ask(&app.rig, 8, "no/such")["error"]["code"] == -32601);
 }
 
-TEST_CASE("assistant: the switch: off, nothing listens and the bridge says so; on, the tools appear", "[assistant][sharedsim]")
+TEST_CASE("assistant: the switch: off, nothing listens and a call says so; on, the same tools are called", "[assistant][sharedsim]")
 {
     const LinkDir heldDir("switch");
     const std::string& dir = heldDir.path;
@@ -463,8 +463,8 @@ TEST_CASE("assistant: the switch: off, nothing listens and the bridge says so; o
     Bridge bridge(dir);
     bridge.ask(&app.rig, 1, "initialize", {{"protocolVersion", "2025-11-25"}});
     bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
-    const json empty = bridge.ask(&app.rig, 2, "tools/list");
-    CHECK(empty["result"]["tools"].empty());
+    const json listedOff = bridge.ask(&app.rig, 2, "tools/list");
+    CHECK(listedOff["result"]["tools"].size() == app.rig.tools->list().size());   // listed all the same
     const json off = bridge.ask(&app.rig, 3, "tools/call", {{"name", "get_status"}});
     CHECK(off["result"]["isError"] == true);
     CHECK(toolResult(off)["error"].get<std::string>().find("Allow Claude Desktop") != std::string::npos);
@@ -473,15 +473,10 @@ TEST_CASE("assistant: the switch: off, nothing listens and the bridge says so; o
     const bool started = app.link.start(why);
     INFO(why);
     REQUIRE(started);
-    // the bridge finds the app and says the list changed
-    bool changed = false;
-    for (int i = 0; i < 20 && !changed; ++i)
-    {
-        const json m = bridge.next(&app.rig, 0.5);
-        changed = m.is_object() && m.value("method", "") == "notifications/tools/list_changed";
-    }
-    CHECK(changed);
-    CHECK(bridge.ask(&app.rig, 4, "tools/list")["result"]["tools"].size() == app.rig.tools->list().size());
+    // the bridge finds the app at the next call: the same list, the call served
+    CHECK(bridge.ask(&app.rig, 4, "tools/list")["result"] == listedOff["result"]);
+    const json on = bridge.ask(&app.rig, 6, "tools/call", {{"name", "get_status"}});
+    CHECK(on["result"]["isError"] == false);
 
     // off again: the socket gone, the bridge's next call refused in words
     app.link.stop();
@@ -857,8 +852,9 @@ TEST_CASE("assistant: tee-mcp in Claude Desktop's bare environment reaches the a
     const json init = bridge.ask(&rig, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0);
     REQUIRE(init.contains("result"));
     bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
-    // the app not listening yet: none, and the log names where it looked
-    CHECK(bridge.ask(&rig, 2, "tools/list", json::object(), 10.0)["result"]["tools"].empty());
+    // the app not listening yet: the tools listed all the same, a call refused, and the log names where it looked
+    CHECK(bridge.ask(&rig, 2, "tools/list", json::object(), 10.0)["result"]["tools"].size() == rig.tools->list().size());
+    CHECK(bridge.ask(&rig, 99, "tools/call", {{"name", "get_status"}}, 10.0)["result"]["isError"] == true);
     {
         std::string said;
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
@@ -873,18 +869,8 @@ TEST_CASE("assistant: tee-mcp in Claude Desktop's bare environment reaches the a
     std::string why;
     REQUIRE(link.start(why));
     CHECK(fs::exists(wire::socketIn(folder)));
-    // listed once the app is there (the bridge tells its client the list changed; asked again here)
-    json tools;
-    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-    for (int id = 3; std::chrono::steady_clock::now() < until; ++id)
-    {
-        tools = bridge.ask(&rig, id, "tools/list", json::object(), 5.0)["result"]["tools"];
-        if (!tools.empty())
-            break;
-        rig.frame();
-    }
+    // reached once the app is there: the next call is served
     INFO(bridge.errText());
-    REQUIRE(tools.size() == rig.tools->list().size());
     const json call = bridge.ask(&rig, 100, "tools/call", {{"name", "get_status"}}, 30.0);
     REQUIRE(call.contains("result"));
     CHECK(call["result"]["isError"] == false);
@@ -1056,6 +1042,108 @@ TEST_CASE("assistant: a whole build whose file name is not UTF-8 is listed repla
     CHECK(load.isError);
     INFO(load.text());
     CHECK(load.value["error"].get<std::string>().find("not valid text") != std::string::npos);
+}
+
+// ---- the list is never empty (the owner's report, 29 Nov: Claude Desktop said "no_tools" with the app connected) -----
+
+namespace
+{
+    // The app's own list, as its end of the link answers the "tools" request (McpLink::toolList).
+    json appListAt(const std::string& dir)
+    {
+        std::string why;
+        const int fd = wire::connectTo(dir, why);
+        INFO(why);
+        REQUIRE(fd >= 0);
+        const std::string ask = "{\"id\":1,\"method\":\"tools\"}\n";
+        REQUIRE(wire::sendAll(fd, ask.data(), ask.size()));
+        wire::Lines lines;
+        std::string line;
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!lines.next(line) && std::chrono::steady_clock::now() < until)
+        {
+            pollfd p{fd, POLLIN, 0};
+            if (::poll(&p, 1, 5) > 0)
+            {
+                char buf[65536];
+                const ssize_t n = read(fd, buf, sizeof buf);
+                if (n <= 0)
+                    break;
+                lines.add(buf, static_cast<std::size_t>(n));
+            }
+        }
+        close(fd);
+        const json reply = json::parse(line, nullptr, false);
+        REQUIRE(reply.is_object());
+        return reply["result"]["tools"];
+    }
+}
+
+TEST_CASE("assistant: tee-mcp lists every tool with no app at all, field for field the app's own list", "[assistant][sharedsim]")
+{
+    const LinkDir held("nolist");
+    Bridge bridge(held.path);   // no app: nothing listens in this folder
+    const json init = bridge.ask(nullptr, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0);
+    REQUIRE(init.contains("result"));
+    const json listed = bridge.ask(nullptr, 2, "tools/list", json::object(), 10.0);
+    REQUIRE(listed.contains("result"));
+    const json& tools = listed["result"]["tools"];
+    REQUIRE(tools.size() == 9);
+    // a call with the app closed: refused in words that say what to ask the owner
+    const json call = bridge.ask(nullptr, 3, "tools/call", {{"name", "get_status"}}, 10.0);
+    REQUIRE(call.contains("result"));
+    CHECK(call["result"]["isError"] == true);
+    const std::string said = toolResult(call)["error"].get<std::string>();
+    CHECK(said.find("not open") != std::string::npos);
+    CHECK(said.find("ask the owner") != std::string::npos);
+    // the app's own list, from its end of the link: the same, field for field
+    App app("mcp-nolist", held.path);
+    std::string why;
+    REQUIRE(app.link.start(why));
+    const json own = appListAt(held.path);
+    REQUIRE(own.size() == tools.size());
+    for (std::size_t i = 0; i < tools.size(); ++i)
+    {
+        INFO(tools[i].value("name", std::string()));
+        CHECK(tools[i] == own[i]);
+    }
+}
+
+TEST_CASE("assistant: the app arriving after the list changes nothing in it, and nothing is announced", "[assistant][sharedsim]")
+{
+    const LinkDir held("later");
+    Bridge bridge(held.path);
+    REQUIRE(bridge.ask(nullptr, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0).contains("result"));
+    bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
+    const json before = bridge.ask(nullptr, 2, "tools/list", json::object(), 10.0)["result"]["tools"];
+    REQUIRE(before.size() == 9);
+    App app("mcp-later", held.path);
+    std::string why;
+    REQUIRE(app.link.start(why));
+    // no call made: the bridge finds the app by itself within a few seconds (the app's SETTINGS says "connected"),
+    // and nothing comes unasked on its stdout (tee-mcp 0.2.3 sent list_changed within 2 s of finding the app)
+    json unasked;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+    while (app.link.view().connections == 0 && unasked.is_null() && std::chrono::steady_clock::now() < until)
+        unasked = bridge.next(&app.rig, 0.2);
+    CHECK(app.link.view().connections == 1);
+    unasked = unasked.is_null() ? bridge.next(&app.rig, 3.0) : unasked;
+    INFO(unasked.dump());
+    CHECK(unasked.is_null());
+    // the link dropped (the app's switch off and on again): found again, still nothing said
+    app.link.stop();
+    REQUIRE(app.link.start(why));
+    const auto again = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+    while (app.link.view().connections == 0 && unasked.is_null() && std::chrono::steady_clock::now() < again)
+        unasked = bridge.next(&app.rig, 0.2);
+    CHECK(app.link.view().connections == 1);
+    CHECK(unasked.is_null());
+    const json on = bridge.ask(&app.rig, 3, "tools/call", {{"name", "get_status"}}, 30.0);
+    REQUIRE(on.contains("result"));
+    CHECK(on["result"]["isError"] == false);
+    CHECK(bridge.ask(&app.rig, 4, "tools/list", json::object(), 10.0)["result"]["tools"] == before);
+    for (const json& m : bridge.seen)
+        CHECK(m.value("method", "") != "notifications/tools/list_changed");
 }
 
 #endif

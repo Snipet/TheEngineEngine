@@ -1,0 +1,243 @@
+// tests/shell/app/KeysTypingTest.cpp: while a text field of the frame has the keyboard, no key drives the car and the
+// keys the field wants reach it (the owner's report, 29 Nov, 4.2: "Pressing Return in the Save As field to save ...
+// started the engine"; a space lost in every field). The real way: SDL's key and text events, as SDL makes them, through
+// the window's own order (app/WindowEvents.h, the one app/Main.cpp's rawEvent uses), and what it does not take on to the
+// frame as FunkGui's DesktopHost delivers it (keyFromSdl for a key; each code point textIsCharacter keeps for text).
+// The field is opened through the frame's own click (AppFrame::openTextEntry, U1's). The driver is read from the
+// controls' frame (input/Controls.h) after its tick.
+#include "Engine.h"
+#include "Offline.h"
+#include "Options.h"
+#include "WindowEvents.h"
+
+#include "input/Controls.h"
+#include "input/Driver.h"
+#include "input/SdlInput.h"
+#include "player/SimAdapter.h"
+
+#include "app/AppFrame.h"
+#include "views/garage/GarageWorkspace.h"
+
+#include <funkgui/desktop/DesktopInput.h>
+#include <funkgui/panel/HeadlessHost.h>
+
+#include <SDL3/SDL.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+using namespace tee;
+
+namespace
+{
+    struct Rig
+    {
+        app::Options options;
+        app::Engine engine;
+        std::unique_ptr<input::Controls> controls;
+        app::Shown shown;
+        std::unique_ptr<funkgui::HeadlessHost> host;
+        std::unique_ptr<input::SdlInput> sdl;
+        std::unique_ptr<app::WindowEvents> events;
+        ui::GarageWorkspace* garage = nullptr;
+
+        Rig()
+        {
+            options.engine = "sim";
+            options.sim = TEE_SOURCE_SIM_DIR;
+            engine = app::loadEngine(options, 48000.0);
+            REQUIRE(engine.error.empty());
+            REQUIRE(engine.sim != nullptr);
+            REQUIRE(engine.sim->waitReady(120.0));
+            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
+            shown = app::makePanel(options, engine, *controls, false);
+            REQUIRE(shown.problem.empty());
+            REQUIRE(shown.keysToText);
+            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
+            sdl = std::make_unique<input::SdlInput>(*controls);
+            // the window's order, as Main makes it (no commands or device in a test: neither takes these keys)
+            events = std::make_unique<app::WindowEvents>(
+                app::WindowEvents::Parts{ {}, {}, sdl.get(), controls.get(), shown.keysToText });
+            const std::vector<std::string> ids = shown.workspaces();
+            for (std::size_t i = 0; i < ids.size(); ++i)
+                if (ids[i] == "garage")
+                {
+                    shown.showWorkspace(static_cast<int>(i));
+                    garage = dynamic_cast<ui::GarageWorkspace*>(&frame()->workspace(static_cast<int>(i)));
+                }
+            REQUIRE(garage != nullptr);
+            frames(5);
+            // Save As shows on the current build's card: a shipped whole build opened, and chosen
+            std::string id;
+            for (const ui::garage::BuildSummary& b : garage->library().builds())
+                if (b.part == ui::garage::Part::whole && !b.user)
+                {
+                    id = b.id;
+                    break;
+                }
+            REQUIRE_FALSE(id.empty());
+            std::string why;
+            REQUIRE(garage->library().load(id, ui::garage::Part::whole, why));
+            frames(3);
+            garage->choose(id);
+            frames(3);
+        }
+
+        ui::AppFrame* frame() const { return dynamic_cast<ui::AppFrame*>(shown.panel.get()); }
+
+        // The window's frames: the order's once-a-frame, the controls, the engine, the panel.
+        void frames(int n)
+        {
+            for (int i = 0; i < n; ++i)
+            {
+                events->frame();
+                controls->tick(1.0f / 60.0f);
+                engine.frame();
+                if (shown.frame)
+                    shown.frame();
+                host->tick(1);
+            }
+        }
+
+        // One SDL event through the order; what it does not take, to the frame as DesktopHost would.
+        void deliver(const SDL_Event& e)
+        {
+            if (events->handle(e))
+                return;
+            if (e.type == SDL_EVENT_KEY_DOWN)
+            {
+                funkgui::KeyEvent ev;
+                if (funkgui::desktop::keyFromSdl(static_cast<uint32_t>(e.key.key), static_cast<uint16_t>(e.key.mod),
+                                                 false, ev))
+                    shown.panel->key(ev);
+            }
+            else if (e.type == SDL_EVENT_TEXT_INPUT)
+            {
+                const std::string_view text(e.text.text);
+                std::size_t at = 0;
+                for (char32_t cp = funkgui::desktop::nextCodePoint(text, at); cp != 0;
+                     cp = funkgui::desktop::nextCodePoint(text, at))
+                    if (funkgui::desktop::textIsCharacter(cp))
+                    {
+                        funkgui::KeyEvent ev;
+                        ev.key = funkgui::Key::character;
+                        ev.ch = cp;
+                        shown.panel->key(ev);
+                    }
+            }
+        }
+
+        static SDL_Event keyEvent(bool down, int scancode, SDL_Keycode keycode)
+        {
+            SDL_Event e{};
+            e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+            e.key.scancode = static_cast<SDL_Scancode>(scancode);
+            e.key.key = keycode;
+            e.key.down = down;
+            return e;
+        }
+        void keyDown(int scancode, SDL_Keycode keycode) { deliver(keyEvent(true, scancode, keycode)); }
+        void keyUp(int scancode, SDL_Keycode keycode) { deliver(keyEvent(false, scancode, keycode)); }
+        void text(const char* t)
+        {
+            SDL_Event e{};
+            e.type = SDL_EVENT_TEXT_INPUT;
+            e.text.text = t;
+            deliver(e);
+        }
+
+        // A key pressed and let go as SDL reports it: the key down, its text (a printable key's, as SDL sends it; a
+        // space's too, which FunkGui's text path skips), the key up.
+        void press(int scancode, SDL_Keycode keycode, const char* typed)
+        {
+            keyDown(scancode, keycode);
+            if (typed != nullptr)
+                text(typed);
+            keyUp(scancode, keycode);
+            frames(1);
+        }
+
+        const ControlsFrame& driver() const { return controls->frame(); }
+    };
+}
+
+TEST_CASE("keys while typing: Return, a space and a letter are Save As's; none drives the car", "[app][keys]")
+{
+    Rig rig;
+    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+    rig.frames(2);
+    const int shiftsBefore = rig.driver().shiftUp;
+
+    // "V8 e": a letter the driver binds (E: shift up), a space (the handbrake), as SDL sends them
+    rig.press(SDL_SCANCODE_V, SDLK_V, "V");
+    rig.press(SDL_SCANCODE_8, SDLK_8, "8");
+    rig.keyDown(SDL_SCANCODE_SPACE, SDLK_SPACE);
+    rig.text(" ");
+    rig.frames(2);
+    CHECK(rig.driver().handbrake == 0.0f);   // the space held: no handbrake
+    rig.keyUp(SDL_SCANCODE_SPACE, SDLK_SPACE);
+    rig.press(SDL_SCANCODE_E, SDLK_E, "e");
+    CHECK(rig.frame()->textEntryText("Save as") == "V8 e");
+    CHECK(rig.driver().shiftUp == shiftsBefore);   // E typed, not a shift
+
+    // Return: Save As saves (the field closes), the engine is not started
+    rig.keyDown(SDL_SCANCODE_RETURN, SDLK_RETURN);
+    rig.frames(2);
+    CHECK(rig.driver().ignition != 2);
+    rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);
+    rig.frames(3);
+    CHECK_FALSE(rig.frame()->keysToText());
+    bool saved = false;
+    for (const ui::garage::BuildSummary& b : rig.garage->library().builds())
+        saved = saved || (b.user && b.name == "V8 e");
+    CHECK(saved);
+    CHECK(rig.driver().ignition != 2);
+}
+
+// Return held (the starter; "hold: stop" on a running engine) when a click gives a field the keyboard: the key is let go
+// for the driver at that moment. A press that already cranks a stopped engine finishes its crank (input/Driver.h: a tap
+// is enough, at most crankMax), but the key still held no longer counts: the start ends while Return is still down, so
+// it cannot become a hold. Its key up, later, is the host's, and does not commit the field. On today's order the key
+// held keeps the start on for as long as it is down.
+TEST_CASE("keys while typing: Return held as a field opens lets the starter go", "[app][keys]")
+{
+    Rig rig;
+    rig.keyDown(SDL_SCANCODE_RETURN, SDLK_RETURN);   // the starter held, no field
+    rig.frames(3);
+    REQUIRE(rig.driver().ignition == 2);
+    // a click into Save As meanwhile; Return still down
+    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+    rig.frames(static_cast<int>(60.0f * (input::DriverSettings{}.crankMax + 0.5f)));
+    CHECK(rig.driver().ignition != 2);               // the crank over, the held key not counted
+    rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);     // its key up: the host's, which ignores it
+    rig.frames(2);
+    CHECK(rig.driver().ignition != 2);
+    CHECK(rig.frame()->keysToText());                // a lone key up did not commit or close the field
+}
+
+TEST_CASE("keys while typing: a driving key still down when the field closes does not drive until pressed again",
+          "[app][keys]")
+{
+    Rig rig;
+    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+    rig.frames(2);
+    rig.keyDown(SDL_SCANCODE_W, SDLK_W);   // the throttle's key, held while typing
+    rig.text("w");
+    rig.frames(5);
+    CHECK(rig.driver().throttle == 0.0f);
+    rig.press(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, nullptr);   // the field let go, W still down
+    rig.frames(2);
+    CHECK_FALSE(rig.frame()->keysToText());
+    rig.frames(10);
+    CHECK(rig.driver().throttle == 0.0f);   // the driver never saw W go down
+    rig.keyUp(SDL_SCANCODE_W, SDLK_W);
+    rig.frames(2);
+    CHECK(rig.driver().throttle == 0.0f);
+    rig.keyDown(SDL_SCANCODE_W, SDLK_W);    // pressed again: it drives
+    rig.frames(10);
+    CHECK(rig.driver().throttle > 0.0f);
+    rig.keyUp(SDL_SCANCODE_W, SDLK_W);
+}

@@ -180,6 +180,33 @@ namespace tee::ui
         std::future<bool> ask(std::string question, std::string yes = {}, std::string no = {},
                               std::shared_ptr<const std::atomic<bool>> withdrawn = {});
         bool askOpen() const noexcept { return askDialog_ != nullptr && askDialog_->isOpen(); }
+        // Whether the keyboard is with a text field (the owner's report, 29 Nov, item 3): ONE rule for every field, the
+        // item holding the keys anywhere down the focus (the frame's own, then the pane with the keys, a Rows page, a
+        // workspace, a field page, and so on) says Item::takesAllKeys(). True while a value, a search, a name, a note,
+        // a key or the chat's line is typed, and while the ask or key dialog is open. While it is, the application's
+        // loop gives the driver no key (B's half: Controls::setTyping): Return goes to the field, Space types a space.
+        // The walk knows Board (the frame, every workspace, a Rows page), GuiPanel (a field page) and Panes; any other
+        // Panel answers false. None other holds a text entry today (29 Nov): every workspace is a Board, and only the
+        // frame has an inner Panel (its Panes).
+        bool keysToText() const;
+        // For a test that types (B's, through real SDL events; frame.keys.text): each opens a text entry as a person
+        // would (the wheel over the inspector to bring a value's row into view; a press and a release at its place,
+        // through the frame's own pointer handling) and says what came of it, so a failure says which step failed. By
+        // its accessible title ("Save as", "Notes", "Search": a kit TextField of the shown workspace or the frame); the
+        // inspector's value of a field path; the inspector's search box.
+        enum class Opened
+        {
+            typing,      // pressed, and keysToText() is true
+            none,        // no such entry: no field of that path, no row for it on the page shown, no such title
+            outOfView,   // its row could not be brought into view (the wheel ran out)
+            notTyping    // pressed, and keysToText() is still false
+        };
+        static const char* openedWords(Opened o);
+        Opened openTextEntry(const std::string& title);
+        Opened openInspectorValue(const std::string& path);
+        Opened openInspectorSearch();
+        // A text entry's text now, by its accessible title (as typed while it is open, else what it shows); "" when none.
+        std::string textEntryText(const std::string& title) const;
         AskDialog* askDialog() const noexcept { return askDialog_; }
         bool ribbonFolded() const noexcept { return folded_; }
         void foldRibbon(bool folded);
