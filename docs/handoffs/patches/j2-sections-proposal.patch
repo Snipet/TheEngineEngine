@@ -1,0 +1,223 @@
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 475932bc..ab15ee93 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find
++  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections
+   textfield.draft look.error page.array.narrow)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index ef678f05..61fc27fb 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1245,3 +1245,35 @@
+         CHECK(col.shownFields() == 1 && col.fieldRect(rig.f("engine.compression"), row, value));
+         return 0;
+     }
++
++    // SECTIONS (J2, 29 Nov, the lead's ruling on item 8 (4c)): beside the filter on a page of two headings or more, a
++    // menu of the page's headings; a pick clears the filter and CHANGED, opens the heading if folded, and puts it at
++    // the top, focused. A page of one heading has no button, its filter the width it had. Fails under: the menu's
++    // answer not calling goToSection, or the button drawn for one heading.
++    TEST(testInspectSections, "inspect.sections")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows);
++        tee::ui::FieldInspector& col = *rig.col;
++        const std::vector<std::string> names = col.sections();
++        CHECK_MSG(names.size() >= 3, std::to_string(names.size()));
++        const funkgui::Rect sr = col.sectionsRect(), fr = col.filterRect(), cr = col.changedRect();
++        CHECK(sr.w > 0.0f && sr.x >= fr.right() && sr.right() <= cr.x);
++        col.setFilter("temp");
++        col.fold(names.back(), true);
++        rig.host.tick(2);
++        rig.host.click(sr.centreX(), sr.centreY());
++        const funkgui::MenuRequest* m = rig.host.pendingMenu();
++        CHECK(m != nullptr && m->items.size() == names.size() && m->items.back().label == names.back());
++        CHECK(rig.host.chooseMenuItem(names.back()));
++        rig.host.tick(2);
++        CHECK(col.filter().empty() && col.focusedRow() >= 0);
++        const auto& row = col.rows()[static_cast<std::size_t>(col.focusedRow())];
++        CHECK(row.kind == tee::ui::FieldInspector::Row::Kind::heading && !row.folded);
++        const funkgui::Rect at = col.rowRect(col.focusedRow());   // shown, under the header
++        CHECK_MSG(at.y >= col.bounds().y + 56.0f && at.bottom() <= col.bounds().bottom(), std::to_string(at.y));
++        // One heading: no button, the filter its old width.
++        InspectRig one(tee::ui::FieldInspector::Style::rows, { "exhaust" });
++        CHECK(one.col->sections().size() == 1 && one.col->sectionsRect().w == 0.0f);
++        CHECK(one.col->filterRect().right() + 10.0f >= one.col->changedRect().x);
++        return 0;
++    }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 38f72c3c..cfb4523f 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -317,7 +317,47 @@ namespace tee::ui
+     {
+         if (card_)
+             return {};
+-        return { bounds_.x + kPad, bounds_.y + 8.0f, bounds_.w - 2.0f * kPad - 96.0f, 26.0f };
++        const float sections = headingsOf_.size() >= 2 ? 36.0f : 0.0f;
++        return { bounds_.x + kPad, bounds_.y + 8.0f, bounds_.w - 2.0f * kPad - 96.0f - sections, 26.0f };
++    }
++
++    Rect FieldInspector::sectionsRect() const noexcept
++    {
++        if (card_ || headingsOf_.size() < 2)
++            return {};
++        return { changedRect().x - 36.0f, bounds_.y + 8.0f, 30.0f, 26.0f };
++    }
++
++    std::vector<std::string> FieldInspector::sections() const
++    {
++        std::vector<std::string> out;
++        for (const auto& h : headingsOf_)
++            out.push_back(h.first);
++        return out;
++    }
++
++    bool FieldInspector::goToSection(const std::string& heading)
++    {
++        if (editing_ >= 0)
++        {
++            commit();
++            if (editing_ >= 0)
++                return false;
++        }
++        filtering_ = false;
++        if (!filter_.buffer.empty())
++            setFilter({});
++        if (changedOnly_)
++            setChangedOnly(false);
++        fold(heading, false);
++        for (std::size_t i = 0; i < rows_.size(); ++i)
++            if (rows_[i].kind == Row::Kind::heading && filtered_[static_cast<std::size_t>(rows_[i].entry)].text == heading)
++            {
++                focus_ = static_cast<int>(i);
++                scrollTo(rows_[i].rect.y);   // the heading at the top (it clamps at the content's end)
++                return true;
++            }
++        return false;
+     }
+ 
+     Rect FieldInspector::changedRect() const noexcept
+@@ -1023,6 +1063,7 @@ namespace tee::ui
+         hoverRow_ = rowAt({ e.x, e.y });
+         hoverPart_ = actionAt(hoverRow_, { e.x, e.y });
+         hoverDot_ = dotHit(hoverRow_).contains({ e.x, e.y });
++        hoverSections_ = sectionsRect().contains({ e.x, e.y });
+     }
+ 
+     funkgui::Cursor FieldInspector::cursorAt(funkgui::Point p) const
+@@ -1031,6 +1072,8 @@ namespace tee::ui
+             return funkgui::Cursor::leftRight;
+         if (filterRect().contains(p))
+             return funkgui::Cursor::normal;
++        if (sectionsRect().contains(p) || changedRect().contains(p))
++            return funkgui::Cursor::pointingHand;
+         const int i = rowAt(p);
+         if (i < 0)
+             return funkgui::Cursor::normal;
+@@ -1067,6 +1110,25 @@ namespace tee::ui
+             setChangedOnly(!changedOnly_);
+             return;
+         }
++        if (sectionsRect().contains(p))
++        {
++            funkgui::MenuRequest m;
++            const std::vector<std::string> names = sections();
++            for (std::size_t k = 0; k < names.size(); ++k)
++            {
++                funkgui::MenuItem it;
++                it.id = static_cast<int>(k) + 1;
++                it.label = names[k];
++                m.items.push_back(std::move(it));
++            }
++            m.anchor = sectionsRect();
++            m.minWidth = 160.0f;
++            h.showMenu(m, [this, names](int id) {
++                if (id > 0 && id <= static_cast<int>(names.size()))
++                    goToSection(names[static_cast<std::size_t>(id - 1)]);
++            });
++            return;
++        }
+         const int i = rowAt(p);
+         if (editing_ >= 0 && (i < 0 || rows_[static_cast<std::size_t>(i)].field != editing_))
+         {
+@@ -1629,6 +1691,17 @@ namespace tee::ui
+                 c.segment(cx, fr.y + 6.0f, cx, fr.bottom() - 6.0f, 1.5f, l.accent);
+             }
+         }
++        // SECTIONS: three short lines, a list
++        if (const Rect sr = sectionsRect(); sr.w > 0.0f)
++        {
++            c.rrect(sr.x, sr.y, sr.w, sr.h, 5.0f, l.face, 1.0f, hoverSections_ ? l.text : l.edge);
++            for (int k = -1; k <= 1; ++k)
++            {
++                const float y = sr.centreY() + 5.0f * static_cast<float>(k);
++                c.disc(sr.x + 9.0f, y, 1.3f, l.label);
++                c.segment(sr.x + 13.0f, y, sr.right() - 8.0f, y, 1.4f, l.label);
++            }
++        }
+         const Rect cr = changedRect();
+         int changedCount = 0;
+         for (const int f : searchable_.empty() ? fieldsOf(outline_) : searchable_)
+@@ -2089,6 +2162,8 @@ namespace tee::ui
+ 
+     int FieldInspector::helpPart() const
+     {
++        if (hoverSections_)
++            return 1 << 29;
+         const int row = hoverRow_ >= 0 ? hoverRow_ : focus_;
+         if (row < 0)
+             return 0;
+@@ -2101,6 +2176,14 @@ namespace tee::ui
+ 
+     bool FieldInspector::help(std::string& title, std::string& body, Rect& anchor) const
+     {
++        if (hoverSections_)
++        {
++            title = "SECTIONS";
++            body = "Go to a section of this page: a menu of its headings. The pick shows the whole page and puts the "
++                   "heading at the top.";
++            anchor = sectionsRect();
++            return true;
++        }
+         const int row = hoverRow_ >= 0 ? hoverRow_ : focus_;
+         if (row < 0 || row >= static_cast<int>(rows_.size()) || editing_ >= 0)
+             return false;
+@@ -2179,6 +2262,6 @@ namespace tee::ui
+     uint64_t FieldInspector::drawKey() const
+     {
+         return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.buffer)
+-            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).h;
++            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).mix(hoverSections_).h;
+     }
+ }
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 0c2f4342..368c2ed4 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -102,6 +102,11 @@ namespace tee::ui
+         bool fieldRect(int field, funkgui::Rect& row, funkgui::Rect& value) const;
+         funkgui::Rect filterRect() const noexcept;
+         funkgui::Rect changedRect() const noexcept;
++        // SECTIONS (the lead's ruling, item 8 (4c)): beside the filter, a menu of the page's headings; a pick shows the
++        // whole page again and puts that heading at the top. Only on a page of two headings or more: empty otherwise.
++        funkgui::Rect sectionsRect() const noexcept;
++        std::vector<std::string> sections() const;   // the page's headings, in order
++        bool goToSection(const std::string& heading);   // false: no such heading
+         int focusedField() const noexcept;
+         int focusedRow() const noexcept { return focus_; }   // a row of rows(): a field's, a heading's or a table's
+         bool typing() const noexcept { return editing_ >= 0; }
+@@ -215,6 +220,7 @@ namespace tee::ui
+         Outline absent_;                     // the workspace's other pages' absent fields (setAbsent)
+         int hoverPart_ = -1, focusPart_ = 0; // the action under the pointer, and the one focused, of their rows
+         bool hoverDot_ = false;              // the pointer on a changed dot (its press puts the default back)
++        bool hoverSections_ = false;         // the pointer on SECTIONS
+         funkgui::Rect dotHit(int row) const;
+         int pressAction_ = -1, pressPart_ = -1;   // a press on an action: its row and its place in the row
+         funkgui::text::LineEdit filter_;
