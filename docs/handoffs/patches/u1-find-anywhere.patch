@@ -1,4 +1,4 @@
-From 1a1216cc362573547b9076ef172be8f2a4ac09ed Mon Sep 17 00:00:00 2001
+From e05b2cbc40bcebfc832711d1957a9ba18c0e6589 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 21:06:29 +0000
 Subject: [PATCH 1/2] ui/kit: RowsPage::focusSearch, the rows' Cmd/Ctrl+F for a
@@ -58,7 +58,7 @@ index 0c4a430f..db527cac 100644
 2.43.0
 
 
-From 4d6f4b41484c23ebedd6b633a5aa5b239493e83a Mon Sep 17 00:00:00 2001
+From 16743f3143e542c5f9e806ab25982380f45edad8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 21:06:29 +0000
 Subject: [PATCH 2/2] ui: Cmd/Ctrl+F from anywhere in the frame goes to the
@@ -71,27 +71,29 @@ Not while a text field elsewhere has the keyboard, not on the settings or
 the chat, not where the page is not Rows.
 
 Fails under (frame.keys.find): AppFrame::key without the branch; the
-branch without its setFocus(-1).
+branch without its setFocus(-1); the branch taken whatever has the
+keyboard (`&& (inspectorKeys || !keysToText())` out: TUNE's octane loses
+the chord's next key, FrameTests.cpp:1831).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
 ---
- tests/ui/views/FrameTests.cpp | 62 +++++++++++++++++++++++++++++++++++
- ui/app/AppFrame.cpp           | 19 +++++++++++
- 2 files changed, 81 insertions(+)
+ tests/ui/views/FrameTests.cpp | 78 +++++++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp           | 19 +++++++++
+ 2 files changed, 97 insertions(+)
 
 diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
-index c7fb6bf1..eebb1558 100644
+index c7fb6bf1..69072c2a 100644
 --- a/tests/ui/views/FrameTests.cpp
 +++ b/tests/ui/views/FrameTests.cpp
-@@ -1755,6 +1755,68 @@ namespace
+@@ -1755,6 +1755,84 @@ namespace
          return 0;
      }
  
 +    // Cmd/Ctrl+F from anywhere in the frame (the lead, 29 Nov, after J2's item 8): the keyboard goes to the shown
 +    // inspector's search wherever the focus sits: on a rail button, on a top-bar button. Typed keys then go to the search;
 +    // a second chord there selects its text, which the next key replaces (J2's FieldInspector::key). On the settings page
-+    // the chord changes nothing.
++    // the chord changes nothing; nor while a text field of another place types (TUNE's octane).
 +    // Fails under: AppFrame::key without its Cmd/Ctrl+F branch (from SETTINGS the keys stay on the top bar), or that
 +    // branch without its setFocus(-1) (the rail's or the top bar's focus kept, and the typed keys theirs), or
 +    // RowsPage::focusSearch without its setFocus(0) (the page passes keys to its focus only: none).
@@ -147,6 +149,22 @@ index c7fb6bf1..eebb1558 100644
 +        rig.host->keys("ctrl+f");
 +        rig.host->tick(2);
 +        CHECK(f.settingsShown() && !f.inspectorHasKeys() && !f.keysToText());
++        // A text field of another place has the keyboard (TUNE's octane, on its stage; TUNE's inspector is Rows): the chord
++        // leaves it there, its text kept and still typed; the search is not focused.
++        rig.host->click(settings.centreX(), settings.centreY());   // the settings closed
++        rig.showWorkspace("tune");
++        rig.host->tick(2);
++        CHECK_MSG(f.inspectorRows() != nullptr, "TUNE's inspector is not Rows: the case tests nothing");
++        CHECK_MSG(f.openTextEntry("") == AppFrame::Opened::typing, "TUNE's octane not typed");
++        rig.host->keys("ctrl+a");
++        rig.host->keys("9,1");
++        rig.host->keys("ctrl+f");
++        rig.host->keys("2");
++        rig.host->tick(2);
++        CHECK_MSG(f.keysToText() && !f.inspectorHasKeys() && f.textEntryText("") == "912"
++                      && (f.inspectorRows() == nullptr || f.inspectorRows()->rows().filter().empty()),
++                  "the octane lost the keyboard to Cmd/Ctrl+F: '" + f.textEntryText("") + "'");
++        rig.host->keys("escape");
 +        return 0;
 +    }
 +

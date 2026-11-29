@@ -35,20 +35,21 @@ No golden moves.
 
 Tier: 609/609 on 5d25bc69 + settings + these four (9656eaee locally), 21:09-21:20 UTC, Linux.
 
-## u1-find-anywhere.patch: two commits, Cmd/Ctrl+F from anywhere in the frame (the lead's ask through J2)
+## u1-find-anywhere.patch: two commits, Cmd/Ctrl+F from anywhere in the frame (again, after the lead's read of 22:28)
 
-9302 bytes, sha256 `78888b6140086558d5e9d1e33b28f815feaac7670665507a042ba60e8ae97d6c`. `git am` after the two item 9
-patches, then j2-rows-item8.patch, j2-sections.patch and u1-bless-sections.patch (it does not apply without item 9:
-its case sits beside frame.keys.tabout).
+10571 bytes, sha256 `941f7a2239037285aec87587e4beabb8cea9789f8a617485c412b7b25c5b17c6`. `git am` on ac6a5620 (the settings and Tab-and-Settled patches, landed 23:15, on
+J2's six).
 
-1. `ui/kit: RowsPage::focusSearch`: the board's focus on the rows, then the rows' own Cmd/Ctrl+F. Additive, for J2:
-   the frame cannot set a RowsPage's focus (Board::setFocus is protected) and the page passes a key to its focus only.
+1. `ui/kit: RowsPage::focusSearch`: the board's focus on the rows, then the rows' own Cmd/Ctrl+F. Additive; J2
+   accepted it as the kit's owner.
 2. `ui: Cmd/Ctrl+F from anywhere in the frame goes to the shown inspector's search`: from a rail button, a top-bar
    button, the stage; not while a text field elsewhere has the keyboard, on the settings, the chat, or a page not Rows.
 `frame.keys.find` fails under each, tried: the frame's branch removed; its setFocus(-1) removed; focusSearch's
-setFocus(0) removed.
+setFocus(0) removed; and (new, the lead's break) the branch taken whatever has the keyboard, `&& (inspectorKeys ||
+!keysToText())` out: TUNE's octane typed, Ctrl+F, a key: FAIL at FrameTests.cpp:1831, "the octane lost the keyboard
+to Cmd/Ctrl+F: '91'". (GARAGE's Save As cannot hold it: on the real rail GARAGE has no Rows.)
 
-Tier: 617/617 on that whole stack (4d6f4b41 locally), 21:20-21:31 UTC, Linux; lint ok (578 sources).
+Tier: 619/619 on ac6a5620 + these two (16743f31 locally), 23:15-23:25 UTC, Linux; lint ok (578 sources).
 
 ## u1-bless-sections.patch: one commit, for J2 to carry (the lead's word 20:45)
 
