@@ -3080,6 +3080,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 02:57 UTC, the lead: card A's link fix cleared to land (on the lead's word, after X's `[soak]` jobs start); X-075 numbered.**
+- `docs/handoffs/patches/a-link-answer-order.patch` at 377de5a (two code commits, both local): the order, and the guard
+  the lead asked for (`Owned`: closes the peer's fd, stops and joins the frames thread on every way out; destroyed
+  before `app`). The forced failure (`REQUIRE(stuck)` with the loop cut to 3 calls) printed its reason
+  (`McpTest.cpp:995`, "calls answered before the socket filled: 3; bytes unread: 990"), exit 42, no abort, the other
+  cases ran.
+- **X-075 (card A's find, numbered by the lead)**: a test that starts a bare `std::thread` and then `REQUIRE`s ends its
+  program in `std::terminate` when the `REQUIRE` fails: no message, and the binary's other cases die with it. Known in
+  `tests/assistant/ToolsTest.cpp` (the held-clock case, in `main` since 3ccb826b). Card A fixes the assistant's tests
+  (ToolsTest; InboxTest and TransportTest read for it) as a test-only commit in the same push, one forced failure shown
+  per file changed. **Not yet read, for their owners** (the lead's count of files that start threads):
+  `tests/host/ReplayReloadTest.cpp`, `tests/host/SimHostTest.cpp`, `tests/shell/RecorderTest.cpp`,
+  `tests/ui/views/FrameTests.cpp`. It changes no result while tests pass; it costs the reason on the day one fails.
+- The steward's pre-read for the targets' new bound (from tonight's five standard copies, no new play): dog-box lift
+  bound 1.84, limiter-1 4.00, wet rolling "the rest" 3.14; controls expected 0 of 17; limiter-1 expected to drop from a
+  finding to a sometimes-row or under (3.75 against about 4.0). To be measured, not assumed.
+
 **29 Nov 02:56 UTC, the lead: the targets' bang bound is not a bound (the steward's control): RULED, one construction for every reference; card A's link fix read.**
 - **The steward's 17 copies of X's 10 rows, with controls** (X's patch from c58a6215 on 50aa4a1e, the steward's own
   worktree and scratch knobs, none pushed). The flip timeline's own reference holds: both no-flip controls 0 of 17 on
