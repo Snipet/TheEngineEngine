@@ -148,7 +148,10 @@ TEST_CASE("GARAGE: LOAD BUILD over unsaved changes asks; KEEP keeps them, LOAD l
     rig.tick(3);
     REQUIRE(rig.frame()->askOpen());
     rig.frame()->askDialog()->answer(true);
-    rig.tick(3);
+    // the answer read by GARAGE's step alone (the panel's tick, no engine or bake frame): the load is done, and clean.
+    // An app frame after it may dirty the build again: the bake re-bakes a shipped build's tables for a program that
+    // changed since they were baked (any change under sim/, as host.sim.bakes), and that is the bake's, not the load's.
+    rig.host->tick(1);
     CHECK_FALSE(rig.garage->loadAsking());
     CHECK(rig.shown.document->file().string() == other);
     CHECK_FALSE(rig.shown.document->dirty());

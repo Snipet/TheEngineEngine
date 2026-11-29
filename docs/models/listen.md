@@ -155,6 +155,38 @@ the boundary microphone, at its steady mid load, beside its reference; docs/plan
 level (spec.sound.level, -24 to +12 dB) acting before the compressor as the reference's does. The auto level (below)
 stays on the Auto setting, as it was.
 
+Since 29 Nov (X-065, the owner's choice B; docs/plan/x065-limiter.md) two things change in model 1's last stage:
+- **The Tailpipe camera stands 11 dB under the rest** (its staging x 0.28183815, gliding over 10 ms when the camera
+  changes; under true levels only). Before, at that camera, the limiter was the sound of every build louder than
+  first.json: 12 to 19 dB of reduction on the rev limiter, 11 dB at a third of throttle. Since, it is a guard for most
+  builds, and still 10 to 16 dB deep on the free rev for the loudest few (the big-bore V8, the flat-plane V8 4.5, the
+  rally five, the V12, the high-revving six). first.json at the Tailpipe sits with the other cameras, within about 1 dB
+  of Rear and Side. The 11 dB is the Tailpipe camera's (camera 0), not the place's: the Free camera moved to the
+  same spot is not staged, and stands 11 dB over it.
+- **The limiter looks ahead 2 ms** (laD = 192 samples at 96 kHz). The signal is delayed 2 ms; the gain each sample
+  needs (0.7 over its peak) is held at its least over the 16-sample parts that cover the next 2 ms, and that hold is
+  averaged over 2 ms. So the gain has fallen, along a 2 ms ramp, before a peak leaves, instead of cutting the peak's own
+  sample (which flattened the rotary's port fronts at 0.70: X-065). No sample leaves over 0.7, as before; the release
+  is the same 250 ms. Model 1's whole output is 2 ms later than before, at every camera; model 0 is untouched.
+  `tel.sound.limiter` leads what is heard by those 2 ms.
+- **The listener switched fades in over 10 ms** (a half cosine, from `block()`'s switch branch, in both finish paths).
+  - Why: the two listeners share the limiter's gain. On a switch it is set to 1 in both directions (`laClear`), so the
+    new listener starts from its own limiter at rest. It also starts from silence in its lines. At full gain at once,
+    that onset was a step: X-065's flip row, Places to the Reference on the V8, read 3.68 against 2.24. On main it was
+    hidden by accident: Places at the Tailpipe left the shared gain deep, and the Reference came up under it over 250 ms.
+    With the fade, the row reads 2.16, main's own figure and instant.
+  - The other direction: into Places the first sound is the paths' arrival plus the 2 ms look-ahead. At Rear that is
+    13 ms on, after the fade has run (that flip reads 1.71 on main and here). At the Tailpipe camera, the default, the
+    nearest path is half a metre, so the first sound leaves 3.8 ms on, inside the fade, a third of the way up. The
+    case covers both: Places to the Reference, and the Reference to Places at the Tailpipe.
+  - Listen's `peakOut` (the largest sample out, read by no telemetry field) is taken before the fade, so for 10 ms
+    after a switch it can stand over what left. Harmless.
+  - The null: the factor is exactly 1 when nothing fades. The run's own start is not a switch (nothing has sounded
+    yet), so a run that never switches is bit for bit what it was, in both models: a Places run from the start is
+    identical to the tree before the fade, and a Reference run to main.
+  - A switch during a fade starts the fade again from 0. The new listener starts from silence in its lines anyway, so
+    nothing it says is cut. A switch in the run's first part, before anything has sounded, does not fade.
+
 ## The ground's comb (the "fixed mode near 2.3 kHz")
 
 (Until 27 Nov; since then the Tailpipe camera is a boundary microphone on the ground, where the image and the direct

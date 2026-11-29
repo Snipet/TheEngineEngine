@@ -1,7 +1,7 @@
-From 9adfd837c288233739957d4efa4aaa0d6f19c5a3 Mon Sep 17 00:00:00 2001
+From c6c0d55d5ffed2ca19bbafc85e282d670e557050 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 19:27:59 +0000
-Subject: [PATCH 1/2] ui: never a bake count over its total ("Baking the cam 58
+Subject: [PATCH 1/3] ui: never a bake count over its total ("Baking the cam 58
  of 40"): the stage's name alone
 
 The owner's report of 29 Nov, item 9 (5.6); the lead's ruling 19:30.
@@ -24,7 +24,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
  2 files changed, 14 insertions(+), 1 deletion(-)
 
 diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
-index f07b4a27..e2e4e22f 100644
+index afc110d4..340f4c27 100644
 --- a/tests/ui/views/FrameTests.cpp
 +++ b/tests/ui/views/FrameTests.cpp
 @@ -670,6 +670,13 @@ namespace
@@ -66,10 +66,10 @@ index 84560e42..ec1659e2 100644
 2.43.0
 
 
-From 3cf854ee4c0d21f7792459ec832f77163be6c6ab Mon Sep 17 00:00:00 2001
+From c44af20bd3af83191514cfc10f36b66cbf0d078e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 19:31:21 +0000
-Subject: [PATCH 2/2] ui: SETTINGS opens and closes the settings on every
+Subject: [PATCH 2/3] ui: SETTINGS opens and closes the settings on every
  workspace; one line where nothing is to be set
 
 The owner's report of 29 Nov, item 9 (4.7: "Clicking SETTINGS didn't
@@ -106,7 +106,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
  3 files changed, 63 insertions(+), 4 deletions(-)
 
 diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
-index e2e4e22f..e6cad8df 100644
+index 340f4c27..c0a5aad5 100644
 --- a/tests/ui/views/FrameTests.cpp
 +++ b/tests/ui/views/FrameTests.cpp
 @@ -187,7 +187,7 @@ namespace
@@ -128,7 +128,7 @@ index e2e4e22f..e6cad8df 100644
          const auto find = [&](const char* title) {
              for (const funkgui::A11yItem& it : rig.host->accessibility())
                  if (it.title == title)
-@@ -1649,6 +1650,44 @@ namespace
+@@ -1654,6 +1655,44 @@ namespace
          return 0;
      }
  
@@ -174,10 +174,10 @@ index e2e4e22f..e6cad8df 100644
      // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
      // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index 02a80ba5..2e8c9daf 100644
+index aa075b32..d57914ed 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
-@@ -802,8 +802,9 @@ namespace tee::ui
+@@ -803,8 +803,9 @@ namespace tee::ui
                      generated(sectionsOf(shown_));
                  }
              }
@@ -189,7 +189,7 @@ index 02a80ba5..2e8c9daf 100644
          }
          if (unitsPage_)
          {
-@@ -1041,6 +1042,13 @@ namespace tee::ui
+@@ -1042,6 +1043,13 @@ namespace tee::ui
          return done;
      }
  
@@ -203,7 +203,7 @@ index 02a80ba5..2e8c9daf 100644
      bool AppFrame::giveInspectorKeys()
      {
          funkgui::Panel* pane = inspectorPane();
-@@ -1768,6 +1776,15 @@ namespace tee::ui
+@@ -1769,6 +1777,15 @@ namespace tee::ui
          const std::string head = fitText(c, inspectorHead_, look::kTitle, w - stage.right() - 90.0f);
          c.text(chatOpen_ ? "CHAT" : head.c_str(), stage.right() + 14.0f, stage.y + 11.0f, look::kTitle,
                 selection_.empty() || unitsPage_ || chatOpen_ ? p.text : p.selected);
@@ -220,10 +220,10 @@ index 02a80ba5..2e8c9daf 100644
          {
              const funkgui::Rect room = inspectorRect();
 diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
-index 683b2e9e..072c8c75 100644
+index ed029837..b782f24f 100644
 --- a/ui/app/AppFrame.h
 +++ b/ui/app/AppFrame.h
-@@ -140,6 +140,9 @@ namespace tee::ui
+@@ -146,6 +146,9 @@ namespace tee::ui
          // The settings page (the top bar's SETTINGS; the inspector of a workspace with no Spec section): the audio
          // device, the theme, the units, the keys. unitsShown/showUnits are J2's names for it.
          bool unitsShown() const noexcept { return unitsPage_; }
@@ -233,6 +233,137 @@ index 683b2e9e..072c8c75 100644
          bool settingsShown() const noexcept { return unitsPage_; }
          void showUnits(bool on);
          void showSettings(bool on) { showUnits(on); }
+-- 
+2.43.0
+
+
+From df6701f8c89d7fe70ef71c48bc7b9eb73282e62b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:50:02 +0000
+Subject: [PATCH 3/3] ui: bless frame.garage, frame.garage.dpi1, frame.scope,
+ frame.scope.dpi1, frame.ask
+
+The fallback to the settings page is removed (SETTINGS opens and closes
+the settings on every workspace), so GARAGE and SCOPE, which have no
+inspector pages on the real Spec, now show the one line "Nothing to set
+here: SETTINGS opens the app's settings." instead of the settings page.
+frame.ask draws the same rig. Looked at each picture before blessing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/golden/frame.ask.txt         | 12 ++++++------
+ tests/ui/views/golden/frame.garage.dpi1.txt | 12 ++++++------
+ tests/ui/views/golden/frame.garage.txt      | 12 ++++++------
+ tests/ui/views/golden/frame.scope.dpi1.txt  | 12 ++++++------
+ tests/ui/views/golden/frame.scope.txt       | 12 ++++++------
+ 5 files changed, 30 insertions(+), 30 deletions(-)
+
+diff --git a/tests/ui/views/golden/frame.ask.txt b/tests/ui/views/golden/frame.ask.txt
+index 7fef1052..41e8eb30 100644
+--- a/tests/ui/views/golden/frame.ask.txt
++++ b/tests/ui/views/golden/frame.ask.txt
+@@ -1,10 +1,10 @@
+-geometry 6e403175900f4a71
+-text 9abf3da74df32243
+-statics 1087
++geometry e420982ddfec0eb8
++text 9659c0d8f941b0ee
++statics 761
+ live 0
+-texts 929
+-rrects 99
+-segments 59
++texts 682
++rrects 53
++segments 26
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.garage.dpi1.txt b/tests/ui/views/golden/frame.garage.dpi1.txt
+index 8124e3da..a2f3cd20 100644
+--- a/tests/ui/views/golden/frame.garage.dpi1.txt
++++ b/tests/ui/views/golden/frame.garage.dpi1.txt
+@@ -1,10 +1,10 @@
+-geometry ef4905d9d10eb207
+-text 4f75d113d13b8134
+-statics 1172
++geometry 18980895f82b134a
++text 2ce791d605cd0839
++statics 791
+ live 0
+-texts 920
+-rrects 110
+-segments 142
++texts 629
++rrects 62
++segments 100
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.garage.txt b/tests/ui/views/golden/frame.garage.txt
+index 2a6d4b6a..723e0b22 100644
+--- a/tests/ui/views/golden/frame.garage.txt
++++ b/tests/ui/views/golden/frame.garage.txt
+@@ -1,10 +1,10 @@
+-geometry 6929a6a3c70c357e
+-text 55f3ea7def3059f8
+-statics 1182
++geometry 8c15d7d96208fe13
++text 0b5d92ed39234f8c
++statics 801
+ live 0
+-texts 920
+-rrects 110
+-segments 152
++texts 629
++rrects 62
++segments 110
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.scope.dpi1.txt b/tests/ui/views/golden/frame.scope.dpi1.txt
+index e4beb8c4..d860c702 100644
+--- a/tests/ui/views/golden/frame.scope.dpi1.txt
++++ b/tests/ui/views/golden/frame.scope.dpi1.txt
+@@ -1,10 +1,10 @@
+-geometry fca2630c3ba7f18b
+-text 39cbbb147a7c1580
+-statics 1088
++geometry 955c19956435324b
++text fa2c116a0cd4b6d4
++statics 850
+ live 0
+-texts 840
+-rrects 106
+-segments 142
++texts 632
++rrects 78
++segments 140
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.scope.txt b/tests/ui/views/golden/frame.scope.txt
+index 57399849..6064574b 100644
+--- a/tests/ui/views/golden/frame.scope.txt
++++ b/tests/ui/views/golden/frame.scope.txt
+@@ -1,10 +1,10 @@
+-geometry a54fc6ebf157bada
+-text 7f56d0396ff983c6
+-statics 1098
++geometry c72cb5035eb61903
++text e1936c28437bed49
++statics 860
+ live 0
+-texts 840
+-rrects 106
+-segments 152
++texts 632
++rrects 78
++segments 150
+ areas 0
+ shaders 0
+ images 0
 -- 
 2.43.0
 

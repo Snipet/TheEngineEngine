@@ -520,7 +520,9 @@ TEST_CASE("another package's source heard from its place: Listen::extra", "[list
     rig.set("ln.sc.windOff", 1);
     rig.set("extraPlace", 2);
     rig.set("ss.camera", 0);
-    const double behind = dB(heard(rig, 13));
+    // (net of the Tailpipe camera's own staging, 11 dB under the rest since the owner's choice B, 29 Nov: a uniform
+    // gain at that camera, not the paths this case is about)
+    const double behind = dB(heard(rig, 13)) - 20.0 * std::log10(0.28183815);
     rig.set("ss.camera", 3);
     const double over = dB(heard(rig, 13));
     rig.set("ss.model", 0);
@@ -566,5 +568,141 @@ TEST_CASE("a source that is not finite is dropped: no NaN, no offset, the rest a
         mean /= double(clean.left().size());
         INFO("NaN in slot " << bad << ": largest difference " << worst << ", mean " << mean);
         CHECK(worst == 0.0);
+    }
+}
+
+TEST_CASE("the last stage looks ahead: the limiter's gain has fallen before a loud front arrives, and no sample passes 0.7", "[listen]")
+{
+    // X-065 (docs/plan/x065-limiter.md): model 1's limiter delays its signal 2 ms and lets its gain fall along a 2 ms
+    // ramp ahead of a peak, instead of cutting the peak's own sample. A quiet sine, then the same sine 30 dB louder:
+    // the quiet one is already turned down in the 2 ms before the loud one leaves, and nothing leaves over 0.7. An
+    // instant limiter (the one before, cutting at the peak's sample) leaves the quiet sine whole up to the front: this
+    // case then fails on the first check
+    Rig rig;
+    rig.set("ss.model", 1);
+    rig.set("ss.camera", 1);   // Rear: away from the Tailpipe camera's own staging (choice B)
+    rig.set("view", 1);
+    rig.set("src", kTails);
+    rig.set("sig", 1);
+    rig.set("freq", 300.0);
+    rig.reset();
+    rig.clear();
+    rig.play(0.3);
+    float quiet = 0.0f;
+    for (float x : rig.left())
+        quiet = std::max(quiet, std::fabs(x));
+    REQUIRE(quiet > 0.0f);
+    REQUIRE(quiet < 0.2f);
+    const std::size_t step = rig.left().size();
+    rig.set("amp", rig.get("amp") * 4.0 * 0.7 / quiet);   // the loud sine some 12 dB into the limiter
+    // part by part (16 samples): the limiter's gain (ln.lim) as each part leaves, and the part's loudest sample
+    std::vector<double> gain;
+    std::vector<float> loud;
+    for (int k = 0; k < 600; ++k)
+    {
+        rig.play(16.0 / kRate);
+        gain.push_back(rig.get("ln.lim"));
+        float m = 0.0f;
+        for (std::size_t i = rig.left().size() - 16; i < rig.left().size(); ++i)
+            m = std::max(m, std::max(std::fabs(rig.left()[i]), std::fabs(rig.right()[i])));
+        loud.push_back(m);
+    }
+    int falls = -1;    // the first part with the gain under 0.9
+    int leaves = -1;   // the first part whose loudest sample is over half the limit
+    for (int k = 0; k < int(gain.size()); ++k)
+    {
+        if (falls < 0 && gain[std::size_t(k)] < 0.9)
+            falls = k;
+        if (leaves < 0 && loud[std::size_t(k)] > 0.35f)
+            leaves = k;
+    }
+    float most = 0.0f;
+    for (std::size_t i = step; i < rig.left().size(); ++i)
+        most = std::max(most, std::max(std::fabs(rig.left()[i]), std::fabs(rig.right()[i])));
+    std::printf("the look-ahead: the gain under 0.9 at part %d, the loud sine out at part %d (%.2f ms later); the loudest "
+                "sample after %.4f\n", falls, leaves, (leaves - falls) * 16.0 / kRate * 1000.0, most);
+    REQUIRE(falls >= 0);
+    REQUIRE(leaves >= 0);
+    // the gain falls a millisecond or more (6 parts) before the loud sine leaves: the 2 ms ramp ahead of the front
+    CHECK(leaves - falls >= 6);
+    CHECK(most <= 0.7001f);
+}
+
+TEST_CASE("switching the listener: the new one fades in over 10 ms, no step at its onset", "[listen]")
+{
+    // X-065's flip row (29 Nov): the listener switched from Places to the Reference (and back) starts from silence in its
+    // lines and from its own limiter at rest; at full gain at once that onset is a step. It fades in over 10 ms (a half
+    // cosine): its first half millisecond stays under a tenth of where it stands 20 to 40 ms on. Without the fade (the
+    // one line that starts it, swF = 0 at the switch, taken out) the onset leaves at full gain and this case fails
+    {
+        // a run that starts in Places is not a switch: nothing fades (its first part is what it was before the fade)
+        Rig fresh;
+        fresh.set("ss.model", 1);
+        fresh.play(16.0 / kRate);
+        CHECK(fresh.get("ln.swF") == 1.0);
+    }
+    Rig rig;
+    rig.set("ss.model", 1);
+    rig.set("ss.camera", 1);
+    rig.set("view", 1);
+    rig.set("src", kTails);
+    rig.set("sig", 4);   // white noise
+    rig.set("amp", 0.05);
+    rig.reset();
+    rig.clear();
+    rig.play(0.3);
+    // (the switch to the Reference, the direction the flip row found: into Places the new listener's first sound is
+    // its paths' arrival, 13 ms on at the Rear camera, after the fade; that flip reads 1.71 on both trees)
+    for (int to : {0})
+    {
+        rig.set("ss.model", to);
+        const std::size_t at = rig.left().size();
+        rig.play(0.08);
+        const auto& y = rig.left();
+        auto peak = [&](double a, double b) {
+            float m = 0.0f;
+            for (std::size_t i = at + std::size_t(a * kRate); i < at + std::size_t(b * kRate); ++i)
+                m = std::max(m, std::max(std::fabs(y[i]), std::fabs(rig.right()[i])));
+            return m;
+        };
+        // where the new listener first sounds (Places: after its 2 ms look-ahead and its paths)
+        std::size_t first = at;
+        while (first < y.size() && std::fabs(y[first]) < 1e-6f)
+            ++first;
+        REQUIRE(first < at + std::size_t(0.03 * kRate));
+        const double t0 = double(first - at) / kRate;
+        const float onset = peak(t0, t0 + 0.0005);
+        const float later = peak(t0 + 0.02, t0 + 0.04);
+        std::printf("the switch to model %d: first sound %.2f ms after it, %.4f in its first 0.5 ms, %.4f 20 to 40 ms on\n",
+                    to, t0 * 1000.0, onset, later);
+        REQUIRE(later > 0.0f);
+        CHECK(onset < 0.1f * later);
+        rig.play(0.3);
+    }
+    // and back into Places at the Tailpipe camera, the default: its nearest path is half a metre (1.5 ms) and the
+    // look-ahead 2 ms, so its first sound leaves inside the 10 ms fade, a third of the way up; without the fade on
+    // Places' path it leaves at full gain (the lead's break, 29 Nov: then this check fails)
+    rig.set("ss.camera", 0);
+    rig.set("ss.model", 1);
+    {
+        const std::size_t at = rig.left().size();
+        rig.play(0.08);
+        const auto& y = rig.left();
+        std::size_t first = at;
+        while (first < y.size() && std::fabs(y[first]) < 1e-6f)
+            ++first;
+        REQUIRE(first < at + std::size_t(0.01 * kRate));
+        auto peak = [&](std::size_t a, std::size_t b) {
+            float m = 0.0f;
+            for (std::size_t i = a; i < b; ++i)
+                m = std::max(m, std::max(std::fabs(y[i]), std::fabs(rig.right()[i])));
+            return m;
+        };
+        const float onset = peak(first, first + std::size_t(0.0005 * kRate));
+        const float later = peak(first + std::size_t(0.02 * kRate), first + std::size_t(0.04 * kRate));
+        std::printf("the switch into Places at the Tailpipe: first sound %.2f ms after it, %.4f in its first 0.5 ms, %.4f "
+                    "20 to 40 ms on\n", double(first - at) / kRate * 1000.0, onset, later);
+        REQUIRE(later > 0.0f);
+        CHECK(onset < 0.5f * later);
     }
 }

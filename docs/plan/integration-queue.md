@@ -3080,6 +3080,71 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 21:30 UTC, lead: `main` IS AT a13b2c9a; L has GO; THE WINDOW IS CLOSING.**
+
+- **`main` moved cf1a87eb -> a13b2c9a at 21:29:37Z**, fast-forward. Run 46309377245 green on all three (Linux
+  21:16:53, Windows 21:18:56, macOS 21:20:42); gated trees unchanged (sim 22314cde, host ef1715f6, tools 7c3e4d59).
+  In it, from the owner's report of a Claude Desktop session: the tool list never empty (tee-mcp and the extension
+  0.2.4; card A); no key drives the car while a text entry has the keyboard, Return and Space reach the field, and
+  GARAGE's LOAD asks over unsaved changes (B with U1); a value clicked and left is not rounded to its shown figures
+  (J2); and the three test mends (the Windows guard, X-082, X-083). `main`'s own run is read next.
+- **L has GO** (21:30): the Places change B (patch 3, a555c266; merged state 68d6cfbb, tier green but for
+  `host.sim.bakes`' five) goes up now, the owner's permission given in L's session. **From L's push `sim/` is
+  closed.** Then, as soon as L's three jobs have started: X's `Known.h` (c8b59ae9), card A's next patch (9d5677de),
+  each on its merged-state tier; then FROZEN, P's bake of the shipped tables, the soak.
+- **Nobody else pushes code until the soak has STARTED.** Waiting behind it, read and accepted or nearly: J2's six
+  (item 8 and SECTIONS with U1's bless of the fourteen; 613 of 613), U1's settings patch (1c01d8de, accepted), U1's
+  Tab-and-Settled (55d62d17: the lead's break NOT caught, "Settled" said while something is waited on; a case and a
+  wording asked), the engine card (card A's half 8d3c1b72 up, B's half to come).
+
+**29 Nov 20:58 UTC, lead: both test fixes are up; the tip for `main` is a13b2c9a (run 46309377245).**
+
+- **U1's X-082 fix, 9b72f1ff (tip 5d25bc69):** `AppFrame::inspectorMade()` counts the remakes; `frame.inspector.press`
+  and `frame.inspector.action` (a second coin, found by U1's sweep) tell a remake by the count; `frame.edit` checks
+  it. 163 `tee-view-tests` cases each clean under valgrind. Run 46306349094 on 5d25bc69: Linux and Windows green,
+  macOS 610 of 611, the one red `shell.app.cases` (B's wheel case): X-082 is cured.
+- **B's two test fixes (tip a13b2c9a):** the wheel's D-pad case asks the frame for the page each time (X-083, the
+  macOS segfault; valgrind 0 errors on it now); GARAGE's LOAD reads clean at the load, before the bake's frames (L's
+  finding on the window's tree: any byte under `sim/` re-bakes a shipped build's tables and dirties it; the load is
+  clean). `shell.*` 12 of 12. The whole binary under valgrind is still running (hours: every rig compiles the
+  simulator); B reports its line.
+- **a13b2c9a holds:** card A's tool list and the Windows guard, J2's stored figure, B's typing fix and GARAGE's
+  question with U1's keys commits, U1's X-082, B's two test fixes. Gated trees unchanged (sim 22314cde, host
+  ef1715f6, tools 7c3e4d59). Green on all three: `main` moves to it; then L, X, card A's next patch, FROZEN, P, the
+  soak.
+- **Read meanwhile:** J2's item 8 (four commits: `ui.*` 230 of 230; Shift+Tab going forward fails `ui.inspect.tab`)
+  and SECTIONS (the fourteen frame goldens drawn before and after by the lead: each differs in one box, 44 x 28 at
+  density 1, in the inspector's header; the word to bless given to U1); U1's settings patch (the five pictures
+  looked at; the word to bless given). All land after the soak has started.
+- **For a later list:** a page-less workspace giving its column to the stage (U1: `stageFor` would take whether the
+  workspace has pages); a way to hand the keyboard to the panel on purpose; a build dirty by the bake alone asking
+  GARAGE's question (B to say what the document can tell).
+
+**29 Nov 20:04 UTC, lead: 0f31f649 IS RED ON macOS, on two tests and no product code; `main` stays at cf1a87eb.**
+
+- **Run 46300623597 on 0f31f649:** Linux green; macOS 609 of 611; Windows still running. (The Windows fix is proved:
+  run 46298887435 on 29862d9f was green on Windows.)
+- **X-082, `ui.frame.inspector.press`** (FrameTests.cpp:1868, U1's, in `main` since the sidebar): it tells a remake by
+  comparing the new RowsPage's ADDRESS with a pointer to the destroyed one; an allocator may hand the address back.
+  It passed on macOS twice on cf1a87eb and fell on 29862d9f and on 0f31f649. A coin, not a test. U1 fixes it (a
+  count of remakes).
+- **`shell.app.cases`, SEGFAULT** in "a wheel's D-pad press moves the inspector's focus ..." (AskChainTest.cpp:330,
+  B's, from before today). **Reproduced by the lead under valgrind on Linux** (tee-shell-app-tests, that case, at
+  daa60518): exactly one error, an invalid read in the test at :395 through a `RowsPage*` taken at :339, the block
+  freed by `AppFrame::makeInspector()` from `remakeInspectorKeepingPage()` from `AppFrame::tick`. Since the sidebar a
+  nudge that changes the Layout remakes the inspector at the next tick; the case kept the page across it. The
+  product code is clean in that run. B fixes the case.
+- **The rule this makes:** since the sidebar ANY TICK MAY REMAKE THE INSPECTOR; a test never keeps the page, or
+  anything inside it, across a tick. U1 sweeps FrameTests.cpp (:1049, :1812, :1843, :1862) and runs `tee-view-tests`
+  whole under valgrind; B runs `tee-shell-app-tests` whole under valgrind; J2's memcheck of `tee-ui-build-tests all`
+  on the landed stack was clean (25 cases). **X-081** (the one crash of `tee-ui-build-tests` on U2's early tree) is
+  probably this family; not proved.
+- **Order now:** the two test fixes go up together on the lead's word (checked by the build, their suites, lint and
+  the valgrind line); the run on that tip is the one read for `main`; then L (about 21:00 to 21:15), X, card A's next
+  patch (`a-units-arrays-fit.patch` 9d5677de, ACCEPTED: 34 of 34; the lead's break now fails ToolsTest.cpp:823),
+  FROZEN, P's bake, the soak. U1's settings patch (452ac51f) is read, the five pictures looked at, the word to bless
+  given; it lands after the soak has started.
+
 **29 Nov 19:27 UTC, lead: two proposals ruled (the engine's start and stop; the report's item 9); one item for the next window.**
 
 - **The engine card (card A with B), APPROVED with one change:** `Source::assistant` presses `Action::start` through

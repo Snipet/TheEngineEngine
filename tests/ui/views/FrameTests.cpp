@@ -1047,6 +1047,7 @@ namespace
         AppFrame& f = *rig.frame;
         rig.showWorkspace("engine");
         tee::ui::RowsPage* rows = f.inspectorRows();
+        const int made = f.inspectorMade();
         CHECK(rows != nullptr);
         if (rows == nullptr)
             return 0;
@@ -1054,6 +1055,10 @@ namespace
         CHECK(rows->focus() < 0);
         CHECK(f.edit(EditCommand::rowDown));
         rig.host->tick(2);
+        // The kept pointer is good only while the pages are not made again (told by the count, never an address: X-082).
+        CHECK_MSG(f.inspectorMade() == made, "the inspector was made again under a row command");
+        if (f.inspectorMade() != made)
+            return 0;
         CHECK(rows->focus() >= 0);
         int field = rows->rows().focusedField();
         for (int k = 0; k < 40 && (field < 0 || rig.demo.doc.info(field).kind != tee::ui::FieldKind::number); ++k)
@@ -1809,12 +1814,13 @@ namespace
                 fuel = p;
         CHECK_MSG(fuel > 0, "no FUEL page after ENGINE's own");
         f.showInspectorPage(fuel);
-        const tee::ui::RowsPage* before = f.inspectorRows();
+        const int made = f.inspectorMade();
         CHECK(f.inspectorAction("toList"));
-        // Not remade inside the call (the press comes from inside the page's own handlers: J2's seam): at the tick.
-        CHECK(f.inspectorActionPending() && f.inspectorRows() == before);
+        // Not remade inside the call (the press comes from inside the page's own handlers: J2's seam): at the tick. A
+        // remake is told by the frame's count of them, never by a page's address (X-082).
+        CHECK(f.inspectorActionPending() && f.inspectorMade() == made);
         rig.host->tick(1);
-        CHECK(!f.inspectorActionPending() && f.inspectorTitle(f.inspectorPageIndex()) == "FUEL");
+        CHECK(!f.inspectorActionPending() && f.inspectorMade() > made && f.inspectorTitle(f.inspectorPageIndex()) == "FUEL");
         doc.undo();
         rig.host->tick(2);
         CHECK_MSG(f.inspectorTitle(f.inspectorPageIndex()) == "FUEL", f.inspectorTitle(f.inspectorPageIndex()));
@@ -1862,10 +1868,11 @@ namespace
         tee::ui::RowsPage* rows = f.inspectorRows();
         CHECK(rows != nullptr && rows->focusAction("toList"));
         CHECK(f.giveInspectorKeys());
+        const int made = f.inspectorMade();   // a remake is told by this count, never by the old page's address (X-082)
         rig.host->keys("return");
         rig.host->tick(2);
         CHECK_MSG(rig.value("engine.layout") == 0.0 && doc.steps() == s0 + 2, std::to_string(rig.value("engine.layout")));
-        CHECK(f.inspectorRows() != nullptr && f.inspectorRows() != rows);   // made again
+        CHECK(f.inspectorRows() != nullptr && f.inspectorMade() > made);   // made again
         CHECK_MSG(f.inspectorRows()->rows().focusedAction() == "toList", "focus on '" + f.inspectorRows()->rows().focusedAction() + "'");
         // A second Enter reaches the same row with no Tab: the keys are the page's.
         rig.host->keys("right");
