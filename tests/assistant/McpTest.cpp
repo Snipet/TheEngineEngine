@@ -1122,9 +1122,23 @@ TEST_CASE("assistant: the app arriving after the list changes nothing in it, and
     App app("mcp-later", held.path);
     std::string why;
     REQUIRE(app.link.start(why));
-    // nothing comes unasked: no list_changed (tee-mcp 0.2.3 sent one within 2 s of finding the app)
-    const json unasked = bridge.next(&app.rig, 4.0);
+    // no call made: the bridge finds the app by itself within a few seconds (the app's SETTINGS says "connected"),
+    // and nothing comes unasked on its stdout (tee-mcp 0.2.3 sent list_changed within 2 s of finding the app)
+    json unasked;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+    while (app.link.view().connections == 0 && unasked.is_null() && std::chrono::steady_clock::now() < until)
+        unasked = bridge.next(&app.rig, 0.2);
+    CHECK(app.link.view().connections == 1);
+    unasked = unasked.is_null() ? bridge.next(&app.rig, 3.0) : unasked;
     INFO(unasked.dump());
+    CHECK(unasked.is_null());
+    // the link dropped (the app's switch off and on again): found again, still nothing said
+    app.link.stop();
+    REQUIRE(app.link.start(why));
+    const auto again = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+    while (app.link.view().connections == 0 && unasked.is_null() && std::chrono::steady_clock::now() < again)
+        unasked = bridge.next(&app.rig, 0.2);
+    CHECK(app.link.view().connections == 1);
     CHECK(unasked.is_null());
     const json on = bridge.ask(&app.rig, 3, "tools/call", {{"name", "get_status"}}, 30.0);
     REQUIRE(on.contains("result"));

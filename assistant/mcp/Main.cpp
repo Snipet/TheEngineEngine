@@ -15,6 +15,8 @@
 //                  its late reply dropped); never two answers to one id. The app not reachable: an error in words that
 //                  says what to ask the owner
 //   notifications/cancelled   passed on to the app as a cancel; the request is not answered
+//   notifications/initialized from then on the app is looked for every 2 s while not connected (a dropped link
+//                  too), so that the app shows the link before Claude is asked anything; nothing is said to the client
 //   ping           answered here
 //
 // One thread, one poll() over stdin and the app's socket. stdout carries the protocol only; what went wrong goes to
@@ -220,7 +222,9 @@ namespace
             const json params = msg.contains("params") ? msg["params"] : json::object();
             if (!msg.contains("id"))
             {
-                if (method == "notifications/cancelled" && params.is_object() && params.contains("requestId"))
+                if (method == "notifications/initialized")
+                    initialized_ = true;   // from now the app is looked for every 2 s (tick), saying nothing
+                else if (method == "notifications/cancelled" && params.is_object() && params.contains("requestId"))
                     cancelled(params["requestId"]);
                 return;
             }
@@ -321,6 +325,14 @@ namespace
                 }
                 else
                     ++it;
+            // the link held whenever both are open, so that the app's SETTINGS and status line show it before
+            // Claude is asked anything: the app looked for every 2 s while not connected (a dropped link too), and
+            // nothing said to the client (the list never changes)
+            if (initialized_ && app_ < 0 && now >= nextTry_)
+            {
+                nextTry_ = now + std::chrono::seconds(2);
+                connected();
+            }
         }
 
         std::string dir_;
@@ -330,6 +342,8 @@ namespace
         long nextId_ = 1;
         std::map<long, Pending> pending_;
         const json tools_ = tee::assistant::mcpToolList(tee::assistant::toolTable());
+        bool initialized_ = false;
+        Clock::time_point nextTry_{};
     };
 #endif
 }
