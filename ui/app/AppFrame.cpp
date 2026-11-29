@@ -743,23 +743,28 @@ namespace tee::ui
                 ch = ' ';
         // A section's numbers, switches and menus on a page (or several), and each of its tables (a map, a curve) on a page
         // of its own: the inspector is narrow, and a table wants all of it. What the workspace says the build does not
-        // read now (sectionOmits, notRead) has no row.
+        // read now (sectionOmits) has no row; the section's first page says so, an `absent` line each (J2's element).
         const auto generated = [&](const std::vector<std::string>& secs) {
-            const std::vector<std::string> notRead = ws.notRead();
             for (const std::string& sec : secs)
             {
                 std::vector<int> scalars, tables;
-                std::vector<std::string> omits = ws.sectionOmits(sec);
-                omits.insert(omits.end(), notRead.begin(), notRead.end());
+                const std::vector<std::string> omits = ws.sectionOmits(sec);
+                std::string absent;
                 for (const int f : sectionFields(doc_, sec))
                     if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
                         (doc_.info(f).table() ? tables : scalars).push_back(f);
+                    else
+                        absent += " absent \"" + doc_.info(f).path + "\" \"Not read by this build.\" ;";
                 const auto split = scalars.empty() ? std::vector<std::vector<int>>{} : splitPages(doc_, scalars, 60);
                 const std::vector<std::string> notes = ws.sectionNotes(sec);
                 for (std::size_t k = 0; k < split.size(); ++k)
+                {
+                    std::string gui = withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{});
+                    if (const std::size_t open = gui.find('{'); k == 0 && open != std::string::npos)
+                        gui.insert(open + 1, absent);
                     pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
-                                       withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{}),
-                                       nullptr, nullptr });
+                                       std::move(gui), nullptr, nullptr });
+                }
                 for (const int f : tables)
                 {
                     const FieldInfo& info = doc_.info(f);
@@ -2154,21 +2159,27 @@ namespace tee::ui
 
     std::vector<int> AppFrame::fieldsNotRead()
     {
-        // What each says depends on the build as it is, not on which is shown: none is shown for it.
+        // The pages' own `absent` lines: the one statement of it (the lead and J2, 29 Nov). The walk is fieldsShown's.
+        const int wasShown = shown_;
+        const std::string wasSelected = selection_.path();
         std::set<int> out;
         for (int w = 0; w < workspaceCount(); ++w)
         {
-            const Workspace& ws = workspace(w);
-            std::vector<std::string> paths = ws.notRead();
-            for (const std::string& sec : sectionsOf(w))
+            show(w);
+            selection_.clear();
+            pagesFor_.clear();
+            makeInspector();
+            arrange();
+            for (const Page& page : pages_)
             {
-                const std::vector<std::string> o = ws.sectionOmits(sec);
-                paths.insert(paths.end(), o.begin(), o.end());
+                const Outline outline = page.rows ? page.rows->absent() : outlineOf(*page.panel, doc_);
+                for (const OutlineEntry& e : outline)
+                    if (e.kind == OutlineEntry::Kind::absent && e.field >= 0)
+                        out.insert(e.field);
             }
-            for (const std::string& p : paths)
-                if (const int f = doc_.find(p); f >= 0)
-                    out.insert(f);
         }
+        show(wasShown);
+        selection_.select(wasSelected);
         return { out.begin(), out.end() };
     }
 

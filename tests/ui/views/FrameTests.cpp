@@ -1505,7 +1505,8 @@ namespace
     // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
     // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
     // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
-    // are not read (notRead); any other layout for one's own, which reads them. Its actions:
+    // are not read (its page's `absent` lines say so: the one statement, J2's element; with the frame's generated pages
+    // instead, sectionOmits); any other layout for one's own, which reads them. Its actions:
     //   "toList"    writes engine.layout 0 and engine.compression + 1 (two writes: ONE step of undo, the frame's gesture)
     //   "toOwn"     writes engine.layout 3 inside a gesture of its own (nested in the frame's: still one step)
     //   "refuse"    writes nothing (a refusal: no step)
@@ -1538,14 +1539,17 @@ namespace
                                         + " help=\"An engine from the layout list\" ;"
                                         + " action \"toOwn\" \"MY OWN\"" + (fromList() ? "" : " lit=1")
                                         + " help=\"An engine of one's own\" ; } ;";
+            const std::string absent = fromList() ? std::string(" absent \"engine.bore\" \"Your own engine's: press MY OWN\" ;")
+                                                        + " absent \"engine.stroke\" \"Your own engine's: press MY OWN\" ;"
+                                                  : std::string();
             const std::size_t open = g.find('{');
             if (open != std::string::npos)
-                g.insert(open + 1, actions);
+                g.insert(open + 1, actions + absent);
             return g;
         }
-        std::vector<std::string> notRead() const override
+        std::vector<std::string> sectionOmits(const std::string& sec) const override
         {
-            return fromList() ? std::vector<std::string>{ "engine.bore", "engine.stroke" } : std::vector<std::string>{};
+            return sec == "engine" && fromList() ? std::vector<std::string>{ "engine.bore", "engine.stroke" } : std::vector<std::string>{};
         }
         std::uint64_t inspectorKey() const override { return fromList() ? 1 : 2; }
         bool inspectorAction(const std::string& id) override
@@ -1733,12 +1737,12 @@ namespace
         return 0;
     }
 
-    // Fields a workspace says the build does not read now (Workspace::notRead) need no page: they are counted
-    // (AppFrame::fieldsNotRead) and every other non-hidden field is still on some page; a field neither shown nor
-    // declared not read is still caught; the frame's generated pages leave the not-read fields out too; when the build
-    // reads them again they are on the page.
-    // Fails under: fieldsNotRead() returning {} (bore and stroke then unreached), or the generated pages not leaving
-    // notRead() out (bore shown though declared not read).
+    // Fields a page says are absent in this build's state (J2's `absent "path" "reason"` lines, the one statement of it:
+    // the lead and J2, 29 Nov) need no row: they are counted (AppFrame::fieldsNotRead) and every other non-hidden field
+    // is still on some page; a field neither shown nor said absent is still caught, by name; the frame's generated pages
+    // write an absent line for each sectionOmits() path; when the build reads them again they are on the page.
+    // Fails under: fieldsNotRead() returning {} (bore and stroke then unreached), or the generated pages leaving out
+    // sectionOmits() without their absent lines (bore then unreached).
     VIEW_TEST(testFrameInspectorNotRead, "frame.inspector.notread")
     {
         seamOwnPage = true;
@@ -1763,13 +1767,15 @@ namespace
             CHECK_MSG(rig.unreached() == std::vector<std::string>{ "engine.rod" }, "unreached: " + joined(rig.unreached()));
             seamDropRod = false;
         }
-        // The frame's generated pages (no page of its own) leave out what notRead() names.
+        // The frame's generated pages (no page of its own) leave out what sectionOmits() names, and say it absent.
         seamOwnPage = false;
         {
             SeamRig rig;
             rig.demo.doc.set(rig.at("engine.layout"), 0.0);
             rig.host->tick(3);
             CHECK(!rig.onPage("engine.bore") && rig.onPage("engine.rod"));
+            const std::vector<int> nr = rig.frame->fieldsNotRead();
+            CHECK(std::find(nr.begin(), nr.end(), rig.at("engine.stroke")) != nr.end());
             CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
         }
         seamOwnPage = true;

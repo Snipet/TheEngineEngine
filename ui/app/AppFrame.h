@@ -218,8 +218,9 @@ namespace tee::ui
         // Every field an inspector page shows a control or a widget for, by the document's index, over every workspace
         // with nothing selected (it shows each in turn and comes back): every field that is not hidden must be in it.
         std::vector<int> fieldsShown();
-        // Every field a workspace says the build, as it is now, does not read (Workspace::notRead, sectionOmits), by the
-        // document's index, over every workspace: such a field needs no page.
+        // Every field an inspector page says is absent in the build as it is now (J2's `absent "path" "reason"` lines: a
+        // workspace's own page writes them, the generated pages write one for each sectionOmits() path), by the document's
+        // index, over every workspace with nothing selected (each shown in turn, as fieldsShown): such a field needs no row.
         std::vector<int> fieldsNotRead();
         // A press on the inspector's action row `id` (J2's `action` element, RowsPage::setOnAction): the shown workspace's
         // inspectorAction, in one gesture (one step of undo, none when it writes nothing). The inspector is made again on

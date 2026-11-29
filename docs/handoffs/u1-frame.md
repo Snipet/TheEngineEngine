@@ -98,11 +98,14 @@ the seam agreed with J2):**
   the keys (or a controller), the keys go back to that action's row (J2's `RowsPage::focusAction`, `Panes::giveKeys`).
   Wired: every Rows page's `setOnAction` calls `AppFrame::inspectorAction`; each page's search also answers the other
   pages' `absent` fields (`setAbsent`).
-- `Workspace::notRead()` (virtual, default none): Spec paths the build, as it is now, does not read. The generated
-  pages leave them out as they do `sectionOmits()`; `AppFrame::fieldsNotRead()` counts both, so "every field on some
-  page" reads: a non-hidden field is shown OR declared not read (frame.inspector.notread; J2's build.frame the same).
+- NOT READ, one statement (the lead and J2, 29 Nov): a page's own `absent "path" "reason"` lines (J2's element) are the
+  declaration; there is no Workspace::notRead(). The generated pages write one (`"Not read by this build."`) for each
+  `sectionOmits()` path. `AppFrame::fieldsNotRead()` collects them over every page of every workspace with nothing
+  selected (fieldsShown's walk), so "every field on some page" reads: a non-hidden field is shown OR said absent
+  (frame.inspector.notread; J2's build.frame the same).
 - A workspace with a page of its own (inspectorPage() with nothing selected) on ENGINE still gets rest_ (the sections
-  no workspace names) as generated pages after its own. rest_ is empty on the real Spec today (29 Nov).
+  no workspace names) as generated pages after its own. On the real Spec rest_ is { voices } (29 Nov: U2 found voices.*
+  on no page with its own page; my first probe misread VOICES as one of engine's tables).
 - `WorkspaceSlot::make`: a slot's own workspace (a test's frame), before the registered one.
 Tests: frame.inspector.action, frame.inspector.press (a real click and Return through J2's Rows), frame.inspector.notread,
 frame.inspector.rest, each with the edit it fails under in its comment, each edit tried.
