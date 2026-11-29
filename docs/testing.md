@@ -89,18 +89,28 @@ nightly near the bound", which were both refused.
   - by the WHOLE RUN: only for a reference with no events.
 - Each row's line names every fallback it used ("fallback by time", "fallback to any event", "fallback to the whole
   run"). Each failure names its basis.
-- **The soak's reference wall: 5154 s.** It is built up as follows:
-  - 5031 s before the own references: the lead's figure (28 Nov), 4251 s plus the 780 s accepted for X-068. The
-    steward's reading of the first soak under it was +265 s over that.
-  - +100 s for the own references (29 Nov, the 4-core container at 4 jobs):
-    - The 51 nightly cases with an own reference (the flips, the steps and the targets) took 1107 process-seconds
-      cold, on a fresh reference store.
-    - Played again on the store that run filled, they took 799 s: the same rows, byte for byte apart from "% core".
-    - So the own references cost 308 process-seconds, about 100 s at the soak's 3 jobs. The ruling's estimate was 90 s.
-  - +23 s for the targets' five copies (the ruling of 02:55):
-    - The 10 targets cases took 263 process-seconds on the old baselines and 332 on the new, quietly, each on a fresh
-      store.
-    - So the five copies cost 69 process-seconds, about 23 s at 3 jobs.
+- **The soak's wall is read scaled by a gauge, never bare** (the lead's ruling, 29 Nov 14:03). The runners differ
+  in speed by nearly a factor of two, and that swamps any change the code makes.
+  - The gauge is host.sim.nightly, which has nothing of combo in it.
+  - The scaled wall is the soak job's wall x 620.57 / host.sim.nightly's time in that run. 620.57 s is its time in
+    run 46190870701, the reference runner.
+  - To read the gauge from a run's LastTest.log (tests-linux-x64-soak), take the "Test time =" line that follows
+    "Testing: host.sim.nightly".
+- **The reference wall for the ruled judge is 4860 s, scaled.** The two soaks of f4788590 give it:
+
+  | run | tree | job wall | gauge | runner vs reference | scaled wall |
+  |---|---|---|---|---|---|
+  | 46190870701 | 7c9f9b44 (the first restatement) | 5296 s | 620.57 s | x1.00 | 5296 s |
+  | 46233999457 | f4788590 (by hand, [soak]) | 8867 s | 1136.72 s | x1.83 | 4841 s |
+  | 46261040820 | f4788590 (scheduled, main) | 6521 s | 829.89 s | x1.34 | 4876 s |
+
+  - The two f4788590 runs scale to within 35 s of each other, so the gauge works.
+  - The ruled judge is about 440 s cheaper than the first restatement, not dearer. The 5154 s that stood here was
+    arithmetic, built up from estimates, and is retired.
+  - Both f4788590 runs gave the same rows, apart from the timing fields: 0 over that Known.h lacks, 126 known-only,
+    and 139 of 251 known records silent.
+- **The line is 15 minutes:** a scaled wall more than 900 s over 4860 s is read at once.
+- **A wall prediction names the gauge it assumes, or is given scaled.**
 
 ## The script: scripts/combo-spread.sh (the judge's own measure, two trees, one table)
 
