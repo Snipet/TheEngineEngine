@@ -1,7 +1,8 @@
-# Card A: compaction for the key chat (design, for the lead's read; no code yet)
+# Card A: compaction for the key chat (design; approved 29 Nov, code in 9ceea03)
 
-29 Nov. The owner said yes to compaction for the in-app chat. This page is the design. No code is written until
-the lead has read it.
+29 Nov. The owner said yes to compaction for the in-app chat. The lead approved this design as written at 15:59 UTC
+and added four points: section 7. The code is commit 9ceea03; its patch is
+docs/handoffs/patches/a-chat-compaction.patch. Corrections made since the first version are marked "Corrected".
 
 Every API fact below is quoted from the live documentation, fetched on 29 Nov at 15:53:43 UTC (the pages saved as
 read, nothing from memory). Each quote names its page:
@@ -183,8 +184,10 @@ bytes per token. As an estimate: a JSON-heavy history at about 3 bytes a token, 
 
 **The trigger: 200,000 tokens.** The last response's `input_tokens`, `cache_creation_input_tokens`,
 `cache_read_input_tokens` and `output_tokens` are summed. `compaction-on-demand.md`, "When to compact": "add
-`cache_read_input_tokens` and `cache_creation_input_tokens` as well". The `message_start` usage is in the stored
-message today. Only `output_tokens` is read now (Chat.cpp:538), so the code adds the sum.
+`cache_read_input_tokens` and `cache_creation_input_tokens` as well".
+- **Corrected:** the first version said the `message_start` usage was in the stored message. It was not: a round
+  kept only `role`, `content` and `stop_details`, and read only `output_tokens`. The code now reads the input and
+  cache counts from `message_start` (and from `message_delta`, where it gives them) into the round.
 - At the estimate, 200,000 tokens is some 25 to 40 working turns: a long afternoon.
 - It is a fifth of the 1M window. "Response quality degrades as a conversation grows" (`compaction.md`), and every
   turn re-sends the whole history.
@@ -210,9 +213,15 @@ would hide that wait. It is left for later, if the owner finds the wait long.
   - the first kept message has a different role from the last summarized one (a `user` after an `assistant`);
   - `system` and `tools` unchanged.
 - No tail is kept, and everything is summarized, when either holds:
-  - the message before the cut is not an `assistant` message (the owner's line was joined to a tool-result
-    message);
+  - the message before the cut is not an `assistant` message;
   - the tail is over 150 KB (about 50,000 tokens): a tail that large frees too little.
+- **Corrected:** the cut falls at the last `user` message that opens with the app's state block. Since the roles
+  alternate, the message before such a cut is an `assistant` message whenever the cut is not the very first message.
+  So the role check acts in one case only, a single turn so far, and then everything is summarized. It stays in the
+  code as a guard. A line joined to a tool-result message does not open with the state block, so the cut goes back
+  to the turn before it, which does.
+- The first kept message can't be a mid-conversation `role: "system"` message (`compaction-thinking-blocks.md`,
+  "Conditions"). The chat sends none: its only system text is the top-level `system`.
 
 **The request:** the chat's own body, unchanged, with `"compaction": {"type": "summarize", "instructions": ...}`
 added and `fallbacks` left out. The headers carry `compact-2026-09-04` only.
@@ -254,7 +263,7 @@ It names no person, project or place. It is fixed text in the code, sent as data
 
 ### 4.5 What the owner sees
 
-- While it runs: one dim line, "Summarizing the earlier conversation to make room…".
+- While it runs: one dim line, "Summarizing the earlier conversation to make room...".
 - When it is done: "The earlier conversation was summarized." Again dim, not an error.
 - The panel keeps showing the whole transcript: the shown items are separate from `history_`, so nothing visible
   is lost.
@@ -264,7 +273,7 @@ It names no person, project or place. It is fixed text in the code, sent as data
 
 - **A 400 or a 529** (any `compaction_` code, the beta refused, or a 529 `compaction_unavailable` after the chat's
   usual retries): the owner's turn goes on with the history whole, uncompacted. It shows one notice: "The earlier
-  conversation could not be summarized; it goes on in full."
+  conversation could not be summarized (the API: <reason>); it goes on in full." The reason is in section 7.1.
 - **A 200 whose `stop_reason` is not `compaction`, or with no `compaction` block** (`max_tokens`, `refusal`,
   `end_turn`, `tool_use`, `model_context_window_exceeded`): the same.
 - **Not again at once:** the next try comes only once the total has grown another 50,000 tokens. The notice shows
@@ -275,37 +284,64 @@ It names no person, project or place. It is fixed text in the code, sent as data
   bug. The chat says so in words and New chat is the way on. Case 3 is what keeps it from happening.
 - **The too-long 400 handling (review item 4) stays** as it is.
 
-## 6. The cases (scripted transport, `Session::useTransport`; nothing leaves the machine)
+## 6. The cases (scripted transport, nothing leaves the machine)
 
-Each case is listed with the one-line edit it must fail under.
+All are in tests/assistant/ChatTest.cpp, on the `Bench` (a real simulator and tools, the scripted transport). Each is
+listed with the one-line edit made to assistant/src/Chat.cpp and the line where its case then failed. Each was run
+on 29 Nov between 16:09:41 and 16:13:25 UTC: every one reported (Catch's exit 42) with the line, and the code was
+restored.
 
-1. **Under the trigger, no compaction:** no `compaction` member, and no `compact-2026-09-04` in the header.
-   *Fails if* the trigger is compared with `>= 0`.
-2. **Over the trigger** (a scripted `message_start` usage summing over it, with the trigger set low): the next turn's
-   first request has these properties:
-   - the header has `compact-2026-09-04`;
-   - the body has `"compaction":{"type":"summarize","instructions":"..."}` and no `fallbacks`;
-   - `system` and `tools` are the bytes of every other request.
+| Case (line) | The one-line break | Fails at |
+|---|---|---|
+| Under the trigger: no compaction request, no compaction beta (1040) | `lastTotal_ < options_.compactAtTokens` made `lastTotal_ < 0` | ChatTest.cpp:1047 `REQUIRE(b.transport.count() == 2)` |
+| Over the trigger: the compaction request, its beta alone, `compaction` with instructions, no `fallbacks`, the `system` and `tools` bytes of every request, the two dim lines (1053) | `round(..., kCompactBeta)` made `round(..., kFallbackBeta)` | ChatTest.cpp:1064 `CHECK(betaOf(c) == kCompactBeta)` |
+| The block back byte for byte, first, the last turn kept after it with its thinking and signature (1096) | the block rebuilt through a typed `json` (`ojson(json(...))`, which sorts its members): the same fault as a typed model's rebuild, which the API refuses (`compaction_content_mismatch`, or "Extra inputs are not permitted" for added members such as `citations: null`) | ChatTest.cpp:1120 `REQUIRE(afterCompaction.rfind(head, 0) == 0)` |
+| (the same case) | the summarized messages kept in front (`i = cut` made `i = 0`) | ChatTest.cpp:1122 `REQUIRE(sent.size() == 4)` |
+| The stream's events: the whole block in `content_block_start`, a ping, the stop, no delta; stored, no item shown (1136) | `content_block_start` stores every block but a `compaction` one | ChatTest.cpp:1146 `REQUIRE(h.size() == 3)` |
+| An error answer (400 `compaction_signature_invalid`): the history whole, the reason said once, no retry before 50,000 more tokens (1155) | `retryAt_ = lastTotal_ + ...` made `retryAt_ = 0` | ChatTest.cpp:1168 `REQUIRE(b.transport.count() == 4)` |
+| The service's reason in the notice, 400 and 529 (1155, 1184) | `serviceReason(...)` cut to its first 3 characters (the status alone) | ChatTest.cpp:1179 and :1198 |
+| A 200 without the block (`refusal`, empty content): the history whole, the stop reason said (1202) | the `stop_reason` check removed (`else if (false)`) | ChatTest.cpp:1216 `CHECK(said)` |
+| The beta on every later request while a block is held; none after New chat (1219) | `betaHeader()` returns the fallback beta alone | ChatTest.cpp:1231 and :1232 |
+| A last turn over the tail's bound is summarized too (1239) | the bound never met (`tail > (size_t)-1`) | ChatTest.cpp:1252 and :1253 |
+| The trigger from the environment: unset, floored (5000 becomes 30,000), taken (60000), refused (`60k`, `-5`) (1256) | `std::max(n, kCompactFloorTokens)` made `n` | ChatTest.cpp:1271 |
 
-   *Fails if* the beta is left out of that request's header list.
-3. **The block back byte for byte:** the scripted stream's `content_block_start` carries the block with its members
-   in a non-alphabetical order (`signature` before `content`) and a non-ASCII summary. The next request's
-   `messages` then start with exactly `{"role":"assistant","content":[<the block's members, in that order>]}`, the
-   kept turn follows unchanged (its thinking and signature included), then the owner's message. No summarized
-   message remains. *Fails if* the block is rebuilt through `nlohmann::json`, which sorts the keys. A second edit
-   it fails under: the summarized messages are kept in front.
-4. **The stream's events:** `content_block_start` with the whole block, a `ping` between, `content_block_stop`, no
-   delta, and `stop_reason` `compaction` in `message_delta`. The block is stored and no item is shown for it.
-   *Fails if* `content_block_start` stores only the known block types.
-5. **The 400 falls back:** a scripted 400 with `compaction_signature_invalid`'s shape on the compaction request.
-   The owner's turn is then sent whole, one notice shows, and the next turn does not retry. *Fails if* the 400 ends
-   the turn as an error.
-6. **A 200 without a summary** (`stop_reason` `refusal`, empty `content`): the same fallback. *Fails if* the code
-   looks for the block before checking `stop_reason`.
-7. **The header on every later request:** while a block is in the history, every request carries
-   `compact-2026-09-04`, and after New chat none does. *Fails if* the header is sent only on the compaction request.
-8. **Keep-tail's cut:** when the message before the last turn is a `user` message (a joined line), everything is
-   summarized and no tail is kept. *Fails if* the role check is dropped.
+Three of the breaks were first refused by the compiler (`-Werror`: a name left unused). They were run again in forms
+that keep the name used, as the table gives them.
+
+## 7. The lead's four additions (29 Nov)
+
+1. **The service's reason in the notice.** A failed compaction's dim notice reads "The earlier conversation could not
+   be summarized (the API: <reason>); it goes on in full." The reason is the HTTP status, the error's `type`, its
+   `error.details.error_code` when there is one, and the message's first line, cut at 160 characters. For example,
+   "529 overloaded_error compaction_unavailable: Overloaded". For a 200 without the block it is "stop_reason
+   refusal", or "no compaction block in the answer". It never carries a header or the key (case 1155 checks the
+   key). The owner can send it on as it stands.
+2. **A deliberate check in a few turns.** The variable is `TEE_CHAT_COMPACT_AT` (tokens), read once when the session
+   is made (Session.cpp; `compactAtFromEnvironment`, Chat.cpp). A whole positive number is taken, raised to the floor
+   of 30,000. Anything else is ignored. Why 30,000:
+   - after a compaction the conversation is the summary, the kept turn and the fixed part: some 3,500 tokens fixed
+     plus a few thousand;
+   - so a trigger of 30,000 needs a few working turns (5,000 to 8,000 tokens each, estimated) before it fires again,
+     and can never fire every turn.
+
+   The owner's page is docs/handoffs/a-owner-compaction-check.md.
+3. **What the pages do not say: open risks.** Each one is named, with what the chat does if the live API says no.
+   The owner's check answers them.
+   - **The top-level `cache_control` on the compaction request.** The pages speak of `cache_control` only on the
+     block ("places a breakpoint after the summary"). It is kept, because the request is the chat's own body plus
+     `compaction`: the `system`, `tools` and messages are the prefix the earlier requests cached. If the API refuses
+     it, the 400 takes the failure path (the reason said, the history whole), and we take it off.
+   - **`fallbacks: "default"` on later requests that carry the signed block.** The compaction pages do not mention
+     fallbacks. If the API refuses the pair, or a fallback model rejects the block, that request fails like any
+     other: the notice gives the API's words ("the API answered 400: ..."), the turn ends, and the history keeps the
+     block. Every later request would carry it too, so New chat is the way on. The owner's check would show it on
+     the first message after a summary, and the notice's words tell us which.
+   - **A server-side fallback during the compaction request.** This one is avoided rather than risked: that request
+     leaves out `fallbacks`, so its summary is the conversation's own model's.
+4. **Two facts from the second read:**
+   - the first kept message can't be a mid-conversation system message, and the chat sends none (4.2);
+   - a typed rebuild of the block adds members the API rejects. Case 1096 pins the bytes, and the table names this as
+     its reason.
 
 ## What is not decided here (the lead's or the owner's)
 
