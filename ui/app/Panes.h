@@ -31,6 +31,7 @@ namespace tee::ui
         // when no pane holds it. A pane with the keys has the next key, Tab included.
         bool giveKeys(const funkgui::Panel* panel);
         bool hasKeys(const funkgui::Panel* panel) const { return panel != nullptr && pane(keys_) == panel; }
+        funkgui::Panel* keysPane() const { return pane(keys_); }   // the pane the keys go to now; none: nullptr
 
         // funkgui::Panel
         void attach(funkgui::HostServices& host) override { host_ = &host; }

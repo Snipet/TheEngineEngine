@@ -46,6 +46,7 @@ namespace tee::ui
         }
         uint32_t nextId() const noexcept { return kIdBase + kStride * static_cast<uint32_t>(items_.size() + 1); }
         Item& item(int i) { return *items_[static_cast<std::size_t>(i)]; }
+        const Item& item(int i) const { return *items_[static_cast<std::size_t>(i)]; }
         int count() const noexcept { return static_cast<int>(items_.size()); }
         int focus() const noexcept { return focus_; }
         funkgui::HostServices* host() const noexcept { return host_; }
@@ -94,6 +95,9 @@ namespace tee::ui
         void setFocus(int item);
 
     public:
+        // U1 (29 Nov): the Panel under the items, for a walk down the keyboard's focus (AppFrame::keysToText); none:
+        // nullptr.
+        funkgui::Panel* innerPanel() const { return inner(); }
         // U1: the hover help shown now (an item's Item::help, after a short rest).
         const Tooltip& tooltip() const noexcept { return tip_; }
 

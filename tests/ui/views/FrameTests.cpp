@@ -1506,6 +1506,142 @@ namespace
         return 0;
     }
 
+    // The keyboard with a text field: ONE rule (AppFrame::keysToText, the owner's report of 29 Nov, item 3): true while a
+    // value is typed in the inspector's rows, while its search is typed, while GARAGE's Save As is typed, while the
+    // assistant's question or the key dialog is open; false when none is (the keys are the driver's: B's loop asks the
+    // frame). And inside a text field Cmd or Ctrl + A selects the whole text, which the next character replaces; Home,
+    // End and the space are the field's (funkgui's LineEdit), once a key reaches it.
+    // Fails under: keysToText() returning only askOpen() || keyDialogOpen() (the rows' typing, the search and Save As
+    // then false), or the TextField's select-all case removed ("abcx" instead of "x").
+    VIEW_TEST(testFrameKeysToText, "frame.keys.text")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail (GARAGE's Save As), the assistant's rows
+        AppFrame& f = *rig.frame;
+        rig.showWorkspace("engine");
+        CHECK(!f.keysToText());
+        // A value typed in the rows: a press on its value box begins typing (openInspectorValue: the test's one call). Its
+        // row first wheeled out of view on purpose (the page to its end), so the call must bring it back: where a row
+        // falls on a page is that page's, not this case's (the lead, 29 Nov: U2's ENGINE page has it under the fold).
+        {
+            const funkgui::Rect room = f.inspectorRect();
+            for (int k = 0; k < 60; ++k)
+                rig.host->wheel(room.centreX(), room.centreY(), -1.0f);
+            rig.host->tick(30);
+            const AppFrame::Opened o = f.openInspectorValue("engine.compression");
+            CHECK_MSG(o == AppFrame::Opened::typing, std::string("engine.compression: ") + AppFrame::openedWords(o));
+            CHECK(f.openInspectorValue("no.such.path") == AppFrame::Opened::none);
+        }
+        rig.host->tick(2);
+        CHECK(f.inspectorRows() != nullptr && f.inspectorRows()->rows().typing());
+        CHECK_MSG(f.keysToText(), "a value typed and keysToText() false");
+        rig.host->keys("escape");
+        rig.host->tick(2);
+        CHECK(!f.inspectorRows()->rows().typing() && !f.keysToText());
+        // The rows' search.
+        CHECK(f.openInspectorSearch() == AppFrame::Opened::typing);
+        rig.host->tick(2);
+        CHECK_MSG(f.keysToText(), "the search typed and keysToText() false");
+        rig.host->keys("escape");
+        rig.host->tick(2);
+        CHECK(!f.keysToText());
+        // The assistant's question, and the key dialog.
+        std::future<bool> q = f.ask("Claude asks to save this build. Save it?");
+        rig.host->tick(2);
+        CHECK(f.askOpen() && f.keysToText());
+        rig.host->keys("escape");
+        rig.host->tick(2);
+        CHECK(!f.askOpen() && !f.keysToText());
+        f.openKeyDialog();
+        rig.host->tick(2);
+        CHECK(f.keyDialogOpen() == f.keysToText());
+        if (f.keyDialogOpen())
+        {
+            rig.host->keys("escape");
+            rig.host->tick(2);
+        }
+        CHECK(!f.keysToText());
+        // GARAGE's Save As: typed, then Cmd/Ctrl + A and a character replace the whole text; Home and a character go
+        // before it; a space is typed (Key::space, as the desktop host delivers it).
+        rig.showWorkspace("garage");
+        CHECK_MSG(f.openTextEntry("Save as") == AppFrame::Opened::typing, "Save as typed and keysToText() false");
+        rig.host->tick(2);
+        const auto typed = [&] { return f.textEntryText("Save as"); };
+        rig.host->keys("a,b,c");
+        CHECK_MSG(typed() == "abc", typed());
+        rig.host->keys("ctrl+a");
+        rig.host->keys("x");
+        CHECK_MSG(typed() == "x", "after Ctrl+A and x: '" + typed() + "'");
+        rig.host->keys("cmd+a");
+        rig.host->keys("y");
+        CHECK_MSG(typed() == "y", "after Cmd+A and y: '" + typed() + "'");
+        rig.host->keys("home,z,space,end,w");
+        CHECK_MSG(typed() == "z yw", "after Home z space End w: '" + typed() + "'");
+        rig.host->keys("escape");
+        rig.host->tick(2);
+        CHECK(!f.keysToText());
+        // GARAGE's Notes and Search: the same rule.
+        for (const char* title : { "Notes", "Search" })
+        {
+            const AppFrame::Opened o = f.openTextEntry(title);
+            CHECK_MSG(o == AppFrame::Opened::typing, std::string(title) + ": " + AppFrame::openedWords(o));
+            rig.host->keys("escape");
+            rig.host->tick(2);
+            CHECK_MSG(!f.keysToText(), std::string(title) + ": keysToText() still true after Escape");
+        }
+        CHECK(f.openTextEntry("No such field") == AppFrame::Opened::none);
+        return 0;
+    }
+
+    // A chat that takes every key while it has the keyboard (card A's ChatView: takesAllKeys() always true, a letter
+    // typed there goes into its line), mounted in the frame: keysToText() is true while the chat holds the keys, typed
+    // or not, so no key drives the car then; a press on the stage gives the keys back to the frame (false).
+    class TypingChat final : public tee::ui::Widget
+    {
+    public:
+        explicit TypingChat(uint32_t id) : Widget(id) { title_ = "Chat"; }
+        std::string line;
+        void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
+        void pointerDown(const funkgui::PointerEvent&, funkgui::GestureController&, funkgui::HostServices&) override {}
+        void accessibility(std::vector<funkgui::A11yItem>&) const override {}
+        bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
+        bool focusable() const override { return true; }
+        bool takesAllKeys() const override { return true; }
+        bool key(const funkgui::KeyEvent& e, funkgui::GestureController&) override
+        {
+            if (e.key == funkgui::Key::character)
+                line += static_cast<char>(e.ch);
+            else if (e.key == funkgui::Key::space)
+                line += ' ';
+            return true;
+        }
+
+    protected:
+        const char* kind() const override { return "chat"; }
+    };
+
+    // Fails under: keysToText() not walking the frame's own items (the chat's slot), i.e. its first Board step dropped.
+    VIEW_TEST(testFrameKeysChat, "frame.keys.chat")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, true, true);
+        AppFrame& f = *rig.frame;
+        auto chat = std::make_unique<TypingChat>(f.nextId());
+        TypingChat& c = *chat;
+        f.mountChat(std::move(chat));
+        f.openChat(true);
+        rig.host->tick(5);
+        CHECK(!c.bounds().isEmpty());
+        rig.host->click(c.bounds().centreX(), c.bounds().centreY());
+        rig.host->tick(2);
+        CHECK_MSG(f.keysToText(), "the chat holds the keys and keysToText() is false");
+        rig.host->keys("h,i,space,e");
+        CHECK_MSG(c.line == "hi e", "the chat's line: '" + c.line + "'");
+        const funkgui::Rect stage = f.stageRect();
+        rig.host->click(stage.centreX(), stage.centreY());
+        rig.host->tick(2);
+        CHECK_MSG(!f.keysToText(), "a press on the stage and keysToText() still true");
+        return 0;
+    }
+
     // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
     // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
     // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke

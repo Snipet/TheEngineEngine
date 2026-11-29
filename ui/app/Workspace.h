@@ -33,6 +33,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <future>
 #include <initializer_list>
 #include <limits>
 #include <map>
@@ -428,6 +429,9 @@ namespace tee::ui
         const FrameServices* services = nullptr;   // the build's files and the rest (the frame's; none in a test's rig)
         garage::Library* library = nullptr;        // the builds on disk (U5's interface, views/garage/Library.h); the
                                                    // shell's, or none (GARAGE then uses its own)
+        // The frame's question to the owner (AppFrame::ask: yes and no in the asker's words; the future answers true
+        // for yes, false for no, Escape, or a frame that goes first). Empty in a rig with no frame: nothing is asked.
+        std::function<std::future<bool>(std::string question, std::string yes, std::string no)> ask{};
         Live live{ telemetry };
     };
 
