@@ -514,7 +514,9 @@ namespace tee::ui
         {
             const auto it = std::find_if(registered.begin(), registered.end(), [&](const WorkspaceEntry& e) { return s.id == e.id; });
             std::unique_ptr<Workspace> ws;
-            if (it != registered.end())
+            if (s.make != nullptr)
+                ws = s.make(*ctx_);
+            else if (it != registered.end())
                 ws = it->make(*ctx_);
             placeholders_.push_back(ws == nullptr);
             if (ws == nullptr)
@@ -705,11 +707,12 @@ namespace tee::ui
     std::vector<std::string> AppFrame::sectionsOf(int ws) const
     {
         std::vector<std::string> out = workspace(ws).sections();
-        const int home = find("engine") >= 0 ? find("engine") : 0;
-        if (ws == home)
+        if (ws == homeWorkspace())
             out.insert(out.end(), rest_.begin(), rest_.end());
         return out;
     }
+
+    int AppFrame::homeWorkspace() const { return find("engine") >= 0 ? find("engine") : 0; }
 
     // ---- the inspector ----------------------------------------------------------------------------------------------
     void AppFrame::makeInspector()
@@ -738,10 +741,42 @@ namespace tee::ui
         for (char& ch : inspectorHead_)
             if (ch == '.')
                 ch = ' ';
+        // A section's numbers, switches and menus on a page (or several), and each of its tables (a map, a curve) on a page
+        // of its own: the inspector is narrow, and a table wants all of it. What the workspace says the build does not
+        // read now (sectionOmits, notRead) has no row.
+        const auto generated = [&](const std::vector<std::string>& secs) {
+            const std::vector<std::string> notRead = ws.notRead();
+            for (const std::string& sec : secs)
+            {
+                std::vector<int> scalars, tables;
+                std::vector<std::string> omits = ws.sectionOmits(sec);
+                omits.insert(omits.end(), notRead.begin(), notRead.end());
+                for (const int f : sectionFields(doc_, sec))
+                    if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
+                        (doc_.info(f).table() ? tables : scalars).push_back(f);
+                const auto split = scalars.empty() ? std::vector<std::vector<int>>{} : splitPages(doc_, scalars, 60);
+                const std::vector<std::string> notes = ws.sectionNotes(sec);
+                for (std::size_t k = 0; k < split.size(); ++k)
+                    pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
+                                       withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{}),
+                                       nullptr, nullptr });
+                for (const int f : tables)
+                {
+                    const FieldInfo& info = doc_.info(f);
+                    pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}), nullptr, nullptr });
+                }
+            }
+        };
         if (!unitsPage_)
         {
             if (const std::string gui = ws.inspectorPage(); !gui.empty())
+            {
                 pages_.push_back({ inspectorHead_, gui, nullptr, nullptr });
+                // The sections no workspace names (rest_) are ENGINE's: after its own page, as generated pages, so a page
+                // of its own never takes them out of reach (U1, 29 Nov, for U2's ENGINE sidebar).
+                if (sel.empty() && shown_ == homeWorkspace())
+                    generated(rest_);
+            }
             else
             {
                 std::vector<int> fields = sel.empty() ? std::vector<int>{} : fieldsUnder(doc_, sel);
@@ -756,27 +791,7 @@ namespace tee::ui
                 {
                     if (!sel.empty())
                         inspectorHead_ = ws.title();
-                    // A section's numbers, switches and menus on a page (or several), and each of its tables (a map,
-                    // a curve) on a page of its own: the inspector is narrow, and a table wants all of it.
-                    for (const std::string& sec : sectionsOf(shown_))
-                    {
-                        std::vector<int> scalars, tables;
-                        const std::vector<std::string> omits = ws.sectionOmits(sec);
-                        for (const int f : sectionFields(doc_, sec))
-                            if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
-                                (doc_.info(f).table() ? tables : scalars).push_back(f);
-                        const auto split = scalars.empty() ? std::vector<std::vector<int>>{} : splitPages(doc_, scalars, 60);
-                        const std::vector<std::string> notes = ws.sectionNotes(sec);
-                        for (std::size_t k = 0; k < split.size(); ++k)
-                            pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
-                                               withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{}),
-                                               nullptr, nullptr });
-                        for (const int f : tables)
-                        {
-                            const FieldInfo& info = doc_.info(f);
-                            pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}), nullptr, nullptr });
-                        }
-                    }
+                    generated(sectionsOf(shown_));
                 }
             }
             if (pages_.empty())
@@ -852,6 +867,35 @@ namespace tee::ui
         setPanes();
         bump();
         dirty_ = true;
+    }
+
+    void AppFrame::remakeInspectorKeepingPage()
+    {
+        const std::string title = inspectorTitle(page_);
+        const int was = page_;
+        makeInspector();
+        int to = -1;
+        for (int p = 0; p < inspectorPageCount() && to < 0; ++p)
+            if (pages_[static_cast<std::size_t>(p)].title == title)
+                to = p;
+        if (to < 0)
+            to = std::clamp(was, 0, std::max(0, inspectorPageCount() - 1));
+        page_ = to;
+        arrange();
+    }
+
+    bool AppFrame::inspectorAction(const std::string& id)
+    {
+        if (unitsPage_ || chatOpen_ || askOpen() || keyDialogOpen())
+            return false;
+        // One gesture around the workspace's writes: one step of undo for all it writes (none for none). Gestures nest,
+        // so a workspace that opens its own is the same step.
+        doc_.beginGesture();
+        const bool done = current().inspectorAction(id);
+        doc_.endGesture();
+        remakeInspectorKeepingPage();
+        dirty_ = true;
+        return done;
     }
 
     const std::string& AppFrame::inspectorTitle(int p) const
@@ -1726,12 +1770,10 @@ namespace tee::ui
             makeInspector();
             arrange();
         }
-        // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model): the pages again.
+        // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model, an action undone): the
+        // pages again, on the page the person was on.
         if (current().inspectorKey() != inspectorKeySeen_ && !(gestures() != nullptr && gestures()->dragging()))
-        {
-            makeInspector();
-            arrange();
-        }
+            remakeInspectorKeepingPage();
         // The selection moved (a part clicked on the stage, ALL): the inspector shows the new one.
         if (selection_.revision() != selectionSeen_)
         {
@@ -2073,6 +2115,26 @@ namespace tee::ui
         }
         show(wasShown);
         selection_.select(wasSelected);
+        return { out.begin(), out.end() };
+    }
+
+    std::vector<int> AppFrame::fieldsNotRead()
+    {
+        // What each says depends on the build as it is, not on which is shown: none is shown for it.
+        std::set<int> out;
+        for (int w = 0; w < workspaceCount(); ++w)
+        {
+            const Workspace& ws = workspace(w);
+            std::vector<std::string> paths = ws.notRead();
+            for (const std::string& sec : sectionsOf(w))
+            {
+                const std::vector<std::string> o = ws.sectionOmits(sec);
+                paths.insert(paths.end(), o.begin(), o.end());
+            }
+            for (const std::string& p : paths)
+                if (const int f = doc_.find(p); f >= 0)
+                    out.insert(f);
+        }
         return { out.begin(), out.end() };
     }
 

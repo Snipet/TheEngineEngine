@@ -68,6 +68,7 @@ namespace tee::ui
         std::string promise;
         std::string package;
         bool ribbon = true;
+        WorkspaceFactory make = nullptr;   // the slot's own workspace (a test's frame); none: the registered one, else a placeholder
     };
     // The ten of ui-design.md section 3, in the rail's order.
     std::vector<WorkspaceSlot> defaultSlots();
@@ -217,6 +218,13 @@ namespace tee::ui
         // Every field an inspector page shows a control or a widget for, by the document's index, over every workspace
         // with nothing selected (it shows each in turn and comes back): every field that is not hidden must be in it.
         std::vector<int> fieldsShown();
+        // Every field a workspace says the build, as it is now, does not read (Workspace::notRead, sectionOmits), by the
+        // document's index, over every workspace: such a field needs no page.
+        std::vector<int> fieldsNotRead();
+        // A press on the inspector's action row `id` (J2's `action` element): the shown workspace's inspectorAction, in
+        // one gesture (one step of undo, none when it writes nothing); then the inspector again, on the same page. True:
+        // the workspace did it.
+        bool inspectorAction(const std::string& id);
 
         // How many frames were drawn (draw() calls), and whether one is wanted now.
         int drawCount() const noexcept { return draws_; }
@@ -253,6 +261,8 @@ namespace tee::ui
         void makeWorkspaces();
         void makeCockpit();
         void makeInspector();                                // the pages for the current workspace and selection
+        void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
+        int homeWorkspace() const;                           // ENGINE's index (else 0): rest_'s pages go there
         void placeInspector();
         void setPanes();
         int tabRows() const noexcept;

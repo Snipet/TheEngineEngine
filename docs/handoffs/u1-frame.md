@@ -86,3 +86,20 @@ with acquire on the frame's thread; no lock. Every caller compiles unchanged. Te
 looked at on Linux under software rendering only (out/ui pictures, by U1 and by the lead). None of it has been seen on a
 Mac. Since then: 4 px of air above CLUTCH's heading (WHEEL's line, wrapped to two at 1100, ended against it); and
 build.bake.stale says which way it passed ("the shipped bake was current" or "baked here in N s").
+
+**29 Nov 2026, the frame's half of U2's ENGINE sidebar (docs/handoffs/u2-engine-sidebar.md section 6; the lead's ask,
+the seam agreed with J2):**
+- `Workspace::inspectorAction(id)` (virtual, default false): a press on an action row of the workspace's own page (J2's
+  `action "id" "LABEL" [lit=1]`, through `RowsPage::setOnAction`). `AppFrame::inspectorAction(id)` opens ONE gesture
+  around the call, so all it writes is one Build undo step; a refusal writes nothing (no step). The inspector is then
+  made again on the page of the same title (`remakeInspectorKeepingPage`), as it now is whenever `inspectorKey()` moves
+  (an action undone included). The Rows wiring (`setOnAction`, and the focus back on the row: J2's `focusAction`) is
+  one line each once J2's element is in.
+- `Workspace::notRead()` (virtual, default none): Spec paths the build, as it is now, does not read. The generated
+  pages leave them out as they do `sectionOmits()`; `AppFrame::fieldsNotRead()` counts both, so "every field on some
+  page" reads: a non-hidden field is shown OR declared not read (frame.inspector.notread; J2's build.frame the same).
+- A workspace with a page of its own (inspectorPage() with nothing selected) on ENGINE still gets rest_ (the sections
+  no workspace names) as generated pages after its own. rest_ is empty on the real Spec today (29 Nov).
+- `WorkspaceSlot::make`: a slot's own workspace (a test's frame), before the registered one.
+Tests: frame.inspector.action, frame.inspector.notread, frame.inspector.rest, each with the edit it fails under in its
+comment, each edit tried.

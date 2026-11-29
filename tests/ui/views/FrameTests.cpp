@@ -1502,6 +1502,232 @@ namespace
         return 0;
     }
 
+    // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
+    // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
+    // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
+    // are not read (notRead); any other layout for one's own, which reads them. Its actions:
+    //   "toList"    writes engine.layout 0 and engine.compression + 1 (two writes: ONE step of undo, the frame's gesture)
+    //   "toOwn"     writes engine.layout 3 inside a gesture of its own (nested in the frame's: still one step)
+    //   "refuse"    writes nothing (a refusal: no step)
+    // `seamDropRod` drops engine.rod from its page without declaring it (the check must then find it on no page).
+    bool seamOwnPage = true, seamDropRod = false;
+    class SeamWorkspace final : public tee::ui::Workspace
+    {
+    public:
+        explicit SeamWorkspace(tee::ui::WorkspaceContext& c) : Workspace(c) {}
+        const char* id() const override { return "engine"; }
+        const char* title() const override { return "ENGINE"; }
+        std::vector<std::string> sections() const override { return { "engine" }; }
+        bool fromList() const { return ctx_.doc.get(ctx_.doc.find("engine.layout")) < 0.5; }
+        std::string inspectorPage() const override
+        {
+            if (!seamOwnPage || !ctx_.selection.path().empty())
+                return {};
+            std::vector<int> f;
+            for (const char* p : { "engine.layout", "engine.cylinders", "engine.compression", "engine.flywheel", "engine.friction" })
+                f.push_back(ctx_.doc.find(p));
+            if (!fromList())
+                for (const char* p : { "engine.bore", "engine.stroke" })
+                    f.push_back(ctx_.doc.find(p));
+            if (!seamDropRod)
+                f.push_back(ctx_.doc.find("engine.rod"));
+            return tee::ui::pageGui(ctx_.doc, f, {});
+        }
+        std::vector<std::string> notRead() const override
+        {
+            return fromList() ? std::vector<std::string>{ "engine.bore", "engine.stroke" } : std::vector<std::string>{};
+        }
+        std::uint64_t inspectorKey() const override { return fromList() ? 1 : 2; }
+        bool inspectorAction(const std::string& id) override
+        {
+            tee::ui::FieldDoc& d = ctx_.doc;
+            if (id == "toList")
+            {
+                d.set(d.find("engine.layout"), 0.0);
+                d.set(d.find("engine.compression"), d.get(d.find("engine.compression")) + 1.0);
+                return true;
+            }
+            if (id == "toOwn")
+            {
+                d.beginGesture();
+                d.set(d.find("engine.layout"), 3.0);
+                d.endGesture();
+                return true;
+            }
+            return false;   // "refuse", and any id it does not know: nothing written
+        }
+
+    protected:
+        void layout(const funkgui::Rect&) override {}
+    };
+    std::unique_ptr<tee::ui::Workspace> makeSeam(tee::ui::WorkspaceContext& c) { return std::make_unique<SeamWorkspace>(c); }
+
+    // A frame of two: the seam's ENGINE and CAR (a placeholder); every other section of the demo is then rest_'s.
+    struct SeamRig
+    {
+        tee::ui::DemoRig demo{ 4.6, false };
+        std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<funkgui::HeadlessHost> host;
+        SeamRig()
+        {
+            demo.engine.hold(true);
+            tee::ui::WorkspaceSlot engine, car;
+            engine.id = "engine";
+            engine.title = "ENGINE";
+            engine.shortTitle = "ENG";
+            engine.sections = { "engine" };
+            engine.make = &makeSeam;
+            car.id = "car";
+            car.title = car.shortTitle = "CAR";
+            car.sections = { "car" };
+            std::vector<tee::ui::WorkspaceSlot> slots{ engine, car };
+            frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, tee::ui::FrameServices{}, &demo.engine,
+                                               &demo.engine, std::move(slots), 1280, 800);
+            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
+            frame->show(frame->find("engine"));
+            host->tick(10);
+        }
+        int at(const char* path) const { return demo.doc.find(path); }
+        double value(const char* path) const { return demo.doc.get(at(path)); }
+        // The non-hidden fields on no page and not declared not read (the frame's "every field on some page").
+        std::vector<std::string> unreached()
+        {
+            const std::vector<int> shown = frame->fieldsShown(), notRead = frame->fieldsNotRead();
+            std::vector<std::string> out;
+            for (int i = 0; i < demo.doc.count(); ++i)
+                if (!demo.doc.info(i).hidden && std::find(shown.begin(), shown.end(), i) == shown.end()
+                    && std::find(notRead.begin(), notRead.end(), i) == notRead.end())
+                    out.push_back(demo.doc.info(i).path);
+            return out;
+        }
+        bool onPage(const char* path)
+        {
+            const std::vector<int> shown = frame->fieldsShown();
+            return std::find(shown.begin(), shown.end(), at(path)) != shown.end();
+        }
+    };
+
+    std::string joined(const std::vector<std::string>& v)
+    {
+        std::string out;
+        for (const std::string& s : v)
+            out += (out.empty() ? "" : ", ") + s;
+        return out.empty() ? std::string("none") : out;
+    }
+
+    // An action row's press is ONE step of undo, whatever the workspace writes (the frame's gesture, nested or not); a
+    // refusal or an unknown id writes nothing and makes no step; undo puts every field back; the inspector is made again
+    // on the page the person was on, after the action and after its undo.
+    // Fails under: the frame calling current().inspectorAction(id) without its beginGesture/endGesture ("toList" is then
+    // two steps); or makeInspector() in place of remakeInspectorKeepingPage() (back to page 0).
+    VIEW_TEST(testFrameInspectorAction, "frame.inspector.action")
+    {
+        seamOwnPage = true;
+        seamDropRod = false;
+        SeamRig rig;
+        AppFrame& f = *rig.frame;
+        tee::ui::MemoryDoc& doc = rig.demo.doc;
+        rig.demo.doc.set(rig.at("engine.layout"), 3.0);   // one's own engine to start
+        rig.host->tick(3);
+        const int s0 = doc.steps();
+        const double comp = rig.value("engine.compression");
+        CHECK(f.inspectorAction("toList"));
+        CHECK_MSG(doc.steps() == s0 + 1, "two writes made " + std::to_string(doc.steps() - s0) + " steps of undo");
+        CHECK(rig.value("engine.layout") == 0.0 && rig.value("engine.compression") == comp + 1.0);
+        doc.undo();
+        CHECK(rig.value("engine.layout") == 3.0 && rig.value("engine.compression") == comp);
+        // A gesture of the workspace's own inside the frame's: still one step.
+        const int s1 = doc.steps();
+        CHECK(f.inspectorAction("toOwn") == true);   // layout already 3: nothing changes, no step
+        CHECK(doc.steps() == s1);
+        doc.set(rig.at("engine.layout"), 1.0);
+        const int s2 = doc.steps();
+        CHECK(f.inspectorAction("toOwn") && doc.steps() == s2 + 1 && rig.value("engine.layout") == 3.0);
+        // A refusal and an unknown id: false, nothing written, no step.
+        const int s3 = doc.steps();
+        CHECK(!f.inspectorAction("refuse") && !f.inspectorAction("no such action") && doc.steps() == s3);
+        // The page kept: on rest_'s FUEL page (after ENGINE's own), the action remakes the inspector (its key moves) and
+        // FUEL is still the page shown; so after undo (the key moves back, on the frame's tick).
+        int fuel = -1;
+        for (int p = 0; p < f.inspectorPageCount(); ++p)
+            if (f.inspectorTitle(p) == "FUEL")
+                fuel = p;
+        CHECK_MSG(fuel > 0, "no FUEL page after ENGINE's own");
+        f.showInspectorPage(fuel);
+        CHECK(f.inspectorAction("toList") && f.inspectorTitle(f.inspectorPageIndex()) == "FUEL");
+        doc.undo();
+        rig.host->tick(2);
+        CHECK_MSG(f.inspectorTitle(f.inspectorPageIndex()) == "FUEL", f.inspectorTitle(f.inspectorPageIndex()));
+        return 0;
+    }
+
+    // Fields a workspace says the build does not read now (Workspace::notRead) need no page: they are counted
+    // (AppFrame::fieldsNotRead) and every other non-hidden field is still on some page; a field neither shown nor
+    // declared not read is still caught; the frame's generated pages leave the not-read fields out too; when the build
+    // reads them again they are on the page.
+    // Fails under: fieldsNotRead() returning {} (bore and stroke then unreached), or the generated pages not leaving
+    // notRead() out (bore shown though declared not read).
+    VIEW_TEST(testFrameInspectorNotRead, "frame.inspector.notread")
+    {
+        seamOwnPage = true;
+        seamDropRod = false;
+        {
+            SeamRig rig;
+            rig.demo.doc.set(rig.at("engine.layout"), 0.0);   // from the layout list: bore and stroke not read
+            rig.host->tick(3);
+            CHECK(!rig.onPage("engine.bore") && !rig.onPage("engine.stroke"));
+            const std::vector<int> nr = rig.frame->fieldsNotRead();
+            CHECK(std::find(nr.begin(), nr.end(), rig.at("engine.bore")) != nr.end());
+            CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
+            // Read again (one's own engine): on the page, and no longer declared.
+            rig.demo.doc.set(rig.at("engine.layout"), 3.0);
+            rig.host->tick(3);
+            CHECK(rig.onPage("engine.bore") && rig.onPage("engine.stroke") && rig.frame->fieldsNotRead().empty());
+            CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
+            // A row dropped and not declared: caught, by name.
+            seamDropRod = true;
+            rig.frame->show(1);
+            rig.frame->show(0);
+            CHECK_MSG(rig.unreached() == std::vector<std::string>{ "engine.rod" }, "unreached: " + joined(rig.unreached()));
+            seamDropRod = false;
+        }
+        // The frame's generated pages (no page of its own) leave out what notRead() names.
+        seamOwnPage = false;
+        {
+            SeamRig rig;
+            rig.demo.doc.set(rig.at("engine.layout"), 0.0);
+            rig.host->tick(3);
+            CHECK(!rig.onPage("engine.bore") && rig.onPage("engine.rod"));
+            CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
+        }
+        seamOwnPage = true;
+        return 0;
+    }
+
+    // ENGINE with a page of its own still carries the sections no workspace names (rest_), as generated pages after
+    // its own: every field of them is on some page. With a selection, the selection's page alone.
+    // Fails under: the own-page branch of makeInspector() without its generated(rest_) (FUEL's, ECU's ... fields then on
+    // no page).
+    VIEW_TEST(testFrameInspectorRest, "frame.inspector.rest")
+    {
+        seamOwnPage = true;
+        seamDropRod = false;
+        SeamRig rig;
+        AppFrame& f = *rig.frame;
+        rig.demo.doc.set(rig.at("engine.layout"), 3.0);
+        rig.host->tick(3);
+        CHECK(f.inspectorPageCount() > 1 && f.inspectorTitle(0) == "ENGINE");
+        std::vector<std::string> titles;
+        for (int p = 0; p < f.inspectorPageCount(); ++p)
+            titles.push_back(f.inspectorTitle(p));
+        for (const char* t : { "INTAKE", "FUEL", "VALVE", "BOOST", "EXHAUST", "ECU", "SOUND" })
+            CHECK_MSG(std::find(titles.begin(), titles.end(), t) != titles.end(), std::string(t) + " not after ENGINE's page: "
+                                                                                     + joined(titles));
+        CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
+        CHECK(rig.onPage("fuel.kind") && rig.onPage("sound.distance"));   // two of rest_'s fields
+        return 0;
+    }
+
     // A stand-in for card A's ChatView (ui/ links nothing of the assistant; its own panel is drawn in the root build's
     // build.chat): a framed box with a line of words and an "Add a key" button that calls the frame's key dialog.
     class StandInChat final : public tee::ui::Widget
