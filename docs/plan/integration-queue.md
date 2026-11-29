@@ -3080,6 +3080,27 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 22:10 UTC, lead: THE SOAK HAS STARTED on d51303d8 (run 46316180618). Code pushes resume ON THE LEAD'S WORD, once d51303d8's three jobs have started.**
+
+- **The window's pushes, all in:** L's Places B (4b200ca4, sim c9681433; its run red on all three on
+  `host.sim.bakes` alone, read by the lead: Linux 613 of 614, macOS 612 of 613, Windows 603 of 604); X's `Known.h`
+  (d0511e9e; tier green but for the five); card A's tools patch (37e4f9fc; the same); **P's bake (d51303d8, pushed
+  22:09:27Z)**: the 28 knock tables, the 14 cam maps and first.json's two re-keyed, values bit-identical on unchanged
+  axes; read by the lead on the server: outside `docs/` it changes 58 files under `content/`, every changed line a
+  `knockLimitKey` or `camInKey`; gated trees sim c9681433, host ef1715f6, tools 7c3e4d59. P's tier on d51303d8:
+  608 of 608, `host.sim.bakes` passing.
+- **The soak:** job `linux-x64-soak` of run 46316180618 in progress since 22:09:37Z, under X's `Known.h`. X's
+  prediction: 0 rows over that `Known.h` lacks, 145 of 251 silent, wall 4860 to 5000 s scaled by the gauge. `main`
+  moves to d51303d8 when the soak AND its three fast jobs are green.
+- **So d51303d8's three fast jobs must run:** they are pending behind earlier runs. Nobody pushes code until they have
+  STARTED (a newer push would replace them and d51303d8 would have no three-platform run). The lead says when.
+- **Then, in this order, each on a merged-state tier (now green whole) and holding until its three jobs start:**
+  J2's six (item 8, SECTIONS, U1's bless of the fourteen); U1's settings patch (1c01d8de); U1's Tab-and-Settled
+  (9f6bb5c4, accepted: the lead's break fails FrameTests.cpp:1803); U1's find-anywhere (78888b61, to be read); the
+  engine card (card A's half 8d3c1b72, B's half to come, to be read as one).
+- `main` = a13b2c9a; its own run 46312434648 green on macOS and Linux with the artifacts up (the owner has the link
+  and the two try-it lists), Windows still running at 21:56.
+
 **29 Nov 21:31 UTC, lead: `sim/` IS CLOSED. L's Places B is on the branch (4b200ca4, sim c9681433). FROZEN but for three named pushes.**
 
 - **L pushed at 21:30:36Z: tip 4b200ca4**, sim tree c96814331dc0f9e379de05dd88eb6a5fc89d186e (host ef1715f6, tools
