@@ -3080,6 +3080,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 17:28 UTC, the lead: `main`'s own run on cf8a66c7 green; THE SIDEBAR STACK READ, BUILT, BROKEN AND LOOKED AT; A CHANGE OF ORDER: the sidebar lands before L's sim push.**
+- **`main`'s own run on cf8a66c7** (46287274554): Linux, macOS and Windows success; the application, mcpb and listen
+  artifacts present. Compaction is in the owner's downloads. The move is done.
+- **The sidebar stack as four patch files at 84394136**, in J2's order: `j2-rows-kinds.patch` (the kit: result, action
+  and absent rows), `u1-frame-actions.patch` (four commits: `inspectorAction` in one gesture, the remake deferred, the
+  page and focus kept, rest_ = { voices } appended after a workspace's own page, the absent lines collected by
+  `fieldsNotRead()`), `j2-followups.patch` (the help-of-spaces fix, `ui.build.engine` as a group of its own,
+  `build.frame` counting shown OR said absent), `u2-engine-sidebar.patch` (the page, `EngineSidebar.*`, `sizeOf`, seven
+  build cases). 45 files, +3191/-247.
+- **In the lead's tree** (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found): every `ui.*` test, 221 of 221.
+  **Broken, each restored**: the frame's gesture taken out of `AppFrame::inspectorAction`: `ui.frame.inspector.action`
+  red; MY OWN ENGINE no longer writing the layout's cylinder count: `ui.build.engine` red; the 30 cc to 5 L clamp
+  dropped from the size: `ui.build.engine` red. The 15 engine goldens that changed are text hashes and counts for the
+  block's new title line: accepted. The CMake groups: read.
+- **Looked at** (`build.rows.pictures`, the real frame at 1100 x 700 and 1600 x 1000): THE ENGINE with its two buttons,
+  LAYOUT, SIZE with Displacement and Bore / stroke as inputs and three result rows, CYLINDER, RUNNING; the block's line
+  "V8 crossplane, 8 cylinders . 6.34 L (6336 cc)". Two pictures sent to the owner from the lead's session. **Two mends
+  asked**: in a listed layout the first result row repeats the Displacement dial's name (U2); the wrapped note under
+  the buttons has a blank line's space between its lines, which at the small frame puts SIZE's results under the fold
+  (J2, or the sentence cut).
+- **A CHANGE OF ORDER (17:27)**: L HOLDS its sim push (its change is read and ready; the hold is ordering only). The
+  sidebar goes to the branch first, in ONE push of the whole stack by J2 on the lead's word, so that it reaches `main`
+  about half an hour later and is not hostage to the window's bake and soak. Needed first, by about 18:30Z: J2's whole
+  tier on the full stack and the two split times; valgrind's verdict with U2's page in it; U2's three crash loops
+  (X-081: 40 of 50 on its first tree, no crash so far); the two mends. **If the crash is not understood by 18:40Z the
+  sidebar waits and L goes first.** X's whole nightly play (started 17:14:45Z from L's patch file) and the steward's
+  measurements do not need L's push.
+
 **29 Nov 17:13 UTC, the lead: L's PATCH FOR B READ, BUILT, BROKEN AND MEASURED A SECOND TIME; the word to push given; X plays the whole nightly before the freeze.**
 - **The patch**: `docs/handoffs/patches/l-x065-b-lookahead.patch` (2eb442d0; 36 files: `sim/listen/listen.fm`, two test
   files, `docs/models/listen.md`, the 31 validation files, `docs/measurements/sound/x065-archetype-levels.md`).
