@@ -8,6 +8,7 @@
 #include <funkgui/text/TextFit.h>
 
 #include <algorithm>
+#include <iterator>
 
 namespace tee::ui
 {
@@ -139,8 +140,10 @@ namespace tee::ui
         };
         box_ = { clampX(anchor.x), clampY(anchor.bottom() + kGap), bw, bh };   // when nothing fits: inside, as near as can be
         const bool avoiding = !avoid_.isEmpty() && !overlaps(anchor, avoid_);   // a help of the avoided place itself may lie over it
-        for (const funkgui::Rect& r : tries)
-            if (r.x >= kGap - 0.5f && r.y >= kGap - 0.5f && r.right() <= w - kGap + 0.5f && r.bottom() <= h - kGap + 0.5f
+        // The last try (past the avoided place) only when a place is avoided (J2's nit: else it is a try at the top).
+        const std::size_t n = avoid_.isEmpty() ? std::size(tries) - 1 : std::size(tries);
+        for (std::size_t i = 0; i < n; ++i)
+            if (const funkgui::Rect& r = tries[i]; r.x >= kGap - 0.5f && r.y >= kGap - 0.5f && r.right() <= w - kGap + 0.5f && r.bottom() <= h - kGap + 0.5f
                 && !overlaps(r, anchor) && !(avoiding && overlaps(r, avoid_)))
             {
                 box_ = r;
