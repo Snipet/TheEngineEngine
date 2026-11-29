@@ -627,3 +627,49 @@ TEST_CASE("the last stage looks ahead: the limiter's gain has fallen before a lo
     CHECK(leaves - falls >= 6);
     CHECK(most <= 0.7001f);
 }
+
+TEST_CASE("switching the listener: the new one fades in over 10 ms, no step at its onset", "[listen]")
+{
+    // X-065's flip row (29 Nov): the listener switched from Places to the Reference (and back) starts from silence in its
+    // lines and from its own limiter at rest; at full gain at once that onset is a step. It fades in over 10 ms (a half
+    // cosine): its first half millisecond stays under a tenth of where it stands 20 to 40 ms on. Without the fade (the
+    // one line that starts it, swF = 0 at the switch, taken out) the onset leaves at full gain and this case fails
+    Rig rig;
+    rig.set("ss.model", 1);
+    rig.set("ss.camera", 1);
+    rig.set("view", 1);
+    rig.set("src", kTails);
+    rig.set("sig", 4);   // white noise
+    rig.set("amp", 0.05);
+    rig.reset();
+    rig.clear();
+    rig.play(0.3);
+    // (the switch to the Reference, the direction the flip row found: into Places the new listener's first sound is
+    // its paths' arrival, 13 ms on at the Rear camera, after the fade; that flip reads 1.71 on both trees)
+    for (int to : {0})
+    {
+        rig.set("ss.model", to);
+        const std::size_t at = rig.left().size();
+        rig.play(0.08);
+        const auto& y = rig.left();
+        auto peak = [&](double a, double b) {
+            float m = 0.0f;
+            for (std::size_t i = at + std::size_t(a * kRate); i < at + std::size_t(b * kRate); ++i)
+                m = std::max(m, std::max(std::fabs(y[i]), std::fabs(rig.right()[i])));
+            return m;
+        };
+        // where the new listener first sounds (Places: after its 2 ms look-ahead and its paths)
+        std::size_t first = at;
+        while (first < y.size() && std::fabs(y[first]) < 1e-6f)
+            ++first;
+        REQUIRE(first < at + std::size_t(0.03 * kRate));
+        const double t0 = double(first - at) / kRate;
+        const float onset = peak(t0, t0 + 0.0005);
+        const float later = peak(t0 + 0.02, t0 + 0.04);
+        std::printf("the switch to model %d: first sound %.2f ms after it, %.4f in its first 0.5 ms, %.4f 20 to 40 ms on\n",
+                    to, t0 * 1000.0, onset, later);
+        REQUIRE(later > 0.0f);
+        CHECK(onset < 0.1f * later);
+        rig.play(0.3);
+    }
+}

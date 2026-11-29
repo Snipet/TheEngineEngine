@@ -189,6 +189,11 @@ module Listen
     // the Tailpipe camera's staging (the owner's choice B, 29 Nov): that camera 11 dB under the rest, gliding over
     // 10 ms when the camera changes; -1 until the first part sets it
     float camStage;
+    // after the listener is switched (Reference to Places or back), the new one fades in over 10 ms: it starts from
+    // silence in its lines, and from its own limiter at rest; at full gain at once that onset is a step (X-065's flip
+    // row, 29 Nov). 1 when no switch is fading; never below 1 in a run that does not switch (model 0 bit-exact)
+    float swF;
+    float swStep;
     float prePeak;      // the largest sample before the limiter (since setup: for measuring)
     int ceilingParts;   // parts in which the ceiling bent a sample, counted
     float exLoud;       // the exhaust's computed level (loudness), as a gain against the V8's, and what it was computed for
@@ -335,6 +340,8 @@ module Listen
         laPart = calloc(laK, sizeof(float));
         laClear();
         camStage = -1.0f;
+        swF = 1.0f;
+        swStep = 1.0f / (0.01f * rate);
         loudSig = -1.0f;
         driveHeld = 100000;
         axleHeld = 100000;
@@ -586,6 +593,7 @@ module Listen
             plc.clear();
             tankWall.clear();
             laClear();
+            swF = 0.0f;
             rS = -1.0f;
         }
         if (model != 0)
@@ -748,8 +756,15 @@ module Listen
             const float aR = fabsf(R);
             const float yL = aL < 0.7f ? aL : 0.7f + 0.3f * tanhf((aL - 0.7f) / 0.3f);
             const float yR = aR < 0.7f ? aR : 0.7f + 0.3f * tanhf((aR - 0.7f) / 0.3f);
-            left[at + i] += L < 0.0f ? -yL : yL;
-            right[at + i] += R < 0.0f ? -yR : yR;
+            // (the fade after a switch: a half cosine over 10 ms; exactly 1 otherwise)
+            float fg = 1.0f;
+            if (swF < 1.0f)
+            {
+                fg = 0.5f - 0.5f * cosf(3.14159265f * swF);
+                swF = fminf(1.0f, swF + swStep);
+            }
+            left[at + i] += (L < 0.0f ? -yL : yL) * fg;
+            right[at + i] += (R < 0.0f ? -yR : yR) * fg;
             peakOut = fmaxf(peakOut, fmaxf(yL, yR));
         }
     }
@@ -1184,8 +1199,15 @@ module Listen
             const float yL = aL < 0.75f ? aL : 0.75f + 0.2f * tanhf((aL - 0.75f) * 5.0f);
             const float yR = aR < 0.75f ? aR : 0.75f + 0.2f * tanhf((aR - 0.75f) * 5.0f);
             bent |= aL >= 0.75f || aR >= 0.75f ? 1 : 0;
-            left[at + i] += L < 0.0f ? -yL : yL;
-            right[at + i] += R < 0.0f ? -yR : yR;
+            // (the fade after a switch: a half cosine over 10 ms; exactly 1 otherwise)
+            float fg = 1.0f;
+            if (swF < 1.0f)
+            {
+                fg = 0.5f - 0.5f * cosf(3.14159265f * swF);
+                swF = fminf(1.0f, swF + swStep);
+            }
+            left[at + i] += (L < 0.0f ? -yL : yL) * fg;
+            right[at + i] += (R < 0.0f ? -yR : yR) * fg;
             peakOut = fmaxf(peakOut, fmaxf(yL, yR));
         }
         ceilingParts += bent;
