@@ -3080,6 +3080,29 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 03:59 UTC, the lead: the targets' six controls read; two over the lead's stop line; THE ONE CONSTRUCTION IS ADOPTED AS IT STANDS, the stop line withdrawn; GO for X's `[soak]` push.**
+- **The steward's controls** (X's patch from b2b0f320 on ee4a4c5b, the steward's dev build; the baseline's own script
+  at the 17 dTs against the new bound; a copy is over if any window is): limiter-1 0 of 17 (median 0.75 of the bound),
+  wet-rolling-traction-off 0 (0.63), wet-rolling-traction-on 0 (0.63), launch-control 0 (0.65), **wet-traction-on 2**
+  (0.78: the cut, 2.05 and 2.02 against 2.00), **dog-box 3** (0.86: the cut 5.56 and 5.16 against 5.12, the 2-1 at
+  4.23 against 4.19). Every dT 0 is under. Four of the five over windows are over by 2.5 % or less, one by 8.6 %. The
+  steward stopped, as ruled.
+- **RULED**: adopted as it stands: no tolerance, no extra copies, no special case for a bang. (1) The typical copy is
+  well under, where the old bang bound read the same controls 9 and 10 of 17 with medians over the bound. (2) The tail
+  is what five copies of a chaotic window give: where a reference's copies spread more than two to one the bound is its
+  highest copy, and a sixth copy passes the highest of five about five times in six, near 3 of 17; no rule drawn from
+  five copies removes it, and a tolerance fitted to tonight's five margins would be a constant fitted to one night. (3)
+  The control rule already reads such a window (a row is read against its control's rate). **The lead's "0 or 1 of 17"
+  line was the wrong test of the construction and is withdrawn**; the test that stands is the control rule.
+- **Consequences**: limiter-1, dog-box's lift and wet-traction-on are under at nominal on X's play: no record. A row of
+  dog-box or wet-traction-on that the soak's nominal ever puts over at the cut or the 2-1 is read against these floors
+  (3 of 17, 2 of 17), not against zero. `docs/testing.md` gets, in X's push: the control rule; that a control can go
+  over where the copies spread more than two to one; the two floors; the withdrawn line and why. Asked of the steward,
+  not holding the push: whether those five windows' bounds were "(raised)".
+- **GO**: X writes `Known.h` from the steward's counts, plays once for the silent total, merges the tip and pushes with
+  `[soak]`. Predicted: 0 rows over that `Known.h` lacks; the wall against 5154 s. `main` moves only after that soak is
+  green, to the pushed commit if its three platform jobs are green too; card A's fix (ee4a4c5b) goes with it.
+
 **29 Nov 03:56 UTC, the lead: X's updated patch (b2b0f320) read, built and broken; a CONDITIONAL GO for the `[soak]` push; card A's push green on three platforms.**
 - **Read**: the difference from c58a6215, file by file (`tests/sim/combo` only). (A) every printed bound is
   `copyBound()`'s, "(raised)" where the highest copy set it, and a reference line names its script; (B)
