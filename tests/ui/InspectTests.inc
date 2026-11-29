@@ -122,7 +122,7 @@
         return 0;
     }
 
-    // A drag sideways scrubs (one step), the wheel nudges (a burst one step), a double-click puts the default back.
+    // A drag sideways scrubs (one step), the wheel nudges (a burst one step), a double-click selects, never resets.
     TEST(testInspectScrub, "inspect.scrub")
     {
         InspectRig rig(tee::ui::FieldInspector::Style::rows);
@@ -137,9 +137,11 @@
         CHECK_NEAR(rig.value("boost.level"), 130e3 + 3 * 2e3, 1.0);   // a hundredth of the travel a notch
         rig.host.tick(60);                                // the wheel rests: its burst closes
         CHECK(rig.doc.steps() == steps + 1);
+        // A double-click selects the value (it no longer resets: the lead's ruling, 29 Nov; the reset is inspect.reset's).
+        const double before = rig.value("boost.level");
         rig.host.doubleClick(b.centreX(), b.centreY());
-        CHECK_NEAR(rig.value("boost.level"), 80e3, 1e-6);
-        CHECK(!rig.col->typing());
+        CHECK(rig.value("boost.level") == before && rig.col->typing() && rig.doc.steps() == steps + 1);
+        typeKeys(rig.host, "escape");
         // A switch flips on a click.
         const funkgui::Rect sw = rig.valueBox("boost.blowOff");
         rig.host.click(sw.centreX(), sw.centreY());
@@ -1003,5 +1005,59 @@
         typeKeys(rig.host, "3 enter");
         CHECK_NEAR(rig.doc.get(pipe), 3.0 * 0.0254, 1e-12);
         CHECK(rig.doc.steps() == steps + 1);
+        return 0;
+    }
+
+    // The reset (J2, 29 Nov, the lead's ruling on the owner's report 4.3): a double-click on a value box selects the
+    // whole value being typed, and the next character replaces it; it never puts the default back. The default comes
+    // back by a press on the changed dot beside the label (drawn only while the value is off its default; a pointer
+    // cursor over it; its help names the default and says one Undo takes it back), by Delete on the row, or by a
+    // controller's toDefault: each one undo step, and one Undo takes a slip back. Fails under: the default put back in
+    // FieldInspector::doubleClick (as before), or the dot's press removed from pointerDown.
+    TEST(testInspectReset, "inspect.reset")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const int bs = rig.f("engine.boreStroke");
+        rig.doc.set(bs, 0.893);
+        rig.host.tick(2);
+        int steps = rig.doc.steps();
+        const funkgui::Rect b = rig.valueBox("engine.boreStroke");
+        // A double-click selects; a character then replaces the whole value.
+        rig.host.doubleClick(b.centreX(), b.centreY());
+        CHECK_MSG(rig.doc.get(bs) == 0.893 && col.typing() && col.typed() == "0.893" && rig.doc.steps() == steps,
+                  col.typed());
+        typeKeys(rig.host, "1 enter");
+        CHECK(rig.doc.get(bs) == 1.0 && rig.doc.steps() == steps + 1);
+        rig.doc.set(bs, 0.893);
+        rig.host.tick(2);
+        steps = rig.doc.steps();
+        // The changed dot: its help, its cursor, its press (one step), and one Undo.
+        funkgui::Rect row, value, dot;
+        CHECK(col.fieldRect(bs, row, value) && col.changedDotRect(bs, dot));
+        rig.host.move(dot.centreX(), dot.centreY());
+        rig.host.tick(1);
+        std::string title, body;
+        funkgui::Rect anchor;
+        CHECK_MSG(col.help(title, body, anchor) && body.find("default, 1.00") != std::string::npos
+                      && body.find("One Undo takes that back") != std::string::npos, body);
+        CHECK(col.cursorAt({ dot.centreX(), dot.centreY() }) == funkgui::Cursor::pointingHand);
+        rig.host.click(dot.centreX(), dot.centreY());
+        CHECK_MSG(rig.doc.get(bs) == 1.0 && rig.doc.steps() == steps + 1 && !col.typing(), std::to_string(rig.doc.get(bs)));
+        rig.doc.undo();
+        CHECK(rig.doc.get(bs) == 0.893);
+        // At its default there is no dot, and a press there does nothing.
+        rig.doc.set(bs, 1.0);
+        rig.host.tick(2);
+        steps = rig.doc.steps();
+        CHECK(!col.changedDotRect(bs, dot));
+        rig.host.click(row.x + 8.0f, row.y + 16.0f);
+        CHECK(rig.doc.get(bs) == 1.0 && rig.doc.steps() == steps);
+        // Delete on the focused row puts the default back too.
+        rig.doc.set(bs, 0.893);
+        rig.host.tick(2);
+        rig.host.click(b.centreX(), b.centreY());
+        typeKeys(rig.host, "escape delete");
+        CHECK(rig.doc.get(bs) == 1.0);
         return 0;
     }

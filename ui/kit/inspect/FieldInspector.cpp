@@ -543,6 +543,19 @@ namespace tee::ui
         return { at.x + 8.0f - 2.6f, cy - 2.6f, 5.2f, 5.2f };
     }
 
+    // The changed dot's press area on screen: the dot is small; its press is the strip left of the label, the row's
+    // first line high (none when the field is at its default: no dot, nothing to press).
+    Rect FieldInspector::dotHit(int row) const
+    {
+        if (row < 0 || row >= static_cast<int>(rows_.size()))
+            return {};
+        const Row& r = rows_[static_cast<std::size_t>(row)];
+        if (r.kind != Row::Kind::field || !changed(r.field))
+            return {};
+        const Rect dot = changedDot(r, onScreen(r.rect));
+        return { dot.x - 5.0f, dot.centreY() - 9.0f, 16.0f, 18.0f };
+    }
+
     bool FieldInspector::focusMarkRect(Rect& mark) const
     {
         if (focus_ < 0 || focus_ >= static_cast<int>(rows_.size()))
@@ -987,6 +1000,7 @@ namespace tee::ui
     {
         hoverRow_ = rowAt({ e.x, e.y });
         hoverPart_ = actionAt(hoverRow_, { e.x, e.y });
+        hoverDot_ = dotHit(hoverRow_).contains({ e.x, e.y });
     }
 
     funkgui::Cursor FieldInspector::cursorAt(funkgui::Point p) const
@@ -1003,6 +1017,8 @@ namespace tee::ui
             return funkgui::Cursor::pointingHand;
         if (r.kind != Row::Kind::field)
             return funkgui::Cursor::normal;
+        if (dotHit(i).contains(p))           // the changed dot: a press puts the default back
+            return funkgui::Cursor::pointingHand;
         const FieldInfo& f = doc_.info(r.field);
         if (numberKind(f) && onScreen(r.value).contains(p))
             return funkgui::Cursor::leftRight;
@@ -1067,6 +1083,11 @@ namespace tee::ui
         if (r.kind != Row::Kind::field)
             return;
         focus_ = i;
+        if (dotHit(i).contains(p))           // the changed dot: the default back, one undo step
+        {
+            toDefault(r.field);
+            return;
+        }
         const FieldInfo& f = doc_.info(r.field);
         const Rect value = onScreen(r.value);
         if (f.kind == FieldKind::toggle)
@@ -1144,10 +1165,14 @@ namespace tee::ui
             return;
         if (doc_.info(r.field).kind == FieldKind::toggle)
             return;
-        editing_ = -1;                       // the first click began typing; two are the default
-        pressRow_ = -1;                      // and the second press's release types nothing
-        refusal_.clear();
-        toDefault(r.field);
+        // A double-click selects (the lead's ruling, 29 Nov, the owner's report 4.3: "double-click means select
+        // everywhere else"): the first click began typing; the second selects the whole value, never resets it. The
+        // reset is the changed dot's (a click on it), Delete or Backspace on the row, and a controller's toDefault.
+        pressRow_ = -1;                      // the second press's release begins nothing again
+        if (editing_ != r.field)
+            beginTyping(r.field);
+        edit_.allSelected = !edit_.buffer.empty();
+        edit_.caret = static_cast<int>(edit_.buffer.size());
     }
 
     bool FieldInspector::wheel(const funkgui::WheelEvent& e, funkgui::GestureController&, double)
@@ -2001,6 +2026,8 @@ namespace tee::ui
             return 0;
         const int part = hoverRow_ >= 0 ? hoverPart_ : focusPart_;
         const bool action = row < static_cast<int>(rows_.size()) && rows_[static_cast<std::size_t>(row)].kind == Row::Kind::action;
+        if (hoverRow_ >= 0 && hoverDot_)    // the changed dot says the default
+            return row * 8 + 7;
         return row * 8 + 1 + (action ? std::max(0, part) : 0);   // each action of a row its own help
     }
 
@@ -2030,6 +2057,18 @@ namespace tee::ui
         }
         if (rows_[static_cast<std::size_t>(row)].kind != Row::Kind::field)
             return false;
+        // The changed dot: what a press on it does, and that one Undo takes a slip back.
+        if (hoverRow_ == row && hoverDot_)
+        {
+            const Row& dr = rows_[static_cast<std::size_t>(row)];
+            const FieldInfo& df = doc_.info(dr.field);
+            const std::string def = numberKind(df) ? numberText(dr.field, clampTo(df, df.def)) + (unitText(dr.field).empty() ? "" : " " + unitText(dr.field))
+                                                   : fieldText(df, df.def, units_);
+            title = df.label.empty() ? df.path : df.label;
+            body = "Changed. A click here puts it back to the default, " + def + ". One Undo takes that back.";
+            anchor = dotHit(row);
+            return true;
+        }
         const Row& r = rows_[static_cast<std::size_t>(row)];
         const FieldInfo& f = doc_.info(r.field);
         title = f.label.empty() ? f.path : f.label;
@@ -2064,6 +2103,6 @@ namespace tee::ui
     uint64_t FieldInspector::drawKey() const
     {
         return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.buffer)
-            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).h;
+            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).h;
     }
 }

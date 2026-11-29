@@ -12,7 +12,9 @@
 // "3.39 in"; a choice by its name or number), Enter keeps it when it is within the field's range and refuses it
 // otherwise, saying the range (it is never clamped); a drag sideways scrubs it (240 px the whole travel, Shift ten
 // times finer); the wheel nudges it (a hundredth of the travel, Shift a thousandth; a choice or an integer a step);
-// a double-click puts it back to its default. Each edit is one undo step (FieldDoc gestures).
+// a double-click selects the value being typed (J2, 29 Nov: it no longer resets); the changed dot beside a label puts
+// the default back on a press (its help says the default), as Delete does on the row. Each edit is one undo step
+// (FieldDoc gestures).
 //
 // Keyboard: the widget is one Tab stop; Up and Down move between fields, Enter or a digit types the one focused,
 // Left and Right nudge it (a choice: the next or the one before), Space flips a switch, Delete puts it to its
@@ -205,6 +207,8 @@ namespace tee::ui
         std::function<void(const OutlineEntry&)> onTable_, onAction_;
         Outline absent_;                     // the workspace's other pages' absent fields (setAbsent)
         int hoverPart_ = -1, focusPart_ = 0; // the action under the pointer, and the one focused, of their rows
+        bool hoverDot_ = false;              // the pointer on a changed dot (its press puts the default back)
+        funkgui::Rect dotHit(int row) const;
         int pressAction_ = -1, pressPart_ = -1;   // a press on an action: its row and its place in the row
         funkgui::text::LineEdit filter_;
         bool filtering_ = false, changedOnly_ = false;
