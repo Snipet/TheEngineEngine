@@ -3080,6 +3080,30 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 17:53 UTC, lead: the flip row's mechanism (the lead's reading was wrong); rulings on the report's first items.**
+
+- **The flip row on L's patch, measured by L** (nine variants at nominal, each on a frozen tree). The flip at 6.5 s
+  turns Places OFF: the step is the Reference starting, not Places. None of the three readings in the entry above
+  was it, the lead's included (the Reference's level is not B's to touch). The mechanism: the two listeners share
+  `lim`; on main Places left it deep at the Tailpipe on the V8 and the Reference came up under it over 250 ms, an
+  accidental fade; under B and `laClear`'s reset it starts at full gain and its instant limiter cuts the first peak
+  (main 2.16; L's patch 3.68; main with `lim` set to 1 at the switch 3.30; main with 2 ms of silence 2.16).
+  **Cure accepted in direction:** the listener switched in fades in over 10 ms, the factor exactly 1 when nothing
+  fades (L's patch with it: 2.16, main's figure). The lead reads and breaks the new patch file before L's push; the
+  17 copies with the control stay the steward's.
+- **The report's item 3 (keys while typing), B's read:** FunkGui's DesktopHost takes Space and Return from the
+  key-down only and its text path skips every code point at or below 0x20, so a bound Space or Return taken by the
+  controls reaches a field in no form. Ruled: the cure is the app's order, no FunkGui change. The seam, on U1's
+  yes: the frame answers one query (a text entry has the keyboard), the app's event order comes out of Main's lambda
+  into `app/` as the only order, and asks it before the controls see a key.
+- **Item 4 (GARAGE's LOAD over unsaved changes), B's read:** confirmed (`GarageWorkspace.cpp:128-135` loads at
+  once). Ruled: `AppFrame::ask` with LOAD and KEEP, the dialog the assistant's load uses. **B makes GARAGE's side**
+  (`ui/views/garage/GarageWorkspace.*` and its context opened to B for this one change by name; U5 is asleep).
+- **The sidebar stack as it will land:** j2-rows-kinds 780668ad, u1-frame-actions 2ba6e0c4, j2-followups e0d3ff45
+  (four commits), u2-engine-sidebar 7064cb7d (five). Read whole in the lead's tree on 6135f464: 236 of 236 `ui.*`,
+  lint ok; J2's paragraph mend broken once (`ui.inspect.result` fails). The lead's word to J2 waits on J2's tier of
+  record on that stack, valgrind's verdict and U2's third crash loop (two loops so far: 100 runs, no crash).
+
 **29 Nov 17:44 UTC, lead: the owner's report from a Claude Desktop session is in; the sidebar's mends read.**
 
 - **The owner's report** (a Claude agent built a 2010 Honda Fit in the running app by screen control alone: the app's
