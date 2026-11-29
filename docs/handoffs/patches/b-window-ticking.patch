@@ -1,0 +1,119 @@
+From aa3d8c1c84927458e85f80e91406a26e1c4d19c4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 23:31:16 +0000
+Subject: [PATCH] app: the frame's settled state hears whether the window ticks
+ (item 9, windowTicking)
+
+FrameServices::windowTicking (U1's) reads Shown::WindowHooks::windowTicking, which the app
+sets by FunkGui's own rule (DesktopHost.cpp's pump): a minimised window is not ticked, nor a
+hidden one unless the run asked for it hidden (--info, which ticks); an occluded one is
+ticked and not drawn, so it ticks. Unset (tee-headless, a test's rig): ticking.
+
+AssistantWakeTest: the hook set false, the frame's waitingOn begins "the window is
+minimised"; set true or unset, it does not. Without the line in Offline.cpp it fails (:387).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/Main.cpp                          | 11 ++++++++++
+ app/Offline.cpp                       |  1 +
+ app/Offline.h                         |  4 ++++
+ tests/shell/app/AssistantWakeTest.cpp | 29 +++++++++++++++++++++++++++
+ 4 files changed, 45 insertions(+)
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 39d2fd5f..3a699232 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -755,6 +755,17 @@ namespace
+                 return shown.document->build().notes;
+             };
+             shown.window->tryFirstDone = [&now] { now.tryFirstSeen = true; };
++            // the window's frames run now (the frame's settled state and the bake read it), by FunkGui's own rule
++            // (DesktopHost.cpp's pump): a minimised window is not ticked, nor a hidden one unless the run asked for it
++            // hidden (--info: options.hidden, which ticks). An occluded one (wholly covered, on another desktop) is
++            // ticked and not drawn: it ticks.
++            shown.window->windowTicking = [&host, hiddenAsked = o.info] {
++                SDL_Window* w = host.window();
++                if (w == nullptr)
++                    return true;
++                const SDL_WindowFlags f = SDL_GetWindowFlags(w);
++                return (f & SDL_WINDOW_MINIMIZED) == 0 && ((f & SDL_WINDOW_HIDDEN) == 0 || hiddenAsked);
++            };
+             shown.window->wheelOn = [&wheel] { return wheel.on(); };
+             shown.window->setWheelOn = [&wheel, &now](bool on) {
+                 wheel.setOn(on);
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 49d3d80b..4b77b4df 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -258,6 +258,7 @@ namespace tee::app
+             {
+                 const auto hooks = std::make_shared<Shown::WindowHooks>();
+                 shown.window = hooks;
++                frameServices.windowTicking = [hooks] { return !hooks->windowTicking || hooks->windowTicking(); };
+                 frameServices.saveText = [hooks](const std::string& name, const std::string& text, std::string& error) {
+                     if (!hooks->saveText)
+                     {
+diff --git a/app/Offline.h b/app/Offline.h
+index a92f975b..82520418 100644
+--- a/app/Offline.h
++++ b/app/Offline.h
+@@ -84,6 +84,10 @@ namespace tee::app
+         struct WindowHooks
+         {
+             std::function<bool(const std::string&, const std::string&, std::string&)> saveText;
++            // The window's frames run now (app/Main.cpp, by FunkGui's rule: not minimised, not hidden unless asked;
++            // an occluded window ticks); unset: they do. The frame's FrameServices::windowTicking reads it (the bake
++            // does not advance while the window does not tick).
++            std::function<bool()> windowTicking;
+             std::function<std::string()> audioInfo;
+             std::function<void()> audioMenu;
+             std::function<void(int)> qualityChosen;     // the QUALITY row's choice, for the settings file
+diff --git a/tests/shell/app/AssistantWakeTest.cpp b/tests/shell/app/AssistantWakeTest.cpp
+index 745fdb94..02d0b2db 100644
+--- a/tests/shell/app/AssistantWakeTest.cpp
++++ b/tests/shell/app/AssistantWakeTest.cpp
+@@ -11,6 +11,7 @@
+ #include "input/Controls.h"
+ #include "player/SimAdapter.h"
+ 
++#include "app/AppFrame.h"
+ #include "tee/Build.h"
+ #include "tee/Fields.h"
+ #include "tee/SimHost.h"
+@@ -360,3 +361,31 @@ TEST_CASE("the assistant's wake: a whole build loaded with no frame leaves no wr
+     CHECK(build.name != before);
+     CHECK(build.flush());   // nothing was left waiting by the load, with nothing draining the queue
+ }
++
++// The frame's settled state (U1's AppFrame::waitingOn) reads the window's own state through Shown's hooks: the app sets
++// windowTicking from SDL's flags (minimised or hidden: not ticking), makePanel hands it to the frame's FrameServices.
++// Unset (tee-headless, a test's rig): ticking. Set false: the frame says it waits on the window.
++TEST_CASE("the assistant's wake: the frame says it waits on a window that does not tick", "[app][assistant]")
++{
++    app::Options options;
++    options.engine = "sim";
++    options.sim = TEE_SOURCE_SIM_DIR;
++    app::Engine engine = app::loadEngine(options, 48000.0);
++    REQUIRE(engine.error.empty());
++    REQUIRE(engine.sim != nullptr);
++    REQUIRE(engine.sim->waitReady(120.0));
++    auto controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++    app::Shown shown = app::makePanel(options, engine, *controls, /*window*/ true);
++    REQUIRE(shown.problem.empty());
++    REQUIRE(shown.window != nullptr);
++    auto* frame = dynamic_cast<ui::AppFrame*>(shown.panel.get());
++    REQUIRE(frame != nullptr);
++    CHECK(frame->waitingOn().find("minimised") == std::string::npos);   // unset: ticking
++    bool ticking = false;
++    shown.window->windowTicking = [&ticking] { return ticking; };
++    INFO(frame->waitingOn());
++    CHECK(frame->waitingOn().rfind("the window is minimised", 0) == 0);
++    ticking = true;
++    CHECK(frame->waitingOn().find("minimised") == std::string::npos);
++    shown.window->windowTicking = {};
++}
+-- 
+2.43.0
+
