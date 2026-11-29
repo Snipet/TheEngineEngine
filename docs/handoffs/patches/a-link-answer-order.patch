@@ -1,0 +1,157 @@
+From 864857d4c1b7be4e9aa7a210955b3d4454c36428 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 02:35:42 +0000
+Subject: [PATCH] assistant: the link ends a call before it answers it (a call
+ read as running after its answer)
+
+McpLink::work wrote a call's answer, then cleared running_ and
+view_.running: anyone who read view() on the answer could see the call still
+running. X's tier at 50aa4a1e saw it once (McpTest.cpp:912, the X-063 guard
+case, under 4 jobs); reproduced here 2 of 45 runs of that case beside four
+busy loops, 0 of 15 on a quiet box. The link now clears both first. A cancel
+that lands between the clearing and the answer is told "not found" (nothing to
+stop; the answer still comes), not "cancelled" for a call that ran to its end.
+
+A new case pins the order deterministically, with no seam in the link: a
+peer asks for builds and never reads, until the socket holds the link's write
+of an answer. The held write is seen directly: the call counted (remember(),
+just before the answer) and its answer not all arrived a second later, with
+nothing more arriving (the peer's unread bytes peeked, not read). view() is
+read then, 1.1 s into a write the link gives up on at 5 s (SO_SNDTIMEO). The
+old order: running every time (4 of 4 runs fail); the new: never (3 of 3
+quiet, 0 of 15 under load).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/src/McpLink.cpp   | 12 ++++---
+ tests/assistant/McpTest.cpp | 71 ++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 78 insertions(+), 5 deletions(-)
+
+diff --git a/assistant/src/McpLink.cpp b/assistant/src/McpLink.cpp
+index 187f0f4..d743018 100644
+--- a/assistant/src/McpLink.cpp
++++ b/assistant/src/McpLink.cpp
+@@ -484,14 +484,18 @@ namespace tee::assistant
+                 r = Result{true, {{"error", "the app could not complete this call; nothing more was done"}}};
+             }
+             remember(*job, r);
+-            answer(*job->client, job->id,
+-                   {{"content", json::array({{{"type", "text"}, {"text", r.text()}}})}, {"isError", r.isError}});
++            // done before it is answered: whoever reads view() on the answer sees the call ended (a late cancel for
++            // it finds nothing to stop, and the answer is written all the same)
+             {
+                 std::lock_guard<std::mutex> lock(jobMutex_);
+                 running_.reset();
+             }
+-            std::lock_guard<std::mutex> lock(viewMutex_);
+-            view_.running = false;
++            {
++                std::lock_guard<std::mutex> lock(viewMutex_);
++                view_.running = false;
++            }
++            answer(*job->client, job->id,
++                   {{"content", json::array({{{"type", "text"}, {"text", r.text()}}})}, {"isError", r.isError}});
+         }
+     }
+ 
+diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
+index 68e71d3..edc0400 100644
+--- a/tests/assistant/McpTest.cpp
++++ b/tests/assistant/McpTest.cpp
+@@ -10,7 +10,9 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
+ #include <stdexcept>
++#include <vector>
+ 
+ #include <sstream>
+ 
+@@ -19,6 +21,7 @@
+ #if !defined(_WIN32)
+  #include <csignal>
+  #include <poll.h>
++ #include <sys/ioctl.h>
+  #include <sys/stat.h>
+  #include <sys/wait.h>
+  #include <unistd.h>
+@@ -909,7 +912,73 @@ TEST_CASE("assistant: a fault during a call from Claude Desktop answers that cal
+     const json good = bridge.ask(&app.rig, 3, "tools/call", {{"name", "get_status"}}, 10.0);
+     REQUIRE(good.contains("result"));
+     CHECK(good["result"]["isError"] == false);
+-    CHECK_FALSE(app.link.view().running);
++    CHECK_FALSE(app.link.view().running);   // (the order that makes this hold: the case below)
++}
++
++TEST_CASE("assistant: the link ends a call before it answers it, so an answer never finds its call running",
++          "[assistant][sharedsim]")
++{
++    // A peer that asks and never reads: the link's answers fill the socket until one cannot be written, and the worker
++    // waits inside that write. What view() says then is what anyone reading it on an answer would see. Ended first,
++    // nothing runs; answered first, the call that cannot be answered is still "running", every time.
++    // Two facts of the platform it rests on: (a) the socket's buffers fill (here after some 170 builds; on macOS, whose
++    // buffers are smaller, sooner); (b) a held write is seen directly: a call is counted (remember()) just before its
++    // answer is written, so a call counted whose answer has not all arrived a second later, with nothing more arriving,
++    // is a write the socket holds. The link gives up on a held write after 5 s (SO_SNDTIMEO, the peer dropped): the
++    // case reads view() 1 s into it. A false "held" needs the link's worker stalled for a second between counting a
++    // call and writing its answer.
++    const LinkDir held("order");
++    App app("mcp-order", held.path);
++    std::string why;
++    REQUIRE(app.link.start(why));
++    const int fd = wire::connectTo(held.path, why);
++    INFO(why);
++    REQUIRE(fd >= 0);
++    std::atomic<bool> stop{false};
++    std::thread frames([&] {
++        while (!stop.load())
++        {
++            app.rig.frame();
++            std::this_thread::sleep_for(std::chrono::milliseconds(1));
++        }
++    });
++    const auto unread = [fd] {
++        int n = -1;
++        return ioctl(fd, FIONREAD, &n) == 0 ? n : -1;
++    };
++    // the answers arrived whole, counted without reading them
++    const auto answered = [&] {
++        std::vector<char> peek(static_cast<std::size_t>(std::max(unread(), 0)) + 1);
++        const ssize_t n = recv(fd, peek.data(), peek.size(), MSG_PEEK | MSG_DONTWAIT);
++        return n <= 0 ? std::uint64_t{0} : static_cast<std::uint64_t>(std::count(peek.begin(), peek.begin() + n, '\n'));
++    };
++    bool stuck = false;
++    for (std::uint64_t id = 1; id <= 2000 && !stuck; ++id)
++    {
++        const std::string ask = "{\"id\":" + std::to_string(id) + ",\"method\":\"call\",\"params\":{\"name\":\"get_build\"}}\n";
++        REQUIRE(wire::sendAll(fd, ask.data(), ask.size()));
++        // counted: within its job's 2 s (an untaken job is abandoned and answered)
++        auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
++        while (app.link.view().calls < id && std::chrono::steady_clock::now() < until)
++            std::this_thread::sleep_for(std::chrono::milliseconds(1));
++        REQUIRE(app.link.view().calls >= id);
++        // and its answer here whole, or held in the write
++        until = std::chrono::steady_clock::now() + std::chrono::seconds(1);
++        while (answered() < id && std::chrono::steady_clock::now() < until)
++            std::this_thread::sleep_for(std::chrono::milliseconds(1));
++        if (answered() < id)
++        {
++            const int bytes = unread();
++            std::this_thread::sleep_for(std::chrono::milliseconds(100));
++            stuck = unread() == bytes;   // nothing more arriving: held
++        }
++    }
++    INFO("calls answered before the socket filled: " << app.link.view().calls << "; bytes unread: " << unread());
++    REQUIRE(stuck);   // the answers filled the socket
++    CHECK_FALSE(app.link.view().running);   // 1.1 s into a held write the link drops at 5 s
++    close(fd);   // the write fails, the worker goes on
++    stop = true;
++    frames.join();
+ }
+ 
+ TEST_CASE("assistant: a build's name that is not UTF-8 reaches Claude Desktop replaced, and the app lives (X-063)",
+-- 
+2.43.0
+
