@@ -1,4 +1,4 @@
-From cd00a911afa71410f085af73b30921c01effef7d Mon Sep 17 00:00:00 2001
+From 06183b0a7ca691d370e9e05930950ff5ed66ae1b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:35:12 +0000
 Subject: [PATCH] ui: the frame's half of U2's ENGINE sidebar: action rows as
@@ -566,11 +566,11 @@ index 71e6d2c0..dd435c50 100644
 -- 
 2.43.0
 
-From 5e960efb89c7d6f3ec3b891d7642a5423a8c612d Mon Sep 17 00:00:00 2001
+From 320194dc1fbdc225453d5b8f8f2f7e6361478603 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:44:07 +0000
-Subject: [PATCH] ui: the frame wires J2's action rows: the remake deferred to
- the tick, the keys back on the row, absents searched across pages
+Subject: [PATCH 1/2] ui: the frame wires J2's action rows: the remake deferred
+ to the tick, the keys back on the row, absents searched across pages
 
 On J2's kit commit (a page's results, actions and absent fields), per the
 seam agreed with J2 on 29 Nov.
@@ -904,6 +904,263 @@ index 0f47f846..f37c7bdd 100644
  
          // funkgui::Panel
          void attach(funkgui::HostServices& host) override { host_ = &host; }
+-- 
+2.43.0
+
+
+From 6097b89adf1248f4974a658c6efdf6bfbbe73977 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:03:20 +0000
+Subject: [PATCH 2/2] ui: "not read" stated once, on the page: J2's absent
+ lines are the declaration; Workspace::notRead() goes
+
+The lead's ask, 29 Nov: a page's `absent "path" "reason"` line (J2's
+element) and Workspace::notRead() said the same fact twice and would
+drift. One source now, the lead's lean, put to J2 at 16:57.
+- Workspace::notRead() is removed. A workspace's own page writes its own
+  `absent` lines, with their reason.
+- The frame's generated pages write `absent "path" "Not read by this
+  build."` for each sectionOmits() path. A workspace without a page of
+  its own says it there, once, and the search answers it.
+- AppFrame::fieldsNotRead() keeps its name and signature (J2's
+  build.frame half unchanged). It now collects the absent entries of
+  every page of every workspace with nothing selected, the walk of
+  fieldsShown().
+- Handoff: on the real Spec rest_ is { voices }. U2 found voices.* on no
+  page with its own page; my first probe misread VOICES as one of engine's
+  tables. The mend from the earlier commit covers it.
+frame.inspector.notread restated on the absent lines:
+- Fails with fieldsNotRead() returning {} (bore, stroke unreached).
+- Fails with the generated pages not writing their absent lines (the
+  same).
+Both edits tried.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ docs/handoffs/u1-frame.md     | 11 ++++++----
+ tests/ui/views/FrameTests.cpp | 28 ++++++++++++++----------
+ ui/app/AppFrame.cpp           | 41 ++++++++++++++++++++++-------------
+ ui/app/AppFrame.h             |  5 +++--
+ ui/app/Workspace.h            | 13 +++++------
+ 5 files changed, 59 insertions(+), 39 deletions(-)
+
+diff --git a/docs/handoffs/u1-frame.md b/docs/handoffs/u1-frame.md
+index 78f4aee8..83340b47 100644
+--- a/docs/handoffs/u1-frame.md
++++ b/docs/handoffs/u1-frame.md
+@@ -98,11 +98,14 @@ the seam agreed with J2):**
+   the keys (or a controller), the keys go back to that action's row (J2's `RowsPage::focusAction`, `Panes::giveKeys`).
+   Wired: every Rows page's `setOnAction` calls `AppFrame::inspectorAction`; each page's search also answers the other
+   pages' `absent` fields (`setAbsent`).
+-- `Workspace::notRead()` (virtual, default none): Spec paths the build, as it is now, does not read. The generated
+-  pages leave them out as they do `sectionOmits()`; `AppFrame::fieldsNotRead()` counts both, so "every field on some
+-  page" reads: a non-hidden field is shown OR declared not read (frame.inspector.notread; J2's build.frame the same).
++- NOT READ, one statement (the lead and J2, 29 Nov): a page's own `absent "path" "reason"` lines (J2's element) are the
++  declaration; there is no Workspace::notRead(). The generated pages write one (`"Not read by this build."`) for each
++  `sectionOmits()` path. `AppFrame::fieldsNotRead()` collects them over every page of every workspace with nothing
++  selected (fieldsShown's walk), so "every field on some page" reads: a non-hidden field is shown OR said absent
++  (frame.inspector.notread; J2's build.frame the same).
+ - A workspace with a page of its own (inspectorPage() with nothing selected) on ENGINE still gets rest_ (the sections
+-  no workspace names) as generated pages after its own. rest_ is empty on the real Spec today (29 Nov).
++  no workspace names) as generated pages after its own. On the real Spec rest_ is { voices } (29 Nov: U2 found voices.*
++  on no page with its own page; my first probe misread VOICES as one of engine's tables).
+ - `WorkspaceSlot::make`: a slot's own workspace (a test's frame), before the registered one.
+ Tests: frame.inspector.action, frame.inspector.press (a real click and Return through J2's Rows), frame.inspector.notread,
+ frame.inspector.rest, each with the edit it fails under in its comment, each edit tried.
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 7faa1fbd..00e7f1d5 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -1505,7 +1505,8 @@ namespace
+     // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
+     // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
+     // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
+-    // are not read (notRead); any other layout for one's own, which reads them. Its actions:
++    // are not read (its page's `absent` lines say so: the one statement, J2's element; with the frame's generated pages
++    // instead, sectionOmits); any other layout for one's own, which reads them. Its actions:
+     //   "toList"    writes engine.layout 0 and engine.compression + 1 (two writes: ONE step of undo, the frame's gesture)
+     //   "toOwn"     writes engine.layout 3 inside a gesture of its own (nested in the frame's: still one step)
+     //   "refuse"    writes nothing (a refusal: no step)
+@@ -1538,14 +1539,17 @@ namespace
+                                         + " help=\"An engine from the layout list\" ;"
+                                         + " action \"toOwn\" \"MY OWN\"" + (fromList() ? "" : " lit=1")
+                                         + " help=\"An engine of one's own\" ; } ;";
++            const std::string absent = fromList() ? std::string(" absent \"engine.bore\" \"Your own engine's: press MY OWN\" ;")
++                                                        + " absent \"engine.stroke\" \"Your own engine's: press MY OWN\" ;"
++                                                  : std::string();
+             const std::size_t open = g.find('{');
+             if (open != std::string::npos)
+-                g.insert(open + 1, actions);
++                g.insert(open + 1, actions + absent);
+             return g;
+         }
+-        std::vector<std::string> notRead() const override
++        std::vector<std::string> sectionOmits(const std::string& sec) const override
+         {
+-            return fromList() ? std::vector<std::string>{ "engine.bore", "engine.stroke" } : std::vector<std::string>{};
++            return sec == "engine" && fromList() ? std::vector<std::string>{ "engine.bore", "engine.stroke" } : std::vector<std::string>{};
+         }
+         std::uint64_t inspectorKey() const override { return fromList() ? 1 : 2; }
+         bool inspectorAction(const std::string& id) override
+@@ -1733,12 +1737,12 @@ namespace
+         return 0;
+     }
+ 
+-    // Fields a workspace says the build does not read now (Workspace::notRead) need no page: they are counted
+-    // (AppFrame::fieldsNotRead) and every other non-hidden field is still on some page; a field neither shown nor
+-    // declared not read is still caught; the frame's generated pages leave the not-read fields out too; when the build
+-    // reads them again they are on the page.
+-    // Fails under: fieldsNotRead() returning {} (bore and stroke then unreached), or the generated pages not leaving
+-    // notRead() out (bore shown though declared not read).
++    // Fields a page says are absent in this build's state (J2's `absent "path" "reason"` lines, the one statement of it:
++    // the lead and J2, 29 Nov) need no row: they are counted (AppFrame::fieldsNotRead) and every other non-hidden field
++    // is still on some page; a field neither shown nor said absent is still caught, by name; the frame's generated pages
++    // write an absent line for each sectionOmits() path; when the build reads them again they are on the page.
++    // Fails under: fieldsNotRead() returning {} (bore and stroke then unreached), or the generated pages leaving out
++    // sectionOmits() without their absent lines (bore then unreached).
+     VIEW_TEST(testFrameInspectorNotRead, "frame.inspector.notread")
+     {
+         seamOwnPage = true;
+@@ -1763,13 +1767,15 @@ namespace
+             CHECK_MSG(rig.unreached() == std::vector<std::string>{ "engine.rod" }, "unreached: " + joined(rig.unreached()));
+             seamDropRod = false;
+         }
+-        // The frame's generated pages (no page of its own) leave out what notRead() names.
++        // The frame's generated pages (no page of its own) leave out what sectionOmits() names, and say it absent.
+         seamOwnPage = false;
+         {
+             SeamRig rig;
+             rig.demo.doc.set(rig.at("engine.layout"), 0.0);
+             rig.host->tick(3);
+             CHECK(!rig.onPage("engine.bore") && rig.onPage("engine.rod"));
++            const std::vector<int> nr = rig.frame->fieldsNotRead();
++            CHECK(std::find(nr.begin(), nr.end(), rig.at("engine.stroke")) != nr.end());
+             CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
+         }
+         seamOwnPage = true;
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index b9e03ba5..967483bb 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -743,23 +743,28 @@ namespace tee::ui
+                 ch = ' ';
+         // A section's numbers, switches and menus on a page (or several), and each of its tables (a map, a curve) on a page
+         // of its own: the inspector is narrow, and a table wants all of it. What the workspace says the build does not
+-        // read now (sectionOmits, notRead) has no row.
++        // read now (sectionOmits) has no row; the section's first page says so, an `absent` line each (J2's element).
+         const auto generated = [&](const std::vector<std::string>& secs) {
+-            const std::vector<std::string> notRead = ws.notRead();
+             for (const std::string& sec : secs)
+             {
+                 std::vector<int> scalars, tables;
+-                std::vector<std::string> omits = ws.sectionOmits(sec);
+-                omits.insert(omits.end(), notRead.begin(), notRead.end());
++                const std::vector<std::string> omits = ws.sectionOmits(sec);
++                std::string absent;
+                 for (const int f : sectionFields(doc_, sec))
+                     if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
+                         (doc_.info(f).table() ? tables : scalars).push_back(f);
++                    else
++                        absent += " absent \"" + doc_.info(f).path + "\" \"Not read by this build.\" ;";
+                 const auto split = scalars.empty() ? std::vector<std::vector<int>>{} : splitPages(doc_, scalars, 60);
+                 const std::vector<std::string> notes = ws.sectionNotes(sec);
+                 for (std::size_t k = 0; k < split.size(); ++k)
++                {
++                    std::string gui = withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{});
++                    if (const std::size_t open = gui.find('{'); k == 0 && open != std::string::npos)
++                        gui.insert(open + 1, absent);
+                     pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
+-                                       withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{}),
+-                                       nullptr, nullptr });
++                                       std::move(gui), nullptr, nullptr });
++                }
+                 for (const int f : tables)
+                 {
+                     const FieldInfo& info = doc_.info(f);
+@@ -2154,21 +2159,27 @@ namespace tee::ui
+ 
+     std::vector<int> AppFrame::fieldsNotRead()
+     {
+-        // What each says depends on the build as it is, not on which is shown: none is shown for it.
++        // The pages' own `absent` lines: the one statement of it (the lead and J2, 29 Nov). The walk is fieldsShown's.
++        const int wasShown = shown_;
++        const std::string wasSelected = selection_.path();
+         std::set<int> out;
+         for (int w = 0; w < workspaceCount(); ++w)
+         {
+-            const Workspace& ws = workspace(w);
+-            std::vector<std::string> paths = ws.notRead();
+-            for (const std::string& sec : sectionsOf(w))
++            show(w);
++            selection_.clear();
++            pagesFor_.clear();
++            makeInspector();
++            arrange();
++            for (const Page& page : pages_)
+             {
+-                const std::vector<std::string> o = ws.sectionOmits(sec);
+-                paths.insert(paths.end(), o.begin(), o.end());
++                const Outline outline = page.rows ? page.rows->absent() : outlineOf(*page.panel, doc_);
++                for (const OutlineEntry& e : outline)
++                    if (e.kind == OutlineEntry::Kind::absent && e.field >= 0)
++                        out.insert(e.field);
+             }
+-            for (const std::string& p : paths)
+-                if (const int f = doc_.find(p); f >= 0)
+-                    out.insert(f);
+         }
++        show(wasShown);
++        selection_.select(wasSelected);
+         return { out.begin(), out.end() };
+     }
+ 
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 4df1399a..3ac12040 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -218,8 +218,9 @@ namespace tee::ui
+         // Every field an inspector page shows a control or a widget for, by the document's index, over every workspace
+         // with nothing selected (it shows each in turn and comes back): every field that is not hidden must be in it.
+         std::vector<int> fieldsShown();
+-        // Every field a workspace says the build, as it is now, does not read (Workspace::notRead, sectionOmits), by the
+-        // document's index, over every workspace: such a field needs no page.
++        // Every field an inspector page says is absent in the build as it is now (J2's `absent "path" "reason"` lines: a
++        // workspace's own page writes them, the generated pages write one for each sectionOmits() path), by the document's
++        // index, over every workspace with nothing selected (each shown in turn, as fieldsShown): such a field needs no row.
+         std::vector<int> fieldsNotRead();
+         // A press on the inspector's action row `id` (J2's `action` element, RowsPage::setOnAction): the shown workspace's
+         // inspectorAction, in one gesture (one step of undo, none when it writes nothing). The inspector is made again on
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index dd435c50..74be2556 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -454,19 +454,18 @@ namespace tee::ui
+         virtual std::vector<std::string> sectionNotes(const std::string& /*section*/) const { return {}; }
+         // Fields of a section the frame's generated page leaves out in this build: read by nothing, so no row a person
+         // could touch to no effect (the lead, 26 Nov: the cam dial a Lab piston build does not read). Paths; none: none.
++        // The page says so itself: an `absent` line for each (J2's element: the search answers it), which is what
++        // AppFrame::fieldsNotRead counts. A workspace's OWN page writes its own `absent "path" "reason"` lines: one
++        // statement of each fact, on the page, with its reason (the lead and J2, 29 Nov).
+         virtual std::vector<std::string> sectionOmits(const std::string& /*section*/) const { return {}; }
+-        // Spec paths of its sections that the build, in its present state, does not read (U2's ENGINE: bore and stroke in
+-        // an engine from the layout list), so its own page can leave their rows out and the frame's "every field on some
+-        // page" check still holds (AppFrame::fieldsNotRead). The frame's generated pages leave them out too. None: none.
+-        virtual std::vector<std::string> notRead() const { return {}; }
+         // A press on an action row of its own page (J2's `action "id" "LABEL"` element, through RowsPage::setOnAction):
+         // do it. The frame opens one gesture around the call, so all it writes is ONE step of undo (Build::undoStep); to
+         // refuse, write nothing (no step) and say why in the page's own text (moving inspectorKey()). The frame then makes
+         // the inspector again on the same page. True: done. Default: no actions.
+         virtual bool inspectorAction(const std::string& /*id*/) { return false; }
+-        // Moves when what inspectorPage(), sectionNotes(), sectionOmits() or notRead() give would change though the
+-        // selection did not (a value elsewhere decides them: VALVES' valve.model): the frame makes the inspector again,
+-        // on the same page where it still has it. Default: never.
++        // Moves when what inspectorPage(), sectionNotes() or sectionOmits() give would change though the selection did not
++        // (a value elsewhere decides them: VALVES' valve.model): the frame makes the inspector again, on the same page
++        // where it still has it. Default: never.
+         virtual std::uint64_t inspectorKey() const { return 0; }
+         // Whether the dyno ribbon is under the inspector (not on DYNO and DRIVE).
+         virtual bool ribbon() const { return true; }
 -- 
 2.43.0
 
