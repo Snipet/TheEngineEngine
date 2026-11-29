@@ -3080,6 +3080,32 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 06:35 UTC, the lead: X's push of the ruled judge is f4788590; its soak is RUNNING (by hand: run 46233999457); `main` holds until it is green.**
+- **Two hours lost**: X's machine restarted about 04:15Z, 28 of 138 cases into its final play; X's turn had ended on a
+  background play, so nothing woke it. The steward noticed at 06:00 that no soak had started; the lead messaged X. The
+  disk had held everything. Rule for tonight, said to X: work goes on the branch as a patch file before a long play,
+  and a turn does not end on a background play. The lead cut the final play to what proves the records (the 8 cases
+  holding the 14 rows, and the 10 targets cases): all pass, each of the 10 new records holds its row, every row line
+  equal to the earlier whole plays apart from the status the records change.
+- **The push**: `128d10c3..f4788590` at 06:31:35Z (X). `tests/sim/combo` (the judge as ruled, `BoundRulesTest.cpp`,
+  `Known.h` with 10 new records and one restated), `docs/testing.md` (the control rule, the bound, the floors as
+  measured, rule 4 now covering a change of judge, 5154 s), the patch file and X's pages. X's default tier with it: 594
+  of 594; lint ok.
+- **The soak tag did not start a soak**: `build.yml:157` matches `[soak]` only on a line of its own, and X put it at the
+  end of the subject line. X did not rewrite the commit or push anything to kick CI; on the lead's word it sent the
+  by-hand dispatch the workflow documents (tier soak, linux-x64). **Run 46233999457** (workflow_dispatch) on f4788590:
+  `linux-x64-soak` started 06:33:26Z. The push's own run, 46233870799: Linux, macOS and Windows started 06:31:44Z.
+- **The lead's checks on f4788590**: gated trees unchanged (sim 22314cde, host ef1715f6, tools 7c3e4d59); descends from
+  `main`; the pushed `tests/sim/combo` differs from the patch the lead read and broke (b2b0f320) only in `Known.h` and a
+  print-only "(from N copies)" on the reference line; `combo.fast-1..3` and `fast-tags` 4/4 in the lead's tree (plain
+  `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found). `Known.h`'s records read against the steward's counts before
+  the push: they match (X-077: the lift on the pull without boost, ECU or car model, a finding at 5 v 0; X-078: a cut
+  on the flip timeline, a sometimes-row; the flips under X-053; the three tour lifts under X-048).
+- **Predictions for the soak** (X): 0 rows over that `Known.h` lacks; 139 of 251 records silent; the wall 5154 s plus or
+  minus 300 (so the job should end near 07:59Z). The steward reads it by row.
+- **`main`** stays at 7d2d91b9 and moves ONCE, to f4788590, when run 46233870799's three platform jobs AND the soak of
+  run 46233999457 are green; card A's link fix (ee4a4c5b) goes with it. Then `main`'s own run is read.
+
 **29 Nov 04:01 UTC, the lead: A CORRECTION to the entry below (the ruling of 03:59): its reason (2) was wrong. The go stands.**
 - **What the lead wrote**: "where a reference's copies spread more than two to one the bound is its highest copy, and a
   sixth copy passes the highest of five about five times in six, near 3 of 17". **What the steward then found** (asked
