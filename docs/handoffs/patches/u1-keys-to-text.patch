@@ -1,4 +1,4 @@
-From a631fabc2b29905536a4a16989f5fd7ab11c6431 Mon Sep 17 00:00:00 2001
+From edcdb278b7d2e5983dda384478cace6c18f8471d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 17:53:42 +0000
 Subject: [PATCH 1/2] ui/kit: Cmd/Ctrl+A selects all in a TextField;
@@ -67,7 +67,7 @@ index 87714441..348b6008 100644
 2.43.0
 
 
-From 1341858edc8f57a333f8def9f366f343a9fb41d8 Mon Sep 17 00:00:00 2001
+From cad992193a6bc4b129febfca3900ead816e3c781 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 17:53:42 +0000
 Subject: [PATCH 2/2] ui: the frame says by one rule when the keyboard is with
@@ -76,49 +76,61 @@ Subject: [PATCH 2/2] ui: the frame says by one rule when the keyboard is with
 The owner's report of 29 Nov, item 3 (docs/handoffs/owner-desktop-link-
 report.md), U1's half, the seam agreed with B: B's Shown::keysToText calls
 it, and the app's event order gives the driver no key while it is true.
-On J2's kit commit (Board::innerPanel, TextField's select-all).
+On J2's kit commit (Board::innerPanel, TextField's select-all), on the
+landed sidebar stack.
 - AppFrame::keysToText(): ONE rule. The item holding the keys anywhere
-  down the focus says Item::takesAllKeys(): the frame's own items, then
-  the pane with the keys (Panes::keysPane), a Rows page or a workspace
-  (Board), or a field page (GuiPanel).
+  down the focus says Item::takesAllKeys(): the frame's own items (the ask
+  and key dialogs, the chat's slot), then the pane with the keys
+  (Panes::keysPane), a Rows page or a workspace (Board), or a field page
+  (GuiPanel).
   - True while a value or the rows' search is typed, while GARAGE's Save
-    As, Notes or Search is typed, while the chat's line has the keys, and
-    while the ask or key dialog is open.
-  - Every text-taking item already says takesAllKeys while editing (how
-    it gets Tab and Escape), so a new one is covered by what it already
-    needs.
-- For a test that types (B's, through real SDL events): openTextEntry(
-  title), openInspectorValue(path) and openInspectorSearch() open one by a
-  press through the frame's own pointer handling; textEntryText(title)
-  reads it.
+    As, Notes or Search is typed, while the chat holds the keys (card A's
+    ChatView takes every key: a letter goes into its line), and while a
+    dialog is open.
+  - Any other Panel answers false. None holds a text entry today: every
+    workspace is a Board, and only the frame has an inner Panel.
+- For a test that types (B's, through real SDL events):
+  openTextEntry(title), openInspectorValue(path) and openInspectorSearch()
+  open an entry as a person would. The value's row is wheeled into view
+  first, the rows' ease settled between notches; then a press through the
+  frame's own pointer handling. textEntryText(title) reads it.
+- Each says what came of it (AppFrame::Opened: typing, none, outOfView,
+  notTyping; openedWords), so a failure names its step. The lead lost 20
+  minutes to a bool that could not tell "not in view" from "not typing".
 Why a space was lost (found; B mends it in the loop): FunkGui's desktop
 host drops the space from SDL's text event (DesktopInput.h:26) because it
 delivers it as the key press. The app's loop gave every key press to the
 driver first (app/Main.cpp:508-512), and Space is the handbrake. Return in
 Save As the same.
-Test frame.keys.text, on the real rail: keysToText over the rows' value,
-the search, the question, the key dialog, and GARAGE's Save As, Notes and
-Search, each through the opening calls. In Save As, "abc" then Ctrl+A x is
-"x", Cmd+A y is "y", Home z space End w is "z yw".
-- Fails with keysToText() reduced to the dialogs (rows, search, Save As
-  false).
-- Fails without the kit's select-all ("abcx").
-Both edits tried.
+Tests, each fail-under edit tried:
+- frame.keys.text, on the real rail. keysToText over the rows' value (its
+  row wheeled out of view first, as U2's page has it under the fold), the
+  search, the question, the key dialog, and GARAGE's Save As, Notes and
+  Search. In Save As, "abc" then Ctrl+A x is "x", Cmd+A y is "y", and Home
+  z space End w is "z yw".
+  - Fails with keysToText() reduced to the dialogs.
+  - Fails without the kit's select-all ("abcx").
+  - Fails without the wheel into view ("its row is not in view...").
+- frame.keys.chat: a chat that takes every key, mounted; keysToText while
+  it holds the keys, its line typed ("hi e"); false after a press on the
+  stage.
+  - Fails with the walk starting at the panes, the frame's own items
+    skipped.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
 ---
- tests/ui/views/FrameTests.cpp | 74 ++++++++++++++++++++++++++++++
- ui/app/AppFrame.cpp           | 85 +++++++++++++++++++++++++++++++++++
- ui/app/AppFrame.h             | 15 +++++++
- ui/app/Panes.h                |  1 +
- 4 files changed, 175 insertions(+)
+ tests/ui/views/FrameTests.cpp | 136 ++++++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp           | 121 ++++++++++++++++++++++++++++++
+ ui/app/AppFrame.h             |  27 +++++++
+ ui/app/Panes.h                |   1 +
+ 4 files changed, 285 insertions(+)
 
 diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
-index 03827f75..8af77759 100644
+index 03827f75..f07b4a27 100644
 --- a/tests/ui/views/FrameTests.cpp
 +++ b/tests/ui/views/FrameTests.cpp
-@@ -1506,6 +1506,80 @@ namespace
+@@ -1506,6 +1506,142 @@ namespace
          return 0;
      }
  
@@ -135,8 +147,18 @@ index 03827f75..8af77759 100644
 +        AppFrame& f = *rig.frame;
 +        rig.showWorkspace("engine");
 +        CHECK(!f.keysToText());
-+        // A value typed in the rows: a press on its value box begins typing (openInspectorValue: the test's one call).
-+        CHECK_MSG(f.openInspectorValue("engine.compression"), "a value typed and keysToText() false");
++        // A value typed in the rows: a press on its value box begins typing (openInspectorValue: the test's one call). Its
++        // row first wheeled out of view on purpose (the page to its end), so the call must bring it back: where a row
++        // falls on a page is that page's, not this case's (the lead, 29 Nov: U2's ENGINE page has it under the fold).
++        {
++            const funkgui::Rect room = f.inspectorRect();
++            for (int k = 0; k < 60; ++k)
++                rig.host->wheel(room.centreX(), room.centreY(), -1.0f);
++            rig.host->tick(30);
++            const AppFrame::Opened o = f.openInspectorValue("engine.compression");
++            CHECK_MSG(o == AppFrame::Opened::typing, std::string("engine.compression: ") + AppFrame::openedWords(o));
++            CHECK(f.openInspectorValue("no.such.path") == AppFrame::Opened::none);
++        }
 +        rig.host->tick(2);
 +        CHECK(f.inspectorRows() != nullptr && f.inspectorRows()->rows().typing());
 +        CHECK_MSG(f.keysToText(), "a value typed and keysToText() false");
@@ -144,7 +166,7 @@ index 03827f75..8af77759 100644
 +        rig.host->tick(2);
 +        CHECK(!f.inspectorRows()->rows().typing() && !f.keysToText());
 +        // The rows' search.
-+        CHECK(f.openInspectorSearch());
++        CHECK(f.openInspectorSearch() == AppFrame::Opened::typing);
 +        rig.host->tick(2);
 +        CHECK_MSG(f.keysToText(), "the search typed and keysToText() false");
 +        rig.host->keys("escape");
@@ -169,7 +191,7 @@ index 03827f75..8af77759 100644
 +        // GARAGE's Save As: typed, then Cmd/Ctrl + A and a character replace the whole text; Home and a character go
 +        // before it; a space is typed (Key::space, as the desktop host delivers it).
 +        rig.showWorkspace("garage");
-+        CHECK_MSG(f.openTextEntry("Save as"), "Save as typed and keysToText() false");
++        CHECK_MSG(f.openTextEntry("Save as") == AppFrame::Opened::typing, "Save as typed and keysToText() false");
 +        rig.host->tick(2);
 +        const auto typed = [&] { return f.textEntryText("Save as"); };
 +        rig.host->keys("a,b,c");
@@ -188,11 +210,63 @@ index 03827f75..8af77759 100644
 +        // GARAGE's Notes and Search: the same rule.
 +        for (const char* title : { "Notes", "Search" })
 +        {
-+            CHECK_MSG(f.openTextEntry(title), std::string(title) + " typed and keysToText() false");
++            const AppFrame::Opened o = f.openTextEntry(title);
++            CHECK_MSG(o == AppFrame::Opened::typing, std::string(title) + ": " + AppFrame::openedWords(o));
 +            rig.host->keys("escape");
 +            rig.host->tick(2);
 +            CHECK_MSG(!f.keysToText(), std::string(title) + ": keysToText() still true after Escape");
 +        }
++        CHECK(f.openTextEntry("No such field") == AppFrame::Opened::none);
++        return 0;
++    }
++
++    // A chat that takes every key while it has the keyboard (card A's ChatView: takesAllKeys() always true, a letter
++    // typed there goes into its line), mounted in the frame: keysToText() is true while the chat holds the keys, typed
++    // or not, so no key drives the car then; a press on the stage gives the keys back to the frame (false).
++    class TypingChat final : public tee::ui::Widget
++    {
++    public:
++        explicit TypingChat(uint32_t id) : Widget(id) { title_ = "Chat"; }
++        std::string line;
++        void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
++        void pointerDown(const funkgui::PointerEvent&, funkgui::GestureController&, funkgui::HostServices&) override {}
++        void accessibility(std::vector<funkgui::A11yItem>&) const override {}
++        bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
++        bool focusable() const override { return true; }
++        bool takesAllKeys() const override { return true; }
++        bool key(const funkgui::KeyEvent& e, funkgui::GestureController&) override
++        {
++            if (e.key == funkgui::Key::character)
++                line += static_cast<char>(e.ch);
++            else if (e.key == funkgui::Key::space)
++                line += ' ';
++            return true;
++        }
++
++    protected:
++        const char* kind() const override { return "chat"; }
++    };
++
++    // Fails under: keysToText() not walking the frame's own items (the chat's slot), i.e. its first Board step dropped.
++    VIEW_TEST(testFrameKeysChat, "frame.keys.chat")
++    {
++        FrameRig rig(1280, 800, 2.0f, 4.6, true, true);
++        AppFrame& f = *rig.frame;
++        auto chat = std::make_unique<TypingChat>(f.nextId());
++        TypingChat& c = *chat;
++        f.mountChat(std::move(chat));
++        f.openChat(true);
++        rig.host->tick(5);
++        CHECK(!c.bounds().isEmpty());
++        rig.host->click(c.bounds().centreX(), c.bounds().centreY());
++        rig.host->tick(2);
++        CHECK_MSG(f.keysToText(), "the chat holds the keys and keysToText() is false");
++        rig.host->keys("h,i,space,e");
++        CHECK_MSG(c.line == "hi e", "the chat's line: '" + c.line + "'");
++        const funkgui::Rect stage = f.stageRect();
++        rig.host->click(stage.centreX(), stage.centreY());
++        rig.host->tick(2);
++        CHECK_MSG(!f.keysToText(), "a press on the stage and keysToText() still true");
 +        return 0;
 +    }
 +
@@ -200,10 +274,10 @@ index 03827f75..8af77759 100644
      // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
      // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index 967483bb..4c69fad0 100644
+index 967483bb..0eca8030 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
-@@ -886,6 +886,91 @@ namespace tee::ui
+@@ -886,6 +886,127 @@ namespace tee::ui
          dirty_ = true;
      }
  
@@ -243,7 +317,19 @@ index 967483bb..4c69fad0 100644
 +        }
 +    }
 +
-+    bool AppFrame::openTextEntry(const std::string& title)
++    const char* AppFrame::openedWords(Opened o)
++    {
++        switch (o)
++        {
++            case Opened::typing: return "typing";
++            case Opened::none: return "no such entry on the page shown";
++            case Opened::outOfView: return "its row is not in view and the wheel did not bring it";
++            case Opened::notTyping: return "pressed, but the keyboard is not with a text field";
++        }
++        return "?";
++    }
++
++    AppFrame::Opened AppFrame::openTextEntry(const std::string& title)
 +    {
 +        std::vector<funkgui::A11yItem> items;
 +        accessibility(items);
@@ -251,28 +337,52 @@ index 967483bb..4c69fad0 100644
 +            if (it.title == title && it.role == funkgui::a11yrole::editableText && !it.bounds.isEmpty())
 +            {
 +                pressAt(*this, it.bounds.centreX(), it.bounds.centreY());
-+                return keysToText();
++                return keysToText() ? Opened::typing : Opened::notTyping;
 +            }
-+        return false;
++        return Opened::none;
 +    }
 +
-+    bool AppFrame::openInspectorValue(const std::string& path)
++    AppFrame::Opened AppFrame::openInspectorValue(const std::string& path)
 +    {
-+        const funkgui::Rect r = inspectorValueRect(path);
-+        if (r.isEmpty())
-+            return false;
-+        pressAt(*this, r.centreX(), r.centreY());
-+        return keysToText();
++        RowsPage* rows = inspectorRows();
++        const int f = doc_.find(path);
++        funkgui::Rect row, value;
++        if (rows == nullptr || f < 0
++            || std::find(rows->fields().begin(), rows->fields().end(), f) == rows->fields().end())
++            return Opened::none;
++        // Its row into view as a person brings it: the wheel over the inspector, a notch at a time, the rows' own ease
++        // let settle between notches (they draw where the eased scroll is).
++        const funkgui::Rect room = inspectorRect();
++        const auto whole = [&] {
++            return rows->rows().fieldRect(f, row, value) && value.y >= room.y && value.bottom() <= room.bottom();
++        };
++        for (int notch = 0; notch < 200 && !whole(); ++notch)
++        {
++            rows->rows().fieldRect(f, row, value);
++            funkgui::WheelEvent w;
++            w.x = room.centreX();
++            w.y = room.centreY();
++            w.dy = row.y < room.y ? 1.0f : -1.0f;   // positive: wheel up, the page down to what is above
++            const float before = rows->rows().scroll();
++            wheel(w);
++            rows->tick(1.0f);
++            if (rows->rows().scroll() == before)
++                break;   // at an end: it moves no further
++        }
++        if (!whole())
++            return Opened::outOfView;
++        pressAt(*this, value.centreX(), value.centreY());
++        return keysToText() ? Opened::typing : Opened::notTyping;
 +    }
 +
-+    bool AppFrame::openInspectorSearch()
++    AppFrame::Opened AppFrame::openInspectorSearch()
 +    {
 +        const RowsPage* rows = inspectorRows();
 +        if (rows == nullptr || rows->rows().filterRect().isEmpty())
-+            return false;
++            return Opened::none;
 +        const funkgui::Rect r = rows->rows().filterRect();
 +        pressAt(*this, r.centreX(), r.centreY());
-+        return keysToText();
++        return keysToText() ? Opened::typing : Opened::notTyping;
 +    }
 +
 +    std::string AppFrame::textEntryText(const std::string& title) const
@@ -296,10 +406,10 @@ index 967483bb..4c69fad0 100644
      {
          const std::string title = inspectorTitle(page_);
 diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
-index 3ac12040..1a63d77a 100644
+index 3ac12040..683b2e9e 100644
 --- a/ui/app/AppFrame.h
 +++ b/ui/app/AppFrame.h
-@@ -180,6 +180,21 @@ namespace tee::ui
+@@ -180,6 +180,33 @@ namespace tee::ui
          std::future<bool> ask(std::string question, std::string yes = {}, std::string no = {},
                                std::shared_ptr<const std::atomic<bool>> withdrawn = {});
          bool askOpen() const noexcept { return askDialog_ != nullptr && askDialog_->isOpen(); }
@@ -308,14 +418,26 @@ index 3ac12040..1a63d77a 100644
 +        // workspace, a field page, and so on) says Item::takesAllKeys(). True while a value, a search, a name, a note,
 +        // a key or the chat's line is typed, and while the ask or key dialog is open. While it is, the application's
 +        // loop gives the driver no key (B's half: Controls::setTyping): Return goes to the field, Space types a space.
++        // The walk knows Board (the frame, every workspace, a Rows page), GuiPanel (a field page) and Panes; any other
++        // Panel answers false. None other holds a text entry today (29 Nov): every workspace is a Board, and only the
++        // frame has an inner Panel (its Panes).
 +        bool keysToText() const;
-+        // For a test that types (B's, through real SDL events; frame.keys.text): each opens a text entry as a person's
-+        // press would (a press and a release at its place, through the frame's own pointer handling) and answers
-+        // keysToText() after it. By its accessible title ("Save as", "Notes", "Search": a kit TextField of the shown
-+        // workspace or the frame); the inspector's value of a field path; the inspector's search box.
-+        bool openTextEntry(const std::string& title);
-+        bool openInspectorValue(const std::string& path);
-+        bool openInspectorSearch();
++        // For a test that types (B's, through real SDL events; frame.keys.text): each opens a text entry as a person
++        // would (the wheel over the inspector to bring a value's row into view; a press and a release at its place,
++        // through the frame's own pointer handling) and says what came of it, so a failure says which step failed. By
++        // its accessible title ("Save as", "Notes", "Search": a kit TextField of the shown workspace or the frame); the
++        // inspector's value of a field path; the inspector's search box.
++        enum class Opened
++        {
++            typing,      // pressed, and keysToText() is true
++            none,        // no such entry: no field of that path, no row for it on the page shown, no such title
++            outOfView,   // its row could not be brought into view (the wheel ran out)
++            notTyping    // pressed, and keysToText() is still false
++        };
++        static const char* openedWords(Opened o);
++        Opened openTextEntry(const std::string& title);
++        Opened openInspectorValue(const std::string& path);
++        Opened openInspectorSearch();
 +        // A text entry's text now, by its accessible title (as typed while it is open, else what it shows); "" when none.
 +        std::string textEntryText(const std::string& title) const;
          AskDialog* askDialog() const noexcept { return askDialog_; }
