@@ -1,7 +1,7 @@
 From 00ad966f49dbfb09a1112d0b3a7b59e03701935a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:30:58 +0000
-Subject: [PATCH 1/4] ui/engine: one size function as the model works it,
+Subject: [PATCH 1/5] ui/engine: one size function as the model works it,
  DERIVED and the block's line from it; the sidebar's logic and four actions
 
 engine::sizeOf mirrors engine.fm's sizing (the 30 cc..5 L hold, the ratios'
@@ -1454,7 +1454,7 @@ index 0472220b..1016a74c 100644
 From 10b8c675e7495e7250768c19cd69ddbfdda4e668 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:35:38 +0000
-Subject: [PATCH 2/4] ui/engine: MY OWN ENGINE says, in figures, the own engine
+Subject: [PATCH 2/5] ui/engine: MY OWN ENGINE says, in figures, the own engine
  it would replace, and a two-stroke it ends
 
 The lead's condition (29 Nov): the line under the button names an earlier own
@@ -1735,7 +1735,7 @@ index d759599e..02ba01ac 100644
 From 24e30097d7e0bae78d6e3134c1ef266000b7a036 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:55:44 +0000
-Subject: [PATCH 3/4] ui/engine: the sidebar page on J2's rows kinds: two
+Subject: [PATCH 3/5] ui/engine: the sidebar page on J2's rows kinds: two
  buttons, one way of sizing live, the size as results, the rest absent with
  its reason
 
@@ -2471,7 +2471,7 @@ index 8a6c2b14..36e0afc0 100644
 From 4890e0acdcf0899501a13cecc3551345d12c3e9f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 17:02:33 +0000
-Subject: [PATCH 4/4] ui/engine: the page's buttons pressed through the frame
+Subject: [PATCH 4/5] ui/engine: the page's buttons pressed through the frame
  (U1's inspectorAction): one undo step, a refusal said on the page; every
  hidden field absent with its reason
 
@@ -2618,6 +2618,108 @@ index fe9adaad..467361ca 100644
          mutable Model model_;
          mutable std::uint64_t modelRevision_ = 0;
          mutable bool modelMade_ = false, limiterFromTelemetry_ = false;
+-- 
+2.43.0
+
+
+From 6d890665ac8559dafa5a01a96ebcab2059d646f1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:31:07 +0000
+Subject: [PATCH 5/5] ui/engine: no second Displacement row where the dial is
+ the input (In cc, or Runs as when the hold moves it); the note under the
+ buttons one line
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ tests/ui/build/EngineSidebarTests.cpp |  7 +++++++
+ ui/views/engine/EngineModel.cpp       |  1 +
+ ui/views/engine/EngineModel.h         |  1 +
+ ui/views/engine/EngineSidebar.cpp     | 22 +++++++++++++++++++---
+ 4 files changed, 28 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/build/EngineSidebarTests.cpp b/tests/ui/build/EngineSidebarTests.cpp
+index 59dbeb0a..b2d039cf 100644
+--- a/tests/ui/build/EngineSidebarTests.cpp
++++ b/tests/ui/build/EngineSidebarTests.cpp
+@@ -408,6 +408,13 @@ namespace
+         f.show(f.find("engine"));
+         f.selection().clear();
+         rig.host->tick(5);
++        // Displacement is the dial in a listed layout: no result row of that name, only what the dial does not say
++        // (the lead, 29 Nov). Fails under: sizeResults giving its "Displacement" row whatever the input.
++        {
++            const std::string whole = f.workspace(f.shown()).inspectorPage();
++            CHECK_MSG(whole.find("result \"Displacement\"") == std::string::npos, "a second Displacement row on the list's page");
++            CHECK_MSG(whole.find("result \"In cc\" \"2000 cc\"") != std::string::npos, "no cc row");
++        }
+         const std::vector<double> before = values(doc);
+         const std::uint64_t step0 = rig.build->undoStep();
+         CHECK_MSG(f.inspectorAction("toCustom"), "MY OWN ENGINE did nothing");
+diff --git a/ui/views/engine/EngineModel.cpp b/ui/views/engine/EngineModel.cpp
+index 4e68da51..678aab99 100644
+--- a/ui/views/engine/EngineModel.cpp
++++ b/ui/views/engine/EngineModel.cpp
+@@ -534,6 +534,7 @@ namespace tee::ui::engine
+         else if (std::isfinite(litres) && nSize > 0)
+         {
+             z.swept = held(litres * 0.001 / nSize);
++            z.dial = disp;
+             const double k = fieldValue(doc, EF::boreStroke);
+             bs = std::isfinite(k) && k > 0.0 ? std::clamp(k, 0.5, 2.0) : 1.0;
+         }
+diff --git a/ui/views/engine/EngineModel.h b/ui/views/engine/EngineModel.h
+index 2e67ce55..695413fb 100644
+--- a/ui/views/engine/EngineModel.h
++++ b/ui/views/engine/EngineModel.h
+@@ -201,6 +201,7 @@ namespace tee::ui::engine
+         double total = kNaN;        // m^3: the headline: count x swept (a rotary: rotors x chamber, the makers' way)
+         double fourStroke = kNaN;   // m^3: a rotary counted as a four-stroke (two chambers a rotor); else total
+         double bore = kNaN, stroke = kNaN;   // m, as the model works them (NaN for a rotary)
++        double dial = kNaN;         // m^3: the Displacement dial when it is the input (sized by the dials), else NaN
+         bool known() const noexcept { return std::isfinite(total) && total > 0.0; }
+     };
+     EngineSize sizeOf(const FieldDoc& doc);
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index 61fbbc6e..e9b30375 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -549,7 +549,23 @@ namespace tee::ui::engine
+                 out += pages::result("Counted as a four-stroke", litresText(z.fourStroke, ci));
+                 return out;
+             }
+-            out += pages::result("Displacement", litresText(z.total, ci));
++            if (z.byBoreStroke)
++                out += pages::result("Displacement", litresText(z.total, ci));   // worked out: the headline
++            else
++            {
++                // Displacement is the dial above: no second row of that name (the lead, 29 Nov). Only what the dial does
++                // not say: what it runs as when the hold moved it, else the other unit.
++                if (std::isfinite(z.dial) && std::fabs(z.dial - z.total) > 0.5e-6)
++                    out += pages::result("Runs as", litresText(z.total, ci));
++                else if (ci)
++                    out += pages::result("In litres", litresText(z.total, false));
++                else
++                {
++                    char c[48];
++                    std::snprintf(c, sizeof c, "%.0f cc", z.total * 1.0e6);
++                    out += pages::result("In cc", c);
++                }
++            }
+             char each[48];
+             std::snprintf(each, sizeof each, "%.0f cc", z.swept * 1.0e6);
+             out += pages::result(z.count == 1 ? "The cylinder" : "A cylinder", each);
+@@ -598,8 +614,8 @@ namespace tee::ui::engine
+             e.before.push_back(pages::action("toCustom", "MY OWN ENGINE", s.custom,
+                                              help(s.custom ? "Your own cylinders, banks and crank, its bore and stroke."
+                                                            : customWords(doc, Said::does))));
+-            e.before.push_back(pages::words(s.custom ? "Your own engine, based on the layout below."
+-                                                     : "A layout from the list, sized by its displacement."));
++            // one line at the small frame (the lead, 29 Nov: a wrapped note pushed SIZE's results under the fold)
++            e.before.push_back(pages::words(s.custom ? "Your own, on the layout below." : "One of the 17 listed layouts."));
+             if (const std::string warn = s.custom ? presetWords(doc, Said::warns) : customWords(doc, Said::warns); !warn.empty())
+                 e.before.push_back(pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
+             secs.push_back(e);
 -- 
 2.43.0
 
