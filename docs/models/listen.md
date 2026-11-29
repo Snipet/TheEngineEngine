@@ -161,7 +161,8 @@ Since 29 Nov (X-065, the owner's choice B; docs/plan/x065-limiter.md) two things
   first.json: 12 to 19 dB of reduction on the rev limiter, 11 dB at a third of throttle. Since, it is a guard for most
   builds, and still 10 to 16 dB deep on the free rev for the loudest few (the big-bore V8, the flat-plane V8 4.5, the
   rally five, the V12, the high-revving six). first.json at the Tailpipe sits with the other cameras, within about 1 dB
-  of Rear and Side.
+  of Rear and Side. The 11 dB is the Tailpipe camera's (camera 0), not the place's: the Free camera moved to the
+  same spot is not staged, and stands 11 dB over it.
 - **The limiter looks ahead 2 ms** (laD = 192 samples at 96 kHz). The signal is delayed 2 ms; the gain each sample
   needs (0.7 over its peak) is held at its least over the 16-sample parts that cover the next 2 ms, and that hold is
   averaged over 2 ms. So the gain has fallen, along a 2 ms ramp, before a peak leaves, instead of cutting the peak's own
