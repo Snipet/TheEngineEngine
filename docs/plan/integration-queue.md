@@ -3080,6 +3080,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 03:56 UTC, the lead: X's updated patch (b2b0f320) read, built and broken; a CONDITIONAL GO for the `[soak]` push; card A's push green on three platforms.**
+- **Read**: the difference from c58a6215, file by file (`tests/sim/combo` only). (A) every printed bound is
+  `copyBound()`'s, "(raised)" where the highest copy set it, and a reference line names its script; (B)
+  `referenceFits()` is strict: no reference fits only a label the table names "none"; the reference's own row says so
+  (`kReferenceItself`); `SilentKnownTest`'s made verdicts name their script; (C) the targets' baselines are
+  `baselineCopy` through `ownReference`: five copies at the standard nudges, pops 0.3 for a bang, the max form;
+  `boundFromRuns` is gone. The targets' makers capture by value.
+- **Built** in the lead's tree (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found): `combo.fast-1..3` and
+  `fast-tags` 4/4. **Broken, each restored**: `Combo.cpp:1201` (strict) -> `BoundRulesTest.cpp:111, :112, :113`; `:1110`
+  (the targets' nudges) -> `:145`; `:1118` (pops for a bang) -> `:172`; `:1154` (the max form) -> `:32, :34, :54, :62`.
+- **A second measurement of X's targets table**: the lead played the limiters' case (nightly): limiter-0 2.54 of 3.30,
+  limiter-1 3.75 of 3.99, as X's table. limiter-1's five copies read 3.24, 4.18, 2.56, 6.05, 3.89 over the whole run
+  (2.4 to 1): the old "largest of three copies 0.01 K apart" could not hold it.
+- **X's figures under it** (X's plays; Release equals RelWithDebInfo digit for digit over all 138 cases): the 10
+  targets cases all pass at nominal, 0 rows over that `Known.h` lacks; the bang bounds rose 0.68 to 1.16, the plain
+  ones fell 0.24 to 1.27; dog-box's lift (1.22 of 1.83) and limiter-1 (3.75 of 3.99) were over and now pass; the wet
+  rolling start's 1-2 still reads over (3.59 and 4.03 against 2.71), held. 50 reference lines are "(raised)"; no
+  failure was judged against a raised bound. Silent records 139 of 241. **The soak's reference wall: 5154 s** (5031 +
+  100 for the own references + 23 for the targets' copies).
+- **The conditional go** (so the push does not wait for the lead): if the steward's six controls (dog-box, limiter-1,
+  both wet rolling rows, wet-traction-on, launch-control: the baseline's own script at 17 dTs against the new bound)
+  all read 0 or 1 of 17, X writes `Known.h` from the steward's counts by the control rule, plays once for the silent
+  total and pushes with `[soak]`; the lead reads `Known.h` and `docs/testing.md` after it lands; the soak is the gate
+  before `main`. If any control is over in 2 or more of 17, both stop and the lead rules. limiter-1's old "finding" is
+  not carried forward.
+- **Card A's push ee4a4c5b**: run 46220006631 green on Linux, macOS and Windows (macOS's first run of the held-write
+  case, inside `assistant.sim`). It reaches `main` with X's change.
+- `main` holds at 7d2d91b9.
+
 **29 Nov 03:25 UTC, the lead: card A's push ee4a4c5b verified in the lead's tree (the link's order, X-075 in ToolsTest, X-076); its three jobs started; `main` still holds.**
 - **The push** (the lead changed the order: X's push was still an hour away and no run was in flight): 864857d4 (the
   link ends a call before it answers it), f4fe88bb (the case's guard), 0f858b31 (X-075: ToolsTest's held-clock threads
