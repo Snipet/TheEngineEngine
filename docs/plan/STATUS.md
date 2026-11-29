@@ -43,6 +43,19 @@
 
 ## Landed
 
+- **29 Nov 17:01 UTC: `main` moved `f4788590..cf8a66c7`: conversation compaction for the in-app chat** (card A). When a
+  conversation's last response has used 200,000 tokens, the owner's next turn first asks the API for a summary
+  (on-demand compaction, beta `compact-2026-09-04`), keeps the last turn word for word, and carries on; a failure
+  leaves the conversation whole and says the service's reason once. Gate: run 46284841399 green on Linux, macOS and
+  Windows; gated trees unchanged. The owner's own check: `docs/handoffs/a-owner-compaction-check.md`.
+- **29 Nov 15:56 UTC: the owner's ask for the ENGINE view's sidebar** (the Engine and Custom engine modes and the
+  duplicate size controls confuse a new user; the displacement should be in sight): given to U2, design first
+  (`docs/handoffs/u2-engine-sidebar.md`), in `ui/` only.
+- **29 Nov 15:54 UTC: the owner's decisions; a sim window opens.** Places: B (the Tailpipe camera's fixed gain
+  lowered about 11 dB, with the look-ahead limiter), L building it, `sim/` open to L alone until the lead rules on the
+  rest of the window's list (the integrator is stating it). Conversation compaction for the chat: yes, card A writing
+  the design first. The Mac try of Claude Desktop with the app minimised is the owner's
+  (`docs/handoffs/b-owner-mac-wake.md`). `main` stays f4788590 until the window's bake.
 - **29 Nov 09:05 UTC: `main` moved `7d2d91b9..f4788590`.** For the app: the Claude Desktop link ends a call before it
   answers it (card A; a call could read as still running just after its answer, and a cancel in that gap was told it
   had cancelled a finished call). For the tests: the combo judge as ruled after the red soak of 28 Nov (every scenario

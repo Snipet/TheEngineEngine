@@ -1,0 +1,2623 @@
+From c78a37ca844dea19db19d4c304db2daad29b8288 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:30:58 +0000
+Subject: [PATCH 1/4] ui/engine: one size function as the model works it,
+ DERIVED and the block's line from it; the sidebar's logic and four actions
+
+engine::sizeOf mirrors engine.fm's sizing (the 30 cc..5 L hold, the ratios'
+ranges, a rotary's chambers, a refused custom geometry, card T's count, X-079
+and X-080 as they are); DERIVED and the block's title line show it. Fixes the
+displacement DERIVED gave for the rotaries (none) and for x007 (1.34 L where
+the model runs 0.1675 L). EngineSidebar.h: the rows each state's engine reads,
+the reason for each hidden one, and MY OWN ENGINE, FROM THE LAYOUT LIST and the
+two size actions as one edit each. Cases C1 to C5 on the real Spec and the
+running model (ui.build.engine.*), each seen to fail under its edit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ docs/handoffs/u2-engine-sidebar.md            |  51 +++
+ tests/ui/build/EngineSidebarTests.cpp         | 354 +++++++++++++++
+ .../views/golden/engine.frame.large.dpi1.txt  |   6 +-
+ tests/ui/views/golden/engine.frame.large.txt  |   6 +-
+ .../views/golden/engine.frame.small.dpi1.txt  |   6 +-
+ tests/ui/views/golden/engine.frame.small.txt  |   6 +-
+ tests/ui/views/golden/engine.large.dpi1.txt   |   6 +-
+ tests/ui/views/golden/engine.large.txt        |   6 +-
+ tests/ui/views/golden/engine.selected.txt     |   6 +-
+ tests/ui/views/golden/engine.slow.txt         |   6 +-
+ tests/ui/views/golden/engine.stage.dpi1.txt   |   6 +-
+ tests/ui/views/golden/engine.stage.paper.txt  |   6 +-
+ tests/ui/views/golden/engine.stage.txt        |   6 +-
+ .../golden/engine.twostroke.large.dpi1.txt    |   6 +-
+ .../views/golden/engine.twostroke.large.txt   |   6 +-
+ .../golden/engine.twostroke.small.dpi1.txt    |   6 +-
+ .../views/golden/engine.twostroke.small.txt   |   6 +-
+ ui/views/engine/EngineModel.cpp               | 118 ++++-
+ ui/views/engine/EngineModel.h                 |  36 ++
+ ui/views/engine/EngineSidebar.cpp             | 428 ++++++++++++++++++
+ ui/views/engine/EngineSidebar.h               |  48 ++
+ ui/views/engine/EngineWorkspace.cpp           |  33 +-
+ 22 files changed, 1091 insertions(+), 67 deletions(-)
+ create mode 100644 tests/ui/build/EngineSidebarTests.cpp
+ create mode 100644 ui/views/engine/EngineSidebar.cpp
+ create mode 100644 ui/views/engine/EngineSidebar.h
+
+diff --git a/docs/handoffs/u2-engine-sidebar.md b/docs/handoffs/u2-engine-sidebar.md
+index 7d45f8a2..c21c7511 100644
+--- a/docs/handoffs/u2-engine-sidebar.md
++++ b/docs/handoffs/u2-engine-sidebar.md
+@@ -254,3 +254,54 @@ rather than do that.
+ 
+ Pictures for the owner (before and after, density 2, the same states as section 2): `out/ui/u2-engine-sidebar/`,
+ after.* once the code is in.
++
++## 8. Rulings (the lead, 2026-11-29 16:10) and progress
++
++Rulings: a rotary's headline is the makers' figure, rotors x chamber, then "counted as a four-stroke"; MY OWN ENGINE
++writes `redlineSpeed`; the oddities are X-079 and X-080, for D2's next window; J2 builds the result row and the action
++row, U1 the frame's call into the workspace and the every-field check; search answers a hidden row with its reason.
++
++Done (not pushed: code goes on the lead's word), on the tree `build-dev` (preset dev, RelWithDebInfo, TEE_BUILD_APP
++OFF, libsecret and libcurl not found):
++
++- **The one size function**: `engine::sizeOf(doc)` in ui/views/engine/EngineModel.h (with `cylinderOf` now taken from
++  it): the kind, the count, a cylinder's or a chamber's swept volume, the headline total, a rotary's four-stroke volume,
++  the bore and stroke, all as engine.fm works them (the 30 cc..5 L hold, the ratio's two ranges, the rod's 2.2..6 crank
++  radii, a refused custom geometry running the dial's table's count, X-079 and X-080 as they are).
++- **Fault found and fixed: DERIVED's displacement** (and the bore and stroke the section drew) disagreed with the model
++  on three shipped builds: archetypes/rotary-twin-13.json and engines/rotary-3.json showed no displacement at all (now
++  1.31 L, 2 x 654 cc, and 8.64 L, 3 x 2.88 L by X-079), and combo/findings/x007-heavy-piston.json showed 1.34 L where
++  the model runs 0.1675 L (its custom geometry is refused, so the model runs the dial's Single with the custom bore and
++  stroke). The other two kinds in section 2 (a two-stroke sized by the dials, a preset carrying a stale bore and stroke)
++  are in no shipped build; they are a person's edit away, and sizeOf has them right.
++- **The stage**: the block's title line carries the displacement ("V8, 8 cylinders . 5.73 L (5733 cc)"), shorter
++  where it would reach FIRING; DERIVED's DISPLACEMENT and SWEPT A CYLINDER (A CHAMBER for a rotary) are sizeOf's.
++- **The page's logic and the actions**: ui/views/engine/EngineSidebar.h. `liveFields(doc)` (the rows of each state),
++  `hiddenReason(doc, path)` (the line a search for a hidden row answers), and the four actions with their words:
++  `toCustom` / `toCustomWords`, `toPreset` / `toPresetWords`, `sizeByDisplacement`, `sizeByBoreStroke`. **Card A**:
++  these are the functions the assistant's set_fields can call or mirror, so that a switch made there meets the same
++  engine (the lead's point 10).
++- Two choices made in the code, against section 4's text: MY OWN ENGINE always starts from the dial's layout (its
++  words say so), not from custom fields a person left in the build, so that its words are exact (undo brings the earlier
++  ones back); and it writes `cycle` 0, since a cycle of 1 a preset build carries is not read, and the engine must stay
++  the four-stroke it was.
++- **Cases** (tests/ui/build/EngineSidebarTests.cpp), each failing under its edit, each forced once and seen to fail:
++  - C1 ui.build.engine.rows: forced `add("engine.bore")` on a preset's page: "boost/turbo-four.json: engine.bore should
++    not be shown".
++  - C2 ui.build.engine.displacement (ten shipped builds and two edited states, against the running model's vTotal,
++    chamber, work.vBmep, two.vd): forced no 30 cc..5 L hold: "boost/turbo-four.json: 0.030000 against 0.005000"; forced
++    a two-stroke by the layout's count: "engines/two-stroke-road-twin.json: 0.000124 against 0.000247"; and, before the
++    fix, x007 "0.001340 against 0.000167" (the refusal).
++  - C3 ui.build.engine.tocustom (all 17 layouts: cylinders, firing order and intervals, displacement, the model's
++    vTotal, cylinders and redline, the model not refusing it, one undo step): failed before the fix on the V8 flat-plane
++    and the V12 ("1-5-3-7-4-8-2-6 became 1-8-2-6-4-5-3-7": a firing revolution taken from the firing angle alone, where
++    the pins are laid from cylinder 1's bank).
++  - C4 ui.build.engine.topreset: forced `bore` 0 on the way back: "first.json: engine.bore written".
++  - C5 ui.build.engine.untouched (306 shipped builds): forced the LAYOUT page writing `cylinders`:
++    "air-cooled-flat-six-36.json: engine.cylinders: 6 to 8", "the build's file would change".
++  - C6 (the page's text) waits for the page itself (J2's rows, U1's call).
++- **Budget**: the five cases cost about 5 s of `ui.build` (C5 about 3 of them); `ui.build` measures 29.4 s here,
++  against the 30 s a default test may take. It was some 25 s before them.
++
++Waiting on: J2's result row and action row, U1's frame call and every-field check; then the page itself, the
++search's reasons, C6, and the after pictures (first.json among them).
+diff --git a/tests/ui/build/EngineSidebarTests.cpp b/tests/ui/build/EngineSidebarTests.cpp
+new file mode 100644
+index 00000000..71e2ce7e
+--- /dev/null
++++ b/tests/ui/build/EngineSidebarTests.cpp
+@@ -0,0 +1,354 @@
++// tests/ui/build/EngineSidebarTests.cpp: U2's ENGINE sidebar on the real Spec and the real simulator
++// (docs/handoffs/u2-engine-sidebar.md section 7; the functions in ui/views/engine/EngineSidebar.h, EngineModel.h).
++//
++//   ui.build.engine.displacement   the size the interface shows (sizeOf) against the model's own, read from the running
++//                                  Engine (EnginePlayer::read: vTotal, a rotary's chamber, work.vBmep, a two-stroke's
++//                                  two.vd), on shipped builds of every kind                  (C2)
++//                                  (Not a stand-in: the lead allowed 4 pi torque / BMEP until D2 adds
++//                                  tel.engine.displacement; the instance's own vTotal is the model's figure itself, so
++//                                  the case needs neither. The telemetry is still wanted for the application.)
++//   ui.build.engine.tocustom       every one of the 17 layouts made MY OWN ENGINE: the same cylinders, firing order and
++//                                  intervals, displacement and redline (the model's), one undo step   (C3)
++//   ui.build.engine.topreset       back to the list: the displacement kept, the custom fields kept, one undo step  (C4)
++//   ui.build.engine.untouched      every shipped build opened on ENGINE, the block, a cylinder and the section selected
++//                                  (its own pages and the sidebar's functions; one build in thirty through the frame's
++//                                  inspector too): no field moves                             (C5)
++//   ui.build.engine.rows           which fields are live in each state, and a reason for every one that is not  (C1)
++#include "build/BuildKit.h"
++
++#include "views/engine/EngineModel.h"
++#include "views/engine/EngineSidebar.h"
++
++#include "tee/EnginePlayer.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <set>
++#include <string>
++#include <vector>
++
++namespace
++{
++    using tee::test::build::Rig;
++    namespace en = tee::ui::engine;
++
++    bool load(Rig& rig, const std::string& file)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        const bool ok = rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error);
++        CHECK_MSG(ok, file + ": " + error);
++        return ok;
++    }
++
++    // The document's every value, to see that nothing moved.
++    std::vector<double> values(const tee::ui::FieldDoc& doc)
++    {
++        std::vector<double> v;
++        for (int i = 0; i < doc.count(); ++i)
++            v.push_back(doc.get(i));
++        return v;
++    }
++    std::string firstDiff(const tee::ui::FieldDoc& doc, const std::vector<double>& a, const std::vector<double>& b)
++    {
++        for (std::size_t i = 0; i < a.size() && i < b.size(); ++i)
++            if (!(a[i] == b[i] || (std::isnan(a[i]) && std::isnan(b[i]))))
++                return doc.info(static_cast<int>(i)).path + ": " + std::to_string(a[i]) + " to " + std::to_string(b[i]);
++        return {};
++    }
++
++    // The model as it runs the build the document holds: the simulator's own Engine, the build applied, a few blocks
++    // played so that it is configured.
++    struct Model
++    {
++        std::unique_ptr<tee::EnginePlayer> player;
++        explicit Model(Rig& rig)
++        {
++            std::string error;
++            player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++            CHECK_MSG(player != nullptr, error);
++            if (!player)
++                return;
++            tee::EngineBuild b;
++            std::string warnings;
++            CHECK_MSG(tee::parseBuild(*player, rig.build->save(), "doc", b, error, warnings, false), error);
++            tee::applyBuild(*player, b);
++            std::vector<float> l(256), r(256);
++            for (int i = 0; i < 8; ++i)
++                player->process(l.data(), r.data(), 256);
++        }
++        double read(const char* path) const
++        {
++            double v = std::nan("");
++            std::string error;
++            CHECK_MSG(player && player->read(path, v, error), std::string(path) + ": " + error);
++            return v;
++        }
++    };
++
++    bool near(double a, double b, double rel) { return std::isfinite(a) && std::isfinite(b) && std::fabs(a - b) <= rel * std::fabs(b); }
++
++    // ---- C2 ------------------------------------------------------------------------------------------------------------
++    BUILD_TEST(engineDisplacementTest, "build.engine.displacement")
++    {
++        // a preset, a custom engine by bore and stroke, one by the dials, the dial's rotary, custom rotaries of two and
++        // three rotors (X-079: the chamber is the dial over two whatever the rotors), a two-stroke, a heavy-piston oddity
++        const char* files[] = { "boost/turbo-four.json", "first.json", "engines/ref-12-v8-cross.json",
++                                "archetypes/rotary-twin-13.json", "engines/rotary-3.json", "engines/two-stroke-road-twin.json",
++                                "combo/findings/x007-heavy-piston.json", "archetypes/diesel-20-common-rail.json",
++                                "engines/two-stroke-mx125.json", "archetypes/tractor-15-inline-six.json" };
++        // and two states no shipped build is in, each one rule of the model's that the shipped builds do not test: a
++        // two-stroke whose custom Cylinders is not its tsCylinders (the size is tsCylinders'), a 30 L single (each
++        // cylinder held to 5 L)
++        struct Edit
++        {
++            const char* file;
++            const char* path;
++            double value;
++        };
++        const Edit edits[] = { { "engines/two-stroke-road-twin.json", "engine.cylinders", 1.0 },
++                               { "boost/turbo-four.json", "engine.layout", 0.0 } };
++        std::vector<std::pair<const char*, const Edit*>> runs;
++        for (const char* file : files)
++            runs.push_back({ file, nullptr });
++        for (const Edit& e : edits)
++            runs.push_back({ e.file, &e });
++        for (const auto& [file, edit] : runs)
++        {
++            if (!load(rig, file))   // (a whole build loaded over the last: every field the file's or its default)
++                continue;
++            if (edit != nullptr)
++            {
++                rig.doc->set(rig.doc->find(edit->path), edit->value);
++                if (std::string(edit->path) == "engine.layout")
++                    rig.doc->set(rig.doc->find("engine.displacement"), 0.03);
++            }
++            const en::EngineSize z = en::sizeOf(*rig.doc);
++            CHECK_MSG(z.known(), file);
++            const Model m(rig);
++            const double vTotal = m.read("vTotal");
++            char line[256];
++            if (z.kind == en::SizeKind::rotary)
++            {
++                // the model's vTotal is two chambers (engine.fm 414); its four-stroke volume work.vBmep's
++                CHECK_MSG(near(z.swept, 0.5 * vTotal, 1e-5), std::string(file) + ": chamber " + std::to_string(z.swept)
++                                                                 + " against " + std::to_string(0.5 * vTotal));
++                CHECK_MSG(near(z.fourStroke, m.read("work.vBmep"), 1e-4), std::string(file) + ": four-stroke volume");
++                std::snprintf(line, sizeof line, "  %-40s rotary, %d rotors: %.4f L (chamber %.1f cc), model's two chambers %.4f L",
++                              file, z.count, z.total * 1000.0, z.swept * 1e6, vTotal * 1000.0);
++            }
++            else if (z.kind == en::SizeKind::twoStroke)
++            {
++                const double model = m.read("lay.n") * m.read("two.vd");
++                CHECK_MSG(near(z.total, model, 1e-4), std::string(file) + ": " + std::to_string(z.total) + " against " + std::to_string(model));
++                std::snprintf(line, sizeof line, "  %-40s two-stroke: %.4f L, model %.4f L", file, z.total * 1000.0, model * 1000.0);
++            }
++            else
++            {
++                CHECK_MSG(near(z.total, vTotal, 1e-5), std::string(file) + ": " + std::to_string(z.total) + " against " + std::to_string(vTotal));
++                // and the bore the section draws, the model's
++                CHECK_MSG(near(z.bore, m.read("bore"), 1e-4), std::string(file) + ": bore");
++                std::snprintf(line, sizeof line, "  %-40s %s: %.4f L, model %.4f L", file,
++                              z.kind == en::SizeKind::preset ? "preset" : z.byBoreStroke ? "custom, bore and stroke" : "custom, dials",
++                              z.total * 1000.0, vTotal * 1000.0);
++            }
++            std::printf("%s\n", line);
++        }
++        return 0;
++    }
++
++    // ---- C3 ------------------------------------------------------------------------------------------------------------
++    BUILD_TEST(engineToCustomTest, "build.engine.tocustom")
++    {
++        for (int k = 0; k < en::kPresetCount; ++k)
++        {
++            if (!load(rig, "boost/turbo-four.json"))   // a listed layout's build, then each layout in turn
++                return 0;
++            tee::ui::FieldDoc& doc = *rig.doc;
++            const auto set = [&](const char* path, double v) {
++                const int i = doc.find(path);
++                CHECK_MSG(i >= 0, path);
++                if (i >= 0)
++                    doc.set(i, v);
++            };
++            set("engine.custom", 0.0);
++            set("engine.layout", k);
++            set("engine.displacement", 0.0024);
++            set("engine.boreStroke", 0.9);
++            const en::Layout before = en::layoutOf(doc);
++            const en::EngineSize zb = en::sizeOf(doc);
++            const Model mb(rig);
++            const double vb = mb.read("vTotal"), rb = mb.read("ecu.redRpm"), nb = mb.read("lay.n");
++            const std::vector<double> all = values(doc);
++            CHECK_MSG(!en::toCustomWords(doc).empty(), before.name);
++            std::string why;
++            CHECK_MSG(en::toCustom(doc, &why), before.name + ": " + why);
++            const en::Layout after = en::layoutOf(doc);
++            const en::EngineSize za = en::sizeOf(doc);
++            CHECK_MSG(za.custom && after.custom, before.name);
++            CHECK_MSG(after.ok, before.name + ": the custom geometry is refused");
++            CHECK_MSG(after.n == before.n && after.orderText() == before.orderText() && after.intervalText() == before.intervalText(),
++                      before.name + ": " + before.orderText() + " " + before.intervalText() + " became " + after.orderText()
++                          + " " + after.intervalText());
++            CHECK_MSG(near(za.total, zb.total, 1e-9), before.name + ": the displacement moved");
++            // the model's own: the same displacement, cylinders and redline, the custom layout not refused
++            const Model ma(rig);
++            CHECK_MSG(near(ma.read("vTotal"), vb, 1e-5), before.name + ": the model's displacement moved");
++            CHECK_MSG(ma.read("lay.n") == nb, before.name + ": the model's cylinders moved");
++            CHECK_MSG(near(ma.read("ecu.redRpm"), rb, 1e-4), before.name + ": the redline moved, " + std::to_string(rb) + " to "
++                                                                   + std::to_string(ma.read("ecu.redRpm")));
++            CHECK_MSG(ma.read("layoutRefused") == 0.0, before.name + ": the model refused it");
++            // one undo step puts every field back
++            CHECK(rig.build->undo());
++            CHECK_MSG(firstDiff(doc, all, values(doc)).empty(), before.name + ": undo left " + firstDiff(doc, all, values(doc)));
++        }
++        std::printf("  the 17 layouts made MY OWN ENGINE: the same cylinders, firing, displacement and redline in the model\n");
++        return 0;
++    }
++
++    // ---- C4 ------------------------------------------------------------------------------------------------------------
++    BUILD_TEST(engineToPresetTest, "build.engine.topreset")
++    {
++        for (const char* file : { "first.json", "engines/two-stroke-road-twin.json", "engines/rotary-3.json", "archetypes/v12-65.json" })
++        {
++            if (!load(rig, file))   // (a whole build loaded over the last: every field the file's or its default)
++                continue;
++            tee::ui::FieldDoc& doc = *rig.doc;
++            const en::EngineSize zb = en::sizeOf(doc);
++            const std::vector<double> all = values(doc);
++            const std::string words = en::toPresetWords(doc);
++            CHECK_MSG(words.find("kept in the build") != std::string::npos, words);
++            std::string why;
++            CHECK_MSG(en::toPreset(doc, &why), why);
++            const en::EngineSize za = en::sizeOf(doc);
++            CHECK(!za.custom);
++            // the size kept (a rotary of other than two rotors: the list's two chambers of the same chamber)
++            if (zb.kind == en::SizeKind::rotary && za.kind == en::SizeKind::rotary)
++                CHECK_MSG(near(za.swept, zb.swept, 1e-9), std::string(file) + ": the chamber moved");
++            else
++                CHECK_MSG(near(za.total, zb.total, 1e-6), std::string(file) + ": " + std::to_string(zb.total) + " to " + std::to_string(za.total));
++            // every custom field kept as it was (only custom, displacement and boreStroke written)
++            for (int i = 0; i < doc.count(); ++i)
++            {
++                const std::string& p = doc.info(i).path;
++                if (p == "engine.custom" || p == "engine.displacement" || p == "engine.boreStroke")
++                    continue;
++                CHECK_MSG(doc.get(i) == all[static_cast<std::size_t>(i)] || (std::isnan(doc.get(i)) && std::isnan(all[static_cast<std::size_t>(i)])),
++                          std::string(file) + ": " + p + " written");
++            }
++            CHECK(rig.build->undo());
++            CHECK_MSG(firstDiff(doc, all, values(doc)).empty(), std::string(file) + ": undo left " + firstDiff(doc, all, values(doc)));
++        }
++        return 0;
++    }
++
++    // ---- C5 ------------------------------------------------------------------------------------------------------------
++    BUILD_TEST(engineUntouchedTest, "build.engine.untouched")
++    {
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++            if (e.path().extension() == ".json")
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        tee::ui::AppFrame& f = *rig.frame;
++        const int w = f.find("engine");
++        CHECK(w >= 0);
++        if (w < 0)
++            return 0;
++        f.show(w);
++        int opened = 0;
++        for (const auto& file : files)
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            if (!rig.build->loadFile(file, tee::BuildPart::Whole, warnings, error))
++                continue;   // (a part, or no build: the garage's own checks)
++            ++opened;
++            const std::vector<double> all = values(*rig.doc);
++            const std::string saved = rig.build->save();
++            // every build: ENGINE's own pages for each selection, and what the sidebar reads (where a write would come
++            // from); one in thirty also through the frame's inspector, its every page shown (the frame's 4 s of it a
++            // build would take the case past ui.build's budget over 306 builds)
++            const bool whole = opened % 30 == 1;
++            tee::ui::Workspace& ws = f.workspace(w);
++            for (const char* sel : { "", "engine.layout", "engine.cylinder[0]", "engine.bore" })
++            {
++                if (*sel == 0)
++                    f.selection().clear();
++                else
++                    f.select(sel);
++                (void)ws.inspectorPage();
++                (void)ws.drawKey();
++                (void)en::liveFields(*rig.doc);
++                (void)en::toCustomWords(*rig.doc);
++                (void)en::toPresetWords(*rig.doc);
++                if (whole)
++                {
++                    rig.host->tick(2);
++                    for (int p = 0; p < f.inspectorPageCount(); ++p)
++                        f.showInspectorPage(p);
++                    rig.host->tick(1);
++                }
++            }
++            f.selection().clear();
++            if (whole)
++                rig.host->tick(1);
++            CHECK_MSG(firstDiff(*rig.doc, all, values(*rig.doc)).empty(),
++                      file.filename().string() + ": " + firstDiff(*rig.doc, all, values(*rig.doc)));
++            CHECK_MSG(rig.build->save() == saved, file.filename().string() + ": the build's file would change");
++        }
++        std::printf("  %d shipped builds opened on ENGINE: no field moved\n", opened);
++        CHECK(opened > 100);
++        return 0;
++    }
++
++    // ---- C1 ------------------------------------------------------------------------------------------------------------
++    BUILD_TEST(engineRowsTest, "build.engine.rows")
++    {
++        struct Case
++        {
++            const char* file;
++            std::vector<std::string> in, out;   // must be live; must not be (each with a reason)
++        };
++        const Case cases[] = {
++            { "boost/turbo-four.json", { "engine.layout", "engine.displacement", "engine.boreStroke", "engine.compression" },
++              { "engine.bore", "engine.stroke", "engine.cylinders", "engine.pin[0]", "engine.rodLength", "engine.pistonMass",
++                "engine.redlineSpeed", "engine.tsCylinders", "engine.cycle" } },
++            { "first.json", { "engine.layout", "engine.cylinders", "engine.bore", "engine.stroke", "engine.pin[3]", "engine.cycle",
++                              "engine.redlineSpeed", "engine.fricConst" },
++              { "engine.displacement", "engine.boreStroke", "engine.pin[4]", "engine.tsCylinders", "engine.portExOpen" } },
++            { "engines/ref-12-v8-cross.json", { "engine.displacement", "engine.boreStroke", "engine.cylinders", "engine.pin[7]" },
++              { "engine.bore", "engine.stroke" } },
++            { "archetypes/rotary-twin-13.json", { "engine.rotors", "engine.pin[1]", "engine.displacement", "engine.portExOpen" },
++              { "engine.bore", "engine.stroke", "engine.boreStroke", "engine.cylinders", "engine.rodLength", "engine.cycle",
++                "engine.pin[2]" } },
++            { "engines/two-stroke-road-twin.json", { "engine.tsCylinders", "engine.tsFiring", "engine.bore", "engine.stroke",
++                                                     "engine.tsExhaustDur", "engine.cycle" },
++              { "engine.cylinders", "engine.pin[0]", "engine.bankAngle[0]", "engine.portExOpen" } },
++        };
++        for (const Case& c : cases)
++        {
++            if (!load(rig, c.file))
++                continue;
++            const std::vector<std::string> live = en::liveFields(*rig.doc);
++            for (const std::string& p : c.in)
++                CHECK_MSG(std::find(live.begin(), live.end(), p) != live.end(), std::string(c.file) + ": " + p + " should be shown");
++            for (const std::string& p : c.out)
++            {
++                CHECK_MSG(std::find(live.begin(), live.end(), p) == live.end(), std::string(c.file) + ": " + p + " should not be shown");
++                CHECK_MSG(!en::hiddenReason(*rig.doc, p).empty(), std::string(c.file) + ": " + p + " hidden with no reason");
++            }
++            // every engine field is either shown or has a reason
++            for (int i = 0; i < rig.doc->count(); ++i)
++            {
++                const std::string& p = rig.doc->info(i).path;
++                if (p.rfind("engine.", 0) != 0 || rig.doc->info(i).hidden)
++                    continue;
++                const bool shown = std::find(live.begin(), live.end(), p) != live.end();
++                CHECK_MSG(shown || !en::hiddenReason(*rig.doc, p).empty(), std::string(c.file) + ": " + p);
++            }
++        }
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/golden/engine.frame.large.dpi1.txt b/tests/ui/views/golden/engine.frame.large.dpi1.txt
+index 18a32398..7b5d35e3 100644
+--- a/tests/ui/views/golden/engine.frame.large.dpi1.txt
++++ b/tests/ui/views/golden/engine.frame.large.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 59bef2c509f9cf29
+-text 312c6e7783b9090b
+-statics 1761
++text c436875ff1511c30
++statics 1775
+ live 0
+-texts 695
++texts 709
+ rrects 68
+ segments 998
+ areas 0
+diff --git a/tests/ui/views/golden/engine.frame.large.txt b/tests/ui/views/golden/engine.frame.large.txt
+index 90efb177..c34a105e 100644
+--- a/tests/ui/views/golden/engine.frame.large.txt
++++ b/tests/ui/views/golden/engine.frame.large.txt
+@@ -1,8 +1,8 @@
+ geometry 4ecf24394435098d
+-text 68788c5e23bc476b
+-statics 1857
++text 7a27f6e46f67f658
++statics 1871
+ live 0
+-texts 695
++texts 709
+ rrects 68
+ segments 1094
+ areas 0
+diff --git a/tests/ui/views/golden/engine.frame.small.dpi1.txt b/tests/ui/views/golden/engine.frame.small.dpi1.txt
+index 02993def..6af81b2f 100644
+--- a/tests/ui/views/golden/engine.frame.small.dpi1.txt
++++ b/tests/ui/views/golden/engine.frame.small.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 1555fe05a76261ba
+-text 3ad528c7fdefe8c0
+-statics 616
++text 6231392463b12e4a
++statics 630
+ live 0
+-texts 368
++texts 382
+ rrects 52
+ segments 196
+ areas 0
+diff --git a/tests/ui/views/golden/engine.frame.small.txt b/tests/ui/views/golden/engine.frame.small.txt
+index 389a04ef..d8db0d2f 100644
+--- a/tests/ui/views/golden/engine.frame.small.txt
++++ b/tests/ui/views/golden/engine.frame.small.txt
+@@ -1,8 +1,8 @@
+ geometry 41fdc2d0ed30d56b
+-text 4781ff4679f9ad7a
+-statics 680
++text 48da15f0d6246fcc
++statics 694
+ live 0
+-texts 368
++texts 382
+ rrects 52
+ segments 260
+ areas 0
+diff --git a/tests/ui/views/golden/engine.large.dpi1.txt b/tests/ui/views/golden/engine.large.dpi1.txt
+index 2e84998a..c79ba76a 100644
+--- a/tests/ui/views/golden/engine.large.dpi1.txt
++++ b/tests/ui/views/golden/engine.large.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 2aaaa5e2468eb41f
+-text 0327b386617e1e2f
+-statics 1768
++text 2c444eb17da58bad
++statics 1782
+ live 0
+-texts 679
++texts 693
+ rrects 65
+ segments 1024
+ areas 0
+diff --git a/tests/ui/views/golden/engine.large.txt b/tests/ui/views/golden/engine.large.txt
+index 4d5805b9..4577a3d6 100644
+--- a/tests/ui/views/golden/engine.large.txt
++++ b/tests/ui/views/golden/engine.large.txt
+@@ -1,8 +1,8 @@
+ geometry 34b5e7d4d30b029f
+-text 1418b511a5be96b1
+-statics 1873
++text e9a5dd97b1887433
++statics 1887
+ live 0
+-texts 679
++texts 693
+ rrects 65
+ segments 1129
+ areas 0
+diff --git a/tests/ui/views/golden/engine.selected.txt b/tests/ui/views/golden/engine.selected.txt
+index b6d30996..04409b9b 100644
+--- a/tests/ui/views/golden/engine.selected.txt
++++ b/tests/ui/views/golden/engine.selected.txt
+@@ -1,8 +1,8 @@
+ geometry a4f98f1d3072a53d
+-text 0e2ac97123c32f8d
+-statics 1698
++text cf0249cc96ed91db
++statics 1712
+ live 0
+-texts 669
++texts 683
+ rrects 69
+ segments 960
+ areas 0
+diff --git a/tests/ui/views/golden/engine.slow.txt b/tests/ui/views/golden/engine.slow.txt
+index ee2ab4d3..747bfbaf 100644
+--- a/tests/ui/views/golden/engine.slow.txt
++++ b/tests/ui/views/golden/engine.slow.txt
+@@ -1,8 +1,8 @@
+ geometry 5578daf9e5e150db
+-text 2f856532e72fa57b
+-statics 1669
++text 3657240f55a1b9a9
++statics 1683
+ live 0
+-texts 641
++texts 655
+ rrects 68
+ segments 960
+ areas 0
+diff --git a/tests/ui/views/golden/engine.stage.dpi1.txt b/tests/ui/views/golden/engine.stage.dpi1.txt
+index 15f8f793..a2f08e88 100644
+--- a/tests/ui/views/golden/engine.stage.dpi1.txt
++++ b/tests/ui/views/golden/engine.stage.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 1af7abb077f2c69c
+-text 325d905c3d1b7a14
+-statics 1664
++text fa62ebce53725e52
++statics 1678
+ live 0
+-texts 636
++texts 650
+ rrects 68
+ segments 960
+ areas 0
+diff --git a/tests/ui/views/golden/engine.stage.paper.txt b/tests/ui/views/golden/engine.stage.paper.txt
+index a125dec7..866e313a 100644
+--- a/tests/ui/views/golden/engine.stage.paper.txt
++++ b/tests/ui/views/golden/engine.stage.paper.txt
+@@ -1,8 +1,8 @@
+ geometry 7dd703715b476f62
+-text 04db0d836d4fa958
+-statics 1744
++text 209ad007d31cdcb2
++statics 1758
+ live 0
+-texts 636
++texts 650
+ rrects 68
+ segments 1040
+ areas 0
+diff --git a/tests/ui/views/golden/engine.stage.txt b/tests/ui/views/golden/engine.stage.txt
+index a125dec7..866e313a 100644
+--- a/tests/ui/views/golden/engine.stage.txt
++++ b/tests/ui/views/golden/engine.stage.txt
+@@ -1,8 +1,8 @@
+ geometry 7dd703715b476f62
+-text 04db0d836d4fa958
+-statics 1744
++text 209ad007d31cdcb2
++statics 1758
+ live 0
+-texts 636
++texts 650
+ rrects 68
+ segments 1040
+ areas 0
+diff --git a/tests/ui/views/golden/engine.twostroke.large.dpi1.txt b/tests/ui/views/golden/engine.twostroke.large.dpi1.txt
+index 1dbc1ed3..23d2864b 100644
+--- a/tests/ui/views/golden/engine.twostroke.large.dpi1.txt
++++ b/tests/ui/views/golden/engine.twostroke.large.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 118daca89b66e25d
+-text a31be3fb601c4178
+-statics 1130
++text 8358d58134604375
++statics 1143
+ live 0
+-texts 598
++texts 611
+ rrects 51
+ segments 481
+ areas 0
+diff --git a/tests/ui/views/golden/engine.twostroke.large.txt b/tests/ui/views/golden/engine.twostroke.large.txt
+index d942dcc9..78f9c818 100644
+--- a/tests/ui/views/golden/engine.twostroke.large.txt
++++ b/tests/ui/views/golden/engine.twostroke.large.txt
+@@ -1,8 +1,8 @@
+ geometry 9f91d5914ebc14d2
+-text 2f9cf92ee8b46076
+-statics 1171
++text 62ad971a852b3e31
++statics 1184
+ live 0
+-texts 598
++texts 611
+ rrects 51
+ segments 522
+ areas 0
+diff --git a/tests/ui/views/golden/engine.twostroke.small.dpi1.txt b/tests/ui/views/golden/engine.twostroke.small.dpi1.txt
+index be12184a..8617d093 100644
+--- a/tests/ui/views/golden/engine.twostroke.small.dpi1.txt
++++ b/tests/ui/views/golden/engine.twostroke.small.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 18404a461bb98b00
+-text 3a9a308c8881b060
+-statics 439
++text dbb2db5437c71d95
++statics 452
+ live 0
+-texts 309
++texts 322
+ rrects 39
+ segments 91
+ areas 0
+diff --git a/tests/ui/views/golden/engine.twostroke.small.txt b/tests/ui/views/golden/engine.twostroke.small.txt
+index e5c56bbc..c531968e 100644
+--- a/tests/ui/views/golden/engine.twostroke.small.txt
++++ b/tests/ui/views/golden/engine.twostroke.small.txt
+@@ -1,8 +1,8 @@
+ geometry 01131e68700aac78
+-text 0090009a4c2c1152
+-statics 469
++text 9f59541f87e7884d
++statics 482
+ live 0
+-texts 309
++texts 322
+ rrects 39
+ segments 121
+ areas 0
+diff --git a/ui/views/engine/EngineModel.cpp b/ui/views/engine/EngineModel.cpp
+index 5e0bc424..4e68da51 100644
+--- a/ui/views/engine/EngineModel.cpp
++++ b/ui/views/engine/EngineModel.cpp
+@@ -448,29 +448,21 @@ namespace tee::ui::engine
+     }
+ 
+     // ---- the cylinder ----------------------------------------------------------------------------------------------
+-    Cylinder cylinderOf(const FieldDoc& doc, const Layout& l)
++    Cylinder cylinderOf(const FieldDoc& doc, const Layout&)
+     {
++        // the bore and stroke as the model works them (sizeOf: a custom engine's own, else the dials')
+         Cylinder c;
+-        const double bore = fieldValue(doc, EF::bore), stroke = fieldValue(doc, EF::stroke);
+-        if (std::isfinite(bore) && bore > 0.0 && std::isfinite(stroke) && stroke > 0.0)
++        const EngineSize z = sizeOf(doc);
++        if (std::isfinite(z.bore) && std::isfinite(z.stroke))
+         {
+-            c.bore = bore;
+-            c.stroke = stroke;
+-        }
+-        else
+-        {
+-            const double disp = fieldValue(doc, EF::displacement), k = fieldValue(doc, EF::boreStroke);
+-            if (std::isfinite(disp) && disp > 0.0 && std::isfinite(k) && k > 0.0 && l.n > 0 && l.rotors == 0)
+-            {
+-                const double v = disp / l.n;
+-                c.stroke = std::cbrt(4.0 * v / (kPi * k * k));
+-                c.bore = k * c.stroke;
+-                c.boreDerived = true;
+-            }
++            c.bore = z.bore;
++            c.stroke = z.stroke;
++            c.boreDerived = !z.byBoreStroke;
+         }
++        // the rod: a custom piston engine's own when set (engine.fm 436), else 3.3 crank radii
+         const double rod = fieldValue(doc, EF::rod);
+-        if (std::isfinite(rod) && rod > 0.0)
+-            c.rod = rod;
++        if (z.custom && z.kind != SizeKind::rotary && std::isfinite(rod) && rod > 0.0 && std::isfinite(c.stroke))
++            c.rod = std::clamp(rod / (0.5 * c.stroke), 2.2, 6.0) * 0.5 * c.stroke;   // engine.fm 436: 2.2..6 crank radii
+         else if (std::isfinite(c.stroke))
+         {
+             c.rod = 3.3 * c.stroke * 0.5;
+@@ -480,6 +472,96 @@ namespace tee::ui::engine
+         return c;
+     }
+ 
++    EngineSize sizeOf(const FieldDoc& doc)
++    {
++        EngineSize z;
++        const double customF = fieldValue(doc, EF::custom);
++        const double boreF = fieldValue(doc, EF::bore), strokeF = fieldValue(doc, EF::stroke);
++        const bool bsSet = std::isfinite(boreF) && boreF > 0.0 && std::isfinite(strokeF) && strokeF > 0.0;
++        // (a document with no custom switch, the demo's: its bore and stroke as the build's when it has them)
++        z.custom = std::isfinite(customF) ? customF >= 0.5 : bsSet;
++        const double disp = fieldValue(doc, EF::displacement);
++        const double litres = std::isfinite(disp) ? std::clamp(disp * 1000.0, 0.05, 30.0) : kNaN;   // engine.fm 409
++        const auto held = [](double v) { return std::clamp(v, kSweptMin, kSweptMax); };
++        // the rotary: the dial's Rotary (index 16), or a custom engine with rotors
++        const double rotorsF = fieldValue(doc, EF::rotors);
++        const int customRotors = std::isfinite(rotorsF) && rotorsF >= 0.5 ? std::clamp(static_cast<int>(std::lround(rotorsF)), 1, 4) : 0;
++        const Layout dial = dialLayoutOf(doc);
++        // a custom geometry that cannot run is refused and the dial's table runs, with the custom engine's sizes
++        // (engine.fm customLayout, X-001)
++        bool refused = false;
++        if (z.custom && std::isfinite(customF))
++        {
++            const Layout g = layoutOf(doc, false);
++            refused = g.custom && !g.ok;
++        }
++        z.refused = refused;
++        const int rotors = z.custom && !refused ? customRotors : dial.rotors;
++        if (rotors > 0)
++        {
++            z.kind = SizeKind::rotary;
++            z.count = rotors;
++            if (std::isfinite(litres))
++            {
++                z.swept = held(litres * 0.001 / 2.0);   // a chamber: the dial over two, whatever the rotors (X-079)
++                z.total = rotors * z.swept;
++                z.fourStroke = 2.0 * rotors * z.swept;  // core/work.fm vBmep: 2/3 of 3 faces a rotor
++            }
++            return z;
++        }
++        // the count: the two-stroke's own, a custom engine's cylinders, or the dial's layout's
++        const bool two = twoStrokeRuns(doc) && z.custom;
++        const double cylF = fieldValue(doc, EF::cylinders);
++        const int customN = std::isfinite(cylF) ? std::clamp(static_cast<int>(std::lround(cylF)), 1, kMaxCyl) : 0;
++        int nSize = z.custom && !refused ? customN : dial.n;   // the count the dials are divided by (a two-stroke's too: X-080)
++        if (!std::isfinite(customF) && customN == 0)
++            nSize = dial.n;
++        z.count = nSize;
++        if (two)
++        {
++            const double t = fieldValue(doc, FieldPath{ "engine.tsCylinders", "" });
++            z.count = std::isfinite(t) ? std::clamp(static_cast<int>(std::lround(t)), 1, 4) : 1;
++        }
++        z.kind = two ? SizeKind::twoStroke : !z.custom ? SizeKind::preset : bsSet ? SizeKind::customBore : SizeKind::customDials;
++        z.byBoreStroke = z.custom && bsSet;
++        // the swept volume and the ratio (bsOf)
++        double bs = kNaN;
++        if (z.byBoreStroke)
++        {
++            z.swept = held(kPi / 4.0 * boreF * boreF * strokeF);
++            bs = std::clamp(boreF / strokeF, 0.3, 3.0);
++        }
++        else if (std::isfinite(litres) && nSize > 0)
++        {
++            z.swept = held(litres * 0.001 / nSize);
++            const double k = fieldValue(doc, EF::boreStroke);
++            bs = std::isfinite(k) && k > 0.0 ? std::clamp(k, 0.5, 2.0) : 1.0;
++        }
++        else
++        {
++            z.kind = SizeKind::none;
++            return z;
++        }
++        // the bore and stroke (boreStroke(): the bore of the square cylinder of that volume, times bs^(1/3))
++        z.bore = std::cbrt(4.0 / kPi * z.swept * bs);
++        z.stroke = z.bore / bs;
++        z.total = z.count * z.swept;
++        z.fourStroke = z.total;
++        return z;
++    }
++
++    std::string litresText(double m3, bool ci)
++    {
++        if (!std::isfinite(m3))
++            return "-";
++        char b[80];
++        if (ci)
++            std::snprintf(b, sizeof b, "%.2f L . %.0f cc . %.0f ci", m3 * 1000.0, m3 * 1.0e6, m3 / (0.0254 * 0.0254 * 0.0254));
++        else
++            std::snprintf(b, sizeof b, "%.2f L . %.0f cc", m3 * 1000.0, m3 * 1.0e6);
++        return b;
++    }
++
+     double pistonDrop(double deg, double r, double rod)
+     {
+         const double a = deg * kPi / 180.0, s = r * std::sin(a);
+diff --git a/ui/views/engine/EngineModel.h b/ui/views/engine/EngineModel.h
+index 62af2d4b..2e67ce55 100644
+--- a/ui/views/engine/EngineModel.h
++++ b/ui/views/engine/EngineModel.h
+@@ -172,6 +172,42 @@ namespace tee::ui::engine
+     };
+     Cylinder cylinderOf(const FieldDoc& doc, const Layout& l);
+ 
++    // ---- the size, as the simulator works it out ----------------------------------------------------------------------
++    // One function for every figure of the engine's size the interface shows (the sidebar's result, the block's title
++    // line, DERIVED), so none can disagree with another or with the model. Mirrors sim/engine.fm configure() 407-414
++    // (each cylinder's swept volume from the SIZE dial over the count, or a custom engine's bore and stroke when both
++    // are above 0, held to 30 cc..5 L; a rotary's chamber the dial over two), bsOf() and boreStroke() (the bore and
++    // stroke from the swept volume and the ratio: the dial's 0.5..2, a custom engine's 0.3..3), core/work.fm (a rotor's
++    // three faces count as two cylinders: the four-stroke equivalent) and card T's two-stroke (tsCylinders of the
++    // cylinder above). Two of the model's ways are kept as they are (the lead's X-079, X-080): a custom rotary's chamber
++    // is the dial over two whatever its rotors, and a two-stroke sized by the dials divides by the custom Cylinders.
++    enum class SizeKind
++    {
++        none,           // no size in this document (no displacement field, no bore and stroke)
++        preset,         // the layout dial's engine: the SIZE and BORE / STROKE dials
++        customDials,    // a custom piston engine with bore or stroke 0: the dials, over its own cylinders
++        customBore,     // a custom piston engine sized by its bore and stroke
++        rotary,         // a rotary (the dial's Rotary, or custom with rotors): the SIZE dial, two chambers
++        twoStroke,      // card T's two-stroke (custom, cycle 1, no rotors)
++    };
++    struct EngineSize
++    {
++        SizeKind kind = SizeKind::none;
++        bool custom = false;        // engine.custom as the model reads it
++        bool byBoreStroke = false;  // the cylinder is the custom bore and stroke (else the dials)
++        bool refused = false;       // a custom geometry the model refuses: the dial's table's count runs (X-001)
++        int count = 0;              // cylinders (a two-stroke's tsCylinders; a rotary's rotors)
++        double swept = kNaN;        // m^3: a cylinder's swept volume (a rotary's: a chamber's)
++        double total = kNaN;        // m^3: the headline: count x swept (a rotary: rotors x chamber, the makers' way)
++        double fourStroke = kNaN;   // m^3: a rotary counted as a four-stroke (two chambers a rotor); else total
++        double bore = kNaN, stroke = kNaN;   // m, as the model works them (NaN for a rotary)
++        bool known() const noexcept { return std::isfinite(total) && total > 0.0; }
++    };
++    EngineSize sizeOf(const FieldDoc& doc);
++    // The size in words for a person: "1.98 L . 1984 cc", with cubic inches when `ci` ("5.73 L . 5733 cc . 350 ci").
++    std::string litresText(double m3, bool ci);
++    inline constexpr double kSweptMin = 3.0e-5, kSweptMax = 5.0e-3;   // engine.fm: each cylinder 30 cc..5 L
++
+     // The slider-crank: the piston's distance down from top dead centre at crank angle `deg` (0: top), m.
+     double pistonDrop(double deg, double radius, double rod);
+ 
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+new file mode 100644
+index 00000000..d759599e
+--- /dev/null
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -0,0 +1,428 @@
++// ui/views/engine/EngineSidebar.cpp: what ENGINE's sidebar shows and does (EngineSidebar.h). Every rule here is read
++// from sim/ (the table in docs/handoffs/u2-engine-sidebar.md section 1), not from the fields' labels.
++#include "views/engine/EngineSidebar.h"
++
++#include "views/engine/TwoStroke.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++
++namespace tee::ui::engine
++{
++    namespace
++    {
++        constexpr double kRpm = 30.0 / kPi;   // rad/s to rpm
++
++        double get(const FieldDoc& doc, const std::string& path)
++        {
++            const int i = doc.find(path);
++            return i < 0 ? kNaN : doc.get(i);
++        }
++        bool has(const FieldDoc& doc, const std::string& path) { return doc.find(path) >= 0; }
++        std::string at(const char* base, int i) { return std::string(base) + "[" + std::to_string(i) + "]"; }
++
++        // The state the sidebar is drawn for.
++        struct State
++        {
++            EngineSize size;
++            bool custom = false, rotary = false, two = false, physicalFriction = false;
++            int n = 0;          // a custom piston engine's cylinders (the fields' count), a custom rotary's rotors
++            int banks = 1;      // the banks a custom piston engine's cylinders stand in
++        };
++        State stateOf(const FieldDoc& doc)
++        {
++            State s;
++            s.size = sizeOf(doc);
++            s.custom = s.size.custom;
++            s.rotary = s.size.kind == SizeKind::rotary;
++            s.two = s.size.kind == SizeKind::twoStroke;
++            // friction by part: a custom engine, or card H's burn (engine.fm physicalFriction)
++            s.physicalFriction = s.custom || get(doc, "fuel.model") >= 0.5;
++            const double cyl = get(doc, "engine.cylinders");
++            s.n = s.rotary ? s.size.count : (std::isfinite(cyl) ? std::clamp(static_cast<int>(std::lround(cyl)), 1, kMaxCyl) : 0);
++            for (int c = 0; c < s.n && !s.rotary; ++c)
++            {
++                const double b = get(doc, at("engine.bank", c));
++                if (std::isfinite(b))
++                    s.banks = std::max(s.banks, std::clamp(static_cast<int>(std::lround(b)), 0, kMaxBanks - 1) + 1);
++            }
++            return s;
++        }
++
++        void put(FieldDoc& doc, const std::string& path, double v)
++        {
++            const int i = doc.find(path);
++            if (i >= 0)
++                doc.set(i, v);
++        }
++
++        const char* kFriction[] = { "engine.fricConst", "engine.fricPeak", "engine.fricSpeed", "engine.fricSpeed2",
++                                    "engine.fricBearing", "engine.frictionValvetrain", "engine.alternator", "engine.airCon" };
++        const char* kAlways[] = { "engine.compression", "engine.flywheel", "engine.idleTrim", "engine.redlineTrim",
++                                  "engine.rough", "engine.benchLoad", "engine.wallHeat" };
++        const char* kRotaryPorts[] = { "engine.portExOpen", "engine.portExDur", "engine.portInOpen", "engine.portInDur" };
++
++        std::string litres(double m3)
++        {
++            char b[48];
++            std::snprintf(b, sizeof b, "%.2f L", m3 * 1000.0);
++            return b;
++        }
++        std::string cc(double m3)
++        {
++            char b[48];
++            std::snprintf(b, sizeof b, "%.0f cc", m3 * 1.0e6);
++            return b;
++        }
++        std::string mm(double m)
++        {
++            char b[32];
++            std::snprintf(b, sizeof b, "%.1f", m * 1000.0);
++            return b;
++        }
++        const char* noun(int n, bool rotors) { return rotors ? (n == 1 ? "rotor" : "rotors") : (n == 1 ? "cylinder" : "cylinders"); }
++    }
++
++    // ---- what is shown ---------------------------------------------------------------------------------------------------
++    std::vector<std::string> liveFields(const FieldDoc& doc)
++    {
++        const State s = stateOf(doc);
++        std::vector<std::string> out;
++        const auto add = [&](const std::string& p) {
++            if (has(doc, p) && std::find(out.begin(), out.end(), p) == out.end())
++                out.push_back(p);
++        };
++        // the layout dial: a preset's layout; a custom engine's "based on" (its headers, idle, redline base, inertia)
++        add("engine.layout");
++        if (!s.custom)
++        {
++            add("engine.displacement");
++            if (!s.rotary)
++                add("engine.boreStroke");
++        }
++        else if (s.rotary)
++        {
++            add("engine.rotors");
++            add("engine.bankAngle[0]");
++            for (int r = 0; r < s.size.count; ++r)
++            {
++                add(at("engine.pin", r));
++                add(at("engine.place", r));
++            }
++            add("engine.displacement");
++            for (const char* p : kRotaryPorts)
++                add(p);
++        }
++        else
++        {
++            add("engine.cycle");
++            add("engine.rotors");
++            if (s.two)
++            {
++                add("engine.tsCylinders");
++                add("engine.tsFiring");
++            }
++            else
++            {
++                add("engine.cylinders");
++                for (int b = 0; b < s.banks; ++b)
++                    add(at("engine.bankAngle", b));
++                for (int c = 0; c < s.n; ++c)
++                    for (const char* f : { "engine.bank", "engine.pin", "engine.fireRev", "engine.place" })
++                        add(at(f, c));
++            }
++            if (s.size.byBoreStroke || s.two)
++            {
++                add("engine.bore");
++                add("engine.stroke");
++            }
++            if (!s.size.byBoreStroke)
++            {
++                add("engine.displacement");
++                add("engine.boreStroke");
++            }
++            add("engine.rodLength");
++            add("engine.pistonMass");
++            add("engine.rodMass");
++            add("engine.rodRecip");
++            add("engine.balance1");
++            add("engine.balance2");
++        }
++        for (const char* p : kAlways)
++            add(p);
++        if (s.custom)
++        {
++            add("engine.flywheelInertia");
++            add("engine.redlineSpeed");
++        }
++        if (s.physicalFriction)
++            for (const char* p : kFriction)
++                add(p);
++        // card T's own (its ports, crankcase, burn, chamber, silencer): every engine.ts* field
++        if (s.two)
++            for (int i = 0; i < doc.count(); ++i)
++            {
++                const std::string& p = doc.info(i).path;
++                if (p.rfind("engine.ts", 0) == 0)
++                    add(p);
++            }
++        return out;
++    }
++
++    std::string hiddenReason(const FieldDoc& doc, const std::string& path)
++    {
++        const std::vector<std::string> live = liveFields(doc);
++        if (std::find(live.begin(), live.end(), path) != live.end())
++            return {};
++        const State s = stateOf(doc);
++        const auto is = [&](std::initializer_list<const char*> names) {
++            for (const char* n : names)
++                if (path == n || path.rfind(std::string(n) + "[", 0) == 0)
++                    return true;
++            return false;
++        };
++        if (path.rfind("engine.ts", 0) == 0)
++            return s.rotary ? "A rotary stays a four-stroke: the two-stroke's settings are not used."
++                 : !s.custom ? "The two-stroke is a kind of your own engine: press MY OWN ENGINE, then set Cycle."
++                             : "Used when Cycle is Two-stroke.";
++        if (!s.custom)
++            return "Part of your own engine: press MY OWN ENGINE to set it. A layout from the list has its own.";
++        if (s.rotary)
++        {
++            if (is({ "engine.bore", "engine.stroke", "engine.rodLength", "engine.boreStroke", "engine.pistonMass",
++                     "engine.rodMass", "engine.rodRecip", "engine.balance1", "engine.balance2" }))
++                return "A rotary has no pistons: no bore, stroke or rods.";
++            if (is({ "engine.cylinders", "engine.bank", "engine.fireRev", "engine.cycle" }))
++                return "A rotary is its rotors: Rotors says how many, each rotor's pin where it fires.";
++            return "Not used by this rotary.";
++        }
++        if (is({ "engine.portExOpen", "engine.portExDur", "engine.portInOpen", "engine.portInDur" }))
++            return "A rotary's ports: used when Rotors is above 0.";
++        if (s.two && is({ "engine.cylinders", "engine.bank", "engine.pin", "engine.fireRev", "engine.place", "engine.bankAngle" }))
++            return "A two-stroke's cylinders stand in a row: its own Cylinders and Firing say how many and how they fire.";
++        if (is({ "engine.displacement", "engine.boreStroke" }) && s.size.byBoreStroke)
++            return "The size is the bore and stroke: the displacement is worked out from them (press SIZE BY DISPLACEMENT "
++                   "INSTEAD to set it).";
++        if (is({ "engine.bore", "engine.stroke" }))
++            return "Bore and stroke are 0 in this build: the displacement and bore / stroke size each cylinder (press SET "
++                   "BORE AND STROKE INSTEAD).";
++        if (is({ "engine.bank", "engine.pin", "engine.fireRev", "engine.place", "engine.bankAngle" }))
++            return "Beyond this engine's cylinders or banks.";
++        if (is({ "engine.fricConst", "engine.fricPeak", "engine.fricSpeed", "engine.fricSpeed2", "engine.fricBearing",
++                 "engine.frictionValvetrain", "engine.alternator", "engine.airCon" }))
++            return "Friction by part is your own engine's, or the physical burn's.";
++        return "Not used by this engine.";
++    }
++
++    // ---- the actions -----------------------------------------------------------------------------------------------------
++    double presetRedlineRpm(const FieldDoc& doc, int preset, double stroke)
++    {
++        // core/layouts.fm rl[17]
++        static const double kRedline[kPresetCount] = { 8500, 9500, 10000, 5800, 7000, 7000, 6800, 14000, 6800,
++                                                       6800, 7000, 8500, 6500, 9000, 8500, 8500, 9000 };
++        if (preset < 0 || preset >= kPresetCount)
++            return kNaN;
++        const double rl = kRedline[preset];
++        // a diesel (fuel.kind not 0): engine.fm boreStroke(): min(0.6 rl, 405 / stroke)
++        if (get(doc, "fuel.kind") >= 0.5 && std::isfinite(stroke) && stroke > 0.0)
++            return std::min(0.6 * rl, 405.0 / std::max(stroke, 0.01));
++        return rl;
++    }
++
++    namespace
++    {
++        int dialPreset(const FieldDoc& doc)
++        {
++            const double v = fieldValue(doc, EF::layout);
++            return std::isfinite(v) ? std::clamp(static_cast<int>(std::lround(v)), 0, kPresetCount - 1) : -1;
++        }
++    }
++
++    std::string toCustomWords(const FieldDoc& doc)
++    {
++        const State s = stateOf(doc);
++        if (s.custom)
++            return {};
++        const int k = dialPreset(doc);
++        if (k < 0)
++            return "This build has no layout dial to start from.";
++        const Layout p = presetLayout(k);
++        std::string w = "Starts from this " + p.name + ": ";
++        if (p.rotors > 0)
++            w += std::to_string(p.rotors) + " rotors, " + cc(s.size.swept) + " a chamber";
++        else
++            w += std::to_string(p.n) + " " + noun(p.n, false) + ", " + mm(s.size.bore) + " x " + mm(s.size.stroke)
++                 + " mm, its firing order";
++        const double rl = presetRedlineRpm(doc, k, s.size.stroke);
++        if (std::isfinite(rl))
++        {
++            char b[48];
++            std::snprintf(b, sizeof b, " and its %.0f rpm redline", rl);
++            w += b;
++        }
++        w += ". Friction is then worked out part by part, and the pistons' weight loads the crank: expect a few "
++             "percent off the torque.";
++        return w;
++    }
++
++    bool toCustom(FieldDoc& doc, std::string* why)
++    {
++        const State s = stateOf(doc);
++        const int k = dialPreset(doc);
++        const auto no = [&](const char* w) {
++            if (why != nullptr)
++                *why = w;
++            return false;
++        };
++        if (s.custom)
++            return no("It is your own engine already.");
++        if (k < 0 || !has(doc, "engine.custom"))
++            return no("This build has no layout dial or no custom engine to make.");
++        const Layout p = presetLayout(k);
++        doc.beginGesture();
++        put(doc, "engine.custom", 1.0);
++        put(doc, "engine.cycle", 0.0);   // a cycle 1 the preset never read stays unread: four-stroke, as it ran
++        if (p.rotors > 0)
++        {
++            put(doc, "engine.rotors", p.rotors);
++            put(doc, "engine.cylinders", p.rotors);
++            put(doc, "engine.bankAngle[0]", 0.0);
++            for (int r = 0; r < p.rotors; ++r)
++                put(doc, at("engine.pin", r), p.pin[static_cast<std::size_t>(r)]);
++        }
++        else
++        {
++            put(doc, "engine.rotors", 0.0);
++            put(doc, "engine.cylinders", p.n);
++            for (int b = 0; b < kMaxBanks; ++b)
++                put(doc, at("engine.bankAngle", b), b < p.banks ? p.bankAngle[static_cast<std::size_t>(b)] : 0.0);
++            // each cylinder's revolution so that layout.fm's derivation gives the preset's firing: its top centre
++            // (the bank's angle less its pin) and cylinder 1's differ by its firing angle, less a turn where the second
++            const auto tdc = [&](int c) {
++                const auto i = static_cast<std::size_t>(c);
++                return wrap(p.bankAngle[static_cast<std::size_t>(p.bank[i])] - p.pin[i], 360.0);
++            };
++            for (int c = 0; c < p.n; ++c)
++            {
++                const auto i = static_cast<std::size_t>(c);
++                const double d = wrap(p.fire[i] + tdc(0) - tdc(c), 720.0);
++                put(doc, at("engine.bank", c), p.bank[i]);
++                put(doc, at("engine.pin", c), p.pin[i]);
++                put(doc, at("engine.fireRev", c), d > 180.0 && d < 540.0 ? 1.0 : 0.0);
++            }
++            // the same cylinder: the bore and stroke the dials give it (the 30 cc..5 L clamp included)
++            put(doc, "engine.bore", s.size.bore);
++            put(doc, "engine.stroke", s.size.stroke);
++        }
++        // the same redline: the preset's table's (engine.fm: a custom engine's redlineSpeed, else 25 m/s of piston)
++        const double rl = presetRedlineRpm(doc, k, s.size.stroke);
++        if (std::isfinite(rl))
++            put(doc, "engine.redlineSpeed", rl / kRpm);
++        doc.endGesture();
++        return true;
++    }
++
++    std::string toPresetWords(const FieldDoc& doc)
++    {
++        const State s = stateOf(doc);
++        if (!s.custom)
++            return {};
++        const int k = dialPreset(doc);
++        if (k < 0)
++            return "This build has no layout dial to go back to.";
++        const Layout p = presetLayout(k);
++        std::string w = "The engine becomes the " + p.name + " from the list: your ";
++        if (s.rotary)
++            w += std::to_string(s.size.count) + " " + noun(s.size.count, true) + ", their pins";
++        else if (s.two)
++            w += "two-stroke's " + std::to_string(s.size.count) + " " + noun(s.size.count, false) + ", its ports";
++        else
++            w += std::to_string(s.n) + " " + noun(s.n, false) + ", their banks and crank";
++        w += ", the rod, the weights, the redline and the friction by part are kept in the build but not used.";
++        if (s.size.known())
++        {
++            const int n = p.rotors > 0 ? p.rotors : p.n;
++            const double each = p.rotors > 0 ? s.size.total / n : s.size.total / n;
++            w += " Its size stays " + litres(s.size.total) + " (" + cc(each) + " a " + (p.rotors > 0 ? "chamber" : "cylinder");
++            if (!s.rotary && std::isfinite(s.size.swept) && std::fabs(each - s.size.swept) > 0.5e-6)
++                w += " instead of " + cc(s.size.swept);
++            w += ").";
++        }
++        if (s.two)
++            w += " It stops being a two-stroke.";
++        if (s.rotary && p.rotors == 0)
++            w += " It stops being a rotary.";
++        else if (s.rotary && s.size.count != 2)
++            w += " The list's rotary has two rotors.";
++        return w;
++    }
++
++    bool toPreset(FieldDoc& doc, std::string* why)
++    {
++        const State s = stateOf(doc);
++        if (!s.custom)
++        {
++            if (why != nullptr)
++                *why = "It is a layout from the list already.";
++            return false;
++        }
++        const int k = dialPreset(doc);
++        const Layout p = k >= 0 ? presetLayout(k) : Layout{};
++        doc.beginGesture();
++        put(doc, "engine.custom", 0.0);
++        if (s.size.known())
++        {
++            // the size kept: the list's rotary's two chambers, or the total over the list's cylinders
++            const double total = p.rotors > 0 && s.rotary ? 2.0 * s.size.swept : s.size.total;
++            put(doc, "engine.displacement", std::clamp(total, 0.00005, 0.03));
++            if (std::isfinite(s.size.bore) && std::isfinite(s.size.stroke) && s.size.stroke > 0.0)
++                put(doc, "engine.boreStroke", std::clamp(s.size.bore / s.size.stroke, 0.5, 2.0));
++        }
++        doc.endGesture();
++        return true;
++    }
++
++    bool sizeByDisplacement(FieldDoc& doc, std::string* why)
++    {
++        const State s = stateOf(doc);
++        const auto no = [&](const std::string& w) {
++            if (why != nullptr)
++                *why = w;
++            return false;
++        };
++        if (s.size.kind != SizeKind::customBore)
++            return no(s.two ? "A two-stroke needs its bore and stroke." : "The size is not set by the bore and stroke here.");
++        const double bs = s.size.bore / s.size.stroke;
++        if (bs < 0.5 || bs > 2.0)
++        {
++            char b[160];
++            std::snprintf(b, sizeof b, "Bore over stroke is %.2f: the bore / stroke dial goes from 0.50 to 2.00, so this "
++                                       "cylinder cannot be said by the dials.", bs);
++            return no(b);
++        }
++        doc.beginGesture();
++        put(doc, "engine.displacement", std::clamp(s.size.total, 0.00005, 0.03));
++        put(doc, "engine.boreStroke", bs);
++        put(doc, "engine.bore", 0.0);
++        put(doc, "engine.stroke", 0.0);
++        doc.endGesture();
++        return true;
++    }
++
++    bool sizeByBoreStroke(FieldDoc& doc, std::string* why)
++    {
++        const State s = stateOf(doc);
++        if (s.size.kind != SizeKind::customDials && !(s.two && !s.size.byBoreStroke))
++        {
++            if (why != nullptr)
++                *why = "The size is not set by the dials here.";
++            return false;
++        }
++        doc.beginGesture();
++        put(doc, "engine.bore", s.size.bore);
++        put(doc, "engine.stroke", s.size.stroke);
++        doc.endGesture();
++        return true;
++    }
++}
+diff --git a/ui/views/engine/EngineSidebar.h b/ui/views/engine/EngineSidebar.h
+new file mode 100644
+index 00000000..94e9d070
+--- /dev/null
++++ b/ui/views/engine/EngineSidebar.h
+@@ -0,0 +1,48 @@
++// ui/views/engine/EngineSidebar.h: what ENGINE's sidebar shows and does, as functions of the document
++// (docs/handoffs/u2-engine-sidebar.md, approved 2026-11-29).
++//
++//   liveFields     the fields the simulator reads in this build's state (a preset, a custom engine sized by its bore
++//                  and stroke or by the dials, a rotary, a two-stroke): the sidebar's rows, none else
++//   hiddenReason   for a field of the engine that is not shown, the one line why ("" : it is shown): what a search for
++//                  it answers
++//   toCustom ...   the four actions, each one edit (one undo step), each with the words that say beforehand exactly
++//                  what it will write: MY OWN ENGINE (toCustom), FROM THE LAYOUT LIST (toPreset), SIZE BY
++//                  DISPLACEMENT INSTEAD (sizeByDisplacement), SET BORE AND STROKE INSTEAD (sizeByBoreStroke)
++//
++// Nothing here writes on its own: an action writes only when called. The assistant's tools (card A) may call the
++// actions or mirror them, so that a switch made there meets the same engine.
++#pragma once
++
++#include "app/Workspace.h"
++#include "views/engine/EngineModel.h"
++
++#include <string>
++#include <vector>
++
++namespace tee::ui::engine
++{
++    // The fields (paths, an array's elements each by its index) the simulator reads in this build's state, of the
++    // engine section; in the sidebar's order.
++    std::vector<std::string> liveFields(const FieldDoc& doc);
++    // Why an engine field is not among liveFields ("" when it is), in words for a person.
++    std::string hiddenReason(const FieldDoc& doc, const std::string& path);
++
++    // ---- the actions ---------------------------------------------------------------------------------------------------
++    // Each returns false, writing nothing, when it does not apply (and `why` says why); else writes inside one gesture.
++
++    // MY OWN ENGINE: from the layout dial's preset, a custom engine of the same cylinders, banks, crank pins and firing,
++    // the same bore and stroke, the same redline (the preset's table's), four-stroke.
++    bool toCustom(FieldDoc& doc, std::string* why = nullptr);
++    std::string toCustomWords(const FieldDoc& doc);   // "Starts from this Inline 4: 4 cylinders, ..."
++    // FROM THE LAYOUT LIST: the layout dial's engine again, at the custom engine's displacement and bore over stroke;
++    // the custom fields kept in the build, unread.
++    bool toPreset(FieldDoc& doc, std::string* why = nullptr);
++    std::string toPresetWords(const FieldDoc& doc);
++    // A custom piston engine sized by its bore and stroke, sized by the dials instead (the same engine), and back.
++    bool sizeByDisplacement(FieldDoc& doc, std::string* why = nullptr);
++    bool sizeByBoreStroke(FieldDoc& doc, std::string* why = nullptr);
++
++    // The preset's redline as the simulator takes it (core/layouts.fm's table; a diesel's: six tenths of it at most, and
++    // what keeps its pistons under 13.5 m/s), rpm; NaN for no preset.
++    double presetRedlineRpm(const FieldDoc& doc, int preset, double stroke);
++}
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index 0472220b..1016a74c 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -334,6 +334,7 @@ namespace tee::ui
+             Layout layout;
+             Cylinder cyl;
+             Derived derived;
++            EngineSize size;                       // as the model works it out (sizeOf): every size shown is this
+             double liftIn = kNaN, liftEx = kNaN;   // m, the valves' full lifts when the build says
+             // The Reference valvetrain (valve.model 0) has no lift in metres, only a share of full lift over its events
+             // (N1, 26 Nov, X-050: sim/core/cylinder.fm); the lab's inLift/exLift are not its, so none is given.
+@@ -392,6 +393,8 @@ namespace tee::ui
+                     limiterFromTelemetry_ = std::isfinite(lim);
+                 }
+                 model_.derived = derive(model_.layout, model_.cyl, lim);
++                model_.size = sizeOf(ctx_.doc);
++                model_.derived.displacement = model_.size.total;
+                 model_.liftIn = fieldValue(ctx_.doc, FieldPath{ "valve.inLift", "valve.intakeLift" });
+                 model_.liftEx = fieldValue(ctx_.doc, FieldPath{ "valve.exLift", "valve.exhaustLift" });
+                 // The lab's Scope gives a lift as a share of the taller of the two stages' cams (valvetrain.fm
+@@ -635,7 +638,27 @@ namespace tee::ui
+             char head[96];
+             std::snprintf(head, sizeof head, "%s, %d %s", l.name.c_str(), l.rotors > 0 ? l.rotors : l.n,
+                           l.rotors > 0 ? (l.rotors == 1 ? "rotor" : "rotors") : (l.n == 1 ? "cylinder" : "cylinders"));
+-            put(c, head, in.x, in.y - 2.0f, lk::kNumberS, p.value);
++            // the displacement beside it, as the model works it out (sizeOf), in litres and cc; shorter where the line
++            // would reach FIRING (the cc, then the litres, left out)
++            const int nowFiring = firingNow(l, a1);
++            std::string firesText = nowFiring < 0 ? "-" : std::to_string(nowFiring + 1);
++            if (l.rotors > 0 && nowFiring >= 0)
++                firesText = "rotor " + std::to_string(nowFiring / 3 + 1) + ", face " + std::to_string(nowFiring % 3 + 1);
++            const float room = in.w - c.textWidth(firesText.c_str(), lk::kNumberS) - c.textWidth("FIRING", lk::kCaps) - 20.0f;
++            std::string headText = head;
++            if (m.size.known())
++            {
++                char full[48], litres[24];
++                std::snprintf(full, sizeof full, " . %.2f L (%.0f cc)", m.size.total * 1000.0, m.size.total * 1.0e6);
++                std::snprintf(litres, sizeof litres, " . %.2f L", m.size.total * 1000.0);
++                for (const char* add : { full, litres })
++                    if (c.textWidth((std::string(head) + add).c_str(), lk::kNumberS) <= room)
++                    {
++                        headText += add;
++                        break;
++                    }
++            }
++            put(c, headText, in.x, in.y - 2.0f, lk::kNumberS, p.value);
+             const int now = firingNow(l, a1);
+             std::string fires = now < 0 ? "-" : std::to_string(now + 1);
+             if (l.rotors > 0 && now >= 0)
+@@ -768,13 +791,15 @@ namespace tee::ui
+             };
+             const Cell cells[] = {
+                 { "DISPLACEMENT", number(Quantity::volume, d.displacement), u.unit(Quantity::volume).name,
+-                  m.layout.rotors > 0 ? "a rotary: see the dial" : std::to_string(m.layout.n) + " x pi/4 B^2 S" },
++                  m.size.kind == SizeKind::rotary ? std::to_string(m.size.count) + " rotors x a chamber"
++                                                  : std::to_string(m.size.count) + " x pi/4 B^2 S" },
+                 { "BORE / STROKE", fmt(d.boreStroke, "%.2f"), "", d.boreStroke > 1.0 ? "oversquare" : d.boreStroke < 1.0 ? "undersquare" : "B / S" },
+                 { "ROD / STROKE", fmt(d.rodRatio, "%.2f"), "", m.cyl.rodDerived ? "rod 3.3 r, the reference's" : "L / S" },
+                 { "MEAN PISTON SPEED", pistonSpeedText(d.pistonSpeed, imperial), imperial ? "ft/min" : "m/s", lim },
+                 { "COMPRESSION", fmt(d.compression, "%.1f"), ": 1", "the build's ratio" },
+-                { "SWEPT A CYLINDER", number(Quantity::volume, m.cyl.known() ? m.cyl.swept() : kNaN),
+-                  u.unit(Quantity::volume).name, m.cyl.boreDerived ? "from size and B / S" : "pi/4 B^2 S" },
++                { m.size.kind == SizeKind::rotary ? "A CHAMBER" : "SWEPT A CYLINDER", number(Quantity::volume, m.size.swept),
++                  u.unit(Quantity::volume).name,
++                  m.size.kind == SizeKind::rotary ? "the size dial over two" : m.size.byBoreStroke ? "pi/4 B^2 S" : "from size and B / S" },
+             };
+             const int cols = in.w > 420.0f ? 3 : 2;
+             const int rows = (static_cast<int>(std::size(cells)) + cols - 1) / cols;
+-- 
+2.43.0
+
+
+From 63014721457967ca0b091490a5d7ad8d5a149e89 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:35:38 +0000
+Subject: [PATCH 2/4] ui/engine: MY OWN ENGINE says, in figures, the own engine
+ it would replace, and a two-stroke it ends
+
+The lead's condition (29 Nov): the line under the button names an earlier own
+engine the press would replace (its cylinders, bore and stroke) before the
+press, and one undo brings every field back; a build that held a two-stroke is
+said too. The writes are one list (toCustomWrites) that both the press and the
+words read. ui.build.engine.replaced, seen to fail with the line left out.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ docs/handoffs/u2-engine-sidebar.md    |  17 +--
+ tests/ui/build/EngineSidebarTests.cpp |  42 ++++++++
+ ui/views/engine/EngineSidebar.cpp     | 146 ++++++++++++++++++--------
+ 3 files changed, 158 insertions(+), 47 deletions(-)
+
+diff --git a/docs/handoffs/u2-engine-sidebar.md b/docs/handoffs/u2-engine-sidebar.md
+index c21c7511..bd6e5b82 100644
+--- a/docs/handoffs/u2-engine-sidebar.md
++++ b/docs/handoffs/u2-engine-sidebar.md
+@@ -281,10 +281,13 @@ OFF, libsecret and libcurl not found):
+   `toCustom` / `toCustomWords`, `toPreset` / `toPresetWords`, `sizeByDisplacement`, `sizeByBoreStroke`. **Card A**:
+   these are the functions the assistant's set_fields can call or mirror, so that a switch made there meets the same
+   engine (the lead's point 10).
+-- Two choices made in the code, against section 4's text: MY OWN ENGINE always starts from the dial's layout (its
+-  words say so), not from custom fields a person left in the build, so that its words are exact (undo brings the earlier
+-  ones back); and it writes `cycle` 0, since a cycle of 1 a preset build carries is not read, and the engine must stay
+-  the four-stroke it was.
++- Two choices made in the code, against section 4's text, both accepted by the lead (16:31): MY OWN ENGINE always
++  starts from the dial's layout, not from custom fields a person left in the build; and it writes `cycle` 0, since a
++  cycle of 1 a preset build carries is not read, and the engine must stay the four-stroke it was. The lead's condition:
++  when the build holds an own engine the press would replace, the line under the button says so in figures before the
++  press ("Your earlier own engine, 6 cylinders, 87.0 x 91.0 mm, will be replaced by this Inline 4's (Undo brings it
++  back)"), and says when the build held a two-stroke. Case ui.build.engine.replaced (forced: the line left out:
++  "words.find(six)" fails on the straight six made an Inline 4).
+ - **Cases** (tests/ui/build/EngineSidebarTests.cpp), each failing under its edit, each forced once and seen to fail:
+   - C1 ui.build.engine.rows: forced `add("engine.bore")` on a preset's page: "boost/turbo-four.json: engine.bore should
+     not be shown".
+@@ -300,8 +303,10 @@ OFF, libsecret and libcurl not found):
+   - C5 ui.build.engine.untouched (306 shipped builds): forced the LAYOUT page writing `cylinders`:
+     "air-cooled-flat-six-36.json: engine.cylinders: 6 to 8", "the build's file would change".
+   - C6 (the page's text) waits for the page itself (J2's rows, U1's call).
+-- **Budget**: the five cases cost about 5 s of `ui.build` (C5 about 3 of them); `ui.build` measures 29.4 s here,
+-  against the 30 s a default test may take. It was some 25 s before them.
++- **Budget**: the cases cost about 5 s of `ui.build` (C5, 306 builds, about 3 of them); `ui.build` measured 29.4 s
++  here against the 30 s a default test may take. The lead's ruling: split; the cases go to a ctest of their own
++  (J2's CMake). D2's `tel.engine.displacement` and `swept`: withdrawn for the tests (C2 reads the model's own); X-079 and
++  X-080 stand.
+ 
+ Waiting on: J2's result row and action row, U1's frame call and every-field check; then the page itself, the
+ search's reasons, C6, and the after pictures (first.json among them).
+diff --git a/tests/ui/build/EngineSidebarTests.cpp b/tests/ui/build/EngineSidebarTests.cpp
+index 71e2ce7e..6e92431e 100644
+--- a/tests/ui/build/EngineSidebarTests.cpp
++++ b/tests/ui/build/EngineSidebarTests.cpp
+@@ -352,3 +352,45 @@ namespace
+         return 0;
+     }
+ }
++
++namespace
++{
++    // MY OWN ENGINE over an own engine the build already holds (the lead's ruling, 29 Nov): the line under the button
++    // says, in figures, that it will be replaced; the press replaces it; one undo brings every field back. A build that
++    // held a two-stroke says so; a build whose custom fields are the Spec's defaults says nothing of an earlier engine.
++    BUILD_TEST(engineReplacedTest, "build.engine.replaced")
++    {
++        tee::ui::FieldDoc& doc = *rig.doc;
++        const auto set = [&](const char* path, double v) { doc.set(doc.find(path), v); };
++        // an own straight six, its dial then set to the list's Inline 4 and the build back on the list
++        if (!load(rig, "archetypes/straight-six-32-high-rev.json"))
++            return 0;
++        set("engine.custom", 0.0);
++        set("engine.layout", 5.0);   // Inline 4
++        const double bore = doc.get(doc.find("engine.bore")), stroke = doc.get(doc.find("engine.stroke"));
++        char six[96];
++        std::snprintf(six, sizeof six, "Your earlier own engine, 6 cylinders, %.1f x %.1f mm, will be replaced by this Inline 4's",
++                      bore * 1000.0, stroke * 1000.0);
++        const std::string words = en::toCustomWords(doc);
++        CHECK_MSG(words.find(six) != std::string::npos, words);
++        const std::vector<double> all = values(doc);
++        CHECK(en::toCustom(doc));
++        CHECK(doc.get(doc.find("engine.cylinders")) == 4.0);
++        CHECK(rig.build->undo());
++        CHECK_MSG(firstDiff(doc, all, values(doc)).empty(), "undo left " + firstDiff(doc, all, values(doc)));
++        // a build that held a two-stroke
++        if (!load(rig, "engines/two-stroke-road-twin.json"))
++            return 0;
++        set("engine.custom", 0.0);
++        CHECK_MSG(en::toCustomWords(doc).find("set as a two-stroke") != std::string::npos, en::toCustomWords(doc));
++        // a listed layout's build whose custom fields are the defaults: nothing of an earlier engine
++        if (!load(rig, "boost/turbo-four.json"))
++            return 0;
++        CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
++        // the same engine already (pressed, back to the list, the dial unchanged): nothing to replace
++        CHECK(en::toCustom(doc));
++        CHECK(en::toPreset(doc));
++        CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
++        return 0;
++    }
++}
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index d759599e..02ba01ac 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -239,6 +239,99 @@ namespace tee::ui::engine
+         }
+     }
+ 
++    namespace
++    {
++        // What MY OWN ENGINE writes, in order (path, value): the dial's layout as a custom engine of the same cylinders,
++        // banks, crank pins and firing, the same bore and stroke and redline, four-stroke.
++        std::vector<std::pair<std::string, double>> toCustomWrites(const FieldDoc& doc)
++        {
++            std::vector<std::pair<std::string, double>> w;
++            const State s = stateOf(doc);
++            const int k = dialPreset(doc);
++            if (k < 0)
++                return w;
++            const Layout p = presetLayout(k);
++            w.push_back({ "engine.custom", 1.0 });
++            w.push_back({ "engine.cycle", 0.0 });   // a cycle 1 the preset never read stays unread: four-stroke, as it ran
++            if (p.rotors > 0)
++            {
++                w.push_back({ "engine.rotors", p.rotors });
++                w.push_back({ "engine.cylinders", p.rotors });
++                w.push_back({ "engine.bankAngle[0]", 0.0 });
++                for (int r = 0; r < p.rotors; ++r)
++                    w.push_back({ at("engine.pin", r), p.pin[static_cast<std::size_t>(r)] });
++            }
++            else
++            {
++                w.push_back({ "engine.rotors", 0.0 });
++                w.push_back({ "engine.cylinders", p.n });
++                for (int b = 0; b < kMaxBanks; ++b)
++                    w.push_back({ at("engine.bankAngle", b), b < p.banks ? p.bankAngle[static_cast<std::size_t>(b)] : 0.0 });
++                // each cylinder's revolution so that layout.fm's derivation gives the preset's firing: its top centre
++                // (the bank's angle less its pin) and cylinder 1's differ by its firing angle, less a turn where the
++                // second
++                const auto tdc = [&](int c) {
++                    const auto i = static_cast<std::size_t>(c);
++                    return wrap(p.bankAngle[static_cast<std::size_t>(p.bank[i])] - p.pin[i], 360.0);
++                };
++                for (int c = 0; c < p.n; ++c)
++                {
++                    const auto i = static_cast<std::size_t>(c);
++                    const double d = wrap(p.fire[i] + tdc(0) - tdc(c), 720.0);
++                    w.push_back({ at("engine.bank", c), p.bank[i] });
++                    w.push_back({ at("engine.pin", c), p.pin[i] });
++                    w.push_back({ at("engine.fireRev", c), d > 180.0 && d < 540.0 ? 1.0 : 0.0 });
++                }
++                // the same cylinder: the bore and stroke the dials give it (the 30 cc..5 L hold included)
++                w.push_back({ "engine.bore", s.size.bore });
++                w.push_back({ "engine.stroke", s.size.stroke });
++            }
++            // the same redline: the preset's table's (engine.fm: a custom engine's redlineSpeed, else 25 m/s of piston)
++            const double rl = presetRedlineRpm(doc, k, s.size.stroke);
++            if (std::isfinite(rl))
++                w.push_back({ "engine.redlineSpeed", rl / kRpm });
++            return w;
++        }
++
++        // The own engine the build already holds, in words ("6 cylinders, 83.0 x 92.0 mm"), when the press would replace
++        // it with another: its count, a pin, a bank, a firing revolution, its bore or stroke unlike what is written.
++        // "" when the custom fields hold nothing of a person's (the Spec's defaults: 8 cylinders, every pin 0, no bore)
++        // or the same engine.
++        std::string earlierOwnEngine(const FieldDoc& doc, const std::vector<std::pair<std::string, double>>& writes)
++        {
++            const double cyl = get(doc, "engine.cylinders"), rotors = get(doc, "engine.rotors");
++            const double bore = get(doc, "engine.bore"), stroke = get(doc, "engine.stroke");
++            const int n = std::isfinite(cyl) ? std::clamp(static_cast<int>(std::lround(cyl)), 1, kMaxCyl) : 0;
++            const int rot = std::isfinite(rotors) && rotors >= 0.5 ? static_cast<int>(std::lround(rotors)) : 0;
++            // anything of a person's in the custom fields?
++            bool own = rot > 0 || (std::isfinite(bore) && bore > 0.0) || (std::isfinite(stroke) && stroke > 0.0);
++            for (int c = 0; c < kMaxCyl && !own; ++c)
++                own = get(doc, at("engine.pin", c)) != 0.0 || get(doc, at("engine.bank", c)) != 0.0
++                      || get(doc, at("engine.fireRev", c)) != 0.0;
++            for (int b = 0; b < kMaxBanks && !own; ++b)
++                own = get(doc, at("engine.bankAngle", b)) != 0.0;
++            if (!own)
++                return {};
++            // would the press change it? (the count, the crank, the cylinder: not custom, cycle and redline, which the
++            // words say on their own)
++            bool differs = false;
++            for (const auto& [path, v] : writes)
++            {
++                if (path == "engine.custom" || path == "engine.cycle" || path == "engine.redlineSpeed")
++                    continue;
++                const double now = get(doc, path);
++                if (std::isfinite(now) && std::fabs(now - v) > 1e-9 * std::max(1.0, std::fabs(v)))
++                    differs = true;
++            }
++            if (!differs)
++                return {};
++            std::string w = rot > 0 ? std::to_string(rot) + " " + noun(rot, true) : std::to_string(n) + " " + noun(n, false);
++            if (rot == 0 && std::isfinite(bore) && bore > 0.0 && std::isfinite(stroke) && stroke > 0.0)
++                w += ", " + mm(bore) + " x " + mm(stroke) + " mm";
++            return w;
++        }
++    }
++
+     std::string toCustomWords(const FieldDoc& doc)
+     {
+         const State s = stateOf(doc);
+@@ -261,8 +354,15 @@ namespace tee::ui::engine
+             std::snprintf(b, sizeof b, " and its %.0f rpm redline", rl);
+             w += b;
+         }
+-        w += ". Friction is then worked out part by part, and the pistons' weight loads the crank: expect a few "
+-             "percent off the torque.";
++        w += ".";
++        // what the press replaces, said before it (the lead's ruling, 29 Nov: no work destroyed silently; one undo
++        // brings it back)
++        if (const std::string earlier = earlierOwnEngine(doc, toCustomWrites(doc)); !earlier.empty())
++            w += " Your earlier own engine, " + earlier + ", will be replaced by this " + p.name + "'s (Undo brings it back).";
++        if (get(doc, "engine.cycle") >= 0.5)
++            w += " The build was set as a two-stroke: it runs as the four-stroke it is now.";
++        w += " Friction is then worked out part by part, and the pistons' weight loads the crank: expect a few percent off "
++             "the torque.";
+         return w;
+     }
+ 
+@@ -279,46 +379,10 @@ namespace tee::ui::engine
+             return no("It is your own engine already.");
+         if (k < 0 || !has(doc, "engine.custom"))
+             return no("This build has no layout dial or no custom engine to make.");
+-        const Layout p = presetLayout(k);
++        const auto writes = toCustomWrites(doc);
+         doc.beginGesture();
+-        put(doc, "engine.custom", 1.0);
+-        put(doc, "engine.cycle", 0.0);   // a cycle 1 the preset never read stays unread: four-stroke, as it ran
+-        if (p.rotors > 0)
+-        {
+-            put(doc, "engine.rotors", p.rotors);
+-            put(doc, "engine.cylinders", p.rotors);
+-            put(doc, "engine.bankAngle[0]", 0.0);
+-            for (int r = 0; r < p.rotors; ++r)
+-                put(doc, at("engine.pin", r), p.pin[static_cast<std::size_t>(r)]);
+-        }
+-        else
+-        {
+-            put(doc, "engine.rotors", 0.0);
+-            put(doc, "engine.cylinders", p.n);
+-            for (int b = 0; b < kMaxBanks; ++b)
+-                put(doc, at("engine.bankAngle", b), b < p.banks ? p.bankAngle[static_cast<std::size_t>(b)] : 0.0);
+-            // each cylinder's revolution so that layout.fm's derivation gives the preset's firing: its top centre
+-            // (the bank's angle less its pin) and cylinder 1's differ by its firing angle, less a turn where the second
+-            const auto tdc = [&](int c) {
+-                const auto i = static_cast<std::size_t>(c);
+-                return wrap(p.bankAngle[static_cast<std::size_t>(p.bank[i])] - p.pin[i], 360.0);
+-            };
+-            for (int c = 0; c < p.n; ++c)
+-            {
+-                const auto i = static_cast<std::size_t>(c);
+-                const double d = wrap(p.fire[i] + tdc(0) - tdc(c), 720.0);
+-                put(doc, at("engine.bank", c), p.bank[i]);
+-                put(doc, at("engine.pin", c), p.pin[i]);
+-                put(doc, at("engine.fireRev", c), d > 180.0 && d < 540.0 ? 1.0 : 0.0);
+-            }
+-            // the same cylinder: the bore and stroke the dials give it (the 30 cc..5 L clamp included)
+-            put(doc, "engine.bore", s.size.bore);
+-            put(doc, "engine.stroke", s.size.stroke);
+-        }
+-        // the same redline: the preset's table's (engine.fm: a custom engine's redlineSpeed, else 25 m/s of piston)
+-        const double rl = presetRedlineRpm(doc, k, s.size.stroke);
+-        if (std::isfinite(rl))
+-            put(doc, "engine.redlineSpeed", rl / kRpm);
++        for (const auto& [path, v] : writes)
++            put(doc, path, v);
+         doc.endGesture();
+         return true;
+     }
+-- 
+2.43.0
+
+
+From 5483cf3124569a274337b7e1a5d9aee7ea60206e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:55:44 +0000
+Subject: [PATCH 3/4] ui/engine: the sidebar page on J2's rows kinds: two
+ buttons, one way of sizing live, the size as results, the rest absent with
+ its reason
+
+The press's words are each button's hover help; on the page only what a press would replace or end.
+Fields the sidebar has no rule for are shown under MORE, never hidden.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ tests/ui/views/EngineTests.cpp      |  35 +--
+ ui/views/engine/EngineSidebar.cpp   | 318 ++++++++++++++++++++++++++--
+ ui/views/engine/EngineSidebar.h     |  20 ++
+ ui/views/engine/EngineWorkspace.cpp |  97 ++++-----
+ ui/views/engine/PageText.h          |  50 ++++-
+ 5 files changed, 428 insertions(+), 92 deletions(-)
+
+diff --git a/tests/ui/views/EngineTests.cpp b/tests/ui/views/EngineTests.cpp
+index 415d90f9..4379dbc7 100644
+--- a/tests/ui/views/EngineTests.cpp
++++ b/tests/ui/views/EngineTests.cpp
+@@ -207,13 +207,19 @@ namespace
+ 
+ namespace
+ {
+-    // Each selection's inspector page opens as a page of fields with nothing the reader could not use, names only
+-    // fields the build has, and keeps its order; nothing selected leaves the frame's generated pages.
++    // Each selection's inspector page (the sidebar, docs/handoffs/u2-engine-sidebar.md) opens with no note, names only
++    // the fields the engine reads and keeps their order; nothing selected is the whole engine: the two kinds as two
++    // buttons, the size as results.
+     VIEW_TEST(testEngineInspector, "engine.inspector")
+     {
+         StageRig rig(tee::ui::makeEngineWorkspace, 1100, 700, 1.0f);
+         auto& sel = rig.demo.selection;
+-        CHECK(rig.ws->inspectorPage().empty());
++        {
++            const std::string whole = rig.ws->inspectorPage();
++            CHECK(whole.find("action \"toPreset\" \"FROM THE LAYOUT LIST\"") != std::string::npos);
++            CHECK(whole.find("action \"toCustom\" \"MY OWN ENGINE\"") != std::string::npos);
++            CHECK_MSG(whole.find("result \"Displacement\" \"5.73 L . 5733 cc\"") != std::string::npos, whole);
++        }
+         const auto open = [&](const char* path, const char* picture) {
+             sel.select(path);
+             const std::string gui = rig.ws->inspectorPage();
+@@ -228,18 +234,21 @@ namespace
+             return tee::ui::fieldsOfGui(rig.demo.doc, gui);
+         };
+         const std::vector<int> geo = open("engine.bore", "engine.inspector.cylinder");
+-        // the demo's: bore, stroke, rod, compression, flywheel, friction; the hook's piston and rod masses
+-        std::vector<std::string> names;
+-        for (int f : geo)
+-            names.push_back(rig.demo.doc.info(f).path);
+-        // (in the document's order: the demo's own, then the masses ENGINE's hook adds)
+-        CHECK(names.size() == 8 && names[0] == "engine.bore" && names[1] == "engine.stroke" && names[2] == "engine.rod"
+-              && names[3] == "engine.compression" && names[4] == "engine.flywheel" && names[5] == "engine.friction"
+-              && names[6] == "engine.pistonMass" && names[7] == "engine.rodMass");
++        const auto names = [&](const std::vector<int>& fields) {
++            std::string t;
++            for (int f : fields)
++                t += rig.demo.doc.info(f).path + " ";
++            return t;
++        };
++        // the demo is sized by its bore and stroke (it has no custom switch): those, and the compression; no displacement
++        // dial (the size is worked out: a result)
++        CHECK_MSG(names(geo) == "engine.bore engine.stroke engine.compression ", names(geo));
++        // the block: the layout it is based on, its cylinders, its cycle (card T's, through the hook)
+         const std::vector<int> lay = open("engine.layout", "engine.inspector.layout");
+-        CHECK(lay.size() == 3);   // the layout menu, the cycle (card T's, through the hook) and the demo's cylinders
++        CHECK_MSG(names(lay) == "engine.layout engine.cylinders engine.cycle ", names(lay));
++        // a cylinder of the demo, which has no per-cylinder fields: words, no control
+         const std::vector<int> cyl = open("engine.cylinder[2]", "engine.inspector.cylinder3");
+-        CHECK(cyl.size() == 1 && rig.demo.doc.info(cyl[0]).path == "engine.layout");
++        CHECK_MSG(cyl.empty(), names(cyl));
+         return 0;
+     }
+ }
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index 02ba01ac..bae41331 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -2,6 +2,7 @@
+ // from sim/ (the table in docs/handoffs/u2-engine-sidebar.md section 1), not from the fields' labels.
+ #include "views/engine/EngineSidebar.h"
+ 
++#include "views/engine/PageText.h"
+ #include "views/engine/TwoStroke.h"
+ 
+ #include <algorithm>
+@@ -81,6 +82,27 @@ namespace tee::ui::engine
+             std::snprintf(b, sizeof b, "%.1f", m * 1000.0);
+             return b;
+         }
++        // Every engine field the sidebar places by its state (an array by its name): a field it does not know (a
++        // build's, a stand-in's) is never hidden for want of a reason; it is shown under MORE.
++        bool known(const std::string& path)
++        {
++            static const char* const kKnown[] = {
++                "engine.layout", "engine.displacement", "engine.boreStroke", "engine.bore", "engine.stroke", "engine.custom",
++                "engine.cycle", "engine.rotors", "engine.cylinders", "engine.bankAngle", "engine.bank", "engine.pin",
++                "engine.fireRev", "engine.place", "engine.rodLength", "engine.pistonMass", "engine.rodMass",
++                "engine.rodRecip", "engine.balance1", "engine.balance2", "engine.flywheelInertia", "engine.redlineSpeed",
++                "engine.portExOpen", "engine.portExDur", "engine.portInOpen", "engine.portInDur", "engine.fricConst",
++                "engine.fricPeak", "engine.fricSpeed", "engine.fricSpeed2", "engine.fricBearing", "engine.frictionValvetrain",
++                "engine.alternator", "engine.airCon", "engine.compression", "engine.flywheel", "engine.idleTrim",
++                "engine.redlineTrim", "engine.rough", "engine.benchLoad", "engine.wallHeat" };
++            if (path.rfind("engine.ts", 0) == 0)
++                return true;
++            const std::string base = path.substr(0, path.find('['));
++            for (const char* k : kKnown)
++                if (base == k)
++                    return true;
++            return false;
++        }
+         const char* noun(int n, bool rotors) { return rotors ? (n == 1 ? "rotor" : "rotors") : (n == 1 ? "cylinder" : "cylinders"); }
+     }
+ 
+@@ -151,6 +173,9 @@ namespace tee::ui::engine
+         }
+         for (const char* p : kAlways)
+             add(p);
++        for (int i = 0; i < doc.count(); ++i)
++            if (doc.info(i).path.rfind("engine.", 0) == 0 && !known(doc.info(i).path))
++                add(doc.info(i).path);
+         if (s.custom)
+         {
+             add("engine.flywheelInertia");
+@@ -182,6 +207,8 @@ namespace tee::ui::engine
+                     return true;
+             return false;
+         };
++        if (path == "engine.custom")
++            return "Set by the two buttons at the top: FROM THE LAYOUT LIST and MY OWN ENGINE.";
+         if (path.rfind("engine.ts", 0) == 0)
+             return s.rotary ? "A rotary stays a four-stroke: the two-stroke's settings are not used."
+                  : !s.custom ? "The two-stroke is a kind of your own engine: press MY OWN ENGINE, then set Cycle."
+@@ -332,7 +359,14 @@ namespace tee::ui::engine
+         }
+     }
+ 
+-    std::string toCustomWords(const FieldDoc& doc)
++    namespace
++    {
++        // A press's words in two parts: what the press does (the button's hover help) and what it would replace or end
++        // (said on the page, before the press: requirement 4, nothing changed silently)
++        enum class Said { does, warns, all };
++    }
++
++    static std::string customWords(const FieldDoc& doc, Said said)
+     {
+         const State s = stateOf(doc);
+         if (s.custom)
+@@ -341,7 +375,7 @@ namespace tee::ui::engine
+         if (k < 0)
+             return "This build has no layout dial to start from.";
+         const Layout p = presetLayout(k);
+-        std::string w = "Starts from this " + p.name + ": ";
++        std::string w = "Starts from this " + p.name + ": ", warn;
+         if (p.rotors > 0)
+             w += std::to_string(p.rotors) + " rotors, " + cc(s.size.swept) + " a chamber";
+         else
+@@ -354,17 +388,17 @@ namespace tee::ui::engine
+             std::snprintf(b, sizeof b, " and its %.0f rpm redline", rl);
+             w += b;
+         }
+-        w += ".";
++        w += ". Friction is then worked out part by part, and the pistons' weight loads the crank: expect a few percent "
++             "off the torque.";
+         // what the press replaces, said before it (the lead's ruling, 29 Nov: no work destroyed silently; one undo
+         // brings it back)
+         if (const std::string earlier = earlierOwnEngine(doc, toCustomWrites(doc)); !earlier.empty())
+-            w += " Your earlier own engine, " + earlier + ", will be replaced by this " + p.name + "'s (Undo brings it back).";
++            warn += " Your earlier own engine, " + earlier + ", will be replaced by this " + p.name + "'s (Undo brings it back).";
+         if (get(doc, "engine.cycle") >= 0.5)
+-            w += " The build was set as a two-stroke: it runs as the four-stroke it is now.";
+-        w += " Friction is then worked out part by part, and the pistons' weight loads the crank: expect a few percent off "
+-             "the torque.";
+-        return w;
++            warn += " The build was set as a two-stroke: it runs as the four-stroke it is now.";
++        return said == Said::does ? w : said == Said::warns ? (warn.empty() ? warn : warn.substr(1)) : w + warn;
+     }
++    std::string toCustomWords(const FieldDoc& doc) { return customWords(doc, Said::all); }
+ 
+     bool toCustom(FieldDoc& doc, std::string* why)
+     {
+@@ -387,7 +421,7 @@ namespace tee::ui::engine
+         return true;
+     }
+ 
+-    std::string toPresetWords(const FieldDoc& doc)
++    static std::string presetWords(const FieldDoc& doc, Said said)
+     {
+         const State s = stateOf(doc);
+         if (!s.custom)
+@@ -404,23 +438,27 @@ namespace tee::ui::engine
+         else
+             w += std::to_string(s.n) + " " + noun(s.n, false) + ", their banks and crank";
+         w += ", the rod, the weights, the redline and the friction by part are kept in the build but not used.";
++        std::string warn;
+         if (s.size.known())
+         {
+             const int n = p.rotors > 0 ? p.rotors : p.n;
+-            const double each = p.rotors > 0 ? s.size.total / n : s.size.total / n;
+-            w += " Its size stays " + litres(s.size.total) + " (" + cc(each) + " a " + (p.rotors > 0 ? "chamber" : "cylinder");
+-            if (!s.rotary && std::isfinite(s.size.swept) && std::fabs(each - s.size.swept) > 0.5e-6)
+-                w += " instead of " + cc(s.size.swept);
+-            w += ").";
++            const double each = s.size.total / n;
++            const bool moved = !s.rotary && std::isfinite(s.size.swept) && std::fabs(each - s.size.swept) > 0.5e-6;
++            std::string z = " Its size stays " + litres(s.size.total) + " (" + cc(each) + " a " + (p.rotors > 0 ? "chamber" : "cylinder");
++            if (moved)
++                z += " instead of " + cc(s.size.swept);
++            z += ").";
++            (moved ? warn : w) += z;
+         }
+         if (s.two)
+-            w += " It stops being a two-stroke.";
++            warn += " It stops being a two-stroke.";
+         if (s.rotary && p.rotors == 0)
+-            w += " It stops being a rotary.";
++            warn += " It stops being a rotary.";
+         else if (s.rotary && s.size.count != 2)
+-            w += " The list's rotary has two rotors.";
+-        return w;
++            warn += " The list's rotary has two rotors.";
++        return said == Said::does ? w : said == Said::warns ? (warn.empty() ? warn : warn.substr(1)) : w + warn;
+     }
++    std::string toPresetWords(const FieldDoc& doc) { return presetWords(doc, Said::all); }
+ 
+     bool toPreset(FieldDoc& doc, std::string* why)
+     {
+@@ -490,3 +528,247 @@ namespace tee::ui::engine
+         return true;
+     }
+ }
++
++namespace tee::ui::engine
++{
++    namespace
++    {
++        // The figures of the size as results: the displacement in litres and cc (cubic inches too when the person's
++        // volume unit is ci), a cylinder's or a chamber's, the bore and stroke when they are worked out.
++        std::string sizeResults(const EngineSize& z, const Units& units)
++        {
++            std::string out;
++            if (!z.known())
++                return pages::result("Displacement", "-");
++            const bool ci = std::string(units.unit(Quantity::volume).name) == "ci";
++            if (z.kind == SizeKind::rotary)
++            {
++                char v[64];
++                std::snprintf(v, sizeof v, "%.2f L (%d x %.0f cc)", z.total * 1000.0, z.count, z.swept * 1.0e6);
++                out += pages::result("Displacement", v);
++                out += pages::result("Counted as a four-stroke", litresText(z.fourStroke, ci));
++                return out;
++            }
++            out += pages::result("Displacement", litresText(z.total, ci));
++            char each[48];
++            std::snprintf(each, sizeof each, "%.0f cc", z.swept * 1.0e6);
++            out += pages::result(z.count == 1 ? "The cylinder" : "A cylinder", each);
++            if (!z.byBoreStroke && std::isfinite(z.bore))
++            {
++                char bs[48];
++                std::snprintf(bs, sizeof bs, "%.1f x %.1f mm", z.bore * 1000.0, z.stroke * 1000.0);
++                out += pages::result("Bore x stroke", bs);
++            }
++            return out;
++        }
++
++        const char* kRunning[] = { "engine.flywheel", "engine.idleTrim", "engine.redlineTrim", "engine.rough",
++                                   "engine.benchLoad", "engine.wallHeat" };
++    }
++
++    std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part, int cylinder)
++    {
++        const State s = stateOf(doc);
++        const std::vector<std::string> live = liveFields(doc);
++        const auto isLive = [&](const std::string& p) { return std::find(live.begin(), live.end(), p) != live.end(); };
++        const auto only = [&](std::vector<std::string> paths) {
++            std::vector<std::string> out;
++            for (std::string& p : paths)
++                if (isLive(p))
++                    out.push_back(std::move(p));
++            return out;
++        };
++        std::vector<pages::Section> secs;
++        const bool all = part == SidebarPart::all;
++
++        // THE ENGINE: the two kinds as two buttons, the one in force lit, and the words of both
++        if (all || part == SidebarPart::layout)
++        {
++            pages::Section e;
++            e.title = "THE ENGINE";
++            // the press's words are its hover help; what it would replace or end is said on the page, before it
++            const auto help = [](std::string t) {
++                if (t.size() > 240)   // kMaxGuiHelp
++                    t = t.substr(0, t.rfind(' ', 237)) + "...";
++                return t;
++            };
++            e.before.push_back(pages::action("toPreset", "FROM THE LAYOUT LIST", !s.custom,
++                                             help(s.custom ? presetWords(doc, Said::does)
++                                                           : "One of the 17 tested layouts, sized by its displacement.")));
++            e.before.push_back(pages::action("toCustom", "MY OWN ENGINE", s.custom,
++                                             help(s.custom ? "Your own cylinders, banks and crank, its bore and stroke."
++                                                           : customWords(doc, Said::does))));
++            e.before.push_back(pages::words(s.custom ? "Your own engine, based on the layout below."
++                                                     : "A layout from the list, sized by its displacement."));
++            if (const std::string warn = s.custom ? presetWords(doc, Said::warns) : customWords(doc, Said::warns); !warn.empty())
++                e.before.push_back(pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
++            secs.push_back(e);
++            secs.push_back({ s.custom ? "BASED ON" : "LAYOUT", only({ "engine.layout" }), { s.custom ? "Based on" : "Layout" } });
++            if (s.custom)
++            {
++                pages::Section c;
++                c.title = s.rotary ? "ROTORS" : "CYLINDERS";
++                c.paths = only({ "engine.cycle", "engine.rotors", "engine.cylinders", "engine.tsCylinders", "engine.tsFiring",
++                                 "engine.bankAngle[0]", "engine.bankAngle[1]", "engine.bankAngle[2]", "engine.bankAngle[3]" });
++                if (s.rotary)
++                    c.tables = { "engine.pin", "engine.place" };
++                else if (!s.two)
++                    c.tables = { "engine.bank", "engine.pin", "engine.fireRev", "engine.place" };
++                if (s.two)
++                    c.before.push_back(pages::words("A two-stroke's cylinders stand in a row: these say how many and how "
++                                                    "they fire."));
++                secs.push_back(c);
++            }
++        }
++
++        // SIZE: the inputs of this state, the results, the action that changes which inputs
++        if (all || part == SidebarPart::size)
++        {
++            pages::Section z;
++            z.title = "SIZE";
++            z.paths = only({ "engine.displacement", "engine.boreStroke", "engine.bore", "engine.stroke" });
++            if (s.custom && !s.rotary && s.size.byBoreStroke)
++                z.before.push_back(pages::words("The displacement is worked out from the bore, stroke and cylinders."));
++            else if (s.custom && !s.rotary)
++                z.before.push_back(pages::words("Bore and stroke are 0 in this build: the dials size each cylinder."));
++            if (s.two && !s.size.byBoreStroke)
++                z.warnings.push_back("A TWO-STROKE NEEDS ITS BORE AND STROKE SET");
++            z.after.push_back(sizeResults(s.size, units));
++            if (s.size.kind == SizeKind::customBore)
++                z.after.push_back(pages::action("sizeByDisplacement", "SIZE BY DISPLACEMENT INSTEAD", false,
++                                                "The same engine, sized by its displacement and bore over stroke."));
++            else if (s.size.kind == SizeKind::customDials)
++                z.after.push_back(pages::action("sizeByBoreStroke", "SET BORE AND STROKE INSTEAD", false,
++                                                "The same engine, sized by its bore and stroke."));
++            secs.push_back(z);
++            secs.push_back({ "CYLINDER", only({ "engine.compression", "engine.rodLength" }) });
++        }
++
++        // one cylinder: its bank, pin, revolution and place (a custom piston engine's), else why there is none
++        if (part == SidebarPart::cylinder)
++        {
++            pages::Section c;
++            c.title = "CYLINDER " + std::to_string(cylinder + 1);
++            if (s.custom && !s.rotary && !s.two)
++                c.paths = only({ at("engine.bank", cylinder), at("engine.pin", cylinder), at("engine.fireRev", cylinder),
++                                 at("engine.place", cylinder) });
++            if (c.paths.empty())
++                c.before.push_back(pages::words(!s.custom ? "In a layout from the list the cylinders are the layout's: press "
++                                                            "MY OWN ENGINE to place them one by one."
++                                                : s.rotary ? "A rotary's rotors: each one's pin and place are on the whole page."
++                                                           : "A two-stroke's cylinders stand in a row: its Cylinders and Firing "
++                                                             "say how they fire."));
++            secs.push_back(c);
++        }
++
++        if (all)
++        {
++            std::vector<std::string> running = only({ std::begin(kRunning), std::end(kRunning) });
++            for (const std::string& p : only({ "engine.redlineSpeed", "engine.flywheelInertia" }))
++                running.push_back(p);
++            secs.push_back({ "RUNNING", running });
++            secs.push_back({ "MOVING PARTS", only({ "engine.pistonMass", "engine.rodMass", "engine.rodRecip",
++                                                    "engine.balance1", "engine.balance2" }) });
++            {
++                pages::Section f{ "FRICTION BY PART", only({ "engine.fricConst", "engine.fricPeak", "engine.fricSpeed",
++                                                             "engine.fricSpeed2", "engine.fricBearing",
++                                                             "engine.frictionValvetrain", "engine.alternator",
++                                                             "engine.airCon" }) };
++                if (!s.custom && !f.paths.empty())
++                    f.before.push_back(pages::words("Read because the burn is the physical one (fuel model 1)."));
++                secs.push_back(f);
++            }
++            secs.push_back({ "ROTARY PORTS", only({ "engine.portExOpen", "engine.portExDur", "engine.portInOpen",
++                                                    "engine.portInDur" }) });
++            {
++                pages::Section m{ "MORE", {} };
++                for (int i = 0; i < doc.count(); ++i)
++                    if (const FieldInfo& info = doc.info(i);
++                        !info.hidden && info.path.rfind("engine.", 0) == 0 && !known(info.path))
++                        m.paths.push_back(info.path);
++                secs.push_back(m);
++            }
++            // card T's own, by their Spec groups, in the Spec's order
++            if (s.two)
++            {
++                pages::Section g;
++                for (int i = 0; i < doc.count(); ++i)
++                {
++                    const FieldInfo& info = doc.info(i);
++                    if (info.path.rfind("engine.ts", 0) != 0 || info.path == "engine.tsCylinders" || info.path == "engine.tsFiring"
++                        || !isLive(info.path))
++                        continue;
++                    if (!info.group.empty() && info.group != "Two-stroke" && (g.title.empty() || g.title != upper(info.group)))
++                    {
++                        if (!g.paths.empty())
++                            secs.push_back(g);
++                        g = {};
++                        g.title = upper(info.group);
++                    }
++                    if (g.title.empty())
++                        g.title = "TWO-STROKE";
++                    g.paths.push_back(info.path);
++                }
++                if (!g.paths.empty())
++                    secs.push_back(g);
++            }
++        }
++
++        // what is not shown, each with its reason: what a search answers
++        std::vector<std::string> absent;
++        if (all)
++            for (int i = 0; i < doc.count(); ++i)
++            {
++                const FieldInfo& info = doc.info(i);
++                if (info.hidden || info.path.rfind("engine.", 0) != 0 || isLive(info.path))
++                    continue;
++                const bool element = info.path.find('[') != std::string::npos;
++                // an array's elements are one search entry: its first
++                if (element && info.path.find("[0]") == std::string::npos)
++                    continue;
++                absent.push_back(pages::absent(info.path, hiddenReason(doc, info.path)));
++            }
++        return pages::page(doc, secs, {}, absent);
++    }
++
++    std::uint64_t sidebarKey(const FieldDoc& doc)
++    {
++        // the state, and every figure the results and the words show
++        const State s = stateOf(doc);
++        std::uint64_t k = 1469598103934665603ull;
++        const auto mix = [&](double v) {
++            const std::int64_t q = std::isfinite(v) ? static_cast<std::int64_t>(std::llround(v * 1.0e6)) : -1;
++            k = (k ^ static_cast<std::uint64_t>(q)) * 1099511628211ull;
++        };
++        mix(static_cast<int>(s.size.kind));
++        mix(s.custom);
++        mix(s.n);
++        mix(s.banks);
++        mix(s.size.count);
++        mix(s.size.total);
++        mix(s.size.bore);
++        mix(s.size.stroke);
++        mix(get(doc, "engine.layout"));
++        mix(get(doc, "engine.cycle"));
++        mix(get(doc, "fuel.model"));
++        mix(get(doc, "fuel.kind"));
++        for (int c = 0; c < kMaxCyl; ++c)
++            mix(get(doc, at("engine.pin", c)) + 7.0 * get(doc, at("engine.bank", c)) + 13.0 * get(doc, at("engine.fireRev", c)));
++        return k;
++    }
++
++    bool sidebarAction(FieldDoc& doc, const std::string& id, std::string* why)
++    {
++        if (id == "toCustom")
++            return toCustom(doc, why);
++        if (id == "toPreset")
++            return toPreset(doc, why);
++        if (id == "sizeByDisplacement")
++            return sizeByDisplacement(doc, why);
++        if (id == "sizeByBoreStroke")
++            return sizeByBoreStroke(doc, why);
++        if (why != nullptr)
++            *why = "No such action: " + id;
++        return false;
++    }
++}
+diff --git a/ui/views/engine/EngineSidebar.h b/ui/views/engine/EngineSidebar.h
+index 94e9d070..e8a2cde0 100644
+--- a/ui/views/engine/EngineSidebar.h
++++ b/ui/views/engine/EngineSidebar.h
+@@ -16,6 +16,7 @@
+ #include "app/Workspace.h"
+ #include "views/engine/EngineModel.h"
+ 
++#include <cstdint>
+ #include <string>
+ #include <vector>
+ 
+@@ -42,6 +43,25 @@ namespace tee::ui::engine
+     bool sizeByDisplacement(FieldDoc& doc, std::string* why = nullptr);
+     bool sizeByBoreStroke(FieldDoc& doc, std::string* why = nullptr);
+ 
++    // ---- the page -------------------------------------------------------------------------------------------------------
++    // The sidebar's .gui text (J2's result, action and absent elements): the whole engine (nothing selected), the layout
++    // (the block clicked), the size (the section clicked), or one cylinder (`cylinder`, from 0). Every field it shows is
++    // one liveFields gives; every engine field it does not is `absent` with hiddenReason's words, for the search.
++    enum class SidebarPart
++    {
++        all,
++        layout,
++        size,
++        cylinder,
++    };
++    std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
++    // What the page shows changes with this (the frame makes the page again when it moves: Workspace::inspectorKey).
++    std::uint64_t sidebarKey(const FieldDoc& doc);
++    // An action of the page by its id (toCustom, toPreset, sizeByDisplacement, sizeByBoreStroke): false, writing
++    // nothing, for an id it does not know or an action that does not apply. Its gesture nests in the frame's (one Build
++    // undo step either way).
++    bool sidebarAction(FieldDoc& doc, const std::string& id, std::string* why = nullptr);
++
+     // The preset's redline as the simulator takes it (core/layouts.fm's table; a diesel's: six tenths of it at most, and
+     // what keeps its pistons under 13.5 m/s), rpm; NaN for no preset.
+     double presetRedlineRpm(const FieldDoc& doc, int preset, double stroke);
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index 1016a74c..fe9adaad 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -7,6 +7,7 @@
+ #include "views/engine/EngineWorkspace.h"
+ 
+ #include "views/engine/EngineModel.h"
++#include "views/engine/EngineSidebar.h"
+ #include "views/engine/PageText.h"
+ #include "views/engine/StageDraw.h"
+ #include "views/engine/TwoStroke.h"
+@@ -164,72 +165,52 @@ namespace tee::ui
+         std::string inspectorPage() const override
+         {
+             const std::string& s = ctx_.selection.path();
+-            // the field's path in this build: the branch's, else the standalone's or the demo's (never both)
+-            const auto both = [&](EF f, int i = -1) {
+-                std::vector<std::string> v;
+-                if (std::string x = fieldPath(ctx_.doc, f, i); !x.empty())
+-                    v.push_back(std::move(x));
+-                return v;
++            // the sidebar (EngineSidebar.h; docs/handoffs/u2-engine-sidebar.md): only what the engine reads, the size as
++            // a result, the two kinds of engine as two buttons; the build's oddities in amber under it
++            const Model& md = model();
++            std::vector<std::string> amber;
++            if (md.refused)
++                amber.push_back(std::string(md.rotaryKept ? "THIS TWO-STROKE WAS REFUSED: THE ROTARY RUNS AS ITSELF, A FOUR-STROKE-EQUIVALENT ROTARY"
++                                                          : "THIS CUSTOM LAYOUT WAS REFUSED: THE ENGINE IS RUNNING THE LAYOUT DIAL'S INSTEAD")
++                                + (md.why.empty() ? std::string() : " (" + md.why + ")"));
++            std::vector<std::string> geometry;
++            for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
++                geometry.push_back(w.text);
++            const auto withAmber = [](std::string gui, const std::vector<std::string>& lines) {
++                std::string add;
++                for (const std::string& w : lines)
++                    for (const std::string& line : pages::lines(w))
++                        add += " label " + pages::quoted(line) + " size=small color=yellow ;";
++                const std::size_t open = gui.find('{');
++                return open == std::string::npos || add.empty() ? gui : gui.insert(open + 1, add);
+             };
+-            const auto cat = [](std::vector<std::vector<std::string>> parts) {
+-                std::vector<std::string> v;
+-                for (auto& p : parts)
+-                    v.insert(v.end(), p.begin(), p.end());
+-                return v;
+-            };
+-            const Layout& l = model().layout;
+-            if (s == "engine.layout")
++            if (s.empty())
+             {
+-                pages::Section layoutSec{ "LAYOUT", cat({ both(EF::layout), both(EF::custom), both(EF::cycle) }) };
+-                if (model().refused)
+-                    layoutSec.warnings.push_back(std::string(model().rotaryKept
+-                                                     ? "THIS TWO-STROKE WAS REFUSED: THE ROTARY RUNS AS ITSELF, A FOUR-STROKE-EQUIVALENT ROTARY"
+-                                                     : "THIS CUSTOM LAYOUT WAS REFUSED: THE ENGINE IS RUNNING THE LAYOUT DIAL'S INSTEAD")
+-                                                 + (model().why.empty() ? std::string() : " (" + model().why + ")"));
+-                std::vector<std::string> banks;
+-                for (int b = 0; b < kMaxBanks; ++b)
+-                    for (const std::string& x : both(EF::bankAngle, b))
+-                        banks.push_back(x);
+-                return pages::page(ctx_.doc,
+-                                   { layoutSec,
+-                                     { "TWO-STROKE", l.twoStroke ? std::vector<std::string>{ "engine.tsCylinders", "engine.tsFiring" }
+-                                                                 : std::vector<std::string>{} },
+-                                     { "CUSTOM LAYOUT", cat({ both(EF::cylinders), both(EF::rotors), banks }) },
+-                                     { "LIMITS", { "engine.idleTrim", "engine.redlineTrim", "engine.redlineSpeed", "engine.rough" } } },
+-                                   "THE PRESETS ARE THE LAYOUT MENU; CUSTOM PLACES EACH CYLINDER");
++                std::vector<std::string> all = amber;
++                all.insert(all.end(), geometry.begin(), geometry.end());
++                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::all), all);
+             }
++            if (s == "engine.layout")
++                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::layout), amber);
+             if (const int k = selectedCylinder(); k >= 0)
+-            {
+-                const std::string title = "CYLINDER " + std::to_string(k + 1);
+-                std::string note = l.custom ? "" : "THIS CYLINDER STANDS WHERE THE LAYOUT PUTS IT; CUSTOM MOVES IT";
+-                return pages::page(ctx_.doc,
+-                                   { { title, cat({ both(EF::bank, k), both(EF::pin, k), both(EF::fireRev, k), both(EF::place, k) }) },
+-                                     { "LAYOUT", cat({ both(EF::layout), both(EF::custom) }) } },
+-                                   note);
+-            }
++                return sidebarPage(ctx_.doc, ctx_.units, SidebarPart::cylinder, k);
+             if (s == "engine.bore")
+-            {
+-                pages::Section cylinder{ "CYLINDER", cat({ both(EF::displacement), both(EF::boreStroke), both(EF::bore), both(EF::stroke),
+-                                                           both(EF::rod), both(EF::compression) }) };
+-                pages::Section masses{ "MOVING MASSES", cat({ both(EF::pistonMass), both(EF::rodMass), both(EF::rodRecip), both(EF::flywheel),
+-                                                              { "engine.flywheel", "engine.balance1", "engine.balance2" } }) };
+-                // the build's oddities, in amber words under the fields they concern
+-                const Model& md = model();
+-                for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
+-                    (w.fields.front() == EF::pistonMass ? masses : cylinder).warnings.push_back(w.text);
+-                return pages::page(ctx_.doc,
+-                                   { cylinder, masses,
+-                                     { "BURN AND SCAVENGING", md.layout.twoStroke
+-                                                                  ? std::vector<std::string>{ "engine.tsSpark", "engine.tsBurnDur", "engine.tsAfr",
+-                                                                                              "engine.tsMixing", "engine.tsShortCircuit" }
+-                                                                  : std::vector<std::string>{} },
+-                                     { "FRICTION", { "engine.friction", "engine.fricConst", "engine.fricPeak", "engine.fricSpeed",
+-                                                     "engine.fricSpeed2", "engine.fricBearing", "engine.frictionValvetrain", "engine.alternator",
+-                                                     "engine.airCon" } } });
+-            }
++                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::size), geometry);
+             return {};
+         }
+ 
++        // The page moves with the build's kind and size (its results, its buttons' lit one and words) and the refusal.
++        std::uint64_t inspectorKey() const override
++        {
++            return sidebarKey(ctx_.doc) ^ (model().refused ? 0x9e3779b97f4a7c15ull : 0ull);
++        }
++
++        // A button of the page pressed (U1's Workspace::inspectorAction, called inside one gesture: one undo step).
++        bool inspectorAction(const std::string& id)
++        {
++            return sidebarAction(ctx_.doc, id);
++        }
++
+         // The selected cylinder (0-based), -1: none.
+         int selectedCylinder() const
+         {
+diff --git a/ui/views/engine/PageText.h b/ui/views/engine/PageText.h
+index 8a6c2b14..36e0afc0 100644
+--- a/ui/views/engine/PageText.h
++++ b/ui/views/engine/PageText.h
+@@ -23,9 +23,18 @@ namespace tee::ui::pages
+         std::vector<std::string> paths;   // fields, in order
+         std::vector<std::string> labels;  // a short label for each (the section's title says the rest); "" : the field's
+         std::vector<std::string> warnings;   // amber lines in words under the section's fields (the build's oddities)
++        std::vector<std::string> before;     // .gui elements before its fields (result, action: J2's, 29 Nov)
++        std::vector<std::string> after;      // and after them
++        std::vector<std::string> tables;     // arrays shown as one row of cells each (`array <path>`), after the fields
+     };
+ 
+-    inline std::string quoted(const std::string& s) { return "\"" + s + "\""; }
++    inline std::string quoted(const std::string& s)
++    {
++        std::string q;
++        for (const char c : s)
++            q += c == '"' ? '\'' : c;   // (a .gui text holds no quote of its own)
++        return "\"" + q + "\"";
++    }
+ 
+     // Text in lines of at most 46 characters (a label's most is 48), broken at spaces.
+     inline std::vector<std::string> lines(const std::string& text)
+@@ -43,7 +52,33 @@ namespace tee::ui::pages
+         return out;
+     }
+ 
+-    inline std::string page(const FieldDoc& doc, const std::vector<Section>& sections, const std::string& note = {})
++    // J2's elements (docs/ui-kit.md, 29 Nov): a read-only result (label and value, each at most 48 characters; "" label:
++    // the value alone), an action (an id the workspace answers, its label, lit when in force, its help), a field left
++    // out with its reason (a search answers it).
++    inline std::string result(const std::string& label, const std::string& value)
++    {
++        return " result " + quoted(label.substr(0, 48)) + " " + quoted(value.substr(0, 48)) + " ;";
++    }
++    // Words as results of no label, a line each (the neutral ink: never the accent a note takes).
++    inline std::string words(const std::string& text)
++    {
++        std::string out;
++        for (const std::string& line : lines(text))
++            out += result("", line);
++        return out;
++    }
++    inline std::string action(const std::string& id, const std::string& label, bool lit, const std::string& help)
++    {
++        return " action " + quoted(id) + " " + quoted(label.substr(0, 48)) + (lit ? " lit=1" : "") + " help="
++               + quoted(help.substr(0, 240)) + " ;";
++    }
++    inline std::string absent(const std::string& path, const std::string& reason)
++    {
++        return " absent " + quoted(path) + " " + quoted(reason.substr(0, 160)) + " ;";
++    }
++
++    inline std::string page(const FieldDoc& doc, const std::vector<Section>& sections, const std::string& note = {},
++                            const std::vector<std::string>& absentLines = {})
+     {
+         std::string out = "column gap=12 pad=4 {";
+         bool any = false;
+@@ -79,13 +114,20 @@ namespace tee::ui::pages
+                     case FieldKind::map: tables += " map " + i.path + " label=" + quoted(i.label) + " ;"; break;
+                 }
+             }
+-            if (row.empty() && tables.empty())
++            for (const std::string& a : s.tables)
++                if (doc.find(a + "[0]") >= 0)
++                    tables += " array " + a + " ;";
++            if (row.empty() && tables.empty() && s.before.empty() && s.after.empty())
+                 continue;
+             any = true;
+             out += " section " + quoted(s.title) + " layout=column gap=10 {";
++            for (const std::string& b : s.before)
++                out += b;
+             if (!row.empty())
+                 out += " row wrap gap=12 {" + row + " } ;";
+             out += tables;
++            for (const std::string& a : s.after)
++                out += a;
+             for (const std::string& w : s.warnings)
+                 for (const std::string& line : lines(w))
+                     out += " label " + quoted(line) + " size=small color=yellow ;";
+@@ -93,6 +135,8 @@ namespace tee::ui::pages
+         }
+         if (!any)
+             out += " label \"NOTHING TO SET HERE IN THIS BUILD YET\" size=small ;";
++        for (const std::string& a : absentLines)
++            out += a;
+         return out + " }";
+     }
+ }
+-- 
+2.43.0
+
+
+From b883d0c130101422453c53a901cff32505fcebea Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:02:33 +0000
+Subject: [PATCH 4/4] ui/engine: the page's buttons pressed through the frame
+ (U1's inspectorAction): one undo step, a refusal said on the page; every
+ hidden field absent with its reason
+
+C7 build.engine.press: the press, its step, its undo, the refusal, every engine field on a page or absent.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ tests/ui/build/EngineSidebarTests.cpp | 47 +++++++++++++++++++++++++++
+ ui/views/engine/EngineSidebar.cpp     |  7 ++--
+ ui/views/engine/EngineWorkspace.cpp   | 17 +++++++---
+ 3 files changed, 62 insertions(+), 9 deletions(-)
+
+diff --git a/tests/ui/build/EngineSidebarTests.cpp b/tests/ui/build/EngineSidebarTests.cpp
+index 6e92431e..59dbeb0a 100644
+--- a/tests/ui/build/EngineSidebarTests.cpp
++++ b/tests/ui/build/EngineSidebarTests.cpp
+@@ -393,4 +393,51 @@ namespace
+         CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
+         return 0;
+     }
++
++    // C7, the press through the frame (U1's AppFrame::inspectorAction): MY OWN ENGINE on a listed layout is one step of
++    // undo, the page lit on it after the frame's tick, every field back after one undo; the lit button again is refused:
++    // nothing written, no step, the reason on the page. Every engine field is on the page or declared not read.
++    // Fails under: inspectorAction not overridden (the press does nothing: the first CHECK); sidebarAction writing on the
++    // lit button (a step); the page's absent lines left out (engine.bore on no page in a listed layout).
++    BUILD_TEST(enginePressTest, "build.engine.press")
++    {
++        tee::ui::FieldDoc& doc = *rig.doc;
++        tee::ui::AppFrame& f = *rig.frame;
++        if (!load(rig, "boost/turbo-four.json"))
++            return 0;
++        f.show(f.find("engine"));
++        f.selection().clear();
++        rig.host->tick(5);
++        const std::vector<double> before = values(doc);
++        const std::uint64_t step0 = rig.build->undoStep();
++        CHECK_MSG(f.inspectorAction("toCustom"), "MY OWN ENGINE did nothing");
++        const std::uint64_t step1 = rig.build->undoStep();
++        CHECK(doc.get(doc.find("engine.custom")) == 1.0 && step1 != step0);
++        rig.host->tick(5);
++        const std::string page = f.workspace(f.shown()).inspectorPage();
++        CHECK_MSG(page.find("action \"toCustom\" \"MY OWN ENGINE\" lit=1") != std::string::npos, page.substr(0, 400));
++        // the lit one again: refused, nothing written, said on the page
++        CHECK(!f.inspectorAction("toCustom") && rig.build->undoStep() == step1);
++        rig.host->tick(5);
++        CHECK_MSG(f.workspace(f.shown()).inspectorPage().find("It is your own engine already") != std::string::npos,
++                  "the refusal is not on the page");
++        // one undo: every field back, and the step before the press on top again
++        CHECK(rig.build->undo() && rig.build->undoStep() == step0);
++        CHECK_MSG(firstDiff(doc, before, values(doc)).empty(), "undo left " + firstDiff(doc, before, values(doc)));
++        // every engine field a person sets: on a page, or declared not read
++        rig.host->tick(5);
++        const std::vector<int> shown = f.fieldsShown();
++        const std::vector<int> notRead = f.fieldsNotRead();
++        for (int i = 0; i < doc.count(); ++i)
++        {
++            const tee::ui::FieldInfo& info = doc.info(i);
++            if (info.hidden || info.path.rfind("engine.", 0) != 0)
++                continue;
++            const bool there = std::find(shown.begin(), shown.end(), i) != shown.end();
++            const bool declared = std::find(notRead.begin(), notRead.end(), i) != notRead.end();
++            CHECK_MSG(there != declared, info.path + (there ? " is on a page and declared not read" : " is on no page and read"));
++        }
++        std::printf("  turbo-four: MY OWN ENGINE pressed in the frame, one step, undone; %zu engine fields not read\n", notRead.size());
++        return 0;
++    }
+ }
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index bae41331..61fbbc6e 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -714,7 +714,8 @@ namespace tee::ui::engine
+             }
+         }
+ 
+-        // what is not shown, each with its reason: what a search answers
++        // what is not read, each field once with its reason: the declaration the frame's every-field check collects
++        // (AppFrame::fieldsNotRead) and what a search answers
+         std::vector<std::string> absent;
+         if (all)
+             for (int i = 0; i < doc.count(); ++i)
+@@ -722,10 +723,6 @@ namespace tee::ui::engine
+                 const FieldInfo& info = doc.info(i);
+                 if (info.hidden || info.path.rfind("engine.", 0) != 0 || isLive(info.path))
+                     continue;
+-                const bool element = info.path.find('[') != std::string::npos;
+-                // an array's elements are one search entry: its first
+-                if (element && info.path.find("[0]") == std::string::npos)
+-                    continue;
+                 absent.push_back(pages::absent(info.path, hiddenReason(doc, info.path)));
+             }
+         return pages::page(doc, secs, {}, absent);
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index fe9adaad..467361ca 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -17,6 +17,7 @@
+ #include "kit/widgets/Basic.h"
+ 
+ #include <algorithm>
++#include <functional>
+ #include <cmath>
+ #include <cstdio>
+ #include <string>
+@@ -187,6 +188,8 @@ namespace tee::ui
+             if (s.empty())
+             {
+                 std::vector<std::string> all = amber;
++                if (!refusal_.empty())
++                    all.insert(all.begin(), refusal_);
+                 all.insert(all.end(), geometry.begin(), geometry.end());
+                 return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::all), all);
+             }
+@@ -202,13 +205,18 @@ namespace tee::ui
+         // The page moves with the build's kind and size (its results, its buttons' lit one and words) and the refusal.
+         std::uint64_t inspectorKey() const override
+         {
+-            return sidebarKey(ctx_.doc) ^ (model().refused ? 0x9e3779b97f4a7c15ull : 0ull);
++            return sidebarKey(ctx_.doc) ^ (model().refused ? 0x9e3779b97f4a7c15ull : 0ull)
++                 ^ (std::hash<std::string>{}(refusal_) * 0x100000001b3ull);
+         }
+ 
+-        // A button of the page pressed (U1's Workspace::inspectorAction, called inside one gesture: one undo step).
+-        bool inspectorAction(const std::string& id)
++        // A button of the page pressed (U1's Workspace::inspectorAction, called inside the frame's one gesture: one undo
++        // step). A refusal writes nothing and says why on the page until the next press.
++        bool inspectorAction(const std::string& id) override
+         {
+-            return sidebarAction(ctx_.doc, id);
++            std::string why;
++            const bool done = sidebarAction(ctx_.doc, id, &why);
++            refusal_ = done ? std::string() : (why.empty() ? std::string("NOT DONE") : why);
++            return done;
+         }
+ 
+         // The selected cylinder (0-based), -1: none.
+@@ -1479,6 +1487,7 @@ namespace tee::ui
+         bool scopeRead_ = false;
+         std::uint32_t scopeVersion_ = 0;
+         // the build's engine, by the document's revision
++        std::string refusal_;   // why the last press of a page button was refused ("": it was done)
+         mutable Model model_;
+         mutable std::uint64_t modelRevision_ = 0;
+         mutable bool modelMade_ = false, limiterFromTelemetry_ = false;
+-- 
+2.43.0
+

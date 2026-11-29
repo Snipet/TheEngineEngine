@@ -21,6 +21,8 @@ namespace tee::assistant
         transport_ = makeTransport(transportWhy_);
         keys_ = makeSystemKeyStore(keysWhy_);
         ChatOptions chatOptions;
+        // the compaction trigger: the default, or the owner's deliberate check's (read once, here; floored)
+        chatOptions.compactAtTokens = compactAtFromEnvironment(chatOptions.compactAtTokens);
         chatOptions.noTransportWhy = transportWhy_;   // (Windows: "the chat by API key is for macOS and Linux ...")
         // (no store: its reason is asked for when the key is, keyWhy(), never copied here: a store given later is whole)
         chatOptions.keyWhy = [this] { return keyWhy(); };

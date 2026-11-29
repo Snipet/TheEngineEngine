@@ -35,12 +35,12 @@ namespace
         std::vector<std::string> chunks;
         int index = 0;
 
-        Stream()
+        explicit Stream(json usage = {{"input_tokens", 10}, {"output_tokens", 1}})
         {
             chunks.push_back(sse("message_start", {{"type", "message_start"},
                                                    {"message", {{"id", "msg_test"}, {"type", "message"}, {"role", "assistant"},
                                                                 {"model", kDefaultModel}, {"content", json::array()},
-                                                                {"usage", {{"input_tokens", 10}, {"output_tokens", 1}}}}}}));
+                                                                {"usage", usage}}}}));
             chunks.push_back(": a comment, as a keep-alive might be\n\n");
             chunks.push_back(sse("ping", {{"type", "ping"}}));
         }
@@ -980,4 +980,347 @@ TEST_CASE("assistant: a build's name that is not UTF-8 is sent with its bad byte
     CHECK(second.find("v8\xEF\xBF\xBD") != std::string::npos);   // U+FFFD where the bad byte was
     CHECK(json::parse(b.transport.requests[2].body, nullptr, false).is_object());   // valid JSON, valid UTF-8
     CHECK(third.compare(0, second.size() - 1, second, 0, second.size() - 1) == 0);   // the same bytes every request
+}
+
+// ---- compaction on demand (docs/plan/w3-a-compaction.md, section 6) --------------------------------------------------
+
+namespace
+{
+    // The usage of a reply that reaches a trigger of 1,000: the input, both caches (the sum is what is compared).
+    json heavy()
+    {
+        return {{"input_tokens", 400}, {"cache_creation_input_tokens", 300}, {"cache_read_input_tokens", 500}, {"output_tokens", 1}};
+    }
+
+    // A compaction answer as the API streams it on demand: the whole block in its content_block_start (written here as
+    // raw text, so that its members' order is the API's, not a sort), a ping, the stop, no delta; stop_reason
+    // "compaction".
+    Scripted compactionAnswer(const std::string& rawBlock)
+    {
+        Stream s;
+        s.chunks.push_back("event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,"
+                           "\"content_block\":" + rawBlock + "}\n\n");
+        s.chunks.push_back(sse("ping", {{"type", "ping"}}));
+        s.chunks.push_back(sse("content_block_stop", {{"type", "content_block_stop"}, {"index", 0}}));
+        s.end("compaction");
+        return ok(s);
+    }
+
+    // The block as the API wrote it: "signature" before "content" (not the alphabetical order a typed rebuild would
+    // give), the summary with an escaped non-ASCII letter.
+    const std::string kBlockRaw =
+        R"({"type":"compaction","signature":"sig-c","content":"Summary: a V8, idle raised to 850 rpm, été tuned."})";
+    // ... and as it must go back: the same members in the same order, the letter as UTF-8.
+    const std::string kBlockSent =
+        "{\"type\":\"compaction\",\"signature\":\"sig-c\",\"content\":\"Summary: a V8, idle raised to 850 rpm, "
+        "\xC3\xA9t\xC3\xA9 tuned.\"}";
+
+    ChatOptions compactAt(long long tokens)
+    {
+        ChatOptions o;
+        o.compactAtTokens = tokens;
+        return o;
+    }
+
+    std::string betaOf(const HttpRequest& r)
+    {
+        for (const auto& [k, v] : r.headers)
+            if (k == "anthropic-beta")
+                return v;
+        return {};
+    }
+
+    std::string messagesText(const HttpRequest& r)
+    {
+        const std::size_t at = r.body.find("\"messages\":");
+        return at == std::string::npos ? std::string() : r.body.substr(at + 11, r.body.size() - (at + 11) - 1);
+    }
+}
+
+TEST_CASE("assistant: compaction: under the trigger, no compaction request and no compaction beta", "[assistant][sharedsim]")
+{
+    Bench b("chat-compact-under", {}, compactAt(1000));
+    b.transport.script.push_back(ok(Stream().text("A V8.").end("end_turn")));   // usage 10 + 50
+    b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));
+    b.say("What is open?");
+    b.say("And the cam?");
+    REQUIRE(b.transport.count() == 2);
+    CHECK(b.transport.requests[1].body.find("\"compaction\"") == std::string::npos);
+    CHECK(betaOf(b.transport.requests[1]) == kFallbackBeta);
+    CHECK(b.transport.body(1)["fallbacks"] == "default");
+}
+
+TEST_CASE("assistant: compaction: over the trigger, the next turn first sends the history with the compaction member",
+          "[assistant][sharedsim]")
+{
+    Bench b("chat-compact-request", {}, compactAt(1000));
+    b.transport.script.push_back(ok(Stream(heavy()).text("A V8.").end("end_turn")));
+    b.transport.script.push_back(compactionAnswer(kBlockRaw));
+    b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));
+    b.say("What is open?");
+    b.say("And the cam?");
+    REQUIRE(b.transport.count() == 3);
+    const HttpRequest& c = b.transport.requests[1];
+    CHECK(betaOf(c) == kCompactBeta);   // the compaction beta alone (no fallback beta: no fallbacks on this request)
+    const json body = b.transport.body(1);
+    REQUIRE(body.contains("compaction"));
+    CHECK(body["compaction"]["type"] == "summarize");
+    CHECK(body["compaction"]["instructions"].get<std::string>().find("Do not call any tools") != std::string::npos);
+    CHECK(body["compaction"]["instructions"].get<std::string>().size() <= 16384);
+    CHECK_FALSE(body.contains("fallbacks"));
+    // the summarized messages: the history as it stood (the first turn whole), never the new message
+    REQUIRE(body["messages"].size() == 2);
+    CHECK(body["messages"][0] == b.transport.body(0)["messages"][0]);
+    CHECK(body["messages"][0]["role"] == "user");
+    CHECK(body["messages"][1]["role"] == "assistant");
+    // system and tools: the bytes of every other request
+    const auto between = [](const std::string& s, const std::string& from, const std::string& to) {
+        const std::size_t a = s.find(from), z = s.find(to, a);
+        return s.substr(a, z - a);
+    };
+    CHECK(between(c.body, "\"system\":", "\"output_config\":") == between(b.transport.requests[0].body, "\"system\":", "\"output_config\":"));
+    // a single earlier turn: nothing is kept after the block (the cut cannot fall before the first message)
+    CHECK(messagesText(b.transport.requests[2]).rfind("[{\"role\":\"assistant\",\"content\":[" + kBlockSent + "]},{\"role\":\"user\"", 0) == 0);
+    CHECK(b.transport.body(2)["messages"].size() == 2);
+    // the owner saw the two dim lines, neither an error
+    std::vector<std::string> said;
+    for (const ChatItem& n : b.notices())
+    {
+        said.push_back(n.text);
+        CHECK_FALSE(n.error);
+    }
+    CHECK(said == std::vector<std::string>{"Summarizing the earlier conversation to make room...",
+                                           "The earlier conversation was summarized."});
+}
+
+TEST_CASE("assistant: compaction: the block goes back byte for byte, first, the last turn kept whole after it",
+          "[assistant][sharedsim]")
+{
+    // A typed rebuild of the block (a JSON object that sorts its members, or one that adds members such as
+    // "citations": null) is what the API refuses ("Extra inputs are not permitted", or the content changed): the
+    // block must go back exactly as it came.
+    Bench b("chat-compact-bytes", {}, compactAt(1000));
+    b.transport.script.push_back(ok(Stream().text("A V8.").end("end_turn")));
+    b.transport.script.push_back(ok(Stream(heavy()).thinking("Checking the idle.", "sig-think").text("Idle is 800 rpm.").end("end_turn")));
+    b.transport.script.push_back(compactionAnswer(kBlockRaw));
+    b.transport.script.push_back(ok(Stream().text("Raised.").end("end_turn")));
+    b.transport.script.push_back(ok(Stream().text("850 rpm.").end("end_turn")));
+    b.say("What is open?");
+    b.say("What is the idle?");
+    b.say("Raise it to 850.");
+    b.say("What is it now?");
+    REQUIRE(b.transport.count() == 5);
+    // the compaction request summarizes the first turn only; the second turn is kept
+    REQUIRE(b.transport.body(2)["messages"].size() == 2);
+    const std::string kept = messagesText(b.transport.requests[1]);   // [u1, a1, u2]: u2 ...
+    const std::string afterCompaction = messagesText(b.transport.requests[3]);
+    // first the block, as it came; then the kept turn (its user message and the reply with its thinking and signature)
+    // exactly as they were sent before; then the new message
+    const std::string head = "[{\"role\":\"assistant\",\"content\":[" + kBlockSent + "]},";
+    REQUIRE(afterCompaction.rfind(head, 0) == 0);
+    const json sent = b.transport.body(3)["messages"];
+    REQUIRE(sent.size() == 4);
+    CHECK(sent[1] == b.transport.body(1)["messages"][2]);              // the kept turn's user message, unchanged
+    CHECK(sent[2]["content"][0]["type"] == "thinking");
+    CHECK(sent[2]["content"][0]["signature"] == "sig-think");
+    // byte for byte: the kept user message's text in the request that first carried it, right after the block
+    const std::string keptUser = kept.substr(kept.rfind("{\"role\":\"user\""), std::string::npos);
+    CHECK(afterCompaction.compare(head.size(), keptUser.size() - 1, keptUser, 0, keptUser.size() - 1) == 0);
+    // no summarized message is left: "A V8." went into the summary
+    CHECK(afterCompaction.find("A V8.") == std::string::npos);
+    // and the next request, the same bytes again in front
+    CHECK(messagesText(b.transport.requests[4]).compare(0, afterCompaction.size() - 1, afterCompaction, 0,
+                                                        afterCompaction.size() - 1) == 0);
+}
+
+TEST_CASE("assistant: compaction: the stream's events for the block are read, and no item is shown for it",
+          "[assistant][sharedsim]")
+{
+    Bench b("chat-compact-events", {}, compactAt(1000));
+    b.transport.script.push_back(ok(Stream(heavy()).text("A V8.").end("end_turn")));
+    b.transport.script.push_back(compactionAnswer(kBlockRaw));   // start (whole), ping, stop: no delta
+    b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));
+    b.say("What is open?");
+    b.say("And the cam?");
+    const json h = b.chat->history();
+    REQUIRE(h.size() == 3);
+    REQUIRE(h[0]["content"].size() == 1);
+    CHECK(h[0]["content"][0]["type"] == "compaction");
+    CHECK(h[0]["content"][0]["signature"] == "sig-c");
+    CHECK(h[0]["content"][0]["content"] == "Summary: a V8, idle raised to 850 rpm, \xC3\xA9t\xC3\xA9 tuned.");
+    for (const ChatItem& i : b.chat->items())
+        CHECK(i.text.find("Summary:") == std::string::npos);   // the summary is Claude's, not shown as a reply
+}
+
+TEST_CASE("assistant: compaction: an error answer leaves the history whole, says the service's reason once, and waits",
+          "[assistant][sharedsim]")
+{
+    Bench b("chat-compact-400", {}, compactAt(1000));
+    b.transport.script.push_back(ok(Stream(heavy()).text("A V8.").end("end_turn")));
+    b.transport.script.push_back(Scripted{
+        400, {}, {R"({"type":"error","error":{"type":"invalid_request_error","message":"the block's signature does not match)"
+                  R"(\nsecond line","details":{"error_code":"compaction_signature_invalid"}}})"}});
+    b.transport.script.push_back(ok(Stream(heavy()).text("Stock.").end("end_turn")));
+    b.transport.script.push_back(ok(Stream(heavy()).text("Still stock.").end("end_turn")));
+    b.say("What is open?");
+    b.say("And the cam?");
+    b.say("Sure?");
+    REQUIRE(b.transport.count() == 4);   // no second compaction request: the next try waits for 50,000 more tokens
+    // the turn went on whole: its request has every message and no compaction
+    CHECK(b.transport.body(2)["messages"].size() == 3);
+    CHECK_FALSE(b.transport.body(2).contains("compaction"));
+    CHECK(betaOf(b.transport.requests[2]) == kFallbackBeta);
+    std::vector<std::string> failed;
+    for (const ChatItem& n : b.notices())
+        if (n.text.find("could not be summarized") != std::string::npos)
+            failed.push_back(n.text);
+    REQUIRE(failed.size() == 1);
+    CHECK(failed[0] == "The earlier conversation could not be summarized (the API: 400 invalid_request_error "
+                       "compaction_signature_invalid: the block's signature does not match); it goes on in full.");
+    CHECK(failed[0].find(kKey) == std::string::npos);
+    CHECK(b.chat->items().back().text == "Still stock.");
+}
+
+TEST_CASE("assistant: compaction: a 529 with compaction_unavailable, retried, then said with its code", "[assistant][sharedsim]")
+{
+    Bench b("chat-compact-529", {}, compactAt(1000));
+    b.transport.script.push_back(ok(Stream(heavy()).text("A V8.").end("end_turn")));
+    const Scripted busy{529, {}, {R"({"type":"error","error":{"type":"overloaded_error","message":"Overloaded","details":{"error_code":"compaction_unavailable"}}})"}};
+    for (int i = 0; i < 3; ++i)
+        b.transport.script.push_back(busy);
+    b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));
+    b.say("What is open?");
+    b.say("And the cam?");
+    REQUIRE(b.transport.count() == 5);
+    bool said = false;
+    for (const ChatItem& n : b.notices())
+        said = said || n.text.find("(the API: 529 overloaded_error compaction_unavailable: Overloaded)") != std::string::npos;
+    CHECK(said);
+    CHECK(b.chat->items().back().text == "Stock.");
+}
+
+TEST_CASE("assistant: compaction: a 200 without the block (refusal) leaves the history whole and says the stop reason",
+          "[assistant][sharedsim]")
+{
+    Bench b("chat-compact-none", {}, compactAt(1000));
+    b.transport.script.push_back(ok(Stream(heavy()).text("A V8.").end("end_turn")));
+    b.transport.script.push_back(ok(Stream().end("refusal")));   // empty content
+    b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));
+    b.say("What is open?");
+    b.say("And the cam?");
+    REQUIRE(b.transport.count() == 3);
+    CHECK(b.transport.body(2)["messages"].size() == 3);
+    bool said = false;
+    for (const ChatItem& n : b.notices())
+        said = said || n.text.find("(the API: stop_reason refusal)") != std::string::npos;
+    CHECK(said);
+}
+
+TEST_CASE("assistant: compaction: the beta rides every request while a block is held, and none after New chat",
+          "[assistant][sharedsim]")
+{
+    Bench b("chat-compact-header", {}, compactAt(1000));
+    b.transport.script.push_back(ok(Stream(heavy()).text("A V8.").end("end_turn")));
+    b.transport.script.push_back(compactionAnswer(kBlockRaw));
+    b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));
+    b.transport.script.push_back(ok(Stream().text("Yes.").end("end_turn")));
+    b.transport.script.push_back(ok(Stream().text("Hello.").end("end_turn")));
+    b.say("What is open?");
+    b.say("And the cam?");
+    b.say("Sure?");
+    CHECK(betaOf(b.transport.requests[2]) == std::string(kFallbackBeta) + "," + kCompactBeta);
+    CHECK(betaOf(b.transport.requests[3]) == std::string(kFallbackBeta) + "," + kCompactBeta);
+    b.chat->clear();
+    b.say("Hello?");
+    CHECK(betaOf(b.transport.requests[4]) == kFallbackBeta);
+    CHECK(b.transport.requests[4].body.find("compaction") == std::string::npos);
+}
+
+TEST_CASE("assistant: compaction: a failed turn's line joins the next, and the cut never falls after a user message",
+          "[assistant][sharedsim]")
+{
+    // How the message before the last turn could be the owner's: a turn fails after its message was added (here a
+    // 400 that is not retried), and the next line joins that message (the roles must alternate). The joined message
+    // still opens with the app's state, so the cut falls in front of it, after an assistant message; and when the
+    // failed turn was the first, there is nothing in front of it: the cut cannot keep a tail, everything is summarized.
+    SECTION("the first turn failed: everything summarized, then the block and the new message")
+    {
+        Bench b("chat-compact-joined-first", {}, compactAt(1000));
+        b.transport.script.push_back(status(400, "invalid_request_error"));
+        b.transport.script.push_back(ok(Stream(heavy()).text("A V8.").end("end_turn")));
+        b.transport.script.push_back(compactionAnswer(kBlockRaw));
+        b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));
+        b.say("What is open?");
+        b.say("What is open, again?");   // joins the failed turn's message
+        REQUIRE(b.chat->history().size() == 2);
+        b.say("And the cam?");
+        REQUIRE(b.transport.count() == 4);
+        CHECK(b.transport.body(2)["messages"].size() == 2);   // the joined message and its reply, summarized
+        const json next = b.transport.body(3)["messages"];
+        REQUIRE(next.size() == 2);
+        CHECK(next[0]["content"][0]["type"] == "compaction");
+        CHECK(next[1]["role"] == "user");
+    }
+    SECTION("a later turn failed: the joined turn kept whole, after an assistant message")
+    {
+        Bench b("chat-compact-joined-later", {}, compactAt(1000));
+        b.transport.script.push_back(ok(Stream().text("A V8.").end("end_turn")));
+        b.transport.script.push_back(status(400, "invalid_request_error"));
+        b.transport.script.push_back(ok(Stream(heavy()).text("Idle is 800 rpm.").end("end_turn")));
+        b.transport.script.push_back(compactionAnswer(kBlockRaw));
+        b.transport.script.push_back(ok(Stream().text("Raised.").end("end_turn")));
+        b.say("What is open?");
+        b.say("What is the idle?");
+        b.say("The idle, please?");   // joins the failed turn's message
+        b.say("Raise it to 850.");
+        REQUIRE(b.transport.count() == 5);
+        CHECK(b.transport.body(3)["messages"].size() == 2);   // the first turn summarized
+        const json next = b.transport.body(4)["messages"];
+        REQUIRE(next.size() == 4);
+        CHECK(next[0]["content"][0]["type"] == "compaction");
+        CHECK(next[1]["content"].size() == 4);   // the joined message whole: two states, two lines
+        CHECK(next[2]["role"] == "assistant");
+    }
+}
+
+TEST_CASE("assistant: compaction: a last turn larger than the tail's bound is summarized too", "[assistant][sharedsim]")
+{
+    ChatOptions o = compactAt(1000);
+    o.keepTailBytes = 100;   // smaller than any turn
+    Bench b("chat-compact-tail", {}, o);
+    b.transport.script.push_back(ok(Stream().text("A V8.").end("end_turn")));
+    b.transport.script.push_back(ok(Stream(heavy()).text("Idle is 800 rpm.").end("end_turn")));
+    b.transport.script.push_back(compactionAnswer(kBlockRaw));
+    b.transport.script.push_back(ok(Stream().text("Raised.").end("end_turn")));
+    b.say("What is open?");
+    b.say("What is the idle?");
+    b.say("Raise it to 850.");
+    REQUIRE(b.transport.count() == 4);
+    CHECK(b.transport.body(2)["messages"].size() == 4);   // both turns summarized
+    CHECK(b.transport.body(3)["messages"].size() == 2);   // the block, then the new message
+}
+
+TEST_CASE("assistant: compaction: the trigger from the environment, floored, and nothing else taken", "[assistant]")
+{
+    const auto set = [](const char* v) {
+ #if defined(_WIN32)
+        _putenv_s(kCompactAtVariable, v == nullptr ? "" : v);
+ #else
+        if (v == nullptr)
+            unsetenv(kCompactAtVariable);
+        else
+            setenv(kCompactAtVariable, v, 1);
+ #endif
+    };
+    set(nullptr);
+    CHECK(compactAtFromEnvironment(200000) == 200000);
+    set("5000");
+    CHECK(compactAtFromEnvironment(200000) == kCompactFloorTokens);   // raised to the floor: never every turn
+    set("60000");
+    CHECK(compactAtFromEnvironment(200000) == 60000);
+    set("60k");
+    CHECK(compactAtFromEnvironment(200000) == 200000);
+    set("-5");
+    CHECK(compactAtFromEnvironment(200000) == 200000);
+    set(nullptr);
 }

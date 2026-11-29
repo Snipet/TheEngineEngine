@@ -42,8 +42,10 @@ Then ask Claude, in Claude Desktop, "What engine is open?" or "Raise the idle a 
    dim summary of its thinking and a row for each tool it uses.
 
 **New chat** (at the top of the panel, once there is a conversation) starts again from nothing. A long conversation
-is sent whole each time; once it is longer than Claude can read, the chat says so, and your last message goes back
-into the box.
+is summarized by Claude once it has grown large (some 25 to 40 working turns): two dim lines say so, everything stays
+on your screen, and only what is sent to Claude is shortened. If the summary fails, the chat says why in one dim line
+and goes on with the whole conversation. Once a conversation is longer than Claude can read, the chat says so, and
+your last message goes back into the box.
 
 ## What Claude can do, and what it cannot
 

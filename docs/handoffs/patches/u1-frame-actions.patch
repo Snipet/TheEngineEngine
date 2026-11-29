@@ -1,0 +1,909 @@
+From cd00a911afa71410f085af73b30921c01effef7d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:35:12 +0000
+Subject: [PATCH] ui: the frame's half of U2's ENGINE sidebar: action rows as
+ one undo step, fields not read, rest_ after a page of its own
+
+U2's design (docs/handoffs/u2-engine-sidebar.md section 6), the lead's
+ask of 29 Nov; the seam agreed with J2.
+- Workspace::inspectorAction(id), virtual, default false: a press on an
+  action row of the workspace's own page (J2's `action "id" "LABEL"`,
+  through RowsPage::setOnAction).
+  - AppFrame::inspectorAction(id) opens ONE gesture around the call, so all
+    it writes is one Build undo step. A refusal writes nothing and makes no
+    step.
+  - The inspector is then made again on the page of the same title
+    (remakeInspectorKeepingPage). It is now made so whenever inspectorKey()
+    moves, an action undone included; before, a remake went to page 0.
+- Workspace::notRead(), virtual, default none: Spec paths the build, as it
+  is now, does not read.
+  - The generated pages leave them out, as they do sectionOmits().
+  - AppFrame::fieldsNotRead() counts both, so "every field on some page"
+    reads: a non-hidden field is shown OR declared not read.
+- ENGINE with a page of its own (inspectorPage() with nothing selected)
+  keeps rest_, the sections no workspace names, as generated pages after
+  its own. Before, only the generated pages carried them. rest_ is empty on
+  the real Spec today.
+- WorkspaceSlot::make: a slot's own workspace (a test's frame), taken before
+  the registered one.
+- Workspace.h says sectionNotes/sectionOmits reach the generated pages only.
+Tests, each with the one-line edit it fails under (each edit tried):
+- frame.inspector.action: two writes are one step, a nested gesture is one
+  step, a refusal or unknown id makes no step, undo restores both fields,
+  and the page is kept after the action and after its undo. Fails without
+  the frame's gesture (2 steps), or with makeInspector() in place of
+  remakeInspectorKeepingPage() (back to ENGINE).
+- frame.inspector.notread: not-read fields counted and absent; read again,
+  on the page; a row dropped undeclared is caught by name; the generated
+  pages honour notRead. Fails with fieldsNotRead() returning {}, or the
+  generated pages ignoring notRead().
+- frame.inspector.rest: rest_'s pages after ENGINE's own, every field
+  reached. Fails without generated(rest_).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ docs/handoffs/u1-frame.md     |  17 +++
+ tests/ui/views/FrameTests.cpp | 226 ++++++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp           | 120 +++++++++++++-----
+ ui/app/AppFrame.h             |  10 ++
+ ui/app/Workspace.h            |  16 ++-
+ 5 files changed, 358 insertions(+), 31 deletions(-)
+
+diff --git a/docs/handoffs/u1-frame.md b/docs/handoffs/u1-frame.md
+index 8aa9fa7c..658873df 100644
+--- a/docs/handoffs/u1-frame.md
++++ b/docs/handoffs/u1-frame.md
+@@ -86,3 +86,20 @@ with acquire on the frame's thread; no lock. Every caller compiles unchanged. Te
+ looked at on Linux under software rendering only (out/ui pictures, by U1 and by the lead). None of it has been seen on a
+ Mac. Since then: 4 px of air above CLUTCH's heading (WHEEL's line, wrapped to two at 1100, ended against it); and
+ build.bake.stale says which way it passed ("the shipped bake was current" or "baked here in N s").
++
++**29 Nov 2026, the frame's half of U2's ENGINE sidebar (docs/handoffs/u2-engine-sidebar.md section 6; the lead's ask,
++the seam agreed with J2):**
++- `Workspace::inspectorAction(id)` (virtual, default false): a press on an action row of the workspace's own page (J2's
++  `action "id" "LABEL" [lit=1]`, through `RowsPage::setOnAction`). `AppFrame::inspectorAction(id)` opens ONE gesture
++  around the call, so all it writes is one Build undo step; a refusal writes nothing (no step). The inspector is then
++  made again on the page of the same title (`remakeInspectorKeepingPage`), as it now is whenever `inspectorKey()` moves
++  (an action undone included). The Rows wiring (`setOnAction`, and the focus back on the row: J2's `focusAction`) is
++  one line each once J2's element is in.
++- `Workspace::notRead()` (virtual, default none): Spec paths the build, as it is now, does not read. The generated
++  pages leave them out as they do `sectionOmits()`; `AppFrame::fieldsNotRead()` counts both, so "every field on some
++  page" reads: a non-hidden field is shown OR declared not read (frame.inspector.notread; J2's build.frame the same).
++- A workspace with a page of its own (inspectorPage() with nothing selected) on ENGINE still gets rest_ (the sections
++  no workspace names) as generated pages after its own. rest_ is empty on the real Spec today (29 Nov).
++- `WorkspaceSlot::make`: a slot's own workspace (a test's frame), before the registered one.
++Tests: frame.inspector.action, frame.inspector.notread, frame.inspector.rest, each with the edit it fails under in its
++comment, each edit tried.
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index fc135275..d8cd91d4 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -1502,6 +1502,232 @@ namespace
+         return 0;
+     }
+ 
++    // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
++    // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
++    // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
++    // are not read (notRead); any other layout for one's own, which reads them. Its actions:
++    //   "toList"    writes engine.layout 0 and engine.compression + 1 (two writes: ONE step of undo, the frame's gesture)
++    //   "toOwn"     writes engine.layout 3 inside a gesture of its own (nested in the frame's: still one step)
++    //   "refuse"    writes nothing (a refusal: no step)
++    // `seamDropRod` drops engine.rod from its page without declaring it (the check must then find it on no page).
++    bool seamOwnPage = true, seamDropRod = false;
++    class SeamWorkspace final : public tee::ui::Workspace
++    {
++    public:
++        explicit SeamWorkspace(tee::ui::WorkspaceContext& c) : Workspace(c) {}
++        const char* id() const override { return "engine"; }
++        const char* title() const override { return "ENGINE"; }
++        std::vector<std::string> sections() const override { return { "engine" }; }
++        bool fromList() const { return ctx_.doc.get(ctx_.doc.find("engine.layout")) < 0.5; }
++        std::string inspectorPage() const override
++        {
++            if (!seamOwnPage || !ctx_.selection.path().empty())
++                return {};
++            std::vector<int> f;
++            for (const char* p : { "engine.layout", "engine.cylinders", "engine.compression", "engine.flywheel", "engine.friction" })
++                f.push_back(ctx_.doc.find(p));
++            if (!fromList())
++                for (const char* p : { "engine.bore", "engine.stroke" })
++                    f.push_back(ctx_.doc.find(p));
++            if (!seamDropRod)
++                f.push_back(ctx_.doc.find("engine.rod"));
++            return tee::ui::pageGui(ctx_.doc, f, {});
++        }
++        std::vector<std::string> notRead() const override
++        {
++            return fromList() ? std::vector<std::string>{ "engine.bore", "engine.stroke" } : std::vector<std::string>{};
++        }
++        std::uint64_t inspectorKey() const override { return fromList() ? 1 : 2; }
++        bool inspectorAction(const std::string& id) override
++        {
++            tee::ui::FieldDoc& d = ctx_.doc;
++            if (id == "toList")
++            {
++                d.set(d.find("engine.layout"), 0.0);
++                d.set(d.find("engine.compression"), d.get(d.find("engine.compression")) + 1.0);
++                return true;
++            }
++            if (id == "toOwn")
++            {
++                d.beginGesture();
++                d.set(d.find("engine.layout"), 3.0);
++                d.endGesture();
++                return true;
++            }
++            return false;   // "refuse", and any id it does not know: nothing written
++        }
++
++    protected:
++        void layout(const funkgui::Rect&) override {}
++    };
++    std::unique_ptr<tee::ui::Workspace> makeSeam(tee::ui::WorkspaceContext& c) { return std::make_unique<SeamWorkspace>(c); }
++
++    // A frame of two: the seam's ENGINE and CAR (a placeholder); every other section of the demo is then rest_'s.
++    struct SeamRig
++    {
++        tee::ui::DemoRig demo{ 4.6, false };
++        std::unique_ptr<AppFrame> frame;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        SeamRig()
++        {
++            demo.engine.hold(true);
++            tee::ui::WorkspaceSlot engine, car;
++            engine.id = "engine";
++            engine.title = "ENGINE";
++            engine.shortTitle = "ENG";
++            engine.sections = { "engine" };
++            engine.make = &makeSeam;
++            car.id = "car";
++            car.title = car.shortTitle = "CAR";
++            car.sections = { "car" };
++            std::vector<tee::ui::WorkspaceSlot> slots{ engine, car };
++            frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, tee::ui::FrameServices{}, &demo.engine,
++                                               &demo.engine, std::move(slots), 1280, 800);
++            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
++            frame->show(frame->find("engine"));
++            host->tick(10);
++        }
++        int at(const char* path) const { return demo.doc.find(path); }
++        double value(const char* path) const { return demo.doc.get(at(path)); }
++        // The non-hidden fields on no page and not declared not read (the frame's "every field on some page").
++        std::vector<std::string> unreached()
++        {
++            const std::vector<int> shown = frame->fieldsShown(), notRead = frame->fieldsNotRead();
++            std::vector<std::string> out;
++            for (int i = 0; i < demo.doc.count(); ++i)
++                if (!demo.doc.info(i).hidden && std::find(shown.begin(), shown.end(), i) == shown.end()
++                    && std::find(notRead.begin(), notRead.end(), i) == notRead.end())
++                    out.push_back(demo.doc.info(i).path);
++            return out;
++        }
++        bool onPage(const char* path)
++        {
++            const std::vector<int> shown = frame->fieldsShown();
++            return std::find(shown.begin(), shown.end(), at(path)) != shown.end();
++        }
++    };
++
++    std::string joined(const std::vector<std::string>& v)
++    {
++        std::string out;
++        for (const std::string& s : v)
++            out += (out.empty() ? "" : ", ") + s;
++        return out.empty() ? std::string("none") : out;
++    }
++
++    // An action row's press is ONE step of undo, whatever the workspace writes (the frame's gesture, nested or not); a
++    // refusal or an unknown id writes nothing and makes no step; undo puts every field back; the inspector is made again
++    // on the page the person was on, after the action and after its undo.
++    // Fails under: the frame calling current().inspectorAction(id) without its beginGesture/endGesture ("toList" is then
++    // two steps); or makeInspector() in place of remakeInspectorKeepingPage() (back to page 0).
++    VIEW_TEST(testFrameInspectorAction, "frame.inspector.action")
++    {
++        seamOwnPage = true;
++        seamDropRod = false;
++        SeamRig rig;
++        AppFrame& f = *rig.frame;
++        tee::ui::MemoryDoc& doc = rig.demo.doc;
++        rig.demo.doc.set(rig.at("engine.layout"), 3.0);   // one's own engine to start
++        rig.host->tick(3);
++        const int s0 = doc.steps();
++        const double comp = rig.value("engine.compression");
++        CHECK(f.inspectorAction("toList"));
++        CHECK_MSG(doc.steps() == s0 + 1, "two writes made " + std::to_string(doc.steps() - s0) + " steps of undo");
++        CHECK(rig.value("engine.layout") == 0.0 && rig.value("engine.compression") == comp + 1.0);
++        doc.undo();
++        CHECK(rig.value("engine.layout") == 3.0 && rig.value("engine.compression") == comp);
++        // A gesture of the workspace's own inside the frame's: still one step.
++        const int s1 = doc.steps();
++        CHECK(f.inspectorAction("toOwn") == true);   // layout already 3: nothing changes, no step
++        CHECK(doc.steps() == s1);
++        doc.set(rig.at("engine.layout"), 1.0);
++        const int s2 = doc.steps();
++        CHECK(f.inspectorAction("toOwn") && doc.steps() == s2 + 1 && rig.value("engine.layout") == 3.0);
++        // A refusal and an unknown id: false, nothing written, no step.
++        const int s3 = doc.steps();
++        CHECK(!f.inspectorAction("refuse") && !f.inspectorAction("no such action") && doc.steps() == s3);
++        // The page kept: on rest_'s FUEL page (after ENGINE's own), the action remakes the inspector (its key moves) and
++        // FUEL is still the page shown; so after undo (the key moves back, on the frame's tick).
++        int fuel = -1;
++        for (int p = 0; p < f.inspectorPageCount(); ++p)
++            if (f.inspectorTitle(p) == "FUEL")
++                fuel = p;
++        CHECK_MSG(fuel > 0, "no FUEL page after ENGINE's own");
++        f.showInspectorPage(fuel);
++        CHECK(f.inspectorAction("toList") && f.inspectorTitle(f.inspectorPageIndex()) == "FUEL");
++        doc.undo();
++        rig.host->tick(2);
++        CHECK_MSG(f.inspectorTitle(f.inspectorPageIndex()) == "FUEL", f.inspectorTitle(f.inspectorPageIndex()));
++        return 0;
++    }
++
++    // Fields a workspace says the build does not read now (Workspace::notRead) need no page: they are counted
++    // (AppFrame::fieldsNotRead) and every other non-hidden field is still on some page; a field neither shown nor
++    // declared not read is still caught; the frame's generated pages leave the not-read fields out too; when the build
++    // reads them again they are on the page.
++    // Fails under: fieldsNotRead() returning {} (bore and stroke then unreached), or the generated pages not leaving
++    // notRead() out (bore shown though declared not read).
++    VIEW_TEST(testFrameInspectorNotRead, "frame.inspector.notread")
++    {
++        seamOwnPage = true;
++        seamDropRod = false;
++        {
++            SeamRig rig;
++            rig.demo.doc.set(rig.at("engine.layout"), 0.0);   // from the layout list: bore and stroke not read
++            rig.host->tick(3);
++            CHECK(!rig.onPage("engine.bore") && !rig.onPage("engine.stroke"));
++            const std::vector<int> nr = rig.frame->fieldsNotRead();
++            CHECK(std::find(nr.begin(), nr.end(), rig.at("engine.bore")) != nr.end());
++            CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
++            // Read again (one's own engine): on the page, and no longer declared.
++            rig.demo.doc.set(rig.at("engine.layout"), 3.0);
++            rig.host->tick(3);
++            CHECK(rig.onPage("engine.bore") && rig.onPage("engine.stroke") && rig.frame->fieldsNotRead().empty());
++            CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
++            // A row dropped and not declared: caught, by name.
++            seamDropRod = true;
++            rig.frame->show(1);
++            rig.frame->show(0);
++            CHECK_MSG(rig.unreached() == std::vector<std::string>{ "engine.rod" }, "unreached: " + joined(rig.unreached()));
++            seamDropRod = false;
++        }
++        // The frame's generated pages (no page of its own) leave out what notRead() names.
++        seamOwnPage = false;
++        {
++            SeamRig rig;
++            rig.demo.doc.set(rig.at("engine.layout"), 0.0);
++            rig.host->tick(3);
++            CHECK(!rig.onPage("engine.bore") && rig.onPage("engine.rod"));
++            CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
++        }
++        seamOwnPage = true;
++        return 0;
++    }
++
++    // ENGINE with a page of its own still carries the sections no workspace names (rest_), as generated pages after
++    // its own: every field of them is on some page. With a selection, the selection's page alone.
++    // Fails under: the own-page branch of makeInspector() without its generated(rest_) (FUEL's, ECU's ... fields then on
++    // no page).
++    VIEW_TEST(testFrameInspectorRest, "frame.inspector.rest")
++    {
++        seamOwnPage = true;
++        seamDropRod = false;
++        SeamRig rig;
++        AppFrame& f = *rig.frame;
++        rig.demo.doc.set(rig.at("engine.layout"), 3.0);
++        rig.host->tick(3);
++        CHECK(f.inspectorPageCount() > 1 && f.inspectorTitle(0) == "ENGINE");
++        std::vector<std::string> titles;
++        for (int p = 0; p < f.inspectorPageCount(); ++p)
++            titles.push_back(f.inspectorTitle(p));
++        for (const char* t : { "INTAKE", "FUEL", "VALVE", "BOOST", "EXHAUST", "ECU", "SOUND" })
++            CHECK_MSG(std::find(titles.begin(), titles.end(), t) != titles.end(), std::string(t) + " not after ENGINE's page: "
++                                                                                     + joined(titles));
++        CHECK_MSG(rig.unreached().empty(), "unreached: " + joined(rig.unreached()));
++        CHECK(rig.onPage("fuel.kind") && rig.onPage("sound.distance"));   // two of rest_'s fields
++        return 0;
++    }
++
+     // A stand-in for card A's ChatView (ui/ links nothing of the assistant; its own panel is drawn in the root build's
+     // build.chat): a framed box with a line of words and an "Add a key" button that calls the frame's key dialog.
+     class StandInChat final : public tee::ui::Widget
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index e0c2a65d..5584301f 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -514,7 +514,9 @@ namespace tee::ui
+         {
+             const auto it = std::find_if(registered.begin(), registered.end(), [&](const WorkspaceEntry& e) { return s.id == e.id; });
+             std::unique_ptr<Workspace> ws;
+-            if (it != registered.end())
++            if (s.make != nullptr)
++                ws = s.make(*ctx_);
++            else if (it != registered.end())
+                 ws = it->make(*ctx_);
+             placeholders_.push_back(ws == nullptr);
+             if (ws == nullptr)
+@@ -705,12 +707,13 @@ namespace tee::ui
+     std::vector<std::string> AppFrame::sectionsOf(int ws) const
+     {
+         std::vector<std::string> out = workspace(ws).sections();
+-        const int home = find("engine") >= 0 ? find("engine") : 0;
+-        if (ws == home)
++        if (ws == homeWorkspace())
+             out.insert(out.end(), rest_.begin(), rest_.end());
+         return out;
+     }
+ 
++    int AppFrame::homeWorkspace() const { return find("engine") >= 0 ? find("engine") : 0; }
++
+     // ---- the inspector ----------------------------------------------------------------------------------------------
+     void AppFrame::makeInspector()
+     {
+@@ -738,10 +741,42 @@ namespace tee::ui
+         for (char& ch : inspectorHead_)
+             if (ch == '.')
+                 ch = ' ';
++        // A section's numbers, switches and menus on a page (or several), and each of its tables (a map, a curve) on a page
++        // of its own: the inspector is narrow, and a table wants all of it. What the workspace says the build does not
++        // read now (sectionOmits, notRead) has no row.
++        const auto generated = [&](const std::vector<std::string>& secs) {
++            const std::vector<std::string> notRead = ws.notRead();
++            for (const std::string& sec : secs)
++            {
++                std::vector<int> scalars, tables;
++                std::vector<std::string> omits = ws.sectionOmits(sec);
++                omits.insert(omits.end(), notRead.begin(), notRead.end());
++                for (const int f : sectionFields(doc_, sec))
++                    if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
++                        (doc_.info(f).table() ? tables : scalars).push_back(f);
++                const auto split = scalars.empty() ? std::vector<std::vector<int>>{} : splitPages(doc_, scalars, 60);
++                const std::vector<std::string> notes = ws.sectionNotes(sec);
++                for (std::size_t k = 0; k < split.size(); ++k)
++                    pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
++                                       withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{}),
++                                       nullptr, nullptr });
++                for (const int f : tables)
++                {
++                    const FieldInfo& info = doc_.info(f);
++                    pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}), nullptr, nullptr });
++                }
++            }
++        };
+         if (!unitsPage_)
+         {
+             if (const std::string gui = ws.inspectorPage(); !gui.empty())
++            {
+                 pages_.push_back({ inspectorHead_, gui, nullptr, nullptr });
++                // The sections no workspace names (rest_) are ENGINE's: after its own page, as generated pages, so a page
++                // of its own never takes them out of reach (U1, 29 Nov, for U2's ENGINE sidebar).
++                if (sel.empty() && shown_ == homeWorkspace())
++                    generated(rest_);
++            }
+             else
+             {
+                 std::vector<int> fields = sel.empty() ? std::vector<int>{} : fieldsUnder(doc_, sel);
+@@ -756,27 +791,7 @@ namespace tee::ui
+                 {
+                     if (!sel.empty())
+                         inspectorHead_ = ws.title();
+-                    // A section's numbers, switches and menus on a page (or several), and each of its tables (a map,
+-                    // a curve) on a page of its own: the inspector is narrow, and a table wants all of it.
+-                    for (const std::string& sec : sectionsOf(shown_))
+-                    {
+-                        std::vector<int> scalars, tables;
+-                        const std::vector<std::string> omits = ws.sectionOmits(sec);
+-                        for (const int f : sectionFields(doc_, sec))
+-                            if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
+-                                (doc_.info(f).table() ? tables : scalars).push_back(f);
+-                        const auto split = scalars.empty() ? std::vector<std::vector<int>>{} : splitPages(doc_, scalars, 60);
+-                        const std::vector<std::string> notes = ws.sectionNotes(sec);
+-                        for (std::size_t k = 0; k < split.size(); ++k)
+-                            pages_.push_back({ upper(sec) + (split.size() > 1 ? " " + std::to_string(k + 1) : std::string()),
+-                                               withNotes(pageGui(doc_, split[k], {}), k == 0 ? notes : std::vector<std::string>{}),
+-                                               nullptr, nullptr });
+-                        for (const int f : tables)
+-                        {
+-                            const FieldInfo& info = doc_.info(f);
+-                            pages_.push_back({ upper(info.label.empty() ? info.path : info.label), pageGui(doc_, { f }, {}), nullptr, nullptr });
+-                        }
+-                    }
++                    generated(sectionsOf(shown_));
+                 }
+             }
+             if (pages_.empty())
+@@ -854,6 +869,35 @@ namespace tee::ui
+         dirty_ = true;
+     }
+ 
++    void AppFrame::remakeInspectorKeepingPage()
++    {
++        const std::string title = inspectorTitle(page_);
++        const int was = page_;
++        makeInspector();
++        int to = -1;
++        for (int p = 0; p < inspectorPageCount() && to < 0; ++p)
++            if (pages_[static_cast<std::size_t>(p)].title == title)
++                to = p;
++        if (to < 0)
++            to = std::clamp(was, 0, std::max(0, inspectorPageCount() - 1));
++        page_ = to;
++        arrange();
++    }
++
++    bool AppFrame::inspectorAction(const std::string& id)
++    {
++        if (unitsPage_ || chatOpen_ || askOpen() || keyDialogOpen())
++            return false;
++        // One gesture around the workspace's writes: one step of undo for all it writes (none for none). Gestures nest,
++        // so a workspace that opens its own is the same step.
++        doc_.beginGesture();
++        const bool done = current().inspectorAction(id);
++        doc_.endGesture();
++        remakeInspectorKeepingPage();
++        dirty_ = true;
++        return done;
++    }
++
+     const std::string& AppFrame::inspectorTitle(int p) const
+     {
+         return p >= 0 && p < inspectorPageCount() ? pages_[static_cast<std::size_t>(p)].title : kNone;
+@@ -1726,12 +1770,10 @@ namespace tee::ui
+             makeInspector();
+             arrange();
+         }
+-        // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model): the pages again.
++        // What decides the shown workspace's pages moved (Workspace::inspectorKey: VALVES' model, an action undone): the
++        // pages again, on the page the person was on.
+         if (current().inspectorKey() != inspectorKeySeen_ && !(gestures() != nullptr && gestures()->dragging()))
+-        {
+-            makeInspector();
+-            arrange();
+-        }
++            remakeInspectorKeepingPage();
+         // The selection moved (a part clicked on the stage, ALL): the inspector shows the new one.
+         if (selection_.revision() != selectionSeen_)
+         {
+@@ -2076,6 +2118,26 @@ namespace tee::ui
+         return { out.begin(), out.end() };
+     }
+ 
++    std::vector<int> AppFrame::fieldsNotRead()
++    {
++        // What each says depends on the build as it is, not on which is shown: none is shown for it.
++        std::set<int> out;
++        for (int w = 0; w < workspaceCount(); ++w)
++        {
++            const Workspace& ws = workspace(w);
++            std::vector<std::string> paths = ws.notRead();
++            for (const std::string& sec : sectionsOf(w))
++            {
++                const std::vector<std::string> o = ws.sectionOmits(sec);
++                paths.insert(paths.end(), o.begin(), o.end());
++            }
++            for (const std::string& p : paths)
++                if (const int f = doc_.find(p); f >= 0)
++                    out.insert(f);
++        }
++        return { out.begin(), out.end() };
++    }
++
+     std::unique_ptr<AppFrame> makeAppFrame(FieldDoc& doc, Units& units, TelemetrySource& telemetry, FrameServices services,
+                                            DynoSource* dyno, ScopeSource* scope)
+     {
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 3ecad4f7..e3eb53e7 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -68,6 +68,7 @@ namespace tee::ui
+         std::string promise;
+         std::string package;
+         bool ribbon = true;
++        WorkspaceFactory make = nullptr;   // the slot's own workspace (a test's frame); none: the registered one, else a placeholder
+     };
+     // The ten of ui-design.md section 3, in the rail's order.
+     std::vector<WorkspaceSlot> defaultSlots();
+@@ -217,6 +218,13 @@ namespace tee::ui
+         // Every field an inspector page shows a control or a widget for, by the document's index, over every workspace
+         // with nothing selected (it shows each in turn and comes back): every field that is not hidden must be in it.
+         std::vector<int> fieldsShown();
++        // Every field a workspace says the build, as it is now, does not read (Workspace::notRead, sectionOmits), by the
++        // document's index, over every workspace: such a field needs no page.
++        std::vector<int> fieldsNotRead();
++        // A press on the inspector's action row `id` (J2's `action` element): the shown workspace's inspectorAction, in
++        // one gesture (one step of undo, none when it writes nothing); then the inspector again, on the same page. True:
++        // the workspace did it.
++        bool inspectorAction(const std::string& id);
+ 
+         // How many frames were drawn (draw() calls), and whether one is wanted now.
+         int drawCount() const noexcept { return draws_; }
+@@ -253,6 +261,8 @@ namespace tee::ui
+         void makeWorkspaces();
+         void makeCockpit();
+         void makeInspector();                                // the pages for the current workspace and selection
++        void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
++        int homeWorkspace() const;                           // ENGINE's index (else 0): rest_'s pages go there
+         void placeInspector();
+         void setPanes();
+         int tabRows() const noexcept;
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index 71e6d2c0..dd435c50 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -446,6 +446,8 @@ namespace tee::ui
+         // widgets and dotted field paths. "" (the default): the frame's generated pages for the selection's fields,
+         // or for sections() when nothing is selected or the selection has no fields.
+         virtual std::string inspectorPage() const { return {}; }
++        // sectionNotes() and sectionOmits() reach the frame's GENERATED pages only: a workspace's own page (inspectorPage())
++        // carries its own lines and leaves out its own rows.
+         // Lines in words for the frame's generated page of a section of sections() (when inspectorPage() is ""), amber,
+         // under its fields: what a field does or does not do in this build (U1, 26 Nov: the cam dial a Lab build does not
+         // read). None (the default): none.
+@@ -453,8 +455,18 @@ namespace tee::ui
+         // Fields of a section the frame's generated page leaves out in this build: read by nothing, so no row a person
+         // could touch to no effect (the lead, 26 Nov: the cam dial a Lab piston build does not read). Paths; none: none.
+         virtual std::vector<std::string> sectionOmits(const std::string& /*section*/) const { return {}; }
+-        // Moves when what inspectorPage(), sectionNotes() or sectionOmits() give would change though the selection did not
+-        // (a value elsewhere decides them: VALVES' valve.model): the frame makes the inspector again. Default: never.
++        // Spec paths of its sections that the build, in its present state, does not read (U2's ENGINE: bore and stroke in
++        // an engine from the layout list), so its own page can leave their rows out and the frame's "every field on some
++        // page" check still holds (AppFrame::fieldsNotRead). The frame's generated pages leave them out too. None: none.
++        virtual std::vector<std::string> notRead() const { return {}; }
++        // A press on an action row of its own page (J2's `action "id" "LABEL"` element, through RowsPage::setOnAction):
++        // do it. The frame opens one gesture around the call, so all it writes is ONE step of undo (Build::undoStep); to
++        // refuse, write nothing (no step) and say why in the page's own text (moving inspectorKey()). The frame then makes
++        // the inspector again on the same page. True: done. Default: no actions.
++        virtual bool inspectorAction(const std::string& /*id*/) { return false; }
++        // Moves when what inspectorPage(), sectionNotes(), sectionOmits() or notRead() give would change though the
++        // selection did not (a value elsewhere decides them: VALVES' valve.model): the frame makes the inspector again,
++        // on the same page where it still has it. Default: never.
+         virtual std::uint64_t inspectorKey() const { return 0; }
+         // Whether the dyno ribbon is under the inspector (not on DYNO and DRIVE).
+         virtual bool ribbon() const { return true; }
+-- 
+2.43.0
+
+From 5e960efb89c7d6f3ec3b891d7642a5423a8c612d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:44:07 +0000
+Subject: [PATCH] ui: the frame wires J2's action rows: the remake deferred to
+ the tick, the keys back on the row, absents searched across pages
+
+On J2's kit commit (a page's results, actions and absent fields), per the
+seam agreed with J2 on 29 Nov.
+- Every Rows page's setOnAction calls AppFrame::inspectorAction.
+- The inspector is no longer remade inside that call. The press comes from
+  inside the page's own handlers, so a remake there would free the page
+  under its own stack (J2's warning). It is remade at the frame's next tick,
+  on the same page.
+- Pressed from the keys or a controller (keysLast_), the keys go back to
+  that action's row: RowsPage::focusAction, then the new Panes::giveKeys.
+  A press by the pointer leaves the focus alone.
+- Each Rows page's search also answers the other pages' absent fields
+  (RowsPage::setAbsent).
+- For tests: AppFrame::inspectorActionPending(), giveInspectorKeys() and
+  inspectorHasKeys().
+Test frame.inspector.press: a real click on MY OWN is one step; Return on
+FROM THE LIST from the keys is one step, after the remake the focus is on
+that action and the keys are the page's, and Right then Return presses
+MY OWN with no Tab. frame.inspector.action now checks the remake is
+deferred.
+- Fails under the tick not calling focusAction/giveKeys (focus '' after
+  the remake).
+- Fails under the remake done inside the call (frame.inspector.action:
+  "not remade inside the call").
+UI suites 220 of 220.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ docs/handoffs/u1-frame.md     | 11 +++--
+ tests/ui/views/FrameTests.cpp | 78 +++++++++++++++++++++++++++++++++--
+ ui/app/AppFrame.cpp           | 36 +++++++++++++++-
+ ui/app/AppFrame.h             | 14 +++++--
+ ui/app/Panes.cpp              | 11 +++++
+ ui/app/Panes.h                |  4 ++
+ 6 files changed, 143 insertions(+), 11 deletions(-)
+
+diff --git a/docs/handoffs/u1-frame.md b/docs/handoffs/u1-frame.md
+index 658873df..78f4aee8 100644
+--- a/docs/handoffs/u1-frame.md
++++ b/docs/handoffs/u1-frame.md
+@@ -93,13 +93,16 @@ the seam agreed with J2):**
+   `action "id" "LABEL" [lit=1]`, through `RowsPage::setOnAction`). `AppFrame::inspectorAction(id)` opens ONE gesture
+   around the call, so all it writes is one Build undo step; a refusal writes nothing (no step). The inspector is then
+   made again on the page of the same title (`remakeInspectorKeepingPage`), as it now is whenever `inspectorKey()` moves
+-  (an action undone included). The Rows wiring (`setOnAction`, and the focus back on the row: J2's `focusAction`) is
+-  one line each once J2's element is in.
++  (an action undone included). The remake is DEFERRED to the frame's next tick, never inside the call: the press comes
++  from inside the page's own handlers (J2's warning: a remake there frees the page under its own stack). Pressed from
++  the keys (or a controller), the keys go back to that action's row (J2's `RowsPage::focusAction`, `Panes::giveKeys`).
++  Wired: every Rows page's `setOnAction` calls `AppFrame::inspectorAction`; each page's search also answers the other
++  pages' `absent` fields (`setAbsent`).
+ - `Workspace::notRead()` (virtual, default none): Spec paths the build, as it is now, does not read. The generated
+   pages leave them out as they do `sectionOmits()`; `AppFrame::fieldsNotRead()` counts both, so "every field on some
+   page" reads: a non-hidden field is shown OR declared not read (frame.inspector.notread; J2's build.frame the same).
+ - A workspace with a page of its own (inspectorPage() with nothing selected) on ENGINE still gets rest_ (the sections
+   no workspace names) as generated pages after its own. rest_ is empty on the real Spec today (29 Nov).
+ - `WorkspaceSlot::make`: a slot's own workspace (a test's frame), before the registered one.
+-Tests: frame.inspector.action, frame.inspector.notread, frame.inspector.rest, each with the edit it fails under in its
+-comment, each edit tried.
++Tests: frame.inspector.action, frame.inspector.press (a real click and Return through J2's Rows), frame.inspector.notread,
++frame.inspector.rest, each with the edit it fails under in its comment, each edit tried.
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index d8cd91d4..7faa1fbd 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -1531,7 +1531,17 @@ namespace
+                     f.push_back(ctx_.doc.find(p));
+             if (!seamDropRod)
+                 f.push_back(ctx_.doc.find("engine.rod"));
+-            return tee::ui::pageGui(ctx_.doc, f, {});
++            // The two actions first (J2's element), the one in force lit; then the generated rows.
++            std::string g = tee::ui::pageGui(ctx_.doc, f, {});
++            const std::string actions = std::string(" section \"THE ENGINE\" layout=column gap=10 {")
++                                        + " action \"toList\" \"FROM THE LIST\"" + (fromList() ? " lit=1" : "")
++                                        + " help=\"An engine from the layout list\" ;"
++                                        + " action \"toOwn\" \"MY OWN\"" + (fromList() ? "" : " lit=1")
++                                        + " help=\"An engine of one's own\" ; } ;";
++            const std::size_t open = g.find('{');
++            if (open != std::string::npos)
++                g.insert(open + 1, actions);
++            return g;
+         }
+         std::vector<std::string> notRead() const override
+         {
+@@ -1619,7 +1629,8 @@ namespace
+     // refusal or an unknown id writes nothing and makes no step; undo puts every field back; the inspector is made again
+     // on the page the person was on, after the action and after its undo.
+     // Fails under: the frame calling current().inspectorAction(id) without its beginGesture/endGesture ("toList" is then
+-    // two steps); or makeInspector() in place of remakeInspectorKeepingPage() (back to page 0).
++    // two steps); the remake done inside the call (not deferred to the tick); or makeInspector() in place of
++    // remakeInspectorKeepingPage() (back to page 0).
+     VIEW_TEST(testFrameInspectorAction, "frame.inspector.action")
+     {
+         seamOwnPage = true;
+@@ -1654,13 +1665,74 @@ namespace
+                 fuel = p;
+         CHECK_MSG(fuel > 0, "no FUEL page after ENGINE's own");
+         f.showInspectorPage(fuel);
+-        CHECK(f.inspectorAction("toList") && f.inspectorTitle(f.inspectorPageIndex()) == "FUEL");
++        const tee::ui::RowsPage* before = f.inspectorRows();
++        CHECK(f.inspectorAction("toList"));
++        // Not remade inside the call (the press comes from inside the page's own handlers: J2's seam): at the tick.
++        CHECK(f.inspectorActionPending() && f.inspectorRows() == before);
++        rig.host->tick(1);
++        CHECK(!f.inspectorActionPending() && f.inspectorTitle(f.inspectorPageIndex()) == "FUEL");
+         doc.undo();
+         rig.host->tick(2);
+         CHECK_MSG(f.inspectorTitle(f.inspectorPageIndex()) == "FUEL", f.inspectorTitle(f.inspectorPageIndex()));
+         return 0;
+     }
+ 
++    // The action row pressed for real, through J2's Rows (RowsPage::setOnAction): a click on MY OWN is the action, one
++    // step, the page made again after the press returns (no use of a page gone: the frame defers it), the row now lit;
++    // Enter on FROM THE LIST from the keys is the action too, and the keys are back on that action's row after the
++    // remake (RowsPage::focusAction, Panes::giveKeys), so a second Enter needs no Tab.
++    // Fails under: the tick not calling focusAction/giveKeys (focusedAction() empty after the remake, Right goes
++    // nowhere); and the frame remaking inside inspectorAction (the page destroyed under the press, J2's warning) fails
++    // here the same way and in frame.inspector.action ("not remade inside the call").
++    VIEW_TEST(testFrameInspectorPress, "frame.inspector.press")
++    {
++        seamOwnPage = true;
++        seamDropRod = false;
++        SeamRig rig;
++        AppFrame& f = *rig.frame;
++        tee::ui::MemoryDoc& doc = rig.demo.doc;
++        doc.set(rig.at("engine.layout"), 0.0);   // from the list
++        rig.host->tick(3);
++        f.showInspectorPage(0);
++        rig.host->tick(2);
++        const auto actionAt = [&](const std::string& id) {
++            const tee::ui::RowsPage* rows = f.inspectorRows();
++            if (rows == nullptr)
++                return funkgui::Rect{};
++            const tee::ui::FieldInspector& col = rows->rows();
++            for (std::size_t i = 0; i < col.rows().size(); ++i)
++                for (int k = 0; k < col.rows()[i].count; ++k)
++                    if (col.outline()[static_cast<std::size_t>(col.rows()[i].entry + k)].kind == tee::ui::OutlineEntry::Kind::action
++                        && col.outline()[static_cast<std::size_t>(col.rows()[i].entry + k)].value == id)
++                        return col.actionRect(static_cast<int>(i), k);
++            return funkgui::Rect{};
++        };
++        const funkgui::Rect own = actionAt("toOwn");
++        CHECK_MSG(!own.isEmpty(), "no MY OWN on ENGINE's page");
++        const int s0 = doc.steps();
++        rig.host->click(own.centreX(), own.centreY());
++        rig.host->tick(2);
++        CHECK_MSG(rig.value("engine.layout") == 3.0 && doc.steps() == s0 + 1, std::to_string(rig.value("engine.layout")));
++        CHECK(f.inspectorTitle(f.inspectorPageIndex()) == "ENGINE" && !actionAt("toList").isEmpty());
++        // From the keys: the focus on FROM THE LIST, Enter; after the remake the keys are on that row still.
++        tee::ui::RowsPage* rows = f.inspectorRows();
++        CHECK(rows != nullptr && rows->focusAction("toList"));
++        CHECK(f.giveInspectorKeys());
++        rig.host->keys("return");
++        rig.host->tick(2);
++        CHECK_MSG(rig.value("engine.layout") == 0.0 && doc.steps() == s0 + 2, std::to_string(rig.value("engine.layout")));
++        CHECK(f.inspectorRows() != nullptr && f.inspectorRows() != rows);   // made again
++        CHECK_MSG(f.inspectorRows()->rows().focusedAction() == "toList", "focus on '" + f.inspectorRows()->rows().focusedAction() + "'");
++        // A second Enter reaches the same row with no Tab: the keys are the page's.
++        rig.host->keys("right");
++        CHECK_MSG(f.inspectorHasKeys() && f.inspectorRows()->rows().focusedAction() == "toOwn",
++                  "Right went to '" + f.inspectorRows()->rows().focusedAction() + "'");
++        rig.host->keys("return");   // MY OWN, pressed
++        rig.host->tick(2);
++        CHECK_MSG(rig.value("engine.layout") == 3.0 && doc.steps() == s0 + 3, std::to_string(rig.value("engine.layout")));
++        return 0;
++    }
++
+     // Fields a workspace says the build does not read now (Workspace::notRead) need no page: they are counted
+     // (AppFrame::fieldsNotRead) and every other non-hidden field is still on some page; a field neither shown nor
+     // declared not read is still caught; the frame's generated pages leave the not-read fields out too; when the build
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 5584301f..b9e03ba5 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -853,12 +853,24 @@ namespace tee::ui
+         for (const Page& page : pages_)
+             if (page.rows)
+                 searchable.insert(searchable.end(), page.rows->fields().begin(), page.rows->fields().end());
++        // The fields a page leaves out in this state (J2's `absent`): every other page's search answers them too.
++        for (Page& page : pages_)
++            if (page.rows)
++            {
++                Outline others;
++                for (const Page& o : pages_)
++                    if (o.rows && &o != &page)
++                        others.insert(others.end(), o.rows->absent().begin(), o.rows->absent().end());
++                if (!others.empty())
++                    page.rows->setAbsent(std::move(others));
++            }
+         for (Page& page : pages_)
+             if (page.rows)
+             {
+                 page.rows->setSearchable(searchable);
+                 page.rows->place(width(), height(), room);
+                 page.rows->setOnTable([this](const RowsPage::Table& t) { openTable(t); });
++                page.rows->setOnAction([this](const std::string& id) { inspectorAction(id); });
+                 if (host() != nullptr)
+                     page.rows->attach(*host());
+             }
+@@ -893,11 +905,19 @@ namespace tee::ui
+         doc_.beginGesture();
+         const bool done = current().inspectorAction(id);
+         doc_.endGesture();
+-        remakeInspectorKeepingPage();
++        // Not now: the press comes from inside the page's own handlers, which must not see it go (J2's seam, 29 Nov).
++        actionRemake_ = true;
++        actionFocus_ = keysLast_ ? id : std::string();
+         dirty_ = true;
+         return done;
+     }
+ 
++    bool AppFrame::giveInspectorKeys()
++    {
++        funkgui::Panel* pane = inspectorPane();
++        return pane != nullptr && panes_->giveKeys(pane);
++    }
++
+     const std::string& AppFrame::inspectorTitle(int p) const
+     {
+         return p >= 0 && p < inspectorPageCount() ? pages_[static_cast<std::size_t>(p)].title : kNone;
+@@ -1758,6 +1778,17 @@ namespace tee::ui
+     void AppFrame::tick(float dt)
+     {
+         nextQuestion();   // the assistant's next question, once nothing else is asking
++        // An action row was pressed (inspectorAction): the inspector again, on the same page, before anything is drawn;
++        // pressed from the keys, the keys back on that action's row.
++        if (actionRemake_)
++        {
++            actionRemake_ = false;
++            remakeInspectorKeepingPage();
++            if (!actionFocus_.empty())
++                if (RowsPage* rows = inspectorRows(); rows != nullptr && rows->focusAction(actionFocus_))
++                    panes_->giveKeys(rows);
++            actionFocus_.clear();
++        }
+         dyno_->tick(dt);
+ #ifdef TEE_UI_HAS_LIBRARY
+         if (ctx_->library != nullptr)
+@@ -1882,6 +1913,7 @@ namespace tee::ui
+         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
+                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
+         pointerHeld_ = true;
++        keysLast_ = false;
+         Board::pointerDown(e);
+         if (onStage)
+             card_->afterPress(before, selection_.path(), selection_.hovered(), p);
+@@ -1929,6 +1961,7 @@ namespace tee::ui
+     bool AppFrame::key(const funkgui::KeyEvent& e)
+     {
+         dirty_ = true;
++        keysLast_ = true;
+         // The key dialog takes every key while it is open; an item that takes all keys (the chat's message box) has
+         // them first, the frame's undo only what it leaves.
+         if (askOpen())
+@@ -2004,6 +2037,7 @@ namespace tee::ui
+         if (askOpen() || keyDialogOpen())
+             return false;
+         dirty_ = true;
++        keysLast_ = true;   // a controller's command: the keys' way, the focus kept on the inspector
+         // The item in focus first: the frame's own (a button: none takes one today), then the inspector's.
+         if (focus() >= 0 && item(focus()).edit(c, fine))
+             return true;
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index e3eb53e7..4df1399a 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -221,10 +221,15 @@ namespace tee::ui
+         // Every field a workspace says the build, as it is now, does not read (Workspace::notRead, sectionOmits), by the
+         // document's index, over every workspace: such a field needs no page.
+         std::vector<int> fieldsNotRead();
+-        // A press on the inspector's action row `id` (J2's `action` element): the shown workspace's inspectorAction, in
+-        // one gesture (one step of undo, none when it writes nothing); then the inspector again, on the same page. True:
+-        // the workspace did it.
++        // A press on the inspector's action row `id` (J2's `action` element, RowsPage::setOnAction): the shown workspace's
++        // inspectorAction, in one gesture (one step of undo, none when it writes nothing). The inspector is made again on
++        // the frame's next tick, on the same page, never inside this call (the press comes from inside the page's own
++        // handlers: J2's seam); pressed from the keys, the keys go back to the action's row. True: the workspace did it.
+         bool inspectorAction(const std::string& id);
++        bool inspectorActionPending() const noexcept { return actionRemake_; }
++        // The keys to the inspector's page (as a Tab into it gives them); false when it has none.
++        bool giveInspectorKeys();
++        bool inspectorHasKeys() const { return panes_->hasKeys(inspectorPane()); }   // and whether it has them
+ 
+         // How many frames were drawn (draw() calls), and whether one is wanted now.
+         int drawCount() const noexcept { return draws_; }
+@@ -262,6 +267,9 @@ namespace tee::ui
+         void makeCockpit();
+         void makeInspector();                                // the pages for the current workspace and selection
+         void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
++        bool actionRemake_ = false;                          // an action row was pressed: the inspector again at the tick
++        std::string actionFocus_;                            // ... and the keys back on that action (pressed from the keys)
++        bool keysLast_ = false;                              // the last input was a key (not a press)
+         int homeWorkspace() const;                           // ENGINE's index (else 0): rest_'s pages go there
+         void placeInspector();
+         void setPanes();
+diff --git a/ui/app/Panes.cpp b/ui/app/Panes.cpp
+index db482115..9dc3094e 100644
+--- a/ui/app/Panes.cpp
++++ b/ui/app/Panes.cpp
+@@ -31,6 +31,17 @@ namespace tee::ui
+         ++revision_;
+     }
+ 
++    bool Panes::giveKeys(const funkgui::Panel* panel)
++    {
++        for (std::size_t i = 0; i < panes_.size(); ++i)
++            if (panes_[i].panel == panel && panel != nullptr)
++            {
++                keys_ = static_cast<int>(i);
++                return true;
++            }
++        return false;
++    }
++
+     int Panes::at(float x, float y) const
+     {
+         for (std::size_t i = 0; i < panes_.size(); ++i)
+diff --git a/ui/app/Panes.h b/ui/app/Panes.h
+index 0f47f846..f37c7bdd 100644
+--- a/ui/app/Panes.h
++++ b/ui/app/Panes.h
+@@ -27,6 +27,10 @@ namespace tee::ui
+         // The panes now (the owner's, at every layout and switch); a press in progress on a pane that went is ended.
+         void set(std::vector<Pane> panes);
+         const std::vector<Pane>& panes() const noexcept { return panes_; }
++        // The keys to `panel`'s pane (one remade where the keys were: the inspector after an action row's press); false
++        // when no pane holds it. A pane with the keys has the next key, Tab included.
++        bool giveKeys(const funkgui::Panel* panel);
++        bool hasKeys(const funkgui::Panel* panel) const { return panel != nullptr && pane(keys_) == panel; }
+ 
+         // funkgui::Panel
+         void attach(funkgui::HostServices& host) override { host_ = &host; }
+-- 
+2.43.0
+
