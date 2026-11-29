@@ -384,8 +384,13 @@ TEST_CASE("the auto level at the defaults, quick: first.json and the tractor (a 
     atDefaults({"first", "archetypes/tractor-15-inline-six"});
 }
 
-TEST_CASE("true levels at the defaults: first.json at the default camera beside its reference, its range kept", "[listen][engine][sim]")
+TEST_CASE("true levels at the defaults: first.json at the default camera 11 dB under its reference (choice B), its range kept", "[listen][engine][sim]")
 {
+    // The owner's choice B (29 Nov): the Tailpipe camera, the default, staged 11 dB under the match below (x0.28183815,
+    // listen.fm finish1), so that the limiter there is a guard and not the sound (docs/plan/x065-limiter.md). The
+    // match itself stands as it was ruled; this case reads it net of that one step. Undo the step (camT 1 at camera 0)
+    // and the idle and the rev stand 11 dB over where this case puts them: it fails
+    const double kTailpipeDb = 20.0 * std::log10(0.28183815);
     // The owner's ruling (27 Nov): true levels with one fixed staging, a level match at one named point (first.json at
     // the default camera, the boundary microphone, its steady mid load: listen.fm). Here the free rev, not the point it
     // was set on: the idle's peak and the rev's typical peak each within 2 dB of the reference's at its own defaults, and
@@ -407,8 +412,8 @@ TEST_CASE("true levels at the defaults: first.json at the default camera beside 
     }
     std::printf("first.json at its defaults: idle peak %.1f / %.1f dBFS, the rev's typical peak %.1f / %.1f dBFS (reference / "
                 "Places): the rise %.1f / %.1f dB\n", idle[0], idle[1], rev[0], rev[1], rev[0] - idle[0], rev[1] - idle[1]);
-    CHECK(std::fabs(idle[1] - idle[0]) < 2.0);
-    CHECK(std::fabs(rev[1] - rev[0]) < 2.0);
+    CHECK(std::fabs(idle[1] - idle[0] - kTailpipeDb) < 2.0);
+    CHECK(std::fabs(rev[1] - rev[0] - kTailpipeDb) < 2.0);
     CHECK(std::fabs((rev[1] - idle[1]) - (rev[0] - idle[0])) < 2.0);
     // and a loud build keeps its loudness against first.json: the big-block V8's idle over first.json's, within 2 dB of
     // the reference's difference (the whole idle's rms, 3 to 5 s from the key)

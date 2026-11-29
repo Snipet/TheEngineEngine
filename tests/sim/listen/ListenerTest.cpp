@@ -568,3 +568,60 @@ TEST_CASE("a source that is not finite is dropped: no NaN, no offset, the rest a
         CHECK(worst == 0.0);
     }
 }
+
+TEST_CASE("the last stage looks ahead: the limiter's gain has fallen before a loud front arrives, and no sample passes 0.7", "[listen]")
+{
+    // X-065 (docs/plan/x065-limiter.md): model 1's limiter delays its signal 2 ms and lets its gain fall along a 2 ms
+    // ramp ahead of a peak, instead of cutting the peak's own sample. A quiet sine, then the same sine 30 dB louder:
+    // the quiet one is already turned down in the 2 ms before the loud one leaves, and nothing leaves over 0.7. An
+    // instant limiter (the one before, cutting at the peak's sample) leaves the quiet sine whole up to the front: this
+    // case then fails on the first check
+    Rig rig;
+    rig.set("ss.model", 1);
+    rig.set("ss.camera", 1);   // Rear: away from the Tailpipe camera's own staging (choice B)
+    rig.set("view", 1);
+    rig.set("src", kTails);
+    rig.set("sig", 1);
+    rig.set("freq", 300.0);
+    rig.reset();
+    rig.clear();
+    rig.play(0.3);
+    float quiet = 0.0f;
+    for (float x : rig.left())
+        quiet = std::max(quiet, std::fabs(x));
+    REQUIRE(quiet > 0.0f);
+    REQUIRE(quiet < 0.2f);
+    const std::size_t step = rig.left().size();
+    rig.set("amp", rig.get("amp") * 4.0 * 0.7 / quiet);   // the loud sine some 12 dB into the limiter
+    // part by part (16 samples): the limiter's gain (ln.lim) as each part leaves, and the part's loudest sample
+    std::vector<double> gain;
+    std::vector<float> loud;
+    for (int k = 0; k < 600; ++k)
+    {
+        rig.play(16.0 / kRate);
+        gain.push_back(rig.get("ln.lim"));
+        float m = 0.0f;
+        for (std::size_t i = rig.left().size() - 16; i < rig.left().size(); ++i)
+            m = std::max(m, std::max(std::fabs(rig.left()[i]), std::fabs(rig.right()[i])));
+        loud.push_back(m);
+    }
+    int falls = -1;    // the first part with the gain under 0.9
+    int leaves = -1;   // the first part whose loudest sample is over half the limit
+    for (int k = 0; k < int(gain.size()); ++k)
+    {
+        if (falls < 0 && gain[std::size_t(k)] < 0.9)
+            falls = k;
+        if (leaves < 0 && loud[std::size_t(k)] > 0.35f)
+            leaves = k;
+    }
+    float most = 0.0f;
+    for (std::size_t i = step; i < rig.left().size(); ++i)
+        most = std::max(most, std::max(std::fabs(rig.left()[i]), std::fabs(rig.right()[i])));
+    std::printf("the look-ahead: the gain under 0.9 at part %d, the loud sine out at part %d (%.2f ms later); the loudest "
+                "sample after %.4f\n", falls, leaves, (leaves - falls) * 16.0 / kRate * 1000.0, most);
+    REQUIRE(falls >= 0);
+    REQUIRE(leaves >= 0);
+    // the gain falls a millisecond or more (6 parts) before the loud sine leaves: the 2 ms ramp ahead of the front
+    CHECK(leaves - falls >= 6);
+    CHECK(most <= 0.7001f);
+}

@@ -171,6 +171,24 @@ module Listen
     float autoWin;      // the window's peak so far, and its length (samples)
     int autoN;
     float limLeast;     // the limiter's least gain since the telemetry last took it
+    // model 1's look-ahead limiter (X-065, docs/plan/x065-limiter.md): the signal delayed laD samples (2 ms), the
+    // gain each sample needs (0.7 over its peak) held at its least over the parts that cover the next laD samples,
+    // and that hold averaged over laD, so the gain has fallen, along a 2 ms ramp, by the time a peak leaves
+    float* laL;         // the delay, laD long
+    float* laR;
+    float* laH;         // the held least, laD long (the box average's ring)
+    float* laPart;      // each of the last laK parts' least needed gain
+    int laD;
+    int laK;
+    int laW;
+    int laJ;            // samples into the current part (16 a part)
+    int laPi;
+    float laSum;
+    float laCur;        // the current part's least, so far
+    float laPrev;       // the least over the last laK parts
+    // the Tailpipe camera's staging (the owner's choice B, 29 Nov): that camera 11 dB under the rest, gliding over
+    // 10 ms when the camera changes; -1 until the first part sets it
+    float camStage;
     float prePeak;      // the largest sample before the limiter (since setup: for measuring)
     int ceilingParts;   // parts in which the ceiling bent a sample, counted
     float exLoud;       // the exhaust's computed level (loudness), as a gain against the V8's, and what it was computed for
@@ -308,6 +326,15 @@ module Listen
         autoK = 1.0f - expf(-1.0f / (0.5f * rate));
         autoRel = 0.115129255f * 4.0f / rate;
         limLeast = 1.0f;
+        laK = (int)(0.002f * rate / 16.0f + 0.5f);
+        laK = laK < 1 ? 1 : laK;
+        laD = 16 * laK;
+        laL = calloc(laD, sizeof(float));
+        laR = calloc(laD, sizeof(float));
+        laH = calloc(laD, sizeof(float));
+        laPart = calloc(laK, sizeof(float));
+        laClear();
+        camStage = -1.0f;
         loudSig = -1.0f;
         driveHeld = 100000;
         axleHeld = 100000;
@@ -330,6 +357,10 @@ module Listen
             free(rsBl);
             free(rsBr);
             free(rsTab);
+            free(laL);
+            free(laR);
+            free(laH);
+            free(laPart);
             sc.release();
             plc.release();
         }
@@ -350,7 +381,28 @@ module Listen
             boom.clear();
             plc.clear();
             tankWall.clear();
+            laClear();
         }
+    }
+
+    // The look-ahead limiter at rest: an empty delay, no reduction held (model 1's; model 0 never reads it)
+    void laClear()
+    {
+        for (int i = 0; i < laD; ++i)
+        {
+            laL[i] = 0.0f;
+            laR[i] = 0.0f;
+            laH[i] = 1.0f;
+        }
+        for (int i = 0; i < laK; ++i)
+            laPart[i] = 1.0f;
+        laW = 0;
+        laJ = 0;
+        laPi = 0;
+        laSum = (float)laD;
+        laCur = 1.0f;
+        laPrev = 1.0f;
+        lim = 1.0f;
     }
 
     // How much of each source reaches where you listen: the exhaust, the intake, the valvetrain, the block, the
@@ -533,6 +585,7 @@ module Listen
             boom.clear();
             plc.clear();
             tankWall.clear();
+            laClear();
             rS = -1.0f;
         }
         if (model != 0)
@@ -1067,6 +1120,12 @@ module Listen
         // reference's level; without it, 3.5 to 3.7 dB under at idle, mid and pull (docs/plan/places-sound.md). On Auto
         // the exposure sets the level and the staging is 1 (Auto as it was)
         const float stage = ss->autoLevel == 0 ? 1.531f : 1.0f;
+        // the owner's choice B (29 Nov): at the Tailpipe camera (the boundary microphone) the staging 11 dB lower
+        // (10^(-11/20)), so that the limiter there is a guard and not the sound of every build louder than first.json
+        // (docs/plan/x065-limiter.md: 12 to 19 dB of reduction on the rev limiter, 11 at a third of throttle, before)
+        const float camT = ss->camera == 0 ? 0.28183815f : 1.0f;
+        if (camStage < 0.0f)
+            camStage = camT;
         // the auto level (an exposure, autoLevel below): this part's peak before it is taken first, so its gain is
         // already falling toward 0.4 / P (over 1 ms; up over 0.5 s) when the part that raised P is heard
         float partPk = 0.0f;
@@ -1075,21 +1134,51 @@ module Listen
         autoLevel(partPk, m);
         for (int i = 0; i < m; ++i)
         {
-            const float gc = sD[i] * stage;
+            camStage += (camT - camStage) * kGlide;
+            const float gc = sD[i] * (ss->autoLevel == 0 ? stage * camStage : stage);
             float L = sA[i] * gc;
             float R = sB[i] * gc;
             autoS += (autoT - autoS) * (autoT < autoS ? autoKd : autoK);
             L *= autoS;
             R *= autoS;
-            prePeak = fmaxf(prePeak, fmaxf(fabsf(L), fabsf(R)));
-            const float pk = fmaxf(fabsf(L), fabsf(R)) * lim;
-            if (pk > 0.7f)
-                lim *= 0.7f / pk;
-            else
-                lim += (1.0f - lim) * limRel;
+            const float pkIn = fmaxf(fabsf(L), fabsf(R));
+            prePeak = fmaxf(prePeak, pkIn);
+            // the look-ahead limiter: the gain this sample needs, held at its least over the parts that cover the
+            // next laD samples (a part's least goes into the ring at the part's end), then averaged over laD; the
+            // sample that leaves is the one laD behind, and every held value in the average covers it, so it leaves at
+            // 0.7 or under (Zölzer, DAFX, 2nd ed., ch. 4; Giannoulis, Massberg and Reiss, JAES 60(6), 2012)
+            if (laJ == 16)
+            {
+                laPart[laPi] = laCur;
+                laPi = laPi + 1 == laK ? 0 : laPi + 1;
+                laPrev = 1.0f;
+                for (int k = 0; k < laK; ++k)
+                    laPrev = fminf(laPrev, laPart[k]);
+                laCur = 1.0f;
+                laJ = 0;
+            }
+            ++laJ;
+            laCur = fminf(laCur, pkIn > 0.7f ? 0.7f / pkIn : 1.0f);
+            const float h = fminf(laPrev, laCur);
+            laSum += h - laH[laW];
+            laH[laW] = h;
+            const float dL = laL[laW];
+            const float dR = laR[laW];
+            laL[laW] = L;
+            laR[laW] = R;
+            laW = laW + 1 == laD ? 0 : laW + 1;
+            if (laW == 0)
+            {
+                // (the running sum made exact once a lap: no drift)
+                laSum = 0.0f;
+                for (int k = 0; k < laD; ++k)
+                    laSum += laH[k];
+            }
+            // down at once to the box's average (the ramp), up over 250 ms as before
+            lim = fminf(laSum / (float)laD, lim + (1.0f - lim) * limRel);
             limLeast = fminf(limLeast, lim);
-            L *= lim;
-            R *= lim;
+            L = dL * lim;
+            R = dR * lim;
             const float aL = fabsf(L);
             const float aR = fabsf(R);
             const float yL = aL < 0.75f ? aL : 0.75f + 0.2f * tanhf((aL - 0.75f) * 5.0f);
