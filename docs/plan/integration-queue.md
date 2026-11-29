@@ -3080,6 +3080,26 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 17:32 UTC, lead: L's push REFUSED by its permission check; a candidate on L's patch; the order holds.**
+
+- **L's push of the Places change (B) was refused twice by the permission check in L's session** (the auto-mode
+  check, "Destructive or Unwanted Actions"), before my hold reached it. Nothing went up; `sim/` on the branch is
+  still 22314cde. L did not work around it, and nobody else does: the lead does not apply L's patch from its own
+  session and no other session carries L's commits. It is with the owner (their word in L's session). L's merged
+  state is local (1f90cb6f, sim tree 8f52a89a; tier 595 of 596 with only `host.sim.bakes`' five red, as named).
+- **A candidate from X's nightly play on L's patch (41 of 138 cases in, a nominal draw):**
+  `flip sound.model / v8 / flip` reads 3.68 against 2.24 by time (step at 6.507 s, 7 ms after the flip); 2.16 of
+  2.24 on f4788590. Three readings, none measured: the look-ahead's zeroed delay adds 2 ms of silence after a
+  switch (X); `camStage` is not reset or glided across a stay in model 0 (X, and the lead's read); model 1 at the
+  Tailpipe camera is 11 dB lower under B, so the same step is read against a lower local level (lead). The switch
+  branch (`sim/listen/listen.fm:527-536`) has always cut the old listener and started the new from silence.
+  L finds which moves the number while it holds; the row goes into X's list for the steward's 17 copies with
+  control on both trees; then the lead rules between a cure (L, with a case) and a record (X). No `Known.h` line
+  before that.
+- **Order unchanged:** the Engine sidebar stack first (J2's one push on the lead's word; U1's tier on its four
+  commits 602 of 602, no objection to J2 carrying them; decision by 18:40 UTC). L's push then needs the lead's go
+  AND the owner's permission in L's session.
+
 **29 Nov 17:28 UTC, the lead: `main`'s own run on cf8a66c7 green; THE SIDEBAR STACK READ, BUILT, BROKEN AND LOOKED AT; A CHANGE OF ORDER: the sidebar lands before L's sim push.**
 - **`main`'s own run on cf8a66c7** (46287274554): Linux, macOS and Windows success; the application, mcpb and listen
   artifacts present. Compaction is in the owner's downloads. The move is done.
