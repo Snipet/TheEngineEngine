@@ -1,3 +1,42 @@
+From 39fde875e6f7b2dfe31245e219661c047004dcd8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 20:10:02 +0000
+Subject: [PATCH] ui/kit: SECTIONS in Rows: a menu of the page's headings
+ beside the search
+
+The lead's ruling on the owner's report, item 8 (4c), after the picture. On a page of two headings or more, a
+30 x 26 list mark sits between the search and CHANGED n; the search gives up 36 px. A press opens a menu of the
+page's headings. A pick clears the search and CHANGED, opens the heading if it was folded, focuses it and puts it at
+the top. A page of one heading or none has no button. inspect.sections fails when the pick does nothing and when the
+button is drawn for one heading.
+
+Fourteen goldens of frame.help, frame.ribbon and frame.sheet move (U1's), NOT blessed here: U1 blesses them on the
+lead's word (docs/handoffs/patches/j2-sections.md).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ docs/ui-kit.md                    |  3 ++
+ tests/ui/CMakeLists.txt           |  2 +-
+ tests/ui/InspectTests.inc         | 32 ++++++++++++
+ ui/kit/inspect/FieldInspector.cpp | 87 ++++++++++++++++++++++++++++++-
+ ui/kit/inspect/FieldInspector.h   |  9 +++-
+ 5 files changed, 129 insertions(+), 4 deletions(-)
+
+diff --git a/docs/ui-kit.md b/docs/ui-kit.md
+index 20ed2de8..e72400e8 100644
+--- a/docs/ui-kit.md
++++ b/docs/ui-kit.md
+@@ -309,6 +309,9 @@ no change to the workspace. `FieldInspector` draws an outline in one of three st
+   leaves typing or clears the filter. Typing a value, Tab keeps it and types the next (Shift+Tab the one before; past
+   the last it leaves the rows; refused, it stays), and Cmd/Ctrl+A selects the text, in a value or the filter. The
+   filter matches a field's label, path and group, and the page's heading it sits under.
++- **SECTIONS** (the lead's ruling, 29 Nov): on a page of two headings or more, a list mark between the filter and
++  CHANGED opens a menu of the page's headings; a pick clears the filter and CHANGED, opens the heading if folded,
++  focuses it and puts it at the top. A page of one heading or none has no button (the filter keeps its width).
+ - **In the application the driver's bound keys never reach a page at rest** (`shell/input/Keys.cpp`: the arrows,
+   Enter, Space, the digits 1 to 6, Page Up and Down among them; the lead's ruling, 29 Nov). A page has them only
+   while it types a value or searches (`AppFrame::keysToText`); at rest it has Home, End, Tab, Delete, Escape and the
 diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
 index 475932bc..ab15ee93 100644
 --- a/tests/ui/CMakeLists.txt
@@ -198,10 +237,20 @@ index 38f72c3c..cfb4523f 100644
      }
  }
 diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
-index 0c2f4342..368c2ed4 100644
+index 0c2f4342..8bea5c66 100644
 --- a/ui/kit/inspect/FieldInspector.h
 +++ b/ui/kit/inspect/FieldInspector.h
-@@ -102,6 +102,11 @@ namespace tee::ui
+@@ -5,7 +5,8 @@
+ //   Style::rows    the inspector (RowsPage, the frame's pane): one field a row: its label, its value as a number and
+ //                  unit, a thin bar of where it sits in its range with a tick at its default; groups fold; a filter
+ //                  box finds a field by name across the workspace; a mark on each field moved off its default, and
+-//                  CHANGED shows those alone.
++//                  CHANGED shows those alone; on a page of two headings or more, SECTIONS (a list mark between the
++//                  two) is a menu of its headings, a pick putting that heading at the top.
+ //   Style::list    compact rows: the card (setCard): the few fields of a part chosen on the stage, beside it.
+ //
+ // Every value: a click on it types it (a number with or without its unit, in the user's units: "86", "86 mm",
+@@ -102,6 +103,11 @@ namespace tee::ui
          bool fieldRect(int field, funkgui::Rect& row, funkgui::Rect& value) const;
          funkgui::Rect filterRect() const noexcept;
          funkgui::Rect changedRect() const noexcept;
@@ -213,7 +262,7 @@ index 0c2f4342..368c2ed4 100644
          int focusedField() const noexcept;
          int focusedRow() const noexcept { return focus_; }   // a row of rows(): a field's, a heading's or a table's
          bool typing() const noexcept { return editing_ >= 0; }
-@@ -215,6 +220,7 @@ namespace tee::ui
+@@ -215,6 +221,7 @@ namespace tee::ui
          Outline absent_;                     // the workspace's other pages' absent fields (setAbsent)
          int hoverPart_ = -1, focusPart_ = 0; // the action under the pointer, and the one focused, of their rows
          bool hoverDot_ = false;              // the pointer on a changed dot (its press puts the default back)
@@ -221,3 +270,6 @@ index 0c2f4342..368c2ed4 100644
          funkgui::Rect dotHit(int row) const;
          int pressAction_ = -1, pressPart_ = -1;   // a press on an action: its row and its place in the row
          funkgui::text::LineEdit filter_;
+-- 
+2.43.0
+
