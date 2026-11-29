@@ -69,6 +69,21 @@ namespace tee::assistant
         std::size_t resultBytes = 32 * 1024;      // one tool's result
         std::size_t turnBytes = 256 * 1024;       // a turn's results in all
         std::size_t batchChanges = kBatchChanges;   // changes in one set_fields (ToolTable.h)
+        double engineSeconds = 10.0;      // the engine tool's wait for the engine to start or stop (real time)
+    };
+
+    // The app's start key, as the engine tool presses it (B's Controls: the Driver's Source::assistant). All five on the
+    // frame's thread, inside a job, and none blocks. An empty `press`: no engine in this app (the others are then empty).
+    struct EngineHands
+    {
+        // A press of the start key as the assistant's own source: a tap to start, held for the stop's hold to stop; the
+        // Driver lets go of it on its own clock. 0 when refused, with `why` in words for the owner ("the owner is
+        // holding the start key", "the app's window is minimised: the engine was not started").
+        std::function<std::uint64_t(bool start, std::string& why)> press;
+        std::function<void(std::uint64_t token)> release;          // idempotent: twice, after done or taken, or 0
+        std::function<std::string(std::uint64_t token)> outcome;   // "pressing", "done", "taken" (the owner took the key)
+        std::function<std::string()> state;                         // "starting", "running", "stopped"
+        std::function<double()> rpm;                                // NaN when not running
     };
 
     // The system's steady clock, seconds: what every limit of the tools runs on in the app.
@@ -97,6 +112,11 @@ namespace tee::assistant
         // yields to the ribbon: they do not start while it is true, and they wait between their points while it is.
         // Nothing waits on the assistant's runs, so no order of them deadlocks. Empty: nothing to yield to.
         std::function<bool()> othersBusy;
+        // The start key (EngineHands). Empty: the engine tool answers that this app has no engine.
+        EngineHands engine{};
+        // What the app is still working on after a change, in words ("" when settled: U1's AppFrame::waitingOn()), read
+        // in a job on the frame's thread. Empty: get_status says nothing of it.
+        std::function<std::string()> waitingOn{};
     };
 
     // A tool's answer, as MCP and the chat both carry it: the JSON text of the value, and whether it is an error.
@@ -138,6 +158,7 @@ namespace tee::assistant
         Result saveAs(const nlohmann::json& a, const std::atomic<bool>* cancel);
         Result predict(const nlohmann::json& a, const std::atomic<bool>* cancel);
         Result dyno(const nlohmann::json& a, const std::atomic<bool>* cancel);
+        Result engine(const nlohmann::json& a, const std::atomic<bool>* cancel);
 
         Result job(Inbox::Job j, const std::atomic<bool>* cancel, double seconds = -1.0);
 

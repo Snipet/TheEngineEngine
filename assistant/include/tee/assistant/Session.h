@@ -39,6 +39,8 @@ namespace tee::assistant
         std::function<std::future<bool>(const std::string&, std::shared_ptr<const std::atomic<bool>>)> ask;   // (Tools.h's Host::ask)
         std::function<bool()> othersBusy;   // any thread; may be empty (frame()'s flag serves alone)
         McpLinkOptions link{};
+        EngineHands engine{};   // the start key (Tools.h); empty: no engine
+        std::function<std::string()> waitingOn{};   // (Tools.h's Host::waitingOn)
     };
 
     class Session

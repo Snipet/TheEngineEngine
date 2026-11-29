@@ -15,7 +15,8 @@ namespace tee::assistant
         std::function<bool()> busy = [this, given] { return appBusy_.load() || (given && given()); };
         tools_ = std::make_unique<Tools>(Host{inbox_, parts.document, parts.library, std::move(parts.simHost),
                                               std::move(parts.sim), clock, std::move(parts.ask), Limits{},
-                                              std::move(busy)});
+                                              std::move(busy), std::move(parts.engine),
+                                              std::move(parts.waitingOn)});
         link_ = std::make_unique<McpLink>(*tools_, drivers_, cards_, clock, std::move(parts.link));
         // the key chat: made now, idle (no thread, no connection, no read of the store) until it is used
         transport_ = makeTransport(transportWhy_);
