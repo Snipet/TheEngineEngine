@@ -49,6 +49,7 @@ each item, and the order. Nothing here is ruled as a design; an owner proposes, 
 | 11 | Names for a screen reader and for screen control; a click taken while the window is not the key window (4.1, 7.4, 7.5) | FunkGui's desktop host: the lead plans it | not started |
 | 12 | A cam stage that opens one of two intake valves (5.7) | the next sim window's list | noted |
 | 13 | The build file's format in the manual (3.2) | P | noted |
+| 14 | `engine(start\|stop)` for Claude (6, P1). **The owner, 29 Nov: "Yes, allow Claude to start and stop the engine."** | card A (the tool) with B (the controls) | a proposal first, after items 1 to 4 |
 
 The report's appendix (the Fit's values) is a ready end-to-end case for item 1's owner: the same build made through
 the tools, in a test that leaves the machine nowhere.

@@ -1044,8 +1044,6 @@ TEST_CASE("assistant: a whole build whose file name is not UTF-8 is listed repla
     CHECK(load.value["error"].get<std::string>().find("not valid text") != std::string::npos);
 }
 
-#endif
-
 // ---- the list is never empty (the owner's report, 29 Nov: Claude Desktop said "no_tools" with the app connected) -----
 
 namespace
@@ -1190,3 +1188,5 @@ TEST_CASE("assistant: the units are said once, in set_fields and in tee-mcp's in
     CHECK(*redline->maximum > 300.0);    // rad/s: its top is 2500 (some 23,900 rpm), never tens of thousands as rpm
     CHECK(*redline->maximum < 3000.0);
 }
+
+#endif
