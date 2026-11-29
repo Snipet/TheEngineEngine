@@ -1,4 +1,4 @@
-From 06183b0a7ca691d370e9e05930950ff5ed66ae1b Mon Sep 17 00:00:00 2001
+From d84d9450e61279f32117054e15c541e4bbcff2ce Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:35:12 +0000
 Subject: [PATCH] ui: the frame's half of U2's ENGINE sidebar: action rows as
@@ -566,10 +566,10 @@ index 71e6d2c0..dd435c50 100644
 -- 
 2.43.0
 
-From 320194dc1fbdc225453d5b8f8f2f7e6361478603 Mon Sep 17 00:00:00 2001
+From 495ba90971b8357457fafe6e845acf1d9423cbe2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:44:07 +0000
-Subject: [PATCH 1/2] ui: the frame wires J2's action rows: the remake deferred
+Subject: [PATCH 1/3] ui: the frame wires J2's action rows: the remake deferred
  to the tick, the keys back on the row, absents searched across pages
 
 On J2's kit commit (a page's results, actions and absent fields), per the
@@ -908,10 +908,10 @@ index 0f47f846..f37c7bdd 100644
 2.43.0
 
 
-From 6097b89adf1248f4974a658c6efdf6bfbbe73977 Mon Sep 17 00:00:00 2001
+From 9cb27e3056b974efaf7be02555582e5266e97a8b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 17:03:20 +0000
-Subject: [PATCH 2/2] ui: "not read" stated once, on the page: J2's absent
+Subject: [PATCH 2/3] ui: "not read" stated once, on the page: J2's absent
  lines are the declaration; Workspace::notRead() goes
 
 The lead's ask, 29 Nov: a page's `absent "path" "reason"` line (J2's
@@ -1161,6 +1161,55 @@ index dd435c50..74be2556 100644
          virtual std::uint64_t inspectorKey() const { return 0; }
          // Whether the dyno ribbon is under the inspector (not on DYNO and DRIVE).
          virtual bool ribbon() const { return true; }
+-- 
+2.43.0
+
+
+From 60756f23cd8266f4ad180df9a6ee3a0418df5df1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:15:58 +0000
+Subject: [PATCH 3/3] tests/ui: frame.workspaces counts a field a page says is
+ absent (AppFrame::fieldsNotRead), as build.frame will
+
+The lead's (a), 29 Nov: the every-field check at FrameTests.cpp:206 counted
+fieldsShown() only, so a field U2's ENGINE page lists as `absent "path"
+"reason"` would read as on no page. A non-hidden field now passes if it is
+shown OR said absent on some page (fieldsNotRead(), the one statement). A
+field neither shown nor said absent still fails, and a hidden one shown
+still fails. J2's build.frame takes the same rule. frame.inspector.notread
+holds the cases.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 00e7f1d5..03827f75 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -197,13 +197,17 @@ namespace
+                               std::string(kIds[i]) + ": " + (f.inspector() != nullptr ? f.inspector()->notes() : "no page"));
+                 }
+             }
+-            // Every field a person sets is on some page, over the real rail too.
+-            const std::vector<int> shown = f.fieldsShown();
++            // Every field a person sets is on some page, over the real rail too, or a page says it is absent in this state
++            // (an `absent` line, with its reason: AppFrame::fieldsNotRead, the one statement of it). A hidden field is on
++            // no page.
++            const std::vector<int> shown = f.fieldsShown(), notRead = f.fieldsNotRead();
+             for (int i = 0; i < real.demo.doc.count(); ++i)
+             {
+                 const bool there = std::find(shown.begin(), shown.end(), i) != shown.end();
++                const bool absent = std::find(notRead.begin(), notRead.end(), i) != notRead.end();
+                 const tee::ui::FieldInfo& info = real.demo.doc.info(i);
+-                CHECK_MSG(there != info.hidden, info.path + (info.hidden ? " is hidden and shown" : " is on no page"));
++                CHECK_MSG(info.hidden ? !there : there || absent,
++                          info.path + (info.hidden ? " is hidden and shown" : " is on no page and said absent on none"));
+             }
+         }
+         FrameRig rig;
 -- 
 2.43.0
 
