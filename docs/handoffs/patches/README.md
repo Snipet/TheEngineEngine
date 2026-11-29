@@ -140,3 +140,22 @@ tip c8b73670; sim/ tree c9681433.
   one red is 99 - host.sim.bakes, its 5 cases at EngineTest.cpp:1043 (knockLimitCurrent), which the bake clears.
 - **Unchanged from the first version:** everything else in its entry above (the two parts, the spreads, the validation
   edits, the readers, the tables).
+
+l-x065-b-lookahead-3.patch: L's X-065 window item, third version, superseding the first two. Plain diff; base b2b0e5e2
+(the Engine sidebar stack on it); sha256 a555c266...74e7; 36 files. L's local branch l-x065-window, merged tip 415f4043;
+sim/ tree c9681433 (the same as the second version's: only a test and listen.md changed).
+
+- **What it adds** to the second (the lead's read, 29 Nov 18:22):
+  - The switch case holds the fade into Places at the Tailpipe camera too: the Reference to Places with noise playing.
+    The first sound leaves 3.76 ms on (half a metre's path plus the 2 ms look-ahead), inside the fade. It reads
+    0.0018 in its first 0.5 ms against 0.0044 20 to 40 ms on, and must stay under half.
+  - The lead's break (b), the fade taken off Places' path in finish1, now FAILS at ListenerTest.cpp:706 (0.0051
+    against 0.0044). Before, 24 of 24 passed under it.
+  - The lead's break (a), Places never setting `sounded`, fails at :679 as before.
+  - listen.md: both directions stated (into Places at the Tailpipe the first sound leaves inside the fade; at Rear,
+    after it). Listen's `peakOut`, which no telemetry field reads, is taken before the fade, so for 10 ms after a switch
+    it can stand over what left: harmless.
+- **Its whole default tier on the merged state** (415f4043; build-dev, preset dev, RelWithDebInfo, Ninja,
+  TEE_BUILD_APP OFF, libsecret not found, libcurl not found; ctest -LE nightly -j4): "99% tests passed, 1 tests failed
+  out of 605". The one red is 99 - host.sim.bakes, its 5 cases at EngineTest.cpp:1043 (knockLimitCurrent).
+- **Unchanged:** everything else in the first two entries.

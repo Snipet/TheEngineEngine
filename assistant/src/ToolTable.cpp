@@ -1,0 +1,109 @@
+// assistant/src/ToolTable.cpp: the tools' table (ToolTable.h). Built into the app's library and into tee-mcp alike.
+#include "tee/assistant/ToolTable.h"
+
+namespace tee::assistant
+{
+    namespace
+    {
+        using nlohmann::json;
+
+        json object(json properties, std::vector<std::string> required = {})
+        {
+            json s = {{"type", "object"}, {"properties", std::move(properties)}, {"additionalProperties", false}};
+            if (!required.empty())
+                s["required"] = required;
+            return s;
+        }
+
+        json annotations(const ToolInfo& t)
+        {
+            return {{"title", t.title},
+                    {"readOnlyHint", t.readOnly},
+                    {"destructiveHint", t.name == "load_build"},
+                    {"idempotentHint", t.readOnly},
+                    {"openWorldHint", false}};
+        }
+    }
+
+    std::vector<ToolInfo> toolTable(std::size_t batchChanges)
+    {
+        const json none = object(json::object());
+        const json name = {{"type", "string"}, {"maxLength", 64}, {"description", "A new build's name: plain, without a folder"}};
+        const json listed = {{"type", "string"},
+                             {"maxLength", 200},
+                             {"description", "A build's name exactly as list_builds gives it, its folder included "
+                                             "(\"v8\", \"archetypes/flat-plane-v8-45\"); letter case does not matter"}};
+        return {
+            {"get_status", "Status",
+             "The build open in the app (its name, whether it has unsaved changes), whether the engine plays, and a "
+             "snapshot of its gauges in SI units.",
+             none, true},
+            {"describe_field", "Describe a field",
+             "One field of the build: its label, help, unit or quantity, range or choices, default and value. Paths as "
+             "get_build gives them, such as \"engine.bore\".",
+             object({{"path", {{"type", "string"}, {"maxLength", 200}}}}, {"path"}), true},
+            {"get_build", "Read the build",
+             "Without a section: the build's sections and how many fields each has. With one (such as \"engine\"): its "
+             "fields' paths, labels and values, numbers in SI, switches as true or false, choices by name.",
+             object({{"section", {{"type", "string"}, {"maxLength", 64}}}}), true},
+            {"list_builds", "List the builds",
+             "The whole builds in the app's library, as its GARAGE lists them: the shipped ones (those in a folder, "
+             "such as the archetypes, named with it: \"archetypes/flat-plane-v8-45\") and the owner's own, with their "
+             "layout, displacement (m^3) and boost. Parts (cams, exhausts) are not builds and are not listed.",
+             none, true},
+            {"set_fields", "Change fields",
+             "Sets fields of the open build, all or none: one undo step in the app. Numbers in SI within the field's "
+             "range (a value outside it is refused, never clamped), switches as true or false, choices by name. Tables "
+             "and arrays are not set in this version.",
+             object({{"changes",
+                      {{"type", "array"},
+                       {"minItems", 1},
+                       {"maxItems", batchChanges},
+                       {"items", object({{"path", {{"type", "string"}, {"maxLength", 200}}},
+                                         {"value", {{"type", json::array({"number", "boolean", "string"})}}}},
+                                        {"path", "value"})}}}},
+                    {"changes"}),
+             false},
+            {"load_build", "Load a build",
+             "Opens a whole build of the library, by its name as list_builds gives it (with its folder when it has "
+             "one), in place of the one open. When the open build has unsaved changes the owner is asked in the app "
+             "first.",
+             object({{"name", listed}}, {"name"}), false},
+            {"save_build_as", "Save as a new build",
+             "Saves the open build in the owner's library under a new name. A name that is already a build's is refused: "
+             "nothing is overwritten.",
+             object({{"name", name}}, {"name"}), false},
+            {"predict_curve", "Predict the torque curve",
+             "The open build's predicted full-load torque and power against engine speed, made on a private copy (the "
+             "engine playing in the app is not touched). Takes some seconds.",
+             none, true},
+            {"run_dyno", "Run a dyno sweep",
+             "A full-throttle dyno sweep of a private copy of the open build from one engine speed to another (rpm): "
+             "torque and power at each point. Takes up to 40 seconds.",
+             object({{"from_rpm",
+                      {{"type", "number"},
+                       {"minimum", 500},
+                       {"maximum", 19800},
+                       {"description", "The sweep's lowest speed, rpm: 500 to 19800, and 200 to 10000 below to_rpm"}}},
+                     {"to_rpm",
+                      {{"type", "number"},
+                       {"minimum", 700},
+                       {"maximum", 20000},
+                       {"description", "The sweep's highest speed, rpm: up to 20000, and 200 to 10000 above from_rpm"}}}},
+                    {"from_rpm", "to_rpm"}),
+             true},
+        };
+    }
+
+    json mcpToolList(const std::vector<ToolInfo>& tools)
+    {
+        json list = json::array();
+        for (const ToolInfo& t : tools)
+            list.push_back({{"name", t.name},
+                            {"title", t.title},
+                            {"description", t.description},
+                            {"inputSchema", t.inputSchema},
+                            {"annotations", annotations(t)}});
+        return list;
+    }
+}

@@ -1,0 +1,236 @@
+From efb0948152d731c41ee14930d4e5e0af21de74ba Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 18:31:25 +0000
+Subject: [PATCH] ui/kit: Rows' typing begins with the stored figure, and an
+ unchanged value writes nothing (a defect)
+
+Found reading the owner's report (7.8, "show stored precision"), and ruled first by the lead, 29 Nov. Rows'
+typing began with the ROUNDED text shown at rest (3.31 for a stored 3.308), and commit() wrote whatever parsed.
+A press away also commits, so a click on a value box and a click away, or Enter, rounded the stored value to
+its shown decimals: the build changed without the owner asking.
+- Typing begins with storedText(field): the shortest text, at most nine significant digits, written without
+  an exponent, that reads back to the stored number in the user's unit. All of it is selected.
+- commit() with the text as it began writes nothing and makes no undo step. So the stored value stays bit for
+  bit, through a unit change too (a length stored in metres, typed in inches).
+- The hover help adds "Stored: 3.308." when the row shows it rounded, i.e. when the shown text does not read
+  back to the stored number ("10.00" for a stored 10 says nothing more).
+inspect.stored: 0.893 shown 0.89 types as 0.893; a click away and an Enter leave it, no step; the help says
+it. A length of 0.0731 m shown in inches is the same bit for bit after a click away and an Enter. A changed
+text still writes, one step. It fails with commit()'s unchanged-text return removed. inspect.type now expects
+"80" (the stored figure), where it read "80.0".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/CMakeLists.txt           |  2 +-
+ tests/ui/InspectTests.inc         | 56 ++++++++++++++++++++++++++-
+ ui/kit/inspect/FieldInspector.cpp | 64 ++++++++++++++++++++++++++++++-
+ ui/kit/inspect/FieldInspector.h   |  5 +++
+ 4 files changed, 124 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index ee683755..2c4f9797 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent
++  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored
+   textfield.draft look.error page.array.narrow)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index d2042f65..eab41aa9 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -45,7 +45,7 @@
+         CHECK(b.w > 0.0f);
+         const int steps = rig.doc.steps();
+         rig.host.click(b.centreX(), b.centreY());
+-        CHECK(rig.col->typing() && rig.col->typed() == "80.0");
++        CHECK_MSG(rig.col->typing() && rig.col->typed() == "80", rig.col->typed());   // the stored figure, not "80.0"
+         typeKeys(rig.host, "1 2 5 enter");
+         CHECK_NEAR(rig.value("boost.level"), 125e3, 1e-6);
+         CHECK(!rig.col->typing() && rig.doc.steps() == steps + 1);
+@@ -951,3 +951,57 @@
+                       && notes.find("absent takes two texts") != std::string::npos, notes);
+         return 0;
+     }
++
++    // The stored figure (J2, 29 Nov: the owner's report 7.8, and a defect it showed): typing begins with the stored
++    // value at full precision, all of it selected, not the rounded figure the row shows at rest; a click on the value
++    // and a press away, or Enter, with the text unchanged writes nothing and makes no undo step, so the stored value
++    // stays bit for bit, through a unit change too (a length stored in metres, shown in inches); the hover help says
++    // the stored figure when the row shows it rounded. Fails under: removing commit()'s unchanged-text return
++    // (FieldInspector::commit), which wrote the rounded or re-read figure back.
++    TEST(testInspectStored, "inspect.stored")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows, { "engine", "exhaust" });
++        tee::ui::FieldInspector& col = *rig.col;
++        const auto away = [&] { rig.host.click(30.0f, 880.0f); rig.host.tick(1); };   // the board, off the rows
++        // A plain number shown to two decimals.
++        const int bs = rig.f("engine.boreStroke");
++        rig.doc.set(bs, 0.893);
++        rig.host.tick(2);
++        CHECK(col.valueText(bs) == "0.89" && col.storedText(bs) == "0.893");
++        int steps = rig.doc.steps();
++        funkgui::Rect b = rig.valueBox("engine.boreStroke");
++        rig.host.click(b.centreX(), b.centreY());
++        CHECK_MSG(col.typing() && col.typed() == "0.893", col.typed());
++        away();
++        CHECK(!col.typing() && rig.doc.get(bs) == 0.893 && rig.doc.steps() == steps);
++        rig.host.click(b.centreX(), b.centreY());
++        typeKeys(rig.host, "enter");
++        CHECK(!col.typing() && rig.doc.get(bs) == 0.893 && rig.doc.steps() == steps);
++        // Hover help says the stored figure.
++        rig.host.move(b.centreX(), b.centreY());
++        std::string title, body;
++        funkgui::Rect anchor;
++        CHECK_MSG(col.help(title, body, anchor) && body.find("Stored: 0.893.") != std::string::npos, body);
++        // A length in metres, shown in inches: a click and a press away, Enter, each leave the SI figure bit for bit.
++        rig.units.choose(tee::ui::Quantity::length, "in");
++        const int pipe = rig.f("exhaust.pipe");
++        const double si = 0.0731;                        // 2.8779527... in
++        rig.doc.set(pipe, si);
++        rig.host.tick(2);
++        steps = rig.doc.steps();
++        b = rig.valueBox("exhaust.pipe");
++        CHECK(b.w > 0.0f);
++        rig.host.click(b.centreX(), b.centreY());
++        CHECK_MSG(col.typing() && col.typed() != col.valueText(pipe), col.typed() + " / " + col.valueText(pipe));
++        away();
++        CHECK_MSG(rig.doc.get(pipe) == si && rig.doc.steps() == steps, std::to_string(rig.doc.get(pipe) - si));
++        rig.host.click(b.centreX(), b.centreY());
++        typeKeys(rig.host, "enter");
++        CHECK_MSG(rig.doc.get(pipe) == si && rig.doc.steps() == steps, std::to_string(rig.doc.get(pipe) - si));
++        // A changed text still writes, one undo step.
++        rig.host.click(b.centreX(), b.centreY());
++        typeKeys(rig.host, "3 enter");
++        CHECK_NEAR(rig.doc.get(pipe), 3.0 * 0.0254, 1e-12);
++        CHECK(rig.doc.steps() == steps + 1);
++        return 0;
++    }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index fc210c56..125e2abb 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -715,6 +715,45 @@ namespace tee::ui
+         return formatNumber(si, f.decimals);
+     }
+ 
++    std::string FieldInspector::storedText(int field) const
++    {
++        const FieldInfo& f = doc_.info(field);
++        if (f.kind != FieldKind::number)
++            return valueText(field);
++        const double si = doc_.get(field);
++        const bool united = f.quantity != Quantity::none;
++        // The figure in the unit the row shows (Units::number's, without its rounding).
++        const double shown = united ? units_.toUser(f.quantity, si) : si;
++        const auto reads = [&](const std::string& t) {
++            double back = 0.0;
++            if (united)
++                return units_.parse(f.quantity, t, back) && back == si;
++            char* end = nullptr;
++            back = std::strtod(t.c_str(), &end);
++            return end != t.c_str() && back == si;
++        };
++        // p significant digits, written as a person types it (no exponent): its decimals from the figure's size.
++        const auto fixed = [&](int p) {
++            const int mag = shown == 0.0 ? 0 : static_cast<int>(std::floor(std::log10(std::fabs(shown))));
++            const int decimals = std::clamp(p - 1 - mag, 0, 12);
++            char buf[48];
++            std::snprintf(buf, sizeof buf, "%.*f", decimals, shown);
++            std::string t = buf;
++            if (t.find('.') != std::string::npos)   // no trailing zeros, nor a bare point
++            {
++                while (t.back() == '0')
++                    t.pop_back();
++                if (t.back() == '.')
++                    t.pop_back();
++            }
++            return t == "-0" ? std::string("0") : t;
++        };
++        for (int p = 1; p <= 9; ++p)
++            if (const std::string t = fixed(p); reads(t))
++                return t;
++        return fixed(9);                     // no nine-digit text reads back exactly: the nearest nine
++    }
++
+     std::string FieldInspector::valueText(int field) const
+     {
+         const FieldInfo& f = doc_.info(field);
+@@ -796,7 +835,10 @@ namespace tee::ui
+             {
+                 focusRow(static_cast<int>(i));
+                 editing_ = field;
+-                edit_.set(valueText(field), 24);
++                // The stored figure, not the rounded one shown at rest, all of it selected (set() selects it): a
++                // click and a click away, or Enter, on it untouched writes nothing (commit()).
++                typedFrom_ = storedText(field);
++                edit_.set(typedFrom_, 24);
+                 refusal_.clear();
+                 refusedField_ = -1;
+                 filtering_ = false;
+@@ -812,6 +854,15 @@ namespace tee::ui
+             return;
+         const int field = editing_;
+         const FieldInfo& f = doc_.info(field);
++        // Left as it began: nothing is written, no undo step (the owner's report, 29 Nov: a click on a value and a
++        // click away rounded the stored 3.308 to the 3.31 shown).
++        if (edit_.buffer == typedFrom_)
++        {
++            editing_ = -1;
++            refusal_.clear();
++            refusedField_ = -1;
++            return;
++        }
+         std::string t = edit_.buffer;
+         while (!t.empty() && t.back() == ' ')
+             t.pop_back();
+@@ -1991,6 +2042,17 @@ namespace tee::ui
+         if (!help.empty() && help.back() != '.' && help.back() != '!' && help.back() != '?' && help.back() != ':')
+             help += '.';
+         body = help.empty() ? facts : help + " " + facts;
++        // The stored figure when the row shows it rounded (3.31 for a stored 3.308): said, as typing begins with it.
++        // Only when the rounding lost something: "10.00" for a stored 10 says it whole.
++        if (f.kind == FieldKind::number)
++        {
++            double shownBack = 0.0;
++            const std::string shown = valueText(r.field);
++            const bool whole = f.quantity != Quantity::none ? units_.parse(f.quantity, shown, shownBack)
++                                                           : (shownBack = std::strtod(shown.c_str(), nullptr), true);
++            if (!whole || shownBack != doc_.get(r.field))
++                body += " Stored: " + storedText(r.field) + (unitText(r.field).empty() ? "" : " " + unitText(r.field)) + ".";
++        }
+         anchor = onScreen(r.rect);
+         return true;
+     }
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index b01f9043..9391e1be 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -126,6 +126,10 @@ namespace tee::ui
+         bool focusTable(int field);
+         // The text a field's value shows (its number, or a choice's name, or ON / OFF) and its unit.
+         std::string valueText(int field) const;
++        // The stored figure in the user's unit (J2, 29 Nov, the owner's report 7.8): the shortest text, at most nine
++        // significant digits, that reads back to the stored number (a number's: else as valueText). Typing begins
++        // with it, all selected; at rest the row shows valueText (the field's decimals).
++        std::string storedText(int field) const;
+         std::string unitText(int field) const;
+ 
+         // Item
+@@ -210,6 +214,7 @@ namespace tee::ui
+         // typing a value
+         int editing_ = -1;                   // the field typed, -1: none
+         funkgui::text::LineEdit edit_;
++        std::string typedFrom_;              // the text typing began with: left unchanged, it writes nothing
+         std::string refusal_;
+         int refusedField_ = -1;
+         // a press: scrub (sideways on a value) or a click
+-- 
+2.43.0
+

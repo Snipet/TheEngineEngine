@@ -18,8 +18,14 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
    - A file downloaded from CI is quarantined by macOS. Run `xattr -d com.apple.quarantine TheEngineEngine.mcpb`
      first, or after a refusal open System Settings, Privacy & Security, and choose "Open Anyway".
 2. Use an extension and an app built from the same commit. Claude Desktop replaces an installed extension only with
-   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.3 or later is needed**: 0.1.0
-   looked for the app in the wrong folder and always said the app was not open, and 0.2.3 ends every call in time.
+   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.4 or later is needed**:
+   - 0.1.0 looked for the app in the wrong folder and always said the app was not open;
+   - 0.2.3 ends every call in time;
+   - **0.2.4 always lists the tools**, whether the app is open or not and whichever of the two you opened first. A
+     call made while the app is closed, or with Allow off, says so, and Claude asks you to open it.
+   - **With an older extension**, Claude Desktop can show the extension with no tools ("no_tools") if it started
+     before the app was open with Allow on. The app's SETTINGS then still says "Connected". Install the 0.2.4
+     extension. Until then, open the app and turn Allow on first, then quit and reopen Claude Desktop.
 
 ### Allowing it in the app
 
@@ -83,7 +89,8 @@ It cannot:
 
 ## When something fails: what to send
 
-- **Claude Desktop says the app is not open, or lists no tools:** send `~/Library/Logs/Claude/mcp*.log`.
+- **Claude Desktop says the app is not open, or lists no tools** (with 0.2.4 it always lists them: a list with no
+  tools means an older extension is installed): send `~/Library/Logs/Claude/mcp*.log`.
   - Its "tee-mcp" lines say which folder the extension looked in ("the app is not reachable at
     .../TheEngineEngine-mcp/app.sock: ...").
   - `tee-mcp --where`, run in a Terminal from the extension's folder, prints the folder it uses.

@@ -32,6 +32,18 @@ the Mac's `~/Library/Logs/Claude/mcp*.log`.
   what an owner with an older extension does: install 0.2.4, or until then open the app with Allow on first, then quit
   and reopen Claude Desktop.
 
+**The lead's ask: "Connected" in the app before any call (commit 2ab976b, on 240d8a8).**
+- With the list answered by tee-mcp itself, tee-mcp connected to the app only at the first call. An owner who opened
+  both saw no sign of the link in the app until Claude was asked something.
+- Now, once the client has sent `notifications/initialized`, tee-mcp tries the app every 2 s while not connected
+  (after a dropped link too), and says nothing to the client.
+- A failed try is logged once per change of reason, as before.
+- Holding the connection open while idle is safe. An open connection does not depend on the socket file:
+  - macOS clearing old files from the temporary folder (the manual's "An idle link") can stop only a new connection,
+    after a drop, exactly as before;
+  - the manual's cure (Allow off and on) still applies;
+  - an idle bridge costs the app one file descriptor and nothing on the frame.
+
 **The cases** (tests/assistant/McpTest.cpp). Each break is a one-line edit to assistant/mcp/Main.cpp, run on 29 Nov
 between 17:50:33 and 17:51:31 UTC: each reported (Catch's exit 42) at the line given, then the code was restored.
 
@@ -42,6 +54,7 @@ between 17:50:33 and 17:51:31 UTC: each reported (Catch's exit 42) at the line g
 | (the same) | the call's words reduced to "unreachable" | :1099, :1100 |
 | The app arriving after the list changes nothing in it, and nothing is announced: no line comes unasked within 4 s of the app starting, and none among the replies (1114) | the list empty while the app is not reachable | :1121 |
 | (the same) | `list_changed` sent on connecting | :1134 |
+| (the same, as extended for the ask: no call made, the app's view counts the bridge within 8 s and no line comes unasked; the switch off and on, found again, still silent) | the 2 s look removed | :1131, :1141 |
 
 Three older cases read the empty list as "not reached yet". Now they read a call's answer instead, and expect the list
 to be whole:
@@ -54,10 +67,23 @@ TEE_BUILD_APP OFF, libsecret found, libcurl found):
 - the assistant's cases: 80 of 80, 10,907 assertions;
 - lint 0;
 - the whole default tier on 240d8a8: "100% tests passed, 0 tests failed out of 601" (first run, 694 s, 17:52:23 to 18:03:57 UTC).
+- after the ask (2ab976b) and the merge of J2's Engine sidebar tip cf1a87eb (merge c51a9d2): reconfigured, everything
+  built, the whole default tier first run: "100% tests passed, 0 tests failed out of 609" (682 s, 18:21:48 to
+  18:33:10 UTC).
 
 Not run: Claude Desktop (nobody here can), macOS, Windows (tee-mcp is not built there).
 
-The patch is docs/handoffs/patches/a-tee-mcp-lists.patch, 41723 bytes, sha256 afaccbe64dcb02dde7a3373fb67762ec1a025261fa8e380f915e5db1ec795d20.
+**For the owner, on the Mac (nobody here can run Claude Desktop):**
+1. Install the 0.2.4 extension: build `tee-mcpb` and double-click the new `TheEngineEngine.mcpb`.
+2. Open Claude Desktop FIRST, with TheEngineEngine closed. The extension should show nine tools, not "no_tools". Asked
+   "What engine is open?", Claude should say the app is not open and ask you to open it.
+3. Then open TheEngineEngine with Allow on. Within a few seconds its SETTINGS should say "Claude Desktop connected"
+   before you ask anything. Ask again, and Claude should answer from the app.
+
+If any step differs, send `~/Library/Logs/Claude/mcp*.log`.
+
+The patch is docs/handoffs/patches/a-tee-mcp-lists.patch: both commits (240d8a8 and 2ab976b), 47272 bytes, sha256
+931337844e3adc6afc7de18305c9e7a94fcc9b524a843bd5730f2ac6f052c17c. It replaces the first version (afaccbe6..., 240d8a8 alone).
 
 ## Item 2: the report's section 6 beside the tools
 

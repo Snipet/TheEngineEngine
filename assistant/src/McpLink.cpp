@@ -29,15 +29,6 @@ namespace tee::assistant
         // A tool's MCP annotations, honest about what it does (TestingPlayground's chat-audit DOCS-2): read-only only
         // when it changes nothing at all; a load replaces the open build (after the owner said yes when it had unsaved
         // changes); nothing reaches outside the machine.
-        json annotations(const ToolInfo& t)
-        {
-            return {{"title", t.title},
-                    {"readOnlyHint", t.readOnly},
-                    {"destructiveHint", t.name == "load_build"},
-                    {"idempotentHint", t.readOnly},
-                    {"openWorldHint", false}};
-        }
-
         std::string brief(const json& v)
         {
             if (v.is_string())
@@ -98,14 +89,7 @@ namespace tee::assistant
 
     json McpLink::toolList() const
     {
-        json list = json::array();
-        for (const ToolInfo& t : tools_.list())
-            list.push_back({{"name", t.name},
-                            {"title", t.title},
-                            {"description", t.description},
-                            {"inputSchema", t.inputSchema},
-                            {"annotations", annotations(t)}});
-        return list;
+        return mcpToolList(tools_.list());   // (ToolTable.h: the form tee-mcp lists itself)
     }
 
     void McpLink::remember(const Job& job, const Result& r)
