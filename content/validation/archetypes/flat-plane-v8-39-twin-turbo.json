@@ -36,10 +36,10 @@
       "scenario": "validation/scenarios/p-free-rev.json",
       "audio": "peak",
       "range": [
-        0.2,
+        0.08,
         1
       ],
-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
+      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
       "basis": "judgement"
     },
     {
@@ -51,11 +51,11 @@
         14
       ],
       "range": [
-        -40,
+        -46,
         0
       ],
       "unit": "dB",
-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
+      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
       "basis": "judgement"
     },
     {
