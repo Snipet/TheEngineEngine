@@ -1,7 +1,7 @@
-From 2ad482a4bdb653f9a754d8b2ef34fb91b849a00f Mon Sep 17 00:00:00 2001
+From 0c648d0abe331649f2cd2930f598b34ca8352394 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:56:42 +0000
-Subject: [PATCH 1/3] ui/kit: an action's help= of spaces gives no tooltip (it
+Subject: [PATCH 1/4] ui/kit: an action's help= of spaces gives no tooltip (it
  read past an empty string)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -27,10 +27,10 @@ index 6dfd0c22..64682993 100644
 2.43.0
 
 
-From 15501bba2c329e5df165743063d6ed9cb9f5c51d Mon Sep 17 00:00:00 2001
+From dd4aa7be522796a1823a0ba9be9fc77d98b54e27 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:36:54 +0000
-Subject: [PATCH 2/3] tests/ui: ui.build's groups of their own (U2's ENGINE
+Subject: [PATCH 2/4] tests/ui: ui.build's groups of their own (U2's ENGINE
  sidebar cases split out, the lead's ruling)
 
 The lead's ruling, 29 Nov: U2's sidebar cases brought ui.build to 29.4 s of its 30 s cap, so they get a
@@ -115,10 +115,10 @@ index cfab5da6..ee683755 100644
 2.43.0
 
 
-From db17a170519401e382e0b67eed8a94b2a50f2cb3 Mon Sep 17 00:00:00 2001
+From 2733ea9f1276adc63499a2dc6a7a4c5e536f67c6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 17:18:41 +0000
-Subject: [PATCH 3/3] tests/ui: build.frame counts a field declared not read on
+Subject: [PATCH 3/4] tests/ui: build.frame counts a field declared not read on
  a page as covered (the one declaration)
 
 The lead's ruling and U1's and J2's agreement, 29 Nov: a field the engine does not read in this build's
@@ -174,6 +174,165 @@ index 6ad8c4bb..ba204e0a 100644
          return 0;
      }
  
+-- 
+2.43.0
+
+
+From 1bf24104b579847b2b60a8bb526dc72b89a393cd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:32:29 +0000
+Subject: [PATCH 4/4] ui/kit: label-less results written one after another are
+ one paragraph (the lead's mend)
+
+The lead's look, 29 Nov: ENGINE's note under its two buttons ("A layout from the list, sized by its" /
+"displacement.") read as two lines a blank line apart. U2's page writes a sentence line by line as
+label-less results, and each was a row of its own, 28 px. Consecutive label-less results are now one row:
+each entry's own lines at the result's leading (15 px), so U2's line breaks are kept, and accessibility
+reads them as one text. At 1100 x 700 the note takes 43 px instead of 56.
+
+inspect.result has two label-less results in a row: one row of 43 px, its lines 15 px apart. It fails with
+the grouping turned off (4 result rows instead of 3).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/InspectTests.inc         | 20 +++++++++++++++-
+ ui/kit/inspect/FieldInspector.cpp | 39 +++++++++++++++++++++++++++++++
+ ui/kit/inspect/FieldInspector.h   |  6 +++--
+ 3 files changed, 62 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 43e9ad3f..d2042f65 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -652,6 +652,7 @@
+         " section \"SIZE\" layout=column gap=10 {"
+         "  row wrap gap=12 { knob engine.displacement ; knob engine.boreStroke ; } ;"
+         "  result \"\" \"= 1.98 L . 1984 cc . 496 cc a cylinder\" ;"
++        "  result \"\" \"= bore 86.0 x stroke 86.0 mm\" ;"
+         "  result \"Bore x stroke\" \"86.0 x 86.0 mm\" ;"
+         "  result \"Rod and stroke\" \"141.9 mm, 3.3 crank radii as the reference's own\" ;"
+         "  action \"toBore\" \"SET BORE AND STROKE INSTEAD\" ;"
+@@ -734,13 +735,30 @@
+                 if (r.kind != Kind::result)
+                     continue;
+                 ++results;
++                if (r.count == 1)
++                    wrapped += r.rect.h > 30.0f ? 1 : 0;   // the layout's: whether drawn in the room or not
+                 const funkgui::Rect at = col.rowRect(static_cast<int>(ri));
++                if (at.y < rc.room.y + 56.0f || at.bottom() > rc.room.bottom())
++                    continue;                // below the room (1100): nothing of it drawn to judge
+                 const std::set<uint32_t> inks = inksIn(drawn, at, &crossing);
+                 CHECK_MSG(!inks.empty(), rc.name);
+                 for (const uint32_t ink : inks)
+                     CHECK_MSG(ink == packedInk(l.value) || ink == packedInk(l.label), std::string(rc.name) + ": a result in another ink");
+                 CHECK_MSG(inks.count(packedInk(l.accent)) == 0, std::string(rc.name) + ": a result in the accent (a note's ink)");
+-                wrapped += r.rect.h > 30.0f ? 1 : 0;
++                if (r.count > 1)
++                {
++                    // The two label-less results are one paragraph: its lines one result's leading apart (15 px), not
++                    // two rows' (28 px), and the row exactly as tall as that.
++                    CHECK_MSG(r.count == 2 && std::fabs(r.rect.h - (28.0f + 15.0f)) < 0.5f, std::string(rc.name) + ": " + std::to_string(r.rect.h));
++                    std::vector<float> ys;
++                    for (const funkgui::Prim& p : drawn.prims)
++                        if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && at.contains({ (p.x0 + p.x1) * 0.5f, (p.y0 + p.y1) * 0.5f }))
++                            if (std::none_of(ys.begin(), ys.end(), [&](float y) { return std::fabs(y - p.y1) < 3.0f; }))
++                                ys.push_back(p.y1);
++                    std::sort(ys.begin(), ys.end());
++                    CHECK_MSG(ys.size() >= 2 && std::fabs((ys.back() - ys.front()) - 15.0f) < 2.0f,
++                              std::string(rc.name) + ": the paragraph's lines " + (ys.size() >= 2 ? std::to_string(ys.back() - ys.front()) : std::string("?")) + " px apart");
++                }
+             }
+             CHECK_MSG(results == 3, std::to_string(results));
+             CHECK_MSG(crossing == 0, std::string(rc.name) + ": " + std::to_string(crossing) + " glyphs cross a result's edge");
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 64682993..fc210c56 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -364,6 +364,31 @@ namespace tee::ui
+                 }
+                 case OutlineEntry::Kind::result:
+                 {
++                    // Label-less results written one after another (a sentence a page wrote line by line) are one
++                    // paragraph: one row, each its own line(s) at the result's leading, not a row's height apart (the
++                    // lead's mend, 29 Nov: ENGINE's note under its buttons read as two lines a blank line apart).
++                    if (e.text.empty() && i + 1 < filtered_.size() && filtered_[i + 1].kind == OutlineEntry::Kind::result
++                        && filtered_[i + 1].text.empty())
++                    {
++                        std::size_t j = i;
++                        while (j + 1 < filtered_.size() && filtered_[j + 1].kind == OutlineEntry::Kind::result && filtered_[j + 1].text.empty())
++                            ++j;
++                        const std::size_t first = i;
++                        i = j;
++                        if (folded)
++                            continue;
++                        r.kind = Row::Kind::result;
++                        r.entry = static_cast<int>(first);
++                        r.count = static_cast<int>(j - first + 1);
++                        float lines = 0.0f;
++                        for (std::size_t k = first; k <= j; ++k)
++                            lines += static_cast<float>(measuredLines(filtered_[k].value, w - 2.0f * kPad, kValueText).size());
++                        const float h = (compact ? 24.0f : 28.0f) + (lines - 1.0f) * kResultLineH;
++                        r.rect = { x0, y, w, h };
++                        y += h;
++                        rows_.push_back(r);
++                        continue;
++                    }
+                     if (folded)
+                         continue;
+                     r.kind = Row::Kind::result;
+@@ -1655,6 +1680,18 @@ namespace tee::ui
+                 }
+                 case Row::Kind::result:
+                 {
++                    if (r.count > 1)                 // a paragraph: each entry's own lines, at the result's leading
++                    {
++                        float cy = at.y + (compact ? 24.0f : 28.0f) * 0.5f;
++                        for (int k = 0; k < r.count; ++k)
++                            for (const std::string& line :
++                                 measuredLines(filtered_[static_cast<std::size_t>(r.entry + k)].value, at.w - 2.0f * kPad, kValueText))
++                            {
++                                textAt(c, line, at.x + kPad, cy, kValueText, l.value);
++                                cy += kResultLineH;
++                            }
++                        break;
++                    }
+                     // Read-only, in the value's neutral ink (a result is not a warning: never the accent a note takes).
+                     const OutlineEntry& e = filtered_[static_cast<std::size_t>(r.entry)];
+                     const float inner = at.w - 2.0f * kPad, firstH = compact ? 24.0f : 28.0f;
+@@ -1794,6 +1831,8 @@ namespace tee::ui
+                 it.role = funkgui::A11yRole::staticText;
+                 it.title = e.text;
+                 it.value = e.value;
++                for (int more = 1; more < r.count; ++more)   // a paragraph's lines, read as one text
++                    it.value += " " + filtered_[static_cast<std::size_t>(r.entry + more)].value;
+                 out.push_back(std::move(it));
+                 continue;
+             }
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 39883f46..ebf020c0 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -22,7 +22,8 @@
+ //
+ // A page's other rows (J2, 29 Nov, U2's ENGINE sidebar; Outline.h): a RESULT is a label and a value, read-only, in the
+ // value's neutral ink (never the accent a note takes); its value wraps under its label when the two do not fit one
+-// line. An ACTION is a button that calls the workspace (setOnAction, with its id): actions written one after another
++// line. Label-less results written one after another are one paragraph: one row, each its own line(s) at the result's
++// leading (a sentence a page wrote line by line reads as one, not a row's height apart). An ACTION is a button that calls the workspace (setOnAction, with its id): actions written one after another
+ // share a row, each an equal share of it; the one in force (lit) filled. It is a stop of Up and Down (Left and Right
+ // move between the actions of its row), pressed by a click (the press and the release on it), Enter or Space, a
+ // controller's activate, or its accessibility press; its hover help is its help= sentence (with a full stop), as a
+@@ -82,7 +83,8 @@ namespace tee::ui
+             enum class Kind : std::uint8_t { heading, field, table, note, empty, result, action, absent };
+             Kind kind = Kind::field;
+             int entry = -1;                  // in the shown outline (an action row's first)
+-            int count = 1;                   // an action row's actions (entries entry .. entry + count - 1)
++            int count = 1;                   // an action row's actions, a paragraph's label-less results (entries entry
++                                             // .. entry + count - 1)
+             int field = -1;
+             funkgui::Rect rect{}, value{};   // the row; its value's box (an OPEN chip for a table)
+             bool folded = false;
 -- 
 2.43.0
 

@@ -3080,6 +3080,94 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 17:53 UTC, lead: the flip row's mechanism (the lead's reading was wrong); rulings on the report's first items.**
+
+- **The flip row on L's patch, measured by L** (nine variants at nominal, each on a frozen tree). The flip at 6.5 s
+  turns Places OFF: the step is the Reference starting, not Places. None of the three readings in the entry above
+  was it, the lead's included (the Reference's level is not B's to touch). The mechanism: the two listeners share
+  `lim`; on main Places left it deep at the Tailpipe on the V8 and the Reference came up under it over 250 ms, an
+  accidental fade; under B and `laClear`'s reset it starts at full gain and its instant limiter cuts the first peak
+  (main 2.16; L's patch 3.68; main with `lim` set to 1 at the switch 3.30; main with 2 ms of silence 2.16).
+  **Cure accepted in direction:** the listener switched in fades in over 10 ms, the factor exactly 1 when nothing
+  fades (L's patch with it: 2.16, main's figure). The lead reads and breaks the new patch file before L's push; the
+  17 copies with the control stay the steward's.
+- **The report's item 3 (keys while typing), B's read:** FunkGui's DesktopHost takes Space and Return from the
+  key-down only and its text path skips every code point at or below 0x20, so a bound Space or Return taken by the
+  controls reaches a field in no form. Ruled: the cure is the app's order, no FunkGui change. The seam, on U1's
+  yes: the frame answers one query (a text entry has the keyboard), the app's event order comes out of Main's lambda
+  into `app/` as the only order, and asks it before the controls see a key.
+- **Item 4 (GARAGE's LOAD over unsaved changes), B's read:** confirmed (`GarageWorkspace.cpp:128-135` loads at
+  once). Ruled: `AppFrame::ask` with LOAD and KEEP, the dialog the assistant's load uses. **B makes GARAGE's side**
+  (`ui/views/garage/GarageWorkspace.*` and its context opened to B for this one change by name; U5 is asleep).
+- **The sidebar stack as it will land:** j2-rows-kinds 780668ad, u1-frame-actions 2ba6e0c4, j2-followups e0d3ff45
+  (four commits), u2-engine-sidebar 7064cb7d (five). Read whole in the lead's tree on 6135f464: 236 of 236 `ui.*`,
+  lint ok; J2's paragraph mend broken once (`ui.inspect.result` fails). The lead's word to J2 waits on J2's tier of
+  record on that stack, valgrind's verdict and U2's third crash loop (two loops so far: 100 runs, no crash).
+
+**29 Nov 17:44 UTC, lead: the owner's report from a Claude Desktop session is in; the sidebar's mends read.**
+
+- **The owner's report** (a Claude agent built a 2010 Honda Fit in the running app by screen control alone: the app's
+  tools never reached it, "no_tools") is `docs/handoffs/owner-desktop-link-report.md`, with what the lead read in the
+  code, each item's owner and the order. Read in the code, not run: `tee-mcp` lists NO tools whenever the app is not
+  reachable at the moment it is asked and counts on an announcement afterwards; and every bound driving key (Return,
+  Space, W, S, E, Q, N, 1 to 6 ...) goes to the driver before the frame, text field or not
+  (`Controls::setTyping` has no caller). First two items out now: card A (the tool list never empty; the report's
+  tool list beside ours), B with U1 (no key drives the car while a field has the keyboard). The view and kit items
+  wait for the sidebar to land. **Code pushes today go on the lead's word** (two landings are queued: the sidebar,
+  then L's window): patch file and tier line first.
+- **The sidebar's two mends are read** (U2's fifth commit, patch sha256 7064cb7d...): no second Displacement row where
+  the dial is the input ("In cc", or "Runs as" when the hold moves it), the note one line. The whole stack in the
+  lead's tree on 3648490a: 45 files, every `ui.*` test passes (236 of 236, the nightly ones with them), both pictures
+  looked at. One small thing back to U2: "One of the 17 listed layouts." carries a figure no test holds.
+
+**29 Nov 17:32 UTC, lead: L's push REFUSED by its permission check; a candidate on L's patch; the order holds.**
+
+- **L's push of the Places change (B) was refused twice by the permission check in L's session** (the auto-mode
+  check, "Destructive or Unwanted Actions"), before my hold reached it. Nothing went up; `sim/` on the branch is
+  still 22314cde. L did not work around it, and nobody else does: the lead does not apply L's patch from its own
+  session and no other session carries L's commits. It is with the owner (their word in L's session). L's merged
+  state is local (1f90cb6f, sim tree 8f52a89a; tier 595 of 596 with only `host.sim.bakes`' five red, as named).
+- **A candidate from X's nightly play on L's patch (41 of 138 cases in, a nominal draw):**
+  `flip sound.model / v8 / flip` reads 3.68 against 2.24 by time (step at 6.507 s, 7 ms after the flip); 2.16 of
+  2.24 on f4788590. Three readings, none measured: the look-ahead's zeroed delay adds 2 ms of silence after a
+  switch (X); `camStage` is not reset or glided across a stay in model 0 (X, and the lead's read); model 1 at the
+  Tailpipe camera is 11 dB lower under B, so the same step is read against a lower local level (lead). The switch
+  branch (`sim/listen/listen.fm:527-536`) has always cut the old listener and started the new from silence.
+  L finds which moves the number while it holds; the row goes into X's list for the steward's 17 copies with
+  control on both trees; then the lead rules between a cure (L, with a case) and a record (X). No `Known.h` line
+  before that.
+- **Order unchanged:** the Engine sidebar stack first (J2's one push on the lead's word; U1's tier on its four
+  commits 602 of 602, no objection to J2 carrying them; decision by 18:40 UTC). L's push then needs the lead's go
+  AND the owner's permission in L's session.
+
+**29 Nov 17:28 UTC, the lead: `main`'s own run on cf8a66c7 green; THE SIDEBAR STACK READ, BUILT, BROKEN AND LOOKED AT; A CHANGE OF ORDER: the sidebar lands before L's sim push.**
+- **`main`'s own run on cf8a66c7** (46287274554): Linux, macOS and Windows success; the application, mcpb and listen
+  artifacts present. Compaction is in the owner's downloads. The move is done.
+- **The sidebar stack as four patch files at 84394136**, in J2's order: `j2-rows-kinds.patch` (the kit: result, action
+  and absent rows), `u1-frame-actions.patch` (four commits: `inspectorAction` in one gesture, the remake deferred, the
+  page and focus kept, rest_ = { voices } appended after a workspace's own page, the absent lines collected by
+  `fieldsNotRead()`), `j2-followups.patch` (the help-of-spaces fix, `ui.build.engine` as a group of its own,
+  `build.frame` counting shown OR said absent), `u2-engine-sidebar.patch` (the page, `EngineSidebar.*`, `sizeOf`, seven
+  build cases). 45 files, +3191/-247.
+- **In the lead's tree** (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found): every `ui.*` test, 221 of 221.
+  **Broken, each restored**: the frame's gesture taken out of `AppFrame::inspectorAction`: `ui.frame.inspector.action`
+  red; MY OWN ENGINE no longer writing the layout's cylinder count: `ui.build.engine` red; the 30 cc to 5 L clamp
+  dropped from the size: `ui.build.engine` red. The 15 engine goldens that changed are text hashes and counts for the
+  block's new title line: accepted. The CMake groups: read.
+- **Looked at** (`build.rows.pictures`, the real frame at 1100 x 700 and 1600 x 1000): THE ENGINE with its two buttons,
+  LAYOUT, SIZE with Displacement and Bore / stroke as inputs and three result rows, CYLINDER, RUNNING; the block's line
+  "V8 crossplane, 8 cylinders . 6.34 L (6336 cc)". Two pictures sent to the owner from the lead's session. **Two mends
+  asked**: in a listed layout the first result row repeats the Displacement dial's name (U2); the wrapped note under
+  the buttons has a blank line's space between its lines, which at the small frame puts SIZE's results under the fold
+  (J2, or the sentence cut).
+- **A CHANGE OF ORDER (17:27)**: L HOLDS its sim push (its change is read and ready; the hold is ordering only). The
+  sidebar goes to the branch first, in ONE push of the whole stack by J2 on the lead's word, so that it reaches `main`
+  about half an hour later and is not hostage to the window's bake and soak. Needed first, by about 18:30Z: J2's whole
+  tier on the full stack and the two split times; valgrind's verdict with U2's page in it; U2's three crash loops
+  (X-081: 40 of 50 on its first tree, no crash so far); the two mends. **If the crash is not understood by 18:40Z the
+  sidebar waits and L goes first.** X's whole nightly play (started 17:14:45Z from L's patch file) and the steward's
+  measurements do not need L's push.
+
 **29 Nov 17:13 UTC, the lead: L's PATCH FOR B READ, BUILT, BROKEN AND MEASURED A SECOND TIME; the word to push given; X plays the whole nightly before the freeze.**
 - **The patch**: `docs/handoffs/patches/l-x065-b-lookahead.patch` (2eb442d0; 36 files: `sim/listen/listen.fm`, two test
   files, `docs/models/listen.md`, the 31 validation files, `docs/measurements/sound/x065-archetype-levels.md`).
