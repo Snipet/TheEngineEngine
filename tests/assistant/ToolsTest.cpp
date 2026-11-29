@@ -29,6 +29,41 @@ namespace fs = std::filesystem;
 
 using namespace tee::test;
 
+namespace
+{
+    // A loop on a thread of its own beside a case, owned (X-075): it is stopped and joined on every way out, so a
+    // REQUIRE that throws while it runs is reported with its message, never an abort in std::terminate that takes the
+    // binary's other cases with it.
+    class Beside
+    {
+    public:
+        template <class Step>
+        Beside(Step step, std::chrono::milliseconds every)
+            : thread_([this, step, every] {
+                  while (!stop_.load())
+                  {
+                      step();
+                      std::this_thread::sleep_for(every);
+                  }
+              })
+        {
+        }
+        ~Beside() { end(); }
+        Beside(const Beside&) = delete;
+        Beside& operator=(const Beside&) = delete;
+        void end()
+        {
+            stop_ = true;
+            if (thread_.joinable())
+                thread_.join();
+        }
+
+    private:
+        std::atomic<bool> stop_{false};
+        std::thread thread_;
+    };
+}
+
 TEST_CASE("assistant: a batch of changes is one undo step, and undo puts every value back", "[assistant][sharedsim]")
 {
     Rig rig("batch");
@@ -448,14 +483,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
         rig.build().set(fields[0].first->path, fields[0].second);
         REQUIRE(rig.file->dirty());
         rig.build().beginGesture();
-        std::atomic<bool> stop{false};
-        std::thread wake([&] {
-            while (!stop.load())
-            {
-                rig.inbox.drain();   // what the wake does: no frame counted
-                std::this_thread::sleep_for(std::chrono::milliseconds(75));
-            }
-        });
+        Beside wake([&] { rig.inbox.drain(); }, std::chrono::milliseconds(75));   // what the wake does: no frame counted
         rig.othersBusy = true;   // and the app's own curve or bake running
         for (const Call& c : calls)
         {
@@ -465,8 +493,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
             if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
                 CHECK(r.text().find("a control is being moved") != std::string::npos);
         }
-        stop = true;
-        wake.join();
+        wake.end();
         rig.othersBusy = false;
         rig.build().endGesture();
         CHECK(rig.clock == frozen);
@@ -477,14 +504,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
         REQUIRE(rig.file->dirty());
         rig.build().beginGesture();
         rig.othersBusy = true;
-        std::atomic<bool> stop{false};
-        std::thread idle([&] {
-            while (!stop.load())
-            {
-                rig.frame();   // a frame counts 1/60 s, at 12 a second
-                std::this_thread::sleep_for(std::chrono::milliseconds(83));
-            }
-        });
+        Beside idle([&] { rig.frame(); }, std::chrono::milliseconds(83));   // a frame counts 1/60 s, at 12 a second
         for (const Call& c : calls)
         {
             const Result r = timed(c);
@@ -493,8 +513,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
             if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
                 CHECK(r.text().find("a control is being moved") != std::string::npos);
         }
-        stop = true;
-        idle.join();
+        idle.end();
         rig.othersBusy = false;
         rig.build().endGesture();
     }
