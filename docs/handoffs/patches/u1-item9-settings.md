@@ -1,6 +1,6 @@
 # U1: item 9 in two patches (count guard, SETTINGS and its five goldens; Tab out, settled), and the bless of SECTIONS
 
-Written 2026-11-29 21:00 UTC (date -u). All three `git am` on 5d25bc69 (U1's X-082 fix in the base). The two item 9
+Written 2026-11-29 21:32 UTC (date -u). All three `git am` on 5d25bc69 (U1's X-082 fix in the base). The two item 9
 patches also apply on ee49cd6c (B's fixes) with no conflict; checked by `git am --3way` there.
 
 ## u1-item9-settings.patch: three commits, the lead's word given 19:50 (bless included)
@@ -14,19 +14,41 @@ patches also apply on ee49cd6c (B's fixes) with no conflict; checked by `git am 
 
 Tier: 607/607 (`ctest -LE nightly`), on 5d25bc69 + these three (df6701f8 locally), 20:25-20:38 UTC, Linux.
 
-## u1-item9-tab-settled.patch: three commits (1b and 4), for the lead's look
+## u1-item9-tab-settled.patch: four commits (1b and 4), again after the lead's read of 21:06
 
-27360 bytes, sha256 `55d62d17a00c48cda29410dc67d9825e3090e885612d1552cbfced6135bf63c3`. Applies after the settings patch.
+31365 bytes, sha256 `9f6bb5c417191cc928d076b9ac5520fad900a1e0c49428f09c5bac4b40862982`. Applies after the settings patch.
 
 1. `ui/kit: a key sends a focus's help away; help never over a place its owner names; Board::focusByKey`: J2's kit,
-   additive (Tooltip::setAvoid, Board::setHelpAvoid, Board::focusByKey; Board::key hides a shown help first). For J2.
+   additive (Tooltip::setAvoid, Board::setHelpAvoid, Board::focusByKey; Board::key hides a shown help first). J2
+   accepted it as the kit's owner.
 2. `ui: Tab out of the inspector goes to its own tab, not the top bar; help never over the inspector's header`.
-3. `ui: SETTLED`: AppFrame::waitingOn() and settled(); "Settled" leads the status line; FrameServices::windowTicking
-   (B wires it from the window's minimised/hidden flags; card A carries `settled` and `waitingOn` in get_status).
+3. `ui: SETTLED`: AppFrame::waitingOn() and settled(); "Settled" leads the status line; FrameServices::windowTicking.
+   New since the last file: `frame.settled` holds that the status line does NOT say Settled while the prediction of
+   the last change is waited on (the lead's break, `&& settled()` taken out: FAIL at FrameTests.cpp:1803). Minimised,
+   the words name which waits: the bake and the dyno's prediction are each made in the background but asked for and
+   taken in on the frame's tick (ServiceBake::tick, ServiceDyno::tick), so neither finishes until the window is shown:
+   "the window is minimised: the bake is asked for and taken in only while the window is shown, so it does not finish
+   until then (...)" or "... the dyno's prediction is asked for and taken in only while the window is shown, so it does
+   not come until then (...)". Both begin "the window is minimised: " (card A's get_status reads that; A told).
+4. `ui/kit: Tooltip's try past the avoided place only when a place is avoided`: J2's nit on 1.
 No golden moves.
 
-Tier: 609/609 on 5d25bc69 + settings + these three (e6bebba1 locally), 20:38-20:51 UTC, Linux. Valgrind, each of the
-35 `frame.*` cases of tee-view-tests on its own at e6bebba1: 35 x "ERROR SUMMARY: 0 errors from 0 contexts".
+Tier: 609/609 on 5d25bc69 + settings + these four (9656eaee locally), 21:09-21:20 UTC, Linux.
+
+## u1-find-anywhere.patch: two commits, Cmd/Ctrl+F from anywhere in the frame (the lead's ask through J2)
+
+9302 bytes, sha256 `78888b6140086558d5e9d1e33b28f815feaac7670665507a042ba60e8ae97d6c`. `git am` after the two item 9
+patches, then j2-rows-item8.patch, j2-sections.patch and u1-bless-sections.patch (it does not apply without item 9:
+its case sits beside frame.keys.tabout).
+
+1. `ui/kit: RowsPage::focusSearch`: the board's focus on the rows, then the rows' own Cmd/Ctrl+F. Additive, for J2:
+   the frame cannot set a RowsPage's focus (Board::setFocus is protected) and the page passes a key to its focus only.
+2. `ui: Cmd/Ctrl+F from anywhere in the frame goes to the shown inspector's search`: from a rail button, a top-bar
+   button, the stage; not while a text field elsewhere has the keyboard, on the settings, the chat, or a page not Rows.
+`frame.keys.find` fails under each, tried: the frame's branch removed; its setFocus(-1) removed; focusSearch's
+setFocus(0) removed.
+
+Tier: 617/617 on that whole stack (4d6f4b41 locally), 21:20-21:31 UTC, Linux; lint ok (578 sources).
 
 ## u1-bless-sections.patch: one commit, for J2 to carry (the lead's word 20:45)
 
