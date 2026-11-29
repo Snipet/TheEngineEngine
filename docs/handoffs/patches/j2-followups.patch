@@ -1,7 +1,7 @@
-From 0c648d0abe331649f2cd2930f598b34ca8352394 Mon Sep 17 00:00:00 2001
+From 2bf7442acb0dfa53cf931a8ce20c2f96c7bbd277 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:56:42 +0000
-Subject: [PATCH 1/4] ui/kit: an action's help= of spaces gives no tooltip (it
+Subject: [PATCH 1/5] ui/kit: an action's help= of spaces gives no tooltip (it
  read past an empty string)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -27,10 +27,10 @@ index 6dfd0c22..64682993 100644
 2.43.0
 
 
-From dd4aa7be522796a1823a0ba9be9fc77d98b54e27 Mon Sep 17 00:00:00 2001
+From 80b89326efdb764f17a638a58ed023029673e6e4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 16:36:54 +0000
-Subject: [PATCH 2/4] tests/ui: ui.build's groups of their own (U2's ENGINE
+Subject: [PATCH 2/5] tests/ui: ui.build's groups of their own (U2's ENGINE
  sidebar cases split out, the lead's ruling)
 
 The lead's ruling, 29 Nov: U2's sidebar cases brought ui.build to 29.4 s of its 30 s cap, so they get a
@@ -115,10 +115,10 @@ index cfab5da6..ee683755 100644
 2.43.0
 
 
-From 2733ea9f1276adc63499a2dc6a7a4c5e536f67c6 Mon Sep 17 00:00:00 2001
+From 8c0c58aad8c3101ac624fd57858f8de7198dec95 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 17:18:41 +0000
-Subject: [PATCH 3/4] tests/ui: build.frame counts a field declared not read on
+Subject: [PATCH 3/5] tests/ui: build.frame counts a field declared not read on
  a page as covered (the one declaration)
 
 The lead's ruling and U1's and J2's agreement, 29 Nov: a field the engine does not read in this build's
@@ -178,10 +178,10 @@ index 6ad8c4bb..ba204e0a 100644
 2.43.0
 
 
-From 1bf24104b579847b2b60a8bb526dc72b89a393cd Mon Sep 17 00:00:00 2001
+From 2b656e1b805fd1dd690b7bb9c70939c509706ad1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 17:32:29 +0000
-Subject: [PATCH 4/4] ui/kit: label-less results written one after another are
+Subject: [PATCH 4/5] ui/kit: label-less results written one after another are
  one paragraph (the lead's mend)
 
 The lead's look, 29 Nov: ENGINE's note under its two buttons ("A layout from the list, sized by its" /
@@ -333,6 +333,47 @@ index 39883f46..ebf020c0 100644
              int field = -1;
              funkgui::Rect rect{}, value{};   // the row; its value's box (an OPEN chip for a table)
              bool folded = false;
+-- 
+2.43.0
+
+
+From 1105eda2f1ef9fb9e806a5da627af74dbd9b48c6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:54:02 +0000
+Subject: [PATCH 5/5] ui/kit: FieldInspector.h's comment rewrapped to the
+ file's width (a 198-character line; the lead's nit)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ ui/kit/inspect/FieldInspector.h | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index ebf020c0..b01f9043 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -23,13 +23,13 @@
+ // A page's other rows (J2, 29 Nov, U2's ENGINE sidebar; Outline.h): a RESULT is a label and a value, read-only, in the
+ // value's neutral ink (never the accent a note takes); its value wraps under its label when the two do not fit one
+ // line. Label-less results written one after another are one paragraph: one row, each its own line(s) at the result's
+-// leading (a sentence a page wrote line by line reads as one, not a row's height apart). An ACTION is a button that calls the workspace (setOnAction, with its id): actions written one after another
+-// share a row, each an equal share of it; the one in force (lit) filled. It is a stop of Up and Down (Left and Right
+-// move between the actions of its row), pressed by a click (the press and the release on it), Enter or Space, a
+-// controller's activate, or its accessibility press; its hover help is its help= sentence (with a full stop), as a
+-// field's is its ui::help, and an action with none says what it does by its label alone. An ABSENT field makes no row;
+-// while the filter holds text, a search that finds one the page leaves out (and no page shows) answers with its label
+-// and the reason, under NOT SHOWN.
++// leading (a sentence a page wrote line by line reads as one, not a row's height apart). An ACTION is a button that
++// calls the workspace (setOnAction, with its id): actions written one after another share a row, each an equal share of
++// it; the one in force (lit) filled. It is a stop of Up and Down (Left and Right move between the actions of its row),
++// pressed by a click (the press and the release on it), Enter or Space, a controller's activate, or its accessibility
++// press; its hover help is its help= sentence (with a full stop), as a field's is its ui::help, and an action with none
++// says what it does by its label alone. An ABSENT field makes no row; while the filter holds text, a search that finds
++// one the page leaves out (and no page shows) answers with its label and the reason, under NOT SHOWN.
+ #pragma once
+ 
+ #include "kit/bind/Fields.h"
 -- 
 2.43.0
 
