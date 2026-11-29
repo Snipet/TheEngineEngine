@@ -652,6 +652,7 @@
         " section \"SIZE\" layout=column gap=10 {"
         "  row wrap gap=12 { knob engine.displacement ; knob engine.boreStroke ; } ;"
         "  result \"\" \"= 1.98 L . 1984 cc . 496 cc a cylinder\" ;"
+        "  result \"\" \"= bore 86.0 x stroke 86.0 mm\" ;"
         "  result \"Bore x stroke\" \"86.0 x 86.0 mm\" ;"
         "  result \"Rod and stroke\" \"141.9 mm, 3.3 crank radii as the reference's own\" ;"
         "  action \"toBore\" \"SET BORE AND STROKE INSTEAD\" ;"
@@ -734,13 +735,30 @@
                 if (r.kind != Kind::result)
                     continue;
                 ++results;
+                if (r.count == 1)
+                    wrapped += r.rect.h > 30.0f ? 1 : 0;   // the layout's: whether drawn in the room or not
                 const funkgui::Rect at = col.rowRect(static_cast<int>(ri));
+                if (at.y < rc.room.y + 56.0f || at.bottom() > rc.room.bottom())
+                    continue;                // below the room (1100): nothing of it drawn to judge
                 const std::set<uint32_t> inks = inksIn(drawn, at, &crossing);
                 CHECK_MSG(!inks.empty(), rc.name);
                 for (const uint32_t ink : inks)
                     CHECK_MSG(ink == packedInk(l.value) || ink == packedInk(l.label), std::string(rc.name) + ": a result in another ink");
                 CHECK_MSG(inks.count(packedInk(l.accent)) == 0, std::string(rc.name) + ": a result in the accent (a note's ink)");
-                wrapped += r.rect.h > 30.0f ? 1 : 0;
+                if (r.count > 1)
+                {
+                    // The two label-less results are one paragraph: its lines one result's leading apart (15 px), not
+                    // two rows' (28 px), and the row exactly as tall as that.
+                    CHECK_MSG(r.count == 2 && std::fabs(r.rect.h - (28.0f + 15.0f)) < 0.5f, std::string(rc.name) + ": " + std::to_string(r.rect.h));
+                    std::vector<float> ys;
+                    for (const funkgui::Prim& p : drawn.prims)
+                        if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && at.contains({ (p.x0 + p.x1) * 0.5f, (p.y0 + p.y1) * 0.5f }))
+                            if (std::none_of(ys.begin(), ys.end(), [&](float y) { return std::fabs(y - p.y1) < 3.0f; }))
+                                ys.push_back(p.y1);
+                    std::sort(ys.begin(), ys.end());
+                    CHECK_MSG(ys.size() >= 2 && std::fabs((ys.back() - ys.front()) - 15.0f) < 2.0f,
+                              std::string(rc.name) + ": the paragraph's lines " + (ys.size() >= 2 ? std::to_string(ys.back() - ys.front()) : std::string("?")) + " px apart");
+                }
             }
             CHECK_MSG(results == 3, std::to_string(results));
             CHECK_MSG(crossing == 0, std::string(rc.name) + ": " + std::to_string(crossing) + " glyphs cross a result's edge");

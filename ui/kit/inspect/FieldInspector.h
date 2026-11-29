@@ -22,7 +22,8 @@
 //
 // A page's other rows (J2, 29 Nov, U2's ENGINE sidebar; Outline.h): a RESULT is a label and a value, read-only, in the
 // value's neutral ink (never the accent a note takes); its value wraps under its label when the two do not fit one
-// line. An ACTION is a button that calls the workspace (setOnAction, with its id): actions written one after another
+// line. Label-less results written one after another are one paragraph: one row, each its own line(s) at the result's
+// leading (a sentence a page wrote line by line reads as one, not a row's height apart). An ACTION is a button that calls the workspace (setOnAction, with its id): actions written one after another
 // share a row, each an equal share of it; the one in force (lit) filled. It is a stop of Up and Down (Left and Right
 // move between the actions of its row), pressed by a click (the press and the release on it), Enter or Space, a
 // controller's activate, or its accessibility press; its hover help is its help= sentence (with a full stop), as a
@@ -82,7 +83,8 @@ namespace tee::ui
             enum class Kind : std::uint8_t { heading, field, table, note, empty, result, action, absent };
             Kind kind = Kind::field;
             int entry = -1;                  // in the shown outline (an action row's first)
-            int count = 1;                   // an action row's actions (entries entry .. entry + count - 1)
+            int count = 1;                   // an action row's actions, a paragraph's label-less results (entries entry
+                                             // .. entry + count - 1)
             int field = -1;
             funkgui::Rect rect{}, value{};   // the row; its value's box (an OPEN chip for a table)
             bool folded = false;

@@ -364,6 +364,31 @@ namespace tee::ui
                 }
                 case OutlineEntry::Kind::result:
                 {
+                    // Label-less results written one after another (a sentence a page wrote line by line) are one
+                    // paragraph: one row, each its own line(s) at the result's leading, not a row's height apart (the
+                    // lead's mend, 29 Nov: ENGINE's note under its buttons read as two lines a blank line apart).
+                    if (e.text.empty() && i + 1 < filtered_.size() && filtered_[i + 1].kind == OutlineEntry::Kind::result
+                        && filtered_[i + 1].text.empty())
+                    {
+                        std::size_t j = i;
+                        while (j + 1 < filtered_.size() && filtered_[j + 1].kind == OutlineEntry::Kind::result && filtered_[j + 1].text.empty())
+                            ++j;
+                        const std::size_t first = i;
+                        i = j;
+                        if (folded)
+                            continue;
+                        r.kind = Row::Kind::result;
+                        r.entry = static_cast<int>(first);
+                        r.count = static_cast<int>(j - first + 1);
+                        float lines = 0.0f;
+                        for (std::size_t k = first; k <= j; ++k)
+                            lines += static_cast<float>(measuredLines(filtered_[k].value, w - 2.0f * kPad, kValueText).size());
+                        const float h = (compact ? 24.0f : 28.0f) + (lines - 1.0f) * kResultLineH;
+                        r.rect = { x0, y, w, h };
+                        y += h;
+                        rows_.push_back(r);
+                        continue;
+                    }
                     if (folded)
                         continue;
                     r.kind = Row::Kind::result;
@@ -1655,6 +1680,18 @@ namespace tee::ui
                 }
                 case Row::Kind::result:
                 {
+                    if (r.count > 1)                 // a paragraph: each entry's own lines, at the result's leading
+                    {
+                        float cy = at.y + (compact ? 24.0f : 28.0f) * 0.5f;
+                        for (int k = 0; k < r.count; ++k)
+                            for (const std::string& line :
+                                 measuredLines(filtered_[static_cast<std::size_t>(r.entry + k)].value, at.w - 2.0f * kPad, kValueText))
+                            {
+                                textAt(c, line, at.x + kPad, cy, kValueText, l.value);
+                                cy += kResultLineH;
+                            }
+                        break;
+                    }
                     // Read-only, in the value's neutral ink (a result is not a warning: never the accent a note takes).
                     const OutlineEntry& e = filtered_[static_cast<std::size_t>(r.entry)];
                     const float inner = at.w - 2.0f * kPad, firstH = compact ? 24.0f : 28.0f;
@@ -1794,6 +1831,8 @@ namespace tee::ui
                 it.role = funkgui::A11yRole::staticText;
                 it.title = e.text;
                 it.value = e.value;
+                for (int more = 1; more < r.count; ++more)   // a paragraph's lines, read as one text
+                    it.value += " " + filtered_[static_cast<std::size_t>(r.entry + more)].value;
                 out.push_back(std::move(it));
                 continue;
             }
