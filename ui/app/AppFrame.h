@@ -414,6 +414,20 @@ namespace tee::ui
         void writeHelp();                // hover help for the frame's own items
         std::string bakeWords() const;   // the bake's state as the status line says it (empty: nothing to say)
         BakeStatus bakeStatus() const;   // FrameServices::bakeStatus, else its sparkMap parsed (BakeStatus.h)
+    public:
+        // SETTLED (the owner's report of 29 Nov, item 9: "no explicit settled signal an agent can wait on, so I used fixed
+        // waits"; the lead's ruling 19:30): what the build waits on before what is shown is of it as it stands, in words,
+        // "" when nothing: the calibration bake current (baked, checked or none: not resting, baking or checking), and the
+        // dyno's prediction made of the build as it is (none being made, and the last made after the last change). While
+        // the window does not tick (FrameServices::windowTicking false: minimised) neither finishes (each is made in the
+        // background but asked for and taken in on the tick), and the answer says so, naming which, or one who waits
+        // would wait out a limit for nothing; it then begins "the window is minimised: ". Card A's get_status carries settled()
+        // through FrameServices (B's wiring). The status line says "Settled" while it holds over a bake that is current.
+        std::string waitingOn() const;
+        bool settled() const { return waitingOn().empty(); }
+    private:
+        std::uint64_t curveDocRev_ = 0, curveAskedRev_ = 0;   // the document's revision the last prediction is of; asked at
+        bool curveWasBusy_ = false;                           // (the dyno's quiet after an edit: busy() false, curve old)
         bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
         Button *undo_ = nullptr, *redo_ = nullptr;
         // the cockpit

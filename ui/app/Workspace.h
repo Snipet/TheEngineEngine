@@ -332,6 +332,10 @@ namespace tee::ui
         // The same bake as fields (BakeStatus.h; card C's bake across edits: the stale tables played meanwhile, the rest
         // before a bake, a restart's field, a stage kept). Served: the words come from it; empty function: from sparkMap.
         std::function<BakeStatus()> bakeStatus;
+        // Whether the window ticks now (B's; false while it is minimised or hidden, when neither the bake nor the dyno's
+        // prediction is asked for or taken in: the frame's settled answer then says so, AppFrame::waitingOn). Empty:
+        // always.
+        std::function<bool()> windowTicking;
         // The knock-limit table last baked: its cells still knocking after the corrections, [speed][load] on
         // ecu.maps.knockLimit's grid (empty: none, or not served). TUNE marks them on that map.
         std::function<std::vector<std::vector<bool>>()> stillKnocking;

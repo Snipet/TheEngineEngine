@@ -40,6 +40,7 @@ namespace
         std::string spark;      // FrameServices::sparkMap: the calibration bake's state ("" none)
         tee::ui::BakeStatus bake;   // FrameServices::bakeStatus, served when `bakeServed` (else sparkMap's string)
         bool bakeServed = false;
+        bool windowTicking = true;   // FrameServices::windowTicking (B's: false while minimised)
         int mode = 0;
         // Card A's Session as the frame sees it (FrameServices::desktopAllowed ... removeKey), served when `assistant`:
         // the switch (a refusal's words in `refuseWith`), the status line, the key store (what was saved, never shown).
@@ -90,6 +91,7 @@ namespace
             s.coldStart = [this] { return cold; };
             s.sparkMap = [this] { return spark; };
             s.bakeStatus = [this] { return bakeServed ? bake : tee::ui::bakeStatusOf(spark); };
+            s.windowTicking = [this] { return windowTicking; };
             s.setColdStart = [this](bool c) { cold = c; };
             s.tryFirstDone = [this] { ++tryFirstDone; notes.clear(); };
             s.mode = [this] { return mode; };
@@ -1750,6 +1752,63 @@ namespace
         rig.host->tick(40);
         CHECK_MSG(!f.tooltip().shown(), "the focus's help still up after a key");
         CHECK(f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() }));
+        return 0;
+    }
+
+    // SETTLED (the owner's report, 29 Nov, item 9: no settled signal an agent could wait on): AppFrame::waitingOn() says
+    // what the build waits on, "" when nothing; settled() is its emptiness. An edit resting before its bake, the bake at
+    // work, the dyno's prediction being made, or made of an earlier build: not settled, each in words. While the window
+    // does not tick the answer says so. The status line says "Settled" while it holds over a current bake.
+    // Fails under: waitingOn() without its dyno test (an edit's prediction not waited on), or without the window's; the
+    // status line's "Settled" without its `&& settled()` (said while the prediction is waited on).
+    VIEW_TEST(testFrameSettled, "frame.settled")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, true, false);
+        AppFrame& f = *rig.frame;
+        using P = tee::ui::BakeStatus::Phase;
+        rig.bakeServed = true;
+        rig.bake = tee::ui::BakeStatus{};
+        rig.bake.phase = P::baked;
+        rig.host->tick(5);
+        const auto statusHas = [&](const std::string& word) {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.role == funkgui::A11yRole::staticText && it.value.find(word) != std::string::npos)
+                    return true;
+            return false;
+        };
+        CHECK_MSG(f.settled(), "baked and the prediction current, and waiting on: " + f.waitingOn());
+        CHECK_MSG(statusHas("Settled"), "the status line does not say Settled");
+        // An edit resting before its bake; then the bake at work.
+        rig.bake.phase = P::resting;
+        rig.host->tick(2);
+        CHECK_MSG(!f.settled() && f.waitingOn() == "an edit resting before its bake", f.waitingOn());
+        CHECK(!statusHas("Settled"));
+        // ... while the window does not tick, that is said.
+        rig.windowTicking = false;
+        CHECK_MSG(f.waitingOn().rfind("the window is minimised: the bake is asked for", 0) == 0, f.waitingOn());
+        rig.windowTicking = true;
+        rig.bake.phase = P::baking;
+        rig.bake.stage = "cam";
+        rig.bake.done = 3;
+        rig.bake.total = 56;
+        rig.host->tick(2);
+        CHECK_MSG(f.waitingOn().rfind("the bake (", 0) == 0, f.waitingOn());
+        // Baked again; an edit: the dyno's prediction of it waited on until it is made.
+        rig.bake.phase = P::baked;
+        const int comp = rig.demo.doc.find("engine.compression");
+        rig.demo.doc.set(comp, rig.demo.doc.get(comp) + 0.5);
+        rig.host->tick(1);
+        CHECK_MSG(!f.settled() && f.waitingOn().find("dyno") != std::string::npos, "after an edit: '" + f.waitingOn() + "'");
+        // The bake current, the prediction not: the status line does NOT say Settled (the lead's break: its `&& settled()`).
+        CHECK_MSG(!statusHas("Settled"), "Settled said while waiting on: " + f.waitingOn());
+        // ... and minimised, the words name the prediction, not the bake.
+        rig.windowTicking = false;
+        CHECK_MSG(f.waitingOn().rfind("the window is minimised: the dyno's prediction is asked for", 0) == 0, f.waitingOn());
+        rig.windowTicking = true;
+        for (int k = 0; k < 600 && !f.settled(); ++k)
+            rig.host->tick(1);
+        CHECK_MSG(f.settled(), "the prediction never came: " + f.waitingOn());
+        CHECK(statusHas("Settled"));
         return 0;
     }
 
