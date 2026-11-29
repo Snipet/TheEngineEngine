@@ -714,17 +714,14 @@ namespace tee::ui::engine
             }
         }
 
-        // what is not shown, each with its reason: what a search answers
+        // what is not read, each field once with its reason: the declaration the frame's every-field check collects
+        // (AppFrame::fieldsNotRead) and what a search answers
         std::vector<std::string> absent;
         if (all)
             for (int i = 0; i < doc.count(); ++i)
             {
                 const FieldInfo& info = doc.info(i);
                 if (info.hidden || info.path.rfind("engine.", 0) != 0 || isLive(info.path))
-                    continue;
-                const bool element = info.path.find('[') != std::string::npos;
-                // an array's elements are one search entry: its first
-                if (element && info.path.find("[0]") == std::string::npos)
                     continue;
                 absent.push_back(pages::absent(info.path, hiddenReason(doc, info.path)));
             }

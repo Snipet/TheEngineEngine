@@ -393,4 +393,51 @@ namespace
         CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
         return 0;
     }
+
+    // C7, the press through the frame (U1's AppFrame::inspectorAction): MY OWN ENGINE on a listed layout is one step of
+    // undo, the page lit on it after the frame's tick, every field back after one undo; the lit button again is refused:
+    // nothing written, no step, the reason on the page. Every engine field is on the page or declared not read.
+    // Fails under: inspectorAction not overridden (the press does nothing: the first CHECK); sidebarAction writing on the
+    // lit button (a step); the page's absent lines left out (engine.bore on no page in a listed layout).
+    BUILD_TEST(enginePressTest, "build.engine.press")
+    {
+        tee::ui::FieldDoc& doc = *rig.doc;
+        tee::ui::AppFrame& f = *rig.frame;
+        if (!load(rig, "boost/turbo-four.json"))
+            return 0;
+        f.show(f.find("engine"));
+        f.selection().clear();
+        rig.host->tick(5);
+        const std::vector<double> before = values(doc);
+        const std::uint64_t step0 = rig.build->undoStep();
+        CHECK_MSG(f.inspectorAction("toCustom"), "MY OWN ENGINE did nothing");
+        const std::uint64_t step1 = rig.build->undoStep();
+        CHECK(doc.get(doc.find("engine.custom")) == 1.0 && step1 != step0);
+        rig.host->tick(5);
+        const std::string page = f.workspace(f.shown()).inspectorPage();
+        CHECK_MSG(page.find("action \"toCustom\" \"MY OWN ENGINE\" lit=1") != std::string::npos, page.substr(0, 400));
+        // the lit one again: refused, nothing written, said on the page
+        CHECK(!f.inspectorAction("toCustom") && rig.build->undoStep() == step1);
+        rig.host->tick(5);
+        CHECK_MSG(f.workspace(f.shown()).inspectorPage().find("It is your own engine already") != std::string::npos,
+                  "the refusal is not on the page");
+        // one undo: every field back, and the step before the press on top again
+        CHECK(rig.build->undo() && rig.build->undoStep() == step0);
+        CHECK_MSG(firstDiff(doc, before, values(doc)).empty(), "undo left " + firstDiff(doc, before, values(doc)));
+        // every engine field a person sets: on a page, or declared not read
+        rig.host->tick(5);
+        const std::vector<int> shown = f.fieldsShown();
+        const std::vector<int> notRead = f.fieldsNotRead();
+        for (int i = 0; i < doc.count(); ++i)
+        {
+            const tee::ui::FieldInfo& info = doc.info(i);
+            if (info.hidden || info.path.rfind("engine.", 0) != 0)
+                continue;
+            const bool there = std::find(shown.begin(), shown.end(), i) != shown.end();
+            const bool declared = std::find(notRead.begin(), notRead.end(), i) != notRead.end();
+            CHECK_MSG(there != declared, info.path + (there ? " is on a page and declared not read" : " is on no page and read"));
+        }
+        std::printf("  turbo-four: MY OWN ENGINE pressed in the frame, one step, undone; %zu engine fields not read\n", notRead.size());
+        return 0;
+    }
 }

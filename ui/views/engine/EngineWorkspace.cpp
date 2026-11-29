@@ -17,6 +17,7 @@
 #include "kit/widgets/Basic.h"
 
 #include <algorithm>
+#include <functional>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -187,6 +188,8 @@ namespace tee::ui
             if (s.empty())
             {
                 std::vector<std::string> all = amber;
+                if (!refusal_.empty())
+                    all.insert(all.begin(), refusal_);
                 all.insert(all.end(), geometry.begin(), geometry.end());
                 return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::all), all);
             }
@@ -202,13 +205,18 @@ namespace tee::ui
         // The page moves with the build's kind and size (its results, its buttons' lit one and words) and the refusal.
         std::uint64_t inspectorKey() const override
         {
-            return sidebarKey(ctx_.doc) ^ (model().refused ? 0x9e3779b97f4a7c15ull : 0ull);
+            return sidebarKey(ctx_.doc) ^ (model().refused ? 0x9e3779b97f4a7c15ull : 0ull)
+                 ^ (std::hash<std::string>{}(refusal_) * 0x100000001b3ull);
         }
 
-        // A button of the page pressed (U1's Workspace::inspectorAction, called inside one gesture: one undo step).
-        bool inspectorAction(const std::string& id)
+        // A button of the page pressed (U1's Workspace::inspectorAction, called inside the frame's one gesture: one undo
+        // step). A refusal writes nothing and says why on the page until the next press.
+        bool inspectorAction(const std::string& id) override
         {
-            return sidebarAction(ctx_.doc, id);
+            std::string why;
+            const bool done = sidebarAction(ctx_.doc, id, &why);
+            refusal_ = done ? std::string() : (why.empty() ? std::string("NOT DONE") : why);
+            return done;
         }
 
         // The selected cylinder (0-based), -1: none.
@@ -1479,6 +1487,7 @@ namespace tee::ui
         bool scopeRead_ = false;
         std::uint32_t scopeVersion_ = 0;
         // the build's engine, by the document's revision
+        std::string refusal_;   // why the last press of a page button was refused ("": it was done)
         mutable Model model_;
         mutable std::uint64_t modelRevision_ = 0;
         mutable bool modelMade_ = false, limiterFromTelemetry_ = false;
