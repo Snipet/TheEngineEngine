@@ -155,3 +155,70 @@ index 68e71d3..edc0400 100644
 -- 
 2.43.0
 
+From f4fe88bc7e4fbfb54ae7d87cef400bcb10b20c30 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 02:56:18 +0000
+Subject: [PATCH] tests: the link-order case owns its peer and its frames
+ thread: a failure is reported, not an abort
+
+Every REQUIRE after the frames thread started would have destroyed a joinable
+std::thread and ended the binary in std::terminate, the failure's message lost
+and the other cases with it. A guard closes the peer (a held write then fails)
+and stops and joins the frames on every way out. Forced: REQUIRE(stuck) with
+the loop cut to 3 calls reports McpTest.cpp:995 with its INFO line, the other
+cases run, exit 42.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ tests/assistant/McpTest.cpp | 27 +++++++++++++++++++++------
+ 1 file changed, 21 insertions(+), 6 deletions(-)
+
+diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
+index edc0400..a514931 100644
+--- a/tests/assistant/McpTest.cpp
++++ b/tests/assistant/McpTest.cpp
+@@ -934,9 +934,27 @@ TEST_CASE("assistant: the link ends a call before it answers it, so an answer ne
+     const int fd = wire::connectTo(held.path, why);
+     INFO(why);
+     REQUIRE(fd >= 0);
+-    std::atomic<bool> stop{false};
+-    std::thread frames([&] {
+-        while (!stop.load())
++    // The peer and the frames, owned: on every way out (a REQUIRE that throws among them) the peer is closed first,
++    // so that a held write fails and the link's worker goes on, then the frames stop and their thread is joined. A
++    // failure is then reported with its message, not an abort that takes the binary's other cases with it.
++    struct Owned
++    {
++        explicit Owned(int f) : fd(f) {}
++        Owned(const Owned&) = delete;
++        Owned& operator=(const Owned&) = delete;
++        int fd;
++        std::atomic<bool> stop{false};
++        std::thread frames;
++        ~Owned()
++        {
++            close(fd);
++            stop = true;
++            if (frames.joinable())
++                frames.join();
++        }
++    } owned(fd);
++    owned.frames = std::thread([&] {
++        while (!owned.stop.load())
+         {
+             app.rig.frame();
+             std::this_thread::sleep_for(std::chrono::milliseconds(1));
+@@ -976,9 +994,6 @@ TEST_CASE("assistant: the link ends a call before it answers it, so an answer ne
+     INFO("calls answered before the socket filled: " << app.link.view().calls << "; bytes unread: " << unread());
+     REQUIRE(stuck);   // the answers filled the socket
+     CHECK_FALSE(app.link.view().running);   // 1.1 s into a held write the link drops at 5 s
+-    close(fd);   // the write fails, the worker goes on
+-    stop = true;
+-    frames.join();
+ }
+ 
+ TEST_CASE("assistant: a build's name that is not UTF-8 reaches Claude Desktop replaced, and the app lives (X-063)",
+-- 
+2.43.0
+
