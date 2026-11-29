@@ -1427,6 +1427,12 @@ namespace tee::ui
         const float w = static_cast<float>(width());
         const bool narrow = railWidth() < kRailW;
         panes_->resize(width(), height());
+        // The hover help never lies over the inspector's header (the owner's report, 29 Nov, 4.4: a top-bar button's help
+        // covered it for several steps): a help from above lands below it.
+        {
+            const funkgui::Rect s = stageRect();
+            setHelpAvoid({ s.right(), s.y, w - s.right(), kHeadH });
+        }
         // The rail.
         for (std::size_t i = 0; i < rail_.size(); ++i)
         {
@@ -2162,6 +2168,30 @@ namespace tee::ui
             }
             else if (focus() >= 0)
                 bringSettingsIn(item(focus()));
+        }
+        // Tab past the inspector page's last stop (the owner's report, 29 Nov, 4.4: it went to the top bar's SETTINGS):
+        // the next stop is the inspector's own, the shown page's tab, else its header's ALL, else the rows' first again;
+        // never the top bar's first button.
+        if (e.key == funkgui::Key::tab && !e.mods.shift && focus() < 0 && !unitsPage_ && !chatOpen_
+            && panes_->hasKeys(inspectorPane()))
+        {
+            if (panes_->key(e))
+                return true;   // a stop of the page's own took it
+            const auto indexOf = [this](const Item* it) {
+                for (int i = 0; i < count(); ++i)
+                    if (&item(i) == it)
+                        return i;
+                return -1;
+            };
+            if (page_ >= 0 && page_ < static_cast<int>(tabs_.size()) && focusByKey(indexOf(tabs_[static_cast<std::size_t>(page_)])))
+                return true;
+            if (focusByKey(indexOf(clear_)))
+                return true;
+            if (RowsPage* rows = inspectorRows(); rows != nullptr && rows->focusFirst())
+            {
+                panes_->giveKeys(rows);
+                return true;
+            }
         }
         return Board::key(e);
     }

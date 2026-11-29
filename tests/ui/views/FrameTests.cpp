@@ -1693,6 +1693,66 @@ namespace
         return 0;
     }
 
+    // Tab out of the inspector (the owner's report, 29 Nov, 4.4: Tab after a value went to the top bar's SETTINGS, and its
+    // help covered the panel's header for several steps): Tab from a typed value commits it and the next stop is the
+    // inspector's own tab (the shown page's), never the top bar; a help shown by the focus goes at the next key and stays
+    // away while the focus stays; and a top-bar button's help, focused by Tab, never lies over the inspector's header.
+    // Fails under: AppFrame::key without its Tab-out branch (the focus on the top bar's first button); Board::key without
+    // its tip_.pressed (the help still up after the key); Tooltip without setAvoid's test (SETTINGS' help over the header).
+    VIEW_TEST(testFrameKeysTabOut, "frame.keys.tabout")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
+        AppFrame& f = *rig.frame;
+        rig.showWorkspace("tune");                           // many pages: tabs
+        CHECK(f.inspectorPageCount() > 1);
+        const funkgui::Rect s = f.stageRect();
+        const funkgui::Rect header{ s.right(), s.y, static_cast<float>(f.width()) - s.right(), AppFrame::kHeadH };
+        const auto over = [](const funkgui::Rect& a, const funkgui::Rect& b) {
+            return a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom();
+        };
+        // A value typed, then Tab: committed, and the focus on the shown page's tab.
+        const tee::ui::FieldInfo* typedInfo = nullptr;
+        for (int i = 0; i < rig.demo.doc.count() && typedInfo == nullptr; ++i)
+            if (rig.demo.doc.info(i).kind == tee::ui::FieldKind::number
+                && f.openInspectorValue(rig.demo.doc.info(i).path) == AppFrame::Opened::typing)
+                typedInfo = &rig.demo.doc.info(i);
+        CHECK_MSG(typedInfo != nullptr, "no number to type on TUNE's page");
+        rig.host->keys("tab");
+        rig.host->tick(2);
+        // (Once J2's step is in, Tab in a typed value goes on to the next value, typing; out of the rows only past the last.)
+        if (!f.inspectorRows()->rows().typing())
+        {
+            const funkgui::Rect tab = f.inspectorTabRect(f.inspectorPageIndex());
+            CHECK_MSG(f.focus() >= 0 && f.item(f.focus()).contains({ tab.centreX(), tab.centreY() }),
+                      "Tab out of the inspector did not land on its own tab (focus " + std::to_string(f.focus()) + ")");
+            const funkgui::Rect settings = boundsOf(*rig.host, "Settings", funkgui::A11yRole::button);
+            CHECK_MSG(!(f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() })),
+                      "Tab out of the inspector landed on SETTINGS");
+        }
+        // SETTINGS focused by Tab: its help clear of the inspector's header.
+        rig.host->keys("escape");
+        rig.host->click(s.centreX(), s.centreY());   // the keys back to the frame
+        rig.host->tick(2);
+        const funkgui::Rect settings = boundsOf(*rig.host, "Settings", funkgui::A11yRole::button);
+        bool onSettings = false;
+        for (int k = 0; k < 80 && !onSettings; ++k)
+        {
+            rig.host->keys("tab");
+            onSettings = f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() });
+        }
+        CHECK_MSG(onSettings, "Tab never reached SETTINGS");
+        rig.host->move(2.0f, 2.0f);   // the pointer off every item (the wordmark's corner): the keyboard's focus has the help
+        rig.host->tick(40);
+        CHECK(f.tooltip().shown());
+        CHECK_MSG(!over(f.tooltip().box(), header), "SETTINGS' help lies over the inspector's header");
+        // A key sends the focus's help away, and it stays away while the focus stays on SETTINGS.
+        rig.host->keys("right");
+        rig.host->tick(40);
+        CHECK_MSG(!f.tooltip().shown(), "the focus's help still up after a key");
+        CHECK(f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() }));
+        return 0;
+    }
+
     // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
     // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
     // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
