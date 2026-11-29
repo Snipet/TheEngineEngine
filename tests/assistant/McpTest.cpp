@@ -934,9 +934,27 @@ TEST_CASE("assistant: the link ends a call before it answers it, so an answer ne
     const int fd = wire::connectTo(held.path, why);
     INFO(why);
     REQUIRE(fd >= 0);
-    std::atomic<bool> stop{false};
-    std::thread frames([&] {
-        while (!stop.load())
+    // The peer and the frames, owned: on every way out (a REQUIRE that throws among them) the peer is closed first,
+    // so that a held write fails and the link's worker goes on, then the frames stop and their thread is joined. A
+    // failure is then reported with its message, not an abort that takes the binary's other cases with it.
+    struct Owned
+    {
+        explicit Owned(int f) : fd(f) {}
+        Owned(const Owned&) = delete;
+        Owned& operator=(const Owned&) = delete;
+        int fd;
+        std::atomic<bool> stop{false};
+        std::thread frames;
+        ~Owned()
+        {
+            close(fd);
+            stop = true;
+            if (frames.joinable())
+                frames.join();
+        }
+    } owned(fd);
+    owned.frames = std::thread([&] {
+        while (!owned.stop.load())
         {
             app.rig.frame();
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -976,9 +994,6 @@ TEST_CASE("assistant: the link ends a call before it answers it, so an answer ne
     INFO("calls answered before the socket filled: " << app.link.view().calls << "; bytes unread: " << unread());
     REQUIRE(stuck);   // the answers filled the socket
     CHECK_FALSE(app.link.view().running);   // 1.1 s into a held write the link drops at 5 s
-    close(fd);   // the write fails, the worker goes on
-    stop = true;
-    frames.join();
 }
 
 TEST_CASE("assistant: a build's name that is not UTF-8 reaches Claude Desktop replaced, and the app lives (X-063)",
