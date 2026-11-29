@@ -39,3 +39,60 @@ each capsule's own path there (below 5 cm only: every other camera and height bi
 and the parameter page's autoLevel line. Its whole default tier: 582 of 583 green; the one red is host.sim.bakes (the
 shipped V12's knock table no longer current on the changed program), which the bake after any sim/ item clears.
 Model 0 untouched (ref.null green). The evidence to repeat: docs/plan/places-sound.md, "The evidence for item 20".
+
+l-x065-b-lookahead.patch: L's X-065 window item (the owner's choice B, 29 Nov, with the look-ahead limiter of
+docs/plan/x065-limiter.md). A plain diff; base 823188cc (applies there with `git apply`); sha256 a5e15721...6394; 36
+files. Local commits on L's branch l-x065-window (merged tip acb880de); sim/ tree 8f52a89a.
+
+- **The two parts.**
+  - sim/listen/listen.fm, finish1 (model 1 only): (1) the Tailpipe camera's staging x 0.28183815 (-11 dB, the clips9 probe's
+    factor), true levels only, gliding over 10 ms when the camera changes; every other camera keeps its level; (2) the
+    look-ahead limiter, as designed: a 2 ms delay (192 samples at 96 kHz), the needed gain held at its least over the
+    16-sample parts covering the next 2 ms and box-averaged over 2 ms, the same 250 ms release, no sample over 0.7.
+    Model 0 untouched.
+  - The hold over parts covers [n-D-15, n], a superset of [n-D, n]: the 0.7 guarantee holds, and it is O(1) a sample.
+- **The judge's measure** (scripts/combo-spread.sh, 17 nudges, bound per event; control main 22314cde: the rotary
+  4 of 17, median 2.61; the V8 0, 3.09). Predictions were written at 15:54:58Z, before any code.
+  - Part 1 alone (P1, 39babdec): the rotary 2, 2.43; the V8 0, 2.59. As the B probe, exactly.
+  - Part 2 alone (P2, 09e2dd5a): the rotary 0, 1.52; the V8 0, 2.70.
+  - Both (P12, 8f52a89a): the rotary 0, 1.79; the V8 0, 2.63.
+  - Counts right. Medians wrong on the good side: the rotary under P2 (1.52) and P12 (1.79) were predicted 1.8 to 2.2.
+- **Default-tier cases, each failing under the undo.**
+  - Part 1: EngineTest "true levels at the defaults" restated on B (first.json at the default camera -11 dB from its
+    reference, within 2 dB: idle -15.7 / -26.8, rev -6.5 / -17.5, rise 9.2 / 9.3; the V8 over first.json +8.9 / +8.4).
+    Under the one-line undo (camT 1 at camera 0) it fails at :415 and :416 (-15.8 and -6.5).
+  - Part 2: ListenerTest "the last stage looks ahead" (the rig at 96 kHz; a quiet sine then +30 dB; ln.lim read part by
+    part): the gain falls under 0.9 1.50 ms before the loud sine leaves, no sample over 0.7. Under the undo (the instant
+    limiter's block put back: a block, not one line, and no dead switch left in the sim) it fails: -0.17 ms.
+  - Restated on its property: ListenerTest "Listen::extra" (the rear axle heard behind the car, camera 0, against over the
+    bay, camera 3), read net of the Tailpipe staging. Main: -59.7 against -72.1. P12: -70.7 raw, -59.7 net, against
+    -72.1. The margin is 9.4 dB on both.
+- **The content that moves with it** (the lead's ruling, 29 Nov 16:22 and 16:32).
+  - The 31 archetype validation files: the free-rev peak floor 0.2 -> 0.08 and the idle floor -40 -> -46 dB, guards set
+    about 1 dB under the quietest archetype in L's table; the lead's 20:11 ruling withdrawn for levels; a new check, the
+    limiter's mean depth on the floored free rev (5 to 9 s) no deeper than -13.5 dB.
+  - The table is docs/measurements/sound/x065-archetype-levels.md: 31 archetypes on both trees, first.json at every
+    camera, seven archetypes deeper than -6 dB median.
+  - tee-validate over all 31 on the patched tree: 93 of 93 sound checks pass. The other misses are the engines' and
+    cars' (power, torque, speeds, gas temperatures, quarter mile), which the listener does not touch; rotary-twin-13's
+    set is the same as on main.
+- **What else hears it** (an Explore pass over host, ui, assistant, tools, app, shell, tests, CI).
+  - Recordings and exports at camera 0 come out 11 dB lower and 2 ms later. The meters, the limiter's bar and the scope's
+    wave against its crank marks (2 ms is about 10 degrees at 800 rpm) are display only.
+  - The CI listen packs play sound.model 0: nothing moves. The assistant reads no sound field.
+  - scripts/listening-pack.sh: group 24 (raw, camera 0) is 11 dB quieter; the matched groups make it up.
+  - SwitchTest STEP_CASE("sound") never hears Places (sound.model 0): identical on both trees.
+  - The ceiling quick case: the limiter at -19.7 dB, its premise held. The Doppler case: 0.060 % of its 0.2 %.
+  - The camera switch into and out of the Tailpipe with Places (L's measurement): first.json's +10.2 dB jump on main
+    becomes -1.3 / -0.5; no switch step over 1.42x the run's median 20-ms step (main: up to 1.54x).
+- **The limiter's depth** (tel.sound.limiter, median dB; Tailpipe; the rev limiter / mid load, before -> after):
+  - first.json 0 / 0 -> 0 / 0;
+  - the turbo six -19.4 / -11.4 -> -8.5 / -0.4;
+  - the rotary -18.6 / -11.3 -> -7.6 / -0.3;
+  - the V8 6.2 -11.9 / -1.5 -> -1.2 / 0.0.
+  - The Driver camera is unchanged.
+- **Levels at the Tailpipe, after - before:** first.json -11.0 dB; the turbo six -1.8 / -1.6; the rotary -0.8 / -2.2; the
+  V8 -9.9 at mid load and -3.7 on the rev limiter (predicted -1 to -2 where the limiter was deep: WRONG on the V8).
+- **Its whole default tier** (local; build-dev: preset dev, RelWithDebInfo, Ninja, TEE_BUILD_APP OFF, libsecret not
+  found, libcurl not found; ctest -LE nightly -j4): 594 of 595. The one red is host.sim.bakes, its five shipped-bake-
+  current cases at EngineTest.cpp:1043 (knockLimitCurrent on ShippedV12), which the bake clears.
