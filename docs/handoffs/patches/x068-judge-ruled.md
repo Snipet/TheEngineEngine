@@ -9,6 +9,27 @@
   `[soak]` push with the code, once the steward's counts are in.
 - Until then this page says what the code does.
 
+## This version (29 Nov, after the lead's go of 03:55, 03:58 and 04:00)
+
+- The patch now holds the whole [soak] change: the tests, Known.h's records and docs/testing.md, plus this handoff's
+  entry. It applies cleanly to 658d68bf.
+- It is on the branch ahead of the push because the container restarted at about 04:15 and stopped the final play.
+  The disk survived and the work was not lost; the lead asked that it never be at that risk twice.
+- Since b2b0f320 it adds:
+  - referenceBound()'s line says "(from N copies)" where a bound was drawn from fewer than all its copies. A copy with
+    none measured has no say (the lead's note, 04:00). This is print only.
+  - Known.h: 10 new records, and b2's class restated by its control (4 v 0, p 0.10: a sometimes-row).
+    - X-048 (N2): the three boost+ecu tour lifts, sometimes-rows.
+    - X-077, new: exhaust+sound+voices / turbo-v8-dual / pull's lift, a finding (5 v 0, p 0.044). Its family is the
+      lift on the pull with none of boost.model, ecu.model and car.model.
+    - X-053 (the integrator), the flip window:
+      - flip intake.model / turbo-six, a finding (6 v 0, p 0.018);
+      - valve.model, all at once, wallHeat (v8) and voices (v8), sometimes-rows.
+    - X-078, new: flip engine.custom / turbo-six's cut, a sometimes-row. Its family is a cut on the flip timeline.
+    - The targets have no record: dog-box, limiter-1 and wet-traction-on are under at nominal under the new baseline,
+      and the bang floors are in docs/testing.md.
+  - The play of the 8 cases that failed in night3 (04:08): all 8 pass, their failures held.
+
 ## What the patch does, by item of the ruling
 
 1. **Every scenario has a reference of its own script** (`combo::scenarioScript`, Combo.cpp, a table):

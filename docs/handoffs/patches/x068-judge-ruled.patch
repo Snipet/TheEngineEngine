@@ -1,3 +1,141 @@
+diff --git a/docs/handoffs/x-combo.md b/docs/handoffs/x-combo.md
+index 095ca684..b8caac3d 100644
+--- a/docs/handoffs/x-combo.md
++++ b/docs/handoffs/x-combo.md
+@@ -315,3 +315,36 @@ This was not the whole nightly. The 135-case proof of 27 Nov was on format 1.
+   - Its one invariant: every window's edges fall on telemetry blocks. They come from telemetry times and fixed offsets
+     today, but nothing yet checks that.
+   - Not by window span: each soak row plays one draw, so a span store would still replay for nearly every row.
++
++## 29 Nov: X-068 as ruled after the red soak (the lead's rulings, 00:01, 00:39, 02:24, 02:55, 03:58 and 04:00)
++
++The patch the lead read is in docs/handoffs/patches/x068-judge-ruled.{patch,md} (b2b0f320); this push is that code, with
++Known.h and docs/testing.md.
++
++**The judge as it stands:**
++- Every scenario has a reference of its own script, by a table (combo::scenarioScript), and report() checks it
++  strictly. A real label needs a reference of its own script, or must be the reference's own row
++  (combo::kReferenceItself). Only a label the table names "none" passes with no reference.
++- Every reference is drawn the same way: five copies at kBoundNudges, the bound max(2 x lowest, highest)
++  (combo::copyBound). This holds per event, by time (start, lift, flip) and against "any event" (a limiter, a cut, a
++  shift the reference lacks). The targets' baselines are drawn this way too (combo::baselineCopy).
++- A Known.h record at a shift holds either click name.
++- The printed lines give the bounds as copyBound gives them, with "(raised)" and "(from N copies)".
++
++**The default-tier pins** (BoundRulesTest.cpp, fast-1, which plays nothing) cover:
++- the form;
++- the fallback by kind;
++- the script table and its strictness;
++- the either-name rule;
++- a targets baseline's copies.
++
++Each one-line undoing edit and the lines it turns red are listed on the patch page.
++
++**What the soak should read** (the full local play before the push, below): 0 rows over that Known.h lacks.
++
++**Next window:**
++- Proposal 3, a lift matched across window ownership.
++- The targets' twin, a baseline with the case's car (card H's rule first).
++- tee-fuzz's bound, moved to the per-event reference.
++- A bang's bound from the copies' median, or from more copies. The bang floors of 29 Nov, 3 of 17 and 2 of 17, are in
++  docs/testing.md.
+diff --git a/docs/testing.md b/docs/testing.md
+index 17994213..bf7738b4 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -38,6 +38,63 @@ nightly near the bound", which were both refused.
+    that fell silent are the candidates for "cured", measured at 17 copies, not announced.
+    A night's total, from the soak's test log (each nightly case prints its own line):
+    `grep -h '^known records silent' LastTest.log | awk '{n += $4; m += $6} END {print n " of " m " played"}'`
++7. **Every 17-copy measurement carries its control** (the lead's rule, 28 Nov 23:07). The control is the same 17 nudges
++   with nothing switched on, or with no flip. A measurement states both counts and the two-sided Fisher p.
++   - **A finding** is separable from its control (p under 0.05), or has its median over the bound.
++   - **A sometimes-row** is over at the nominal draw and not separable.
++   - **A row whose control itself goes over** is read against the control's rate, and the bound for that window goes
++     back to X.
++   - **A control can itself go over in a window of a bang** (the lead's ruling, 29 Nov 03:58 and 04:00). Five copies
++     under-sample a bang's spread. Measured on 29 Nov, the steward's 17 copies of each targets baseline's own script
++     against its five-copy bound:
++     - the dog box's cut and its 2-1 blip: 3 of 17 (5.56 and 5.16 against 5.12; 4.23 against 4.19);
++     - wet-traction-on's cut: 2 of 17 (2.05 and 2.02 against 2.00).
++     In each, the excess was over by 0.8 % to 8.6 %, every dT 0 was under, and the bound there was twice the lowest of
++     the five copies (not "(raised)"). A row there is read against these floors (3 of 17 and 2 of 17), not against
++     zero. The other four baselines' controls read 0 of 17: limiter-1, both wet rolling starts and launch-control,
++     medians 0.63 to 0.75 of the bound.
++   - The lead's stop line of 02:55, "every control at 0 or 1 of 17", was withdrawn at 03:58: it was the wrong test of
++     the construction, and the test that stands is this rule.
++   - **Not ruled, not built** (the next window's list): whether a bound drawn from the copies' median, or from more
++     copies, would serve a bang's windows better.
++
++## The bound (X-068, restated 29 Nov: the lead's rulings of 00:01 and 00:39; combo::windowBound)
++
++- **The reference plays the case's own script.** Each scenario label names the script its reference must play
++  (combo::scenarioScript). report() fails a row judged against a reference of another script, and a label no table
++  entry names, in every tier, so a new scenario cannot borrow a reference silently.
++  - The generator's and the corpus's tour, pull, launch and cold use their own scenario.
++  - The targets use their own baseline: the same timeline with the switches under test off (combo::baselineCopy), with
++    ecu.pops 0.3 for a cut that sends fuel to the pipe. Since the lead's ruling of 29 Nov 02:55 it is drawn as every
++    reference is: five copies at the standard nudges, the bound below. It replaced one run, and for a bang the largest
++    of three copies 0.01 K apart, which its own script nudged by 0.15 K went over in 9 and 10 of 17.
++  - The flip, dyno, short-key, step, boost-extras, X-001 and X-007 scenarios each have a reference of their own
++    timeline, every switch off.
++- **The form:** max(twice the lowest of the reference's copies, their highest), so the reference passes its own bound
++  by construction (combo::copyBound).
++  - A copy with none measured (an excess of -1) has no say: the bound is drawn from the copies that have the figure.
++  - The reference line says "(from N copies)" where that is fewer than all, and "(raised)" where the highest copy set
++    the bound.
++- **The basis, by the kind of event:**
++  - by NAME: the reference has an event of that name;
++  - by TIME: the reference lacks the name and the SCRIPT makes the event at its own time (the start, a lift, a flip).
++    The bound is read from the reference's worst step over the same span;
++  - against ANY EVENT: the reference lacks the name and the RUN makes it (a limiter, a cut, a shift the reference did
++    not make, a box's change into neutral). The bound is the reference's worst window over any of its events;
++  - by the WHOLE RUN: only for a reference with no events.
++- Each row's line names every fallback it used ("fallback by time", "fallback to any event", "fallback to the whole
++  run"). Each failure names its basis.
++- **The soak's reference wall: 5154 s.** It is built up as follows:
++  - 5031 s before the own references (the steward's figure, 28 Nov).
++  - +100 s for the own references (29 Nov, the 4-core container at 4 jobs):
++    - The 51 nightly cases with an own reference (the flips, the steps and the targets) took 1107 process-seconds
++      cold, on a fresh reference store.
++    - Played again on the store that run filled, they took 799 s: the same rows, byte for byte apart from "% core".
++    - So the own references cost 308 process-seconds, about 100 s at the soak's 3 jobs. The ruling's estimate was 90 s.
++  - +23 s for the targets' five copies (the ruling of 02:55):
++    - The 10 targets cases took 263 process-seconds on the old baselines and 332 on the new, quietly, each on a fresh
++      store.
++    - So the five copies cost 69 process-seconds, about 23 s at 3 jobs.
+ 
+ ## The script: scripts/combo-spread.sh (the judge's own measure, two trees, one table)
+ 
+@@ -90,12 +147,11 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
+   build-dev/bin/tee-tests-combo "[.boundproof]"
+ ```
+ 
+-- It prints the reference's whole-run bound (twice the lowest of its five copies), then a `window | dT | event | excess
+-  | at | over/under | bound | basis | check` line per event per copy (check: the failure an over window made, `click` or
+-  `click-shift-cut`): since X-068 each window is judged against its own bound,
+-  twice the reference's excess at the same event (basis `event`), by time where the reference has no event of that
+-  name (`time`), or the whole run where neither (`whole run`). A row's rate is the number of its event's `over` lines
+-  out of 17.
++- It prints the reference's whole-run bound, then a `window | dT | event | excess | at | over/under | bound | basis |
++  check` line per event per copy. The check is the failure an over window made, `click` or `click-shift-cut`.
++- Each window is judged against its own bound, max(twice the lowest of the reference's copies, their highest), above.
++  The basis is `event`, `time`, `any event` or `whole run`.
++- A row's rate is the number of its event's `over` lines out of 17.
+ - A flip row (scenario `flip`) uses `FLIPPROOF="<switch index> <archetype>"` with the same `BOUNDPROOF_DT`
+   (tests/sim/combo/SwitchTest.cpp).
+ - scripts/combo-spread.sh does the two runs and the count together (above).
+@@ -105,8 +161,8 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
+ - The soak tier keeps its test log every night (the artifact tests-linux-x64-soak, seven days). Its LastTest.log holds
+   every row's `combo |` line, green or not.
+ - Each line ends with `excess E of B`, the row's worst excess over its firing periods against its bound; since X-068
+-  the window nearest its own bound and that window's bound, followed by `| fallback by time` or `| fallback to the
+-  whole run` where a window had no reference event of its name.
++  the window nearest its own bound and that window's bound, followed by `| fallback by time`, `| fallback to
++  any event` or `| fallback to the whole run` where a window had no reference event of its name.
+ - That worst excess is the row's worst WINDOW, while Known.h matches per EVENT. So a known row can read over its bound
+   here and still be "ok (known findings only)".
+ 
 diff --git a/tests/sim/combo/BoundRulesTest.cpp b/tests/sim/combo/BoundRulesTest.cpp
 new file mode 100644
 index 00000000..1270afca
@@ -182,7 +320,7 @@ index 00000000..1270afca
 +        }
 +}
 diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
-index 190a1213..591e60db 100644
+index 190a1213..6a6eada7 100644
 --- a/tests/sim/combo/Combo.cpp
 +++ b/tests/sim/combo/Combo.cpp
 @@ -1021,7 +1021,7 @@ namespace combo
@@ -228,7 +366,7 @@ index 190a1213..591e60db 100644
          // by time: the copies played again on the first ask, and kept for the process
          auto timed = std::make_shared<std::vector<TimedCopy>>();
          auto played = std::make_shared<bool>(false);
-@@ -1079,53 +1080,46 @@ namespace combo
+@@ -1079,53 +1080,62 @@ namespace combo
              }
              return lowestByTime(*timed, a, b);
          };
@@ -246,13 +384,29 @@ index 190a1213..591e60db 100644
                  std::printf(" %.2f", e);
 -            std::printf("; the whole-run bound twice the lowest, %.2f; per event (twice the lowest of each copy's worst):",
 -                        2.0 * ref.whole);
-+            std::printf("; the whole-run bound max(2 x lowest, highest copy), %.2f%s; per event, the same of each copy's worst:",
-+                        copyBound(ref.whole, ref.wholeHigh), ref.wholeHigh > 2.0 * ref.whole ? " (raised)" : "");
++            // "(from N copies)" where a bound was drawn from fewer than all of them: a copy with none measured (-1) has
++            // no say (lowestExcess(), worstByEvent()), so the lead's ruling of 29 Nov 04:00 asks the line to show it
++            const auto fromFewer = [&](std::size_t n) {
++                static char b[32];
++                b[0] = 0;
++                if (n < excess.size())
++                    std::snprintf(b, sizeof b, " (from %zu copies)", n);
++                return b;
++            };
++            std::size_t measured = 0;
++            for (double e : excess)
++                measured += e >= 0.0 ? 1 : 0;
++            std::printf("; the whole-run bound max(2 x lowest, highest copy), %.2f%s%s; per event, the same of each copy's worst:",
++                        copyBound(ref.whole, ref.wholeHigh), ref.wholeHigh > 2.0 * ref.whole ? " (raised)" : "",
++                        fromFewer(measured));
              for (const auto& [e, x] : ref.byName)
 -                std::printf(" %s %.2f,", e.c_str(), 2.0 * x);
 +            {
 +                const double hi = ref.byNameHigh.count(e) ? ref.byNameHigh.at(e) : x;
-+                std::printf(" %s %.2f%s,", e.c_str(), copyBound(x, hi), hi > 2.0 * x ? " (raised)" : "");
++                std::size_t have = 0;
++                for (const auto& ev : events)
++                    have += ev.count(e);
++                std::printf(" %s %.2f%s%s,", e.c_str(), copyBound(x, hi), hi > 2.0 * x ? " (raised)" : "", fromFewer(have));
 +            }
              std::printf("\n");
          }
@@ -309,7 +463,7 @@ index 190a1213..591e60db 100644
      }
  
      const ReferenceBound& referenceBound(const std::string& build, Kind kind)
-@@ -1137,7 +1131,97 @@ namespace combo
+@@ -1137,7 +1147,97 @@ namespace combo
                                        sc.at(0.0).spec("env.temperature", 293.15 + dT);
                                    return sc;
                                },
@@ -408,7 +562,7 @@ index 190a1213..591e60db 100644
      }
  
      double referenceExcess(const std::string& build, Kind kind)
-@@ -1209,7 +1293,9 @@ namespace combo
+@@ -1209,7 +1309,9 @@ namespace combo
      Verdict judge(const tee::test::Run& run, const Times& tm, const Archetype* a, bool expectRunning,
                    const ReferenceBound& reference)
      {
@@ -419,7 +573,7 @@ index 190a1213..591e60db 100644
      }
  
      namespace
-@@ -1290,7 +1376,8 @@ namespace combo
+@@ -1290,7 +1392,8 @@ namespace combo
          // restates the check on its property; it is not a loosened bound: it still sees the cured clicks on their
          // old tree (X-015: 7.33 against 3.19 on the pull, 4.07 against 3.64 on the tour, its weakest proof; X-014:
          // 7.77 against 4.60) and clears the diesel's firing trains (X-033, X-034, X-035: 1.17 to 2.59 against 3.19).
@@ -429,7 +583,7 @@ index 190a1213..591e60db 100644
          // Per event (the lead's ruling, 26 Nov 08:07, part B): each event window of the run (events(): each shift,
          // cut, limiter episode, lift, the start, the rest) is judged at its own worst step, so a row is "this event:
          // n of N" and never the run's one worst. The window's edges move no figure: a window only picks its worst
-@@ -1337,13 +1424,22 @@ namespace combo
+@@ -1337,13 +1440,22 @@ namespace combo
              const double at = from + static_cast<double>(worst[e]) / rate;
              const double step = worstR[e];
              const double excess = excessAt(run, worstLeft[e], at, from, to, nullptr);
@@ -459,7 +613,7 @@ index 190a1213..591e60db 100644
              //   Why the default tier and the nightly differ: the default tier's reference is its 293.15 K copy alone
              // (one draw, as the case: its tripwire, kept cheap), the nightly's the LOWEST over its five copies at
              // kBoundNudges (a bound drawn on a copy that happened to step high is a loose bound). So a row can be over
-@@ -1372,25 +1468,16 @@ namespace combo
+@@ -1372,25 +1484,16 @@ namespace combo
              //   then measures the distance between the two listeners as well (the lead's ruling, 2: the same listener
              //   not adopted, so a change in Places stays visible to the nightly).
              double bound = v.excessBound;
@@ -492,7 +646,7 @@ index 190a1213..591e60db 100644
              const bool byExcess = bound >= 0.0 && excess >= 0.0;
              if (!(byExcess ? excess > bound : step > clickBound))
                  continue;
-@@ -1421,9 +1508,10 @@ namespace combo
+@@ -1421,9 +1524,10 @@ namespace combo
                  const bool up = gear.size() > 1 && gear.values().back() > gear.values().front();
                  atShiftCut = cut && up;
              }
@@ -505,7 +659,7 @@ index 190a1213..591e60db 100644
                            byExcess ? ", which decides" : ", not deciding: no period or no reference's");
              if (atShiftCut && step <= kShiftCutBound)
              {
-@@ -1557,7 +1645,16 @@ namespace combo
+@@ -1557,7 +1661,16 @@ namespace combo
  
      bool knownHolds(const Known& k, const Failure& f)
      {
@@ -732,6 +886,51 @@ index 14b448de..7ca78abd 100644
          std::istringstream list(dts);
          double dT = 0.0;
          while (list >> dT)
+diff --git a/tests/sim/combo/Known.h b/tests/sim/combo/Known.h
+index e805ecd0..2619998b 100644
+--- a/tests/sim/combo/Known.h
++++ b/tests/sim/combo/Known.h
+@@ -347,7 +347,7 @@ const Known kKnown[] = {
+     // family entry, +fuel.model+ecu.model / * / pull, since "all" holds fuel.model; no record of its own: the steward's
+     // re-read on 7c9f9b44, 28 Nov)
+     {"X-048", "2026-11-26", "N2 (boost.model)", "boost.model+fuel.model+car.model", "turbo-v8-dual", "pull", "click",
+-     "upshift on the pull, a finding: 4 of 17 over, median 0.84; this family 4 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound))", "shift 2-3"},
++     "upshift on the pull: 4 of 17 over, median 0.84 (X-068, 28 Nov); against its control (nothing switched on, the same 17 nudges) 4 v 0, Fisher p 0.10: a sometimes-row by the control rule (29 Nov), not a finding; held under either click name (the lead's ruling, 29 Nov 00:39)", "shift 2-3"},
+     {"X-048", "2026-11-26", "N2 (boost.model)", "boost.model+fuel.model+ecu.model", "turbo-v8-dual", "pull", "click",
+      "upshift on the pull, a finding: 4 of 17 over, median 0.96; this family 4 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound)); two fit, not separated: also X-030 (the steward (the ECU's shift cut)); filed X-048 (N2 (boost.model))", "shift 2-3"},
+     {"X-072", "2026-11-28", "X (car.model)", "car.model+sound.model+voices.model", "turbo-v8-dual", "pull", "click",
+@@ -456,4 +456,31 @@ const Known kKnown[] = {
+      "cut on the tour, a sometimes: 1 of 17 over, median 0.75; this family 1 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound))", "cut"},
+     {"X-069", "2026-11-28", "none: the integrator's list", "engine.wallHeat+ecu.model+voices.model", "v8", "pull", "click",
+      "the lift on the pull: lift on the pull, a sometimes: 1 of 17 over, median 0.82; this family 1 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound)); not in the steward's table, whose printed two decimals read its one over copy as a tie (1.96 against 1.96 at -0.11 K, 10.570 s): over unrounded on X's binary; its shift windows over only at the ruled cut (ecu.model without fuel.model)", "lift"},
++    // X-068 as ruled (29 Nov 00:01, 00:39 and 02:55: own references, the max form, the fallback by kind of event, one
++    // construction for every reference): the rows the whole local nightly put over that no record held (X's page
++    // docs/handoffs/patches/x068-judge-ruled.md), each judged by the control rule (docs/testing.md, item 7): a finding is
++    // separable from its control (Fisher p under 0.05) or has its median over the bound; a sometimes-row is over at the
++    // nominal draw and not separable. Numbered by the 28 Nov rule: an existing number where the event family and its
++    // switch match; else one new number for the family (X-077: the lift on the pull with none of boost.model, ecu.model
++    // and car.model; X-078: a cut on the flip timeline).
++    {"X-048", "2026-11-29", "N2 (boost.model)", "boost.model+ecu.model+sound.model", "turbo-six", "tour", "click",
++     "the lift on the tour, by time (the reference's lift samples belong to its limiter and cut), 2.24 of 2.19 at 9.65 s: 3 of 17 over against its control's 0 (none / turbo-six / tour, median 0.67), Fisher p 0.23: a sometimes-row (the steward's 17 copies with controls, 28 Nov (the queue, 23:07), main's sim 22314cde; the nominal unchanged on X's patch, 29 Nov)", "lift"},
++    {"X-048", "2026-11-29", "N2 (boost.model)", "boost.model+ecu.model+voices.model", "turbo-six", "tour", "click",
++     "the lift on the tour, by time, 2.25 of 2.19 at 9.65 s: 1 of 17 over against its control's 0: a sometimes-row (the steward's 17 copies with controls, 28 Nov (the queue, 23:07), main's sim 22314cde; the nominal unchanged on X's patch, 29 Nov)", "lift"},
++    {"X-048", "2026-11-29", "N2 (boost.model)", "boost.model+exhaust.model+ecu.model", "turbo-six", "tour", "click",
++     "the lift on the tour, by time, 2.28 of 2.19 at 9.65 s: 1 of 17 over against its control's 0: a sometimes-row (the steward's 17 copies with controls, 28 Nov (the queue, 23:07), main's sim 22314cde; the nominal unchanged on X's patch, 29 Nov)", "lift"},
++    {"X-077", "2026-11-29", "none: the integrator's list", "exhaust.model+sound.model+voices.model", "turbo-v8-dual", "pull", "click",
++     "the lift on the pull with none of boost.model, ecu.model and car.model, by name, 2.47 of 2.47 at 10.56 s (a tie at the printed digits): 5 of 17 over against its control's 0 (none / turbo-v8-dual / pull, median 0.79), Fisher p 0.044: a finding (the steward's 17 copies with controls, 28 Nov (the queue, 23:07), main's sim 22314cde; the nominal unchanged on X's patch, 29 Nov)", "lift"},
++    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip intake.model", "turbo-six", "flip", "click",
++     "the flip window against the flip timeline's own reference (no flip, every switch off), by time, 2.64 of 2.33 at 5.04 s: 6 of 17 over against the no-flip control's 0 (median 0.88 of the bound), Fisher p 0.018: a finding (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
++    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip valve.model", "turbo-six", "flip", "click",
++     "the flip window, by time, 2.64 of 2.33 at 5.04 s: 4 of 17 over against the no-flip control's 0, Fisher p 0.10: a sometimes-row (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
++    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip all at once", "turbo-six", "flip", "click",
++     "the flip window with every switch flipped in one block, by time, 2.40 of 2.33 at 5.04 s: 2 of 17 over against the no-flip control's 0, Fisher p 0.49: a sometimes-row; also over in 1 copy each at the limiter and a cut (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
++    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip engine.wallHeat", "v8", "flip", "click",
++     "the flip window on the V8's pull, by time, 2.27 of 2.24 at 6.64 s: 2 of 17 over against the no-flip control's 0, Fisher p 0.49: a sometimes-row (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
++    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip voices.model", "v8", "flip", "click",
++     "the flip window on the V8's pull, by time, 2.34 of 2.24 at 6.56 s: 2 of 17 over against the no-flip control's 0, Fisher p 0.49: a sometimes-row (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
++    {"X-078", "2026-11-29", "none: the integrator's list", "flip engine.custom", "turbo-six", "flip", "click",
++     "a cut on the flip timeline (engine.custom flipped moves the redline, and the limiter's cut with it), by name, 2.02 of 2.00 at 11.16 s: 1 of 17 over against the no-flip control's 0: a sometimes-row; its flip window is over in 4 of 17 too (p 0.10 against 0), not separable (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "cut"},
+ };
 diff --git a/tests/sim/combo/PerEventBoundTest.cpp b/tests/sim/combo/PerEventBoundTest.cpp
 index 1a8223c4..0a0cb2f1 100644
 --- a/tests/sim/combo/PerEventBoundTest.cpp
