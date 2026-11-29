@@ -1,0 +1,501 @@
+From c5920b24e391d27799edcc8653d3049ec438af71 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:38:17 +0000
+Subject: [PATCH 1/3] ui/kit: a key sends a focus's help away; help never over
+ a place its owner names; Board::focusByKey
+
+For the owner's report of 29 Nov, item 9 (4.4: "a stuck Settings tooltip
+covered the field panel header for several steps"); the lead's ruling
+19:30, 1(b). U1's, for J2 to take: the kit is J2's.
+- Board::key: a key sends a shown help away, and it stays away while the
+  same thing keeps the focus (Tooltip::pressed, as a press does). It comes
+  again for the next thing focused.
+- Tooltip::setAvoid(rect), Board::setHelpAvoid: a place the help never lies
+  over, as well as what it describes; one more spot is tried, just past
+  that place. A help of the avoided place itself may still lie over it.
+- Board::focusByKey(item): the focus as Tab gives it (its ring shown), for
+  an owner that chooses where the keys go next.
+Covered by U1's frame.keys.tabout:
+- fails without the key's tip_.pressed (help still up after a key);
+- fails without the avoid test (SETTINGS' help over the inspector header).
+Both edits tried. UI suites otherwise unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ ui/kit/gui/Tooltip.cpp   |  4 +++-
+ ui/kit/gui/Tooltip.h     |  5 ++++-
+ ui/kit/widgets/Board.cpp | 14 ++++++++++++++
+ ui/kit/widgets/Board.h   |  5 +++++
+ 4 files changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/ui/kit/gui/Tooltip.cpp b/ui/kit/gui/Tooltip.cpp
+index 910d3ebc..4691036e 100644
+--- a/ui/kit/gui/Tooltip.cpp
++++ b/ui/kit/gui/Tooltip.cpp
+@@ -135,11 +135,13 @@ namespace tee::ui
+             { clampX(anchor.x), anchor.y - kGap - bh, bw, bh },
+             { anchor.right() + kGap, clampY(anchor.y), bw, bh },
+             { anchor.x - kGap - bw, clampY(anchor.y), bw, bh },
++            { clampX(anchor.x), avoid_.bottom() + kGap, bw, bh },   // past the place it must not cover (setAvoid)
+         };
+         box_ = { clampX(anchor.x), clampY(anchor.bottom() + kGap), bw, bh };   // when nothing fits: inside, as near as can be
++        const bool avoiding = !avoid_.isEmpty() && !overlaps(anchor, avoid_);   // a help of the avoided place itself may lie over it
+         for (const funkgui::Rect& r : tries)
+             if (r.x >= kGap - 0.5f && r.y >= kGap - 0.5f && r.right() <= w - kGap + 0.5f && r.bottom() <= h - kGap + 0.5f
+-                && !overlaps(r, anchor))
++                && !overlaps(r, anchor) && !(avoiding && overlaps(r, avoid_)))
+             {
+                 box_ = r;
+                 break;
+diff --git a/ui/kit/gui/Tooltip.h b/ui/kit/gui/Tooltip.h
+index 9f236c9b..cd3c543f 100644
+--- a/ui/kit/gui/Tooltip.h
++++ b/ui/kit/gui/Tooltip.h
+@@ -39,6 +39,9 @@ namespace tee::ui
+         void show(const std::string& title, const std::string& body, const std::string& facts, const funkgui::Rect& anchor,
+                   float w, float h);
+         void hide();
++        // U1 (29 Nov, the owner's report 4.4): a place the help never lies over, as well as what it describes (the frame's
++        // inspector header); empty: none. A place just past it is tried too, so a help from above it lands below it.
++        void setAvoid(const funkgui::Rect& r) noexcept { avoid_ = r; }
+ 
+         bool shown() const noexcept { return shown_; }
+         int key() const noexcept { return key_; }
+@@ -60,7 +63,7 @@ namespace tee::ui
+         float rest_ = 0.0f;
+         bool shown_ = false, asked_ = false;   // asked_: track() said so once for this key
+         uint64_t revision_ = 0;
+-        funkgui::Rect box_{}, anchor_{};
++        funkgui::Rect box_{}, anchor_{}, avoid_{};
+         std::vector<Line> lines_;
+     };
+ }
+diff --git a/ui/kit/widgets/Board.cpp b/ui/kit/widgets/Board.cpp
+index ae72addc..fee41973 100644
+--- a/ui/kit/widgets/Board.cpp
++++ b/ui/kit/widgets/Board.cpp
+@@ -239,8 +239,22 @@ namespace tee::ui
+         return items_[static_cast<std::size_t>(i)]->wheel(e, *gestures_, host_->nowSeconds());
+     }
+ 
++    bool Board::focusByKey(int item)
++    {
++        if (item < 0 || item >= static_cast<int>(items_.size()) || !items_[static_cast<std::size_t>(item)]->shown()
++            || !items_[static_cast<std::size_t>(item)]->focusable())
++            return false;
++        setFocus(item);
++        ring_ = true;
++        return true;
++    }
++
+     bool Board::key(const funkgui::KeyEvent& e)
+     {
++        // U1 (29 Nov, the owner's report 4.4: a help left up over the panel for several steps): a key sends a shown help
++        // away, and it stays away while the same thing keeps the focus (Tooltip::pressed); it comes again for the next.
++        if (tip_.shown())
++            tip_.pressed(tip_.key());
+         if (focus_ >= 0 && gestures_)
+         {
+             Item& it = *items_[static_cast<std::size_t>(focus_)];
+diff --git a/ui/kit/widgets/Board.h b/ui/kit/widgets/Board.h
+index 348b6008..b736aefb 100644
+--- a/ui/kit/widgets/Board.h
++++ b/ui/kit/widgets/Board.h
+@@ -93,6 +93,11 @@ namespace tee::ui
+         // the board (a pane of the application's frame: the frame's turn).
+         void setTabWraps(bool wraps) noexcept { tabWraps_ = wraps; }
+         void setFocus(int item);
++        // U1 (29 Nov, the owner's report 4.4): the focus on `item` as Tab gives it (its ring shown), for an owner that
++        // chooses where the keys go next (the frame: from the inspector to its own tabs). False: not shown or focusable.
++        bool focusByKey(int item);
++        // A place the hover help never lies over (Tooltip::setAvoid: the frame's inspector header); empty: none.
++        void setHelpAvoid(const funkgui::Rect& r) noexcept { tip_.setAvoid(r); }
+ 
+     public:
+         // U1 (29 Nov): the Panel under the items, for a walk down the keyboard's focus (AppFrame::keysToText); none:
+-- 
+2.43.0
+
+
+From a5a6a8e4cc4dd3333d5c4d96d5a26770ab1b4bad Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:38:17 +0000
+Subject: [PATCH 2/3] ui: Tab out of the inspector goes to its own tab, not the
+ top bar; help never over the inspector's header
+
+The owner's report of 29 Nov, item 9 (4.4: "Tab moves focus to the top-bar
+SETTINGS button. After committing a value, a stuck Settings tooltip covered
+the field panel header for several steps"); the lead's ruling 19:30, 1(b).
+On J2's kit commit before it.
+- Cause, read: while a value is typed, Tab commits and returns false
+  (FieldInspector), so the key leaves the rows. Neither RowsPage nor Panes
+  keeps it, and the frame's Tab ring focused its first stop, a top-bar
+  button (SETTINGS).
+- Now when Tab goes past the inspector page's last stop, the next stop is
+  the inspector's own: the shown page's tab (focusByKey), else its header's
+  ALL, else the rows' first again.
+- The frame names the inspector's header as the place help never covers
+  (setHelpAvoid, in arrange). A top-bar button's help then lands below it.
+- J2's own step (Tab in a typed value goes on to the next value) is J2's,
+  after this.
+Test frame.keys.tabout, on the real rail:
+- Tab from a typed value on TUNE lands on the shown page's tab, not
+  SETTINGS.
+- SETTINGS, focused by Tab, shows its help clear of the inspector's header.
+- A key sends that help away and it stays away while SETTINGS keeps the
+  focus.
+- Fails without the Tab-out branch ("landed on SETTINGS": the report,
+  reproduced); with J2's kit commit's two edits as said there.
+All three edits tried.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 60 +++++++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp           | 30 ++++++++++++++++++
+ 2 files changed, 90 insertions(+)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index c0a5aad5..90c712a6 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -1693,6 +1693,66 @@ namespace
+         return 0;
+     }
+ 
++    // Tab out of the inspector (the owner's report, 29 Nov, 4.4: Tab after a value went to the top bar's SETTINGS, and its
++    // help covered the panel's header for several steps): Tab from a typed value commits it and the next stop is the
++    // inspector's own tab (the shown page's), never the top bar; a help shown by the focus goes at the next key and stays
++    // away while the focus stays; and a top-bar button's help, focused by Tab, never lies over the inspector's header.
++    // Fails under: AppFrame::key without its Tab-out branch (the focus on the top bar's first button); Board::key without
++    // its tip_.pressed (the help still up after the key); Tooltip without setAvoid's test (SETTINGS' help over the header).
++    VIEW_TEST(testFrameKeysTabOut, "frame.keys.tabout")
++    {
++        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
++        AppFrame& f = *rig.frame;
++        rig.showWorkspace("tune");                           // many pages: tabs
++        CHECK(f.inspectorPageCount() > 1);
++        const funkgui::Rect s = f.stageRect();
++        const funkgui::Rect header{ s.right(), s.y, static_cast<float>(f.width()) - s.right(), AppFrame::kHeadH };
++        const auto over = [](const funkgui::Rect& a, const funkgui::Rect& b) {
++            return a.x < b.right() && b.x < a.right() && a.y < b.bottom() && b.y < a.bottom();
++        };
++        // A value typed, then Tab: committed, and the focus on the shown page's tab.
++        const tee::ui::FieldInfo* typedInfo = nullptr;
++        for (int i = 0; i < rig.demo.doc.count() && typedInfo == nullptr; ++i)
++            if (rig.demo.doc.info(i).kind == tee::ui::FieldKind::number
++                && f.openInspectorValue(rig.demo.doc.info(i).path) == AppFrame::Opened::typing)
++                typedInfo = &rig.demo.doc.info(i);
++        CHECK_MSG(typedInfo != nullptr, "no number to type on TUNE's page");
++        rig.host->keys("tab");
++        rig.host->tick(2);
++        // (Once J2's step is in, Tab in a typed value goes on to the next value, typing; out of the rows only past the last.)
++        if (!f.inspectorRows()->rows().typing())
++        {
++            const funkgui::Rect tab = f.inspectorTabRect(f.inspectorPageIndex());
++            CHECK_MSG(f.focus() >= 0 && f.item(f.focus()).contains({ tab.centreX(), tab.centreY() }),
++                      "Tab out of the inspector did not land on its own tab (focus " + std::to_string(f.focus()) + ")");
++            const funkgui::Rect settings = boundsOf(*rig.host, "Settings", funkgui::A11yRole::button);
++            CHECK_MSG(!(f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() })),
++                      "Tab out of the inspector landed on SETTINGS");
++        }
++        // SETTINGS focused by Tab: its help clear of the inspector's header.
++        rig.host->keys("escape");
++        rig.host->click(s.centreX(), s.centreY());   // the keys back to the frame
++        rig.host->tick(2);
++        const funkgui::Rect settings = boundsOf(*rig.host, "Settings", funkgui::A11yRole::button);
++        bool onSettings = false;
++        for (int k = 0; k < 80 && !onSettings; ++k)
++        {
++            rig.host->keys("tab");
++            onSettings = f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() });
++        }
++        CHECK_MSG(onSettings, "Tab never reached SETTINGS");
++        rig.host->move(2.0f, 2.0f);   // the pointer off every item (the wordmark's corner): the keyboard's focus has the help
++        rig.host->tick(40);
++        CHECK(f.tooltip().shown());
++        CHECK_MSG(!over(f.tooltip().box(), header), "SETTINGS' help lies over the inspector's header");
++        // A key sends the focus's help away, and it stays away while the focus stays on SETTINGS.
++        rig.host->keys("right");
++        rig.host->tick(40);
++        CHECK_MSG(!f.tooltip().shown(), "the focus's help still up after a key");
++        CHECK(f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() }));
++        return 0;
++    }
++
+     // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
+     // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
+     // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index d57914ed..d5f4fc7d 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -1427,6 +1427,12 @@ namespace tee::ui
+         const float w = static_cast<float>(width());
+         const bool narrow = railWidth() < kRailW;
+         panes_->resize(width(), height());
++        // The hover help never lies over the inspector's header (the owner's report, 29 Nov, 4.4: a top-bar button's help
++        // covered it for several steps): a help from above lands below it.
++        {
++            const funkgui::Rect s = stageRect();
++            setHelpAvoid({ s.right(), s.y, w - s.right(), kHeadH });
++        }
+         // The rail.
+         for (std::size_t i = 0; i < rail_.size(); ++i)
+         {
+@@ -2163,6 +2169,30 @@ namespace tee::ui
+             else if (focus() >= 0)
+                 bringSettingsIn(item(focus()));
+         }
++        // Tab past the inspector page's last stop (the owner's report, 29 Nov, 4.4: it went to the top bar's SETTINGS):
++        // the next stop is the inspector's own, the shown page's tab, else its header's ALL, else the rows' first again;
++        // never the top bar's first button.
++        if (e.key == funkgui::Key::tab && !e.mods.shift && focus() < 0 && !unitsPage_ && !chatOpen_
++            && panes_->hasKeys(inspectorPane()))
++        {
++            if (panes_->key(e))
++                return true;   // a stop of the page's own took it
++            const auto indexOf = [this](const Item* it) {
++                for (int i = 0; i < count(); ++i)
++                    if (&item(i) == it)
++                        return i;
++                return -1;
++            };
++            if (page_ >= 0 && page_ < static_cast<int>(tabs_.size()) && focusByKey(indexOf(tabs_[static_cast<std::size_t>(page_)])))
++                return true;
++            if (focusByKey(indexOf(clear_)))
++                return true;
++            if (RowsPage* rows = inspectorRows(); rows != nullptr && rows->focusFirst())
++            {
++                panes_->giveKeys(rows);
++                return true;
++            }
++        }
+         return Board::key(e);
+     }
+ 
+-- 
+2.43.0
+
+
+From e6bebba1c1704e643da2952c6082a03487a73291 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:43:11 +0000
+Subject: [PATCH 3/3] ui: SETTLED: what the build waits on, in words
+ (AppFrame::waitingOn, settled), and "Settled" in the status line
+
+The owner's report of 29 Nov, item 9 (5.6: "There's no explicit
+'settled' signal an agent can wait on, so I used fixed wait calls"); the
+lead's ruling 19:30.
+- AppFrame::waitingOn(): what the build waits on before what is shown is
+  of it as it stands, "" when nothing. settled() is its emptiness. Waited
+  on, in words:
+  - "an edit resting before its bake";
+  - "the bake (Baking the cam 3 of 56)";
+  - "the dyno's prediction" while one is being made;
+  - "the dyno's prediction of the last change" in the source's quiet after
+    an edit. The frame keeps the document revision each prediction was
+    asked at, and the one the last curve is of.
+- While the window does not tick (FrameServices::windowTicking false,
+  B's: minimised), the bake does not advance and the words say so: "the
+  window is minimised: the bake is waiting (...)". Otherwise one who
+  waits would wait out a limit for nothing.
+- The status line says "Settled" while it holds over a bake that is
+  current (baked or checked). With no bake at all, nothing is added, so no
+  golden moves.
+- For card A's get_status: settled() and waitingOn(), through
+  FrameServices (B's wiring).
+Test frame.settled: baked and current is settled, "Settled" in the status
+line; resting is said; minimised is said; the bake at work is said; an
+edit's prediction is waited on until it is made, then settled.
+- Fails without the dyno test ("after an edit: ''").
+- Fails without the window's ("an edit resting before its bake").
+Both edits tried.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 52 +++++++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp           | 27 ++++++++++++++++++
+ ui/app/AppFrame.h             | 13 +++++++++
+ ui/app/Workspace.h            |  3 ++
+ 4 files changed, 95 insertions(+)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 90c712a6..06011d17 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -40,6 +40,7 @@ namespace
+         std::string spark;      // FrameServices::sparkMap: the calibration bake's state ("" none)
+         tee::ui::BakeStatus bake;   // FrameServices::bakeStatus, served when `bakeServed` (else sparkMap's string)
+         bool bakeServed = false;
++        bool windowTicking = true;   // FrameServices::windowTicking (B's: false while minimised)
+         int mode = 0;
+         // Card A's Session as the frame sees it (FrameServices::desktopAllowed ... removeKey), served when `assistant`:
+         // the switch (a refusal's words in `refuseWith`), the status line, the key store (what was saved, never shown).
+@@ -90,6 +91,7 @@ namespace
+             s.coldStart = [this] { return cold; };
+             s.sparkMap = [this] { return spark; };
+             s.bakeStatus = [this] { return bakeServed ? bake : tee::ui::bakeStatusOf(spark); };
++            s.windowTicking = [this] { return windowTicking; };
+             s.setColdStart = [this](bool c) { cold = c; };
+             s.tryFirstDone = [this] { ++tryFirstDone; notes.clear(); };
+             s.mode = [this] { return mode; };
+@@ -1753,6 +1755,56 @@ namespace
+         return 0;
+     }
+ 
++    // SETTLED (the owner's report, 29 Nov, item 9: no settled signal an agent could wait on): AppFrame::waitingOn() says
++    // what the build waits on, "" when nothing; settled() is its emptiness. An edit resting before its bake, the bake at
++    // work, the dyno's prediction being made, or made of an earlier build: not settled, each in words. While the window
++    // does not tick the answer says so. The status line says "Settled" while it holds over a current bake.
++    // Fails under: waitingOn() without its dyno test (an edit's prediction not waited on), or without the window's.
++    VIEW_TEST(testFrameSettled, "frame.settled")
++    {
++        FrameRig rig(1280, 800, 2.0f, 4.6, true, false);
++        AppFrame& f = *rig.frame;
++        using P = tee::ui::BakeStatus::Phase;
++        rig.bakeServed = true;
++        rig.bake = tee::ui::BakeStatus{};
++        rig.bake.phase = P::baked;
++        rig.host->tick(5);
++        const auto statusHas = [&](const std::string& word) {
++            for (const funkgui::A11yItem& it : rig.host->accessibility())
++                if (it.role == funkgui::A11yRole::staticText && it.value.find(word) != std::string::npos)
++                    return true;
++            return false;
++        };
++        CHECK_MSG(f.settled(), "baked and the prediction current, and waiting on: " + f.waitingOn());
++        CHECK_MSG(statusHas("Settled"), "the status line does not say Settled");
++        // An edit resting before its bake; then the bake at work.
++        rig.bake.phase = P::resting;
++        rig.host->tick(2);
++        CHECK_MSG(!f.settled() && f.waitingOn() == "an edit resting before its bake", f.waitingOn());
++        CHECK(!statusHas("Settled"));
++        // ... while the window does not tick, that is said.
++        rig.windowTicking = false;
++        CHECK_MSG(f.waitingOn().rfind("the window is minimised: the bake is waiting", 0) == 0, f.waitingOn());
++        rig.windowTicking = true;
++        rig.bake.phase = P::baking;
++        rig.bake.stage = "cam";
++        rig.bake.done = 3;
++        rig.bake.total = 56;
++        rig.host->tick(2);
++        CHECK_MSG(f.waitingOn().rfind("the bake (", 0) == 0, f.waitingOn());
++        // Baked again; an edit: the dyno's prediction of it waited on until it is made.
++        rig.bake.phase = P::baked;
++        const int comp = rig.demo.doc.find("engine.compression");
++        rig.demo.doc.set(comp, rig.demo.doc.get(comp) + 0.5);
++        rig.host->tick(1);
++        CHECK_MSG(!f.settled() && f.waitingOn().find("dyno") != std::string::npos, "after an edit: '" + f.waitingOn() + "'");
++        for (int k = 0; k < 600 && !f.settled(); ++k)
++            rig.host->tick(1);
++        CHECK_MSG(f.settled(), "the prediction never came: " + f.waitingOn());
++        CHECK(statusHas("Settled"));
++        return 0;
++    }
++
+     // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
+     // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
+     // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index d5f4fc7d..84be0ca3 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -216,6 +216,9 @@ namespace tee::ui
+             std::string line = services_.app.status ? firstLine(services_.app.status()) : std::string();
+             if (const std::string bake = bakeWords(); !bake.empty())
+                 line = line.empty() ? bake : bake + "   " + line;
++            else if (const BakeStatus b = bakeStatus();
++                     (b.phase == BakeStatus::Phase::baked || b.phase == BakeStatus::Phase::checked) && settled())
++                line = line.empty() ? std::string("Settled") : "Settled   " + line;   // a mark to wait on (waitingOn)
+             const float room = status_ != nullptr ? status_->bounds().w : 0.0f;
+             const auto fits = [&](const std::string& t) {
+                 return funkgui::text::width(funkgui::FontService::get().atlas(), t.c_str(), kWidgetSmall) <= room;
+@@ -411,6 +414,9 @@ namespace tee::ui
+ 
+         unitsSeen_ = units_.revision();
+         selectionSeen_ = selection_.revision();
++        // The prediction there at the start is of the build as it starts (settled); one being made is taken when it ends.
++        curveWasBusy_ = dyno_->busy();
++        curveDocRev_ = curveAskedRev_ = doc_.revision();
+         show(std::max(0, find("engine")));
+     }
+ 
+@@ -475,6 +481,21 @@ namespace tee::ui
+         return b.stale() && !b.setAside && b.working() ? std::string("ON THE OLD TABLES UNTIL BAKED") : std::string();
+     }
+ 
++    std::string AppFrame::waitingOn() const
++    {
++        std::string out;
++        const BakeStatus b = bakeStatus();
++        if (b.working())
++            out = b.phase == BakeStatus::Phase::resting ? "an edit resting before its bake" : "the bake (" + bakeState(b) + ")";
++        else if (dyno_->busy())
++            out = "the dyno's prediction";
++        else if (curveDocRev_ != doc_.revision() && dyno_->predicted().speed.size() > 0 && dyno_->error().empty())
++            out = "the dyno's prediction of the last change";
++        if (!out.empty() && services_.windowTicking && !services_.windowTicking())
++            out = "the window is minimised: the bake is waiting (" + out + ")";
++        return out;
++    }
++
+     std::string AppFrame::bakeWords() const
+     {
+         // The bake's state as the status line says it while the bake works or failed (BakeStatus.h's words); empty
+@@ -1943,6 +1964,12 @@ namespace tee::ui
+             actionFocus_.clear();
+         }
+         dyno_->tick(dt);
++        // The prediction's own revision of the document (settled): asked when it begins, of it when it ends.
++        if (dyno_->busy() && !curveWasBusy_)
++            curveAskedRev_ = doc_.revision();
++        if (!dyno_->busy() && curveWasBusy_)
++            curveDocRev_ = curveAskedRev_;
++        curveWasBusy_ = dyno_->busy();
+ #ifdef TEE_UI_HAS_LIBRARY
+         if (ctx_->library != nullptr)
+             ctx_->library->tick(dt);
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index b782f24f..c5377a19 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -414,6 +414,19 @@ namespace tee::ui
+         void writeHelp();                // hover help for the frame's own items
+         std::string bakeWords() const;   // the bake's state as the status line says it (empty: nothing to say)
+         BakeStatus bakeStatus() const;   // FrameServices::bakeStatus, else its sparkMap parsed (BakeStatus.h)
++    public:
++        // SETTLED (the owner's report of 29 Nov, item 9: "no explicit settled signal an agent can wait on, so I used fixed
++        // waits"; the lead's ruling 19:30): what the build waits on before what is shown is of it as it stands, in words,
++        // "" when nothing: the calibration bake current (baked, checked or none: not resting, baking or checking), and the
++        // dyno's prediction made of the build as it is (none being made, and the last made after the last change). While
++        // the window does not tick (FrameServices::windowTicking false: minimised) the bake does not advance, and the
++        // answer says so, or one who waits would wait out a limit for nothing. Card A's get_status carries settled()
++        // through FrameServices (B's wiring). The status line says "Settled" while it holds over a bake that is current.
++        std::string waitingOn() const;
++        bool settled() const { return waitingOn().empty(); }
++    private:
++        std::uint64_t curveDocRev_ = 0, curveAskedRev_ = 0;   // the document's revision the last prediction is of; asked at
++        bool curveWasBusy_ = false;                           // (the dyno's quiet after an edit: busy() false, curve old)
+         bool bakeShown_ = false, staleShown_ = false;   // the bake's words and its stale line, as last laid out
+         Button *undo_ = nullptr, *redo_ = nullptr;
+         // the cockpit
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index 8a3fe72b..16aefc10 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -332,6 +332,9 @@ namespace tee::ui
+         // The same bake as fields (BakeStatus.h; card C's bake across edits: the stale tables played meanwhile, the rest
+         // before a bake, a restart's field, a stage kept). Served: the words come from it; empty function: from sparkMap.
+         std::function<BakeStatus()> bakeStatus;
++        // Whether the window ticks now (B's; false while it is minimised or hidden, when the bake does not advance: the
++        // frame's settled answer then says so, AppFrame::waitingOn). Empty: always.
++        std::function<bool()> windowTicking;
+         // The knock-limit table last baked: its cells still knocking after the corrections, [speed][load] on
+         // ecu.maps.knockLimit's grid (empty: none, or not served). TUNE marks them on that map.
+         std::function<std::vector<std::vector<bool>>()> stillKnocking;
+-- 
+2.43.0
+

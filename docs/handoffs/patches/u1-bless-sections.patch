@@ -1,0 +1,305 @@
+From 0f8b80a0451f6fd787bc27093fc08ff4c25925c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 21:00:00 +0000
+Subject: [PATCH] ui: bless the fourteen goldens SECTIONS moves (J2's list mark
+ beside the search in Rows)
+
+J2's SECTIONS puts a list mark between the inspector's search and CHANGED n
+on a page of two headings or more; the search is shorter by the button and
+a gap. Each picture differs in that one box of the inspector's header and
+nowhere else (the lead compared them pixel by pixel; U1 looked at
+frame.engine). The fourteen:
+  frame.help: frame.help.dial, frame.help.dial.dpi1
+  frame.ribbon: frame.ribbon, frame.ribbon.unsettled
+  frame.sheet: frame.engine, frame.valves, frame.exhaust, frame.tune,
+    frame.car, each at both densities (.txt and .dpi1.txt)
+Drawn on Linux under software rendering.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/golden/frame.car.dpi1.txt         | 8 ++++----
+ tests/ui/views/golden/frame.car.txt              | 8 ++++----
+ tests/ui/views/golden/frame.engine.dpi1.txt      | 8 ++++----
+ tests/ui/views/golden/frame.engine.txt           | 8 ++++----
+ tests/ui/views/golden/frame.exhaust.dpi1.txt     | 8 ++++----
+ tests/ui/views/golden/frame.exhaust.txt          | 8 ++++----
+ tests/ui/views/golden/frame.help.dial.dpi1.txt   | 8 ++++----
+ tests/ui/views/golden/frame.help.dial.txt        | 8 ++++----
+ tests/ui/views/golden/frame.ribbon.txt           | 8 ++++----
+ tests/ui/views/golden/frame.ribbon.unsettled.txt | 8 ++++----
+ tests/ui/views/golden/frame.tune.dpi1.txt        | 8 ++++----
+ tests/ui/views/golden/frame.tune.txt             | 8 ++++----
+ tests/ui/views/golden/frame.valves.dpi1.txt      | 8 ++++----
+ tests/ui/views/golden/frame.valves.txt           | 8 ++++----
+ 14 files changed, 56 insertions(+), 56 deletions(-)
+
+diff --git a/tests/ui/views/golden/frame.car.dpi1.txt b/tests/ui/views/golden/frame.car.dpi1.txt
+index f867369d..41c24c33 100644
+--- a/tests/ui/views/golden/frame.car.dpi1.txt
++++ b/tests/ui/views/golden/frame.car.dpi1.txt
+@@ -1,10 +1,10 @@
+-geometry 6a838464e881647f
++geometry 408af572c9add51c
+ text e6609cbd6593f430
+-statics 1015
++statics 1022
+ live 0
+ texts 754
+-rrects 100
+-segments 161
++rrects 104
++segments 164
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.car.txt b/tests/ui/views/golden/frame.car.txt
+index 3f3e3d1f..ec9d2bb9 100644
+--- a/tests/ui/views/golden/frame.car.txt
++++ b/tests/ui/views/golden/frame.car.txt
+@@ -1,10 +1,10 @@
+-geometry 11facce09de61d5b
++geometry 3dbffe0f1bc41ed4
+ text b7afff69e9bd6714
+-statics 1025
++statics 1032
+ live 0
+ texts 754
+-rrects 100
+-segments 171
++rrects 104
++segments 174
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.engine.dpi1.txt b/tests/ui/views/golden/frame.engine.dpi1.txt
+index b70b2e2b..84d34067 100644
+--- a/tests/ui/views/golden/frame.engine.dpi1.txt
++++ b/tests/ui/views/golden/frame.engine.dpi1.txt
+@@ -1,10 +1,10 @@
+-geometry 0aed5960fec603b6
++geometry e132133aa4909cfe
+ text 11cd1056247c268a
+-statics 1123
++statics 1130
+ live 0
+ texts 857
+-rrects 101
+-segments 165
++rrects 105
++segments 168
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.engine.txt b/tests/ui/views/golden/frame.engine.txt
+index 5ad02983..d5f0815e 100644
+--- a/tests/ui/views/golden/frame.engine.txt
++++ b/tests/ui/views/golden/frame.engine.txt
+@@ -1,10 +1,10 @@
+-geometry bb472a7a9708d212
++geometry 9704b41216de588a
+ text 1e4ec7a68a407096
+-statics 1133
++statics 1140
+ live 0
+ texts 857
+-rrects 101
+-segments 175
++rrects 105
++segments 178
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.exhaust.dpi1.txt b/tests/ui/views/golden/frame.exhaust.dpi1.txt
+index 411456da..f541cbaa 100644
+--- a/tests/ui/views/golden/frame.exhaust.dpi1.txt
++++ b/tests/ui/views/golden/frame.exhaust.dpi1.txt
+@@ -1,10 +1,10 @@
+-geometry 7df5b9d585a5a8cf
++geometry b597c886ba5cd2f0
+ text c13fc2656c2797e7
+-statics 990
++statics 997
+ live 0
+ texts 738
+-rrects 96
+-segments 156
++rrects 100
++segments 159
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.exhaust.txt b/tests/ui/views/golden/frame.exhaust.txt
+index 61ed392d..baee959b 100644
+--- a/tests/ui/views/golden/frame.exhaust.txt
++++ b/tests/ui/views/golden/frame.exhaust.txt
+@@ -1,10 +1,10 @@
+-geometry 70ec195bd77f9cff
++geometry 26e513ae1bf1fa44
+ text 2da3bb4221b06f96
+-statics 1000
++statics 1007
+ live 0
+ texts 738
+-rrects 96
+-segments 166
++rrects 100
++segments 169
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.help.dial.dpi1.txt b/tests/ui/views/golden/frame.help.dial.dpi1.txt
+index 446ac518..ddbf6dca 100644
+--- a/tests/ui/views/golden/frame.help.dial.dpi1.txt
++++ b/tests/ui/views/golden/frame.help.dial.dpi1.txt
+@@ -1,10 +1,10 @@
+-geometry 6a4963936df53402
++geometry 779877d24239890f
+ text 64b7ab1c51f2d044
+-statics 977
++statics 984
+ live 0
+ texts 828
+-rrects 77
+-segments 72
++rrects 81
++segments 75
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.help.dial.txt b/tests/ui/views/golden/frame.help.dial.txt
+index 3e812642..d3507b0f 100644
+--- a/tests/ui/views/golden/frame.help.dial.txt
++++ b/tests/ui/views/golden/frame.help.dial.txt
+@@ -1,10 +1,10 @@
+-geometry 46cb42742d0ac933
++geometry 57871f9b1db23ca6
+ text 0e9b8a1160b39b29
+-statics 977
++statics 984
+ live 0
+ texts 828
+-rrects 77
+-segments 72
++rrects 81
++segments 75
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.ribbon.txt b/tests/ui/views/golden/frame.ribbon.txt
+index 4df8a7f6..dcc2ef20 100644
+--- a/tests/ui/views/golden/frame.ribbon.txt
++++ b/tests/ui/views/golden/frame.ribbon.txt
+@@ -1,10 +1,10 @@
+-geometry 5a69ad9c89192306
++geometry 0cb939ac42556b06
+ text b3ed4252d5c0fcef
+-statics 1144
++statics 1151
+ live 0
+ texts 828
+-rrects 110
+-segments 206
++rrects 114
++segments 209
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.ribbon.unsettled.txt b/tests/ui/views/golden/frame.ribbon.unsettled.txt
+index d5d294b1..cf24acff 100644
+--- a/tests/ui/views/golden/frame.ribbon.unsettled.txt
++++ b/tests/ui/views/golden/frame.ribbon.unsettled.txt
+@@ -1,10 +1,10 @@
+-geometry 022c16cbbfefc9d4
++geometry 6b24ee6a5ec411d4
+ text 3f19ad32a86fd1e5
+-statics 1166
++statics 1173
+ live 0
+ texts 826
+-rrects 123
+-segments 217
++rrects 127
++segments 220
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.tune.dpi1.txt b/tests/ui/views/golden/frame.tune.dpi1.txt
+index 5fed05f7..9c33e197 100644
+--- a/tests/ui/views/golden/frame.tune.dpi1.txt
++++ b/tests/ui/views/golden/frame.tune.dpi1.txt
+@@ -1,10 +1,10 @@
+-geometry 4615d2be88f10e53
++geometry 402213523ee0190b
+ text b5fee7a2624affea
+-statics 921
++statics 928
+ live 0
+ texts 671
+-rrects 96
+-segments 154
++rrects 100
++segments 157
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.tune.txt b/tests/ui/views/golden/frame.tune.txt
+index 1b1f98dd..0e027f6e 100644
+--- a/tests/ui/views/golden/frame.tune.txt
++++ b/tests/ui/views/golden/frame.tune.txt
+@@ -1,10 +1,10 @@
+-geometry 188d89ae828a6efb
++geometry a652b9bd36a0e483
+ text 9ba9901c8616cd4b
+-statics 931
++statics 938
+ live 0
+ texts 671
+-rrects 96
+-segments 164
++rrects 100
++segments 167
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.valves.dpi1.txt b/tests/ui/views/golden/frame.valves.dpi1.txt
+index 0786939e..e66b273c 100644
+--- a/tests/ui/views/golden/frame.valves.dpi1.txt
++++ b/tests/ui/views/golden/frame.valves.dpi1.txt
+@@ -1,10 +1,10 @@
+-geometry 396da56058efc3cf
++geometry 96af209eecd90bcf
+ text 1e6ce9dcf2b13494
+-statics 1065
++statics 1072
+ live 0
+ texts 800
+-rrects 102
+-segments 163
++rrects 106
++segments 166
+ areas 0
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/frame.valves.txt b/tests/ui/views/golden/frame.valves.txt
+index 167a14b2..010ecfd7 100644
+--- a/tests/ui/views/golden/frame.valves.txt
++++ b/tests/ui/views/golden/frame.valves.txt
+@@ -1,10 +1,10 @@
+-geometry c14115a18063b47f
++geometry 3913b8aa4b76fc7f
+ text 778e28da7ce7d57c
+-statics 1075
++statics 1082
+ live 0
+ texts 800
+-rrects 102
+-segments 173
++rrects 106
++segments 176
+ areas 0
+ shaders 0
+ images 0
+-- 
+2.43.0
+

@@ -3080,6 +3080,29 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 20:58 UTC, lead: both test fixes are up; the tip for `main` is a13b2c9a (run 46309377245).**
+
+- **U1's X-082 fix, 9b72f1ff (tip 5d25bc69):** `AppFrame::inspectorMade()` counts the remakes; `frame.inspector.press`
+  and `frame.inspector.action` (a second coin, found by U1's sweep) tell a remake by the count; `frame.edit` checks
+  it. 163 `tee-view-tests` cases each clean under valgrind. Run 46306349094 on 5d25bc69: Linux and Windows green,
+  macOS 610 of 611, the one red `shell.app.cases` (B's wheel case): X-082 is cured.
+- **B's two test fixes (tip a13b2c9a):** the wheel's D-pad case asks the frame for the page each time (X-083, the
+  macOS segfault; valgrind 0 errors on it now); GARAGE's LOAD reads clean at the load, before the bake's frames (L's
+  finding on the window's tree: any byte under `sim/` re-bakes a shipped build's tables and dirties it; the load is
+  clean). `shell.*` 12 of 12. The whole binary under valgrind is still running (hours: every rig compiles the
+  simulator); B reports its line.
+- **a13b2c9a holds:** card A's tool list and the Windows guard, J2's stored figure, B's typing fix and GARAGE's
+  question with U1's keys commits, U1's X-082, B's two test fixes. Gated trees unchanged (sim 22314cde, host
+  ef1715f6, tools 7c3e4d59). Green on all three: `main` moves to it; then L, X, card A's next patch, FROZEN, P, the
+  soak.
+- **Read meanwhile:** J2's item 8 (four commits: `ui.*` 230 of 230; Shift+Tab going forward fails `ui.inspect.tab`)
+  and SECTIONS (the fourteen frame goldens drawn before and after by the lead: each differs in one box, 44 x 28 at
+  density 1, in the inspector's header; the word to bless given to U1); U1's settings patch (the five pictures
+  looked at; the word to bless given). All land after the soak has started.
+- **For a later list:** a page-less workspace giving its column to the stage (U1: `stageFor` would take whether the
+  workspace has pages); a way to hand the keyboard to the panel on purpose; a build dirty by the bake alone asking
+  GARAGE's question (B to say what the document can tell).
+
 **29 Nov 20:04 UTC, lead: 0f31f649 IS RED ON macOS, on two tests and no product code; `main` stays at cf1a87eb.**
 
 - **Run 46300623597 on 0f31f649:** Linux green; macOS 609 of 611; Windows still running. (The Windows fix is proved:
