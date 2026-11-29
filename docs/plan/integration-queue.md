@@ -3080,6 +3080,39 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 16:12 UTC, the lead: U2's ENGINE SIDEBAR DESIGN approved (`docs/handoffs/u2-engine-sidebar.md`, b0cb0ed9); J2 and U1 asked for its seams; X-079 and X-080 numbered.**
+- **What U2 read in `sim/`** (its section 1): with `custom` on the layout dial is STILL read (the idle, the redline's
+  base, the inertia's base, the exhaust headers' split); a custom build sizes by bore and stroke only when both are
+  above 0, else by the dials, and shipped builds use both ways; each cylinder is clamped to 30 cc..5 L; with
+  `redlineSpeed` 0 a custom engine's redline moves to the piston-speed rule; friction by part is also read in a listed
+  layout with `fuel.model` 1. **A fault found**: the stage's DERIVED displacement is wrong for a rotary, for a
+  two-stroke, and for a listed-layout build that carries a stale bore and stroke.
+- **The design**: one page of ENGINE's own with nothing selected, showing only the rows the engine reads in its state
+  and one line for what is hidden and why; the kind as two buttons, FROM THE LAYOUT LIST / MY OWN ENGINE; pressing MY
+  OWN ENGINE is one edit that writes the listed layout's own cylinders, banks, pins and firing, the same bore and
+  stroke, and its redline (so the Spec's default of 8 cylinders never appears), and says what cannot match (friction
+  by part, the masses' shake); going back keeps every custom field in the build and the size, and says what is
+  dropped; the size set one way at a time, with an action to change which; the displacement as a result in the sidebar
+  and on the stage's block line (litres and cc, a cylinder's, cubic inches when that is the person's unit), from one
+  function that follows `engine.fm` 407-414. Six cases, each with the edit it fails under; one opens and closes the
+  sidebar on all 308 shipped builds and requires every field unchanged.
+- **The lead's rulings**: a rotary's headline is the makers' figure (rotors x chamber), "counted as a four-stroke" after
+  it; MY OWN ENGINE writes `redlineSpeed`; a search for a hidden row answers with its reason; first.json (the default
+  build) is among the after pictures; pictures stay out of git and go to the owner from U2's own session.
+- **Seams asked of their owners**: J2 (the kit): a neutral read-only result row; an action row (a button that calls
+  the workspace, lit when told); the search's one-line reason; BuildTests' every-field check accepting a field the
+  workspace says is not read. U1 (the frame): the call into the workspace as one edit (one undo step, one journal
+  entry); a workspace's way to say which fields are not read; what in the frame assumes the nothing-selected inspector
+  is the generated pages. J2 and U1 agree the seam before either writes it. U2 starts on what needs neither.
+- **X-079 and X-080 (U2's finds, numbered by the lead; D2's, for the next sim window)**: X-079: a custom rotary's
+  chamber is the Displacement dial over two whatever the rotors, and `engines/rotary-3.json` and `rotary-4.json` leave
+  the dial at its 5.76 L default (a three-rotor's chambers total 8.6 L). X-080: a two-stroke sized by the dials
+  divides by the custom Cylinders, not `tsCylinders`. With them on that window's list: `tel.engine.displacement` and
+  `swept` (U2's case uses 4 pi torque / BMEP until then).
+- **For card A, later** (noted, not asked yet): the assistant's `set_fields` can still flip `engine.custom` alone and
+  meet the 8-cylinder default; it should make the same writes as U2's switch once that exists as a function.
+- All of it is in `ui/`; nothing under `sim/`. Code is pushed on the lead's word (the window's pushes come first).
+
 **29 Nov 16:09 UTC, the lead: L's first results for B; X-045 waits (the window is X-065 alone); B meets the lead's own level ruling, which yields.**
 - **X-045 WAITS for the next window** (the integrator's own measurement): with the one line and X-045's two records out,
   the decisions case fails both ways (1205 fields apart with the line, 1256 without: the model-0 pipes are inert under
