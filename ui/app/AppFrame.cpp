@@ -720,6 +720,7 @@ namespace tee::ui
     // ---- the inspector ----------------------------------------------------------------------------------------------
     void AppFrame::makeInspector()
     {
+        ++inspectorMade_;
         for (Page& p : pages_)
         {
             if (p.rows)
