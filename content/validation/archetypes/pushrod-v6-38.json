@@ -43,6 +43,23 @@
       "basis": "judgement"
     },
     {
+      "name": "Sound: the limiter a guard on a floored free rev",
+      "scenario": "validation/scenarios/p-free-rev.json",
+      "tel": "sound.limiter",
+      "measure": "mean",
+      "during": [
+        5,
+        9
+      ],
+      "range": [
+        -13.5,
+        0
+      ],
+      "unit": "dB",
+      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+      "basis": "judgement"
+    },
+    {
       "name": "Sound: the idle is audible",
       "scenario": "validation/scenarios/p-idle-warm.json",
       "audio": "rms",
