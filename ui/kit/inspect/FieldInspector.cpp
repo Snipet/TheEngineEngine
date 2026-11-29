@@ -1925,6 +1925,8 @@ namespace tee::ui
             std::string said = a->help;
             while (!said.empty() && said.back() == ' ')
                 said.pop_back();
+            if (said.empty())                // a help= of spaces says nothing
+                return false;
             if (said.back() != '.' && said.back() != '!' && said.back() != '?' && said.back() != ':')
                 said += '.';
             title = a->text;
