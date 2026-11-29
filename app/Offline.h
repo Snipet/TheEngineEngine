@@ -84,6 +84,10 @@ namespace tee::app
         struct WindowHooks
         {
             std::function<bool(const std::string&, const std::string&, std::string&)> saveText;
+            // The window's frames run now (app/Main.cpp, by FunkGui's rule: not minimised, not hidden unless asked;
+            // an occluded window ticks); unset: they do. The frame's FrameServices::windowTicking reads it (the bake
+            // does not advance while the window does not tick).
+            std::function<bool()> windowTicking;
             std::function<std::string()> audioInfo;
             std::function<void()> audioMenu;
             std::function<void(int)> qualityChosen;     // the QUALITY row's choice, for the settings file

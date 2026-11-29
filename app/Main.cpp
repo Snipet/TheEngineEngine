@@ -755,6 +755,17 @@ namespace
                 return shown.document->build().notes;
             };
             shown.window->tryFirstDone = [&now] { now.tryFirstSeen = true; };
+            // the window's frames run now (the frame's settled state and the bake read it), by FunkGui's own rule
+            // (DesktopHost.cpp's pump): a minimised window is not ticked, nor a hidden one unless the run asked for it
+            // hidden (--info: options.hidden, which ticks). An occluded one (wholly covered, on another desktop) is
+            // ticked and not drawn: it ticks.
+            shown.window->windowTicking = [&host, hiddenAsked = o.info] {
+                SDL_Window* w = host.window();
+                if (w == nullptr)
+                    return true;
+                const SDL_WindowFlags f = SDL_GetWindowFlags(w);
+                return (f & SDL_WINDOW_MINIMIZED) == 0 && ((f & SDL_WINDOW_HIDDEN) == 0 || hiddenAsked);
+            };
             shown.window->wheelOn = [&wheel] { return wheel.on(); };
             shown.window->setWheelOn = [&wheel, &now](bool on) {
                 wheel.setOn(on);

@@ -258,6 +258,7 @@ namespace tee::app
             {
                 const auto hooks = std::make_shared<Shown::WindowHooks>();
                 shown.window = hooks;
+                frameServices.windowTicking = [hooks] { return !hooks->windowTicking || hooks->windowTicking(); };
                 frameServices.saveText = [hooks](const std::string& name, const std::string& text, std::string& error) {
                     if (!hooks->saveText)
                     {

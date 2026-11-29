@@ -11,6 +11,7 @@
 #include "input/Controls.h"
 #include "player/SimAdapter.h"
 
+#include "app/AppFrame.h"
 #include "tee/Build.h"
 #include "tee/Fields.h"
 #include "tee/SimHost.h"
@@ -359,4 +360,35 @@ TEST_CASE("the assistant's wake: a whole build loaded with no frame leaves no wr
     REQUIRE_FALSE(r.isError);
     CHECK(build.name != before);
     CHECK(build.flush());   // nothing was left waiting by the load, with nothing draining the queue
+}
+
+// The frame's settled state (U1's AppFrame::waitingOn) reads the window's own state through Shown's hooks: the app sets
+// windowTicking from SDL's flags (minimised or hidden: not ticking), makePanel hands it to the frame's FrameServices.
+// Unset (tee-headless, a test's rig): ticking. Set false: the frame says it waits on the window.
+TEST_CASE("the assistant's wake: the frame says it waits on a window that does not tick", "[app][assistant]")
+{
+    app::Options options;
+    options.engine = "sim";
+    options.sim = TEE_SOURCE_SIM_DIR;
+    app::Engine engine = app::loadEngine(options, 48000.0);
+    REQUIRE(engine.error.empty());
+    REQUIRE(engine.sim != nullptr);
+    REQUIRE(engine.sim->waitReady(120.0));
+    auto controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
+    app::Shown shown = app::makePanel(options, engine, *controls, /*window*/ true);
+    REQUIRE(shown.problem.empty());
+    REQUIRE(shown.window != nullptr);
+    auto* frame = dynamic_cast<ui::AppFrame*>(shown.panel.get());
+    REQUIRE(frame != nullptr);
+    // no frame has ticked, so the bake still rests (an edit resting before its bake: the lead's probe): the frame is
+    // waiting on something, which is what the minimised words are said over. A start settled at once fails here.
+    REQUIRE_FALSE(frame->waitingOn().empty());
+    CHECK(frame->waitingOn().find("minimised") == std::string::npos);   // unset: ticking
+    bool ticking = false;
+    shown.window->windowTicking = [&ticking] { return ticking; };
+    INFO(frame->waitingOn());
+    CHECK(frame->waitingOn().rfind("the window is minimised", 0) == 0);
+    ticking = true;
+    CHECK(frame->waitingOn().find("minimised") == std::string::npos);
+    shown.window->windowTicking = {};
 }
