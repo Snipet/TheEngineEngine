@@ -187,7 +187,7 @@ namespace
                 CHECK(f.slot(i).id == kIds[i] && std::string(f.workspace(i).id()) == kIds[i]);
                 real.showWorkspace(kIds[i]);
                 CHECK(f.shown() == i);
-                CHECK_MSG(f.inspectorPageCount() > 0 || f.unitsShown(), kIds[i]);
+                CHECK_MSG(f.inspectorPageCount() > 0 || !f.nothingLine().empty(), kIds[i]);
                 if (!f.placeholder(i) && std::string(kIds[i]) != "drive")
                     continue;
                 for (int p = 0; p < f.inspectorPageCount(); ++p)
@@ -853,7 +853,8 @@ namespace
         FrameRig rig;
         AppFrame& f = *rig.frame;
         rig.showWorkspace("garage");
-        CHECK(f.unitsShown());                       // the garage has no Spec section: its inspector is the units
+        // The garage has no Spec section: its column says so (not the settings in their place, which SETTINGS could not close).
+        CHECK(!f.unitsShown() && f.inspectorPageCount() == 0 && !f.nothingLine().empty());
         const auto find = [&](const char* title) {
             for (const funkgui::A11yItem& it : rig.host->accessibility())
                 if (it.title == title)
@@ -1651,6 +1652,44 @@ namespace
         rig.host->click(stage.centreX(), stage.centreY());
         rig.host->tick(2);
         CHECK_MSG(!f.keysToText(), "a press on the stage and keysToText() still true");
+        return 0;
+    }
+
+    // SETTINGS opens the settings and closes them on every one of the ten (the owner's report, 29 Nov, 4.7: it stayed
+    // open across GARAGE and DYNO), lit only while they are open; a workspace with nothing of the Spec to set (GARAGE,
+    // DYNO, SCOPE) shows its one line in the column, not the settings in their place.
+    // Fails under: makeInspector falling back to the settings when it made no page (`if (pages_.empty()) unitsPage_ =
+    // true;`): on GARAGE, DYNO and SCOPE the second press then leaves them open.
+    VIEW_TEST(testFrameSettingsToggle, "frame.settings.toggle")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
+        AppFrame& f = *rig.frame;
+        const auto settingsLit = [&] {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title == "Settings" && it.role == funkgui::A11yRole::button)
+                    return it.checked;
+            return false;
+        };
+        int nothing = 0;
+        for (const char* id : kIds)
+        {
+            rig.showWorkspace(id);
+            const std::string w = id;
+            CHECK_MSG(!f.unitsShown() && !settingsLit(), w + ": the settings open on arrival");
+            if (f.inspectorPageCount() == 0)
+            {
+                CHECK_MSG(!f.nothingLine().empty(), w + ": no pages and no line");
+                ++nothing;
+            }
+            CHECK(clickOn(*rig.host, "Settings"));
+            rig.host->tick(3);
+            CHECK_MSG(f.unitsShown() && settingsLit() && f.nothingLine().empty(), w + ": SETTINGS did not open them");
+            CHECK(clickOn(*rig.host, "Settings"));
+            rig.host->tick(3);
+            CHECK_MSG(!f.unitsShown() && !settingsLit(), w + ": SETTINGS did not close them");
+            CHECK_MSG(f.inspectorPageCount() > 0 || !f.nothingLine().empty(), w + ": closed, and neither pages nor the line");
+        }
+        CHECK_MSG(nothing >= 2, "workspaces with nothing to set: " + std::to_string(nothing));   // GARAGE, DYNO, SCOPE today
         return 0;
     }
 

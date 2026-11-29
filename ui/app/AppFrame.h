@@ -146,6 +146,9 @@ namespace tee::ui
         // The settings page (the top bar's SETTINGS; the inspector of a workspace with no Spec section): the audio
         // device, the theme, the units, the keys. unitsShown/showUnits are J2's names for it.
         bool unitsShown() const noexcept { return unitsPage_; }
+        // The column's one line when the shown workspace has nothing of the Spec to set (GARAGE, DYNO, SCOPE) and neither
+        // the settings nor the chat is open; "" otherwise. SETTINGS opens the settings there as everywhere, and closes them.
+        std::string nothingLine() const;
         bool settingsShown() const noexcept { return unitsPage_; }
         void showUnits(bool on);
         void showSettings(bool on) { showUnits(on); }

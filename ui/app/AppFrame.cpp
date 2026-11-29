@@ -803,8 +803,9 @@ namespace tee::ui
                     generated(sectionsOf(shown_));
                 }
             }
-            if (pages_.empty())
-                unitsPage_ = true;   // nothing of the Spec here: the settings
+            // Nothing of the Spec here (GARAGE, DYNO, SCOPE): no pages, and the column says so (nothingLine). Not the
+            // settings in their place: that fallback made SETTINGS unable to close them there (the owner's report, 29 Nov,
+            // 4.7: "it stayed open across Garage and Dyno"; the lead's ruling 19:30).
         }
         if (unitsPage_)
         {
@@ -1040,6 +1041,13 @@ namespace tee::ui
         actionFocus_ = keysLast_ ? id : std::string();
         dirty_ = true;
         return done;
+    }
+
+    std::string AppFrame::nothingLine() const
+    {
+        if (unitsPage_ || chatOpen_ || !pages_.empty())
+            return {};
+        return "Nothing to set here: SETTINGS opens the app's settings.";
     }
 
     bool AppFrame::giveInspectorKeys()
@@ -1769,6 +1777,15 @@ namespace tee::ui
         const std::string head = fitText(c, inspectorHead_, look::kTitle, w - stage.right() - 90.0f);
         c.text(chatOpen_ ? "CHAT" : head.c_str(), stage.right() + 14.0f, stage.y + 11.0f, look::kTitle,
                selection_.empty() || unitsPage_ || chatOpen_ ? p.text : p.selected);
+        // A workspace with nothing of the Spec to set: its line in the column, two lines at most.
+        if (const std::string line = nothingLine(); !line.empty())
+        {
+            const funkgui::Rect room = inspectorRect();
+            const std::size_t cut = line.find(": ");
+            c.text(line.substr(0, cut + 1).c_str(), room.x + 12.0f, room.y + 14.0f, look::kUnit, p.text);
+            if (cut != std::string::npos)
+                c.text(line.substr(cut + 2).c_str(), room.x + 12.0f, room.y + 30.0f, look::kUnit, p.label);
+        }
         if (unitsPage_ && !chatOpen_)
         {
             const funkgui::Rect room = inspectorRect();
