@@ -43,6 +43,15 @@
 
 ## Landed
 
+- **29 Nov 21:29 UTC: `main` = a13b2c9a, the owner's report from a Claude Desktop session, first four items.**
+  Claude Desktop always sees the app's tools (tee-mcp lists them itself, 0.2.4; before, a list asked for while the
+  app was closed stayed empty, "no_tools"); no key drives the car while a text field has the keyboard, so Return in
+  Save As saves, a space types a space and letters no longer shift gears; GARAGE asks before loading a whole build
+  over unsaved changes; a value clicked and left keeps its stored figure (3.308 no longer becomes 3.31), and typing
+  begins with it. Run 46309377245 green on Linux, macOS and Windows. Two macOS reds on the way were tests keeping the
+  inspector's page across the frame's remake (X-082, X-083), mended; one Windows red was a test section outside its
+  platform guard.
+
 - **29 Nov 18:48 UTC: `main` = cf1a87eb, the ENGINE sidebar the owner asked for.** One page with two buttons, FROM
   THE LAYOUT LIST and MY OWN ENGINE; only the rows the engine reads are shown; the size one way at a time (the
   Displacement dial, or bore and stroke), with the displacement, a cylinder's size and bore x stroke read out under
