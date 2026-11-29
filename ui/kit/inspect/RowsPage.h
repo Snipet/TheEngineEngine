@@ -52,6 +52,9 @@ namespace tee::ui
         // The board's focus on the rows, the rows' on the action `id` (the page remade after it was pressed from the
         // keys); false when there is none.
         bool focusAction(const std::string& id);
+        // The board's focus on the rows and the keyboard in the search, its text selected, as the rows' own Cmd/Ctrl+F
+        // (from typing a value, the value kept first; refused, it stays): for a chord the frame takes from anywhere.
+        bool focusSearch();
         // The workspace's other pages' absent fields, for the search's answer (the page's own are always searched).
         void setAbsent(Outline absent) { rows_->setAbsent(std::move(absent)); }
         // Its fields (the tables' among them), and its tables. Its absent entries (fields left out in this state).

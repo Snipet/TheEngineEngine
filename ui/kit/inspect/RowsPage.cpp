@@ -78,6 +78,16 @@ namespace tee::ui
         return rows_->focusAction(id);
     }
 
+    bool RowsPage::focusSearch()
+    {
+        setFocus(0);
+        funkgui::KeyEvent e;
+        e.key = funkgui::Key::character;
+        e.ch = U'f';
+        e.mods.ctrl = true;
+        return Board::key(e);
+    }
+
     bool RowsPage::key(const funkgui::KeyEvent& e)
     {
         if (e.key == funkgui::Key::escape && focus() >= 0 && gestures() != nullptr && rows_->key(e, *gestures()))
