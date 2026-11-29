@@ -3080,6 +3080,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 18:59 UTC, lead: THE BRANCH TIP IS RED ON WINDOWS (card A's 2e23ce1b); `main` is not touched; the order changes.**
+
+- **Run 46296259556, windows-x64, step Build:** `tests/assistant/McpTest.cpp` does not compile: card A's new section
+  ("the list is never empty", from line 1049) sits after the file's `#if !defined(_WIN32)` closes at 1047, and uses
+  `json`, `wire`, `pollfd`, `read`, `close`. The application built and ran there; only the tests' tree failed. Linux
+  and macOS are still running on that tip. Nothing is re-run.
+- **The lead's part:** the lead read the server's code, ran the Linux tests and broke the patch twice, and did not look
+  at where the new cases sat against the file's platform guard. From now on a patch that adds to a file with a
+  platform guard is read for the guard before the word is given; the Linux tier cannot show it.
+- **Fix forward, and one run for three pushes:** card A guards the section (one commit; checked by the build, the
+  assistant's cases and lint) and pushes at once; J2's stored figure goes on top of it; B's typing fix with U1's two
+  on top of that (B's patch read and broken by the lead: `shell.*`, `ui.frame*`, `ui.garage*` 67 of 67; `frame()`
+  made empty fails KeysTypingTest.cpp:214). For this round nobody holds for three started jobs: the run on the last
+  tip is the one the lead reads, and `main` moves to that tip if it is green on all three.
+- `main` stays at cf1a87eb (its own run 46297339134 in progress). The owner has given L's session its permission
+  (L's word, 18:50); L's push still goes last, after `main` holds the three above.
+
 **29 Nov 18:49 UTC, lead: `main` IS AT cf1a87eb (the Engine sidebar); the order behind it.**
 
 - **`main` moved cf8a66c7 -> cf1a87eb at 18:48:48Z**, fast-forward. Run 46294513654 green on all three (Linux
