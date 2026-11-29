@@ -1044,8 +1044,6 @@ TEST_CASE("assistant: a whole build whose file name is not UTF-8 is listed repla
     CHECK(load.value["error"].get<std::string>().find("not valid text") != std::string::npos);
 }
 
-#endif
-
 // ---- the list is never empty (the owner's report, 29 Nov: Claude Desktop said "no_tools" with the app connected) -----
 
 namespace
@@ -1147,3 +1145,5 @@ TEST_CASE("assistant: the app arriving after the list changes nothing in it, and
     for (const json& m : bridge.seen)
         CHECK(m.value("method", "") != "notifications/tools/list_changed");
 }
+
+#endif
