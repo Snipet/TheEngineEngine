@@ -29,6 +29,13 @@
 //     of a failed attempt is kept;
 //   - a turn's limits: the tools' Turn (calls, seconds, result bytes) and the output tokens; one driver at a time
 //     (Claude Desktop's calls refuse the chat while they run, and the other way round).
+//   - compaction on demand (docs/plan/w3-a-compaction.md, the API's compaction-on-demand page): when the last
+//     response's usage (input, both cache counts, output) reached `compactAtTokens`, the owner's next turn first sends
+//     the history so far with a top-level "compaction" member (and without "fallbacks"), beta compact-2026-09-04 alone.
+//     The returned block, kept as it came, replaces the summarized messages, first in what is sent; the last turn is
+//     kept word for word when it follows an assistant message and is small. Every later request carries the beta.
+//     A failure (an error, a 200 without the block) leaves the history whole, says the service's reason once, and the
+//     next try waits for `compactRetryTokens` more.
 //
 // Threads: ChatPort's methods from the frame's (the view's) thread; the turn on a worker of the chat's own.
 #pragma once
@@ -39,6 +46,7 @@
 #include <nlohmann/json.hpp>
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <mutex>
@@ -58,6 +66,14 @@ namespace tee::assistant
     inline constexpr const char* kApiUrl = "https://api.anthropic.com/v1/messages";
     inline constexpr const char* kApiVersion = "2026-10-21";
     inline constexpr const char* kFallbackBeta = "server-side-fallback-2026-07-01";
+    inline constexpr const char* kCompactBeta = "compact-2026-09-04";
+    // The environment variable that sets the compaction trigger, in tokens, for a deliberate check (read once, when
+    // the session is made: docs/handoffs/a-owner-compaction-check.md); below the floor it is raised to it, so that it
+    // cannot fire every turn.
+    inline constexpr const char* kCompactAtVariable = "TEE_CHAT_COMPACT_AT";
+    inline constexpr long long kCompactFloorTokens = 30000;
+    // The trigger from the environment, else `fallback`: a whole positive number of tokens, raised to the floor.
+    long long compactAtFromEnvironment(long long fallback);
 
     // One line of the conversation as the view shows it.
     struct ChatItem
@@ -112,6 +128,9 @@ namespace tee::assistant
         long long turnOutputTokens = 200000;    // output tokens of a turn in all
         int continuations = 5;                  // pause_turn resumes in one turn
         double askSeconds = 300.0;              // the owner's answer to ask_user
+        long long compactAtTokens = 200000;     // the last response's usage that makes the next turn compact first
+        long long compactRetryTokens = 50000;   // after a failed compaction: this much more before the next try
+        std::size_t keepTailBytes = 150 * 1024; // the last turn is kept word for word only when it is this small
         // Why there is no transport, or no key store, in this build (the platform's own words: "the chat by API key is
         // for macOS and Linux in this version"); ready() says it rather than asking for a key it could not keep.
         std::string noTransportWhy;
@@ -163,8 +182,16 @@ namespace tee::assistant
         struct Round;
         void turn(std::string text);
         void turnBody(std::string text);
-        bool round(Round& r, const std::string& requestBody);
+        bool round(Round& r, const std::string& requestBody, const std::string& beta);
         std::string buildRequest() const;
+        // The request's body for these messages: the chat's own, or (compaction) the compaction request's.
+        std::string requestBody(const nlohmann::ordered_json& messages, bool compaction) const;
+        // The history from `from` to `to`, as it is sent (assistant messages echoed). mutex_ held.
+        nlohmann::ordered_json messagesLocked(std::size_t from, std::size_t to) const;
+        // The anthropic-beta header of an ordinary request: with the compaction beta while a block is in the history.
+        std::string betaHeader() const;
+        // Before the owner's message is added: compacts when due. False: the owner stopped it (nothing changed).
+        bool compactIfDue();
         nlohmann::json toolDefinitions() const;
         Result runTool(Turn& t, const std::string& name, const nlohmann::json& input, bool inputValid,
                        const std::string& rawInput);
@@ -193,6 +220,9 @@ namespace tee::assistant
         bool busy_ = false;
         bool clearAfter_ = false;               // clear() during a turn: emptied when it ends
         std::string returned_;                  // for the owner's box (takeReturned)
+        long long lastTotal_ = 0;               // the last whole response's usage: input, both caches, output
+        long long retryAt_ = 0;                 // after a failed compaction: no new try below this
+        bool compactNoticeShown_ = false;       // a failure's notice, once per chat
         void clearLocked();                     // (mutex_ held)
 
         std::atomic<bool> cancel_{false};
