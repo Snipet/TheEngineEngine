@@ -3080,6 +3080,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 19:27 UTC, lead: two proposals ruled (the engine's start and stop; the report's item 9); one item for the next window.**
+
+- **The engine card (card A with B), APPROVED with one change:** `Source::assistant` presses `Action::start` through
+  the Driver as a person's Return does (a tap to start, the hold to stop), a token released on every way out, never
+  against another source holding start ("the owner took the key"), words and no press for already running, stopped
+  or starting, refused in words while the window does not tick (a known limit, said in the manual), the status line
+  naming Claude, tee-mcp 0.2.5. **The change:** NOT refused because a text field has the keyboard: the app's own
+  chat line holds it when the owner asks there. A case for exactly that. Lands after the soak unless read before
+  FROZEN.
+- **The report's item 9 (U1's reads), ruled:** Tab in a typed value goes to the next value, typing (J2), and out of
+  the rows to the inspector's own header, the focus help gone at the next key (U1); SETTINGS could not close on
+  GARAGE, DYNO and SCOPE because a workspace with no pages fell back to the settings page: no fallback (U1);
+  "58 of 40": U1's guard in `BakeStatus.cpp` now (never a count over its total); "Settled": one function in the
+  frame, the status line, and `get_status` through `FrameServices` (U1, card A, B), saying so when the window does
+  not tick.
+- **FOR THE NEXT SIM WINDOW (C, `host/src/Bake.cpp`):** a stage's total is set by `at(stage, total)` and `onPoint`
+  counts every point measured, so the status line reads a count over its total ("Baking the cam 58 of 40");
+  `progress()` hides it, `status()` does not. The count and the total made the same thing. `host/` is gated: not
+  before the window.
+- **What FROZEN means this time:** no code push between L's sim push and the soak's start on the bake's tip. After
+  the soak has started, pushes that touch no gated tree resume; `main` takes the soak's commit first, then the rest.
+
 **29 Nov 19:24 UTC, lead: `main`'s own run green; the three pushes are up, the last tip is 0f31f649.**
 
 - **`main`'s own run on cf1a87eb, 46297339134: green on all three** (Linux 19:06:02, Windows 19:07:00, macOS 19:09:26),
