@@ -207,13 +207,19 @@ namespace
 
 namespace
 {
-    // Each selection's inspector page opens as a page of fields with nothing the reader could not use, names only
-    // fields the build has, and keeps its order; nothing selected leaves the frame's generated pages.
+    // Each selection's inspector page (the sidebar, docs/handoffs/u2-engine-sidebar.md) opens with no note, names only
+    // the fields the engine reads and keeps their order; nothing selected is the whole engine: the two kinds as two
+    // buttons, the size as results.
     VIEW_TEST(testEngineInspector, "engine.inspector")
     {
         StageRig rig(tee::ui::makeEngineWorkspace, 1100, 700, 1.0f);
         auto& sel = rig.demo.selection;
-        CHECK(rig.ws->inspectorPage().empty());
+        {
+            const std::string whole = rig.ws->inspectorPage();
+            CHECK(whole.find("action \"toPreset\" \"FROM THE LAYOUT LIST\"") != std::string::npos);
+            CHECK(whole.find("action \"toCustom\" \"MY OWN ENGINE\"") != std::string::npos);
+            CHECK_MSG(whole.find("result \"Displacement\" \"5.73 L . 5733 cc\"") != std::string::npos, whole);
+        }
         const auto open = [&](const char* path, const char* picture) {
             sel.select(path);
             const std::string gui = rig.ws->inspectorPage();
@@ -228,18 +234,21 @@ namespace
             return tee::ui::fieldsOfGui(rig.demo.doc, gui);
         };
         const std::vector<int> geo = open("engine.bore", "engine.inspector.cylinder");
-        // the demo's: bore, stroke, rod, compression, flywheel, friction; the hook's piston and rod masses
-        std::vector<std::string> names;
-        for (int f : geo)
-            names.push_back(rig.demo.doc.info(f).path);
-        // (in the document's order: the demo's own, then the masses ENGINE's hook adds)
-        CHECK(names.size() == 8 && names[0] == "engine.bore" && names[1] == "engine.stroke" && names[2] == "engine.rod"
-              && names[3] == "engine.compression" && names[4] == "engine.flywheel" && names[5] == "engine.friction"
-              && names[6] == "engine.pistonMass" && names[7] == "engine.rodMass");
+        const auto names = [&](const std::vector<int>& fields) {
+            std::string t;
+            for (int f : fields)
+                t += rig.demo.doc.info(f).path + " ";
+            return t;
+        };
+        // the demo is sized by its bore and stroke (it has no custom switch): those, and the compression; no displacement
+        // dial (the size is worked out: a result)
+        CHECK_MSG(names(geo) == "engine.bore engine.stroke engine.compression ", names(geo));
+        // the block: the layout it is based on, its cylinders, its cycle (card T's, through the hook)
         const std::vector<int> lay = open("engine.layout", "engine.inspector.layout");
-        CHECK(lay.size() == 3);   // the layout menu, the cycle (card T's, through the hook) and the demo's cylinders
+        CHECK_MSG(names(lay) == "engine.layout engine.cylinders engine.cycle ", names(lay));
+        // a cylinder of the demo, which has no per-cylinder fields: words, no control
         const std::vector<int> cyl = open("engine.cylinder[2]", "engine.inspector.cylinder3");
-        CHECK(cyl.size() == 1 && rig.demo.doc.info(cyl[0]).path == "engine.layout");
+        CHECK_MSG(cyl.empty(), names(cyl));
         return 0;
     }
 }

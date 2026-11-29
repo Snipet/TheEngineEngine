@@ -3080,6 +3080,37 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 18:23 UTC, lead: THE ENGINE SIDEBAR STACK IS PUSHED (cf1a87eb, by J2 on the lead's word); what waits behind it.**
+
+- **cf1a87eb** = the tip e376254d + J2's kit (780668ad) + U1's four (2ba6e0c4) + J2's five follow-ups (6962c103) +
+  U2's five (7064cb7d), each as its author's; outside `docs/` identical to the tree J2's tier ran on (603 of 603,
+  first run). Gated trees unchanged (sim 22314cde, host ef1715f6, tools 7c3e4d59). Run 46294513654, three jobs
+  started 18:18:59Z. The word was given on: that tier; valgrind 0 errors on `build.engine.` (seven cases); U2's three
+  crash loops (150 runs on three trees, no crash). **X-081 stays open:** one segfault in `tee-ui-build-tests all` at
+  about 16:3x on a tree being built beside the loop, not reproduced, not understood. `main` moves when the three
+  jobs are green; then the lead reads `main`'s own run.
+- **Code pushes still go on the lead's word.** Waiting, in this order as each is ready:
+  1. **J2: a defect found reading for the report** (in `main` today): a click on a value box and a click away rounds
+     the stored value to its shown decimals. Ruled first, on its own: typing begins with the stored figure, and
+     unchanged text writes nothing.
+  2. **Card A: the tool list never empty** (`a-tee-mcp-lists.patch` afaccbe6 read and broken by the lead: 34 of 34; the
+     list one tool short fails McpTest.cpp:389, :467, :856, :1093, :1121; the app's end drifting fails :1110) plus the
+     lead's ask, done locally: tee-mcp looks for the app every 2 s once initialized, so the app's "Connected" shows as
+     before. Item 2's order ruled: the units' words, arrays of numbers, the Fit end to end; then the bake's state and
+     a wait; no duplicate, delete or discard flag.
+  3. **B with U1: no key drives while a text entry has the keyboard, and GARAGE's LOAD asks.** B's break reproduces
+     the owner's report point by point (the name "V8e", the handbrake at 0.33, E shifting, Return starting).
+     **U1's half fails in the lead's tree on the final stack** (`ui.frame.keys.text`, FrameTests.cpp:1523: the row it
+     presses is under the fold on U2's page; U1 ran it without that page): back with U1. One push, B's, after that.
+  4. **L: Places B, patch 2** (`l-x065-b-lookahead-2.patch` 0bc8ba3e: the fade of a listener switched in, gated by
+     `sounded`). Read and broken: 24 of 24; the Places path never setting `sounded` fails ListenerTest.cpp:679; **the
+     fade taken off the Places path fails nothing**: a case for that direction at the Tailpipe camera, or the fade out
+     of that path, asked of L. L's push needs the lead's go AND the owner's permission in L's session.
+- **The steward's 17 copies on L's patch 1, both trees (old v new of 17):** the three shifts X's play drew are
+  sometimes-rows, none separable (L2 5 v 7, L3 1 v 2, L4 6 v 9); L1 before the cure 2 v 8 (p 0.057). Cured to 0 of 17:
+  X-065a (4 v 0), X-074's cut, X-077's lift, X-030. X-041 15 v 1. L1 is run again on patch 2; the rest carry over
+  after the steward's own bit-for-bit check on a row that never switches. X's `Known.h` change follows as a patch file.
+
 **29 Nov 17:53 UTC, lead: the flip row's mechanism (the lead's reading was wrong); rulings on the report's first items.**
 
 - **The flip row on L's patch, measured by L** (nine variants at nominal, each on a frozen tree). The flip at 6.5 s

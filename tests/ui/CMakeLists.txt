@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
   fieldport fieldparams page.generated gui.auto gui.widgets page.split
   display.tail
   gui.element page.array
-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard
+  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent
   textfield.draft look.error page.array.narrow)
 foreach(_t IN LISTS TEE_UI_TESTS)
   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
@@ -121,7 +121,23 @@ if(TARGET tee_ui_build)
   # One CTest test for them all (the lead's decision, 2026-11-24: sim/ compiled once a process, not once a case; the
   # rig reset between cases); the nightly ui.build.reverse runs them last first. TEE_BUILD_TESTS (the names) is kept
   # for the reader: each case's name is in the log.
-  add_test(NAME ui.build COMMAND tee-ui-build-tests all)
+  # Groups of their own (the lead's ruling, 29 Nov: U2's ENGINE sidebar cases brought ui.build to 29.4 s of its 30 s
+  # cap): each prefix's cases run as ui.<prefix> and ui.build leaves them out, once a case of the group exists.
+  set(TEE_BUILD_GROUPS "build.engine")
+  set(_tee_build_except "")
+  foreach(_g IN LISTS TEE_BUILD_GROUPS)
+    set(_has FALSE)
+    foreach(_t IN LISTS TEE_BUILD_TESTS)
+      if(_t MATCHES "^${_g}\\." AND NOT _t MATCHES "\\.pictures$")
+        set(_has TRUE)
+      endif()
+    endforeach()
+    if(_has)
+      list(APPEND _tee_build_except --except "${_g}.")
+      add_test(NAME ui.${_g} COMMAND tee-ui-build-tests --group "${_g}.")
+    endif()
+  endforeach()
+  add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
   add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse)
   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little

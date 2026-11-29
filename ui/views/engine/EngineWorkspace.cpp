@@ -7,6 +7,7 @@
 #include "views/engine/EngineWorkspace.h"
 
 #include "views/engine/EngineModel.h"
+#include "views/engine/EngineSidebar.h"
 #include "views/engine/PageText.h"
 #include "views/engine/StageDraw.h"
 #include "views/engine/TwoStroke.h"
@@ -16,6 +17,7 @@
 #include "kit/widgets/Basic.h"
 
 #include <algorithm>
+#include <functional>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -164,70 +166,57 @@ namespace tee::ui
         std::string inspectorPage() const override
         {
             const std::string& s = ctx_.selection.path();
-            // the field's path in this build: the branch's, else the standalone's or the demo's (never both)
-            const auto both = [&](EF f, int i = -1) {
-                std::vector<std::string> v;
-                if (std::string x = fieldPath(ctx_.doc, f, i); !x.empty())
-                    v.push_back(std::move(x));
-                return v;
+            // the sidebar (EngineSidebar.h; docs/handoffs/u2-engine-sidebar.md): only what the engine reads, the size as
+            // a result, the two kinds of engine as two buttons; the build's oddities in amber under it
+            const Model& md = model();
+            std::vector<std::string> amber;
+            if (md.refused)
+                amber.push_back(std::string(md.rotaryKept ? "THIS TWO-STROKE WAS REFUSED: THE ROTARY RUNS AS ITSELF, A FOUR-STROKE-EQUIVALENT ROTARY"
+                                                          : "THIS CUSTOM LAYOUT WAS REFUSED: THE ENGINE IS RUNNING THE LAYOUT DIAL'S INSTEAD")
+                                + (md.why.empty() ? std::string() : " (" + md.why + ")"));
+            std::vector<std::string> geometry;
+            for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
+                geometry.push_back(w.text);
+            const auto withAmber = [](std::string gui, const std::vector<std::string>& lines) {
+                std::string add;
+                for (const std::string& w : lines)
+                    for (const std::string& line : pages::lines(w))
+                        add += " label " + pages::quoted(line) + " size=small color=yellow ;";
+                const std::size_t open = gui.find('{');
+                return open == std::string::npos || add.empty() ? gui : gui.insert(open + 1, add);
             };
-            const auto cat = [](std::vector<std::vector<std::string>> parts) {
-                std::vector<std::string> v;
-                for (auto& p : parts)
-                    v.insert(v.end(), p.begin(), p.end());
-                return v;
-            };
-            const Layout& l = model().layout;
+            if (s.empty())
+            {
+                std::vector<std::string> all = amber;
+                if (!refusal_.empty())
+                    all.insert(all.begin(), refusal_);
+                all.insert(all.end(), geometry.begin(), geometry.end());
+                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::all), all);
+            }
             if (s == "engine.layout")
-            {
-                pages::Section layoutSec{ "LAYOUT", cat({ both(EF::layout), both(EF::custom), both(EF::cycle) }) };
-                if (model().refused)
-                    layoutSec.warnings.push_back(std::string(model().rotaryKept
-                                                     ? "THIS TWO-STROKE WAS REFUSED: THE ROTARY RUNS AS ITSELF, A FOUR-STROKE-EQUIVALENT ROTARY"
-                                                     : "THIS CUSTOM LAYOUT WAS REFUSED: THE ENGINE IS RUNNING THE LAYOUT DIAL'S INSTEAD")
-                                                 + (model().why.empty() ? std::string() : " (" + model().why + ")"));
-                std::vector<std::string> banks;
-                for (int b = 0; b < kMaxBanks; ++b)
-                    for (const std::string& x : both(EF::bankAngle, b))
-                        banks.push_back(x);
-                return pages::page(ctx_.doc,
-                                   { layoutSec,
-                                     { "TWO-STROKE", l.twoStroke ? std::vector<std::string>{ "engine.tsCylinders", "engine.tsFiring" }
-                                                                 : std::vector<std::string>{} },
-                                     { "CUSTOM LAYOUT", cat({ both(EF::cylinders), both(EF::rotors), banks }) },
-                                     { "LIMITS", { "engine.idleTrim", "engine.redlineTrim", "engine.redlineSpeed", "engine.rough" } } },
-                                   "THE PRESETS ARE THE LAYOUT MENU; CUSTOM PLACES EACH CYLINDER");
-            }
+                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::layout), amber);
             if (const int k = selectedCylinder(); k >= 0)
-            {
-                const std::string title = "CYLINDER " + std::to_string(k + 1);
-                std::string note = l.custom ? "" : "THIS CYLINDER STANDS WHERE THE LAYOUT PUTS IT; CUSTOM MOVES IT";
-                return pages::page(ctx_.doc,
-                                   { { title, cat({ both(EF::bank, k), both(EF::pin, k), both(EF::fireRev, k), both(EF::place, k) }) },
-                                     { "LAYOUT", cat({ both(EF::layout), both(EF::custom) }) } },
-                                   note);
-            }
+                return sidebarPage(ctx_.doc, ctx_.units, SidebarPart::cylinder, k);
             if (s == "engine.bore")
-            {
-                pages::Section cylinder{ "CYLINDER", cat({ both(EF::displacement), both(EF::boreStroke), both(EF::bore), both(EF::stroke),
-                                                           both(EF::rod), both(EF::compression) }) };
-                pages::Section masses{ "MOVING MASSES", cat({ both(EF::pistonMass), both(EF::rodMass), both(EF::rodRecip), both(EF::flywheel),
-                                                              { "engine.flywheel", "engine.balance1", "engine.balance2" } }) };
-                // the build's oddities, in amber words under the fields they concern
-                const Model& md = model();
-                for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
-                    (w.fields.front() == EF::pistonMass ? masses : cylinder).warnings.push_back(w.text);
-                return pages::page(ctx_.doc,
-                                   { cylinder, masses,
-                                     { "BURN AND SCAVENGING", md.layout.twoStroke
-                                                                  ? std::vector<std::string>{ "engine.tsSpark", "engine.tsBurnDur", "engine.tsAfr",
-                                                                                              "engine.tsMixing", "engine.tsShortCircuit" }
-                                                                  : std::vector<std::string>{} },
-                                     { "FRICTION", { "engine.friction", "engine.fricConst", "engine.fricPeak", "engine.fricSpeed",
-                                                     "engine.fricSpeed2", "engine.fricBearing", "engine.frictionValvetrain", "engine.alternator",
-                                                     "engine.airCon" } } });
-            }
+                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::size), geometry);
             return {};
+        }
+
+        // The page moves with the build's kind and size (its results, its buttons' lit one and words) and the refusal.
+        std::uint64_t inspectorKey() const override
+        {
+            return sidebarKey(ctx_.doc) ^ (model().refused ? 0x9e3779b97f4a7c15ull : 0ull)
+                 ^ (std::hash<std::string>{}(refusal_) * 0x100000001b3ull);
+        }
+
+        // A button of the page pressed (U1's Workspace::inspectorAction, called inside the frame's one gesture: one undo
+        // step). A refusal writes nothing and says why on the page until the next press.
+        bool inspectorAction(const std::string& id) override
+        {
+            std::string why;
+            const bool done = sidebarAction(ctx_.doc, id, &why);
+            refusal_ = done ? std::string() : (why.empty() ? std::string("NOT DONE") : why);
+            return done;
         }
 
         // The selected cylinder (0-based), -1: none.
@@ -334,6 +323,7 @@ namespace tee::ui
             Layout layout;
             Cylinder cyl;
             Derived derived;
+            EngineSize size;                       // as the model works it out (sizeOf): every size shown is this
             double liftIn = kNaN, liftEx = kNaN;   // m, the valves' full lifts when the build says
             // The Reference valvetrain (valve.model 0) has no lift in metres, only a share of full lift over its events
             // (N1, 26 Nov, X-050: sim/core/cylinder.fm); the lab's inLift/exLift are not its, so none is given.
@@ -392,6 +382,8 @@ namespace tee::ui
                     limiterFromTelemetry_ = std::isfinite(lim);
                 }
                 model_.derived = derive(model_.layout, model_.cyl, lim);
+                model_.size = sizeOf(ctx_.doc);
+                model_.derived.displacement = model_.size.total;
                 model_.liftIn = fieldValue(ctx_.doc, FieldPath{ "valve.inLift", "valve.intakeLift" });
                 model_.liftEx = fieldValue(ctx_.doc, FieldPath{ "valve.exLift", "valve.exhaustLift" });
                 // The lab's Scope gives a lift as a share of the taller of the two stages' cams (valvetrain.fm
@@ -635,7 +627,27 @@ namespace tee::ui
             char head[96];
             std::snprintf(head, sizeof head, "%s, %d %s", l.name.c_str(), l.rotors > 0 ? l.rotors : l.n,
                           l.rotors > 0 ? (l.rotors == 1 ? "rotor" : "rotors") : (l.n == 1 ? "cylinder" : "cylinders"));
-            put(c, head, in.x, in.y - 2.0f, lk::kNumberS, p.value);
+            // the displacement beside it, as the model works it out (sizeOf), in litres and cc; shorter where the line
+            // would reach FIRING (the cc, then the litres, left out)
+            const int nowFiring = firingNow(l, a1);
+            std::string firesText = nowFiring < 0 ? "-" : std::to_string(nowFiring + 1);
+            if (l.rotors > 0 && nowFiring >= 0)
+                firesText = "rotor " + std::to_string(nowFiring / 3 + 1) + ", face " + std::to_string(nowFiring % 3 + 1);
+            const float room = in.w - c.textWidth(firesText.c_str(), lk::kNumberS) - c.textWidth("FIRING", lk::kCaps) - 20.0f;
+            std::string headText = head;
+            if (m.size.known())
+            {
+                char full[48], litres[24];
+                std::snprintf(full, sizeof full, " . %.2f L (%.0f cc)", m.size.total * 1000.0, m.size.total * 1.0e6);
+                std::snprintf(litres, sizeof litres, " . %.2f L", m.size.total * 1000.0);
+                for (const char* add : { full, litres })
+                    if (c.textWidth((std::string(head) + add).c_str(), lk::kNumberS) <= room)
+                    {
+                        headText += add;
+                        break;
+                    }
+            }
+            put(c, headText, in.x, in.y - 2.0f, lk::kNumberS, p.value);
             const int now = firingNow(l, a1);
             std::string fires = now < 0 ? "-" : std::to_string(now + 1);
             if (l.rotors > 0 && now >= 0)
@@ -768,13 +780,15 @@ namespace tee::ui
             };
             const Cell cells[] = {
                 { "DISPLACEMENT", number(Quantity::volume, d.displacement), u.unit(Quantity::volume).name,
-                  m.layout.rotors > 0 ? "a rotary: see the dial" : std::to_string(m.layout.n) + " x pi/4 B^2 S" },
+                  m.size.kind == SizeKind::rotary ? std::to_string(m.size.count) + " rotors x a chamber"
+                                                  : std::to_string(m.size.count) + " x pi/4 B^2 S" },
                 { "BORE / STROKE", fmt(d.boreStroke, "%.2f"), "", d.boreStroke > 1.0 ? "oversquare" : d.boreStroke < 1.0 ? "undersquare" : "B / S" },
                 { "ROD / STROKE", fmt(d.rodRatio, "%.2f"), "", m.cyl.rodDerived ? "rod 3.3 r, the reference's" : "L / S" },
                 { "MEAN PISTON SPEED", pistonSpeedText(d.pistonSpeed, imperial), imperial ? "ft/min" : "m/s", lim },
                 { "COMPRESSION", fmt(d.compression, "%.1f"), ": 1", "the build's ratio" },
-                { "SWEPT A CYLINDER", number(Quantity::volume, m.cyl.known() ? m.cyl.swept() : kNaN),
-                  u.unit(Quantity::volume).name, m.cyl.boreDerived ? "from size and B / S" : "pi/4 B^2 S" },
+                { m.size.kind == SizeKind::rotary ? "A CHAMBER" : "SWEPT A CYLINDER", number(Quantity::volume, m.size.swept),
+                  u.unit(Quantity::volume).name,
+                  m.size.kind == SizeKind::rotary ? "the size dial over two" : m.size.byBoreStroke ? "pi/4 B^2 S" : "from size and B / S" },
             };
             const int cols = in.w > 420.0f ? 3 : 2;
             const int rows = (static_cast<int>(std::size(cells)) + cols - 1) / cols;
@@ -1473,6 +1487,7 @@ namespace tee::ui
         bool scopeRead_ = false;
         std::uint32_t scopeVersion_ = 0;
         // the build's engine, by the document's revision
+        std::string refusal_;   // why the last press of a page button was refused ("": it was done)
         mutable Model model_;
         mutable std::uint64_t modelRevision_ = 0;
         mutable bool modelMade_ = false, limiterFromTelemetry_ = false;

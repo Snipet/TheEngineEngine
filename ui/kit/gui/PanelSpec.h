@@ -119,6 +119,12 @@ namespace tee::ui
         widget                                                                   // J2: a widget its owner makes (plot, gauge,
                                                                                  // map, curve, bar, lamp): GuiNode::widget
     };
+    // J2 (29 Nov, U2's ENGINE sidebar): what a label is on an inspector page (Outline, Rows). A note (the default); a
+    // result (`result "Displacement" "1.98 L"`: read-only, neutral ink); an action (`action "toCustom" "MY OWN ENGINE"
+    // lit=1 help="..."`: a button that calls the workspace, RowsPage::setOnAction); a field not shown in this state
+    // (`absent "engine.bore" "why"`: no row, the search answers it with its reason). Every other renderer draws a result
+    // or an action as a label (its text) and an absent field as nothing (a spacer).
+    enum class GuiRole : uint8_t { note, result, action, absent };
     enum class GuiAlign : uint8_t { stretch, start, center, end };              // across a container's direction
     enum class GuiJustify : uint8_t { start, center, end, between, around };    // along it, when there is room
     enum class GuiSize : uint8_t { small, medium, large };
@@ -218,6 +224,10 @@ namespace tee::ui
         std::string widget;                                 // J2: a widget's element (plot, gauge, map, curve, bar, lamp);
                                                             // `file` is what it shows (a Spec path, a telemetry name) and
                                                             // `text` its label=
+        GuiRole role = GuiRole::note;                       // J2: a label's (or an absent spacer's) role on a page
+        std::string value;                                  // a result's value; an action's id; an absent field's path
+        std::string help;                                   // an action's hover help (one line)
+        bool lit = false;                                   // an action in force (the workspace's page says lit=1)
         bool operator==(const GuiNode&) const = default;
     };
 

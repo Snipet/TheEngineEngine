@@ -446,15 +446,26 @@ namespace tee::ui
         // widgets and dotted field paths. "" (the default): the frame's generated pages for the selection's fields,
         // or for sections() when nothing is selected or the selection has no fields.
         virtual std::string inspectorPage() const { return {}; }
+        // sectionNotes() and sectionOmits() reach the frame's GENERATED pages only: a workspace's own page (inspectorPage())
+        // carries its own lines and leaves out its own rows.
         // Lines in words for the frame's generated page of a section of sections() (when inspectorPage() is ""), amber,
         // under its fields: what a field does or does not do in this build (U1, 26 Nov: the cam dial a Lab build does not
         // read). None (the default): none.
         virtual std::vector<std::string> sectionNotes(const std::string& /*section*/) const { return {}; }
         // Fields of a section the frame's generated page leaves out in this build: read by nothing, so no row a person
         // could touch to no effect (the lead, 26 Nov: the cam dial a Lab piston build does not read). Paths; none: none.
+        // The page says so itself: an `absent` line for each (J2's element: the search answers it), which is what
+        // AppFrame::fieldsNotRead counts. A workspace's OWN page writes its own `absent "path" "reason"` lines: one
+        // statement of each fact, on the page, with its reason (the lead and J2, 29 Nov).
         virtual std::vector<std::string> sectionOmits(const std::string& /*section*/) const { return {}; }
+        // A press on an action row of its own page (J2's `action "id" "LABEL"` element, through RowsPage::setOnAction):
+        // do it. The frame opens one gesture around the call, so all it writes is ONE step of undo (Build::undoStep); to
+        // refuse, write nothing (no step) and say why in the page's own text (moving inspectorKey()). The frame then makes
+        // the inspector again on the same page. True: done. Default: no actions.
+        virtual bool inspectorAction(const std::string& /*id*/) { return false; }
         // Moves when what inspectorPage(), sectionNotes() or sectionOmits() give would change though the selection did not
-        // (a value elsewhere decides them: VALVES' valve.model): the frame makes the inspector again. Default: never.
+        // (a value elsewhere decides them: VALVES' valve.model): the frame makes the inspector again, on the same page
+        // where it still has it. Default: never.
         virtual std::uint64_t inspectorKey() const { return 0; }
         // Whether the dyno ribbon is under the inspector (not on DYNO and DRIVE).
         virtual bool ribbon() const { return true; }

@@ -31,6 +31,17 @@ namespace tee::ui
         ++revision_;
     }
 
+    bool Panes::giveKeys(const funkgui::Panel* panel)
+    {
+        for (std::size_t i = 0; i < panes_.size(); ++i)
+            if (panes_[i].panel == panel && panel != nullptr)
+            {
+                keys_ = static_cast<int>(i);
+                return true;
+            }
+        return false;
+    }
+
     int Panes::at(float x, float y) const
     {
         for (std::size_t i = 0; i < panes_.size(); ++i)

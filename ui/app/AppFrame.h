@@ -68,6 +68,7 @@ namespace tee::ui
         std::string promise;
         std::string package;
         bool ribbon = true;
+        WorkspaceFactory make = nullptr;   // the slot's own workspace (a test's frame); none: the registered one, else a placeholder
     };
     // The ten of ui-design.md section 3, in the rail's order.
     std::vector<WorkspaceSlot> defaultSlots();
@@ -217,6 +218,19 @@ namespace tee::ui
         // Every field an inspector page shows a control or a widget for, by the document's index, over every workspace
         // with nothing selected (it shows each in turn and comes back): every field that is not hidden must be in it.
         std::vector<int> fieldsShown();
+        // Every field an inspector page says is absent in the build as it is now (J2's `absent "path" "reason"` lines: a
+        // workspace's own page writes them, the generated pages write one for each sectionOmits() path), by the document's
+        // index, over every workspace with nothing selected (each shown in turn, as fieldsShown): such a field needs no row.
+        std::vector<int> fieldsNotRead();
+        // A press on the inspector's action row `id` (J2's `action` element, RowsPage::setOnAction): the shown workspace's
+        // inspectorAction, in one gesture (one step of undo, none when it writes nothing). The inspector is made again on
+        // the frame's next tick, on the same page, never inside this call (the press comes from inside the page's own
+        // handlers: J2's seam); pressed from the keys, the keys go back to the action's row. True: the workspace did it.
+        bool inspectorAction(const std::string& id);
+        bool inspectorActionPending() const noexcept { return actionRemake_; }
+        // The keys to the inspector's page (as a Tab into it gives them); false when it has none.
+        bool giveInspectorKeys();
+        bool inspectorHasKeys() const { return panes_->hasKeys(inspectorPane()); }   // and whether it has them
 
         // How many frames were drawn (draw() calls), and whether one is wanted now.
         int drawCount() const noexcept { return draws_; }
@@ -253,6 +267,11 @@ namespace tee::ui
         void makeWorkspaces();
         void makeCockpit();
         void makeInspector();                                // the pages for the current workspace and selection
+        void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
+        bool actionRemake_ = false;                          // an action row was pressed: the inspector again at the tick
+        std::string actionFocus_;                            // ... and the keys back on that action (pressed from the keys)
+        bool keysLast_ = false;                              // the last input was a key (not a press)
+        int homeWorkspace() const;                           // ENGINE's index (else 0): rest_'s pages go there
         void placeInspector();
         void setPanes();
         int tabRows() const noexcept;

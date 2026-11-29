@@ -561,6 +561,23 @@ namespace tee::ui
                     break;
                 k = e + 1;
             }
+            // J2 (29 Nov): `absent "engine.bore" "why"` names a field the page leaves out: not one it binds.
+            if (gui.substr(i, k - i) == "absent")
+            {
+                std::size_t a = k;
+                while (a < gui.size() && (gui[a] == ' ' || gui[a] == '\t'))
+                    ++a;
+                if (a < gui.size() && gui[a] == '"')
+                {
+                    const std::size_t q1 = gui.find('"', a + 1);
+                    i = q1 == std::string_view::npos ? gui.size() : q1 + 1;
+                    continue;
+                }
+                while (a < gui.size() && (nameChar(gui[a]) || gui[a] == '.' || gui[a] == '[' || gui[a] == ']'))
+                    ++a;
+                i = a;
+                continue;
+            }
             if (const int f = doc.find(gui.substr(i, k - i)); f >= 0)
                 want[static_cast<std::size_t>(f)] = true;
             i = k;

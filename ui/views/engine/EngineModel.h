@@ -172,6 +172,43 @@ namespace tee::ui::engine
     };
     Cylinder cylinderOf(const FieldDoc& doc, const Layout& l);
 
+    // ---- the size, as the simulator works it out ----------------------------------------------------------------------
+    // One function for every figure of the engine's size the interface shows (the sidebar's result, the block's title
+    // line, DERIVED), so none can disagree with another or with the model. Mirrors sim/engine.fm configure() 407-414
+    // (each cylinder's swept volume from the SIZE dial over the count, or a custom engine's bore and stroke when both
+    // are above 0, held to 30 cc..5 L; a rotary's chamber the dial over two), bsOf() and boreStroke() (the bore and
+    // stroke from the swept volume and the ratio: the dial's 0.5..2, a custom engine's 0.3..3), core/work.fm (a rotor's
+    // three faces count as two cylinders: the four-stroke equivalent) and card T's two-stroke (tsCylinders of the
+    // cylinder above). Two of the model's ways are kept as they are (the lead's X-079, X-080): a custom rotary's chamber
+    // is the dial over two whatever its rotors, and a two-stroke sized by the dials divides by the custom Cylinders.
+    enum class SizeKind
+    {
+        none,           // no size in this document (no displacement field, no bore and stroke)
+        preset,         // the layout dial's engine: the SIZE and BORE / STROKE dials
+        customDials,    // a custom piston engine with bore or stroke 0: the dials, over its own cylinders
+        customBore,     // a custom piston engine sized by its bore and stroke
+        rotary,         // a rotary (the dial's Rotary, or custom with rotors): the SIZE dial, two chambers
+        twoStroke,      // card T's two-stroke (custom, cycle 1, no rotors)
+    };
+    struct EngineSize
+    {
+        SizeKind kind = SizeKind::none;
+        bool custom = false;        // engine.custom as the model reads it
+        bool byBoreStroke = false;  // the cylinder is the custom bore and stroke (else the dials)
+        bool refused = false;       // a custom geometry the model refuses: the dial's table's count runs (X-001)
+        int count = 0;              // cylinders (a two-stroke's tsCylinders; a rotary's rotors)
+        double swept = kNaN;        // m^3: a cylinder's swept volume (a rotary's: a chamber's)
+        double total = kNaN;        // m^3: the headline: count x swept (a rotary: rotors x chamber, the makers' way)
+        double fourStroke = kNaN;   // m^3: a rotary counted as a four-stroke (two chambers a rotor); else total
+        double bore = kNaN, stroke = kNaN;   // m, as the model works them (NaN for a rotary)
+        double dial = kNaN;         // m^3: the Displacement dial when it is the input (sized by the dials), else NaN
+        bool known() const noexcept { return std::isfinite(total) && total > 0.0; }
+    };
+    EngineSize sizeOf(const FieldDoc& doc);
+    // The size in words for a person: "1.98 L . 1984 cc", with cubic inches when `ci` ("5.73 L . 5733 cc . 350 ci").
+    std::string litresText(double m3, bool ci);
+    inline constexpr double kSweptMin = 3.0e-5, kSweptMax = 5.0e-3;   // engine.fm: each cylinder 30 cc..5 L
+
     // The slider-crank: the piston's distance down from top dead centre at crank angle `deg` (0: top), m.
     double pistonDrop(double deg, double radius, double rod);
 

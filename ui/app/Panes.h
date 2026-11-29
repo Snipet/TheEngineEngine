@@ -27,6 +27,10 @@ namespace tee::ui
         // The panes now (the owner's, at every layout and switch); a press in progress on a pane that went is ended.
         void set(std::vector<Pane> panes);
         const std::vector<Pane>& panes() const noexcept { return panes_; }
+        // The keys to `panel`'s pane (one remade where the keys were: the inspector after an action row's press); false
+        // when no pane holds it. A pane with the keys has the next key, Tab included.
+        bool giveKeys(const funkgui::Panel* panel);
+        bool hasKeys(const funkgui::Panel* panel) const { return panel != nullptr && pane(keys_) == panel; }
 
         // funkgui::Panel
         void attach(funkgui::HostServices& host) override { host_ = &host; }
