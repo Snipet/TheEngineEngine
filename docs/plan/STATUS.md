@@ -43,6 +43,15 @@
 
 ## Landed
 
+- **29 Nov 09:05 UTC: `main` moved `7d2d91b9..f4788590`.** For the app: the Claude Desktop link ends a call before it
+  answers it (card A; a call could read as still running just after its answer, and a cancel in that gap was told it
+  had cancelled a finished call). For the tests: the combo judge as ruled after the red soak of 28 Nov (every scenario
+  judged against a reference of its own script; the bound `max(2 x lowest, highest)` of five copies; a missing event
+  read by time for the script's events and against the reference's worst event for the run's; one construction for
+  every reference, the targets' baselines included; the control rule), with its pins and `docs/testing.md`. Gate: run
+  46233870799 green on Linux, macOS and Windows; the soak by hand, run 46233999457, green: 2695 rows, 0 over that
+  `Known.h` lacks, 126 held, 139 of 251 records silent. Gated trees unchanged (sim 22314cde, host ef1715f6, tools
+  7c3e4d59). The record: `docs/plan/integration-queue.md`, FREEZE STATE.
 - **28 Nov 22:54 UTC: `main` HOLDS at 7d2d91b9; the restated judge (X-068) is on the branch only, and its first soak is
   red.** Run 46190870701 on 7c9f9b44: three platforms green, the soak 21 combo rows FAILED outside `Known.h` (of 2695;
   116 held). The sim tree is unchanged, so these are rows of the new judge: 14 in scenarios never read under it before

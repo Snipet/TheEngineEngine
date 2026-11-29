@@ -3080,6 +3080,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 09:06 UTC, the lead: THE SOAK UNDER THE RULED JUDGE IS GREEN; `main` MOVED `7d2d91b9..f4788590` at 09:05:55Z.**
+- **The soak**: run 46233999457 (by hand) on f4788590, `linux-x64-soak` success, 06:33:26 to 09:01:13Z. Read by the
+  steward and again by the lead from the kept log (`tests-linux-x64-soak`): **2695 combo rows, 0 FAILED**, 2569 ok, 126
+  "ok (known findings only)"; no row judged against another script; 226 "Test Passed", none failed, no timeout.
+  **Silent records 139 of 251** (42 lines): X's prediction exactly. Fallbacks: 256 rows by time (540 under the first
+  restatement), 290 to any event, none to the whole run; 56 of 371 reference lines "(raised)". X's prediction of 0 rows
+  over that `Known.h` lacks: RIGHT.
+- **The wall was WRONG for everyone, and the cause is the runner**: 8867 s for the job, 8710 s in Test, against 5154 s
+  (X: plus or minus 300). The steward's ratios of per-test medians (tests over 30 s): against the 5154 s soak, tests
+  nobody touched ran 1.75 times as long (host.sim.nightly 621 to 1137 s) and combo 1.61 times; against the slow runner
+  of 73924cf3, 1.01 and 1.07. So: the slow-runner class again, and the ruled judge adds about 7 % to combo at most (an
+  estimate; tonight's scheduled soak measures it). The lead waited through three check-ins unable to tell slow from
+  hung, since a running job's log cannot be read; a test's own 7200 s limit and the job's 240 min bound a hang.
+- **The gate, read by the lead before the move**: run 46233870799 on f4788590: Linux, macOS and Windows success; the
+  soak above; gated trees unchanged (sim 22314cde, host ef1715f6, tools 7c3e4d59); f4788590 descends from 7d2d91b9.
+  `git push origin f4788590...:refs/heads/main` printed `7d2d91b9..f4788590`.
+- **What `main` gained**: for the app, card A's link fix (a Claude Desktop call is ended before it is answered:
+  `assistant/src/McpLink.cpp`); for the tests, the judge as ruled (own references, `max(2 x lowest, highest)`, the
+  fallback by kind of event, the strict own-script check, one construction for every reference, the control rule in
+  `docs/testing.md`), the pins on it, the silent-records tally, X-075 (ToolsTest) and X-076 (TransportTest) cured,
+  `scripts/combo-spread.sh` reading both forms.
+- **`main`'s own run on f4788590**: 46245714620; to be read (all three jobs) before the move is called done.
+- **Open after this** (none holds `main`): X-077 (the lift on the turbo V8's pull without boost, ECU or car model, a
+  finding, 5 v 0) and flip `intake.model` / turbo-six (a finding, 6 v 0) and X-072's 10-of-17 row, for their owners at
+  the next sim window; X-075's four unread test files (tests/host, tests/shell, tests/ui); the targets' twin baseline
+  and the bound for a bang's windows (measurements, next window); X-065a's look-ahead limiter and the owner's Places
+  choice; tonight's scheduled soak (about 12:00Z) for the measured wall on a normal runner.
+
 **29 Nov 06:35 UTC, the lead: X's push of the ruled judge is f4788590; its soak is RUNNING (by hand: run 46233999457); `main` holds until it is green.**
 - **Two hours lost**: X's machine restarted about 04:15Z, 28 of 138 cases into its final play; X's turn had ended on a
   background play, so nothing woke it. The steward noticed at 06:00 that no soak had started; the lead messaged X. The
