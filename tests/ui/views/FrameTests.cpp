@@ -197,13 +197,17 @@ namespace
                               std::string(kIds[i]) + ": " + (f.inspector() != nullptr ? f.inspector()->notes() : "no page"));
                 }
             }
-            // Every field a person sets is on some page, over the real rail too.
-            const std::vector<int> shown = f.fieldsShown();
+            // Every field a person sets is on some page, over the real rail too, or a page says it is absent in this state
+            // (an `absent` line, with its reason: AppFrame::fieldsNotRead, the one statement of it). A hidden field is on
+            // no page.
+            const std::vector<int> shown = f.fieldsShown(), notRead = f.fieldsNotRead();
             for (int i = 0; i < real.demo.doc.count(); ++i)
             {
                 const bool there = std::find(shown.begin(), shown.end(), i) != shown.end();
+                const bool absent = std::find(notRead.begin(), notRead.end(), i) != notRead.end();
                 const tee::ui::FieldInfo& info = real.demo.doc.info(i);
-                CHECK_MSG(there != info.hidden, info.path + (info.hidden ? " is hidden and shown" : " is on no page"));
+                CHECK_MSG(info.hidden ? !there : there || absent,
+                          info.path + (info.hidden ? " is hidden and shown" : " is on no page and said absent on none"));
             }
         }
         FrameRig rig;
