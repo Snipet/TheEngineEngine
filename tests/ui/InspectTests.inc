@@ -1061,3 +1061,85 @@
         CHECK(rig.doc.get(bs) == 1.0);
         return 0;
     }
+
+    // Units in Rows (J2, 29 Nov, the lead's ruling on the owner's report, item 3): a value takes any unit of its quantity,
+    // named, with or without the space; a unit of another quantity is refused in words, the typing kept, nothing
+    // written; and the value's help names the units it takes. Fails under: Units::parse taking a bare number only, a
+    // unit of another quantity accepted, or the hint removed from FieldInspector::help.
+    TEST(testInspectUnits, "inspect.units")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows, { "engine", "exhaust" });
+        tee::ui::FieldInspector& col = *rig.col;
+        rig.units.choose(tee::ui::Quantity::length, "in");
+        rig.units.choose(tee::ui::Quantity::volume, "cc");
+        rig.host.tick(2);
+        const int pipe = rig.f("exhaust.pipe");
+        const int disp = rig.f("engine.displacement");
+        int steps = rig.doc.steps();
+        // Millimetres into a length shown in inches.
+        const funkgui::Rect p = rig.valueBox("exhaust.pipe");
+        CHECK(p.w > 0.0f);
+        rig.host.click(p.centreX(), p.centreY());
+        typeKeys(rig.host, "7 3 space m m enter");
+        CHECK_NEAR(rig.doc.get(pipe), 0.073, 1e-12);
+        CHECK(!col.typing() && rig.doc.steps() == steps + 1);
+        rig.host.click(p.centreX(), p.centreY());
+        typeKeys(rig.host, "6 5 m m enter");             // no space
+        CHECK_NEAR(rig.doc.get(pipe), 0.065, 1e-12);
+        CHECK(rig.doc.steps() == steps + 2);
+        // Litres into a volume shown in cc.
+        const funkgui::Rect d = rig.valueBox("engine.displacement");
+        CHECK(d.w > 0.0f);
+        rig.host.click(d.centreX(), d.centreY());
+        typeKeys(rig.host, "6 . 2 space L enter");
+        CHECK_NEAR(rig.doc.get(disp), 0.0062, 1e-12);
+        CHECK(rig.doc.steps() == steps + 3);
+        // A unit of another quantity: refused in words, nothing written, the typing kept.
+        steps = rig.doc.steps();
+        rig.host.click(p.centreX(), p.centreY());
+        typeKeys(rig.host, "7 3 space p s i enter");
+        CHECK(col.typing() && col.typed() == "73 psi");
+        CHECK_MSG(col.refusal().find("Not a number of in") == 0, col.refusal());
+        CHECK_NEAR(rig.doc.get(pipe), 0.065, 1e-12);
+        CHECK(rig.doc.steps() == steps);
+        typeKeys(rig.host, "escape");
+        // The hint in the value's help.
+        rig.host.move(p.centreX(), p.centreY());
+        rig.host.tick(1);
+        std::string title, body;
+        funkgui::Rect anchor;
+        CHECK_MSG(col.help(title, body, anchor) && body.find("Type it in any of ") != std::string::npos
+                      && body.find("mm") != std::string::npos && body.find("in") != std::string::npos, body);
+        // A number without a quantity has no hint.
+        const funkgui::Rect b = rig.valueBox("engine.boreStroke");
+        rig.host.move(b.centreX(), b.centreY());
+        rig.host.tick(1);
+        CHECK_MSG(col.help(title, body, anchor) && body.find("Type it in any of") == std::string::npos, body);
+        return 0;
+    }
+
+    // Select all (J2, 29 Nov, the same ruling): Cmd+A or Ctrl+A while typing a value, or in the search, selects the whole
+    // text, and the next character replaces it; outside typing it is not taken. Fails under: the select-all branch
+    // removed from FieldInspector::key.
+    TEST(testInspectSelectAll, "inspect.selectall")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const funkgui::Rect b = rig.valueBox("boost.level");
+        rig.host.click(b.centreX(), b.centreY());
+        typeKeys(rig.host, "1 2");                        // the click selected "80": "1" replaced it
+        CHECK_MSG(col.typed() == "12", col.typed());
+        typeKeys(rig.host, "cmd+a 9");
+        CHECK_MSG(col.typing() && col.typed() == "9", col.typed());
+        typeKeys(rig.host, "5 ctrl+a 7 0 enter");
+        CHECK_NEAR(rig.value("boost.level"), 70e3, 1e-6);
+        // In the search.
+        rig.host.click(col.filterRect().centreX(), col.filterRect().centreY());
+        typeKeys(rig.host, "t e m p cmd+a b o");
+        CHECK_MSG(col.filter() == "bo", col.filter());
+        typeKeys(rig.host, "ctrl+a l");
+        CHECK_MSG(col.filter() == "l", col.filter());
+        typeKeys(rig.host, "escape");
+        CHECK(col.filter().empty());
+        return 0;
+    }

@@ -1208,6 +1208,16 @@ namespace tee::ui
     bool FieldInspector::key(const funkgui::KeyEvent& e, funkgui::GestureController& g)
     {
         using funkgui::Key;
+        // Cmd or Ctrl + A selects the whole text being typed, in the search box or a value (the owner's report 4.2, as
+        // the kit's TextField does: funkgui's LineEdit leaves chords to its owner); the next character replaces it.
+        const bool selectAll = e.key == Key::character && (e.mods.cmd || e.mods.ctrl) && (e.ch == U'a' || e.ch == U'A');
+        if (selectAll && (filtering_ || editing_ >= 0))
+        {
+            funkgui::text::LineEdit& line = filtering_ ? filter_ : edit_;
+            line.allSelected = !line.buffer.empty();
+            line.caret = static_cast<int>(line.buffer.size());
+            return true;
+        }
         if (filtering_)
         {
             if (e.key == Key::escape)
@@ -2086,6 +2096,14 @@ namespace tee::ui
             help += '.';
         body = help.empty() ? facts : help + " " + facts;
         // The stored figure when the row shows it rounded (3.31 for a stored 3.308): said, as typing begins with it.
+        // A value may be typed in any unit of its quantity ("73 mm" into a field shown in inches): said, with the units.
+        if (f.kind == FieldKind::number && f.quantity != Quantity::none && unitsOf(f.quantity).size() > 1)
+        {
+            std::string names;
+            for (const Unit& u : unitsOf(f.quantity))
+                names += (names.empty() ? "" : ", ") + std::string(u.name);
+            body += " Type it in any of " + names + ".";
+        }
         // Only when the rounding lost something: "10.00" for a stored 10 says it whole.
         if (f.kind == FieldKind::number)
         {

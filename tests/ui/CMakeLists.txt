@@ -46,12 +46,12 @@ set(TEE_UI_TESTS
   shader.text shader.placeholder
   ref.strip ref.fallback ref.panel
   # J2
-  units button.click toggle.click stepper.click textfield.type list.select instruments plot.zoom curve.drag map.edit
+  units button.click toggle.click stepper.click textfield.type textfield.selectall list.select instruments plot.zoom curve.drag map.edit
   widgets.gallery
   fieldport fieldparams page.generated gui.auto gui.widgets page.split
   display.tail
   gui.element page.array
-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset
+  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall
   textfield.draft look.error page.array.narrow)
 foreach(_t IN LISTS TEE_UI_TESTS)
   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})

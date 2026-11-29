@@ -200,6 +200,34 @@
         return 0;
     }
 
+    // Select all in a TextField (U1, 29 Nov, the owner's report 4.2; the case J2 owes U1): Cmd+A or Ctrl+A selects the
+    // whole text and the next character replaces it; on an empty field it selects nothing; a Tab after it still commits.
+    // Fails under: the chord branch removed from TextField::key (the 'a' is then typed).
+    TEST(testTextFieldSelectAll, "textfield.selectall")
+    {
+        BoardRig rig;
+        std::string name = "Stock V8";
+        auto& f = rig.place<tee::ui::TextField>({ 20, 20, 360, 28 }, std::string("Name"), [&] { return name; },
+                                                 [&](const std::string& s) {
+                                                     if (s.empty())
+                                                         return false;
+                                                     name = s;
+                                                     return true;
+                                                 });
+        rig.host.click(200, 34);
+        typeKeys(rig.host, "end x");
+        CHECK_MSG(f.editing() && f.buffer() == "Stock V8x", f.buffer());
+        typeKeys(rig.host, "cmd+a H");
+        CHECK_MSG(f.buffer() == "H", f.buffer());
+        typeKeys(rig.host, "o t ctrl+a W");
+        CHECK_MSG(f.buffer() == "W", f.buffer());
+        typeKeys(rig.host, "backspace cmd+a ctrl+a");     // empty: nothing to select, nothing typed
+        CHECK_MSG(f.editing() && f.buffer().empty(), f.buffer());
+        typeKeys(rig.host, "V 8 cmd+a N e w tab");
+        CHECK_MSG(!f.editing() && name == "New", name);
+        return 0;
+    }
+
     // A click chooses a row, the keys move, the wheel scrolls and the chosen row stays in view.
     TEST(testListSelect, "list.select")
     {
