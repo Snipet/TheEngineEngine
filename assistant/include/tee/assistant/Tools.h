@@ -25,6 +25,7 @@
 
 #include "tee/assistant/Inbox.h"
 #include "tee/assistant/Json.h"
+#include "tee/assistant/ToolTable.h"
 
 #include <nlohmann/json.hpp>
 
@@ -67,7 +68,7 @@ namespace tee::assistant
         double turnSeconds = 300.0;       // a turn (real time: the Turn's clock)
         std::size_t resultBytes = 32 * 1024;      // one tool's result
         std::size_t turnBytes = 256 * 1024;       // a turn's results in all
-        std::size_t batchChanges = 64;    // changes in one set_fields
+        std::size_t batchChanges = kBatchChanges;   // changes in one set_fields (ToolTable.h)
     };
 
     // The system's steady clock, seconds: what every limit of the tools runs on in the app.
@@ -106,14 +107,7 @@ namespace tee::assistant
         std::string text() const { return dumpText(value); }
     };
 
-    struct ToolInfo
-    {
-        std::string name;
-        std::string title;
-        std::string description;
-        nlohmann::json inputSchema;
-        bool readOnly = true;        // MCP's readOnlyHint: true only when it changes nothing at all (chat-audit DOCS-2)
-    };
+    // ToolInfo, the table itself: ToolTable.h (one source with tee-mcp).
 
     class Tools
     {
