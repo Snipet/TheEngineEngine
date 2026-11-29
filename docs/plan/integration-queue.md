@@ -3080,6 +3080,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 19:24 UTC, lead: `main`'s own run green; the three pushes are up, the last tip is 0f31f649.**
+
+- **`main`'s own run on cf1a87eb, 46297339134: green on all three** (Linux 19:06:02, Windows 19:07:00, macOS 19:09:26),
+  artifacts present (the application for Linux, macOS and Windows; the extension; the listen clips). The sidebar
+  checkpoint is done. The extension there is still 0.2.3.
+- **On the branch, in order:** card A's Windows fix 10cefc35 (tip 0e0f6813; `McpTest.cpp`'s guard closes at the
+  file's end); J2's stored figure 2533086d (tip 29862d9f; tier 604 of 604); B's typing fix and GARAGE's question
+  with U1's two (tip **0f31f649**; B's tier on the merged state 606 of 606, the app-on shell suites 62 of 62).
+  Gated trees unchanged at 0f31f649 (sim 22314cde, host ef1715f6, tools 7c3e4d59). Run **46300623597** on 0f31f649
+  is the one the lead reads: green on all three, and `main` moves to 0f31f649.
+- **Card A's next patch** (`a-units-arrays-fit.patch` 020ec5b4: the units' words, arrays of numbers in `set_fields`,
+  the Fit end to end) read by the lead: 34 of 34; the guard checked. **The lead's break is NOT caught** (the array's
+  length check off by one, a full-length list refused): a case asked for. It lands inside the window, after L's and
+  X's pushes and before P's bake, on the lead's word.
+- **Then:** the lead names 0f31f649 (once green and in `main`) to L; L merges, runs the tier, pushes (the owner's
+  permission is given in L's session); X's `Known.h`; card A's next patch; FROZEN; P's bake; the soak.
+
 **29 Nov 18:59 UTC, lead: THE BRANCH TIP IS RED ON WINDOWS (card A's 2e23ce1b); `main` is not touched; the order changes.**
 
 - **Run 46296259556, windows-x64, step Build:** `tests/assistant/McpTest.cpp` does not compile: card A's new section
