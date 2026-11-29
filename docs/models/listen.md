@@ -155,6 +155,20 @@ the boundary microphone, at its steady mid load, beside its reference; docs/plan
 level (spec.sound.level, -24 to +12 dB) acting before the compressor as the reference's does. The auto level (below)
 stays on the Auto setting, as it was.
 
+Since 29 Nov (X-065, the owner's choice B; docs/plan/x065-limiter.md) two things change in model 1's last stage:
+- **The Tailpipe camera stands 11 dB under the rest** (its staging x 0.28183815, gliding over 10 ms when the camera
+  changes; under true levels only). Before, at that camera, the limiter was the sound of every build louder than
+  first.json: 12 to 19 dB of reduction on the rev limiter, 11 dB at a third of throttle. Since, it is a guard for most
+  builds, and still 10 to 16 dB deep on the free rev for the loudest few (the big-bore V8, the flat-plane V8 4.5, the
+  rally five, the V12, the high-revving six). first.json at the Tailpipe sits with the other cameras, within about 1 dB
+  of Rear and Side.
+- **The limiter looks ahead 2 ms** (laD = 192 samples at 96 kHz). The signal is delayed 2 ms; the gain each sample
+  needs (0.7 over its peak) is held at its least over the 16-sample parts that cover the next 2 ms, and that hold is
+  averaged over 2 ms. So the gain has fallen, along a 2 ms ramp, before a peak leaves, instead of cutting the peak's own
+  sample (which flattened the rotary's port fronts at 0.70: X-065). No sample leaves over 0.7, as before; the release
+  is the same 250 ms. Model 1's whole output is 2 ms later than before, at every camera; model 0 is untouched.
+  `tel.sound.limiter` leads what is heard by those 2 ms.
+
 ## The ground's comb (the "fixed mode near 2.3 kHz")
 
 (Until 27 Nov; since then the Tailpipe camera is a boundary microphone on the ground, where the image and the direct
