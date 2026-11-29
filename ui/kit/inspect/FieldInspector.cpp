@@ -715,6 +715,49 @@ namespace tee::ui
         return formatNumber(si, f.decimals);
     }
 
+    std::string FieldInspector::storedText(int field) const
+    {
+        const FieldInfo& f = doc_.info(field);
+        if (f.kind != FieldKind::number)
+            return valueText(field);
+        const double si = doc_.get(field);
+        const bool united = f.quantity != Quantity::none;
+        // The figure in the unit the row shows (Units::number's, without its rounding).
+        const double shown = united ? units_.toUser(f.quantity, si) : si;
+        const auto reads = [&](const std::string& t) {
+            double back = 0.0;
+            if (united)
+                return units_.parse(f.quantity, t, back) && back == si;
+            char* end = nullptr;
+            back = std::strtod(t.c_str(), &end);
+            return end != t.c_str() && back == si;
+        };
+        // p significant digits, written as a person types it (no exponent): its decimals from the figure's size.
+        const auto fixed = [&](int p) {
+            const int mag = shown == 0.0 ? 0 : static_cast<int>(std::floor(std::log10(std::fabs(shown))));
+            const int decimals = std::clamp(p - 1 - mag, 0, 12);
+            char buf[48];
+            std::snprintf(buf, sizeof buf, "%.*f", decimals, shown);
+            std::string t = buf;
+            if (t.find('.') != std::string::npos)   // no trailing zeros, nor a bare point
+            {
+                while (t.back() == '0')
+                    t.pop_back();
+                if (t.back() == '.')
+                    t.pop_back();
+            }
+            return t == "-0" ? std::string("0") : t;
+        };
+        for (int p = 1; p <= 9; ++p)
+            if (const std::string t = fixed(p); reads(t))
+                return t;
+        // No text of nine figures or fewer reads back exactly: the nearest nine. A value typed in another unit ("73 mm"
+        // into a field shown in inches) therefore begins its next edit as nine figures of inches (2.87401575). That is
+        // honest and deliberate (the lead, 29 Nov): fewer figures would be the rounding this replaced, and left
+        // unchanged it writes nothing (commit()), so the stored metres stay bit for bit. Do not round it shorter.
+        return fixed(9);
+    }
+
     std::string FieldInspector::valueText(int field) const
     {
         const FieldInfo& f = doc_.info(field);
@@ -796,7 +839,10 @@ namespace tee::ui
             {
                 focusRow(static_cast<int>(i));
                 editing_ = field;
-                edit_.set(valueText(field), 24);
+                // The stored figure, not the rounded one shown at rest, all of it selected (set() selects it): a
+                // click and a click away, or Enter, on it untouched writes nothing (commit()).
+                typedFrom_ = storedText(field);
+                edit_.set(typedFrom_, 24);
                 refusal_.clear();
                 refusedField_ = -1;
                 filtering_ = false;
@@ -812,6 +858,15 @@ namespace tee::ui
             return;
         const int field = editing_;
         const FieldInfo& f = doc_.info(field);
+        // Left as it began: nothing is written, no undo step (the owner's report, 29 Nov: a click on a value and a
+        // click away rounded the stored 3.308 to the 3.31 shown).
+        if (edit_.buffer == typedFrom_)
+        {
+            editing_ = -1;
+            refusal_.clear();
+            refusedField_ = -1;
+            return;
+        }
         std::string t = edit_.buffer;
         while (!t.empty() && t.back() == ' ')
             t.pop_back();
@@ -1991,6 +2046,17 @@ namespace tee::ui
         if (!help.empty() && help.back() != '.' && help.back() != '!' && help.back() != '?' && help.back() != ':')
             help += '.';
         body = help.empty() ? facts : help + " " + facts;
+        // The stored figure when the row shows it rounded (3.31 for a stored 3.308): said, as typing begins with it.
+        // Only when the rounding lost something: "10.00" for a stored 10 says it whole.
+        if (f.kind == FieldKind::number)
+        {
+            double shownBack = 0.0;
+            const std::string shown = valueText(r.field);
+            const bool whole = f.quantity != Quantity::none ? units_.parse(f.quantity, shown, shownBack)
+                                                           : (shownBack = std::strtod(shown.c_str(), nullptr), true);
+            if (!whole || shownBack != doc_.get(r.field))
+                body += " Stored: " + storedText(r.field) + (unitText(r.field).empty() ? "" : " " + unitText(r.field)) + ".";
+        }
         anchor = onScreen(r.rect);
         return true;
     }

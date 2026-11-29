@@ -45,7 +45,7 @@
         CHECK(b.w > 0.0f);
         const int steps = rig.doc.steps();
         rig.host.click(b.centreX(), b.centreY());
-        CHECK(rig.col->typing() && rig.col->typed() == "80.0");
+        CHECK_MSG(rig.col->typing() && rig.col->typed() == "80", rig.col->typed());   // the stored figure, not "80.0"
         typeKeys(rig.host, "1 2 5 enter");
         CHECK_NEAR(rig.value("boost.level"), 125e3, 1e-6);
         CHECK(!rig.col->typing() && rig.doc.steps() == steps + 1);
@@ -949,5 +949,59 @@
         const std::string notes = wrong.page->notes();
         CHECK_MSG(notes.find("action takes two texts") != std::string::npos && notes.find("lit") != std::string::npos
                       && notes.find("absent takes two texts") != std::string::npos, notes);
+        return 0;
+    }
+
+    // The stored figure (J2, 29 Nov: the owner's report 7.8, and a defect it showed): typing begins with the stored
+    // value at full precision, all of it selected, not the rounded figure the row shows at rest; a click on the value
+    // and a press away, or Enter, with the text unchanged writes nothing and makes no undo step, so the stored value
+    // stays bit for bit, through a unit change too (a length stored in metres, shown in inches); the hover help says
+    // the stored figure when the row shows it rounded. Fails under: removing commit()'s unchanged-text return
+    // (FieldInspector::commit), which wrote the rounded or re-read figure back.
+    TEST(testInspectStored, "inspect.stored")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows, { "engine", "exhaust" });
+        tee::ui::FieldInspector& col = *rig.col;
+        const auto away = [&] { rig.host.click(30.0f, 880.0f); rig.host.tick(1); };   // the board, off the rows
+        // A plain number shown to two decimals.
+        const int bs = rig.f("engine.boreStroke");
+        rig.doc.set(bs, 0.893);
+        rig.host.tick(2);
+        CHECK(col.valueText(bs) == "0.89" && col.storedText(bs) == "0.893");
+        int steps = rig.doc.steps();
+        funkgui::Rect b = rig.valueBox("engine.boreStroke");
+        rig.host.click(b.centreX(), b.centreY());
+        CHECK_MSG(col.typing() && col.typed() == "0.893", col.typed());
+        away();
+        CHECK(!col.typing() && rig.doc.get(bs) == 0.893 && rig.doc.steps() == steps);
+        rig.host.click(b.centreX(), b.centreY());
+        typeKeys(rig.host, "enter");
+        CHECK(!col.typing() && rig.doc.get(bs) == 0.893 && rig.doc.steps() == steps);
+        // Hover help says the stored figure.
+        rig.host.move(b.centreX(), b.centreY());
+        std::string title, body;
+        funkgui::Rect anchor;
+        CHECK_MSG(col.help(title, body, anchor) && body.find("Stored: 0.893.") != std::string::npos, body);
+        // A length in metres, shown in inches: a click and a press away, Enter, each leave the SI figure bit for bit.
+        rig.units.choose(tee::ui::Quantity::length, "in");
+        const int pipe = rig.f("exhaust.pipe");
+        const double si = 0.0731;                        // 2.8779527... in
+        rig.doc.set(pipe, si);
+        rig.host.tick(2);
+        steps = rig.doc.steps();
+        b = rig.valueBox("exhaust.pipe");
+        CHECK(b.w > 0.0f);
+        rig.host.click(b.centreX(), b.centreY());
+        CHECK_MSG(col.typing() && col.typed() != col.valueText(pipe), col.typed() + " / " + col.valueText(pipe));
+        away();
+        CHECK_MSG(rig.doc.get(pipe) == si && rig.doc.steps() == steps, std::to_string(rig.doc.get(pipe) - si));
+        rig.host.click(b.centreX(), b.centreY());
+        typeKeys(rig.host, "enter");
+        CHECK_MSG(rig.doc.get(pipe) == si && rig.doc.steps() == steps, std::to_string(rig.doc.get(pipe) - si));
+        // A changed text still writes, one undo step.
+        rig.host.click(b.centreX(), b.centreY());
+        typeKeys(rig.host, "3 enter");
+        CHECK_NEAR(rig.doc.get(pipe), 3.0 * 0.0254, 1e-12);
+        CHECK(rig.doc.steps() == steps + 1);
         return 0;
     }
