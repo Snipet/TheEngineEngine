@@ -60,6 +60,8 @@ namespace tee::assistant
                 return "loaded \"" + value.value("loaded", std::string()) + "\"";
             if (tool == "save_build_as")
                 return "saved as \"" + value.value("saved", std::string()) + "\"";
+            if (tool == "engine")
+                return value.value("engine", std::string()) == "running" ? "started the engine" : "stopped the engine";
             return tool;
         }
     }
@@ -100,8 +102,10 @@ namespace tee::assistant
         }
         if (r.isError)
             return;
-        if (job.name != "set_fields" && job.name != "load_build" && job.name != "save_build_as")
+        if (job.name != "set_fields" && job.name != "load_build" && job.name != "save_build_as" && job.name != "engine")
             return;
+        if (job.name == "engine" && (!r.value.value("pressed", false) || r.value.value("taken", false)))
+            return;   // nothing pressed, or the owner took the key
         if (job.name == "set_fields" && !r.value.contains("undoStep"))
             return;   // nothing changed
         Card c;

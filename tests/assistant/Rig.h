@@ -16,6 +16,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -40,6 +41,63 @@ namespace tee::test
         s << in.rdbuf();
         return s.str();
     }
+
+    // The start key as B's Controls gives it (EngineHands), as a script: a press settles after `settle` looks at the
+    // state (the frames), or never when the engine will not start. On the frame's thread only, as the real one.
+    struct FakeKey
+    {
+        std::string now = "stopped";
+        std::string target;              // where the press is taking it ("" when none)
+        int settle = 3, polls = 0;
+        bool starts = true;              // a start that cranks and never catches when false
+        std::string refuse;              // press refused with these words when set
+        bool owner = false;              // the owner presses the key during Claude's press
+        std::function<void()> onPress;   // a test's hook, after a press is made
+        std::uint64_t next = 1, down = 0;
+        int presses = 0;
+        std::vector<std::uint64_t> released;
+
+        EngineHands hands()
+        {
+            EngineHands h;
+            h.press = [this](bool start, std::string& why) -> std::uint64_t {
+                if (!refuse.empty())
+                {
+                    why = refuse;
+                    return 0;
+                }
+                ++presses;
+                down = next++;
+                target = start ? "running" : "stopped";
+                if (start)
+                    now = "starting";
+                polls = 0;
+                if (onPress)
+                    onPress();
+                return down;
+            };
+            h.release = [this](std::uint64_t t) {
+                released.push_back(t);
+                if (t == down)
+                    down = 0;
+            };
+            h.outcome = [this](std::uint64_t t) -> std::string {
+                if (owner && t == down)
+                    return "taken";
+                return target.empty() ? "done" : "pressing";
+            };
+            h.state = [this]() -> std::string {
+                if (!target.empty() && ++polls >= settle && (starts || target == "stopped"))
+                {
+                    now = target;
+                    target.clear();
+                }
+                return now;
+            };
+            h.rpm = [this]() { return now == "running" ? 812.4 : std::nan(""); };
+            return h;
+        }
+    };
 
     // The application as tee-headless has it, without the window: the simulator playing, its document, the library
     // (shipped: content/builds; the owner's: a folder of this case's own), the inbox drained by the frame.
@@ -69,7 +127,9 @@ namespace tee::test
         std::function<bool()> busyToo;          // and a real service's busy flag, when a case has one
 
         // `now`: the tools' real clock (Host::now); empty: this rig's simulated clock, which the frames step.
-        explicit Rig(const std::string& name, Limits limits = {}, std::function<double()> now = {})
+        // `engine`: the start key (a test's fake); empty, no engine.
+        explicit Rig(const std::string& name, Limits limits = {}, std::function<double()> now = {}, EngineHands engine = {},
+                     std::function<std::string()> waitingOn = {})
         {
             std::string errors;
             sim = test::sharedAdapter(errors);
@@ -101,7 +161,9 @@ namespace tee::test
                           return p->get_future();
                       },
                       limits,
-                      [this]() { return othersBusy.load() || (busyToo && busyToo()); }};
+                      [this]() { return othersBusy.load() || (busyToo && busyToo()); },
+                      std::move(engine),
+                      std::move(waitingOn)};
             tools = std::make_unique<Tools>(host);
             for (int i = 0; i < 6; ++i)
                 frame();

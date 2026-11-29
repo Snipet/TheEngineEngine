@@ -26,7 +26,7 @@ namespace tee::assistant
     struct Card
     {
         std::uint64_t id = 0;          // the card's own, from 1
-        std::string tool;              // "set_fields", "load_build", "save_build_as"
+        std::string tool;              // "set_fields", "load_build", "save_build_as", "engine"
         std::string summary;           // what it did, for a person: "Bore 0.1 m -> 0.105 m; Stroke ..."
         std::uint64_t step = 0;        // the build's undo step it made (0: none, no Undo)
         bool undone = false;           // its Undo was used

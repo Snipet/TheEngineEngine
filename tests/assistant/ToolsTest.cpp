@@ -332,6 +332,8 @@ TEST_CASE("assistant: every tool ends inside the MCP client's 60 s, and the brid
     CHECK(l.jobSeconds + l.dynoSeconds < wire::kCallSeconds);
     INFO("predict_curve: a job and the prediction");
     CHECK(l.jobSeconds + l.predictSeconds < wire::kCallSeconds);
+    INFO("engine: a job's wait and the start or the stop");
+    CHECK(l.jobSeconds + l.engineSeconds < wire::kCallSeconds);
 }
 
 TEST_CASE("assistant: save-as refuses a name that is already a build's, and overwrites nothing", "[assistant][sharedsim]")
@@ -436,7 +438,10 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
     l.askSeconds = 0.6;
     l.predictSeconds = 0.6;
     l.dynoSeconds = 0.6;
-    Rig rig("clock-held", l, [] { return realSeconds(); });   // the frame's clock held; real time runs
+    l.engineSeconds = 0.6;
+    FakeKey key;
+    key.starts = false;   // a start that cranks and never catches: the engine's whole limit
+    Rig rig("clock-held", l, [] { return realSeconds(); }, key.hands());   // the frame's clock held; real time runs
     const double slack = 3.0;   // a loaded runner
     const auto fields = rig.settable(1);
     REQUIRE(fields.size() == 1);
@@ -457,6 +462,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
         {"save_build_as", {{"name", "clock held"}}, l.jobSeconds},
         {"predict_curve", json::object(), l.jobSeconds + l.predictSeconds},
         {"run_dyno", {{"from_rpm", 1000}, {"to_rpm", 6000}}, l.jobSeconds + l.dynoSeconds},
+        {"engine", {{"action", "start"}}, l.jobSeconds + l.engineSeconds},
     };
     REQUIRE(calls.size() == rig.tools->list().size());
     const double frozen = rig.clock;
@@ -488,7 +494,8 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
         for (const Call& c : calls)
         {
             const Result r = timed(c);
-            if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno")
+            if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
+                || c.name == "engine")
                 CHECK(r.isError);
             if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
                 CHECK(r.text().find("a control is being moved") != std::string::npos);
@@ -508,7 +515,8 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its 
         for (const Call& c : calls)
         {
             const Result r = timed(c);
-            if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno")
+            if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
+                || c.name == "engine")
                 CHECK(r.isError);
             if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
                 CHECK(r.text().find("a control is being moved") != std::string::npos);
@@ -938,4 +946,159 @@ TEST_CASE("assistant: the owner's 2010 Fit, made end to end through the tools as
     CHECK(kW < 120.0);
     CHECK(Nm > 100.0);   // 137 to 144 N m (101, 106 lb-ft)
     CHECK(Nm < 200.0);
+}
+
+namespace
+{
+    Result engineCall(Rig& rig, const std::string& action)
+    {
+        return rig.call("engine", {{"action", action}});
+    }
+}
+
+TEST_CASE("assistant: engine starts and stops the engine through the start key, and lets go of its press",
+          "[assistant][sharedsim]")
+{
+    FakeKey key;
+    Rig rig("engine", {}, {}, key.hands());
+
+    // (a) a start: one press, answered when it runs, with its speed; the press let go
+    const Result started = engineCall(rig, "start");
+    INFO(started.text());
+    REQUIRE_FALSE(started.isError);
+    CHECK(started.value["engine"] == "running");
+    CHECK(started.value["rpm"] == 812.0);
+    CHECK(started.value["pressed"] == true);
+    CHECK(key.presses == 1);
+    REQUIRE(key.released.size() == 1);
+    CHECK(key.released[0] == 1);
+    // get_status says the key's word for it, and the speed
+    const Result status = rig.call("get_status");
+    INFO(status.text());
+    CHECK(status.value["engine"] == "running");
+    CHECK(status.value["rpm"] == 812.0);
+
+    // (f) already running, asked to start: words, and no press
+    const Result again = engineCall(rig, "start");
+    INFO(again.text());
+    CHECK_FALSE(again.isError);
+    CHECK(again.value["pressed"] == false);
+    CHECK(again.value["note"].get<std::string>().find("already running") != std::string::npos);
+    CHECK(key.presses == 1);
+
+    // (b) a stop: answered when it has stopped, the press let go
+    const Result stopped = engineCall(rig, "stop");
+    INFO(stopped.text());
+    REQUIRE_FALSE(stopped.isError);
+    CHECK(stopped.value["engine"] == "stopped");
+    CHECK_FALSE(stopped.value.contains("rpm"));
+    CHECK(key.presses == 2);
+    CHECK(key.released.size() == 2);
+    CHECK(rig.call("get_status").value["engine"] == "stopped");
+
+    // (f) already stopped, asked to stop; and starting, asked to start: words, no press
+    CHECK(engineCall(rig, "stop").value["note"].get<std::string>().find("already stopped") != std::string::npos);
+    key.now = "starting";
+    CHECK(engineCall(rig, "start").value["note"].get<std::string>().find("already starting") != std::string::npos);
+    key.now = "stopped";
+    CHECK(key.presses == 2);
+
+    // an action that is neither: refused by the schema, nothing pressed
+    CHECK(engineCall(rig, "rev").isError);
+    CHECK(key.presses == 2);
+}
+
+TEST_CASE("assistant: engine never presses against the owner, and never leaves its press down",
+          "[assistant][sharedsim]")
+{
+    FakeKey key;
+    Rig rig("engine-refused", {}, {}, key.hands());
+
+    SECTION("(c) the owner holds the key, or (i) the window is minimised: refused in the key's words, no press")
+    {
+        for (const char* why : {"the owner is holding the start key",
+                                "the app's window is minimised: the engine was not started"})
+        {
+            key.refuse = why;
+            const Result r = engineCall(rig, "start");
+            INFO(r.text());
+            CHECK(r.isError);
+            CHECK(r.text().find(why) != std::string::npos);
+        }
+        CHECK(key.presses == 0);
+        CHECK(key.released.empty());
+    }
+
+    SECTION("(g) the owner presses the key during Claude's: Claude's is let go, and the answer says so")
+    {
+        key.owner = true;
+        key.settle = 1000;
+        const Result r = engineCall(rig, "start");
+        INFO(r.text());
+        CHECK_FALSE(r.isError);
+        CHECK(r.value["taken"] == true);
+        CHECK(r.value["note"].get<std::string>().find("the owner took the key") != std::string::npos);
+        REQUIRE(key.released.size() == 1);
+        CHECK(key.released[0] == 1);
+    }
+
+    SECTION("a start that cranks and never catches: answered at the limit, the press let go")
+    {
+        key.starts = false;
+        const Result r = engineCall(rig, "start");
+        INFO(r.text());
+        CHECK(r.isError);
+        CHECK(r.text().find("did not start within 10 s") != std::string::npos);
+        CHECK(r.value["engine"] == "starting");
+        CHECK(key.released.size() == 1);
+    }
+
+    SECTION("(h) the call cancelled while its press is down: the press is let go all the same")
+    {
+        key.settle = 1000000;
+        std::atomic<bool> cancel{false};
+        key.onPress = [&] { cancel = true; };
+        const Result r = rig.whileFrames([&] { return rig.tools->call("engine", {{"action", "start"}}, &cancel); });
+        INFO(r.text());
+        CHECK(r.isError);
+        CHECK(key.presses == 1);
+        for (int i = 0; i < 6 && key.released.empty(); ++i)
+            rig.frame();   // the release's own job, which nobody waits for
+        REQUIRE(key.released.size() == 1);
+        CHECK(key.released[0] == 1);
+    }
+}
+
+TEST_CASE("assistant: engine in an app with no start key answers so, and get_status keeps its words",
+          "[assistant][sharedsim]")
+{
+    Rig rig("engine-none");
+    const Result r = engineCall(rig, "start");
+    INFO(r.text());
+    CHECK(r.isError);
+    CHECK(r.text().find("no engine") != std::string::npos);
+    CHECK(rig.call("get_status").value["engine"] == "playing");
+}
+
+TEST_CASE("assistant: get_status says whether the app has settled after a change, and what it waits on",
+          "[assistant][sharedsim]")
+{
+    std::string waiting;   // the frame's words (U1's AppFrame::waitingOn()), as a test sets them
+    Rig rig("settled", {}, {}, {}, [&] { return waiting; });
+    Result r = rig.call("get_status");
+    INFO(r.text());
+    CHECK(r.value["settled"] == true);
+    CHECK_FALSE(r.value.contains("waitingOn"));
+    for (const std::string& words : {std::string("the bake (Baking the cam 3 of 56)"),
+                                    std::string("the window is minimised: the bake is waiting (Baking the cam 3 of 56)")})
+    {
+        waiting = words;
+        r = rig.call("get_status");
+        INFO(r.text());
+        CHECK(r.value["settled"] == false);
+        CHECK(r.value["waitingOn"] == words);
+    }
+    // with no frame to ask, nothing is said of it
+    Rig none("settled-none");
+    CHECK_FALSE(none.call("get_status").value.contains("settled"));
 }
