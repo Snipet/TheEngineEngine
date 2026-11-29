@@ -3080,6 +3080,39 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 02:56 UTC, the lead: the targets' bang bound is not a bound (the steward's control): RULED, one construction for every reference; card A's link fix read.**
+- **The steward's 17 copies of X's 10 rows, with controls** (X's patch from c58a6215 on 50aa4a1e, the steward's own
+  worktree and scratch knobs, none pushed). The flip timeline's own reference holds: both no-flip controls 0 of 17 on
+  every window. Findings: flip `intake.model` / turbo-six 6 v 0 (p 0.018). Sometimes-rows: flip all at once / turbo-six
+  2 v 0, flip `engine.custom` / turbo-six 1 v 0 (the cut), flip `engine.wallHeat` / v8 2 v 0, flip `valve.model` /
+  turbo-six 4 v 0 (p 0.10), flip `voices.model` / v8 2 v 0.
+- **The targets**: `bangBaseline` draws its bound from three copies 0.01 K apart and takes the largest. Its own script,
+  nudged over the 17 dTs, goes over that bound **10 of 17** on the dog box's lift and **9 of 17** on the wet rolling
+  start's "the rest" (medians 1.11 and 1.01 of the bound); limiter-1's control 3 of 17. So dog-box (9 v 10) and both wet
+  rolling rows (11 v 9) cannot be told from their control; limiter-1 reads 12 v 3 (p 0.005) against a control that
+  itself goes over.
+- **RULED**: one construction for every reference. The targets' baselines, plain and bang, become five copies at the
+  standard nudges (dT 0, ±0.03, ±0.07), bounded `max(2 x lowest, highest)` per event, by time and for "any event". No
+  "largest of three, halved", no single run. Adopted only if its control is clean: X writes it into the same patch and
+  plays the targets at nominal; the steward measures each control (the baseline's own script at 17 dTs) and each row
+  over; the lead reads every control at 0 or 1 of 17 before anything is written. A row that is over tonight may pass
+  under it (twice the lowest of five can sit above the largest of three): the page says which and by how much.
+- **Order**: this, and items A and B of 02:24, in ONE updated patch file; the lead reads what changed since c58a6215;
+  then the `[soak]` push. The steward's `scripts/combo-spread.sh` change (0f407c56, reads the reference line in both
+  forms) is on the branch and started run 46217014589 (scripts/ is not docs-only); from now a push that is not
+  docs-only is announced to the lead first.
+- **Card A, the link's order** (`docs/handoffs/patches/a-link-answer-order.patch`, 35ba1fc1; the code is local):
+  `McpLink::work` wrote a call's answer and only then cleared `running_` and `view_.running` (the lead read
+  `assistant/src/McpLink.cpp:487-494`): an answer could find its call still running, and a cancel in that gap was told
+  "cancelled" for a call that had ended. Reproduced by card A 2 of 45 under load, 0 of 15 quiet. The cure clears both,
+  then answers. The pin is deterministic and needs no seam: a peer that never reads fills the socket, the worker is
+  held inside an answer's write, and `view()` is read 1.1 s into a write the link drops at 5 s (`SO_SNDTIMEO`; card A
+  found its own first 5 s wait raced that limit). Old order: fails 4 of 4; new: 0 of 15 under load. **One defect found
+  by the lead's read**: the case's frames thread is a bare `std::thread`, so any failed `REQUIRE` ends the process in
+  `std::terminate` with no message; card A owns it with a guard and shows a forced failure reported. macOS has never
+  run the case. It lands after X's `[soak]` push has its jobs started, on the lead's word.
+- `main` holds at 7d2d91b9.
+
 **29 Nov 02:25 UTC, the lead: X's patch for the ruled judge READ AND BROKEN (`docs/handoffs/patches/x068-judge-ruled.patch`, c58a6215); two things to close before the `[soak]` push; a flaky assistant case goes to card A.**
 - **Read**: all eight files (`tests/sim/combo` only). **Built** in the lead's tree (plain `dev`, TEE_BUILD_APP OFF, no
   libsecret, libcurl found): `combo.fast-1..3` and `fast-tags` 4/4.
