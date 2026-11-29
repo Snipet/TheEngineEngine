@@ -39,6 +39,9 @@ namespace tee::ui
         void show(const std::string& title, const std::string& body, const std::string& facts, const funkgui::Rect& anchor,
                   float w, float h);
         void hide();
+        // U1 (29 Nov, the owner's report 4.4): a place the help never lies over, as well as what it describes (the frame's
+        // inspector header); empty: none. A place just past it is tried too, so a help from above it lands below it.
+        void setAvoid(const funkgui::Rect& r) noexcept { avoid_ = r; }
 
         bool shown() const noexcept { return shown_; }
         int key() const noexcept { return key_; }
@@ -60,7 +63,7 @@ namespace tee::ui
         float rest_ = 0.0f;
         bool shown_ = false, asked_ = false;   // asked_: track() said so once for this key
         uint64_t revision_ = 0;
-        funkgui::Rect box_{}, anchor_{};
+        funkgui::Rect box_{}, anchor_{}, avoid_{};
         std::vector<Line> lines_;
     };
 }

@@ -135,11 +135,13 @@ namespace tee::ui
             { clampX(anchor.x), anchor.y - kGap - bh, bw, bh },
             { anchor.right() + kGap, clampY(anchor.y), bw, bh },
             { anchor.x - kGap - bw, clampY(anchor.y), bw, bh },
+            { clampX(anchor.x), avoid_.bottom() + kGap, bw, bh },   // past the place it must not cover (setAvoid)
         };
         box_ = { clampX(anchor.x), clampY(anchor.bottom() + kGap), bw, bh };   // when nothing fits: inside, as near as can be
+        const bool avoiding = !avoid_.isEmpty() && !overlaps(anchor, avoid_);   // a help of the avoided place itself may lie over it
         for (const funkgui::Rect& r : tries)
             if (r.x >= kGap - 0.5f && r.y >= kGap - 0.5f && r.right() <= w - kGap + 0.5f && r.bottom() <= h - kGap + 0.5f
-                && !overlaps(r, anchor))
+                && !overlaps(r, anchor) && !(avoiding && overlaps(r, avoid_)))
             {
                 box_ = r;
                 break;

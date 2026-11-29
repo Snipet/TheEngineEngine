@@ -93,6 +93,11 @@ namespace tee::ui
         // the board (a pane of the application's frame: the frame's turn).
         void setTabWraps(bool wraps) noexcept { tabWraps_ = wraps; }
         void setFocus(int item);
+        // U1 (29 Nov, the owner's report 4.4): the focus on `item` as Tab gives it (its ring shown), for an owner that
+        // chooses where the keys go next (the frame: from the inspector to its own tabs). False: not shown or focusable.
+        bool focusByKey(int item);
+        // A place the hover help never lies over (Tooltip::setAvoid: the frame's inspector header); empty: none.
+        void setHelpAvoid(const funkgui::Rect& r) noexcept { tip_.setAvoid(r); }
 
     public:
         // U1 (29 Nov): the Panel under the items, for a walk down the keyboard's focus (AppFrame::keysToText); none:

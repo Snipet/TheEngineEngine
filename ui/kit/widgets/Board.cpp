@@ -239,8 +239,22 @@ namespace tee::ui
         return items_[static_cast<std::size_t>(i)]->wheel(e, *gestures_, host_->nowSeconds());
     }
 
+    bool Board::focusByKey(int item)
+    {
+        if (item < 0 || item >= static_cast<int>(items_.size()) || !items_[static_cast<std::size_t>(item)]->shown()
+            || !items_[static_cast<std::size_t>(item)]->focusable())
+            return false;
+        setFocus(item);
+        ring_ = true;
+        return true;
+    }
+
     bool Board::key(const funkgui::KeyEvent& e)
     {
+        // U1 (29 Nov, the owner's report 4.4: a help left up over the panel for several steps): a key sends a shown help
+        // away, and it stays away while the same thing keeps the focus (Tooltip::pressed); it comes again for the next.
+        if (tip_.shown())
+            tip_.pressed(tip_.key());
         if (focus_ >= 0 && gestures_)
         {
             Item& it = *items_[static_cast<std::size_t>(focus_)];
