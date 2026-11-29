@@ -1236,6 +1236,53 @@ TEST_CASE("assistant: compaction: the beta rides every request while a block is 
     CHECK(b.transport.requests[4].body.find("compaction") == std::string::npos);
 }
 
+TEST_CASE("assistant: compaction: a failed turn's line joins the next, and the cut never falls after a user message",
+          "[assistant][sharedsim]")
+{
+    // How the message before the last turn could be the owner's: a turn fails after its message was added (here a
+    // 400 that is not retried), and the next line joins that message (the roles must alternate). The joined message
+    // still opens with the app's state, so the cut falls in front of it, after an assistant message; and when the
+    // failed turn was the first, there is nothing in front of it: the cut cannot keep a tail, everything is summarized.
+    SECTION("the first turn failed: everything summarized, then the block and the new message")
+    {
+        Bench b("chat-compact-joined-first", {}, compactAt(1000));
+        b.transport.script.push_back(status(400, "invalid_request_error"));
+        b.transport.script.push_back(ok(Stream(heavy()).text("A V8.").end("end_turn")));
+        b.transport.script.push_back(compactionAnswer(kBlockRaw));
+        b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));
+        b.say("What is open?");
+        b.say("What is open, again?");   // joins the failed turn's message
+        REQUIRE(b.chat->history().size() == 2);
+        b.say("And the cam?");
+        REQUIRE(b.transport.count() == 4);
+        CHECK(b.transport.body(2)["messages"].size() == 2);   // the joined message and its reply, summarized
+        const json next = b.transport.body(3)["messages"];
+        REQUIRE(next.size() == 2);
+        CHECK(next[0]["content"][0]["type"] == "compaction");
+        CHECK(next[1]["role"] == "user");
+    }
+    SECTION("a later turn failed: the joined turn kept whole, after an assistant message")
+    {
+        Bench b("chat-compact-joined-later", {}, compactAt(1000));
+        b.transport.script.push_back(ok(Stream().text("A V8.").end("end_turn")));
+        b.transport.script.push_back(status(400, "invalid_request_error"));
+        b.transport.script.push_back(ok(Stream(heavy()).text("Idle is 800 rpm.").end("end_turn")));
+        b.transport.script.push_back(compactionAnswer(kBlockRaw));
+        b.transport.script.push_back(ok(Stream().text("Raised.").end("end_turn")));
+        b.say("What is open?");
+        b.say("What is the idle?");
+        b.say("The idle, please?");   // joins the failed turn's message
+        b.say("Raise it to 850.");
+        REQUIRE(b.transport.count() == 5);
+        CHECK(b.transport.body(3)["messages"].size() == 2);   // the first turn summarized
+        const json next = b.transport.body(4)["messages"];
+        REQUIRE(next.size() == 4);
+        CHECK(next[0]["content"][0]["type"] == "compaction");
+        CHECK(next[1]["content"].size() == 4);   // the joined message whole: two states, two lines
+        CHECK(next[2]["role"] == "assistant");
+    }
+}
+
 TEST_CASE("assistant: compaction: a last turn larger than the tail's bound is summarized too", "[assistant][sharedsim]")
 {
     ChatOptions o = compactAt(1000);

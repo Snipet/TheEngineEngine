@@ -533,7 +533,10 @@ namespace tee::assistant
                 std::size_t tail = 0;
                 for (std::size_t i = cut; i < history_.size(); ++i)
                     tail += dumpText(history_[i]).size();
-                if (cut == 0 || history_[cut - 1].value("role", "") != "assistant" || tail > options_.keepTailBytes)
+                // (the chat never puts two user messages side by side: a line after a failed turn joins it. So the
+                // message before the cut is a user message only where there is none, at the first message.)
+                const std::string before = cut == 0 ? std::string() : history_[cut - 1].value("role", "");
+                if (before != "assistant" || tail > options_.keepTailBytes)
                     cut = history_.size();
             }
             summarized = messagesLocked(0, cut);
