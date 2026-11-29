@@ -8,6 +8,8 @@
 #include "input/Keys.h"
 #include "tee/app/Sources.h"
 
+#include <chrono>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -51,6 +53,27 @@ namespace tee::input
         // The line, and after it what the gearbox asks of the driver (an eighteen-speed: the clutch is theirs).
         std::string status() const;
 
+        // ---- the assistant's start key (the engine card: the owner's ruling, 29 Nov) ----------------------------------
+        // Claude presses the start key as its own source (Source::assistant), as a person's Return is pressed, so the
+        // Driver's tap-to-start and its "hold: stop" do the rest; nothing else writes the ignition. Main thread only.
+        // A press: a tap to start (let go after kTapSeconds), the start held offHold to stop (let go after it). Refused,
+        // 0 with `why` in words and nothing pressed: another source holds the start key; the window does not tick
+        // (no frame for kStillSeconds: a minimised window cannot crank); the engine is already where it was asked, or
+        // already starting; a press of Claude's already down. A text field having the keyboard refuses nothing (the
+        // chat's own line holds it while the owner asks there: the lead's ruling).
+        static constexpr float kTapSeconds = 0.1f;
+        static constexpr double kStillSeconds = 0.5;
+        std::uint64_t assistantPress(bool start, std::string& why);
+        // Let go of that press now (idempotent; any token: nothing).
+        void assistantRelease(std::uint64_t token);
+        // "pressing", "done" (let go: its time out, or released), "taken" (another source pressed start meanwhile, and
+        // Claude's press was let go); "" for a token that is not the last press.
+        std::string pressOutcome(std::uint64_t token) const;
+        // "starting" (cranking, or the start key down), "running", "stopped"; and the crank's speed in rpm (NaN when
+        // there is no engine to read).
+        std::string engineState() const;
+        double engineRpm() const;
+
         // The services a Panel is made with. They hold `this`: the Controls outlive the Panel.
         AppServices services();
 
@@ -73,6 +96,17 @@ namespace tee::input
         std::vector<Binding> bindings_;
         std::string status_;
         bool typing_ = false;
+        int speedHandle_ = -1;                          // engine.speed (rad/s)
+        // the assistant's press (one at a time), and when a frame last ticked
+        enum class PressState : std::uint8_t { none, pressing, done, taken };
+        PressState pressState_ = PressState::none;
+        std::uint64_t pressToken_ = 0, nextToken_ = 0;
+        float pressHeld_ = 0.0f, pressHold_ = 0.0f;
+        std::string claudeNote_;
+        float claudeNoteLeft_ = 0.0f;
+        std::chrono::steady_clock::time_point lastTick_{};
+        bool ticked_ = false;
+        std::string statusParts() const;
         // the Panel's controls as last seen
         int panelUp_ = 0, panelDown_ = 0, panelLever_ = 0;
         bool panelLeverSet_ = false;

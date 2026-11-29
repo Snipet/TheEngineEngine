@@ -2,6 +2,7 @@
 #include "input/Controls.h"
 
 #include <cmath>
+#include <limits>
 #include <utility>
 
 namespace tee::input
@@ -17,6 +18,7 @@ namespace tee::input
         sink_ = &sink;
         telemetry_ = &telemetry;
         stateHandle_ = telemetry.findValue(telemetry::kState);
+        speedHandle_ = telemetry.findValue(telemetry::kSpeed);
         gearHandle_ = telemetry.findValue(telemetry::kGear);
         drivenHandle_ = telemetry.findValue(telemetry::kDriven);
         carSpeedHandle_ = telemetry.findValue(telemetry::kCarSpeed);
@@ -118,8 +120,98 @@ namespace tee::input
         panelLever_ = p.lever;
     }
 
+    std::uint64_t Controls::assistantPress(bool start, std::string& why)
+    {
+        why.clear();
+        const auto now = std::chrono::steady_clock::now();
+        if (!ticked_ || std::chrono::duration<double>(now - lastTick_).count() > kStillSeconds)
+            why = std::string("the app's window is minimised: the engine was not ") + (start ? "started" : "stopped");
+        else if (driver_.heldByOthers(Action::start, Source::assistant))
+            why = "the owner is holding the start key";
+        else if (pressState_ == PressState::pressing)
+            why = "Claude's press of the start key is still down";
+        else
+        {
+            const std::string state = engineState();
+            if (state == "starting")
+                why = "already starting";
+            else if (start && state == "running")
+                why = "already running";
+            else if (!start && state == "stopped")
+                why = "already stopped";
+        }
+        if (!why.empty())
+            return 0;
+        driver_.set(Source::assistant, Action::start, true);
+        pressState_ = PressState::pressing;
+        pressToken_ = ++nextToken_;
+        pressHeld_ = 0.0f;
+        pressHold_ = start ? kTapSeconds : driver_.settings().offHold + kTapSeconds;
+        claudeNote_ = start ? "Claude started the engine" : "Claude stopped the engine";
+        claudeNoteLeft_ = 10.0f;
+        return pressToken_;
+    }
+
+    void Controls::assistantRelease(std::uint64_t token)
+    {
+        if (token == 0 || token != pressToken_ || pressState_ != PressState::pressing)
+            return;
+        driver_.set(Source::assistant, Action::start, false);
+        pressState_ = PressState::done;
+    }
+
+    std::string Controls::pressOutcome(std::uint64_t token) const
+    {
+        if (token == 0 || token != pressToken_)
+            return {};
+        switch (pressState_)
+        {
+            case PressState::pressing: return "pressing";
+            case PressState::done: return "done";
+            case PressState::taken: return "taken";
+            default: return {};
+        }
+    }
+
+    std::string Controls::engineState() const
+    {
+        if (driver_.frame().ignition == 2 || driver_.heldBy(Action::start, Source::assistant))
+            return "starting";
+        const double s = stateHandle_ >= 0 ? telemetry_->value(stateHandle_) : 0.0;
+        const long state = std::isfinite(s) ? std::lround(s) : 0;
+        if (state == 1)
+            return "starting";
+        return state == 2 ? "running" : "stopped";
+    }
+
+    double Controls::engineRpm() const
+    {
+        if (speedHandle_ < 0)
+            return std::numeric_limits<double>::quiet_NaN();
+        const double w = telemetry_->value(speedHandle_);
+        return std::isfinite(w) ? w * 60.0 / (2.0 * 3.14159265358979323846) : std::numeric_limits<double>::quiet_NaN();
+    }
+
     void Controls::tick(float dt)
     {
+        lastTick_ = std::chrono::steady_clock::now();
+        ticked_ = true;
+        // the assistant's press: let go after its time; another source pressing start meanwhile takes the key
+        if (pressState_ == PressState::pressing)
+        {
+            if (driver_.heldByOthers(Action::start, Source::assistant))
+            {
+                driver_.set(Source::assistant, Action::start, false);
+                pressState_ = PressState::taken;
+            }
+            else if ((pressHeld_ += dt) >= pressHold_)
+            {
+                driver_.set(Source::assistant, Action::start, false);
+                pressState_ = PressState::done;
+            }
+        }
+        if (claudeNoteLeft_ > 0.0f && (claudeNoteLeft_ -= dt) <= 0.0f)
+            claudeNote_.clear();
         // (a value not there yet, NaN while the engine compiles, reads as 0)
         const auto read = [this](int handle) {
             const double v = telemetry_->value(handle);
@@ -148,6 +240,15 @@ namespace tee::input
     }
 
     std::string Controls::status() const
+    {
+        // what Claude did with the start key, for a while after (the owner sees who did it)
+        const std::string line = statusParts();
+        if (claudeNote_.empty())
+            return line;
+        return line.empty() ? claudeNote_ : line + "   " + claudeNote_;
+    }
+
+    std::string Controls::statusParts() const
     {
         // what the gears ask of the driver now, first: a gate refused, in gear at rest by the shifter, a gate sought
         std::string ask;
