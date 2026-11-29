@@ -3080,6 +3080,33 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 02:25 UTC, the lead: X's patch for the ruled judge READ AND BROKEN (`docs/handoffs/patches/x068-judge-ruled.patch`, c58a6215); two things to close before the `[soak]` push; a flaky assistant case goes to card A.**
+- **Read**: all eight files (`tests/sim/combo` only). **Built** in the lead's tree (plain `dev`, TEE_BUILD_APP OFF, no
+  libsecret, libcurl found): `combo.fast-1..3` and `fast-tags` 4/4.
+- **Broken, each restored**: `Combo.cpp:1177` (the max form) -> `BoundRulesTest.cpp:29, :31, :51, :59`; `:1182` (the
+  fallback by kind) -> `:66, :68, :69`; `:1213` (own script) -> `:95, :98, :100, :101, :102, :104`; `:1662` (either
+  click name) -> `:118, :119`; the lead's old edit at `:1483` -> `PerEventBoundTest.cpp:63, :64, :72, :73, :79`. As X
+  stated.
+- **X's full local play under it** (138 nightly cases, 00:55 to 01:43): 2695 rows, **14 over that `Known.h` lacks** (X
+  predicted 8 to 14), 9 of the soak's 21 gone for the reasons ruled; 2 new, both flips under the flips' own reference.
+  The 14 skipped cases are switch slots 11 to 14 (there are 11 switches). The steward measures 10 of the 14 (the four
+  targets rows, the six flips) at 17 copies with controls; the other four have counts. The own references cost 308
+  process-seconds, about 100 s of soak wall: **the soak's reference wall becomes 5131 s** when this lands.
+- **To close before the push** (the lead's read): (A) the printed reference lines still state the old bound
+  (`kindName(kind)` reads "tour" for every own reference; "twice the lowest" where the highest copy now raises it;
+  `[.boundproof]`'s two lines the same; `scripts/combo-spread.sh:121` parses that figure and its header says "time, else
+  the whole run": the steward's file, changed by the steward in the same push); (B) the own-script check accepts ANY real
+  label when no reference was given: the strict form, tried by the lead on the default tier, trips on the reference's
+  own row (`none / v8 / tour`) and on `SilentKnownTest`'s made verdicts, so those become explicit and the check strict.
+  X puts the updated patch on the branch; the lead reads what changed and says go.
+- **`tests/assistant/McpTest.cpp:912` once red under load** (X's default tier at 4 jobs in a plain worktree at 50aa4a1e:
+  1 of 594, `CHECK_FALSE(app.link.view().running)` read true; alone 10 of 10; the second tier green; X reported it and
+  did not just report the green one). To card A: which it is (the link answers before it clears its state, or the case
+  reads early), a rate under load, the cure where it belongs. Card A pushes only when the lead says (X's `[soak]` push
+  comes first).
+- `main` holds at 7d2d91b9. The fast tier of 88094ba1, ebb600c1 and 9ed9adef is green on three platforms, for the
+  record only.
+
 **29 Nov 00:41 UTC, the lead: THE JUDGE RULED after the red soak (X's page `docs/handoffs/x068-soak-read.md`, 7eaa6eea); X writes one change; `main` holds at 7d2d91b9.**
 What X's page showed (one figure checked by the lead in the code: `SwitchTest.cpp:41, :268, :304` judge the flips against
 `referenceBound(build, Kind::Pull)`; `TargetsTest.cpp:354` the dyno, its own script, against the tour's; `:475`, `:418`,
