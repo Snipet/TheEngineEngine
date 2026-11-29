@@ -122,6 +122,23 @@ namespace tee::app
         return text;
     }
 
+    namespace
+    {
+        // The start key for the assistant's `engine` tool (the engine card: the owner's ruling, 29 Nov): Claude's own
+        // press through the controls (input/Controls.h's assistantPress), never a second writer of the ignition. The
+        // Controls are the window's (or a test's), made before the panel and gone after it: they outlive the session.
+        assistant::EngineHands engineHands(input::Controls& c)
+        {
+            assistant::EngineHands h;
+            h.press = [&c](bool start, std::string& why) { return c.assistantPress(start, why); };
+            h.release = [&c](std::uint64_t token) { c.assistantRelease(token); };
+            h.outcome = [&c](std::uint64_t token) { return c.pressOutcome(token); };
+            h.state = [&c] { return c.engineState(); };
+            h.rpm = [&c] { return c.engineRpm(); };
+            return h;
+        }
+    }
+
     Shown makePanel(const Options& o, Engine& engine, input::Controls& controls, bool window)
     {
         const AppServices services = controls.services();
@@ -141,7 +158,7 @@ namespace tee::app
             struct Kept
             {
                 Kept(player::SimAdapter& sim, std::filesystem::path shipped, std::filesystem::path bakes,
-                     std::filesystem::path scenarios)
+                     std::filesystem::path scenarios, input::Controls& controls)
                     : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)), file(sim.build()),
                       library(shipped, Presets::userDirectory()),
                       garage(file, [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); }, std::move(shipped),
@@ -151,7 +168,7 @@ namespace tee::app
                                  {}, [this](const std::string& q, std::shared_ptr<const std::atomic<bool>> withdrawn) {
                                      return askOwner(q, std::move(withdrawn));
                                  },
-                                 nullptr, {}})
+                                 nullptr, {}, engineHands(controls)})
                 {
                 }
                 ui::BuildDoc doc;
@@ -201,7 +218,7 @@ namespace tee::app
             const std::filesystem::path scenarios =
                 content.empty() ? content : content / "validation" / "scenarios";
             const auto kept = std::make_shared<Kept>(*engine.sim, content.empty() ? content : content / "builds", bakes,
-                                                     scenarios);
+                                                     scenarios, controls);
             // (the build as the engine was made, a --preset applied, is the clean one: untitled, so a save asks where)
             shown.document = &kept->file;
             shown.library = &kept->library;
