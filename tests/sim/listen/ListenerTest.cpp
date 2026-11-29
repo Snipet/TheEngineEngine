@@ -520,7 +520,9 @@ TEST_CASE("another package's source heard from its place: Listen::extra", "[list
     rig.set("ln.sc.windOff", 1);
     rig.set("extraPlace", 2);
     rig.set("ss.camera", 0);
-    const double behind = dB(heard(rig, 13));
+    // (net of the Tailpipe camera's own staging, 11 dB under the rest since the owner's choice B, 29 Nov: a uniform
+    // gain at that camera, not the paths this case is about)
+    const double behind = dB(heard(rig, 13)) - 20.0 * std::log10(0.28183815);
     rig.set("ss.camera", 3);
     const double over = dB(heard(rig, 13));
     rig.set("ss.model", 0);
