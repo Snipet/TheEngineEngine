@@ -448,29 +448,21 @@ namespace tee::ui::engine
     }
 
     // ---- the cylinder ----------------------------------------------------------------------------------------------
-    Cylinder cylinderOf(const FieldDoc& doc, const Layout& l)
+    Cylinder cylinderOf(const FieldDoc& doc, const Layout&)
     {
+        // the bore and stroke as the model works them (sizeOf: a custom engine's own, else the dials')
         Cylinder c;
-        const double bore = fieldValue(doc, EF::bore), stroke = fieldValue(doc, EF::stroke);
-        if (std::isfinite(bore) && bore > 0.0 && std::isfinite(stroke) && stroke > 0.0)
+        const EngineSize z = sizeOf(doc);
+        if (std::isfinite(z.bore) && std::isfinite(z.stroke))
         {
-            c.bore = bore;
-            c.stroke = stroke;
+            c.bore = z.bore;
+            c.stroke = z.stroke;
+            c.boreDerived = !z.byBoreStroke;
         }
-        else
-        {
-            const double disp = fieldValue(doc, EF::displacement), k = fieldValue(doc, EF::boreStroke);
-            if (std::isfinite(disp) && disp > 0.0 && std::isfinite(k) && k > 0.0 && l.n > 0 && l.rotors == 0)
-            {
-                const double v = disp / l.n;
-                c.stroke = std::cbrt(4.0 * v / (kPi * k * k));
-                c.bore = k * c.stroke;
-                c.boreDerived = true;
-            }
-        }
+        // the rod: a custom piston engine's own when set (engine.fm 436), else 3.3 crank radii
         const double rod = fieldValue(doc, EF::rod);
-        if (std::isfinite(rod) && rod > 0.0)
-            c.rod = rod;
+        if (z.custom && z.kind != SizeKind::rotary && std::isfinite(rod) && rod > 0.0 && std::isfinite(c.stroke))
+            c.rod = std::clamp(rod / (0.5 * c.stroke), 2.2, 6.0) * 0.5 * c.stroke;   // engine.fm 436: 2.2..6 crank radii
         else if (std::isfinite(c.stroke))
         {
             c.rod = 3.3 * c.stroke * 0.5;
@@ -478,6 +470,96 @@ namespace tee::ui::engine
         }
         c.compression = fieldValue(doc, EF::compression);
         return c;
+    }
+
+    EngineSize sizeOf(const FieldDoc& doc)
+    {
+        EngineSize z;
+        const double customF = fieldValue(doc, EF::custom);
+        const double boreF = fieldValue(doc, EF::bore), strokeF = fieldValue(doc, EF::stroke);
+        const bool bsSet = std::isfinite(boreF) && boreF > 0.0 && std::isfinite(strokeF) && strokeF > 0.0;
+        // (a document with no custom switch, the demo's: its bore and stroke as the build's when it has them)
+        z.custom = std::isfinite(customF) ? customF >= 0.5 : bsSet;
+        const double disp = fieldValue(doc, EF::displacement);
+        const double litres = std::isfinite(disp) ? std::clamp(disp * 1000.0, 0.05, 30.0) : kNaN;   // engine.fm 409
+        const auto held = [](double v) { return std::clamp(v, kSweptMin, kSweptMax); };
+        // the rotary: the dial's Rotary (index 16), or a custom engine with rotors
+        const double rotorsF = fieldValue(doc, EF::rotors);
+        const int customRotors = std::isfinite(rotorsF) && rotorsF >= 0.5 ? std::clamp(static_cast<int>(std::lround(rotorsF)), 1, 4) : 0;
+        const Layout dial = dialLayoutOf(doc);
+        // a custom geometry that cannot run is refused and the dial's table runs, with the custom engine's sizes
+        // (engine.fm customLayout, X-001)
+        bool refused = false;
+        if (z.custom && std::isfinite(customF))
+        {
+            const Layout g = layoutOf(doc, false);
+            refused = g.custom && !g.ok;
+        }
+        z.refused = refused;
+        const int rotors = z.custom && !refused ? customRotors : dial.rotors;
+        if (rotors > 0)
+        {
+            z.kind = SizeKind::rotary;
+            z.count = rotors;
+            if (std::isfinite(litres))
+            {
+                z.swept = held(litres * 0.001 / 2.0);   // a chamber: the dial over two, whatever the rotors (X-079)
+                z.total = rotors * z.swept;
+                z.fourStroke = 2.0 * rotors * z.swept;  // core/work.fm vBmep: 2/3 of 3 faces a rotor
+            }
+            return z;
+        }
+        // the count: the two-stroke's own, a custom engine's cylinders, or the dial's layout's
+        const bool two = twoStrokeRuns(doc) && z.custom;
+        const double cylF = fieldValue(doc, EF::cylinders);
+        const int customN = std::isfinite(cylF) ? std::clamp(static_cast<int>(std::lround(cylF)), 1, kMaxCyl) : 0;
+        int nSize = z.custom && !refused ? customN : dial.n;   // the count the dials are divided by (a two-stroke's too: X-080)
+        if (!std::isfinite(customF) && customN == 0)
+            nSize = dial.n;
+        z.count = nSize;
+        if (two)
+        {
+            const double t = fieldValue(doc, FieldPath{ "engine.tsCylinders", "" });
+            z.count = std::isfinite(t) ? std::clamp(static_cast<int>(std::lround(t)), 1, 4) : 1;
+        }
+        z.kind = two ? SizeKind::twoStroke : !z.custom ? SizeKind::preset : bsSet ? SizeKind::customBore : SizeKind::customDials;
+        z.byBoreStroke = z.custom && bsSet;
+        // the swept volume and the ratio (bsOf)
+        double bs = kNaN;
+        if (z.byBoreStroke)
+        {
+            z.swept = held(kPi / 4.0 * boreF * boreF * strokeF);
+            bs = std::clamp(boreF / strokeF, 0.3, 3.0);
+        }
+        else if (std::isfinite(litres) && nSize > 0)
+        {
+            z.swept = held(litres * 0.001 / nSize);
+            const double k = fieldValue(doc, EF::boreStroke);
+            bs = std::isfinite(k) && k > 0.0 ? std::clamp(k, 0.5, 2.0) : 1.0;
+        }
+        else
+        {
+            z.kind = SizeKind::none;
+            return z;
+        }
+        // the bore and stroke (boreStroke(): the bore of the square cylinder of that volume, times bs^(1/3))
+        z.bore = std::cbrt(4.0 / kPi * z.swept * bs);
+        z.stroke = z.bore / bs;
+        z.total = z.count * z.swept;
+        z.fourStroke = z.total;
+        return z;
+    }
+
+    std::string litresText(double m3, bool ci)
+    {
+        if (!std::isfinite(m3))
+            return "-";
+        char b[80];
+        if (ci)
+            std::snprintf(b, sizeof b, "%.2f L . %.0f cc . %.0f ci", m3 * 1000.0, m3 * 1.0e6, m3 / (0.0254 * 0.0254 * 0.0254));
+        else
+            std::snprintf(b, sizeof b, "%.2f L . %.0f cc", m3 * 1000.0, m3 * 1.0e6);
+        return b;
     }
 
     double pistonDrop(double deg, double r, double rod)

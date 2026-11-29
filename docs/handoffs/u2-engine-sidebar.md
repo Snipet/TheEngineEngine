@@ -254,3 +254,54 @@ rather than do that.
 
 Pictures for the owner (before and after, density 2, the same states as section 2): `out/ui/u2-engine-sidebar/`,
 after.* once the code is in.
+
+## 8. Rulings (the lead, 2026-11-29 16:10) and progress
+
+Rulings: a rotary's headline is the makers' figure, rotors x chamber, then "counted as a four-stroke"; MY OWN ENGINE
+writes `redlineSpeed`; the oddities are X-079 and X-080, for D2's next window; J2 builds the result row and the action
+row, U1 the frame's call into the workspace and the every-field check; search answers a hidden row with its reason.
+
+Done (not pushed: code goes on the lead's word), on the tree `build-dev` (preset dev, RelWithDebInfo, TEE_BUILD_APP
+OFF, libsecret and libcurl not found):
+
+- **The one size function**: `engine::sizeOf(doc)` in ui/views/engine/EngineModel.h (with `cylinderOf` now taken from
+  it): the kind, the count, a cylinder's or a chamber's swept volume, the headline total, a rotary's four-stroke volume,
+  the bore and stroke, all as engine.fm works them (the 30 cc..5 L hold, the ratio's two ranges, the rod's 2.2..6 crank
+  radii, a refused custom geometry running the dial's table's count, X-079 and X-080 as they are).
+- **Fault found and fixed: DERIVED's displacement** (and the bore and stroke the section drew) disagreed with the model
+  on three shipped builds: archetypes/rotary-twin-13.json and engines/rotary-3.json showed no displacement at all (now
+  1.31 L, 2 x 654 cc, and 8.64 L, 3 x 2.88 L by X-079), and combo/findings/x007-heavy-piston.json showed 1.34 L where
+  the model runs 0.1675 L (its custom geometry is refused, so the model runs the dial's Single with the custom bore and
+  stroke). The other two kinds in section 2 (a two-stroke sized by the dials, a preset carrying a stale bore and stroke)
+  are in no shipped build; they are a person's edit away, and sizeOf has them right.
+- **The stage**: the block's title line carries the displacement ("V8, 8 cylinders . 5.73 L (5733 cc)"), shorter
+  where it would reach FIRING; DERIVED's DISPLACEMENT and SWEPT A CYLINDER (A CHAMBER for a rotary) are sizeOf's.
+- **The page's logic and the actions**: ui/views/engine/EngineSidebar.h. `liveFields(doc)` (the rows of each state),
+  `hiddenReason(doc, path)` (the line a search for a hidden row answers), and the four actions with their words:
+  `toCustom` / `toCustomWords`, `toPreset` / `toPresetWords`, `sizeByDisplacement`, `sizeByBoreStroke`. **Card A**:
+  these are the functions the assistant's set_fields can call or mirror, so that a switch made there meets the same
+  engine (the lead's point 10).
+- Two choices made in the code, against section 4's text: MY OWN ENGINE always starts from the dial's layout (its
+  words say so), not from custom fields a person left in the build, so that its words are exact (undo brings the earlier
+  ones back); and it writes `cycle` 0, since a cycle of 1 a preset build carries is not read, and the engine must stay
+  the four-stroke it was.
+- **Cases** (tests/ui/build/EngineSidebarTests.cpp), each failing under its edit, each forced once and seen to fail:
+  - C1 ui.build.engine.rows: forced `add("engine.bore")` on a preset's page: "boost/turbo-four.json: engine.bore should
+    not be shown".
+  - C2 ui.build.engine.displacement (ten shipped builds and two edited states, against the running model's vTotal,
+    chamber, work.vBmep, two.vd): forced no 30 cc..5 L hold: "boost/turbo-four.json: 0.030000 against 0.005000"; forced
+    a two-stroke by the layout's count: "engines/two-stroke-road-twin.json: 0.000124 against 0.000247"; and, before the
+    fix, x007 "0.001340 against 0.000167" (the refusal).
+  - C3 ui.build.engine.tocustom (all 17 layouts: cylinders, firing order and intervals, displacement, the model's
+    vTotal, cylinders and redline, the model not refusing it, one undo step): failed before the fix on the V8 flat-plane
+    and the V12 ("1-5-3-7-4-8-2-6 became 1-8-2-6-4-5-3-7": a firing revolution taken from the firing angle alone, where
+    the pins are laid from cylinder 1's bank).
+  - C4 ui.build.engine.topreset: forced `bore` 0 on the way back: "first.json: engine.bore written".
+  - C5 ui.build.engine.untouched (306 shipped builds): forced the LAYOUT page writing `cylinders`:
+    "air-cooled-flat-six-36.json: engine.cylinders: 6 to 8", "the build's file would change".
+  - C6 (the page's text) waits for the page itself (J2's rows, U1's call).
+- **Budget**: the five cases cost about 5 s of `ui.build` (C5 about 3 of them); `ui.build` measures 29.4 s here,
+  against the 30 s a default test may take. It was some 25 s before them.
+
+Waiting on: J2's result row and action row, U1's frame call and every-field check; then the page itself, the
+search's reasons, C6, and the after pictures (first.json among them).

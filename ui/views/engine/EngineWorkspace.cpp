@@ -334,6 +334,7 @@ namespace tee::ui
             Layout layout;
             Cylinder cyl;
             Derived derived;
+            EngineSize size;                       // as the model works it out (sizeOf): every size shown is this
             double liftIn = kNaN, liftEx = kNaN;   // m, the valves' full lifts when the build says
             // The Reference valvetrain (valve.model 0) has no lift in metres, only a share of full lift over its events
             // (N1, 26 Nov, X-050: sim/core/cylinder.fm); the lab's inLift/exLift are not its, so none is given.
@@ -392,6 +393,8 @@ namespace tee::ui
                     limiterFromTelemetry_ = std::isfinite(lim);
                 }
                 model_.derived = derive(model_.layout, model_.cyl, lim);
+                model_.size = sizeOf(ctx_.doc);
+                model_.derived.displacement = model_.size.total;
                 model_.liftIn = fieldValue(ctx_.doc, FieldPath{ "valve.inLift", "valve.intakeLift" });
                 model_.liftEx = fieldValue(ctx_.doc, FieldPath{ "valve.exLift", "valve.exhaustLift" });
                 // The lab's Scope gives a lift as a share of the taller of the two stages' cams (valvetrain.fm
@@ -635,7 +638,27 @@ namespace tee::ui
             char head[96];
             std::snprintf(head, sizeof head, "%s, %d %s", l.name.c_str(), l.rotors > 0 ? l.rotors : l.n,
                           l.rotors > 0 ? (l.rotors == 1 ? "rotor" : "rotors") : (l.n == 1 ? "cylinder" : "cylinders"));
-            put(c, head, in.x, in.y - 2.0f, lk::kNumberS, p.value);
+            // the displacement beside it, as the model works it out (sizeOf), in litres and cc; shorter where the line
+            // would reach FIRING (the cc, then the litres, left out)
+            const int nowFiring = firingNow(l, a1);
+            std::string firesText = nowFiring < 0 ? "-" : std::to_string(nowFiring + 1);
+            if (l.rotors > 0 && nowFiring >= 0)
+                firesText = "rotor " + std::to_string(nowFiring / 3 + 1) + ", face " + std::to_string(nowFiring % 3 + 1);
+            const float room = in.w - c.textWidth(firesText.c_str(), lk::kNumberS) - c.textWidth("FIRING", lk::kCaps) - 20.0f;
+            std::string headText = head;
+            if (m.size.known())
+            {
+                char full[48], litres[24];
+                std::snprintf(full, sizeof full, " . %.2f L (%.0f cc)", m.size.total * 1000.0, m.size.total * 1.0e6);
+                std::snprintf(litres, sizeof litres, " . %.2f L", m.size.total * 1000.0);
+                for (const char* add : { full, litres })
+                    if (c.textWidth((std::string(head) + add).c_str(), lk::kNumberS) <= room)
+                    {
+                        headText += add;
+                        break;
+                    }
+            }
+            put(c, headText, in.x, in.y - 2.0f, lk::kNumberS, p.value);
             const int now = firingNow(l, a1);
             std::string fires = now < 0 ? "-" : std::to_string(now + 1);
             if (l.rotors > 0 && now >= 0)
@@ -768,13 +791,15 @@ namespace tee::ui
             };
             const Cell cells[] = {
                 { "DISPLACEMENT", number(Quantity::volume, d.displacement), u.unit(Quantity::volume).name,
-                  m.layout.rotors > 0 ? "a rotary: see the dial" : std::to_string(m.layout.n) + " x pi/4 B^2 S" },
+                  m.size.kind == SizeKind::rotary ? std::to_string(m.size.count) + " rotors x a chamber"
+                                                  : std::to_string(m.size.count) + " x pi/4 B^2 S" },
                 { "BORE / STROKE", fmt(d.boreStroke, "%.2f"), "", d.boreStroke > 1.0 ? "oversquare" : d.boreStroke < 1.0 ? "undersquare" : "B / S" },
                 { "ROD / STROKE", fmt(d.rodRatio, "%.2f"), "", m.cyl.rodDerived ? "rod 3.3 r, the reference's" : "L / S" },
                 { "MEAN PISTON SPEED", pistonSpeedText(d.pistonSpeed, imperial), imperial ? "ft/min" : "m/s", lim },
                 { "COMPRESSION", fmt(d.compression, "%.1f"), ": 1", "the build's ratio" },
-                { "SWEPT A CYLINDER", number(Quantity::volume, m.cyl.known() ? m.cyl.swept() : kNaN),
-                  u.unit(Quantity::volume).name, m.cyl.boreDerived ? "from size and B / S" : "pi/4 B^2 S" },
+                { m.size.kind == SizeKind::rotary ? "A CHAMBER" : "SWEPT A CYLINDER", number(Quantity::volume, m.size.swept),
+                  u.unit(Quantity::volume).name,
+                  m.size.kind == SizeKind::rotary ? "the size dial over two" : m.size.byBoreStroke ? "pi/4 B^2 S" : "from size and B / S" },
             };
             const int cols = in.w > 420.0f ? 3 : 2;
             const int rows = (static_cast<int>(std::size(cells)) + cols - 1) / cols;
