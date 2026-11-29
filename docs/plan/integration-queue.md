@@ -3080,6 +3080,30 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 14:03 UTC, the lead: the scheduled soak under the ruled judge is green and gives the same figures; THE WALL IS NOW READ SCALED BY A GAUGE.**
+- **Run 46261040820** (schedule), `linux-x64-soak` success, 12:12:27 to 14:01:08Z. Read by the steward and again by the
+  lead from the kept log: 2695 rows, 0 FAILED, 126 "ok (known findings only)", **139 of 251 silent** in 42 lines, no
+  timeout. The steward: every combo and reference line equals this morning's dispatch soak's once timing fields are
+  removed. The same tree gave the same figures, as the rule says it must.
+- **The wall**: 6521 s for the job, on a third runner, neither the reference's nor the slow one. The steward's proposal,
+  **adopted**: a soak's wall is read scaled by a gauge, `host.sim.nightly` (no combo in it): scaled wall = the job's
+  wall x 620.57 / that test's time in the run (620.57 s is its time in run 46190870701, the reference runner).
+
+  | run | on | job wall | gauge | scaled |
+  |---|---|---|---|---|
+  | 46190870701 (the first restatement) | 7c9f9b44 | 5296 s | 620.57 s | 5296 s |
+  | 46233999457 (by hand) | f4788590 | 8867 s | 1136.72 s | 4841 s |
+  | 46261040820 (scheduled) | f4788590 | 6521 s | 829.89 s | 4876 s |
+
+  Two runners 1.83 and 1.34 times the reference's give scaled walls 35 s apart. **The reference wall for the ruled judge
+  is 4860 s scaled.** The 5154 s of the entries below was arithmetic (the lead's and X's) and is retired: the ruled
+  judge is about 440 s cheaper than the first restatement, not dearer (256 rows by time where there were 540, so fewer
+  replays of the reference's copies). The line stays 15 minutes on the scaled figure. A wall prediction names its gauge.
+  The steward writes it into `docs/testing.md`.
+- **Standing**: the steward reads each night's scheduled soak and messages the lead only when something differs (a row
+  over that `Known.h` lacks, a silent total other than 139 of 251 without a sim change, a scaled wall past the line).
+- `main` = f4788590. Nothing is in flight. With the owner: Places A/B/C, conversation compaction, the Mac try.
+
 **29 Nov 10:04 UTC, the lead: `main`'s OWN run on f4788590 is green; the move is done.**
 - Run 46245714620 (push to `main`): success. linux-x64 09:06:06 to 10:00:20Z, macos-arm64 to 09:51:43Z, windows-x64 to
   10:01:12Z (longer than the branch's 16 to 18 min: `main`'s run builds the application without the branch's compiler
