@@ -239,6 +239,99 @@ namespace tee::ui::engine
         }
     }
 
+    namespace
+    {
+        // What MY OWN ENGINE writes, in order (path, value): the dial's layout as a custom engine of the same cylinders,
+        // banks, crank pins and firing, the same bore and stroke and redline, four-stroke.
+        std::vector<std::pair<std::string, double>> toCustomWrites(const FieldDoc& doc)
+        {
+            std::vector<std::pair<std::string, double>> w;
+            const State s = stateOf(doc);
+            const int k = dialPreset(doc);
+            if (k < 0)
+                return w;
+            const Layout p = presetLayout(k);
+            w.push_back({ "engine.custom", 1.0 });
+            w.push_back({ "engine.cycle", 0.0 });   // a cycle 1 the preset never read stays unread: four-stroke, as it ran
+            if (p.rotors > 0)
+            {
+                w.push_back({ "engine.rotors", p.rotors });
+                w.push_back({ "engine.cylinders", p.rotors });
+                w.push_back({ "engine.bankAngle[0]", 0.0 });
+                for (int r = 0; r < p.rotors; ++r)
+                    w.push_back({ at("engine.pin", r), p.pin[static_cast<std::size_t>(r)] });
+            }
+            else
+            {
+                w.push_back({ "engine.rotors", 0.0 });
+                w.push_back({ "engine.cylinders", p.n });
+                for (int b = 0; b < kMaxBanks; ++b)
+                    w.push_back({ at("engine.bankAngle", b), b < p.banks ? p.bankAngle[static_cast<std::size_t>(b)] : 0.0 });
+                // each cylinder's revolution so that layout.fm's derivation gives the preset's firing: its top centre
+                // (the bank's angle less its pin) and cylinder 1's differ by its firing angle, less a turn where the
+                // second
+                const auto tdc = [&](int c) {
+                    const auto i = static_cast<std::size_t>(c);
+                    return wrap(p.bankAngle[static_cast<std::size_t>(p.bank[i])] - p.pin[i], 360.0);
+                };
+                for (int c = 0; c < p.n; ++c)
+                {
+                    const auto i = static_cast<std::size_t>(c);
+                    const double d = wrap(p.fire[i] + tdc(0) - tdc(c), 720.0);
+                    w.push_back({ at("engine.bank", c), p.bank[i] });
+                    w.push_back({ at("engine.pin", c), p.pin[i] });
+                    w.push_back({ at("engine.fireRev", c), d > 180.0 && d < 540.0 ? 1.0 : 0.0 });
+                }
+                // the same cylinder: the bore and stroke the dials give it (the 30 cc..5 L hold included)
+                w.push_back({ "engine.bore", s.size.bore });
+                w.push_back({ "engine.stroke", s.size.stroke });
+            }
+            // the same redline: the preset's table's (engine.fm: a custom engine's redlineSpeed, else 25 m/s of piston)
+            const double rl = presetRedlineRpm(doc, k, s.size.stroke);
+            if (std::isfinite(rl))
+                w.push_back({ "engine.redlineSpeed", rl / kRpm });
+            return w;
+        }
+
+        // The own engine the build already holds, in words ("6 cylinders, 83.0 x 92.0 mm"), when the press would replace
+        // it with another: its count, a pin, a bank, a firing revolution, its bore or stroke unlike what is written.
+        // "" when the custom fields hold nothing of a person's (the Spec's defaults: 8 cylinders, every pin 0, no bore)
+        // or the same engine.
+        std::string earlierOwnEngine(const FieldDoc& doc, const std::vector<std::pair<std::string, double>>& writes)
+        {
+            const double cyl = get(doc, "engine.cylinders"), rotors = get(doc, "engine.rotors");
+            const double bore = get(doc, "engine.bore"), stroke = get(doc, "engine.stroke");
+            const int n = std::isfinite(cyl) ? std::clamp(static_cast<int>(std::lround(cyl)), 1, kMaxCyl) : 0;
+            const int rot = std::isfinite(rotors) && rotors >= 0.5 ? static_cast<int>(std::lround(rotors)) : 0;
+            // anything of a person's in the custom fields?
+            bool own = rot > 0 || (std::isfinite(bore) && bore > 0.0) || (std::isfinite(stroke) && stroke > 0.0);
+            for (int c = 0; c < kMaxCyl && !own; ++c)
+                own = get(doc, at("engine.pin", c)) != 0.0 || get(doc, at("engine.bank", c)) != 0.0
+                      || get(doc, at("engine.fireRev", c)) != 0.0;
+            for (int b = 0; b < kMaxBanks && !own; ++b)
+                own = get(doc, at("engine.bankAngle", b)) != 0.0;
+            if (!own)
+                return {};
+            // would the press change it? (the count, the crank, the cylinder: not custom, cycle and redline, which the
+            // words say on their own)
+            bool differs = false;
+            for (const auto& [path, v] : writes)
+            {
+                if (path == "engine.custom" || path == "engine.cycle" || path == "engine.redlineSpeed")
+                    continue;
+                const double now = get(doc, path);
+                if (std::isfinite(now) && std::fabs(now - v) > 1e-9 * std::max(1.0, std::fabs(v)))
+                    differs = true;
+            }
+            if (!differs)
+                return {};
+            std::string w = rot > 0 ? std::to_string(rot) + " " + noun(rot, true) : std::to_string(n) + " " + noun(n, false);
+            if (rot == 0 && std::isfinite(bore) && bore > 0.0 && std::isfinite(stroke) && stroke > 0.0)
+                w += ", " + mm(bore) + " x " + mm(stroke) + " mm";
+            return w;
+        }
+    }
+
     std::string toCustomWords(const FieldDoc& doc)
     {
         const State s = stateOf(doc);
@@ -261,8 +354,15 @@ namespace tee::ui::engine
             std::snprintf(b, sizeof b, " and its %.0f rpm redline", rl);
             w += b;
         }
-        w += ". Friction is then worked out part by part, and the pistons' weight loads the crank: expect a few "
-             "percent off the torque.";
+        w += ".";
+        // what the press replaces, said before it (the lead's ruling, 29 Nov: no work destroyed silently; one undo
+        // brings it back)
+        if (const std::string earlier = earlierOwnEngine(doc, toCustomWrites(doc)); !earlier.empty())
+            w += " Your earlier own engine, " + earlier + ", will be replaced by this " + p.name + "'s (Undo brings it back).";
+        if (get(doc, "engine.cycle") >= 0.5)
+            w += " The build was set as a two-stroke: it runs as the four-stroke it is now.";
+        w += " Friction is then worked out part by part, and the pistons' weight loads the crank: expect a few percent off "
+             "the torque.";
         return w;
     }
 
@@ -279,46 +379,10 @@ namespace tee::ui::engine
             return no("It is your own engine already.");
         if (k < 0 || !has(doc, "engine.custom"))
             return no("This build has no layout dial or no custom engine to make.");
-        const Layout p = presetLayout(k);
+        const auto writes = toCustomWrites(doc);
         doc.beginGesture();
-        put(doc, "engine.custom", 1.0);
-        put(doc, "engine.cycle", 0.0);   // a cycle 1 the preset never read stays unread: four-stroke, as it ran
-        if (p.rotors > 0)
-        {
-            put(doc, "engine.rotors", p.rotors);
-            put(doc, "engine.cylinders", p.rotors);
-            put(doc, "engine.bankAngle[0]", 0.0);
-            for (int r = 0; r < p.rotors; ++r)
-                put(doc, at("engine.pin", r), p.pin[static_cast<std::size_t>(r)]);
-        }
-        else
-        {
-            put(doc, "engine.rotors", 0.0);
-            put(doc, "engine.cylinders", p.n);
-            for (int b = 0; b < kMaxBanks; ++b)
-                put(doc, at("engine.bankAngle", b), b < p.banks ? p.bankAngle[static_cast<std::size_t>(b)] : 0.0);
-            // each cylinder's revolution so that layout.fm's derivation gives the preset's firing: its top centre
-            // (the bank's angle less its pin) and cylinder 1's differ by its firing angle, less a turn where the second
-            const auto tdc = [&](int c) {
-                const auto i = static_cast<std::size_t>(c);
-                return wrap(p.bankAngle[static_cast<std::size_t>(p.bank[i])] - p.pin[i], 360.0);
-            };
-            for (int c = 0; c < p.n; ++c)
-            {
-                const auto i = static_cast<std::size_t>(c);
-                const double d = wrap(p.fire[i] + tdc(0) - tdc(c), 720.0);
-                put(doc, at("engine.bank", c), p.bank[i]);
-                put(doc, at("engine.pin", c), p.pin[i]);
-                put(doc, at("engine.fireRev", c), d > 180.0 && d < 540.0 ? 1.0 : 0.0);
-            }
-            // the same cylinder: the bore and stroke the dials give it (the 30 cc..5 L clamp included)
-            put(doc, "engine.bore", s.size.bore);
-            put(doc, "engine.stroke", s.size.stroke);
-        }
-        // the same redline: the preset's table's (engine.fm: a custom engine's redlineSpeed, else 25 m/s of piston)
-        const double rl = presetRedlineRpm(doc, k, s.size.stroke);
-        if (std::isfinite(rl))
-            put(doc, "engine.redlineSpeed", rl / kRpm);
+        for (const auto& [path, v] : writes)
+            put(doc, path, v);
         doc.endGesture();
         return true;
     }

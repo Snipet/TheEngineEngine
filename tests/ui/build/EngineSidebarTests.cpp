@@ -352,3 +352,45 @@ namespace
         return 0;
     }
 }
+
+namespace
+{
+    // MY OWN ENGINE over an own engine the build already holds (the lead's ruling, 29 Nov): the line under the button
+    // says, in figures, that it will be replaced; the press replaces it; one undo brings every field back. A build that
+    // held a two-stroke says so; a build whose custom fields are the Spec's defaults says nothing of an earlier engine.
+    BUILD_TEST(engineReplacedTest, "build.engine.replaced")
+    {
+        tee::ui::FieldDoc& doc = *rig.doc;
+        const auto set = [&](const char* path, double v) { doc.set(doc.find(path), v); };
+        // an own straight six, its dial then set to the list's Inline 4 and the build back on the list
+        if (!load(rig, "archetypes/straight-six-32-high-rev.json"))
+            return 0;
+        set("engine.custom", 0.0);
+        set("engine.layout", 5.0);   // Inline 4
+        const double bore = doc.get(doc.find("engine.bore")), stroke = doc.get(doc.find("engine.stroke"));
+        char six[96];
+        std::snprintf(six, sizeof six, "Your earlier own engine, 6 cylinders, %.1f x %.1f mm, will be replaced by this Inline 4's",
+                      bore * 1000.0, stroke * 1000.0);
+        const std::string words = en::toCustomWords(doc);
+        CHECK_MSG(words.find(six) != std::string::npos, words);
+        const std::vector<double> all = values(doc);
+        CHECK(en::toCustom(doc));
+        CHECK(doc.get(doc.find("engine.cylinders")) == 4.0);
+        CHECK(rig.build->undo());
+        CHECK_MSG(firstDiff(doc, all, values(doc)).empty(), "undo left " + firstDiff(doc, all, values(doc)));
+        // a build that held a two-stroke
+        if (!load(rig, "engines/two-stroke-road-twin.json"))
+            return 0;
+        set("engine.custom", 0.0);
+        CHECK_MSG(en::toCustomWords(doc).find("set as a two-stroke") != std::string::npos, en::toCustomWords(doc));
+        // a listed layout's build whose custom fields are the defaults: nothing of an earlier engine
+        if (!load(rig, "boost/turbo-four.json"))
+            return 0;
+        CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
+        // the same engine already (pressed, back to the list, the dial unchanged): nothing to replace
+        CHECK(en::toCustom(doc));
+        CHECK(en::toPreset(doc));
+        CHECK_MSG(en::toCustomWords(doc).find("earlier") == std::string::npos, en::toCustomWords(doc));
+        return 0;
+    }
+}

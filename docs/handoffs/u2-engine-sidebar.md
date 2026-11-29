@@ -281,10 +281,13 @@ OFF, libsecret and libcurl not found):
   `toCustom` / `toCustomWords`, `toPreset` / `toPresetWords`, `sizeByDisplacement`, `sizeByBoreStroke`. **Card A**:
   these are the functions the assistant's set_fields can call or mirror, so that a switch made there meets the same
   engine (the lead's point 10).
-- Two choices made in the code, against section 4's text: MY OWN ENGINE always starts from the dial's layout (its
-  words say so), not from custom fields a person left in the build, so that its words are exact (undo brings the earlier
-  ones back); and it writes `cycle` 0, since a cycle of 1 a preset build carries is not read, and the engine must stay
-  the four-stroke it was.
+- Two choices made in the code, against section 4's text, both accepted by the lead (16:31): MY OWN ENGINE always
+  starts from the dial's layout, not from custom fields a person left in the build; and it writes `cycle` 0, since a
+  cycle of 1 a preset build carries is not read, and the engine must stay the four-stroke it was. The lead's condition:
+  when the build holds an own engine the press would replace, the line under the button says so in figures before the
+  press ("Your earlier own engine, 6 cylinders, 87.0 x 91.0 mm, will be replaced by this Inline 4's (Undo brings it
+  back)"), and says when the build held a two-stroke. Case ui.build.engine.replaced (forced: the line left out:
+  "words.find(six)" fails on the straight six made an Inline 4).
 - **Cases** (tests/ui/build/EngineSidebarTests.cpp), each failing under its edit, each forced once and seen to fail:
   - C1 ui.build.engine.rows: forced `add("engine.bore")` on a preset's page: "boost/turbo-four.json: engine.bore should
     not be shown".
@@ -300,8 +303,10 @@ OFF, libsecret and libcurl not found):
   - C5 ui.build.engine.untouched (306 shipped builds): forced the LAYOUT page writing `cylinders`:
     "air-cooled-flat-six-36.json: engine.cylinders: 6 to 8", "the build's file would change".
   - C6 (the page's text) waits for the page itself (J2's rows, U1's call).
-- **Budget**: the five cases cost about 5 s of `ui.build` (C5 about 3 of them); `ui.build` measures 29.4 s here,
-  against the 30 s a default test may take. It was some 25 s before them.
+- **Budget**: the cases cost about 5 s of `ui.build` (C5, 306 builds, about 3 of them); `ui.build` measured 29.4 s
+  here against the 30 s a default test may take. The lead's ruling: split; the cases go to a ctest of their own
+  (J2's CMake). D2's `tel.engine.displacement` and `swept`: withdrawn for the tests (C2 reads the model's own); X-079 and
+  X-080 stand.
 
 Waiting on: J2's result row and action row, U1's frame call and every-field check; then the page itself, the
 search's reasons, C6, and the after pictures (first.json among them).
