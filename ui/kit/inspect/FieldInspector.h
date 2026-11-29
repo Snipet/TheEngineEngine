@@ -23,13 +23,13 @@
 // A page's other rows (J2, 29 Nov, U2's ENGINE sidebar; Outline.h): a RESULT is a label and a value, read-only, in the
 // value's neutral ink (never the accent a note takes); its value wraps under its label when the two do not fit one
 // line. Label-less results written one after another are one paragraph: one row, each its own line(s) at the result's
-// leading (a sentence a page wrote line by line reads as one, not a row's height apart). An ACTION is a button that calls the workspace (setOnAction, with its id): actions written one after another
-// share a row, each an equal share of it; the one in force (lit) filled. It is a stop of Up and Down (Left and Right
-// move between the actions of its row), pressed by a click (the press and the release on it), Enter or Space, a
-// controller's activate, or its accessibility press; its hover help is its help= sentence (with a full stop), as a
-// field's is its ui::help, and an action with none says what it does by its label alone. An ABSENT field makes no row;
-// while the filter holds text, a search that finds one the page leaves out (and no page shows) answers with its label
-// and the reason, under NOT SHOWN.
+// leading (a sentence a page wrote line by line reads as one, not a row's height apart). An ACTION is a button that
+// calls the workspace (setOnAction, with its id): actions written one after another share a row, each an equal share of
+// it; the one in force (lit) filled. It is a stop of Up and Down (Left and Right move between the actions of its row),
+// pressed by a click (the press and the release on it), Enter or Space, a controller's activate, or its accessibility
+// press; its hover help is its help= sentence (with a full stop), as a field's is its ui::help, and an action with none
+// says what it does by its label alone. An ABSENT field makes no row; while the filter holds text, a search that finds
+// one the page leaves out (and no page shows) answers with its label and the reason, under NOT SHOWN.
 #pragma once
 
 #include "kit/bind/Fields.h"
