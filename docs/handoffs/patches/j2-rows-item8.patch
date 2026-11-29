@@ -1,0 +1,858 @@
+From e557963394957fdb88fa93cee631a65783706bb7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:29:09 +0000
+Subject: [PATCH] ui/kit: in Rows a double-click on a value selects it, and the
+ changed dot puts the default back
+
+The lead's ruling, 29 Nov, on the owner's report (4.3: "I double-clicked to select a value and it silently
+reset Bore/stroke 0.89 -> 1.00"; 7.3).
+- A double-click on a Rows value box selects the whole value being typed (the first click began typing); the
+  next character replaces it. It never resets.
+- The default comes back by a press on the changed dot beside the label. The dot is drawn only while the value
+  is off its default; its press area is a strip a little wider than the dot. It has a pointer cursor and hover
+  help: "Changed. A click here puts it back to the default, 1.00. One Undo takes that back." Delete or
+  Backspace on the focused row and a controller's toDefault still reset. Each is one undo step.
+- The .gui panels' knobs and sliders keep double-click to default (GuiItems.h, the audio convention their pages
+  follow): unchanged.
+inspect.reset covers the double-click (selects; "1" then replaces; no step), the dot (help, cursor, press as
+one step, one Undo back; no dot and no press at the default) and Delete. It fails with the old reset put back
+in doubleClick, or with the dot's press removed from pointerDown (both run and seen to fail). inspect.scrub's
+double-click now selects (it read the reset). No golden moved; ui.* 225 of 225.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/CMakeLists.txt           |  2 +-
+ tests/ui/InspectTests.inc         | 62 +++++++++++++++++++++++++++++--
+ ui/kit/inspect/FieldInspector.cpp | 49 +++++++++++++++++++++---
+ ui/kit/inspect/FieldInspector.h   |  6 ++-
+ 4 files changed, 109 insertions(+), 10 deletions(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 2c4f9797..221d7cba 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored
++  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset
+   textfield.draft look.error page.array.narrow)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index eab41aa9..836e540c 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -122,7 +122,7 @@
+         return 0;
+     }
+ 
+-    // A drag sideways scrubs (one step), the wheel nudges (a burst one step), a double-click puts the default back.
++    // A drag sideways scrubs (one step), the wheel nudges (a burst one step), a double-click selects, never resets.
+     TEST(testInspectScrub, "inspect.scrub")
+     {
+         InspectRig rig(tee::ui::FieldInspector::Style::rows);
+@@ -137,9 +137,11 @@
+         CHECK_NEAR(rig.value("boost.level"), 130e3 + 3 * 2e3, 1.0);   // a hundredth of the travel a notch
+         rig.host.tick(60);                                // the wheel rests: its burst closes
+         CHECK(rig.doc.steps() == steps + 1);
++        // A double-click selects the value (it no longer resets: the lead's ruling, 29 Nov; the reset is inspect.reset's).
++        const double before = rig.value("boost.level");
+         rig.host.doubleClick(b.centreX(), b.centreY());
+-        CHECK_NEAR(rig.value("boost.level"), 80e3, 1e-6);
+-        CHECK(!rig.col->typing());
++        CHECK(rig.value("boost.level") == before && rig.col->typing() && rig.doc.steps() == steps + 1);
++        typeKeys(rig.host, "escape");
+         // A switch flips on a click.
+         const funkgui::Rect sw = rig.valueBox("boost.blowOff");
+         rig.host.click(sw.centreX(), sw.centreY());
+@@ -1005,3 +1007,57 @@
+         CHECK(rig.doc.steps() == steps + 1);
+         return 0;
+     }
++
++    // The reset (J2, 29 Nov, the lead's ruling on the owner's report 4.3): a double-click on a value box selects the
++    // whole value being typed, and the next character replaces it; it never puts the default back. The default comes
++    // back by a press on the changed dot beside the label (drawn only while the value is off its default; a pointer
++    // cursor over it; its help names the default and says one Undo takes it back), by Delete on the row, or by a
++    // controller's toDefault: each one undo step, and one Undo takes a slip back. Fails under: the default put back in
++    // FieldInspector::doubleClick (as before), or the dot's press removed from pointerDown.
++    TEST(testInspectReset, "inspect.reset")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows);
++        tee::ui::FieldInspector& col = *rig.col;
++        const int bs = rig.f("engine.boreStroke");
++        rig.doc.set(bs, 0.893);
++        rig.host.tick(2);
++        int steps = rig.doc.steps();
++        const funkgui::Rect b = rig.valueBox("engine.boreStroke");
++        // A double-click selects; a character then replaces the whole value.
++        rig.host.doubleClick(b.centreX(), b.centreY());
++        CHECK_MSG(rig.doc.get(bs) == 0.893 && col.typing() && col.typed() == "0.893" && rig.doc.steps() == steps,
++                  col.typed());
++        typeKeys(rig.host, "1 enter");
++        CHECK(rig.doc.get(bs) == 1.0 && rig.doc.steps() == steps + 1);
++        rig.doc.set(bs, 0.893);
++        rig.host.tick(2);
++        steps = rig.doc.steps();
++        // The changed dot: its help, its cursor, its press (one step), and one Undo.
++        funkgui::Rect row, value, dot;
++        CHECK(col.fieldRect(bs, row, value) && col.changedDotRect(bs, dot));
++        rig.host.move(dot.centreX(), dot.centreY());
++        rig.host.tick(1);
++        std::string title, body;
++        funkgui::Rect anchor;
++        CHECK_MSG(col.help(title, body, anchor) && body.find("default, 1.00") != std::string::npos
++                      && body.find("One Undo takes that back") != std::string::npos, body);
++        CHECK(col.cursorAt({ dot.centreX(), dot.centreY() }) == funkgui::Cursor::pointingHand);
++        rig.host.click(dot.centreX(), dot.centreY());
++        CHECK_MSG(rig.doc.get(bs) == 1.0 && rig.doc.steps() == steps + 1 && !col.typing(), std::to_string(rig.doc.get(bs)));
++        rig.doc.undo();
++        CHECK(rig.doc.get(bs) == 0.893);
++        // At its default there is no dot, and a press there does nothing.
++        rig.doc.set(bs, 1.0);
++        rig.host.tick(2);
++        steps = rig.doc.steps();
++        CHECK(!col.changedDotRect(bs, dot));
++        rig.host.click(row.x + 8.0f, row.y + 16.0f);
++        CHECK(rig.doc.get(bs) == 1.0 && rig.doc.steps() == steps);
++        // Delete on the focused row puts the default back too.
++        rig.doc.set(bs, 0.893);
++        rig.host.tick(2);
++        rig.host.click(b.centreX(), b.centreY());
++        typeKeys(rig.host, "escape delete");
++        CHECK(rig.doc.get(bs) == 1.0);
++        return 0;
++    }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index bc411919..c6226e7f 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -543,6 +543,19 @@ namespace tee::ui
+         return { at.x + 8.0f - 2.6f, cy - 2.6f, 5.2f, 5.2f };
+     }
+ 
++    // The changed dot's press area on screen: the dot is small; its press is the strip left of the label, the row's
++    // first line high (none when the field is at its default: no dot, nothing to press).
++    Rect FieldInspector::dotHit(int row) const
++    {
++        if (row < 0 || row >= static_cast<int>(rows_.size()))
++            return {};
++        const Row& r = rows_[static_cast<std::size_t>(row)];
++        if (r.kind != Row::Kind::field || !changed(r.field))
++            return {};
++        const Rect dot = changedDot(r, onScreen(r.rect));
++        return { dot.x - 5.0f, dot.centreY() - 9.0f, 16.0f, 18.0f };
++    }
++
+     bool FieldInspector::focusMarkRect(Rect& mark) const
+     {
+         if (focus_ < 0 || focus_ >= static_cast<int>(rows_.size()))
+@@ -987,6 +1000,7 @@ namespace tee::ui
+     {
+         hoverRow_ = rowAt({ e.x, e.y });
+         hoverPart_ = actionAt(hoverRow_, { e.x, e.y });
++        hoverDot_ = dotHit(hoverRow_).contains({ e.x, e.y });
+     }
+ 
+     funkgui::Cursor FieldInspector::cursorAt(funkgui::Point p) const
+@@ -1003,6 +1017,8 @@ namespace tee::ui
+             return funkgui::Cursor::pointingHand;
+         if (r.kind != Row::Kind::field)
+             return funkgui::Cursor::normal;
++        if (dotHit(i).contains(p))           // the changed dot: a press puts the default back
++            return funkgui::Cursor::pointingHand;
+         const FieldInfo& f = doc_.info(r.field);
+         if (numberKind(f) && onScreen(r.value).contains(p))
+             return funkgui::Cursor::leftRight;
+@@ -1067,6 +1083,11 @@ namespace tee::ui
+         if (r.kind != Row::Kind::field)
+             return;
+         focus_ = i;
++        if (dotHit(i).contains(p))           // the changed dot: the default back, one undo step
++        {
++            toDefault(r.field);
++            return;
++        }
+         const FieldInfo& f = doc_.info(r.field);
+         const Rect value = onScreen(r.value);
+         if (f.kind == FieldKind::toggle)
+@@ -1144,10 +1165,14 @@ namespace tee::ui
+             return;
+         if (doc_.info(r.field).kind == FieldKind::toggle)
+             return;
+-        editing_ = -1;                       // the first click began typing; two are the default
+-        pressRow_ = -1;                      // and the second press's release types nothing
+-        refusal_.clear();
+-        toDefault(r.field);
++        // A double-click selects (the lead's ruling, 29 Nov, the owner's report 4.3: "double-click means select
++        // everywhere else"): the first click began typing; the second selects the whole value, never resets it. The
++        // reset is the changed dot's (a click on it), Delete or Backspace on the row, and a controller's toDefault.
++        pressRow_ = -1;                      // the second press's release begins nothing again
++        if (editing_ != r.field)
++            beginTyping(r.field);
++        edit_.allSelected = !edit_.buffer.empty();
++        edit_.caret = static_cast<int>(edit_.buffer.size());
+     }
+ 
+     bool FieldInspector::wheel(const funkgui::WheelEvent& e, funkgui::GestureController&, double)
+@@ -2001,6 +2026,8 @@ namespace tee::ui
+             return 0;
+         const int part = hoverRow_ >= 0 ? hoverPart_ : focusPart_;
+         const bool action = row < static_cast<int>(rows_.size()) && rows_[static_cast<std::size_t>(row)].kind == Row::Kind::action;
++        if (hoverRow_ >= 0 && hoverDot_)    // the changed dot says the default
++            return row * 8 + 7;
+         return row * 8 + 1 + (action ? std::max(0, part) : 0);   // each action of a row its own help
+     }
+ 
+@@ -2030,6 +2057,18 @@ namespace tee::ui
+         }
+         if (rows_[static_cast<std::size_t>(row)].kind != Row::Kind::field)
+             return false;
++        // The changed dot: what a press on it does, and that one Undo takes a slip back.
++        if (hoverRow_ == row && hoverDot_)
++        {
++            const Row& dr = rows_[static_cast<std::size_t>(row)];
++            const FieldInfo& df = doc_.info(dr.field);
++            const std::string def = numberKind(df) ? numberText(dr.field, clampTo(df, df.def)) + (unitText(dr.field).empty() ? "" : " " + unitText(dr.field))
++                                                   : fieldText(df, df.def, units_);
++            title = df.label.empty() ? df.path : df.label;
++            body = "Changed. A click here puts it back to the default, " + def + ". One Undo takes that back.";
++            anchor = dotHit(row);
++            return true;
++        }
+         const Row& r = rows_[static_cast<std::size_t>(row)];
+         const FieldInfo& f = doc_.info(r.field);
+         title = f.label.empty() ? f.path : f.label;
+@@ -2064,6 +2103,6 @@ namespace tee::ui
+     uint64_t FieldInspector::drawKey() const
+     {
+         return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.buffer)
+-            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).h;
++            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).h;
+     }
+ }
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 9391e1be..cb13f15a 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -12,7 +12,9 @@
+ // "3.39 in"; a choice by its name or number), Enter keeps it when it is within the field's range and refuses it
+ // otherwise, saying the range (it is never clamped); a drag sideways scrubs it (240 px the whole travel, Shift ten
+ // times finer); the wheel nudges it (a hundredth of the travel, Shift a thousandth; a choice or an integer a step);
+-// a double-click puts it back to its default. Each edit is one undo step (FieldDoc gestures).
++// a double-click selects the value being typed (J2, 29 Nov: it no longer resets); the changed dot beside a label puts
++// the default back on a press (its help says the default), as Delete does on the row. Each edit is one undo step
++// (FieldDoc gestures).
+ //
+ // Keyboard: the widget is one Tab stop; Up and Down move between fields, Enter or a digit types the one focused,
+ // Left and Right nudge it (a choice: the next or the one before), Space flips a switch, Delete puts it to its
+@@ -205,6 +207,8 @@ namespace tee::ui
+         std::function<void(const OutlineEntry&)> onTable_, onAction_;
+         Outline absent_;                     // the workspace's other pages' absent fields (setAbsent)
+         int hoverPart_ = -1, focusPart_ = 0; // the action under the pointer, and the one focused, of their rows
++        bool hoverDot_ = false;              // the pointer on a changed dot (its press puts the default back)
++        funkgui::Rect dotHit(int row) const;
+         int pressAction_ = -1, pressPart_ = -1;   // a press on an action: its row and its place in the row
+         funkgui::text::LineEdit filter_;
+         bool filtering_ = false, changedOnly_ = false;
+-- 
+2.43.0
+
+From 1298320a60b1cbd19f336ad728138afa642b6b15 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:33:54 +0000
+Subject: [PATCH] ui/kit: in Rows Cmd/Ctrl+A selects the typed value or the
+ search, and a value's help names the units it takes
+
+The lead's ruling on the owner's report, item 3. inspect.units pins typing in another unit (73 mm and 65mm into a
+length shown in inches, 6.2 L into a volume shown in cc), a unit of another quantity refused in words with nothing
+written, and the hint in the help. inspect.selectall pins Cmd+A and Ctrl+A in typing and in the search.
+textfield.selectall is the case owed to U1 for TextField's chord. Each fails under its named mutation.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/CMakeLists.txt           |  4 +-
+ tests/ui/InspectTests.inc         | 82 +++++++++++++++++++++++++++++++
+ tests/ui/WidgetTests.inc          | 28 +++++++++++
+ ui/kit/inspect/FieldInspector.cpp | 18 +++++++
+ 4 files changed, 130 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 221d7cba..0ac05014 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -46,12 +46,12 @@ set(TEE_UI_TESTS
+   shader.text shader.placeholder
+   ref.strip ref.fallback ref.panel
+   # J2
+-  units button.click toggle.click stepper.click textfield.type list.select instruments plot.zoom curve.drag map.edit
++  units button.click toggle.click stepper.click textfield.type textfield.selectall list.select instruments plot.zoom curve.drag map.edit
+   widgets.gallery
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset
++  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall
+   textfield.draft look.error page.array.narrow)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 836e540c..a05d6051 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1061,3 +1061,85 @@
+         CHECK(rig.doc.get(bs) == 1.0);
+         return 0;
+     }
++
++    // Units in Rows (J2, 29 Nov, the lead's ruling on the owner's report, item 3): a value takes any unit of its quantity,
++    // named, with or without the space; a unit of another quantity is refused in words, the typing kept, nothing
++    // written; and the value's help names the units it takes. Fails under: Units::parse taking a bare number only, a
++    // unit of another quantity accepted, or the hint removed from FieldInspector::help.
++    TEST(testInspectUnits, "inspect.units")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows, { "engine", "exhaust" });
++        tee::ui::FieldInspector& col = *rig.col;
++        rig.units.choose(tee::ui::Quantity::length, "in");
++        rig.units.choose(tee::ui::Quantity::volume, "cc");
++        rig.host.tick(2);
++        const int pipe = rig.f("exhaust.pipe");
++        const int disp = rig.f("engine.displacement");
++        int steps = rig.doc.steps();
++        // Millimetres into a length shown in inches.
++        const funkgui::Rect p = rig.valueBox("exhaust.pipe");
++        CHECK(p.w > 0.0f);
++        rig.host.click(p.centreX(), p.centreY());
++        typeKeys(rig.host, "7 3 space m m enter");
++        CHECK_NEAR(rig.doc.get(pipe), 0.073, 1e-12);
++        CHECK(!col.typing() && rig.doc.steps() == steps + 1);
++        rig.host.click(p.centreX(), p.centreY());
++        typeKeys(rig.host, "6 5 m m enter");             // no space
++        CHECK_NEAR(rig.doc.get(pipe), 0.065, 1e-12);
++        CHECK(rig.doc.steps() == steps + 2);
++        // Litres into a volume shown in cc.
++        const funkgui::Rect d = rig.valueBox("engine.displacement");
++        CHECK(d.w > 0.0f);
++        rig.host.click(d.centreX(), d.centreY());
++        typeKeys(rig.host, "6 . 2 space L enter");
++        CHECK_NEAR(rig.doc.get(disp), 0.0062, 1e-12);
++        CHECK(rig.doc.steps() == steps + 3);
++        // A unit of another quantity: refused in words, nothing written, the typing kept.
++        steps = rig.doc.steps();
++        rig.host.click(p.centreX(), p.centreY());
++        typeKeys(rig.host, "7 3 space p s i enter");
++        CHECK(col.typing() && col.typed() == "73 psi");
++        CHECK_MSG(col.refusal().find("Not a number of in") == 0, col.refusal());
++        CHECK_NEAR(rig.doc.get(pipe), 0.065, 1e-12);
++        CHECK(rig.doc.steps() == steps);
++        typeKeys(rig.host, "escape");
++        // The hint in the value's help.
++        rig.host.move(p.centreX(), p.centreY());
++        rig.host.tick(1);
++        std::string title, body;
++        funkgui::Rect anchor;
++        CHECK_MSG(col.help(title, body, anchor) && body.find("Type it in any of ") != std::string::npos
++                      && body.find("mm") != std::string::npos && body.find("in") != std::string::npos, body);
++        // A number without a quantity has no hint.
++        const funkgui::Rect b = rig.valueBox("engine.boreStroke");
++        rig.host.move(b.centreX(), b.centreY());
++        rig.host.tick(1);
++        CHECK_MSG(col.help(title, body, anchor) && body.find("Type it in any of") == std::string::npos, body);
++        return 0;
++    }
++
++    // Select all (J2, 29 Nov, the same ruling): Cmd+A or Ctrl+A while typing a value, or in the search, selects the whole
++    // text, and the next character replaces it; outside typing it is not taken. Fails under: the select-all branch
++    // removed from FieldInspector::key.
++    TEST(testInspectSelectAll, "inspect.selectall")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows);
++        tee::ui::FieldInspector& col = *rig.col;
++        const funkgui::Rect b = rig.valueBox("boost.level");
++        rig.host.click(b.centreX(), b.centreY());
++        typeKeys(rig.host, "1 2");                        // the click selected "80": "1" replaced it
++        CHECK_MSG(col.typed() == "12", col.typed());
++        typeKeys(rig.host, "cmd+a 9");
++        CHECK_MSG(col.typing() && col.typed() == "9", col.typed());
++        typeKeys(rig.host, "5 ctrl+a 7 0 enter");
++        CHECK_NEAR(rig.value("boost.level"), 70e3, 1e-6);
++        // In the search.
++        rig.host.click(col.filterRect().centreX(), col.filterRect().centreY());
++        typeKeys(rig.host, "t e m p cmd+a b o");
++        CHECK_MSG(col.filter() == "bo", col.filter());
++        typeKeys(rig.host, "ctrl+a l");
++        CHECK_MSG(col.filter() == "l", col.filter());
++        typeKeys(rig.host, "escape");
++        CHECK(col.filter().empty());
++        return 0;
++    }
+diff --git a/tests/ui/WidgetTests.inc b/tests/ui/WidgetTests.inc
+index d11db670..27cfda91 100644
+--- a/tests/ui/WidgetTests.inc
++++ b/tests/ui/WidgetTests.inc
+@@ -200,6 +200,34 @@
+         return 0;
+     }
+ 
++    // Select all in a TextField (U1, 29 Nov, the owner's report 4.2; the case J2 owes U1): Cmd+A or Ctrl+A selects the
++    // whole text and the next character replaces it; on an empty field it selects nothing; a Tab after it still commits.
++    // Fails under: the chord branch removed from TextField::key (the 'a' is then typed).
++    TEST(testTextFieldSelectAll, "textfield.selectall")
++    {
++        BoardRig rig;
++        std::string name = "Stock V8";
++        auto& f = rig.place<tee::ui::TextField>({ 20, 20, 360, 28 }, std::string("Name"), [&] { return name; },
++                                                 [&](const std::string& s) {
++                                                     if (s.empty())
++                                                         return false;
++                                                     name = s;
++                                                     return true;
++                                                 });
++        rig.host.click(200, 34);
++        typeKeys(rig.host, "end x");
++        CHECK_MSG(f.editing() && f.buffer() == "Stock V8x", f.buffer());
++        typeKeys(rig.host, "cmd+a H");
++        CHECK_MSG(f.buffer() == "H", f.buffer());
++        typeKeys(rig.host, "o t ctrl+a W");
++        CHECK_MSG(f.buffer() == "W", f.buffer());
++        typeKeys(rig.host, "backspace cmd+a ctrl+a");     // empty: nothing to select, nothing typed
++        CHECK_MSG(f.editing() && f.buffer().empty(), f.buffer());
++        typeKeys(rig.host, "V 8 cmd+a N e w tab");
++        CHECK_MSG(!f.editing() && name == "New", name);
++        return 0;
++    }
++
+     // A click chooses a row, the keys move, the wheel scrolls and the chosen row stays in view.
+     TEST(testListSelect, "list.select")
+     {
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index c6226e7f..ec4ae3bb 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -1208,6 +1208,16 @@ namespace tee::ui
+     bool FieldInspector::key(const funkgui::KeyEvent& e, funkgui::GestureController& g)
+     {
+         using funkgui::Key;
++        // Cmd or Ctrl + A selects the whole text being typed, in the search box or a value (the owner's report 4.2, as
++        // the kit's TextField does: funkgui's LineEdit leaves chords to its owner); the next character replaces it.
++        const bool selectAll = e.key == Key::character && (e.mods.cmd || e.mods.ctrl) && (e.ch == U'a' || e.ch == U'A');
++        if (selectAll && (filtering_ || editing_ >= 0))
++        {
++            funkgui::text::LineEdit& line = filtering_ ? filter_ : edit_;
++            line.allSelected = !line.buffer.empty();
++            line.caret = static_cast<int>(line.buffer.size());
++            return true;
++        }
+         if (filtering_)
+         {
+             if (e.key == Key::escape)
+@@ -2086,6 +2096,14 @@ namespace tee::ui
+             help += '.';
+         body = help.empty() ? facts : help + " " + facts;
+         // The stored figure when the row shows it rounded (3.31 for a stored 3.308): said, as typing begins with it.
++        // A value may be typed in any unit of its quantity ("73 mm" into a field shown in inches): said, with the units.
++        if (f.kind == FieldKind::number && f.quantity != Quantity::none && unitsOf(f.quantity).size() > 1)
++        {
++            std::string names;
++            for (const Unit& u : unitsOf(f.quantity))
++                names += (names.empty() ? "" : ", ") + std::string(u.name);
++            body += " Type it in any of " + names + ".";
++        }
+         // Only when the rounding lost something: "10.00" for a stored 10 says it whole.
+         if (f.kind == FieldKind::number)
+         {
+-- 
+2.43.0
+
+From 0065583a1d48d46e1f7c4d3cdb1a2cdd0a93189a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:49:02 +0000
+Subject: [PATCH] ui/kit: in Rows Tab in a typed value keeps it and types the
+ next value
+
+The lead's ruling on the owner's report, item 9 (4.4). Tab used to commit and leave the rows, so the frame's Tab
+ring landed on a top-bar button. Now it keeps the value and types the next one (Shift+Tab types the one before),
+skipping toggles and tables. A refused value stays where it is, with its reason. After the last value Tab isn't
+taken, so the focus goes on. An unchanged value tabbed through writes nothing and makes no step. inspect.tab fails
+when Tab only commits, as before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/CMakeLists.txt           |  2 +-
+ tests/ui/InspectTests.inc         | 40 +++++++++++++++++++++++++++++++
+ ui/kit/inspect/FieldInspector.cpp | 17 ++++++++++++-
+ ui/kit/inspect/FieldInspector.h   |  1 +
+ 4 files changed, 58 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 0ac05014..08e00700 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall
++  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab
+   textfield.draft look.error page.array.narrow)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index a05d6051..f80d9644 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1143,3 +1143,43 @@
+         CHECK(col.filter().empty());
+         return 0;
+     }
++
++    // Tab in a typed value (J2, 29 Nov, the lead's ruling on the owner's report, item 9): the value is kept and the next
++    // value is typed (Shift+Tab: the one before), past a toggle; refused, it stays; after the last value Tab goes out
++    // of the rows (not taken: the page's focus goes on). Fails under: Tab only committing in FieldInspector::key (as
++    // before).
++    TEST(testInspectTab, "inspect.tab")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows);
++        tee::ui::FieldInspector& col = *rig.col;
++        const funkgui::Rect b = rig.valueBox("engine.boreStroke");
++        rig.host.click(b.centreX(), b.centreY());
++        typeKeys(rig.host, "1 . 1 tab");
++        CHECK(rig.value("engine.boreStroke") == 1.1);
++        CHECK_MSG(col.typing() && col.typedField() == rig.f("engine.compression"), std::to_string(col.typedField()));
++        typeKeys(rig.host, "9 9 tab");                   // out of range: refused, stays
++        CHECK(col.typing() && col.typedField() == rig.f("engine.compression") && !col.refusal().empty());
++        typeKeys(rig.host, "escape");
++        CHECK(rig.value("engine.compression") == 10.5);
++        col.beginTyping(rig.f("engine.compression"));
++        const int steps = rig.doc.steps();
++        typeKeys(rig.host, "shift+tab");                 // untouched: nothing written, the one before typed
++        CHECK(col.typedField() == rig.f("engine.boreStroke") && rig.doc.steps() == steps);
++        typeKeys(rig.host, "tab tab");                    // forward through two untouched: still nothing written
++        CHECK_MSG(col.typing() && rig.doc.steps() == steps && rig.value("engine.boreStroke") == 1.1
++                      && rig.value("engine.compression") == 10.5, std::to_string(rig.doc.steps() - steps));
++        // Past a toggle.
++        col.beginTyping(rig.f("boost.size"));
++        typeKeys(rig.host, "tab");
++        CHECK_MSG(col.typedField() == rig.f("boost.wastegateSpring"), std::to_string(col.typedField()));
++        // After the last value typed, out of the rows.
++        int last = -1;
++        for (const auto& r : col.rows())
++            if (r.kind == tee::ui::FieldInspector::Row::Kind::field && r.field >= 0
++                && rig.doc.info(r.field).kind != tee::ui::FieldKind::toggle && !rig.doc.info(r.field).table())
++                last = r.field;
++        CHECK(last >= 0 && col.beginTyping(last));
++        typeKeys(rig.host, "tab");
++        CHECK(!col.typing());
++        return 0;
++    }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index ec4ae3bb..d15097e0 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -1267,11 +1267,26 @@ namespace tee::ui
+                 refusedField_ = -1;
+                 return true;
+             }
++            // Tab keeps the value and goes on to the next one typing (Shift+Tab: the one before), past toggles and
++            // tables; after the last (or before the first) it goes out of the rows, to the next of the page's own (the
++            // lead's ruling on the owner's report, item 9). Refused: it stays, the reason said.
+             if (e.key == Key::tab)
+             {
++                const int from = editing_;
+                 commit();
+                 if (editing_ >= 0)
+-                    return true;             // refused: stays
++                    return true;
++                const int dir = e.mods.shift ? -1 : 1;
++                int i = -1;
++                for (std::size_t k = 0; k < rows_.size(); ++k)
++                    if (rows_[k].kind == Row::Kind::field && rows_[k].field == from)
++                        i = static_cast<int>(k);
++                for (i += dir; i >= 0 && i < static_cast<int>(rows_.size()); i += dir)
++                {
++                    const Row& r = rows_[static_cast<std::size_t>(i)];
++                    if (r.kind == Row::Kind::field && r.field >= 0 && beginTyping(r.field))
++                        return true;
++                }
+                 return false;
+             }
+             refusal_.clear();
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index cb13f15a..965261eb 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -101,6 +101,7 @@ namespace tee::ui
+         int focusedRow() const noexcept { return focus_; }   // a row of rows(): a field's, a heading's or a table's
+         bool typing() const noexcept { return editing_ >= 0; }
+         const std::string& typed() const noexcept { return edit_.buffer; }
++        int typedField() const noexcept { return editing_; }   // the field being typed, -1: none
+         const std::string& refusal() const noexcept { return refusal_; }
+         // The refusal's sentence as drawn: wrapped to the row's width, every word kept.
+         std::vector<std::string> refusalShown() const;
+-- 
+2.43.0
+
+From 9ec25bc46ae4fd4fceaeb8eb113ec91d6b7357b4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:50:06 +0000
+Subject: [PATCH] ui/kit: Rows reached without the driver's keys: Cmd/Ctrl+F,
+ Home and End, and the search finds a heading
+
+The lead's ruling on the owner's report, item 8 (4). In the application the driver's bound keys (arrows, Enter,
+Space, digits, Page Up and Down) never reach a page at rest. So:
+- Cmd/Ctrl+F puts the keyboard in the search, its text selected. From typing a value, it keeps the value first.
+- Home and End go to the first row and the last.
+- The search matches a heading of the page's own, so it shows the fields under that heading.
+The Rows header and docs/ui-kit.md say where the driver's keys go. inspect.find fails under each named mutation.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ docs/ui-kit.md                    | 15 ++++++--
+ tests/ui/CMakeLists.txt           |  2 +-
+ tests/ui/InspectTests.inc         | 62 +++++++++++++++++++++++++++++++
+ ui/kit/inspect/FieldInspector.cpp | 47 ++++++++++++++++++++++-
+ ui/kit/inspect/FieldInspector.h   | 13 +++++--
+ 5 files changed, 130 insertions(+), 9 deletions(-)
+
+diff --git a/docs/ui-kit.md b/docs/ui-kit.md
+index 756ab889..20ed2de8 100644
+--- a/docs/ui-kit.md
++++ b/docs/ui-kit.md
+@@ -301,9 +301,18 @@ no change to the workspace. `FieldInspector` draws an outline in one of three st
+   unit, or any unit of its quantity named: "86", "3.39 in", "1 bar"; a choice by its name or number; an integer only
+   whole) and otherwise refuses it, saying the range ("Out of range: 0.05 to 30.00 L"), never clamping. A drag sideways
+   scrubs it (240 px the travel, Shift ten times finer), the wheel nudges it (a hundredth, Shift a thousandth; a burst
+-  one undo step), a double-click is its default. Each edit is one undo step.
+-- **Keyboard**: one Tab stop; Up and Down between fields, a digit or Enter types, Left and Right nudge, Space flips a
+-  switch, Delete is the default, / is the filter, Escape leaves typing or clears the filter.
++  one undo step). A double-click selects the value typed (29 Nov: it no longer resets); the default comes back by a
++  press on the changed dot beside the label (its help names the default) or Delete on the row. Each edit is one
++  undo step. The help of a value with a quantity names the units it takes ("Type it in any of mm, cm, in, m").
++- **Keyboard**: one Tab stop; Up and Down between fields, Home and End to the first and the last, a digit or Enter
++  types, Left and Right nudge, Space flips a switch, Delete is the default, / or Cmd/Ctrl+F is the filter, Escape
++  leaves typing or clears the filter. Typing a value, Tab keeps it and types the next (Shift+Tab the one before; past
++  the last it leaves the rows; refused, it stays), and Cmd/Ctrl+A selects the text, in a value or the filter. The
++  filter matches a field's label, path and group, and the page's heading it sits under.
++- **In the application the driver's bound keys never reach a page at rest** (`shell/input/Keys.cpp`: the arrows,
++  Enter, Space, the digits 1 to 6, Page Up and Down among them; the lead's ruling, 29 Nov). A page has them only
++  while it types a value or searches (`AppFrame::keysToText`); at rest it has Home, End, Tab, Delete, Escape and the
++  chords. The kit keeps the rest for a controller, the tests and another host.
+ - **Hover help** (U1's tooltips): each row's own (`Item::helpPart`, added to the kit for this), its `ui::help` and
+   its range and default.
+ 
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 08e00700..475932bc 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab
++  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find
+   textfield.draft look.error page.array.narrow)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index f80d9644..ef678f05 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1183,3 +1183,65 @@
+         CHECK(!col.typing());
+         return 0;
+     }
++
++    // Reaching a field without the driver's keys (J2, 29 Nov, the lead's ruling on item 8 (4)): Cmd or Ctrl + F puts
++    // the keyboard in the search with its text selected (from rest, and from typing a value, kept first); Home and End
++    // go to the first row and the last at rest; the search matches a heading of the page's own and shows the fields
++    // under it. Fails under: the Cmd/Ctrl+F branch removed from FieldInspector::key, Home and End removed from its
++    // switch, or the headings left out of FieldInspector::matches.
++    TEST(testInspectFind, "inspect.find")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows);
++        tee::ui::FieldInspector& col = *rig.col;
++        const funkgui::Rect b = rig.valueBox("engine.boreStroke");
++        rig.host.click(b.centreX(), b.centreY());
++        typeKeys(rig.host, "escape cmd+f");
++        CHECK(col.takesAllKeys() && !col.typing());
++        typeKeys(rig.host, "t e m p");
++        CHECK_MSG(col.filter() == "temp", col.filter());
++        typeKeys(rig.host, "enter ctrl+f b o");          // the text there selected: replaced
++        CHECK_MSG(col.filter() == "bo", col.filter());
++        typeKeys(rig.host, "escape escape");
++        CHECK(col.filter().empty() && !col.takesAllKeys());
++        // From typing a value: the value kept first.
++        rig.host.click(b.centreX(), b.centreY());
++        typeKeys(rig.host, "1 . 2 cmd+f");
++        CHECK(rig.value("engine.boreStroke") == 1.2 && !col.typing() && col.takesAllKeys());
++        typeKeys(rig.host, "escape");
++        // Home and End at rest.
++        rig.host.click(b.centreX(), b.centreY());
++        typeKeys(rig.host, "escape end");
++        const auto& rows = col.rows();
++        int lastStop = -1;
++        for (std::size_t i = 0; i < rows.size(); ++i)
++            if (rows[i].kind != tee::ui::FieldInspector::Row::Kind::note && rows[i].kind != tee::ui::FieldInspector::Row::Kind::result)
++                lastStop = static_cast<int>(i);
++        CHECK_MSG(col.focusedRow() == lastStop && lastStop > 0, std::to_string(col.focusedRow()) + " / " + std::to_string(lastStop));
++        typeKeys(rig.host, "home");
++        CHECK_MSG(col.focusedRow() == 0, std::to_string(col.focusedRow()));
++        // A heading of the page's own, named in no field: the search finds the fields under it.
++        tee::ui::Outline o;
++        const auto entry = [&](tee::ui::OutlineEntry::Kind kind, const char* text, int field) {
++            tee::ui::OutlineEntry e;
++            e.kind = kind;
++            e.text = text;
++            e.field = field;
++            o.push_back(e);
++        };
++        using K = tee::ui::OutlineEntry::Kind;
++        entry(K::heading, "Breathing", -1);
++        entry(K::field, "", rig.f("boost.level"));
++        entry(K::field, "", rig.f("boost.size"));
++        entry(K::heading, "Spark", -1);
++        entry(K::field, "", rig.f("engine.compression"));
++        col.setOutline(o);
++        col.setFilter("breath");
++        rig.host.tick(2);
++        funkgui::Rect row, value;
++        CHECK_MSG(col.shownFields() == 2 && col.fieldRect(rig.f("boost.size"), row, value)
++                      && !col.fieldRect(rig.f("engine.compression"), row, value), std::to_string(col.shownFields()));
++        col.setFilter("spark comp");                    // every word: the heading's and the label's
++        rig.host.tick(2);
++        CHECK(col.shownFields() == 1 && col.fieldRect(rig.f("engine.compression"), row, value));
++        return 0;
++    }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index d15097e0..38f72c3c 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -131,6 +131,17 @@ namespace tee::ui
+     void FieldInspector::setOutline(Outline outline)
+     {
+         outline_ = std::move(outline);
++        headingsOf_.clear();
++        for (const OutlineEntry& e : outline_)
++            if (e.kind == OutlineEntry::Kind::heading)
++                headingsOf_.push_back({ e.text, {} });
++            else if (!headingsOf_.empty() && (e.kind == OutlineEntry::Kind::field || e.kind == OutlineEntry::Kind::table))
++            {
++                auto& under = headingsOf_.back().second;
++                if (e.field >= 0)
++                    under.push_back(e.field);
++                under.insert(under.end(), e.fields.begin(), e.fields.end());
++            }
+         rebuild();
+     }
+ 
+@@ -175,7 +186,18 @@ namespace tee::ui
+     bool FieldInspector::matches(int field) const
+     {
+         const FieldInfo& f = doc_.info(field);
+-        const std::string hay = lower(f.label + " " + f.path + " " + f.group + " " + f.arrayLabel);
++        std::string hay = f.label + " " + f.path + " " + f.group + " " + f.arrayLabel;
++        // A heading of the page's own that the field sits under (the lead's ruling, item 8 (4d)): typing a section's
++        // name shows its fields, whatever its fields' groups are called.
++        for (const auto& [heading, under] : headingsOf_)
++            if (std::find(under.begin(), under.end(), field) != under.end())
++                hay += " " + heading;
++        return wordsIn(hay);
++    }
++
++    bool FieldInspector::wordsIn(const std::string& text) const
++    {
++        const std::string hay = lower(text);
+         std::string words = lower(filter_.buffer);
+         std::size_t i = 0;
+         while (i < words.size())
+@@ -1210,7 +1232,23 @@ namespace tee::ui
+         using funkgui::Key;
+         // Cmd or Ctrl + A selects the whole text being typed, in the search box or a value (the owner's report 4.2, as
+         // the kit's TextField does: funkgui's LineEdit leaves chords to its owner); the next character replaces it.
+-        const bool selectAll = e.key == Key::character && (e.mods.cmd || e.mods.ctrl) && (e.ch == U'a' || e.ch == U'A');
++        const bool chord = e.key == Key::character && (e.mods.cmd || e.mods.ctrl);
++        const bool selectAll = chord && (e.ch == U'a' || e.ch == U'A');
++        // Cmd or Ctrl + F puts the keyboard in the search, its text selected (item 8 (4a)): from rest or from typing a
++        // value (kept first; refused, it stays). While searching every key is the page's (takesAllKeys).
++        if (chord && (e.ch == U'f' || e.ch == U'F') && !card_)
++        {
++            if (editing_ >= 0)
++            {
++                commit();
++                if (editing_ >= 0)
++                    return true;
++            }
++            filtering_ = true;
++            filter_.allSelected = !filter_.buffer.empty();
++            filter_.caret = static_cast<int>(filter_.buffer.size());
++            return true;
++        }
+         if (selectAll && (filtering_ || editing_ >= 0))
+         {
+             funkgui::text::LineEdit& line = filtering_ ? filter_ : edit_;
+@@ -1361,6 +1399,11 @@ namespace tee::ui
+                 nudge(field, e.key == Key::right ? 1 : -1, e.mods.shift);
+                 doc_.endGesture();
+                 return true;
++            // Home and End: the first row and the last (item 8 (4b); at rest, as Page Up and Down are the driver's).
++            case Key::home:
++            case Key::end:
++                focus_ = -1;
++                return moveFocus(e.key == Key::home ? 1 : -1);
+             case Key::del:
+             case Key::backspace:
+                 if (field < 0)
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 965261eb..0c2f4342 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -16,9 +16,13 @@
+ // the default back on a press (its help says the default), as Delete does on the row. Each edit is one undo step
+ // (FieldDoc gestures).
+ //
+-// Keyboard: the widget is one Tab stop; Up and Down move between fields, Enter or a digit types the one focused,
+-// Left and Right nudge it (a choice: the next or the one before), Space flips a switch, Delete puts it to its
+-// default, / goes to the filter, Escape leaves typing or clears the filter. Hover help: each row's (the field's
++// Keyboard: the widget is one Tab stop; Up and Down move between fields, Home and End to the first and the last, Enter
++// or a digit types the one focused, Left and Right nudge it (a choice: the next or the one before), Space flips a
++// switch, Delete puts it to its default, / or Cmd/Ctrl+F goes to the filter, Escape leaves typing or clears the filter.
++// Typing a value, Tab keeps it and types the next one (Shift+Tab the one before; past the last it leaves the rows);
++// Cmd/Ctrl+A selects the whole text typed, in a value or the filter. In the application the driver's bound keys never
++// reach a page at rest (shell/input/Keys.cpp: the arrows, Enter, Space, the digits); a page has them only while it
++// types or searches. Hover help: each row's (the field's
+ // ui::help, and its range and default), keyed by row (Item::helpPart). Accessibility: a list of the rows shown, each a
+ // slider, a switch or a menu with its value and actions.
+ //
+@@ -43,6 +47,7 @@
+ 
+ #include <functional>
+ #include <string>
++#include <utility>
+ #include <vector>
+ 
+ namespace tee::ui
+@@ -173,6 +178,7 @@ namespace tee::ui
+         int rowAt(funkgui::Point p) const;   // the row under p (in widget px, scrolled), -1: none
+         funkgui::Rect onScreen(const funkgui::Rect& r) const noexcept;
+         bool matches(int field) const;
++        bool wordsIn(const std::string& text) const;   // every word of the filter is in text, any case
+         bool changed(int field) const;
+         const Outline& shownOutline() const noexcept { return filtered_; }
+         void rebuild();                      // the shown outline from the filter and CHANGED, then the layout
+@@ -213,6 +219,7 @@ namespace tee::ui
+         int pressAction_ = -1, pressPart_ = -1;   // a press on an action: its row and its place in the row
+         funkgui::text::LineEdit filter_;
+         bool filtering_ = false, changedOnly_ = false;
++        std::vector<std::pair<std::string, std::vector<int>>> headingsOf_;   // each heading of the outline, the fields under it
+         float scroll_ = 0.0f, shownScroll_ = 0.0f, contentH_ = 0.0f;
+         int focus_ = -1;                     // a row (a field's)
+         int hoverRow_ = -1;
+-- 
+2.43.0
+

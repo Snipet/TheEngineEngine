@@ -3080,6 +3080,31 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 20:04 UTC, lead: 0f31f649 IS RED ON macOS, on two tests and no product code; `main` stays at cf1a87eb.**
+
+- **Run 46300623597 on 0f31f649:** Linux green; macOS 609 of 611; Windows still running. (The Windows fix is proved:
+  run 46298887435 on 29862d9f was green on Windows.)
+- **X-082, `ui.frame.inspector.press`** (FrameTests.cpp:1868, U1's, in `main` since the sidebar): it tells a remake by
+  comparing the new RowsPage's ADDRESS with a pointer to the destroyed one; an allocator may hand the address back.
+  It passed on macOS twice on cf1a87eb and fell on 29862d9f and on 0f31f649. A coin, not a test. U1 fixes it (a
+  count of remakes).
+- **`shell.app.cases`, SEGFAULT** in "a wheel's D-pad press moves the inspector's focus ..." (AskChainTest.cpp:330,
+  B's, from before today). **Reproduced by the lead under valgrind on Linux** (tee-shell-app-tests, that case, at
+  daa60518): exactly one error, an invalid read in the test at :395 through a `RowsPage*` taken at :339, the block
+  freed by `AppFrame::makeInspector()` from `remakeInspectorKeepingPage()` from `AppFrame::tick`. Since the sidebar a
+  nudge that changes the Layout remakes the inspector at the next tick; the case kept the page across it. The
+  product code is clean in that run. B fixes the case.
+- **The rule this makes:** since the sidebar ANY TICK MAY REMAKE THE INSPECTOR; a test never keeps the page, or
+  anything inside it, across a tick. U1 sweeps FrameTests.cpp (:1049, :1812, :1843, :1862) and runs `tee-view-tests`
+  whole under valgrind; B runs `tee-shell-app-tests` whole under valgrind; J2's memcheck of `tee-ui-build-tests all`
+  on the landed stack was clean (25 cases). **X-081** (the one crash of `tee-ui-build-tests` on U2's early tree) is
+  probably this family; not proved.
+- **Order now:** the two test fixes go up together on the lead's word (checked by the build, their suites, lint and
+  the valgrind line); the run on that tip is the one read for `main`; then L (about 21:00 to 21:15), X, card A's next
+  patch (`a-units-arrays-fit.patch` 9d5677de, ACCEPTED: 34 of 34; the lead's break now fails ToolsTest.cpp:823),
+  FROZEN, P's bake, the soak. U1's settings patch (452ac51f) is read, the five pictures looked at, the word to bless
+  given; it lands after the soak has started.
+
 **29 Nov 19:27 UTC, lead: two proposals ruled (the engine's start and stop; the report's item 9); one item for the next window.**
 
 - **The engine card (card A with B), APPROVED with one change:** `Source::assistant` presses `Action::start` through
