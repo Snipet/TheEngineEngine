@@ -336,8 +336,15 @@ TEST_CASE("app: a wheel's D-pad press moves the inspector's focus and a dial det
     files::BuildFile& doc = *rig.shown.document;
     f->show(f->find("engine"));
     rig.host->tick(3);
-    ui::RowsPage* rows = f->inspectorRows();
-    REQUIRE(rows != nullptr);
+    // the inspector's page asked of the frame each time, never kept across a tick: a nudge that changes the Layout
+    // remakes the inspector at the next tick (the Engine sidebar), and a page kept from before is freed memory (X-083:
+    // the macOS segfault on 0f31f649; valgrind's invalid read at the INFO below)
+    const auto focused = [f] {
+        ui::RowsPage* rows = f->inspectorRows();
+        REQUIRE(rows != nullptr);
+        return rows->rows().focusedRow();
+    };
+    REQUIRE(f->inspectorRows() != nullptr);
 
     namespace wh = tee::input::g29;
     input::Driver driver{ input::DriverSettings{} };
@@ -366,15 +373,15 @@ TEST_CASE("app: a wheel's D-pad press moves the inspector's focus and a dial det
     frame(0);
 
     // the D-pad down: the inspector's focus moves, each press a row
-    const int before = rows->rows().focusedRow();
+    const int before = focused();
     CHECK(frame(1u << down) == 1);
     frame(0);
-    const int first = rows->rows().focusedRow();
+    const int first = focused();
     CHECK(first >= 0);
     CHECK(first != before);
     CHECK(frame(1u << down) == 1);
     frame(0);
-    CHECK(rows->rows().focusedRow() != first);
+    CHECK(focused() != first);
 
     // down the rows until the dial's detent moves a value (a heading or a table's row takes no nudge): two detents
     // between frames, counted, each a nudge
@@ -392,7 +399,7 @@ TEST_CASE("app: a wheel's D-pad press moves the inspector's focus and a dial det
             frame(0);
         }
     }
-    INFO("focused row " << rows->rows().focusedRow());
+    INFO("focused row " << focused());
     CHECK(moved);
     CHECK(doc.dirty());
 }

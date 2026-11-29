@@ -72,7 +72,7 @@ index 65f0c31..ef2bb0e 100644
                      {"changes"}),
               false},
 diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
-index 3fe1562..8fe9204 100644
+index 3fe1562..ebc2a15 100644
 --- a/assistant/src/Tools.cpp
 +++ b/assistant/src/Tools.cpp
 @@ -171,6 +171,14 @@ namespace tee::assistant
@@ -203,24 +203,84 @@ index 3fe1562..8fe9204 100644
                  }
                  // a control held in the app: the batch waits (it would join the person's gesture), for a while
                  const double now = this->now();
-@@ -634,7 +701,11 @@ namespace tee::assistant
+@@ -634,8 +701,18 @@ namespace tee::assistant
                  for (const Change& c : changes)
                  {
                      const json before = currentOf(build, *c.f);
 -                    build.set(c.f->path, c.value);
+-                    done.push_back({{"path", shortPath(*c.f)}, {"before", before}, {"after", currentOf(build, *c.f)}});
 +                    if (numberArray(*c.f))
 +                        for (std::size_t i = 0; i < c.values.size(); ++i)
 +                            build.set(c.f->path, c.values[i], i);
 +                    else
 +                        build.set(c.f->path, c.value);
-                     done.push_back({{"path", shortPath(*c.f)}, {"before", before}, {"after", currentOf(build, *c.f)}});
++                    json one = {{"path", shortPath(*c.f)}, {"before", before}, {"after", currentOf(build, *c.f)}};
++                    // the unit in words beside the numbers, so a value in the wrong unit shows in the reply
++                    if (!c.f->quantity.empty())
++                        one["quantity"] = c.f->quantity;
++                    if (!c.f->unit.empty())
++                        one["unit"] = c.f->unit;
++                    done.push_back(std::move(one));
                  }
                  const std::uint64_t had = build.undoStep();
+                 build.endGesture();
+diff --git a/docs/manual/claude.md b/docs/manual/claude.md
+index 7b9f951..505df82 100644
+--- a/docs/manual/claude.md
++++ b/docs/manual/claude.md
+@@ -60,6 +60,8 @@ It can:
+ - read the open build: its sections, any field's value, label, unit and range;
+ - change fields, in SI units, within each field's range (a value outside it is refused, never clamped). Each batch
+   of changes is **one step of the app's own Undo**, and while you hold a control Claude waits for you to let go;
++- set an array of numbers, such as the gear ratios, from its first element: the elements after the ones it gives
++  keep their values. Each change Claude makes answers it with the field's unit, so a number in the wrong unit shows;
+ - list the builds GARAGE shows and load one. If the open build has unsaved changes, the app asks you first (**Load**
+   or **Keep**; Keep has the focus). If you do not answer within 40 seconds, the question leaves the screen by
+   itself and nothing is loaded;
+@@ -68,7 +70,7 @@ It can:
+ 
+ It cannot:
+ 
+-- change tables or arrays (cam profiles, maps) in this version;
++- change tables (cam profiles, maps) or arrays of switches in this version;
+ - delete, rename or overwrite a build;
+ - read or write any other file, or anything outside the app;
+ - change the app's own settings, the audio, or the controls.
 diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
-index 0f239a0..eed3ac2 100644
+index 0f239a0..f39b77e 100644
 --- a/tests/assistant/McpTest.cpp
 +++ b/tests/assistant/McpTest.cpp
-@@ -1146,4 +1146,47 @@ TEST_CASE("assistant: the app arriving after the list changes nothing in it, and
+@@ -11,6 +11,7 @@
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <algorithm>
++#include <cctype>
+ #include <stdexcept>
+ #include <vector>
+ 
+@@ -379,7 +380,20 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
+         const std::string said = init["result"].value("instructions", std::string());
+         INFO(said);
+         CHECK(said.find("Undo") != std::string::npos);
+-        CHECK(said.find("card") == std::string::npos);
++        // as a word ("card", "cards", "Card"), not as letters inside one ("discards")
++        const auto letter = [](char ch) { return std::isalpha(static_cast<unsigned char>(ch)) != 0; };
++        std::string lower = said;
++        for (char& ch : lower)
++            ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
++        bool word = false;
++        for (std::size_t at = lower.find("card"); at != std::string::npos; at = lower.find("card", at + 1))
++        {
++            std::size_t end = at + 4;
++            if (end < lower.size() && lower[end] == 's')
++                ++end;
++            word = word || ((at == 0 || !letter(lower[at - 1])) && (end == lower.size() || !letter(lower[end])));
++        }
++        CHECK_FALSE(word);
+     }
+     bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
+ 
+@@ -1146,4 +1160,47 @@ TEST_CASE("assistant: the app arriving after the list changes nothing in it, and
          CHECK(m.value("method", "") != "notifications/tools/list_changed");
  }
  
@@ -269,10 +329,10 @@ index 0f239a0..eed3ac2 100644
 +
  #endif
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 437fc71..b20fa88 100644
+index 437fc71..37ff27f 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -763,3 +763,158 @@ TEST_CASE("assistant: the builds are GARAGE's whole builds, archetypes included,
+@@ -763,3 +763,179 @@ TEST_CASE("assistant: the builds are GARAGE's whole builds, archetypes included,
      }
      CHECK(rig.build().hash() == hash);
  }
@@ -327,6 +387,27 @@ index 437fc71..b20fa88 100644
 +    CHECK(low.value["error"].get<std::string>().find("car.ratio[1]") != std::string::npos);
 +    CHECK(rig.build().get("spec.car.ratio", 0) == before[0].get<double>());
 +    CHECK(rig.build().get(fields[0].first->path) == other);
++    // exactly as many as it holds: taken, and every element reads back (a check of size >= count would refuse it)
++    json full = json::array();
++    for (std::size_t i = 0; i < count; ++i)
++        full.push_back(4.0 - 0.2 * static_cast<double>(i));   // 18 elements stay inside 0.3 to 20
++    const Result whole = rig.call("set_fields", {{"changes", {{{"path", "car.ratio"}, {"value", full}}}}});
++    INFO(whole.text());
++    REQUIRE_FALSE(whole.isError);
++    for (std::size_t i = 0; i < count; ++i)
++    {
++        INFO("element " << i);
++        CHECK(std::abs(rig.build().get("spec.car.ratio", i) - full[i].get<double>()) < 1e-5);
++    }
++    CHECK(whole.value["changed"][0]["after"].size() == count);
++    // each change says its field's unit or quantity beside the numbers, as describe_field does
++    {
++        const json& one = whole.value["changed"][0];
++        CHECK((one.value("quantity", std::string()) == described.value.value("quantity", std::string())));
++        CHECK((one.value("unit", std::string()) == described.value.value("unit", std::string())));
++        CHECK((one.contains("quantity") || one.contains("unit")));
++    }
++    REQUIRE(rig.build().undo());
 +    // more elements than it holds, none, or not a list: refused
 +    json tooMany = json::array();
 +    for (std::size_t i = 0; i <= count; ++i)

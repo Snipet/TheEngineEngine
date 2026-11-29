@@ -1,0 +1,238 @@
+From 9adfd837c288233739957d4efa4aaa0d6f19c5a3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:27:59 +0000
+Subject: [PATCH 1/2] ui: never a bake count over its total ("Baking the cam 58
+ of 40"): the stage's name alone
+
+The owner's report of 29 Nov, item 9 (5.6); the lead's ruling 19:30.
+BakeStatus.cpp's countOf shows "12 of 80" only while the count is within
+its total. Over it, the stage's name alone: not "40 of 40", which reads as
+done. A count at its total is still said.
+A GUARD only. The count itself is card C's: host/src/Bake.cpp's onPoint
+counts every point measured against a total that at() sets per stage. On
+C's list for the next window (host/ is gated); the comment says so.
+frame.bake.stale: "cam" 58 of 40 reads "Baking the cam", 40 of 40 is
+still said, and bakeState of "baking cam 58 of 40" has no 58. It fails
+without the over-total test ("Baking the cam 58 of 40"); the edit was
+tried.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 7 +++++++
+ ui/app/BakeStatus.cpp         | 8 +++++++-
+ 2 files changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index f07b4a27..e2e4e22f 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -670,6 +670,13 @@ namespace
+         aside.setAside = true;
+         CHECK_MSG(tee::ui::bakeLine(aside) == "Baking the spark map 12 of 80" && tee::ui::bakeStaleLine(aside).empty(), tee::ui::bakeStaleLine(aside));
+         CHECK(tee::ui::bakeLine(made(B::Phase::baked, "", 0, 0, false, false)).empty());
++        // Never a count over its total (the owner's report, "Baking the cam 58 of 40"): the stage's name alone; a count
++        // at its total is still said. (A guard: the count is card C's, host/src/Bake.cpp.) Fails under countOf without
++        // its `b.done > b.total` test ("Baking the cam 58 of 40").
++        CHECK_MSG(tee::ui::bakeLine(made(B::Phase::baking, "cam", 58, 40, false, true)) == "Baking the cam",
++                  tee::ui::bakeLine(made(B::Phase::baking, "cam", 58, 40, false, true)));
++        CHECK(tee::ui::bakeLine(made(B::Phase::baking, "cam", 40, 40, false, true)) == "Baking the cam 40 of 40");
++        CHECK(tee::ui::bakeState(tee::ui::bakeStatusOf("baking cam 58 of 40")).find("58") == std::string::npos);
+         CHECK(tee::ui::bakeStaleLine(made(B::Phase::baked, "", 0, 0, true, true)).empty());   // landed: nothing stale said
+         CHECK(tee::ui::bakeLine(made(B::Phase::checked, "", 0, 0, false, false)).empty());
+         CHECK(tee::ui::bakeLine(made(B::Phase::failed, "", 0, 0, false, false)) == "Calibration bake failed");
+diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
+index 84560e42..ec1659e2 100644
+--- a/ui/app/BakeStatus.cpp
++++ b/ui/app/BakeStatus.cpp
+@@ -6,9 +6,15 @@ namespace tee::ui
+ {
+     namespace
+     {
++        // The count of a stage's points, "12 of 80". Never a count over its total (the owner's report of 29 Nov, 5.6: "Baking
++        // the cam 58 of 40"): the stage's name alone then, not "40 of 40", which reads as done. A GUARD only: the count
++        // itself is card C's, host/src/Bake.cpp, whose onPoint counts every point measured against a total that at()
++        // sets per stage (the lead's ruling, 29 Nov: on C's list for the next window; host/ is gated).
+         std::string countOf(const BakeStatus& b)
+         {
+-            return b.total > 0 ? " " + std::to_string(b.done) + " of " + std::to_string(b.total) : std::string();
++            if (b.total <= 0 || b.done < 0 || b.done > b.total)
++                return {};
++            return " " + std::to_string(b.done) + " of " + std::to_string(b.total);
+         }
+ 
+         std::string capital(std::string s)
+-- 
+2.43.0
+
+
+From 3cf854ee4c0d21f7792459ec832f77163be6c6ab Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:31:21 +0000
+Subject: [PATCH 2/2] ui: SETTINGS opens and closes the settings on every
+ workspace; one line where nothing is to be set
+
+The owner's report of 29 Nov, item 9 (4.7: "Clicking SETTINGS didn't
+reliably close the right-hand Settings panel. It stayed open across Garage
+and Dyno"); the lead's ruling 19:30.
+- Cause: AppFrame::makeInspector fell back to the settings page when it
+  made no page. GARAGE, DYNO and SCOPE have none (probed on the real Spec).
+  So SETTINGS' close made the inspector again, which showed the settings
+  again: lit, and unable to close.
+- Now no fallback. A workspace with nothing of the Spec to set shows one
+  line in its column, "Nothing to set here: SETTINGS opens the app's
+  settings." (AppFrame::nothingLine).
+- SETTINGS opens and closes the settings on all ten, and is lit only while
+  they are open.
+Tests:
+- frame.settings.toggle: on the real rail, each of the ten opens with the
+  settings closed and SETTINGS unlit. A workspace with no pages has its
+  line. SETTINGS opens them (lit), SETTINGS closes them (unlit), and closed
+  shows pages or the line. Fails with the fallback restored ("garage:
+  SETTINGS did not close them"); tried.
+- frame.workspaces and frame.garage restated: no pages shows the line, not
+  the settings.
+Goldens that move, NOT blessed (pictures to the lead first):
+frame.garage(.dpi1) and frame.scope(.dpi1) in frame.sheet, and frame.ask
+(GARAGE under the question). Each: the column shows the workspace's title
+and its line, not the settings; SETTINGS unlit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 43 +++++++++++++++++++++++++++++++++--
+ ui/app/AppFrame.cpp           | 21 +++++++++++++++--
+ ui/app/AppFrame.h             |  3 +++
+ 3 files changed, 63 insertions(+), 4 deletions(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index e2e4e22f..e6cad8df 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -187,7 +187,7 @@ namespace
+                 CHECK(f.slot(i).id == kIds[i] && std::string(f.workspace(i).id()) == kIds[i]);
+                 real.showWorkspace(kIds[i]);
+                 CHECK(f.shown() == i);
+-                CHECK_MSG(f.inspectorPageCount() > 0 || f.unitsShown(), kIds[i]);
++                CHECK_MSG(f.inspectorPageCount() > 0 || !f.nothingLine().empty(), kIds[i]);
+                 if (!f.placeholder(i) && std::string(kIds[i]) != "drive")
+                     continue;
+                 for (int p = 0; p < f.inspectorPageCount(); ++p)
+@@ -853,7 +853,8 @@ namespace
+         FrameRig rig;
+         AppFrame& f = *rig.frame;
+         rig.showWorkspace("garage");
+-        CHECK(f.unitsShown());                       // the garage has no Spec section: its inspector is the units
++        // The garage has no Spec section: its column says so (not the settings in their place, which SETTINGS could not close).
++        CHECK(!f.unitsShown() && f.inspectorPageCount() == 0 && !f.nothingLine().empty());
+         const auto find = [&](const char* title) {
+             for (const funkgui::A11yItem& it : rig.host->accessibility())
+                 if (it.title == title)
+@@ -1649,6 +1650,44 @@ namespace
+         return 0;
+     }
+ 
++    // SETTINGS opens the settings and closes them on every one of the ten (the owner's report, 29 Nov, 4.7: it stayed
++    // open across GARAGE and DYNO), lit only while they are open; a workspace with nothing of the Spec to set (GARAGE,
++    // DYNO, SCOPE) shows its one line in the column, not the settings in their place.
++    // Fails under: makeInspector falling back to the settings when it made no page (`if (pages_.empty()) unitsPage_ =
++    // true;`): on GARAGE, DYNO and SCOPE the second press then leaves them open.
++    VIEW_TEST(testFrameSettingsToggle, "frame.settings.toggle")
++    {
++        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
++        AppFrame& f = *rig.frame;
++        const auto settingsLit = [&] {
++            for (const funkgui::A11yItem& it : rig.host->accessibility())
++                if (it.title == "Settings" && it.role == funkgui::A11yRole::button)
++                    return it.checked;
++            return false;
++        };
++        int nothing = 0;
++        for (const char* id : kIds)
++        {
++            rig.showWorkspace(id);
++            const std::string w = id;
++            CHECK_MSG(!f.unitsShown() && !settingsLit(), w + ": the settings open on arrival");
++            if (f.inspectorPageCount() == 0)
++            {
++                CHECK_MSG(!f.nothingLine().empty(), w + ": no pages and no line");
++                ++nothing;
++            }
++            CHECK(clickOn(*rig.host, "Settings"));
++            rig.host->tick(3);
++            CHECK_MSG(f.unitsShown() && settingsLit() && f.nothingLine().empty(), w + ": SETTINGS did not open them");
++            CHECK(clickOn(*rig.host, "Settings"));
++            rig.host->tick(3);
++            CHECK_MSG(!f.unitsShown() && !settingsLit(), w + ": SETTINGS did not close them");
++            CHECK_MSG(f.inspectorPageCount() > 0 || !f.nothingLine().empty(), w + ": closed, and neither pages nor the line");
++        }
++        CHECK_MSG(nothing >= 2, "workspaces with nothing to set: " + std::to_string(nothing));   // GARAGE, DYNO, SCOPE today
++        return 0;
++    }
++
+     // ---- the inspector's action rows and fields not read (U2's ENGINE sidebar, section 6; U1, 29 Nov) ---------------
+     // A workspace of a test's own (WorkspaceSlot::make): ENGINE with a page of its own when nothing is selected. Its
+     // state lives in the build: engine.layout 0 ("I4") stands for an engine from the layout list, whose bore and stroke
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 02a80ba5..2e8c9daf 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -802,8 +802,9 @@ namespace tee::ui
+                     generated(sectionsOf(shown_));
+                 }
+             }
+-            if (pages_.empty())
+-                unitsPage_ = true;   // nothing of the Spec here: the settings
++            // Nothing of the Spec here (GARAGE, DYNO, SCOPE): no pages, and the column says so (nothingLine). Not the
++            // settings in their place: that fallback made SETTINGS unable to close them there (the owner's report, 29 Nov,
++            // 4.7: "it stayed open across Garage and Dyno"; the lead's ruling 19:30).
+         }
+         if (unitsPage_)
+         {
+@@ -1041,6 +1042,13 @@ namespace tee::ui
+         return done;
+     }
+ 
++    std::string AppFrame::nothingLine() const
++    {
++        if (unitsPage_ || chatOpen_ || !pages_.empty())
++            return {};
++        return "Nothing to set here: SETTINGS opens the app's settings.";
++    }
++
+     bool AppFrame::giveInspectorKeys()
+     {
+         funkgui::Panel* pane = inspectorPane();
+@@ -1768,6 +1776,15 @@ namespace tee::ui
+         const std::string head = fitText(c, inspectorHead_, look::kTitle, w - stage.right() - 90.0f);
+         c.text(chatOpen_ ? "CHAT" : head.c_str(), stage.right() + 14.0f, stage.y + 11.0f, look::kTitle,
+                selection_.empty() || unitsPage_ || chatOpen_ ? p.text : p.selected);
++        // A workspace with nothing of the Spec to set: its line in the column, two lines at most.
++        if (const std::string line = nothingLine(); !line.empty())
++        {
++            const funkgui::Rect room = inspectorRect();
++            const std::size_t cut = line.find(": ");
++            c.text(line.substr(0, cut + 1).c_str(), room.x + 12.0f, room.y + 14.0f, look::kUnit, p.text);
++            if (cut != std::string::npos)
++                c.text(line.substr(cut + 2).c_str(), room.x + 12.0f, room.y + 30.0f, look::kUnit, p.label);
++        }
+         if (unitsPage_ && !chatOpen_)
+         {
+             const funkgui::Rect room = inspectorRect();
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 683b2e9e..072c8c75 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -140,6 +140,9 @@ namespace tee::ui
+         // The settings page (the top bar's SETTINGS; the inspector of a workspace with no Spec section): the audio
+         // device, the theme, the units, the keys. unitsShown/showUnits are J2's names for it.
+         bool unitsShown() const noexcept { return unitsPage_; }
++        // The column's one line when the shown workspace has nothing of the Spec to set (GARAGE, DYNO, SCOPE) and neither
++        // the settings nor the chat is open; "" otherwise. SETTINGS opens the settings there as everywhere, and closes them.
++        std::string nothingLine() const;
+         bool settingsShown() const noexcept { return unitsPage_; }
+         void showUnits(bool on);
+         void showSettings(bool on) { showUnits(on); }
+-- 
+2.43.0
+

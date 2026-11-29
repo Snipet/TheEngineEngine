@@ -127,6 +127,12 @@ namespace tee::ui
         // pointer and keys to; nullptr while a FieldPage is shown (a table's page, the settings). The FieldPage under
         // it is still made and kept (inspector(), fieldsShown()).
         RowsPage* inspectorRows() const;
+        // How many times the inspector's pages have been made. Any tick may make them again (an action row, a key that
+        // decides the pages, the units, the selection): the page inspectorRows() gives lives until the next remake, and
+        // this count says when. A caller that keeps the page (or a row, a rect inside it) across a tick reads the count
+        // before and compares it before using what it kept; a remake is never told by a page's address, which the
+        // allocator may hand straight back (X-082).
+        int inspectorMade() const { return inspectorMade_; }
         // A field's control in the inspector as shown, in window px: Rows' value box (a horizontal drag scrubs it, a
         // click types it or opens its menu), else the FieldPage's control (a vertical drag turns a knob). Empty: not
         // shown on the page in view.
@@ -294,6 +300,7 @@ namespace tee::ui
         void makeWorkspaces();
         void makeCockpit();
         void makeInspector();                                // the pages for the current workspace and selection
+        int inspectorMade_ = 0;
         void remakeInspectorKeepingPage();                   // the same, on the page of the same title (else the nearest)
         bool actionRemake_ = false;                          // an action row was pressed: the inspector again at the tick
         std::string actionFocus_;                            // ... and the keys back on that action (pressed from the keys)
