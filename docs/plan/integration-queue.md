@@ -3080,6 +3080,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 16:23 UTC, the lead: L's TABLE OF ALL 31 ARCHETYPES under B; the validation's level checks restated; A CORRECTION to what the lead told the owner.**
+- **L's table** (tee-render of the validation's own free-rev and warm-idle scenarios at each build's defaults, the
+  Tailpipe; `main`'s sim against B with the look-ahead; cross-checked against tee-validate on rotary-twin-13: 0.585
+  against 0.581, -31.3 against -31.26 dB; there are 31 archetype files, not 35):
+  - On `main`, 21 of 31 sat in the limiter on a floored free rev, most at a peak of 0.70 to 0.75: the limiter was what
+    held the old band. first.json: peak 0.528, idle -25.8 dB.
+  - Under B: the idle moves exactly -11.0 dB everywhere. 8 archetypes peak under 0.2 on the free rev (the quietest,
+    three-cylinder-10-turbo, 0.091; first.json 0.149) and 6 idle under -40 dB (kei-660 -44.8). **Seven are still 7 dB
+    or more deep in the limiter** (big-bore-70 -13.2, flat-plane-v8-45 -15.8, inline-five-turbo-rally -13.9,
+    rotary-twin-na-side-port -6.8, straight-six-32 -10.0, v12-65 -15.3, two-stage-cam-20 -7.2). Unlimited, the library
+    spans about 33 dB on a free rev at the Tailpipe.
+  - **first.json at every camera under B**: Tailpipe peak 0.149 / idle -36.8 dB; Rear 0.159 / -37.9; Side 0.152 /
+    -38.7; Engine bay 0.201 / -47.7; Driver 0.118 / -42.5; Trackside 0.113 / -43.1; Chase 0.133 / -39.8; Free 0.133 /
+    -42.5. The other seven are the same on `main`. So on `main` the Tailpipe stood 10 to 11 dB over every other camera,
+    and the old floors were only ever met there.
+- **A CORRECTION of the lead's note to the owner (16:09)**: the lead said the owner could have the app open on another
+  camera "where the default build is louder". There is none: under B the Tailpipe sits with the others. B does not
+  make the default quiet relative to the rest of the app; it ends the one loud camera. Corrected to the owner.
+- **RULED: the validation's level checks restated** (the lead's ruling of 20:11 withdrawn for levels). At a build's
+  defaults (the Tailpipe): a free rev's peak at least 0.08 of full scale; the idle's rms over 8 to 14 s at least
+  -46 dB (each about 1 dB under the quietest archetype in L's table: guards against losing level by accident, not a
+  statement of how loud an engine should be); the limiter's median depth on the floored free rev no deeper than -17 dB
+  (today's deepest -15.8), with the count of archetypes deeper than -6 dB recorded beside it (seven). L edits the 31
+  files in the same change as B and commits the table as text under `docs/measurements/`.
+- **For the owner, as it is**: under B, seven builds still lean 7 to 16 dB on the limiter at full throttle (clean with
+  the look-ahead, still limited) and eight are under 0.2 of full scale: what true levels with one fixed gain means
+  across this library. L's unmatched clips: first.json before and after (sent from L's session), and one loud build.
+
 **29 Nov 16:22 UTC, the lead: card A's COMPACTION CODE read, built and broken (`docs/handoffs/patches/a-chat-compaction.patch`); one case missing; GO to push after it; `main` moves to it before L's sim change.**
 - **The code** (`assistant/` and its cases; +551/-21): `compactIfDue()` at the start of the owner's turn, before the
   message is added, when the last whole response's usage (input, both caches, output) has reached 200,000 tokens; the
