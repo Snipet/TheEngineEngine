@@ -309,6 +309,9 @@ no change to the workspace. `FieldInspector` draws an outline in one of three st
   leaves typing or clears the filter. Typing a value, Tab keeps it and types the next (Shift+Tab the one before; past
   the last it leaves the rows; refused, it stays), and Cmd/Ctrl+A selects the text, in a value or the filter. The
   filter matches a field's label, path and group, and the page's heading it sits under.
+- **SECTIONS** (the lead's ruling, 29 Nov): on a page of two headings or more, a list mark between the filter and
+  CHANGED opens a menu of the page's headings; a pick clears the filter and CHANGED, opens the heading if folded,
+  focuses it and puts it at the top. A page of one heading or none has no button (the filter keeps its width).
 - **In the application the driver's bound keys never reach a page at rest** (`shell/input/Keys.cpp`: the arrows,
   Enter, Space, the digits 1 to 6, Page Up and Down among them; the lead's ruling, 29 Nov). A page has them only
   while it types a value or searches (`AppFrame::keysToText`); at rest it has Home, End, Tab, Delete, Escape and the

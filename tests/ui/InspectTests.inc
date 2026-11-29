@@ -1245,3 +1245,35 @@
         CHECK(col.shownFields() == 1 && col.fieldRect(rig.f("engine.compression"), row, value));
         return 0;
     }
+
+    // SECTIONS (J2, 29 Nov, the lead's ruling on item 8 (4c)): beside the filter on a page of two headings or more, a
+    // menu of the page's headings; a pick clears the filter and CHANGED, opens the heading if folded, and puts it at
+    // the top, focused. A page of one heading has no button, its filter the width it had. Fails under: the menu's
+    // answer not calling goToSection, or the button drawn for one heading.
+    TEST(testInspectSections, "inspect.sections")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const std::vector<std::string> names = col.sections();
+        CHECK_MSG(names.size() >= 3, std::to_string(names.size()));
+        const funkgui::Rect sr = col.sectionsRect(), fr = col.filterRect(), cr = col.changedRect();
+        CHECK(sr.w > 0.0f && sr.x >= fr.right() && sr.right() <= cr.x);
+        col.setFilter("temp");
+        col.fold(names.back(), true);
+        rig.host.tick(2);
+        rig.host.click(sr.centreX(), sr.centreY());
+        const funkgui::MenuRequest* m = rig.host.pendingMenu();
+        CHECK(m != nullptr && m->items.size() == names.size() && m->items.back().label == names.back());
+        CHECK(rig.host.chooseMenuItem(names.back()));
+        rig.host.tick(2);
+        CHECK(col.filter().empty() && col.focusedRow() >= 0);
+        const auto& row = col.rows()[static_cast<std::size_t>(col.focusedRow())];
+        CHECK(row.kind == tee::ui::FieldInspector::Row::Kind::heading && !row.folded);
+        const funkgui::Rect at = col.rowRect(col.focusedRow());   // shown, under the header
+        CHECK_MSG(at.y >= col.bounds().y + 56.0f && at.bottom() <= col.bounds().bottom(), std::to_string(at.y));
+        // One heading: no button, the filter its old width.
+        InspectRig one(tee::ui::FieldInspector::Style::rows, { "exhaust" });
+        CHECK(one.col->sections().size() == 1 && one.col->sectionsRect().w == 0.0f);
+        CHECK(one.col->filterRect().right() + 10.0f >= one.col->changedRect().x);
+        return 0;
+    }

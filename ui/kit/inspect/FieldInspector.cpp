@@ -317,7 +317,47 @@ namespace tee::ui
     {
         if (card_)
             return {};
-        return { bounds_.x + kPad, bounds_.y + 8.0f, bounds_.w - 2.0f * kPad - 96.0f, 26.0f };
+        const float sections = headingsOf_.size() >= 2 ? 36.0f : 0.0f;
+        return { bounds_.x + kPad, bounds_.y + 8.0f, bounds_.w - 2.0f * kPad - 96.0f - sections, 26.0f };
+    }
+
+    Rect FieldInspector::sectionsRect() const noexcept
+    {
+        if (card_ || headingsOf_.size() < 2)
+            return {};
+        return { changedRect().x - 36.0f, bounds_.y + 8.0f, 30.0f, 26.0f };
+    }
+
+    std::vector<std::string> FieldInspector::sections() const
+    {
+        std::vector<std::string> out;
+        for (const auto& h : headingsOf_)
+            out.push_back(h.first);
+        return out;
+    }
+
+    bool FieldInspector::goToSection(const std::string& heading)
+    {
+        if (editing_ >= 0)
+        {
+            commit();
+            if (editing_ >= 0)
+                return false;
+        }
+        filtering_ = false;
+        if (!filter_.buffer.empty())
+            setFilter({});
+        if (changedOnly_)
+            setChangedOnly(false);
+        fold(heading, false);
+        for (std::size_t i = 0; i < rows_.size(); ++i)
+            if (rows_[i].kind == Row::Kind::heading && filtered_[static_cast<std::size_t>(rows_[i].entry)].text == heading)
+            {
+                focus_ = static_cast<int>(i);
+                scrollTo(rows_[i].rect.y);   // the heading at the top (it clamps at the content's end)
+                return true;
+            }
+        return false;
     }
 
     Rect FieldInspector::changedRect() const noexcept
@@ -1023,6 +1063,7 @@ namespace tee::ui
         hoverRow_ = rowAt({ e.x, e.y });
         hoverPart_ = actionAt(hoverRow_, { e.x, e.y });
         hoverDot_ = dotHit(hoverRow_).contains({ e.x, e.y });
+        hoverSections_ = sectionsRect().contains({ e.x, e.y });
     }
 
     funkgui::Cursor FieldInspector::cursorAt(funkgui::Point p) const
@@ -1031,6 +1072,8 @@ namespace tee::ui
             return funkgui::Cursor::leftRight;
         if (filterRect().contains(p))
             return funkgui::Cursor::normal;
+        if (sectionsRect().contains(p) || changedRect().contains(p))
+            return funkgui::Cursor::pointingHand;
         const int i = rowAt(p);
         if (i < 0)
             return funkgui::Cursor::normal;
@@ -1065,6 +1108,25 @@ namespace tee::ui
         if (changedRect().contains(p))
         {
             setChangedOnly(!changedOnly_);
+            return;
+        }
+        if (sectionsRect().contains(p))
+        {
+            funkgui::MenuRequest m;
+            const std::vector<std::string> names = sections();
+            for (std::size_t k = 0; k < names.size(); ++k)
+            {
+                funkgui::MenuItem it;
+                it.id = static_cast<int>(k) + 1;
+                it.label = names[k];
+                m.items.push_back(std::move(it));
+            }
+            m.anchor = sectionsRect();
+            m.minWidth = 160.0f;
+            h.showMenu(m, [this, names](int id) {
+                if (id > 0 && id <= static_cast<int>(names.size()))
+                    goToSection(names[static_cast<std::size_t>(id - 1)]);
+            });
             return;
         }
         const int i = rowAt(p);
@@ -1629,6 +1691,17 @@ namespace tee::ui
                 c.segment(cx, fr.y + 6.0f, cx, fr.bottom() - 6.0f, 1.5f, l.accent);
             }
         }
+        // SECTIONS: three short lines, a list
+        if (const Rect sr = sectionsRect(); sr.w > 0.0f)
+        {
+            c.rrect(sr.x, sr.y, sr.w, sr.h, 5.0f, l.face, 1.0f, hoverSections_ ? l.text : l.edge);
+            for (int k = -1; k <= 1; ++k)
+            {
+                const float y = sr.centreY() + 5.0f * static_cast<float>(k);
+                c.disc(sr.x + 9.0f, y, 1.3f, l.label);
+                c.segment(sr.x + 13.0f, y, sr.right() - 8.0f, y, 1.4f, l.label);
+            }
+        }
         const Rect cr = changedRect();
         int changedCount = 0;
         for (const int f : searchable_.empty() ? fieldsOf(outline_) : searchable_)
@@ -2089,6 +2162,8 @@ namespace tee::ui
 
     int FieldInspector::helpPart() const
     {
+        if (hoverSections_)
+            return 1 << 29;
         const int row = hoverRow_ >= 0 ? hoverRow_ : focus_;
         if (row < 0)
             return 0;
@@ -2101,6 +2176,14 @@ namespace tee::ui
 
     bool FieldInspector::help(std::string& title, std::string& body, Rect& anchor) const
     {
+        if (hoverSections_)
+        {
+            title = "SECTIONS";
+            body = "Go to a section of this page: a menu of its headings. The pick shows the whole page and puts the "
+                   "heading at the top.";
+            anchor = sectionsRect();
+            return true;
+        }
         const int row = hoverRow_ >= 0 ? hoverRow_ : focus_;
         if (row < 0 || row >= static_cast<int>(rows_.size()) || editing_ >= 0)
             return false;
@@ -2179,6 +2262,6 @@ namespace tee::ui
     uint64_t FieldInspector::drawKey() const
     {
         return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.buffer)
-            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).h;
+            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).mix(hoverSections_).h;
     }
 }

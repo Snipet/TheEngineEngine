@@ -5,7 +5,8 @@
 //   Style::rows    the inspector (RowsPage, the frame's pane): one field a row: its label, its value as a number and
 //                  unit, a thin bar of where it sits in its range with a tick at its default; groups fold; a filter
 //                  box finds a field by name across the workspace; a mark on each field moved off its default, and
-//                  CHANGED shows those alone.
+//                  CHANGED shows those alone; on a page of two headings or more, SECTIONS (a list mark between the
+//                  two) is a menu of its headings, a pick putting that heading at the top.
 //   Style::list    compact rows: the card (setCard): the few fields of a part chosen on the stage, beside it.
 //
 // Every value: a click on it types it (a number with or without its unit, in the user's units: "86", "86 mm",
@@ -102,6 +103,11 @@ namespace tee::ui
         bool fieldRect(int field, funkgui::Rect& row, funkgui::Rect& value) const;
         funkgui::Rect filterRect() const noexcept;
         funkgui::Rect changedRect() const noexcept;
+        // SECTIONS (the lead's ruling, item 8 (4c)): beside the filter, a menu of the page's headings; a pick shows the
+        // whole page again and puts that heading at the top. Only on a page of two headings or more: empty otherwise.
+        funkgui::Rect sectionsRect() const noexcept;
+        std::vector<std::string> sections() const;   // the page's headings, in order
+        bool goToSection(const std::string& heading);   // false: no such heading
         int focusedField() const noexcept;
         int focusedRow() const noexcept { return focus_; }   // a row of rows(): a field's, a heading's or a table's
         bool typing() const noexcept { return editing_ >= 0; }
@@ -215,6 +221,7 @@ namespace tee::ui
         Outline absent_;                     // the workspace's other pages' absent fields (setAbsent)
         int hoverPart_ = -1, focusPart_ = 0; // the action under the pointer, and the one focused, of their rows
         bool hoverDot_ = false;              // the pointer on a changed dot (its press puts the default back)
+        bool hoverSections_ = false;         // the pointer on SECTIONS
         funkgui::Rect dotHit(int row) const;
         int pressAction_ = -1, pressPart_ = -1;   // a press on an action: its row and its place in the row
         funkgui::text::LineEdit filter_;
