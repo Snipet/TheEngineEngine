@@ -1,0 +1,821 @@
+From d9ee276c816ab58788da332b42bbdfde0d35571b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:58:56 +0000
+Subject: [PATCH 1/2] ui/garage: LOAD THIS BUILD over unsaved changes asks
+ first, LOAD or KEEP (item 4)
+
+The owner's report, 29 Nov, 4.6: loading a build replaced unsaved changes with no question.
+GARAGE's whole load now asks the frame's question (AppFrame::ask, LOAD or KEEP, the one
+Claude's load_build asks) when the document is unsaved; KEEP leaves it exactly as it was.
+ITS ENGINE, ITS CAR, ITS TUNE and a declared part stay one undo step, never asked (a part
+keeps the document's file and its unsaved state: BuildFile::open). WorkspaceContext gains
+ask (the frame fills it). The lead opened GarageWorkspace.* and the context to B for this.
+
+tests/shell/app/GarageLoadTest.cpp, over makePanel's real frame: asked, KEEP keeps, LOAD
+loads; nothing unsaved loads at once. With the question off the first fails (:131).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/CMakeLists.txt          |   2 +-
+ tests/shell/app/GarageLoadTest.cpp  | 169 ++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp                 |   3 +
+ ui/app/Workspace.h                  |   4 +
+ ui/views/garage/GarageWorkspace.cpp |  51 +++++++--
+ ui/views/garage/GarageWorkspace.h   |  10 ++
+ 6 files changed, 230 insertions(+), 9 deletions(-)
+ create mode 100644 tests/shell/app/GarageLoadTest.cpp
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index bebe874e..4a82a672 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -108,7 +108,7 @@ endif()
+ # of the assistant's load over unsaved work (its tool, the frame's dialog, a click, the document) in one process.
+ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   add_executable(tee-shell-app-tests "${CMAKE_CURRENT_SOURCE_DIR}/app/AskChainTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+new file mode 100644
+index 00000000..1d3d0516
+--- /dev/null
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -0,0 +1,169 @@
++// tests/shell/app/GarageLoadTest.cpp: GARAGE's LOAD BUILD over unsaved changes asks first (the owner's report, 29 Nov,
++// 4.6: "Loading a build discards unsaved changes with no prompt"), through the application's own frame
++// (app::makePanel over the simulator, as tee-headless makes it): the frame's question (AppFrame::ask, LOAD or KEEP, the
++// one Claude's load_build asks); KEEP leaves the document exactly as it was, unsaved; LOAD loads the build asked of.
++// A part (its engine, its car, its tune) stays one undo step with no question.
++#include "Engine.h"
++#include "Offline.h"
++#include "Options.h"
++
++#include "files/BuildFiles.h"
++#include "input/Controls.h"
++#include "player/SimAdapter.h"
++
++#include "app/AppFrame.h"
++#include "views/garage/GarageWorkspace.h"
++#include "tee/Build.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <memory>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    bool clickOn(funkgui::HeadlessHost& host, const std::string& title)
++    {
++        for (const funkgui::A11yItem& it : host.accessibility())
++            if (it.title == title && it.role == funkgui::A11yRole::button && !it.bounds.isEmpty())
++            {
++                host.click(it.bounds.centreX(), it.bounds.centreY());
++                host.tick(5);
++                return true;
++            }
++        return false;
++    }
++
++    struct Rig
++    {
++        app::Options options;
++        app::Engine engine;
++        std::unique_ptr<input::Controls> controls;
++        app::Shown shown;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        ui::GarageWorkspace* garage = nullptr;
++
++        Rig()
++        {
++            options.engine = "sim";
++            options.sim = TEE_SOURCE_SIM_DIR;
++            engine = app::loadEngine(options, 48000.0);
++            REQUIRE(engine.error.empty());
++            REQUIRE(engine.sim != nullptr);
++            REQUIRE(engine.sim->waitReady(120.0));
++            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++            shown = app::makePanel(options, engine, *controls, false);
++            REQUIRE(shown.problem.empty());
++            REQUIRE(shown.document != nullptr);
++            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
++            host->tick(2);
++            const std::vector<std::string> ids = shown.workspaces();
++            for (std::size_t i = 0; i < ids.size(); ++i)
++                if (ids[i] == "garage")
++                {
++                    shown.showWorkspace(static_cast<int>(i));
++                    garage = dynamic_cast<ui::GarageWorkspace*>(&frame()->workspace(static_cast<int>(i)));
++                }
++            REQUIRE(garage != nullptr);
++            tick(5);   // the application's library taken in (GarageWorkspace::step)
++        }
++
++        ui::AppFrame* frame() const { return dynamic_cast<ui::AppFrame*>(shown.panel.get()); }
++
++        void tick(int frames)
++        {
++            for (int i = 0; i < frames; ++i)
++            {
++                engine.frame();
++                if (shown.frame)
++                    shown.frame();
++                host->tick(1);
++            }
++        }
++
++        // A whole build of the library that is not the one open.
++        std::string otherWhole() const
++        {
++            for (const ui::garage::BuildSummary& b : garage->library().builds())
++                if (b.part == ui::garage::Part::whole && !b.current)
++                    return b.id;
++            return {};
++        }
++
++        // The document changed and unsaved: the first Spec field moved within its range.
++        void makeUnsaved()
++        {
++            Build& build = shown.document->build();
++            for (const FieldInfo& f : build.fields().all())
++                if (f.block == "spec" && !f.hidden && f.kind == FieldKind::Number && f.hasRange() && *f.maximum > *f.minimum
++                    && f.path.rfind("spec.engine.", 0) == 0)
++                {
++                    const double now = build.get(f.path);
++                    REQUIRE(build.set(f.path, now < (*f.minimum + *f.maximum) / 2.0 ? *f.maximum : *f.minimum));
++                    break;
++                }
++            REQUIRE(shown.document->dirty());
++        }
++    };
++}
++
++TEST_CASE("GARAGE: LOAD BUILD over unsaved changes asks; KEEP keeps them, LOAD loads", "[app][garage]")
++{
++    Rig rig;
++    rig.makeUnsaved();
++    const std::string name = rig.shown.document->build().name;
++    const std::string file = rig.shown.document->file().string();
++    const std::uint64_t hash = rig.shown.document->build().hash();
++
++    const std::string other = rig.otherWhole();
++    REQUIRE_FALSE(other.empty());
++    rig.garage->choose(other);
++    rig.tick(2);
++
++    // asked, nothing loaded yet
++    REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
++    rig.tick(3);
++    REQUIRE(rig.frame()->askOpen());
++    CHECK(rig.frame()->askDialog()->question().find("unsaved") != std::string::npos);
++    CHECK(rig.shown.document->build().hash() == hash);
++    CHECK(rig.shown.document->dirty());
++
++    // KEEP: exactly as it was, still unsaved
++    rig.frame()->askDialog()->answer(false);
++    rig.tick(3);
++    CHECK_FALSE(rig.frame()->askOpen());
++    CHECK_FALSE(rig.garage->loadAsking());
++    CHECK(rig.shown.document->build().name == name);
++    CHECK(rig.shown.document->file().string() == file);
++    CHECK(rig.shown.document->build().hash() == hash);
++    CHECK(rig.shown.document->dirty());
++
++    // LOAD: the build asked of, clean
++    REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
++    rig.tick(3);
++    REQUIRE(rig.frame()->askOpen());
++    rig.frame()->askDialog()->answer(true);
++    rig.tick(3);
++    CHECK_FALSE(rig.garage->loadAsking());
++    CHECK(rig.shown.document->file().string() == other);
++    CHECK_FALSE(rig.shown.document->dirty());
++}
++
++TEST_CASE("GARAGE: LOAD BUILD with nothing unsaved loads at once, no question", "[app][garage]")
++{
++    Rig rig;
++    REQUIRE_FALSE(rig.shown.document->dirty());
++    const std::string other = rig.otherWhole();
++    REQUIRE_FALSE(other.empty());
++    rig.garage->choose(other);
++    rig.tick(2);
++    REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
++    rig.tick(3);
++    CHECK_FALSE(rig.frame()->askOpen());
++    CHECK(rig.shown.document->file().string() == other);
++}
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 0eca8030..02a80ba5 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -198,6 +198,9 @@ namespace tee::ui
+         scope_ = scope != nullptr ? scope : ownScope_.get();
+         ctx_ = std::make_unique<WorkspaceContext>(WorkspaceContext{ doc_, telemetry_, *scope_, *dyno_, units_, selection_,
+                                                                     services_.app, &services_ });
++        ctx_->ask = [this](std::string q, std::string yes, std::string no) {
++            return ask(std::move(q), std::move(yes), std::move(no));   // a workspace's question (GARAGE's load)
++        };
+         panes_ = std::make_unique<Panes>(this->width(), this->height());
+ 
+         // The top bar.
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index 74be2556..8a3fe72b 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -33,6 +33,7 @@
+ #include <cmath>
+ #include <cstdint>
+ #include <functional>
++#include <future>
+ #include <initializer_list>
+ #include <limits>
+ #include <map>
+@@ -428,6 +429,9 @@ namespace tee::ui
+         const FrameServices* services = nullptr;   // the build's files and the rest (the frame's; none in a test's rig)
+         garage::Library* library = nullptr;        // the builds on disk (U5's interface, views/garage/Library.h); the
+                                                    // shell's, or none (GARAGE then uses its own)
++        // The frame's question to the owner (AppFrame::ask: yes and no in the asker's words; the future answers true
++        // for yes, false for no, Escape, or a frame that goes first). Empty in a rig with no frame: nothing is asked.
++        std::function<std::future<bool>(std::string question, std::string yes, std::string no)> ask{};
+         Live live{ telemetry };
+     };
+ 
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index bede393d..b4303429 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -9,6 +9,7 @@
+ 
+ #include <algorithm>
+ #include <cctype>
++#include <chrono>
+ #include <cmath>
+ #include <cstdio>
+ #include <limits>
+@@ -126,14 +127,7 @@ namespace tee::ui
+         back_ = &make<Button>("BACK TO BUILDS", [this] { compareWith({}); });
+ 
+         std::string error;
+-        loadWhole_ = &make<Button>("LOAD BUILD", [this] {
+-            std::string e;
+-            const BuildSummary* b = find(chosen_);
+-            const Part part = b != nullptr ? b->part : Part::whole;
+-            act(part == Part::engine ? "Put the engine in" : part == Part::car ? "Put the engine in the car"
+-                : part == Part::tune ? "Tried the tune" : "Loaded",
+-                lib_->load(chosen_, part, e), e);
+-        });
++        loadWhole_ = &make<Button>("LOAD BUILD", [this] { loadChosen(); });
+         loadEngine_ = &make<Button>("ITS ENGINE", [this] {
+             std::string e;
+             act("Put its engine in this car:", lib_->load(chosen_, Part::engine, e), e);
+@@ -327,6 +321,31 @@ namespace tee::ui
+         relayout();
+     }
+ 
++    void GarageWorkspace::loadChosen()
++    {
++        const BuildSummary* b = find(chosen_);
++        const Part part = b != nullptr ? b->part : Part::whole;
++        if (part == Part::whole && lib_->unsaved() && ctx_.ask)
++        {
++            if (loadAsked_.valid())
++                return;                                     // one question at a time
++            loadAskedId_ = chosen_;
++            const std::string name = b != nullptr ? b->name : chosen_;
++            loadAsked_ = ctx_.ask("Load \"" + name + "\" in place of this build? Its unsaved changes would be lost.",
++                                  "Load", "Keep");
++            return;
++        }
++        loadNow(chosen_, part);
++    }
++
++    void GarageWorkspace::loadNow(const std::string& id, Part part)
++    {
++        std::string e;
++        const bool ok = lib_->load(id, part, e);
++        act(part == Part::engine ? "Put the engine in" : part == Part::car ? "Put the engine in the car"
++            : part == Part::tune ? "Tried the tune" : "Loaded", ok, e);
++    }
++
+     void GarageWorkspace::act(const char* what, bool ok, const std::string& error)
+     {
+         const BuildSummary* b = find(chosen_);
+@@ -438,6 +457,22 @@ namespace tee::ui
+     // ---- time -------------------------------------------------------------------------------------------------------
+     void GarageWorkspace::step(float dt)
+     {
++        // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
++        if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
++        {
++            const bool load = loadAsked_.get();
++            if (load)
++            {
++                chosen_ = loadAskedId_;
++                loadNow(loadAskedId_, Part::whole);
++            }
++            else
++            {
++                message_ = "Kept this build: nothing was loaded.";
++                messageBad_ = false;
++                relayout();
++            }
++        }
+         // The application's library, once the frame has been given it (AppFrame::setLibrary comes after the
+         // workspaces are made): it takes the place of our own from then on. The frame ticks it.
+         if (ctx_.library != nullptr && lib_ != ctx_.library)
+diff --git a/ui/views/garage/GarageWorkspace.h b/ui/views/garage/GarageWorkspace.h
+index 6149b2ca..8671149a 100644
+--- a/ui/views/garage/GarageWorkspace.h
++++ b/ui/views/garage/GarageWorkspace.h
+@@ -25,6 +25,7 @@
+ #include "views/scope/ScopePlot.h"
+ 
+ #include <array>
++#include <future>
+ #include <memory>
+ #include <string>
+ #include <vector>
+@@ -54,6 +55,8 @@ namespace tee::ui
+         // The cards shown, in order: indexes into library().builds().
+         const std::vector<int>& shown() const noexcept { return shown_; }
+         const std::string& chosen() const noexcept { return chosen_; }
++        // A load's question to the owner is open (LOAD BUILD over unsaved changes), not yet answered.
++        bool loadAsking() const noexcept { return loadAsked_.valid(); }
+         void choose(const std::string& id);
+         void setSearch(const std::string& text);
+         void setSort(Sort s);
+@@ -81,6 +84,13 @@ namespace tee::ui
+         void refilter();
+         void refreshCompare();
+         void act(const char* what, bool ok, const std::string& error);
++        // LOAD BUILD: a whole build over unsaved changes asks first (the frame's question, LOAD or KEEP: the owner's
++        // report, 29 Nov, 4.6), as Claude's load does; a part (its engine, its car, its tune) is one undo step, never
++        // asked. The answer is read in step().
++        void loadChosen();
++        void loadNow(const std::string& id, garage::Part part);
++        std::future<bool> loadAsked_;
++        std::string loadAskedId_;
+         void relayout();
+         int columns() const noexcept;
+         float contentHeight() const noexcept;
+-- 
+2.43.0
+
+
+From 64dc9f40a36792bb6f70a614a151625d4aa730f9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 18:11:15 +0000
+Subject: [PATCH 2/2] app: no key drives the car while a text field has the
+ keyboard (item 3)
+
+The owner's report, 29 Nov, 4.2: Return in Save As started the engine, a space was lost in
+every field, letters drove while a name was typed. The window's order (commands, the audio
+device, the driver) leaves Main's lambda for app/WindowEvents.h, the only copy: before each
+key, and once a frame, the controls are told whether the frame's text field has the
+keyboard (Shown::keysToText, U1's AppFrame::keysToText); while it has, Controls::setTyping
+lets go of what the keyboard held and every key goes on to the host, so to the field.
+FunkGui's host takes Return and Space from the key event alone, so a key the driver took
+never reached a field at all. The minimise probe and the assistant's wake keep their place
+before it; commands, device and driver keep their order.
+
+tests/shell/app/KeysTypingTest.cpp: real SDL key and text events through WindowEvents, on
+to the frame as DesktopHost delivers them, GARAGE's Save As opened by the frame's click:
+"V8 e" typed (a space, no handbrake; E no shift), Return saves with no start; Return held
+as the field opens: the held key no longer counts; W held as the field closes drives only
+when pressed again. On today's order: "V8e", handbrake 0.33, a shift, ignition 2,
+throttle 1.0 (:180, :183, :184, :189, :213, :229, :234, :237).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/Main.cpp                       |  13 +-
+ app/Offline.cpp                    |   2 +
+ app/Offline.h                      |   3 +
+ app/WindowEvents.h                 |  64 ++++++++
+ tests/shell/CMakeLists.txt         |   5 +-
+ tests/shell/app/KeysTypingTest.cpp | 243 +++++++++++++++++++++++++++++
+ 6 files changed, 323 insertions(+), 7 deletions(-)
+ create mode 100644 app/WindowEvents.h
+ create mode 100644 tests/shell/app/KeysTypingTest.cpp
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index da3c7484..39d2fd5f 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -20,6 +20,7 @@
+ #include "Options.h"
+ #include "Script.h"
+ #include "WindowCommands.h"
++#include "WindowEvents.h"
+ 
+ #include "audio/AudioDevice.h"
+ #include "audio/Recorder.h"
+@@ -485,6 +486,11 @@ namespace
+                 SDL_PushEvent(&quit);
+             }
+         };
++        // the window's commands, the audio device, then the driver; no key drives the car while a field has the
++        // keyboard (app/WindowEvents.h)
++        app::WindowEvents windowEvents({ [&commands](const SDL_Event& ev) { return commands.event(ev); },
++                                         [&device](const SDL_Event& ev) { return device.handleEvent(ev); }, &sdlInput,
++                                         &controls, shown.keysToText });
+         options.rawEvent = [&](const SDL_Event& e) {
+             if (minimise.type != 0 && e.type == minimise.type)
+             {
+@@ -505,11 +511,7 @@ namespace
+                     assistantWake->again();
+                 return true;
+             }
+-            if (commands.event(e))
+-                return true;
+-            if (device.handleEvent(e))
+-                return true;
+-            return sdlInput.handle(e);
++            return windowEvents.handle(e);
+         };
+         std::uint64_t last = SDL_GetTicksNS();
+         // A machine's script (--script, --frames) runs on the engine's clock: it starts when the engine is ready to play,
+@@ -522,6 +524,7 @@ namespace
+             const float dt = static_cast<float>(static_cast<double>(now - last) * 1e-9);
+             last = now;
+             ++ticksSeen;
++            windowEvents.frame();   // a field given the keyboard by a click lets go of a held key now
+             if (o.minimiseAfter > 0 && ticksSeen == static_cast<std::uint32_t>(o.minimiseAfter) && hostSeen != nullptr
+                 && minimise.type == 0)
+             {
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 0f70dd89..49d3d80b 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -359,6 +359,8 @@ namespace tee::app
+                 return ids;
+             };
+             shown.showWorkspace = [f](int i) { f->show(i); };
++            // a text field of the frame has the keyboard (U1's one rule): no key drives the car (app/WindowEvents.h)
++            shown.keysToText = [f] { return f->keysToText(); };
+             // --workspace ID[:PAGE]: the frame opens there (a name that is none is said, and the first one shown);
+             // --workspace all: the first, and each pictured in turn at the end
+             if (!o.workspace.empty() && o.workspace != "all")
+diff --git a/app/Offline.h b/app/Offline.h
+index e48644c4..a92f975b 100644
+--- a/app/Offline.h
++++ b/app/Offline.h
+@@ -65,6 +65,9 @@ namespace tee::app
+         // (minimised: app/AssistantWake.h), with the engine's frame before and after (the simulator adopted, a job's
+         // change sent to it: X-066). Empty: no assistant.
+         std::function<void()> drainAssistant;
++        // A text field of the frame has the keyboard (AppFrame::keysToText, U1's: one rule down the focus chain, every
++        // item that takes all keys while editing): no key drives the car meanwhile (app/WindowEvents.h). Empty: never.
++        std::function<bool()> keysToText;
+         // Waits up to `seconds` for the dyno's first predicted curve (a picture that should show it); false: none
+         // came (`error`: the dyno's own words), or there is no dyno. Empty function: no frame.
+         std::function<bool(double, std::string& error)> waitForDyno;
+diff --git a/app/WindowEvents.h b/app/WindowEvents.h
+new file mode 100644
+index 00000000..fd29b6b0
+--- /dev/null
++++ b/app/WindowEvents.h
+@@ -0,0 +1,64 @@
++// app/WindowEvents.h: the order the window's events take before FunkGui's host sees them (app/Main.cpp's rawEvent,
++// after its minimise probe and the assistant's wake): the window's commands (WindowCommands: F2, F9, Cmd/Ctrl with N,
++// O or S), the audio device, then the driver (input::SdlInput: the keys and a gamepad). An event one of them takes is
++// not the host's.
++//
++// While a text field of the frame has the keyboard (Shown::keysToText: AppFrame::keysToText, the frame's one rule),
++// no key drives the car: the controls are told so before each key (Controls::setTyping: what the keyboard held is let
++// go, once), and every key goes on to the host, so to the field: Return saves, a space is a space. FunkGui's host takes Return and Space from
++// the key event alone (its text event skips them), so a key the driver took never reached a field in any form (the
++// owner's report, 29 Nov, 4.2). Once a frame the same is said again (frame()), so that a field given the keyboard by a
++// click lets go of a held key at once, not at the next key.
++//
++// The window's loop and tests/shell/app/KeysTypingTest.cpp go through this one order.
++#pragma once
++
++#include "input/Controls.h"
++#include "input/SdlInput.h"
++
++#include <SDL3/SDL.h>
++
++#include <functional>
++#include <utility>
++
++namespace tee::app
++{
++    class WindowEvents
++    {
++    public:
++        struct Parts
++        {
++            std::function<bool(const SDL_Event&)> commands;   // WindowCommands::event; may be empty
++            std::function<bool(const SDL_Event&)> device;     // the audio device's; may be empty
++            input::SdlInput* input = nullptr;                 // the driver's keys and gamepad
++            input::Controls* controls = nullptr;
++            std::function<bool()> keysToText;                 // a text field has the keyboard; empty: never
++        };
++
++        explicit WindowEvents(Parts parts) : p_(std::move(parts)) {}
++
++        // Each event, in the order above: true when taken (the host does not see it).
++        bool handle(const SDL_Event& e)
++        {
++            if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)
++                typing();
++            if (p_.commands && p_.commands(e))
++                return true;
++            if (p_.device && p_.device(e))
++                return true;
++            return p_.input != nullptr && p_.input->handle(e);
++        }
++
++        // Once a frame.
++        void frame() { typing(); }
++
++    private:
++        void typing()
++        {
++            if (p_.controls != nullptr)
++                p_.controls->setTyping(p_.keysToText && p_.keysToText());
++        }
++
++        Parts p_;
++    };
++}
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 4a82a672..056e7c8a 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -108,9 +108,10 @@ endif()
+ # of the assistant's load over unsaved work (its tool, the frame's dialog, a click, the document) in one process.
+ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   add_executable(tee-shell-app-tests "${CMAKE_CURRENT_SOURCE_DIR}/app/AskChainTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+-  target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 Catch2::Catch2WithMain)
++  target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+   if(TEE_BUILD_APP)
+     target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::gpu FunkGui::desktop)
+diff --git a/tests/shell/app/KeysTypingTest.cpp b/tests/shell/app/KeysTypingTest.cpp
+new file mode 100644
+index 00000000..d4ce68c8
+--- /dev/null
++++ b/tests/shell/app/KeysTypingTest.cpp
+@@ -0,0 +1,243 @@
++// tests/shell/app/KeysTypingTest.cpp: while a text field of the frame has the keyboard, no key drives the car and the
++// keys the field wants reach it (the owner's report, 29 Nov, 4.2: "Pressing Return in the Save As field to save ...
++// started the engine"; a space lost in every field). The real way: SDL's key and text events, as SDL makes them, through
++// the window's own order (app/WindowEvents.h, the one app/Main.cpp's rawEvent uses), and what it does not take on to the
++// frame as FunkGui's DesktopHost delivers it (keyFromSdl for a key; each code point textIsCharacter keeps for text).
++// The field is opened through the frame's own click (AppFrame::openTextEntry, U1's). The driver is read from the
++// controls' frame (input/Controls.h) after its tick.
++#include "Engine.h"
++#include "Offline.h"
++#include "Options.h"
++#include "WindowEvents.h"
++
++#include "input/Controls.h"
++#include "input/Driver.h"
++#include "input/SdlInput.h"
++#include "player/SimAdapter.h"
++
++#include "app/AppFrame.h"
++#include "views/garage/GarageWorkspace.h"
++
++#include <funkgui/desktop/DesktopInput.h>
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <SDL3/SDL.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <memory>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    struct Rig
++    {
++        app::Options options;
++        app::Engine engine;
++        std::unique_ptr<input::Controls> controls;
++        app::Shown shown;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        std::unique_ptr<input::SdlInput> sdl;
++        std::unique_ptr<app::WindowEvents> events;
++        ui::GarageWorkspace* garage = nullptr;
++
++        Rig()
++        {
++            options.engine = "sim";
++            options.sim = TEE_SOURCE_SIM_DIR;
++            engine = app::loadEngine(options, 48000.0);
++            REQUIRE(engine.error.empty());
++            REQUIRE(engine.sim != nullptr);
++            REQUIRE(engine.sim->waitReady(120.0));
++            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++            shown = app::makePanel(options, engine, *controls, false);
++            REQUIRE(shown.problem.empty());
++            REQUIRE(shown.keysToText);
++            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
++            sdl = std::make_unique<input::SdlInput>(*controls);
++            // the window's order, as Main makes it (no commands or device in a test: neither takes these keys)
++            events = std::make_unique<app::WindowEvents>(
++                app::WindowEvents::Parts{ {}, {}, sdl.get(), controls.get(), shown.keysToText });
++            const std::vector<std::string> ids = shown.workspaces();
++            for (std::size_t i = 0; i < ids.size(); ++i)
++                if (ids[i] == "garage")
++                {
++                    shown.showWorkspace(static_cast<int>(i));
++                    garage = dynamic_cast<ui::GarageWorkspace*>(&frame()->workspace(static_cast<int>(i)));
++                }
++            REQUIRE(garage != nullptr);
++            frames(5);
++            // Save As shows on the current build's card: a shipped whole build opened, and chosen
++            std::string id;
++            for (const ui::garage::BuildSummary& b : garage->library().builds())
++                if (b.part == ui::garage::Part::whole && !b.user)
++                {
++                    id = b.id;
++                    break;
++                }
++            REQUIRE_FALSE(id.empty());
++            std::string why;
++            REQUIRE(garage->library().load(id, ui::garage::Part::whole, why));
++            frames(3);
++            garage->choose(id);
++            frames(3);
++        }
++
++        ui::AppFrame* frame() const { return dynamic_cast<ui::AppFrame*>(shown.panel.get()); }
++
++        // The window's frames: the order's once-a-frame, the controls, the engine, the panel.
++        void frames(int n)
++        {
++            for (int i = 0; i < n; ++i)
++            {
++                events->frame();
++                controls->tick(1.0f / 60.0f);
++                engine.frame();
++                if (shown.frame)
++                    shown.frame();
++                host->tick(1);
++            }
++        }
++
++        // One SDL event through the order; what it does not take, to the frame as DesktopHost would.
++        void deliver(const SDL_Event& e)
++        {
++            if (events->handle(e))
++                return;
++            if (e.type == SDL_EVENT_KEY_DOWN)
++            {
++                funkgui::KeyEvent ev;
++                if (funkgui::desktop::keyFromSdl(static_cast<uint32_t>(e.key.key), static_cast<uint16_t>(e.key.mod),
++                                                 false, ev))
++                    shown.panel->key(ev);
++            }
++            else if (e.type == SDL_EVENT_TEXT_INPUT)
++            {
++                const std::string_view text(e.text.text);
++                std::size_t at = 0;
++                for (char32_t cp = funkgui::desktop::nextCodePoint(text, at); cp != 0;
++                     cp = funkgui::desktop::nextCodePoint(text, at))
++                    if (funkgui::desktop::textIsCharacter(cp))
++                    {
++                        funkgui::KeyEvent ev;
++                        ev.key = funkgui::Key::character;
++                        ev.ch = cp;
++                        shown.panel->key(ev);
++                    }
++            }
++        }
++
++        static SDL_Event keyEvent(bool down, int scancode, SDL_Keycode keycode)
++        {
++            SDL_Event e{};
++            e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
++            e.key.scancode = static_cast<SDL_Scancode>(scancode);
++            e.key.key = keycode;
++            e.key.down = down;
++            return e;
++        }
++        void keyDown(int scancode, SDL_Keycode keycode) { deliver(keyEvent(true, scancode, keycode)); }
++        void keyUp(int scancode, SDL_Keycode keycode) { deliver(keyEvent(false, scancode, keycode)); }
++        void text(const char* t)
++        {
++            SDL_Event e{};
++            e.type = SDL_EVENT_TEXT_INPUT;
++            e.text.text = t;
++            deliver(e);
++        }
++
++        // A key pressed and let go as SDL reports it: the key down, its text (a printable key's, as SDL sends it; a
++        // space's too, which FunkGui's text path skips), the key up.
++        void press(int scancode, SDL_Keycode keycode, const char* typed)
++        {
++            keyDown(scancode, keycode);
++            if (typed != nullptr)
++                text(typed);
++            keyUp(scancode, keycode);
++            frames(1);
++        }
++
++        const ControlsFrame& driver() const { return controls->frame(); }
++    };
++}
++
++TEST_CASE("keys while typing: Return, a space and a letter are Save As's; none drives the car", "[app][keys]")
++{
++    Rig rig;
++    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
++    rig.frames(2);
++    const int shiftsBefore = rig.driver().shiftUp;
++
++    // "V8 e": a letter the driver binds (E: shift up), a space (the handbrake), as SDL sends them
++    rig.press(SDL_SCANCODE_V, SDLK_V, "V");
++    rig.press(SDL_SCANCODE_8, SDLK_8, "8");
++    rig.keyDown(SDL_SCANCODE_SPACE, SDLK_SPACE);
++    rig.text(" ");
++    rig.frames(2);
++    CHECK(rig.driver().handbrake == 0.0f);   // the space held: no handbrake
++    rig.keyUp(SDL_SCANCODE_SPACE, SDLK_SPACE);
++    rig.press(SDL_SCANCODE_E, SDLK_E, "e");
++    CHECK(rig.frame()->textEntryText("Save as") == "V8 e");
++    CHECK(rig.driver().shiftUp == shiftsBefore);   // E typed, not a shift
++
++    // Return: Save As saves (the field closes), the engine is not started
++    rig.keyDown(SDL_SCANCODE_RETURN, SDLK_RETURN);
++    rig.frames(2);
++    CHECK(rig.driver().ignition != 2);
++    rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);
++    rig.frames(3);
++    CHECK_FALSE(rig.frame()->keysToText());
++    bool saved = false;
++    for (const ui::garage::BuildSummary& b : rig.garage->library().builds())
++        saved = saved || (b.user && b.name == "V8 e");
++    CHECK(saved);
++    CHECK(rig.driver().ignition != 2);
++}
++
++// Return held (the starter; "hold: stop" on a running engine) when a click gives a field the keyboard: the key is let go
++// for the driver at that moment. A press that already cranks a stopped engine finishes its crank (input/Driver.h: a tap
++// is enough, at most crankMax), but the key still held no longer counts: the start ends while Return is still down, so
++// it cannot become a hold. Its key up, later, is the host's, and does not commit the field. On today's order the key
++// held keeps the start on for as long as it is down.
++TEST_CASE("keys while typing: Return held as a field opens lets the starter go", "[app][keys]")
++{
++    Rig rig;
++    rig.keyDown(SDL_SCANCODE_RETURN, SDLK_RETURN);   // the starter held, no field
++    rig.frames(3);
++    REQUIRE(rig.driver().ignition == 2);
++    // a click into Save As meanwhile; Return still down
++    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
++    rig.frames(static_cast<int>(60.0f * (input::DriverSettings{}.crankMax + 0.5f)));
++    CHECK(rig.driver().ignition != 2);               // the crank over, the held key not counted
++    rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);     // its key up: the host's, which ignores it
++    rig.frames(2);
++    CHECK(rig.driver().ignition != 2);
++    CHECK(rig.frame()->keysToText());                // a lone key up did not commit or close the field
++}
++
++TEST_CASE("keys while typing: a driving key still down when the field closes does not drive until pressed again",
++          "[app][keys]")
++{
++    Rig rig;
++    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
++    rig.frames(2);
++    rig.keyDown(SDL_SCANCODE_W, SDLK_W);   // the throttle's key, held while typing
++    rig.text("w");
++    rig.frames(5);
++    CHECK(rig.driver().throttle == 0.0f);
++    rig.press(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, nullptr);   // the field let go, W still down
++    rig.frames(2);
++    CHECK_FALSE(rig.frame()->keysToText());
++    rig.frames(10);
++    CHECK(rig.driver().throttle == 0.0f);   // the driver never saw W go down
++    rig.keyUp(SDL_SCANCODE_W, SDLK_W);
++    rig.frames(2);
++    CHECK(rig.driver().throttle == 0.0f);
++    rig.keyDown(SDL_SCANCODE_W, SDLK_W);    // pressed again: it drives
++    rig.frames(10);
++    CHECK(rig.driver().throttle > 0.0f);
++    rig.keyUp(SDL_SCANCODE_W, SDLK_W);
++}
+-- 
+2.43.0
+
