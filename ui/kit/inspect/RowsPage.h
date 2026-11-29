@@ -44,9 +44,20 @@ namespace tee::ui
         };
         // A table's row was pressed (or Enter on it): show the table's page.
         void setOnTable(std::function<void(const Table&)> f) { onTable_ = std::move(f); }
-        // Its fields (the tables' among them), and its tables.
+        // An action (`action "id" "LABEL"` in the page's text) was pressed: a click (press and release on it), Enter or
+        // Space on it, a controller's activate, its accessibility press. The frame calls the workspace with the id
+        // (Workspace::inspectorAction, U1's) and remakes the page after it: NOT inside this call, since the call comes
+        // from inside this board's own handlers (the agreed seam, U1 and J2, 29 Nov).
+        void setOnAction(std::function<void(const std::string& id)> f) { onAction_ = std::move(f); }
+        // The board's focus on the rows, the rows' on the action `id` (the page remade after it was pressed from the
+        // keys); false when there is none.
+        bool focusAction(const std::string& id);
+        // The workspace's other pages' absent fields, for the search's answer (the page's own are always searched).
+        void setAbsent(Outline absent) { rows_->setAbsent(std::move(absent)); }
+        // Its fields (the tables' among them), and its tables. Its absent entries (fields left out in this state).
         const std::vector<int>& fields() const noexcept { return fields_; }
         const std::vector<Table>& tables() const noexcept { return tables_; }
+        const Outline& absent() const noexcept { return absent_; }
 
         FieldInspector& rows() noexcept { return *rows_; }
         const FieldInspector& rows() const noexcept { return *rows_; }
@@ -73,5 +84,7 @@ namespace tee::ui
         std::vector<int> fields_;
         std::vector<Table> tables_;
         std::function<void(const Table&)> onTable_;
+        std::function<void(const std::string&)> onAction_;
+        Outline absent_;
     };
 }

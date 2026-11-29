@@ -638,3 +638,298 @@
         (void)C::back;
         return 0;
     }
+
+    // ---- a page's results, actions and absent fields (J2, 29 Nov: U2's ENGINE sidebar, docs/handoffs/u2-engine-sidebar.md
+    // section 6). A made-up page over the made-up Spec, in RowsPage at the frame's inspector room of its two sizes (one
+    // page, the ribbon under it: AppFrame::inspectorRect, 1600 x 1000 and 1100 x 700) at both densities.
+    const char* const kRowKindsPage =
+        "column gap=12 pad=4 {"
+        " section \"THE ENGINE\" layout=column gap=10 {"
+        "  action \"toList\" \"FROM THE LAYOUT LIST\" lit=1 help=\"One of the layouts the reference has, sized by its displacement\" ;"
+        "  action \"toCustom\" \"MY OWN ENGINE\" help=\"Your own cylinders, banks and crank, from this layout\" ;"
+        "  label \"From the layout list: one of 17 layouts.\" size=small ;"
+        " } ;"
+        " section \"SIZE\" layout=column gap=10 {"
+        "  row wrap gap=12 { knob engine.displacement ; knob engine.boreStroke ; } ;"
+        "  result \"\" \"= 1.98 L . 1984 cc . 496 cc a cylinder\" ;"
+        "  result \"Bore x stroke\" \"86.0 x 86.0 mm\" ;"
+        "  result \"Rod and stroke\" \"141.9 mm, 3.3 crank radii as the reference's own\" ;"
+        "  action \"toBore\" \"SET BORE AND STROKE INSTEAD\" ;"
+        "  absent \"engine.cylinders\" \"Your own engine's: press MY OWN ENGINE to set them\" ;"
+        "  absent \"engine.nope\" \"Not in this build\" ;"
+        " } ;"
+        "}";
+
+    struct RoomCase
+    {
+        int w, h;
+        funkgui::Rect room;
+        float dpi;
+        const char* name;
+    };
+    constexpr RoomCase kRooms[] = {
+        { 1600, 1000, { 1240, 82, 360, 630 }, 2.0f, "1600" },
+        { 1600, 1000, { 1240, 82, 360, 630 }, 1.0f, "1600.dpi1" },
+        { 1100, 700, { 760, 82, 340, 330 }, 2.0f, "1100" },
+        { 1100, 700, { 760, 82, 340, 330 }, 1.0f, "1100.dpi1" },
+    };
+
+    uint32_t packedInk(funkgui::Col c)
+    {
+        return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+    }
+
+    // The colours of the glyphs drawn inside `r`, and the glyphs that cross its edge.
+    std::set<uint32_t> inksIn(const funkgui::PrimList& list, const funkgui::Rect& r, int* crossing = nullptr)
+    {
+        std::set<uint32_t> out;
+        for (const funkgui::Prim& p : list.prims)
+        {
+            if (static_cast<int>(p.d2[2] + 0.5f) != static_cast<int>(funkgui::PrimKind::text))
+                continue;
+            const float cx = (p.x0 + p.x1) * 0.5f, cy = (p.y0 + p.y1) * 0.5f;
+            if (!r.contains({ cx, cy }))
+                continue;
+            out.insert(p.c0);
+            if (crossing != nullptr && (p.x0 + 1.0f < r.x || p.x1 - 1.0f > r.right()))
+                ++*crossing;
+        }
+        return out;
+    }
+
+    void kitPicture(funkgui::HeadlessHost& host, const std::string& name)
+    {
+        const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "inspect";
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+        host.draw();
+        host.writePng((dir / (name + ".png")).string().c_str(), 1);
+    }
+
+    // A RESULT: a label and a value, read-only, in the value's neutral ink and the label's, never the accent a note
+    // takes; the value at the right when both fit one line, under the label when not, every glyph inside its row; no
+    // field, no keyboard stop, no value typed by a click. Fails under: the result's value drawn in l.accent (the note's
+    // ink) in FieldInspector::drawRows.
+    TEST(testInspectResult, "inspect.result")
+    {
+        using Kind = tee::ui::FieldInspector::Row::Kind;
+        const tee::ui::Look l = tee::ui::Look::of(funkgui::Theme::byIndex(0));
+        for (const RoomCase& rc : kRooms)
+        {
+            PageRig rig(kRowKindsPage, rc.w, rc.h);
+            CHECK_MSG(rig.page->notes().empty(), rig.page->notes());
+            std::unique_ptr<tee::ui::RowsPage> rows = tee::ui::RowsPage::over(*rig.page, rig.doc, rig.units);
+            CHECK(rows != nullptr);
+            if (rows == nullptr)
+                return 0;
+            funkgui::HeadlessHost host(*rows, 0, rc.dpi);
+            rows->place(rc.w, rc.h, rc.room);
+            host.tick(2);
+            tee::ui::FieldInspector& col = rows->rows();
+            const funkgui::PrimList& drawn = host.draw();
+            int results = 0, wrapped = 0, crossing = 0;
+            for (std::size_t ri = 0; ri < col.rows().size(); ++ri)
+            {
+                const auto& r = col.rows()[ri];
+                if (r.kind != Kind::result)
+                    continue;
+                ++results;
+                const funkgui::Rect at = col.rowRect(static_cast<int>(ri));
+                const std::set<uint32_t> inks = inksIn(drawn, at, &crossing);
+                CHECK_MSG(!inks.empty(), rc.name);
+                for (const uint32_t ink : inks)
+                    CHECK_MSG(ink == packedInk(l.value) || ink == packedInk(l.label), std::string(rc.name) + ": a result in another ink");
+                CHECK_MSG(inks.count(packedInk(l.accent)) == 0, std::string(rc.name) + ": a result in the accent (a note's ink)");
+                wrapped += r.rect.h > 30.0f ? 1 : 0;
+            }
+            CHECK_MSG(results == 3, std::to_string(results));
+            CHECK_MSG(crossing == 0, std::string(rc.name) + ": " + std::to_string(crossing) + " glyphs cross a result's edge");
+            // The long one wraps under its label at these widths; the two short ones stand on one line.
+            CHECK_MSG(wrapped == 1, std::string(rc.name) + ": " + std::to_string(wrapped) + " results wrapped");
+            // The note keeps the accent (only the role changed, not the notes).
+            bool noteInAccent = false;
+            for (std::size_t ri = 0; ri < col.rows().size(); ++ri)
+                if (col.rows()[ri].kind == Kind::note)
+                    noteInAccent = noteInAccent || inksIn(drawn, col.rowRect(static_cast<int>(ri))).count(packedInk(l.accent)) != 0;
+            CHECK(noteInAccent);
+            // A click on a result types nothing and moves nothing; Up and Down pass over it.
+            const std::uint64_t rev = rig.doc.revision();
+            for (std::size_t ri = 0; ri < col.rows().size(); ++ri)
+                if (col.rows()[ri].kind == Kind::result)
+                {
+                    const funkgui::Rect at = col.rowRect(static_cast<int>(ri));
+                    host.click(at.centreX(), at.centreY());
+                    break;
+                }
+            CHECK(!col.typing() && rig.doc.revision() == rev);
+            for (int i = 0; i < 30; ++i)
+            {
+                CHECK(col.edit(tee::ui::EditCommand::rowDown, false) || i > 0);
+                if (col.focusedRow() >= 0)
+                    CHECK(col.rows()[static_cast<std::size_t>(col.focusedRow())].kind != Kind::result);
+            }
+            kitPicture(host, std::string("rows.kinds.") + rc.name);
+        }
+        return 0;
+    }
+
+    // An ACTION: actions written one after another share a row, each an equal share of it, the one in force (lit) filled;
+    // a click presses one (its press and its release on it: a release elsewhere presses nothing); Up and Down stop on its
+    // row, at the lit one; Left and Right between the row's actions; Enter, Space, a controller's activate, an
+    // accessibility press each press it once; its hover help is its help= with a full stop, and none without help=;
+    // focusAction puts the focus back on one by its id. Fails under: pressing on the pointer's down in
+    // FieldInspector::pointerDown (the release-elsewhere check), or dropping the full stop in help().
+    TEST(testInspectAction, "inspect.action")
+    {
+        using Kind = tee::ui::FieldInspector::Row::Kind;
+        for (const RoomCase& rc : kRooms)
+        {
+            PageRig rig(kRowKindsPage, rc.w, rc.h);
+            std::unique_ptr<tee::ui::RowsPage> rows = tee::ui::RowsPage::over(*rig.page, rig.doc, rig.units);
+            CHECK(rows != nullptr);
+            if (rows == nullptr)
+                return 0;
+            std::vector<std::string> pressed;
+            rows->setOnAction([&](const std::string& id) { pressed.push_back(id); });
+            funkgui::HeadlessHost host(*rows, 0, rc.dpi);
+            rows->place(rc.w, rc.h, rc.room);
+            host.tick(2);
+            tee::ui::FieldInspector& col = rows->rows();
+            std::vector<int> actionRows;
+            for (std::size_t i = 0; i < col.rows().size(); ++i)
+                if (col.rows()[i].kind == Kind::action)
+                    actionRows.push_back(static_cast<int>(i));
+            CHECK_MSG(actionRows.size() == 2, std::to_string(actionRows.size()));
+            if (actionRows.size() != 2)
+                return 0;
+            const int pair = actionRows[0], lone = actionRows[1];
+            CHECK(col.rows()[static_cast<std::size_t>(pair)].count == 2 && col.rows()[static_cast<std::size_t>(lone)].count == 1);
+            const funkgui::Rect a0 = col.actionRect(pair, 0), a1 = col.actionRect(pair, 1);
+            CHECK(std::fabs(a0.w - a1.w) < 0.5f && a0.right() < a1.x && a1.right() <= rc.room.right());
+            // A click on MY OWN ENGINE presses it once; a press on it released on the other presses nothing.
+            host.click(a1.centreX(), a1.centreY());
+            CHECK_MSG(pressed == std::vector<std::string>{ "toCustom" }, std::string(rc.name) + ": " + std::to_string(pressed.size()));
+            host.press(a1.centreX(), a1.centreY());
+            host.moveTo(a0.centreX(), a0.centreY(), 3);
+            host.release();
+            host.tick(1);
+            CHECK_MSG(pressed.size() == 1, std::string(rc.name) + ": a release elsewhere pressed it");
+            // The keyboard: Tab to the rows, the first stop is the pair at its lit one; Right, Enter presses the other.
+            pressed.clear();
+            CHECK(rows->focusFirst());
+            CHECK_MSG(col.focusedRow() == pair && col.focusedAction() == "toList", col.focusedAction());
+            typeKeys(host, "right");
+            CHECK(col.focusedAction() == "toCustom");
+            typeKeys(host, "right");                     // at the row's end it stays
+            CHECK(col.focusedAction() == "toCustom");
+            typeKeys(host, "return");
+            typeKeys(host, "left space");
+            CHECK_MSG((pressed == std::vector<std::string>{ "toCustom", "toList" }), std::to_string(pressed.size()));
+            // A controller: activate presses it; value* move between the row's actions.
+            CHECK(col.edit(tee::ui::EditCommand::valueUp, false) && col.focusedAction() == "toCustom");
+            CHECK(col.edit(tee::ui::EditCommand::activate, false) && pressed.back() == "toCustom");
+            // Down reaches the lone action (results pass), and focusAction finds one by its id.
+            for (int i = 0; i < 20 && col.focusedRow() != lone; ++i)
+                col.edit(tee::ui::EditCommand::rowDown, false);
+            CHECK(col.focusedRow() == lone && col.focusedAction() == "toBore");
+            CHECK(rows->focusAction("toList") && col.focusedRow() == pair && col.focusedAction() == "toList");
+            CHECK(!rows->focusAction("nothing"));
+            // Accessibility: each a button (the pair on screen; the lone one below the room at 1100), checked when in
+            // force; its press presses it.
+            std::vector<funkgui::A11yItem> items;
+            col.accessibility(items);
+            const funkgui::A11yItem* custom = nullptr;
+            int buttons = 0;
+            for (const funkgui::A11yItem& it : items)
+                if (it.role == funkgui::A11yRole::button)
+                {
+                    ++buttons;
+                    if (it.title == "FROM THE LAYOUT LIST")
+                        CHECK(it.checked);
+                    if (it.title == "MY OWN ENGINE")
+                        custom = &it;
+                }
+            CHECK(buttons >= 2 && custom != nullptr && !custom->checked);
+            if (custom != nullptr)
+            {
+                pressed.clear();
+                rows->a11yAction(custom->id, funkgui::A11yAction::press, 0.0);
+                CHECK(pressed == std::vector<std::string>{ "toCustom" });
+            }
+            // Hover help: the action's help= with its full stop, keyed apart from its neighbour; none without help=.
+            host.move(a0.centreX(), a0.centreY());
+            const int part0 = col.helpPart();
+            std::string title, body;
+            funkgui::Rect anchor;
+            CHECK(col.help(title, body, anchor) && title == "FROM THE LAYOUT LIST"
+                  && body == "One of the layouts the reference has, sized by its displacement." && anchor.contains({ a0.centreX(), a0.centreY() }));
+            host.move(a1.centreX(), a1.centreY());
+            CHECK(col.helpPart() != part0);
+            CHECK(rows->focusAction("toBore"));          // scrolled into the room
+            host.tick(30);
+            const funkgui::Rect lr = col.actionRect(lone, 0);
+            CHECK(lr.y >= rc.room.y && lr.bottom() <= rc.room.bottom());
+            host.move(lr.centreX(), lr.centreY());
+            CHECK(!col.help(title, body, anchor));
+            kitPicture(host, std::string("rows.kinds.action.") + rc.name);
+        }
+        return 0;
+    }
+
+    // An ABSENT field: no row while nothing is searched (and not among the page's fields); a search that finds it
+    // answers with its label and the reason under NOT SHOWN, one line, never with nothing; a path the document lacks is
+    // found by its path; a field the search finds on a page is found as itself, not as absent; CHANGED leaves the answer
+    // out. Fails under: keeping absent entries in the shown outline with no filter (FieldInspector::rebuild), which
+    // gives the page a row of it.
+    TEST(testInspectAbsent, "inspect.absent")
+    {
+        using Kind = tee::ui::FieldInspector::Row::Kind;
+        PageRig rig(kRowKindsPage, 1100, 700);
+        std::unique_ptr<tee::ui::RowsPage> rows = tee::ui::RowsPage::over(*rig.page, rig.doc, rig.units);
+        CHECK(rows != nullptr);
+        if (rows == nullptr)
+            return 0;
+        funkgui::HeadlessHost host(*rows, 0, 2.0f);
+        rows->place(1100, 700, { 760, 82, 340, 330 });
+        host.tick(2);
+        tee::ui::FieldInspector& col = rows->rows();
+        const auto count = [&](Kind k) {
+            return static_cast<int>(std::count_if(col.rows().begin(), col.rows().end(), [&](const auto& r) { return r.kind == k; }));
+        };
+        CHECK(count(Kind::absent) == 0);
+        const int cylinders = rig.doc.find("engine.cylinders");
+        CHECK(std::find(rows->fields().begin(), rows->fields().end(), cylinders) == rows->fields().end());
+        CHECK(rows->absent().size() == 2);
+        // Searched (the page's own fields only): the answer, its label and its reason.
+        col.setFilter("cylinders");
+        host.tick(1);
+        CHECK_MSG(count(Kind::absent) == 1, std::to_string(count(Kind::absent)));
+        CHECK(count(Kind::heading) == 1);            // NOT SHOWN, alone: no page field found
+        kitPicture(host, "rows.kinds.absent");
+        // A path the document lacks: found by its path.
+        col.setFilter("nope");
+        host.tick(1);
+        CHECK(count(Kind::absent) == 1);
+        // Shown on another page of the workspace (searchable): found as itself, no reason.
+        rows->setSearchable({ cylinders, rig.doc.find("engine.displacement") });
+        col.setFilter("cylinders");
+        host.tick(1);
+        CHECK(count(Kind::absent) == 0 && count(Kind::field) == 1);
+        // CHANGED leaves the answer out.
+        rows->setSearchable({});
+        col.setFilter("cylinders");
+        col.setChangedOnly(true);
+        host.tick(1);
+        CHECK(count(Kind::absent) == 0);
+        // The path unquoted is read the same, and the page binds no control of it; the elements' wrong forms are said.
+        PageRig bare("column { knob engine.displacement ; absent engine.cylinders \"why\" ; }", 1100, 700);
+        CHECK_MSG(bare.page->params().count() == 1, std::to_string(bare.page->params().count()));   // displacement's alone
+        const tee::ui::Outline o = tee::ui::outlineOf(*bare.page, bare.doc);
+        CHECK(tee::ui::fieldsOf(o) == std::vector<int>{ bare.doc.find("engine.displacement") });
+        CHECK(!o.empty() && o.back().kind == tee::ui::OutlineEntry::Kind::absent && o.back().field == bare.doc.find("engine.cylinders"));
+        PageRig wrong("column { knob engine.displacement ; action \"x\" ; result \"a\" \"b\" lit=1 ; absent \"engine.cylinders\" ; }", 1100, 700);
+        const std::string notes = wrong.page->notes();
+        CHECK_MSG(notes.find("action takes two texts") != std::string::npos && notes.find("lit") != std::string::npos
+                      && notes.find("absent takes two texts") != std::string::npos, notes);
+        return 0;
+    }

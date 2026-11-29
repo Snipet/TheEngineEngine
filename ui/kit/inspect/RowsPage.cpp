@@ -12,7 +12,7 @@ namespace tee::ui
         for (const OutlineEntry& e : outline)
             if (e.kind == OutlineEntry::Kind::table)
                 ++tables;
-            else if (e.kind == OutlineEntry::Kind::field)
+            else if (e.kind == OutlineEntry::Kind::field || e.kind == OutlineEntry::Kind::result || e.kind == OutlineEntry::Kind::action)
                 ++rest;
         if (rest == 0 && tables <= 1)
             return nullptr;                  // a table alone (or nothing of the Spec): the page stays as it is
@@ -26,12 +26,22 @@ namespace tee::ui
         for (const OutlineEntry& e : outline)
             if (e.kind == OutlineEntry::Kind::table)
                 tables_.push_back({ e.text, e.fields });
+            else if (e.kind == OutlineEntry::Kind::absent)
+                absent_.push_back(e);
         fields_ = fieldsOf(outline);
         rows_ = &make<FieldInspector>(doc, units, FieldInspector::Style::rows);
         rows_->setOutline(std::move(outline));
         rows_->setOnTable([this](const OutlineEntry& e) {
             if (onTable_)
                 onTable_({ e.text, e.fields });
+        });
+        // A copy of the callback and the id first: the frame may let this page go once the workspace has answered.
+        rows_->setOnAction([this](const OutlineEntry& e) {
+            if (!onAction_)
+                return;
+            const std::function<void(const std::string&)> call = onAction_;
+            const std::string id = e.value;
+            call(id);
         });
     }
 
@@ -60,6 +70,12 @@ namespace tee::ui
     {
         setFocus(0);
         return rows_->focusTable(field);
+    }
+
+    bool RowsPage::focusAction(const std::string& id)
+    {
+        setFocus(0);
+        return rows_->focusAction(id);
     }
 
     bool RowsPage::key(const funkgui::KeyEvent& e)

@@ -19,6 +19,16 @@
 // default, / goes to the filter, Escape leaves typing or clears the filter. Hover help: each row's (the field's
 // ui::help, and its range and default), keyed by row (Item::helpPart). Accessibility: a list of the rows shown, each a
 // slider, a switch or a menu with its value and actions.
+//
+// A page's other rows (J2, 29 Nov, U2's ENGINE sidebar; Outline.h): a RESULT is a label and a value, read-only, in the
+// value's neutral ink (never the accent a note takes); its value wraps under its label when the two do not fit one
+// line. An ACTION is a button that calls the workspace (setOnAction, with its id): actions written one after another
+// share a row, each an equal share of it; the one in force (lit) filled. It is a stop of Up and Down (Left and Right
+// move between the actions of its row), pressed by a click (the press and the release on it), Enter or Space, a
+// controller's activate, or its accessibility press; its hover help is its help= sentence (with a full stop), as a
+// field's is its ui::help, and an action with none says what it does by its label alone. An ABSENT field makes no row;
+// while the filter holds text, a search that finds one the page leaves out (and no page shows) answers with its label
+// and the reason, under NOT SHOWN.
 #pragma once
 
 #include "kit/bind/Fields.h"
@@ -53,6 +63,11 @@ namespace tee::ui
         void setCard(std::string title, std::string more);
         // A table's row was pressed (the frame opens it on a page of its own).
         void setOnTable(std::function<void(const OutlineEntry&)> f) { onTable_ = std::move(f); }
+        // An action was pressed: its entry (its id in `value`).
+        void setOnAction(std::function<void(const OutlineEntry&)> f) { onAction_ = std::move(f); }
+        // Fields the workspace's other pages leave out in this state (their absent entries), for the search's answer;
+        // the page's own are always searched.
+        void setAbsent(Outline absent) { absent_ = std::move(absent); }
 
         void setFilter(std::string text);
         void setChangedOnly(bool on);
@@ -64,9 +79,10 @@ namespace tee::ui
         // value being typed and what a refusal said.
         struct Row
         {
-            enum class Kind : std::uint8_t { heading, field, table, note, empty };
+            enum class Kind : std::uint8_t { heading, field, table, note, empty, result, action, absent };
             Kind kind = Kind::field;
-            int entry = -1;                  // in the shown outline
+            int entry = -1;                  // in the shown outline (an action row's first)
+            int count = 1;                   // an action row's actions (entries entry .. entry + count - 1)
             int field = -1;
             funkgui::Rect rect{}, value{};   // the row; its value's box (an OPEN chip for a table)
             bool folded = false;
@@ -92,6 +108,14 @@ namespace tee::ui
         float scroll() const noexcept { return scroll_; }
         float contentHeight() const noexcept { return contentH_; }
         int shownFields() const noexcept;    // fields the rows hold now (filter and CHANGED applied)
+        // A row of rows(), on screen (scrolled; empty when there is none).
+        funkgui::Rect rowRect(int row) const;
+        // An action row's k-th button, on screen (empty when there is none).
+        funkgui::Rect actionRect(int row, int k) const;
+        // The focus on the action `id` (back from the page's remake after it was pressed); false when there is none.
+        bool focusAction(const std::string& id);
+        // The id of the action the focus is on ("" none).
+        std::string focusedAction() const;
         // Begins typing a field's value (as a click on it does): false when it is not shown.
         bool beginTyping(int field);
         // The focus on the first field or table (a page just shown); false when there is none.
@@ -151,7 +175,10 @@ namespace tee::ui
         void keepInView(int row);
         void scrollTo(float s);
         void focusRow(int row);
-        bool moveFocus(int dir);             // to the next field, table or heading; false at the end
+        bool moveFocus(int dir);             // to the next field, table, action row or heading; false at the end
+        int actionAt(int row, funkgui::Point p) const;   // the k-th action of an action row under p, -1: none
+        const OutlineEntry* actionOf(int row, int k) const;
+        void press(const OutlineEntry& action);
         std::string rangeText(int field) const;
         std::string numberText(int field, double si) const;
 
@@ -169,7 +196,10 @@ namespace tee::ui
         std::vector<Row> rows_;
         std::string cardTitle_, cardMore_;
         bool card_ = false;
-        std::function<void(const OutlineEntry&)> onTable_;
+        std::function<void(const OutlineEntry&)> onTable_, onAction_;
+        Outline absent_;                     // the workspace's other pages' absent fields (setAbsent)
+        int hoverPart_ = -1, focusPart_ = 0; // the action under the pointer, and the one focused, of their rows
+        int pressAction_ = -1, pressPart_ = -1;   // a press on an action: its row and its place in the row
         funkgui::text::LineEdit filter_;
         bool filtering_ = false, changedOnly_ = false;
         float scroll_ = 0.0f, shownScroll_ = 0.0f, contentH_ = 0.0f;

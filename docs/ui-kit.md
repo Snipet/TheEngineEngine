@@ -368,6 +368,42 @@ In `AppFrame` (seven places):
 
 And for tests: `RowsPage* inspectorRows() const` (the shown page's; nullptr while a FieldPage is shown).
 
+## Results, actions and absent fields on a page (J2, 29 Nov, for U2's ENGINE sidebar)
+
+*U2's design (`docs/handoffs/u2-engine-sidebar.md` section 6) needs a page to show what is worked out, to offer an
+action, and to leave out what the engine does not read without leaving a search with nothing to say. Three .gui
+elements, a workspace's `inspectorPage()` writes them; Rows draws them. The action's seam was agreed with U1 before
+either half was written (29 Nov).*
+
+| element | what Rows shows |
+| --- | --- |
+| `result "Displacement" "1.98 L"` | A read-only row: the label at the left in the label's ink, the value at the right in the value's ink (neutral: never the accent a note takes), or the value's lines under the label when both do not fit. `""` for no label: the value alone, from the left. No stop of the keyboard; a click does nothing. |
+| `action "toCustom" "MY OWN ENGINE" lit=1 help="..."` | A button. Actions written one after another share one row, each an equal share (FROM THE LAYOUT LIST / MY OWN ENGINE); a lone one is a row of its own. `lit=1`: in force, filled. Pressed by a click (its press and its release on it), Enter or Space, a controller's activate, an accessibility press (a button, checked when lit). Up and Down stop on its row (at the lit one); Left and Right (a controller's value up and down) move between its actions. |
+| `absent "engine.bore" "Bore and stroke are 0 in this build: the dials size each cylinder"` | No row, and not among the page's fields (the page binds no control of it). While the filter holds text, a search that finds it, where no page of the workspace shows it, answers "Bore: Bore and stroke are 0 ..." under NOT SHOWN, in the label's ink. |
+
+Two texts each; a label or value is at most 48 characters, a reason 160, an action's help 240. A wrong form is said in
+the page's notes. Every renderer other than Rows (a FieldPage drawn as a panel) draws a result or an action as a label
+of its text and an absent field as nothing.
+
+**Help (the stages.help rule):** an action's hover help is its `help=`, a full stop added when it has none, keyed
+apart from its neighbour's (Item::helpPart). An action without `help=` has no tooltip: write one for every action whose
+label does not say all it does.
+
+**The seam (U1's half in the frame):**
+- `RowsPage::setOnAction(std::function<void(const std::string& id)>)`: the frame calls `Workspace::inspectorAction(id)`
+  (virtual, `bool`, default false) inside `doc.beginGesture()` / `endGesture()`, so whatever the workspace writes is ONE
+  Build undo step (a refusal writes nothing: no step).
+- The lit state is the page's text: the workspace moves `inspectorKey()` when what it shows changes and the frame makes
+  the pages again. **Not inside the onAction call**: the call comes from inside the board's own handlers, so the frame
+  remakes on its next step and then, when the press came from the keys, `RowsPage::focusAction(id)`.
+- `RowsPage::setAbsent(outline)`: the workspace's other pages' absent entries, for the search (optional; a page's own
+  are always searched); `RowsPage::absent()` gives a page's.
+- Not read in this build: `Workspace::notRead()` (paths) and `AppFrame::fieldsNotRead()` (U1's); `build.frame`'s every
+  field check takes a field as covered when a page shows it or the frame says it is not read.
+
+Cases: `inspect.result`, `inspect.action`, `inspect.absent` (tee-ui-tests; pictures out/ui/inspect/rows.kinds.*.png,
+the frame's inspector room at 1600 x 1000 and 1100 x 700, densities 2 and 1).
+
 ## The card on the picture: the second hook (J2 for U1, 25 Nov)
 
 *An addition to Rows: press a part on the stage and a card opens beside it with the part's first six fields (typed,
