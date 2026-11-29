@@ -7,6 +7,7 @@
 #include "views/engine/EngineWorkspace.h"
 
 #include "views/engine/EngineModel.h"
+#include "views/engine/EngineSidebar.h"
 #include "views/engine/PageText.h"
 #include "views/engine/StageDraw.h"
 #include "views/engine/TwoStroke.h"
@@ -164,70 +165,50 @@ namespace tee::ui
         std::string inspectorPage() const override
         {
             const std::string& s = ctx_.selection.path();
-            // the field's path in this build: the branch's, else the standalone's or the demo's (never both)
-            const auto both = [&](EF f, int i = -1) {
-                std::vector<std::string> v;
-                if (std::string x = fieldPath(ctx_.doc, f, i); !x.empty())
-                    v.push_back(std::move(x));
-                return v;
+            // the sidebar (EngineSidebar.h; docs/handoffs/u2-engine-sidebar.md): only what the engine reads, the size as
+            // a result, the two kinds of engine as two buttons; the build's oddities in amber under it
+            const Model& md = model();
+            std::vector<std::string> amber;
+            if (md.refused)
+                amber.push_back(std::string(md.rotaryKept ? "THIS TWO-STROKE WAS REFUSED: THE ROTARY RUNS AS ITSELF, A FOUR-STROKE-EQUIVALENT ROTARY"
+                                                          : "THIS CUSTOM LAYOUT WAS REFUSED: THE ENGINE IS RUNNING THE LAYOUT DIAL'S INSTEAD")
+                                + (md.why.empty() ? std::string() : " (" + md.why + ")"));
+            std::vector<std::string> geometry;
+            for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
+                geometry.push_back(w.text);
+            const auto withAmber = [](std::string gui, const std::vector<std::string>& lines) {
+                std::string add;
+                for (const std::string& w : lines)
+                    for (const std::string& line : pages::lines(w))
+                        add += " label " + pages::quoted(line) + " size=small color=yellow ;";
+                const std::size_t open = gui.find('{');
+                return open == std::string::npos || add.empty() ? gui : gui.insert(open + 1, add);
             };
-            const auto cat = [](std::vector<std::vector<std::string>> parts) {
-                std::vector<std::string> v;
-                for (auto& p : parts)
-                    v.insert(v.end(), p.begin(), p.end());
-                return v;
-            };
-            const Layout& l = model().layout;
+            if (s.empty())
+            {
+                std::vector<std::string> all = amber;
+                all.insert(all.end(), geometry.begin(), geometry.end());
+                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::all), all);
+            }
             if (s == "engine.layout")
-            {
-                pages::Section layoutSec{ "LAYOUT", cat({ both(EF::layout), both(EF::custom), both(EF::cycle) }) };
-                if (model().refused)
-                    layoutSec.warnings.push_back(std::string(model().rotaryKept
-                                                     ? "THIS TWO-STROKE WAS REFUSED: THE ROTARY RUNS AS ITSELF, A FOUR-STROKE-EQUIVALENT ROTARY"
-                                                     : "THIS CUSTOM LAYOUT WAS REFUSED: THE ENGINE IS RUNNING THE LAYOUT DIAL'S INSTEAD")
-                                                 + (model().why.empty() ? std::string() : " (" + model().why + ")"));
-                std::vector<std::string> banks;
-                for (int b = 0; b < kMaxBanks; ++b)
-                    for (const std::string& x : both(EF::bankAngle, b))
-                        banks.push_back(x);
-                return pages::page(ctx_.doc,
-                                   { layoutSec,
-                                     { "TWO-STROKE", l.twoStroke ? std::vector<std::string>{ "engine.tsCylinders", "engine.tsFiring" }
-                                                                 : std::vector<std::string>{} },
-                                     { "CUSTOM LAYOUT", cat({ both(EF::cylinders), both(EF::rotors), banks }) },
-                                     { "LIMITS", { "engine.idleTrim", "engine.redlineTrim", "engine.redlineSpeed", "engine.rough" } } },
-                                   "THE PRESETS ARE THE LAYOUT MENU; CUSTOM PLACES EACH CYLINDER");
-            }
+                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::layout), amber);
             if (const int k = selectedCylinder(); k >= 0)
-            {
-                const std::string title = "CYLINDER " + std::to_string(k + 1);
-                std::string note = l.custom ? "" : "THIS CYLINDER STANDS WHERE THE LAYOUT PUTS IT; CUSTOM MOVES IT";
-                return pages::page(ctx_.doc,
-                                   { { title, cat({ both(EF::bank, k), both(EF::pin, k), both(EF::fireRev, k), both(EF::place, k) }) },
-                                     { "LAYOUT", cat({ both(EF::layout), both(EF::custom) }) } },
-                                   note);
-            }
+                return sidebarPage(ctx_.doc, ctx_.units, SidebarPart::cylinder, k);
             if (s == "engine.bore")
-            {
-                pages::Section cylinder{ "CYLINDER", cat({ both(EF::displacement), both(EF::boreStroke), both(EF::bore), both(EF::stroke),
-                                                           both(EF::rod), both(EF::compression) }) };
-                pages::Section masses{ "MOVING MASSES", cat({ both(EF::pistonMass), both(EF::rodMass), both(EF::rodRecip), both(EF::flywheel),
-                                                              { "engine.flywheel", "engine.balance1", "engine.balance2" } }) };
-                // the build's oddities, in amber words under the fields they concern
-                const Model& md = model();
-                for (const Warning& w : geometryWarnings(ctx_.doc, md.layout, md.cyl, md.derived))
-                    (w.fields.front() == EF::pistonMass ? masses : cylinder).warnings.push_back(w.text);
-                return pages::page(ctx_.doc,
-                                   { cylinder, masses,
-                                     { "BURN AND SCAVENGING", md.layout.twoStroke
-                                                                  ? std::vector<std::string>{ "engine.tsSpark", "engine.tsBurnDur", "engine.tsAfr",
-                                                                                              "engine.tsMixing", "engine.tsShortCircuit" }
-                                                                  : std::vector<std::string>{} },
-                                     { "FRICTION", { "engine.friction", "engine.fricConst", "engine.fricPeak", "engine.fricSpeed",
-                                                     "engine.fricSpeed2", "engine.fricBearing", "engine.frictionValvetrain", "engine.alternator",
-                                                     "engine.airCon" } } });
-            }
+                return withAmber(sidebarPage(ctx_.doc, ctx_.units, SidebarPart::size), geometry);
             return {};
+        }
+
+        // The page moves with the build's kind and size (its results, its buttons' lit one and words) and the refusal.
+        std::uint64_t inspectorKey() const override
+        {
+            return sidebarKey(ctx_.doc) ^ (model().refused ? 0x9e3779b97f4a7c15ull : 0ull);
+        }
+
+        // A button of the page pressed (U1's Workspace::inspectorAction, called inside one gesture: one undo step).
+        bool inspectorAction(const std::string& id)
+        {
+            return sidebarAction(ctx_.doc, id);
         }
 
         // The selected cylinder (0-based), -1: none.

@@ -16,6 +16,7 @@
 #include "app/Workspace.h"
 #include "views/engine/EngineModel.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -41,6 +42,25 @@ namespace tee::ui::engine
     // A custom piston engine sized by its bore and stroke, sized by the dials instead (the same engine), and back.
     bool sizeByDisplacement(FieldDoc& doc, std::string* why = nullptr);
     bool sizeByBoreStroke(FieldDoc& doc, std::string* why = nullptr);
+
+    // ---- the page -------------------------------------------------------------------------------------------------------
+    // The sidebar's .gui text (J2's result, action and absent elements): the whole engine (nothing selected), the layout
+    // (the block clicked), the size (the section clicked), or one cylinder (`cylinder`, from 0). Every field it shows is
+    // one liveFields gives; every engine field it does not is `absent` with hiddenReason's words, for the search.
+    enum class SidebarPart
+    {
+        all,
+        layout,
+        size,
+        cylinder,
+    };
+    std::string sidebarPage(const FieldDoc& doc, const Units& units, SidebarPart part = SidebarPart::all, int cylinder = 0);
+    // What the page shows changes with this (the frame makes the page again when it moves: Workspace::inspectorKey).
+    std::uint64_t sidebarKey(const FieldDoc& doc);
+    // An action of the page by its id (toCustom, toPreset, sizeByDisplacement, sizeByBoreStroke): false, writing
+    // nothing, for an id it does not know or an action that does not apply. Its gesture nests in the frame's (one Build
+    // undo step either way).
+    bool sidebarAction(FieldDoc& doc, const std::string& id, std::string* why = nullptr);
 
     // The preset's redline as the simulator takes it (core/layouts.fm's table; a diesel's: six tenths of it at most, and
     // what keeps its pistons under 13.5 m/s), rpm; NaN for no preset.
