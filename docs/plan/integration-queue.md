@@ -3080,6 +3080,24 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 04:01 UTC, the lead: A CORRECTION to the entry below (the ruling of 03:59): its reason (2) was wrong. The go stands.**
+- **What the lead wrote**: "where a reference's copies spread more than two to one the bound is its highest copy, and a
+  sixth copy passes the highest of five about five times in six, near 3 of 17". **What the steward then found** (asked
+  by the lead after ruling, which was the wrong order): none of the five over windows is "(raised)". On dog-box's cut
+  (5.12) and 2-1 (4.19) and on wet-traction-on's cut (2.00) the bound was twice the LOWEST copy. The lead stated a
+  mechanism without the fact that would have shown it.
+- **What is true, from the figures in hand**: at those events the five copies spread less than two to one, twice the
+  lowest set the bound, and the 17 nudged copies reach a little past it (0.8 % to 8.6 %). Five copies under-sample a
+  bang's cut whichever branch sets the bound. The adoption rests on reasons (1) and (3) of the entry below, which
+  stand. `docs/testing.md` says it as measured (a control can itself go over in a window of a bang: dog-box's cut and
+  2-1, 3 of 17; wet-traction-on's cut, 2 of 17; the bound there twice the lowest of five), not as the lead first put
+  it. **Next-window list, a measurement, not ruled**: whether a bound from the copies' median, or from more copies,
+  serves a bang's windows better.
+- **A copy with none measured** (the steward: wet-traction-on's -0.03 copy prints a whole-run excess of -1.00): read by
+  the lead in the code: it is skipped, not taken as the lowest (`lowestExcess()`, `Combo.cpp:722-729`, takes only
+  values at or above 0; `worstByEvent()`, `:1012-1020`, records only windows with an excess at or above 0). So that
+  whole-run bound is from four copies. No fault; X may print the count where it is fewer than five.
+
 **29 Nov 03:59 UTC, the lead: the targets' six controls read; two over the lead's stop line; THE ONE CONSTRUCTION IS ADOPTED AS IT STANDS, the stop line withdrawn; GO for X's `[soak]` push.**
 - **The steward's controls** (X's patch from b2b0f320 on ee4a4c5b, the steward's dev build; the baseline's own script
   at the 17 dTs against the new bound; a copy is over if any window is): limiter-1 0 of 17 (median 0.75 of the bound),
