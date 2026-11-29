@@ -1,0 +1,1097 @@
+diff --git a/tests/sim/combo/BoundRulesTest.cpp b/tests/sim/combo/BoundRulesTest.cpp
+new file mode 100644
+index 00000000..a22f9a77
+--- /dev/null
++++ b/tests/sim/combo/BoundRulesTest.cpp
+@@ -0,0 +1,126 @@
++// The judge's bound rules (the lead's rulings, 29 Nov 00:01 and 00:39), held in the default tier on made figures:
++// nothing is played. Each fails under the one-line edit that undoes it (the commit gives file:line for each).
++//   - the form: max(twice the lowest of the reference's copies, their highest);
++//   - the fallback by the kind of event: by name; by time for an event the script makes; the reference's worst
++//     event window for one the run makes; the whole run only for a reference with no events;
++//   - every scenario a case reports names the script its reference must play, and a reference of another script does
++//     not fit;
++//   - a record that names a shift event holds a click there under either click name.
++
++#include "Combo.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <string>
++#include <vector>
++
++using namespace combo;
++
++TEST_CASE("the bound's form: twice the lowest copy, raised to the highest copy, so the reference passes its own bound",
++          "[fast][fast-1][combo]")
++{
++    // a made set of five copies, one of them over twice the lowest
++    const std::vector<double> copies{1.00, 1.20, 2.50, 1.10, 1.30};
++    const double lowest = *std::min_element(copies.begin(), copies.end());
++    const double highest = *std::max_element(copies.begin(), copies.end());
++    REQUIRE(highest > 2.0 * lowest);
++    const double b = copyBound(lowest, highest);
++    CHECK(b == 2.50);
++    for (double x : copies)
++        CHECK(x <= b);   // every copy of the reference passes its own bound
++    // where no copy is over twice the lowest, it is twice the lowest, as before
++    CHECK(copyBound(1.0, 1.8) == 2.0);
++    CHECK(copyBound(-1.0, 3.0) == -1.0);   // no period in any copy: no bound
++}
++
++TEST_CASE("the fallback by the kind of event: by name, by time for the script's, the worst event for the run's",
++          "[fast][fast-1][combo]")
++{
++    ReferenceBound rb;
++    rb.whole = 1.2;
++    rb.wholeHigh = 1.4;
++    rb.byName = {{"shift 1-2", 1.0}, {"the rest", 1.5}};
++    rb.byNameHigh = {{"shift 1-2", 2.5}, {"the rest", 1.6}};
++    rb.byTime = [](double, double) { return 0.8; };
++    rb.byTimeHigh = [](double, double) { return 1.7; };
++
++    // the reference has the name: by name, in the max form (twice 1.0, raised to 2.5)
++    const WindowBound named = windowBound(rb, "shift 1-2", 3.0, 3.6);
++    CHECK(named.basis == "event");
++    CHECK(named.bound == 2.5);
++    // a name the reference lacks, made by the SCRIPT at its own time: by time, in the max form (twice 0.8, raised to 1.7)
++    for (const char* e : {"lift", "flip", "start"})
++    {
++        INFO(e);
++        CHECK(scriptMade(e));
++        const WindowBound w = windowBound(rb, e, 5.0, 5.3);
++        CHECK(w.basis == "time");
++        CHECK(w.bound == 1.7);
++    }
++    // a name the reference lacks, made by the RUN: the reference's worst event window (the rest's, max(3.0, 1.6) = 3.0,
++    // over the 1-2's 2.5), not the same span and not the whole run
++    for (const char* e : {"limiter", "cut", "shift 2-0", "shift 3-2"})
++    {
++        INFO(e);
++        CHECK_FALSE(scriptMade(e));
++        const WindowBound w = windowBound(rb, e, 6.0, 6.3);
++        CHECK(w.basis == "any event");
++        CHECK(w.bound == 3.0);
++    }
++    // a reference with no events at all: its whole run, in the max form (twice 1.2 over 1.4)
++    ReferenceBound none;
++    none.whole = 1.2;
++    none.wholeHigh = 1.4;
++    const WindowBound whole = windowBound(none, "limiter", 6.0, 6.3);
++    CHECK(whole.basis == "whole run");
++    CHECK(whole.bound == 2.4);
++}
++
++TEST_CASE("every scenario a case reports names its reference's script, and a borrowed one does not fit",
++          "[fast][fast-1][combo]")
++{
++    // every label the cases report (Report.cpp fails a row whose label is not in the table, in every tier)
++    const char* labels[] = {"tour", "pull", "launch", "cold", "X-003", "flip", "dyno", "short-key", "step",
++                            "boost-extras", "X-001", "X-007", "launch-control", "dog-box", "wet-traction-on",
++                            "wet-traction-off", "wet-rolling-traction-on", "wet-rolling-traction-off", "limiter-0",
++                            "limiter-1", "limiter-2", "limiter-3", "random", "corners", "soak", "load", "keyfields",
++                            "idle"};
++    for (const char* l : labels)
++    {
++        INFO(l);
++        CHECK(scenarioScript(l) != nullptr);
++    }
++    CHECK(scenarioScript("a scenario nobody named") == nullptr);
++    CHECK_FALSE(referenceFits("a scenario nobody named", ""));
++    // a scenario of its own timeline fits its own reference and not the one it borrowed before 29 Nov
++    CHECK(referenceFits("flip", "flip"));
++    CHECK_FALSE(referenceFits("flip", "pull"));
++    CHECK(referenceFits("dyno", "dyno"));
++    CHECK_FALSE(referenceFits("dyno", "tour"));
++    CHECK_FALSE(referenceFits("X-001", "tour"));
++    CHECK_FALSE(referenceFits("short-key", "tour"));
++    CHECK(referenceFits("pull", "pull"));
++    CHECK_FALSE(referenceFits("pull", "tour"));
++    CHECK(referenceFits("random", ""));   // no per-event reference given
++}
++
++TEST_CASE("a record that names a shift event holds a click there under either click name",
++          "[fast][fast-1][combo]")
++{
++    const Known atShift{"X-999", "2026-11-29", "a made record", "a+b", "v8", "pull", "click", "made", "shift 2-3"};
++    const Known atShiftCut{"X-999", "2026-11-29", "a made record", "a+b", "v8", "pull", "click-shift-cut", "made", "shift 2-3"};
++    const Known atLimiter{"X-999", "2026-11-29", "a made record", "a+b", "v8", "pull", "click", "made", "limiter"};
++    const Known anyEvent{"X-999", "2026-11-29", "a made record", "a+b", "v8", "pull", "click", "made", nullptr};
++    const Failure click{"click", "made", "shift 2-3"};
++    const Failure cut{"click-shift-cut", "made", "shift 2-3"};
++    CHECK(knownHolds(atShift, click));
++    CHECK(knownHolds(atShift, cut));        // the other name of the same finding
++    CHECK(knownHolds(atShiftCut, click));
++    CHECK(knownHolds(atShiftCut, cut));
++    // not beyond a shift event, nor for a record that names no event, nor another check
++    CHECK_FALSE(knownHolds(atLimiter, Failure{"click-shift-cut", "made", "limiter"}));
++    CHECK_FALSE(knownHolds(anyEvent, cut));
++    CHECK_FALSE(knownHolds(atShift, Failure{"dc", "made", "shift 2-3"}));
++    CHECK_FALSE(knownHolds(atShift, Failure{"click", "made", "shift 3-2"}));
++}
+diff --git a/tests/sim/combo/Combo.cpp b/tests/sim/combo/Combo.cpp
+index 190a1213..a1bb861a 100644
+--- a/tests/sim/combo/Combo.cpp
++++ b/tests/sim/combo/Combo.cpp
+@@ -1021,7 +1021,7 @@ namespace combo
+     } // namespace
+ 
+     const ReferenceBound& referenceBound(const std::string& name, Kind kind, const Archetype* arch,
+-                                         const ReferenceCopy& copy, const std::string& what)
++                                         const ReferenceCopy& copy, const std::string& what, const std::string& script)
+     {
+         // (the default tier's single draw and the nightly's copies kept apart)
+         static std::map<std::tuple<std::string, int, bool>, ReferenceBound>* cache =
+@@ -1057,11 +1057,18 @@ namespace combo
+         }
+         if (!fromFile)
+             keepReference(kept, ref.step, excess, events);
++        ref.script = script;
+         ref.whole = lowestExcess(excess);
++        for (double x : excess)
++            ref.wholeHigh = std::max(ref.wholeHigh, x);
+         for (const auto& ev : events)
+             for (const auto& [e, x] : ev)
++            {
+                 if (!ref.byName.count(e) || x < ref.byName[e])
+                     ref.byName[e] = x;
++                if (!ref.byNameHigh.count(e) || x > ref.byNameHigh[e])
++                    ref.byNameHigh[e] = x;
++            }
+         // by time: the copies played again on the first ask, and kept for the process
+         auto timed = std::make_shared<std::vector<TimedCopy>>();
+         auto played = std::make_shared<bool>(false);
+@@ -1079,6 +1086,10 @@ namespace combo
+             }
+             return lowestByTime(*timed, a, b);
+         };
++        ref.byTimeHigh = [byT = ref.byTime, timed](double a, double b) {
++            (void)byT(a, b);   // the copies played (once)
++            return pickByTime(*timed, a, b, true);
++        };
+         if (copies)
+         {
+             std::printf("reference | %-13s | %-6s | excess over its copies (dT 0, -0.07, -0.03, +0.03, +0.07 K)%s:", what.c_str(),
+@@ -1095,7 +1106,7 @@ namespace combo
+     }
+ 
+     ReferenceBound boundFromRuns(std::vector<tee::test::Run> runs, const Times& tm, const Archetype* a, bool largest,
+-                                 double scale)
++                                 double scale, const std::string& script)
+     {
+         ReferenceBound ref;
+         const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
+@@ -1125,6 +1136,12 @@ namespace combo
+             const double x = pickByTime(*timed, lo, hi, largest);
+             return x >= 0.0 ? scale * x : -1.0;
+         };
++        // a baseline's runs are one figure each (the one run, or the largest of the bang's three, halved): its lowest and
++        // highest are that figure, so copyBound is twice it, as before the max form
++        ref.wholeHigh = ref.whole;
++        ref.byNameHigh = ref.byName;
++        ref.byTimeHigh = ref.byTime;
++        ref.script = script;
+         return ref;
+     }
+ 
+@@ -1137,7 +1154,85 @@ namespace combo
+                                       sc.at(0.0).spec("env.temperature", 293.15 + dT);
+                                   return sc;
+                               },
+-                              build);
++                              build, kindName(kind));
++    }
++
++    const ReferenceBound& ownReference(const std::string& name, const Archetype* a, const ReferenceCopy& copy,
++                                       const std::string& script)
++    {
++        // (the Kind is a key's part only: the script is the copy's; the name tells the sets apart)
++        return referenceBound(name, Kind::Tour, a, copy, name, script);
++    }
++
++    void everySwitchOff(tee::test::Scenario& sc)
++    {
++        for (const Switch& w : switches())
++            sc.spec(w.path, 0);
++    }
++
++    double copyBound(double lowest, double highest)
++    {
++        if (!(lowest >= 0.0))
++            return -1.0;
++        return std::max(2.0 * lowest, highest);
++    }
++
++    bool scriptMade(const std::string& event)
++    {
++        return event == "start" || event == "lift" || event == "flip";
++    }
++
++    WindowBound windowBound(const ReferenceBound& rb, const std::string& event, double from, double to)
++    {
++        if (const auto it = rb.byName.find(event); it != rb.byName.end() && it->second >= 0.0)
++        {
++            const auto hi = rb.byNameHigh.find(event);
++            return {copyBound(it->second, hi != rb.byNameHigh.end() ? hi->second : it->second), "event"};
++        }
++        if (scriptMade(event) && rb.byTime)
++        {
++            const double lo = rb.byTime(from, to);
++            if (lo >= 0.0)
++                return {copyBound(lo, rb.byTimeHigh ? rb.byTimeHigh(from, to) : lo), "time"};
++        }
++        double any = -1.0;
++        for (const auto& [name, lo] : rb.byName)
++        {
++            const auto hi = rb.byNameHigh.find(name);
++            any = std::max(any, copyBound(lo, hi != rb.byNameHigh.end() ? hi->second : lo));
++        }
++        if (any >= 0.0)
++            return {any, "any event"};
++        const double whole = copyBound(rb.whole, rb.wholeHigh >= 0.0 ? rb.wholeHigh : rb.whole);
++        return {whole, whole >= 0.0 ? "whole run" : ""};
++    }
++
++    bool referenceFits(const std::string& label, const std::string& script)
++    {
++        const char* want = scenarioScript(label);
++        return want != nullptr && (script.empty() || script == want);
++    }
++
++    const char* scenarioScript(const std::string& label)
++    {
++        // each scenario label a case reports, and the script its reference plays (the lead's rulings, 29 Nov 00:01 and
++        // 00:39): the generator's and the corpus's four; the targets' own baselines (the same timeline, the switches under
++        // test off); the scenarios on a timeline of their own, each with a reference of that timeline; "none" where no
++        // per-event reference judges the row (the step alone, or no click check)
++        static const std::map<std::string, std::string> table = {
++            {"tour", "tour"}, {"pull", "pull"}, {"launch", "launch"}, {"cold", "cold"},
++            {"X-003", "cold"},
++            {"flip", "flip"}, {"dyno", "dyno"}, {"short-key", "short-key"}, {"step", "step"},
++            {"boost-extras", "boost-extras"}, {"X-001", "X-001"}, {"X-007", "X-007"},
++            {"launch-control", "launch-control"}, {"dog-box", "dog-box"}, {"wet-traction-on", "wet-traction-on"},
++            {"wet-traction-off", "wet-traction-off"}, {"wet-rolling-traction-on", "wet-rolling-traction-on"},
++            {"wet-rolling-traction-off", "wet-rolling-traction-off"}, {"limiter-0", "limiter-0"},
++            {"limiter-1", "limiter-1"}, {"limiter-2", "limiter-2"}, {"limiter-3", "limiter-3"},
++            {"random", "none"}, {"corners", "none"}, {"soak", "none"}, {"load", "none"}, {"keyfields", "none"},
++            {"idle", "none"},
++        };
++        const auto it = table.find(label);
++        return it == table.end() ? nullptr : it->second.c_str();
+     }
+ 
+     double referenceExcess(const std::string& build, Kind kind)
+@@ -1209,7 +1304,9 @@ namespace combo
+     Verdict judge(const tee::test::Run& run, const Times& tm, const Archetype* a, bool expectRunning,
+                   const ReferenceBound& reference)
+     {
+-        return judgeWith(run, tm, a, expectRunning, reference.step, reference.whole, &reference);
++        Verdict v = judgeWith(run, tm, a, expectRunning, reference.step, reference.whole, &reference);
++        v.referenceScript = reference.script;
++        return v;
+     }
+ 
+     namespace
+@@ -1290,7 +1387,8 @@ namespace combo
+         // restates the check on its property; it is not a loosened bound: it still sees the cured clicks on their
+         // old tree (X-015: 7.33 against 3.19 on the pull, 4.07 against 3.64 on the tour, its weakest proof; X-014:
+         // 7.77 against 4.60) and clears the diesel's firing trains (X-033, X-034, X-035: 1.17 to 2.59 against 3.19).
+-        v.excessBound = refExcess >= 0.0 ? 2.0 * refExcess : -1.0;
++        v.excessBound = rb != nullptr ? copyBound(rb->whole, rb->wholeHigh >= 0.0 ? rb->wholeHigh : rb->whole)
++                                      : (refExcess >= 0.0 ? 2.0 * refExcess : -1.0);
+         // Per event (the lead's ruling, 26 Nov 08:07, part B): each event window of the run (events(): each shift,
+         // cut, limiter episode, lift, the start, the rest) is judged at its own worst step, so a row is "this event:
+         // n of N" and never the run's one worst. The window's edges move no figure: a window only picks its worst
+@@ -1337,13 +1435,22 @@ namespace combo
+             const double at = from + static_cast<double>(worst[e]) / rate;
+             const double step = worstR[e];
+             const double excess = excessAt(run, worstLeft[e], at, from, to, nullptr);
+-            // Like for like (X-068, the lead's ruling, 28 Nov 19:15): this window against twice the reference's excess at
+-            // the SAME event. Matched by NAME: each reference copy's worst window at the event of this name, the lowest
+-            // over the copies (ReferenceBound::byName). By TIME only where the reference has no event of this name (a
+-            // cut its ECU does not make, a flip, a lever's N): the reference's worst step over this window's own span.
+-            // Not by time as the rule: by time holds a case on its limiter against a reference that is not on it (the
+-            // steward's count: 104 of its new rows at the tour's limiter). Where neither exists, the whole-run bound as
+-            // before X-068. The window keeps which (basis), and the row's line says when any window fell back.
++            // Like for like (X-068, the lead's rulings, 28 Nov 19:15 and 29 Nov 00:01 and 00:39; windowBound()):
++            //   - the reference is of the case's OWN script (scenarioScript(): report() fails a borrowed one);
++            //   - the bound is max(twice the lowest of the reference's copies, their highest) (copyBound()), so the
++            //     reference passes its own bound by construction (the count of 29 Nov: twice the lowest alone failed its
++            //     own copies in 8 of 284 event windows, 0 of 1789 by time, and 3 of 58 sets on the whole run);
++            //   - matched by NAME: each reference copy's worst window at the event of this name;
++            //   - where the reference lacks the name and the SCRIPT makes the event at its own time (the start, a lift,
++            //     a flip: scriptMade()), by TIME: the reference's worst step over this window's own span, the same
++            //     moment of the same script (the tour's lift among them: the reference lifts there too, its samples
++            //     owned by its own limiter and cut);
++            //   - where the RUN makes it (a limiter, a cut, a shift the reference did not make, a box's change into
++            //     neutral), against the reference's worst window over ANY of its events: its quiet span at that moment
++            //     is no measure of an event it does not have, and the whole run would bring back the mismatch X-068
++            //     removed;
++            //   - a reference with no events at all: its whole run.
++            // The window keeps which (basis), and the row's line names each fallback used.
+             //   Why the default tier and the nightly differ: the default tier's reference is its 293.15 K copy alone
+             // (one draw, as the case: its tripwire, kept cheap), the nightly's the LOWEST over its five copies at
+             // kBoundNudges (a bound drawn on a copy that happened to step high is a loose bound). So a row can be over
+@@ -1372,23 +1479,12 @@ namespace combo
+             //   then measures the distance between the two listeners as well (the lead's ruling, 2: the same listener
+             //   not adopted, so a change in Places stays visible to the nightly).
+             double bound = v.excessBound;
+-            std::string basis = rb != nullptr && bound >= 0.0 && excess >= 0.0 ? "whole run" : "";
++            std::string basis;
+             if (rb != nullptr && excess >= 0.0)
+             {
+-                if (const auto it = rb->byName.find(evs[e].name); it != rb->byName.end() && it->second >= 0.0)
+-                {
+-                    bound = 2.0 * it->second;
+-                    basis = "event";
+-                }
+-                else if (rb->byTime)
+-                {
+-                    const double x = rb->byTime(std::max(from, evs[e].from), std::min(to, evs[e].to));
+-                    if (x >= 0.0)
+-                    {
+-                        bound = 2.0 * x;
+-                        basis = "time";
+-                    }
+-                }
++                const WindowBound wb = windowBound(*rb, evs[e].name, std::max(from, evs[e].from), std::min(to, evs[e].to));
++                bound = wb.bound;
++                basis = wb.basis;
+             }
+             v.windows.push_back({evs[e].name, excess, step, at, bound, basis});
+             const bool byExcess = bound >= 0.0 && excess >= 0.0;
+@@ -1557,7 +1653,16 @@ namespace combo
+ 
+     bool knownHolds(const Known& k, const Failure& f)
+     {
+-        return matches(k.check, f.check) && (k.event == nullptr || f.event == k.event);
++        if (!(k.event == nullptr || f.event == k.event))
++            return false;
++        // a record that names a SHIFT event holds a click there under either click name (the lead's ruling, 29 Nov
++        // 00:39): "click" or "click-shift-cut" is one finding under two names, and which name a copy gives can differ
++        // by copy (the step at the cut over or under 42)
++        const bool clickName = std::string(k.check) == "click" || std::string(k.check) == "click-shift-cut";
++        if (clickName && k.event != nullptr && std::string(k.event).rfind("shift ", 0) == 0 &&
++            (f.check == "click" || f.check == "click-shift-cut"))
++            return true;
++        return matches(k.check, f.check);
+     }
+ 
+     namespace
+diff --git a/tests/sim/combo/Combo.h b/tests/sim/combo/Combo.h
+index f794a227..5e5f9cea 100644
+--- a/tests/sim/combo/Combo.h
++++ b/tests/sim/combo/Combo.h
+@@ -143,7 +143,8 @@ namespace combo
+         double stepExcess = -1.0;
+         double stepAt = 0.0;        // seconds: where the worst step is
+         double firingPeriod = 0.0;  // seconds, at stepAt
+-        double excessBound = -1.0;  // twice the reference's own excess (-1: none given)
++        double excessBound = -1.0;  // the reference's whole-run bound (-1: none given)
++        std::string referenceScript;   // the script the per-event reference played ("": none given)
+         double costR = 0.0;         // wall time a simulated second over the reference's (costOfR)
+         double coreShare = 0.0;     // wall seconds a simulated second (a core's share at the run's rate)
+     };
+@@ -163,13 +164,38 @@ namespace combo
+     struct ReferenceBound
+     {
+         double step = 0.0;                      // the reference's largest step at 293.15 K (the click bound's)
+-        double whole = -1.0;                    // the lowest whole-run excess over the copies (the fallback)
++        double whole = -1.0;                    // the lowest whole-run excess over the copies
++        double wholeHigh = -1.0;                // the highest whole-run excess over the copies
+         std::map<std::string, double> byName;   // event -> the lowest over the copies of each copy's worst window
+-        // the lowest over the copies of the reference's excess at its worst step in [a, b] (absolute seconds); -1 where
+-        // no copy runs there. Lazy: the copies are played again the first time a case asks (the kept store holds the
+-        // by-name figures, not the runs), so it reads the same with the store and without it
+-        std::function<double(double, double)> byTime;
++        std::map<std::string, double> byNameHigh;   // event -> the highest of the same
++        // the lowest (byTimeHigh: the highest) over the copies of the reference's excess at its worst step in [a, b]
++        // (absolute seconds); -1 where no copy runs there. Lazy: the copies are played again the first time a case asks
++        // (the kept store holds the by-name figures, not the runs), so it reads the same with the store and without it
++        std::function<double(double, double)> byTime, byTimeHigh;
++        // the script its copies played (the lead's ruling, 29 Nov 00:01: a case is judged only against a reference of
++        // its own script; report() checks it against scenarioScript())
++        std::string script;
+     };
++    // A window's bound from its reference copies (the lead's ruling, 29 Nov 00:39): twice the lowest, raised to the
++    // highest copy where that is higher, so the reference passes its own bound by construction; -1 where none
++    double copyBound(double lowest, double highest);
++    // An event the SCRIPT makes at its own time (the start, a lift, a flip): where the reference lacks its name it is
++    // read by time; any other (a limiter, a cut, a shift the reference did not make) is made by the RUN, and read
++    // against the reference's worst window over any of its events
++    bool scriptMade(const std::string& event);
++    struct WindowBound
++    {
++        double bound = -1.0;
++        std::string basis;   // "event", "time", "any event", "whole run"
++    };
++    // The bound of a case's window at `event` over [from, to]: by name; else by time for a script's event; else the
++    // reference's worst event window ("any event"); else (a reference with no events) its whole run
++    WindowBound windowBound(const ReferenceBound& reference, const std::string& event, double from, double to);
++    // The script each scenario label's reference must play ("none": judged by no per-event reference); nullptr: a
++    // label no table entry names (report() fails it: a new scenario cannot borrow a reference silently)
++    const char* scenarioScript(const std::string& scenarioLabel);
++    // A row of this label may be judged against a reference of this script ("" : no per-event reference given)
++    bool referenceFits(const std::string& scenarioLabel, const std::string& script);
+     Verdict judge(const tee::test::Run& run, const Times& times, const Archetype* archetype, bool expectRunning,
+                   const ReferenceBound& reference);
+     // One copy of a reference at a nudge (K from 293.15): its scenario, its Times filled
+@@ -178,12 +204,18 @@ namespace combo
+     // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
+     // error and the printed reference line
+     const ReferenceBound& referenceBound(const std::string& name, Kind kind, const Archetype* archetype,
+-                                         const ReferenceCopy& copy, const std::string& what);
++                                         const ReferenceCopy& copy, const std::string& what, const std::string& script);
+     // A bound from runs in hand (the targeted cases' own baselines, TargetsTest): per event the lowest (largest: the
+     // largest) over the runs of each run's worst window, by time and the whole run the same, each times `scale`; the
+     // step the largest over the runs times `scale`. The runs are kept for the by-time read.
+     ReferenceBound boundFromRuns(std::vector<tee::test::Run> runs, const Times& times, const Archetype* archetype,
+-                                 bool largest, double scale);
++                                 bool largest, double scale, const std::string& script);
++    // A reference of a case's OWN script (the lead's ruling, 29 Nov 00:01): `copy` plays that script at a nudge with
++    // every switch off; kept in the store under `name` like any reference, its script named `script`
++    const ReferenceBound& ownReference(const std::string& name, const Archetype* archetype, const ReferenceCopy& copy,
++                                       const std::string& script);
++    // Every switch off on a scenario at its time cursor (a reference's)
++    void everySwitchOff(tee::test::Scenario& scenario);
+     // The generator's (an archetype of content/builds/combo, every switch off as built)
+     const ReferenceBound& referenceBound(const std::string& build, Kind kind);
+     // The reference's (every switch off) largest step while running, on a build through a scenario: measured once a
+diff --git a/tests/sim/combo/ComboTest.cpp b/tests/sim/combo/ComboTest.cpp
+index 14b448de..0d4f8f7e 100644
+--- a/tests/sim/combo/ComboTest.cpp
++++ b/tests/sim/combo/ComboTest.cpp
+@@ -274,7 +274,7 @@ namespace
+                                       off.spec("env.temperature", 293.15 + dT);
+                                   return off;
+                               },
+-                              "corpus " + f.stem().string());
++                              "corpus " + f.stem().string(), kindName(kind));
+     }
+ 
+     // One build of the corpus as built through a scenario (the tour unless named), judged against its own reference
+@@ -444,7 +444,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
+                                          off.spec("env.temperature", 293.15 + dT);
+                                      return off;
+                                  },
+-                                 "corpus " + kindArg + " (" + offList + " off)");
++                                 "corpus " + kindArg + " (" + offList + " off)", kindName(kind));
+         std::printf("reference | %s | %s | the bound twice the lowest, %.2f\n", kindArg.c_str(), kindName(kind), 2.0 * ref.whole);
+         const Archetype generic{"corpus", 36.6, 209.4, false};
+         const char* dts = std::getenv("BOUNDPROOF_DT");
+@@ -517,7 +517,7 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
+                                               off.spec(path, value);
+                                           return off;
+                                       },
+-                                      build + " (with BOUNDPROOF_SET)");
++                                      build + " (with BOUNDPROOF_SET)", kindName(kind));
+         std::printf("reference | %s | %s | the bound twice the lowest, %.2f\n", build.c_str(), kindName(kind), 2.0 * rb.whole);
+         std::istringstream list(dts);
+         double dT = 0.0;
+diff --git a/tests/sim/combo/PerEventBoundTest.cpp b/tests/sim/combo/PerEventBoundTest.cpp
+index 1a8223c4..0a0cb2f1 100644
+--- a/tests/sim/combo/PerEventBoundTest.cpp
++++ b/tests/sim/combo/PerEventBoundTest.cpp
+@@ -1,19 +1,22 @@
+-// The judge is per event (X-068, the lead's ruling, 28 Nov 19:15): a window at a named event is judged against twice the
+-// reference's own worst window at the event of that name, and a window whose name the reference lacks against the
+-// reference's worst step over the window's own span (by time). This case holds that in the default tier: with the judge
+-// forced back to the whole-run bound, it fails (the lead's edit of 28 Nov 21:23, shown red; the commit says so). The
+-// figures are asserted against the reference's own windows, played and judged here, not against constants.
++// The judge is per event (X-068, the lead's ruling, 28 Nov 19:15): a window at a named event is judged against the
++// reference's own worst window at the event of that name (twice it; the default tier's reference is one copy, so the max
++// form of 29 Nov 00:39 is twice it too), and a window whose name the reference lacks and the RUN makes (here the 3-2, a
++// shift the reference does not make) against the reference's worst window over any of its events (the ruling of 29 Nov
++// 00:39). This case holds that in the default tier: with the judge forced back to the whole-run bound, it fails (the
++// lead's edit of 28 Nov 21:23, shown red; the commit says so). The figures are asserted against the reference's own
++// windows, played and judged here, not against constants.
+ 
+ #include "Combo.h"
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <algorithm>
+ #include <map>
+ #include <string>
+ 
+ using namespace combo;
+ 
+-TEST_CASE("the judge is per event: a named event against the reference's own worst there, a name it lacks by time",
++TEST_CASE("the judge is per event: a named event against the reference's own worst there, a name the run makes against its worst",
+           "[fast][fast-3][combo]")
+ {
+     // the turbo six's pull with boost and voices: its windows include the 3-2 downshift, an event the turbo six's
+@@ -46,7 +49,10 @@ TEST_CASE("the judge is per event: a named event against the reference's own wor
+     Times tm;
+     const tee::test::Run r = scenario(kind, build, mask, tm).run(tm.end);
+     const Verdict v = judge(r, tm, archetype(build), true, ref);
+-    int byEvent = 0, byTime = 0, differ = 0;
++    double worstAny = 0.0;
++    for (const auto& [e, x] : worst)
++        worstAny = std::max(worstAny, x);
++    int byEvent = 0, byAny = 0, differ = 0;
+     for (const auto& w : v.windows)
+     {
+         if (w.excess < 0.0)
+@@ -62,12 +68,13 @@ TEST_CASE("the judge is per event: a named event against the reference's own wor
+         }
+         else
+         {
+-            CHECK(w.basis == "time");
+-            CHECK(w.bound >= 0.0);
+-            ++byTime;
++            CHECK_FALSE(scriptMade(w.event));   // the 3-2: the run's, not the script's
++            CHECK(w.basis == "any event");
++            CHECK(w.bound == 2.0 * worstAny);
++            ++byAny;
+         }
+     }
+     CHECK(byEvent >= 3);
+-    CHECK(byTime >= 1);    // the 3-2
++    CHECK(byAny >= 1);     // the 3-2
+     CHECK(differ >= 1);    // the per-event bound is not the whole run's somewhere: the case can tell them apart
+ }
+diff --git a/tests/sim/combo/Report.cpp b/tests/sim/combo/Report.cpp
+index 6421ac5c..0118542a 100644
+--- a/tests/sim/combo/Report.cpp
++++ b/tests/sim/combo/Report.cpp
+@@ -47,12 +47,14 @@ namespace combo
+         // that bound; the same column. Where any window was judged by time or by the whole run, for want of a
+         // reference event of its name, the line says so after it)
+         double excess = -1.0, bound = -1.0, ratio = -1.0;
+-        int byTime = 0, byWhole = 0;
++        int byTime = 0, byAny = 0, byWhole = 0;
+         for (const auto& w : v.windows)
+         {
+             if (w.basis == "time")
+                 ++byTime;
+-            else if (w.basis == "whole run" && !w.event.empty())
++            else if (w.basis == "any event")
++                ++byAny;
++            else if (w.basis == "whole run" && w.excess >= 0.0)
+                 ++byWhole;
+             if (w.excess >= 0.0 && w.bound > 0.0 && w.excess / w.bound > ratio)
+             {
+@@ -68,10 +70,11 @@ namespace combo
+                 excess = std::max(excess, w.excess);
+             bound = v.excessBound;
+         }
+-        char margin[96];
++        char margin[128];
+         if (excess >= 0.0 && bound > 0.0)
+-            std::snprintf(margin, sizeof margin, "excess %.2f of %.2f%s%s", excess, bound,
+-                          byTime > 0 ? " | fallback by time" : "", byWhole > 0 ? " | fallback to the whole run" : "");
++            std::snprintf(margin, sizeof margin, "excess %.2f of %.2f%s%s%s", excess, bound,
++                          byTime > 0 ? " | fallback by time" : "", byAny > 0 ? " | fallback to any event" : "",
++                          byWhole > 0 ? " | fallback to the whole run" : "");
+         else
+             std::snprintf(margin, sizeof margin, "excess n/a");
+         // the records of Known.h that apply to this row and hold none of its failures (the lead's ruling, 28 Nov 21:26:
+@@ -116,6 +119,13 @@ namespace combo
+                     << (r > 0 ? v.coreShare / r : 0.0) << "," << v.coreShare << "," << v.failures.size() << ","
+                     << excess << "," << bound << "\n";   // the row's excess and its bound, at the end (-1: none)
+         }
++        // the reference must be of the row's own script (the lead's ruling, 29 Nov 00:01): a label no table entry names,
++        // or a reference of another script, fails the row, so a new scenario cannot borrow one silently
++        if (!referenceFits(scenario, v.referenceScript))
++            FAIL_CHECK(c << " / " << build << " / " << scenario << ": judged against a reference of another script ("
++                         << (v.referenceScript.empty() ? "none" : v.referenceScript) << "), or a scenario no table entry "
++                         << "names (combo::scenarioScript: "
++                         << (scenarioScript(scenario) != nullptr ? scenarioScript(scenario) : "none named") << ")");
+         int knownCount = 0;
+         for (const Failure& f : v.failures)
+         {
+diff --git a/tests/sim/combo/SwitchTest.cpp b/tests/sim/combo/SwitchTest.cpp
+index 27873e2c..4b971766 100644
+--- a/tests/sim/combo/SwitchTest.cpp
++++ b/tests/sim/combo/SwitchTest.cpp
+@@ -29,6 +29,21 @@ namespace
+     }
+ 
+     tee::test::Run flipRun(const Switch& w, const char* build, double dT, Times& tm);
++    tee::test::Scenario flipTimeline(const Switch* w, bool all, const std::string& build, double dT, Times& tm);
++
++    // The flip timeline's own reference (the lead's ruling, 29 Nov 00:01): the same timeline with no flip written and
++    // every switch off (no flip windows: a flip is the script's own event, read by time against this span)
++    const ReferenceBound& flipReference(const std::string& build)
++    {
++        return ownReference("the flip timeline, no flip, every switch off: " + build, archetype(build),
++                            [build](double dT, Times& t) {
++                                tee::test::Scenario sc = flipTimeline(nullptr, false, build, dT, t);
++                                sc.at(0.0);
++                                everySwitchOff(sc);
++                                return sc;
++                            },
++                            "flip");
++    }
+ 
+     void flipCase(std::size_t i, const char* build)
+     {
+@@ -38,35 +53,51 @@ namespace
+         const Switch& w = s[i];
+         Times tm;
+         const tee::test::Run r = flipRun(w, build, 0.0, tm);
+-        Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, Kind::Pull));
++        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
+         mustRun(r, 3.0, 11.0, v);
+         report(v, "flip " + w.path, build, "flip");
+     }
+ 
+-    // The flip case's run, the air at 293.15 K + dT (dT 0: the case's own)
+-    tee::test::Run flipRun(const Switch& w, const char* build, double dT, Times& tm)
++    // The flip timeline, the air at 293.15 K + dT: one switch (w) or every switch (all) flipped on at 5.0 and 8.0 s and
++    // off at 6.5 and 9.5 s, or none (w nullptr and not all: its reference, no flip windows)
++    tee::test::Scenario flipTimeline(const Switch* w, bool all, const std::string& build, double dT, Times& tm)
+     {
+         tm.idleFrom = 2.5;
+         tm.idleTo = 3.0;
+         tm.off = 12.0;
+         tm.end = 15.0;
+-        tm.flips = {5.0, 6.5, 8.0, 9.5};
++        tm.flips.clear();
++        if (w != nullptr || all)
++            tm.flips = {5.0, 6.5, 8.0, 9.5};
+         tee::test::Scenario sc(buildPath(build));
+         sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+         sc.at(tm.start).ignition(tee::Start);
+         sc.at(tm.started).ignition(tee::On);
+         sc.at(3.0).shiftUp();
+         sc.at(3.3).throttle(0.6).ramp(0.3);
+-        sc.at(5.0).spec(w.path, w.on);
+-        sc.at(6.5).spec(w.path, 0);
++        for (double t : {5.0, 6.5, 8.0, 9.5})
++        {
++            const bool on = t == 5.0 || t == 8.0;
++            sc.at(t);
++            if (w != nullptr)
++                sc.spec(w->path, on ? w->on : 0);
++            else if (all)
++                for (const Switch& x : switches())
++                    if (x.path != "engine.cycle")   // a two-stroke needs its own build (card T's): not over a V8
++                        sc.spec(x.path, on ? x.on : 0);
++        }
+         sc.at(7.0).shiftUp();
+-        sc.at(8.0).spec(w.path, w.on);
+         sc.at(9.0).throttle(1.0).ramp(0.1);
+-        sc.at(9.5).spec(w.path, 0);
+         sc.at(10.5).throttle(0.0).ramp(0.05);
+         sc.at(10.6).brake(0.7).ramp(0.2);
+         sc.at(12.0).ignition(tee::Off);
+-        return sc.run(tm.end);
++        return sc;
++    }
++
++    // The flip case's run, the air at 293.15 K + dT (dT 0: the case's own)
++    tee::test::Run flipRun(const Switch& w, const char* build, double dT, Times& tm)
++    {
++        return flipTimeline(&w, false, build, dT, tm).run(tm.end);
+     }
+ 
+     // Every choice and switch of one section stepped through its options while the engine revs in neutral: each
+@@ -80,31 +111,47 @@ namespace
+                 list.push_back(&f);
+         if (list.empty())
+             SKIP("no choices in " << section);
+-        Times tm;
+-        tm.idleFrom = -1.0;
+-        tee::test::Scenario sc(buildPath("v8"));
+-        sc.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+-        sc.at(tm.start).ignition(tee::Start);
+-        sc.at(tm.started).ignition(tee::On);
+-        sc.at(3.0).throttle(0.3).ramp(0.2);
+-        double t = 4.0;
+-        std::string names;
+-        for (const Field* f : list)
+-        {
+-            for (double x = f->lo; x <= f->hi + 1e-9; x += 1.0)
++        // the timeline, with the fields stepped (the case) or not (its own reference, every switch off: the lead's
++        // ruling, 29 Nov 00:01)
++        const auto timeline = [list](bool stepped, double dT, Times& t0) {
++            t0 = Times{};
++            t0.idleFrom = -1.0;
++            tee::test::Scenario sc(buildPath("v8"));
++            sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
++            if (!stepped)
++                everySwitchOff(sc);
++            sc.at(t0.start).ignition(tee::Start);
++            sc.at(t0.started).ignition(tee::On);
++            sc.at(3.0).throttle(0.3).ramp(0.2);
++            double t = 4.0;
++            for (const Field* f : list)
+             {
+-                sc.at(t).spec(f->path, x);
++                for (double x = f->lo; x <= f->hi + 1e-9; x += 1.0)
++                {
++                    if (stepped)
++                        sc.at(t).spec(f->path, x);
++                    t += 0.4;
++                }
++                if (stepped)
++                    sc.at(t).spec(f->path, f->def);
+                 t += 0.4;
+             }
+-            sc.at(t).spec(f->path, f->def);
+-            t += 0.4;
++            t0.end = t + 1.5;
++            return sc;
++        };
++        std::string names;
++        for (const Field* f : list)
+             names += " " + f->path;
+-        }
+-        tm.end = t + 1.5;
++        Times tm;
++        tee::test::Scenario sc = timeline(true, 0.0, tm);
++        const double t = tm.end - 1.5;
+         std::printf("combo: stepping %zu fields of %s over %.1f s:%s\n", list.size(), section.c_str(), t - 4.0,
+                     names.c_str());
+         const tee::test::Run r = sc.run(tm.end);
+-        Verdict v = judge(r, tm, nullptr, false, referenceBound("v8", Kind::Tour));
++        const ReferenceBound& ref = ownReference("the step timeline of " + section + ", nothing stepped, every switch off: v8",
++                                                 nullptr, [timeline](double dT, Times& t0) { return timeline(false, dT, t0); },
++                                                 "step");
++        Verdict v = judge(r, tm, nullptr, false, ref);
+         mustRun(r, 3.0, tm.end, v);
+         // the key stays on: a layout or a fuel swapped under the fade must leave it running (the reference's fade does)
+         report(v, "step " + section, "v8", "step");
+@@ -240,32 +287,8 @@ namespace
+     void flipAllCase(const char* build)
+     {
+         Times tm;
+-        tm.idleFrom = 2.5;
+-        tm.idleTo = 3.0;
+-        tm.off = 12.0;
+-        tm.end = 15.0;
+-        tm.flips = {5.0, 6.5, 8.0, 9.5};
+-        tee::test::Scenario sc(buildPath(build));
+-        sc.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+-        sc.at(tm.start).ignition(tee::Start);
+-        sc.at(tm.started).ignition(tee::On);
+-        sc.at(3.0).shiftUp();
+-        sc.at(3.3).throttle(0.6).ramp(0.3);
+-        for (double t : {5.0, 6.5, 8.0, 9.5})
+-        {
+-            const bool on = t == 5.0 || t == 8.0;
+-            sc.at(t);
+-            for (const Switch& w : switches())
+-                if (w.path != "engine.cycle")   // a two-stroke needs its own build (card T's): not over a V8
+-                    sc.spec(w.path, on ? w.on : 0);
+-        }
+-        sc.at(7.0).shiftUp();
+-        sc.at(9.0).throttle(1.0).ramp(0.1);
+-        sc.at(10.5).throttle(0.0).ramp(0.05);
+-        sc.at(10.6).brake(0.7).ramp(0.2);
+-        sc.at(12.0).ignition(tee::Off);
+-        const tee::test::Run r = sc.run(tm.end);
+-        Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, Kind::Pull));
++        const tee::test::Run r = flipTimeline(nullptr, true, build, 0.0, tm).run(tm.end);
++        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
+         mustRun(r, 3.0, 11.0, v);
+         report(v, "flip all at once", build, "flip");
+     }
+@@ -301,7 +324,7 @@ TEST_CASE("the flip case's spread: every window's excess at each copy", "[.flipp
+     {
+         Times tm;
+         const tee::test::Run r = flipRun(s[i], build.c_str(), dT, tm);
+-        const Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, Kind::Pull));
++        const Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
+         // (as [.boundproof]'s: each window against the bound it was judged by and how that bound was drawn, X-068)
+         for (const auto& w : v.windows)
+             std::printf("window | %+.2f | %s | %.2f | %.3f | %s | %.2f | %s\n", dT, w.event.c_str(), w.excess, w.at,
+diff --git a/tests/sim/combo/TargetsTest.cpp b/tests/sim/combo/TargetsTest.cpp
+index 5c07e3f5..6f7266f1 100644
+--- a/tests/sim/combo/TargetsTest.cpp
++++ b/tests/sim/combo/TargetsTest.cpp
+@@ -39,11 +39,11 @@ namespace
+     // click bound's baseline for a targeted run.
+     // The reference's own bound from one run of it, per event (X-068: like for like, as every combo case's)
+     template <class Make>
+-    ReferenceBound baseline(Make make, const Times& tm)
++    ReferenceBound baseline(Make make, const Times& tm, const std::string& script)
+     {
+         std::vector<tee::test::Run> runs;
+         runs.push_back(make(false).run(tm.end));
+-        return boundFromRuns(std::move(runs), tm, archetype("v8"), false, 1.0);
++        return boundFromRuns(std::move(runs), tm, archetype("v8"), false, 1.0, script);
+     }
+ 
+     // For a cut that sends fuel to the pipe (a spark cut, a dog box's shift cut, traction control's cut on the new ECU):
+@@ -52,7 +52,7 @@ namespace
+     // to 20.5 over six copies 0.01 K apart in the air (measured 16:40; Q's rule, docs/measurements/q-rule.md: judge a
+     // chaotic engine against an ensemble). So: the largest of three such copies. judge() bounds at twice its refStep.
+     template <class Make>
+-    ReferenceBound bangBaseline(Make make, const Times& tm)
++    ReferenceBound bangBaseline(Make make, const Times& tm, const std::string& script)
+     {
+         std::vector<tee::test::Run> runs;
+         for (double dT : {0.0, 0.01, 0.02})
+@@ -63,7 +63,7 @@ namespace
+         }
+         // the bang's excess bound as its step's: the largest of the copies, per event and by time alike (judge doubles
+         // what it is given, so each is halved)
+-        return boundFromRuns(std::move(runs), tm, archetype("v8"), true, 0.5);
++        return boundFromRuns(std::move(runs), tm, archetype("v8"), true, 0.5, script);
+     }
+ 
+     // the share of [from, to] for which a telemetry bit is set
+@@ -88,24 +88,39 @@ TEST_CASE("targets: the new turbo with either ECU makes boost; anti-lag and nitr
+     for (int ecu : {0, 1})
+     {
+         INFO("ecu.model " << ecu);
+-        Times tm = runningTimes(13.0);
+-        tm.driveFrom = 3.3;
+-        tm.driveTo = 11.0;
+-        tee::test::Scenario s = started("turbo-six");
+-        s.at(0.0).spec("boost.model", 1).spec("ecu.model", ecu).spec("ecu.nitrous.on", 1).spec("boost.nitrousShot", 50000);
+-        s.at(3.0).shiftUp();
+-        s.at(3.3).throttle(1.0).ramp(0.2);
+-        s.at(5.5).shiftUp();
+-        s.at(6.0).spec("ecu.antiLag.on", 1).spec("boost.antiLag", 1);
+-        s.at(7.0).buttons(4);   // BTN_NITROUS, in second
+-        s.at(8.0).shiftUp();
+-        s.at(8.5).spec("ecu.antiLag.on", 0).spec("boost.antiLag", 0);
+-        s.at(9.0).buttons(0);
+-        s.at(10.0).throttle(0.0).ramp(0.05);   // a lift with the turbo up: the blow-off
+-        s.at(10.6).throttle(1.0).ramp(0.1);
+-        s.at(11.0).throttle(0.0).ramp(0.05);
+-        const tee::test::Run r = s.run(tm.end);
+-        Verdict v = judge(r, tm, archetype("turbo-six"), true, referenceBound("turbo-six", Kind::Pull));
++        // the timeline: the turbo and its extras switched (the case), or the same controls with every switch off and no
++        // extra written (its own reference: the lead's ruling, 29 Nov 00:01)
++        const auto timeline = [](bool extras, int withEcu, double dT, Times& t0) {
++            t0 = runningTimes(13.0);
++            t0.driveFrom = 3.3;
++            t0.driveTo = 11.0;
++            tee::test::Scenario s = started("turbo-six");
++            s.at(0.0).spec("env.temperature", 293.15 + dT);
++            if (extras)
++                s.spec("boost.model", 1).spec("ecu.model", withEcu).spec("ecu.nitrous.on", 1).spec("boost.nitrousShot", 50000);
++            else
++                everySwitchOff(s);
++            s.at(3.0).shiftUp();
++            s.at(3.3).throttle(1.0).ramp(0.2);
++            s.at(5.5).shiftUp();
++            if (extras)
++                s.at(6.0).spec("ecu.antiLag.on", 1).spec("boost.antiLag", 1);
++            s.at(7.0).buttons(4);   // BTN_NITROUS, in second
++            s.at(8.0).shiftUp();
++            if (extras)
++                s.at(8.5).spec("ecu.antiLag.on", 0).spec("boost.antiLag", 0);
++            s.at(9.0).buttons(0);
++            s.at(10.0).throttle(0.0).ramp(0.05);   // a lift with the turbo up: the blow-off
++            s.at(10.6).throttle(1.0).ramp(0.1);
++            s.at(11.0).throttle(0.0).ramp(0.05);
++            return s;
++        };
++        Times tm;
++        const tee::test::Run r = timeline(true, ecu, 0.0, tm).run(tm.end);
++        const ReferenceBound& ref = ownReference("the boost-extras timeline, every switch off: turbo-six", archetype("turbo-six"),
++                                                 [timeline](double dT, Times& t0) { return timeline(false, 0, dT, t0); },
++                                                 "boost-extras");
++        Verdict v = judge(r, tm, archetype("turbo-six"), true, ref);
+         const double boost = r.tel("boost.pressure").during(4.0, 10.0).max();
+         std::printf("targets: turbo six, boost.model 1, ecu.model %d: boost up to %.0f kPa over the air\n", ecu,
+                     boost / 1000.0);
+@@ -136,7 +151,7 @@ TEST_CASE("targets: launch control holds its speed on the new ECU and the new ve
+         return s;
+     };
+     const tee::test::Run r = make(true).run(tm.end);
+-    const ReferenceBound ref = baseline(make, tm);
++    const ReferenceBound ref = baseline(make, tm, "launch-control");
+     Verdict v = judge(r, tm, archetype("v8"), true, ref);
+     const double held = r.tel("engine.speed").during(4.5, 5.9).mean();
+     const double target = 418.879;   // ecu.launch.speed's default, 4000 rpm
+@@ -168,7 +183,7 @@ TEST_CASE("targets: a dog box's upshifts cut and its downshifts blip on the new
+             return s;
+         };
+     };
+-    const ReferenceBound ref = bangBaseline(makeAt(0.0), tm);
++    const ReferenceBound ref = bangBaseline(makeAt(0.0), tm, "dog-box");
+     const tee::test::Run r = makeAt(0.0)(true).run(tm.end);
+     Verdict v = judge(r, tm, archetype("v8"), true, ref);
+     std::printf("targets: dog box, the upshifts 0 ms later: largest step %.1f\n", v.stepMax);
+@@ -209,7 +224,8 @@ TEST_CASE("targets: traction control on a wet road holds the driven wheels' slip
+         };
+         const tee::test::Run r = make(true).run(tm.end);
+         // traction control cuts the spark (fuel to the pipe): the bang's bound
+-        const ReferenceBound ref = tc ? bangBaseline(make, tm) : baseline(make, tm);
++        const std::string label = tc ? "wet-traction-on" : "wet-traction-off";
++        const ReferenceBound ref = tc ? bangBaseline(make, tm, label) : baseline(make, tm, label);
+         Verdict v = judge(r, tm, archetype("v8"), true, ref);
+         // the rear wheels' slip ratio (the coupe drives the rear: wheels 2 and 3), its mean over the pull in first
+         const auto l = r.tel("car.wheelSlip[2]").during(3.6, 5.9), rr = r.tel("car.wheelSlip[3]").during(3.6, 5.9);
+@@ -252,7 +268,7 @@ TEST_CASE("targets: traction control on a wet road from rolling: more speed and
+         };
+         // the new ECU cuts on a shift and traction control cuts the spark: both bang (the bang's bound, from the
+         // first phase's reference copies)
+-        const ReferenceBound ref = bangBaseline(makeAt(4.5), tm);
++        const ReferenceBound ref = bangBaseline(makeAt(4.5), tm, tc ? "wet-rolling-traction-on" : "wet-rolling-traction-off");
+         Verdict v;
+         double worstAt = 4.5;
+         for (int k = 0; k < 6; ++k)
+@@ -303,7 +319,8 @@ namespace
+         };
+         const tee::test::Run r = make(true).run(tm.end);
+         // a spark cut (kind 1) bangs: the bang's bound; the others cut fuel: twice the reference without pops
+-        const ReferenceBound ref = kind == 1 ? bangBaseline(make, tm) : baseline(make, tm);
++        const std::string label = "limiter-" + std::to_string(kind);
++        const ReferenceBound ref = kind == 1 ? bangBaseline(make, tm, label) : baseline(make, tm, label);
+         Verdict v = judge(r, tm, archetype("v8"), true, ref);
+         const double top = r.tel("engine.speed").during(3.3, 7.5).max();
+         const double red = r.tel("engine.redline").last();
+@@ -336,22 +353,32 @@ namespace
+     {
+         const double dynoRpm = a.diesel ? 1500.0 : 3000.0;   // the diesel governs near 2600
+         double torque[2] = {0.0, 0.0};
+-        for (int all : {0, 1})
+-        {
+-            Times tm;
+-            tm.idleFrom = -1.0;
+-            tm.end = 9.0;
+-            tee::test::Scenario s(buildPath(a.name));
+-            s.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).ignition(tee::On);
+-            if (all)
++        // the dyno's script, every switch on (all) or off: off is also its own reference (the lead's ruling, 29 Nov 00:01)
++        const std::string name = a.name;
++        const auto script = [name, dynoRpm](bool on, double dT, Times& t0) {
++            t0 = Times{};
++            t0.idleFrom = -1.0;
++            t0.end = 9.0;
++            tee::test::Scenario s(buildPath(name));
++            s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).ignition(tee::On);
++            if (on)
+                 for (const Switch& w : switches())
+                     s.spec(w.path, w.on);
++            else
++                everySwitchOff(s);
+             s.at(0.25).ignition(tee::Start);
+             s.at(2.0).ignition(tee::On);
+             s.at(3.0).mode(2).dyno(dynoRpm * kRpm);   // MODE_DYNO_ENGINE holding it
+             s.at(3.5).throttle(1.0).ramp(0.3);
+-            const tee::test::Run r = s.run(tm.end);
+-            Verdict v = judge(r, tm, &a, false, referenceBound(a.name, Kind::Tour));
++            return s;
++        };
++        const ReferenceBound& ref = ownReference("the dyno's script, every switch off: " + name, &a,
++                                                 [script](double dT, Times& t0) { return script(false, dT, t0); }, "dyno");
++        for (int all : {0, 1})
++        {
++            Times tm;
++            const tee::test::Run r = script(all != 0, 0.0, tm).run(tm.end);
++            Verdict v = judge(r, tm, &a, false, ref);
+             torque[all] = r.tel("engine.torque").during(6.0, 9.0).mean();
+             const double held = r.tel("engine.speed").during(6.0, 9.0).mean();
+             if (!(torque[all] > 0.0))
+@@ -404,18 +431,31 @@ TEST_CASE("fixed X-001: the custom engine over the default build, its geometry a
+ {
+     // found 2026-11-24 (every pin at 0: the eight compressed together and the starter stalled); fixed by D in 3d4b400:
+     // such a geometry is refused and the layout dial's firing runs, tel.engine.layoutRefused 1
++    // its script on the default build, the custom engine on (the case) or every switch off (its own reference: the
++    // lead's ruling, 29 Nov 00:01; it was judged against the V8's tour, another build and script)
++    const auto script = [](bool custom, double dT, Times& t0) {
++        t0 = Times{};
++        tee::test::Scenario s = tee::test::Scenario();
++        s.at(0.0);
++        if (custom)
++            s.spec("engine.custom", 1);
++        else
++            everySwitchOff(s);
++        s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
++        s.at(t0.start).ignition(tee::Start);
++        s.at(t0.started).ignition(tee::On);
++        s.at(5.0).throttle(1.0).ramp(0.15);
++        s.at(8.5).throttle(0.0).ramp(0.05);
++        t0.revFrom = 6.0;
++        t0.revTo = 8.5;
++        t0.end = 10.0;
++        return s;
++    };
+     Times tm;
+-    tee::test::Scenario s = tee::test::Scenario().at(0.0).spec("engine.custom", 1);
+-    s.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+-    s.at(tm.start).ignition(tee::Start);
+-    s.at(tm.started).ignition(tee::On);
+-    s.at(5.0).throttle(1.0).ramp(0.15);
+-    s.at(8.5).throttle(0.0).ramp(0.05);
+-    tm.revFrom = 6.0;
+-    tm.revTo = 8.5;
+-    tm.end = 10.0;
+-    const tee::test::Run r = s.run(tm.end);
+-    const Verdict v = judge(r, tm, archetype("v8"), true, referenceBound("v8", Kind::Tour));
++    const tee::test::Run r = script(true, 0.0, tm).run(tm.end);
++    const Verdict v = judge(r, tm, archetype("v8"), true,
++                            ownReference("X-001's script on the default build, every switch off", archetype("v8"),
++                                         [script](double dT, Times& t0) { return script(false, dT, t0); }, "X-001"));
+     report(v, "engine.custom", "defaults", "X-001");
+     CHECK(r.tel("engine.layoutRefused").last() == 1.0);
+ }
+@@ -447,7 +487,20 @@ TEST_CASE("fixed X-007: the reduced Spec (an 18 kg piston on a single with the a
+     Times tm;
+     tee::test::Scenario s = scenario(Kind::Tour, file.string(), 0u, tm);
+     const tee::test::Run r = s.run(tm.end);
+-    const Verdict v = judge(r, tm, nullptr, false, referenceBound("v8", Kind::Tour));
++    // its own reference: the reduced build through the tour, every switch off (the lead's ruling, 29 Nov 00:01; it was
++    // judged against the V8's tour, another build)
++    const std::string f = file.string();
++    const Verdict v = judge(r, tm, nullptr, false,
++                            ownReference("the tour on x007-heavy-piston, every switch off", nullptr,
++                                         [f](double dT, Times& t0) {
++                                             tee::test::Scenario sc = referenceScenario(Kind::Tour, f, t0);
++                                             sc.at(0.0);
++                                             everySwitchOff(sc);
++                                             if (dT != 0.0)
++                                                 sc.spec("env.temperature", 293.15 + dT);
++                                             return sc;
++                                         },
++                                         "X-007"));
+     report(v, "as reduced", "x007-heavy-piston", "X-007");
+     CHECK(r.tel("engine.state").during(3.0, 10.5).min() == 2.0);   // it runs throughout
+ }
+@@ -458,21 +511,32 @@ namespace
+     // off at 540 rpm by a petrol figure, 1792025): it must be running at 3 s and idle on.
+     void shortKeyCase(const char* build, bool all)
+     {
++        // the short key's script, every switch on (all) or off: off is also its own reference (the lead's ruling, 29 Nov
++        // 00:01; it was judged against the tour)
++        const std::string name = build;
++        const auto script = [name](bool on, double dT, Times& t0) {
++            t0 = Times{};
++            t0.start = 0.25;
++            t0.started = 1.25;
++            t0.idleFrom = 4.0;
++            t0.idleTo = 6.0;
++            t0.end = 6.0;
++            tee::test::Scenario s(buildPath(name));
++            s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).throttle(0).ignition(tee::On);
++            if (on)
++                for (const Switch& w : switches())
++                    s.spec(w.path, w.on);
++            else
++                everySwitchOff(s);
++            s.at(t0.start).ignition(tee::Start);
++            s.at(t0.started).ignition(tee::On);
++            return s;
++        };
+         Times tm;
+-        tm.start = 0.25;
+-        tm.started = 1.25;
+-        tm.idleFrom = 4.0;
+-        tm.idleTo = 6.0;
+-        tm.end = 6.0;
+-        tee::test::Scenario s(buildPath(build));
+-        s.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).clutch(0).throttle(0).ignition(tee::On);
+-        if (all)
+-            for (const Switch& w : switches())
+-                s.spec(w.path, w.on);
+-        s.at(tm.start).ignition(tee::Start);
+-        s.at(tm.started).ignition(tee::On);
+-        const tee::test::Run r = s.run(tm.end);
+-        Verdict v = judge(r, tm, archetype(build), false, referenceBound(build, Kind::Tour));
++        const tee::test::Run r = script(all, 0.0, tm).run(tm.end);
++        Verdict v = judge(r, tm, archetype(build), false,
++                          ownReference("the short key's script, every switch off: " + name, archetype(build),
++                                       [script](double dT, Times& t0) { return script(false, dT, t0); }, "short-key"));
+         if (r.tel("engine.state").during(3.0, 6.0).min() != 2.0)
+             v.failures.push_back({"start", "a one-second key: not running from 3 s on"});
+         report(v, all ? "all" : "none", build, "short-key");
