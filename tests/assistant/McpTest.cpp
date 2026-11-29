@@ -10,7 +10,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <stdexcept>
+#include <vector>
 
 #include <sstream>
 
@@ -19,6 +21,7 @@
 #if !defined(_WIN32)
  #include <csignal>
  #include <poll.h>
+ #include <sys/ioctl.h>
  #include <sys/stat.h>
  #include <sys/wait.h>
  #include <unistd.h>
@@ -909,7 +912,73 @@ TEST_CASE("assistant: a fault during a call from Claude Desktop answers that cal
     const json good = bridge.ask(&app.rig, 3, "tools/call", {{"name", "get_status"}}, 10.0);
     REQUIRE(good.contains("result"));
     CHECK(good["result"]["isError"] == false);
-    CHECK_FALSE(app.link.view().running);
+    CHECK_FALSE(app.link.view().running);   // (the order that makes this hold: the case below)
+}
+
+TEST_CASE("assistant: the link ends a call before it answers it, so an answer never finds its call running",
+          "[assistant][sharedsim]")
+{
+    // A peer that asks and never reads: the link's answers fill the socket until one cannot be written, and the worker
+    // waits inside that write. What view() says then is what anyone reading it on an answer would see. Ended first,
+    // nothing runs; answered first, the call that cannot be answered is still "running", every time.
+    // Two facts of the platform it rests on: (a) the socket's buffers fill (here after some 170 builds; on macOS, whose
+    // buffers are smaller, sooner); (b) a held write is seen directly: a call is counted (remember()) just before its
+    // answer is written, so a call counted whose answer has not all arrived a second later, with nothing more arriving,
+    // is a write the socket holds. The link gives up on a held write after 5 s (SO_SNDTIMEO, the peer dropped): the
+    // case reads view() 1 s into it. A false "held" needs the link's worker stalled for a second between counting a
+    // call and writing its answer.
+    const LinkDir held("order");
+    App app("mcp-order", held.path);
+    std::string why;
+    REQUIRE(app.link.start(why));
+    const int fd = wire::connectTo(held.path, why);
+    INFO(why);
+    REQUIRE(fd >= 0);
+    std::atomic<bool> stop{false};
+    std::thread frames([&] {
+        while (!stop.load())
+        {
+            app.rig.frame();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    });
+    const auto unread = [fd] {
+        int n = -1;
+        return ioctl(fd, FIONREAD, &n) == 0 ? n : -1;
+    };
+    // the answers arrived whole, counted without reading them
+    const auto answered = [&] {
+        std::vector<char> peek(static_cast<std::size_t>(std::max(unread(), 0)) + 1);
+        const ssize_t n = recv(fd, peek.data(), peek.size(), MSG_PEEK | MSG_DONTWAIT);
+        return n <= 0 ? std::uint64_t{0} : static_cast<std::uint64_t>(std::count(peek.begin(), peek.begin() + n, '\n'));
+    };
+    bool stuck = false;
+    for (std::uint64_t id = 1; id <= 2000 && !stuck; ++id)
+    {
+        const std::string ask = "{\"id\":" + std::to_string(id) + ",\"method\":\"call\",\"params\":{\"name\":\"get_build\"}}\n";
+        REQUIRE(wire::sendAll(fd, ask.data(), ask.size()));
+        // counted: within its job's 2 s (an untaken job is abandoned and answered)
+        auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (app.link.view().calls < id && std::chrono::steady_clock::now() < until)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        REQUIRE(app.link.view().calls >= id);
+        // and its answer here whole, or held in the write
+        until = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+        while (answered() < id && std::chrono::steady_clock::now() < until)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if (answered() < id)
+        {
+            const int bytes = unread();
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            stuck = unread() == bytes;   // nothing more arriving: held
+        }
+    }
+    INFO("calls answered before the socket filled: " << app.link.view().calls << "; bytes unread: " << unread());
+    REQUIRE(stuck);   // the answers filled the socket
+    CHECK_FALSE(app.link.view().running);   // 1.1 s into a held write the link drops at 5 s
+    close(fd);   // the write fails, the worker goes on
+    stop = true;
+    frames.join();
 }
 
 TEST_CASE("assistant: a build's name that is not UTF-8 reaches Claude Desktop replaced, and the app lives (X-063)",

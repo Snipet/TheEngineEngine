@@ -484,14 +484,18 @@ namespace tee::assistant
                 r = Result{true, {{"error", "the app could not complete this call; nothing more was done"}}};
             }
             remember(*job, r);
-            answer(*job->client, job->id,
-                   {{"content", json::array({{{"type", "text"}, {"text", r.text()}}})}, {"isError", r.isError}});
+            // done before it is answered: whoever reads view() on the answer sees the call ended (a late cancel for
+            // it finds nothing to stop, and the answer is written all the same)
             {
                 std::lock_guard<std::mutex> lock(jobMutex_);
                 running_.reset();
             }
-            std::lock_guard<std::mutex> lock(viewMutex_);
-            view_.running = false;
+            {
+                std::lock_guard<std::mutex> lock(viewMutex_);
+                view_.running = false;
+            }
+            answer(*job->client, job->id,
+                   {{"content", json::array({{{"type", "text"}, {"text", r.text()}}})}, {"isError", r.isError}});
         }
     }
 
