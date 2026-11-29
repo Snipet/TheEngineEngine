@@ -3080,6 +3080,151 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 16:23 UTC, the lead: L's TABLE OF ALL 31 ARCHETYPES under B; the validation's level checks restated; A CORRECTION to what the lead told the owner.**
+- **L's table** (tee-render of the validation's own free-rev and warm-idle scenarios at each build's defaults, the
+  Tailpipe; `main`'s sim against B with the look-ahead; cross-checked against tee-validate on rotary-twin-13: 0.585
+  against 0.581, -31.3 against -31.26 dB; there are 31 archetype files, not 35):
+  - On `main`, 21 of 31 sat in the limiter on a floored free rev, most at a peak of 0.70 to 0.75: the limiter was what
+    held the old band. first.json: peak 0.528, idle -25.8 dB.
+  - Under B: the idle moves exactly -11.0 dB everywhere. 8 archetypes peak under 0.2 on the free rev (the quietest,
+    three-cylinder-10-turbo, 0.091; first.json 0.149) and 6 idle under -40 dB (kei-660 -44.8). **Seven are still 7 dB
+    or more deep in the limiter** (big-bore-70 -13.2, flat-plane-v8-45 -15.8, inline-five-turbo-rally -13.9,
+    rotary-twin-na-side-port -6.8, straight-six-32 -10.0, v12-65 -15.3, two-stage-cam-20 -7.2). Unlimited, the library
+    spans about 33 dB on a free rev at the Tailpipe.
+  - **first.json at every camera under B**: Tailpipe peak 0.149 / idle -36.8 dB; Rear 0.159 / -37.9; Side 0.152 /
+    -38.7; Engine bay 0.201 / -47.7; Driver 0.118 / -42.5; Trackside 0.113 / -43.1; Chase 0.133 / -39.8; Free 0.133 /
+    -42.5. The other seven are the same on `main`. So on `main` the Tailpipe stood 10 to 11 dB over every other camera,
+    and the old floors were only ever met there.
+- **A CORRECTION of the lead's note to the owner (16:09)**: the lead said the owner could have the app open on another
+  camera "where the default build is louder". There is none: under B the Tailpipe sits with the others. B does not
+  make the default quiet relative to the rest of the app; it ends the one loud camera. Corrected to the owner.
+- **RULED: the validation's level checks restated** (the lead's ruling of 20:11 withdrawn for levels). At a build's
+  defaults (the Tailpipe): a free rev's peak at least 0.08 of full scale; the idle's rms over 8 to 14 s at least
+  -46 dB (each about 1 dB under the quietest archetype in L's table: guards against losing level by accident, not a
+  statement of how loud an engine should be); the limiter's median depth on the floored free rev no deeper than -17 dB
+  (today's deepest -15.8), with the count of archetypes deeper than -6 dB recorded beside it (seven). L edits the 31
+  files in the same change as B and commits the table as text under `docs/measurements/`.
+- **For the owner, as it is**: under B, seven builds still lean 7 to 16 dB on the limiter at full throttle (clean with
+  the look-ahead, still limited) and eight are under 0.2 of full scale: what true levels with one fixed gain means
+  across this library. L's unmatched clips: first.json before and after (sent from L's session), and one loud build.
+
+**29 Nov 16:22 UTC, the lead: card A's COMPACTION CODE read, built and broken (`docs/handoffs/patches/a-chat-compaction.patch`); one case missing; GO to push after it; `main` moves to it before L's sim change.**
+- **The code** (`assistant/` and its cases; +551/-21): `compactIfDue()` at the start of the owner's turn, before the
+  message is added, when the last whole response's usage (input, both caches, output) has reached 200,000 tokens; the
+  cut at the last message that opens with the app's state; the tail kept only when an assistant message comes before it
+  and it is at most 150 KB; the compaction request is the chat's own bytes with `compaction` in place of `fallbacks`,
+  beta `compact-2026-09-04` alone; the block checked (stop reason, one block, a string content, a signature) before
+  anything is replaced; both betas on every later request while the block leads the history; a failure leaves the
+  history whole, says the service's reason once (status, error type, `error.details.error_code`, the message's first
+  line) and waits for 50,000 more tokens; `TEE_CHAT_COMPACT_AT` read once, floored at 30,000. Card A corrected its own
+  design: the usage was not in the stored message; it is read now.
+- **In the lead's tree** (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found): the ten cases pass (110
+  assertions). **The lead's breaks**: the beta dropped from later requests: red at `ChatTest.cpp:1231, :1232`; cache
+  reads left out of the sum: red in eight cases; `fallbacks` left in the compaction request: red at `:1070`; the history
+  replaced before the block is checked: red at `:1212, :1216`; **the role check at the cut dropped: NOTHING FAILS.**
+  The design's case 8 pinned it; in the code that case became the tail-bound case. It is the documentation's condition
+  for kept thinking ("the first kept message must also have a different role from the last summarized message"), and
+  its failure would show only live.
+- **GO**: card A adds that case (red under the lead's edit), runs a whole tier, then pushes without another read; the
+  lead reads the added case after it lands. No run is in flight. **`main` moves to card A's push when its three
+  platform jobs are green, before L's sim change reaches the branch** (after which `main` waits for the bake). L is
+  held from code pushes until then. Windows will be the first compile of the environment case there.
+- **The owner's own check** is `docs/handoffs/a-owner-compaction-check.md` (start the app from a Terminal with
+  `TEE_CHAT_COMPACT_AT` in front; the Finder and the Dock do not pass it on). The open risks named on the page:
+  top-level `cache_control` on the compaction request (kept); `fallbacks` on later requests that carry the block
+  (undocumented; a refusal fails that turn with the API's words).
+
+**29 Nov 16:12 UTC, the lead: U2's ENGINE SIDEBAR DESIGN approved (`docs/handoffs/u2-engine-sidebar.md`, b0cb0ed9); J2 and U1 asked for its seams; X-079 and X-080 numbered.**
+- **What U2 read in `sim/`** (its section 1): with `custom` on the layout dial is STILL read (the idle, the redline's
+  base, the inertia's base, the exhaust headers' split); a custom build sizes by bore and stroke only when both are
+  above 0, else by the dials, and shipped builds use both ways; each cylinder is clamped to 30 cc..5 L; with
+  `redlineSpeed` 0 a custom engine's redline moves to the piston-speed rule; friction by part is also read in a listed
+  layout with `fuel.model` 1. **A fault found**: the stage's DERIVED displacement is wrong for a rotary, for a
+  two-stroke, and for a listed-layout build that carries a stale bore and stroke.
+- **The design**: one page of ENGINE's own with nothing selected, showing only the rows the engine reads in its state
+  and one line for what is hidden and why; the kind as two buttons, FROM THE LAYOUT LIST / MY OWN ENGINE; pressing MY
+  OWN ENGINE is one edit that writes the listed layout's own cylinders, banks, pins and firing, the same bore and
+  stroke, and its redline (so the Spec's default of 8 cylinders never appears), and says what cannot match (friction
+  by part, the masses' shake); going back keeps every custom field in the build and the size, and says what is
+  dropped; the size set one way at a time, with an action to change which; the displacement as a result in the sidebar
+  and on the stage's block line (litres and cc, a cylinder's, cubic inches when that is the person's unit), from one
+  function that follows `engine.fm` 407-414. Six cases, each with the edit it fails under; one opens and closes the
+  sidebar on all 308 shipped builds and requires every field unchanged.
+- **The lead's rulings**: a rotary's headline is the makers' figure (rotors x chamber), "counted as a four-stroke" after
+  it; MY OWN ENGINE writes `redlineSpeed`; a search for a hidden row answers with its reason; first.json (the default
+  build) is among the after pictures; pictures stay out of git and go to the owner from U2's own session.
+- **Seams asked of their owners**: J2 (the kit): a neutral read-only result row; an action row (a button that calls
+  the workspace, lit when told); the search's one-line reason; BuildTests' every-field check accepting a field the
+  workspace says is not read. U1 (the frame): the call into the workspace as one edit (one undo step, one journal
+  entry); a workspace's way to say which fields are not read; what in the frame assumes the nothing-selected inspector
+  is the generated pages. J2 and U1 agree the seam before either writes it. U2 starts on what needs neither.
+- **X-079 and X-080 (U2's finds, numbered by the lead; D2's, for the next sim window)**: X-079: a custom rotary's
+  chamber is the Displacement dial over two whatever the rotors, and `engines/rotary-3.json` and `rotary-4.json` leave
+  the dial at its 5.76 L default (a three-rotor's chambers total 8.6 L). X-080: a two-stroke sized by the dials
+  divides by the custom Cylinders, not `tsCylinders`. With them on that window's list: `tel.engine.displacement` and
+  `swept` (U2's case uses 4 pi torque / BMEP until then).
+- **For card A, later** (noted, not asked yet): the assistant's `set_fields` can still flip `engine.custom` alone and
+  meet the 8-cylinder default; it should make the same writes as U2's switch once that exists as a function.
+- All of it is in `ui/`; nothing under `sim/`. Code is pushed on the lead's word (the window's pushes come first).
+
+**29 Nov 16:09 UTC, the lead: L's first results for B; X-045 waits (the window is X-065 alone); B meets the lead's own level ruling, which yields.**
+- **X-045 WAITS for the next window** (the integrator's own measurement): with the one line and X-045's two records out,
+  the decisions case fails both ways (1205 fields apart with the line, 1256 without: the model-0 pipes are inert under
+  the builder and the case cannot tell); and the null is not a null: 10 of 167 builds move (the eight exhaust presets
+  and two findings builds start differently). Next window: the restated case first, then which start is right, then
+  the line. `sim/engine.fm` is closed again.
+- **L's spreads in the judge's measure** (`scripts/combo-spread.sh`, 17 nudges; control main's sim: the rotary 4 of 17,
+  median 2.61; the V8 0 of 17), code local at b927619c: the gain alone, rotary 2 of 17 (2.43), as predicted; **the
+  look-ahead alone, rotary 0 of 17** (median 1.52; predicted 1.8 to 2.2, wrong on the good side); **both, rotary 0 of
+  17** (1.79), V8 0 of 17 (2.63). Cases: the look-ahead on the rig (the gain falls 1.50 ms before a +30 dB front; with
+  the old limiter put back it falls 0.17 ms after it; the undo is a block swap, accepted); the true-levels case
+  restated on B (fails at `EngineTest.cpp:415, :416` with the gain put back).
+- **THE CONFLICT L FOUND**: every archetype's validation plays at its defaults, which is the Tailpipe camera, and
+  carries the lead's ruling "a free rev peaks at 0.3 to 0.6 of full scale" (checked as 0.2 or more) and "the idle
+  plainly audible" (-40 dB rms or more). B lowers exactly that camera 11 dB: rotary-twin-13 passes both on `main` and
+  misses both with B. These checks run by hand, not in a tier.
+- **RULED**: B stands (the owner's). The lead's level ruling yields: it was written when each build was levelled, and
+  under true levels it held on `main` only because the limiter held the hot builds down, which is what B removes. It is
+  restated from L's table of all 35 archetypes (free-rev peak, idle rms, limiter depth, on `main` and with B) as a
+  floor for the quietest and a ceiling on the limiter's depth for the loudest, in place of one band. L does not
+  reword the validation files until then.
+- **For the owner**: the default build at the default camera is what becomes 11 dB quieter; L adds first.json's two
+  figures at every camera and unmatched before-and-after clips, so the owner hears it and can change the default
+  camera if they wish (a sim default: cheap inside this window, a window of its own later).
+- **Tests L reads before the push**: the nightly step case through camera 0 (an 11 dB change over the 10 ms glide; the
+  glide's length is a design choice, the bound is not touched); EngineTest's ceiling case on the V8 at camera 0; the
+  Doppler case. What else moves, by L's read: recordings and `--wav` at camera 0 are 11 dB lower and 2 ms late; the
+  limiter bar shows less; the scope's output wave lags its crank marks by 2 ms; the listen packs (model 0) and the
+  assistant do not move.
+
+**29 Nov 16:01 UTC, the lead: card A's COMPACTION DESIGN read, its API facts checked a second time from the live pages, and APPROVED with four additions; code may start.**
+- **The page**: `docs/plan/w3-a-compaction.md` (e515d68f), every API fact quoted from the live documentation as card A
+  fetched it at 15:53:43Z. **The second read** (the lead's, an independent fetch of the overview, on-demand,
+  thinking-blocks and keep-recent-turns pages): each quote checked is there as written.
+- **What differs from what the lead held**: there are now two kinds, and the documentation says to use the on-demand
+  one wherever it is available. On demand (beta `compact-2026-09-04`): a request of its own with a top-level
+  `compaction` member returns the block alone (`stop_reason` "compaction"); the block then goes FIRST in `messages` in
+  place of what it summarizes, exactly one of it, with the beta header on every later request that carries it; in a
+  stream the whole block arrives in `content_block_start`, with no delta. Only this kind keeps a kept turn's thinking
+  valid, and the chat's model (`claude-opus-5-5`) has preserved thinking. The threshold kind (`compact-2026-01-12`) is
+  as the lead held it, and is not used.
+- **The design, approved**: on demand; the trigger 200,000 tokens, summed from the last response's usage (input, the two
+  cache fields, output), an estimate from bytes since no agent can count tokens; at the start of the owner's next turn,
+  when no tool call can be open; the last turn kept word for word unless the roles at the cut do not differ or the tail
+  is over 150 KB; the compaction request is the chat's own body with `compaction` added and `fallbacks` left out, so
+  the conversation's model writes the summary; fixed instructions (989 characters); no context editing; two dim lines
+  for the owner; on any failure the chat carries on whole, says so once, and tries again only after another 50,000
+  tokens; eight scripted cases, each with the edit it fails under.
+- **The lead's four additions**, because the first live run will be the owner's: (1) the failure notice carries what
+  the service said (status, error type and code, or the stop reason; never a key or a header); (2) the trigger settable
+  low by an environment variable with a floor, and a page for the owner's own check
+  (`docs/handoffs/a-owner-compaction-check.md`); (3) the undocumented points named as open risks with the chat's path
+  if the API refuses each (top-level `cache_control` on the compaction request; `fallbacks` on later requests that
+  carry the signed block: the pages are silent on fallbacks); (4) two facts into the code and the page (no
+  mid-conversation system message as the first kept one; a rebuilt block gains members the API rejects).
+- **Landing**: the patch as a file first, the lead's read and break, the push on the lead's word after the window's
+  pushes. No agent calls the API; no key; nothing leaves the machine.
+
 **29 Nov 15:58 UTC, the lead: THIS WINDOW IS X-065 (L) AND, ON A CONDITION, X-045 (the integrator); the rest is the next window's.**
 - **The integrator's list** (`docs/handoffs/d-next-window-list.md`, 9e86351a): each item's owner, files and state.
   Nothing on it that is ready meets L's files (`sim/listen/listen.fm`'s `finish1`; the camera's gain if it lives in
