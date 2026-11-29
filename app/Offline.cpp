@@ -168,7 +168,11 @@ namespace tee::app
                                  {}, [this](const std::string& q, std::shared_ptr<const std::atomic<bool>> withdrawn) {
                                      return askOwner(q, std::move(withdrawn));
                                  },
-                                 nullptr, {}, engineHands(controls)})
+                                 nullptr, {}, engineHands(controls), [this] {
+                                     // what the build waits on (AppFrame::waitingOn, U1's): "" with no frame
+                                     const std::lock_guard<std::mutex> lock(askMutex);
+                                     return asker != nullptr ? asker->waitingOn() : std::string();
+                                 }})
                 {
                 }
                 ui::BuildDoc doc;
