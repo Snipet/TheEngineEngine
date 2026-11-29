@@ -6,9 +6,10 @@
 #
 #   row | event | nominal old new | over of 17 old new | median old new | bound old new (how drawn) | d median/bound | Fisher p | word
 #
-# The bound is each copy's own window's (X-068: per event, by the event of the same name in the reference, else by
-# time, else the whole run), its median over the copies printed with how it was drawn; a copy's value is its window
-# nearest its own bound.
+# The bound is each copy's own window's (X-068 as ruled, 29 Nov: max(2 x the reference's lowest copy, its highest copy),
+# by the event of the same name in the reference, else by time (the start, a lift, a flip), else the reference's worst
+# window over any event, else the whole run), its median over the copies printed with how it was drawn; a copy's value
+# is its window nearest its own bound.
 #
 # The word is "same rate" or "moved", by a stated test: "moved" where the median excess moved by at least 10 % of the
 # bound, or the two counts differ at Fisher's exact p < 0.05 (two-sided); else "same rate". It decides nothing else: a
@@ -117,7 +118,11 @@ def read(path, event):
     copies, whole, err = {}, None, None
     for line in open(path, errors="replace"):
         f = [x.strip() for x in line.split("|")]
-        if f[0] == "reference" and "the bound twice the lowest" in line:
+        # the whole-run bound's line: "the bound twice the lowest, B" before X-068 as ruled, "the whole-run bound
+        # max(2 x lowest, highest copy)[ (raised)], B" after; B is the last comma field in both (referenceBound()'s own
+        # line, "excess over its copies (...): ...; per event ...", is not it)
+        if f[0] == "reference" and "excess over its copies" not in line and (
+                "the bound twice the lowest" in line or "the whole-run bound max(" in line):
             whole = float(line.rsplit(",", 1)[1])
         elif f[0] == "window" and len(f) >= 6:
             if event and f[2] != event:
