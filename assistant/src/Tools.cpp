@@ -171,6 +171,14 @@ namespace tee::assistant
                    || f.kind == FieldKind::Choice;
         }
 
+        // An array of numbers (the Spec's `float ratio[MAX_GEARS]`): read and set whole, element by element. An array of
+        // switches, and a table (a curve, a map), are not.
+        bool numberArray(const FieldInfo& f)
+        {
+            return f.kind == FieldKind::Array
+                   && (f.scalar == Scalar::Float || f.scalar == Scalar::Double || f.scalar == Scalar::Int);
+        }
+
         // A value as the tools give it: a number in SI, a switch as true or false, a choice by its name.
         json valueOf(const FieldInfo& f, double v)
         {
@@ -194,6 +202,16 @@ namespace tee::assistant
 
         json currentOf(const Build& build, const FieldInfo& f)
         {
+            if (numberArray(f))
+            {
+                json a = json::array();
+                for (std::size_t i = 0; i < f.count; ++i)
+                {
+                    const double v = build.get(f.path, i);
+                    a.push_back(f.scalar == Scalar::Int ? json(static_cast<long long>(std::llround(v))) : json(v));
+                }
+                return a;
+            }
             if (!scalarKind(f))
                 return nullptr;
             return valueOf(f, build.get(f.path));
@@ -222,8 +240,16 @@ namespace tee::assistant
                 d["value"] = currentOf(build, f);
                 d["default"] = valueOf(f, f.clamp(f.fallback()));
             }
+            else if (numberArray(f))
+            {
+                d["value"] = currentOf(build, f);
+                d["count"] = f.count;
+                d["default"] = f.clamp(f.fallback());   // (each element's)
+                d["note"] = "an array: set_fields takes a list of numbers from its first element; the elements after "
+                            "the ones given keep their values";
+            }
             else
-                d["note"] = "tables and arrays are not read or written by the assistant in this version";
+                d["note"] = "a table or an array of switches: not read or written by the assistant in this version";
             return d;
         }
 
@@ -492,7 +518,7 @@ namespace tee::assistant
                     if (reachable(fields, f.path) == &f && sectionOf(f) == want)
                     {
                         json e = {{"path", shortPath(f)}, {"label", f.label}};
-                        if (scalarKind(f))
+                        if (scalarKind(f) || numberArray(f))
                             e["value"] = currentOf(build, f);
                         else
                             e["kind"] = kindName(f.kind);
@@ -560,6 +586,7 @@ namespace tee::assistant
                 {
                     const FieldInfo* f;
                     double value;
+                    std::vector<double> values;   // an array's, from its first element
                 };
                 std::vector<Change> changes;
                 std::set<std::string> seen;
@@ -571,9 +598,49 @@ namespace tee::assistant
                     if (!seen.insert(f->path).second)
                         return Reply::failed("\"" + shortPath(*f) + "\" is named twice; nothing was changed");
                     const json stored = {{"path", shortPath(*f)}, {"stored", currentOf(build, *f)}};
+                    if (numberArray(*f))
+                    {
+                        // a list of numbers from the first element, each in the field's range, at most as many as it has
+                        if (!w.value.is_array() || w.value.empty() || w.value.size() > f->count)
+                        {
+                            json more = stored;
+                            more["count"] = f->count;
+                            return Reply::failed("\"" + shortPath(*f) + "\" is an array: give a list of 1 to "
+                                                     + std::to_string(f->count) + " numbers, from its first element; "
+                                                     "nothing was changed",
+                                                 more);
+                        }
+                        std::vector<double> values;
+                        for (std::size_t i = 0; i < w.value.size(); ++i)
+                        {
+                            const json& e = w.value[i];
+                            const std::string at = shortPath(*f) + "[" + std::to_string(i) + "]";
+                            if (!e.is_number() || !std::isfinite(e.get<double>()))
+                                return Reply::failed("\"" + at + "\" takes a number; nothing was changed", stored);
+                            const double ev = e.get<double>();
+                            if (f->scalar == Scalar::Int && std::trunc(ev) != ev)
+                                return Reply::failed("\"" + at + "\" takes a whole number; nothing was changed", stored);
+                            if (f->hasRange())
+                            {
+                                const double lo = std::min(*f->minimum, *f->maximum), hi = std::max(*f->minimum, *f->maximum);
+                                if (ev < lo || ev > hi)
+                                {
+                                    json more = stored;
+                                    more["min"] = lo;
+                                    more["max"] = hi;
+                                    more["asked"] = ev;
+                                    more["element"] = i;
+                                    return Reply::failed("\"" + at + "\" is outside its range; nothing was changed", more);
+                                }
+                            }
+                            values.push_back(ev);
+                        }
+                        changes.push_back({f, 0.0, std::move(values)});
+                        continue;
+                    }
                     if (!scalarKind(*f))
-                        return Reply::failed("\"" + shortPath(*f) + "\" is a table or an array, which this version does not set; "
-                                             "nothing was changed", stored);
+                        return Reply::failed("\"" + shortPath(*f) + "\" is a table or an array of switches, which this "
+                                             "version does not set; nothing was changed", stored);
                     double v = 0.0;
                     if (f->kind == FieldKind::Choice)
                     {
@@ -617,7 +684,7 @@ namespace tee::assistant
                             }
                         }
                     }
-                    changes.push_back({f, v});
+                    changes.push_back({f, v, {}});
                 }
                 // a control held in the app: the batch waits (it would join the person's gesture), for a while
                 const double now = this->now();
@@ -634,8 +701,18 @@ namespace tee::assistant
                 for (const Change& c : changes)
                 {
                     const json before = currentOf(build, *c.f);
-                    build.set(c.f->path, c.value);
-                    done.push_back({{"path", shortPath(*c.f)}, {"before", before}, {"after", currentOf(build, *c.f)}});
+                    if (numberArray(*c.f))
+                        for (std::size_t i = 0; i < c.values.size(); ++i)
+                            build.set(c.f->path, c.values[i], i);
+                    else
+                        build.set(c.f->path, c.value);
+                    json one = {{"path", shortPath(*c.f)}, {"before", before}, {"after", currentOf(build, *c.f)}};
+                    // the unit in words beside the numbers, so a value in the wrong unit shows in the reply
+                    if (!c.f->quantity.empty())
+                        one["quantity"] = c.f->quantity;
+                    if (!c.f->unit.empty())
+                        one["unit"] = c.f->unit;
+                    done.push_back(std::move(one));
                 }
                 const std::uint64_t had = build.undoStep();
                 build.endGesture();

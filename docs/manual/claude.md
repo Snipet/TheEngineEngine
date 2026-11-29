@@ -60,6 +60,8 @@ It can:
 - read the open build: its sections, any field's value, label, unit and range;
 - change fields, in SI units, within each field's range (a value outside it is refused, never clamped). Each batch
   of changes is **one step of the app's own Undo**, and while you hold a control Claude waits for you to let go;
+- set an array of numbers, such as the gear ratios, from its first element: the elements after the ones it gives
+  keep their values. Each change Claude makes answers it with the field's unit, so a number in the wrong unit shows;
 - list the builds GARAGE shows and load one. If the open build has unsaved changes, the app asks you first (**Load**
   or **Keep**; Keep has the focus). If you do not answer within 40 seconds, the question leaves the screen by
   itself and nothing is loaded;
@@ -68,7 +70,7 @@ It can:
 
 It cannot:
 
-- change tables or arrays (cam profiles, maps) in this version;
+- change tables (cam profiles, maps) or arrays of switches in this version;
 - delete, rename or overwrite a build;
 - read or write any other file, or anything outside the app;
 - change the app's own settings, the audio, or the controls.

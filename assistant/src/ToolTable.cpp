@@ -52,15 +52,19 @@ namespace tee::assistant
              "layout, displacement (m^3) and boost. Parts (cams, exhausts) are not builds and are not listed.",
              none, true},
             {"set_fields", "Change fields",
-             "Sets fields of the open build, all or none: one undo step in the app. Numbers in SI within the field's "
-             "range (a value outside it is refused, never clamped), switches as true or false, choices by name. Tables "
-             "and arrays are not set in this version.",
+             std::string("Sets fields of the open build, all or none: one undo step in the app. Each number within the "
+                         "field's range (a value outside it is refused, never clamped), switches as true or false, choices "
+                         "by name. An array of numbers (such as car.ratio, each forward gear's ratio, first gear first) "
+                         "takes a list from its first element, each in the field's range, at most as many as it holds; "
+                         "the elements after the ones given keep their values. Tables (curves, maps) are not set in this "
+                         "version. ") + kUnitsConvention,
              object({{"changes",
                       {{"type", "array"},
                        {"minItems", 1},
                        {"maxItems", batchChanges},
                        {"items", object({{"path", {{"type", "string"}, {"maxLength", 200}}},
-                                         {"value", {{"type", json::array({"number", "boolean", "string"})}}}},
+                                         {"value", {{"type", json::array({"number", "boolean", "string", "array"})},
+                                                    {"items", {{"type", "number"}}}}}},
                                         {"path", "value"})}}}},
                     {"changes"}),
              false},
