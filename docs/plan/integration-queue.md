@@ -3080,6 +3080,29 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 15:58 UTC, the lead: THIS WINDOW IS X-065 (L) AND, ON A CONDITION, X-045 (the integrator); the rest is the next window's.**
+- **The integrator's list** (`docs/handoffs/d-next-window-list.md`, 9e86351a): each item's owner, files and state.
+  Nothing on it that is ready meets L's files (`sim/listen/listen.fm`'s `finish1`; the camera's gain if it lives in
+  `scene.fm`). The lead's names corrected: none is closed; X-078 was missing; "the older list" is items 1 to 14 of 26
+  Nov with only 13 closed.
+- **RULED**: this window lands X-065 (the Tailpipe camera's gain and the look-ahead limiter) and X-045 (a stopped engine
+  whose switches ask for another exhaust builds it at once: one line in `sim/engine.fm`'s `dialsMoved`) only if X-045
+  is on the branch as a patch file before L's whole tier starts, with its null over every shipped build (`[.simhash]`
+  on frozen copies), a case that fails under the edit that undoes it, and the `Known.h` records it should silence
+  named. `sim/engine.fm` is open to the integrator for that line alone. Then FROZEN and P's bake. Order: L's patch, the
+  lead's read, L's push; X-045 after that tip's three jobs have started; one whole tier on the merged state.
+- **The next window, in the integrator's order**: item 15 stage 1 (the lead's ruling on its deviation is owed first),
+  item 17 with X-060, item 19 with X-059, items 6 + 9 (+ 5 with C's stage), then the findings once their causes are
+  read (X-058, X-059, X-060, X-069 to X-074, X-072's 10-of-17 row, X-077, X-078, the `intake.model` flip), and
+  `tee-fuzz`'s bound when `tools/` opens. Nobody is woken for these now.
+- **L's predictions, written 15:54:58Z before any code** (the judge's measure, `scripts/combo-spread.sh`; control:
+  main's sim, the rotary 4 of 17 median 2.61, the V8 0 of 17): the gain alone, rotary 2 of 17 (as its probe); the
+  look-ahead alone, rotary 0 or 1 of 17, median 1.8 to 2.2; both, rotary 0 or 1 of 17, V8 0 of 17. Two or more on the
+  rotary with the look-ahead means the design is wrong. Levels at the Tailpipe after both: first.json 11 dB lower
+  everywhere; the hot builds 1 to 2 dB lower; the other cameras unchanged. Two decisions L made in place of guesses:
+  the Tailpipe's gain glides over 10 ms on a change of camera; the look-ahead's held minimum is taken over 16-sample
+  parts (a superset of the window, so the ceiling holds).
+
 **29 Nov 15:56 UTC, the lead: THE OWNER'S ASK FOR THE ENGINE VIEW'S SIDEBAR, given to U2, design first.**
 - **The owner's words**: "can you update/fix the Engine view's right sidebar controls? The Engine vs Custom Engine modes
   are confusing for new users, and the duplicate parameters for engine size (Displacement vs bore/stroke, num
