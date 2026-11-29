@@ -3080,6 +3080,21 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 21:31 UTC, lead: `sim/` IS CLOSED. L's Places B is on the branch (4b200ca4, sim c9681433). FROZEN but for three named pushes.**
+
+- **L pushed at 21:30:36Z: tip 4b200ca4**, sim tree c96814331dc0f9e379de05dd88eb6a5fc89d186e (host ef1715f6, tools
+  7c3e4d59 unchanged); outside `docs/` against a13b2c9a: `sim/listen/listen.fm`, the listener's two test files,
+  `docs/models/listen.md`, the 31 archetypes' validation files and the levels page. Run 46312528779, three jobs
+  started 21:30:4x; it will be red on `host.sim.bakes` (five cases, EngineTest.cpp:1043) and on nothing else, until
+  the bake.
+- **FROZEN from here.** The only code pushes allowed before the soak starts, each on a merged-state tier green but
+  for `host.sim.bakes`' five: (1) X's `Known.h` (c8b59ae9), GO given 21:32; (2) card A's tools patch (9d5677de), GO
+  given 21:32; (3) P's bake of the shipped tables for sim c9681433, on top of both, its tier green WHOLE, on the
+  lead's word, with `[soak]` on a line of its own.
+- **Everyone else holds code** (J2's six, U1's two patches, the engine card, B, U2) until the lead writes that the
+  soak has started. Docs-only pushes are free.
+- `main` = a13b2c9a; its own run 46312434648 is in progress.
+
 **29 Nov 21:30 UTC, lead: `main` IS AT a13b2c9a; L has GO; THE WINDOW IS CLOSING.**
 
 - **`main` moved cf1a87eb -> a13b2c9a at 21:29:37Z**, fast-forward. Run 46309377245 green on all three (Linux
