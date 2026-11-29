@@ -131,6 +131,17 @@ namespace tee::ui
     void FieldInspector::setOutline(Outline outline)
     {
         outline_ = std::move(outline);
+        headingsOf_.clear();
+        for (const OutlineEntry& e : outline_)
+            if (e.kind == OutlineEntry::Kind::heading)
+                headingsOf_.push_back({ e.text, {} });
+            else if (!headingsOf_.empty() && (e.kind == OutlineEntry::Kind::field || e.kind == OutlineEntry::Kind::table))
+            {
+                auto& under = headingsOf_.back().second;
+                if (e.field >= 0)
+                    under.push_back(e.field);
+                under.insert(under.end(), e.fields.begin(), e.fields.end());
+            }
         rebuild();
     }
 
@@ -175,7 +186,18 @@ namespace tee::ui
     bool FieldInspector::matches(int field) const
     {
         const FieldInfo& f = doc_.info(field);
-        const std::string hay = lower(f.label + " " + f.path + " " + f.group + " " + f.arrayLabel);
+        std::string hay = f.label + " " + f.path + " " + f.group + " " + f.arrayLabel;
+        // A heading of the page's own that the field sits under (the lead's ruling, item 8 (4d)): typing a section's
+        // name shows its fields, whatever its fields' groups are called.
+        for (const auto& [heading, under] : headingsOf_)
+            if (std::find(under.begin(), under.end(), field) != under.end())
+                hay += " " + heading;
+        return wordsIn(hay);
+    }
+
+    bool FieldInspector::wordsIn(const std::string& text) const
+    {
+        const std::string hay = lower(text);
         std::string words = lower(filter_.buffer);
         std::size_t i = 0;
         while (i < words.size())
@@ -1210,7 +1232,23 @@ namespace tee::ui
         using funkgui::Key;
         // Cmd or Ctrl + A selects the whole text being typed, in the search box or a value (the owner's report 4.2, as
         // the kit's TextField does: funkgui's LineEdit leaves chords to its owner); the next character replaces it.
-        const bool selectAll = e.key == Key::character && (e.mods.cmd || e.mods.ctrl) && (e.ch == U'a' || e.ch == U'A');
+        const bool chord = e.key == Key::character && (e.mods.cmd || e.mods.ctrl);
+        const bool selectAll = chord && (e.ch == U'a' || e.ch == U'A');
+        // Cmd or Ctrl + F puts the keyboard in the search, its text selected (item 8 (4a)): from rest or from typing a
+        // value (kept first; refused, it stays). While searching every key is the page's (takesAllKeys).
+        if (chord && (e.ch == U'f' || e.ch == U'F') && !card_)
+        {
+            if (editing_ >= 0)
+            {
+                commit();
+                if (editing_ >= 0)
+                    return true;
+            }
+            filtering_ = true;
+            filter_.allSelected = !filter_.buffer.empty();
+            filter_.caret = static_cast<int>(filter_.buffer.size());
+            return true;
+        }
         if (selectAll && (filtering_ || editing_ >= 0))
         {
             funkgui::text::LineEdit& line = filtering_ ? filter_ : edit_;
@@ -1361,6 +1399,11 @@ namespace tee::ui
                 nudge(field, e.key == Key::right ? 1 : -1, e.mods.shift);
                 doc_.endGesture();
                 return true;
+            // Home and End: the first row and the last (item 8 (4b); at rest, as Page Up and Down are the driver's).
+            case Key::home:
+            case Key::end:
+                focus_ = -1;
+                return moveFocus(e.key == Key::home ? 1 : -1);
             case Key::del:
             case Key::backspace:
                 if (field < 0)

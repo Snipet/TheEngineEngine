@@ -301,9 +301,18 @@ no change to the workspace. `FieldInspector` draws an outline in one of three st
   unit, or any unit of its quantity named: "86", "3.39 in", "1 bar"; a choice by its name or number; an integer only
   whole) and otherwise refuses it, saying the range ("Out of range: 0.05 to 30.00 L"), never clamping. A drag sideways
   scrubs it (240 px the travel, Shift ten times finer), the wheel nudges it (a hundredth, Shift a thousandth; a burst
-  one undo step), a double-click is its default. Each edit is one undo step.
-- **Keyboard**: one Tab stop; Up and Down between fields, a digit or Enter types, Left and Right nudge, Space flips a
-  switch, Delete is the default, / is the filter, Escape leaves typing or clears the filter.
+  one undo step). A double-click selects the value typed (29 Nov: it no longer resets); the default comes back by a
+  press on the changed dot beside the label (its help names the default) or Delete on the row. Each edit is one
+  undo step. The help of a value with a quantity names the units it takes ("Type it in any of mm, cm, in, m").
+- **Keyboard**: one Tab stop; Up and Down between fields, Home and End to the first and the last, a digit or Enter
+  types, Left and Right nudge, Space flips a switch, Delete is the default, / or Cmd/Ctrl+F is the filter, Escape
+  leaves typing or clears the filter. Typing a value, Tab keeps it and types the next (Shift+Tab the one before; past
+  the last it leaves the rows; refused, it stays), and Cmd/Ctrl+A selects the text, in a value or the filter. The
+  filter matches a field's label, path and group, and the page's heading it sits under.
+- **In the application the driver's bound keys never reach a page at rest** (`shell/input/Keys.cpp`: the arrows,
+  Enter, Space, the digits 1 to 6, Page Up and Down among them; the lead's ruling, 29 Nov). A page has them only
+  while it types a value or searches (`AppFrame::keysToText`); at rest it has Home, End, Tab, Delete, Escape and the
+  chords. The kit keeps the rest for a controller, the tests and another host.
 - **Hover help** (U1's tooltips): each row's own (`Item::helpPart`, added to the kit for this), its `ui::help` and
   its range and default.
 

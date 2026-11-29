@@ -1183,3 +1183,65 @@
         CHECK(!col.typing());
         return 0;
     }
+
+    // Reaching a field without the driver's keys (J2, 29 Nov, the lead's ruling on item 8 (4)): Cmd or Ctrl + F puts
+    // the keyboard in the search with its text selected (from rest, and from typing a value, kept first); Home and End
+    // go to the first row and the last at rest; the search matches a heading of the page's own and shows the fields
+    // under it. Fails under: the Cmd/Ctrl+F branch removed from FieldInspector::key, Home and End removed from its
+    // switch, or the headings left out of FieldInspector::matches.
+    TEST(testInspectFind, "inspect.find")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const funkgui::Rect b = rig.valueBox("engine.boreStroke");
+        rig.host.click(b.centreX(), b.centreY());
+        typeKeys(rig.host, "escape cmd+f");
+        CHECK(col.takesAllKeys() && !col.typing());
+        typeKeys(rig.host, "t e m p");
+        CHECK_MSG(col.filter() == "temp", col.filter());
+        typeKeys(rig.host, "enter ctrl+f b o");          // the text there selected: replaced
+        CHECK_MSG(col.filter() == "bo", col.filter());
+        typeKeys(rig.host, "escape escape");
+        CHECK(col.filter().empty() && !col.takesAllKeys());
+        // From typing a value: the value kept first.
+        rig.host.click(b.centreX(), b.centreY());
+        typeKeys(rig.host, "1 . 2 cmd+f");
+        CHECK(rig.value("engine.boreStroke") == 1.2 && !col.typing() && col.takesAllKeys());
+        typeKeys(rig.host, "escape");
+        // Home and End at rest.
+        rig.host.click(b.centreX(), b.centreY());
+        typeKeys(rig.host, "escape end");
+        const auto& rows = col.rows();
+        int lastStop = -1;
+        for (std::size_t i = 0; i < rows.size(); ++i)
+            if (rows[i].kind != tee::ui::FieldInspector::Row::Kind::note && rows[i].kind != tee::ui::FieldInspector::Row::Kind::result)
+                lastStop = static_cast<int>(i);
+        CHECK_MSG(col.focusedRow() == lastStop && lastStop > 0, std::to_string(col.focusedRow()) + " / " + std::to_string(lastStop));
+        typeKeys(rig.host, "home");
+        CHECK_MSG(col.focusedRow() == 0, std::to_string(col.focusedRow()));
+        // A heading of the page's own, named in no field: the search finds the fields under it.
+        tee::ui::Outline o;
+        const auto entry = [&](tee::ui::OutlineEntry::Kind kind, const char* text, int field) {
+            tee::ui::OutlineEntry e;
+            e.kind = kind;
+            e.text = text;
+            e.field = field;
+            o.push_back(e);
+        };
+        using K = tee::ui::OutlineEntry::Kind;
+        entry(K::heading, "Breathing", -1);
+        entry(K::field, "", rig.f("boost.level"));
+        entry(K::field, "", rig.f("boost.size"));
+        entry(K::heading, "Spark", -1);
+        entry(K::field, "", rig.f("engine.compression"));
+        col.setOutline(o);
+        col.setFilter("breath");
+        rig.host.tick(2);
+        funkgui::Rect row, value;
+        CHECK_MSG(col.shownFields() == 2 && col.fieldRect(rig.f("boost.size"), row, value)
+                      && !col.fieldRect(rig.f("engine.compression"), row, value), std::to_string(col.shownFields()));
+        col.setFilter("spark comp");                    // every word: the heading's and the label's
+        rig.host.tick(2);
+        CHECK(col.shownFields() == 1 && col.fieldRect(rig.f("engine.compression"), row, value));
+        return 0;
+    }

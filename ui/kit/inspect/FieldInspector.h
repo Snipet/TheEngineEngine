@@ -16,9 +16,13 @@
 // the default back on a press (its help says the default), as Delete does on the row. Each edit is one undo step
 // (FieldDoc gestures).
 //
-// Keyboard: the widget is one Tab stop; Up and Down move between fields, Enter or a digit types the one focused,
-// Left and Right nudge it (a choice: the next or the one before), Space flips a switch, Delete puts it to its
-// default, / goes to the filter, Escape leaves typing or clears the filter. Hover help: each row's (the field's
+// Keyboard: the widget is one Tab stop; Up and Down move between fields, Home and End to the first and the last, Enter
+// or a digit types the one focused, Left and Right nudge it (a choice: the next or the one before), Space flips a
+// switch, Delete puts it to its default, / or Cmd/Ctrl+F goes to the filter, Escape leaves typing or clears the filter.
+// Typing a value, Tab keeps it and types the next one (Shift+Tab the one before; past the last it leaves the rows);
+// Cmd/Ctrl+A selects the whole text typed, in a value or the filter. In the application the driver's bound keys never
+// reach a page at rest (shell/input/Keys.cpp: the arrows, Enter, Space, the digits); a page has them only while it
+// types or searches. Hover help: each row's (the field's
 // ui::help, and its range and default), keyed by row (Item::helpPart). Accessibility: a list of the rows shown, each a
 // slider, a switch or a menu with its value and actions.
 //
@@ -43,6 +47,7 @@
 
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tee::ui
@@ -173,6 +178,7 @@ namespace tee::ui
         int rowAt(funkgui::Point p) const;   // the row under p (in widget px, scrolled), -1: none
         funkgui::Rect onScreen(const funkgui::Rect& r) const noexcept;
         bool matches(int field) const;
+        bool wordsIn(const std::string& text) const;   // every word of the filter is in text, any case
         bool changed(int field) const;
         const Outline& shownOutline() const noexcept { return filtered_; }
         void rebuild();                      // the shown outline from the filter and CHANGED, then the layout
@@ -213,6 +219,7 @@ namespace tee::ui
         int pressAction_ = -1, pressPart_ = -1;   // a press on an action: its row and its place in the row
         funkgui::text::LineEdit filter_;
         bool filtering_ = false, changedOnly_ = false;
+        std::vector<std::pair<std::string, std::vector<int>>> headingsOf_;   // each heading of the outline, the fields under it
         float scroll_ = 0.0f, shownScroll_ = 0.0f, contentH_ = 0.0f;
         int focus_ = -1;                     // a row (a field's)
         int hoverRow_ = -1;
