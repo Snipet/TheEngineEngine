@@ -3080,6 +3080,54 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 00:41 UTC, the lead: THE JUDGE RULED after the red soak (X's page `docs/handoffs/x068-soak-read.md`, 7eaa6eea); X writes one change; `main` holds at 7d2d91b9.**
+What X's page showed (one figure checked by the lead in the code: `SwitchTest.cpp:41, :268, :304` judge the flips against
+`referenceBound(build, Kind::Pull)`; `TargetsTest.cpp:354` the dyno, its own script, against the tour's; `:475`, `:418`,
+`:450` the same pattern):
+- **Borrowed references.** flip (23 rows), step (10), boost-extras (2), dyno (16), short-key (12), X-001 (1) are judged
+  against another script's reference, by its event names or by time. The `none` dyno row failed for that reason, not
+  because the reference fails its own copies. Own references for all of them cost about 6 min of a process, about 1.5
+  min of soak wall.
+- **The reference against its own bound**: by event 8 of 284 windows (2.8 %) have a copy over twice the lowest; by time
+  0 of 1789; the whole run before X-068 3 of 58 sets (5 %). So "twice the lowest of five" is no worse per event.
+- **The targets** (launch-control, dog-box, wet-*, limiter-N) use their own baseline (the same timeline, the switches
+  under test off), but its car has no dog box and no traction control: the case's limiter episodes and the dog box's
+  changes into neutral do not exist in it, so by time they met a quiet stretch. Every such window passes against the
+  baseline's worst event window. Named events still over by name: the wet rolling start's 1-2 (3.59 and 4.03 against
+  1.55), limiter-1 (3.75 against 3.24), the dog box's lift, "the rest".
+- **Names the references lack** (tour and pull): pull `limiter` 562 windows (438 on the V8, whose reference upshifts
+  before its limiter), pull `shift 3-2` 259, tour `lift` 233 (on four builds the reference's lift samples belong to its
+  limiter and cut by the ownership order).
+- **Check names**: 2 records (`click` where the judge says `click-shift-cut`), both at shift 2-3 on turbo-v8-dual / pull.
+
+**THE RULING** (parts 1 and 2):
+1. A scenario judged against another script gets a reference of its OWN script (flip: the timeline with no flip
+   written; dyno; short-key; step; boost-extras; X-001). The flips', the dyno's and X-001's rows of tonight are void as
+   findings and are measured afresh.
+2. The bound is `max(2 x lowest of the copies, the copies' highest)`, every window, every basis: the reference passes
+   its own bound by construction.
+3. A name the reference lacks: (a) it has the name: by name; (b) the SCRIPT makes the event at its own time (start,
+   lift, flip): by time, the same span of the same script; (c) the RUN makes it (limiter, cut, a shift the reference did
+   not make, the dog box's neutral changes): against the reference's worst window over any of its events ("any event"),
+   in the judge's own measure. The row line names each fallback. X's proposal to match a lift across window ownership
+   is not built (next-window list, to be measured).
+4. The targets' baseline stays as it is; whether a truer twin keeps the case's car is NOT ruled (next-window list, card
+   H's rule read first). Their named events over by name are rows like any other.
+5. A `Known.h` record that names a shift event holds a failure there under either click name (`click`,
+   `click-shift-cut`): one finding, two names.
+6. Cases in the default tier for each of 2, 3, 5 and for "every nightly scenario names a reference of its own script" (a
+   table asserted complete), each red under the one-line edit that undoes it.
+7. **Before the push: the WHOLE nightly tier played locally under the new judge** (138 cases, about an hour), every row
+   over that `Known.h` lacks listed; the steward measures that list at 17 copies with controls; X writes `Known.h` from
+   the steward's counts. The soak's prediction is then a count from a full play, not a sample.
+8. The patch file on the branch, read and broken by the lead; one push with `[soak]`; `main` moves only after that soak
+   is green. The soak's reference wall becomes 5031 s plus what the own references measure (estimated 90 s).
+
+**Standing from tonight's measurements** (recorded when X writes `Known.h`): findings `exhaust+sound+voices /
+turbo-v8-dual / pull` (5 v 0) and `engine.custom+car+sound / turbo-v8-dual / pull` (10 v 0); sometimes-rows the three
+`boost+ecu` tour lifts and `boost+fuel+car / turbo-v8-dual / pull`. X's silent-records prediction was wrong on its total:
+the local run reads 139 silent of 241 played (predicted 150 to 250 of 300 to 400).
+
 **28 Nov 23:07 UTC, the lead: 13 of the 21 red rows measured at 17 copies WITH A CONTROL; four are separable; no entries yet.**
 The steward's measurements, on X's code at 7c9f9b44 (`[.boundproof]`, `[.flipproof]`; "flip all at once" and the no-flip
 controls through scratch patches that are NOT pushed: `TEE_PROBE_DT`, `TEE_PROBE_NOFLIP`). Every nominal matches the
