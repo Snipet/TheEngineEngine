@@ -1755,6 +1755,84 @@ namespace
         return 0;
     }
 
+    // Cmd/Ctrl+F from anywhere in the frame (the lead, 29 Nov, after J2's item 8): the keyboard goes to the shown
+    // inspector's search wherever the focus sits: on a rail button, on a top-bar button. Typed keys then go to the search;
+    // a second chord there selects its text, which the next key replaces (J2's FieldInspector::key). On the settings page
+    // the chord changes nothing; nor while a text field of another place types (TUNE's octane).
+    // Fails under: AppFrame::key without its Cmd/Ctrl+F branch (from SETTINGS the keys stay on the top bar), or that
+    // branch without its setFocus(-1) (the rail's or the top bar's focus kept, and the typed keys theirs), or
+    // RowsPage::focusSearch without its setFocus(0) (the page passes keys to its focus only: none).
+    VIEW_TEST(testFrameKeysFind, "frame.keys.find")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
+        AppFrame& f = *rig.frame;
+        rig.showWorkspace("engine");
+        rig.host->move(2.0f, 2.0f);
+        CHECK(f.inspectorRows() != nullptr);
+        if (f.inspectorRows() == nullptr)
+            return 0;
+        const auto search = [&]() { return f.inspectorRows()->rows().filter(); };
+        // From where the workspace's press left the focus (a rail button: focused).
+        const int at = f.focus();
+        CHECK(at >= 0);
+        rig.host->keys("ctrl+f");
+        rig.host->keys("b,o");
+        rig.host->tick(2);
+        CHECK_MSG(f.inspectorHasKeys() && f.keysToText() && search() == "bo", "focus was " + std::to_string(at) + ", search '" + search() + "'");
+        CHECK_MSG(f.focus() < 0, "the rail's focus kept: " + std::to_string(f.focus()));
+        rig.host->keys("escape,escape");
+        rig.host->tick(2);
+        CHECK_MSG(search().empty() && !f.keysToText(), "search '" + search() + "'");
+        // From the top bar's SETTINGS, focused by Tab.
+        const funkgui::Rect settings = boundsOf(*rig.host, "Settings", funkgui::A11yRole::button);
+        const funkgui::Rect s = f.stageRect();
+        rig.host->click(s.centreX(), s.centreY());   // the keys back to the frame
+        rig.host->move(2.0f, 2.0f);
+        rig.host->tick(2);
+        bool onSettings = false;
+        for (int k = 0; k < 80 && !onSettings; ++k)
+        {
+            rig.host->keys("tab");
+            onSettings = f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() });
+        }
+        CHECK_MSG(onSettings, "Tab never reached SETTINGS");
+        rig.host->keys("cmd+f");
+        rig.host->keys("t,e");
+        rig.host->tick(2);
+        CHECK_MSG(f.focus() < 0 && f.inspectorHasKeys() && search() == "te", "focus " + std::to_string(f.focus()) + ", search '" + search() + "'");
+        CHECK(!f.settingsShown());
+        // A second chord in the search: its text selected, the next key replaces it.
+        rig.host->keys("ctrl+f,m");
+        rig.host->tick(2);
+        CHECK_MSG(search() == "m", "search '" + search() + "'");
+        rig.host->keys("escape,escape");
+        rig.host->tick(2);
+        // On the settings page: nothing.
+        rig.host->click(settings.centreX(), settings.centreY());
+        rig.host->tick(2);
+        CHECK(f.settingsShown());
+        rig.host->keys("ctrl+f");
+        rig.host->tick(2);
+        CHECK(f.settingsShown() && !f.inspectorHasKeys() && !f.keysToText());
+        // A text field of another place has the keyboard (TUNE's octane, on its stage; TUNE's inspector is Rows): the chord
+        // leaves it there, its text kept and still typed; the search is not focused.
+        rig.host->click(settings.centreX(), settings.centreY());   // the settings closed
+        rig.showWorkspace("tune");
+        rig.host->tick(2);
+        CHECK_MSG(f.inspectorRows() != nullptr, "TUNE's inspector is not Rows: the case tests nothing");
+        CHECK_MSG(f.openTextEntry("") == AppFrame::Opened::typing, "TUNE's octane not typed");
+        rig.host->keys("ctrl+a");
+        rig.host->keys("9,1");
+        rig.host->keys("ctrl+f");
+        rig.host->keys("2");
+        rig.host->tick(2);
+        CHECK_MSG(f.keysToText() && !f.inspectorHasKeys() && f.textEntryText("") == "912"
+                      && (f.inspectorRows() == nullptr || f.inspectorRows()->rows().filter().empty()),
+                  "the octane lost the keyboard to Cmd/Ctrl+F: '" + f.textEntryText("") + "'");
+        rig.host->keys("escape");
+        return 0;
+    }
+
     // SETTLED (the owner's report, 29 Nov, item 9: no settled signal an agent could wait on): AppFrame::waitingOn() says
     // what the build waits on, "" when nothing; settled() is its emptiness. An edit resting before its bake, the bake at
     // work, the dyno's prediction being made, or made of an earlier build: not settled, each in words. While the window

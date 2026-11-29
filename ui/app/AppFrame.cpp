@@ -2181,6 +2181,25 @@ namespace tee::ui
                 services_.redo();
             return true;
         }
+        // Cmd/Ctrl+F from anywhere in the frame (the lead, 29 Nov, after J2's item 8): the shown inspector's search, its
+        // text selected, wherever the focus sits (a top-bar button, the stage, nothing); the page's own chord does the
+        // rest (FieldInspector::key: from typing a value it keeps the value first). Not while a text field of another
+        // place has the keyboard, nor on the settings or the chat, nor where the page is not Rows.
+        if (command && e.key == funkgui::Key::character && (e.ch == 'f' || e.ch == 'F') && !unitsPage_ && !chatOpen_)
+        {
+            funkgui::Panel* pane = inspectorPane();
+            const bool inspectorKeys = pane != nullptr && panes_->hasKeys(pane);
+            if (inspectorRows() != nullptr && pane != nullptr && (inspectorKeys || !keysToText()))
+            {
+                if (!inspectorKeys)
+                {
+                    setFocus(-1);
+                    panes_->giveKeys(pane);
+                }
+                if (inspectorRows()->focusSearch())
+                    return true;
+            }
+        }
         // On the settings page while it scrolls, a stop out of the room is brought in whole before a key reaches it: Tab's
         // next stop (so the board's own Tab finds it shown: a list shows its focused row), or the stop focused when the
         // page was wheeled away from it (it keeps the focus, unseen, and no unit is changed out of sight).
