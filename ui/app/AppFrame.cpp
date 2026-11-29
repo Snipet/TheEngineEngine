@@ -886,6 +886,127 @@ namespace tee::ui
         dirty_ = true;
     }
 
+    namespace
+    {
+        // The keyboard's focus followed down from a Panel: the item holding it takes every key (a text field typing, a
+        // dialog open), or the Panel the keys go on to does. The frame's one rule (keysToText).
+        bool keysToTextIn(const funkgui::Panel* p, int depth = 0)
+        {
+            if (p == nullptr || depth > 16)
+                return false;
+            if (const auto* board = dynamic_cast<const Board*>(p))
+            {
+                if (board->focus() >= 0 && board->item(board->focus()).takesAllKeys())
+                    return true;
+                return keysToTextIn(board->innerPanel(), depth + 1);
+            }
+            if (const auto* page = dynamic_cast<const GuiPanel*>(p))
+                return page->focus() >= 0 && page->focus() < static_cast<int>(page->items().size())
+                       && page->items()[static_cast<std::size_t>(page->focus())]->takesAllKeys();
+            if (const auto* panes = dynamic_cast<const Panes*>(p))
+                return keysToTextIn(panes->keysPane(), depth + 1);
+            return false;
+        }
+    }
+
+    namespace
+    {
+        void pressAt(AppFrame& f, float x, float y)
+        {
+            funkgui::PointerEvent e;
+            e.x = x;
+            e.y = y;
+            f.pointerMove(e);
+            f.pointerDown(e);
+            f.pointerUp(e);
+        }
+    }
+
+    const char* AppFrame::openedWords(Opened o)
+    {
+        switch (o)
+        {
+            case Opened::typing: return "typing";
+            case Opened::none: return "no such entry on the page shown";
+            case Opened::outOfView: return "its row is not in view and the wheel did not bring it";
+            case Opened::notTyping: return "pressed, but the keyboard is not with a text field";
+        }
+        return "?";
+    }
+
+    AppFrame::Opened AppFrame::openTextEntry(const std::string& title)
+    {
+        std::vector<funkgui::A11yItem> items;
+        accessibility(items);
+        for (const funkgui::A11yItem& it : items)
+            if (it.title == title && it.role == funkgui::a11yrole::editableText && !it.bounds.isEmpty())
+            {
+                pressAt(*this, it.bounds.centreX(), it.bounds.centreY());
+                return keysToText() ? Opened::typing : Opened::notTyping;
+            }
+        return Opened::none;
+    }
+
+    AppFrame::Opened AppFrame::openInspectorValue(const std::string& path)
+    {
+        RowsPage* rows = inspectorRows();
+        const int f = doc_.find(path);
+        funkgui::Rect row, value;
+        if (rows == nullptr || f < 0
+            || std::find(rows->fields().begin(), rows->fields().end(), f) == rows->fields().end())
+            return Opened::none;
+        // Its row into view as a person brings it: the wheel over the inspector, a notch at a time, the rows' own ease
+        // let settle between notches (they draw where the eased scroll is).
+        const funkgui::Rect room = inspectorRect();
+        const auto whole = [&] {
+            return rows->rows().fieldRect(f, row, value) && value.y >= room.y && value.bottom() <= room.bottom();
+        };
+        for (int notch = 0; notch < 200 && !whole(); ++notch)
+        {
+            rows->rows().fieldRect(f, row, value);
+            funkgui::WheelEvent w;
+            w.x = room.centreX();
+            w.y = room.centreY();
+            w.dy = row.y < room.y ? 1.0f : -1.0f;   // positive: wheel up, the page down to what is above
+            const float before = rows->rows().scroll();
+            wheel(w);
+            rows->tick(1.0f);
+            if (rows->rows().scroll() == before)
+                break;   // at an end: it moves no further
+        }
+        if (!whole())
+            return Opened::outOfView;
+        pressAt(*this, value.centreX(), value.centreY());
+        return keysToText() ? Opened::typing : Opened::notTyping;
+    }
+
+    AppFrame::Opened AppFrame::openInspectorSearch()
+    {
+        const RowsPage* rows = inspectorRows();
+        if (rows == nullptr || rows->rows().filterRect().isEmpty())
+            return Opened::none;
+        const funkgui::Rect r = rows->rows().filterRect();
+        pressAt(*this, r.centreX(), r.centreY());
+        return keysToText() ? Opened::typing : Opened::notTyping;
+    }
+
+    std::string AppFrame::textEntryText(const std::string& title) const
+    {
+        std::vector<funkgui::A11yItem> items;
+        accessibility(items);
+        for (const funkgui::A11yItem& it : items)
+            if (it.title == title && it.role == funkgui::a11yrole::editableText)
+                return it.value;
+        return {};
+    }
+
+    bool AppFrame::keysToText() const
+    {
+        if (askOpen() || keyDialogOpen())
+            return true;
+        return keysToTextIn(this);
+    }
+
     void AppFrame::remakeInspectorKeepingPage()
     {
         const std::string title = inspectorTitle(page_);
