@@ -549,7 +549,23 @@ namespace tee::ui::engine
                 out += pages::result("Counted as a four-stroke", litresText(z.fourStroke, ci));
                 return out;
             }
-            out += pages::result("Displacement", litresText(z.total, ci));
+            if (z.byBoreStroke)
+                out += pages::result("Displacement", litresText(z.total, ci));   // worked out: the headline
+            else
+            {
+                // Displacement is the dial above: no second row of that name (the lead, 29 Nov). Only what the dial does
+                // not say: what it runs as when the hold moved it, else the other unit.
+                if (std::isfinite(z.dial) && std::fabs(z.dial - z.total) > 0.5e-6)
+                    out += pages::result("Runs as", litresText(z.total, ci));
+                else if (ci)
+                    out += pages::result("In litres", litresText(z.total, false));
+                else
+                {
+                    char c[48];
+                    std::snprintf(c, sizeof c, "%.0f cc", z.total * 1.0e6);
+                    out += pages::result("In cc", c);
+                }
+            }
             char each[48];
             std::snprintf(each, sizeof each, "%.0f cc", z.swept * 1.0e6);
             out += pages::result(z.count == 1 ? "The cylinder" : "A cylinder", each);
@@ -598,8 +614,8 @@ namespace tee::ui::engine
             e.before.push_back(pages::action("toCustom", "MY OWN ENGINE", s.custom,
                                              help(s.custom ? "Your own cylinders, banks and crank, its bore and stroke."
                                                            : customWords(doc, Said::does))));
-            e.before.push_back(pages::words(s.custom ? "Your own engine, based on the layout below."
-                                                     : "A layout from the list, sized by its displacement."));
+            // one line at the small frame (the lead, 29 Nov: a wrapped note pushed SIZE's results under the fold)
+            e.before.push_back(pages::words(s.custom ? "Your own, on the layout below." : "One of the 17 listed layouts."));
             if (const std::string warn = s.custom ? presetWords(doc, Said::warns) : customWords(doc, Said::warns); !warn.empty())
                 e.before.push_back(pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
             secs.push_back(e);

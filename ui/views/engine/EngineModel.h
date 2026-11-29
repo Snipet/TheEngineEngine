@@ -201,6 +201,7 @@ namespace tee::ui::engine
         double total = kNaN;        // m^3: the headline: count x swept (a rotary: rotors x chamber, the makers' way)
         double fourStroke = kNaN;   // m^3: a rotary counted as a four-stroke (two chambers a rotor); else total
         double bore = kNaN, stroke = kNaN;   // m, as the model works them (NaN for a rotary)
+        double dial = kNaN;         // m^3: the Displacement dial when it is the input (sized by the dials), else NaN
         bool known() const noexcept { return std::isfinite(total) && total > 0.0; }
     };
     EngineSize sizeOf(const FieldDoc& doc);

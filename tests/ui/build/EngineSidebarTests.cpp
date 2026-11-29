@@ -408,6 +408,13 @@ namespace
         f.show(f.find("engine"));
         f.selection().clear();
         rig.host->tick(5);
+        // Displacement is the dial in a listed layout: no result row of that name, only what the dial does not say
+        // (the lead, 29 Nov). Fails under: sizeResults giving its "Displacement" row whatever the input.
+        {
+            const std::string whole = f.workspace(f.shown()).inspectorPage();
+            CHECK_MSG(whole.find("result \"Displacement\"") == std::string::npos, "a second Displacement row on the list's page");
+            CHECK_MSG(whole.find("result \"In cc\" \"2000 cc\"") != std::string::npos, "no cc row");
+        }
         const std::vector<double> before = values(doc);
         const std::uint64_t step0 = rig.build->undoStep();
         CHECK_MSG(f.inspectorAction("toCustom"), "MY OWN ENGINE did nothing");

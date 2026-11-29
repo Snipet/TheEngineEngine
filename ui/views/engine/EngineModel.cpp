@@ -534,6 +534,7 @@ namespace tee::ui::engine
         else if (std::isfinite(litres) && nSize > 0)
         {
             z.swept = held(litres * 0.001 / nSize);
+            z.dial = disp;
             const double k = fieldValue(doc, EF::boreStroke);
             bs = std::isfinite(k) && k > 0.0 ? std::clamp(k, 0.5, 2.0) : 1.0;
         }
