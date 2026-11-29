@@ -634,6 +634,13 @@ TEST_CASE("switching the listener: the new one fades in over 10 ms, no step at i
     // lines and from its own limiter at rest; at full gain at once that onset is a step. It fades in over 10 ms (a half
     // cosine): its first half millisecond stays under a tenth of where it stands 20 to 40 ms on. Without the fade (the
     // one line that starts it, swF = 0 at the switch, taken out) the onset leaves at full gain and this case fails
+    {
+        // a run that starts in Places is not a switch: nothing fades (its first part is what it was before the fade)
+        Rig fresh;
+        fresh.set("ss.model", 1);
+        fresh.play(16.0 / kRate);
+        CHECK(fresh.get("ln.swF") == 1.0);
+    }
     Rig rig;
     rig.set("ss.model", 1);
     rig.set("ss.camera", 1);

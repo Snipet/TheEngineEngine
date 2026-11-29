@@ -169,6 +169,20 @@ Since 29 Nov (X-065, the owner's choice B; docs/plan/x065-limiter.md) two things
   sample (which flattened the rotary's port fronts at 0.70: X-065). No sample leaves over 0.7, as before; the release
   is the same 250 ms. Model 1's whole output is 2 ms later than before, at every camera; model 0 is untouched.
   `tel.sound.limiter` leads what is heard by those 2 ms.
+- **The listener switched fades in over 10 ms** (a half cosine, from `block()`'s switch branch, in both finish paths).
+  - Why: the two listeners share the limiter's gain. On a switch it is set to 1 in both directions (`laClear`), so the
+    new listener starts from its own limiter at rest. It also starts from silence in its lines. At full gain at once,
+    that onset was a step: X-065's flip row, Places to the Reference on the V8, read 3.68 against 2.24. On main it was
+    hidden by accident: Places at the Tailpipe left the shared gain deep, and the Reference came up under it over 250 ms.
+    With the fade, the row reads 2.16, main's own figure and instant.
+  - The other direction: into Places the first sound is the paths' arrival (13 ms on at Rear; 2 ms more for the
+    look-ahead), after the fade has run. That flip reads 1.71 on main and here, so the case covers Places to the
+    Reference only.
+  - The null: the factor is exactly 1 when nothing fades. The run's own start is not a switch (nothing has sounded
+    yet), so a run that never switches is bit for bit what it was, in both models: a Places run from the start is
+    identical to the tree before the fade, and a Reference run to main.
+  - A switch during a fade starts the fade again from 0. The new listener starts from silence in its lines anyway, so
+    nothing it says is cut. A switch in the run's first part, before anything has sounded, does not fade.
 
 ## The ground's comb (the "fixed mode near 2.3 kHz")
 

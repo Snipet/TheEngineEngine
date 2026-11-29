@@ -194,6 +194,7 @@ module Listen
     // row, 29 Nov). 1 when no switch is fading; never below 1 in a run that does not switch (model 0 bit-exact)
     float swF;
     float swStep;
+    int sounded;        // a part has left since setup (a switch before that is the run's start, not faded)
     float prePeak;      // the largest sample before the limiter (since setup: for measuring)
     int ceilingParts;   // parts in which the ceiling bent a sample, counted
     float exLoud;       // the exhaust's computed level (loudness), as a gain against the V8's, and what it was computed for
@@ -342,6 +343,7 @@ module Listen
         camStage = -1.0f;
         swF = 1.0f;
         swStep = 1.0f / (0.01f * rate);
+        sounded = 0;
         loudSig = -1.0f;
         driveHeld = 100000;
         axleHeld = 100000;
@@ -592,8 +594,10 @@ module Listen
             boom.clear();
             plc.clear();
             tankWall.clear();
+            // (laClear sets the shared limiter's gain to 1, in both directions: the new listener starts from its own
+            // limiter at rest, not under the gain the other left; the fade below is what keeps that onset clean)
             laClear();
-            swF = 0.0f;
+            swF = sounded != 0 ? 0.0f : 1.0f;
             rS = -1.0f;
         }
         if (model != 0)
@@ -767,6 +771,7 @@ module Listen
             right[at + i] += (R < 0.0f ? -yR : yR) * fg;
             peakOut = fmaxf(peakOut, fmaxf(yL, yR));
         }
+        sounded = 1;
     }
 
     // ---- model 1 (package L): the sources in their places, a listener, the cabin, the places, the level ----
@@ -1210,6 +1215,7 @@ module Listen
             right[at + i] += (R < 0.0f ? -yR : yR) * fg;
             peakOut = fmaxf(peakOut, fmaxf(yL, yR));
         }
+        sounded = 1;
         ceilingParts += bent;
     }
 
