@@ -175,9 +175,12 @@ Since 29 Nov (X-065, the owner's choice B; docs/plan/x065-limiter.md) two things
     that onset was a step: X-065's flip row, Places to the Reference on the V8, read 3.68 against 2.24. On main it was
     hidden by accident: Places at the Tailpipe left the shared gain deep, and the Reference came up under it over 250 ms.
     With the fade, the row reads 2.16, main's own figure and instant.
-  - The other direction: into Places the first sound is the paths' arrival (13 ms on at Rear; 2 ms more for the
-    look-ahead), after the fade has run. That flip reads 1.71 on main and here, so the case covers Places to the
-    Reference only.
+  - The other direction: into Places the first sound is the paths' arrival plus the 2 ms look-ahead. At Rear that is
+    13 ms on, after the fade has run (that flip reads 1.71 on main and here). At the Tailpipe camera, the default, the
+    nearest path is half a metre, so the first sound leaves 3.8 ms on, inside the fade, a third of the way up. The
+    case covers both: Places to the Reference, and the Reference to Places at the Tailpipe.
+  - Listen's `peakOut` (the largest sample out, read by no telemetry field) is taken before the fade, so for 10 ms
+    after a switch it can stand over what left. Harmless.
   - The null: the factor is exactly 1 when nothing fades. The run's own start is not a switch (nothing has sounded
     yet), so a run that never switches is bit for bit what it was, in both models: a Places run from the start is
     identical to the tree before the fade, and a Reference run to main.

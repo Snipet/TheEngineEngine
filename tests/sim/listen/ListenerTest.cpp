@@ -679,4 +679,30 @@ TEST_CASE("switching the listener: the new one fades in over 10 ms, no step at i
         CHECK(onset < 0.1f * later);
         rig.play(0.3);
     }
+    // and back into Places at the Tailpipe camera, the default: its nearest path is half a metre (1.5 ms) and the
+    // look-ahead 2 ms, so its first sound leaves inside the 10 ms fade, a third of the way up; without the fade on
+    // Places' path it leaves at full gain (the lead's break, 29 Nov: then this check fails)
+    rig.set("ss.camera", 0);
+    rig.set("ss.model", 1);
+    {
+        const std::size_t at = rig.left().size();
+        rig.play(0.08);
+        const auto& y = rig.left();
+        std::size_t first = at;
+        while (first < y.size() && std::fabs(y[first]) < 1e-6f)
+            ++first;
+        REQUIRE(first < at + std::size_t(0.01 * kRate));
+        auto peak = [&](std::size_t a, std::size_t b) {
+            float m = 0.0f;
+            for (std::size_t i = a; i < b; ++i)
+                m = std::max(m, std::max(std::fabs(y[i]), std::fabs(rig.right()[i])));
+            return m;
+        };
+        const float onset = peak(first, first + std::size_t(0.0005 * kRate));
+        const float later = peak(first + std::size_t(0.02 * kRate), first + std::size_t(0.04 * kRate));
+        std::printf("the switch into Places at the Tailpipe: first sound %.2f ms after it, %.4f in its first 0.5 ms, %.4f "
+                    "20 to 40 ms on\n", double(first - at) / kRate * 1000.0, onset, later);
+        REQUIRE(later > 0.0f);
+        CHECK(onset < 0.5f * later);
+    }
 }
