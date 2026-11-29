@@ -198,6 +198,9 @@ namespace tee::ui
         scope_ = scope != nullptr ? scope : ownScope_.get();
         ctx_ = std::make_unique<WorkspaceContext>(WorkspaceContext{ doc_, telemetry_, *scope_, *dyno_, units_, selection_,
                                                                     services_.app, &services_ });
+        ctx_->ask = [this](std::string q, std::string yes, std::string no) {
+            return ask(std::move(q), std::move(yes), std::move(no));   // a workspace's question (GARAGE's load)
+        };
         panes_ = std::make_unique<Panes>(this->width(), this->height());
 
         // The top bar.

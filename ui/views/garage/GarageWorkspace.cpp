@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -126,14 +127,7 @@ namespace tee::ui
         back_ = &make<Button>("BACK TO BUILDS", [this] { compareWith({}); });
 
         std::string error;
-        loadWhole_ = &make<Button>("LOAD BUILD", [this] {
-            std::string e;
-            const BuildSummary* b = find(chosen_);
-            const Part part = b != nullptr ? b->part : Part::whole;
-            act(part == Part::engine ? "Put the engine in" : part == Part::car ? "Put the engine in the car"
-                : part == Part::tune ? "Tried the tune" : "Loaded",
-                lib_->load(chosen_, part, e), e);
-        });
+        loadWhole_ = &make<Button>("LOAD BUILD", [this] { loadChosen(); });
         loadEngine_ = &make<Button>("ITS ENGINE", [this] {
             std::string e;
             act("Put its engine in this car:", lib_->load(chosen_, Part::engine, e), e);
@@ -327,6 +321,31 @@ namespace tee::ui
         relayout();
     }
 
+    void GarageWorkspace::loadChosen()
+    {
+        const BuildSummary* b = find(chosen_);
+        const Part part = b != nullptr ? b->part : Part::whole;
+        if (part == Part::whole && lib_->unsaved() && ctx_.ask)
+        {
+            if (loadAsked_.valid())
+                return;                                     // one question at a time
+            loadAskedId_ = chosen_;
+            const std::string name = b != nullptr ? b->name : chosen_;
+            loadAsked_ = ctx_.ask("Load \"" + name + "\" in place of this build? Its unsaved changes would be lost.",
+                                  "Load", "Keep");
+            return;
+        }
+        loadNow(chosen_, part);
+    }
+
+    void GarageWorkspace::loadNow(const std::string& id, Part part)
+    {
+        std::string e;
+        const bool ok = lib_->load(id, part, e);
+        act(part == Part::engine ? "Put the engine in" : part == Part::car ? "Put the engine in the car"
+            : part == Part::tune ? "Tried the tune" : "Loaded", ok, e);
+    }
+
     void GarageWorkspace::act(const char* what, bool ok, const std::string& error)
     {
         const BuildSummary* b = find(chosen_);
@@ -438,6 +457,22 @@ namespace tee::ui
     // ---- time -------------------------------------------------------------------------------------------------------
     void GarageWorkspace::step(float dt)
     {
+        // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
+        if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        {
+            const bool load = loadAsked_.get();
+            if (load)
+            {
+                chosen_ = loadAskedId_;
+                loadNow(loadAskedId_, Part::whole);
+            }
+            else
+            {
+                message_ = "Kept this build: nothing was loaded.";
+                messageBad_ = false;
+                relayout();
+            }
+        }
         // The application's library, once the frame has been given it (AppFrame::setLibrary comes after the
         // workspaces are made): it takes the place of our own from then on. The frame ticks it.
         if (ctx_.library != nullptr && lib_ != ctx_.library)

@@ -25,6 +25,7 @@
 #include "views/scope/ScopePlot.h"
 
 #include <array>
+#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -54,6 +55,8 @@ namespace tee::ui
         // The cards shown, in order: indexes into library().builds().
         const std::vector<int>& shown() const noexcept { return shown_; }
         const std::string& chosen() const noexcept { return chosen_; }
+        // A load's question to the owner is open (LOAD BUILD over unsaved changes), not yet answered.
+        bool loadAsking() const noexcept { return loadAsked_.valid(); }
         void choose(const std::string& id);
         void setSearch(const std::string& text);
         void setSort(Sort s);
@@ -81,6 +84,13 @@ namespace tee::ui
         void refilter();
         void refreshCompare();
         void act(const char* what, bool ok, const std::string& error);
+        // LOAD BUILD: a whole build over unsaved changes asks first (the frame's question, LOAD or KEEP: the owner's
+        // report, 29 Nov, 4.6), as Claude's load does; a part (its engine, its car, its tune) is one undo step, never
+        // asked. The answer is read in step().
+        void loadChosen();
+        void loadNow(const std::string& id, garage::Part part);
+        std::future<bool> loadAsked_;
+        std::string loadAskedId_;
         void relayout();
         int columns() const noexcept;
         float contentHeight() const noexcept;
