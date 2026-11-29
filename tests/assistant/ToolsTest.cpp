@@ -814,6 +814,27 @@ TEST_CASE("assistant: set_fields sets an array of numbers from its first element
     CHECK(low.value["error"].get<std::string>().find("car.ratio[1]") != std::string::npos);
     CHECK(rig.build().get("spec.car.ratio", 0) == before[0].get<double>());
     CHECK(rig.build().get(fields[0].first->path) == other);
+    // exactly as many as it holds: taken, and every element reads back (a check of size >= count would refuse it)
+    json full = json::array();
+    for (std::size_t i = 0; i < count; ++i)
+        full.push_back(4.0 - 0.2 * static_cast<double>(i));   // 18 elements stay inside 0.3 to 20
+    const Result whole = rig.call("set_fields", {{"changes", {{{"path", "car.ratio"}, {"value", full}}}}});
+    INFO(whole.text());
+    REQUIRE_FALSE(whole.isError);
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        INFO("element " << i);
+        CHECK(std::abs(rig.build().get("spec.car.ratio", i) - full[i].get<double>()) < 1e-5);
+    }
+    CHECK(whole.value["changed"][0]["after"].size() == count);
+    // each change says its field's unit or quantity beside the numbers, as describe_field does
+    {
+        const json& one = whole.value["changed"][0];
+        CHECK((one.value("quantity", std::string()) == described.value.value("quantity", std::string())));
+        CHECK((one.value("unit", std::string()) == described.value.value("unit", std::string())));
+        CHECK((one.contains("quantity") || one.contains("unit")));
+    }
+    REQUIRE(rig.build().undo());
     // more elements than it holds, none, or not a list: refused
     json tooMany = json::array();
     for (std::size_t i = 0; i <= count; ++i)

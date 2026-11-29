@@ -11,6 +11,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <stdexcept>
 #include <vector>
 
@@ -379,7 +380,20 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
         const std::string said = init["result"].value("instructions", std::string());
         INFO(said);
         CHECK(said.find("Undo") != std::string::npos);
-        CHECK(said.find("card") == std::string::npos);
+        // as a word ("card", "cards", "Card"), not as letters inside one ("discards")
+        const auto letter = [](char ch) { return std::isalpha(static_cast<unsigned char>(ch)) != 0; };
+        std::string lower = said;
+        for (char& ch : lower)
+            ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        bool word = false;
+        for (std::size_t at = lower.find("card"); at != std::string::npos; at = lower.find("card", at + 1))
+        {
+            std::size_t end = at + 4;
+            if (end < lower.size() && lower[end] == 's')
+                ++end;
+            word = word || ((at == 0 || !letter(lower[at - 1])) && (end == lower.size() || !letter(lower[end])));
+        }
+        CHECK_FALSE(word);
     }
     bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
 
