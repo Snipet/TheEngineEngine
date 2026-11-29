@@ -25,9 +25,14 @@ nightly near the bound", which were both refused.
      "not made by" the change.
    - **The rate moved:** a finding, numbered, with the change that made it (X-065's two read 0 of 17 before and 3 of
      17 after).
-4. **When it applies.** A soak can go newly red only when the sim tree changes, and the sim tree changes only in a
-   window. So after each window's bake, the first soak's new reds are measured this way before the window is called
-   closed.
+4. **When it applies.** A soak can go newly red in two ways.
+   - **The sim tree changes**, which happens only in a window. After each window's bake, the first soak's new reds are
+     measured this way (rules 2 and 3, two trees) before the window is called closed.
+   - **The judge changes**, with the sim unchanged, as on 28 Nov, when the restated judge's first soak went red in 21
+     rows. Two trees cannot separate that, so before such a change is pushed:
+     - the whole nightly tier is played locally under the new judge;
+     - each row over that Known.h lacks is measured against its control (item 7) and written into Known.h by that rule;
+     - `main` moves only after a soak under the new judge is green.
 5. **A "17 draws" figure names the tool that drew it.** Different tools measure different things under the same word
    (below).
 6. **A silent record nominates a cure exactly as a red row nominates a finding** (the lead's ruling, 28 Nov 21:26). A
@@ -38,6 +43,64 @@ nightly near the bound", which were both refused.
    that fell silent are the candidates for "cured", measured at 17 copies, not announced.
    A night's total, from the soak's test log (each nightly case prints its own line):
    `grep -h '^known records silent' LastTest.log | awk '{n += $4; m += $6} END {print n " of " m " played"}'`
+7. **Every 17-copy measurement carries its control** (the lead's rule, 28 Nov 23:07). The control is the same 17 nudges
+   with nothing switched on, or with no flip. A measurement states both counts and the two-sided Fisher p.
+   - **A finding** is separable from its control (p under 0.05), or has its median over the bound.
+   - **A sometimes-row** is over at the nominal draw and not separable.
+   - **A row whose control itself goes over** is read against the control's rate, and the bound for that window goes
+     back to X.
+   - **A control can itself go over in a window of a bang** (the lead's ruling, 29 Nov 03:58 and 04:00). Five copies
+     under-sample a bang's spread. Measured on 29 Nov, the steward's 17 copies of each targets baseline's own script
+     against its five-copy bound:
+     - the dog box's cut and its 2-1 blip: 3 of 17 (5.56 and 5.16 against 5.12; 4.23 against 4.19);
+     - wet-traction-on's cut: 2 of 17 (2.05 and 2.02 against 2.00).
+     In each, the excess was over by 0.8 % to 8.6 %, every dT 0 was under, and the bound there was twice the lowest of
+     the five copies (not "(raised)"). A row there is read against these floors (3 of 17 and 2 of 17), not against
+     zero. The other four baselines' controls read 0 of 17: limiter-1, both wet rolling starts and launch-control,
+     medians 0.63 to 0.75 of the bound.
+   - The lead's stop line of 02:55, "every control at 0 or 1 of 17", was withdrawn at 03:58: it was the wrong test of
+     the construction, and the test that stands is this rule.
+   - **Not ruled, not built** (the next window's list): whether a bound drawn from the copies' median, or from more
+     copies, would serve a bang's windows better.
+
+## The bound (X-068, restated 29 Nov: the lead's rulings of 00:01 and 00:39; combo::windowBound)
+
+- **The reference plays the case's own script.** Each scenario label names the script its reference must play
+  (combo::scenarioScript). report() fails a row judged against a reference of another script, and a label no table
+  entry names, in every tier, so a new scenario cannot borrow a reference silently.
+  - The generator's and the corpus's tour, pull, launch and cold use their own scenario.
+  - The targets use their own baseline: the same timeline with the switches under test off (combo::baselineCopy), with
+    ecu.pops 0.3 for a cut that sends fuel to the pipe. Since the lead's ruling of 29 Nov 02:55 it is drawn as every
+    reference is: five copies at the standard nudges, the bound below. It replaced one run, and for a bang the largest
+    of three copies 0.01 K apart, which its own script nudged by 0.15 K went over in 9 and 10 of 17.
+  - The flip, dyno, short-key, step, boost-extras, X-001 and X-007 scenarios each have a reference of their own
+    timeline, every switch off.
+- **The form:** max(twice the lowest of the reference's copies, their highest), so the reference passes its own bound
+  by construction (combo::copyBound).
+  - A copy with none measured (an excess of -1) has no say: the bound is drawn from the copies that have the figure.
+  - The reference line says "(from N copies)" where that is fewer than all, and "(raised)" where the highest copy set
+    the bound.
+- **The basis, by the kind of event:**
+  - by NAME: the reference has an event of that name;
+  - by TIME: the reference lacks the name and the SCRIPT makes the event at its own time (the start, a lift, a flip).
+    The bound is read from the reference's worst step over the same span;
+  - against ANY EVENT: the reference lacks the name and the RUN makes it (a limiter, a cut, a shift the reference did
+    not make, a box's change into neutral). The bound is the reference's worst window over any of its events;
+  - by the WHOLE RUN: only for a reference with no events.
+- Each row's line names every fallback it used ("fallback by time", "fallback to any event", "fallback to the whole
+  run"). Each failure names its basis.
+- **The soak's reference wall: 5154 s.** It is built up as follows:
+  - 5031 s before the own references: the lead's figure (28 Nov), 4251 s plus the 780 s accepted for X-068. The
+    steward's reading of the first soak under it was +265 s over that.
+  - +100 s for the own references (29 Nov, the 4-core container at 4 jobs):
+    - The 51 nightly cases with an own reference (the flips, the steps and the targets) took 1107 process-seconds
+      cold, on a fresh reference store.
+    - Played again on the store that run filled, they took 799 s: the same rows, byte for byte apart from "% core".
+    - So the own references cost 308 process-seconds, about 100 s at the soak's 3 jobs. The ruling's estimate was 90 s.
+  - +23 s for the targets' five copies (the ruling of 02:55):
+    - The 10 targets cases took 263 process-seconds on the old baselines and 332 on the new, quietly, each on a fresh
+      store.
+    - So the five copies cost 69 process-seconds, about 23 s at 3 jobs.
 
 ## The script: scripts/combo-spread.sh (the judge's own measure, two trees, one table)
 
@@ -90,12 +153,13 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
   build-dev/bin/tee-tests-combo "[.boundproof]"
 ```
 
-- It prints the reference's whole-run bound (twice the lowest of its five copies), then a `window | dT | event | excess
-  | at | over/under | bound | basis | check` line per event per copy (check: the failure an over window made, `click` or
-  `click-shift-cut`): since X-068 each window is judged against its own bound,
-  twice the reference's excess at the same event (basis `event`), by time where the reference has no event of that
-  name (`time`), or the whole run where neither (`whole run`). A row's rate is the number of its event's `over` lines
-  out of 17.
+- It prints the reference's whole-run bound, then a `window | dT | event | excess | at | over/under | bound | basis |
+  check | raised` line per event per copy.
+  - The check is the failure an over window made, `click` or `click-shift-cut` (`-` from `[.flipproof]`).
+  - The last field is `raised` where the reference's highest copy set that window's bound, else `-`.
+- Each window is judged against its own bound, max(twice the lowest of the reference's copies, their highest), above.
+  The basis is `event`, `time`, `any event` or `whole run`.
+- A row's rate is the number of its event's `over` lines out of 17.
 - A flip row (scenario `flip`) uses `FLIPPROOF="<switch index> <archetype>"` with the same `BOUNDPROOF_DT`
   (tests/sim/combo/SwitchTest.cpp).
 - scripts/combo-spread.sh does the two runs and the count together (above).
@@ -105,8 +169,8 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
 - The soak tier keeps its test log every night (the artifact tests-linux-x64-soak, seven days). Its LastTest.log holds
   every row's `combo |` line, green or not.
 - Each line ends with `excess E of B`, the row's worst excess over its firing periods against its bound; since X-068
-  the window nearest its own bound and that window's bound, followed by `| fallback by time` or `| fallback to the
-  whole run` where a window had no reference event of its name.
+  the window nearest its own bound and that window's bound, followed by `| fallback by time`, `| fallback to
+  any event` or `| fallback to the whole run` where a window had no reference event of its name.
 - That worst excess is the row's worst WINDOW, while Known.h matches per EVENT. So a known row can read over its bound
   here and still be "ok (known findings only)".
 

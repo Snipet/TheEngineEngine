@@ -35,35 +35,25 @@ namespace
         return t;
     }
 
-    // The reference's own largest step through the same scenario with the targeted switches off (`make(false)`): the
-    // click bound's baseline for a targeted run.
-    // The reference's own bound from one run of it, per event (X-068: like for like, as every combo case's)
+    // A targeted case's reference: its own timeline with the switches under test off (`make(false)`), five copies at the
+    // standard nudges, bounded in the max form per event, by time and for any event, as every reference is (the lead's
+    // ruling, 29 Nov 02:55: one construction for every reference; combo::baselineCopy). It replaced one run, and for a
+    // bang the largest of three copies 0.01 K apart halved, which its own script nudged by 0.15 K went over in 9 and 10
+    // of 17 (the steward, 02:54).
     template <class Make>
-    ReferenceBound baseline(Make make, const Times& tm)
+    const ReferenceBound& baseline(Make make, const Times& tm, const std::string& script)
     {
-        std::vector<tee::test::Run> runs;
-        runs.push_back(make(false).run(tm.end));
-        return boundFromRuns(std::move(runs), tm, archetype("v8"), false, 1.0);
+        return ownReference("the targets' baseline: " + script, archetype("v8"),
+                            baselineCopy([make] { return make(false); }, tm, false), script);
     }
 
     // For a cut that sends fuel to the pipe (a spark cut, a dog box's shift cut, traction control's cut on the new ECU):
-    // the bang's bound is the reference's own limiter with its pops at their default (0.3) through the same scenario
-    // (the lead's ruling with card H, 15:26). One run of it is no bound: the reference's largest step there ranged 11.9
-    // to 20.5 over six copies 0.01 K apart in the air (measured 16:40; Q's rule, docs/measurements/q-rule.md: judge a
-    // chaotic engine against an ensemble). So: the largest of three such copies. judge() bounds at twice its refStep.
+    // the same, with the reference's pops at their default, 0.3 (the lead's ruling with card H, 15:26)
     template <class Make>
-    ReferenceBound bangBaseline(Make make, const Times& tm)
+    const ReferenceBound& bangBaseline(Make make, const Times& tm, const std::string& script)
     {
-        std::vector<tee::test::Run> runs;
-        for (double dT : {0.0, 0.01, 0.02})
-        {
-            tee::test::Scenario s = make(false);
-            s.at(0.0).spec("ecu.pops", 0.3).spec("env.temperature", 293.15 + dT);
-            runs.push_back(s.run(tm.end));
-        }
-        // the bang's excess bound as its step's: the largest of the copies, per event and by time alike (judge doubles
-        // what it is given, so each is halved)
-        return boundFromRuns(std::move(runs), tm, archetype("v8"), true, 0.5);
+        return ownReference("the targets' baseline with pops 0.3: " + script, archetype("v8"),
+                            baselineCopy([make] { return make(false); }, tm, true), script);
     }
 
     // the share of [from, to] for which a telemetry bit is set
@@ -88,24 +78,39 @@ TEST_CASE("targets: the new turbo with either ECU makes boost; anti-lag and nitr
     for (int ecu : {0, 1})
     {
         INFO("ecu.model " << ecu);
-        Times tm = runningTimes(13.0);
-        tm.driveFrom = 3.3;
-        tm.driveTo = 11.0;
-        tee::test::Scenario s = started("turbo-six");
-        s.at(0.0).spec("boost.model", 1).spec("ecu.model", ecu).spec("ecu.nitrous.on", 1).spec("boost.nitrousShot", 50000);
-        s.at(3.0).shiftUp();
-        s.at(3.3).throttle(1.0).ramp(0.2);
-        s.at(5.5).shiftUp();
-        s.at(6.0).spec("ecu.antiLag.on", 1).spec("boost.antiLag", 1);
-        s.at(7.0).buttons(4);   // BTN_NITROUS, in second
-        s.at(8.0).shiftUp();
-        s.at(8.5).spec("ecu.antiLag.on", 0).spec("boost.antiLag", 0);
-        s.at(9.0).buttons(0);
-        s.at(10.0).throttle(0.0).ramp(0.05);   // a lift with the turbo up: the blow-off
-        s.at(10.6).throttle(1.0).ramp(0.1);
-        s.at(11.0).throttle(0.0).ramp(0.05);
-        const tee::test::Run r = s.run(tm.end);
-        Verdict v = judge(r, tm, archetype("turbo-six"), true, referenceBound("turbo-six", Kind::Pull));
+        // the timeline: the turbo and its extras switched (the case), or the same controls with every switch off and no
+        // extra written (its own reference: the lead's ruling, 29 Nov 00:01)
+        const auto timeline = [](bool extras, int withEcu, double dT, Times& t0) {
+            t0 = runningTimes(13.0);
+            t0.driveFrom = 3.3;
+            t0.driveTo = 11.0;
+            tee::test::Scenario s = started("turbo-six");
+            s.at(0.0).spec("env.temperature", 293.15 + dT);
+            if (extras)
+                s.spec("boost.model", 1).spec("ecu.model", withEcu).spec("ecu.nitrous.on", 1).spec("boost.nitrousShot", 50000);
+            else
+                everySwitchOff(s);
+            s.at(3.0).shiftUp();
+            s.at(3.3).throttle(1.0).ramp(0.2);
+            s.at(5.5).shiftUp();
+            if (extras)
+                s.at(6.0).spec("ecu.antiLag.on", 1).spec("boost.antiLag", 1);
+            s.at(7.0).buttons(4);   // BTN_NITROUS, in second
+            s.at(8.0).shiftUp();
+            if (extras)
+                s.at(8.5).spec("ecu.antiLag.on", 0).spec("boost.antiLag", 0);
+            s.at(9.0).buttons(0);
+            s.at(10.0).throttle(0.0).ramp(0.05);   // a lift with the turbo up: the blow-off
+            s.at(10.6).throttle(1.0).ramp(0.1);
+            s.at(11.0).throttle(0.0).ramp(0.05);
+            return s;
+        };
+        Times tm;
+        const tee::test::Run r = timeline(true, ecu, 0.0, tm).run(tm.end);
+        const ReferenceBound& ref = ownReference("the boost-extras timeline, every switch off: turbo-six", archetype("turbo-six"),
+                                                 [timeline](double dT, Times& t0) { return timeline(false, 0, dT, t0); },
+                                                 "boost-extras");
+        Verdict v = judge(r, tm, archetype("turbo-six"), true, ref);
         const double boost = r.tel("boost.pressure").during(4.0, 10.0).max();
         std::printf("targets: turbo six, boost.model 1, ecu.model %d: boost up to %.0f kPa over the air\n", ecu,
                     boost / 1000.0);
@@ -136,7 +141,7 @@ TEST_CASE("targets: launch control holds its speed on the new ECU and the new ve
         return s;
     };
     const tee::test::Run r = make(true).run(tm.end);
-    const ReferenceBound ref = baseline(make, tm);
+    const ReferenceBound ref = baseline(make, tm, "launch-control");
     Verdict v = judge(r, tm, archetype("v8"), true, ref);
     const double held = r.tel("engine.speed").during(4.5, 5.9).mean();
     const double target = 418.879;   // ecu.launch.speed's default, 4000 rpm
@@ -168,7 +173,7 @@ TEST_CASE("targets: a dog box's upshifts cut and its downshifts blip on the new 
             return s;
         };
     };
-    const ReferenceBound ref = bangBaseline(makeAt(0.0), tm);
+    const ReferenceBound ref = bangBaseline(makeAt(0.0), tm, "dog-box");
     const tee::test::Run r = makeAt(0.0)(true).run(tm.end);
     Verdict v = judge(r, tm, archetype("v8"), true, ref);
     std::printf("targets: dog box, the upshifts 0 ms later: largest step %.1f\n", v.stepMax);
@@ -209,7 +214,8 @@ TEST_CASE("targets: traction control on a wet road holds the driven wheels' slip
         };
         const tee::test::Run r = make(true).run(tm.end);
         // traction control cuts the spark (fuel to the pipe): the bang's bound
-        const ReferenceBound ref = tc ? bangBaseline(make, tm) : baseline(make, tm);
+        const std::string label = tc ? "wet-traction-on" : "wet-traction-off";
+        const ReferenceBound ref = tc ? bangBaseline(make, tm, label) : baseline(make, tm, label);
         Verdict v = judge(r, tm, archetype("v8"), true, ref);
         // the rear wheels' slip ratio (the coupe drives the rear: wheels 2 and 3), its mean over the pull in first
         const auto l = r.tel("car.wheelSlip[2]").during(3.6, 5.9), rr = r.tel("car.wheelSlip[3]").during(3.6, 5.9);
@@ -252,7 +258,7 @@ TEST_CASE("targets: traction control on a wet road from rolling: more speed and 
         };
         // the new ECU cuts on a shift and traction control cuts the spark: both bang (the bang's bound, from the
         // first phase's reference copies)
-        const ReferenceBound ref = bangBaseline(makeAt(4.5), tm);
+        const ReferenceBound ref = bangBaseline(makeAt(4.5), tm, tc ? "wet-rolling-traction-on" : "wet-rolling-traction-off");
         Verdict v;
         double worstAt = 4.5;
         for (int k = 0; k < 6; ++k)
@@ -303,7 +309,8 @@ namespace
         };
         const tee::test::Run r = make(true).run(tm.end);
         // a spark cut (kind 1) bangs: the bang's bound; the others cut fuel: twice the reference without pops
-        const ReferenceBound ref = kind == 1 ? bangBaseline(make, tm) : baseline(make, tm);
+        const std::string label = "limiter-" + std::to_string(kind);
+        const ReferenceBound ref = kind == 1 ? bangBaseline(make, tm, label) : baseline(make, tm, label);
         Verdict v = judge(r, tm, archetype("v8"), true, ref);
         const double top = r.tel("engine.speed").during(3.3, 7.5).max();
         const double red = r.tel("engine.redline").last();
@@ -336,22 +343,32 @@ namespace
     {
         const double dynoRpm = a.diesel ? 1500.0 : 3000.0;   // the diesel governs near 2600
         double torque[2] = {0.0, 0.0};
-        for (int all : {0, 1})
-        {
-            Times tm;
-            tm.idleFrom = -1.0;
-            tm.end = 9.0;
-            tee::test::Scenario s(buildPath(a.name));
-            s.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).ignition(tee::On);
-            if (all)
+        // the dyno's script, every switch on (all) or off: off is also its own reference (the lead's ruling, 29 Nov 00:01)
+        const std::string name = a.name;
+        const auto script = [name, dynoRpm](bool on, double dT, Times& t0) {
+            t0 = Times{};
+            t0.idleFrom = -1.0;
+            t0.end = 9.0;
+            tee::test::Scenario s(buildPath(name));
+            s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).ignition(tee::On);
+            if (on)
                 for (const Switch& w : switches())
                     s.spec(w.path, w.on);
+            else
+                everySwitchOff(s);
             s.at(0.25).ignition(tee::Start);
             s.at(2.0).ignition(tee::On);
             s.at(3.0).mode(2).dyno(dynoRpm * kRpm);   // MODE_DYNO_ENGINE holding it
             s.at(3.5).throttle(1.0).ramp(0.3);
-            const tee::test::Run r = s.run(tm.end);
-            Verdict v = judge(r, tm, &a, false, referenceBound(a.name, Kind::Tour));
+            return s;
+        };
+        const ReferenceBound& ref = ownReference("the dyno's script, every switch off: " + name, &a,
+                                                 [script](double dT, Times& t0) { return script(false, dT, t0); }, "dyno");
+        for (int all : {0, 1})
+        {
+            Times tm;
+            const tee::test::Run r = script(all != 0, 0.0, tm).run(tm.end);
+            Verdict v = judge(r, tm, &a, false, ref);
             torque[all] = r.tel("engine.torque").during(6.0, 9.0).mean();
             const double held = r.tel("engine.speed").during(6.0, 9.0).mean();
             if (!(torque[all] > 0.0))
@@ -404,18 +421,31 @@ TEST_CASE("fixed X-001: the custom engine over the default build, its geometry a
 {
     // found 2026-11-24 (every pin at 0: the eight compressed together and the starter stalled); fixed by D in 3d4b400:
     // such a geometry is refused and the layout dial's firing runs, tel.engine.layoutRefused 1
+    // its script on the default build, the custom engine on (the case) or every switch off (its own reference: the
+    // lead's ruling, 29 Nov 00:01; it was judged against the V8's tour, another build and script)
+    const auto script = [](bool custom, double dT, Times& t0) {
+        t0 = Times{};
+        tee::test::Scenario s = tee::test::Scenario();
+        s.at(0.0);
+        if (custom)
+            s.spec("engine.custom", 1);
+        else
+            everySwitchOff(s);
+        s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+        s.at(t0.start).ignition(tee::Start);
+        s.at(t0.started).ignition(tee::On);
+        s.at(5.0).throttle(1.0).ramp(0.15);
+        s.at(8.5).throttle(0.0).ramp(0.05);
+        t0.revFrom = 6.0;
+        t0.revTo = 8.5;
+        t0.end = 10.0;
+        return s;
+    };
     Times tm;
-    tee::test::Scenario s = tee::test::Scenario().at(0.0).spec("engine.custom", 1);
-    s.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
-    s.at(tm.start).ignition(tee::Start);
-    s.at(tm.started).ignition(tee::On);
-    s.at(5.0).throttle(1.0).ramp(0.15);
-    s.at(8.5).throttle(0.0).ramp(0.05);
-    tm.revFrom = 6.0;
-    tm.revTo = 8.5;
-    tm.end = 10.0;
-    const tee::test::Run r = s.run(tm.end);
-    const Verdict v = judge(r, tm, archetype("v8"), true, referenceBound("v8", Kind::Tour));
+    const tee::test::Run r = script(true, 0.0, tm).run(tm.end);
+    const Verdict v = judge(r, tm, archetype("v8"), true,
+                            ownReference("X-001's script on the default build, every switch off", archetype("v8"),
+                                         [script](double dT, Times& t0) { return script(false, dT, t0); }, "X-001"));
     report(v, "engine.custom", "defaults", "X-001");
     CHECK(r.tel("engine.layoutRefused").last() == 1.0);
 }
@@ -447,7 +477,20 @@ TEST_CASE("fixed X-007: the reduced Spec (an 18 kg piston on a single with the a
     Times tm;
     tee::test::Scenario s = scenario(Kind::Tour, file.string(), 0u, tm);
     const tee::test::Run r = s.run(tm.end);
-    const Verdict v = judge(r, tm, nullptr, false, referenceBound("v8", Kind::Tour));
+    // its own reference: the reduced build through the tour, every switch off (the lead's ruling, 29 Nov 00:01; it was
+    // judged against the V8's tour, another build)
+    const std::string f = file.string();
+    const Verdict v = judge(r, tm, nullptr, false,
+                            ownReference("the tour on x007-heavy-piston, every switch off", nullptr,
+                                         [f](double dT, Times& t0) {
+                                             tee::test::Scenario sc = referenceScenario(Kind::Tour, f, t0);
+                                             sc.at(0.0);
+                                             everySwitchOff(sc);
+                                             if (dT != 0.0)
+                                                 sc.spec("env.temperature", 293.15 + dT);
+                                             return sc;
+                                         },
+                                         "X-007"));
     report(v, "as reduced", "x007-heavy-piston", "X-007");
     CHECK(r.tel("engine.state").during(3.0, 10.5).min() == 2.0);   // it runs throughout
 }
@@ -458,21 +501,32 @@ namespace
     // off at 540 rpm by a petrol figure, 1792025): it must be running at 3 s and idle on.
     void shortKeyCase(const char* build, bool all)
     {
+        // the short key's script, every switch on (all) or off: off is also its own reference (the lead's ruling, 29 Nov
+        // 00:01; it was judged against the tour)
+        const std::string name = build;
+        const auto script = [name](bool on, double dT, Times& t0) {
+            t0 = Times{};
+            t0.start = 0.25;
+            t0.started = 1.25;
+            t0.idleFrom = 4.0;
+            t0.idleTo = 6.0;
+            t0.end = 6.0;
+            tee::test::Scenario s(buildPath(name));
+            s.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).throttle(0).ignition(tee::On);
+            if (on)
+                for (const Switch& w : switches())
+                    s.spec(w.path, w.on);
+            else
+                everySwitchOff(s);
+            s.at(t0.start).ignition(tee::Start);
+            s.at(t0.started).ignition(tee::On);
+            return s;
+        };
         Times tm;
-        tm.start = 0.25;
-        tm.started = 1.25;
-        tm.idleFrom = 4.0;
-        tm.idleTo = 6.0;
-        tm.end = 6.0;
-        tee::test::Scenario s(buildPath(build));
-        s.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).clutch(0).throttle(0).ignition(tee::On);
-        if (all)
-            for (const Switch& w : switches())
-                s.spec(w.path, w.on);
-        s.at(tm.start).ignition(tee::Start);
-        s.at(tm.started).ignition(tee::On);
-        const tee::test::Run r = s.run(tm.end);
-        Verdict v = judge(r, tm, archetype(build), false, referenceBound(build, Kind::Tour));
+        const tee::test::Run r = script(all, 0.0, tm).run(tm.end);
+        Verdict v = judge(r, tm, archetype(build), false,
+                          ownReference("the short key's script, every switch off: " + name, archetype(build),
+                                       [script](double dT, Times& t0) { return script(false, dT, t0); }, "short-key"));
         if (r.tel("engine.state").during(3.0, 6.0).min() != 2.0)
             v.failures.push_back({"start", "a one-second key: not running from 3 s on"});
         report(v, all ? "all" : "none", build, "short-key");

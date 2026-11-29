@@ -47,12 +47,14 @@ namespace combo
         // that bound; the same column. Where any window was judged by time or by the whole run, for want of a
         // reference event of its name, the line says so after it)
         double excess = -1.0, bound = -1.0, ratio = -1.0;
-        int byTime = 0, byWhole = 0;
+        int byTime = 0, byAny = 0, byWhole = 0;
         for (const auto& w : v.windows)
         {
             if (w.basis == "time")
                 ++byTime;
-            else if (w.basis == "whole run" && !w.event.empty())
+            else if (w.basis == "any event")
+                ++byAny;
+            else if (w.basis == "whole run" && w.excess >= 0.0)
                 ++byWhole;
             if (w.excess >= 0.0 && w.bound > 0.0 && w.excess / w.bound > ratio)
             {
@@ -68,10 +70,11 @@ namespace combo
                 excess = std::max(excess, w.excess);
             bound = v.excessBound;
         }
-        char margin[96];
+        char margin[128];
         if (excess >= 0.0 && bound > 0.0)
-            std::snprintf(margin, sizeof margin, "excess %.2f of %.2f%s%s", excess, bound,
-                          byTime > 0 ? " | fallback by time" : "", byWhole > 0 ? " | fallback to the whole run" : "");
+            std::snprintf(margin, sizeof margin, "excess %.2f of %.2f%s%s%s", excess, bound,
+                          byTime > 0 ? " | fallback by time" : "", byAny > 0 ? " | fallback to any event" : "",
+                          byWhole > 0 ? " | fallback to the whole run" : "");
         else
             std::snprintf(margin, sizeof margin, "excess n/a");
         // the records of Known.h that apply to this row and hold none of its failures (the lead's ruling, 28 Nov 21:26:
@@ -116,6 +119,13 @@ namespace combo
                     << (r > 0 ? v.coreShare / r : 0.0) << "," << v.coreShare << "," << v.failures.size() << ","
                     << excess << "," << bound << "\n";   // the row's excess and its bound, at the end (-1: none)
         }
+        // the reference must be of the row's own script (the lead's ruling, 29 Nov 00:01): a label no table entry names,
+        // or a reference of another script, fails the row, so a new scenario cannot borrow one silently
+        if (!referenceFits(scenario, v.referenceScript))
+            FAIL_CHECK(c << " / " << build << " / " << scenario << ": judged against a reference of another script ("
+                         << (v.referenceScript.empty() ? "none" : v.referenceScript) << "), or a scenario no table entry "
+                         << "names (combo::scenarioScript: "
+                         << (scenarioScript(scenario) != nullptr ? scenarioScript(scenario) : "none named") << ")");
         int knownCount = 0;
         for (const Failure& f : v.failures)
         {

@@ -35,7 +35,8 @@ TEST_CASE("the silent Known.h records are counted: none held with no failure, on
     // no failures: every record that applies is silent
     resetSilentKnown();
     {
-        const Verdict none;
+        Verdict none;
+        none.referenceScript = scenarioScript(scenario);   // a made verdict names its script (report() checks it)
         report(none, c, build, scenario);
     }
     const int played = playedKnown(), silentNone = silentKnown();
@@ -47,6 +48,7 @@ TEST_CASE("the silent Known.h records are counted: none held with no failure, on
     resetSilentKnown();
     {
         Verdict one;
+        one.referenceScript = scenarioScript(scenario);
         one.failures.push_back({"click", "limiter: a made failure for the tally's pin, at 9.000 s", "limiter"});
         report(one, c, build, scenario);
     }

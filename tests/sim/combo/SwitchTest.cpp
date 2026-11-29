@@ -29,6 +29,21 @@ namespace
     }
 
     tee::test::Run flipRun(const Switch& w, const char* build, double dT, Times& tm);
+    tee::test::Scenario flipTimeline(const Switch* w, bool all, const std::string& build, double dT, Times& tm);
+
+    // The flip timeline's own reference (the lead's ruling, 29 Nov 00:01): the same timeline with no flip written and
+    // every switch off (no flip windows: a flip is the script's own event, read by time against this span)
+    const ReferenceBound& flipReference(const std::string& build)
+    {
+        return ownReference("the flip timeline, no flip, every switch off: " + build, archetype(build),
+                            [build](double dT, Times& t) {
+                                tee::test::Scenario sc = flipTimeline(nullptr, false, build, dT, t);
+                                sc.at(0.0);
+                                everySwitchOff(sc);
+                                return sc;
+                            },
+                            "flip");
+    }
 
     void flipCase(std::size_t i, const char* build)
     {
@@ -38,35 +53,51 @@ namespace
         const Switch& w = s[i];
         Times tm;
         const tee::test::Run r = flipRun(w, build, 0.0, tm);
-        Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, Kind::Pull));
+        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip " + w.path, build, "flip");
     }
 
-    // The flip case's run, the air at 293.15 K + dT (dT 0: the case's own)
-    tee::test::Run flipRun(const Switch& w, const char* build, double dT, Times& tm)
+    // The flip timeline, the air at 293.15 K + dT: one switch (w) or every switch (all) flipped on at 5.0 and 8.0 s and
+    // off at 6.5 and 9.5 s, or none (w nullptr and not all: its reference, no flip windows)
+    tee::test::Scenario flipTimeline(const Switch* w, bool all, const std::string& build, double dT, Times& tm)
     {
         tm.idleFrom = 2.5;
         tm.idleTo = 3.0;
         tm.off = 12.0;
         tm.end = 15.0;
-        tm.flips = {5.0, 6.5, 8.0, 9.5};
+        tm.flips.clear();
+        if (w != nullptr || all)
+            tm.flips = {5.0, 6.5, 8.0, 9.5};
         tee::test::Scenario sc(buildPath(build));
         sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
         sc.at(tm.start).ignition(tee::Start);
         sc.at(tm.started).ignition(tee::On);
         sc.at(3.0).shiftUp();
         sc.at(3.3).throttle(0.6).ramp(0.3);
-        sc.at(5.0).spec(w.path, w.on);
-        sc.at(6.5).spec(w.path, 0);
+        for (double t : {5.0, 6.5, 8.0, 9.5})
+        {
+            const bool on = t == 5.0 || t == 8.0;
+            sc.at(t);
+            if (w != nullptr)
+                sc.spec(w->path, on ? w->on : 0);
+            else if (all)
+                for (const Switch& x : switches())
+                    if (x.path != "engine.cycle")   // a two-stroke needs its own build (card T's): not over a V8
+                        sc.spec(x.path, on ? x.on : 0);
+        }
         sc.at(7.0).shiftUp();
-        sc.at(8.0).spec(w.path, w.on);
         sc.at(9.0).throttle(1.0).ramp(0.1);
-        sc.at(9.5).spec(w.path, 0);
         sc.at(10.5).throttle(0.0).ramp(0.05);
         sc.at(10.6).brake(0.7).ramp(0.2);
         sc.at(12.0).ignition(tee::Off);
-        return sc.run(tm.end);
+        return sc;
+    }
+
+    // The flip case's run, the air at 293.15 K + dT (dT 0: the case's own)
+    tee::test::Run flipRun(const Switch& w, const char* build, double dT, Times& tm)
+    {
+        return flipTimeline(&w, false, build, dT, tm).run(tm.end);
     }
 
     // Every choice and switch of one section stepped through its options while the engine revs in neutral: each
@@ -80,31 +111,47 @@ namespace
                 list.push_back(&f);
         if (list.empty())
             SKIP("no choices in " << section);
-        Times tm;
-        tm.idleFrom = -1.0;
-        tee::test::Scenario sc(buildPath("v8"));
-        sc.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
-        sc.at(tm.start).ignition(tee::Start);
-        sc.at(tm.started).ignition(tee::On);
-        sc.at(3.0).throttle(0.3).ramp(0.2);
-        double t = 4.0;
-        std::string names;
-        for (const Field* f : list)
-        {
-            for (double x = f->lo; x <= f->hi + 1e-9; x += 1.0)
+        // the timeline, with the fields stepped (the case) or not (its own reference, every switch off: the lead's
+        // ruling, 29 Nov 00:01)
+        const auto timeline = [list](bool stepped, double dT, Times& t0) {
+            t0 = Times{};
+            t0.idleFrom = -1.0;
+            tee::test::Scenario sc(buildPath("v8"));
+            sc.at(0.0).spec("env.temperature", 293.15 + dT).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
+            if (!stepped)
+                everySwitchOff(sc);
+            sc.at(t0.start).ignition(tee::Start);
+            sc.at(t0.started).ignition(tee::On);
+            sc.at(3.0).throttle(0.3).ramp(0.2);
+            double t = 4.0;
+            for (const Field* f : list)
             {
-                sc.at(t).spec(f->path, x);
+                for (double x = f->lo; x <= f->hi + 1e-9; x += 1.0)
+                {
+                    if (stepped)
+                        sc.at(t).spec(f->path, x);
+                    t += 0.4;
+                }
+                if (stepped)
+                    sc.at(t).spec(f->path, f->def);
                 t += 0.4;
             }
-            sc.at(t).spec(f->path, f->def);
-            t += 0.4;
+            t0.end = t + 1.5;
+            return sc;
+        };
+        std::string names;
+        for (const Field* f : list)
             names += " " + f->path;
-        }
-        tm.end = t + 1.5;
+        Times tm;
+        tee::test::Scenario sc = timeline(true, 0.0, tm);
+        const double t = tm.end - 1.5;
         std::printf("combo: stepping %zu fields of %s over %.1f s:%s\n", list.size(), section.c_str(), t - 4.0,
                     names.c_str());
         const tee::test::Run r = sc.run(tm.end);
-        Verdict v = judge(r, tm, nullptr, false, referenceBound("v8", Kind::Tour));
+        const ReferenceBound& ref = ownReference("the step timeline of " + section + ", nothing stepped, every switch off: v8",
+                                                 nullptr, [timeline](double dT, Times& t0) { return timeline(false, dT, t0); },
+                                                 "step");
+        Verdict v = judge(r, tm, nullptr, false, ref);
         mustRun(r, 3.0, tm.end, v);
         // the key stays on: a layout or a fuel swapped under the fade must leave it running (the reference's fade does)
         report(v, "step " + section, "v8", "step");
@@ -240,32 +287,8 @@ namespace
     void flipAllCase(const char* build)
     {
         Times tm;
-        tm.idleFrom = 2.5;
-        tm.idleTo = 3.0;
-        tm.off = 12.0;
-        tm.end = 15.0;
-        tm.flips = {5.0, 6.5, 8.0, 9.5};
-        tee::test::Scenario sc(buildPath(build));
-        sc.at(0.0).spec("env.temperature", 293.15).control("mode", 1).lever(0).clutch(0).ignition(tee::On);
-        sc.at(tm.start).ignition(tee::Start);
-        sc.at(tm.started).ignition(tee::On);
-        sc.at(3.0).shiftUp();
-        sc.at(3.3).throttle(0.6).ramp(0.3);
-        for (double t : {5.0, 6.5, 8.0, 9.5})
-        {
-            const bool on = t == 5.0 || t == 8.0;
-            sc.at(t);
-            for (const Switch& w : switches())
-                if (w.path != "engine.cycle")   // a two-stroke needs its own build (card T's): not over a V8
-                    sc.spec(w.path, on ? w.on : 0);
-        }
-        sc.at(7.0).shiftUp();
-        sc.at(9.0).throttle(1.0).ramp(0.1);
-        sc.at(10.5).throttle(0.0).ramp(0.05);
-        sc.at(10.6).brake(0.7).ramp(0.2);
-        sc.at(12.0).ignition(tee::Off);
-        const tee::test::Run r = sc.run(tm.end);
-        Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, Kind::Pull));
+        const tee::test::Run r = flipTimeline(nullptr, true, build, 0.0, tm).run(tm.end);
+        Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
         mustRun(r, 3.0, 11.0, v);
         report(v, "flip all at once", build, "flip");
     }
@@ -301,10 +324,12 @@ TEST_CASE("the flip case's spread: every window's excess at each copy", "[.flipp
     {
         Times tm;
         const tee::test::Run r = flipRun(s[i], build.c_str(), dT, tm);
-        const Verdict v = judge(r, tm, archetype(build), true, referenceBound(build, Kind::Pull));
-        // (as [.boundproof]'s: each window against the bound it was judged by and how that bound was drawn, X-068)
+        const Verdict v = judge(r, tm, archetype(build), true, flipReference(build));
+        // (as [.boundproof]'s, the same ten fields: each window against the bound it was judged by, how that bound was
+        // drawn, and whether the reference's highest copy raised it, X-068; the check field is "-", not computed here)
         for (const auto& w : v.windows)
-            std::printf("window | %+.2f | %s | %.2f | %.3f | %s | %.2f | %s\n", dT, w.event.c_str(), w.excess, w.at,
-                        w.bound >= 0.0 && w.excess > w.bound ? "over" : "under", w.bound, w.basis.c_str());
+            std::printf("window | %+.2f | %s | %.2f | %.3f | %s | %.2f | %s | - | %s\n", dT, w.event.c_str(), w.excess, w.at,
+                        w.bound >= 0.0 && w.excess > w.bound ? "over" : "under", w.bound, w.basis.c_str(),
+                        w.raised ? "raised" : "-");
     }
 }

@@ -40,10 +40,28 @@ index 095ca684..b8caac3d 100644
 +- A bang's bound from the copies' median, or from more copies. The bang floors of 29 Nov, 3 of 17 and 2 of 17, are in
 +  docs/testing.md.
 diff --git a/docs/testing.md b/docs/testing.md
-index 17994213..bf7738b4 100644
+index 17994213..7c1ef3fb 100644
 --- a/docs/testing.md
 +++ b/docs/testing.md
-@@ -38,6 +38,63 @@ nightly near the bound", which were both refused.
+@@ -25,9 +25,14 @@ nightly near the bound", which were both refused.
+      "not made by" the change.
+    - **The rate moved:** a finding, numbered, with the change that made it (X-065's two read 0 of 17 before and 3 of
+      17 after).
+-4. **When it applies.** A soak can go newly red only when the sim tree changes, and the sim tree changes only in a
+-   window. So after each window's bake, the first soak's new reds are measured this way before the window is called
+-   closed.
++4. **When it applies.** A soak can go newly red in two ways.
++   - **The sim tree changes**, which happens only in a window. After each window's bake, the first soak's new reds are
++     measured this way (rules 2 and 3, two trees) before the window is called closed.
++   - **The judge changes**, with the sim unchanged, as on 28 Nov, when the restated judge's first soak went red in 21
++     rows. Two trees cannot separate that, so before such a change is pushed:
++     - the whole nightly tier is played locally under the new judge;
++     - each row over that Known.h lacks is measured against its control (item 7) and written into Known.h by that rule;
++     - `main` moves only after a soak under the new judge is green.
+ 5. **A "17 draws" figure names the tool that drew it.** Different tools measure different things under the same word
+    (below).
+ 6. **A silent record nominates a cure exactly as a red row nominates a finding** (the lead's ruling, 28 Nov 21:26). A
+@@ -38,6 +43,64 @@ nightly near the bound", which were both refused.
     that fell silent are the candidates for "cured", measured at 17 copies, not announced.
     A night's total, from the soak's test log (each nightly case prints its own line):
     `grep -h '^known records silent' LastTest.log | awk '{n += $4; m += $6} END {print n " of " m " played"}'`
@@ -94,7 +112,8 @@ index 17994213..bf7738b4 100644
 +- Each row's line names every fallback it used ("fallback by time", "fallback to any event", "fallback to the whole
 +  run"). Each failure names its basis.
 +- **The soak's reference wall: 5154 s.** It is built up as follows:
-+  - 5031 s before the own references (the steward's figure, 28 Nov).
++  - 5031 s before the own references: the lead's figure (28 Nov), 4251 s plus the 780 s accepted for X-068. The
++    steward's reading of the first soak under it was +265 s over that.
 +  - +100 s for the own references (29 Nov, the 4-core container at 4 jobs):
 +    - The 51 nightly cases with an own reference (the flips, the steps and the targets) took 1107 process-seconds
 +      cold, on a fresh reference store.
@@ -107,7 +126,7 @@ index 17994213..bf7738b4 100644
  
  ## The script: scripts/combo-spread.sh (the judge's own measure, two trees, one table)
  
-@@ -90,12 +147,11 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
+@@ -90,12 +153,13 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
    build-dev/bin/tee-tests-combo "[.boundproof]"
  ```
  
@@ -118,14 +137,16 @@ index 17994213..bf7738b4 100644
 -  name (`time`), or the whole run where neither (`whole run`). A row's rate is the number of its event's `over` lines
 -  out of 17.
 +- It prints the reference's whole-run bound, then a `window | dT | event | excess | at | over/under | bound | basis |
-+  check` line per event per copy. The check is the failure an over window made, `click` or `click-shift-cut`.
++  check | raised` line per event per copy.
++  - The check is the failure an over window made, `click` or `click-shift-cut` (`-` from `[.flipproof]`).
++  - The last field is `raised` where the reference's highest copy set that window's bound, else `-`.
 +- Each window is judged against its own bound, max(twice the lowest of the reference's copies, their highest), above.
 +  The basis is `event`, `time`, `any event` or `whole run`.
 +- A row's rate is the number of its event's `over` lines out of 17.
  - A flip row (scenario `flip`) uses `FLIPPROOF="<switch index> <archetype>"` with the same `BOUNDPROOF_DT`
    (tests/sim/combo/SwitchTest.cpp).
  - scripts/combo-spread.sh does the two runs and the count together (above).
-@@ -105,8 +161,8 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
+@@ -105,8 +169,8 @@ TEE_SIM_DIR=<tree>/sim BOUNDPROOF="corpus <build> <scenario>" BOUNDPROOF_DT="$DT
  - The soak tier keeps its test log every night (the artifact tests-linux-x64-soak, seven days). Its LastTest.log holds
    every row's `combo |` line, green or not.
  - Each line ends with `excess E of B`, the row's worst excess over its firing periods against its bound; since X-068

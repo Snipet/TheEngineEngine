@@ -72,8 +72,10 @@ namespace
         const tee::test::Run r = scenario(kind, build, mask, tm).run(tm.end);
         const double from = tm.started + 0.5, to = tm.off > 0.0 ? tm.off : tm.end;
         // (the reference itself, every switch off, judged against its own run: its own step and excess)
-        const Verdict v = mask == 0 ? judge(r, tm, archetype(build), true, v0(r, tm), stepExcess(r, from, to))
-                                    : judge(r, tm, archetype(build), true, referenceBound(build, kind));
+        Verdict v = mask == 0 ? judge(r, tm, archetype(build), true, v0(r, tm), stepExcess(r, from, to))
+                              : judge(r, tm, archetype(build), true, referenceBound(build, kind));
+        if (mask == 0)
+            v.referenceScript = kReferenceItself;   // the reference's own row says it is (report() checks the script)
         report(v, comboName(mask), build, kindName(kind));
     }
 
@@ -238,8 +240,10 @@ TEST_CASE("the scenario files of content/scenarios/combo are the ones the tests 
 
 namespace
 {
-    // [.boundproof]'s window lines: "window | dT | event | excess | at | over|under | bound | basis" (X-068: each window
-    // against the bound it was judged by, and how that bound was drawn: event, time or whole run)
+    // [.boundproof]'s window lines: "window | dT | event | excess | at | over|under | bound | basis | check | raised"
+    // (X-068: each window against the bound it was judged by, max(2 x lowest, highest copy); how that bound was drawn:
+    // event, time, any event or whole run; the failure an over window made; "raised" where the reference's highest
+    // copy set the bound, else "-")
     void printWindows(const Verdict& v, double dT)
     {
         for (const auto& w : v.windows)
@@ -252,8 +256,9 @@ namespace
             for (const Failure& f : v.failures)
                 if (f.event == w.event && f.detail.find(at) != std::string::npos)
                     check = f.check;
-            std::printf("window | %+.2f | %s | %.2f | %.3f | %s | %.2f | %s | %s\n", dT, w.event.c_str(), w.excess, w.at,
-                        w.bound >= 0.0 && w.excess > w.bound ? "over" : "under", w.bound, w.basis.c_str(), check.c_str());
+            std::printf("window | %+.2f | %s | %.2f | %.3f | %s | %.2f | %s | %s | %s\n", dT, w.event.c_str(), w.excess, w.at,
+                        w.bound >= 0.0 && w.excess > w.bound ? "over" : "under", w.bound, w.basis.c_str(), check.c_str(),
+                        w.raised ? "raised" : "-");
         }
     }
 
@@ -274,7 +279,7 @@ namespace
                                       off.spec("env.temperature", 293.15 + dT);
                                   return off;
                               },
-                              "corpus " + f.stem().string());
+                              "corpus " + f.stem().string(), kindName(kind));
     }
 
     // One build of the corpus as built through a scenario (the tour unless named), judged against its own reference
@@ -444,8 +449,10 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
                                          off.spec("env.temperature", 293.15 + dT);
                                      return off;
                                  },
-                                 "corpus " + kindArg + " (" + offList + " off)");
-        std::printf("reference | %s | %s | the bound twice the lowest, %.2f\n", kindArg.c_str(), kindName(kind), 2.0 * ref.whole);
+                                 "corpus " + kindArg + " (" + offList + " off)", kindName(kind));
+        std::printf("reference | %s | %s | the whole-run bound max(2 x lowest, highest copy)%s, %.2f\n", kindArg.c_str(),
+                    ref.script.empty() ? kindName(kind) : ref.script.c_str(),
+                    ref.wholeHigh > 2.0 * ref.whole ? " (raised)" : "", copyBound(ref.whole, ref.wholeHigh));
         const Archetype generic{"corpus", 36.6, 209.4, false};
         const char* dts = std::getenv("BOUNDPROOF_DT");
         std::istringstream list(dts != nullptr ? dts : "0");
@@ -517,8 +524,10 @@ TEST_CASE("the nightly bound's proof: one case judged against its reference's lo
                                               off.spec(path, value);
                                           return off;
                                       },
-                                      build + " (with BOUNDPROOF_SET)");
-        std::printf("reference | %s | %s | the bound twice the lowest, %.2f\n", build.c_str(), kindName(kind), 2.0 * rb.whole);
+                                      build + " (with BOUNDPROOF_SET)", kindName(kind));
+        std::printf("reference | %s | %s | the whole-run bound max(2 x lowest, highest copy)%s, %.2f\n", build.c_str(),
+                    rb.script.empty() ? kindName(kind) : rb.script.c_str(),
+                    rb.wholeHigh > 2.0 * rb.whole ? " (raised)" : "", copyBound(rb.whole, rb.wholeHigh));
         std::istringstream list(dts);
         double dT = 0.0;
         while (list >> dT)

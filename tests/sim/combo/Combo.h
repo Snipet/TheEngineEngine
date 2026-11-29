@@ -121,13 +121,16 @@ namespace combo
         {
             std::string event;
             double excess = -1.0, step = 0.0, at = 0.0;
-            // the bound it was judged against (twice the reference's excess; -1: none given) and how it was drawn (X-068):
-            // "event" (the reference's own windows at the event of the same name), "time" (the reference's worst step
-            // over this window's span: no event of that name in the reference), "whole run" (neither: the bound before
-            // X-068), "" (no per-event reference given: the whole-run bound as the caller passed it, or none; or no
-            // firing period, so the step decides)
+            // the bound it was judged against (copyBound() of the reference's copies; -1: none given) and how it was
+            // drawn (X-068, windowBound()): "event" (the reference's own windows at the event of the same name), "time"
+            // (the reference's worst step over this window's span, for an event the script makes), "any event" (the
+            // reference's worst window over any of its events, for an event the run makes), "whole run" (a reference
+            // with no events), "" (no per-event reference given: the whole-run bound as the caller passed it, or none;
+            // or no firing period, so the step decides). raised: the reference's highest copy set the bound, not twice
+            // its lowest
             double bound = -1.0;
             std::string basis;
+            bool raised = false;
         };
         std::vector<Window> windows;
         double stepMax = 0.0;       // the largest step over the local level while running
@@ -143,7 +146,9 @@ namespace combo
         double stepExcess = -1.0;
         double stepAt = 0.0;        // seconds: where the worst step is
         double firingPeriod = 0.0;  // seconds, at stepAt
-        double excessBound = -1.0;  // twice the reference's own excess (-1: none given)
+        double excessBound = -1.0;  // the reference's whole-run bound (-1: none given)
+        std::string referenceScript;   // the script the per-event reference played ("": none given; kReferenceItself:
+                                       // the reference's own row, judged on its own step and excess)
         double costR = 0.0;         // wall time a simulated second over the reference's (costOfR)
         double coreShare = 0.0;     // wall seconds a simulated second (a core's share at the run's rate)
     };
@@ -153,23 +158,55 @@ namespace combo
     Verdict judge(const tee::test::Run& run, const Times& times, const Archetype* archetype, bool expectRunning,
                   double refStep, double refExcess = -1.0);
 
-    // The reference's bound for a case, LIKE FOR LIKE (X-068, the lead's ruling, 28 Nov 19:15; the steward's measured
-    // variant, docs/plan/x068-like-for-like-bound.md): the case's window at event E is judged against twice the
-    // reference's excess at E: each reference copy judged into windows by the same judge(), its WORST window at the
-    // event of the same NAME, the LOWEST of those over the copies (kBoundNudges in a [nightly] case; the 293.15 K copy
-    // alone in the default tier). Where the reference has no event of that name, by TIME: the reference's worst step
-    // over the case window's own span, its excess, the lowest over the copies. Where neither exists, the whole-run
-    // bound (twice the lowest whole-run excess, as before X-068). Each window records which (Verdict::Window::basis).
+    // The reference's bound for a case, LIKE FOR LIKE (X-068: the lead's rulings of 28 Nov 19:15 and 29 Nov 00:01 and
+    // 00:39; windowBound() below). The reference plays the case's OWN script (scenarioScript()). Each reference copy is
+    // judged into windows by the same judge() (kBoundNudges in a [nightly] case; the 293.15 K copy alone in the default
+    // tier). A case's window at event E is judged against copyBound(lowest, highest) of the reference copies' worst
+    // window:
+    //   - at the event of the same NAME;
+    //   - else, for an event the script makes (start, lift, flip), by TIME over the case window's own span;
+    //   - else over ANY of the reference's events;
+    //   - else (a reference with no events) over its whole run.
+    // Each window records which (Verdict::Window::basis) and whether the highest copy raised the bound.
     struct ReferenceBound
     {
         double step = 0.0;                      // the reference's largest step at 293.15 K (the click bound's)
-        double whole = -1.0;                    // the lowest whole-run excess over the copies (the fallback)
+        double whole = -1.0;                    // the lowest whole-run excess over the copies
+        double wholeHigh = -1.0;                // the highest whole-run excess over the copies
         std::map<std::string, double> byName;   // event -> the lowest over the copies of each copy's worst window
-        // the lowest over the copies of the reference's excess at its worst step in [a, b] (absolute seconds); -1 where
-        // no copy runs there. Lazy: the copies are played again the first time a case asks (the kept store holds the
-        // by-name figures, not the runs), so it reads the same with the store and without it
-        std::function<double(double, double)> byTime;
+        std::map<std::string, double> byNameHigh;   // event -> the highest of the same
+        // the lowest (byTimeHigh: the highest) over the copies of the reference's excess at its worst step in [a, b]
+        // (absolute seconds); -1 where no copy runs there. Lazy: the copies are played again the first time a case asks
+        // (the kept store holds the by-name figures, not the runs), so it reads the same with the store and without it
+        std::function<double(double, double)> byTime, byTimeHigh;
+        // the script its copies played (the lead's ruling, 29 Nov 00:01: a case is judged only against a reference of
+        // its own script; report() checks it against scenarioScript())
+        std::string script;
     };
+    // A window's bound from its reference copies (the lead's ruling, 29 Nov 00:39): twice the lowest, raised to the
+    // highest copy where that is higher, so the reference passes its own bound by construction; -1 where none
+    double copyBound(double lowest, double highest);
+    // An event the SCRIPT makes at its own time (the start, a lift, a flip): where the reference lacks its name it is
+    // read by time; any other (a limiter, a cut, a shift the reference did not make) is made by the RUN, and read
+    // against the reference's worst window over any of its events
+    bool scriptMade(const std::string& event);
+    struct WindowBound
+    {
+        double bound = -1.0;
+        std::string basis;   // "event", "time", "any event", "whole run"
+        bool raised = false; // the reference's highest copy, not twice its lowest, set the bound
+    };
+    // The bound of a case's window at `event` over [from, to]: by name; else by time for a script's event; else the
+    // reference's worst event window ("any event"); else (a reference with no events) its whole run
+    WindowBound windowBound(const ReferenceBound& reference, const std::string& event, double from, double to);
+    // A verdict's referenceScript for the reference's own row (every switch off, judged against its own run): it fits
+    // any label the table names, since it is the reference of that label's script
+    inline constexpr const char* kReferenceItself = "the reference itself";
+    // The script each scenario label's reference must play ("none": judged by no per-event reference); nullptr: a
+    // label no table entry names (report() fails it: a new scenario cannot borrow a reference silently)
+    const char* scenarioScript(const std::string& scenarioLabel);
+    // A row of this label may be judged against a reference of this script ("" : no per-event reference given)
+    bool referenceFits(const std::string& scenarioLabel, const std::string& script);
     Verdict judge(const tee::test::Run& run, const Times& times, const Archetype* archetype, bool expectRunning,
                   const ReferenceBound& reference);
     // One copy of a reference at a nudge (K from 293.15): its scenario, its Times filled
@@ -178,12 +215,20 @@ namespace combo
     // kBoundNudges in a [nightly] case, the 293.15 K copy alone in the default tier; `what` names it in a stall's
     // error and the printed reference line
     const ReferenceBound& referenceBound(const std::string& name, Kind kind, const Archetype* archetype,
-                                         const ReferenceCopy& copy, const std::string& what);
-    // A bound from runs in hand (the targeted cases' own baselines, TargetsTest): per event the lowest (largest: the
-    // largest) over the runs of each run's worst window, by time and the whole run the same, each times `scale`; the
-    // step the largest over the runs times `scale`. The runs are kept for the by-time read.
-    ReferenceBound boundFromRuns(std::vector<tee::test::Run> runs, const Times& times, const Archetype* archetype,
-                                 bool largest, double scale);
+                                         const ReferenceCopy& copy, const std::string& what, const std::string& script);
+    // The nudges a reference's copies are drawn at: kBoundNudges in a [nightly] case, the 293.15 K copy alone otherwise
+    std::vector<double> referenceNudges(bool nightly);
+    // A targeted case's reference copy (TargetsTest; the lead's ruling, 29 Nov 02:55: one construction for every
+    // reference): the case's own timeline with the switches under test off, `off()`, with ecu.pops 0.3 where the case
+    // sends fuel to the pipe (`pops`: card H's ruling, 15:26), its air at 293.15 + dT, its times `times`. Played through
+    // ownReference at referenceNudges() and bounded by copyBound(), as every reference is.
+    ReferenceCopy baselineCopy(std::function<tee::test::Scenario()> off, const Times& times, bool pops);
+    // A reference of a case's OWN script (the lead's ruling, 29 Nov 00:01): `copy` plays that script at a nudge with
+    // every switch off; kept in the store under `name` like any reference, its script named `script`
+    const ReferenceBound& ownReference(const std::string& name, const Archetype* archetype, const ReferenceCopy& copy,
+                                       const std::string& script);
+    // Every switch off on a scenario at its time cursor (a reference's)
+    void everySwitchOff(tee::test::Scenario& scenario);
     // The generator's (an archetype of content/builds/combo, every switch off as built)
     const ReferenceBound& referenceBound(const std::string& build, Kind kind);
     // The reference's (every switch off) largest step while running, on a build through a scenario: measured once a

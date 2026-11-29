@@ -315,3 +315,36 @@ This was not the whole nightly. The 135-case proof of 27 Nov was on format 1.
   - Its one invariant: every window's edges fall on telemetry blocks. They come from telemetry times and fixed offsets
     today, but nothing yet checks that.
   - Not by window span: each soak row plays one draw, so a span store would still replay for nearly every row.
+
+## 29 Nov: X-068 as ruled after the red soak (the lead's rulings, 00:01, 00:39, 02:24, 02:55, 03:58 and 04:00)
+
+The patch the lead read is in docs/handoffs/patches/x068-judge-ruled.{patch,md} (b2b0f320); this push is that code, with
+Known.h and docs/testing.md.
+
+**The judge as it stands:**
+- Every scenario has a reference of its own script, by a table (combo::scenarioScript), and report() checks it
+  strictly. A real label needs a reference of its own script, or must be the reference's own row
+  (combo::kReferenceItself). Only a label the table names "none" passes with no reference.
+- Every reference is drawn the same way: five copies at kBoundNudges, the bound max(2 x lowest, highest)
+  (combo::copyBound). This holds per event, by time (start, lift, flip) and against "any event" (a limiter, a cut, a
+  shift the reference lacks). The targets' baselines are drawn this way too (combo::baselineCopy).
+- A Known.h record at a shift holds either click name.
+- The printed lines give the bounds as copyBound gives them, with "(raised)" and "(from N copies)".
+
+**The default-tier pins** (BoundRulesTest.cpp, fast-1, which plays nothing) cover:
+- the form;
+- the fallback by kind;
+- the script table and its strictness;
+- the either-name rule;
+- a targets baseline's copies.
+
+Each one-line undoing edit and the lines it turns red are listed on the patch page.
+
+**What the soak should read** (the full local play before the push, below): 0 rows over that Known.h lacks.
+
+**Next window:**
+- Proposal 3, a lift matched across window ownership.
+- The targets' twin, a baseline with the case's car (card H's rule first).
+- tee-fuzz's bound, moved to the per-event reference.
+- A bang's bound from the copies' median, or from more copies. The bang floors of 29 Nov, 3 of 17 and 2 of 17, are in
+  docs/testing.md.

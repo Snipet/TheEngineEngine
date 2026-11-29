@@ -347,7 +347,7 @@ const Known kKnown[] = {
     // family entry, +fuel.model+ecu.model / * / pull, since "all" holds fuel.model; no record of its own: the steward's
     // re-read on 7c9f9b44, 28 Nov)
     {"X-048", "2026-11-26", "N2 (boost.model)", "boost.model+fuel.model+car.model", "turbo-v8-dual", "pull", "click",
-     "upshift on the pull, a finding: 4 of 17 over, median 0.84; this family 4 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound))", "shift 2-3"},
+     "upshift on the pull: 4 of 17 over, median 0.84 (X-068, 28 Nov); against its control (nothing switched on, the same 17 nudges) 4 v 0, Fisher p 0.10: a sometimes-row by the control rule (29 Nov), not a finding; held under either click name (the lead's ruling, 29 Nov 00:39)", "shift 2-3"},
     {"X-048", "2026-11-26", "N2 (boost.model)", "boost.model+fuel.model+ecu.model", "turbo-v8-dual", "pull", "click",
      "upshift on the pull, a finding: 4 of 17 over, median 0.96; this family 4 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound)); two fit, not separated: also X-030 (the steward (the ECU's shift cut)); filed X-048 (N2 (boost.model))", "shift 2-3"},
     {"X-072", "2026-11-28", "X (car.model)", "car.model+sound.model+voices.model", "turbo-v8-dual", "pull", "click",
@@ -456,4 +456,31 @@ const Known kKnown[] = {
      "cut on the tour, a sometimes: 1 of 17 over, median 0.75; this family 1 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound))", "cut"},
     {"X-069", "2026-11-28", "none: the integrator's list", "engine.wallHeat+ecu.model+voices.model", "v8", "pull", "click",
      "the lift on the pull: lift on the pull, a sometimes: 1 of 17 over, median 0.82; this family 1 of 17 (X-068 (28 Nov; main's sim 22314cde; [.boundproof]/[.flipproof] at 17 nudges against the restated bound)); not in the steward's table, whose printed two decimals read its one over copy as a tie (1.96 against 1.96 at -0.11 K, 10.570 s): over unrounded on X's binary; its shift windows over only at the ruled cut (ecu.model without fuel.model)", "lift"},
+    // X-068 as ruled (29 Nov 00:01, 00:39 and 02:55: own references, the max form, the fallback by kind of event, one
+    // construction for every reference): the rows the whole local nightly put over that no record held (X's page
+    // docs/handoffs/patches/x068-judge-ruled.md), each judged by the control rule (docs/testing.md, item 7): a finding is
+    // separable from its control (Fisher p under 0.05) or has its median over the bound; a sometimes-row is over at the
+    // nominal draw and not separable. Numbered by the 28 Nov rule: an existing number where the event family and its
+    // switch match; else one new number for the family (X-077: the lift on the pull with none of boost.model, ecu.model
+    // and car.model; X-078: a cut on the flip timeline).
+    {"X-048", "2026-11-29", "N2 (boost.model)", "boost.model+ecu.model+sound.model", "turbo-six", "tour", "click",
+     "the lift on the tour, by time (the reference's lift samples belong to its limiter and cut), 2.24 of 2.19 at 9.65 s: 3 of 17 over against its control's 0 (none / turbo-six / tour, median 0.67), Fisher p 0.23: a sometimes-row (the steward's 17 copies with controls, 28 Nov (the queue, 23:07), main's sim 22314cde; the nominal unchanged on X's patch, 29 Nov)", "lift"},
+    {"X-048", "2026-11-29", "N2 (boost.model)", "boost.model+ecu.model+voices.model", "turbo-six", "tour", "click",
+     "the lift on the tour, by time, 2.25 of 2.19 at 9.65 s: 1 of 17 over against its control's 0: a sometimes-row (the steward's 17 copies with controls, 28 Nov (the queue, 23:07), main's sim 22314cde; the nominal unchanged on X's patch, 29 Nov)", "lift"},
+    {"X-048", "2026-11-29", "N2 (boost.model)", "boost.model+exhaust.model+ecu.model", "turbo-six", "tour", "click",
+     "the lift on the tour, by time, 2.28 of 2.19 at 9.65 s: 1 of 17 over against its control's 0: a sometimes-row (the steward's 17 copies with controls, 28 Nov (the queue, 23:07), main's sim 22314cde; the nominal unchanged on X's patch, 29 Nov)", "lift"},
+    {"X-077", "2026-11-29", "none: the integrator's list", "exhaust.model+sound.model+voices.model", "turbo-v8-dual", "pull", "click",
+     "the lift on the pull with none of boost.model, ecu.model and car.model, by name, 2.47 of 2.47 at 10.56 s (a tie at the printed digits): 5 of 17 over against its control's 0 (none / turbo-v8-dual / pull, median 0.79), Fisher p 0.044: a finding (the steward's 17 copies with controls, 28 Nov (the queue, 23:07), main's sim 22314cde; the nominal unchanged on X's patch, 29 Nov)", "lift"},
+    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip intake.model", "turbo-six", "flip", "click",
+     "the flip window against the flip timeline's own reference (no flip, every switch off), by time, 2.64 of 2.33 at 5.04 s: 6 of 17 over against the no-flip control's 0 (median 0.88 of the bound), Fisher p 0.018: a finding (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
+    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip valve.model", "turbo-six", "flip", "click",
+     "the flip window, by time, 2.64 of 2.33 at 5.04 s: 4 of 17 over against the no-flip control's 0, Fisher p 0.10: a sometimes-row (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
+    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip all at once", "turbo-six", "flip", "click",
+     "the flip window with every switch flipped in one block, by time, 2.40 of 2.33 at 5.04 s: 2 of 17 over against the no-flip control's 0, Fisher p 0.49: a sometimes-row; also over in 1 copy each at the limiter and a cut (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
+    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip engine.wallHeat", "v8", "flip", "click",
+     "the flip window on the V8's pull, by time, 2.27 of 2.24 at 6.64 s: 2 of 17 over against the no-flip control's 0, Fisher p 0.49: a sometimes-row (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
+    {"X-053", "2026-11-29", "the integrator (a switch taken while running)", "flip voices.model", "v8", "flip", "click",
+     "the flip window on the V8's pull, by time, 2.34 of 2.24 at 6.56 s: 2 of 17 over against the no-flip control's 0, Fisher p 0.49: a sometimes-row (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "flip"},
+    {"X-078", "2026-11-29", "none: the integrator's list", "flip engine.custom", "turbo-six", "flip", "click",
+     "a cut on the flip timeline (engine.custom flipped moves the redline, and the limiter's cut with it), by name, 2.02 of 2.00 at 11.16 s: 1 of 17 over against the no-flip control's 0: a sometimes-row; its flip window is over in 4 of 17 too (p 0.10 against 0), not separable (the steward's 17 copies with controls, 29 Nov 02:16 to 02:54, the dev build of X's patch (c58a6215) on 50aa4a1e, main's sim 22314cde)", "cut"},
 };
