@@ -1,0 +1,794 @@
+From 240d8a819a59b80f1466fe54a581c57d5f58176e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:52:14 +0000
+Subject: [PATCH] assistant: tee-mcp lists the tools itself, never an empty
+ list (the owner's report, 29 Nov)
+
+Claude Desktop showed the extension as "no_tools" while the app said
+"Connected": tee-mcp answered tools/list with an empty list whenever the app
+was not reachable at that moment, announced list_changed once it was, and that
+client did not list again. Two more paths answered empty and never announced
+(the 10 s limit on the app's answer, and the app closing the link with a list
+waiting).
+
+The tools' table moves to ToolTable.h/.cpp, one source built into the app's
+library and into tee-mcp: tee-mcp answers tools/list itself, whatever the
+app's state, the list never empty and never changing (capabilities listChanged
+false). The list is no longer asked of the app, so the two silent paths are
+gone. A call with the app closed or Allow off answers as before, in words that
+say what to ask the owner. tee-mcp and the extension are 0.2.4; the manual says
+what an owner with an older extension does.
+
+Cases, each red under a one-line edit to assistant/mcp/Main.cpp:
+- every tool listed with no app, field for field the app's own list as its end
+  of the link answers it (McpTest.cpp:1084): an empty list while the app is
+  closed fails :1093; the table drifting (toolTable(32)) fails :1110; a call's
+  words without "ask the owner" fail :1099, :1100;
+- the app arriving after the list changes nothing and nothing is announced
+  (:1114): the empty list fails :1121; list_changed sent on connecting fails
+  :1134.
+Three older cases that read the empty list as "not reached yet" now read a
+call's answer instead.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/CMakeLists.txt                    |   9 +-
+ assistant/include/tee/assistant/ToolTable.h |  33 +++++
+ assistant/include/tee/assistant/Tools.h     |  12 +-
+ assistant/mcp/Main.cpp                      |  78 ++++--------
+ assistant/src/McpLink.cpp                   |  18 +--
+ assistant/src/ToolTable.cpp                 | 109 +++++++++++++++++
+ assistant/src/Tools.cpp                     |  75 +-----------
+ docs/manual/claude.md                       |  13 +-
+ tests/assistant/McpTest.cpp                 | 126 ++++++++++++++++----
+ 9 files changed, 283 insertions(+), 190 deletions(-)
+ create mode 100644 assistant/include/tee/assistant/ToolTable.h
+ create mode 100644 assistant/src/ToolTable.cpp
+
+diff --git a/assistant/CMakeLists.txt b/assistant/CMakeLists.txt
+index 98f0803..23ddead 100644
+--- a/assistant/CMakeLists.txt
++++ b/assistant/CMakeLists.txt
+@@ -3,13 +3,14 @@
+ #   tee_assistant   tee_host, tee_shell_files and nlohmann/json: the inbox between the assistant's worker and the frame
+ #                   (Inbox.h), the tool table both ways in share (Tools.h), the cards of what Claude changed (Cards.h)
+ #                   and the app's end of Claude Desktop's link (McpLink.h). No SDL, no FunkGui, no network.
+-#   tee-mcp         the MCP server Claude Desktop starts (mcp/Main.cpp): nlohmann/json and McpWire.h only, nothing of
+-#                   the host's. macOS and Linux.
++#   tee-mcp         the MCP server Claude Desktop starts (mcp/Main.cpp): nlohmann/json, McpWire.h and the tools' table
++#                   (ToolTable.h, which it lists itself), nothing of the host's. macOS and Linux.
+ #   TheEngineEngine.mcpb   the Claude Desktop extension: manifest.json and tee-mcp, zipped (target tee-mcpb).
+ #
+ # Its tests (tests/assistant/) are added here, so the root names this directory once.
+ add_library(tee_assistant STATIC
+   src/Inbox.cpp
++  src/ToolTable.cpp
+   src/Tools.cpp
+   src/Cards.cpp
+   src/McpLink.cpp
+@@ -58,7 +59,7 @@ if(TEE_ASSISTANT_CURL AND NOT WIN32)
+ endif()
+ 
+ if(NOT WIN32)
+-  add_executable(tee-mcp mcp/Main.cpp)
++  add_executable(tee-mcp mcp/Main.cpp src/ToolTable.cpp)   # (the tools' table: tee-mcp lists them itself)
+   tee_target_defaults(tee-mcp)
+   target_include_directories(tee-mcp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+   target_link_libraries(tee-mcp PRIVATE nlohmann_json::nlohmann_json)
+@@ -66,7 +67,7 @@ if(NOT WIN32)
+   # The extension: Claude Desktop installs it with a double click and starts server/tee-mcp from it. Its version goes
+   # up with every change to the bridge or its manifest (Claude Desktop updates an installed extension only to a newer
+   # one). The manifest's shape is TestingPlayground's at 47bac40 (manifest_version 0.3).
+-  set(TEE_MCPB_VERSION "0.2.3")
++  set(TEE_MCPB_VERSION "0.2.4")
+   if(APPLE)
+     set(_tee_mcpb_platform "darwin")
+   else()
+diff --git a/assistant/include/tee/assistant/ToolTable.h b/assistant/include/tee/assistant/ToolTable.h
+new file mode 100644
+index 0000000..195039f
+--- /dev/null
++++ b/assistant/include/tee/assistant/ToolTable.h
+@@ -0,0 +1,33 @@
++// assistant/include/tee/assistant/ToolTable.h: the tools' table, one source for both ends of Claude Desktop's link and
++// for the key chat: each tool's name, title, description and input schema, and their MCP form. It needs nothing of the
++// app (no simulator, no build), so tee-mcp lists the tools itself whatever the app's state (the owner's report of 29
++// Nov: a list answered empty before the app was reachable stayed empty in Claude Desktop), and the app's own Tools
++// (Tools.h) is made from the same table. A test holds the two lists equal, field for field.
++#pragma once
++
++#include <nlohmann/json.hpp>
++
++#include <cstddef>
++#include <string>
++#include <vector>
++
++namespace tee::assistant
++{
++    struct ToolInfo
++    {
++        std::string name;
++        std::string title;
++        std::string description;
++        nlohmann::json inputSchema;
++        bool readOnly = true;        // MCP's readOnlyHint: true only when it changes nothing at all (chat-audit DOCS-2)
++    };
++
++    // set_fields' most changes in one call (Tools.h's Limits::batchChanges by default).
++    inline constexpr std::size_t kBatchChanges = 64;
++
++    // The nine tools, in their order. `batchChanges` is set_fields' maxItems.
++    std::vector<ToolInfo> toolTable(std::size_t batchChanges = kBatchChanges);
++
++    // The table as MCP's tools/list gives it: name, title, description, inputSchema and annotations.
++    nlohmann::json mcpToolList(const std::vector<ToolInfo>& tools);
++}
+diff --git a/assistant/include/tee/assistant/Tools.h b/assistant/include/tee/assistant/Tools.h
+index 74666f3..7770fdc 100644
+--- a/assistant/include/tee/assistant/Tools.h
++++ b/assistant/include/tee/assistant/Tools.h
+@@ -25,6 +25,7 @@
+ 
+ #include "tee/assistant/Inbox.h"
+ #include "tee/assistant/Json.h"
++#include "tee/assistant/ToolTable.h"
+ 
+ #include <nlohmann/json.hpp>
+ 
+@@ -67,7 +68,7 @@ namespace tee::assistant
+         double turnSeconds = 300.0;       // a turn (real time: the Turn's clock)
+         std::size_t resultBytes = 32 * 1024;      // one tool's result
+         std::size_t turnBytes = 256 * 1024;       // a turn's results in all
+-        std::size_t batchChanges = 64;    // changes in one set_fields
++        std::size_t batchChanges = kBatchChanges;   // changes in one set_fields (ToolTable.h)
+     };
+ 
+     // The system's steady clock, seconds: what every limit of the tools runs on in the app.
+@@ -106,14 +107,7 @@ namespace tee::assistant
+         std::string text() const { return dumpText(value); }
+     };
+ 
+-    struct ToolInfo
+-    {
+-        std::string name;
+-        std::string title;
+-        std::string description;
+-        nlohmann::json inputSchema;
+-        bool readOnly = true;        // MCP's readOnlyHint: true only when it changes nothing at all (chat-audit DOCS-2)
+-    };
++    // ToolInfo, the table itself: ToolTable.h (one source with tee-mcp).
+ 
+     class Tools
+     {
+diff --git a/assistant/mcp/Main.cpp b/assistant/mcp/Main.cpp
+index f0499f2..4d9950b 100644
+--- a/assistant/mcp/Main.cpp
++++ b/assistant/mcp/Main.cpp
+@@ -1,15 +1,19 @@
+ // assistant/mcp/Main.cpp: tee-mcp, the MCP server Claude Desktop starts (from TheEngineEngine.mcpb): JSON-RPC 2.0 a line
+ // at a time on stdin and stdout (MCP's stdio transport), each request about the build forwarded to the running app over
+-// its private socket (tee/assistant/McpWire.h), the app's own tools listed and called there (Tools.h). It holds no
+-// tool of its own and nothing of the simulator: it is small, and it acts only through the app, which checks it.
++// its private socket (tee/assistant/McpWire.h), the app's own tools called there (Tools.h). It lists them from the same
++// table the app is made from (ToolTable.h); it runs none itself and holds nothing of the simulator: it is small, and it
++// acts only through the app, which checks it.
+ //
+ //   initialize     answered here: the protocol version the client asks for when it is one this server knows
+ //                  (2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25: TestingPlayground's list at 47bac40, which Claude
+ //                  Desktop has run), else the newest; tools with listChanged; the instructions below
+-//   tools/list     the app's tools; none while the app is not reachable (not open, or its "Allow Claude Desktop"
+-//                  off), and notifications/tools/list_changed once it is
++//   tools/list     answered here, from the tools' table (ToolTable.h, the app's own), whatever the app's state: the
++//                  list is never empty and never changes, so no client's handling of list_changed matters, nor which
++//                  of the two was opened first (the owner's report of 29 Nov: a list answered empty before the app
++//                  was reachable stayed empty in Claude Desktop)
+ //   tools/call     forwarded; answered when the app answers, or after kCallSeconds (the app asked to stop it then,
+-//                  its late reply dropped); never two answers to one id
++//                  its late reply dropped); never two answers to one id. The app not reachable: an error in words that
++//                  says what to ask the owner
+ //   notifications/cancelled   passed on to the app as a cancel; the request is not answered
+ //   ping           answered here
+ //
+@@ -18,6 +22,7 @@
+ // path it names is the link's folder, so that a log can tell a folder the two ends do not share from a closed app.
+ #include "tee/assistant/McpWire.h"
+ #include "tee/assistant/Json.h"
++#include "tee/assistant/ToolTable.h"
+ 
+ #include <nlohmann/json.hpp>
+ 
+@@ -38,7 +43,7 @@ namespace
+     using tee::assistant::dumpText;
+     using Clock = std::chrono::steady_clock;
+ 
+-    constexpr const char* kVersion = "0.2.3";
++    constexpr const char* kVersion = "0.2.4";
+     constexpr double kCallSeconds = wire::kCallSeconds;   // inside the client's 60 s (McpWire.h)
+ 
+     const char* const kInstructions =
+@@ -125,7 +130,6 @@ namespace
+         struct Pending
+         {
+             json clientId;
+-            bool list = false;
+             Clock::time_point deadline;
+         };
+ 
+@@ -172,12 +176,7 @@ namespace
+             close(app_);
+             app_ = -1;
+             for (auto& [appId, p] : pending_)
+-            {
+-                if (p.list)
+-                    reply(p.clientId, {{"tools", json::array()}});
+-                else
+-                    reply(p.clientId, toolError(std::string(why) + "; nothing more is known of this call"));
+-            }
++                reply(p.clientId, toolError(std::string(why) + "; nothing more is known of this call"));
+             pending_.clear();
+         }
+ 
+@@ -221,9 +220,7 @@ namespace
+             const json params = msg.contains("params") ? msg["params"] : json::object();
+             if (!msg.contains("id"))
+             {
+-                if (method == "notifications/initialized")
+-                    initialized_ = true;
+-                else if (method == "notifications/cancelled" && params.is_object() && params.contains("requestId"))
++                if (method == "notifications/cancelled" && params.is_object() && params.contains("requestId"))
+                     cancelled(params["requestId"]);
+                 return;
+             }
+@@ -233,15 +230,7 @@ namespace
+             else if (method == "ping")
+                 reply(id, json::object());
+             else if (method == "tools/list")
+-            {
+-                if (connected())
+-                    toApp("tools", json::object(), {id, true, Clock::now() + std::chrono::seconds(10)});
+-                else
+-                {
+-                    listedEmpty_ = true;
+-                    reply(id, {{"tools", json::array()}});
+-                }
+-            }
++                reply(id, {{"tools", tools_}});   // (the table's, whatever the app's state: never empty)
+             else if (method == "tools/call")
+             {
+                 if (!params.is_object() || !params.contains("name") || !params["name"].is_string())
+@@ -258,7 +247,7 @@ namespace
+                 json forward = {{"name", params["name"]},
+                                 {"arguments", params.contains("arguments") ? params["arguments"] : json::object()}};
+                 toApp("call", std::move(forward),
+-                      {id, false,
++                      {id,
+                        Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(kCallSeconds))});
+             }
+             else if (method == "resources/list")
+@@ -277,7 +266,7 @@ namespace
+             if (version != "2024-11-05" && version != "2025-03-26" && version != "2025-06-18" && version != "2025-11-25")
+                 version = "2025-11-25";
+             return {{"protocolVersion", version},
+-                    {"capabilities", {{"tools", {{"listChanged", true}}}}},
++                    {"capabilities", {{"tools", {{"listChanged", false}}}}},   // (the list never changes)
+                     {"serverInfo", {{"name", "TheEngineEngine"}, {"version", kVersion}}},
+                     {"instructions", kInstructions}};
+         }
+@@ -305,14 +294,6 @@ namespace
+                 return;   // a cancel's answer, or a call answered already (cancelled or past its time): dropped
+             const Pending p = it->second;
+             pending_.erase(it);
+-            if (p.list)
+-            {
+-                json tools = json::array();
+-                if (msg.contains("result") && msg["result"].is_object() && msg["result"].contains("tools"))
+-                    tools = msg["result"]["tools"];
+-                reply(p.clientId, {{"tools", tools}});
+-                return;
+-            }
+             if (msg.contains("result") && msg["result"].is_object())
+                 reply(p.clientId, msg["result"]);
+             else if (msg.contains("code") && msg["code"].is_number_integer())
+@@ -331,30 +312,15 @@ namespace
+                     const long appId = it->first;
+                     const Pending p = it->second;
+                     it = pending_.erase(it);
+-                    if (p.list)
+-                        reply(p.clientId, {{"tools", json::array()}});
+-                    else
+-                    {
+-                        reply(p.clientId, toolError("still running after " + std::to_string(static_cast<int>(kCallSeconds))
+-                                                    + " s; the app was asked to stop it"));
+-                        if (app_ >= 0)
+-                            toApp("cancel", {{"id", appId}}, {});
+-                    }
++                    reply(p.clientId, toolError("still running after " + std::to_string(static_cast<int>(kCallSeconds))
++                                                + " s; the app was asked to stop it"));
++                    if (app_ >= 0)
++                        toApp("cancel", {{"id", appId}}, {});
+                     if (app_ < 0)
+                         return;
+                 }
+                 else
+                     ++it;
+-            // the app reachable since the tools were listed empty: say so, once
+-            if (listedEmpty_ && initialized_ && now >= nextTry_)
+-            {
+-                nextTry_ = now + std::chrono::seconds(2);
+-                if (connected())
+-                {
+-                    listedEmpty_ = false;
+-                    send({{"jsonrpc", "2.0"}, {"method", "notifications/tools/list_changed"}});
+-                }
+-            }
+         }
+ 
+         std::string dir_;
+@@ -363,9 +329,7 @@ namespace
+         wire::Lines client_, appLines_;
+         long nextId_ = 1;
+         std::map<long, Pending> pending_;
+-        bool initialized_ = false;
+-        bool listedEmpty_ = false;
+-        Clock::time_point nextTry_{};
++        const json tools_ = tee::assistant::mcpToolList(tee::assistant::toolTable());
+     };
+ #endif
+ }
+diff --git a/assistant/src/McpLink.cpp b/assistant/src/McpLink.cpp
+index d743018..334d12d 100644
+--- a/assistant/src/McpLink.cpp
++++ b/assistant/src/McpLink.cpp
+@@ -29,15 +29,6 @@ namespace tee::assistant
+         // A tool's MCP annotations, honest about what it does (TestingPlayground's chat-audit DOCS-2): read-only only
+         // when it changes nothing at all; a load replaces the open build (after the owner said yes when it had unsaved
+         // changes); nothing reaches outside the machine.
+-        json annotations(const ToolInfo& t)
+-        {
+-            return {{"title", t.title},
+-                    {"readOnlyHint", t.readOnly},
+-                    {"destructiveHint", t.name == "load_build"},
+-                    {"idempotentHint", t.readOnly},
+-                    {"openWorldHint", false}};
+-        }
+-
+         std::string brief(const json& v)
+         {
+             if (v.is_string())
+@@ -98,14 +89,7 @@ namespace tee::assistant
+ 
+     json McpLink::toolList() const
+     {
+-        json list = json::array();
+-        for (const ToolInfo& t : tools_.list())
+-            list.push_back({{"name", t.name},
+-                            {"title", t.title},
+-                            {"description", t.description},
+-                            {"inputSchema", t.inputSchema},
+-                            {"annotations", annotations(t)}});
+-        return list;
++        return mcpToolList(tools_.list());   // (ToolTable.h: the form tee-mcp lists itself)
+     }
+ 
+     void McpLink::remember(const Job& job, const Result& r)
+diff --git a/assistant/src/ToolTable.cpp b/assistant/src/ToolTable.cpp
+new file mode 100644
+index 0000000..65f0c31
+--- /dev/null
++++ b/assistant/src/ToolTable.cpp
+@@ -0,0 +1,109 @@
++// assistant/src/ToolTable.cpp: the tools' table (ToolTable.h). Built into the app's library and into tee-mcp alike.
++#include "tee/assistant/ToolTable.h"
++
++namespace tee::assistant
++{
++    namespace
++    {
++        using nlohmann::json;
++
++        json object(json properties, std::vector<std::string> required = {})
++        {
++            json s = {{"type", "object"}, {"properties", std::move(properties)}, {"additionalProperties", false}};
++            if (!required.empty())
++                s["required"] = required;
++            return s;
++        }
++
++        json annotations(const ToolInfo& t)
++        {
++            return {{"title", t.title},
++                    {"readOnlyHint", t.readOnly},
++                    {"destructiveHint", t.name == "load_build"},
++                    {"idempotentHint", t.readOnly},
++                    {"openWorldHint", false}};
++        }
++    }
++
++    std::vector<ToolInfo> toolTable(std::size_t batchChanges)
++    {
++        const json none = object(json::object());
++        const json name = {{"type", "string"}, {"maxLength", 64}, {"description", "A new build's name: plain, without a folder"}};
++        const json listed = {{"type", "string"},
++                             {"maxLength", 200},
++                             {"description", "A build's name exactly as list_builds gives it, its folder included "
++                                             "(\"v8\", \"archetypes/flat-plane-v8-45\"); letter case does not matter"}};
++        return {
++            {"get_status", "Status",
++             "The build open in the app (its name, whether it has unsaved changes), whether the engine plays, and a "
++             "snapshot of its gauges in SI units.",
++             none, true},
++            {"describe_field", "Describe a field",
++             "One field of the build: its label, help, unit or quantity, range or choices, default and value. Paths as "
++             "get_build gives them, such as \"engine.bore\".",
++             object({{"path", {{"type", "string"}, {"maxLength", 200}}}}, {"path"}), true},
++            {"get_build", "Read the build",
++             "Without a section: the build's sections and how many fields each has. With one (such as \"engine\"): its "
++             "fields' paths, labels and values, numbers in SI, switches as true or false, choices by name.",
++             object({{"section", {{"type", "string"}, {"maxLength", 64}}}}), true},
++            {"list_builds", "List the builds",
++             "The whole builds in the app's library, as its GARAGE lists them: the shipped ones (those in a folder, "
++             "such as the archetypes, named with it: \"archetypes/flat-plane-v8-45\") and the owner's own, with their "
++             "layout, displacement (m^3) and boost. Parts (cams, exhausts) are not builds and are not listed.",
++             none, true},
++            {"set_fields", "Change fields",
++             "Sets fields of the open build, all or none: one undo step in the app. Numbers in SI within the field's "
++             "range (a value outside it is refused, never clamped), switches as true or false, choices by name. Tables "
++             "and arrays are not set in this version.",
++             object({{"changes",
++                      {{"type", "array"},
++                       {"minItems", 1},
++                       {"maxItems", batchChanges},
++                       {"items", object({{"path", {{"type", "string"}, {"maxLength", 200}}},
++                                         {"value", {{"type", json::array({"number", "boolean", "string"})}}}},
++                                        {"path", "value"})}}}},
++                    {"changes"}),
++             false},
++            {"load_build", "Load a build",
++             "Opens a whole build of the library, by its name as list_builds gives it (with its folder when it has "
++             "one), in place of the one open. When the open build has unsaved changes the owner is asked in the app "
++             "first.",
++             object({{"name", listed}}, {"name"}), false},
++            {"save_build_as", "Save as a new build",
++             "Saves the open build in the owner's library under a new name. A name that is already a build's is refused: "
++             "nothing is overwritten.",
++             object({{"name", name}}, {"name"}), false},
++            {"predict_curve", "Predict the torque curve",
++             "The open build's predicted full-load torque and power against engine speed, made on a private copy (the "
++             "engine playing in the app is not touched). Takes some seconds.",
++             none, true},
++            {"run_dyno", "Run a dyno sweep",
++             "A full-throttle dyno sweep of a private copy of the open build from one engine speed to another (rpm): "
++             "torque and power at each point. Takes up to 40 seconds.",
++             object({{"from_rpm",
++                      {{"type", "number"},
++                       {"minimum", 500},
++                       {"maximum", 19800},
++                       {"description", "The sweep's lowest speed, rpm: 500 to 19800, and 200 to 10000 below to_rpm"}}},
++                     {"to_rpm",
++                      {{"type", "number"},
++                       {"minimum", 700},
++                       {"maximum", 20000},
++                       {"description", "The sweep's highest speed, rpm: up to 20000, and 200 to 10000 above from_rpm"}}}},
++                    {"from_rpm", "to_rpm"}),
++             true},
++        };
++    }
++
++    json mcpToolList(const std::vector<ToolInfo>& tools)
++    {
++        json list = json::array();
++        for (const ToolInfo& t : tools)
++            list.push_back({{"name", t.name},
++                            {"title", t.title},
++                            {"description", t.description},
++                            {"inputSchema", t.inputSchema},
++                            {"annotations", annotations(t)}});
++        return list;
++    }
++}
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 38d8531..3fe1562 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -143,13 +143,6 @@ namespace tee::assistant
+             return true;
+         }
+ 
+-        json object(json properties, std::vector<std::string> required = {})
+-        {
+-            json s = {{"type", "object"}, {"properties", std::move(properties)}, {"additionalProperties", false}};
+-            if (!required.empty())
+-                s["required"] = required;
+-            return s;
+-        }
+ 
+         // ---- the fields a tool may reach ---------------------------------------------------------------------------
+ 
+@@ -375,74 +368,8 @@ namespace tee::assistant
+ 
+     // ---- the table ---------------------------------------------------------------------------------------------------
+ 
+-    Tools::Tools(Host host) : host_(std::move(host))
++    Tools::Tools(Host host) : host_(std::move(host)), infos_(toolTable(host_.limits.batchChanges))
+     {
+-        const json none = object(json::object());
+-        const json name = {{"type", "string"}, {"maxLength", 64}, {"description", "A new build's name: plain, without a folder"}};
+-        const json listed = {{"type", "string"},
+-                             {"maxLength", 200},
+-                             {"description", "A build's name exactly as list_builds gives it, its folder included "
+-                                             "(\"v8\", \"archetypes/flat-plane-v8-45\"); letter case does not matter"}};
+-        infos_ = {
+-            {"get_status", "Status",
+-             "The build open in the app (its name, whether it has unsaved changes), whether the engine plays, and a "
+-             "snapshot of its gauges in SI units.",
+-             none, true},
+-            {"describe_field", "Describe a field",
+-             "One field of the build: its label, help, unit or quantity, range or choices, default and value. Paths as "
+-             "get_build gives them, such as \"engine.bore\".",
+-             object({{"path", {{"type", "string"}, {"maxLength", 200}}}}, {"path"}), true},
+-            {"get_build", "Read the build",
+-             "Without a section: the build's sections and how many fields each has. With one (such as \"engine\"): its "
+-             "fields' paths, labels and values, numbers in SI, switches as true or false, choices by name.",
+-             object({{"section", {{"type", "string"}, {"maxLength", 64}}}}), true},
+-            {"list_builds", "List the builds",
+-             "The whole builds in the app's library, as its GARAGE lists them: the shipped ones (those in a folder, "
+-             "such as the archetypes, named with it: \"archetypes/flat-plane-v8-45\") and the owner's own, with their "
+-             "layout, displacement (m^3) and boost. Parts (cams, exhausts) are not builds and are not listed.",
+-             none, true},
+-            {"set_fields", "Change fields",
+-             "Sets fields of the open build, all or none: one undo step in the app. Numbers in SI within the field's "
+-             "range (a value outside it is refused, never clamped), switches as true or false, choices by name. Tables "
+-             "and arrays are not set in this version.",
+-             object({{"changes",
+-                      {{"type", "array"},
+-                       {"minItems", 1},
+-                       {"maxItems", host_.limits.batchChanges},
+-                       {"items", object({{"path", {{"type", "string"}, {"maxLength", 200}}},
+-                                         {"value", {{"type", json::array({"number", "boolean", "string"})}}}},
+-                                        {"path", "value"})}}}},
+-                    {"changes"}),
+-             false},
+-            {"load_build", "Load a build",
+-             "Opens a whole build of the library, by its name as list_builds gives it (with its folder when it has "
+-             "one), in place of the one open. When the open build has unsaved changes the owner is asked in the app "
+-             "first.",
+-             object({{"name", listed}}, {"name"}), false},
+-            {"save_build_as", "Save as a new build",
+-             "Saves the open build in the owner's library under a new name. A name that is already a build's is refused: "
+-             "nothing is overwritten.",
+-             object({{"name", name}}, {"name"}), false},
+-            {"predict_curve", "Predict the torque curve",
+-             "The open build's predicted full-load torque and power against engine speed, made on a private copy (the "
+-             "engine playing in the app is not touched). Takes some seconds.",
+-             none, true},
+-            {"run_dyno", "Run a dyno sweep",
+-             "A full-throttle dyno sweep of a private copy of the open build from one engine speed to another (rpm): "
+-             "torque and power at each point. Takes up to 40 seconds.",
+-             object({{"from_rpm",
+-                      {{"type", "number"},
+-                       {"minimum", 500},
+-                       {"maximum", 19800},
+-                       {"description", "The sweep's lowest speed, rpm: 500 to 19800, and 200 to 10000 below to_rpm"}}},
+-                     {"to_rpm",
+-                      {{"type", "number"},
+-                       {"minimum", 700},
+-                       {"maximum", 20000},
+-                       {"description", "The sweep's highest speed, rpm: up to 20000, and 200 to 10000 above from_rpm"}}}},
+-                    {"from_rpm", "to_rpm"}),
+-             true},
+-        };
+     }
+ 
+     const ToolInfo* Tools::find(const std::string& name) const noexcept
+diff --git a/docs/manual/claude.md b/docs/manual/claude.md
+index b2e29e1..7b9f951 100644
+--- a/docs/manual/claude.md
++++ b/docs/manual/claude.md
+@@ -18,8 +18,14 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
+    - A file downloaded from CI is quarantined by macOS. Run `xattr -d com.apple.quarantine TheEngineEngine.mcpb`
+      first, or after a refusal open System Settings, Privacy & Security, and choose "Open Anyway".
+ 2. Use an extension and an app built from the same commit. Claude Desktop replaces an installed extension only with
+-   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.3 or later is needed**: 0.1.0
+-   looked for the app in the wrong folder and always said the app was not open, and 0.2.3 ends every call in time.
++   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.4 or later is needed**:
++   - 0.1.0 looked for the app in the wrong folder and always said the app was not open;
++   - 0.2.3 ends every call in time;
++   - **0.2.4 always lists the tools**, whether the app is open or not and whichever of the two you opened first. A
++     call made while the app is closed, or with Allow off, says so, and Claude asks you to open it.
++   - **With an older extension**, Claude Desktop can show the extension with no tools ("no_tools") if it started
++     before the app was open with Allow on. The app's SETTINGS then still says "Connected". Install the 0.2.4
++     extension. Until then, open the app and turn Allow on first, then quit and reopen Claude Desktop.
+ 
+ ### Allowing it in the app
+ 
+@@ -83,7 +89,8 @@ It cannot:
+ 
+ ## When something fails: what to send
+ 
+-- **Claude Desktop says the app is not open, or lists no tools:** send `~/Library/Logs/Claude/mcp*.log`.
++- **Claude Desktop says the app is not open, or lists no tools** (with 0.2.4 it always lists them: a list with no
++  tools means an older extension is installed): send `~/Library/Logs/Claude/mcp*.log`.
+   - Its "tee-mcp" lines say which folder the extension looked in ("the app is not reachable at
+     .../TheEngineEngine-mcp/app.sock: ...").
+   - `tee-mcp --where`, run in a Terminal from the extension's folder, prints the folder it uses.
+diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
+index a514931..c80803b 100644
+--- a/tests/assistant/McpTest.cpp
++++ b/tests/assistant/McpTest.cpp
+@@ -372,7 +372,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
+                                   {"clientInfo", {{"name", "test"}, {"version", "0"}}}});
+     REQUIRE(init.contains("result"));
+     CHECK(init["result"]["protocolVersion"] == "2025-06-18");
+-    CHECK(init["result"]["capabilities"]["tools"]["listChanged"] == true);
++    CHECK(init["result"]["capabilities"]["tools"]["listChanged"] == false);   // (the list never changes)
+     // what Claude is told the owner sees is what the app draws: the app's Undo and its status line, no card (the app
+     // draws none yet: nothing outside assistant/ calls Session::cards())
+     {
+@@ -454,7 +454,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
+     CHECK(bridge.ask(&app.rig, 8, "no/such")["error"]["code"] == -32601);
+ }
+ 
+-TEST_CASE("assistant: the switch: off, nothing listens and the bridge says so; on, the tools appear", "[assistant][sharedsim]")
++TEST_CASE("assistant: the switch: off, nothing listens and a call says so; on, the same tools are called", "[assistant][sharedsim]")
+ {
+     const LinkDir heldDir("switch");
+     const std::string& dir = heldDir.path;
+@@ -463,8 +463,8 @@ TEST_CASE("assistant: the switch: off, nothing listens and the bridge says so; o
+     Bridge bridge(dir);
+     bridge.ask(&app.rig, 1, "initialize", {{"protocolVersion", "2025-11-25"}});
+     bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
+-    const json empty = bridge.ask(&app.rig, 2, "tools/list");
+-    CHECK(empty["result"]["tools"].empty());
++    const json listedOff = bridge.ask(&app.rig, 2, "tools/list");
++    CHECK(listedOff["result"]["tools"].size() == app.rig.tools->list().size());   // listed all the same
+     const json off = bridge.ask(&app.rig, 3, "tools/call", {{"name", "get_status"}});
+     CHECK(off["result"]["isError"] == true);
+     CHECK(toolResult(off)["error"].get<std::string>().find("Allow Claude Desktop") != std::string::npos);
+@@ -473,15 +473,10 @@ TEST_CASE("assistant: the switch: off, nothing listens and the bridge says so; o
+     const bool started = app.link.start(why);
+     INFO(why);
+     REQUIRE(started);
+-    // the bridge finds the app and says the list changed
+-    bool changed = false;
+-    for (int i = 0; i < 20 && !changed; ++i)
+-    {
+-        const json m = bridge.next(&app.rig, 0.5);
+-        changed = m.is_object() && m.value("method", "") == "notifications/tools/list_changed";
+-    }
+-    CHECK(changed);
+-    CHECK(bridge.ask(&app.rig, 4, "tools/list")["result"]["tools"].size() == app.rig.tools->list().size());
++    // the bridge finds the app at the next call: the same list, the call served
++    CHECK(bridge.ask(&app.rig, 4, "tools/list")["result"] == listedOff["result"]);
++    const json on = bridge.ask(&app.rig, 6, "tools/call", {{"name", "get_status"}});
++    CHECK(on["result"]["isError"] == false);
+ 
+     // off again: the socket gone, the bridge's next call refused in words
+     app.link.stop();
+@@ -857,8 +852,9 @@ TEST_CASE("assistant: tee-mcp in Claude Desktop's bare environment reaches the a
+     const json init = bridge.ask(&rig, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0);
+     REQUIRE(init.contains("result"));
+     bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
+-    // the app not listening yet: none, and the log names where it looked
+-    CHECK(bridge.ask(&rig, 2, "tools/list", json::object(), 10.0)["result"]["tools"].empty());
++    // the app not listening yet: the tools listed all the same, a call refused, and the log names where it looked
++    CHECK(bridge.ask(&rig, 2, "tools/list", json::object(), 10.0)["result"]["tools"].size() == rig.tools->list().size());
++    CHECK(bridge.ask(&rig, 99, "tools/call", {{"name", "get_status"}}, 10.0)["result"]["isError"] == true);
+     {
+         std::string said;
+         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+@@ -873,18 +869,8 @@ TEST_CASE("assistant: tee-mcp in Claude Desktop's bare environment reaches the a
+     std::string why;
+     REQUIRE(link.start(why));
+     CHECK(fs::exists(wire::socketIn(folder)));
+-    // listed once the app is there (the bridge tells its client the list changed; asked again here)
+-    json tools;
+-    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+-    for (int id = 3; std::chrono::steady_clock::now() < until; ++id)
+-    {
+-        tools = bridge.ask(&rig, id, "tools/list", json::object(), 5.0)["result"]["tools"];
+-        if (!tools.empty())
+-            break;
+-        rig.frame();
+-    }
++    // reached once the app is there: the next call is served
+     INFO(bridge.errText());
+-    REQUIRE(tools.size() == rig.tools->list().size());
+     const json call = bridge.ask(&rig, 100, "tools/call", {{"name", "get_status"}}, 30.0);
+     REQUIRE(call.contains("result"));
+     CHECK(call["result"]["isError"] == false);
+@@ -1059,3 +1045,91 @@ TEST_CASE("assistant: a whole build whose file name is not UTF-8 is listed repla
+ }
+ 
+ #endif
++
++// ---- the list is never empty (the owner's report, 29 Nov: Claude Desktop said "no_tools" with the app connected) -----
++
++namespace
++{
++    // The app's own list, as its end of the link answers the "tools" request (McpLink::toolList).
++    json appListAt(const std::string& dir)
++    {
++        std::string why;
++        const int fd = wire::connectTo(dir, why);
++        INFO(why);
++        REQUIRE(fd >= 0);
++        const std::string ask = "{\"id\":1,\"method\":\"tools\"}\n";
++        REQUIRE(wire::sendAll(fd, ask.data(), ask.size()));
++        wire::Lines lines;
++        std::string line;
++        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
++        while (!lines.next(line) && std::chrono::steady_clock::now() < until)
++        {
++            pollfd p{fd, POLLIN, 0};
++            if (::poll(&p, 1, 5) > 0)
++            {
++                char buf[65536];
++                const ssize_t n = read(fd, buf, sizeof buf);
++                if (n <= 0)
++                    break;
++                lines.add(buf, static_cast<std::size_t>(n));
++            }
++        }
++        close(fd);
++        const json reply = json::parse(line, nullptr, false);
++        REQUIRE(reply.is_object());
++        return reply["result"]["tools"];
++    }
++}
++
++TEST_CASE("assistant: tee-mcp lists every tool with no app at all, field for field the app's own list", "[assistant][sharedsim]")
++{
++    const LinkDir held("nolist");
++    Bridge bridge(held.path);   // no app: nothing listens in this folder
++    const json init = bridge.ask(nullptr, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0);
++    REQUIRE(init.contains("result"));
++    const json listed = bridge.ask(nullptr, 2, "tools/list", json::object(), 10.0);
++    REQUIRE(listed.contains("result"));
++    const json& tools = listed["result"]["tools"];
++    REQUIRE(tools.size() == 9);
++    // a call with the app closed: refused in words that say what to ask the owner
++    const json call = bridge.ask(nullptr, 3, "tools/call", {{"name", "get_status"}}, 10.0);
++    REQUIRE(call.contains("result"));
++    CHECK(call["result"]["isError"] == true);
++    const std::string said = toolResult(call)["error"].get<std::string>();
++    CHECK(said.find("not open") != std::string::npos);
++    CHECK(said.find("ask the owner") != std::string::npos);
++    // the app's own list, from its end of the link: the same, field for field
++    App app("mcp-nolist", held.path);
++    std::string why;
++    REQUIRE(app.link.start(why));
++    const json own = appListAt(held.path);
++    REQUIRE(own.size() == tools.size());
++    for (std::size_t i = 0; i < tools.size(); ++i)
++    {
++        INFO(tools[i].value("name", std::string()));
++        CHECK(tools[i] == own[i]);
++    }
++}
++
++TEST_CASE("assistant: the app arriving after the list changes nothing in it, and nothing is announced", "[assistant][sharedsim]")
++{
++    const LinkDir held("later");
++    Bridge bridge(held.path);
++    REQUIRE(bridge.ask(nullptr, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0).contains("result"));
++    bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
++    const json before = bridge.ask(nullptr, 2, "tools/list", json::object(), 10.0)["result"]["tools"];
++    REQUIRE(before.size() == 9);
++    App app("mcp-later", held.path);
++    std::string why;
++    REQUIRE(app.link.start(why));
++    // nothing comes unasked: no list_changed (tee-mcp 0.2.3 sent one within 2 s of finding the app)
++    const json unasked = bridge.next(&app.rig, 4.0);
++    INFO(unasked.dump());
++    CHECK(unasked.is_null());
++    const json on = bridge.ask(&app.rig, 3, "tools/call", {{"name", "get_status"}}, 30.0);
++    REQUIRE(on.contains("result"));
++    CHECK(on["result"]["isError"] == false);
++    CHECK(bridge.ask(&app.rig, 4, "tools/list", json::object(), 10.0)["result"]["tools"] == before);
++    for (const json& m : bridge.seen)
++        CHECK(m.value("method", "") != "notifications/tools/list_changed");
++}
+-- 
+2.43.0
+
