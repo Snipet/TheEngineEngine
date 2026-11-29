@@ -3080,6 +3080,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 16:01 UTC, the lead: card A's COMPACTION DESIGN read, its API facts checked a second time from the live pages, and APPROVED with four additions; code may start.**
+- **The page**: `docs/plan/w3-a-compaction.md` (e515d68f), every API fact quoted from the live documentation as card A
+  fetched it at 15:53:43Z. **The second read** (the lead's, an independent fetch of the overview, on-demand,
+  thinking-blocks and keep-recent-turns pages): each quote checked is there as written.
+- **What differs from what the lead held**: there are now two kinds, and the documentation says to use the on-demand
+  one wherever it is available. On demand (beta `compact-2026-09-04`): a request of its own with a top-level
+  `compaction` member returns the block alone (`stop_reason` "compaction"); the block then goes FIRST in `messages` in
+  place of what it summarizes, exactly one of it, with the beta header on every later request that carries it; in a
+  stream the whole block arrives in `content_block_start`, with no delta. Only this kind keeps a kept turn's thinking
+  valid, and the chat's model (`claude-opus-5-5`) has preserved thinking. The threshold kind (`compact-2026-01-12`) is
+  as the lead held it, and is not used.
+- **The design, approved**: on demand; the trigger 200,000 tokens, summed from the last response's usage (input, the two
+  cache fields, output), an estimate from bytes since no agent can count tokens; at the start of the owner's next turn,
+  when no tool call can be open; the last turn kept word for word unless the roles at the cut do not differ or the tail
+  is over 150 KB; the compaction request is the chat's own body with `compaction` added and `fallbacks` left out, so
+  the conversation's model writes the summary; fixed instructions (989 characters); no context editing; two dim lines
+  for the owner; on any failure the chat carries on whole, says so once, and tries again only after another 50,000
+  tokens; eight scripted cases, each with the edit it fails under.
+- **The lead's four additions**, because the first live run will be the owner's: (1) the failure notice carries what
+  the service said (status, error type and code, or the stop reason; never a key or a header); (2) the trigger settable
+  low by an environment variable with a floor, and a page for the owner's own check
+  (`docs/handoffs/a-owner-compaction-check.md`); (3) the undocumented points named as open risks with the chat's path
+  if the API refuses each (top-level `cache_control` on the compaction request; `fallbacks` on later requests that
+  carry the signed block: the pages are silent on fallbacks); (4) two facts into the code and the page (no
+  mid-conversation system message as the first kept one; a rebuilt block gains members the API rejects).
+- **Landing**: the patch as a file first, the lead's read and break, the push on the lead's word after the window's
+  pushes. No agent calls the API; no key; nothing leaves the machine.
+
 **29 Nov 15:58 UTC, the lead: THIS WINDOW IS X-065 (L) AND, ON A CONDITION, X-045 (the integrator); the rest is the next window's.**
 - **The integrator's list** (`docs/handoffs/d-next-window-list.md`, 9e86351a): each item's owner, files and state.
   Nothing on it that is ready meets L's files (`sim/listen/listen.fm`'s `finish1`; the camera's gain if it lives in
