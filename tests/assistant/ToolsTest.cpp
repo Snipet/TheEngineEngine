@@ -833,3 +833,88 @@ TEST_CASE("assistant: set_fields sets an array of numbers from its first element
             break;
         }
 }
+
+TEST_CASE("assistant: the owner's 2010 Fit, made end to end through the tools as the report's appendix gives it",
+          "[assistant][sharedsim]")
+{
+    // docs/handoffs/owner-desktop-link-report.md, the appendix: what an agent made by screen control in 20 minutes,
+    // here in five calls. Every number in the fields' stored units (kUnitsConvention): the appendix's inches, pounds
+    // and rpm converted here, as an agent would from the words. (The appendix's "pops 0%" names no field.)
+    constexpr double in = 0.0254, lb = 0.45359237, rpm = 3.14159265358979323846 / 30.0;
+    Rig rig("fit");
+    const Result loaded = rig.call("load_build", {{"name", "archetypes/economy-four-15"}});
+    INFO(loaded.text());
+    REQUIRE_FALSE(loaded.isError);
+    const json ratios = {3.308, 1.870, 1.303, 0.949, 0.727};
+    const json changes = json::array({
+        {{"path", "engine.bore"}, {"value", 0.073}},
+        {{"path", "engine.stroke"}, {"value", 0.0894}},
+        {{"path", "engine.rodLength"}, {"value", 0.149}},
+        {{"path", "engine.compression"}, {"value", 10.4}},
+        {{"path", "engine.redlineSpeed"}, {"value", 6800 * rpm}},
+        {{"path", "engine.frictionValvetrain"}, {"value", "Roller"}},
+        {{"path", "ecu.limiter.kind"}, {"value", "Fuel cut"}},
+        {{"path", "ecu.limiter.speed"}, {"value", 7000 * rpm}},
+        {{"path", "valve.stages"}, {"value", "On"}},
+        {{"path", "valve.inDurSeatB"}, {"value", 252}},
+        {{"path", "valve.inDur1mmB"}, {"value", 214}},
+        {{"path", "valve.inLiftB"}, {"value", 0.365 * in}},
+        {{"path", "valve.inCentreB"}, {"value", 110}},
+        {{"path", "valve.exDurSeatB"}, {"value", 234}},
+        {{"path", "valve.exDur1mmB"}, {"value", 196}},
+        {{"path", "valve.exLiftB"}, {"value", 0.307 * in}},
+        {{"path", "valve.exCentreB"}, {"value", 112}},
+        {{"path", "valve.stageSpeed"}, {"value", 4400 * rpm}},
+        {{"path", "valve.stageHyst"}, {"value", 300 * rpm}},
+        {{"path", "intake.runnerLength"}, {"value", 14.0 * in}},
+        {{"path", "fuel.grade"}, {"value", "Regular (87)"}},
+        {{"path", "car.mass"}, {"value", 2489 * lb}},
+        {{"path", "car.frontWeight"}, {"value", 0.62}},
+        {{"path", "car.wheelbase"}, {"value", 98.4 * in}},
+        {{"path", "car.track"}, {"value", 58.7 * in}},
+        {{"path", "car.cdA"}, {"value", 0.76}},
+        {{"path", "car.tyreRadius"}, {"value", 11.75 * in}},
+        {{"path", "car.drive"}, {"value", "Front"}},
+        {{"path", "car.gearbox"}, {"value", "Manual"}},
+        {{"path", "car.gears"}, {"value", 5}},
+        {{"path", "car.autoGearing"}, {"value", false}},
+        {{"path", "car.ratio"}, {"value", ratios}},
+        {{"path", "car.reverseRatio"}, {"value", 3.308}},
+        {{"path", "car.finalDrive"}, {"value", 4.62}},
+    });
+    const Result set = rig.call("set_fields", {{"changes", changes}});
+    INFO(set.text());
+    REQUIRE_FALSE(set.isError);
+    CHECK(set.value["changed"].size() == changes.size());
+    // saved under the name the report could not type (spaces and brackets), never over a build
+    const std::string name = "2010 Honda Fit 5MT (L15A7)";
+    const Result saved = rig.call("save_build_as", {{"name", name}});
+    INFO(saved.text());
+    REQUIRE_FALSE(saved.isError);
+    CHECK(saved.value["saved"] == name);
+    // the saved file holds what was asked
+    const fs::path file = rig.user / (name + ".json");
+    REQUIRE(fs::exists(file));
+    std::ifstream f(file);
+    const json b = json::parse(f);
+    const json& spec = b["spec"];
+    CHECK(std::abs(spec["engine"]["bore"].get<double>() - 0.073) < 1e-6);
+    CHECK(std::abs(spec["engine"]["stroke"].get<double>() - 0.0894) < 1e-6);
+    CHECK(std::abs(spec["engine"]["redlineSpeed"].get<double>() - 6800 * rpm) < 1e-3);
+    CHECK(spec["valve"]["stages"] == "On");
+    CHECK(spec["fuel"]["grade"] == "Regular (87)");
+    CHECK(spec["car"]["gearbox"] == "Manual");
+    CHECK(spec["car"]["gears"] == 5);
+    for (std::size_t i = 0; i < ratios.size(); ++i)
+        CHECK(std::abs(spec["car"]["ratio"][i].get<double>() - ratios[i].get<double>()) < 1e-5);
+    CHECK(std::abs(spec["car"]["mass"].get<double>() - 2489 * lb) < 1e-3);
+    // and its curve measured: the peaks in a stock 1.5 L's neighbourhood (the report's run: 114 hp, 101 lb-ft)
+    const Result curve = rig.call("predict_curve");
+    INFO(curve.text());
+    REQUIRE_FALSE(curve.isError);
+    const double kW = curve.value["peakPower"]["kW"].get<double>(), Nm = curve.value["peakTorque"]["Nm"].get<double>();
+    CHECK(kW > 50.0);    // 67 to 87 kW published or measured (117 hp, 114 hp): a wide band, a fit by hand is not asked
+    CHECK(kW < 120.0);
+    CHECK(Nm > 100.0);   // 137 to 144 N m (101, 106 lb-ft)
+    CHECK(Nm < 200.0);
+}
