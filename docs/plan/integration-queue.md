@@ -3080,6 +3080,32 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 16:22 UTC, the lead: card A's COMPACTION CODE read, built and broken (`docs/handoffs/patches/a-chat-compaction.patch`); one case missing; GO to push after it; `main` moves to it before L's sim change.**
+- **The code** (`assistant/` and its cases; +551/-21): `compactIfDue()` at the start of the owner's turn, before the
+  message is added, when the last whole response's usage (input, both caches, output) has reached 200,000 tokens; the
+  cut at the last message that opens with the app's state; the tail kept only when an assistant message comes before it
+  and it is at most 150 KB; the compaction request is the chat's own bytes with `compaction` in place of `fallbacks`,
+  beta `compact-2026-09-04` alone; the block checked (stop reason, one block, a string content, a signature) before
+  anything is replaced; both betas on every later request while the block leads the history; a failure leaves the
+  history whole, says the service's reason once (status, error type, `error.details.error_code`, the message's first
+  line) and waits for 50,000 more tokens; `TEE_CHAT_COMPACT_AT` read once, floored at 30,000. Card A corrected its own
+  design: the usage was not in the stored message; it is read now.
+- **In the lead's tree** (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found): the ten cases pass (110
+  assertions). **The lead's breaks**: the beta dropped from later requests: red at `ChatTest.cpp:1231, :1232`; cache
+  reads left out of the sum: red in eight cases; `fallbacks` left in the compaction request: red at `:1070`; the history
+  replaced before the block is checked: red at `:1212, :1216`; **the role check at the cut dropped: NOTHING FAILS.**
+  The design's case 8 pinned it; in the code that case became the tail-bound case. It is the documentation's condition
+  for kept thinking ("the first kept message must also have a different role from the last summarized message"), and
+  its failure would show only live.
+- **GO**: card A adds that case (red under the lead's edit), runs a whole tier, then pushes without another read; the
+  lead reads the added case after it lands. No run is in flight. **`main` moves to card A's push when its three
+  platform jobs are green, before L's sim change reaches the branch** (after which `main` waits for the bake). L is
+  held from code pushes until then. Windows will be the first compile of the environment case there.
+- **The owner's own check** is `docs/handoffs/a-owner-compaction-check.md` (start the app from a Terminal with
+  `TEE_CHAT_COMPACT_AT` in front; the Finder and the Dock do not pass it on). The open risks named on the page:
+  top-level `cache_control` on the compaction request (kept); `fallbacks` on later requests that carry the block
+  (undocumented; a refusal fails that turn with the API's words).
+
 **29 Nov 16:12 UTC, the lead: U2's ENGINE SIDEBAR DESIGN approved (`docs/handoffs/u2-engine-sidebar.md`, b0cb0ed9); J2 and U1 asked for its seams; X-079 and X-080 numbered.**
 - **What U2 read in `sim/`** (its section 1): with `custom` on the layout dial is STILL read (the idle, the redline's
   base, the inertia's base, the exhaust headers' split); a custom build sizes by bore and stroke only when both are
