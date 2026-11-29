@@ -1143,3 +1143,43 @@
         CHECK(col.filter().empty());
         return 0;
     }
+
+    // Tab in a typed value (J2, 29 Nov, the lead's ruling on the owner's report, item 9): the value is kept and the next
+    // value is typed (Shift+Tab: the one before), past a toggle; refused, it stays; after the last value Tab goes out
+    // of the rows (not taken: the page's focus goes on). Fails under: Tab only committing in FieldInspector::key (as
+    // before).
+    TEST(testInspectTab, "inspect.tab")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const funkgui::Rect b = rig.valueBox("engine.boreStroke");
+        rig.host.click(b.centreX(), b.centreY());
+        typeKeys(rig.host, "1 . 1 tab");
+        CHECK(rig.value("engine.boreStroke") == 1.1);
+        CHECK_MSG(col.typing() && col.typedField() == rig.f("engine.compression"), std::to_string(col.typedField()));
+        typeKeys(rig.host, "9 9 tab");                   // out of range: refused, stays
+        CHECK(col.typing() && col.typedField() == rig.f("engine.compression") && !col.refusal().empty());
+        typeKeys(rig.host, "escape");
+        CHECK(rig.value("engine.compression") == 10.5);
+        col.beginTyping(rig.f("engine.compression"));
+        const int steps = rig.doc.steps();
+        typeKeys(rig.host, "shift+tab");                 // untouched: nothing written, the one before typed
+        CHECK(col.typedField() == rig.f("engine.boreStroke") && rig.doc.steps() == steps);
+        typeKeys(rig.host, "tab tab");                    // forward through two untouched: still nothing written
+        CHECK_MSG(col.typing() && rig.doc.steps() == steps && rig.value("engine.boreStroke") == 1.1
+                      && rig.value("engine.compression") == 10.5, std::to_string(rig.doc.steps() - steps));
+        // Past a toggle.
+        col.beginTyping(rig.f("boost.size"));
+        typeKeys(rig.host, "tab");
+        CHECK_MSG(col.typedField() == rig.f("boost.wastegateSpring"), std::to_string(col.typedField()));
+        // After the last value typed, out of the rows.
+        int last = -1;
+        for (const auto& r : col.rows())
+            if (r.kind == tee::ui::FieldInspector::Row::Kind::field && r.field >= 0
+                && rig.doc.info(r.field).kind != tee::ui::FieldKind::toggle && !rig.doc.info(r.field).table())
+                last = r.field;
+        CHECK(last >= 0 && col.beginTyping(last));
+        typeKeys(rig.host, "tab");
+        CHECK(!col.typing());
+        return 0;
+    }

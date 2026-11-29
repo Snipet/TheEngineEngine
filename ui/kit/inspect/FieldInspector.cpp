@@ -1267,11 +1267,26 @@ namespace tee::ui
                 refusedField_ = -1;
                 return true;
             }
+            // Tab keeps the value and goes on to the next one typing (Shift+Tab: the one before), past toggles and
+            // tables; after the last (or before the first) it goes out of the rows, to the next of the page's own (the
+            // lead's ruling on the owner's report, item 9). Refused: it stays, the reason said.
             if (e.key == Key::tab)
             {
+                const int from = editing_;
                 commit();
                 if (editing_ >= 0)
-                    return true;             // refused: stays
+                    return true;
+                const int dir = e.mods.shift ? -1 : 1;
+                int i = -1;
+                for (std::size_t k = 0; k < rows_.size(); ++k)
+                    if (rows_[k].kind == Row::Kind::field && rows_[k].field == from)
+                        i = static_cast<int>(k);
+                for (i += dir; i >= 0 && i < static_cast<int>(rows_.size()); i += dir)
+                {
+                    const Row& r = rows_[static_cast<std::size_t>(i)];
+                    if (r.kind == Row::Kind::field && r.field >= 0 && beginTyping(r.field))
+                        return true;
+                }
                 return false;
             }
             refusal_.clear();

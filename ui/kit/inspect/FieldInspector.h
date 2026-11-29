@@ -101,6 +101,7 @@ namespace tee::ui
         int focusedRow() const noexcept { return focus_; }   // a row of rows(): a field's, a heading's or a table's
         bool typing() const noexcept { return editing_ >= 0; }
         const std::string& typed() const noexcept { return edit_.buffer; }
+        int typedField() const noexcept { return editing_; }   // the field being typed, -1: none
         const std::string& refusal() const noexcept { return refusal_; }
         // The refusal's sentence as drawn: wrapped to the row's width, every word kept.
         std::vector<std::string> refusalShown() const;
