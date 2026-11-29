@@ -486,11 +486,14 @@ namespace tee::ui
             return w == "plot" || w == "gauge" || w == "map" || w == "curve" || w == "bar" || w == "lamp" || w == "array";
         }
 
+        // J2's inspector rows (GuiRole, 29 Nov): a result, an action, a field not shown in this state.
+        bool isRoleWord(const std::string& w) { return w == "result" || w == "action" || w == "absent"; }
+
         bool isElementWord(const std::string& w)
         {
             return isContainerWord(w) || isDisplay(w) || w == "spacer" || w == "divider" || w == "label" || w == "knob"
                 || w == "slider" || w == "switch" || w == "buttons" || w == "menu" || w == "xy" || w == "envelope"
-                || w == "keyboard" || w == "shader" || w == "area" || isWidgetWord(w);
+                || w == "keyboard" || w == "shader" || w == "area" || isRoleWord(w) || isWidgetWord(w);
         }
 
         // The pointer's properties (PanelPointer): what it writes, then how.
@@ -503,7 +506,7 @@ namespace tee::ui
         constexpr const char* kElements = "row, column, grid, section, box, tabs, page, spacer, divider, label, knob, "
                                           "slider, switch, buttons, menu, xy, envelope, keyboard, shader, area, meter, "
                                           "vu, led, number, scope, spectrum, plot, gauge, map, curve, bar, lamp, "
-                                          "class or defaults";
+                                          "result, action, absent, class or defaults";
 
         constexpr const char* kKnobLooks = "modern, vintage, flat, minimal, ring, led, chicken, soft or dot";
 
@@ -1034,6 +1037,8 @@ namespace tee::ui
                     addShader(e, parent);
                 else if (w == "area")
                     addArea(e, parent);
+                else if (isRoleWord(w))
+                    addRole(e, parent);
                 else if (isWidgetWord(w))
                     addWidget(e, parent);
                 else if (isDisplay(w))
@@ -1818,6 +1823,67 @@ namespace tee::ui
             // J2: plot NAME, gauge NAME, map PATH, curve PATH, bar NAME, lamp NAME (label="...", width=, height=): a widget
             // the panel's owner makes for what NAME is (a Spec path, a telemetry value, a series it keeps). The reader
             // keeps the word and the name; GuiPanel::Options::widget makes it, and a panel without one shows nothing there.
+            // J2's inspector rows (GuiRole; U2's ENGINE sidebar, 29 Nov): two texts each.
+            //   result "Displacement" "1.98 L"            a read-only value: its label ("" for none) and the value
+            //   action "toCustom" "MY OWN ENGINE"         a button: its id (the workspace's, inspectorAction) and its
+            //                                             label; lit=1 when in force, help="..." what pressing does
+            //   absent "engine.bore" "Bore and stroke ..." a field not shown in this state: its path and why (the search
+            //                                             answers a search for it with the reason)
+            // A result or an action is a label to every other renderer (its text); an absent field is a spacer.
+            void addRole(const Element& e, int parent)
+            {
+                const std::string& w = e.name.value;
+                const char* form = w == "result" ? "result \"Displacement\" \"1.98 L\""
+                                   : w == "action" ? "action \"toCustom\" \"MY OWN ENGINE\""
+                                                   : "absent \"engine.bore\" \"why it is not shown\"";
+                if (e.args.size() < 2)
+                {
+                    note(e.name, w + " takes two texts: " + form);
+                    return;
+                }
+                for (std::size_t a = 2; a < e.args.size(); ++a)
+                    note(e.args[a], w + " takes two texts: '" + e.args[a].value + "' is left out");
+                GuiNode n;
+                n.line = e.name.line;
+                n.kind = w == "absent" ? GuiKind::spacer : GuiKind::label;
+                if (w == "result")
+                {
+                    n.role = GuiRole::result;
+                    n.text = text(e.args[0], kMaxGuiText, "result's label");
+                    n.value = text(e.args[1], kMaxGuiText, "result's value");
+                }
+                else if (w == "action")
+                {
+                    n.role = GuiRole::action;
+                    n.value = e.args[0].value;
+                    n.text = text(e.args[1], kMaxGuiText, "action's label");
+                }
+                else
+                {
+                    n.role = GuiRole::absent;
+                    n.value = e.args[0].value;
+                    n.text = text(e.args[1], kMaxGuiReason, "absent's reason");
+                }
+                if (n.value.empty() || (n.role != GuiRole::result && n.text.empty()))
+                {
+                    note(e.name, w + " takes two texts, neither empty: " + form);
+                    return;
+                }
+                for (const Prop& p : e.props)
+                {
+                    if (n.role != GuiRole::absent && layoutProp(n, p, false))
+                        continue;
+                    if (n.role == GuiRole::action && p.key == "lit")
+                        n.lit = flag(p);
+                    else if (n.role == GuiRole::action && p.key == "help")
+                        n.help = text(p.value, kMaxGuiHelp, "action's help");
+                    else
+                        unknown(p, w, n.role == GuiRole::action ? "lit=, help=, grow=, width=, height=, margin=, self="
+                                      : n.role == GuiRole::result ? "grow=, width=, height=, margin=, self=" : "none");
+                }
+                push(std::move(n), parent);
+            }
+
             void addWidget(const Element& e, int parent)
             {
                 const std::string& w = e.name.value;

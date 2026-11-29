@@ -14,6 +14,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <set>
 
 namespace tee::ui
 {
@@ -69,6 +70,56 @@ namespace tee::ui
 
         bool numberKind(const FieldInfo& f) noexcept { return f.kind == FieldKind::number || f.kind == FieldKind::integer; }
         constexpr int kIds = 62;
+
+        // J2 (29 Nov): a page's results, actions and the search's answers for an absent field.
+        constexpr funkgui::TextStyle kActionText{ 11.0f, 0.6f, 0.05f, false };   // an action's label (caps, as written)
+        constexpr float kResultLineH = 15.0f;                                    // a result's lines, apart
+        constexpr float kActionGap = 6.0f;                                       // between the actions of a row
+
+        float widthOf(const std::string& s, const funkgui::TextStyle& st)
+        {
+            return funkgui::text::width(funkgui::FontService::get().atlas(), s.c_str(), st);
+        }
+
+        // `s` broken at spaces into lines no wider than `width` px as drawn in `st` (every word kept).
+        std::vector<std::string> measuredLines(const std::string& s, float width, const funkgui::TextStyle& st)
+        {
+            std::vector<std::string> out;
+            std::string line;
+            std::size_t i = 0;
+            while (i < s.size())
+            {
+                const std::size_t sp = std::min(s.find(' ', i), s.size());
+                const std::string word = s.substr(i, sp - i);
+                const std::string tried = line.empty() ? word : line + " " + word;
+                if (!line.empty() && widthOf(tried, st) > width)
+                {
+                    out.push_back(line);
+                    line = word;
+                }
+                else
+                    line = tried;
+                i = sp + 1;
+            }
+            if (!line.empty())
+                out.push_back(line);
+            return out;
+        }
+
+        // An action's share of its row's width.
+        float actionW(float w, int n) { return (w - 2.0f * kPad - kActionGap * static_cast<float>(n - 1)) / static_cast<float>(std::max(1, n)); }
+
+        // The search's answer for a field the page leaves out: its label (its path when the document has none) and why.
+        std::string absentLine(const FieldDoc& doc, const OutlineEntry& e)
+        {
+            std::string name = e.value;
+            if (e.field >= 0)
+            {
+                const FieldInfo& f = doc.info(e.field);
+                name = f.label.empty() ? f.path : f.label;
+            }
+            return name + ": " + e.text;
+        }
     }
 
     FieldInspector::FieldInspector(uint32_t id, FieldDoc& doc, const Units& units, Style style)
@@ -155,9 +206,51 @@ namespace tee::ui
                 if (!doc_.info(f).hidden && matches(f))
                     found.push_back(f);
             filtered_ = outlineOf(doc_, found);
+            // A field left out in this state that the search finds and no page shows: its label and why, under NOT
+            // SHOWN (a search answers with a reason, never with nothing).
+            Outline answers;
+            std::set<std::string> said;
+            const auto consider = [&](const OutlineEntry& a) {
+                if (a.kind != OutlineEntry::Kind::absent || said.count(a.value) != 0)
+                    return;
+                if (a.field >= 0 && std::find(found.begin(), found.end(), a.field) != found.end())
+                    return;                  // a page shows it: found as itself
+                bool hit = a.field >= 0 && matches(a.field);
+                if (a.field < 0)
+                {
+                    const std::string hay = lower(a.value), words = lower(filter_.buffer);
+                    hit = true;
+                    for (std::size_t i = 0; i < words.size();)
+                    {
+                        const std::size_t sp = std::min(words.find(' ', i), words.size());
+                        if (sp > i && hay.find(words.substr(i, sp - i)) == std::string::npos)
+                            hit = false;
+                        i = sp + 1;
+                    }
+                }
+                if (hit)
+                {
+                    said.insert(a.value);
+                    answers.push_back(a);
+                }
+            };
+            for (const OutlineEntry& a : outline_)
+                consider(a);
+            for (const OutlineEntry& a : absent_)
+                consider(a);
+            if (!answers.empty())
+            {
+                filtered_.push_back({ OutlineEntry::Kind::heading, "NOT SHOWN", -1, {}, {}, {}, {}, false });
+                filtered_.insert(filtered_.end(), answers.begin(), answers.end());
+            }
         }
         else
-            filtered_ = outline_;
+        {
+            filtered_.clear();               // the page as written; an absent field makes no row
+            for (const OutlineEntry& e : outline_)
+                if (e.kind != OutlineEntry::Kind::absent)
+                    filtered_.push_back(e);
+        }
         if (changedOnly_)
         {
             Outline kept;
@@ -168,7 +261,8 @@ namespace tee::ui
                 if (e.kind == OutlineEntry::Kind::table
                     && std::none_of(e.fields.begin(), e.fields.end(), [&](int f) { return changed(f); }))
                     continue;
-                if (e.kind == OutlineEntry::Kind::note)
+                if (e.kind == OutlineEntry::Kind::note || e.kind == OutlineEntry::Kind::result
+                    || e.kind == OutlineEntry::Kind::action || e.kind == OutlineEntry::Kind::absent)
                     continue;
                 kept.push_back(e);
             }
@@ -268,6 +362,84 @@ namespace tee::ui
                     rows_.push_back(r);
                     continue;
                 }
+                case OutlineEntry::Kind::result:
+                {
+                    // Label-less results written one after another (a sentence a page wrote line by line) are one
+                    // paragraph: one row, each its own line(s) at the result's leading, not a row's height apart (the
+                    // lead's mend, 29 Nov: ENGINE's note under its buttons read as two lines a blank line apart).
+                    if (e.text.empty() && i + 1 < filtered_.size() && filtered_[i + 1].kind == OutlineEntry::Kind::result
+                        && filtered_[i + 1].text.empty())
+                    {
+                        std::size_t j = i;
+                        while (j + 1 < filtered_.size() && filtered_[j + 1].kind == OutlineEntry::Kind::result && filtered_[j + 1].text.empty())
+                            ++j;
+                        const std::size_t first = i;
+                        i = j;
+                        if (folded)
+                            continue;
+                        r.kind = Row::Kind::result;
+                        r.entry = static_cast<int>(first);
+                        r.count = static_cast<int>(j - first + 1);
+                        float lines = 0.0f;
+                        for (std::size_t k = first; k <= j; ++k)
+                            lines += static_cast<float>(measuredLines(filtered_[k].value, w - 2.0f * kPad, kValueText).size());
+                        const float h = (compact ? 24.0f : 28.0f) + (lines - 1.0f) * kResultLineH;
+                        r.rect = { x0, y, w, h };
+                        y += h;
+                        rows_.push_back(r);
+                        continue;
+                    }
+                    if (folded)
+                        continue;
+                    r.kind = Row::Kind::result;
+                    // One line, the label at the left and the value at the right, when both fit; else the value's lines
+                    // under the label.
+                    const float inner = w - 2.0f * kPad;
+                    const float lw = e.text.empty() ? 0.0f : widthOf(e.text, kLabelText) + 16.0f;
+                    float lines = 1.0f;
+                    if (lw + widthOf(e.value, kValueText) > inner)
+                        lines = (e.text.empty() ? 0.0f : 1.0f)
+                                + static_cast<float>(measuredLines(e.value, inner - (e.text.empty() ? 0.0f : kPad), kValueText).size());
+                    const float h = (compact ? 24.0f : 28.0f) + (lines - 1.0f) * kResultLineH;
+                    r.rect = { x0, y, w, h };
+                    y += h;
+                    rows_.push_back(r);
+                    continue;
+                }
+                case OutlineEntry::Kind::action:
+                {
+                    // Actions written one after another share a row.
+                    std::size_t j = i;
+                    while (j + 1 < filtered_.size() && filtered_[j + 1].kind == OutlineEntry::Kind::action)
+                        ++j;
+                    const std::size_t first = i;
+                    i = j;
+                    if (folded)
+                        continue;
+                    r.kind = Row::Kind::action;
+                    r.entry = static_cast<int>(first);
+                    r.count = static_cast<int>(j - first + 1);
+                    const float bw = actionW(w, r.count);
+                    bool two = false;              // a label that does not fit its button takes two lines (never cut)
+                    for (std::size_t k = first; k <= j; ++k)
+                        two = two || widthOf(filtered_[k].text, kActionText) > bw - 12.0f;
+                    const float bh = two ? 38.0f : (compact ? 26.0f : 30.0f);
+                    r.rect = { x0, y, w, bh + 10.0f };
+                    y += r.rect.h;
+                    rows_.push_back(r);
+                    continue;
+                }
+                case OutlineEntry::Kind::absent:
+                {
+                    if (folded)
+                        continue;
+                    r.kind = Row::Kind::absent;  // the search's answer (absent entries are in the shown outline only then)
+                    const float h = 8.0f + 13.0f * static_cast<float>(measuredLines(absentLine(doc_, e), w - 2.0f * kPad, kWidgetSmall).size());
+                    r.rect = { x0, y, w, h };
+                    y += h;
+                    rows_.push_back(r);
+                    continue;
+                }
                 case OutlineEntry::Kind::field: break;
             }
             if (folded)
@@ -362,31 +534,7 @@ namespace tee::ui
         return n;
     }
 
-    std::vector<std::string> FieldInspector::refusalLines(float width) const
-    {
-        const funkgui::FontAtlasSdf& atlas = funkgui::FontService::get().atlas();
-        std::vector<std::string> out;
-        std::string line;
-        std::size_t i = 0;
-        const std::string& s = refusal_;
-        while (i < s.size())
-        {
-            const std::size_t sp = std::min(s.find(' ', i), s.size());
-            const std::string word = s.substr(i, sp - i);
-            const std::string tried = line.empty() ? word : line + " " + word;
-            if (!line.empty() && funkgui::text::width(atlas, tried.c_str(), kWidgetSmall) > width)
-            {
-                out.push_back(line);
-                line = word;
-            }
-            else
-                line = tried;
-            i = sp + 1;
-        }
-        if (!line.empty())
-            out.push_back(line);
-        return out;
-    }
+    std::vector<std::string> FieldInspector::refusalLines(float width) const { return measuredLines(refusal_, width, kWidgetSmall); }
 
     Rect FieldInspector::changedDot(const Row& r, const Rect& at) const
     {
@@ -399,9 +547,16 @@ namespace tee::ui
     {
         if (focus_ < 0 || focus_ >= static_cast<int>(rows_.size()))
             return false;
-        const Rect at = onScreen(rows_[static_cast<std::size_t>(focus_)].rect), content = contentRect();
+        const Row& fr = rows_[static_cast<std::size_t>(focus_)];
+        const Rect at = onScreen(fr.rect), content = contentRect();
         if (at.bottom() < content.y || at.y > content.bottom())
             return false;
+        if (fr.kind == Row::Kind::action)    // the action focused, not its row
+        {
+            const Rect b = actionRect(focus_, focusPart_);
+            mark = { b.x - 2.0f, b.y - 2.0f, b.w + 4.0f, b.h + 4.0f };
+            return true;
+        }
         mark = { at.x + 1.0f, at.y + 1.0f, at.w - 2.0f, at.h - 2.0f };   // the stroke's centre line
         return true;
     }
@@ -442,8 +597,13 @@ namespace tee::ui
             if (i < 0 || i >= static_cast<int>(rows_.size()))
                 return false;
             const Row::Kind kind = rows_[static_cast<std::size_t>(i)].kind;
-            if (kind == Row::Kind::field || kind == Row::Kind::table || kind == Row::Kind::heading)
+            if (kind == Row::Kind::field || kind == Row::Kind::table || kind == Row::Kind::heading || kind == Row::Kind::action)
             {
+                focusPart_ = 0;              // an action row: the one in force, else its first
+                if (kind == Row::Kind::action)
+                    for (int part = 0; part < rows_[static_cast<std::size_t>(i)].count; ++part)
+                        if (const OutlineEntry* a = actionOf(i, part); a != nullptr && a->lit)
+                            focusPart_ = part;
                 focusRow(i);
                 return true;
             }
@@ -469,12 +629,79 @@ namespace tee::ui
     bool FieldInspector::focusFirst()
     {
         for (std::size_t i = 0; i < rows_.size(); ++i)
-            if (rows_[i].kind == Row::Kind::field || rows_[i].kind == Row::Kind::table)
+            if (rows_[i].kind == Row::Kind::field || rows_[i].kind == Row::Kind::table || rows_[i].kind == Row::Kind::action)
             {
-                focusRow(static_cast<int>(i));
-                return true;
+                focus_ = static_cast<int>(i) - 1;   // moveFocus from the row before: an action row's lit action
+                return moveFocus(1);
             }
         return false;
+    }
+
+    // ---- actions -----------------------------------------------------------------------------------------------------
+    const OutlineEntry* FieldInspector::actionOf(int row, int k) const
+    {
+        if (row < 0 || row >= static_cast<int>(rows_.size()))
+            return nullptr;
+        const Row& r = rows_[static_cast<std::size_t>(row)];
+        if (r.kind != Row::Kind::action || k < 0 || k >= r.count)
+            return nullptr;
+        return &filtered_[static_cast<std::size_t>(r.entry + k)];
+    }
+
+    Rect FieldInspector::rowRect(int row) const
+    {
+        if (row < 0 || row >= static_cast<int>(rows_.size()))
+            return {};
+        return onScreen(rows_[static_cast<std::size_t>(row)].rect);
+    }
+
+    Rect FieldInspector::actionRect(int row, int k) const
+    {
+        if (actionOf(row, k) == nullptr)
+            return {};
+        const Row& r = rows_[static_cast<std::size_t>(row)];
+        const float bw = actionW(r.rect.w, r.count);
+        return onScreen({ r.rect.x + kPad + static_cast<float>(k) * (bw + kActionGap), r.rect.y + 5.0f, bw, r.rect.h - 10.0f });
+    }
+
+    int FieldInspector::actionAt(int row, funkgui::Point p) const
+    {
+        if (row < 0 || row >= static_cast<int>(rows_.size()) || rows_[static_cast<std::size_t>(row)].kind != Row::Kind::action)
+            return -1;
+        for (int k = 0; k < rows_[static_cast<std::size_t>(row)].count; ++k)
+            if (actionRect(row, k).contains(p))
+                return k;
+        return -1;
+    }
+
+    bool FieldInspector::focusAction(const std::string& id)
+    {
+        for (std::size_t i = 0; i < rows_.size(); ++i)
+            for (int k = 0; k < rows_[i].count; ++k)
+                if (const OutlineEntry* a = actionOf(static_cast<int>(i), k); a != nullptr && a->value == id)
+                {
+                    focusPart_ = k;
+                    focusRow(static_cast<int>(i));
+                    return true;
+                }
+        return false;
+    }
+
+    std::string FieldInspector::focusedAction() const
+    {
+        const OutlineEntry* a = actionOf(focus_, focusPart_);
+        return a != nullptr ? a->value : std::string();
+    }
+
+    // The workspace answers (and the frame may remake the page): the entry is copied first, and nothing of this widget
+    // is touched after the call.
+    void FieldInspector::press(const OutlineEntry& action)
+    {
+        if (!onAction_)
+            return;
+        const OutlineEntry copy = action;
+        const std::function<void(const OutlineEntry&)> call = onAction_;
+        call(copy);
     }
 
     // ---- values ------------------------------------------------------------------------------------------------------
@@ -701,7 +928,11 @@ namespace tee::ui
     }
 
     // ---- input -------------------------------------------------------------------------------------------------------
-    void FieldInspector::pointerMove(const funkgui::PointerEvent& e) { hoverRow_ = rowAt({ e.x, e.y }); }
+    void FieldInspector::pointerMove(const funkgui::PointerEvent& e)
+    {
+        hoverRow_ = rowAt({ e.x, e.y });
+        hoverPart_ = actionAt(hoverRow_, { e.x, e.y });
+    }
 
     funkgui::Cursor FieldInspector::cursorAt(funkgui::Point p) const
     {
@@ -713,7 +944,7 @@ namespace tee::ui
         if (i < 0)
             return funkgui::Cursor::normal;
         const Row& r = rows_[static_cast<std::size_t>(i)];
-        if (r.kind == Row::Kind::heading || r.kind == Row::Kind::table)
+        if (r.kind == Row::Kind::heading || r.kind == Row::Kind::table || (r.kind == Row::Kind::action && actionAt(i, p) >= 0))
             return funkgui::Cursor::pointingHand;
         if (r.kind != Row::Kind::field)
             return funkgui::Cursor::normal;
@@ -766,6 +997,18 @@ namespace tee::ui
                 onTable_(filtered_[static_cast<std::size_t>(r.entry)]);
             return;
         }
+        if (r.kind == Row::Kind::action)     // pressed on its release over the same action (as a button is)
+        {
+            const int k = actionAt(i, p);
+            if (k >= 0)
+            {
+                pressAction_ = i;
+                pressPart_ = k;
+                focus_ = i;
+                focusPart_ = k;
+            }
+            return;
+        }
         if (r.kind != Row::Kind::field)
             return;
         focus_ = i;
@@ -815,6 +1058,15 @@ namespace tee::ui
 
     void FieldInspector::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController&)
     {
+        if (pressAction_ >= 0)
+        {
+            const int row = pressAction_, k = pressPart_;
+            pressAction_ = pressPart_ = -1;
+            const OutlineEntry* a = actionOf(row, k);
+            if (a != nullptr && rowAt({ e.x, e.y }) == row && actionAt(row, { e.x, e.y }) == k)
+                press(*a);                   // nothing of this widget after it
+            return;
+        }
         if (scrubbing_)
             doc_.endGesture();
         else if (pressRow_ >= 0)
@@ -956,6 +1208,21 @@ namespace tee::ui
                 onTable_(filtered_[static_cast<std::size_t>(at->entry)]);
             return true;
         }
+        // An action row: Left and Right between its actions, Enter or Space presses the one focused.
+        if (at != nullptr && at->kind == Row::Kind::action)
+        {
+            if (e.key == Key::left || e.key == Key::right)
+            {
+                focusPart_ = std::clamp(focusPart_ + (e.key == Key::right ? 1 : -1), 0, at->count - 1);
+                return true;
+            }
+            if (e.key == Key::enter || e.key == Key::space)
+            {
+                if (const OutlineEntry* a = actionOf(focus_, focusPart_))
+                    press(*a);               // nothing of this widget after it
+                return true;
+            }
+        }
         switch (e.key)
         {
             case Key::down: move(1); return true;
@@ -1057,6 +1324,13 @@ namespace tee::ui
             case C::valueDownCoarse:
             case C::valueUpCoarse:
             {
+                if (at != nullptr && at->kind == Row::Kind::action)   // between the actions of the row
+                {
+                    const int to = std::clamp(focusPart_ + (cmd == C::valueUp || cmd == C::valueUpCoarse ? 1 : -1), 0, at->count - 1);
+                    const bool moved = to != focusPart_;
+                    focusPart_ = to;
+                    return moved;
+                }
                 if (field < 0)
                     return false;
                 const FieldInfo& f = doc_.info(field);
@@ -1101,6 +1375,14 @@ namespace tee::ui
                     if (!onTable_)
                         return false;
                     onTable_(filtered_[static_cast<std::size_t>(at->entry)]);
+                    return true;
+                }
+                if (at->kind == Row::Kind::action)
+                {
+                    const OutlineEntry* a = actionOf(focus_, focusPart_);
+                    if (a == nullptr || !onAction_)
+                        return false;
+                    press(*a);               // nothing of this widget after it
                     return true;
                 }
                 if (field < 0)
@@ -1396,6 +1678,74 @@ namespace tee::ui
                     }
                     break;
                 }
+                case Row::Kind::result:
+                {
+                    if (r.count > 1)                 // a paragraph: each entry's own lines, at the result's leading
+                    {
+                        float cy = at.y + (compact ? 24.0f : 28.0f) * 0.5f;
+                        for (int k = 0; k < r.count; ++k)
+                            for (const std::string& line :
+                                 measuredLines(filtered_[static_cast<std::size_t>(r.entry + k)].value, at.w - 2.0f * kPad, kValueText))
+                            {
+                                textAt(c, line, at.x + kPad, cy, kValueText, l.value);
+                                cy += kResultLineH;
+                            }
+                        break;
+                    }
+                    // Read-only, in the value's neutral ink (a result is not a warning: never the accent a note takes).
+                    const OutlineEntry& e = filtered_[static_cast<std::size_t>(r.entry)];
+                    const float inner = at.w - 2.0f * kPad, firstH = compact ? 24.0f : 28.0f;
+                    const float lw = e.text.empty() ? 0.0f : widthOf(e.text, kLabelText) + 16.0f;
+                    float cy = at.y + firstH * 0.5f;
+                    if (!e.text.empty())
+                        textAt(c, e.text, at.x + kPad, cy, kLabelText, l.label);
+                    if (lw + widthOf(e.value, kValueText) <= inner)
+                        textAt(c, e.value, e.text.empty() ? at.x + kPad : at.right() - kPad, cy, kValueText, l.value,
+                               e.text.empty() ? Align::left : Align::right);
+                    else
+                    {
+                        const float x = at.x + kPad + (e.text.empty() ? 0.0f : kPad);
+                        if (!e.text.empty())
+                            cy += kResultLineH;
+                        for (const std::string& line : measuredLines(e.value, inner - (e.text.empty() ? 0.0f : kPad), kValueText))
+                        {
+                            textAt(c, line, x, cy, kValueText, l.value);
+                            cy += kResultLineH;
+                        }
+                    }
+                    break;
+                }
+                case Row::Kind::action:
+                {
+                    for (int k = 0; k < r.count; ++k)
+                    {
+                        const OutlineEntry& e = filtered_[static_cast<std::size_t>(r.entry + k)];
+                        const Rect b = actionRect(static_cast<int>(i), k);
+                        const bool over = hot && hoverPart_ == k;
+                        const Col fill = e.lit ? l.accentDim : (over ? l.over(l.edge, 0.55f) : l.face);
+                        c.rrect(b.x, b.y, b.w, b.h, 5.0f, fill, 1.0f, e.lit ? l.accent : l.edge);
+                        const std::vector<std::string> lines = measuredLines(e.text, b.w - 12.0f, kActionText);
+                        float cy = b.centreY() - 6.5f * static_cast<float>(lines.size() - 1);
+                        for (const std::string& line : lines)
+                        {
+                            textAt(c, line, b.centreX(), cy, kActionText, e.lit ? l.text : l.value, Align::centre);
+                            cy += 13.0f;
+                        }
+                    }
+                    break;
+                }
+                case Row::Kind::absent:
+                {
+                    // The search's answer for a field left out here: its label and why, in the label's ink.
+                    const OutlineEntry& e = filtered_[static_cast<std::size_t>(r.entry)];
+                    float y = at.y + 4.0f;
+                    for (const std::string& line : measuredLines(absentLine(doc_, e), at.w - 2.0f * kPad, kWidgetSmall))
+                    {
+                        c.text(line.c_str(), at.x + kPad, y, kWidgetSmall, l.label);
+                        y += 13.0f;
+                    }
+                    break;
+                }
                 case Row::Kind::empty: break;
             }
         }
@@ -1463,13 +1813,47 @@ namespace tee::ui
         out.push_back(list);
         const Rect content = contentRect();
         int k = 0;
-        for (const Row& r : rows_)
+        for (std::size_t ri = 0; ri < rows_.size(); ++ri)
         {
-            if (r.kind != Row::Kind::field || k >= kIds)
+            const Row& r = rows_[ri];
+            if ((r.kind != Row::Kind::field && r.kind != Row::Kind::result && r.kind != Row::Kind::action) || k >= kIds)
                 continue;
             const Rect at = onScreen(r.rect);
             if (at.bottom() <= content.y || at.y >= content.bottom())
                 continue;
+            if (r.kind == Row::Kind::result)   // read-only: its label and its value
+            {
+                const OutlineEntry& e = filtered_[static_cast<std::size_t>(r.entry)];
+                funkgui::A11yItem it;
+                it.id = id_ + 1 + static_cast<uint32_t>(k++);
+                it.parent = id_;
+                it.bounds = at;
+                it.role = funkgui::A11yRole::staticText;
+                it.title = e.text;
+                it.value = e.value;
+                for (int more = 1; more < r.count; ++more)   // a paragraph's lines, read as one text
+                    it.value += " " + filtered_[static_cast<std::size_t>(r.entry + more)].value;
+                out.push_back(std::move(it));
+                continue;
+            }
+            if (r.kind == Row::Kind::action)   // each a button, checked when in force
+            {
+                for (int a = 0; a < r.count && k < kIds; ++a)
+                {
+                    const OutlineEntry& e = filtered_[static_cast<std::size_t>(r.entry + a)];
+                    funkgui::A11yItem it;
+                    it.id = id_ + 1 + static_cast<uint32_t>(k++);
+                    it.parent = id_;
+                    it.bounds = actionRect(static_cast<int>(ri), a);
+                    it.role = funkgui::A11yRole::button;
+                    it.title = e.text;
+                    it.help = e.help;
+                    it.checkable = true;
+                    it.checked = e.lit;
+                    out.push_back(std::move(it));
+                }
+                continue;
+            }
             const FieldInfo& f = doc_.info(r.field);
             funkgui::A11yItem it;
             it.id = id_ + 1 + static_cast<uint32_t>(k++);
@@ -1502,13 +1886,34 @@ namespace tee::ui
             return false;
         const Rect content = contentRect();
         int k = 0;
-        for (const Row& r : rows_)
+        for (std::size_t ri = 0; ri < rows_.size(); ++ri)
         {
-            if (r.kind != Row::Kind::field)
+            const Row& r = rows_[ri];
+            if (r.kind != Row::Kind::field && r.kind != Row::Kind::result && r.kind != Row::Kind::action)
                 continue;
             const Rect at = onScreen(r.rect);
             if (at.bottom() <= content.y || at.y >= content.bottom())
                 continue;
+            if (r.kind == Row::Kind::result)   // as accessibility() numbers them
+            {
+                ++k;
+                continue;
+            }
+            if (r.kind == Row::Kind::action)
+            {
+                for (int part = 0; part < r.count; ++part)
+                    if (id_ + 1 + static_cast<uint32_t>(k++) == id)
+                    {
+                        if (a != funkgui::A11yAction::press && a != funkgui::A11yAction::toggle)
+                            return false;
+                        const OutlineEntry* e = actionOf(static_cast<int>(ri), part);
+                        if (e == nullptr || !onAction_)
+                            return false;
+                        press(*e);           // nothing of this widget after it
+                        return true;
+                    }
+                continue;
+            }
             if (id_ + 1 + static_cast<uint32_t>(k++) != id)
                 continue;
             const FieldInfo& f = doc_.info(r.field);
@@ -1537,14 +1942,38 @@ namespace tee::ui
     int FieldInspector::helpPart() const
     {
         const int row = hoverRow_ >= 0 ? hoverRow_ : focus_;
-        return row + 1;
+        if (row < 0)
+            return 0;
+        const int part = hoverRow_ >= 0 ? hoverPart_ : focusPart_;
+        const bool action = row < static_cast<int>(rows_.size()) && rows_[static_cast<std::size_t>(row)].kind == Row::Kind::action;
+        return row * 8 + 1 + (action ? std::max(0, part) : 0);   // each action of a row its own help
     }
 
     bool FieldInspector::help(std::string& title, std::string& body, Rect& anchor) const
     {
         const int row = hoverRow_ >= 0 ? hoverRow_ : focus_;
-        if (row < 0 || row >= static_cast<int>(rows_.size()) || rows_[static_cast<std::size_t>(row)].kind != Row::Kind::field
-            || editing_ >= 0)
+        if (row < 0 || row >= static_cast<int>(rows_.size()) || editing_ >= 0)
+            return false;
+        // An action: what pressing it does (its help=, a full stop after it), as a field's help says what it is.
+        if (rows_[static_cast<std::size_t>(row)].kind == Row::Kind::action)
+        {
+            const int k = hoverRow_ >= 0 ? hoverPart_ : focusPart_;
+            const OutlineEntry* a = actionOf(row, k);
+            if (a == nullptr || a->help.empty())
+                return false;
+            std::string said = a->help;
+            while (!said.empty() && said.back() == ' ')
+                said.pop_back();
+            if (said.empty())                // a help= of spaces says nothing
+                return false;
+            if (said.back() != '.' && said.back() != '!' && said.back() != '?' && said.back() != ':')
+                said += '.';
+            title = a->text;
+            body = said;
+            anchor = actionRect(row, k);
+            return true;
+        }
+        if (rows_[static_cast<std::size_t>(row)].kind != Row::Kind::field)
             return false;
         const Row& r = rows_[static_cast<std::size_t>(row)];
         const FieldInfo& f = doc_.info(r.field);
@@ -1569,6 +1998,6 @@ namespace tee::ui
     uint64_t FieldInspector::drawKey() const
     {
         return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.buffer)
-            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).h;
+            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).h;
     }
 }

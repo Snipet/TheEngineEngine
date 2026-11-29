@@ -1,0 +1,1982 @@
+diff --git a/content/validation/archetypes/air-cooled-flat-six-36.json b/content/validation/archetypes/air-cooled-flat-six-36.json
+index cc41f8b7..0de6e3e0 100644
+--- a/content/validation/archetypes/air-cooled-flat-six-36.json
++++ b/content/validation/archetypes/air-cooled-flat-six-36.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/big-block-74-pushrod-v8.json b/content/validation/archetypes/big-block-74-pushrod-v8.json
+index d6136bc4..3fa47485 100644
+--- a/content/validation/archetypes/big-block-74-pushrod-v8.json
++++ b/content/validation/archetypes/big-block-74-pushrod-v8.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/big-bore-70-pushrod-v8.json b/content/validation/archetypes/big-bore-70-pushrod-v8.json
+index d78ff211..054b4200 100644
+--- a/content/validation/archetypes/big-bore-70-pushrod-v8.json
++++ b/content/validation/archetypes/big-bore-70-pushrod-v8.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/boxer-four-turbo-unequal.json b/content/validation/archetypes/boxer-four-turbo-unequal.json
+index df207882..888d0cb9 100644
+--- a/content/validation/archetypes/boxer-four-turbo-unequal.json
++++ b/content/validation/archetypes/boxer-four-turbo-unequal.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/diesel-20-common-rail.json b/content/validation/archetypes/diesel-20-common-rail.json
+index 429494f9..8bc041d8 100644
+--- a/content/validation/archetypes/diesel-20-common-rail.json
++++ b/content/validation/archetypes/diesel-20-common-rail.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/economy-four-15.json b/content/validation/archetypes/economy-four-15.json
+index 439c5f39..df8e6516 100644
+--- a/content/validation/archetypes/economy-four-15.json
++++ b/content/validation/archetypes/economy-four-15.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/flat-plane-v8-39-twin-turbo.json b/content/validation/archetypes/flat-plane-v8-39-twin-turbo.json
+index ae1dbcc9..d1d335a9 100644
+--- a/content/validation/archetypes/flat-plane-v8-39-twin-turbo.json
++++ b/content/validation/archetypes/flat-plane-v8-39-twin-turbo.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/flat-plane-v8-45.json b/content/validation/archetypes/flat-plane-v8-45.json
+index 6c142bf0..c0c145d1 100644
+--- a/content/validation/archetypes/flat-plane-v8-45.json
++++ b/content/validation/archetypes/flat-plane-v8-45.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/four-cam-v8-50.json b/content/validation/archetypes/four-cam-v8-50.json
+index 3ad8dce4..7e4a40e8 100644
+--- a/content/validation/archetypes/four-cam-v8-50.json
++++ b/content/validation/archetypes/four-cam-v8-50.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/hot-hatch-16-16v.json b/content/validation/archetypes/hot-hatch-16-16v.json
+index 4b07805e..8f2197d5 100644
+--- a/content/validation/archetypes/hot-hatch-16-16v.json
++++ b/content/validation/archetypes/hot-hatch-16-16v.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/inline-five-turbo-rally.json b/content/validation/archetypes/inline-five-turbo-rally.json
+index fa4e4561..879223f7 100644
+--- a/content/validation/archetypes/inline-five-turbo-rally.json
++++ b/content/validation/archetypes/inline-five-turbo-rally.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/kei-660-triple-turbo.json b/content/validation/archetypes/kei-660-triple-turbo.json
+index 0fa5b8b1..0fe7b655 100644
+--- a/content/validation/archetypes/kei-660-triple-turbo.json
++++ b/content/validation/archetypes/kei-660-triple-turbo.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/pickup-diesel-67-inline-six.json b/content/validation/archetypes/pickup-diesel-67-inline-six.json
+index e303f05c..97e2bc7d 100644
+--- a/content/validation/archetypes/pickup-diesel-67-inline-six.json
++++ b/content/validation/archetypes/pickup-diesel-67-inline-six.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/pushrod-v6-38.json b/content/validation/archetypes/pushrod-v6-38.json
+index 7ab53b27..2c2aeefc 100644
+--- a/content/validation/archetypes/pushrod-v6-38.json
++++ b/content/validation/archetypes/pushrod-v6-38.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/rotary-twin-13.json b/content/validation/archetypes/rotary-twin-13.json
+index b1d575ea..30eeeef6 100644
+--- a/content/validation/archetypes/rotary-twin-13.json
++++ b/content/validation/archetypes/rotary-twin-13.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/rotary-twin-na-side-port.json b/content/validation/archetypes/rotary-twin-na-side-port.json
+index f12390e5..05b179da 100644
+--- a/content/validation/archetypes/rotary-twin-na-side-port.json
++++ b/content/validation/archetypes/rotary-twin-na-side-port.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/small-block-57-carb.json b/content/validation/archetypes/small-block-57-carb.json
+index 16adeb72..5098d94a 100644
+--- a/content/validation/archetypes/small-block-57-carb.json
++++ b/content/validation/archetypes/small-block-57-carb.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/straight-six-32-high-rev.json b/content/validation/archetypes/straight-six-32-high-rev.json
+index 0d515d74..a82abee0 100644
+--- a/content/validation/archetypes/straight-six-32-high-rev.json
++++ b/content/validation/archetypes/straight-six-32-high-rev.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/straight-six-twin-turbo-30.json b/content/validation/archetypes/straight-six-twin-turbo-30.json
+index f375e99b..9d790ca5 100644
+--- a/content/validation/archetypes/straight-six-twin-turbo-30.json
++++ b/content/validation/archetypes/straight-six-twin-turbo-30.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/supercharged-v8-62.json b/content/validation/archetypes/supercharged-v8-62.json
+index e1b00e09..c5cbe9a6 100644
+--- a/content/validation/archetypes/supercharged-v8-62.json
++++ b/content/validation/archetypes/supercharged-v8-62.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/three-cylinder-10-turbo.json b/content/validation/archetypes/three-cylinder-10-turbo.json
+index f86c4dec..47b8d750 100644
+--- a/content/validation/archetypes/three-cylinder-10-turbo.json
++++ b/content/validation/archetypes/three-cylinder-10-turbo.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/tractor-15-inline-six.json b/content/validation/archetypes/tractor-15-inline-six.json
+index c7261220..8ea0950f 100644
+--- a/content/validation/archetypes/tractor-15-inline-six.json
++++ b/content/validation/archetypes/tractor-15-inline-six.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/turbo-four-20-gdi.json b/content/validation/archetypes/turbo-four-20-gdi.json
+index d6cbacb5..22a4c51f 100644
+--- a/content/validation/archetypes/turbo-four-20-gdi.json
++++ b/content/validation/archetypes/turbo-four-20-gdi.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/twin-cam-roadster-18.json b/content/validation/archetypes/twin-cam-roadster-18.json
+index a4119078..e9f25b4b 100644
+--- a/content/validation/archetypes/twin-cam-roadster-18.json
++++ b/content/validation/archetypes/twin-cam-roadster-18.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/twin-turbo-hot-vee-v8-40.json b/content/validation/archetypes/twin-turbo-hot-vee-v8-40.json
+index 2e4f134d..a6535ffd 100644
+--- a/content/validation/archetypes/twin-turbo-hot-vee-v8-40.json
++++ b/content/validation/archetypes/twin-turbo-hot-vee-v8-40.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/two-stage-cam-20.json b/content/validation/archetypes/two-stage-cam-20.json
+index 5e9dd83b..0893f8ad 100644
+--- a/content/validation/archetypes/two-stage-cam-20.json
++++ b/content/validation/archetypes/two-stage-cam-20.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/v10-52.json b/content/validation/archetypes/v10-52.json
+index 68169d82..f1be69b3 100644
+--- a/content/validation/archetypes/v10-52.json
++++ b/content/validation/archetypes/v10-52.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/v12-65.json b/content/validation/archetypes/v12-65.json
+index 047d11a8..003d0721 100644
+--- a/content/validation/archetypes/v12-65.json
++++ b/content/validation/archetypes/v12-65.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/v6-35-na.json b/content/validation/archetypes/v6-35-na.json
+index 402f251c..6cca5c7f 100644
+--- a/content/validation/archetypes/v6-35-na.json
++++ b/content/validation/archetypes/v6-35-na.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/v6-35-twin-turbo-pickup.json b/content/validation/archetypes/v6-35-twin-turbo-pickup.json
+index 976ea2f0..75835e36 100644
+--- a/content/validation/archetypes/v6-35-twin-turbo-pickup.json
++++ b/content/validation/archetypes/v6-35-twin-turbo-pickup.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/content/validation/archetypes/vr6-28.json b/content/validation/archetypes/vr6-28.json
+index 630a97fb..7b31af86 100644
+--- a/content/validation/archetypes/vr6-28.json
++++ b/content/validation/archetypes/vr6-28.json
+@@ -36,10 +36,27 @@
+       "scenario": "validation/scenarios/p-free-rev.json",
+       "audio": "peak",
+       "range": [
+-        0.2,
++        0.08,
+         1
+       ],
+-      "source": "the lead's ruling (20:11): at a build's defaults a free rev peaks at 0.3 to 0.6 of full scale; under 0.2 is too quiet to hear the work (L's listener at 23 to 30 dB under the reference mix: L's finding)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) under true levels with one fixed staging and the owner's choice B; it guards against level lost by accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, then while the limiter held the loud ones down",
++      "basis": "judgement"
++    },
++    {
++      "name": "Sound: the limiter a guard on a floored free rev",
++      "scenario": "validation/scenarios/p-free-rev.json",
++      "tel": "sound.limiter",
++      "measure": "mean",
++      "during": [
++        5,
++        9
++      ],
++      "range": [
++        -13.5,
++        0
++      ],
++      "unit": "dB",
++      "source": "the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a ceiling on its mean depth with the pedal floored, set about 1 dB under the deepest archetype's mean in L's table of 29 Nov (the V12 6.5, -12.4 dB; docs/measurements/sound/x065-archetype-levels.md, which also has the medians: seven archetypes deeper than -6 dB, a figure and not a check). The mean, not the median: the validator has no median (the lead, 29 Nov 16:32)",
+       "basis": "judgement"
+     },
+     {
+@@ -51,11 +68,11 @@
+         14
+       ],
+       "range": [
+-        -40,
++        -46,
+         0
+       ],
+       "unit": "dB",
+-      "source": "the lead's ruling (20:11): the idle plainly audible: its level over 8 to 14 s at least -40 dB of full scale (judgement: a quiet room's background against a full-scale peak)",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
+       "basis": "judgement"
+     },
+     {
+diff --git a/docs/measurements/sound/x065-archetype-levels.md b/docs/measurements/sound/x065-archetype-levels.md
+new file mode 100644
+index 00000000..b13f84bd
+--- /dev/null
++++ b/docs/measurements/sound/x065-archetype-levels.md
+@@ -0,0 +1,68 @@
++# The archetypes' levels at their defaults, before and after X-065 (choice B and the look-ahead), 29 Nov
++
++Package L's table for the lead's restatement of the validation's level checks (29 Nov). Text only; the renders are not
++kept.
++
++- **How:** tee-render of the validation's own scenarios, `validation/scenarios/p-free-rev.json` and `p-idle-warm.json`,
++  at each archetype's defaults (Places, the Tailpipe camera), 48 kHz.
++- **Trees:** main's sim (tree 22314cde) and the X-065 window's (8f52a89a: the Tailpipe camera's staging x 0.28183815,
++  the look-ahead limiter).
++- **Free-rev peak:** the largest sample over the whole free rev.
++- **Idle:** the rms of both channels over 8 to 14 s, in dB of full scale.
++- **Limiter:** `tel.sound.limiter` from 5 to 9 s (the pedal floored): the median, the mean and the deepest, in dB.
++- **Cross-check:** tee-validate on rotary-twin-13, main: peak 0.581 and idle -31.26 dB, against 0.585 and -31.3 here.
++
++| archetype | free-rev peak, main | after | idle dB, main | after | limiter median / mean / deepest, main | after |
++|---|---|---|---|---|---|---|
++| air-cooled-flat-six-36 | 0.708 | 0.517 | -21.0 | -32.0 | -7.2 / -5.3 / -8.4 | 0.0 / 0.0 / 0.0 |
++| big-block-74-pushrod-v8 | 0.708 | 0.698 | -18.2 | -29.2 | -10.2 / -7.9 / -11.4 | -0.0 / -0.1 / -0.4 |
++| big-bore-70-pushrod-v8 | 0.723 | 0.719 | -14.2 | -24.5 | -24.2 / -21.0 / -26.3 | -13.2 / -10.9 / -15.3 |
++| boxer-four-turbo-unequal | 0.617 | 0.174 | -24.1 | -35.1 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
++| diesel-20-common-rail | 0.381 | 0.107 | -32.5 | -43.5 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
++| economy-four-15 | 0.706 | 0.288 | -26.2 | -37.2 | -1.4 / -1.2 / -3.3 | 0.0 / 0.0 / 0.0 |
++| flat-plane-v8-39-twin-turbo | 0.709 | 0.701 | -16.3 | -27.3 | -10.3 / -9.6 / -15.1 | -0.5 / -1.5 / -4.1 |
++| flat-plane-v8-45 | 0.719 | 0.705 | -14.0 | -25.0 | -26.8 / -22.2 / -27.8 | -15.8 / -12.3 / -16.8 |
++| four-cam-v8-50 | 0.706 | 0.701 | -20.8 | -31.8 | -10.1 / -8.4 / -12.6 | -0.2 / -0.4 / -1.6 |
++| hot-hatch-16-16v | 0.707 | 0.332 | -24.9 | -35.9 | -2.9 / -2.1 / -4.5 | 0.0 / 0.0 / 0.0 |
++| inline-five-turbo-rally | 0.734 | 0.701 | -19.7 | -30.7 | -24.9 / -18.2 / -32.1 | -13.9 / -9.8 / -21.1 |
++| kei-660-triple-turbo | 0.427 | 0.120 | -33.8 | -44.8 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
++| pickup-diesel-67-inline-six | 0.408 | 0.115 | -31.6 | -42.6 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
++| pushrod-v6-38 | 0.706 | 0.541 | -22.4 | -33.4 | -8.3 / -5.6 / -8.8 | 0.0 / 0.0 / 0.0 |
++| rotary-twin-13 | 0.585 | 0.165 | -31.3 | -42.3 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
++| rotary-twin-na-side-port | 0.737 | 0.710 | -19.7 | -30.7 | -17.8 / -14.8 / -20.0 | -6.8 / -5.7 / -9.0 |
++| small-block-57-carb | 0.712 | 0.415 | -25.3 | -36.3 | -5.5 / -4.1 / -6.5 | 0.0 / 0.0 / 0.0 |
++| straight-six-32-high-rev | 0.734 | 0.707 | -18.6 | -29.6 | -20.8 / -17.7 / -21.5 | -10.0 / -7.9 / -10.5 |
++| straight-six-twin-turbo-30 | 0.697 | 0.197 | -24.9 | -35.9 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
++| supercharged-v8-62 | 0.715 | 0.702 | -19.2 | -30.2 | -11.9 / -9.5 / -13.1 | -1.0 / -1.0 / -2.1 |
++| three-cylinder-10-turbo | 0.322 | 0.091 | -29.4 | -40.4 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
++| tractor-15-inline-six | 0.751 | 0.686 | -33.2 | -44.2 | -0.0 / -0.0 / -0.0 | -0.0 / -0.0 / -0.0 |
++| turbo-four-20-gdi | 0.528 | 0.149 | -25.8 | -36.8 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 / 0.0 |
++| twin-cam-roadster-18 | 0.705 | 0.318 | -24.5 | -35.5 | -3.4 / -2.2 / -4.1 | 0.0 / 0.0 / 0.0 |
++| twin-turbo-hot-vee-v8-40 | 0.708 | 0.351 | -24.1 | -35.1 | 0.0 / -0.9 / -5.0 | 0.0 / 0.0 / 0.0 |
++| two-stage-cam-20 | 0.753 | 0.710 | -21.1 | -32.1 | -18.2 / -14.7 / -19.5 | -7.2 / -5.1 / -8.5 |
++| v10-52 | 0.706 | 0.701 | -17.6 | -28.6 | -12.0 / -9.0 / -12.8 | -1.0 / -0.9 / -1.8 |
++| v12-65 | 0.743 | 0.706 | -11.0 | -22.0 | -26.3 / -22.2 / -27.8 | -15.3 / -12.4 / -16.8 |
++| v6-35-na | 0.709 | 0.605 | -21.8 | -32.8 | -6.8 / -5.8 / -9.8 | 0.0 / 0.0 / 0.0 |
++| v6-35-twin-turbo-pickup | 0.701 | 0.212 | -23.4 | -34.4 | -0.0 / -0.1 / -0.7 | 0.0 / 0.0 / 0.0 |
++| vr6-28 | 0.704 | 0.376 | -24.3 | -35.3 | -3.8 / -2.8 / -5.6 | 0.0 / 0.0 / 0.0 |
++
++- **Deeper than -6 dB (median) after B:** 7 archetypes: big-bore-70-pushrod-v8, flat-plane-v8-45, inline-five-turbo-rally, rotary-twin-na-side-port, straight-six-32-high-rev, two-stage-cam-20, v12-65. A figure, not a check.
++- **The quietest after B:** free-rev peak 0.091 (three-cylinder-10-turbo); idle -44.8 dB (kei-660-triple-turbo).
++  The validation's floors are set about 1 dB under these: 0.08 and -46 dB.
++- **first.json** is turbo-four-20-gdi.
++
++## first.json at every camera, after B (main differs only at camera 0)
++
++| camera | free-rev peak | idle dB | limiter median |
++|---|---|---|---|
++| 0 Tailpipe | 0.149 | -36.8 | 0.0 |
++| 1 Rear | 0.159 | -37.9 | 0.0 |
++| 2 Side | 0.152 | -38.7 | 0.0 |
++| 3 Engine bay | 0.201 | -47.7 | 0.0 |
++| 4 Driver | 0.118 | -42.5 | 0.0 |
++| 5 Trackside | 0.113 | -43.1 | 0.0 |
++| 6 Chase | 0.133 | -39.8 | 0.0 |
++| 7 Free (its default position) | 0.133 | -42.5 | 0.0 |
++
++On main, first.json at the Tailpipe camera peaked at 0.528 with its idle at -25.8 dB, 10 to 11 dB over every other camera.
++Under B it sits with them.
+diff --git a/docs/models/listen.md b/docs/models/listen.md
+index 23d0f743..6dc0d2d3 100644
+--- a/docs/models/listen.md
++++ b/docs/models/listen.md
+@@ -155,6 +155,35 @@ the boundary microphone, at its steady mid load, beside its reference; docs/plan
+ level (spec.sound.level, -24 to +12 dB) acting before the compressor as the reference's does. The auto level (below)
+ stays on the Auto setting, as it was.
+ 
++Since 29 Nov (X-065, the owner's choice B; docs/plan/x065-limiter.md) two things change in model 1's last stage:
++- **The Tailpipe camera stands 11 dB under the rest** (its staging x 0.28183815, gliding over 10 ms when the camera
++  changes; under true levels only). Before, at that camera, the limiter was the sound of every build louder than
++  first.json: 12 to 19 dB of reduction on the rev limiter, 11 dB at a third of throttle. Since, it is a guard for most
++  builds, and still 10 to 16 dB deep on the free rev for the loudest few (the big-bore V8, the flat-plane V8 4.5, the
++  rally five, the V12, the high-revving six). first.json at the Tailpipe sits with the other cameras, within about 1 dB
++  of Rear and Side. The 11 dB is the Tailpipe camera's (camera 0), not the place's: the Free camera moved to the
++  same spot is not staged, and stands 11 dB over it.
++- **The limiter looks ahead 2 ms** (laD = 192 samples at 96 kHz). The signal is delayed 2 ms; the gain each sample
++  needs (0.7 over its peak) is held at its least over the 16-sample parts that cover the next 2 ms, and that hold is
++  averaged over 2 ms. So the gain has fallen, along a 2 ms ramp, before a peak leaves, instead of cutting the peak's own
++  sample (which flattened the rotary's port fronts at 0.70: X-065). No sample leaves over 0.7, as before; the release
++  is the same 250 ms. Model 1's whole output is 2 ms later than before, at every camera; model 0 is untouched.
++  `tel.sound.limiter` leads what is heard by those 2 ms.
++- **The listener switched fades in over 10 ms** (a half cosine, from `block()`'s switch branch, in both finish paths).
++  - Why: the two listeners share the limiter's gain. On a switch it is set to 1 in both directions (`laClear`), so the
++    new listener starts from its own limiter at rest. It also starts from silence in its lines. At full gain at once,
++    that onset was a step: X-065's flip row, Places to the Reference on the V8, read 3.68 against 2.24. On main it was
++    hidden by accident: Places at the Tailpipe left the shared gain deep, and the Reference came up under it over 250 ms.
++    With the fade, the row reads 2.16, main's own figure and instant.
++  - The other direction: into Places the first sound is the paths' arrival (13 ms on at Rear; 2 ms more for the
++    look-ahead), after the fade has run. That flip reads 1.71 on main and here, so the case covers Places to the
++    Reference only.
++  - The null: the factor is exactly 1 when nothing fades. The run's own start is not a switch (nothing has sounded
++    yet), so a run that never switches is bit for bit what it was, in both models: a Places run from the start is
++    identical to the tree before the fade, and a Reference run to main.
++  - A switch during a fade starts the fade again from 0. The new listener starts from silence in its lines anyway, so
++    nothing it says is cut. A switch in the run's first part, before anything has sounded, does not fade.
++
+ ## The ground's comb (the "fixed mode near 2.3 kHz")
+ 
+ (Until 27 Nov; since then the Tailpipe camera is a boundary microphone on the ground, where the image and the direct
+diff --git a/sim/listen/listen.fm b/sim/listen/listen.fm
+index acf60fd9..40f0d43d 100644
+--- a/sim/listen/listen.fm
++++ b/sim/listen/listen.fm
+@@ -171,6 +171,30 @@ module Listen
+     float autoWin;      // the window's peak so far, and its length (samples)
+     int autoN;
+     float limLeast;     // the limiter's least gain since the telemetry last took it
++    // model 1's look-ahead limiter (X-065, docs/plan/x065-limiter.md): the signal delayed laD samples (2 ms), the
++    // gain each sample needs (0.7 over its peak) held at its least over the parts that cover the next laD samples,
++    // and that hold averaged over laD, so the gain has fallen, along a 2 ms ramp, by the time a peak leaves
++    float* laL;         // the delay, laD long
++    float* laR;
++    float* laH;         // the held least, laD long (the box average's ring)
++    float* laPart;      // each of the last laK parts' least needed gain
++    int laD;
++    int laK;
++    int laW;
++    int laJ;            // samples into the current part (16 a part)
++    int laPi;
++    float laSum;
++    float laCur;        // the current part's least, so far
++    float laPrev;       // the least over the last laK parts
++    // the Tailpipe camera's staging (the owner's choice B, 29 Nov): that camera 11 dB under the rest, gliding over
++    // 10 ms when the camera changes; -1 until the first part sets it
++    float camStage;
++    // after the listener is switched (Reference to Places or back), the new one fades in over 10 ms: it starts from
++    // silence in its lines, and from its own limiter at rest; at full gain at once that onset is a step (X-065's flip
++    // row, 29 Nov). 1 when no switch is fading; never below 1 in a run that does not switch (model 0 bit-exact)
++    float swF;
++    float swStep;
++    int sounded;        // a part has left since setup (a switch before that is the run's start, not faded)
+     float prePeak;      // the largest sample before the limiter (since setup: for measuring)
+     int ceilingParts;   // parts in which the ceiling bent a sample, counted
+     float exLoud;       // the exhaust's computed level (loudness), as a gain against the V8's, and what it was computed for
+@@ -308,6 +332,18 @@ module Listen
+         autoK = 1.0f - expf(-1.0f / (0.5f * rate));
+         autoRel = 0.115129255f * 4.0f / rate;
+         limLeast = 1.0f;
++        laK = (int)(0.002f * rate / 16.0f + 0.5f);
++        laK = laK < 1 ? 1 : laK;
++        laD = 16 * laK;
++        laL = calloc(laD, sizeof(float));
++        laR = calloc(laD, sizeof(float));
++        laH = calloc(laD, sizeof(float));
++        laPart = calloc(laK, sizeof(float));
++        laClear();
++        camStage = -1.0f;
++        swF = 1.0f;
++        swStep = 1.0f / (0.01f * rate);
++        sounded = 0;
+         loudSig = -1.0f;
+         driveHeld = 100000;
+         axleHeld = 100000;
+@@ -330,6 +366,10 @@ module Listen
+             free(rsBl);
+             free(rsBr);
+             free(rsTab);
++            free(laL);
++            free(laR);
++            free(laH);
++            free(laPart);
+             sc.release();
+             plc.release();
+         }
+@@ -350,9 +390,30 @@ module Listen
+             boom.clear();
+             plc.clear();
+             tankWall.clear();
++            laClear();
+         }
+     }
+ 
++    // The look-ahead limiter at rest: an empty delay, no reduction held (model 1's; model 0 never reads it)
++    void laClear()
++    {
++        for (int i = 0; i < laD; ++i)
++        {
++            laL[i] = 0.0f;
++            laR[i] = 0.0f;
++            laH[i] = 1.0f;
++        }
++        for (int i = 0; i < laK; ++i)
++            laPart[i] = 1.0f;
++        laW = 0;
++        laJ = 0;
++        laPi = 0;
++        laSum = (float)laD;
++        laCur = 1.0f;
++        laPrev = 1.0f;
++        lim = 1.0f;
++    }
++
+     // How much of each source reaches where you listen: the exhaust, the intake, the valvetrain, the block, the
+     // headers' walls, the turbo, the starter, the cabin's boom; from behind the tailpipes (EXHAUST), a few metres behind
+     // (REAR), beside the car (SIDE), over the open bonnet (ENGINE), in the driver's seat (CABIN)
+@@ -533,6 +594,10 @@ module Listen
+             boom.clear();
+             plc.clear();
+             tankWall.clear();
++            // (laClear sets the shared limiter's gain to 1, in both directions: the new listener starts from its own
++            // limiter at rest, not under the gain the other left; the fade below is what keeps that onset clean)
++            laClear();
++            swF = sounded != 0 ? 0.0f : 1.0f;
+             rS = -1.0f;
+         }
+         if (model != 0)
+@@ -695,10 +760,18 @@ module Listen
+             const float aR = fabsf(R);
+             const float yL = aL < 0.7f ? aL : 0.7f + 0.3f * tanhf((aL - 0.7f) / 0.3f);
+             const float yR = aR < 0.7f ? aR : 0.7f + 0.3f * tanhf((aR - 0.7f) / 0.3f);
+-            left[at + i] += L < 0.0f ? -yL : yL;
+-            right[at + i] += R < 0.0f ? -yR : yR;
++            // (the fade after a switch: a half cosine over 10 ms; exactly 1 otherwise)
++            float fg = 1.0f;
++            if (swF < 1.0f)
++            {
++                fg = 0.5f - 0.5f * cosf(3.14159265f * swF);
++                swF = fminf(1.0f, swF + swStep);
++            }
++            left[at + i] += (L < 0.0f ? -yL : yL) * fg;
++            right[at + i] += (R < 0.0f ? -yR : yR) * fg;
+             peakOut = fmaxf(peakOut, fmaxf(yL, yR));
+         }
++        sounded = 1;
+     }
+ 
+     // ---- model 1 (package L): the sources in their places, a listener, the cabin, the places, the level ----
+@@ -1067,6 +1140,12 @@ module Listen
+         // reference's level; without it, 3.5 to 3.7 dB under at idle, mid and pull (docs/plan/places-sound.md). On Auto
+         // the exposure sets the level and the staging is 1 (Auto as it was)
+         const float stage = ss->autoLevel == 0 ? 1.531f : 1.0f;
++        // the owner's choice B (29 Nov): at the Tailpipe camera (the boundary microphone) the staging 11 dB lower
++        // (10^(-11/20)), so that the limiter there is a guard and not the sound of every build louder than first.json
++        // (docs/plan/x065-limiter.md: 12 to 19 dB of reduction on the rev limiter, 11 at a third of throttle, before)
++        const float camT = ss->camera == 0 ? 0.28183815f : 1.0f;
++        if (camStage < 0.0f)
++            camStage = camT;
+         // the auto level (an exposure, autoLevel below): this part's peak before it is taken first, so its gain is
+         // already falling toward 0.4 / P (over 1 ms; up over 0.5 s) when the part that raised P is heard
+         float partPk = 0.0f;
+@@ -1075,30 +1154,68 @@ module Listen
+         autoLevel(partPk, m);
+         for (int i = 0; i < m; ++i)
+         {
+-            const float gc = sD[i] * stage;
++            camStage += (camT - camStage) * kGlide;
++            const float gc = sD[i] * (ss->autoLevel == 0 ? stage * camStage : stage);
+             float L = sA[i] * gc;
+             float R = sB[i] * gc;
+             autoS += (autoT - autoS) * (autoT < autoS ? autoKd : autoK);
+             L *= autoS;
+             R *= autoS;
+-            prePeak = fmaxf(prePeak, fmaxf(fabsf(L), fabsf(R)));
+-            const float pk = fmaxf(fabsf(L), fabsf(R)) * lim;
+-            if (pk > 0.7f)
+-                lim *= 0.7f / pk;
+-            else
+-                lim += (1.0f - lim) * limRel;
++            const float pkIn = fmaxf(fabsf(L), fabsf(R));
++            prePeak = fmaxf(prePeak, pkIn);
++            // the look-ahead limiter: the gain this sample needs, held at its least over the parts that cover the
++            // next laD samples (a part's least goes into the ring at the part's end), then averaged over laD; the
++            // sample that leaves is the one laD behind, and every held value in the average covers it, so it leaves at
++            // 0.7 or under (Zölzer, DAFX, 2nd ed., ch. 4; Giannoulis, Massberg and Reiss, JAES 60(6), 2012)
++            if (laJ == 16)
++            {
++                laPart[laPi] = laCur;
++                laPi = laPi + 1 == laK ? 0 : laPi + 1;
++                laPrev = 1.0f;
++                for (int k = 0; k < laK; ++k)
++                    laPrev = fminf(laPrev, laPart[k]);
++                laCur = 1.0f;
++                laJ = 0;
++            }
++            ++laJ;
++            laCur = fminf(laCur, pkIn > 0.7f ? 0.7f / pkIn : 1.0f);
++            const float h = fminf(laPrev, laCur);
++            laSum += h - laH[laW];
++            laH[laW] = h;
++            const float dL = laL[laW];
++            const float dR = laR[laW];
++            laL[laW] = L;
++            laR[laW] = R;
++            laW = laW + 1 == laD ? 0 : laW + 1;
++            if (laW == 0)
++            {
++                // (the running sum made exact once a lap: no drift)
++                laSum = 0.0f;
++                for (int k = 0; k < laD; ++k)
++                    laSum += laH[k];
++            }
++            // down at once to the box's average (the ramp), up over 250 ms as before
++            lim = fminf(laSum / (float)laD, lim + (1.0f - lim) * limRel);
+             limLeast = fminf(limLeast, lim);
+-            L *= lim;
+-            R *= lim;
++            L = dL * lim;
++            R = dR * lim;
+             const float aL = fabsf(L);
+             const float aR = fabsf(R);
+             const float yL = aL < 0.75f ? aL : 0.75f + 0.2f * tanhf((aL - 0.75f) * 5.0f);
+             const float yR = aR < 0.75f ? aR : 0.75f + 0.2f * tanhf((aR - 0.75f) * 5.0f);
+             bent |= aL >= 0.75f || aR >= 0.75f ? 1 : 0;
+-            left[at + i] += L < 0.0f ? -yL : yL;
+-            right[at + i] += R < 0.0f ? -yR : yR;
++            // (the fade after a switch: a half cosine over 10 ms; exactly 1 otherwise)
++            float fg = 1.0f;
++            if (swF < 1.0f)
++            {
++                fg = 0.5f - 0.5f * cosf(3.14159265f * swF);
++                swF = fminf(1.0f, swF + swStep);
++            }
++            left[at + i] += (L < 0.0f ? -yL : yL) * fg;
++            right[at + i] += (R < 0.0f ? -yR : yR) * fg;
+             peakOut = fmaxf(peakOut, fmaxf(yL, yR));
+         }
++        sounded = 1;
+         ceilingParts += bent;
+     }
+ 
+diff --git a/tests/sim/listen/EngineTest.cpp b/tests/sim/listen/EngineTest.cpp
+index 6aa63ff3..afba6591 100644
+--- a/tests/sim/listen/EngineTest.cpp
++++ b/tests/sim/listen/EngineTest.cpp
+@@ -384,8 +384,13 @@ TEST_CASE("the auto level at the defaults, quick: first.json and the tractor (a
+     atDefaults({"first", "archetypes/tractor-15-inline-six"});
+ }
+ 
+-TEST_CASE("true levels at the defaults: first.json at the default camera beside its reference, its range kept", "[listen][engine][sim]")
++TEST_CASE("true levels at the defaults: first.json at the default camera 11 dB under its reference (choice B), its range kept", "[listen][engine][sim]")
+ {
++    // The owner's choice B (29 Nov): the Tailpipe camera, the default, staged 11 dB under the match below (x0.28183815,
++    // listen.fm finish1), so that the limiter there is a guard and not the sound (docs/plan/x065-limiter.md). The
++    // match itself stands as it was ruled; this case reads it net of that one step. Undo the step (camT 1 at camera 0)
++    // and the idle and the rev stand 11 dB over where this case puts them: it fails
++    const double kTailpipeDb = 20.0 * std::log10(0.28183815);
+     // The owner's ruling (27 Nov): true levels with one fixed staging, a level match at one named point (first.json at
+     // the default camera, the boundary microphone, its steady mid load: listen.fm). Here the free rev, not the point it
+     // was set on: the idle's peak and the rev's typical peak each within 2 dB of the reference's at its own defaults, and
+@@ -407,8 +412,8 @@ TEST_CASE("true levels at the defaults: first.json at the default camera beside
+     }
+     std::printf("first.json at its defaults: idle peak %.1f / %.1f dBFS, the rev's typical peak %.1f / %.1f dBFS (reference / "
+                 "Places): the rise %.1f / %.1f dB\n", idle[0], idle[1], rev[0], rev[1], rev[0] - idle[0], rev[1] - idle[1]);
+-    CHECK(std::fabs(idle[1] - idle[0]) < 2.0);
+-    CHECK(std::fabs(rev[1] - rev[0]) < 2.0);
++    CHECK(std::fabs(idle[1] - idle[0] - kTailpipeDb) < 2.0);
++    CHECK(std::fabs(rev[1] - rev[0] - kTailpipeDb) < 2.0);
+     CHECK(std::fabs((rev[1] - idle[1]) - (rev[0] - idle[0])) < 2.0);
+     // and a loud build keeps its loudness against first.json: the big-block V8's idle over first.json's, within 2 dB of
+     // the reference's difference (the whole idle's rms, 3 to 5 s from the key)
+diff --git a/tests/sim/listen/ListenerTest.cpp b/tests/sim/listen/ListenerTest.cpp
+index c1de27ea..0b4d89c8 100644
+--- a/tests/sim/listen/ListenerTest.cpp
++++ b/tests/sim/listen/ListenerTest.cpp
+@@ -520,7 +520,9 @@ TEST_CASE("another package's source heard from its place: Listen::extra", "[list
+     rig.set("ln.sc.windOff", 1);
+     rig.set("extraPlace", 2);
+     rig.set("ss.camera", 0);
+-    const double behind = dB(heard(rig, 13));
++    // (net of the Tailpipe camera's own staging, 11 dB under the rest since the owner's choice B, 29 Nov: a uniform
++    // gain at that camera, not the paths this case is about)
++    const double behind = dB(heard(rig, 13)) - 20.0 * std::log10(0.28183815);
+     rig.set("ss.camera", 3);
+     const double over = dB(heard(rig, 13));
+     rig.set("ss.model", 0);
+@@ -568,3 +570,113 @@ TEST_CASE("a source that is not finite is dropped: no NaN, no offset, the rest a
+         CHECK(worst == 0.0);
+     }
+ }
++
++TEST_CASE("the last stage looks ahead: the limiter's gain has fallen before a loud front arrives, and no sample passes 0.7", "[listen]")
++{
++    // X-065 (docs/plan/x065-limiter.md): model 1's limiter delays its signal 2 ms and lets its gain fall along a 2 ms
++    // ramp ahead of a peak, instead of cutting the peak's own sample. A quiet sine, then the same sine 30 dB louder:
++    // the quiet one is already turned down in the 2 ms before the loud one leaves, and nothing leaves over 0.7. An
++    // instant limiter (the one before, cutting at the peak's sample) leaves the quiet sine whole up to the front: this
++    // case then fails on the first check
++    Rig rig;
++    rig.set("ss.model", 1);
++    rig.set("ss.camera", 1);   // Rear: away from the Tailpipe camera's own staging (choice B)
++    rig.set("view", 1);
++    rig.set("src", kTails);
++    rig.set("sig", 1);
++    rig.set("freq", 300.0);
++    rig.reset();
++    rig.clear();
++    rig.play(0.3);
++    float quiet = 0.0f;
++    for (float x : rig.left())
++        quiet = std::max(quiet, std::fabs(x));
++    REQUIRE(quiet > 0.0f);
++    REQUIRE(quiet < 0.2f);
++    const std::size_t step = rig.left().size();
++    rig.set("amp", rig.get("amp") * 4.0 * 0.7 / quiet);   // the loud sine some 12 dB into the limiter
++    // part by part (16 samples): the limiter's gain (ln.lim) as each part leaves, and the part's loudest sample
++    std::vector<double> gain;
++    std::vector<float> loud;
++    for (int k = 0; k < 600; ++k)
++    {
++        rig.play(16.0 / kRate);
++        gain.push_back(rig.get("ln.lim"));
++        float m = 0.0f;
++        for (std::size_t i = rig.left().size() - 16; i < rig.left().size(); ++i)
++            m = std::max(m, std::max(std::fabs(rig.left()[i]), std::fabs(rig.right()[i])));
++        loud.push_back(m);
++    }
++    int falls = -1;    // the first part with the gain under 0.9
++    int leaves = -1;   // the first part whose loudest sample is over half the limit
++    for (int k = 0; k < int(gain.size()); ++k)
++    {
++        if (falls < 0 && gain[std::size_t(k)] < 0.9)
++            falls = k;
++        if (leaves < 0 && loud[std::size_t(k)] > 0.35f)
++            leaves = k;
++    }
++    float most = 0.0f;
++    for (std::size_t i = step; i < rig.left().size(); ++i)
++        most = std::max(most, std::max(std::fabs(rig.left()[i]), std::fabs(rig.right()[i])));
++    std::printf("the look-ahead: the gain under 0.9 at part %d, the loud sine out at part %d (%.2f ms later); the loudest "
++                "sample after %.4f\n", falls, leaves, (leaves - falls) * 16.0 / kRate * 1000.0, most);
++    REQUIRE(falls >= 0);
++    REQUIRE(leaves >= 0);
++    // the gain falls a millisecond or more (6 parts) before the loud sine leaves: the 2 ms ramp ahead of the front
++    CHECK(leaves - falls >= 6);
++    CHECK(most <= 0.7001f);
++}
++
++TEST_CASE("switching the listener: the new one fades in over 10 ms, no step at its onset", "[listen]")
++{
++    // X-065's flip row (29 Nov): the listener switched from Places to the Reference (and back) starts from silence in its
++    // lines and from its own limiter at rest; at full gain at once that onset is a step. It fades in over 10 ms (a half
++    // cosine): its first half millisecond stays under a tenth of where it stands 20 to 40 ms on. Without the fade (the
++    // one line that starts it, swF = 0 at the switch, taken out) the onset leaves at full gain and this case fails
++    {
++        // a run that starts in Places is not a switch: nothing fades (its first part is what it was before the fade)
++        Rig fresh;
++        fresh.set("ss.model", 1);
++        fresh.play(16.0 / kRate);
++        CHECK(fresh.get("ln.swF") == 1.0);
++    }
++    Rig rig;
++    rig.set("ss.model", 1);
++    rig.set("ss.camera", 1);
++    rig.set("view", 1);
++    rig.set("src", kTails);
++    rig.set("sig", 4);   // white noise
++    rig.set("amp", 0.05);
++    rig.reset();
++    rig.clear();
++    rig.play(0.3);
++    // (the switch to the Reference, the direction the flip row found: into Places the new listener's first sound is
++    // its paths' arrival, 13 ms on at the Rear camera, after the fade; that flip reads 1.71 on both trees)
++    for (int to : {0})
++    {
++        rig.set("ss.model", to);
++        const std::size_t at = rig.left().size();
++        rig.play(0.08);
++        const auto& y = rig.left();
++        auto peak = [&](double a, double b) {
++            float m = 0.0f;
++            for (std::size_t i = at + std::size_t(a * kRate); i < at + std::size_t(b * kRate); ++i)
++                m = std::max(m, std::max(std::fabs(y[i]), std::fabs(rig.right()[i])));
++            return m;
++        };
++        // where the new listener first sounds (Places: after its 2 ms look-ahead and its paths)
++        std::size_t first = at;
++        while (first < y.size() && std::fabs(y[first]) < 1e-6f)
++            ++first;
++        REQUIRE(first < at + std::size_t(0.03 * kRate));
++        const double t0 = double(first - at) / kRate;
++        const float onset = peak(t0, t0 + 0.0005);
++        const float later = peak(t0 + 0.02, t0 + 0.04);
++        std::printf("the switch to model %d: first sound %.2f ms after it, %.4f in its first 0.5 ms, %.4f 20 to 40 ms on\n",
++                    to, t0 * 1000.0, onset, later);
++        REQUIRE(later > 0.0f);
++        CHECK(onset < 0.1f * later);
++        rig.play(0.3);
++    }
++}

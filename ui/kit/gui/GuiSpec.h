@@ -113,6 +113,8 @@ namespace tee::ui
     inline constexpr int kMaxMenuOptions = 32;
     inline constexpr std::size_t kMaxGuiShaders = 4;     // shader elements a panel draws
     inline constexpr std::size_t kMaxGuiText = 48;       // a label's characters
+    inline constexpr std::size_t kMaxGuiReason = 160;    // an absent field's reason (J2: the search says it, wrapped)
+    inline constexpr std::size_t kMaxGuiHelp = 240;      // an action's hover help
 
     // Whether a file's name makes it a .gui file.
     bool isGuiFile(std::string_view name);

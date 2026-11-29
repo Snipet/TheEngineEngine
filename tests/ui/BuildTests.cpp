@@ -77,18 +77,28 @@ namespace
             }
         }
         const std::vector<int> shown = f.fieldsShown();
-        int fields = 0, hidden = 0;
+        // A field the engine does not read in this build's state is declared so on a page (`absent "path" "reason"`,
+        // J2's kit; the frame collects them: AppFrame::fieldsNotRead, U1's), with its reason, instead of being shown
+        // (the lead's ruling, 29 Nov: one declaration, the page's). Covered: shown, or declared not read.
+        const std::vector<int> notRead = f.fieldsNotRead();
+        int fields = 0, hidden = 0, declared = 0;
         for (int i = 0; i < rig.doc->count(); ++i)
         {
             const tee::ui::FieldInfo& info = rig.doc->info(i);
             const bool there = std::find(shown.begin(), shown.end(), i) != shown.end();
+            const bool absent = std::binary_search(notRead.begin(), notRead.end(), i);
             (info.hidden ? hidden : fields) += 1;
-            CHECK_MSG(there != info.hidden, info.path + (info.hidden ? " is hidden and shown" : " is on no page"));
+            declared += !there && absent ? 1 : 0;
+            if (info.hidden)
+                CHECK_MSG(!there, info.path + " is hidden and shown");
+            else
+                CHECK_MSG(there || absent, info.path + " is on no page and declared nowhere as not read");
             // Hover help (the owner's ask): every control a person sets says what it does: its field's ui::help.
             CHECK_MSG(info.hidden || !info.help.empty(), info.path + " has no ui::help: its tooltip would say only its range");
         }
-        std::printf("  %d Spec fields a person sets (and %d hidden) in %zu sections, on %d inspector pages of %d workspaces\n",
-                    fields, hidden, tee::ui::sectionsOf(*rig.doc).size(), pages, f.workspaceCount());
+        std::printf("  %d Spec fields a person sets (and %d hidden) in %zu sections, on %d inspector pages of %d workspaces;"
+                    " %d declared not read in this build\n",
+                    fields, hidden, tee::ui::sectionsOf(*rig.doc).size(), pages, f.workspaceCount(), declared);
         return 0;
     }
 
@@ -489,7 +499,19 @@ int main(int argc, char** argv)
     if (!rig.open())
         return 1;
     // "all" (ui.build): every case; "--reverse" (ui.build.reverse, nightly): every case, last first; else one by name.
+    // A group of its own (the lead's ruling, 29 Nov: a long package's cases split from ui.build so it keeps its time):
+    // "--group build.engine." runs every case whose name starts so; "all --except build.engine." leaves them out
+    // (tests/ui/CMakeLists.txt, TEE_BUILD_GROUPS).
     const bool reverse = name == "--reverse";
+    const std::string group = name == "--group" && argc > 2 ? argv[2] : std::string();
+    std::vector<std::string> except;
+    for (int a = 2; a + 1 < argc; ++a)
+        if (std::string(argv[a]) == "--except")
+            except.push_back(argv[++a]);
+    const auto inGroup = [&](const std::string& n, const std::string& g) { return !g.empty() && n.rfind(g, 0) == 0; };
+    const auto excepted = [&](const std::string& n) {
+        return std::any_of(except.begin(), except.end(), [&](const std::string& g) { return inGroup(n, g); });
+    };
     std::vector<std::pair<std::string, Test>> order = tests();
     if (reverse)
         std::reverse(order.begin(), order.end());
@@ -497,7 +519,8 @@ int main(int argc, char** argv)
     // A ".pictures" case (a long one that only shows, nightly) runs by its name alone.
     const auto pictures = [](const std::string& n) { return n.size() > 9 && n.compare(n.size() - 9, 9, ".pictures") == 0; };
     for (const auto& t : order)
-        if (((name == "all" || reverse) && !pictures(t.first)) || name == t.first)
+        if (((name == "all" || reverse) && !pictures(t.first) && !excepted(t.first)) || (inGroup(t.first, group) && !pictures(t.first))
+            || name == t.first)
         {
             found = true;
             if (!first)

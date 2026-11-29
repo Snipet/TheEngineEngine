@@ -14,20 +14,28 @@ namespace tee::ui
 {
     struct OutlineEntry
     {
-        enum class Kind : std::uint8_t { heading, field, table, note };
+        // J2 (29 Nov, U2's ENGINE sidebar): a result (a read-only value), an action (a button the workspace answers), a
+        // field absent in this state (no row; the search answers it with its reason). PanelSpec.h's GuiRole.
+        enum class Kind : std::uint8_t { heading, field, table, note, result, action, absent };
         Kind kind = Kind::field;
-        std::string text;            // a heading's or a note's text; a table's title
-        int field = -1;              // a field's index in the document
+        std::string text;            // a heading's or a note's text; a table's title; a result's or an action's label;
+                                     // an absent field's reason
+        int field = -1;              // a field's index in the document (an absent field's too, -1 when the document has
+                                     // no such path)
         std::vector<int> fields;     // a table's fields (a map or a curve: one; an array: its elements)
         std::string widget;          // a table's element: "map", "curve", "array"
+        std::string value;           // a result's value; an action's id; an absent field's path
+        std::string help;            // an action's hover help
+        bool lit = false;            // an action in force
     };
     using Outline = std::vector<OutlineEntry>;
 
     // The page's outline: a section's title is a heading, a control is its field, a map, a curve or an array is a
-    // table, a label is a note; a field the page shows twice comes once.
+    // table, a label is a note (or a result, an action: its role); a field the page shows twice comes once. Absent
+    // fields come last, whatever their place in the page, and a field the page shows is never absent.
     Outline outlineOf(const FieldPage& page, const FieldDoc& doc);
     // Fields in the document's order as an outline: a heading at each change of section or ui::group, tables in place.
     Outline outlineOf(const FieldDoc& doc, const std::vector<int>& fields);
-    // Every field an outline holds (a table's too), in order.
+    // Every field an outline holds (a table's too), in order; an absent field is not held.
     std::vector<int> fieldsOf(const Outline& outline);
 }
