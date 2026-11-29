@@ -3080,6 +3080,36 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 16:09 UTC, the lead: L's first results for B; X-045 waits (the window is X-065 alone); B meets the lead's own level ruling, which yields.**
+- **X-045 WAITS for the next window** (the integrator's own measurement): with the one line and X-045's two records out,
+  the decisions case fails both ways (1205 fields apart with the line, 1256 without: the model-0 pipes are inert under
+  the builder and the case cannot tell); and the null is not a null: 10 of 167 builds move (the eight exhaust presets
+  and two findings builds start differently). Next window: the restated case first, then which start is right, then
+  the line. `sim/engine.fm` is closed again.
+- **L's spreads in the judge's measure** (`scripts/combo-spread.sh`, 17 nudges; control main's sim: the rotary 4 of 17,
+  median 2.61; the V8 0 of 17), code local at b927619c: the gain alone, rotary 2 of 17 (2.43), as predicted; **the
+  look-ahead alone, rotary 0 of 17** (median 1.52; predicted 1.8 to 2.2, wrong on the good side); **both, rotary 0 of
+  17** (1.79), V8 0 of 17 (2.63). Cases: the look-ahead on the rig (the gain falls 1.50 ms before a +30 dB front; with
+  the old limiter put back it falls 0.17 ms after it; the undo is a block swap, accepted); the true-levels case
+  restated on B (fails at `EngineTest.cpp:415, :416` with the gain put back).
+- **THE CONFLICT L FOUND**: every archetype's validation plays at its defaults, which is the Tailpipe camera, and
+  carries the lead's ruling "a free rev peaks at 0.3 to 0.6 of full scale" (checked as 0.2 or more) and "the idle
+  plainly audible" (-40 dB rms or more). B lowers exactly that camera 11 dB: rotary-twin-13 passes both on `main` and
+  misses both with B. These checks run by hand, not in a tier.
+- **RULED**: B stands (the owner's). The lead's level ruling yields: it was written when each build was levelled, and
+  under true levels it held on `main` only because the limiter held the hot builds down, which is what B removes. It is
+  restated from L's table of all 35 archetypes (free-rev peak, idle rms, limiter depth, on `main` and with B) as a
+  floor for the quietest and a ceiling on the limiter's depth for the loudest, in place of one band. L does not
+  reword the validation files until then.
+- **For the owner**: the default build at the default camera is what becomes 11 dB quieter; L adds first.json's two
+  figures at every camera and unmatched before-and-after clips, so the owner hears it and can change the default
+  camera if they wish (a sim default: cheap inside this window, a window of its own later).
+- **Tests L reads before the push**: the nightly step case through camera 0 (an 11 dB change over the 10 ms glide; the
+  glide's length is a design choice, the bound is not touched); EngineTest's ceiling case on the V8 at camera 0; the
+  Doppler case. What else moves, by L's read: recordings and `--wav` at camera 0 are 11 dB lower and 2 ms late; the
+  limiter bar shows less; the scope's output wave lags its crank marks by 2 ms; the listen packs (model 0) and the
+  assistant do not move.
+
 **29 Nov 16:01 UTC, the lead: card A's COMPACTION DESIGN read, its API facts checked a second time from the live pages, and APPROVED with four additions; code may start.**
 - **The page**: `docs/plan/w3-a-compaction.md` (e515d68f), every API fact quoted from the live documentation as card A
   fetched it at 15:53:43Z. **The second read** (the lead's, an independent fetch of the overview, on-demand,
