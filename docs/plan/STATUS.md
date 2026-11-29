@@ -43,6 +43,13 @@
 
 ## Landed
 
+- **28 Nov 22:54 UTC: `main` HOLDS at 7d2d91b9; the restated judge (X-068) is on the branch only, and its first soak is
+  red.** Run 46190870701 on 7c9f9b44: three platforms green, the soak 21 combo rows FAILED outside `Known.h` (of 2695;
+  116 held). The sim tree is unchanged, so these are rows of the new judge: 14 in scenarios never read under it before
+  the push (flip, dyno, the fixed cases, the targets' wet and limiter scenarios), 2 held under the wrong check name, 5
+  triples near the bound. 540 rows carry a window bounded by time. Being measured (the steward, 17 copies) and explained
+  (X: a table of bounds, the `none` dyno row, the check names) before the lead rules on the fallback. The app is
+  untouched by any of this: tests and docs only. The record: `docs/plan/integration-queue.md`, FREEZE STATE.
 - **28 Nov 18:45 UTC: `main` at 7d2d91b9.** Run 46173928190: Windows, macOS and Linux green (the lead read the
   three jobs' conclusions). Gated trees unchanged: `sim` 22314cde, `host` ef1715f6, `tools` 7c3e4d59. In it,
   past 73924cf3, the steward's two pushes, tests only: `scripts/combo-spread.sh` (a soak's red rows on two sim

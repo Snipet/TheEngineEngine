@@ -3080,6 +3080,91 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**28 Nov 23:07 UTC, the lead: 13 of the 21 red rows measured at 17 copies WITH A CONTROL; four are separable; no entries yet.**
+The steward's measurements, on X's code at 7c9f9b44 (`[.boundproof]`, `[.flipproof]`; "flip all at once" and the no-flip
+controls through scratch patches that are NOT pushed: `TEE_PROBE_DT`, `TEE_PROBE_NOFLIP`). Every nominal matches the
+soak's row digit for digit on the steward's machine, so "deterministic on one tree" stands; the five near-limit triples
+were missed by selection (the 120 came from the variant's whole-run column), not by the machine.
+- **The control** (the same 17 nudges with nothing switched on, or no flip): none / turbo-six / tour 0 of 17 (median 0.67
+  of the bound); none / v8 / pull 0 (0.75); none / turbo-v8-dual / pull 0 (0.79); no-flip turbo-six pull 0 (0.76);
+  **no-flip v8 pull 2 of 17** (2.15 and 2.38 against 2.07, the flip window by time, at dT -0.03 and +0.15; -0.03 is one
+  of the reference's own five copies). So on tour and pull the restated bound holds for the reference's own
+  combination; in the v8 flip window by time it does not.
+- **The rows against their controls** (over of 17; Fisher two-sided p): `exhaust+sound+voices / turbo-v8-dual / pull`
+  5 v 0 (0.044); `engine.custom+car+sound / turbo-v8-dual / pull` 10 v 0 (0.0003); flip `intake.model` / turbo-six 6 v 0
+  (0.018); flip `boost.model` / turbo-six 8 v 0 (0.003): **separable**. `boost+ecu+sound` 3 v 0 (0.23), `boost+exhaust+ecu`
+  1 v 0, `boost+ecu+voices` 1 v 0 (turbo-six / tour lifts); `valve+ecu+car / v8 / pull` 2 v 0; `boost+fuel+car /
+  turbo-v8-dual / pull` 4 v 0 (0.10); flip `valve.model` / turbo-six 4 v 0 (0.10); flip all at once / turbo-six 3 v 0
+  (0.23); flip `engine.custom` / v8 6 v 2 (0.23); flip `engine.wallHeat` / v8 7 v 2 (0.12): **not separable**. All
+  medians are under the bound except the 10-of-17 row's (1.02).
+- **The rule restated (the steward's point: with 17 a side, 3 of 17 cannot be told from a clean control)**: every
+  17-copy measurement carries its control row and states both counts and p; a finding is separable from its control (p
+  under 0.05) or has its median over the bound; a sometimes-row is over at nominal and not separable; a row whose
+  control itself goes over is read against the control's rate and the bound for that window goes back to X. The 120
+  rows already in `Known.h` keep their recorded class until next measured. It goes into `docs/testing.md` when the judge
+  settles.
+- **Still open, with X**: the count of windows where one of the reference's own five copies exceeds twice the lowest
+  (from the reference sets, no new runs) and a bound for such a window; the table of three bounds for the other 8 rows
+  (X-001, the `none` dyno row twice, dog-box, limiter-1, the three wet rows); the check-name audit. No entry, no judge
+  change and no test push until the lead rules. `main` holds at 7d2d91b9.
+
+**28 Nov 22:54 UTC, the lead: THE FIRST SOAK UNDER THE RESTATED JUDGE IS RED (21 rows); `main` HOLDS at 7d2d91b9.**
+- **The run**: 46190870701 on 7c9f9b44. Linux, macOS and Windows green; `linux-x64-soak` failed. Read by the steward and
+  again by the lead from the kept log (`tests-linux-x64-soak`): 2695 combo rows, 2558 ok, 116 "ok (known findings
+  only)", **21 FAILED on 18 tests, none of them in `Known.h`**. The sim tree is unchanged (22314cde): the judge changed,
+  so these are the judge's rows, and the one-tree rule reads them.
+- **The 21, in three groups (the steward's):** (A) 14 in scenarios the scale run never played: `engine.custom / defaults /
+  X-001` (cut 3.31 of 3.30, by event); six flip rows (2.18 to 2.65 over 2.07 to 2.46, by time; one a tie at the printed
+  digits); `none / turbo-v8-dual / dyno` twice ("the rest" 3.65 of 2.67, by event: **the reference's own combination
+  failing against its reference**); `ecu.model+car.model / v8` on dog-box, limiter-1, wet-traction-on,
+  wet-rolling-traction-off and -on (some with 20 limiter windows, by time). (B) 2 rows `Known.h` holds under the wrong
+  check name (`click`, where the judge says `click-shift-cut` at a shift on a row without `ecu.model`): X-072's and
+  X-048's at shift 2-3 on turbo-v8-dual / pull (the steward's 17 copies: 10 and 4 of 17). (C) 5 nightly triples not
+  among the steward's 120 (under on the steward's draw, over on CI's nominal): three `boost+ecu+…` / turbo-six / tour
+  lifts (2.24 to 2.28 of 2.19, by time), `valve+ecu+car / v8 / pull` limiter (2.89 of 2.73, by time),
+  `exhaust+sound+voices / turbo-v8-dual / pull` lift (2.47 of 2.47, by event).
+- **The lead's own figure from the log**: 540 of the 2695 rows carry a window bounded **by time** (272 pull, 235 tour, 23
+  flip, 8 others; 525 pass); failure windows 126 by event, 65 by time. The lead flagged "by time" as not proved like for
+  like in the ruling of 28 Nov 19:16 and took it for a handful of rows; it is a fifth of the table.
+- **The lead's part**: accepted "green on `Known.h` as it stands" without asking which scenarios the scale run had played
+  (tour and pull only); and planned to move `main` on the fast tier alone for a change whose work is all in the nightly
+  tier. **Rule from now: a change to the judge moves `main` only after a soak under it is green.**
+- **Rulings**: (1) `main` holds at 7d2d91b9; nothing of X-068 reaches it until a soak under it is green. 9ed9adef's fast
+  tier is read for the record only. (2) Nothing is called before 17 copies. (3) The steward measures C's 5 rows and the 6
+  flip rows now (by time is fair for a flip: the same pull at the same times), and says why C's rows read under on its
+  draw (which binary; if X's code, the nominal differs by machine and "deterministic on one tree" is restated). (4) A's
+  other 8 rows WAIT for X's table: per failing window, the event, scripted or emergent, where the reference came from,
+  and the reading against three bounds (by time; the whole run; the reference's worst event window); and X explains the
+  `none` dyno row and audits every record's check name. No judge change and no test push until the lead rules on the
+  fallback for an event the reference lacks.
+- **Wall**: the job took 5296 s (21:18:15 to 22:46:31Z); the last two normal soaks 4463 s and 4512 s, so +784 to +833 s:
+  X-068's predicted +13 min, RIGHT (the steward first compared with the slow runner's 129 min; corrected). Against 4251 s
+  it is +1045 s. **The reference from now is 4251 + 780 = 5031 s**; this soak is +265 s over it, inside the line.
+- **Tonight's scheduled soak** (about 12:00 UTC, 29 Nov) runs on the branch tip and is expected red in the same 21 rows
+  unless something lands first; that the same rows come back is itself the check.
+
+**28 Nov 22:18 UTC, the lead: X's pin on the silent count verified (9ed9adef); L's page restated; `main` waits for 9ed9adef.**
+- **X's fourth push, 9ed9adef** (tests and docs): `tests/sim/combo/SilentKnownTest.cpp` (fast-1, plays nothing), `known()`
+  written through `knownRecords()` and `knownHolds()`, `docs/testing.md`'s item 6 with the line that sums a night's total.
+  In the lead's tree (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found): the pin passes (9 assertions); with
+  every record held at `Report.cpp:89` it fails at `SilentKnownTest.cpp:54` ("0 == 2"); restored, it passes;
+  `combo.fast-1..3` and `fast-tags` 4/4. (The lead's first form of the edit did not compile under `-Werror`; the result is
+  from the second, which linked.) Noted, not asked: the pin's `report()` appends two made rows to `out/combo/runs.csv`
+  of the default tier; the soak runs only `[nightly]` cases, so its table is untouched.
+- **L's page, `docs/plan/x065-limiter.md` (29441907, docs only)**: X-065b marked withdrawn and kept; X-065a under the
+  restated judge with six trees by `scripts/combo-spread.sh` (17 nudges): the rotary's limiter row 4 of 17 on main's sim
+  (median 2.61 over 2.70, which agrees with X's 4 of 17 at 0.97: two sources), 0 of 17 with true levels turned back, with
+  the old spot, or with the limiter out of play; 7 of 17 without the ground fold (the fold is not a cause); the V8 guard
+  0 of 17 on every tree. **Choice B alone** (the staging 11 dB lower, no look-ahead; a scratch tree, not pushed): the
+  rotary 2 of 17, median 0.90 of the bound: a sometimes-row by the one-tree rule, not separable at 17 draws from main's 4
+  (p 0.66) nor from the old tree's 0 (p 0.48). Not settled, and need not be: A and B both carry the look-ahead. No
+  look-ahead prototype exists; its predictions are untested. L is idle until the owner chooses.
+- **CI at this entry**: 88094ba1 green on three platforms (run 46192537163); ebb600c1 has Linux and macOS green, Windows
+  running (46193610739); 9ed9adef pending (46195682624); the first soak under the restated judge still running on
+  7c9f9b44 (46190870701). **`main`** stays at 7d2d91b9 and moves ONCE, to 9ed9adef when its three platform jobs are green
+  (a change from the entry below, to save a run); ebb600c1 is the fallback. Nobody pushes tests before 9ed9adef's three
+  jobs have started.
+
 **28 Nov 22:00 UTC, the lead: the silent-records push (ebb600c1) reviewed; one gap, asked of X; L may restate its page.**
 Read, built and run in the lead's tree (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found). `combo.fast-1..3` and
 `fast-tags` pass 4/4; none of the default tier's 20 rows prints "known silent" (the default tier shows nothing of this
