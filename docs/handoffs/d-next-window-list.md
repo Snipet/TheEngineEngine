@@ -127,3 +127,24 @@ already landed. `synced` is in gearbox.fm today, so d-clutch-synced did land. Th
 6. tee-fuzz's per-event bound, when `tools/` opens (X's; only named).
 
 A small window that bakes: X-065, perhaps X-045, then FROZEN.
+
+## 4. X-045, measured 29 Nov 15:58 to 16:04 UTC: it waits (the lead's ruling of 16:02)
+
+- **The line** (sim/engine.fm, dialsMoved() `|| exh.wanted() != exh.model`) on today's tip (9e86351a), with X-045's two
+  Known.h records taken out, was meant to make the default-tier case "decisions: each switch written while stopped
+  reaches the engine initialised over the build: every field before the key" (tests/sim/combo/DecisionsTest.cpp) the
+  case that bites. **Predicted:** green with the line, red without. **WRONG:** red both ways on keyfields-exhaust for
+  boost.model and exhaust.model, 1205 fields apart with the line, 1256 without. What is left is the model-0 pipes
+  (exh.prim[0].di 198 against 4, their coefficients and delay lines), inert while the builder runs. For the next
+  window, first: DecisionsTest's exhaustBuilt() sets those pipes aside while the builder runs (as FieldDiff.h's
+  inertKind does), in X's file with X's read, red on the tip and green with the line; then the line.
+- **The null over every shipped build** (`[.simhash]`, frozen copies /home/user/x45/old and /new of 9e86351a's sim,
+  one tee-tests-core binary): **NOT bit-identical.** 157 of 167 builds hash identically. All 31 archetypes and
+  every engine, bike and car preset are among them. **Ten move**: all eight `exhausts/*` builds (dual-x-resonated-valved,
+  four-4-2-1, glasspack-straight-through, log-manifold, reference-topology, straight-pipes, v8-180-degree, zoomies) and
+  `combo/findings/x038-boost-tiny-primary` and `-tailpipe`. Their speed 3 s after start differs by up to 6 rad/s
+  (dual-x 96.10 to 102.27). So the line also changes how a build that asks for the builder starts from its load, not
+  only what a stopped engine reports. The two routes then disagree in the first second of running. My list's "meets
+  nothing" was about files, and holds; "a null across every shipped build" does not.
+  Which start is right (built at the load, or built at the first fade) is the next window's question, read before the
+  line. Asked with it: whether the eight exhaust presets' references and the x038 findings move with it.
