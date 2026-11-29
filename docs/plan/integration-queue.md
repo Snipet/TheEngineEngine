@@ -3080,6 +3080,29 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 03:25 UTC, the lead: card A's push ee4a4c5b verified in the lead's tree (the link's order, X-075 in ToolsTest, X-076); its three jobs started; `main` still holds.**
+- **The push** (the lead changed the order: X's push was still an hour away and no run was in flight): 864857d4 (the
+  link ends a call before it answers it), f4fe88bb (the case's guard), 0f858b31 (X-075: ToolsTest's held-clock threads
+  owned), 2f04bba4 (X-076: TransportTest's cancel case), merged as ee4a4c5b. Run 46220006631; Linux, macOS and Windows
+  all started 03:21:49Z. No soak tag.
+- **In the lead's tree** (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found; card A's tree has libsecret):
+  the assistant's tests 33 of 33. **Broken once**: with `answer()` put back before the clearing in
+  `assistant/src/McpLink.cpp`, the held-write case fails at `tests/assistant/McpTest.cpp:996`
+  (`CHECK_FALSE(app.link.view().running)`, "calls answered before the socket filled: 168; bytes unread: 55336");
+  restored, 347 assertions pass.
+- **X-075 in ToolsTest** (card A): with the guard a forced `REQUIRE(false)` reports at `ToolsTest.cpp:488` and the next
+  case runs (exit 42); with the old bare thread, SIGABRT and the next case never ran. InboxTest and TransportTest's
+  threads read and left (no `REQUIRE` can run while they are joinable).
+- **X-076 (card A's find, numbered by the lead; cured in the same push)**: TransportTest's canceller read `got` with no
+  atomic while the transport's callback wrote it, and a `post()` that returned before any byte left it spinning until
+  ctest's timeout. Now atomic, with a wait that ends; forced (a post to 127.0.0.1:1): reports at `TransportTest.cpp:255`
+  in under a second, where the old one hung to the 30 s kill.
+- **Not run by anyone yet**: the held-write case on macOS (CI's run is its first). If it is red there, no re-run: the
+  log is read.
+- `main` holds at 7d2d91b9: the branch carries the judge whose soak was red, so nothing above it reaches `main` until a
+  soak under the re-ruled judge is green. X's hold is lifted (card A's jobs cannot be replaced now); X's `[soak]` push
+  waits for the lead's read of its updated patch.
+
 **29 Nov 02:57 UTC, the lead: card A's link fix cleared to land (on the lead's word, after X's `[soak]` jobs start); X-075 numbered.**
 - `docs/handoffs/patches/a-link-answer-order.patch` at 377de5a (two code commits, both local): the order, and the guard
   the lead asked for (`Owned`: closes the peer's fd, stops and joins the frames thread on every way out; destroyed
