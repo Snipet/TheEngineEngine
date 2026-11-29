@@ -3080,6 +3080,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 17:13 UTC, the lead: L's PATCH FOR B READ, BUILT, BROKEN AND MEASURED A SECOND TIME; the word to push given; X plays the whole nightly before the freeze.**
+- **The patch**: `docs/handoffs/patches/l-x065-b-lookahead.patch` (2eb442d0; 36 files: `sim/listen/listen.fm`, two test
+  files, `docs/models/listen.md`, the 31 validation files, `docs/measurements/sound/x065-archetype-levels.md`).
+- **The lead's read of the limiter**: each held value in the box covers the sample that is leaving (its window reaches
+  back at least the delay from its part's start, and the ring holds the last delay's worth), so the average is at or
+  under what that sample needs: no sample leaves over 0.7, but for rounding in the running sum, made exact once a lap.
+- **In the lead's tree** (plain `dev`, TEE_BUILD_APP OFF, no libsecret, libcurl found): L's two cases pass (the gain
+  under 0.9 at part 71, the loud sine out at part 80, 1.50 ms; the loudest sample 0.7000). **Broken, each restored**:
+  the Tailpipe's factor put back: `EngineTest.cpp:415, :416`; the delay taken out: `ListenerTest.cpp:627, :628` (a
+  sample at 0.9494); the held least dropped from the hold: `:628` (0.9357).
+- **The second measurement** (the lead's, `scripts/combo-spread.sh` on frozen copies: main's sim against the patched
+  one, 17 nudges, prediction first and right): X-065a's row, as built / rotary-twin-na-side-port / tour, the limiter:
+  **4 of 17 -> 0 of 17**, median 2.61 -> 1.79, nominal 2.62 -> 1.58, bound 2.70 by event; the supercharged V8 guard 0
+  -> 0, median 3.09 -> 2.63. L's figures to the digit.
+- **L's other figures** (its report): the look-ahead alone takes the rotary to 0 of 17 (median 1.52); tee-validate over
+  all 31 on the patched tree: 93 of 93 sound checks pass; the step case through camera 0 never hears Places; the
+  ceiling case's premise holds under B; `Listen::extra` restated net of the Tailpipe's staging (margin 9.4 dB, as on
+  `main`); recordings and `--wav` at camera 0 are 11 dB lower and 2 ms late; the scope's output wave lags its crank
+  marks by 2 ms. Noted for the model page: the 11 dB is the Tailpipe CAMERA's; a Free camera at the same spot is not
+  staged.
+- **THE WORD**: L pushes when its whole default tier on the merged state reads green except host.sim.bakes' five
+  shipped-current cases by name. After that push `sim/` is CLOSED again. The branch's fast tier is then red in those
+  five until P's bake: the window's named red, and nothing else may be.
+- **Before the freeze**: X plays the whole nightly tier at nominal on L's change (rows over that `Known.h` lacks; the
+  records that fall silent, X-065a's among them), the steward measures them at 17 copies against their controls on the
+  two trees (the sim changed, the judge did not), X prepares the `Known.h` change as a patch file. Then FROZEN, P's
+  bake, the soak (wall read scaled by the gauge), then `main`.
+
 **29 Nov 17:02 UTC, the lead: `main` MOVED `f4788590..cf8a66c7` at 17:01:46Z: conversation compaction for the chat. L's hold is lifted for when its patch has been read.**
 - **The gate, read by the lead**: run 46284841399 on cf8a66c7: Linux, macOS and Windows success (card A read the logs:
   the environment case's first compile and run on Windows passed; 601, 600 and 591 tests); gated trees unchanged (sim

@@ -1,0 +1,179 @@
+From 2ad482a4bdb653f9a754d8b2ef34fb91b849a00f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:56:42 +0000
+Subject: [PATCH 1/3] ui/kit: an action's help= of spaces gives no tooltip (it
+ read past an empty string)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ ui/kit/inspect/FieldInspector.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 6dfd0c22..64682993 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -1925,6 +1925,8 @@ namespace tee::ui
+             std::string said = a->help;
+             while (!said.empty() && said.back() == ' ')
+                 said.pop_back();
++            if (said.empty())                // a help= of spaces says nothing
++                return false;
+             if (said.back() != '.' && said.back() != '!' && said.back() != '?' && said.back() != ':')
+                 said += '.';
+             title = a->text;
+-- 
+2.43.0
+
+
+From 15501bba2c329e5df165743063d6ed9cb9f5c51d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:36:54 +0000
+Subject: [PATCH 2/3] tests/ui: ui.build's groups of their own (U2's ENGINE
+ sidebar cases split out, the lead's ruling)
+
+The lead's ruling, 29 Nov: U2's sidebar cases brought ui.build to 29.4 s of its 30 s cap, so they get a
+ctest of their own rather than the cap being accepted. TEE_BUILD_GROUPS ("build.engine") in
+tests/ui/CMakeLists.txt: once a non-".pictures" case named build.engine.* exists, ui.build.engine runs
+them (tee-ui-build-tests --group build.engine.) and ui.build leaves them out (all --except build.engine.).
+ui.build.reverse (nightly) still runs every case. No group case exists yet, so nothing changes until
+U2's land. Proved with a throwaway build.engine.probe: ui.build.engine ran it alone and ui.build did not;
+the probe was removed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/BuildTests.cpp | 15 ++++++++++++++-
+ tests/ui/CMakeLists.txt | 18 +++++++++++++++++-
+ 2 files changed, 31 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/BuildTests.cpp b/tests/ui/BuildTests.cpp
+index 23ad2283..6ad8c4bb 100644
+--- a/tests/ui/BuildTests.cpp
++++ b/tests/ui/BuildTests.cpp
+@@ -489,7 +489,19 @@ int main(int argc, char** argv)
+     if (!rig.open())
+         return 1;
+     // "all" (ui.build): every case; "--reverse" (ui.build.reverse, nightly): every case, last first; else one by name.
++    // A group of its own (the lead's ruling, 29 Nov: a long package's cases split from ui.build so it keeps its time):
++    // "--group build.engine." runs every case whose name starts so; "all --except build.engine." leaves them out
++    // (tests/ui/CMakeLists.txt, TEE_BUILD_GROUPS).
+     const bool reverse = name == "--reverse";
++    const std::string group = name == "--group" && argc > 2 ? argv[2] : std::string();
++    std::vector<std::string> except;
++    for (int a = 2; a + 1 < argc; ++a)
++        if (std::string(argv[a]) == "--except")
++            except.push_back(argv[++a]);
++    const auto inGroup = [&](const std::string& n, const std::string& g) { return !g.empty() && n.rfind(g, 0) == 0; };
++    const auto excepted = [&](const std::string& n) {
++        return std::any_of(except.begin(), except.end(), [&](const std::string& g) { return inGroup(n, g); });
++    };
+     std::vector<std::pair<std::string, Test>> order = tests();
+     if (reverse)
+         std::reverse(order.begin(), order.end());
+@@ -497,7 +509,8 @@ int main(int argc, char** argv)
+     // A ".pictures" case (a long one that only shows, nightly) runs by its name alone.
+     const auto pictures = [](const std::string& n) { return n.size() > 9 && n.compare(n.size() - 9, 9, ".pictures") == 0; };
+     for (const auto& t : order)
+-        if (((name == "all" || reverse) && !pictures(t.first)) || name == t.first)
++        if (((name == "all" || reverse) && !pictures(t.first) && !excepted(t.first)) || (inGroup(t.first, group) && !pictures(t.first))
++            || name == t.first)
+         {
+             found = true;
+             if (!first)
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index cfab5da6..ee683755 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -121,7 +121,23 @@ if(TARGET tee_ui_build)
+   # One CTest test for them all (the lead's decision, 2026-11-24: sim/ compiled once a process, not once a case; the
+   # rig reset between cases); the nightly ui.build.reverse runs them last first. TEE_BUILD_TESTS (the names) is kept
+   # for the reader: each case's name is in the log.
+-  add_test(NAME ui.build COMMAND tee-ui-build-tests all)
++  # Groups of their own (the lead's ruling, 29 Nov: U2's ENGINE sidebar cases brought ui.build to 29.4 s of its 30 s
++  # cap): each prefix's cases run as ui.<prefix> and ui.build leaves them out, once a case of the group exists.
++  set(TEE_BUILD_GROUPS "build.engine")
++  set(_tee_build_except "")
++  foreach(_g IN LISTS TEE_BUILD_GROUPS)
++    set(_has FALSE)
++    foreach(_t IN LISTS TEE_BUILD_TESTS)
++      if(_t MATCHES "^${_g}\\." AND NOT _t MATCHES "\\.pictures$")
++        set(_has TRUE)
++      endif()
++    endforeach()
++    if(_has)
++      list(APPEND _tee_build_except --except "${_g}.")
++      add_test(NAME ui.${_g} COMMAND tee-ui-build-tests --group "${_g}.")
++    endif()
++  endforeach()
++  add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
+   add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse)
+   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
+   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
+-- 
+2.43.0
+
+
+From db17a170519401e382e0b67eed8a94b2a50f2cb3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 17:18:41 +0000
+Subject: [PATCH 3/3] tests/ui: build.frame counts a field declared not read on
+ a page as covered (the one declaration)
+
+The lead's ruling and U1's and J2's agreement, 29 Nov: a field the engine does not read in this build's
+state is declared on a page (`absent "path" "reason"`; generated pages write one for each sectionOmits
+path), and AppFrame::fieldsNotRead() (U1's) collects them. build.frame's check is now: a non-hidden field
+passes when a page shows it or a page declares it not read; one that is neither still fails, as does a
+hidden field shown. It prints how many are declared (0 on today's pages and the demo's state).
+
+It bites: with VALVES under Lab and a piston layout (its generated page declares valve.cam), the case
+passes with 1 declared. With the check cut to "shown" alone, it fails on valve.cam. That probe was not
+kept.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/BuildTests.cpp | 18 ++++++++++++++----
+ 1 file changed, 14 insertions(+), 4 deletions(-)
+
+diff --git a/tests/ui/BuildTests.cpp b/tests/ui/BuildTests.cpp
+index 6ad8c4bb..ba204e0a 100644
+--- a/tests/ui/BuildTests.cpp
++++ b/tests/ui/BuildTests.cpp
+@@ -77,18 +77,28 @@ namespace
+             }
+         }
+         const std::vector<int> shown = f.fieldsShown();
+-        int fields = 0, hidden = 0;
++        // A field the engine does not read in this build's state is declared so on a page (`absent "path" "reason"`,
++        // J2's kit; the frame collects them: AppFrame::fieldsNotRead, U1's), with its reason, instead of being shown
++        // (the lead's ruling, 29 Nov: one declaration, the page's). Covered: shown, or declared not read.
++        const std::vector<int> notRead = f.fieldsNotRead();
++        int fields = 0, hidden = 0, declared = 0;
+         for (int i = 0; i < rig.doc->count(); ++i)
+         {
+             const tee::ui::FieldInfo& info = rig.doc->info(i);
+             const bool there = std::find(shown.begin(), shown.end(), i) != shown.end();
++            const bool absent = std::binary_search(notRead.begin(), notRead.end(), i);
+             (info.hidden ? hidden : fields) += 1;
+-            CHECK_MSG(there != info.hidden, info.path + (info.hidden ? " is hidden and shown" : " is on no page"));
++            declared += !there && absent ? 1 : 0;
++            if (info.hidden)
++                CHECK_MSG(!there, info.path + " is hidden and shown");
++            else
++                CHECK_MSG(there || absent, info.path + " is on no page and declared nowhere as not read");
+             // Hover help (the owner's ask): every control a person sets says what it does: its field's ui::help.
+             CHECK_MSG(info.hidden || !info.help.empty(), info.path + " has no ui::help: its tooltip would say only its range");
+         }
+-        std::printf("  %d Spec fields a person sets (and %d hidden) in %zu sections, on %d inspector pages of %d workspaces\n",
+-                    fields, hidden, tee::ui::sectionsOf(*rig.doc).size(), pages, f.workspaceCount());
++        std::printf("  %d Spec fields a person sets (and %d hidden) in %zu sections, on %d inspector pages of %d workspaces;"
++                    " %d declared not read in this build\n",
++                    fields, hidden, tee::ui::sectionsOf(*rig.doc).size(), pages, f.workspaceCount(), declared);
+         return 0;
+     }
+ 
+-- 
+2.43.0
+
