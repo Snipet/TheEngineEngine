@@ -3080,6 +3080,22 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 17:44 UTC, lead: the owner's report from a Claude Desktop session is in; the sidebar's mends read.**
+
+- **The owner's report** (a Claude agent built a 2010 Honda Fit in the running app by screen control alone: the app's
+  tools never reached it, "no_tools") is `docs/handoffs/owner-desktop-link-report.md`, with what the lead read in the
+  code, each item's owner and the order. Read in the code, not run: `tee-mcp` lists NO tools whenever the app is not
+  reachable at the moment it is asked and counts on an announcement afterwards; and every bound driving key (Return,
+  Space, W, S, E, Q, N, 1 to 6 ...) goes to the driver before the frame, text field or not
+  (`Controls::setTyping` has no caller). First two items out now: card A (the tool list never empty; the report's
+  tool list beside ours), B with U1 (no key drives the car while a field has the keyboard). The view and kit items
+  wait for the sidebar to land. **Code pushes today go on the lead's word** (two landings are queued: the sidebar,
+  then L's window): patch file and tier line first.
+- **The sidebar's two mends are read** (U2's fifth commit, patch sha256 7064cb7d...): no second Displacement row where
+  the dial is the input ("In cc", or "Runs as" when the hold moves it), the note one line. The whole stack in the
+  lead's tree on 3648490a: 45 files, every `ui.*` test passes (236 of 236, the nightly ones with them), both pictures
+  looked at. One small thing back to U2: "One of the 17 listed layouts." carries a figure no test holds.
+
 **29 Nov 17:32 UTC, lead: L's push REFUSED by its permission check; a candidate on L's patch; the order holds.**
 
 - **L's push of the Places change (B) was refused twice by the permission check in L's session** (the auto-mode
