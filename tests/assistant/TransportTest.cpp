@@ -231,18 +231,27 @@ TEST_CASE("assistant: a cancel stops the transport mid-stream at once", "[assist
     std::string why;
     auto t = makeTransport(why);
     std::atomic<bool> cancel{false};
-    int got = 0;
+    // (X-076) `got` is the transport's callback's and the canceller's both: atomic. The canceller waits for the first
+    // byte, but no longer than the post lasts or 10 s: a post that returns before any byte leaves no spin behind it
+    // and no join that never returns, and the case says so in words.
+    std::atomic<int> got{0};
+    std::atomic<bool> posted{false};
     std::thread canceller([&] {
-        while (got == 0)
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (got == 0 && !posted && std::chrono::steady_clock::now() < until)
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
         cancel = true;
     });
     const auto t0 = std::chrono::steady_clock::now();
     HttpResponse out;
-    CHECK_FALSE(t->post(request(server), [&](int, std::string_view) { ++got; return true; }, out, &cancel));
+    const bool ok = t->post(request(server), [&](int, std::string_view) { ++got; return true; }, out, &cancel);
+    posted = true;
     const auto took = std::chrono::steady_clock::now() - t0;
     canceller.join();
     serverDone = true;
+    INFO("status " << out.status << ", error \"" << out.error << "\"");
+    REQUIRE(got > 0);   // the stream began: else the post ended before any byte, and there was nothing to cancel
+    CHECK_FALSE(ok);
     CHECK(out.cancelled);
     CHECK(took < std::chrono::seconds(5));   // not the server's ten seconds (a wide bound for a loaded runner)
 }
