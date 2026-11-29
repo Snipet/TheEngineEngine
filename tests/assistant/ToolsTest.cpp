@@ -763,3 +763,73 @@ TEST_CASE("assistant: the builds are GARAGE's whole builds, archetypes included,
     }
     CHECK(rig.build().hash() == hash);
 }
+
+TEST_CASE("assistant: set_fields sets an array of numbers from its first element, all or none, each element in range",
+          "[assistant][sharedsim]")
+{
+    // the owner's report of 29 Nov: a 2010 Fit's five gear ratios, which the tools could not set (car.ratio is an array)
+    Rig rig("arrays");
+    const Result described = rig.call("describe_field", {{"path", "car.ratio"}});
+    INFO(described.text());
+    REQUIRE_FALSE(described.isError);
+    const std::size_t count = described.value["count"].get<std::size_t>();
+    REQUIRE(count >= 5);
+    const json before = described.value["value"];
+    REQUIRE(before.size() == count);
+    // in get_build too: the array's values, not only its kind
+    const Result car = rig.call("get_build", {{"section", "car"}});
+    bool listed = false;
+    for (const json& e : car.value["fields"])
+        listed = listed || (e["path"] == "car.ratio" && e["value"] == before);
+    CHECK(listed);
+
+    const json fit = {3.308, 1.870, 1.303, 0.949, 0.727};
+    const Result set = rig.call("set_fields", {{"changes", {{{"path", "car.ratio"}, {"value", fit}}}}});
+    INFO(set.text());
+    REQUIRE_FALSE(set.isError);
+    CHECK(set.value["changed"][0]["before"] == before);
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        INFO("element " << i);
+        const double now = rig.build().get("spec.car.ratio", i);
+        if (i < fit.size())
+            CHECK(std::abs(now - fit[i].get<double>()) < 1e-5);
+        else
+            CHECK(now == before[i].get<double>());   // the elements after the ones given keep their values
+    }
+    // one undo step takes the whole array back
+    REQUIRE(rig.build().undo());
+    for (std::size_t i = 0; i < count; ++i)
+        CHECK(rig.build().get("spec.car.ratio", i) == before[i].get<double>());
+
+    // all or none: an element out of range refuses the whole batch, a change beside it included
+    const auto fields = rig.settable(1);
+    REQUIRE(fields.size() == 1);
+    const double other = rig.build().get(fields[0].first->path);
+    const Result low = rig.call("set_fields", {{"changes",
+                                                {{{"path", "car.ratio"}, {"value", {3.0, 0.1}}},
+                                                 {{"path", shortPath(*fields[0].first)}, {"value", fields[0].second}}}}});
+    CHECK(low.isError);
+    CHECK(low.value["element"] == 1);
+    CHECK(low.value["error"].get<std::string>().find("car.ratio[1]") != std::string::npos);
+    CHECK(rig.build().get("spec.car.ratio", 0) == before[0].get<double>());
+    CHECK(rig.build().get(fields[0].first->path) == other);
+    // more elements than it holds, none, or not a list: refused
+    json tooMany = json::array();
+    for (std::size_t i = 0; i <= count; ++i)
+        tooMany.push_back(1.0);
+    CHECK(rig.call("set_fields", {{"changes", {{{"path", "car.ratio"}, {"value", tooMany}}}}}).isError);
+    CHECK(rig.call("set_fields", {{"changes", {{{"path", "car.ratio"}, {"value", json::array()}}}}}).isError);
+    CHECK(rig.call("set_fields", {{"changes", {{{"path", "car.ratio"}, {"value", 3.3}}}}}).isError);
+    // a table is still not set
+    for (const FieldInfo& f : rig.build().fields().all())
+        if (f.block == "spec" && !f.hidden && f.table())
+        {
+            const std::string path = f.path.substr(5);
+            const Result t = rig.call("set_fields", {{"changes", {{{"path", path}, {"value", {1.0}}}}}});
+            INFO(path << ": " << t.text());
+            CHECK(t.isError);
+            CHECK(t.value["error"].get<std::string>().find("table") != std::string::npos);
+            break;
+        }
+}
