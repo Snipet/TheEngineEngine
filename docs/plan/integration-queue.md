@@ -3080,6 +3080,43 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 18:59 UTC, lead: THE BRANCH TIP IS RED ON WINDOWS (card A's 2e23ce1b); `main` is not touched; the order changes.**
+
+- **Run 46296259556, windows-x64, step Build:** `tests/assistant/McpTest.cpp` does not compile: card A's new section
+  ("the list is never empty", from line 1049) sits after the file's `#if !defined(_WIN32)` closes at 1047, and uses
+  `json`, `wire`, `pollfd`, `read`, `close`. The application built and ran there; only the tests' tree failed. Linux
+  and macOS are still running on that tip. Nothing is re-run.
+- **The lead's part:** the lead read the server's code, ran the Linux tests and broke the patch twice, and did not look
+  at where the new cases sat against the file's platform guard. From now on a patch that adds to a file with a
+  platform guard is read for the guard before the word is given; the Linux tier cannot show it.
+- **Fix forward, and one run for three pushes:** card A guards the section (one commit; checked by the build, the
+  assistant's cases and lint) and pushes at once; J2's stored figure goes on top of it; B's typing fix with U1's two
+  on top of that (B's patch read and broken by the lead: `shell.*`, `ui.frame*`, `ui.garage*` 67 of 67; `frame()`
+  made empty fails KeysTypingTest.cpp:214). For this round nobody holds for three started jobs: the run on the last
+  tip is the one the lead reads, and `main` moves to that tip if it is green on all three.
+- `main` stays at cf1a87eb (its own run 46297339134 in progress). The owner has given L's session its permission
+  (L's word, 18:50); L's push still goes last, after `main` holds the three above.
+
+**29 Nov 18:49 UTC, lead: `main` IS AT cf1a87eb (the Engine sidebar); the order behind it.**
+
+- **`main` moved cf8a66c7 -> cf1a87eb at 18:48:48Z**, fast-forward. Run 46294513654 green on all three (Linux
+  18:35:52, macOS 18:46:17, Windows 18:48:30); gated trees unchanged (sim 22314cde, host ef1715f6, tools 7c3e4d59).
+  In it: the kit's `result`, `action` and `absent` rows (J2), the frame's inspector actions (U1), U2's ENGINE sidebar
+  (two mode buttons, the size one way at a time, the displacement read out), J2's follow-ups. `main`'s own run is
+  46297339134: the lead reads it before calling the checkpoint done.
+- **Pushes that do not touch `sim/`, in order, each on the lead's word and each holding until its three jobs start:**
+  1. card A, the tool list never empty: IN (2e23ce1b; run 46296259556, three jobs started).
+  2. J2, the stored figure (`j2-stored-figure.patch` 39d63621): read and broken by the lead (`ui.inspect*` 14 of 14;
+     typing from the rounded text again fails `ui.inspect.type` and `ui.inspect.stored`); the word given; J2 merges
+     the tip, runs the tier, pushes on green.
+  3. B with U1, no key drives while a text entry has the keyboard, and GARAGE's LOAD asks: U1's half accepted
+     (93b1ac2e); B's patch file awaited.
+- **Then the window's last step:** L's Places B, patch 3 (`l-x065-b-lookahead-3.patch` a555c266) is ACCEPTED: 24 of 24;
+  the fade off the Places path now fails ListenerTest.cpp:706 (it failed nothing on patch 2). The steward's L1 on
+  patch 2: 2 v 2 of 17 against main's sim (2 v 8 on patch 1); the null checked on a row that never switches; patch 3
+  changes no sim file against patch 2. L pushes LAST, after `main` holds 1 to 3, on the lead's go and with the
+  owner's permission in L's session; then `sim/` closes, FROZEN, P's bake, the soak, `main`.
+
 **29 Nov 18:40 UTC, lead: the owner rules on the engine's start and stop; card A's push is in; U1's half accepted.**
 
 - **The owner, 29 Nov, in their words: "Yes, allow Claude to start and stop the engine."** A card for card A (the

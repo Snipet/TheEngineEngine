@@ -43,6 +43,14 @@
 
 ## Landed
 
+- **29 Nov 18:48 UTC: `main` = cf1a87eb, the ENGINE sidebar the owner asked for.** One page with two buttons, FROM
+  THE LAYOUT LIST and MY OWN ENGINE; only the rows the engine reads are shown; the size one way at a time (the
+  Displacement dial, or bore and stroke), with the displacement, a cylinder's size and bore x stroke read out under
+  it and on the stage's title line. The kit gained read-only `result` rows, `action` buttons and `absent` fields
+  (J2); the frame calls a page's action inside one undo step (U1); the page is U2's. Run 46294513654 green on
+  Linux, macOS and Windows. Open: X-081 (one crash of `tee-ui-build-tests all` on a tree being built, not
+  reproduced in 150 runs, memcheck clean).
+
 - **29 Nov 17:01 UTC: `main` moved `f4788590..cf8a66c7`: conversation compaction for the in-app chat** (card A). When a
   conversation's last response has used 200,000 tokens, the owner's next turn first asks the API for a summary
   (on-demand compaction, beta `compact-2026-09-04`), keeps the last turn word for word, and carries on; a failure
