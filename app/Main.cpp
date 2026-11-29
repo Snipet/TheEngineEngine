@@ -20,6 +20,7 @@
 #include "Options.h"
 #include "Script.h"
 #include "WindowCommands.h"
+#include "WindowEvents.h"
 
 #include "audio/AudioDevice.h"
 #include "audio/Recorder.h"
@@ -485,6 +486,11 @@ namespace
                 SDL_PushEvent(&quit);
             }
         };
+        // the window's commands, the audio device, then the driver; no key drives the car while a field has the
+        // keyboard (app/WindowEvents.h)
+        app::WindowEvents windowEvents({ [&commands](const SDL_Event& ev) { return commands.event(ev); },
+                                         [&device](const SDL_Event& ev) { return device.handleEvent(ev); }, &sdlInput,
+                                         &controls, shown.keysToText });
         options.rawEvent = [&](const SDL_Event& e) {
             if (minimise.type != 0 && e.type == minimise.type)
             {
@@ -505,11 +511,7 @@ namespace
                     assistantWake->again();
                 return true;
             }
-            if (commands.event(e))
-                return true;
-            if (device.handleEvent(e))
-                return true;
-            return sdlInput.handle(e);
+            return windowEvents.handle(e);
         };
         std::uint64_t last = SDL_GetTicksNS();
         // A machine's script (--script, --frames) runs on the engine's clock: it starts when the engine is ready to play,
@@ -522,6 +524,7 @@ namespace
             const float dt = static_cast<float>(static_cast<double>(now - last) * 1e-9);
             last = now;
             ++ticksSeen;
+            windowEvents.frame();   // a field given the keyboard by a click lets go of a held key now
             if (o.minimiseAfter > 0 && ticksSeen == static_cast<std::uint32_t>(o.minimiseAfter) && hostSeen != nullptr
                 && minimise.type == 0)
             {

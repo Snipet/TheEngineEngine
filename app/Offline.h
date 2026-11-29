@@ -65,6 +65,9 @@ namespace tee::app
         // (minimised: app/AssistantWake.h), with the engine's frame before and after (the simulator adopted, a job's
         // change sent to it: X-066). Empty: no assistant.
         std::function<void()> drainAssistant;
+        // A text field of the frame has the keyboard (AppFrame::keysToText, U1's: one rule down the focus chain, every
+        // item that takes all keys while editing): no key drives the car meanwhile (app/WindowEvents.h). Empty: never.
+        std::function<bool()> keysToText;
         // Waits up to `seconds` for the dyno's first predicted curve (a picture that should show it); false: none
         // came (`error`: the dyno's own words), or there is no dyno. Empty function: no frame.
         std::function<bool(double, std::string& error)> waitForDyno;
