@@ -3080,6 +3080,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 15:56 UTC, the lead: THE OWNER'S ASK FOR THE ENGINE VIEW'S SIDEBAR, given to U2, design first.**
+- **The owner's words**: "can you update/fix the Engine view's right sidebar controls? The Engine vs Custom Engine modes
+  are confusing for new users, and the duplicate parameters for engine size (Displacement vs bore/stroke, num
+  cylinders, etc) is confusing. There should be better controls for this, and there should be a way to see the engine
+  displacement size."
+- **What the lead read first**: with nothing selected the sidebar is the pages generated from `sim/spec/engine.fm`'s
+  `ui::` attributes (the reference's dials, then card D's fields under the label and group "Custom engine");
+  `EngineWorkspace::inspectorPage()` (`ui/views/engine/EngineWorkspace.cpp:164`) hand-builds LAYOUT (`engine.layout`,
+  `engine.custom`, `engine.cycle` side by side), CUSTOM LAYOUT, and CYLINDER (displacement, bore/stroke, bore, stroke,
+  rod, compression all at once, in either mode). The simulator reads none of D's fields with `custom` off; with it on,
+  bore and stroke at 0 mean "from the dials", and `cylinders` defaults to 8 whatever the layout dial says. So both ways
+  of saying the layout and the size are always on screen, with no sign of which the engine listens to, and nothing
+  says what the displacement is.
+- **Given to U2** (owner of `ui/views/engine/**`; idle since 25 Nov), as requirements: the two modes plain to a new
+  user, with only the live controls live; one way to set the size at a time, the rest shown as results; the
+  displacement always in sight (litres, cc, per cylinder, as the simulator computes it) in the sidebar and on the
+  stage; switching modes never silently makes a different engine; no build changes a value on load; field names
+  unchanged. **Design first** (`docs/handoffs/u2-engine-sidebar.md`, docs only, with before pictures and the cases
+  with the edit each fails under), then the lead rules, then code, pushed on the lead's word.
+- **Bounds**: `sim/` is closed to U2 (the window is L's): the work is in `ui/` with hand-built pages; a need under
+  `sim/spec` or of the kit is stated, not worked around.
+
 **29 Nov 15:54 UTC, the lead: THE OWNER'S THREE ANSWERS ("all as recommended", about 15:50Z); THE SIM WINDOW OPENS, for L's item first.**
 - **Places: B.** The Tailpipe camera's fixed gain lowered about 11 dB, with the look-ahead limiter
   (`docs/plan/x065-limiter.md`). **Compaction for the chat: yes.** **The Mac try** (Claude Desktop with the app

@@ -43,6 +43,9 @@
 
 ## Landed
 
+- **29 Nov 15:56 UTC: the owner's ask for the ENGINE view's sidebar** (the Engine and Custom engine modes and the
+  duplicate size controls confuse a new user; the displacement should be in sight): given to U2, design first
+  (`docs/handoffs/u2-engine-sidebar.md`), in `ui/` only.
 - **29 Nov 15:54 UTC: the owner's decisions; a sim window opens.** Places: B (the Tailpipe camera's fixed gain
   lowered about 11 dB, with the look-ahead limiter), L building it, `sim/` open to L alone until the lead rules on the
   rest of the window's list (the integrator is stating it). Conversation compaction for the chat: yes, card A writing
