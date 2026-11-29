@@ -3080,6 +3080,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 10:04 UTC, the lead: `main`'s OWN run on f4788590 is green; the move is done.**
+- Run 46245714620 (push to `main`): success. linux-x64 09:06:06 to 10:00:20Z, macos-arm64 to 09:51:43Z, windows-x64 to
+  10:01:12Z (longer than the branch's 16 to 18 min: `main`'s run builds the application without the branch's compiler
+  cache; each Test step started 09:35 to 09:41Z). Artifacts present: `TheEngineEngine-macos-arm64`, `-windows-x64`,
+  `-linux-x64`, the two `-mcpb-` bundles, the three `-listen-` packs.
+- **State**: `main` = f4788590. The branch tip is docs past it. Nothing is in flight. The steward reads tonight's
+  scheduled soak (about 12:00 to 12:50Z, on the branch tip) for the measured wall under the ruled judge; predicted 0
+  rows over that `Known.h` lacks, 139 of 251 silent, about 5500 s on a normal runner.
+- **With the owner, unanswered**: the Places choice at the Tailpipe camera (A, B or C; L's page
+  `docs/plan/x065-limiter.md` says what each does to the staging the limiter sees); conversation compaction for the
+  chat; their own Mac try of Claude Desktop with the app minimised (`docs/handoffs/b-owner-mac-wake.md`).
+- **The next sim window's list, as it stands** (not opened unasked): X-065a's look-ahead limiter (the rotary); items
+  15, 17 with X-060, 19 with X-059; X-058; `tee-fuzz`'s bound; X-069 to X-074 with their owners; X-077 (a finding);
+  flip `intake.model` / turbo-six (a finding, under X-053); X-072's 10-of-17 row; the lift across window ownership;
+  the targets' twin baseline; a bang's bound from the median or more copies. Outside the sim: X-075's four unread
+  test files (tests/host, tests/shell, tests/ui).
+
 **29 Nov 09:06 UTC, the lead: THE SOAK UNDER THE RULED JUDGE IS GREEN; `main` MOVED `7d2d91b9..f4788590` at 09:05:55Z.**
 - **The soak**: run 46233999457 (by hand) on f4788590, `linux-x64-soak` success, 06:33:26 to 09:01:13Z. Read by the
   steward and again by the lead from the kept log (`tests-linux-x64-soak`): **2695 combo rows, 0 FAILED**, 2569 ok, 126
