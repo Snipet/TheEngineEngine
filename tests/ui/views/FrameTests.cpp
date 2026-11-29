@@ -670,6 +670,13 @@ namespace
         aside.setAside = true;
         CHECK_MSG(tee::ui::bakeLine(aside) == "Baking the spark map 12 of 80" && tee::ui::bakeStaleLine(aside).empty(), tee::ui::bakeStaleLine(aside));
         CHECK(tee::ui::bakeLine(made(B::Phase::baked, "", 0, 0, false, false)).empty());
+        // Never a count over its total (the owner's report, "Baking the cam 58 of 40"): the stage's name alone; a count
+        // at its total is still said. (A guard: the count is card C's, host/src/Bake.cpp.) Fails under countOf without
+        // its `b.done > b.total` test ("Baking the cam 58 of 40").
+        CHECK_MSG(tee::ui::bakeLine(made(B::Phase::baking, "cam", 58, 40, false, true)) == "Baking the cam",
+                  tee::ui::bakeLine(made(B::Phase::baking, "cam", 58, 40, false, true)));
+        CHECK(tee::ui::bakeLine(made(B::Phase::baking, "cam", 40, 40, false, true)) == "Baking the cam 40 of 40");
+        CHECK(tee::ui::bakeState(tee::ui::bakeStatusOf("baking cam 58 of 40")).find("58") == std::string::npos);
         CHECK(tee::ui::bakeStaleLine(made(B::Phase::baked, "", 0, 0, true, true)).empty());   // landed: nothing stale said
         CHECK(tee::ui::bakeLine(made(B::Phase::checked, "", 0, 0, false, false)).empty());
         CHECK(tee::ui::bakeLine(made(B::Phase::failed, "", 0, 0, false, false)) == "Calibration bake failed");

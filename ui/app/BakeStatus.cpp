@@ -6,9 +6,15 @@ namespace tee::ui
 {
     namespace
     {
+        // The count of a stage's points, "12 of 80". Never a count over its total (the owner's report of 29 Nov, 5.6: "Baking
+        // the cam 58 of 40"): the stage's name alone then, not "40 of 40", which reads as done. A GUARD only: the count
+        // itself is card C's, host/src/Bake.cpp, whose onPoint counts every point measured against a total that at()
+        // sets per stage (the lead's ruling, 29 Nov: on C's list for the next window; host/ is gated).
         std::string countOf(const BakeStatus& b)
         {
-            return b.total > 0 ? " " + std::to_string(b.done) + " of " + std::to_string(b.total) : std::string();
+            if (b.total <= 0 || b.done < 0 || b.done > b.total)
+                return {};
+            return " " + std::to_string(b.done) + " of " + std::to_string(b.total);
         }
 
         std::string capital(std::string s)
