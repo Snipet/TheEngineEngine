@@ -1,0 +1,135 @@
+// tests/shell/app/EngineChatTest.cpp: the engine card's case (k) (the owner's ruling, 29 Nov: "allow Claude to start
+// and stop the engine"; the lead's addition): the chat's own line holds the keyboard (the owner typed there and the
+// line keeps the keys: AppFrame::keysToText), and the assistant's `engine` tool, called as the chat's turns call it
+// (the session's tools on a worker: the real chat needs a key and the network), starts the engine all the same: an
+// assistant's press of the start key is not the keyboard's. The line keeps the keyboard and its text.
+//
+// Over the application's own frame (app::makePanel over the simulator) and its own Controls; no audio device here,
+// so the frame feeds the engine its blocks by hand, as the device's thread would; the window's order
+// (app/WindowEvents.h) tells the controls a field has the keyboard, as in the app.
+#include "Engine.h"
+#include "Offline.h"
+#include "Options.h"
+#include "WindowEvents.h"
+
+#include "input/Controls.h"
+#include "input/SdlInput.h"
+#include "player/SimAdapter.h"
+
+#include "app/AppFrame.h"
+#include "tee/assistant/Session.h"
+#include "tee/assistant/Tools.h"
+
+#include <funkgui/panel/HeadlessHost.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <chrono>
+#include <future>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+using namespace tee;
+
+namespace
+{
+    using Clock = std::chrono::steady_clock;
+
+    // The chat's line, as the frame's accessibility gives it: its place and its text.
+    const funkgui::A11yItem* chatLine(funkgui::HeadlessHost& host, std::vector<funkgui::A11yItem>& items)
+    {
+        items = host.accessibility();
+        for (const funkgui::A11yItem& it : items)
+            if (it.title == "Message to Claude" && !it.bounds.isEmpty())
+                return &it;
+        return nullptr;
+    }
+}
+
+TEST_CASE("the engine card (k): the chat's line holds the keyboard and Claude starts the engine all the same",
+          "[app][assistant][engine]")
+{
+    app::Options options;
+    options.engine = "sim";
+    options.sim = TEE_SOURCE_SIM_DIR;
+    app::Engine engine = app::loadEngine(options, 48000.0);
+    REQUIRE(engine.error.empty());
+    REQUIRE(engine.sim != nullptr);
+    REQUIRE(engine.sim->waitReady(120.0));
+    auto controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
+    app::Shown shown = app::makePanel(options, engine, *controls, false);
+    REQUIRE(shown.problem.empty());
+    REQUIRE(shown.assistant != nullptr);
+    REQUIRE(shown.keysToText);
+    auto host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
+    auto* frame = dynamic_cast<ui::AppFrame*>(shown.panel.get());
+    REQUIRE(frame != nullptr);
+
+    // the window's own order (app/WindowEvents.h): once a frame it tells the controls a field has the keyboard
+    input::SdlInput sdl(*controls);
+    app::WindowEvents events(app::WindowEvents::Parts{ {}, {}, &sdl, controls.get(), shown.keysToText });
+
+    engine.player->prepare(48000.0, 800);
+    std::vector<float> l(800), r(800);
+    // one window frame: the order's, the controls (the Driver's clock), the engine's block, the frames, the panel
+    const auto tick = [&] {
+        events.frame();
+        controls->tick(1.0f / 60.0f);
+        engine.player->process(l.data(), r.data(), 800);
+        engine.frame();
+        if (shown.frame)
+            shown.frame();
+        host->tick(1);
+    };
+    for (int i = 0; i < 5; ++i)
+        tick();
+    REQUIRE(controls->engineState() == "stopped");
+
+    // the chat open, its line clicked into and typed in: the line holds the keyboard
+    frame->openChat(true);
+    for (int i = 0; i < 3; ++i)
+        tick();
+    std::vector<funkgui::A11yItem> items;
+    const funkgui::A11yItem* line = chatLine(*host, items);
+    REQUIRE(line != nullptr);
+    host->click(line->bounds.centreX(), line->bounds.centreY());
+    tick();
+    REQUIRE(shown.keysToText());
+    for (const char c : std::string("start the engine"))
+    {
+        funkgui::KeyEvent ev;
+        ev.key = c == ' ' ? funkgui::Key::space : funkgui::Key::character;
+        ev.ch = static_cast<char32_t>(c);
+        shown.panel->key(ev);
+    }
+    tick();
+    line = chatLine(*host, items);
+    REQUIRE(line != nullptr);
+    REQUIRE(line->value == "start the engine");
+    REQUIRE(controls->typing());   // the controls know a field has the keyboard (no key drives the car)
+
+    // the tool, as the chat's turn calls it: on a worker, the frame ticking meanwhile
+    assistant::Session* s = shown.assistant;
+    auto call = std::async(std::launch::async, [s] {
+        return s->tools().call("engine", nlohmann::json{ { "action", "start" } });
+    });
+    const auto until = Clock::now() + std::chrono::seconds(30);
+    while (call.wait_for(std::chrono::seconds(0)) != std::future_status::ready && Clock::now() < until)
+    {
+        tick();
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    REQUIRE(call.wait_for(std::chrono::seconds(0)) == std::future_status::ready);
+    const assistant::Result result = call.get();
+    INFO(result.value.dump());
+    CHECK_FALSE(result.isError);
+    CHECK(controls->engineState() == "running");
+    // the line kept the keyboard and its text
+    CHECK(shown.keysToText());
+    CHECK(controls->typing());
+    line = chatLine(*host, items);
+    REQUIRE(line != nullptr);
+    CHECK(line->value == "start the engine");
+}
