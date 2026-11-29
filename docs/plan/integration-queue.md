@@ -3080,6 +3080,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 21:30 UTC, lead: `main` IS AT a13b2c9a; L has GO; THE WINDOW IS CLOSING.**
+
+- **`main` moved cf1a87eb -> a13b2c9a at 21:29:37Z**, fast-forward. Run 46309377245 green on all three (Linux
+  21:16:53, Windows 21:18:56, macOS 21:20:42); gated trees unchanged (sim 22314cde, host ef1715f6, tools 7c3e4d59).
+  In it, from the owner's report of a Claude Desktop session: the tool list never empty (tee-mcp and the extension
+  0.2.4; card A); no key drives the car while a text entry has the keyboard, Return and Space reach the field, and
+  GARAGE's LOAD asks over unsaved changes (B with U1); a value clicked and left is not rounded to its shown figures
+  (J2); and the three test mends (the Windows guard, X-082, X-083). `main`'s own run is read next.
+- **L has GO** (21:30): the Places change B (patch 3, a555c266; merged state 68d6cfbb, tier green but for
+  `host.sim.bakes`' five) goes up now, the owner's permission given in L's session. **From L's push `sim/` is
+  closed.** Then, as soon as L's three jobs have started: X's `Known.h` (c8b59ae9), card A's next patch (9d5677de),
+  each on its merged-state tier; then FROZEN, P's bake of the shipped tables, the soak.
+- **Nobody else pushes code until the soak has STARTED.** Waiting behind it, read and accepted or nearly: J2's six
+  (item 8 and SECTIONS with U1's bless of the fourteen; 613 of 613), U1's settings patch (1c01d8de, accepted), U1's
+  Tab-and-Settled (55d62d17: the lead's break NOT caught, "Settled" said while something is waited on; a case and a
+  wording asked), the engine card (card A's half 8d3c1b72 up, B's half to come).
+
 **29 Nov 20:58 UTC, lead: both test fixes are up; the tip for `main` is a13b2c9a (run 46309377245).**
 
 - **U1's X-082 fix, 9b72f1ff (tip 5d25bc69):** `AppFrame::inspectorMade()` counts the remakes; `frame.inspector.press`
