@@ -516,6 +516,14 @@ namespace tee::ui
             return !commit();                            // Tab leaves a field that took its text
         }
         refused_ = false;
+        // U1 (29 Nov, the owner's report 4.2): Cmd or Ctrl + A selects the whole text, as every native field does
+        // (funkgui's LineEdit leaves chords to its owner); the next character or delete then replaces it.
+        if (e.key == funkgui::Key::character && (e.mods.cmd || e.mods.ctrl) && (e.ch == U'a' || e.ch == U'A'))
+        {
+            edit_.allSelected = !edit_.buffer.empty();
+            edit_.caret = static_cast<int>(edit_.buffer.size());
+            return true;
+        }
         edit_.key(e, maxLength_);
         return true;
     }
