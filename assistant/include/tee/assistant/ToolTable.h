@@ -22,6 +22,17 @@ namespace tee::assistant
         bool readOnly = true;        // MCP's readOnlyHint: true only when it changes nothing at all (chat-audit DOCS-2)
     };
 
+    // How every number a tool reads or sets is written: in the field's stored unit, never the one the app shows (the
+    // owner's report of 29 Nov: an agent converted millimetres to inches by hand because the app showed inches).
+    // Said in set_fields' description and in tee-mcp's instructions. The stored units are the kit's base units
+    // (ui/kit/bind/Units.cpp): SI, except angles, which are degrees.
+    inline constexpr const char* kUnitsConvention =
+        "Every number is in the field's stored unit, never the unit the app displays (get_build and describe_field give "
+        "each field's quantity or unit). By quantity: length in metres (73 mm is 0.073; never inches or millimetres), "
+        "area m^2, volume m^3, mass kg, inertia kg m^2, pressure Pa absolute, temperature K, speed m/s, rotation rad/s "
+        "(6800 rpm is 712.1), torque N m, power W, angle degrees, time s, frequency Hz, flow kg/s, fraction 0 to 1 (62 % "
+        "is 0.62), ratio a plain number. A field given a unit rather than a quantity (rpm, deg, dB, N) is in that unit.";
+
     // set_fields' most changes in one call (Tools.h's Limits::batchChanges by default).
     inline constexpr std::size_t kBatchChanges = 64;
 

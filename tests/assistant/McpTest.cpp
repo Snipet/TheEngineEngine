@@ -1147,3 +1147,46 @@ TEST_CASE("assistant: the app arriving after the list changes nothing in it, and
     for (const json& m : bridge.seen)
         CHECK(m.value("method", "") != "notifications/tools/list_changed");
 }
+
+TEST_CASE("assistant: the units are said once, in set_fields and in tee-mcp's instructions, and they are the stored ones",
+          "[assistant][sharedsim]")
+{
+    // the owner's report of 29 Nov: an agent converted millimetres to inches by hand because the app showed inches
+    const std::string convention = kUnitsConvention;
+    for (const char* said : {"never the unit the app displays", "73 mm is 0.073", "never inches or millimetres",
+                             "6800 rpm is 712.1", "angle degrees", "62 % is 0.62"})
+        CHECK(convention.find(said) != std::string::npos);
+    // the examples are right
+    CHECK(std::abs(6800.0 * 2.0 * 3.14159265358979323846 / 60.0 - 712.1) < 0.05);
+    // set_fields says it, in the table both ends list
+    const ToolInfo* set = nullptr;
+    const std::vector<ToolInfo> table = toolTable();
+    for (const ToolInfo& t : table)
+        if (t.name == "set_fields")
+            set = &t;
+    REQUIRE(set != nullptr);
+    CHECK(set->description.find(convention) != std::string::npos);
+    // and tee-mcp's instructions, which an agent reads first: the convention, and no duplicate, delete or discard
+    const LinkDir held("units");
+    Bridge bridge(held.path);
+    const json init = bridge.ask(nullptr, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0);
+    REQUIRE(init.contains("result"));
+    const std::string instructions = init["result"].value("instructions", std::string());
+    CHECK(instructions.find(convention) != std::string::npos);
+    CHECK(instructions.find("No tool duplicates, deletes or overwrites a build") != std::string::npos);
+    // what it says of angles and rotation is what the fields hold: a cam's centreline in degrees, a speed in rad/s
+    Rig rig("mcp-units");
+    const Fields& fields = rig.build().fields();
+    const FieldInfo* centre = fields.find("spec.valve.inCentre");
+    REQUIRE(centre != nullptr);
+    CHECK(centre->quantity == "angle");
+    REQUIRE(centre->hasRange());
+    CHECK(*centre->minimum >= 30.0);    // tens of degrees, never radians
+    CHECK(*centre->maximum <= 360.0);
+    const FieldInfo* redline = fields.find("spec.engine.redlineSpeed");
+    REQUIRE(redline != nullptr);
+    CHECK(redline->quantity == "rotation");
+    REQUIRE(redline->hasRange());
+    CHECK(*redline->maximum > 300.0);    // rad/s: its top is 2500 (some 23,900 rpm), never tens of thousands as rpm
+    CHECK(*redline->maximum < 3000.0);
+}

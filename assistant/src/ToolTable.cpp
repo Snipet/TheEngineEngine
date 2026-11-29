@@ -52,9 +52,9 @@ namespace tee::assistant
              "layout, displacement (m^3) and boost. Parts (cams, exhausts) are not builds and are not listed.",
              none, true},
             {"set_fields", "Change fields",
-             "Sets fields of the open build, all or none: one undo step in the app. Numbers in SI within the field's "
-             "range (a value outside it is refused, never clamped), switches as true or false, choices by name. Tables "
-             "and arrays are not set in this version.",
+             std::string("Sets fields of the open build, all or none: one undo step in the app. Each number within the "
+                         "field's range (a value outside it is refused, never clamped), switches as true or false, choices "
+                         "by name. Tables and arrays are not set in this version. ") + kUnitsConvention,
              object({{"changes",
                       {{"type", "array"},
                        {"minItems", 1},
