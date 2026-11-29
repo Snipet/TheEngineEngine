@@ -3080,6 +3080,109 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 16:09 UTC, the lead: L's first results for B; X-045 waits (the window is X-065 alone); B meets the lead's own level ruling, which yields.**
+- **X-045 WAITS for the next window** (the integrator's own measurement): with the one line and X-045's two records out,
+  the decisions case fails both ways (1205 fields apart with the line, 1256 without: the model-0 pipes are inert under
+  the builder and the case cannot tell); and the null is not a null: 10 of 167 builds move (the eight exhaust presets
+  and two findings builds start differently). Next window: the restated case first, then which start is right, then
+  the line. `sim/engine.fm` is closed again.
+- **L's spreads in the judge's measure** (`scripts/combo-spread.sh`, 17 nudges; control main's sim: the rotary 4 of 17,
+  median 2.61; the V8 0 of 17), code local at b927619c: the gain alone, rotary 2 of 17 (2.43), as predicted; **the
+  look-ahead alone, rotary 0 of 17** (median 1.52; predicted 1.8 to 2.2, wrong on the good side); **both, rotary 0 of
+  17** (1.79), V8 0 of 17 (2.63). Cases: the look-ahead on the rig (the gain falls 1.50 ms before a +30 dB front; with
+  the old limiter put back it falls 0.17 ms after it; the undo is a block swap, accepted); the true-levels case
+  restated on B (fails at `EngineTest.cpp:415, :416` with the gain put back).
+- **THE CONFLICT L FOUND**: every archetype's validation plays at its defaults, which is the Tailpipe camera, and
+  carries the lead's ruling "a free rev peaks at 0.3 to 0.6 of full scale" (checked as 0.2 or more) and "the idle
+  plainly audible" (-40 dB rms or more). B lowers exactly that camera 11 dB: rotary-twin-13 passes both on `main` and
+  misses both with B. These checks run by hand, not in a tier.
+- **RULED**: B stands (the owner's). The lead's level ruling yields: it was written when each build was levelled, and
+  under true levels it held on `main` only because the limiter held the hot builds down, which is what B removes. It is
+  restated from L's table of all 35 archetypes (free-rev peak, idle rms, limiter depth, on `main` and with B) as a
+  floor for the quietest and a ceiling on the limiter's depth for the loudest, in place of one band. L does not
+  reword the validation files until then.
+- **For the owner**: the default build at the default camera is what becomes 11 dB quieter; L adds first.json's two
+  figures at every camera and unmatched before-and-after clips, so the owner hears it and can change the default
+  camera if they wish (a sim default: cheap inside this window, a window of its own later).
+- **Tests L reads before the push**: the nightly step case through camera 0 (an 11 dB change over the 10 ms glide; the
+  glide's length is a design choice, the bound is not touched); EngineTest's ceiling case on the V8 at camera 0; the
+  Doppler case. What else moves, by L's read: recordings and `--wav` at camera 0 are 11 dB lower and 2 ms late; the
+  limiter bar shows less; the scope's output wave lags its crank marks by 2 ms; the listen packs (model 0) and the
+  assistant do not move.
+
+**29 Nov 16:01 UTC, the lead: card A's COMPACTION DESIGN read, its API facts checked a second time from the live pages, and APPROVED with four additions; code may start.**
+- **The page**: `docs/plan/w3-a-compaction.md` (e515d68f), every API fact quoted from the live documentation as card A
+  fetched it at 15:53:43Z. **The second read** (the lead's, an independent fetch of the overview, on-demand,
+  thinking-blocks and keep-recent-turns pages): each quote checked is there as written.
+- **What differs from what the lead held**: there are now two kinds, and the documentation says to use the on-demand
+  one wherever it is available. On demand (beta `compact-2026-09-04`): a request of its own with a top-level
+  `compaction` member returns the block alone (`stop_reason` "compaction"); the block then goes FIRST in `messages` in
+  place of what it summarizes, exactly one of it, with the beta header on every later request that carries it; in a
+  stream the whole block arrives in `content_block_start`, with no delta. Only this kind keeps a kept turn's thinking
+  valid, and the chat's model (`claude-opus-5-5`) has preserved thinking. The threshold kind (`compact-2026-01-12`) is
+  as the lead held it, and is not used.
+- **The design, approved**: on demand; the trigger 200,000 tokens, summed from the last response's usage (input, the two
+  cache fields, output), an estimate from bytes since no agent can count tokens; at the start of the owner's next turn,
+  when no tool call can be open; the last turn kept word for word unless the roles at the cut do not differ or the tail
+  is over 150 KB; the compaction request is the chat's own body with `compaction` added and `fallbacks` left out, so
+  the conversation's model writes the summary; fixed instructions (989 characters); no context editing; two dim lines
+  for the owner; on any failure the chat carries on whole, says so once, and tries again only after another 50,000
+  tokens; eight scripted cases, each with the edit it fails under.
+- **The lead's four additions**, because the first live run will be the owner's: (1) the failure notice carries what
+  the service said (status, error type and code, or the stop reason; never a key or a header); (2) the trigger settable
+  low by an environment variable with a floor, and a page for the owner's own check
+  (`docs/handoffs/a-owner-compaction-check.md`); (3) the undocumented points named as open risks with the chat's path
+  if the API refuses each (top-level `cache_control` on the compaction request; `fallbacks` on later requests that
+  carry the signed block: the pages are silent on fallbacks); (4) two facts into the code and the page (no
+  mid-conversation system message as the first kept one; a rebuilt block gains members the API rejects).
+- **Landing**: the patch as a file first, the lead's read and break, the push on the lead's word after the window's
+  pushes. No agent calls the API; no key; nothing leaves the machine.
+
+**29 Nov 15:58 UTC, the lead: THIS WINDOW IS X-065 (L) AND, ON A CONDITION, X-045 (the integrator); the rest is the next window's.**
+- **The integrator's list** (`docs/handoffs/d-next-window-list.md`, 9e86351a): each item's owner, files and state.
+  Nothing on it that is ready meets L's files (`sim/listen/listen.fm`'s `finish1`; the camera's gain if it lives in
+  `scene.fm`). The lead's names corrected: none is closed; X-078 was missing; "the older list" is items 1 to 14 of 26
+  Nov with only 13 closed.
+- **RULED**: this window lands X-065 (the Tailpipe camera's gain and the look-ahead limiter) and X-045 (a stopped engine
+  whose switches ask for another exhaust builds it at once: one line in `sim/engine.fm`'s `dialsMoved`) only if X-045
+  is on the branch as a patch file before L's whole tier starts, with its null over every shipped build (`[.simhash]`
+  on frozen copies), a case that fails under the edit that undoes it, and the `Known.h` records it should silence
+  named. `sim/engine.fm` is open to the integrator for that line alone. Then FROZEN and P's bake. Order: L's patch, the
+  lead's read, L's push; X-045 after that tip's three jobs have started; one whole tier on the merged state.
+- **The next window, in the integrator's order**: item 15 stage 1 (the lead's ruling on its deviation is owed first),
+  item 17 with X-060, item 19 with X-059, items 6 + 9 (+ 5 with C's stage), then the findings once their causes are
+  read (X-058, X-059, X-060, X-069 to X-074, X-072's 10-of-17 row, X-077, X-078, the `intake.model` flip), and
+  `tee-fuzz`'s bound when `tools/` opens. Nobody is woken for these now.
+- **L's predictions, written 15:54:58Z before any code** (the judge's measure, `scripts/combo-spread.sh`; control:
+  main's sim, the rotary 4 of 17 median 2.61, the V8 0 of 17): the gain alone, rotary 2 of 17 (as its probe); the
+  look-ahead alone, rotary 0 or 1 of 17, median 1.8 to 2.2; both, rotary 0 or 1 of 17, V8 0 of 17. Two or more on the
+  rotary with the look-ahead means the design is wrong. Levels at the Tailpipe after both: first.json 11 dB lower
+  everywhere; the hot builds 1 to 2 dB lower; the other cameras unchanged. Two decisions L made in place of guesses:
+  the Tailpipe's gain glides over 10 ms on a change of camera; the look-ahead's held minimum is taken over 16-sample
+  parts (a superset of the window, so the ceiling holds).
+
+**29 Nov 15:56 UTC, the lead: THE OWNER'S ASK FOR THE ENGINE VIEW'S SIDEBAR, given to U2, design first.**
+- **The owner's words**: "can you update/fix the Engine view's right sidebar controls? The Engine vs Custom Engine modes
+  are confusing for new users, and the duplicate parameters for engine size (Displacement vs bore/stroke, num
+  cylinders, etc) is confusing. There should be better controls for this, and there should be a way to see the engine
+  displacement size."
+- **What the lead read first**: with nothing selected the sidebar is the pages generated from `sim/spec/engine.fm`'s
+  `ui::` attributes (the reference's dials, then card D's fields under the label and group "Custom engine");
+  `EngineWorkspace::inspectorPage()` (`ui/views/engine/EngineWorkspace.cpp:164`) hand-builds LAYOUT (`engine.layout`,
+  `engine.custom`, `engine.cycle` side by side), CUSTOM LAYOUT, and CYLINDER (displacement, bore/stroke, bore, stroke,
+  rod, compression all at once, in either mode). The simulator reads none of D's fields with `custom` off; with it on,
+  bore and stroke at 0 mean "from the dials", and `cylinders` defaults to 8 whatever the layout dial says. So both ways
+  of saying the layout and the size are always on screen, with no sign of which the engine listens to, and nothing
+  says what the displacement is.
+- **Given to U2** (owner of `ui/views/engine/**`; idle since 25 Nov), as requirements: the two modes plain to a new
+  user, with only the live controls live; one way to set the size at a time, the rest shown as results; the
+  displacement always in sight (litres, cc, per cylinder, as the simulator computes it) in the sidebar and on the
+  stage; switching modes never silently makes a different engine; no build changes a value on load; field names
+  unchanged. **Design first** (`docs/handoffs/u2-engine-sidebar.md`, docs only, with before pictures and the cases
+  with the edit each fails under), then the lead rules, then code, pushed on the lead's word.
+- **Bounds**: `sim/` is closed to U2 (the window is L's): the work is in `ui/` with hand-built pages; a need under
+  `sim/spec` or of the kit is stated, not worked around.
+
 **29 Nov 15:54 UTC, the lead: THE OWNER'S THREE ANSWERS ("all as recommended", about 15:50Z); THE SIM WINDOW OPENS, for L's item first.**
 - **Places: B.** The Tailpipe camera's fixed gain lowered about 11 dB, with the look-ahead limiter
   (`docs/plan/x065-limiter.md`). **Compaction for the chat: yes.** **The Mac try** (Claude Desktop with the app
