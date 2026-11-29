@@ -3080,6 +3080,21 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**29 Nov 18:40 UTC, lead: the owner rules on the engine's start and stop; card A's push is in; U1's half accepted.**
+
+- **The owner, 29 Nov, in their words: "Yes, allow Claude to start and stop the engine."** A card for card A (the
+  tool) with B (the controls), after what each has in hand. First a proposal from the two: the ignition stays the
+  controls', the assistant asks through B's code as a person's Return does, never a second writer; never fights a
+  held key or the wheel; only while Allow is on, and said in the status line.
+- **Card A's tool list fix is pushed: 2e23ce1b** (the tool list never empty, tee-mcp 0.2.4, and the 2 s look for the
+  app so that "Connected" shows as before). The lead's read of both commits: 34 of 34; the look announcing
+  `list_changed` fails McpTest.cpp:1131, :1134, :1141, :1142. A's tier on the merged state 609 of 609. Its run
+  46296259556 waits behind cf1a87eb's (Linux green; macOS and Windows running).
+- **U1's mended keys patch (93b1ac2e) passes in the lead's tree** on the landed sidebar: `ui.frame*` 32 of 32; the
+  rule not looking into the pane that holds the keys fails `ui.frame.keys.text`. B's tree agrees with the lead's on
+  the old patch (603 of 604, that test red). B carries U1's two commits, then its own two, in one push on the lead's
+  word, after the lead has read B's patch file and A's three jobs have started.
+
 **29 Nov 18:23 UTC, lead: THE ENGINE SIDEBAR STACK IS PUSHED (cf1a87eb, by J2 on the lead's word); what waits behind it.**
 
 - **cf1a87eb** = the tip e376254d + J2's kit (780668ad) + U1's four (2ba6e0c4) + J2's five follow-ups (6962c103) +
