@@ -96,3 +96,47 @@ files. Local commits on L's branch l-x065-window (merged tip acb880de); sim/ tre
 - **Its whole default tier** (local; build-dev: preset dev, RelWithDebInfo, Ninja, TEE_BUILD_APP OFF, libsecret not
   found, libcurl not found; ctest -LE nightly -j4): 594 of 595. The one red is host.sim.bakes, its five shipped-bake-
   current cases at EngineTest.cpp:1043 (knockLimitCurrent on ShippedV12), which the bake clears.
+
+l-x065-b-lookahead-2.patch: L's X-065 window item, second version, superseding l-x065-b-lookahead.patch. Plain diff;
+base 35fc7b3d (applies there with `git apply`); sha256 0bc8ba3e...3d9e; 36 files. L's local branch l-x065-window, merged
+tip c8b73670; sim/ tree c9681433.
+
+- **What it adds** to the first: the cure of X's flip row (flip sound.model / v8, 3.68 against 2.24 at 6.507 s on the
+  first version), and the lead's listen.md sentence (the 11 dB is the Tailpipe camera's, not the place's).
+- **The row's mechanism, measured** ([.flipproof], FLIPPROOF="9 v8", dT 0; the worst flip window, bound 2.24):
+  - the flip at 6.5 s turns Places OFF, so the step is the Reference starting;
+  - main 2.16; the first version 3.68; part 1 alone 3.37; part 2 alone 3.61; the first version with no laClear at the
+    switch 3.68;
+  - main with 2 ms of silence after the switch 2.16 (so not the delay);
+  - main with the staging alone 2.41;
+  - main with the shared limiter's gain set to 1 at the switch 3.30: the route;
+  - the first version with laClear not touching the gain 2.72.
+  - The two listeners share `lim`. On main, Places at the Tailpipe left it deep on the V8, and the Reference came up
+    under it over 250 ms, an accidental fade. Under B and laClear's reset, the Reference starts from silence at full
+    gain and its instant limiter cuts the first peak.
+- **The cure** (sim/listen/listen.fm): the listener switched fades in over 10 ms, a half cosine from `block()`'s switch
+  branch, in both finish paths.
+  - The factor is exactly 1 when nothing fades.
+  - The run's own start is not a switch: `sounded`, set once a part has left, gates it.
+  - The shared limiter's gain is set to 1 at a switch in both directions (laClear), stated in the code.
+  - A switch during a fade restarts it from 0. A switch before anything has sounded does not fade.
+  - 10 ms and 50 ms both give 2.16. 10 ms was taken: the shortest that clears it, and the camera glide's length.
+- **The row at nominal on this tree, beside main** (the four flips: on 5.0, off 6.5, on 8.0, off 9.5):
+  - this tree: 1.15, 2.16, 1.53, 1.71;
+  - main: 1.21, 2.16, 1.36, 1.71.
+- **The null:** a run that never switches is bit for bit as before, in both models (cmp of the WAVs).
+  - Model 1: the rotary twin through tour.json at the Tailpipe, identical to the first version's tree (8f52a89a).
+  - Model 0: the v8 combo build through tour.json, identical to main (22314cde).
+  - Without the `sounded` gate a Places run faded its first 10 ms: 443 samples differed, 5.6 to 10.4 ms.
+- **The case:** ListenerTest "switching the listener: the new one fades in over 10 ms, no step at its onset".
+  - The rig switches Places to the Reference with noise playing: the first 0.5 ms reads 0.0000 against 0.0013 20 to
+    40 ms on (it must stay under a tenth).
+  - A run that starts in Places has ln.swF 1 after its first part.
+  - Breaks: no fade at a switch fails at :679 (0.0013 against 0.0013); a fade at the run's start fails at :642.
+  - Places to the Reference only: into Places the first sound is the paths' arrival after the fade (13 ms on at Rear),
+    and that flip reads 1.71 on both trees (listen.md says so).
+- **Its whole default tier on the merged state** (c8b73670; build-dev, preset dev, RelWithDebInfo, Ninja, TEE_BUILD_APP
+  OFF, libsecret not found, libcurl not found; ctest -LE nightly -j4): "99% tests passed, 1 tests failed out of 597". The
+  one red is 99 - host.sim.bakes, its 5 cases at EngineTest.cpp:1043 (knockLimitCurrent), which the bake clears.
+- **Unchanged from the first version:** everything else in its entry above (the two parts, the spreads, the validation
+  edits, the readers, the tables).
