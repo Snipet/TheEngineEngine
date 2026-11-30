@@ -1,7 +1,7 @@
 From 8e6090daa61376b25e8e162b8f5c79c24db3eeec Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 20:04:51 +0000
-Subject: [PATCH 1/6] assistant: the start key and the frame's "settled" reach
+Subject: [PATCH 1/9] assistant: the start key and the frame's "settled" reach
  the tools (EngineHands, waitingOn)
 
 The seam B's Controls and U1's AppFrame fill (app/Offline.cpp, theirs):
@@ -101,7 +101,7 @@ index 6ae40d61..14c91673 100644
 From 829dfdfa15de45734c1e8ad1dee812639ca14ecc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 20:04:51 +0000
-Subject: [PATCH 2/6] assistant: the engine tool (start and stop, as the
+Subject: [PATCH 2/9] assistant: the engine tool (start and stop, as the
  owner's key), and get_status's settled
 
 The tenth tool, engine {"action": "start" | "stop"}, approved by the lead with
@@ -841,7 +841,7 @@ index 37ff27fc..0d6f727a 100644
 From fa609607a7cb4a66abc2b9cb9c37775b1e25b831 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 19:28:13 +0000
-Subject: [PATCH 3/6] shell/input: Claude's own press of the start key (the
+Subject: [PATCH 3/9] shell/input: Claude's own press of the start key (the
  engine card, B's half)
 
 The owner's ruling, 29 Nov: allow Claude to start and stop the engine. The Driver gains
@@ -1230,7 +1230,7 @@ index 2b80ffaa..781a1d5f 100644
 From 02fe6a6cebb1cc77d0271a0556e1ff7fa6046c70 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 20:07:34 +0000
-Subject: [PATCH 4/6] app: the assistant's engine hands are the window's
+Subject: [PATCH 4/9] app: the assistant's engine hands are the window's
  Controls (the engine card)
 
 SessionParts::engine is filled from the Controls makePanel holds: press, release, outcome,
@@ -1305,7 +1305,7 @@ index 4b77b4df..0de5bd82 100644
 From 11f053deaf5b49c63e02d79ffbf86ba744664c7e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:51:06 +0000
-Subject: [PATCH 5/6] app: the session hears what the build waits on (item 9's
+Subject: [PATCH 5/9] app: the session hears what the build waits on (item 9's
  waitingOn, with the engine card)
 
 SessionParts::waitingOn (card A's) is the frame's AppFrame::waitingOn (U1's) through the
@@ -1341,7 +1341,7 @@ index 0de5bd82..4195404f 100644
 From 0d44fcbdc6987f3ebf87f5092c0027ae25566d48 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 29 Nov 2026 23:51:06 +0000
-Subject: [PATCH 6/6] tests: the engine card's case (k): the chat's line holds
+Subject: [PATCH 6/9] tests: the engine card's case (k): the chat's line holds
  the keyboard, Claude starts the engine
 
 The lead's addition: over the application's own frame and Controls, with the window's own
@@ -1513,6 +1513,684 @@ index 00000000..13ae9c3d
 +    REQUIRE(line != nullptr);
 +    CHECK(line->value == "start the engine");
 +}
+-- 
+2.43.0
+
+
+From 67529cff84063daf12a80041389f226f35b6275a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:28:19 +0000
+Subject: [PATCH 7/9] shell/input: Claude's stop says stopping, a second press
+ is still down, the line says what came of it
+
+The engine card's mend (the lead, 30 Nov). engineState() tells Claude's stop held from a crank ("stopping"), and a key
+held on a running engine says "running" until the engine says stopped. A second press during either of Claude's presses
+is told it is still down; a stop while the key has not come up from the last press is refused in words (the Driver
+would see no new press). The status line says what Claude pressed at once, and what came of it once the engine says so:
+started, stopped, did not start, did not stop, or the owner took the key.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ shell/input/Controls.cpp     |  59 +++++++++++++++--
+ shell/input/Controls.h       |  20 ++++--
+ tests/shell/ControlsTest.cpp | 122 ++++++++++++++++++++++++++++++++++-
+ 3 files changed, 186 insertions(+), 15 deletions(-)
+
+diff --git a/shell/input/Controls.cpp b/shell/input/Controls.cpp
+index 3030e324..8308c6f7 100644
+--- a/shell/input/Controls.cpp
++++ b/shell/input/Controls.cpp
+@@ -129,12 +129,18 @@ namespace tee::input
+         else if (driver_.heldByOthers(Action::start, Source::assistant))
+             why = "the owner is holding the start key";
+         else if (pressState_ == PressState::pressing)
+-            why = "Claude's press of the start key is still down";
++            why = "Claude's press of the start key is still down";   // a start's tap or a stop's hold, either
++        else if (!start && driver_.frame().ignition == 2 && engineState() == "running")
++            // the key not yet up from the last press (its startLeast, or a crank that just caught): a press now is no
++            // new press to the Driver, so it would do nothing
++            why = "the start key has not come up from the last press yet: ask again in a moment";
+         else
+         {
+             const std::string state = engineState();
+             if (state == "starting")
+                 why = "already starting";
++            else if (state == "stopping")
++                why = "already stopping";
+             else if (start && state == "running")
+                 why = "already running";
+             else if (!start && state == "stopped")
+@@ -144,11 +150,15 @@ namespace tee::input
+             return 0;
+         driver_.set(Source::assistant, Action::start, true);
+         pressState_ = PressState::pressing;
++        pressStart_ = start;
+         pressToken_ = ++nextToken_;
+         pressHeld_ = 0.0f;
+         pressHold_ = start ? kTapSeconds : driver_.settings().offHold + kTapSeconds;
+-        claudeNote_ = start ? "Claude started the engine" : "Claude stopped the engine";
++        // the owner reads this line to know who did what: what Claude did, now; what came of it, once it has (tick)
++        claudeNote_ = start ? "Claude pressed start" : "Claude is stopping the engine";
+         claudeNoteLeft_ = 10.0f;
++        watching_ = true;
++        watchFor_ = 0.0f;
+         return pressToken_;
+     }
+ 
+@@ -175,13 +185,17 @@ namespace tee::input
+ 
+     std::string Controls::engineState() const
+     {
+-        if (driver_.frame().ignition == 2 || driver_.heldBy(Action::start, Source::assistant))
+-            return "starting";
++        // Claude's stop held on a running engine is a stop, not a crank (the start key says 2 for both, Driver.h)
++        if (pressState_ == PressState::pressing && !pressStart_)
++            return "stopping";
+         const double s = stateHandle_ >= 0 ? telemetry_->value(stateHandle_) : 0.0;
+         const long state = std::isfinite(s) ? std::lround(s) : 0;
+-        if (state == 1)
++        // the engine's own word first: a key held on a running engine (anyone's) cranks nothing
++        if (state == 2)
++            return "running";
++        if (state == 1 || driver_.frame().ignition == 2 || driver_.heldBy(Action::start, Source::assistant))
+             return "starting";
+-        return state == 2 ? "running" : "stopped";
++        return "stopped";
+     }
+ 
+     double Controls::engineRpm() const
+@@ -210,7 +224,9 @@ namespace tee::input
+                 pressState_ = PressState::done;
+             }
+         }
+-        if (claudeNoteLeft_ > 0.0f && (claudeNoteLeft_ -= dt) <= 0.0f)
++        if (watching_)
++            watchPress(dt);
++        else if (claudeNoteLeft_ > 0.0f && (claudeNoteLeft_ -= dt) <= 0.0f)
+             claudeNote_.clear();
+         // (a value not there yet, NaN while the engine compiles, reads as 0)
+         const auto read = [this](int handle) {
+@@ -239,6 +255,35 @@ namespace tee::input
+         sink_->setControls(driver_.advance(dt, seen));
+     }
+ 
++    void Controls::watchPress(float dt)
++    {
++        // what came of Claude's press, said once the engine says so: started or stopped, the owner took the key, or a
++        // start whose crank ended (or a stop let go) with the engine where it was
++        const auto said = [this](const char* note) {
++            claudeNote_ = note;
++            claudeNoteLeft_ = 10.0f;
++            watching_ = false;
++        };
++        const std::string state = engineState();
++        if (pressState_ == PressState::taken)
++            said("the owner took the key from Claude's press");
++        else if (pressStart_ && state == "running")
++            said("Claude started the engine");
++        else if (!pressStart_ && state == "stopped")
++            said("Claude stopped the engine");
++        else if (pressState_ != PressState::pressing)
++        {
++            // let go: a start cranks on to crankMax on its own (Driver.h); the engine's state a moment to follow, and
++            // only an engine still where it was counts (one still starting is not yet a "did not")
++            const bool where = pressStart_ ? state == "stopped" && driver_.frame().ignition != 2 : state == "running";
++            if (!where)
++                watchFor_ = 0.0f;
++            else if ((watchFor_ += dt) >= kOutcomeSeconds)
++                said(pressStart_ ? "the engine did not start (Claude pressed start)"
++                                 : "the engine did not stop (Claude's press)");
++        }
++    }
++
+     std::string Controls::status() const
+     {
+         // what Claude did with the start key, for a while after (the owner sees who did it)
+diff --git a/shell/input/Controls.h b/shell/input/Controls.h
+index 1886f356..78de48c2 100644
+--- a/shell/input/Controls.h
++++ b/shell/input/Controls.h
+@@ -59,18 +59,24 @@ namespace tee::input
+         // A press: a tap to start (let go after kTapSeconds), the start held offHold to stop (let go after it). Refused,
+         // 0 with `why` in words and nothing pressed: another source holds the start key; the window does not tick
+         // (no frame for kStillSeconds: a minimised window cannot crank); the engine is already where it was asked, or
+-        // already starting; a press of Claude's already down. A text field having the keyboard refuses nothing (the
+-        // chat's own line holds it while the owner asks there: the lead's ruling).
++        // already starting or stopping; a press of Claude's already down (its start's tap or its stop's hold); a stop
++        // while the key is not up yet from the last press (no new press to the Driver). A text field having the keyboard
++        // refuses nothing (the chat's own line holds it while the owner asks there: the lead's ruling). The status line
++        // says what Claude pressed at once, and what came of it once the engine says so.
+         static constexpr float kTapSeconds = 0.1f;
+         static constexpr double kStillSeconds = 0.5;
++        // after Claude's press is let go and no crank goes on, how long the engine's state has to follow before the line
++        // says the press did not start (or stop) it
++        static constexpr float kOutcomeSeconds = 0.5f;
+         std::uint64_t assistantPress(bool start, std::string& why);
+         // Let go of that press now (idempotent; any token: nothing).
+         void assistantRelease(std::uint64_t token);
+         // "pressing", "done" (let go: its time out, or released), "taken" (another source pressed start meanwhile, and
+         // Claude's press was let go); "" for a token that is not the last press.
+         std::string pressOutcome(std::uint64_t token) const;
+-        // "starting" (cranking, or the start key down), "running", "stopped"; and the crank's speed in rpm (NaN when
+-        // there is no engine to read).
++        // "starting" (cranking, or Claude's start tap down), "stopping" (Claude's stop held: the start key held offHold on
++        // a running engine), "running" (the engine says so: a key held on a running engine cranks nothing), "stopped";
++        // and the crank's speed in rpm (NaN when there is no engine to read).
+         std::string engineState() const;
+         double engineRpm() const;
+ 
+@@ -102,8 +108,12 @@ namespace tee::input
+         PressState pressState_ = PressState::none;
+         std::uint64_t pressToken_ = 0, nextToken_ = 0;
+         float pressHeld_ = 0.0f, pressHold_ = 0.0f;
+-        std::string claudeNote_;
++        bool pressStart_ = true;                        // the press is a start's tap (or a stop's hold)
++        std::string claudeNote_;                        // the status line's words for Claude's press (status())
+         float claudeNoteLeft_ = 0.0f;
++        bool watching_ = false;                         // the press's outcome not yet said (watchPress)
++        float watchFor_ = 0.0f;                         // how long the engine has stayed where it was
++        void watchPress(float dt);
+         std::chrono::steady_clock::time_point lastTick_{};
+         bool ticked_ = false;
+         std::string statusParts() const;
+diff --git a/tests/shell/ControlsTest.cpp b/tests/shell/ControlsTest.cpp
+index 781a1d5f..f150a6c1 100644
+--- a/tests/shell/ControlsTest.cpp
++++ b/tests/shell/ControlsTest.cpp
+@@ -9,6 +9,7 @@
+ 
+ #include <cstdint>
+ #include <string>
++#include <string_view>
+ #include <vector>
+ 
+ using namespace tee;
+@@ -617,13 +618,17 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
+     frames(5);
+     REQUIRE(controls.engineState() == "stopped");
+ 
+-    // (a) a tap starts a stopped engine (the press removed); (e) the status line names Claude (the note removed)
++    // (a) a tap starts a stopped engine (the press removed); (e) the status line names Claude (the note removed): what
++    // it pressed at once, "started" only once the engine runs
+     const std::uint64_t start = controls.assistantPress(true, why);
+     REQUIRE(start != 0);
+-    CHECK(controls.status().find("Claude started the engine") != std::string::npos);
++    CHECK(controls.status().find("Claude pressed start") != std::string::npos);
+     frames(1);
+     CHECK(controls.frame().ignition == 2);
++    CHECK(controls.status().find("started") == std::string::npos);
+     CHECK(until("running") == "running");
++    frames(1);
++    CHECK(controls.status().find("Claude started the engine") != std::string::npos);
+     CHECK(controls.pressOutcome(start) == "done");
+     CHECK(controls.engineRpm() > 100.0);
+     // (f) already running: words, no press (the state check removed)
+@@ -644,8 +649,10 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
+     // (b) held offHold, it stops (the hold shortened to a tap); (f) already stopped
+     const std::uint64_t stop = controls.assistantPress(false, why);
+     REQUIRE(stop != 0);
+-    CHECK(controls.status().find("Claude stopped the engine") != std::string::npos);
++    CHECK(controls.status().find("Claude is stopping the engine") != std::string::npos);
+     CHECK(until("stopped") == "stopped");
++    frames(1);
++    CHECK(controls.status().find("Claude stopped the engine") != std::string::npos);
+     CHECK(controls.pressOutcome(stop) == "done");
+     CHECK(controls.assistantPress(false, why) == 0);
+     CHECK(why == "already stopped");
+@@ -658,6 +665,16 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
+     CHECK(until("running") == "running");
+     CHECK(controls.typing());
+     controls.setTyping(false);
++    // the tone, still turning from the stop, catches within the tap: until the key is up a stop is no new press, and
++    // is told so (the refusal removed: the stop does nothing and the engine runs on). Claude's tap let go first (while
++    // it is down a stop is told that), the key's startLeast still on
++    for (int i = 0; i < 60 && controls.pressOutcome(typed) == "pressing"; ++i)
++        frames(1);
++    CHECK(controls.frame().ignition == 2);
++    CHECK(controls.assistantPress(false, why) == 0);
++    CHECK(why.find("has not come up") != std::string::npos);
++    for (int i = 0; i < 60 && controls.frame().ignition == 2; ++i)
++        frames(1);
+     REQUIRE(controls.assistantPress(false, why) != 0);
+     REQUIRE(until("stopped") == "stopped");
+ 
+@@ -668,6 +685,8 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
+     frames(1);
+     CHECK(controls.pressOutcome(taken) == "taken");
+     CHECK_FALSE(controls.engineState() == "stopped");   // the owner's own press cranks it
++    CHECK(controls.status().find("the owner took the key") != std::string::npos);   // (the line's outcome for it)
++    CHECK(controls.status().find("Claude started") == std::string::npos);
+     controls.key(key::kReturn, false);
+     CHECK(until("running") == "running");
+ 
+@@ -679,3 +698,100 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
+     controls.key(key::kReturn, false);
+     frames(2);
+ }
++
++namespace
++{
++    // An engine that cranks and never catches: the tone's telemetry, its state always off.
++    struct DeadEngine : TelemetrySource
++    {
++        explicit DeadEngine(const TelemetrySource& tone) : tone_(tone), state_(tone.findValue(telemetry::kState)) {}
++        int findValue(std::string_view name) const override { return tone_.findValue(name); }
++        double value(int handle) const override { return handle == state_ ? 0.0 : tone_.value(handle); }
++        float outputPeak() const override { return tone_.outputPeak(); }
++        const TelemetrySource& tone_;
++        int state_;
++    };
++}
++
++// The lead's mend (30 Nov): the state tells Claude's stop from a crank, a second call during either of Claude's presses
++// is told its press is still down, and the status line says what came of the press (did not start; the owner took it).
++TEST_CASE("shell: Claude's start key: a stop's hold is stopping, a second press is still down, the line says what came of it",
++          "[shell][input][assistant]")
++{
++    player::TonePlayer tone;
++    tone.prepare(48000.0, 256);
++    std::vector<float> l(800), r(800);
++    std::string why;
++
++    SECTION("the stop's hold and the start's tap")
++    {
++        Controls controls(tone, tone);
++        const auto frames = [&](int n) {
++            for (int i = 0; i < n; ++i)
++            {
++                controls.tick(1.0f / 60.0f);
++                tone.process(l.data(), r.data(), 800);
++            }
++        };
++        const auto until = [&](const char* state) {
++            for (int i = 0; i < 300 && controls.engineState() != state; ++i)
++                frames(1);
++            return controls.engineState();
++        };
++        frames(5);
++        // (m) during the start's tap a second call, start or stop, is told Claude's press is still down
++        REQUIRE(controls.assistantPress(true, why) != 0);
++        frames(1);
++        CHECK(controls.assistantPress(true, why) == 0);
++        CHECK(why == "Claude's press of the start key is still down");
++        CHECK(controls.assistantPress(false, why) == 0);
++        CHECK(why == "Claude's press of the start key is still down");
++        REQUIRE(until("running") == "running");
++        frames(30);
++
++        // (l) during the stop's hold on a running engine: "stopping", never "starting" (get_status reads this word); a
++        // second call, start or stop, is told Claude's press is still down
++        const std::uint64_t stop = controls.assistantPress(false, why);
++        REQUIRE(stop != 0);
++        for (int i = 0; i < 30; ++i)   // half the hold
++        {
++            frames(1);
++            CHECK(controls.engineState() == "stopping");
++        }
++        CHECK(controls.frame().ignition == 2);   // the key down, as a crank's would be
++        CHECK(controls.assistantPress(false, why) == 0);
++        CHECK(why == "Claude's press of the start key is still down");
++        CHECK(controls.assistantPress(true, why) == 0);
++        CHECK(why == "Claude's press of the start key is still down");
++        CHECK(controls.status().find("Claude is stopping the engine") != std::string::npos);
++        CHECK(controls.status().find("stopped") == std::string::npos);
++        CHECK(until("stopped") == "stopped");
++        frames(1);
++        CHECK(controls.status().find("Claude stopped the engine") != std::string::npos);
++    }
++
++    SECTION("a crank that does not catch: the line says it did not start")
++    {
++        DeadEngine dead(tone);
++        Controls controls(tone, dead);
++        const auto frames = [&](int n) {
++            for (int i = 0; i < n; ++i)
++            {
++                controls.tick(1.0f / 60.0f);
++                tone.process(l.data(), r.data(), 800);
++            }
++        };
++        frames(5);
++        REQUIRE(controls.engineState() == "stopped");
++        const std::uint64_t start = controls.assistantPress(true, why);
++        REQUIRE(start != 0);
++        CHECK(controls.status().find("Claude pressed start") != std::string::npos);
++        // the crank: crankMax at the most, then the engine's state a moment to follow
++        frames(static_cast<int>(60.0f * (DriverSettings{}.crankMax + Controls::kOutcomeSeconds + 0.5f)));
++        CHECK(controls.frame().ignition != 2);
++        CHECK(controls.engineState() == "stopped");
++        CHECK(controls.status().find("the engine did not start") != std::string::npos);
++        CHECK(controls.status().find("started the engine") == std::string::npos);
++        CHECK(controls.pressOutcome(start) == "done");
++    }
++}
+-- 
+2.43.0
+
+
+From 3ad84ef176e4c25706adc2bc1b989906cb29149b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:28:19 +0000
+Subject: [PATCH 8/9] tests: the engine card's case (k): get_status during the
+ owner's stop hold says running; Claude's stop's line
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/app/EngineChatTest.cpp | 60 ++++++++++++++++++++++++++++++
+ 1 file changed, 60 insertions(+)
+
+diff --git a/tests/shell/app/EngineChatTest.cpp b/tests/shell/app/EngineChatTest.cpp
+index 13ae9c3d..f337e443 100644
+--- a/tests/shell/app/EngineChatTest.cpp
++++ b/tests/shell/app/EngineChatTest.cpp
+@@ -13,6 +13,8 @@
+ #include "WindowEvents.h"
+ 
+ #include "input/Controls.h"
++#include "input/Driver.h"
++#include "input/Keys.h"
+ #include "input/SdlInput.h"
+ #include "player/SimAdapter.h"
+ 
+@@ -132,4 +134,62 @@ TEST_CASE("the engine card (k): the chat's line holds the keyboard and Claude st
+     line = chatLine(*host, items);
+     REQUIRE(line != nullptr);
+     CHECK(line->value == "start the engine");
++    tick();
++    CHECK(controls->status().find("Claude started the engine") != std::string::npos);
++
++    // the lead's mend (30 Nov). get_status during a stop's hold says "running" until it has stopped, never "starting":
++    // the owner's hold of the start key on the running engine (the session's jobs run one at a time, so a get_status
++    // during Claude's own hold waits for it; the Controls' case (l) has that hold's "stopping")
++    const auto ticksUntil = [&](auto&& done) {
++        const auto by = Clock::now() + std::chrono::seconds(30);
++        while (!done() && Clock::now() < by)
++        {
++            tick();
++            std::this_thread::sleep_for(std::chrono::milliseconds(2));
++        }
++        return done();
++    };
++    const auto called = [&](const char* name, nlohmann::json args) {
++        auto f = std::async(std::launch::async, [s, name, args] { return s->tools().call(name, args); });
++        REQUIRE(ticksUntil([&] { return f.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }));
++        return f.get();
++    };
++    {
++        funkgui::KeyEvent esc;   // the line let go, as the owner's Escape does: the keyboard the driver's again
++        esc.key = funkgui::Key::escape;
++        shown.panel->key(esc);
++    }
++    for (int i = 0; i < 30; ++i)   // and Claude's start tap well up
++        tick();
++    REQUIRE_FALSE(controls->typing());
++    REQUIRE(controls->key(input::key::kReturn, true));
++    for (int i = 0; i < 10; ++i)
++        tick();
++    REQUIRE(controls->frame().ignition == 2);
++    const assistant::Result held = called("get_status", nlohmann::json::object());
++    INFO(held.value.dump());
++    CHECK(held.value.value("engine", std::string()) == "running");
++    // held past offHold, let go: it stops (the Driver's "hold: stop")
++    for (int i = 0; i < static_cast<int>(60.0f * (input::DriverSettings{}.offHold + 0.2f)); ++i)
++        tick();
++    controls->key(input::key::kReturn, false);
++    REQUIRE(ticksUntil([&] { return controls->engineState() == "stopped"; }));
++    CHECK(called("get_status", nlohmann::json::object()).value.value("engine", std::string()) == "stopped");
++
++    // Claude's stop, as the chat's turn calls it: the line says it is stopping, then that it stopped
++    REQUIRE(called("engine", nlohmann::json{ { "action", "start" } }).value.value("engine", std::string()) == "running");
++    for (int i = 0; i < 30; ++i)
++        tick();
++    auto stop = std::async(std::launch::async, [s] {
++        return s->tools().call("engine", nlohmann::json{ { "action", "stop" } });
++    });
++    REQUIRE(ticksUntil([&] { return controls->engineState() == "stopping"; }));
++    CHECK(controls->status().find("Claude is stopping the engine") != std::string::npos);
++    REQUIRE(ticksUntil([&] { return stop.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }));
++    const assistant::Result stopped = stop.get();
++    INFO(stopped.value.dump());
++    CHECK_FALSE(stopped.isError);
++    CHECK(controls->engineState() == "stopped");
++    tick();
++    CHECK(controls->status().find("Claude stopped the engine") != std::string::npos);
+ }
+-- 
+2.43.0
+
+
+From 3e9fe70ae6fd9bff5a09e4eaf79a31fcbdfbf7d0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:28:35 +0000
+Subject: [PATCH 9/9] assistant: engine: "stopping" is its own state, a press
+ during Claude's says so, and a card only for what happened
+
+The lead's read of the engine card (00:18):
+- A stop's hold on a running engine is "stopping" (B's engineState), never
+  "starting". get_status and both descriptions name the four words.
+- The tool answers "already" only for a start while running and a stop while
+  stopped. While the engine is starting or stopping, it presses and gives back
+  the key's words: Claude's press still down is an error in those words, and
+  a refusal beginning "already" is an answer (pressed false). Before, a start
+  during Claude's own tap said "already starting".
+- The fake key in tests/assistant follows B's: "stopping" during its stop
+  press, and the same refusals in the same order.
+- A card is written only for a start or stop that happened. None for a start
+  that did not start (an error), none when the owner took the key. Cases for
+  both.
+
+Each fails under its break: the old "already starting" answer before the
+press (ToolsTest.cpp:1104, :1105); every refusal an error (:1002); a card for
+an error (McpTest.cpp:1244); a card on "taken" (McpTest.cpp:1252).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/include/tee/assistant/Tools.h |  2 +-
+ assistant/src/ToolTable.cpp             |  7 +++--
+ assistant/src/Tools.cpp                 | 16 ++++++----
+ tests/assistant/McpTest.cpp             | 14 +++++++++
+ tests/assistant/Rig.h                   | 17 +++++++----
+ tests/assistant/ToolsTest.cpp           | 39 +++++++++++++++++++++++++
+ 6 files changed, 80 insertions(+), 15 deletions(-)
+
+diff --git a/assistant/include/tee/assistant/Tools.h b/assistant/include/tee/assistant/Tools.h
+index 908d9a10..9f9b254e 100644
+--- a/assistant/include/tee/assistant/Tools.h
++++ b/assistant/include/tee/assistant/Tools.h
+@@ -82,7 +82,7 @@ namespace tee::assistant
+         std::function<std::uint64_t(bool start, std::string& why)> press;
+         std::function<void(std::uint64_t token)> release;          // idempotent: twice, after done or taken, or 0
+         std::function<std::string(std::uint64_t token)> outcome;   // "pressing", "done", "taken" (the owner took the key)
+-        std::function<std::string()> state;                         // "starting", "running", "stopped"
++        std::function<std::string()> state;                         // "starting", "running", "stopping", "stopped"
+         std::function<double()> rpm;                                // NaN when not running
+     };
+ 
+diff --git a/assistant/src/ToolTable.cpp b/assistant/src/ToolTable.cpp
+index 589cad83..88dec96a 100644
+--- a/assistant/src/ToolTable.cpp
++++ b/assistant/src/ToolTable.cpp
+@@ -35,8 +35,8 @@ namespace tee::assistant
+                                              "(\"v8\", \"archetypes/flat-plane-v8-45\"); letter case does not matter"}};
+         return {
+             {"get_status", "Status",
+-             "The build open in the app (its name, whether it has unsaved changes), whether the engine plays, and a "
+-             "snapshot of its gauges in SI units. `settled` says whether the app has caught up with the last change "
++             "The build open in the app (its name, whether it has unsaved changes), what the engine is doing (\"starting\", "
++             "\"running\" with its rpm, \"stopping\" or \"stopped\"), and a snapshot of its gauges in SI units. `settled` says whether the app has caught up with the last change "
+              "(its bake, its predicted curve); when it is false, `waitingOn` says on what: call again in a few seconds, "
+              "unless it begins \"the window is minimised\" (then waiting does not help).",
+              none, true},
+@@ -105,7 +105,8 @@ namespace tee::assistant
+              "and run_dyno measure a private copy and need no running engine, so a measurement is not by itself a "
+              "reason to start it. Answers within 10 seconds with what the engine is doing then. While the owner holds "
+              "the key Claude's press is not made, and if the owner presses it meanwhile Claude's is let go. Nothing is "
+-             "pressed while the app's window is minimised (its engine does not run then).",
++             "pressed while the app's window is minimised (its engine does not run then). While the engine is starting or "
++             "stopping, another call presses nothing and says why (Claude's press still down, or already on its way).",
+              object({{"action", {{"type", "string"}, {"enum", {"start", "stop"}}}}}, {"action"}), false},
+         };
+     }
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 99a3e8d3..ed1d1df2 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -476,7 +476,7 @@ namespace tee::assistant
+                 s["engine"] = "playing";
+                 if (host_.engine.state)
+                 {
+-                    // the start key's own word for it: "starting", "running" or "stopped", with its speed when it runs
++                    // the start key's own word for it: "starting", "running", "stopping" or "stopped", with its speed when it runs
+                     s["engine"] = host_.engine.state();
+                     const double rpm = host_.engine.rpm ? host_.engine.rpm() : std::nan("");
+                     if (s["engine"] == "running" && std::isfinite(rpm))
+@@ -908,18 +908,22 @@ namespace tee::assistant
+                 const std::uint64_t token = p->token.load();
+                 if (token == 0)
+                 {
+-                    // already where it was asked to go (or on its way): words, and no press
+-                    if (start && (state == "running" || state == "starting"))
+-                        return Reply::of(said(state, {{"pressed", false},
+-                                                      {"note", state == "running" ? "already running: nothing was pressed"
+-                                                                                  : "already starting: nothing was pressed"}}));
++                    // already where it was asked to go: words, and no press. On its way ("starting", "stopping"), the key
++                    // says whose press it is: Claude's still down, or the engine already going there
++                    if (start && state == "running")
++                        return Reply::of(said(state, {{"pressed", false}, {"note", "already running: nothing was pressed"}}));
+                     if (!start && state == "stopped")
+                         return Reply::of(said(state, {{"pressed", false}, {"note", "already stopped: nothing was pressed"}}));
+                     std::string why;
+                     const std::uint64_t t = e.press(start, why);
+                     if (t == 0)
++                    {
++                        // "already starting" and the like are answers: nothing to press; any other refusal is an error
++                        if (why.rfind("already", 0) == 0)
++                            return Reply::of(said(state, {{"pressed", false}, {"note", why + ": nothing was pressed"}}));
+                         return Reply::failed(why.empty() ? std::string("the start key could not be pressed") : why,
+                                              said(state, {{"pressed", false}}));
++                    }
+                     p->token = t;
+                     p->since = this->now();
+                     return std::nullopt;
+diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
+index 67f47548..83b489cc 100644
+--- a/tests/assistant/McpTest.cpp
++++ b/tests/assistant/McpTest.cpp
+@@ -1236,6 +1236,20 @@ TEST_CASE("assistant: Claude Desktop's engine call: a start or stop made is a ca
+     REQUIRE(cards.size() == 2);
+     CHECK(cards[1].summary == "stopped the engine");
+     CHECK(key.released.size() == 2);
++
++    // a card says what happened: none for a start that did not start, none when the owner took the key
++    key.starts = false;
++    const json failed = bridge.ask(&app.rig, 5, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
++    CHECK(failed["result"]["isError"] == true);
++    CHECK(app.cards.list().size() == 2);
++    key.now = "stopped";
++    key.target.clear();
++    key.starts = true;
++    key.owner = true;
++    key.settle = 1000000;
++    const json taken = bridge.ask(&app.rig, 6, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
++    CHECK(toolResult(taken)["taken"] == true);
++    CHECK(app.cards.list().size() == 2);
+ }
+ 
+ #endif
+diff --git a/tests/assistant/Rig.h b/tests/assistant/Rig.h
+index e57ffc0f..a56f63f2 100644
+--- a/tests/assistant/Rig.h
++++ b/tests/assistant/Rig.h
+@@ -61,16 +61,23 @@ namespace tee::test
+         {
+             EngineHands h;
+             h.press = [this](bool start, std::string& why) -> std::uint64_t {
++                // the real key's refusals, in its order (B's Controls::assistantPress)
+                 if (!refuse.empty())
+-                {
+                     why = refuse;
++                else if (down != 0)
++                    why = "Claude's press of the start key is still down";
++                else if (now == "starting" || now == "stopping")
++                    why = "already " + now;
++                else if (start && now == "running")
++                    why = "already running";
++                else if (!start && now == "stopped")
++                    why = "already stopped";
++                if (!why.empty())
+                     return 0;
+-                }
+                 ++presses;
+                 down = next++;
+                 target = start ? "running" : "stopped";
+-                if (start)
+-                    now = "starting";
++                now = start ? "starting" : "stopping";   // a stop's hold on a turning engine is not a crank
+                 polls = 0;
+                 if (onPress)
+                     onPress();
+@@ -94,7 +101,7 @@ namespace tee::test
+                 }
+                 return now;
+             };
+-            h.rpm = [this]() { return now == "running" ? 812.4 : std::nan(""); };
++            h.rpm = [this]() { return now == "running" || now == "stopping" ? 812.4 : std::nan(""); };
+             return h;
+         }
+     };
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index 0d6f727a..d862c4ff 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -1069,6 +1069,45 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
+     }
+ }
+ 
++TEST_CASE("assistant: while Claude's press is down, the state says which (starting, stopping) and a second call presses nothing",
++          "[assistant][sharedsim]")
++{
++    FakeKey key;
++    Rig rig("engine-held", {}, {}, key.hands());
++    key.settle = 1000000;   // the press stays down: as when the call that made it was given up on, its release behind
++
++    SECTION("a stop's hold on a running engine is \"stopping\", never \"starting\"")
++    {
++        key.now = "stopping";
++        key.target = "stopped";
++        key.down = 7;
++        const Result status = rig.call("get_status");
++        INFO(status.text());
++        CHECK(status.value["engine"] == "stopping");
++        for (const char* action : {"stop", "start"})
++        {
++            const Result r = engineCall(rig, action);
++            INFO(action << ": " << r.text());
++            CHECK(r.isError);
++            CHECK(r.text().find("Claude's press of the start key is still down") != std::string::npos);
++            CHECK(r.value["engine"] == "stopping");
++        }
++    }
++    SECTION("a start's tap down is \"starting\", and a second start says Claude's press is down, not \"already\"")
++    {
++        key.now = "starting";
++        key.target = "running";
++        key.down = 7;
++        CHECK(rig.call("get_status").value["engine"] == "starting");
++        const Result r = engineCall(rig, "start");
++        INFO(r.text());
++        CHECK(r.isError);
++        CHECK(r.text().find("Claude's press of the start key is still down") != std::string::npos);
++    }
++    CHECK(key.presses == 0);
++    CHECK(key.released.empty());   // not Claude's to let go: the call that made it does
++}
++
+ TEST_CASE("assistant: engine in an app with no start key answers so, and get_status keeps its words",
+           "[assistant][sharedsim]")
+ {
 -- 
 2.43.0
 
