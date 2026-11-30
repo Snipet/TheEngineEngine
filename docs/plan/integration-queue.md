@@ -3080,6 +3080,48 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Nov 02:15 UTC, lead: STOPPED, at the owner's word ("Find a place to stop for now"). NOBODY PUSHES CODE UNTIL THE OWNER OR THE LEAD SAYS. Read this entry first on resuming.**
+
+- **`main` = 232204df**, green on Linux, macOS and Windows (run 46331791008), its own run 46334947898 green with the
+  applications and the extension 0.2.4 among its artifacts. Gated trees: sim c9681433, host ef1715f6, tools 7c3e4d59.
+  In it: the ENGINE sidebar; Places sound B (soaked: run 46316180618); the owner's Claude Desktop report's tool
+  list, typing, GARAGE's question, the stored figure, the inspector's items, Settled, SETTINGS, the chat-close fix.
+- **ON THE BRANCH ABOVE `main`, NOT IN `main`:**
+  - 68616795: the engine card (Claude starts and stops the engine; tee-mcp 0.2.5). Windows red ONCE (run
+    46334462546) in card A's case "a start that cranks and never catches": the rig's 10 s limit ran on the frame
+    clock against a real-time wait (Windows' 1 ms sleep is 15.6 ms). **Card A's mend is local** (c0a0579: the engine
+    cases on real time; true words after a press was made and the call given up); A puts it up as a patch file.
+  - 98251809: U1's rule that what is not shown does not hold the keys (and the second bug it found). Its run
+    46336044496 is green on all three BY THE RUNNER'S LUCK on that same case: the lead did not move `main` onto it.
+  - 7dde9681: B's X-084 (`shell.window.twostage` reads its builds' own figures).
+  - 043a8af2: the steward's window tests in the Linux fast job (`k-window-fast.patch` a3f7f950 read; the lead asked
+    for `--no-tests=error`; its run 46338748220 NOT READ by the lead).
+  **To resume:** read A's mend, break it, A pushes; when that tip is green on all three with the gated trees
+  unchanged, `main` moves to it; read the steward's run before trusting the new step.
+- **THE HOST WINDOW: OPENED TO C, PAUSED, NOTHING PUSHED** (`host/` is ef1715f6). The fault (B's measurement): after
+  an edit and its bake, Undo takes back the bake's table and never the owner's edit; redo is emptied. C's read: BOTH
+  of the service's writes are undo steps that clear redo: `applyFields` (host/src/Bake.cpp:1302) and the set-aside
+  `build.set(autoField, 1.0)` (:1717). The cure agreed: a write that leaves the journal alone
+  (`setValuesOutside`), for both; and each phase of the bake announcing its own total (the "58 of 40"). C's plan is
+  to be in `docs/handoffs/c-host-window-undo.md`; B's app-level case and figures in a patch file. **To resume:** C
+  builds it (about 3 h), the lead reads and breaks it, C pushes, P proves the shipped tables current (no key
+  expected to move), the soak, `main`.
+- **PARKED AS PATCH FILES, not landed:** card A's wait/notes/words (0.2.6), with ONE UNEXPLAINED FAILURE of the notes
+  case in five runs (about 40 more alone, none failed; not explained: it does not go up until it is); B's rule that
+  a build dirty only from the bake's write is clean (lands after C's change, re-run on it).
+- **NOT STARTED, from the owner's report** (`docs/handoffs/owner-desktop-link-report.md`): item 5 (one figure for a
+  build's power: U4, U5, B); item 6 (the rev limits said together: U2 with U4; U2 has read the sim's rule); item 10
+  (late read-outs: U2, U4); item 11 (names for a screen reader, a click while not the key window: FunkGui); item 13
+  (the build file's format in the manual: P); the steward's soak part for the window tests (after X-084 is in
+  `main`); the page-less column; a way to hand the keyboard to the panel; `engine.custom` through U2's writes and
+  the engine's size for Claude (card A).
+- **For the next sim window, as before:** `docs/handoffs/d-next-window-list.md`, X-045's restated case, X-079,
+  X-080, a cam stage opening one of two intake valves, the three sometimes-rows that joined `Known.h` on 29 Nov.
+- **Open findings:** X-081 (one crash of `tee-ui-build-tests` on an early tree; not reproduced; probably the family
+  of X-082 and X-083). **Scheduled:** the lead's check-ins are deleted; the steward's once-a-day read of the
+  scheduled soak stays (a message to the lead only on a difference, no action). The owner's own Mac tries: the
+  build of run 46334947898, card A's three steps and B's five lines.
+
 **30 Nov 02:10 UTC, lead: A HOST WINDOW IS OPEN, to C alone, for one fault: UNDO DOES NOT UNDO THE OWNER'S EDIT AFTER A BAKE.**
 
 - **Measured by B** in the app's own frame over the sim (the default build, compression 10.00 to 10.50, the bake
