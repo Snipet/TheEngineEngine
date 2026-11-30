@@ -381,7 +381,12 @@ TEST_CASE("assistant: save-as refuses a name that is already a build's, and over
 
 TEST_CASE("assistant: a batch waits while a control is held, and never joins its gesture", "[assistant][sharedsim]")
 {
-    Rig rig("gesture");
+    // The tool's clock real time, as the app's, and the gesture's limit short: on the rig's frame clock the 5 s ran on
+    // frames while the inbox's wait ran on real time, so a slow runner timed the call out in place of the gesture's
+    // own refusal (the engine's case, run 46334462546; the lead's ruling of 30 Nov).
+    Limits limits;
+    limits.gestureSeconds = 3.0;
+    Rig rig("gesture", limits, [] { return realSeconds(); });
     const auto fields = rig.settable(2);
     REQUIRE(fields.size() == 2);
     const FieldInfo& held = *fields[0].first;
@@ -393,8 +398,8 @@ TEST_CASE("assistant: a batch waits while a control is held, and never joins its
     auto pending = std::async(std::launch::async, [&] {
         return rig.tools->call("set_fields", {{"changes", {{{"path", shortPath(asked)}, {"value", fields[1].second}}}}});
     });
-    const double from = rig.clock;
-    while (rig.clock - from < 1.0)
+    const double from = realSeconds();
+    while (realSeconds() - from < 0.5)   // held half a second of the gesture's 3: the batch still waits
     {
         rig.frame();
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -421,7 +426,9 @@ TEST_CASE("assistant: a batch waits while a control is held, and never joins its
         return rig.tools->call("set_fields", {{"changes", {{{"path", shortPath(asked)}, {"value", fields[1].second}}}}});
     });
     rig.build().endGesture();
+    INFO(late.text());
     CHECK(late.isError);
+    CHECK(late.text().find("a control is being moved") != std::string::npos);   // its own refusal, not a timeout
     CHECK(rig.build().get(asked.path) == stored);
 }
 
