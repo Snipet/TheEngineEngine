@@ -369,9 +369,23 @@ namespace
     options.predict.from = 209.44;
     options.predict.to = 628.32;
     options.predict.points = options.predict.coarse = speeds;
+    // its count against its plan (onPlan, said before each phase: the grid, the rows between rows, the half steps, the
+    // acceptance): a point never over what was said (the owner's app read "the cam 58 of 40")
+    std::atomic<int> done{0}, planned{0}, overs{0}, plans{0};
+    options.onPlan = [&](int more) {
+        planned = done.load() + more;
+        ++plans;
+    };
+    options.predict.onPoint = [&] {
+        if (++done > planned.load())
+            ++overs;
+    };
     CamBakeResult r;
     REQUIRE(bakeIntakeCam(sim, build, options, r, error));
     INFO(error);
+    CHECK(overs.load() == 0);
+    CHECK(plans.load() >= 3);   // the grid, the half steps, the acceptance at least
+    CHECK(planned.load() == done.load());   // said at the end: nothing more
     const int cells = static_cast<int>(std::lround(50.0 / step)) + 1;
     REQUIRE(r.advances.size() >= static_cast<std::size_t>(cells));   // the grid's cells, and the half steps beside each best
     for (int k = 0; k < cells; ++k)
