@@ -1,0 +1,186 @@
+From 83d6faa96e39c9c56af4cf171e4fe34d27690692 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:58:54 +0000
+Subject: [PATCH] ui: what is not shown does not hold the keys (the sweep after
+ the closed chat)
+
+The lead's sweep (30 Nov) of every way a text entry, or any focus, can be
+hidden or destroyed while it has the keyboard. One rule, in two places:
+keysToText() counts a text entry only while it is shown, and AppFrame::key
+lets go of a frame focus that is not shown before the key goes anywhere.
+The closed chat's line is its first case (openChat no longer needs a line
+of its own). The second, found by the sweep: the settings left by a
+workspace shown from a tool or a script (show(i), not a click) while a
+unit's stop had the focus; the hidden stop took the next arrow and changed
+a unit unseen. A stop of the open settings page scrolled out of the room
+is not hidden in that sense: it keeps the focus and the key brings it in
+first (frame.settings.held, which fails if the rule takes it).
+
+Ran (frame.keys.chat, frame.keys.hidden): the chat closed; ENGINE shown by
+show(i) while GARAGE's Save As types (already held: Panes::set drops the
+keys of a pane no longer there); the settings left by show(i) with a stop
+focused; the inspector made again by a units change while a value types,
+and while the search types (already held: a page made again has no focus).
+Read only: the settings have no text entry of their own (the key is typed in
+the key dialog); GARAGE's Notes and Search go the way of Save As; a tool's
+set_fields and an action row remake the page as the units change does;
+the question withdrawn is frame.ask.withdrawn's (the focus goes with it);
+the key dialog is not withdrawn, only answered or escaped.
+
+Fails under: keysToText() without its shown() (frame.keys.chat :1665);
+AppFrame::key without letting go of a focus not shown (frame.keys.chat
+:1667, the key typed into the hidden line; frame.keys.hidden :1718, a unit
+changed).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 75 ++++++++++++++++++++++++++++++++++-
+ ui/app/AppFrame.cpp           | 24 ++++++++---
+ 2 files changed, 93 insertions(+), 6 deletions(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index fcaa0522..bd8f8782 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -1635,7 +1635,8 @@ namespace
+     };
+ 
+     // Fails under: keysToText() not walking the frame's own items (the chat's slot), i.e. its first Board step dropped;
+-    // openChat(false) without its setFocus(-1) (the closed chat's line keeps the keyboard).
++    // keysToText() without its shown() (the closed chat's line still counted: :1665); AppFrame::key without letting go
++    // of a focus not shown (the next key typed into the hidden line: :1667).
+     VIEW_TEST(testFrameKeysChat, "frame.keys.chat")
+     {
+         FrameRig rig(1280, 800, 2.0f, 4.6, true, true);
+@@ -1667,6 +1668,78 @@ namespace
+         return 0;
+     }
+ 
++    // A text entry hidden or destroyed while it has the keyboard (the lead's sweep, 30 Nov, after B's closed chat): the
++    // keyboard comes back to the driver at once (keysToText() false) and nothing is typed into what is no longer shown.
++    // The chat closed is frame.keys.chat's. Here: a workspace changed by show(i), not a click, while GARAGE's Save As
++    // types; the settings left by show(i) while a unit's stop has the focus (a key would change a unit unseen); the
++    // inspector made again (a units change) while a value types, and while the search types.
++    // Fails under: AppFrame::key without letting go of a focus not shown (the hidden stop takes Up: a unit changed,
++    // :1718). The workspace and the remakes are held elsewhere: Panes::set drops the keys of a pane no longer there, and
++    // a page made again is made without a focus.
++    VIEW_TEST(testFrameKeysHidden, "frame.keys.hidden")
++    {
++        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
++        AppFrame& f = *rig.frame;
++        const int engine = f.find(rig.idOf("engine")), garage = f.find(rig.idOf("garage"));
++        // GARAGE's Save As typing; ENGINE shown by show(i).
++        rig.showWorkspace("garage");
++        CHECK(f.openTextEntry("Save as") == AppFrame::Opened::typing);
++        rig.host->keys("ctrl+a");
++        rig.host->keys("a,b");
++        f.show(engine);
++        rig.host->tick(3);
++        CHECK_MSG(!f.keysToText(), "ENGINE shown by show(i) and GARAGE's hidden Save As still has the keyboard");
++        rig.host->keys("c");
++        f.show(garage);
++        rig.host->tick(3);
++        CHECK_MSG(f.textEntryText("Save as") != "abc", "a key after GARAGE was hidden typed into its Save As");
++        // The settings: a unit's stop focused by Tab, then ENGINE shown by show(i): a key changes no unit unseen.
++        f.show(engine);
++        rig.host->tick(3);
++        const funkgui::Rect settings = boundsOf(*rig.host, "Settings", funkgui::A11yRole::button);
++        rig.host->click(settings.centreX(), settings.centreY());
++        rig.host->tick(2);
++        CHECK(f.settingsShown());
++        bool onStop = false;
++        for (int k = 0; k < 80 && !onStop; ++k)
++        {
++            rig.host->keys("tab");
++            for (const tee::ui::Stepper* st : f.unitSteppers())
++                onStop = onStop || (f.focus() >= 0 && &f.item(f.focus()) == static_cast<const tee::ui::Item*>(st));
++        }
++        CHECK_MSG(onStop, "Tab never reached a unit's stop");
++        f.show(garage);
++        rig.host->tick(3);
++        f.show(engine);
++        rig.host->tick(3);
++        const std::string units = rig.demo.units.save();
++        rig.host->keys("up");
++        rig.host->tick(2);
++        CHECK_MSG(rig.demo.units.save() == units, "a key after the settings were left changed a unit unseen");
++        // A value typing in the rows, then the inspector made again (a units change).
++        rig.host->keys("escape");
++        const tee::ui::FieldInfo* typed = nullptr;
++        for (int i = 0; i < rig.demo.doc.count() && typed == nullptr; ++i)
++            if (rig.demo.doc.info(i).kind == tee::ui::FieldKind::number
++                && f.openInspectorValue(rig.demo.doc.info(i).path) == AppFrame::Opened::typing)
++                typed = &rig.demo.doc.info(i);
++        CHECK_MSG(typed != nullptr, "no value typed on ENGINE's page");
++        const int made = f.inspectorMade();
++        rig.demo.units.choose(tee::ui::Quantity::pressure, "psi");
++        rig.host->tick(3);
++        CHECK(f.inspectorMade() > made);
++        CHECK_MSG(!f.keysToText(), "the inspector made again and keysToText() still true");
++        // The search typing, then the inspector made again.
++        CHECK(f.openInspectorSearch() == AppFrame::Opened::typing);
++        rig.host->keys("b,o");
++        const int made2 = f.inspectorMade();
++        rig.demo.units.choose(tee::ui::Quantity::pressure, "kPa");
++        rig.host->tick(3);
++        CHECK(f.inspectorMade() > made2);
++        CHECK_MSG(!f.keysToText(), "the inspector made again under the search and keysToText() still true");
++        return 0;
++    }
++
+     // SETTINGS opens the settings and closes them on every one of the ten (the owner's report, 29 Nov, 4.7: it stayed
+     // open across GARAGE and DYNO), lit only while they are open; a workspace with nothing of the Spec to set (GARAGE,
+     // DYNO, SCOPE) shows its one line in the column, not the settings in their place.
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 1ce2f294..cd9916b9 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -930,7 +930,9 @@ namespace tee::ui
+                 return false;
+             if (const auto* board = dynamic_cast<const Board*>(p))
+             {
+-                if (board->focus() >= 0 && board->item(board->focus()).takesAllKeys())
++                // A text entry that is not shown does not hold the keys (the lead's sweep, 30 Nov): the closed chat's
++                // line was the first case; AppFrame::key lets go of it before any key.
++                if (board->focus() >= 0 && board->item(board->focus()).takesAllKeys() && board->item(board->focus()).shown())
+                     return true;
+                 return keysToTextIn(board->innerPanel(), depth + 1);
+             }
+@@ -1304,10 +1306,8 @@ namespace tee::ui
+         chatOpen_ = on;
+         if (on)
+             card_->close();
+-        // Closed while its line had the keyboard (B, 30 Nov): the hidden line lets go, or every key after goes to it and
+-        // nothing drives until a click or Escape.
+-        if (!on && focus() >= 0 && &item(focus()) == static_cast<Item*>(chatSlot_))
+-            setFocus(-1);
++        // Closed while its line had the keyboard (B, 30 Nov): the hidden line holds no key (keysToText(), AppFrame::key:
++        // what is not shown does not hold the keys).
+         if (FieldPage* page = inspector())
+         {
+             page->pointerExit();
+@@ -2154,6 +2154,20 @@ namespace tee::ui
+     {
+         dirty_ = true;
+         keysLast_ = true;
++        // A focus on what is no longer shown (the chat closed, the settings left by a workspace shown from a tool or a
++        // script) holds no key: the frame lets go of it first, or the key types into a hidden line or changes a unit
++        // unseen (the lead's sweep, 30 Nov).
++        // (A stop of the open settings page scrolled out of the room is not that: it keeps the focus, unseen, and the key
++        // brings it in whole before it acts; frame.settings.held.)
++        if (focus() >= 0 && !item(focus()).shown())
++        {
++            const Item* it = &item(focus());
++            const bool clipped = unitsPage_ && !chatOpen_
++                                 && std::any_of(settingsClipped_.begin(), settingsClipped_.end(),
++                                                [it](const auto& c) { return static_cast<const Item*>(c.first) == it; });
++            if (!clipped)
++                setFocus(-1);
++        }
+         // The key dialog takes every key while it is open; an item that takes all keys (the chat's message box) has
+         // them first, the frame's undo only what it leaves.
+         if (askOpen())
+-- 
+2.43.0
+
