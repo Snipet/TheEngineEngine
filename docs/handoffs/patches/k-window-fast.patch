@@ -1,0 +1,60 @@
+From 1d7e90ebbfc9203448872acb71fe38316c097cfb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 02:03:40 +0000
+Subject: [PATCH] ci: the window's default tests in the Linux fast job, from
+ the application's tree
+
+build-app is configured with its tests on for Linux alone, so that ctest knows
+shell.window.* and shell.probe.*; a step after "Run the application" runs the
+default-labelled six (gpu, info, wake, first, probe.none, probe.virtual).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml | 19 ++++++++++++++++---
+ 1 file changed, 16 insertions(+), 3 deletions(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 8cf70b09..12e7862f 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -340,13 +340,17 @@ jobs:
+           ccache -z
+           cmake --build --preset "$PRESET" --parallel ${{ matrix.jobs }}
+ 
+-      # The application's own tree: the preset's settings with the window on, and neither the tools nor the tests
+-      # (the preset's tree builds and runs those). Before the sources are saved, so that bgfx's are among them.
++      # The application's own tree: the preset's settings with the window on, and no tools (the preset's tree builds
++      # and runs those). Its tests are on for Linux alone, and only so that ctest knows the window's tests
++      # (tests/shell/CMakeLists.txt's shell.window.* and shell.probe.*, which need the application target); nothing
++      # but the application's own targets is built here, and the artefacts are packed by name, so they are unchanged.
++      # Before the sources are saved, so that bgfx's are among them.
+       - name: Configure the application
+         if: matrix.tier == 'fast'
+         run: |
++          tests=OFF; [ "$RUNNER_OS" = Linux ] && tests=ON
+           cmd=(cmake --preset "$PRESET" -B build-app -DTEE_DEPS_DIR="$TEE_DEPS_DIR" -DTEE_BUILD_APP=ON
+-               -DTEE_BUILD_TOOLS=OFF -DTEE_BUILD_TESTS=OFF)
++               -DTEE_BUILD_TOOLS=OFF -DTEE_BUILD_TESTS="$tests")
+           if [ "$RUNNER_OS" = Windows ]; then
+             cmd+=(-DCMAKE_C_COMPILER_LAUNCHER="$TEE_SCCACHE" -DCMAKE_CXX_COMPILER_LAUNCHER="$TEE_SCCACHE")
+           else
+@@ -621,6 +625,15 @@ jobs:
+           retention-days: 30
+           if-no-files-found: ignore
+ 
++      # The window's tests (Linux): the default-labelled shell.window.* and shell.probe.* from the application's tree,
++      # under scripts/xvfb-run.sh (Xvfb, openbox, Mesa's software Vulkan), each judged by its pass pattern. "Run the
++      # application" above runs info, the frame, the panels and the wake on the packed application by exit code; these
++      # add the launch (first), the input probe and the patterns. About 35 s on a 4-core container; RUN_SERIAL, in a
++      # ctest call of their own, so they never hold the main Test step. The nightly ones run in the soak.
++      - name: The window's tests (Linux, the application's tree)
++        if: ${{ matrix.tier == 'fast' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
++        run: ctest --test-dir build-app -R '^shell\.(window|probe)\.' -LE '^nightly$' --output-on-failure
++
+       # the compiler cache's statistics zeroed before and printed after, whatever the build's outcome: the run's hit
+       # rate and the cache's size (sccache's server, started by the zeroing, is stopped after, so that its folder is
+       # whole when it is saved)
+-- 
+2.43.0
+
