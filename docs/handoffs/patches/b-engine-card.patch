@@ -1,0 +1,1518 @@
+From 8e6090daa61376b25e8e162b8f5c79c24db3eeec Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 20:04:51 +0000
+Subject: [PATCH 1/6] assistant: the start key and the frame's "settled" reach
+ the tools (EngineHands, waitingOn)
+
+The seam B's Controls and U1's AppFrame fill (app/Offline.cpp, theirs):
+- EngineHands in Tools.h: press, release, outcome, state and rpm, the start
+  key as the Driver's Source::assistant, all on the frame's thread inside a
+  job; Host::engine and SessionParts::engine. An empty press: no engine.
+- Host::waitingOn and SessionParts::waitingOn: "" when the app has caught up
+  with the last change, else U1's words for what it waits on.
+- Limits::engineSeconds, 10 s, real time (X-064).
+Both default to empty, so every SessionParts made today still builds.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/include/tee/assistant/Session.h |  2 ++
+ assistant/include/tee/assistant/Tools.h   | 21 +++++++++++++++++++++
+ assistant/src/Session.cpp                 |  3 ++-
+ 3 files changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/assistant/include/tee/assistant/Session.h b/assistant/include/tee/assistant/Session.h
+index 4c810f71..df934587 100644
+--- a/assistant/include/tee/assistant/Session.h
++++ b/assistant/include/tee/assistant/Session.h
+@@ -39,6 +39,8 @@ namespace tee::assistant
+         std::function<std::future<bool>(const std::string&, std::shared_ptr<const std::atomic<bool>>)> ask;   // (Tools.h's Host::ask)
+         std::function<bool()> othersBusy;   // any thread; may be empty (frame()'s flag serves alone)
+         McpLinkOptions link{};
++        EngineHands engine{};   // the start key (Tools.h); empty: no engine
++        std::function<std::string()> waitingOn{};   // (Tools.h's Host::waitingOn)
+     };
+ 
+     class Session
+diff --git a/assistant/include/tee/assistant/Tools.h b/assistant/include/tee/assistant/Tools.h
+index 7770fdc8..908d9a10 100644
+--- a/assistant/include/tee/assistant/Tools.h
++++ b/assistant/include/tee/assistant/Tools.h
+@@ -69,6 +69,21 @@ namespace tee::assistant
+         std::size_t resultBytes = 32 * 1024;      // one tool's result
+         std::size_t turnBytes = 256 * 1024;       // a turn's results in all
+         std::size_t batchChanges = kBatchChanges;   // changes in one set_fields (ToolTable.h)
++        double engineSeconds = 10.0;      // the engine tool's wait for the engine to start or stop (real time)
++    };
++
++    // The app's start key, as the engine tool presses it (B's Controls: the Driver's Source::assistant). All five on the
++    // frame's thread, inside a job, and none blocks. An empty `press`: no engine in this app (the others are then empty).
++    struct EngineHands
++    {
++        // A press of the start key as the assistant's own source: a tap to start, held for the stop's hold to stop; the
++        // Driver lets go of it on its own clock. 0 when refused, with `why` in words for the owner ("the owner is
++        // holding the start key", "the app's window is minimised: the engine was not started").
++        std::function<std::uint64_t(bool start, std::string& why)> press;
++        std::function<void(std::uint64_t token)> release;          // idempotent: twice, after done or taken, or 0
++        std::function<std::string(std::uint64_t token)> outcome;   // "pressing", "done", "taken" (the owner took the key)
++        std::function<std::string()> state;                         // "starting", "running", "stopped"
++        std::function<double()> rpm;                                // NaN when not running
+     };
+ 
+     // The system's steady clock, seconds: what every limit of the tools runs on in the app.
+@@ -97,6 +112,11 @@ namespace tee::assistant
+         // yields to the ribbon: they do not start while it is true, and they wait between their points while it is.
+         // Nothing waits on the assistant's runs, so no order of them deadlocks. Empty: nothing to yield to.
+         std::function<bool()> othersBusy;
++        // The start key (EngineHands). Empty: the engine tool answers that this app has no engine.
++        EngineHands engine{};
++        // What the app is still working on after a change, in words ("" when settled: U1's AppFrame::waitingOn()), read
++        // in a job on the frame's thread. Empty: get_status says nothing of it.
++        std::function<std::string()> waitingOn{};
+     };
+ 
+     // A tool's answer, as MCP and the chat both carry it: the JSON text of the value, and whether it is an error.
+@@ -138,6 +158,7 @@ namespace tee::assistant
+         Result saveAs(const nlohmann::json& a, const std::atomic<bool>* cancel);
+         Result predict(const nlohmann::json& a, const std::atomic<bool>* cancel);
+         Result dyno(const nlohmann::json& a, const std::atomic<bool>* cancel);
++        Result engine(const nlohmann::json& a, const std::atomic<bool>* cancel);
+ 
+         Result job(Inbox::Job j, const std::atomic<bool>* cancel, double seconds = -1.0);
+ 
+diff --git a/assistant/src/Session.cpp b/assistant/src/Session.cpp
+index 6ae40d61..14c91673 100644
+--- a/assistant/src/Session.cpp
++++ b/assistant/src/Session.cpp
+@@ -15,7 +15,8 @@ namespace tee::assistant
+         std::function<bool()> busy = [this, given] { return appBusy_.load() || (given && given()); };
+         tools_ = std::make_unique<Tools>(Host{inbox_, parts.document, parts.library, std::move(parts.simHost),
+                                               std::move(parts.sim), clock, std::move(parts.ask), Limits{},
+-                                              std::move(busy)});
++                                              std::move(busy), std::move(parts.engine),
++                                              std::move(parts.waitingOn)});
+         link_ = std::make_unique<McpLink>(*tools_, drivers_, cards_, clock, std::move(parts.link));
+         // the key chat: made now, idle (no thread, no connection, no read of the store) until it is used
+         transport_ = makeTransport(transportWhy_);
+-- 
+2.43.0
+
+
+From 829dfdfa15de45734c1e8ad1dee812639ca14ecc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 20:04:51 +0000
+Subject: [PATCH 2/6] assistant: the engine tool (start and stop, as the
+ owner's key), and get_status's settled
+
+The tenth tool, engine {"action": "start" | "stop"}, approved by the lead with
+B (the engine card):
+- presses the start key through EngineHands, and answers within 10 s with
+  what the engine is doing ("running" with its rpm, "stopped");
+- already where it was asked to go (running, starting, stopped): words and no
+  press;
+- refused in the key's own words while the owner holds it or the window is
+  minimised;
+- if the owner presses during Claude's press, Claude's is let go and the
+  answer says so ("taken");
+- its press is let go on every way out: done, its limit, a cancel (a release
+  job of its own, since an abandoned job never runs again), the session's end.
+A press made is a card ("started the engine"), with no Undo; one that pressed
+nothing is not. The description: sound through the owner's speakers, only
+when asked; predict_curve and run_dyno need no running engine.
+
+get_status gives the key's word for the engine ("starting", "running",
+"stopped") and its rpm, and U1's settled: `settled`, and `waitingOn` when not
+(its description says waiting does not help when the window is minimised).
+
+The schema check now honours "enum". tee-mcp and the extension go to 0.2.5;
+the manual says what the engine tool does and its known limit (minimised).
+
+Each case fails under its break: (f) the "already" check (ToolsTest.cpp:985,
+McpTest.cpp:1232); the release when done (:973); (g) the taken check (:1038);
+(h) the release after a give-up (:1067); the 10 s limit (:1051); the key's
+words (:1026); the card (McpTest.cpp:1225); get_status's word (:978);
+waitingOn (:1090); the enum check (:1007).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/CMakeLists.txt                |   2 +-
+ assistant/include/tee/assistant/Cards.h |   2 +-
+ assistant/mcp/Main.cpp                  |   5 +-
+ assistant/src/McpLink.cpp               |   6 +-
+ assistant/src/ToolTable.cpp             |  13 +-
+ assistant/src/Tools.cpp                 | 110 +++++++++++++++
+ docs/manual/claude.md                   |  12 +-
+ tests/assistant/McpTest.cpp             |  45 ++++++-
+ tests/assistant/Rig.h                   |  66 ++++++++-
+ tests/assistant/ToolsTest.cpp           | 169 +++++++++++++++++++++++-
+ 10 files changed, 411 insertions(+), 19 deletions(-)
+
+diff --git a/assistant/CMakeLists.txt b/assistant/CMakeLists.txt
+index 23ddead3..a086a982 100644
+--- a/assistant/CMakeLists.txt
++++ b/assistant/CMakeLists.txt
+@@ -67,7 +67,7 @@ if(NOT WIN32)
+   # The extension: Claude Desktop installs it with a double click and starts server/tee-mcp from it. Its version goes
+   # up with every change to the bridge or its manifest (Claude Desktop updates an installed extension only to a newer
+   # one). The manifest's shape is TestingPlayground's at 47bac40 (manifest_version 0.3).
+-  set(TEE_MCPB_VERSION "0.2.4")
++  set(TEE_MCPB_VERSION "0.2.5")
+   if(APPLE)
+     set(_tee_mcpb_platform "darwin")
+   else()
+diff --git a/assistant/include/tee/assistant/Cards.h b/assistant/include/tee/assistant/Cards.h
+index a77902f3..9b24934e 100644
+--- a/assistant/include/tee/assistant/Cards.h
++++ b/assistant/include/tee/assistant/Cards.h
+@@ -26,7 +26,7 @@ namespace tee::assistant
+     struct Card
+     {
+         std::uint64_t id = 0;          // the card's own, from 1
+-        std::string tool;              // "set_fields", "load_build", "save_build_as"
++        std::string tool;              // "set_fields", "load_build", "save_build_as", "engine"
+         std::string summary;           // what it did, for a person: "Bore 0.1 m -> 0.105 m; Stroke ..."
+         std::uint64_t step = 0;        // the build's undo step it made (0: none, no Undo)
+         bool undone = false;           // its Undo was used
+diff --git a/assistant/mcp/Main.cpp b/assistant/mcp/Main.cpp
+index 31852701..8afc441a 100644
+--- a/assistant/mcp/Main.cpp
++++ b/assistant/mcp/Main.cpp
+@@ -45,14 +45,15 @@ namespace
+     using tee::assistant::dumpText;
+     using Clock = std::chrono::steady_clock;
+ 
+-    constexpr const char* kVersion = "0.2.4";
++    constexpr const char* kVersion = "0.2.5";
+     constexpr double kCallSeconds = wire::kCallSeconds;   // inside the client's 60 s (McpWire.h)
+ 
+     const std::string kInstructions =
+         std::string("TheEngineEngine is a desktop app that simulates a car engine as physics and plays its sound. These tools reach "
+         "the build open in it (the engine, the car and its tune, as values in stored units, below): read it, describe a field, "
+         "change fields (each batch is one step the owner can undo in the app), load a build from the app's library or "
+-        "save the open one under a new name, and measure its torque curve on a private copy. The owner sees each change in "
++        "save the open one under a new name, measure its torque curve on a private copy, and start or stop the engine "
++        "playing in the app (it makes sound: only when the owner asks, or what they asked for needs it). The owner sees each change in "
+         "the app's dials and undoes it with the app's own Undo (one step a batch); the app's status line counts Claude's "
+         "changes. Loading over unsaved changes asks the owner in the app first.\n"
+         "No tool duplicates, deletes or overwrites a build, and none throws away the owner's unsaved work without "
+diff --git a/assistant/src/McpLink.cpp b/assistant/src/McpLink.cpp
+index 334d12db..c237e937 100644
+--- a/assistant/src/McpLink.cpp
++++ b/assistant/src/McpLink.cpp
+@@ -60,6 +60,8 @@ namespace tee::assistant
+                 return "loaded \"" + value.value("loaded", std::string()) + "\"";
+             if (tool == "save_build_as")
+                 return "saved as \"" + value.value("saved", std::string()) + "\"";
++            if (tool == "engine")
++                return value.value("engine", std::string()) == "running" ? "started the engine" : "stopped the engine";
+             return tool;
+         }
+     }
+@@ -100,8 +102,10 @@ namespace tee::assistant
+         }
+         if (r.isError)
+             return;
+-        if (job.name != "set_fields" && job.name != "load_build" && job.name != "save_build_as")
++        if (job.name != "set_fields" && job.name != "load_build" && job.name != "save_build_as" && job.name != "engine")
+             return;
++        if (job.name == "engine" && (!r.value.value("pressed", false) || r.value.value("taken", false)))
++            return;   // nothing pressed, or the owner took the key
+         if (job.name == "set_fields" && !r.value.contains("undoStep"))
+             return;   // nothing changed
+         Card c;
+diff --git a/assistant/src/ToolTable.cpp b/assistant/src/ToolTable.cpp
+index ef2bb0eb..589cad83 100644
+--- a/assistant/src/ToolTable.cpp
++++ b/assistant/src/ToolTable.cpp
+@@ -36,7 +36,9 @@ namespace tee::assistant
+         return {
+             {"get_status", "Status",
+              "The build open in the app (its name, whether it has unsaved changes), whether the engine plays, and a "
+-             "snapshot of its gauges in SI units.",
++             "snapshot of its gauges in SI units. `settled` says whether the app has caught up with the last change "
++             "(its bake, its predicted curve); when it is false, `waitingOn` says on what: call again in a few seconds, "
++             "unless it begins \"the window is minimised\" (then waiting does not help).",
+              none, true},
+             {"describe_field", "Describe a field",
+              "One field of the build: its label, help, unit or quantity, range or choices, default and value. Paths as "
+@@ -96,6 +98,15 @@ namespace tee::assistant
+                        {"description", "The sweep's highest speed, rpm: up to 20000, and 200 to 10000 above from_rpm"}}}},
+                     {"from_rpm", "to_rpm"}),
+              true},
++            {"engine", "Start or stop the engine",
++             "Starts or stops the engine playing in the app, as the owner's start key does: a start cranks it, a stop "
++             "holds the key until it has stopped. It makes sound through the owner's speakers: start it only when the "
++             "owner asks, or when something they asked for needs it running, never on Claude's own idea. predict_curve "
++             "and run_dyno measure a private copy and need no running engine, so a measurement is not by itself a "
++             "reason to start it. Answers within 10 seconds with what the engine is doing then. While the owner holds "
++             "the key Claude's press is not made, and if the owner presses it meanwhile Claude's is let go. Nothing is "
++             "pressed while the app's window is minimised (its engine does not run then).",
++             object({{"action", {{"type", "string"}, {"enum", {"start", "stop"}}}}}, {"action"}), false},
+         };
+     }
+ 
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index ebc2a15f..99a3e8d3 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -140,6 +140,11 @@ namespace tee::assistant
+                 why = where + " is longer than " + dumpText(schema["maxLength"]) + " characters";
+                 return false;
+             }
++            if (schema.contains("enum") && std::find(schema["enum"].begin(), schema["enum"].end(), v) == schema["enum"].end())
++            {
++                why = where + " is not one of " + dumpText(schema["enum"]);
++                return false;
++            }
+             return true;
+         }
+ 
+@@ -433,6 +438,8 @@ namespace tee::assistant
+             return saveAs(args, cancel);
+         if (name == "predict_curve")
+             return predict(args, cancel);
++        if (name == "engine")
++            return engine(args, cancel);
+         return dyno(args, cancel);
+     }
+ 
+@@ -450,6 +457,15 @@ namespace tee::assistant
+             [this]() -> std::optional<Reply> {
+                 const Build& build = host_.document.build();
+                 json s = {{"build", build.name}, {"unsavedChanges", host_.document.dirty()}};
++                if (host_.waitingOn)
++                {
++                    // whether the app has caught up with the last change (its bake, its predicted curve), and if not what
++                    // it waits on
++                    const std::string waiting = host_.waitingOn();
++                    s["settled"] = waiting.empty();
++                    if (!waiting.empty())
++                        s["waitingOn"] = waiting;
++                }
+                 SimHost* sh = host_.simHost ? host_.simHost() : nullptr;
+                 TelemetryFrame frame;
+                 if (sh == nullptr || !sh->telemetry(frame))
+@@ -458,6 +474,14 @@ namespace tee::assistant
+                     return Reply::of(s);
+                 }
+                 s["engine"] = "playing";
++                if (host_.engine.state)
++                {
++                    // the start key's own word for it: "starting", "running" or "stopped", with its speed when it runs
++                    s["engine"] = host_.engine.state();
++                    const double rpm = host_.engine.rpm ? host_.engine.rpm() : std::nan("");
++                    if (s["engine"] == "running" && std::isfinite(rpm))
++                        s["rpm"] = std::round(rpm);
++                }
+                 json gauges = json::object();
+                 const Fields& fields = sh->fields();
+                 for (const char* path : kStatusTelemetry)
+@@ -852,6 +876,92 @@ namespace tee::assistant
+         };
+     }
+ 
++    // ---- the start key ------------------------------------------------------------------------------------------------
++
++    Result Tools::engine(const json& a, const std::atomic<bool>* cancel)
++    {
++        const bool start = a["action"].get<std::string>() == "start";
++        // the press's token, shared with the job: let go on every way out (done, its limit, a cancel, the session)
++        struct Press
++        {
++            std::atomic<std::uint64_t> token{0};
++            std::atomic<bool> released{false};
++            double since = 0.0;
++        };
++        auto p = std::make_shared<Press>();
++        const double limit = host_.limits.engineSeconds;
++        Result r = job(
++            [this, start, p, limit]() -> std::optional<Reply> {
++                const EngineHands& e = host_.engine;
++                if (!e.press)
++                    return Reply::failed("this app has no engine to start or stop");
++                const std::string state = e.state ? e.state() : std::string();
++                auto said = [&](const std::string& now, json more) {
++                    json v = {{"engine", now}};
++                    const double rpm = e.rpm ? e.rpm() : std::nan("");
++                    if (now == "running" && std::isfinite(rpm))
++                        v["rpm"] = std::round(rpm);
++                    for (auto it = more.begin(); it != more.end(); ++it)
++                        v[it.key()] = it.value();
++                    return v;
++                };
++                const std::uint64_t token = p->token.load();
++                if (token == 0)
++                {
++                    // already where it was asked to go (or on its way): words, and no press
++                    if (start && (state == "running" || state == "starting"))
++                        return Reply::of(said(state, {{"pressed", false},
++                                                      {"note", state == "running" ? "already running: nothing was pressed"
++                                                                                  : "already starting: nothing was pressed"}}));
++                    if (!start && state == "stopped")
++                        return Reply::of(said(state, {{"pressed", false}, {"note", "already stopped: nothing was pressed"}}));
++                    std::string why;
++                    const std::uint64_t t = e.press(start, why);
++                    if (t == 0)
++                        return Reply::failed(why.empty() ? std::string("the start key could not be pressed") : why,
++                                             said(state, {{"pressed", false}}));
++                    p->token = t;
++                    p->since = this->now();
++                    return std::nullopt;
++                }
++                auto letGo = [&] {
++                    e.release(token);
++                    p->released = true;
++                };
++                if (e.outcome && e.outcome(token) == "taken")
++                {
++                    letGo();
++                    return Reply::of(said(state, {{"pressed", true},
++                                                  {"taken", true},
++                                                  {"note", "the owner took the key: Claude's press was let go"}}));
++                }
++                if ((start && state == "running") || (!start && state == "stopped"))
++                {
++                    letGo();
++                    return Reply::of(said(state, {{"pressed", true}}));
++                }
++                if (this->now() - p->since >= limit)
++                {
++                    letGo();
++                    const std::string secs = std::to_string(static_cast<int>(limit));
++                    return Reply::failed(start ? "the engine did not start within " + secs + " s; Claude's press was let go"
++                                               : "the engine did not stop within " + secs + " s; Claude's press was let go",
++                                         said(state, {{"pressed", true}}));
++                }
++                return std::nullopt;
++            },
++            cancel, limit + host_.limits.jobSeconds);
++        // the job given up on (its wait ran out, the call cancelled, the inbox closing) never runs again: the press is let
++        // go by a job of its own, which nobody waits for (the Driver lets go of it on its own clock besides)
++        if (const std::uint64_t token = p->token.load(); token != 0 && !p->released.load())
++            host_.inbox.post([this, token]() -> std::optional<Reply> {
++                if (host_.engine.release)
++                    host_.engine.release(token);
++                return Reply::of(nullptr);
++            });
++        return r;
++    }
++
+     Result Tools::predict(const json&, const std::atomic<bool>* cancel)
+     {
+         auto copy = std::make_shared<Copy>();
+diff --git a/docs/manual/claude.md b/docs/manual/claude.md
+index 505df823..e5d784b4 100644
+--- a/docs/manual/claude.md
++++ b/docs/manual/claude.md
+@@ -6,7 +6,7 @@ Claude can work on the build open in the app in two ways:
+   computer;
+ - **from the chat in the app**, which talks to Anthropic's API with your own API key.
+ 
+-Either way Claude reaches only the open build and the build library, through the same nine tools, and every change
++Either way Claude reaches only the open build and the build library, through the same ten tools, and every change
+ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
+ 
+ ## Claude Desktop
+@@ -18,11 +18,12 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
+    - A file downloaded from CI is quarantined by macOS. Run `xattr -d com.apple.quarantine TheEngineEngine.mcpb`
+      first, or after a refusal open System Settings, Privacy & Security, and choose "Open Anyway".
+ 2. Use an extension and an app built from the same commit. Claude Desktop replaces an installed extension only with
+-   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.4 or later is needed**:
++   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.5 or later is needed**:
+    - 0.1.0 looked for the app in the wrong folder and always said the app was not open;
+    - 0.2.3 ends every call in time;
+    - **0.2.4 always lists the tools**, whether the app is open or not and whichever of the two you opened first. A
+      call made while the app is closed, or with Allow off, says so, and Claude asks you to open it.
++   - **0.2.5 adds the engine tool**: Claude can start and stop the engine (below).
+    - **With an older extension**, Claude Desktop can show the extension with no tools ("no_tools") if it started
+      before the app was open with Allow on. The app's SETTINGS then still says "Connected". Install the 0.2.4
+      extension. Until then, open the app and turn Allow on first, then quit and reopen Claude Desktop.
+@@ -66,7 +67,12 @@ It can:
+   or **Keep**; Keep has the focus). If you do not answer within 40 seconds, the question leaves the screen by
+   itself and nothing is loaded;
+ - save the open build under a new name, which never overwrites a build;
+-- predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched).
++- predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched);
++- start or stop the engine you hear, as your start key does, when you ask it to. It answers within 10 seconds with
++  what the engine is doing. It never presses while you hold the key, and if you press it while Claude's press is
++  down, Claude's is let go. The status line says "Claude started the engine". A curve or a dyno run needs no running
++  engine, so Claude does not start it for one. **Known limit:** nothing is pressed while the app's window is
++  minimised (the engine does not run then); Claude says so.
+ 
+ It cannot:
+ 
+diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
+index f39b77e6..67f47548 100644
+--- a/tests/assistant/McpTest.cpp
++++ b/tests/assistant/McpTest.cpp
+@@ -341,8 +341,8 @@ namespace
+         Cards cards;
+         McpLink link;
+         std::atomic<bool> clockThrows{false};   // a fault on the link's own worker (X-063's last guard)
+-        App(const std::string& name, const std::string& dir, long user = -1)
+-            : rig(name), link(*rig.tools, drivers, cards,
++        App(const std::string& name, const std::string& dir, long user = -1, EngineHands engine = {})
++            : rig(name, {}, {}, std::move(engine)), link(*rig.tools, drivers, cards,
+                               [this] {
+                                   if (clockThrows)
+                                       throw std::runtime_error("a fault in the app");
+@@ -407,7 +407,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
+         CHECK(t.contains("inputSchema"));
+         const bool readOnly = t["annotations"]["readOnlyHint"].get<bool>();
+         const std::string name = t["name"].get<std::string>();
+-        CHECK(readOnly == (name != "set_fields" && name != "load_build" && name != "save_build_as"));
++        CHECK(readOnly == (name != "set_fields" && name != "load_build" && name != "save_build_as" && name != "engine"));
+         CHECK(t["annotations"]["openWorldHint"] == false);
+     }
+ 
+@@ -1102,7 +1102,7 @@ TEST_CASE("assistant: tee-mcp lists every tool with no app at all, field for fie
+     const json listed = bridge.ask(nullptr, 2, "tools/list", json::object(), 10.0);
+     REQUIRE(listed.contains("result"));
+     const json& tools = listed["result"]["tools"];
+-    REQUIRE(tools.size() == 9);
++    REQUIRE(tools.size() == 10);
+     // a call with the app closed: refused in words that say what to ask the owner
+     const json call = bridge.ask(nullptr, 3, "tools/call", {{"name", "get_status"}}, 10.0);
+     REQUIRE(call.contains("result"));
+@@ -1130,7 +1130,7 @@ TEST_CASE("assistant: the app arriving after the list changes nothing in it, and
+     REQUIRE(bridge.ask(nullptr, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0).contains("result"));
+     bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
+     const json before = bridge.ask(nullptr, 2, "tools/list", json::object(), 10.0)["result"]["tools"];
+-    REQUIRE(before.size() == 9);
++    REQUIRE(before.size() == 10);
+     App app("mcp-later", held.path);
+     std::string why;
+     REQUIRE(app.link.start(why));
+@@ -1203,4 +1203,39 @@ TEST_CASE("assistant: the units are said once, in set_fields and in tee-mcp's in
+     CHECK(*redline->maximum < 3000.0);
+ }
+ 
++TEST_CASE("assistant: Claude Desktop's engine call: a start or stop made is a card, one that pressed nothing is not",
++          "[assistant][sharedsim]")
++{
++    const LinkDir heldDir("engine");
++    FakeKey key;
++    App app("mcp-engine", heldDir.path, -1, key.hands());
++    std::string why;
++    REQUIRE(app.link.start(why));
++    Bridge bridge(heldDir.path);
++    bridge.ask(&app.rig, 1, "initialize",
++               {{"protocolVersion", "2025-06-18"}, {"capabilities", json::object()},
++                {"clientInfo", {{"name", "test"}, {"version", "0"}}}});
++    bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
++
++    const json start = bridge.ask(&app.rig, 2, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
++    REQUIRE(start.contains("result"));
++    CHECK(start["result"]["isError"] == false);
++    CHECK(toolResult(start)["engine"] == "running");
++    std::vector<Card> cards = app.cards.list();
++    REQUIRE(cards.size() == 1);
++    CHECK(cards[0].tool == "engine");
++    CHECK(cards[0].summary == "started the engine");
++    CHECK(cards[0].step == 0);   // no Undo: a start is no change to the build
++
++    // already running: nothing pressed, no card; and the status line's count is of field changes only
++    bridge.ask(&app.rig, 3, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
++    CHECK(app.cards.list().size() == 1);
++    const json stop = bridge.ask(&app.rig, 4, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "stop"}}}});
++    CHECK(toolResult(stop)["engine"] == "stopped");
++    cards = app.cards.list();
++    REQUIRE(cards.size() == 2);
++    CHECK(cards[1].summary == "stopped the engine");
++    CHECK(key.released.size() == 2);
++}
++
+ #endif
+diff --git a/tests/assistant/Rig.h b/tests/assistant/Rig.h
+index 89722e6a..e57ffc0f 100644
+--- a/tests/assistant/Rig.h
++++ b/tests/assistant/Rig.h
+@@ -16,6 +16,7 @@
+ 
+ #include <atomic>
+ #include <chrono>
++#include <cmath>
+ #include <filesystem>
+ #include <fstream>
+ #include <functional>
+@@ -41,6 +42,63 @@ namespace tee::test
+         return s.str();
+     }
+ 
++    // The start key as B's Controls gives it (EngineHands), as a script: a press settles after `settle` looks at the
++    // state (the frames), or never when the engine will not start. On the frame's thread only, as the real one.
++    struct FakeKey
++    {
++        std::string now = "stopped";
++        std::string target;              // where the press is taking it ("" when none)
++        int settle = 3, polls = 0;
++        bool starts = true;              // a start that cranks and never catches when false
++        std::string refuse;              // press refused with these words when set
++        bool owner = false;              // the owner presses the key during Claude's press
++        std::function<void()> onPress;   // a test's hook, after a press is made
++        std::uint64_t next = 1, down = 0;
++        int presses = 0;
++        std::vector<std::uint64_t> released;
++
++        EngineHands hands()
++        {
++            EngineHands h;
++            h.press = [this](bool start, std::string& why) -> std::uint64_t {
++                if (!refuse.empty())
++                {
++                    why = refuse;
++                    return 0;
++                }
++                ++presses;
++                down = next++;
++                target = start ? "running" : "stopped";
++                if (start)
++                    now = "starting";
++                polls = 0;
++                if (onPress)
++                    onPress();
++                return down;
++            };
++            h.release = [this](std::uint64_t t) {
++                released.push_back(t);
++                if (t == down)
++                    down = 0;
++            };
++            h.outcome = [this](std::uint64_t t) -> std::string {
++                if (owner && t == down)
++                    return "taken";
++                return target.empty() ? "done" : "pressing";
++            };
++            h.state = [this]() -> std::string {
++                if (!target.empty() && ++polls >= settle && (starts || target == "stopped"))
++                {
++                    now = target;
++                    target.clear();
++                }
++                return now;
++            };
++            h.rpm = [this]() { return now == "running" ? 812.4 : std::nan(""); };
++            return h;
++        }
++    };
++
+     // The application as tee-headless has it, without the window: the simulator playing, its document, the library
+     // (shipped: content/builds; the owner's: a folder of this case's own), the inbox drained by the frame.
+     struct Rig
+@@ -69,7 +127,9 @@ namespace tee::test
+         std::function<bool()> busyToo;          // and a real service's busy flag, when a case has one
+ 
+         // `now`: the tools' real clock (Host::now); empty: this rig's simulated clock, which the frames step.
+-        explicit Rig(const std::string& name, Limits limits = {}, std::function<double()> now = {})
++        // `engine`: the start key (a test's fake); empty, no engine.
++        explicit Rig(const std::string& name, Limits limits = {}, std::function<double()> now = {}, EngineHands engine = {},
++                     std::function<std::string()> waitingOn = {})
+         {
+             std::string errors;
+             sim = test::sharedAdapter(errors);
+@@ -101,7 +161,9 @@ namespace tee::test
+                           return p->get_future();
+                       },
+                       limits,
+-                      [this]() { return othersBusy.load() || (busyToo && busyToo()); }};
++                      [this]() { return othersBusy.load() || (busyToo && busyToo()); },
++                      std::move(engine),
++                      std::move(waitingOn)};
+             tools = std::make_unique<Tools>(host);
+             for (int i = 0; i < 6; ++i)
+                 frame();
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index 37ff27fc..0d6f727a 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -332,6 +332,8 @@ TEST_CASE("assistant: every tool ends inside the MCP client's 60 s, and the brid
+     CHECK(l.jobSeconds + l.dynoSeconds < wire::kCallSeconds);
+     INFO("predict_curve: a job and the prediction");
+     CHECK(l.jobSeconds + l.predictSeconds < wire::kCallSeconds);
++    INFO("engine: a job's wait and the start or the stop");
++    CHECK(l.jobSeconds + l.engineSeconds < wire::kCallSeconds);
+ }
+ 
+ TEST_CASE("assistant: save-as refuses a name that is already a build's, and overwrites nothing", "[assistant][sharedsim]")
+@@ -436,7 +438,10 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its
+     l.askSeconds = 0.6;
+     l.predictSeconds = 0.6;
+     l.dynoSeconds = 0.6;
+-    Rig rig("clock-held", l, [] { return realSeconds(); });   // the frame's clock held; real time runs
++    l.engineSeconds = 0.6;
++    FakeKey key;
++    key.starts = false;   // a start that cranks and never catches: the engine's whole limit
++    Rig rig("clock-held", l, [] { return realSeconds(); }, key.hands());   // the frame's clock held; real time runs
+     const double slack = 3.0;   // a loaded runner
+     const auto fields = rig.settable(1);
+     REQUIRE(fields.size() == 1);
+@@ -457,6 +462,7 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its
+         {"save_build_as", {{"name", "clock held"}}, l.jobSeconds},
+         {"predict_curve", json::object(), l.jobSeconds + l.predictSeconds},
+         {"run_dyno", {{"from_rpm", 1000}, {"to_rpm", 6000}}, l.jobSeconds + l.dynoSeconds},
++        {"engine", {{"action", "start"}}, l.jobSeconds + l.engineSeconds},
+     };
+     REQUIRE(calls.size() == rig.tools->list().size());
+     const double frozen = rig.clock;
+@@ -488,7 +494,8 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its
+         for (const Call& c : calls)
+         {
+             const Result r = timed(c);
+-            if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno")
++            if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
++                || c.name == "engine")
+                 CHECK(r.isError);
+             if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
+                 CHECK(r.text().find("a control is being moved") != std::string::npos);
+@@ -508,7 +515,8 @@ TEST_CASE("assistant: with the frame's clock held still, every tool ends by its
+         for (const Call& c : calls)
+         {
+             const Result r = timed(c);
+-            if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno")
++            if (c.name == "set_fields" || c.name == "load_build" || c.name == "predict_curve" || c.name == "run_dyno"
++                || c.name == "engine")
+                 CHECK(r.isError);
+             if (c.name == "set_fields")   // the held control's own words, on real time (X-064), not the frame's timeout
+                 CHECK(r.text().find("a control is being moved") != std::string::npos);
+@@ -939,3 +947,158 @@ TEST_CASE("assistant: the owner's 2010 Fit, made end to end through the tools as
+     CHECK(Nm > 100.0);   // 137 to 144 N m (101, 106 lb-ft)
+     CHECK(Nm < 200.0);
+ }
++
++namespace
++{
++    Result engineCall(Rig& rig, const std::string& action)
++    {
++        return rig.call("engine", {{"action", action}});
++    }
++}
++
++TEST_CASE("assistant: engine starts and stops the engine through the start key, and lets go of its press",
++          "[assistant][sharedsim]")
++{
++    FakeKey key;
++    Rig rig("engine", {}, {}, key.hands());
++
++    // (a) a start: one press, answered when it runs, with its speed; the press let go
++    const Result started = engineCall(rig, "start");
++    INFO(started.text());
++    REQUIRE_FALSE(started.isError);
++    CHECK(started.value["engine"] == "running");
++    CHECK(started.value["rpm"] == 812.0);
++    CHECK(started.value["pressed"] == true);
++    CHECK(key.presses == 1);
++    REQUIRE(key.released.size() == 1);
++    CHECK(key.released[0] == 1);
++    // get_status says the key's word for it, and the speed
++    const Result status = rig.call("get_status");
++    INFO(status.text());
++    CHECK(status.value["engine"] == "running");
++    CHECK(status.value["rpm"] == 812.0);
++
++    // (f) already running, asked to start: words, and no press
++    const Result again = engineCall(rig, "start");
++    INFO(again.text());
++    CHECK_FALSE(again.isError);
++    CHECK(again.value["pressed"] == false);
++    CHECK(again.value["note"].get<std::string>().find("already running") != std::string::npos);
++    CHECK(key.presses == 1);
++
++    // (b) a stop: answered when it has stopped, the press let go
++    const Result stopped = engineCall(rig, "stop");
++    INFO(stopped.text());
++    REQUIRE_FALSE(stopped.isError);
++    CHECK(stopped.value["engine"] == "stopped");
++    CHECK_FALSE(stopped.value.contains("rpm"));
++    CHECK(key.presses == 2);
++    CHECK(key.released.size() == 2);
++    CHECK(rig.call("get_status").value["engine"] == "stopped");
++
++    // (f) already stopped, asked to stop; and starting, asked to start: words, no press
++    CHECK(engineCall(rig, "stop").value["note"].get<std::string>().find("already stopped") != std::string::npos);
++    key.now = "starting";
++    CHECK(engineCall(rig, "start").value["note"].get<std::string>().find("already starting") != std::string::npos);
++    key.now = "stopped";
++    CHECK(key.presses == 2);
++
++    // an action that is neither: refused by the schema, nothing pressed
++    CHECK(engineCall(rig, "rev").isError);
++    CHECK(key.presses == 2);
++}
++
++TEST_CASE("assistant: engine never presses against the owner, and never leaves its press down",
++          "[assistant][sharedsim]")
++{
++    FakeKey key;
++    Rig rig("engine-refused", {}, {}, key.hands());
++
++    SECTION("(c) the owner holds the key, or (i) the window is minimised: refused in the key's words, no press")
++    {
++        for (const char* why : {"the owner is holding the start key",
++                                "the app's window is minimised: the engine was not started"})
++        {
++            key.refuse = why;
++            const Result r = engineCall(rig, "start");
++            INFO(r.text());
++            CHECK(r.isError);
++            CHECK(r.text().find(why) != std::string::npos);
++        }
++        CHECK(key.presses == 0);
++        CHECK(key.released.empty());
++    }
++
++    SECTION("(g) the owner presses the key during Claude's: Claude's is let go, and the answer says so")
++    {
++        key.owner = true;
++        key.settle = 1000;
++        const Result r = engineCall(rig, "start");
++        INFO(r.text());
++        CHECK_FALSE(r.isError);
++        CHECK(r.value["taken"] == true);
++        CHECK(r.value["note"].get<std::string>().find("the owner took the key") != std::string::npos);
++        REQUIRE(key.released.size() == 1);
++        CHECK(key.released[0] == 1);
++    }
++
++    SECTION("a start that cranks and never catches: answered at the limit, the press let go")
++    {
++        key.starts = false;
++        const Result r = engineCall(rig, "start");
++        INFO(r.text());
++        CHECK(r.isError);
++        CHECK(r.text().find("did not start within 10 s") != std::string::npos);
++        CHECK(r.value["engine"] == "starting");
++        CHECK(key.released.size() == 1);
++    }
++
++    SECTION("(h) the call cancelled while its press is down: the press is let go all the same")
++    {
++        key.settle = 1000000;
++        std::atomic<bool> cancel{false};
++        key.onPress = [&] { cancel = true; };
++        const Result r = rig.whileFrames([&] { return rig.tools->call("engine", {{"action", "start"}}, &cancel); });
++        INFO(r.text());
++        CHECK(r.isError);
++        CHECK(key.presses == 1);
++        for (int i = 0; i < 6 && key.released.empty(); ++i)
++            rig.frame();   // the release's own job, which nobody waits for
++        REQUIRE(key.released.size() == 1);
++        CHECK(key.released[0] == 1);
++    }
++}
++
++TEST_CASE("assistant: engine in an app with no start key answers so, and get_status keeps its words",
++          "[assistant][sharedsim]")
++{
++    Rig rig("engine-none");
++    const Result r = engineCall(rig, "start");
++    INFO(r.text());
++    CHECK(r.isError);
++    CHECK(r.text().find("no engine") != std::string::npos);
++    CHECK(rig.call("get_status").value["engine"] == "playing");
++}
++
++TEST_CASE("assistant: get_status says whether the app has settled after a change, and what it waits on",
++          "[assistant][sharedsim]")
++{
++    std::string waiting;   // the frame's words (U1's AppFrame::waitingOn()), as a test sets them
++    Rig rig("settled", {}, {}, {}, [&] { return waiting; });
++    Result r = rig.call("get_status");
++    INFO(r.text());
++    CHECK(r.value["settled"] == true);
++    CHECK_FALSE(r.value.contains("waitingOn"));
++    for (const std::string& words : {std::string("the bake (Baking the cam 3 of 56)"),
++                                    std::string("the window is minimised: the bake is waiting (Baking the cam 3 of 56)")})
++    {
++        waiting = words;
++        r = rig.call("get_status");
++        INFO(r.text());
++        CHECK(r.value["settled"] == false);
++        CHECK(r.value["waitingOn"] == words);
++    }
++    // with no frame to ask, nothing is said of it
++    Rig none("settled-none");
++    CHECK_FALSE(none.call("get_status").value.contains("settled"));
++}
+-- 
+2.43.0
+
+
+From fa609607a7cb4a66abc2b9cb9c37775b1e25b831 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 19:28:13 +0000
+Subject: [PATCH 3/6] shell/input: Claude's own press of the start key (the
+ engine card, B's half)
+
+The owner's ruling, 29 Nov: allow Claude to start and stop the engine. The Driver gains
+Source::assistant; Controls::assistantPress presses Action::start through it as a person's
+Return is (a tap to start, offHold to stop), so the Driver's tap-to-start and hold-to-stop do
+the rest and nothing else writes the ignition. Refused in words, nothing pressed: another
+source holds start; no frame for 0.5 s (a minimised window cannot crank); already running,
+stopped or starting. A text field having the keyboard refuses nothing (the lead's ruling:
+the chat's own line). The press lets go after its time, or at assistantRelease (any way out
+of the tool's job), or when the owner presses start ("taken"). engineState, engineRpm; the
+status line names Claude for 10 s.
+
+ControlsTest, over the stand-in engine: (a) start, (b) stop, (c) the owner holding Return,
+(e) the note, (f) already, (g) taken, (h) let go early, (i) no frame, (k) typing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ shell/input/Controls.cpp     | 101 +++++++++++++++++++++++++++++++++++
+ shell/input/Controls.h       |  34 ++++++++++++
+ shell/input/Driver.cpp       |  14 +++++
+ shell/input/Driver.h         |   8 ++-
+ tests/shell/ControlsTest.cpp |  96 +++++++++++++++++++++++++++++++++
+ 5 files changed, 252 insertions(+), 1 deletion(-)
+
+diff --git a/shell/input/Controls.cpp b/shell/input/Controls.cpp
+index 9729dfac..3030e324 100644
+--- a/shell/input/Controls.cpp
++++ b/shell/input/Controls.cpp
+@@ -2,6 +2,7 @@
+ #include "input/Controls.h"
+ 
+ #include <cmath>
++#include <limits>
+ #include <utility>
+ 
+ namespace tee::input
+@@ -17,6 +18,7 @@ namespace tee::input
+         sink_ = &sink;
+         telemetry_ = &telemetry;
+         stateHandle_ = telemetry.findValue(telemetry::kState);
++        speedHandle_ = telemetry.findValue(telemetry::kSpeed);
+         gearHandle_ = telemetry.findValue(telemetry::kGear);
+         drivenHandle_ = telemetry.findValue(telemetry::kDriven);
+         carSpeedHandle_ = telemetry.findValue(telemetry::kCarSpeed);
+@@ -118,8 +120,98 @@ namespace tee::input
+         panelLever_ = p.lever;
+     }
+ 
++    std::uint64_t Controls::assistantPress(bool start, std::string& why)
++    {
++        why.clear();
++        const auto now = std::chrono::steady_clock::now();
++        if (!ticked_ || std::chrono::duration<double>(now - lastTick_).count() > kStillSeconds)
++            why = std::string("the app's window is minimised: the engine was not ") + (start ? "started" : "stopped");
++        else if (driver_.heldByOthers(Action::start, Source::assistant))
++            why = "the owner is holding the start key";
++        else if (pressState_ == PressState::pressing)
++            why = "Claude's press of the start key is still down";
++        else
++        {
++            const std::string state = engineState();
++            if (state == "starting")
++                why = "already starting";
++            else if (start && state == "running")
++                why = "already running";
++            else if (!start && state == "stopped")
++                why = "already stopped";
++        }
++        if (!why.empty())
++            return 0;
++        driver_.set(Source::assistant, Action::start, true);
++        pressState_ = PressState::pressing;
++        pressToken_ = ++nextToken_;
++        pressHeld_ = 0.0f;
++        pressHold_ = start ? kTapSeconds : driver_.settings().offHold + kTapSeconds;
++        claudeNote_ = start ? "Claude started the engine" : "Claude stopped the engine";
++        claudeNoteLeft_ = 10.0f;
++        return pressToken_;
++    }
++
++    void Controls::assistantRelease(std::uint64_t token)
++    {
++        if (token == 0 || token != pressToken_ || pressState_ != PressState::pressing)
++            return;
++        driver_.set(Source::assistant, Action::start, false);
++        pressState_ = PressState::done;
++    }
++
++    std::string Controls::pressOutcome(std::uint64_t token) const
++    {
++        if (token == 0 || token != pressToken_)
++            return {};
++        switch (pressState_)
++        {
++            case PressState::pressing: return "pressing";
++            case PressState::done: return "done";
++            case PressState::taken: return "taken";
++            default: return {};
++        }
++    }
++
++    std::string Controls::engineState() const
++    {
++        if (driver_.frame().ignition == 2 || driver_.heldBy(Action::start, Source::assistant))
++            return "starting";
++        const double s = stateHandle_ >= 0 ? telemetry_->value(stateHandle_) : 0.0;
++        const long state = std::isfinite(s) ? std::lround(s) : 0;
++        if (state == 1)
++            return "starting";
++        return state == 2 ? "running" : "stopped";
++    }
++
++    double Controls::engineRpm() const
++    {
++        if (speedHandle_ < 0)
++            return std::numeric_limits<double>::quiet_NaN();
++        const double w = telemetry_->value(speedHandle_);
++        return std::isfinite(w) ? w * 60.0 / (2.0 * 3.14159265358979323846) : std::numeric_limits<double>::quiet_NaN();
++    }
++
+     void Controls::tick(float dt)
+     {
++        lastTick_ = std::chrono::steady_clock::now();
++        ticked_ = true;
++        // the assistant's press: let go after its time; another source pressing start meanwhile takes the key
++        if (pressState_ == PressState::pressing)
++        {
++            if (driver_.heldByOthers(Action::start, Source::assistant))
++            {
++                driver_.set(Source::assistant, Action::start, false);
++                pressState_ = PressState::taken;
++            }
++            else if ((pressHeld_ += dt) >= pressHold_)
++            {
++                driver_.set(Source::assistant, Action::start, false);
++                pressState_ = PressState::done;
++            }
++        }
++        if (claudeNoteLeft_ > 0.0f && (claudeNoteLeft_ -= dt) <= 0.0f)
++            claudeNote_.clear();
+         // (a value not there yet, NaN while the engine compiles, reads as 0)
+         const auto read = [this](int handle) {
+             const double v = telemetry_->value(handle);
+@@ -148,6 +240,15 @@ namespace tee::input
+     }
+ 
+     std::string Controls::status() const
++    {
++        // what Claude did with the start key, for a while after (the owner sees who did it)
++        const std::string line = statusParts();
++        if (claudeNote_.empty())
++            return line;
++        return line.empty() ? claudeNote_ : line + "   " + claudeNote_;
++    }
++
++    std::string Controls::statusParts() const
+     {
+         // what the gears ask of the driver now, first: a gate refused, in gear at rest by the shifter, a gate sought
+         std::string ask;
+diff --git a/shell/input/Controls.h b/shell/input/Controls.h
+index 639030e0..1886f356 100644
+--- a/shell/input/Controls.h
++++ b/shell/input/Controls.h
+@@ -8,6 +8,8 @@
+ #include "input/Keys.h"
+ #include "tee/app/Sources.h"
+ 
++#include <chrono>
++#include <cstdint>
+ #include <string>
+ #include <vector>
+ 
+@@ -51,6 +53,27 @@ namespace tee::input
+         // The line, and after it what the gearbox asks of the driver (an eighteen-speed: the clutch is theirs).
+         std::string status() const;
+ 
++        // ---- the assistant's start key (the engine card: the owner's ruling, 29 Nov) ----------------------------------
++        // Claude presses the start key as its own source (Source::assistant), as a person's Return is pressed, so the
++        // Driver's tap-to-start and its "hold: stop" do the rest; nothing else writes the ignition. Main thread only.
++        // A press: a tap to start (let go after kTapSeconds), the start held offHold to stop (let go after it). Refused,
++        // 0 with `why` in words and nothing pressed: another source holds the start key; the window does not tick
++        // (no frame for kStillSeconds: a minimised window cannot crank); the engine is already where it was asked, or
++        // already starting; a press of Claude's already down. A text field having the keyboard refuses nothing (the
++        // chat's own line holds it while the owner asks there: the lead's ruling).
++        static constexpr float kTapSeconds = 0.1f;
++        static constexpr double kStillSeconds = 0.5;
++        std::uint64_t assistantPress(bool start, std::string& why);
++        // Let go of that press now (idempotent; any token: nothing).
++        void assistantRelease(std::uint64_t token);
++        // "pressing", "done" (let go: its time out, or released), "taken" (another source pressed start meanwhile, and
++        // Claude's press was let go); "" for a token that is not the last press.
++        std::string pressOutcome(std::uint64_t token) const;
++        // "starting" (cranking, or the start key down), "running", "stopped"; and the crank's speed in rpm (NaN when
++        // there is no engine to read).
++        std::string engineState() const;
++        double engineRpm() const;
++
+         // The services a Panel is made with. They hold `this`: the Controls outlive the Panel.
+         AppServices services();
+ 
+@@ -73,6 +96,17 @@ namespace tee::input
+         std::vector<Binding> bindings_;
+         std::string status_;
+         bool typing_ = false;
++        int speedHandle_ = -1;                          // engine.speed (rad/s)
++        // the assistant's press (one at a time), and when a frame last ticked
++        enum class PressState : std::uint8_t { none, pressing, done, taken };
++        PressState pressState_ = PressState::none;
++        std::uint64_t pressToken_ = 0, nextToken_ = 0;
++        float pressHeld_ = 0.0f, pressHold_ = 0.0f;
++        std::string claudeNote_;
++        float claudeNoteLeft_ = 0.0f;
++        std::chrono::steady_clock::time_point lastTick_{};
++        bool ticked_ = false;
++        std::string statusParts() const;
+         // the Panel's controls as last seen
+         int panelUp_ = 0, panelDown_ = 0, panelLever_ = 0;
+         bool panelLeverSet_ = false;
+diff --git a/shell/input/Driver.cpp b/shell/input/Driver.cpp
+index 520b9cf5..78547dc7 100644
+--- a/shell/input/Driver.cpp
++++ b/shell/input/Driver.cpp
+@@ -82,6 +82,20 @@ namespace tee::input
+         return held_[static_cast<std::size_t>(a)] != 0;
+     }
+ 
++    bool Driver::heldBy(Action a, Source s) const noexcept
++    {
++        if (a >= Action::count || s >= Source::count)
++            return false;
++        return (held_[static_cast<std::size_t>(a)] & bitOf(s)) != 0;
++    }
++
++    bool Driver::heldByOthers(Action a, Source s) const noexcept
++    {
++        if (a >= Action::count || s >= Source::count)
++            return false;
++        return (held_[static_cast<std::size_t>(a)] & static_cast<std::uint8_t>(~bitOf(s))) != 0;
++    }
++
+     void Driver::set(Source source, Action action, bool down)
+     {
+         if (action == Action::none || action >= Action::count || source >= Source::count)
+diff --git a/shell/input/Driver.h b/shell/input/Driver.h
+index bdfa22c4..186d1914 100644
+--- a/shell/input/Driver.h
++++ b/shell/input/Driver.h
+@@ -60,7 +60,9 @@ namespace tee::input
+     inline constexpr float kCrawlKmh = 5.0f;   // the automatic's own crawl (gearbox.fm: into R only under it)
+ 
+     // Who holds an action: each source lets go of only what it pressed.
+-    enum class Source : std::uint8_t { keyboard, gamepad, panel, script, wheel, count };
++    // `assistant`: Claude's own presses of the start key (the engine card: the owner's ruling, 29 Nov), through
++    // Controls::assistantPress, never a second writer of the ignition.
++    enum class Source : std::uint8_t { keyboard, gamepad, panel, script, wheel, assistant, count };
+ 
+     // Seconds for a pedal's whole travel, down and back.
+     struct Easing
+@@ -108,6 +110,10 @@ namespace tee::input
+         // A key or a button went down or came up. A repeat of a key that is down changes nothing.
+         void set(Source, Action, bool down);
+ 
++        // Whether `source` holds `action`; whether any other source does.
++        bool heldBy(Action, Source) const noexcept;
++        bool heldByOthers(Action, Source) const noexcept;
++
+         // A press with no hold: a shift counted, or a gear asked for (the Panel's own controls report counts).
+         void press(Action);
+ 
+diff --git a/tests/shell/ControlsTest.cpp b/tests/shell/ControlsTest.cpp
+index 2b80ffaa..781a1d5f 100644
+--- a/tests/shell/ControlsTest.cpp
++++ b/tests/shell/ControlsTest.cpp
+@@ -7,6 +7,8 @@
+ #include <catch2/catch_approx.hpp>
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <cstdint>
++#include <string>
+ #include <vector>
+ 
+ using namespace tee;
+@@ -583,3 +585,97 @@ TEST_CASE("shell: a wheel's H-shifter on a manual: the lever at once with its cl
+     CHECK(run(d, 0.1).lever == 0);
+     CHECK(d.gateLever() == 0);
+ }
++
++// The engine card (the owner's ruling, 29 Nov: "allow Claude to start and stop the engine"): Claude's press of the start
++// key is its own source through the Driver, never a second writer of the ignition, over the stand-in engine. Each check
++// names the edit it fails under.
++TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a refusal, never against the owner",
++          "[shell][input][assistant]")
++{
++    player::TonePlayer tone;
++    tone.prepare(48000.0, 256);
++    Controls controls(tone, tone);
++    std::vector<float> l(800), r(800);
++    const auto frames = [&](int n) {
++        for (int i = 0; i < n; ++i)
++        {
++            controls.tick(1.0f / 60.0f);
++            tone.process(l.data(), r.data(), 800);
++        }
++    };
++    // frames until the engine says `state`, 5 s at most
++    const auto until = [&](const char* state) {
++        for (int i = 0; i < 300 && controls.engineState() != state; ++i)
++            frames(1);
++        return controls.engineState();
++    };
++    std::string why;
++
++    // (i) no frame has ticked (a minimised window cannot crank): refused, nothing pressed (the stillness check)
++    CHECK(controls.assistantPress(true, why) == 0);
++    CHECK(why.find("minimised") != std::string::npos);
++    frames(5);
++    REQUIRE(controls.engineState() == "stopped");
++
++    // (a) a tap starts a stopped engine (the press removed); (e) the status line names Claude (the note removed)
++    const std::uint64_t start = controls.assistantPress(true, why);
++    REQUIRE(start != 0);
++    CHECK(controls.status().find("Claude started the engine") != std::string::npos);
++    frames(1);
++    CHECK(controls.frame().ignition == 2);
++    CHECK(until("running") == "running");
++    CHECK(controls.pressOutcome(start) == "done");
++    CHECK(controls.engineRpm() > 100.0);
++    // (f) already running: words, no press (the state check removed)
++    CHECK(controls.assistantPress(true, why) == 0);
++    CHECK(why == "already running");
++
++    // (h) a stop let go early (the tool's call cancelled): no press left, the engine as it was (the release removed)
++    const std::uint64_t early = controls.assistantPress(false, why);
++    REQUIRE(early != 0);
++    frames(10);
++    controls.assistantRelease(early);
++    controls.assistantRelease(early);   // idempotent
++    CHECK(controls.pressOutcome(early) == "done");
++    frames(90);
++    CHECK(controls.frame().ignition == 1);
++    CHECK(controls.engineState() == "running");
++
++    // (b) held offHold, it stops (the hold shortened to a tap); (f) already stopped
++    const std::uint64_t stop = controls.assistantPress(false, why);
++    REQUIRE(stop != 0);
++    CHECK(controls.status().find("Claude stopped the engine") != std::string::npos);
++    CHECK(until("stopped") == "stopped");
++    CHECK(controls.pressOutcome(stop) == "done");
++    CHECK(controls.assistantPress(false, why) == 0);
++    CHECK(why == "already stopped");
++
++    // (k) a text field has the keyboard (the chat's own line, where the owner asks): Claude's press is not the
++    // keyboard's, so it starts all the same and the field keeps the keyboard (a refusal for typing put back)
++    controls.setTyping(true);
++    const std::uint64_t typed = controls.assistantPress(true, why);
++    CHECK(typed != 0);
++    CHECK(until("running") == "running");
++    CHECK(controls.typing());
++    controls.setTyping(false);
++    REQUIRE(controls.assistantPress(false, why) != 0);
++    REQUIRE(until("stopped") == "stopped");
++
++    // (g) the owner presses start while Claude's press is down: Claude's is let go, "taken" (the take removed)
++    const std::uint64_t taken = controls.assistantPress(true, why);
++    REQUIRE(taken != 0);
++    CHECK(controls.key(key::kReturn, true));
++    frames(1);
++    CHECK(controls.pressOutcome(taken) == "taken");
++    CHECK_FALSE(controls.engineState() == "stopped");   // the owner's own press cranks it
++    controls.key(key::kReturn, false);
++    CHECK(until("running") == "running");
++
++    // (c) the owner holds the start key: refused, the ignition the owner's (the hold check removed)
++    CHECK(controls.key(key::kReturn, true));
++    frames(2);
++    CHECK(controls.assistantPress(false, why) == 0);
++    CHECK(why == "the owner is holding the start key");
++    controls.key(key::kReturn, false);
++    frames(2);
++}
+-- 
+2.43.0
+
+
+From 02fe6a6cebb1cc77d0271a0556e1ff7fa6046c70 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 20:07:34 +0000
+Subject: [PATCH 4/6] app: the assistant's engine hands are the window's
+ Controls (the engine card)
+
+SessionParts::engine is filled from the Controls makePanel holds: press, release, outcome,
+state and rpm over Controls::assistantPress and its kin. waitingOn waits for U1's
+AppFrame::waitingOn on the branch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/Offline.cpp | 23 ++++++++++++++++++++---
+ 1 file changed, 20 insertions(+), 3 deletions(-)
+
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 4b77b4df..0de5bd82 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -122,6 +122,23 @@ namespace tee::app
+         return text;
+     }
+ 
++    namespace
++    {
++        // The start key for the assistant's `engine` tool (the engine card: the owner's ruling, 29 Nov): Claude's own
++        // press through the controls (input/Controls.h's assistantPress), never a second writer of the ignition. The
++        // Controls are the window's (or a test's), made before the panel and gone after it: they outlive the session.
++        assistant::EngineHands engineHands(input::Controls& c)
++        {
++            assistant::EngineHands h;
++            h.press = [&c](bool start, std::string& why) { return c.assistantPress(start, why); };
++            h.release = [&c](std::uint64_t token) { c.assistantRelease(token); };
++            h.outcome = [&c](std::uint64_t token) { return c.pressOutcome(token); };
++            h.state = [&c] { return c.engineState(); };
++            h.rpm = [&c] { return c.engineRpm(); };
++            return h;
++        }
++    }
++
+     Shown makePanel(const Options& o, Engine& engine, input::Controls& controls, bool window)
+     {
+         const AppServices services = controls.services();
+@@ -141,7 +158,7 @@ namespace tee::app
+             struct Kept
+             {
+                 Kept(player::SimAdapter& sim, std::filesystem::path shipped, std::filesystem::path bakes,
+-                     std::filesystem::path scenarios)
++                     std::filesystem::path scenarios, input::Controls& controls)
+                     : doc(sim.build()), scope(sim.host()), dyno(sim), bake(sim, dyno, std::move(bakes), std::move(scenarios)), file(sim.build()),
+                       library(shipped, Presets::userDirectory()),
+                       garage(file, [&sim] { return sim.ready() ? sim.host().sim() : std::shared_ptr<Sim>(); }, std::move(shipped),
+@@ -151,7 +168,7 @@ namespace tee::app
+                                  {}, [this](const std::string& q, std::shared_ptr<const std::atomic<bool>> withdrawn) {
+                                      return askOwner(q, std::move(withdrawn));
+                                  },
+-                                 nullptr, {}})
++                                 nullptr, {}, engineHands(controls)})
+                 {
+                 }
+                 ui::BuildDoc doc;
+@@ -201,7 +218,7 @@ namespace tee::app
+             const std::filesystem::path scenarios =
+                 content.empty() ? content : content / "validation" / "scenarios";
+             const auto kept = std::make_shared<Kept>(*engine.sim, content.empty() ? content : content / "builds", bakes,
+-                                                     scenarios);
++                                                     scenarios, controls);
+             // (the build as the engine was made, a --preset applied, is the clean one: untitled, so a save asks where)
+             shown.document = &kept->file;
+             shown.library = &kept->library;
+-- 
+2.43.0
+
+
+From 11f053deaf5b49c63e02d79ffbf86ba744664c7e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 23:51:06 +0000
+Subject: [PATCH 5/6] app: the session hears what the build waits on (item 9's
+ waitingOn, with the engine card)
+
+SessionParts::waitingOn (card A's) is the frame's AppFrame::waitingOn (U1's) through the
+asker pointer under its mutex; "" with no frame.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/Offline.cpp | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 0de5bd82..4195404f 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -168,7 +168,11 @@ namespace tee::app
+                                  {}, [this](const std::string& q, std::shared_ptr<const std::atomic<bool>> withdrawn) {
+                                      return askOwner(q, std::move(withdrawn));
+                                  },
+-                                 nullptr, {}, engineHands(controls)})
++                                 nullptr, {}, engineHands(controls), [this] {
++                                     // what the build waits on (AppFrame::waitingOn, U1's): "" with no frame
++                                     const std::lock_guard<std::mutex> lock(askMutex);
++                                     return asker != nullptr ? asker->waitingOn() : std::string();
++                                 }})
+                 {
+                 }
+                 ui::BuildDoc doc;
+-- 
+2.43.0
+
+
+From 0d44fcbdc6987f3ebf87f5092c0027ae25566d48 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 23:51:06 +0000
+Subject: [PATCH 6/6] tests: the engine card's case (k): the chat's line holds
+ the keyboard, Claude starts the engine
+
+The lead's addition: over the application's own frame and Controls, with the window's own
+order (WindowEvents) telling the controls a field has the keyboard: the chat opened, its
+line clicked and typed in ("start the engine"); the engine tool called as the chat's turns
+call it, on a worker; the engine runs; the line keeps the keyboard and its text. With a
+refusal for typing put back in Controls::assistantPress it fails (:127, :128: "a text field
+has the keyboard").
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/CMakeLists.txt         |   2 +-
+ tests/shell/app/EngineChatTest.cpp | 135 +++++++++++++++++++++++++++++
+ 2 files changed, 136 insertions(+), 1 deletion(-)
+ create mode 100644 tests/shell/app/EngineChatTest.cpp
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 056e7c8a..b37e3d80 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -109,7 +109,7 @@ endif()
+ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   add_executable(tee-shell-app-tests "${CMAKE_CURRENT_SOURCE_DIR}/app/AskChainTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/app/EngineChatTest.cpp b/tests/shell/app/EngineChatTest.cpp
+new file mode 100644
+index 00000000..13ae9c3d
+--- /dev/null
++++ b/tests/shell/app/EngineChatTest.cpp
+@@ -0,0 +1,135 @@
++// tests/shell/app/EngineChatTest.cpp: the engine card's case (k) (the owner's ruling, 29 Nov: "allow Claude to start
++// and stop the engine"; the lead's addition): the chat's own line holds the keyboard (the owner typed there and the
++// line keeps the keys: AppFrame::keysToText), and the assistant's `engine` tool, called as the chat's turns call it
++// (the session's tools on a worker: the real chat needs a key and the network), starts the engine all the same: an
++// assistant's press of the start key is not the keyboard's. The line keeps the keyboard and its text.
++//
++// Over the application's own frame (app::makePanel over the simulator) and its own Controls; no audio device here,
++// so the frame feeds the engine its blocks by hand, as the device's thread would; the window's order
++// (app/WindowEvents.h) tells the controls a field has the keyboard, as in the app.
++#include "Engine.h"
++#include "Offline.h"
++#include "Options.h"
++#include "WindowEvents.h"
++
++#include "input/Controls.h"
++#include "input/SdlInput.h"
++#include "player/SimAdapter.h"
++
++#include "app/AppFrame.h"
++#include "tee/assistant/Session.h"
++#include "tee/assistant/Tools.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <chrono>
++#include <future>
++#include <memory>
++#include <string>
++#include <thread>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    using Clock = std::chrono::steady_clock;
++
++    // The chat's line, as the frame's accessibility gives it: its place and its text.
++    const funkgui::A11yItem* chatLine(funkgui::HeadlessHost& host, std::vector<funkgui::A11yItem>& items)
++    {
++        items = host.accessibility();
++        for (const funkgui::A11yItem& it : items)
++            if (it.title == "Message to Claude" && !it.bounds.isEmpty())
++                return &it;
++        return nullptr;
++    }
++}
++
++TEST_CASE("the engine card (k): the chat's line holds the keyboard and Claude starts the engine all the same",
++          "[app][assistant][engine]")
++{
++    app::Options options;
++    options.engine = "sim";
++    options.sim = TEE_SOURCE_SIM_DIR;
++    app::Engine engine = app::loadEngine(options, 48000.0);
++    REQUIRE(engine.error.empty());
++    REQUIRE(engine.sim != nullptr);
++    REQUIRE(engine.sim->waitReady(120.0));
++    auto controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++    app::Shown shown = app::makePanel(options, engine, *controls, false);
++    REQUIRE(shown.problem.empty());
++    REQUIRE(shown.assistant != nullptr);
++    REQUIRE(shown.keysToText);
++    auto host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
++    auto* frame = dynamic_cast<ui::AppFrame*>(shown.panel.get());
++    REQUIRE(frame != nullptr);
++
++    // the window's own order (app/WindowEvents.h): once a frame it tells the controls a field has the keyboard
++    input::SdlInput sdl(*controls);
++    app::WindowEvents events(app::WindowEvents::Parts{ {}, {}, &sdl, controls.get(), shown.keysToText });
++
++    engine.player->prepare(48000.0, 800);
++    std::vector<float> l(800), r(800);
++    // one window frame: the order's, the controls (the Driver's clock), the engine's block, the frames, the panel
++    const auto tick = [&] {
++        events.frame();
++        controls->tick(1.0f / 60.0f);
++        engine.player->process(l.data(), r.data(), 800);
++        engine.frame();
++        if (shown.frame)
++            shown.frame();
++        host->tick(1);
++    };
++    for (int i = 0; i < 5; ++i)
++        tick();
++    REQUIRE(controls->engineState() == "stopped");
++
++    // the chat open, its line clicked into and typed in: the line holds the keyboard
++    frame->openChat(true);
++    for (int i = 0; i < 3; ++i)
++        tick();
++    std::vector<funkgui::A11yItem> items;
++    const funkgui::A11yItem* line = chatLine(*host, items);
++    REQUIRE(line != nullptr);
++    host->click(line->bounds.centreX(), line->bounds.centreY());
++    tick();
++    REQUIRE(shown.keysToText());
++    for (const char c : std::string("start the engine"))
++    {
++        funkgui::KeyEvent ev;
++        ev.key = c == ' ' ? funkgui::Key::space : funkgui::Key::character;
++        ev.ch = static_cast<char32_t>(c);
++        shown.panel->key(ev);
++    }
++    tick();
++    line = chatLine(*host, items);
++    REQUIRE(line != nullptr);
++    REQUIRE(line->value == "start the engine");
++    REQUIRE(controls->typing());   // the controls know a field has the keyboard (no key drives the car)
++
++    // the tool, as the chat's turn calls it: on a worker, the frame ticking meanwhile
++    assistant::Session* s = shown.assistant;
++    auto call = std::async(std::launch::async, [s] {
++        return s->tools().call("engine", nlohmann::json{ { "action", "start" } });
++    });
++    const auto until = Clock::now() + std::chrono::seconds(30);
++    while (call.wait_for(std::chrono::seconds(0)) != std::future_status::ready && Clock::now() < until)
++    {
++        tick();
++        std::this_thread::sleep_for(std::chrono::milliseconds(2));
++    }
++    REQUIRE(call.wait_for(std::chrono::seconds(0)) == std::future_status::ready);
++    const assistant::Result result = call.get();
++    INFO(result.value.dump());
++    CHECK_FALSE(result.isError);
++    CHECK(controls->engineState() == "running");
++    // the line kept the keyboard and its text
++    CHECK(shown.keysToText());
++    CHECK(controls->typing());
++    line = chatLine(*host, items);
++    REQUIRE(line != nullptr);
++    CHECK(line->value == "start the engine");
++}
+-- 
+2.43.0
+
