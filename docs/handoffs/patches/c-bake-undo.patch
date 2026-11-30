@@ -1,0 +1,578 @@
+From 8fca32ceabe73a23f9e3fe5fef0e72a10ebac129 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 02:23:26 +0000
+Subject: [PATCH 1/2] tests/host: the bake's writes are no undo step, and its
+ count is never over its total (fails today)
+
+B's measure in the app (30 Nov), as a host case: the economy four, the spark alone at two speeds, a cache of the
+case's own. The service's set-aside and each apply are steps of their own today: undoStep() moves (3 == 2, 4 == 2),
+Ctrl+Z takes back the table and leaves the compression at 11.5, and redo is empty after the next apply. The count read
+through status() is over its total on 162 of its reads ("spark map 3 of 2", "4 of 2": the check set the cache
+measures after the stage, counted against the stage's first plan). Nine checks fail on today's code; the cure follows.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ tests/host/EngineTest.cpp | 117 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 117 insertions(+)
+
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index de728acb..5f18be61 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -2271,6 +2271,123 @@ TEST_CASE("the calibration bake's cache: a table baked once is taken by its key
+     }
+ }
+ 
++// The owner's undo across the bake's writes (B's measure in the app, 30 Nov: Ctrl+Z took back the bake's table, not
++// the owner's compression, and each apply after it emptied redo; the lead's ruling: a table the owner never set is not
++// theirs to undo). Neither of the service's writes to the build is an undo step or touches redo: the set-aside (a table
++// not seen current here, its Auto switch set) and the apply of a bake. So undo takes back the owner's own last edit and
++// redo brings it back, whatever the bake writes between; undoStep() (the assistant's card's Undo) is the owner's step.
++// And the bake's count is never over its total, read every few ms through status() as the interface reads it (it read
++// "Baking the cam 58 of 40": the points of a later phase, here the check set the cache measures after the stage, were
++// counted against the stage's first plan). The economy four, the spark alone at two speeds at full load, a cache of
++// the test's own: two short bakes; the undo's and the redo's tables are taken from the cache by their keys.
++TEST_CASE("the bake's writes are no undo step: undo takes back the owner's edit and redo brings it back across the "
++          "bake's applies; the bake's count is never over its total",
++          "[engine][sim][bake]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                           BuildPart::Whole, warnings, error));
++    if (build.fieldOf("ecu.maps.knockLimitAuto") < 0)
++        SKIP("the program has no knock-limit table yet");
++    ScratchFolder scratch("tee-undo");
++    CalibrationBakeOptions options;
++    options.debounceSeconds = 0.05;
++    options.bakeCam = false;
++    options.spark.pedals = {1.0};
++    options.spark.speeds = 2;
++    options.cacheDirectory = scratch.dir / "cache";
++    CalibrationBakeService bakes(sim, options);
++
++    // the app's frame (ui/app/host/HostSources.cpp, ServiceBake::tick): a change considered, what finished applied, the
++    // apply's own write considered; until the table is current, every status read on the way
++    int overs = 0, polls = 0, mostTotal = 0;
++    const auto applyWhenBaked = [&](double seconds) {
++        std::uint64_t seen = 0;
++        bool first = true, applied = false;
++        const auto until = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
++        while (!applied && std::chrono::steady_clock::now() < until)
++        {
++            if (first || build.hash() != seen)
++            {
++                first = false;
++                bakes.consider(build);
++                seen = build.hash();
++            }
++            REQUIRE(bakes.state() != KnockBakeState::Failed);
++            const BakeStatus s = bakes.status();
++            ++polls;
++            mostTotal = std::max(mostTotal, s.total);
++            if (s.done > s.total)
++            {
++                ++overs;
++                UNSCOPED_INFO("the count over its total: " << s.stage << " " << s.done << " of " << s.total);
++            }
++            applied = bakes.takeAndApply(build, error);
++            INFO(error);
++            std::this_thread::sleep_for(std::chrono::milliseconds(2));
++        }
++        if (applied)
++            bakes.consider(build);
++        return applied;
++    };
++
++    // a table of another build in use (a key not this one's): an owner's step, set aside by the service at once
++    build.set("ecu.maps.knockLimitAuto", 0.0);
++    build.set("ecu.maps.knockLimitKey", 12345.0);
++    const double compression = build.get("engine.compression");
++    const std::uint64_t opened = build.undoStep();
++    REQUIRE(opened != 0);
++    bakes.consider(build);
++    CHECK(build.get("ecu.maps.knockLimitAuto") == 1.0);   // set aside ...
++    CHECK(build.undoStep() == opened);                    // ... no step of the owner's
++    REQUIRE(applyWhenBaked(120.0));
++    CHECK(knockLimitCurrent(build, *sim));
++    CHECK(build.undoStep() == opened);   // the apply: no step either
++    CHECK_FALSE(build.canRedo());
++
++    // the owner's edit, baked and applied: undo takes back the edit, not the table
++    build.set("engine.compression", compression + 0.5);
++    const std::uint64_t edited = build.undoStep();
++    REQUIRE(edited != opened);
++    REQUIRE(applyWhenBaked(120.0));
++    CHECK(knockLimitCurrent(build, *sim));
++    CHECK(build.undoStep() == edited);   // the assistant's card's Undo still on top
++    const std::int64_t editedKey = knockLimitKey(build, *sim);
++    // the count through both bakes (each measured its check set for the cache after its stage)
++    CHECK(overs == 0);
++    REQUIRE(build.undo());
++    CHECK(build.get("engine.compression") == compression);   // the owner's edit taken back
++    CHECK(build.canRedo());
++    CHECK(build.redoStep() == edited);
++    // the bake writes again (the undone build's table, from the cache by its key): redo is kept
++    REQUIRE(applyWhenBaked(60.0));
++    CHECK(knockLimitCurrent(build, *sim));
++    CHECK(build.get("engine.compression") == compression);
++    CHECK(build.canRedo());
++    CHECK(build.undoStep() == opened);
++    // redo: the edit back, its table back from the cache; one more undo takes the edit back again
++    REQUIRE(build.redo());
++    CHECK(build.get("engine.compression") == compression + 0.5);
++    REQUIRE(applyWhenBaked(60.0));
++    CHECK(knockLimitKey(build, *sim) == editedKey);
++    CHECK(knockLimitCurrent(build, *sim));
++    CHECK(build.undoStep() == edited);
++    REQUIRE(build.undo());
++    CHECK(build.get("engine.compression") == compression);
++
++    // the count, every read of it: never over its total (a stage's points, a phase announced before its points)
++    INFO(polls << " reads of the status; the most total " << mostTotal);
++    CHECK(polls > 10);
++    CHECK(mostTotal >= 2);
++    CHECK(overs == 0);
++}
++
+ TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grade's own) it keys as before it was there",
+           "[engine][sim][bake]")
+ {
+-- 
+2.43.0
+
+
+From 041cef51536649a9099c7945c1898dfdb69a79ae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 02:23:43 +0000
+Subject: [PATCH 2/2] host: the bake's writes are outside the undo journal; its
+ count is said phase by phase, never over its total
+
+The lead's window (30 Nov), from B's measure. (a) Build::setValuesOutside: a write sent as any change but outside the
+undo journal: no step, it joins no open gesture, redo is kept, undoStep() does not move. The service's two writes to
+the owner's build use it: the apply of a bake (applyFields, a gesture of its own before) and the set-aside of a table
+not seen current here or unfit for the edit (consider, Bake.cpp's judge: a step before). So undo takes back the
+owner's last edit and redo brings it back whatever the bake writes between, and the assistant's card keeps its Undo.
+Why the gesture was there: only to make the three fields one step (7f2ddfa1); nothing asked for a bake undoable.
+tee-dyno's applyKnockLimit and applyIntakeCam on a file are as they were.
+(b) KnockBakeOptions::onPlan and CamBakeOptions::onPlan: before each phase the bake says the points it will still
+measure as now known (the grid; a lower step's speeds still knocking; each corrections pass; a cam's stage rows, rows
+between rows, half steps and acceptance), and the service measures its check set after a stage under its own plan.
+The service's total is the points counted so far and those said, so the count is never over it ("the cam 58 of 40"
+counted later phases' points against the stage's first plan; progress() hid it by raising the total to the count).
+No measure, no key and no table moves: the bakes' points, their order and their values are as before.
+Tests: the case before this fails on today's code and passes; a write outside the journal through an edit, an undo
+and its redo, a knob held, an assistant's batch (BuildTest, no simulation); the fast cam sweep's count against its
+plan at every point. Each count check broken by hand (the half steps' plan, the check set's) fails.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Bake.h   | 14 ++++++-
+ host/include/tee/Build.h  |  6 +++
+ host/src/Bake.cpp         | 79 ++++++++++++++++++++++++++++++++-------
+ host/src/Build.cpp        | 15 ++++++++
+ tests/host/BuildTest.cpp  | 57 ++++++++++++++++++++++++++++
+ tests/host/EngineTest.cpp | 14 +++++++
+ 6 files changed, 169 insertions(+), 16 deletions(-)
+
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index 7e5d8448..c1051c85 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -20,6 +20,7 @@
+ #include <condition_variable>
+ #include <cstdint>
+ #include <filesystem>
++#include <functional>
+ #include <memory>
+ #include <mutex>
+ #include <string>
+@@ -59,6 +60,10 @@ namespace tee
+         bool accept = true;
+         double acceptLoss = 0.02;
+         PredictOptions predict;       // the curves' (their range, speeds: 8 by default here)
++        // Said before each phase of the bake's points (on the bake's thread): the points it will still measure as now
++        // known, at most so many before it says again (its later phases' are known as each begins). The service's
++        // progress counts against it, so its count is never over its total. Not in the key.
++        std::function<void(int)> onPlan;
+ 
+         // the top speed redline less 300 rpm: at the default 100 the top point sat on the rev limiter on three builds
+         // (card C: economy four -36 N m, v6-35-na -81, flat-plane -155; at 300 all clean), its torque no measure
+@@ -166,6 +171,10 @@ namespace tee
+         int corrections = 2;
+         double knockLimit = 0.5;      // degrees: a mean retard under it is no knock
+         PredictOptions predict;       // the points' (fields: engine.manifold is added)
++        // Said before each phase of the bake's points (on the bake's thread): the points it will still measure as now
++        // known, at most so many before it says again (its later phases' are known as each begins). The service's
++        // progress counts against it, so its count is never over its total. Not in the key.
++        std::function<void(int)> onPlan;
+     };
+ 
+     struct KnockBakeCell
+@@ -400,8 +409,9 @@ namespace tee
+         bool take(KnockBakeResult& out);
+         KnockBakeState state() const;
+         std::string stage() const;     // "spark map", "cam", "spark map again"; empty when not baking or checking
+-        // The stage running: fast-dyno points done of about `total` (an estimate made at the stage's start, from its
+-        // grid; corrections and refinements add to it as they come). {0, 0} when not baking.
++        // The stage running: fast-dyno points done of `total`, the points done and those the bake says it will still
++        // measure (onPlan: its later phases, its corrections and its check set, added as each begins), so `done` is
++        // never over `total`. {0, 0} when not baking.
+         struct Progress
+         {
+             int done = 0, total = 0;
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index 39812b1b..479f8dd5 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -81,6 +81,12 @@ namespace tee
+         // A field's values whole, laid out as above; setValues takes them (the count must be the field's).
+         const std::vector<double>& values(int field) const;
+         bool setValues(int field, std::vector<double> values);
++        // A write that is not the owner's (the calibration bake's: a table baked, or one set aside): sent as any
++        // change, but outside the undo journal. No step is made, it joins no open gesture, and redo is kept, so undo
++        // and redo go on taking back and bringing back the owner's own edits, and undoStep() does not move. (The lead's
++        // ruling, 30 Nov: a table the owner never set is not theirs to undo.) A step of the owner's that holds the same
++        // field still puts its own value back when undone or redone. False as setValues.
++        bool setValuesOutside(int field, std::vector<double> values);
+         // A curve from its points (at most 16), a map from its axes and z[i][j] at x[i], y[j].
+         bool setCurve(std::string_view path, const std::vector<double>& x, const std::vector<double>& y);
+         bool setMap(std::string_view path, const std::vector<double>& x, const std::vector<double>& y,
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 1890d907..dd1adb6a 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -307,6 +307,14 @@ namespace tee
+             return false;
+         };
+ 
++        // the points still to measure as now known, said before each phase (CamBakeOptions::onPlan): the grid's; the
++        // stage rows', the rows between rows', the half steps' and the acceptance's are known when each begins
++        const auto plan = [&](std::size_t points) {
++            if (options.onPlan)
++                options.onPlan(static_cast<int>(points));
++        };
++        plan(result.advances.size()
++             * (base.speeds.empty() ? static_cast<std::size_t>(std::max(base.points, 2)) : base.speeds.size()));
+         for (const double advance : result.advances)
+         {
+             if (cancel != nullptr && cancel->load())
+@@ -357,6 +365,7 @@ namespace tee
+         };
+         // a row at `speed` measured at every advance, inserted in order (the stage's rows)
+         auto insertRows = [&](const std::vector<double>& at) {
++            plan(result.advances.size() * at.size());
+             std::vector<std::vector<double>> tAt(result.advances.size()), kAt(result.advances.size()),
+                 sAt(result.advances.size());
+             for (std::size_t a = 0; a < result.advances.size(); ++a)
+@@ -456,6 +465,7 @@ namespace tee
+                     probes.push_back({result.speeds[s] + f * (result.speeds[s + 1] - result.speeds[s]), f, s});
+                     at.push_back(probes.back().speed);
+                 }
++            plan(result.advances.size() * at.size());
+             std::vector<std::vector<double>> tAt(result.advances.size()), kAt(result.advances.size()),
+                 sAt(result.advances.size());
+             for (std::size_t a = 0; a < result.advances.size(); ++a)
+@@ -555,6 +565,12 @@ namespace tee
+                     if (c > 0.0 && c < range && std::find(extra.begin(), extra.end(), c) == extra.end())
+                         extra.push_back(c);
+             std::sort(extra.begin(), extra.end());
++            std::size_t halfPoints = 0;
++            for (const double c : extra)
++                for (std::size_t sp = 0; sp < result.speeds.size(); ++sp)
++                    if (std::fabs(result.best[sp] - c) < h + 1e-9)
++                        ++halfPoints;
++            plan(halfPoints);
+             for (const double c : extra)
+             {
+                 if (cancel != nullptr && cancel->load())
+@@ -702,6 +718,7 @@ namespace tee
+             po.speeds = result.speeds;
+             po.fields = {"valve.inPhaseTarget"};
+             PredictCurve autoC, mapC;
++            plan(2 * result.speeds.size());
+             if (!predictCurve(sim, autoB, po, autoC, error, cancel) || !predictCurve(sim, mapB, po, mapC, error, cancel)
+                 || !whole(autoC, result.speeds.size()) || !whole(mapC, result.speeds.size()))
+                 return false;
+@@ -719,6 +736,7 @@ namespace tee
+                 }
+             }
+         }
++        plan(0);
+         result.wallSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+         return true;
+     }
+@@ -1045,6 +1063,13 @@ namespace tee
+             return at;
+         };
+ 
++        // the points still to measure as now known, said before each phase (KnockBakeOptions::onPlan): every step at
++        // every speed at most (a lower step measures only the speeds still knocking above it)
++        const auto plan = [&](std::size_t points) {
++            if (options.onPlan)
++                options.onPlan(static_cast<int>(points));
++        };
++        plan(steps.size() * static_cast<std::size_t>(predict.points));
+         std::vector<double> active;   // the speeds still knocking at the step above
+         for (std::size_t k = 0; k < steps.size(); ++k)
+         {
+@@ -1061,6 +1086,7 @@ namespace tee
+             {
+                 if (active.empty())
+                     break;
++                plan(active.size() * (steps.size() - k));
+                 predict.speeds = active;
+                 predict.points = predict.coarse = static_cast<int>(active.size());
+             }
+@@ -1181,6 +1207,10 @@ namespace tee
+                     if (c.valid && c.retardMean > options.correctAbove
+                         && (c.corrections == 0 || c.residual >= options.knockLimit))
+                         again[static_cast<std::size_t>(c.step)].push_back(result.speeds[s2]);
++            std::size_t passPoints = 0;
++            for (const auto& speeds : again)
++                passPoints += speeds.size();
++            plan(passPoints);   // this pass's (a next one is said when it begins)
+             bool any = false;
+             for (std::size_t k = 0; k < steps.size(); ++k)
+             {
+@@ -1229,6 +1259,7 @@ namespace tee
+                                                     : (canApply ? false : c.retardMean > options.correctAbove);
+         // (a cell measured again whose last residual still knocks; a program without the table could not correct)
+         tabulate();
++        plan(0);
+ 
+         result.key = knockLimitKey(build, *sim);
+         result.wallSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+@@ -1299,16 +1330,17 @@ namespace tee
+             return out;
+         }
+ 
++        // Written outside the build's undo journal (Build::setValuesOutside): a table the owner never set is not
++        // theirs to undo, and the write leaves their redo as it was (the lead's ruling, 30 Nov, from B's measure: as
++        // a step of its own, undo took back the table and not the owner's edit, and each apply emptied redo)
+         bool applyFields(Build& build, const BakedFields& baked, std::string& error)
+         {
+-            build.beginGesture();
+             bool ok = true;
+             for (const auto& [path, values] : baked.fields)
+             {
+                 const int f = build.fieldOf(path);
+-                ok = ok && f >= 0 && build.setValues(f, values);
++                ok = ok && f >= 0 && build.setValuesOutside(f, values);
+             }
+-            build.endGesture();
+             if (!ok)
+                 error = "a baked table does not fit this program's fields";
+             return ok;
+@@ -1714,7 +1746,7 @@ namespace tee
+             }
+             else
+             {
+-                build.set(autoField, 1.0);
++                build.setValuesOutside(build.fieldOf(autoField), {1.0});   // the service's, not an undo step (above)
+                 aside = why;
+             }
+         };
+@@ -1915,8 +1947,7 @@ namespace tee
+         const std::lock_guard<std::mutex> lock(mutex_);
+         if (state_ != KnockBakeState::Baking && state_ != KnockBakeState::Checking)
+             return {};
+-        const int done = done_points_.load();
+-        return {done, std::max(done, total_points_.load())};
++        return {done_points_.load(), total_points_.load()};
+     }
+ 
+     void CalibrationBakeService::yieldTo(const PredictService& predict)
+@@ -2017,10 +2048,24 @@ namespace tee
+                 while (busy && !cancel_.load() && busy->load())
+                     std::this_thread::sleep_for(std::chrono::milliseconds(20));
+             };
++            // the stage's total as the bake says it before each phase: the points counted so far and those it will
++            // still measure (its corrections, a cam's later rows, known as each begins), so the count is never over
++            // it (it read "the cam 58 of 40": later phases' points counted against the first plan)
++            const auto onPlan = [this](int points) {
++                const std::lock_guard<std::mutex> guard(mutex_);
++                total_points_ = done_points_.load() + points;
++                ++revision_;
++            };
++            // the check set measured after a stage, its own points
++            const auto planCheck = [&](const std::vector<double>& speeds) {
++                onPlan(static_cast<int>(speeds.size()));
++            };
+             KnockBakeOptions spark = options_.spark;
+             spark.predict.onPoint = onPoint;
++            spark.onPlan = onPlan;
+             CamBakeOptions cam = options_.cam;
+             cam.predict.onPoint = onPoint;
++            cam.onPlan = onPlan;
+             const auto sparkPoints = [&](const Build& b) {
+                 const bool turbo = b.fieldOf("boost.kind") >= 0 && b.get("boost.kind") >= 1.0 && b.get("boost.kind") <= 3.0;
+                 return spark.speeds * (static_cast<int>(spark.pedals.size()) + (turbo ? spark.boostSteps : 0));
+@@ -2112,10 +2157,13 @@ namespace tee
+                 result.spark.stillKnocking = result.sparkMeasured.stillKnocking;
+                 result.spark.fieldsKey = fieldsKey;
+                 // its check set, measured now with it applied: what a later program is checked against
+-                if (!cache.empty() && options_.verifiedReuse
+-                    && !measureCheck(sim_, build, result.sparkMeasured.speeds, spark.predict, result.spark.check, error,
+-                                     &cancel_))
+-                    return false;
++                if (!cache.empty() && options_.verifiedReuse)
++                {
++                    planCheck(result.sparkMeasured.speeds);
++                    if (!measureCheck(sim_, build, result.sparkMeasured.speeds, spark.predict, result.spark.check, error,
++                                      &cancel_))
++                        return false;
++                }
+                 if (!cancel_.load())
+                     cacheWrite(cache, options_.cacheEntries, "spark", result.spark);
+                 return true;
+@@ -2143,10 +2191,13 @@ namespace tee
+                     return false;
+                 result.cam = capture(build, kCamFields, result.camMeasured.key);
+                 result.cam.fieldsKey = fieldsKey;
+-                if (!cache.empty() && options_.verifiedReuse
+-                    && !measureCheck(sim_, build, result.camMeasured.speeds, spark.predict, result.cam.check, error,
+-                                     &cancel_))
+-                    return false;
++                if (!cache.empty() && options_.verifiedReuse)
++                {
++                    planCheck(result.camMeasured.speeds);
++                    if (!measureCheck(sim_, build, result.camMeasured.speeds, spark.predict, result.cam.check, error,
++                                      &cancel_))
++                        return false;
++                }
+                 if (!cancel_.load())
+                     cacheWrite(cache, options_.cacheEntries, "cam", result.cam);
+                 return true;
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 87376420..624cc35e 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -317,6 +317,21 @@ namespace tee
+         return true;
+     }
+ 
++    bool Build::setValuesOutside(int field, std::vector<double> v)
++    {
++        if (field < 0 || static_cast<std::size_t>(field) >= values_.size() || values_[static_cast<std::size_t>(field)].empty()
++            || v.size() != values_[static_cast<std::size_t>(field)].size())
++            return false;
++        clampValues(fields_->all()[static_cast<std::size_t>(field)], v);
++        std::vector<double>& now = values_[static_cast<std::size_t>(field)];
++        if (now != v)
++        {
++            now = std::move(v);
++            send(field);
++        }
++        return true;
++    }
++
+     bool Build::setCurve(std::string_view path, const std::vector<double>& x, const std::vector<double>& y)
+     {
+         const int i = fieldOf(path);
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index 6e5c722c..45da5799 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -151,6 +151,63 @@ TEST_CASE("undo and redo go by gesture", "[build][undo]")
+     CHECK(b.get("engine.friction") == 0.2);
+ }
+ 
++// A write outside the journal (the calibration bake's tables; the lead's ruling, 30 Nov): no step, redo kept, nothing
++// joined to a gesture held open; the owner's edits undone and redone around it. Each case of the journal a bake meets:
++// after an edit; between an undo and its redo; while a knob is held; after a batch of the assistant's (one step).
++TEST_CASE("a write outside the undo journal is no step, keeps redo and joins no open gesture", "[build][undo]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    const int friction = b.fieldOf("engine.friction");
++    REQUIRE(friction >= 0);
++    // an edit, then the outside write: undo takes back the edit, the outside value stays
++    b.set("engine.redline", 700);
++    const std::uint64_t edit = b.undoStep();
++    REQUIRE(b.setValuesOutside(friction, {0.3}));
++    CHECK(b.get("engine.friction") == 0.3);
++    CHECK(b.undoStep() == edit);
++    CHECK_FALSE(b.canRedo());
++    REQUIRE(b.undo());
++    CHECK(b.get("engine.redline") != 700);
++    CHECK(b.get("engine.friction") == 0.3);
++    CHECK_FALSE(b.canUndo());
++    // between the undo and its redo: redo kept, and brings the edit back
++    REQUIRE(b.setValuesOutside(friction, {0.25}));
++    CHECK(b.canRedo());
++    CHECK(b.redoStep() == edit);
++    REQUIRE(b.redo());
++    CHECK(b.get("engine.redline") == 700);
++    CHECK(b.get("engine.friction") == 0.25);
++    // a knob held while the outside write lands: the gesture is the knob's alone
++    b.beginGesture();
++    b.set("engine.idle", 90);
++    REQUIRE(b.setValuesOutside(friction, {0.2}));
++    b.set("engine.idle", 95);
++    b.endGesture();
++    const std::uint64_t knob = b.undoStep();
++    CHECK(knob != edit);
++    REQUIRE(b.undo());
++    CHECK(b.get("engine.idle") == 80);
++    CHECK(b.get("engine.friction") == 0.2);
++    CHECK(b.undoStep() == edit);
++    REQUIRE(b.redo());
++    CHECK(b.get("engine.idle") == 95);
++    // a batch of the assistant's (one gesture, one step), then the outside write: its card's Undo still on top
++    b.beginGesture();
++    b.set("engine.idle", 85);
++    b.set("engine.redline", 720);
++    b.endGesture();
++    const std::uint64_t batch = b.undoStep();
++    REQUIRE(b.setValuesOutside(friction, {0.15}));
++    CHECK(b.undoStep() == batch);
++    REQUIRE(b.undo());
++    CHECK(b.get("engine.idle") == 95);
++    CHECK(b.get("engine.redline") == 700);
++    // a value refused as setValues refuses it (another count, a field out of range)
++    CHECK_FALSE(b.setValuesOutside(friction, {0.1, 0.2}));
++    CHECK_FALSE(b.setValuesOutside(-1, {0.1}));
++}
++
+ TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")
+ {
+     const auto sim = standinSim();
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 5f18be61..c9c5540d 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -369,9 +369,23 @@ namespace
+     options.predict.from = 209.44;
+     options.predict.to = 628.32;
+     options.predict.points = options.predict.coarse = speeds;
++    // its count against its plan (onPlan, said before each phase: the grid, the rows between rows, the half steps, the
++    // acceptance): a point never over what was said (the owner's app read "the cam 58 of 40")
++    std::atomic<int> done{0}, planned{0}, overs{0}, plans{0};
++    options.onPlan = [&](int more) {
++        planned = done.load() + more;
++        ++plans;
++    };
++    options.predict.onPoint = [&] {
++        if (++done > planned.load())
++            ++overs;
++    };
+     CamBakeResult r;
+     REQUIRE(bakeIntakeCam(sim, build, options, r, error));
+     INFO(error);
++    CHECK(overs.load() == 0);
++    CHECK(plans.load() >= 3);   // the grid, the half steps, the acceptance at least
++    CHECK(planned.load() == done.load());   // said at the end: nothing more
+     const int cells = static_cast<int>(std::lround(50.0 / step)) + 1;
+     REQUIRE(r.advances.size() >= static_cast<std::size_t>(cells));   // the grid's cells, and the half steps beside each best
+     for (int k = 0; k < cells; ++k)
+-- 
+2.43.0
+

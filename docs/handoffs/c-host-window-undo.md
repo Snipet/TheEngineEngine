@@ -158,5 +158,8 @@ What they showed:
   dropped, the service case fails.
 - Not run: the default tier, the nightly, the byte-identical bakes, and B's app case on the cure.
 
-C can post 8fca32ce and 041cef51 as a patch file under docs/handoffs/patches/ when the lead says. Otherwise the page
-above is enough to write them again.
+**The patch (posted on the lead's word, 02:31):** docs/handoffs/patches/c-bake-undo.patch, the two commits (8fca32ce,
+then 041cef51) by `git format-patch`, on becdac27; `git am` it there or on a later tip (it touches host/ and
+tests/host only). sha256 `5dcd66af9da815a28d6d7ba779b6c34096ee3d475a4b289e02b0c5385178bb34`.
+
+tier, nightly and byte-identical bakes NOT run.
