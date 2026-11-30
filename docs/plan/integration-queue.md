@@ -3080,6 +3080,31 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Nov 01:48 UTC, lead: THE ENGINE CARD IS RED ON WINDOWS (one case of card A's); `main` stays at 232204df; a gap in what the runs cover.**
+
+- **`main` = 232204df; its own run 46334947898 green on all three**, artifacts up: the build the owner is pointed at.
+- **Run 46334462546 on 68616795 (the engine card): Linux and macOS green, Windows 616 of 617.** `assistant.sim`,
+  "engine never presses against the owner ... a start that cranks and never catches" (ToolsTest.cpp:1045): :1051,
+  :1052, :1053 fail, the call answering "timed out before the app took it: nothing was done" in place of "did not
+  start within 10 s". Card A finds which it is: the case's rig starved on a slow runner, or a job sitting behind
+  another job's wait (then a product fault). Nothing is re-run. The engine card and U1's hidden-keys tip above it
+  (98251809, running) do not move `main` until it is mended and green.
+- **X-084 (B's `b-x084.patch` bf7c2e1a, accepted):** `shell.window.twostage`'s script is made at configure time from
+  its builds' own stage speeds (it wanted a figure the build no longer has, and stages 0 where first.json now has
+  two). B's app-on tree: `shell.*` with the nightly ones 37 of 37.
+- **A GAP IN COVERAGE, read by the lead in tests/shell/CMakeLists.txt:** the block at :162
+  (`if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")`) registers `shell.window.*` (ten tests) and
+  `shell.probe.*`; CI's test tree has the application off and its application tree has the tests off, so NO run
+  executes them. (`shell.app.cases` is outside that block and runs in all three jobs: B's first answer said
+  otherwise; corrected.) The steward proposes, with B, where they run (the Linux fast job and the soak, an app-on
+  test tree under Xvfb and lavapipe) and what it costs.
+- **A finding to be measured (B, by the code so far):** the bake's write is an undo step of its own
+  (`host/src/Bake.cpp:1304-1311`); Ctrl+Z after a bake would take the tables back, the bake apply them again as a
+  fresh step, and the redo be gone: the owner could not undo past a bake to their own edit. In `host/` (gated). B
+  measures it in a case before it is called a fact.
+- **Card A's wait/notes/words patch (0.2.6)** waits on its own question: one unexplained failure of the notes case
+  in five runs; 200 runs alone and 50 beside the set are running.
+
 **30 Nov 01:27 UTC, lead: `main` IS AT 232204df (the chat-close fix); the engine card is up; rulings.**
 
 - **`main`'s own run on d408fc02 (46330374493): green on all three** (Linux 01:12:27, Windows 01:13:48, macOS
