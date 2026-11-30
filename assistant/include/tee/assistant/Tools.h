@@ -70,10 +70,14 @@ namespace tee::assistant
         std::size_t turnBytes = 256 * 1024;       // a turn's results in all
         std::size_t batchChanges = kBatchChanges;   // changes in one set_fields (ToolTable.h)
         double engineSeconds = 10.0;      // the engine tool's wait for the engine to start or stop (real time)
+        double settleSeconds = 20.0;      // get_status's longest wait_seconds (real time)
     };
 
     // The app's start key, as the engine tool presses it (B's Controls: the Driver's Source::assistant). All five on the
     // frame's thread, inside a job, and none blocks. An empty `press`: no engine in this app (the others are then empty).
+    // How U1's waitingOn() words begin while the window does not tick: waiting does not help then.
+    inline constexpr const char* kMinimisedWords = "the window is minimised";
+
     struct EngineHands
     {
         // A press of the start key as the assistant's own source: a tap to start, held for the stop's hold to stop; the

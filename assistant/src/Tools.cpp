@@ -451,10 +451,14 @@ namespace tee::assistant
 
     // ---- reading -----------------------------------------------------------------------------------------------------
 
-    Result Tools::status(const json&, const std::atomic<bool>* cancel)
+    Result Tools::status(const json& a, const std::atomic<bool>* cancel)
     {
+        // wait_seconds: answer once the app has settled, or at that many seconds (real time), whichever is first; at
+        // once while the window is minimised, where waiting does not help
+        const double wait = std::clamp(a.value("wait_seconds", 0.0), 0.0, host_.limits.settleSeconds);
+        auto since = std::make_shared<double>(-1.0);
         return job(
-            [this]() -> std::optional<Reply> {
+            [this, wait, since]() -> std::optional<Reply> {
                 const Build& build = host_.document.build();
                 json s = {{"build", build.name}, {"unsavedChanges", host_.document.dirty()}};
                 if (host_.waitingOn)
@@ -462,6 +466,14 @@ namespace tee::assistant
                     // whether the app has caught up with the last change (its bake, its predicted curve), and if not what
                     // it waits on
                     const std::string waiting = host_.waitingOn();
+                    const double now = this->now();
+                    if (*since < 0.0)
+                        *since = now;
+                    if (!waiting.empty() && wait > 0.0 && now - *since < wait
+                        && waiting.rfind(kMinimisedWords, 0) != 0)
+                        return std::nullopt;   // not yet: the frame goes on, and this looks again next frame
+                    if (wait > 0.0)
+                        s["waited"] = std::round((now - *since) * 10.0) / 10.0;
                     s["settled"] = waiting.empty();
                     if (!waiting.empty())
                         s["waitingOn"] = waiting;
@@ -498,7 +510,7 @@ namespace tee::assistant
                 s["units"] = "SI: rotation in rad/s, pressure in Pa absolute, temperature in K, speed in m/s";
                 return Reply::of(s);
             },
-            cancel);
+            cancel, wait + host_.limits.jobSeconds);
     }
 
     Result Tools::describe(const json& a, const std::atomic<bool>* cancel)

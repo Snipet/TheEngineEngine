@@ -334,6 +334,8 @@ TEST_CASE("assistant: every tool ends inside the MCP client's 60 s, and the brid
     CHECK(l.jobSeconds + l.predictSeconds < wire::kCallSeconds);
     INFO("engine: a job's wait and the start or the stop");
     CHECK(l.jobSeconds + l.engineSeconds < wire::kCallSeconds);
+    INFO("get_status with wait_seconds: a job and the longest wait");
+    CHECK(l.jobSeconds + l.settleSeconds < wire::kCallSeconds);
 }
 
 TEST_CASE("assistant: save-as refuses a name that is already a build's, and overwrites nothing", "[assistant][sharedsim]")
@@ -1182,4 +1184,51 @@ TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says
     CHECK(r.value["error"] == "the prediction took too long and was stopped");
     CHECK(took < 30.0);                       // stopped, not run to its end (a point at most past the bound)
     CHECK_FALSE(rig.tools->curveRunning());
+}
+
+TEST_CASE("assistant: get_status waits for the app to settle when asked, at most its seconds, and not while minimised",
+          "[assistant][sharedsim]")
+{
+    long settlesAt = 0;            // the frame at which the frame's work is done
+    std::string words = "the bake (Baking the cam 3 of 56)";
+    Rig* at = nullptr;
+    Rig rig("settle-wait", {}, {}, {}, [&] { return at != nullptr && at->frames >= settlesAt ? std::string() : words; });
+    at = &rig;
+
+    SECTION("settles while it waits: answered settled, before its time")
+    {
+        settlesAt = rig.frames + 90;   // 1.5 s of the rig's clock
+        const Result r = rig.call("get_status", {{"wait_seconds", 10}});
+        INFO(r.text());
+        CHECK(r.value["settled"] == true);
+        CHECK(r.value["waited"].get<double>() > 1.0);
+        CHECK(r.value["waited"].get<double>() < 3.0);
+    }
+    SECTION("never settles: answered at its seconds, still waiting, in the frame's words")
+    {
+        settlesAt = rig.frames + 1000000;
+        const Result r = rig.call("get_status", {{"wait_seconds", 0.5}});
+        INFO(r.text());
+        CHECK(r.value["settled"] == false);
+        CHECK(r.value["waitingOn"] == words);
+        CHECK(r.value["waited"].get<double>() >= 0.5);
+        CHECK(r.value["waited"].get<double>() < 1.0);
+    }
+    SECTION("minimised: answered at once, since waiting does not help")
+    {
+        settlesAt = rig.frames + 1000000;
+        words = "the window is minimised: the bake is asked for and taken in only while the window is shown (Baking)";
+        const Result r = rig.call("get_status", {{"wait_seconds", 20}});
+        INFO(r.text());
+        CHECK(r.value["settled"] == false);
+        CHECK(r.value["waited"].get<double>() < 0.1);
+    }
+    SECTION("no wait asked: answered at once, as before")
+    {
+        settlesAt = rig.frames + 1000000;
+        const Result r = rig.call("get_status");
+        CHECK(r.value["settled"] == false);
+        CHECK_FALSE(r.value.contains("waited"));
+        CHECK(rig.call("get_status", {{"wait_seconds", "soon"}}).isError);   // a number, or nothing
+    }
 }

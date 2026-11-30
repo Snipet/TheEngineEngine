@@ -37,9 +37,15 @@ namespace tee::assistant
             {"get_status", "Status",
              "The build open in the app (its name, whether it has unsaved changes), what the engine is doing (\"starting\", "
              "\"running\" with its rpm, \"stopping\" or \"stopped\"), and a snapshot of its gauges in SI units. `settled` says whether the app has caught up with the last change "
-             "(its bake, its predicted curve); when it is false, `waitingOn` says on what: call again in a few seconds, "
-             "unless it begins \"the window is minimised\" (then waiting does not help).",
-             none, true},
+             "(its bake, its predicted curve); when it is false, `waitingOn` says on what. To wait for it, give "
+             "wait_seconds: the answer comes once it has settled or at that many seconds, whichever is first (at once "
+             "when the words begin \"the window is minimised\": waiting does not help then).",
+             object({{"wait_seconds",
+                      {{"type", "number"},
+                       {"minimum", 0},
+                       {"maximum", 20},
+                       {"description", "Wait at most this many seconds for the app to settle (0 to 20; 0, or none, at once)"}}}}),
+             true},
             {"describe_field", "Describe a field",
              "One field of the build: its label, help, unit or quantity, range or choices, default and value. Paths as "
              "get_build gives them, such as \"engine.bore\".",
