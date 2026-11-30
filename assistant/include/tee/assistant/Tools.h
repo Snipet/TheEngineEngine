@@ -82,7 +82,7 @@ namespace tee::assistant
         std::function<std::uint64_t(bool start, std::string& why)> press;
         std::function<void(std::uint64_t token)> release;          // idempotent: twice, after done or taken, or 0
         std::function<std::string(std::uint64_t token)> outcome;   // "pressing", "done", "taken" (the owner took the key)
-        std::function<std::string()> state;                         // "starting", "running", "stopped"
+        std::function<std::string()> state;                         // "starting", "running", "stopping", "stopped"
         std::function<double()> rpm;                                // NaN when not running
     };
 

@@ -35,8 +35,8 @@ namespace tee::assistant
                                              "(\"v8\", \"archetypes/flat-plane-v8-45\"); letter case does not matter"}};
         return {
             {"get_status", "Status",
-             "The build open in the app (its name, whether it has unsaved changes), whether the engine plays, and a "
-             "snapshot of its gauges in SI units. `settled` says whether the app has caught up with the last change "
+             "The build open in the app (its name, whether it has unsaved changes), what the engine is doing (\"starting\", "
+             "\"running\" with its rpm, \"stopping\" or \"stopped\"), and a snapshot of its gauges in SI units. `settled` says whether the app has caught up with the last change "
              "(its bake, its predicted curve); when it is false, `waitingOn` says on what: call again in a few seconds, "
              "unless it begins \"the window is minimised\" (then waiting does not help).",
              none, true},
@@ -105,7 +105,8 @@ namespace tee::assistant
              "and run_dyno measure a private copy and need no running engine, so a measurement is not by itself a "
              "reason to start it. Answers within 10 seconds with what the engine is doing then. While the owner holds "
              "the key Claude's press is not made, and if the owner presses it meanwhile Claude's is let go. Nothing is "
-             "pressed while the app's window is minimised (its engine does not run then).",
+             "pressed while the app's window is minimised (its engine does not run then). While the engine is starting or "
+             "stopping, another call presses nothing and says why (Claude's press still down, or already on its way).",
              object({{"action", {{"type", "string"}, {"enum", {"start", "stop"}}}}}, {"action"}), false},
         };
     }

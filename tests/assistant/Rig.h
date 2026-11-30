@@ -61,16 +61,23 @@ namespace tee::test
         {
             EngineHands h;
             h.press = [this](bool start, std::string& why) -> std::uint64_t {
+                // the real key's refusals, in its order (B's Controls::assistantPress)
                 if (!refuse.empty())
-                {
                     why = refuse;
+                else if (down != 0)
+                    why = "Claude's press of the start key is still down";
+                else if (now == "starting" || now == "stopping")
+                    why = "already " + now;
+                else if (start && now == "running")
+                    why = "already running";
+                else if (!start && now == "stopped")
+                    why = "already stopped";
+                if (!why.empty())
                     return 0;
-                }
                 ++presses;
                 down = next++;
                 target = start ? "running" : "stopped";
-                if (start)
-                    now = "starting";
+                now = start ? "starting" : "stopping";   // a stop's hold on a turning engine is not a crank
                 polls = 0;
                 if (onPress)
                     onPress();
@@ -94,7 +101,7 @@ namespace tee::test
                 }
                 return now;
             };
-            h.rpm = [this]() { return now == "running" ? 812.4 : std::nan(""); };
+            h.rpm = [this]() { return now == "running" || now == "stopping" ? 812.4 : std::nan(""); };
             return h;
         }
     };

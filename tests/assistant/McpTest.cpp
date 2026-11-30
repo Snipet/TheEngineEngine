@@ -1236,6 +1236,20 @@ TEST_CASE("assistant: Claude Desktop's engine call: a start or stop made is a ca
     REQUIRE(cards.size() == 2);
     CHECK(cards[1].summary == "stopped the engine");
     CHECK(key.released.size() == 2);
+
+    // a card says what happened: none for a start that did not start, none when the owner took the key
+    key.starts = false;
+    const json failed = bridge.ask(&app.rig, 5, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
+    CHECK(failed["result"]["isError"] == true);
+    CHECK(app.cards.list().size() == 2);
+    key.now = "stopped";
+    key.target.clear();
+    key.starts = true;
+    key.owner = true;
+    key.settle = 1000000;
+    const json taken = bridge.ask(&app.rig, 6, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
+    CHECK(toolResult(taken)["taken"] == true);
+    CHECK(app.cards.list().size() == 2);
 }
 
 #endif

@@ -476,7 +476,7 @@ namespace tee::assistant
                 s["engine"] = "playing";
                 if (host_.engine.state)
                 {
-                    // the start key's own word for it: "starting", "running" or "stopped", with its speed when it runs
+                    // the start key's own word for it: "starting", "running", "stopping" or "stopped", with its speed when it runs
                     s["engine"] = host_.engine.state();
                     const double rpm = host_.engine.rpm ? host_.engine.rpm() : std::nan("");
                     if (s["engine"] == "running" && std::isfinite(rpm))
@@ -908,18 +908,22 @@ namespace tee::assistant
                 const std::uint64_t token = p->token.load();
                 if (token == 0)
                 {
-                    // already where it was asked to go (or on its way): words, and no press
-                    if (start && (state == "running" || state == "starting"))
-                        return Reply::of(said(state, {{"pressed", false},
-                                                      {"note", state == "running" ? "already running: nothing was pressed"
-                                                                                  : "already starting: nothing was pressed"}}));
+                    // already where it was asked to go: words, and no press. On its way ("starting", "stopping"), the key
+                    // says whose press it is: Claude's still down, or the engine already going there
+                    if (start && state == "running")
+                        return Reply::of(said(state, {{"pressed", false}, {"note", "already running: nothing was pressed"}}));
                     if (!start && state == "stopped")
                         return Reply::of(said(state, {{"pressed", false}, {"note", "already stopped: nothing was pressed"}}));
                     std::string why;
                     const std::uint64_t t = e.press(start, why);
                     if (t == 0)
+                    {
+                        // "already starting" and the like are answers: nothing to press; any other refusal is an error
+                        if (why.rfind("already", 0) == 0)
+                            return Reply::of(said(state, {{"pressed", false}, {"note", why + ": nothing was pressed"}}));
                         return Reply::failed(why.empty() ? std::string("the start key could not be pressed") : why,
                                              said(state, {{"pressed", false}}));
+                    }
                     p->token = t;
                     p->since = this->now();
                     return std::nullopt;

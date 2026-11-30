@@ -1069,6 +1069,45 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
     }
 }
 
+TEST_CASE("assistant: while Claude's press is down, the state says which (starting, stopping) and a second call presses nothing",
+          "[assistant][sharedsim]")
+{
+    FakeKey key;
+    Rig rig("engine-held", {}, {}, key.hands());
+    key.settle = 1000000;   // the press stays down: as when the call that made it was given up on, its release behind
+
+    SECTION("a stop's hold on a running engine is \"stopping\", never \"starting\"")
+    {
+        key.now = "stopping";
+        key.target = "stopped";
+        key.down = 7;
+        const Result status = rig.call("get_status");
+        INFO(status.text());
+        CHECK(status.value["engine"] == "stopping");
+        for (const char* action : {"stop", "start"})
+        {
+            const Result r = engineCall(rig, action);
+            INFO(action << ": " << r.text());
+            CHECK(r.isError);
+            CHECK(r.text().find("Claude's press of the start key is still down") != std::string::npos);
+            CHECK(r.value["engine"] == "stopping");
+        }
+    }
+    SECTION("a start's tap down is \"starting\", and a second start says Claude's press is down, not \"already\"")
+    {
+        key.now = "starting";
+        key.target = "running";
+        key.down = 7;
+        CHECK(rig.call("get_status").value["engine"] == "starting");
+        const Result r = engineCall(rig, "start");
+        INFO(r.text());
+        CHECK(r.isError);
+        CHECK(r.text().find("Claude's press of the start key is still down") != std::string::npos);
+    }
+    CHECK(key.presses == 0);
+    CHECK(key.released.empty());   // not Claude's to let go: the call that made it does
+}
+
 TEST_CASE("assistant: engine in an app with no start key answers so, and get_status keeps its words",
           "[assistant][sharedsim]")
 {
