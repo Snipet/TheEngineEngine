@@ -96,6 +96,18 @@ nightly near the bound", which were both refused.
     run 46190870701, the reference runner.
   - To read the gauge from a run's LastTest.log (tests-linux-x64-soak), take the "Test time =" line that follows
     "Testing: host.sim.nightly".
+  - The runners come in classes, and each class gives its own gauge. The soak job's bench step ("The bench,
+    quickly (the soak's runner)") prints the CPU on its "Machine:" line:
+
+    | CPU (the bench's "Machine:" line) | gauge | runs |
+    |---|---|---|
+    | Intel Xeon 6975P-C | 620.57 s | 46190870701 |
+    | AMD EPYC 9V74 | 829.89 s | 46261040820 |
+    | AMD EPYC 7763 | 1136.72 s, 1138.79 s | 46233999457, 46316180618 |
+
+  - The bench's CPU line names the class a run drew. It cannot stand in for the gauge, because the bench
+    understates the spread: v8 free-revs at 1657, 1983 and 2262 ns is x1.20 and x1.37, where the gauge is x1.34
+    and x1.83. Scale by the gauge, and record the CPU beside it.
 - **The reference wall for the ruled judge is 4860 s, scaled.** The two soaks of f4788590 give it:
 
   | run | tree | job wall | gauge | runner vs reference | scaled wall |
