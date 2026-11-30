@@ -188,6 +188,8 @@ namespace tee::app
                                         [this] { return dyno.revision(); },
                                         [this] { const ui::ServiceDyno* s = dyno.service();
                                                  return s != nullptr && s->predictor().busy(); } });
+                    // a build dirty only from the bake's own write is clean (the lead's ruling, 30 Nov)
+                    bake.wrote = [this](std::uint64_t before, std::uint64_t after) { file.absorbBake(before, after); };
                 }
                 ui::BuildDoc doc;
                 ui::Units units;

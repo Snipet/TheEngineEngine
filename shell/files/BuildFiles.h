@@ -83,6 +83,11 @@ namespace tee::files
         bool dirty() const;
         // What dirty() compares with is the build as it is now (after a load the application makes itself).
         void markClean();
+        // The bake's own write of its tables (the build's hash `before` it, `after` it): a build that had nothing unsaved
+        // (its hash, name, notes and fields' sources as marked) stays clean, the tables a reload bakes again (the lead's
+        // ruling, 30 Nov: a build dirty only from the bake is clean); one with the owner's unsaved changes stays dirty
+        // and the tables ride with its next save.
+        void absorbBake(std::uint64_t before, std::uint64_t after);
 
         // Every field to its default, no file, clean (one undo step, as Build::reset).
         void makeNew();

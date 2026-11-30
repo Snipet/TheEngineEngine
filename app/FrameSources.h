@@ -106,6 +106,8 @@ namespace tee::app
         std::string state() const;
         ui::BakeStatus status() const;   // the same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting
         std::vector<std::vector<bool>> stillKnocking() const;
+        // Told of the bake's own writes into the build (ServiceBake::wrote), whichever program's bake made them.
+        std::function<void(std::uint64_t before, std::uint64_t after)> wrote;
 
     private:
         player::SimAdapter& player_;

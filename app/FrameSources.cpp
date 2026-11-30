@@ -76,6 +76,10 @@ namespace tee::app
                 options.cacheDirectory = cache_;
                 options.idleScenarios = scenarios_;     // C's verified reuse: a cached cam map checked on a warm idle
                 inner_ = std::make_unique<ui::ServiceBake>(now, player_.build(), options);
+                inner_->wrote = [this](std::uint64_t before, std::uint64_t after) {
+                    if (wrote)
+                        wrote(before, after);
+                };
                 made_ = std::move(now);
                 yieldedTo_ = nullptr;
             }

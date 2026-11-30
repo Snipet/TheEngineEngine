@@ -264,6 +264,15 @@ namespace tee::files
         clean_ = now();
     }
 
+    void BuildFile::absorbBake(std::uint64_t before, std::uint64_t after)
+    {
+        // clean just before the write: the name, the notes and the fields' sources as they were too (the bake writes
+        // none of them; the mark carries all four since c-sources-shell-mark)
+        if (clean_.hash == before && build_.name == clean_.name && build_.notes == clean_.notes
+            && build_.sourcesText() == clean_.sources)
+            clean_.hash = after;
+    }
+
     void BuildFile::makeNew()
     {
         build_.reset(BuildPart::Whole);

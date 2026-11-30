@@ -23,6 +23,7 @@
 #include "tee/Predict.h"
 #include "tee/SimHost.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -130,6 +131,10 @@ namespace tee::ui
         int stillKnockingCells() const { return bakes_.stillKnockingCells(); }
         std::string error() const;
         std::uint64_t revision() const noexcept { return bakes_.revision() + applied_; }   // moves with each point too
+        // Told of each of the bake's own writes into the build (its tables applied; a stale table set aside as it is
+        // considered): the build's hash before it and after it (the document keeps a build dirty only from the bake
+        // clean: files::BuildFile::absorbBake). UI thread.
+        std::function<void(std::uint64_t before, std::uint64_t after)> wrote;
 
     private:
         std::shared_ptr<tee::Sim> sim_;

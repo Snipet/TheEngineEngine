@@ -270,8 +270,11 @@ namespace tee::ui
         if (first_ || build_.hash() != seen_)
         {
             first_ = false;
+            const std::uint64_t considered = build_.hash();
             bakes_.consider(build_);
             seen_ = build_.hash();
+            if (seen_ != considered && wrote)
+                wrote(considered, seen_);   // its own write too (a stale table set aside)
         }
         // What finished, applied while still the build's (the cam, then the spark: the service keeps the order).
         std::string error;
@@ -288,6 +291,8 @@ namespace tee::ui
             // found in a real run on first.json), and these writes are not taken for an edit to bake for.
             bakes_.consider(build_);
             seen_ = build_.hash();
+            if (wrote)
+                wrote(before, seen_);
         }
     }
 
