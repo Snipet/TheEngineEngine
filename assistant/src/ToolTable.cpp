@@ -57,7 +57,8 @@ namespace tee::assistant
             {"list_builds", "List the builds",
              "The whole builds in the app's library, as its GARAGE lists them: the shipped ones (those in a folder, "
              "such as the archetypes, named with it: \"archetypes/flat-plane-v8-45\") and the owner's own, with their "
-             "layout, displacement (m^3) and boost. Parts (cams, exhausts) are not builds and are not listed.",
+             "layout, displacement (m^3) and boost, and the first line of the owner's builds' notes. Parts (cams, exhausts) "
+             "are not builds and are not listed.",
              none, true},
             {"set_fields", "Change fields",
              std::string("Sets fields of the open build, all or none: one undo step in the app. Each number within the "
@@ -83,8 +84,13 @@ namespace tee::assistant
              object({{"name", listed}}, {"name"}), false},
             {"save_build_as", "Save as a new build",
              "Saves the open build in the owner's library under a new name. A name that is already a build's is refused: "
-             "nothing is overwritten.",
-             object({{"name", name}}, {"name"}), false},
+             "nothing is overwritten. `notes` (optional) are saved with it in place of the open build's own: say what it "
+             "is and where its figures come from (a source, measured or assumed); without them the open build's notes "
+             "are kept.",
+             object({{"name", name},
+                     {"notes", {{"type", "string"}, {"maxLength", 2000}, {"description", "The build's notes: plain text, lines allowed"}}}},
+                    {"name"}),
+             false},
             {"predict_curve", "Predict the torque curve",
              "The open build's predicted full-load torque and power against engine speed, made on a private copy (the "
              "engine playing in the app is not touched). Takes some seconds.",

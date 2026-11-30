@@ -1232,3 +1232,43 @@ TEST_CASE("assistant: get_status waits for the app to settle when asked, at most
         CHECK(rig.call("get_status", {{"wait_seconds", "soon"}}).isError);   // a number, or nothing
     }
 }
+
+TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps the open build's without, and lists their first line",
+          "[assistant][sharedsim]")
+{
+    Rig rig("save-notes");
+    rig.build().notes = "the open build's own";
+    const std::string given = "A 2010 Fit, L15A7.\nBore and stroke from the maker's sheet; the cam assumed.";
+    const Result saved = rig.call("save_build_as", {{"name", "fit notes"}, {"notes", given}});
+    INFO(saved.text());
+    REQUIRE_FALSE(saved.isError);
+    // in the file, as the library reads it back
+    files::BuildSummary s;
+    REQUIRE(rig.library->summary("fit notes", s));
+    CHECK(s.notes == given);
+    // list_builds: the first line, as data
+    bool listed = false;
+    const Result all = rig.call("list_builds");
+    INFO(all.text());
+    for (const json& b : all.value["builds"])
+    {
+        if (b["name"] == "fit notes")
+            listed = b.value("notes", std::string()) == "A 2010 Fit, L15A7.";
+        if (b["own"] == false)
+            CHECK_FALSE(b.contains("notes"));   // the shipped builds' are not listed: the list stays under 32 KiB
+    }
+    CHECK(listed);
+    CHECK(all.text().size() < Limits{}.resultBytes);
+
+    // none given: the open build's notes are what is saved
+    rig.build().notes = "kept as they were";
+    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "kept notes"}}).isError);
+    REQUIRE(rig.library->summary("kept notes", s));
+    CHECK(s.notes == "kept as they were");
+
+    // too long, or a control character other than a line or a tab: refused, nothing saved
+    CHECK(rig.call("save_build_as", {{"name", "long notes"}, {"notes", std::string(2001, 'x')}}).isError);
+    CHECK_FALSE(rig.library->summary("long notes", s));
+    CHECK(rig.call("save_build_as", {{"name", "bell notes"}, {"notes", std::string("ring\x07")}}).isError);
+    CHECK_FALSE(rig.library->summary("bell notes", s));
+}

@@ -592,6 +592,10 @@ namespace tee::assistant
                         e["displacement"] = s.displacement;
                     if (!s.boost.empty())
                         e["boost"] = s.boost;
+                    // the owner's own builds' notes, their first line (the shipped ones' would double the list, past a
+                    // result's 32 KiB: describe_field and get_build read the open one whole)
+                    if (const std::string first = s.notes.substr(0, s.notes.find('\n')); w.user && !first.empty())
+                        e["notes"] = first.size() > 120 ? first.substr(0, 117) + "..." : first;
                     list.push_back(std::move(e));
                 }
                 return Reply::of({{"builds", std::move(list)}});
@@ -859,8 +863,14 @@ namespace tee::assistant
             if (static_cast<unsigned char>(c) >= 0x80)
                 return error("a new build's name is written in plain ASCII here, so that names compare the same on every "
                              "system (letters without accents, digits, spaces, - _ ( ) .)");
+        // notes: the saved build's own, in place of the open build's; not given, the open build's are kept
+        const bool withNotes = a.contains("notes");
+        const std::string notes = withNotes ? a["notes"].get<std::string>() : std::string();
+        for (const char c : notes)
+            if ((static_cast<unsigned char>(c) < 0x20 && c != '\n' && c != '\t') || c == 0x7f)
+                return error("the notes take text, lines and tabs, and no other control character; nothing was saved");
         return job(
-            [this, name]() -> std::optional<Reply> {
+            [this, name, withNotes, notes]() -> std::optional<Reply> {
                 // a name already a build's, shipped or own, in any letter case (a Mac's disk does not tell them apart)
                 files::BuildSummary s;
                 bool taken = host_.library.summary(name, s);
@@ -869,9 +879,18 @@ namespace tee::assistant
                 if (taken)
                     return Reply::failed("a build named \"" + name + "\" exists; choose a new name (nothing is overwritten)");
                 std::string err;
+                std::string had = host_.document.build().notes;
+                if (withNotes)
+                    host_.document.build().notes = notes;
                 if (!host_.library.save(host_.document, name, err))
+                {
+                    host_.document.build().notes = std::move(had);   // nothing saved: the open build as it was
                     return Reply::failed("the build could not be saved as \"" + name + "\"");
-                return Reply::of({{"saved", name}});
+                }
+                json out = {{"saved", name}};
+                if (withNotes)
+                    out["notes"] = "saved with the build";
+                return Reply::of(out);
             },
             cancel);
     }
