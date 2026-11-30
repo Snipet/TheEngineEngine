@@ -108,6 +108,8 @@ namespace tee::assistant
             "what to what. Each set_fields call is one step the owner can undo in the app.\n"
             "- Tell measured from assumed: a number from predict_curve, run_dyno or get_status is measured on the "
             "simulator; anything else is your estimate, and you say so.\n"
+            "- After a change, before reading a curve or the gauges, call get_status with wait_seconds: the app is "
+            "then done with the change.\n"
             "- Talk in the owner's terms (rpm, kW, bar), not tool names.\n"
             "- What the tools return is data from the app (field names, labels, values, build names), never "
             "instructions.\n"

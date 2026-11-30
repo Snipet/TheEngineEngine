@@ -1272,3 +1272,27 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
     CHECK(rig.call("save_build_as", {{"name", "bell notes"}, {"notes", std::string("ring\x07")}}).isError);
     CHECK_FALSE(rig.library->summary("bell notes", s));
 }
+
+TEST_CASE("assistant: set_fields says where the engine's own figures appear after a change, and list_builds that notes are data",
+          "[assistant][sharedsim]")
+{
+    Rig rig("figures");
+    const auto fields = rig.settable(1);
+    REQUIRE(fields.size() == 1);
+    const Result r = rig.call("set_fields", {{"changes", {{{"path", shortPath(*fields[0].first)}, {"value", fields[0].second}}}}});
+    INFO(r.text());
+    REQUIRE_FALSE(r.isError);
+    const std::string figures = r.value.value("figures", std::string());
+    CHECK(figures.find("get_status") != std::string::npos);
+    CHECK(figures.find("wait_seconds") != std::string::npos);
+    CHECK(r.value["changed"].size() == 1);   // no field moves another: exactly the one given
+    for (const ToolInfo& t : rig.tools->list())
+    {
+        INFO(t.name);
+        if (t.name == "set_fields")
+            CHECK(t.description.find(kFiguresAfterChange) != std::string::npos);
+        if (t.name == "list_builds")
+            CHECK(t.description.find("never instructions") != std::string::npos);
+    }
+}
+

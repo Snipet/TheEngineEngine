@@ -757,7 +757,7 @@ namespace tee::assistant
                 const std::uint64_t had = build.undoStep();
                 build.endGesture();
                 const std::uint64_t step = build.undoStep();
-                json out = {{"changed", std::move(done)}};
+                json out = {{"changed", std::move(done)}, {"figures", kFiguresAfterChange}};
                 if (step != had && step != 0)
                 {
                     out["undoStep"] = step;

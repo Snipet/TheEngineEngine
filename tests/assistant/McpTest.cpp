@@ -381,6 +381,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
         const std::string said = init["result"].value("instructions", std::string());
         INFO(said);
         CHECK(said.find("Undo") != std::string::npos);
+        CHECK(said.find("get_status with wait_seconds") != std::string::npos);   // when to wait, said once
         // as a word ("card", "cards", "Card"), not as letters inside one ("discards")
         const auto letter = [](char ch) { return std::isalpha(static_cast<unsigned char>(ch)) != 0; };
         std::string lower = said;

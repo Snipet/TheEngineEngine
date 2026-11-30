@@ -26,6 +26,14 @@ namespace tee::assistant
     // owner's report of 29 Nov: an agent converted millimetres to inches by hand because the app showed inches).
     // Said in set_fields' description and in tee-mcp's instructions. The stored units are the kit's base units
     // (ui/kit/bind/Units.cpp): SI, except angles, which are degrees.
+    // Where the engine's own figures (what the program works out from the fields) appear after a change: set_fields'
+    // description and reply say it (the lead's ruling of 30 Nov, (a): no field follows another, so a batch moves no
+    // other field).
+    inline constexpr const char* kFiguresAfterChange =
+        "The engine's own figures that follow from the fields (the redline, the idle speed, torque, power and the other "
+        "gauges) are not fields and are not in this reply: read them with get_status and wait_seconds, once the app "
+        "has settled.";
+
     inline constexpr const char* kUnitsConvention =
         "Every number is in the field's stored unit, never the unit the app displays (get_build and describe_field give "
         "each field's quantity or unit). By quantity: length in metres (73 mm is 0.073; never inches or millimetres), "
