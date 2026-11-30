@@ -1634,7 +1634,8 @@ namespace
         const char* kind() const override { return "chat"; }
     };
 
-    // Fails under: keysToText() not walking the frame's own items (the chat's slot), i.e. its first Board step dropped.
+    // Fails under: keysToText() not walking the frame's own items (the chat's slot), i.e. its first Board step dropped;
+    // openChat(false) without its setFocus(-1) (the closed chat's line keeps the keyboard).
     VIEW_TEST(testFrameKeysChat, "frame.keys.chat")
     {
         FrameRig rig(1280, 800, 2.0f, 4.6, true, true);
@@ -1654,6 +1655,15 @@ namespace
         rig.host->click(stage.centreX(), stage.centreY());
         rig.host->tick(2);
         CHECK_MSG(!f.keysToText(), "a press on the stage and keysToText() still true");
+        // Closed while its line types (B, 30 Nov): the keyboard comes back with it; a key after it is not the line's.
+        rig.host->click(c.bounds().centreX(), c.bounds().centreY());
+        rig.host->tick(2);
+        CHECK(f.keysToText());
+        f.openChat(false);
+        rig.host->tick(3);
+        CHECK_MSG(!f.keysToText(), "the chat closed and its hidden line still has the keyboard");
+        rig.host->keys("x");
+        CHECK_MSG(c.line == "hi e", "a key after the chat closed went to its line: '" + c.line + "'");
         return 0;
     }
 

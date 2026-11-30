@@ -1304,6 +1304,10 @@ namespace tee::ui
         chatOpen_ = on;
         if (on)
             card_->close();
+        // Closed while its line had the keyboard (B, 30 Nov): the hidden line lets go, or every key after goes to it and
+        // nothing drives until a click or Escape.
+        if (!on && focus() >= 0 && &item(focus()) == static_cast<Item*>(chatSlot_))
+            setFocus(-1);
         if (FieldPage* page = inspector())
         {
             page->pointerExit();
