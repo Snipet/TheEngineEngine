@@ -130,9 +130,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   endif()
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  # Four entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
-  # cases (shell.app.assistant), GARAGE's (shell.app.garage), the window's (shell.app.window), and the rest
-  # (shell.app.cases). The [nightly] cases, the whole
+  # Five entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
+  # cases (shell.app.assistant), GARAGE's (shell.app.garage), the bake's clean mark (shell.app.bake), the window's
+  # (shell.app.window), and the rest (shell.app.cases). The [nightly] cases, the whole
   # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
   # settings and user folders, as ctest -j may run them side by side.
   function(tee_shell_app_entry test spec folder labels)
@@ -145,7 +145,10 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   # at 89.7 s under -j4, the lead's measure of 21 Dec)
   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app")
   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
-  tee_shell_app_entry(shell.app.garage "[garage]~[nightly]~[pilot]" "-garage" "shell;app")
+  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot],[garage][bake][undo]~[nightly]~[pilot]" "-garage"
+                      "shell;app")
+  # (the bake's clean mark: each case waits out a real bake, some 17 s; an entry of its own, B's b-bake-clean)
+  tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app")
   tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly")
   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.

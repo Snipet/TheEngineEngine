@@ -11,6 +11,8 @@
 #include "input/Controls.h"
 #include "player/SimAdapter.h"
 
+#include "WindowState.h"
+
 #include "app/AppFrame.h"
 #include "views/garage/GarageView.h"
 #include "views/garage/GarageWorkspace.h"
@@ -20,7 +22,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <chrono>
+#include <filesystem>
 #include <memory>
+#include <thread>
 #include <string>
 #include <vector>
 
@@ -105,6 +110,53 @@ namespace
                     return b.id;
             return {};
         }
+
+        // Frames until the bake has nothing left to do and the build has not changed for `quiet` seconds (`most` at the
+        // most): true when settled.
+        bool settle(double most = 600.0, double quiet = 3.0)
+        {
+            using C = std::chrono::steady_clock;
+            const auto t0 = C::now();
+            auto since = t0;
+            std::uint64_t h = shown.document->build().hash();
+            while (std::chrono::duration<double>(C::now() - t0).count() < most)
+            {
+                tick(1);
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                if (shown.document->build().hash() != h)
+                {
+                    h = shown.document->build().hash();
+                    since = C::now();
+                }
+                if (frame()->waitingOn().empty() && std::chrono::duration<double>(C::now() - since).count() > quiet)
+                    return true;
+            }
+            return false;
+        }
+
+        // A whole build file whose knock-limit table is stale for this program (its key not this program's), as a
+        // shipped build is after a change under sim/ (its table baked on the program before): the open build written
+        // so, and opened as Ctrl+O opens it. The bake re-bakes it on its own.
+        std::filesystem::path staleFile;
+        void openStale()
+        {
+            REQUIRE(settle());
+            Build& build = shown.document->build();
+            REQUIRE(build.fieldOf("ecu.maps.knockLimitKey") >= 0);
+            const double key = build.get("ecu.maps.knockLimitKey");
+            REQUIRE(build.set("ecu.maps.knockLimitKey", key + 1.0));
+            staleFile = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "shell" / "app-bake-stale.json";
+            std::filesystem::create_directories(staleFile.parent_path());
+            std::string error;
+            REQUIRE(shown.document->saveAs(staleFile, BuildPart::Whole, error));
+            std::vector<std::string> warnings;
+            REQUIRE(shown.document->open(staleFile, BuildPart::Whole, warnings, error));
+            REQUIRE_FALSE(shown.document->dirty());
+            REQUIRE(build.get("ecu.maps.knockLimitKey") == key + 1.0);
+            stale = key + 1.0;
+        }
+        double stale = 0.0;
+        std::string markedSources;   // the fields' sources as the clean mark has them
 
         // The document changed and unsaved: the first Spec field moved within its range.
         void makeUnsaved()
@@ -204,4 +256,123 @@ TEST_CASE("GARAGE, the pilot: LOAD BUILD over unsaved changes asks; KEEP keeps t
 TEST_CASE("GARAGE, the pilot: LOAD BUILD with nothing unsaved loads at once, no question", "[app][garage][pilot]")
 {
     loadWithNothingUnsaved(true);
+}
+
+
+// A build dirty only from the bake is clean (the lead's ruling, 30 Nov): at the bake's own write, a document with
+// nothing unsaved moves its clean mark with it (files::BuildFile::absorbBake, from ServiceBake::wrote). Each case below
+// with the rule taken out (Offline.cpp's wiring removed) is said in docs/handoffs/b-bake-clean.md.
+TEST_CASE("GARAGE: a build whose tables the bake re-baked reads clean; LOAD asks nothing; a close keeps nothing",
+          "[app][garage][bake]")
+{
+    Rig rig;
+    rig.openStale();
+    REQUIRE(rig.settle(900.0));
+    Build& build = rig.shown.document->build();
+    CHECK(build.get("ecu.maps.knockLimitKey") != rig.stale);   // re-baked: the bake wrote its table
+    CHECK_FALSE(rig.shown.document->dirty());                  // and the owner did nothing: clean, no star
+    CHECK(rig.shown.document->title().find('*') == std::string::npos);
+    CHECK_FALSE(rig.library().unsaved());                       // GARAGE's card: not "* UNSAVED"
+    for (const ui::garage::BuildSummary& b : rig.library().builds())
+        if (b.current)   // nor "of the unsaved edits" (the assistant's load_build asks on the same document's dirty())
+            CHECK(ui::garage::curveSource(b, rig.library().unsaved()).find("unsaved") == std::string::npos);
+
+    // and the window closed now keeps nothing (the lead, 21 Dec: after an update every saved build is re-baked on open):
+    // no "Unsaved changes", the document still the person's own file (what app/Main.cpp then remembers as lastBuild).
+    // The close as app/Main.cpp makes it: CloseGuard with app::keepUnsaved, here into a folder of the test's own.
+    {
+        const std::filesystem::path out = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "shell" / "bake-close";
+        std::error_code ec;
+        std::filesystem::remove_all(out, ec);
+        const files::BuildLibrary library(std::filesystem::path(), out / "builds");
+        std::filesystem::path keptIn;
+        int keeps = 0;
+        const auto keep = [&](std::string& why) {
+            if (!rig.shown.document->dirty())   // app/Main.cpp's keepUnsaved: nothing to keep when clean
+                return true;
+            ++keeps;
+            return app::keepUnsaved(*rig.shown.document, library, why, keptIn);
+        };
+        app::CloseGuard guard([&rig] { return rig.shown.document->dirty(); }, keep, rig.shown.ask);
+        CHECK(guard.requested(true));                                         // it closes at once
+        CHECK(keeps == 0);                                                    // nothing kept
+        CHECK_FALSE(std::filesystem::exists(out / "builds" / "Unsaved changes.json"));
+        CHECK(rig.shown.document->file() == rig.staleFile);                  // the person's own file
+        CHECK_FALSE(rig.frame()->askOpen());
+    }
+    const std::string other = rig.otherWhole();
+    REQUIRE_FALSE(other.empty());
+    rig.garage->choose(other);
+    rig.tick(2);
+    REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
+    rig.tick(3);
+    CHECK_FALSE(rig.frame()->askOpen());                        // nothing to ask about
+    CHECK(rig.shown.document->file().string() == other);
+}
+
+TEST_CASE("GARAGE: the owner's unsaved edit and the bake's tables: dirty, asked; a save writes the tables",
+          "[app][garage][bake]")
+{
+    Rig rig;
+    rig.openStale();
+    rig.makeUnsaved();                                          // before the bake writes
+    REQUIRE(rig.settle(900.0));
+    Build& build = rig.shown.document->build();
+    const double baked = build.get("ecu.maps.knockLimitKey");
+    CHECK(baked != rig.stale);
+    CHECK(rig.shown.document->dirty());                         // the owner's edit: still unsaved
+    const std::string other = rig.otherWhole();
+    REQUIRE_FALSE(other.empty());
+    rig.garage->choose(other);
+    rig.tick(2);
+    REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
+    rig.tick(3);
+    REQUIRE(rig.frame()->askOpen());                            // asked
+    rig.frame()->askDialog()->answer(false);
+    rig.tick(3);
+    // (3) a save writes the baked tables with the edit: the file read back has the bake's key
+    std::string error;
+    REQUIRE(rig.shown.document->save(error));
+    CHECK_FALSE(rig.shown.document->dirty());
+    Build back(build.fields());
+    std::vector<std::string> warnings;
+    REQUIRE(back.loadFile(rig.staleFile, BuildPart::Whole, warnings, error));
+    CHECK(back.get("ecu.maps.knockLimitKey") == baked);
+    CHECK(back.hash() == build.hash());
+}
+
+// (the soak tier's: each of these waits out a real bake, some 17 s; the by-day three hold the rule and its two limits)
+TEST_CASE("GARAGE: an edit taken back before the bake writes: clean after it", "[app][garage][bake][nightly]")
+{
+    Rig rig;
+    rig.openStale();
+    rig.makeUnsaved();
+    REQUIRE(rig.shown.document->build().undo());               // (2) back to clean by the owner's own undo
+    REQUIRE_FALSE(rig.shown.document->dirty());
+    REQUIRE(rig.settle(900.0));
+    CHECK(rig.shown.document->build().get("ecu.maps.knockLimitKey") != rig.stale);
+    CHECK_FALSE(rig.shown.document->dirty());
+}
+
+// The clean mark carries the fields' sources too (c-sources-shell-mark): a source changed alone is unsaved, and the
+// bake's write after it does not make it clean (absorbBake asks the sources unchanged since the mark).
+TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still unsaved", "[app][garage][bake]")
+{
+    Rig rig;
+    rig.openStale();
+    Build& build = rig.shown.document->build();
+    const std::uint64_t hash = build.hash();
+    rig.markedSources = build.sourcesText();
+    REQUIRE(build.setSource("engine.bore", { "the owner's measure", "published" }));
+    REQUIRE(build.hash() == hash);                              // a note: no value moved
+    REQUIRE(rig.shown.document->dirty());                      // unsaved by the source alone
+    REQUIRE(rig.settle(900.0));
+    CHECK(build.get("ecu.maps.knockLimitKey") != rig.stale);   // the bake wrote
+    CHECK(rig.shown.document->dirty());                        // and the source is still the owner's unsaved change
+    // the source taken back: still unsaved. The bake wrote while the build was unsaved, so its tables are not the
+    // file's: they ride with the owner's next save, as with any edit of the owner's (absorbBake asks nothing unsaved
+    // just before the write: the hash, the name, the notes AND the sources as marked)
+    REQUIRE(build.removeSource("engine.bore"));
+    CHECK(build.sourcesText() == rig.markedSources);
+    CHECK(rig.shown.document->dirty());
 }
