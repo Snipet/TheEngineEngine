@@ -3080,6 +3080,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Nov 02:10 UTC, lead: A HOST WINDOW IS OPEN, to C alone, for one fault: UNDO DOES NOT UNDO THE OWNER'S EDIT AFTER A BAKE.**
+
+- **Measured by B** in the app's own frame over the sim (the default build, compression 10.00 to 10.50, the bake
+  about 6 s): edit, wait for the bake; Ctrl+Z once: compression stays 10.50 and the knock table goes back (key
+  101562112 to 568720887); about 6 s later the bake applies it again and redo is empty; the same at every later
+  press: the owner's edit is never undone. Two presses inside the bake's few seconds do undo it; a third then takes
+  back the bake's write from the build's opening. **Cause, by B's read:** the bake's write is an undo step of its own
+  (`applyFields` wraps `setValues` in a gesture, host/src/Bake.cpp:1304-1311) and `Build::change` clears the redo
+  stack (host/src/Build.cpp:392).
+- **Ruled:** a table the owner never set is not theirs to undo: the bake's write is not an undo step and does not
+  clear redo. **The window: `host/` is open to C** (woken 02:18) for that, and for the bake's count over its total
+  in the same file ("Baking the cam 58 of 40"); nothing else. Cases in tests/host, and B's measurement as an
+  app-level case that fails today. C says whether any shipped table's key moves (expected: none; then P proves
+  "current at once" and bakes nothing). C's push closes the window; then P's proof, the soak, `main`.
+- **Other pushes are not frozen by this window until C pushes**, but they queue on `main`'s gate as usual. Standing:
+  `main` = 232204df. The branch: 68616795 (engine card), 98251809 (U1's hidden keys; run 46336044496 green on all
+  three, with card A's Windows-timed case passing by the runner's luck: `main` does NOT move onto it until A's rig
+  mend is in), 7dde9681/5d5326d8 (B's X-084), 043a8af2 (the steward's window tests in the Linux fast job;
+  `k-window-fast.patch` a3f7f950 read by the lead; `--no-tests=error` asked).
+- **B's bake-dirty rule** (a build dirty only from the bake's write is clean) is written; it lands AFTER C's change,
+  re-run on it: both touch what "unsaved" means.
+
 **30 Nov 01:48 UTC, lead: THE ENGINE CARD IS RED ON WINDOWS (one case of card A's); `main` stays at 232204df; a gap in what the runs cover.**
 
 - **`main` = 232204df; its own run 46334947898 green on all three**, artifacts up: the build the owner is pointed at.
