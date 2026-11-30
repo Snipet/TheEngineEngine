@@ -129,12 +129,18 @@ namespace tee::input
         else if (driver_.heldByOthers(Action::start, Source::assistant))
             why = "the owner is holding the start key";
         else if (pressState_ == PressState::pressing)
-            why = "Claude's press of the start key is still down";
+            why = "Claude's press of the start key is still down";   // a start's tap or a stop's hold, either
+        else if (!start && driver_.frame().ignition == 2 && engineState() == "running")
+            // the key not yet up from the last press (its startLeast, or a crank that just caught): a press now is no
+            // new press to the Driver, so it would do nothing
+            why = "the start key has not come up from the last press yet: ask again in a moment";
         else
         {
             const std::string state = engineState();
             if (state == "starting")
                 why = "already starting";
+            else if (state == "stopping")
+                why = "already stopping";
             else if (start && state == "running")
                 why = "already running";
             else if (!start && state == "stopped")
@@ -144,11 +150,15 @@ namespace tee::input
             return 0;
         driver_.set(Source::assistant, Action::start, true);
         pressState_ = PressState::pressing;
+        pressStart_ = start;
         pressToken_ = ++nextToken_;
         pressHeld_ = 0.0f;
         pressHold_ = start ? kTapSeconds : driver_.settings().offHold + kTapSeconds;
-        claudeNote_ = start ? "Claude started the engine" : "Claude stopped the engine";
+        // the owner reads this line to know who did what: what Claude did, now; what came of it, once it has (tick)
+        claudeNote_ = start ? "Claude pressed start" : "Claude is stopping the engine";
         claudeNoteLeft_ = 10.0f;
+        watching_ = true;
+        watchFor_ = 0.0f;
         return pressToken_;
     }
 
@@ -175,13 +185,17 @@ namespace tee::input
 
     std::string Controls::engineState() const
     {
-        if (driver_.frame().ignition == 2 || driver_.heldBy(Action::start, Source::assistant))
-            return "starting";
+        // Claude's stop held on a running engine is a stop, not a crank (the start key says 2 for both, Driver.h)
+        if (pressState_ == PressState::pressing && !pressStart_)
+            return "stopping";
         const double s = stateHandle_ >= 0 ? telemetry_->value(stateHandle_) : 0.0;
         const long state = std::isfinite(s) ? std::lround(s) : 0;
-        if (state == 1)
+        // the engine's own word first: a key held on a running engine (anyone's) cranks nothing
+        if (state == 2)
+            return "running";
+        if (state == 1 || driver_.frame().ignition == 2 || driver_.heldBy(Action::start, Source::assistant))
             return "starting";
-        return state == 2 ? "running" : "stopped";
+        return "stopped";
     }
 
     double Controls::engineRpm() const
@@ -210,7 +224,9 @@ namespace tee::input
                 pressState_ = PressState::done;
             }
         }
-        if (claudeNoteLeft_ > 0.0f && (claudeNoteLeft_ -= dt) <= 0.0f)
+        if (watching_)
+            watchPress(dt);
+        else if (claudeNoteLeft_ > 0.0f && (claudeNoteLeft_ -= dt) <= 0.0f)
             claudeNote_.clear();
         // (a value not there yet, NaN while the engine compiles, reads as 0)
         const auto read = [this](int handle) {
@@ -237,6 +253,35 @@ namespace tee::input
             boxKind_ = boxKindOf(*params_);
         }
         sink_->setControls(driver_.advance(dt, seen));
+    }
+
+    void Controls::watchPress(float dt)
+    {
+        // what came of Claude's press, said once the engine says so: started or stopped, the owner took the key, or a
+        // start whose crank ended (or a stop let go) with the engine where it was
+        const auto said = [this](const char* note) {
+            claudeNote_ = note;
+            claudeNoteLeft_ = 10.0f;
+            watching_ = false;
+        };
+        const std::string state = engineState();
+        if (pressState_ == PressState::taken)
+            said("the owner took the key from Claude's press");
+        else if (pressStart_ && state == "running")
+            said("Claude started the engine");
+        else if (!pressStart_ && state == "stopped")
+            said("Claude stopped the engine");
+        else if (pressState_ != PressState::pressing)
+        {
+            // let go: a start cranks on to crankMax on its own (Driver.h); the engine's state a moment to follow, and
+            // only an engine still where it was counts (one still starting is not yet a "did not")
+            const bool where = pressStart_ ? state == "stopped" && driver_.frame().ignition != 2 : state == "running";
+            if (!where)
+                watchFor_ = 0.0f;
+            else if ((watchFor_ += dt) >= kOutcomeSeconds)
+                said(pressStart_ ? "the engine did not start (Claude pressed start)"
+                                 : "the engine did not stop (Claude's press)");
+        }
     }
 
     std::string Controls::status() const

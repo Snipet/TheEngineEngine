@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace tee;
@@ -617,13 +618,17 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
     frames(5);
     REQUIRE(controls.engineState() == "stopped");
 
-    // (a) a tap starts a stopped engine (the press removed); (e) the status line names Claude (the note removed)
+    // (a) a tap starts a stopped engine (the press removed); (e) the status line names Claude (the note removed): what
+    // it pressed at once, "started" only once the engine runs
     const std::uint64_t start = controls.assistantPress(true, why);
     REQUIRE(start != 0);
-    CHECK(controls.status().find("Claude started the engine") != std::string::npos);
+    CHECK(controls.status().find("Claude pressed start") != std::string::npos);
     frames(1);
     CHECK(controls.frame().ignition == 2);
+    CHECK(controls.status().find("started") == std::string::npos);
     CHECK(until("running") == "running");
+    frames(1);
+    CHECK(controls.status().find("Claude started the engine") != std::string::npos);
     CHECK(controls.pressOutcome(start) == "done");
     CHECK(controls.engineRpm() > 100.0);
     // (f) already running: words, no press (the state check removed)
@@ -644,8 +649,10 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
     // (b) held offHold, it stops (the hold shortened to a tap); (f) already stopped
     const std::uint64_t stop = controls.assistantPress(false, why);
     REQUIRE(stop != 0);
-    CHECK(controls.status().find("Claude stopped the engine") != std::string::npos);
+    CHECK(controls.status().find("Claude is stopping the engine") != std::string::npos);
     CHECK(until("stopped") == "stopped");
+    frames(1);
+    CHECK(controls.status().find("Claude stopped the engine") != std::string::npos);
     CHECK(controls.pressOutcome(stop) == "done");
     CHECK(controls.assistantPress(false, why) == 0);
     CHECK(why == "already stopped");
@@ -658,6 +665,16 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
     CHECK(until("running") == "running");
     CHECK(controls.typing());
     controls.setTyping(false);
+    // the tone, still turning from the stop, catches within the tap: until the key is up a stop is no new press, and
+    // is told so (the refusal removed: the stop does nothing and the engine runs on). Claude's tap let go first (while
+    // it is down a stop is told that), the key's startLeast still on
+    for (int i = 0; i < 60 && controls.pressOutcome(typed) == "pressing"; ++i)
+        frames(1);
+    CHECK(controls.frame().ignition == 2);
+    CHECK(controls.assistantPress(false, why) == 0);
+    CHECK(why.find("has not come up") != std::string::npos);
+    for (int i = 0; i < 60 && controls.frame().ignition == 2; ++i)
+        frames(1);
     REQUIRE(controls.assistantPress(false, why) != 0);
     REQUIRE(until("stopped") == "stopped");
 
@@ -668,6 +685,8 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
     frames(1);
     CHECK(controls.pressOutcome(taken) == "taken");
     CHECK_FALSE(controls.engineState() == "stopped");   // the owner's own press cranks it
+    CHECK(controls.status().find("the owner took the key") != std::string::npos);   // (the line's outcome for it)
+    CHECK(controls.status().find("Claude started") == std::string::npos);
     controls.key(key::kReturn, false);
     CHECK(until("running") == "running");
 
@@ -678,4 +697,101 @@ TEST_CASE("shell: Claude's start key: a tap starts, a hold stops, words for a re
     CHECK(why == "the owner is holding the start key");
     controls.key(key::kReturn, false);
     frames(2);
+}
+
+namespace
+{
+    // An engine that cranks and never catches: the tone's telemetry, its state always off.
+    struct DeadEngine : TelemetrySource
+    {
+        explicit DeadEngine(const TelemetrySource& tone) : tone_(tone), state_(tone.findValue(telemetry::kState)) {}
+        int findValue(std::string_view name) const override { return tone_.findValue(name); }
+        double value(int handle) const override { return handle == state_ ? 0.0 : tone_.value(handle); }
+        float outputPeak() const override { return tone_.outputPeak(); }
+        const TelemetrySource& tone_;
+        int state_;
+    };
+}
+
+// The lead's mend (30 Nov): the state tells Claude's stop from a crank, a second call during either of Claude's presses
+// is told its press is still down, and the status line says what came of the press (did not start; the owner took it).
+TEST_CASE("shell: Claude's start key: a stop's hold is stopping, a second press is still down, the line says what came of it",
+          "[shell][input][assistant]")
+{
+    player::TonePlayer tone;
+    tone.prepare(48000.0, 256);
+    std::vector<float> l(800), r(800);
+    std::string why;
+
+    SECTION("the stop's hold and the start's tap")
+    {
+        Controls controls(tone, tone);
+        const auto frames = [&](int n) {
+            for (int i = 0; i < n; ++i)
+            {
+                controls.tick(1.0f / 60.0f);
+                tone.process(l.data(), r.data(), 800);
+            }
+        };
+        const auto until = [&](const char* state) {
+            for (int i = 0; i < 300 && controls.engineState() != state; ++i)
+                frames(1);
+            return controls.engineState();
+        };
+        frames(5);
+        // (m) during the start's tap a second call, start or stop, is told Claude's press is still down
+        REQUIRE(controls.assistantPress(true, why) != 0);
+        frames(1);
+        CHECK(controls.assistantPress(true, why) == 0);
+        CHECK(why == "Claude's press of the start key is still down");
+        CHECK(controls.assistantPress(false, why) == 0);
+        CHECK(why == "Claude's press of the start key is still down");
+        REQUIRE(until("running") == "running");
+        frames(30);
+
+        // (l) during the stop's hold on a running engine: "stopping", never "starting" (get_status reads this word); a
+        // second call, start or stop, is told Claude's press is still down
+        const std::uint64_t stop = controls.assistantPress(false, why);
+        REQUIRE(stop != 0);
+        for (int i = 0; i < 30; ++i)   // half the hold
+        {
+            frames(1);
+            CHECK(controls.engineState() == "stopping");
+        }
+        CHECK(controls.frame().ignition == 2);   // the key down, as a crank's would be
+        CHECK(controls.assistantPress(false, why) == 0);
+        CHECK(why == "Claude's press of the start key is still down");
+        CHECK(controls.assistantPress(true, why) == 0);
+        CHECK(why == "Claude's press of the start key is still down");
+        CHECK(controls.status().find("Claude is stopping the engine") != std::string::npos);
+        CHECK(controls.status().find("stopped") == std::string::npos);
+        CHECK(until("stopped") == "stopped");
+        frames(1);
+        CHECK(controls.status().find("Claude stopped the engine") != std::string::npos);
+    }
+
+    SECTION("a crank that does not catch: the line says it did not start")
+    {
+        DeadEngine dead(tone);
+        Controls controls(tone, dead);
+        const auto frames = [&](int n) {
+            for (int i = 0; i < n; ++i)
+            {
+                controls.tick(1.0f / 60.0f);
+                tone.process(l.data(), r.data(), 800);
+            }
+        };
+        frames(5);
+        REQUIRE(controls.engineState() == "stopped");
+        const std::uint64_t start = controls.assistantPress(true, why);
+        REQUIRE(start != 0);
+        CHECK(controls.status().find("Claude pressed start") != std::string::npos);
+        // the crank: crankMax at the most, then the engine's state a moment to follow
+        frames(static_cast<int>(60.0f * (DriverSettings{}.crankMax + Controls::kOutcomeSeconds + 0.5f)));
+        CHECK(controls.frame().ignition != 2);
+        CHECK(controls.engineState() == "stopped");
+        CHECK(controls.status().find("the engine did not start") != std::string::npos);
+        CHECK(controls.status().find("started the engine") == std::string::npos);
+        CHECK(controls.pressOutcome(start) == "done");
+    }
 }
