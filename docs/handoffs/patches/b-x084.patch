@@ -1,0 +1,193 @@
+From 933d0fe94dd722fa02be26fa66573267f2308acd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 01:28:55 +0000
+Subject: [PATCH] tests: shell.window.twostage reads the builds' own figures
+ (X-084)
+
+Its script wanted the two-stage build's stage change over 628 rad/s after the build moved it to 612.6 (5850 rpm, its
+own note), and first.json without stages after it gained them: a nightly test of the app-on tree, which no run runs, so
+nobody saw it rot. The script is now a template: tests/shell/CMakeLists.txt reads each build's spec.valve.stages and
+stageSpeed at configure time and writes the figures in (each speed within 1 rad/s), a change of either file
+reconfiguring. Opened over first.json, the speed sent is now checked to be first.json's.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/CMakeLists.txt                | 34 +++++++++++--
+ tests/shell/scripts/two-stage-cams.txt    | 50 -------------------
+ tests/shell/scripts/two-stage-cams.txt.in | 59 +++++++++++++++++++++++
+ 3 files changed, 89 insertions(+), 54 deletions(-)
+ delete mode 100644 tests/shell/scripts/two-stage-cams.txt
+ create mode 100644 tests/shell/scripts/two-stage-cams.txt.in
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index b37e3d80..63744661 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -236,12 +236,38 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       LABELS "shell;window" RUN_SERIAL TRUE ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/stage-no-settings"
+       PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok")
+     set_tests_properties(shell.window.stage.cold PROPERTIES LABELS "shell;window;nightly")
+-    # The owner's two-stage-cam four in the window, warm as a launch is: the stage at 6,000 rpm on opening, after QUALITY and back, and
+-    # opened over first.json (tests/shell/scripts/two-stage-cams.txt; the lead's 21:56 question). The soak tier's.
++    # The owner's two-stage-cam four in the window, warm as a launch is: the stage on opening, after QUALITY and back, and
++    # opened over first.json (tests/shell/scripts/two-stage-cams.txt.in; the lead's 21:56 question). The soak tier's.
++    # The script is written from its template here, its figures read from the two builds' own files (X-084): each
++    # build's spec.valve.stages (On: 1) and its stageSpeed, checked within 1 rad/s (either side of its whole part).
++    set(_twoBuild "${PROJECT_SOURCE_DIR}/content/builds/archetypes/two-stage-cam-20.json")
++    set(_firstBuild "${PROJECT_SOURCE_DIR}/content/builds/first.json")
++    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_twoBuild}" "${_firstBuild}"
++                 "${_scripts}/two-stage-cams.txt.in")
++    foreach(_which TWO FIRST)
++      if(_which STREQUAL "TWO")
++        file(READ "${_twoBuild}" _json)
++      else()
++        file(READ "${_firstBuild}" _json)
++      endif()
++      string(JSON _stages ERROR_VARIABLE _err GET "${_json}" spec valve stages)
++      if(_err OR _stages STREQUAL "Off" OR _stages STREQUAL "0" OR _stages STREQUAL "")
++        set(${_which}_STAGES 0)
++      else()
++        set(${_which}_STAGES 1)
++      endif()
++      string(JSON _speed ERROR_VARIABLE _err GET "${_json}" spec valve stageSpeed)
++      if(_err OR NOT _speed MATCHES "^([0-9]+)")
++        message(FATAL_ERROR "shell.window.twostage: no spec.valve.stageSpeed in the ${_which} build")
++      endif()
++      math(EXPR ${_which}_SPEED_LO "${CMAKE_MATCH_1} - 1")
++      math(EXPR ${_which}_SPEED_HI "${CMAKE_MATCH_1} + 1")
++    endforeach()
++    configure_file("${_scripts}/two-stage-cams.txt.in" "${CMAKE_CURRENT_BINARY_DIR}/scripts/two-stage-cams.txt" @ONLY)
+     add_test(NAME shell.window.twostage
+       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+-              --first-build "${PROJECT_SOURCE_DIR}/content/builds/archetypes/two-stage-cam-20.json"
+-              --script "${_scripts}/two-stage-cams.txt" --frames 30
++              --first-build "${_twoBuild}"
++              --script "${CMAKE_CURRENT_BINARY_DIR}/scripts/two-stage-cams.txt" --frames 30
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.twostage PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/twostage-no-settings"
+diff --git a/tests/shell/scripts/two-stage-cams.txt b/tests/shell/scripts/two-stage-cams.txt
+deleted file mode 100644
+index 6e1bdf77..00000000
+--- a/tests/shell/scripts/two-stage-cams.txt
++++ /dev/null
+@@ -1,50 +0,0 @@
+-# The owner's two-stage-cam four (content/builds/archetypes/two-stage-cam-20.json: valve.stages On, the stage change at
+-# 628.3 rad/s = 6,000 rpm, the limiter at 9,000) in the window, as GARAGE opens it: started and floored in neutral to
+-# the limiter; then after a QUALITY change to Economy and back; then opened over first.json and again over that. The
+-# stage is the valvetrain's only with warm oil (sim/valvetrain/lab.fm: over 333 K); the application's engine starts at
+-# its working temperatures (LoadOptions::initial), so each time: the fields held and sent, the stage A below 6,000 rpm
+-# and B above it.
+-0.10 expect param valve.stages == 1
+-0.10 expect sent valve.stages == 1
+-0.10 expect sent valve.stageSpeed > 628
+-0.20 key return down
+-0.50 key return up
+-3.00 expect valve.stage == 0
+-3.00 print
+-3.10 key w down
+-3.6 print
+-4.1 print
+-4.6 print
+-5.1 print
+-5.6 print
+-6.1 print
+-7.0 print
+-7.10 key w up
+-7.50 quality economy
+-25.0 expect sent valve.stages == 1
+-25.0 expect sent valve.stageSpeed > 628
+-25.1 key w down
+-27.0 print
+-28.0 expect valve.stage == 1
+-28.0 print
+-28.1 key w up
+-28.5 quality full
+-46.0 expect sent valve.stages == 1
+-46.1 key w down
+-48.0 print
+-49.0 expect valve.stage == 1
+-49.0 print
+-49.1 key w up
+-50.0 open content/builds/first.json
+-51.0 expect sent valve.stages == 0
+-51.0 expect param valve.stages == 0
+-51.5 open content/builds/archetypes/two-stage-cam-20.json
+-52.5 expect param valve.stages == 1
+-52.5 expect sent valve.stages == 1
+-52.5 expect sent valve.stageSpeed > 628
+-52.6 key w down
+-54.5 print
+-55.5 expect valve.stage == 1
+-55.5 print
+-55.6 key w up
+-56.0 end
+diff --git a/tests/shell/scripts/two-stage-cams.txt.in b/tests/shell/scripts/two-stage-cams.txt.in
+new file mode 100644
+index 00000000..7878439d
+--- /dev/null
++++ b/tests/shell/scripts/two-stage-cams.txt.in
+@@ -0,0 +1,59 @@
++# The owner's two-stage-cam four (content/builds/archetypes/two-stage-cam-20.json: valve.stages On, the stage change at
++# its spec.valve.stageSpeed, the limiter at 9,000 rpm) in the window, as GARAGE opens it: started and floored in neutral
++# to the limiter; then after a QUALITY change to Economy and back; then opened over first.json and again over that. The
++# stage is the valvetrain's only with warm oil (sim/valvetrain/lab.fm: over 333 K); the application's engine starts at
++# its working temperatures (LoadOptions::initial), so each time: the fields held and sent, the stage A at idle and B
++# floored.
++# A TEMPLATE (X-084): tests/shell/CMakeLists.txt writes the script from it at configure time, the @...@ figures read
++# from the two builds' own files, so a build's change leaves no figure of the script's own behind (it had wanted over
++# 628 rad/s after the build moved its change to 612.6, and first.json without stages after it gained them). Each speed
++# is checked within 1 rad/s of its file's (CMake's arithmetic is whole numbers: either side of the whole part).
++0.10 expect param valve.stages == @TWO_STAGES@
++0.10 expect sent valve.stages == @TWO_STAGES@
++0.10 expect sent valve.stageSpeed > @TWO_SPEED_LO@
++0.10 expect sent valve.stageSpeed < @TWO_SPEED_HI@
++0.20 key return down
++0.50 key return up
++3.00 expect valve.stage == 0
++3.00 print
++3.10 key w down
++3.6 print
++4.1 print
++4.6 print
++5.1 print
++5.6 print
++6.1 print
++7.0 print
++7.10 key w up
++7.50 quality economy
++25.0 expect sent valve.stages == @TWO_STAGES@
++25.0 expect sent valve.stageSpeed > @TWO_SPEED_LO@
++25.0 expect sent valve.stageSpeed < @TWO_SPEED_HI@
++25.1 key w down
++27.0 print
++28.0 expect valve.stage == 1
++28.0 print
++28.1 key w up
++28.5 quality full
++46.0 expect sent valve.stages == @TWO_STAGES@
++46.1 key w down
++48.0 print
++49.0 expect valve.stage == 1
++49.0 print
++49.1 key w up
++50.0 open content/builds/first.json
++51.0 expect sent valve.stages == @FIRST_STAGES@
++51.0 expect param valve.stages == @FIRST_STAGES@
++51.0 expect sent valve.stageSpeed > @FIRST_SPEED_LO@
++51.0 expect sent valve.stageSpeed < @FIRST_SPEED_HI@
++51.5 open content/builds/archetypes/two-stage-cam-20.json
++52.5 expect param valve.stages == @TWO_STAGES@
++52.5 expect sent valve.stages == @TWO_STAGES@
++52.5 expect sent valve.stageSpeed > @TWO_SPEED_LO@
++52.5 expect sent valve.stageSpeed < @TWO_SPEED_HI@
++52.6 key w down
++54.5 print
++55.5 expect valve.stage == 1
++55.5 print
++55.6 key w up
++56.0 end
+-- 
+2.43.0
+
