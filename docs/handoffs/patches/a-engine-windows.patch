@@ -1,0 +1,190 @@
+From c0a0579449b44e6a9feb1cf51546e80aa28bfc9d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 01:54:51 +0000
+Subject: [PATCH 1/2] assistant: the engine cases' limits on real time, as the
+ app's; after a press, a call given up on says so
+
+Run 46334462546 (68616795) went red on Windows in "a start that cranks and
+never catches" (ToolsTest.cpp:1051-1053): {"error":"timed out before the app
+took it: nothing was done"}, and the press not let go.
+
+The rig, not the app. The rig's Host::now is its frame clock (frames / 60),
+and the engine's 10 s limit ran on it, while the inbox's wait for the job
+(the limit and a job's 2 s, Tools::engine) is real time. A runner whose
+frames take more than 1/60 s of real time runs the 600 frames past the 12 s
+and the ticket gives the job up first (Windows: whileFrames' 1 ms sleep is
+15.6 ms). Shown on Linux with every sleep made at least 25 ms (an LD_PRELOAD
+shim, never in the repository): the same three checks fail with the same
+words; with the mend they pass at 25 ms and at 40 ms. The app's Host::now is
+real time (Session, X-064), so its clocks agree. The cases that run the
+engine's limit out (ToolsTest's "engine-refused", McpTest's engine card)
+now run on real time with a 1 s limit, as the held-clock case already does.
+
+The app's part: once Claude's press is made, a call given up on (its time,
+a cancel) said "nothing was done", which is not true. It now says the press
+was made and let go, and to read get_status. (h) checks it; without it,
+ToolsTest.cpp:1071-1073 fail.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/src/Tools.cpp       |  6 ++++++
+ tests/assistant/McpTest.cpp   |  9 ++++++---
+ tests/assistant/ToolsTest.cpp | 13 +++++++++++--
+ 3 files changed, 23 insertions(+), 5 deletions(-)
+
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index ed1d1df..50c88a9 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -958,11 +958,17 @@ namespace tee::assistant
+         // the job given up on (its wait ran out, the call cancelled, the inbox closing) never runs again: the press is let
+         // go by a job of its own, which nobody waits for (the Driver lets go of it on its own clock besides)
+         if (const std::uint64_t token = p->token.load(); token != 0 && !p->released.load())
++        {
+             host_.inbox.post([this, token]() -> std::optional<Reply> {
+                 if (host_.engine.release)
+                     host_.engine.release(token);
+                 return Reply::of(nullptr);
+             });
++            // the press was made: the inbox's "nothing was done" would not be true
++            return error(std::string(stopped(cancel) ? "the call was cancelled" : "the call's time ran out")
++                         + " after Claude's press of the start key was made; the press has been let go. What the engine is "
++                           "doing now: get_status");
++        }
+         return r;
+     }
+ 
+diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
+index 83b489c..97df101 100644
+--- a/tests/assistant/McpTest.cpp
++++ b/tests/assistant/McpTest.cpp
+@@ -341,8 +341,9 @@ namespace
+         Cards cards;
+         McpLink link;
+         std::atomic<bool> clockThrows{false};   // a fault on the link's own worker (X-063's last guard)
+-        App(const std::string& name, const std::string& dir, long user = -1, EngineHands engine = {})
+-            : rig(name, {}, {}, std::move(engine)), link(*rig.tools, drivers, cards,
++        App(const std::string& name, const std::string& dir, long user = -1, EngineHands engine = {}, Limits limits = {},
++            std::function<double()> now = {})
++            : rig(name, limits, std::move(now), std::move(engine)), link(*rig.tools, drivers, cards,
+                               [this] {
+                                   if (clockThrows)
+                                       throw std::runtime_error("a fault in the app");
+@@ -1208,7 +1209,9 @@ TEST_CASE("assistant: Claude Desktop's engine call: a start or stop made is a ca
+ {
+     const LinkDir heldDir("engine");
+     FakeKey key;
+-    App app("mcp-engine", heldDir.path, -1, key.hands());
++    Limits limits;
++    limits.engineSeconds = 1.0;   // a start that never catches runs its limit out: on real time, as the app's (X-064)
++    App app("mcp-engine", heldDir.path, -1, key.hands(), limits, [] { return realSeconds(); });
+     std::string why;
+     REQUIRE(app.link.start(why));
+     Bridge bridge(heldDir.path);
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index d862c4f..d21130c 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -1012,7 +1012,12 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
+           "[assistant][sharedsim]")
+ {
+     FakeKey key;
+-    Rig rig("engine-refused", {}, {}, key.hands());
++    // The tool's clock real time, as the app's (Session: realSeconds), and the limit short: on the rig's frame clock a
++    // limit ran on frames while the inbox's wait ran on real time, and a runner whose frames are slower than 1/60 s
++    // (Windows: a 1 ms sleep is 15.6 ms) gave the call up first (run 46334462546).
++    Limits limits;
++    limits.engineSeconds = 1.0;
++    Rig rig("engine-refused", limits, [] { return realSeconds(); }, key.hands());
+ 
+     SECTION("(c) the owner holds the key, or (i) the window is minimised: refused in the key's words, no press")
+     {
+@@ -1048,7 +1053,7 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
+         const Result r = engineCall(rig, "start");
+         INFO(r.text());
+         CHECK(r.isError);
+-        CHECK(r.text().find("did not start within 10 s") != std::string::npos);
++        CHECK(r.text().find("did not start within 1 s") != std::string::npos);
+         CHECK(r.value["engine"] == "starting");
+         CHECK(key.released.size() == 1);
+     }
+@@ -1062,6 +1067,10 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
+         INFO(r.text());
+         CHECK(r.isError);
+         CHECK(key.presses == 1);
++        // the press was made: never "nothing was done", and what to read now
++        CHECK(r.text().find("nothing was done") == std::string::npos);
++        CHECK(r.text().find("after Claude's press of the start key was made") != std::string::npos);
++        CHECK(r.text().find("get_status") != std::string::npos);
+         for (int i = 0; i < 6 && key.released.empty(); ++i)
+             rig.frame();   // the release's own job, which nobody waits for
+         REQUIRE(key.released.size() == 1);
+-- 
+2.43.0
+
+
+From 288a1cd6551b8993c4a33f2f2884bb9f3beb3acc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 02:14:01 +0000
+Subject: [PATCH 2/2] tests: assistant: the gesture case on real time, and it
+ checks the gesture's own refusal
+
+The lead's ruling of 30 Nov: the same family as the engine's case. "Held for
+longer than the batch waits" ran the 5 s gesture limit on the rig's frame
+clock against the inbox's 7 s of real time, so a slow runner timed the call
+out first; it checked only isError and that nothing changed, which a timeout
+also gives, so it held nothing. Now on real time (the gesture 3 s, held half
+a second while the batch must still wait), and it checks the gesture's own
+words. With the refusal replaced by a plain wait (Tools.cpp:721, "not yet"
+until the ticket gives up) it fails at ToolsTest.cpp:431. It passes with
+every sleep at least 25 ms (the shim).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ tests/assistant/ToolsTest.cpp | 13 ++++++++++---
+ 1 file changed, 10 insertions(+), 3 deletions(-)
+
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index d21130c..232d110 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -381,7 +381,12 @@ TEST_CASE("assistant: save-as refuses a name that is already a build's, and over
+ 
+ TEST_CASE("assistant: a batch waits while a control is held, and never joins its gesture", "[assistant][sharedsim]")
+ {
+-    Rig rig("gesture");
++    // The tool's clock real time, as the app's, and the gesture's limit short: on the rig's frame clock the 5 s ran on
++    // frames while the inbox's wait ran on real time, so a slow runner timed the call out in place of the gesture's
++    // own refusal (the engine's case, run 46334462546; the lead's ruling of 30 Nov).
++    Limits limits;
++    limits.gestureSeconds = 3.0;
++    Rig rig("gesture", limits, [] { return realSeconds(); });
+     const auto fields = rig.settable(2);
+     REQUIRE(fields.size() == 2);
+     const FieldInfo& held = *fields[0].first;
+@@ -393,8 +398,8 @@ TEST_CASE("assistant: a batch waits while a control is held, and never joins its
+     auto pending = std::async(std::launch::async, [&] {
+         return rig.tools->call("set_fields", {{"changes", {{{"path", shortPath(asked)}, {"value", fields[1].second}}}}});
+     });
+-    const double from = rig.clock;
+-    while (rig.clock - from < 1.0)
++    const double from = realSeconds();
++    while (realSeconds() - from < 0.5)   // held half a second of the gesture's 3: the batch still waits
+     {
+         rig.frame();
+         std::this_thread::sleep_for(std::chrono::milliseconds(1));
+@@ -421,7 +426,9 @@ TEST_CASE("assistant: a batch waits while a control is held, and never joins its
+         return rig.tools->call("set_fields", {{"changes", {{{"path", shortPath(asked)}, {"value", fields[1].second}}}}});
+     });
+     rig.build().endGesture();
++    INFO(late.text());
+     CHECK(late.isError);
++    CHECK(late.text().find("a control is being moved") != std::string::npos);   // its own refusal, not a timeout
+     CHECK(rig.build().get(asked.path) == stored);
+ }
+ 
+-- 
+2.43.0
+
