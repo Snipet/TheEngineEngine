@@ -1635,7 +1635,8 @@ namespace
     };
 
     // Fails under: keysToText() not walking the frame's own items (the chat's slot), i.e. its first Board step dropped;
-    // openChat(false) without its setFocus(-1) (the closed chat's line keeps the keyboard).
+    // keysToText() without its shown() (the closed chat's line still counted: :1665); AppFrame::key without letting go
+    // of a focus not shown (the next key typed into the hidden line: :1667).
     VIEW_TEST(testFrameKeysChat, "frame.keys.chat")
     {
         FrameRig rig(1280, 800, 2.0f, 4.6, true, true);
@@ -1664,6 +1665,78 @@ namespace
         CHECK_MSG(!f.keysToText(), "the chat closed and its hidden line still has the keyboard");
         rig.host->keys("x");
         CHECK_MSG(c.line == "hi e", "a key after the chat closed went to its line: '" + c.line + "'");
+        return 0;
+    }
+
+    // A text entry hidden or destroyed while it has the keyboard (the lead's sweep, 30 Nov, after B's closed chat): the
+    // keyboard comes back to the driver at once (keysToText() false) and nothing is typed into what is no longer shown.
+    // The chat closed is frame.keys.chat's. Here: a workspace changed by show(i), not a click, while GARAGE's Save As
+    // types; the settings left by show(i) while a unit's stop has the focus (a key would change a unit unseen); the
+    // inspector made again (a units change) while a value types, and while the search types.
+    // Fails under: AppFrame::key without letting go of a focus not shown (the hidden stop takes Up: a unit changed,
+    // :1718). The workspace and the remakes are held elsewhere: Panes::set drops the keys of a pane no longer there, and
+    // a page made again is made without a focus.
+    VIEW_TEST(testFrameKeysHidden, "frame.keys.hidden")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
+        AppFrame& f = *rig.frame;
+        const int engine = f.find(rig.idOf("engine")), garage = f.find(rig.idOf("garage"));
+        // GARAGE's Save As typing; ENGINE shown by show(i).
+        rig.showWorkspace("garage");
+        CHECK(f.openTextEntry("Save as") == AppFrame::Opened::typing);
+        rig.host->keys("ctrl+a");
+        rig.host->keys("a,b");
+        f.show(engine);
+        rig.host->tick(3);
+        CHECK_MSG(!f.keysToText(), "ENGINE shown by show(i) and GARAGE's hidden Save As still has the keyboard");
+        rig.host->keys("c");
+        f.show(garage);
+        rig.host->tick(3);
+        CHECK_MSG(f.textEntryText("Save as") != "abc", "a key after GARAGE was hidden typed into its Save As");
+        // The settings: a unit's stop focused by Tab, then ENGINE shown by show(i): a key changes no unit unseen.
+        f.show(engine);
+        rig.host->tick(3);
+        const funkgui::Rect settings = boundsOf(*rig.host, "Settings", funkgui::A11yRole::button);
+        rig.host->click(settings.centreX(), settings.centreY());
+        rig.host->tick(2);
+        CHECK(f.settingsShown());
+        bool onStop = false;
+        for (int k = 0; k < 80 && !onStop; ++k)
+        {
+            rig.host->keys("tab");
+            for (const tee::ui::Stepper* st : f.unitSteppers())
+                onStop = onStop || (f.focus() >= 0 && &f.item(f.focus()) == static_cast<const tee::ui::Item*>(st));
+        }
+        CHECK_MSG(onStop, "Tab never reached a unit's stop");
+        f.show(garage);
+        rig.host->tick(3);
+        f.show(engine);
+        rig.host->tick(3);
+        const std::string units = rig.demo.units.save();
+        rig.host->keys("up");
+        rig.host->tick(2);
+        CHECK_MSG(rig.demo.units.save() == units, "a key after the settings were left changed a unit unseen");
+        // A value typing in the rows, then the inspector made again (a units change).
+        rig.host->keys("escape");
+        const tee::ui::FieldInfo* typed = nullptr;
+        for (int i = 0; i < rig.demo.doc.count() && typed == nullptr; ++i)
+            if (rig.demo.doc.info(i).kind == tee::ui::FieldKind::number
+                && f.openInspectorValue(rig.demo.doc.info(i).path) == AppFrame::Opened::typing)
+                typed = &rig.demo.doc.info(i);
+        CHECK_MSG(typed != nullptr, "no value typed on ENGINE's page");
+        const int made = f.inspectorMade();
+        rig.demo.units.choose(tee::ui::Quantity::pressure, "psi");
+        rig.host->tick(3);
+        CHECK(f.inspectorMade() > made);
+        CHECK_MSG(!f.keysToText(), "the inspector made again and keysToText() still true");
+        // The search typing, then the inspector made again.
+        CHECK(f.openInspectorSearch() == AppFrame::Opened::typing);
+        rig.host->keys("b,o");
+        const int made2 = f.inspectorMade();
+        rig.demo.units.choose(tee::ui::Quantity::pressure, "kPa");
+        rig.host->tick(3);
+        CHECK(f.inspectorMade() > made2);
+        CHECK_MSG(!f.keysToText(), "the inspector made again under the search and keysToText() still true");
         return 0;
     }
 

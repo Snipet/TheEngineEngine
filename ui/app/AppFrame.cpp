@@ -930,7 +930,9 @@ namespace tee::ui
                 return false;
             if (const auto* board = dynamic_cast<const Board*>(p))
             {
-                if (board->focus() >= 0 && board->item(board->focus()).takesAllKeys())
+                // A text entry that is not shown does not hold the keys (the lead's sweep, 30 Nov): the closed chat's
+                // line was the first case; AppFrame::key lets go of it before any key.
+                if (board->focus() >= 0 && board->item(board->focus()).takesAllKeys() && board->item(board->focus()).shown())
                     return true;
                 return keysToTextIn(board->innerPanel(), depth + 1);
             }
@@ -1304,10 +1306,8 @@ namespace tee::ui
         chatOpen_ = on;
         if (on)
             card_->close();
-        // Closed while its line had the keyboard (B, 30 Nov): the hidden line lets go, or every key after goes to it and
-        // nothing drives until a click or Escape.
-        if (!on && focus() >= 0 && &item(focus()) == static_cast<Item*>(chatSlot_))
-            setFocus(-1);
+        // Closed while its line had the keyboard (B, 30 Nov): the hidden line holds no key (keysToText(), AppFrame::key:
+        // what is not shown does not hold the keys).
         if (FieldPage* page = inspector())
         {
             page->pointerExit();
@@ -2154,6 +2154,20 @@ namespace tee::ui
     {
         dirty_ = true;
         keysLast_ = true;
+        // A focus on what is no longer shown (the chat closed, the settings left by a workspace shown from a tool or a
+        // script) holds no key: the frame lets go of it first, or the key types into a hidden line or changes a unit
+        // unseen (the lead's sweep, 30 Nov).
+        // (A stop of the open settings page scrolled out of the room is not that: it keeps the focus, unseen, and the key
+        // brings it in whole before it acts; frame.settings.held.)
+        if (focus() >= 0 && !item(focus()).shown())
+        {
+            const Item* it = &item(focus());
+            const bool clipped = unitsPage_ && !chatOpen_
+                                 && std::any_of(settingsClipped_.begin(), settingsClipped_.end(),
+                                                [it](const auto& c) { return static_cast<const Item*>(c.first) == it; });
+            if (!clipped)
+                setFocus(-1);
+        }
         // The key dialog takes every key while it is open; an item that takes all keys (the chat's message box) has
         // them first, the frame's undo only what it leaves.
         if (askOpen())
