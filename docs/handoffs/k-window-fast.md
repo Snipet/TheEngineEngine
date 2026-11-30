@@ -15,3 +15,14 @@ Measured in a container (4 cores; release, app on, tools off, tests on), the ste
 
 The soak's part (the nightly six after the bench, with the application built for the Linux soak) is a second patch.
 It follows B's X-084 (`b-x084.patch`), because `shell.window.twostage` fails without it: 5 of 15 checks.
+
+## Pushed: 043a8af2 (30 Nov, with the lead's addition)
+
+The step's call carries `--no-tests=error` and a count that fails the step unless six ran.
+
+In run 46338748220, "The window's tests (Linux, the application's tree)" ended success: 02:16:47Z to 02:17:28Z, 41 s.
+Its six names and their times were NOT read: the job was still running at 02:20 UTC, and its log is served only once
+the job ends. Work stopped there at the owner's word (the lead, 02:22).
+
+The soak's part, k-window-soak.patch, was written and pushed as a patch file (44fe69b3) before that word arrived. It
+is not applied.
