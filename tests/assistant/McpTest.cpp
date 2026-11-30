@@ -341,8 +341,9 @@ namespace
         Cards cards;
         McpLink link;
         std::atomic<bool> clockThrows{false};   // a fault on the link's own worker (X-063's last guard)
-        App(const std::string& name, const std::string& dir, long user = -1, EngineHands engine = {})
-            : rig(name, {}, {}, std::move(engine)), link(*rig.tools, drivers, cards,
+        App(const std::string& name, const std::string& dir, long user = -1, EngineHands engine = {}, Limits limits = {},
+            std::function<double()> now = {})
+            : rig(name, limits, std::move(now), std::move(engine)), link(*rig.tools, drivers, cards,
                               [this] {
                                   if (clockThrows)
                                       throw std::runtime_error("a fault in the app");
@@ -1208,7 +1209,9 @@ TEST_CASE("assistant: Claude Desktop's engine call: a start or stop made is a ca
 {
     const LinkDir heldDir("engine");
     FakeKey key;
-    App app("mcp-engine", heldDir.path, -1, key.hands());
+    Limits limits;
+    limits.engineSeconds = 1.0;   // a start that never catches runs its limit out: on real time, as the app's (X-064)
+    App app("mcp-engine", heldDir.path, -1, key.hands(), limits, [] { return realSeconds(); });
     std::string why;
     REQUIRE(app.link.start(why));
     Bridge bridge(heldDir.path);

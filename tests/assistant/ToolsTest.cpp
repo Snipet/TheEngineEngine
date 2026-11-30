@@ -1012,7 +1012,12 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
           "[assistant][sharedsim]")
 {
     FakeKey key;
-    Rig rig("engine-refused", {}, {}, key.hands());
+    // The tool's clock real time, as the app's (Session: realSeconds), and the limit short: on the rig's frame clock a
+    // limit ran on frames while the inbox's wait ran on real time, and a runner whose frames are slower than 1/60 s
+    // (Windows: a 1 ms sleep is 15.6 ms) gave the call up first (run 46334462546).
+    Limits limits;
+    limits.engineSeconds = 1.0;
+    Rig rig("engine-refused", limits, [] { return realSeconds(); }, key.hands());
 
     SECTION("(c) the owner holds the key, or (i) the window is minimised: refused in the key's words, no press")
     {
@@ -1048,7 +1053,7 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
         const Result r = engineCall(rig, "start");
         INFO(r.text());
         CHECK(r.isError);
-        CHECK(r.text().find("did not start within 10 s") != std::string::npos);
+        CHECK(r.text().find("did not start within 1 s") != std::string::npos);
         CHECK(r.value["engine"] == "starting");
         CHECK(key.released.size() == 1);
     }
@@ -1062,6 +1067,10 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
         INFO(r.text());
         CHECK(r.isError);
         CHECK(key.presses == 1);
+        // the press was made: never "nothing was done", and what to read now
+        CHECK(r.text().find("nothing was done") == std::string::npos);
+        CHECK(r.text().find("after Claude's press of the start key was made") != std::string::npos);
+        CHECK(r.text().find("get_status") != std::string::npos);
         for (int i = 0; i < 6 && key.released.empty(); ++i)
             rig.frame();   // the release's own job, which nobody waits for
         REQUIRE(key.released.size() == 1);
