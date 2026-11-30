@@ -592,9 +592,9 @@ namespace tee::assistant
                         e["displacement"] = s.displacement;
                     if (!s.boost.empty())
                         e["boost"] = s.boost;
-                    // the owner's own builds' notes, their first line (the shipped ones' would double the list, past a
-                    // result's 32 KiB: describe_field and get_build read the open one whole)
-                    if (const std::string first = s.notes.substr(0, s.notes.find('\n')); w.user && !first.empty())
+                    // each build's notes, their first line (with every shipped build's, the list is some 18 KB of a
+                    // result's 32 KiB: ToolsTest holds it under)
+                    if (const std::string first = s.notes.substr(0, s.notes.find('\n')); !first.empty())
                         e["notes"] = first.size() > 120 ? first.substr(0, 117) + "..." : first;
                     list.push_back(std::move(e));
                 }

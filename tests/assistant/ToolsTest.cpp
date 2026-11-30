@@ -1250,15 +1250,17 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
     bool listed = false;
     const Result all = rig.call("list_builds");
     INFO(all.text());
+    bool shippedNotes = false;
     for (const json& b : all.value["builds"])
     {
         if (b["name"] == "fit notes")
             listed = b.value("notes", std::string()) == "A 2010 Fit, L15A7.";
-        if (b["own"] == false)
-            CHECK_FALSE(b.contains("notes"));   // the shipped builds' are not listed: the list stays under 32 KiB
+        shippedNotes = shippedNotes || (b["own"] == false && b.contains("notes"));
     }
     CHECK(listed);
-    CHECK(all.text().size() < Limits{}.resultBytes);
+    CHECK(shippedNotes);   // every build's first line, the shipped ones' too
+    // the whole list, notes and all, well inside a result's 32 KiB (some 18 KB of 67 builds on 30 Nov)
+    CHECK(all.text().size() < Limits{}.resultBytes * 3 / 4);
 
     // none given: the open build's notes are what is saved
     rig.build().notes = "kept as they were";

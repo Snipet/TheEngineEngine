@@ -69,8 +69,8 @@ It can:
   or **Keep**; Keep has the focus). If you do not answer within 40 seconds, the question leaves the screen by
   itself and nothing is loaded;
 - save the open build under a new name, which never overwrites a build, with notes of what it is and where its
-  figures come from (without notes, the open build's own are kept). The builds list shows the first line of your own
-  builds' notes;
+  figures come from (without notes, the open build's own are kept). The builds list shows the first line of each build's
+  notes;
 - wait, after a change, until the app has finished with it (its bake, its predicted curve) before reading the gauges,
   at most 20 seconds. While the window is minimised that work waits too, and Claude is told so at once;
 - predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched);
