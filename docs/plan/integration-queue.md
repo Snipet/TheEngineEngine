@@ -3080,6 +3080,31 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Nov 01:27 UTC, lead: `main` IS AT 232204df (the chat-close fix); the engine card is up; rulings.**
+
+- **`main`'s own run on d408fc02 (46330374493): green on all three** (Linux 01:12:27, Windows 01:13:48, macOS
+  01:22:33), the applications and the extension among its artifacts.
+- **`main` moved d408fc02 -> 232204df at 01:26:55Z**, fast-forward: U1's chat-close fix (the bug in `main` since
+  00:41: the chat closed with its line holding the keyboard, nothing drove until a click or Escape). Run 46331791008
+  green on all three; gated trees unchanged (sim c9681433, host ef1715f6, tools 7c3e4d59).
+- **The engine card is on the branch: 68616795** (B's push, nine commits, card A's three as A's; run 46334462546
+  started 01:22). Read by the lead: `shell.*` and the assistant's tests 59 of 59, `tee-shell-tests` 64 cases; the
+  lead's break (the "still down" refusal out) fails ControlsTest.cpp:746, :748, :763, :765. **The lead's own
+  correction:** the first report of that break ("59 of 59 still pass") came from `ctest -R '^shell\.'`, which never
+  ran the controls' cases (named "shell: ..."); the fault was real (B measured it), the count was not evidence.
+  The lead runs the test programs themselves.
+- **U1's sweep (`u1-hidden-keys.patch` af92bdab), ACCEPTED, GO given:** what is not shown does not hold the keys, in
+  `keysToText()` and before any key in `AppFrame::key`; it found a second bug (the settings left by `show(i)` with a
+  stop focused: the hidden stop took Up and changed a unit unseen). `tee-view-tests all` 168 cases; the settings
+  page's exception taken away fails `ui.frame.settings.held` at :1506, :1507, :1513.
+- **Ruled:** a build dirty ONLY from the bake's own write is CLEAN (B builds it: the clean Mark moves with the bake's
+  write when the owner had nothing unsaved; `ServiceBake::tick`'s hook opened to B by name). **X-084** (B):
+  `shell.window.twostage`, a nightly app-on test, fails on the base (its script wants a stage speed over 628 rad/s;
+  two-stage-cam-20.json switches at 612.6), and no run seems to run app-on nightly tests: B answers which. Card A's
+  next three: `wait_seconds` on `get_status`; the notes on `save_build_as` (free text: line breaks and slashes are
+  text); words in `set_fields` saying where the engine's own figures appear (no `alsoChanged`: no Spec field follows
+  another); 0.2.6.
+
 **30 Nov 00:45 UTC, lead: TWO FIGURES OF THE LEAD'S CORRECTED (the soak's count and its wall); a bug of the typing fix in `main`, its fix on the way.**
 
 - **The soak's count, corrected by the steward's read:** ctest's own summary is 228 tests, 0 failed, 14 skipped
