@@ -236,12 +236,38 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       LABELS "shell;window" RUN_SERIAL TRUE ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/stage-no-settings"
       PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok")
     set_tests_properties(shell.window.stage.cold PROPERTIES LABELS "shell;window;nightly")
-    # The owner's two-stage-cam four in the window, warm as a launch is: the stage at 6,000 rpm on opening, after QUALITY and back, and
-    # opened over first.json (tests/shell/scripts/two-stage-cams.txt; the lead's 21:56 question). The soak tier's.
+    # The owner's two-stage-cam four in the window, warm as a launch is: the stage on opening, after QUALITY and back, and
+    # opened over first.json (tests/shell/scripts/two-stage-cams.txt.in; the lead's 21:56 question). The soak tier's.
+    # The script is written from its template here, its figures read from the two builds' own files (X-084): each
+    # build's spec.valve.stages (On: 1) and its stageSpeed, checked within 1 rad/s (either side of its whole part).
+    set(_twoBuild "${PROJECT_SOURCE_DIR}/content/builds/archetypes/two-stage-cam-20.json")
+    set(_firstBuild "${PROJECT_SOURCE_DIR}/content/builds/first.json")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_twoBuild}" "${_firstBuild}"
+                 "${_scripts}/two-stage-cams.txt.in")
+    foreach(_which TWO FIRST)
+      if(_which STREQUAL "TWO")
+        file(READ "${_twoBuild}" _json)
+      else()
+        file(READ "${_firstBuild}" _json)
+      endif()
+      string(JSON _stages ERROR_VARIABLE _err GET "${_json}" spec valve stages)
+      if(_err OR _stages STREQUAL "Off" OR _stages STREQUAL "0" OR _stages STREQUAL "")
+        set(${_which}_STAGES 0)
+      else()
+        set(${_which}_STAGES 1)
+      endif()
+      string(JSON _speed ERROR_VARIABLE _err GET "${_json}" spec valve stageSpeed)
+      if(_err OR NOT _speed MATCHES "^([0-9]+)")
+        message(FATAL_ERROR "shell.window.twostage: no spec.valve.stageSpeed in the ${_which} build")
+      endif()
+      math(EXPR ${_which}_SPEED_LO "${CMAKE_MATCH_1} - 1")
+      math(EXPR ${_which}_SPEED_HI "${CMAKE_MATCH_1} + 1")
+    endforeach()
+    configure_file("${_scripts}/two-stage-cams.txt.in" "${CMAKE_CURRENT_BINARY_DIR}/scripts/two-stage-cams.txt" @ONLY)
     add_test(NAME shell.window.twostage
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
-              --first-build "${PROJECT_SOURCE_DIR}/content/builds/archetypes/two-stage-cam-20.json"
-              --script "${_scripts}/two-stage-cams.txt" --frames 30
+              --first-build "${_twoBuild}"
+              --script "${CMAKE_CURRENT_BINARY_DIR}/scripts/two-stage-cams.txt" --frames 30
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.twostage PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/twostage-no-settings"
