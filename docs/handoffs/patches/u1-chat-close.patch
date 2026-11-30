@@ -1,0 +1,70 @@
+From f6e714b653fee3469fc4cbb643847e6b0d0ca933 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 00:29:56 +0000
+Subject: [PATCH] ui: closing the chat lets go of the keyboard its line had
+
+B found it (30 Nov): the chat's line typed, then openChat(false), and
+keysToText() stayed true: the closed chat's hidden line kept the frame's
+focus, so every key after it (Return, W, E...) went to the line and nothing
+drove until a click or Escape. openChat(false) now clears the frame's focus
+when it is on the chat's slot.
+
+Fails under (frame.keys.chat): openChat(false) without its setFocus(-1)
+(FrameTests.cpp:1664, keysToText() still true; :1666, the next key typed
+into the hidden line).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 12 +++++++++++-
+ ui/app/AppFrame.cpp           |  4 ++++
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 69072c2a..fcaa0522 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -1634,7 +1634,8 @@ namespace
+         const char* kind() const override { return "chat"; }
+     };
+ 
+-    // Fails under: keysToText() not walking the frame's own items (the chat's slot), i.e. its first Board step dropped.
++    // Fails under: keysToText() not walking the frame's own items (the chat's slot), i.e. its first Board step dropped;
++    // openChat(false) without its setFocus(-1) (the closed chat's line keeps the keyboard).
+     VIEW_TEST(testFrameKeysChat, "frame.keys.chat")
+     {
+         FrameRig rig(1280, 800, 2.0f, 4.6, true, true);
+@@ -1654,6 +1655,15 @@ namespace
+         rig.host->click(stage.centreX(), stage.centreY());
+         rig.host->tick(2);
+         CHECK_MSG(!f.keysToText(), "a press on the stage and keysToText() still true");
++        // Closed while its line types (B, 30 Nov): the keyboard comes back with it; a key after it is not the line's.
++        rig.host->click(c.bounds().centreX(), c.bounds().centreY());
++        rig.host->tick(2);
++        CHECK(f.keysToText());
++        f.openChat(false);
++        rig.host->tick(3);
++        CHECK_MSG(!f.keysToText(), "the chat closed and its hidden line still has the keyboard");
++        rig.host->keys("x");
++        CHECK_MSG(c.line == "hi e", "a key after the chat closed went to its line: '" + c.line + "'");
+         return 0;
+     }
+ 
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index cfb0bb8c..1ce2f294 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -1304,6 +1304,10 @@ namespace tee::ui
+         chatOpen_ = on;
+         if (on)
+             card_->close();
++        // Closed while its line had the keyboard (B, 30 Nov): the hidden line lets go, or every key after goes to it and
++        // nothing drives until a click or Escape.
++        if (!on && focus() >= 0 && &item(focus()) == static_cast<Item*>(chatSlot_))
++            setFocus(-1);
+         if (FieldPage* page = inspector())
+         {
+             page->pointerExit();
+-- 
+2.43.0
+

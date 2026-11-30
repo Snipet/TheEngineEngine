@@ -3080,6 +3080,46 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Nov 00:45 UTC, lead: TWO FIGURES OF THE LEAD'S CORRECTED (the soak's count and its wall); a bug of the typing fix in `main`, its fix on the way.**
+
+- **The soak's count, corrected by the steward's read:** ctest's own summary is 228 tests, 0 failed, 14 skipped
+  (combo.switch 11 to 14, the same fourteen as both f4788590 soaks), 214 run and passed. The lead's "226 passed" in
+  the entry below and in STATUS was a count of "Test Passed" lines in the log, not ctest's count. The verdict stands:
+  green, 2575 rows ok and 120 held by known findings, none over that `Known.h` lacks, 145 of 251 silent.
+- **The soak's wall, corrected:** the rule (docs/testing.md:95) is the JOB's wall: 8853 s, **4824 s scaled** by the
+  gauge (1138.79 against 620.57), against the reference 4860. The lead measured the Test step (8673 s, 4726 s): the
+  wrong span. The runner was the EPYC 7763 class, repeatable to 0.2 % on the gauge; the steward adds the three
+  runner classes and their gauges to docs/testing.md.
+- **A BUG IN `main` (d408fc02), found by B, U1's fix accepted and released:** type in the chat's line, close the chat:
+  the hidden line keeps the frame's focus, `keysToText()` stays true, and every key goes to the hidden line: nothing
+  drives until a click or Escape. `u1-chat-close.patch` (eded0203): `openChat(false)` clears the focus when it is on
+  the chat's slot; with that taken out `ui.frame.keys.chat` fails at FrameTests.cpp:1664 and :1666 (run by the
+  lead). U1 pushes it now; then a sweep of every way a text entry can be hidden or destroyed while it has the
+  keyboard (SETTINGS closing, a workspace changed by a tool, the inspector remade, a dialog withdrawn).
+- **The engine card** is back with B and card A for two mends (a stop's hold was reported as "starting"; the
+  status line said "started" before it was true); card A's half is in (`a-engine-mend.patch` 684a2614).
+
+**30 Nov 00:41 UTC, lead: THE SOAK IS GREEN; `main` IS AT d408fc02; THE WINDOW IS CLOSED. NOT FROZEN.**
+
+- **The soak, run 46316180618 on d51303d8, job `linux-x64-soak`: green**, ended 00:37:10Z. Read by the lead from
+  the artifact's `LastTest.log`: 226 tests passed, 0 failed; no row over that `Known.h` lacks; "known records
+  silent" 145 of 251 (X's prediction to the figure). Wall: the Test step 22:11:52 to 00:36:25, 8673 s, on a runner
+  1.835 times slower by the gauge (`host.sim.nightly` 1138.79 s against 620.57): **4726 s scaled** (the reference
+  4860; X predicted 4860 to 5000: a little high). The slowest tests were the combo shards (1004 to 1200 s each) and
+  the gauge itself.
+- **`main` moved a13b2c9a -> d408fc02 at 00:41:07Z**, fast-forward, in one step over five green tips: d51303d8 (L's
+  Places B, X's `Known.h`, card A's tools patch, P's bake: soak green, three fast jobs green), e2b64dff (J2's item 8
+  and SECTIONS with U1's bless of the fourteen), ac6a5620 (U1's settings fallback, Tab out, Settled), 5c92e363
+  (Cmd/Ctrl+F from anywhere), d408fc02 (B's `windowTicking`; run 46325802032 green on Linux, macOS and Windows).
+  Since d51303d8 nothing under `sim/`, `host/`, `tools/`, `content/` or `tests/sim/` changed; gated trees at
+  d408fc02: **sim c9681433, host ef1715f6, tools 7c3e4d59** (the new baseline for `main`).
+- **The window is closed.** `sim/`, `host/`, `tools/` are closed again until the next window; its list is the
+  integrator's (`docs/handoffs/d-next-window-list.md`) plus today's: the bake's count over its total
+  (`host/src/Bake.cpp`, C), X-045's restated case, X-079, X-080, a cam stage that opens one of two intake valves.
+- **Not frozen:** pushes that touch no gated tree go on a merged-state tier and hold until their three jobs start.
+  Waiting for the lead's read: the engine card's mend (B's combined file; card A's half `a-engine-mend.patch`
+  684a2614). Open findings: X-081 (not reproduced; probably the family of X-082 and X-083).
+
 **29 Nov 22:10 UTC, lead: THE SOAK HAS STARTED on d51303d8 (run 46316180618). Code pushes resume ON THE LEAD'S WORD, once d51303d8's three jobs have started.**
 
 - **The window's pushes, all in:** L's Places B (4b200ca4, sim c9681433; its run red on all three on
