@@ -8,6 +8,8 @@
 #include "input/Keys.h"
 #include "tee/app/Sources.h"
 
+#include <chrono>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -51,6 +53,33 @@ namespace tee::input
         // The line, and after it what the gearbox asks of the driver (an eighteen-speed: the clutch is theirs).
         std::string status() const;
 
+        // ---- the assistant's start key (the engine card: the owner's ruling, 29 Nov) ----------------------------------
+        // Claude presses the start key as its own source (Source::assistant), as a person's Return is pressed, so the
+        // Driver's tap-to-start and its "hold: stop" do the rest; nothing else writes the ignition. Main thread only.
+        // A press: a tap to start (let go after kTapSeconds), the start held offHold to stop (let go after it). Refused,
+        // 0 with `why` in words and nothing pressed: another source holds the start key; the window does not tick
+        // (no frame for kStillSeconds: a minimised window cannot crank); the engine is already where it was asked, or
+        // already starting or stopping; a press of Claude's already down (its start's tap or its stop's hold); a stop
+        // while the key is not up yet from the last press (no new press to the Driver). A text field having the keyboard
+        // refuses nothing (the chat's own line holds it while the owner asks there: the lead's ruling). The status line
+        // says what Claude pressed at once, and what came of it once the engine says so.
+        static constexpr float kTapSeconds = 0.1f;
+        static constexpr double kStillSeconds = 0.5;
+        // after Claude's press is let go and no crank goes on, how long the engine's state has to follow before the line
+        // says the press did not start (or stop) it
+        static constexpr float kOutcomeSeconds = 0.5f;
+        std::uint64_t assistantPress(bool start, std::string& why);
+        // Let go of that press now (idempotent; any token: nothing).
+        void assistantRelease(std::uint64_t token);
+        // "pressing", "done" (let go: its time out, or released), "taken" (another source pressed start meanwhile, and
+        // Claude's press was let go); "" for a token that is not the last press.
+        std::string pressOutcome(std::uint64_t token) const;
+        // "starting" (cranking, or Claude's start tap down), "stopping" (Claude's stop held: the start key held offHold on
+        // a running engine), "running" (the engine says so: a key held on a running engine cranks nothing), "stopped";
+        // and the crank's speed in rpm (NaN when there is no engine to read).
+        std::string engineState() const;
+        double engineRpm() const;
+
         // The services a Panel is made with. They hold `this`: the Controls outlive the Panel.
         AppServices services();
 
@@ -73,6 +102,21 @@ namespace tee::input
         std::vector<Binding> bindings_;
         std::string status_;
         bool typing_ = false;
+        int speedHandle_ = -1;                          // engine.speed (rad/s)
+        // the assistant's press (one at a time), and when a frame last ticked
+        enum class PressState : std::uint8_t { none, pressing, done, taken };
+        PressState pressState_ = PressState::none;
+        std::uint64_t pressToken_ = 0, nextToken_ = 0;
+        float pressHeld_ = 0.0f, pressHold_ = 0.0f;
+        bool pressStart_ = true;                        // the press is a start's tap (or a stop's hold)
+        std::string claudeNote_;                        // the status line's words for Claude's press (status())
+        float claudeNoteLeft_ = 0.0f;
+        bool watching_ = false;                         // the press's outcome not yet said (watchPress)
+        float watchFor_ = 0.0f;                         // how long the engine has stayed where it was
+        void watchPress(float dt);
+        std::chrono::steady_clock::time_point lastTick_{};
+        bool ticked_ = false;
+        std::string statusParts() const;
         // the Panel's controls as last seen
         int panelUp_ = 0, panelDown_ = 0, panelLever_ = 0;
         bool panelLeverSet_ = false;

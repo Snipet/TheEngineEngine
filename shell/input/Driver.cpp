@@ -82,6 +82,20 @@ namespace tee::input
         return held_[static_cast<std::size_t>(a)] != 0;
     }
 
+    bool Driver::heldBy(Action a, Source s) const noexcept
+    {
+        if (a >= Action::count || s >= Source::count)
+            return false;
+        return (held_[static_cast<std::size_t>(a)] & bitOf(s)) != 0;
+    }
+
+    bool Driver::heldByOthers(Action a, Source s) const noexcept
+    {
+        if (a >= Action::count || s >= Source::count)
+            return false;
+        return (held_[static_cast<std::size_t>(a)] & static_cast<std::uint8_t>(~bitOf(s))) != 0;
+    }
+
     void Driver::set(Source source, Action action, bool down)
     {
         if (action == Action::none || action >= Action::count || source >= Source::count)

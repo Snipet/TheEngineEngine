@@ -140,6 +140,11 @@ namespace tee::assistant
                 why = where + " is longer than " + dumpText(schema["maxLength"]) + " characters";
                 return false;
             }
+            if (schema.contains("enum") && std::find(schema["enum"].begin(), schema["enum"].end(), v) == schema["enum"].end())
+            {
+                why = where + " is not one of " + dumpText(schema["enum"]);
+                return false;
+            }
             return true;
         }
 
@@ -433,6 +438,8 @@ namespace tee::assistant
             return saveAs(args, cancel);
         if (name == "predict_curve")
             return predict(args, cancel);
+        if (name == "engine")
+            return engine(args, cancel);
         return dyno(args, cancel);
     }
 
@@ -450,6 +457,15 @@ namespace tee::assistant
             [this]() -> std::optional<Reply> {
                 const Build& build = host_.document.build();
                 json s = {{"build", build.name}, {"unsavedChanges", host_.document.dirty()}};
+                if (host_.waitingOn)
+                {
+                    // whether the app has caught up with the last change (its bake, its predicted curve), and if not what
+                    // it waits on
+                    const std::string waiting = host_.waitingOn();
+                    s["settled"] = waiting.empty();
+                    if (!waiting.empty())
+                        s["waitingOn"] = waiting;
+                }
                 SimHost* sh = host_.simHost ? host_.simHost() : nullptr;
                 TelemetryFrame frame;
                 if (sh == nullptr || !sh->telemetry(frame))
@@ -458,6 +474,14 @@ namespace tee::assistant
                     return Reply::of(s);
                 }
                 s["engine"] = "playing";
+                if (host_.engine.state)
+                {
+                    // the start key's own word for it: "starting", "running", "stopping" or "stopped", with its speed when it runs
+                    s["engine"] = host_.engine.state();
+                    const double rpm = host_.engine.rpm ? host_.engine.rpm() : std::nan("");
+                    if (s["engine"] == "running" && std::isfinite(rpm))
+                        s["rpm"] = std::round(rpm);
+                }
                 json gauges = json::object();
                 const Fields& fields = sh->fields();
                 for (const char* path : kStatusTelemetry)
@@ -850,6 +874,96 @@ namespace tee::assistant
             std::shared_ptr<Sim> sim;
             std::string text;
         };
+    }
+
+    // ---- the start key ------------------------------------------------------------------------------------------------
+
+    Result Tools::engine(const json& a, const std::atomic<bool>* cancel)
+    {
+        const bool start = a["action"].get<std::string>() == "start";
+        // the press's token, shared with the job: let go on every way out (done, its limit, a cancel, the session)
+        struct Press
+        {
+            std::atomic<std::uint64_t> token{0};
+            std::atomic<bool> released{false};
+            double since = 0.0;
+        };
+        auto p = std::make_shared<Press>();
+        const double limit = host_.limits.engineSeconds;
+        Result r = job(
+            [this, start, p, limit]() -> std::optional<Reply> {
+                const EngineHands& e = host_.engine;
+                if (!e.press)
+                    return Reply::failed("this app has no engine to start or stop");
+                const std::string state = e.state ? e.state() : std::string();
+                auto said = [&](const std::string& now, json more) {
+                    json v = {{"engine", now}};
+                    const double rpm = e.rpm ? e.rpm() : std::nan("");
+                    if (now == "running" && std::isfinite(rpm))
+                        v["rpm"] = std::round(rpm);
+                    for (auto it = more.begin(); it != more.end(); ++it)
+                        v[it.key()] = it.value();
+                    return v;
+                };
+                const std::uint64_t token = p->token.load();
+                if (token == 0)
+                {
+                    // already where it was asked to go: words, and no press. On its way ("starting", "stopping"), the key
+                    // says whose press it is: Claude's still down, or the engine already going there
+                    if (start && state == "running")
+                        return Reply::of(said(state, {{"pressed", false}, {"note", "already running: nothing was pressed"}}));
+                    if (!start && state == "stopped")
+                        return Reply::of(said(state, {{"pressed", false}, {"note", "already stopped: nothing was pressed"}}));
+                    std::string why;
+                    const std::uint64_t t = e.press(start, why);
+                    if (t == 0)
+                    {
+                        // "already starting" and the like are answers: nothing to press; any other refusal is an error
+                        if (why.rfind("already", 0) == 0)
+                            return Reply::of(said(state, {{"pressed", false}, {"note", why + ": nothing was pressed"}}));
+                        return Reply::failed(why.empty() ? std::string("the start key could not be pressed") : why,
+                                             said(state, {{"pressed", false}}));
+                    }
+                    p->token = t;
+                    p->since = this->now();
+                    return std::nullopt;
+                }
+                auto letGo = [&] {
+                    e.release(token);
+                    p->released = true;
+                };
+                if (e.outcome && e.outcome(token) == "taken")
+                {
+                    letGo();
+                    return Reply::of(said(state, {{"pressed", true},
+                                                  {"taken", true},
+                                                  {"note", "the owner took the key: Claude's press was let go"}}));
+                }
+                if ((start && state == "running") || (!start && state == "stopped"))
+                {
+                    letGo();
+                    return Reply::of(said(state, {{"pressed", true}}));
+                }
+                if (this->now() - p->since >= limit)
+                {
+                    letGo();
+                    const std::string secs = std::to_string(static_cast<int>(limit));
+                    return Reply::failed(start ? "the engine did not start within " + secs + " s; Claude's press was let go"
+                                               : "the engine did not stop within " + secs + " s; Claude's press was let go",
+                                         said(state, {{"pressed", true}}));
+                }
+                return std::nullopt;
+            },
+            cancel, limit + host_.limits.jobSeconds);
+        // the job given up on (its wait ran out, the call cancelled, the inbox closing) never runs again: the press is let
+        // go by a job of its own, which nobody waits for (the Driver lets go of it on its own clock besides)
+        if (const std::uint64_t token = p->token.load(); token != 0 && !p->released.load())
+            host_.inbox.post([this, token]() -> std::optional<Reply> {
+                if (host_.engine.release)
+                    host_.engine.release(token);
+                return Reply::of(nullptr);
+            });
+        return r;
     }
 
     Result Tools::predict(const json&, const std::atomic<bool>* cancel)

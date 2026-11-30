@@ -35,8 +35,10 @@ namespace tee::assistant
                                              "(\"v8\", \"archetypes/flat-plane-v8-45\"); letter case does not matter"}};
         return {
             {"get_status", "Status",
-             "The build open in the app (its name, whether it has unsaved changes), whether the engine plays, and a "
-             "snapshot of its gauges in SI units.",
+             "The build open in the app (its name, whether it has unsaved changes), what the engine is doing (\"starting\", "
+             "\"running\" with its rpm, \"stopping\" or \"stopped\"), and a snapshot of its gauges in SI units. `settled` says whether the app has caught up with the last change "
+             "(its bake, its predicted curve); when it is false, `waitingOn` says on what: call again in a few seconds, "
+             "unless it begins \"the window is minimised\" (then waiting does not help).",
              none, true},
             {"describe_field", "Describe a field",
              "One field of the build: its label, help, unit or quantity, range or choices, default and value. Paths as "
@@ -96,6 +98,16 @@ namespace tee::assistant
                        {"description", "The sweep's highest speed, rpm: up to 20000, and 200 to 10000 above from_rpm"}}}},
                     {"from_rpm", "to_rpm"}),
              true},
+            {"engine", "Start or stop the engine",
+             "Starts or stops the engine playing in the app, as the owner's start key does: a start cranks it, a stop "
+             "holds the key until it has stopped. It makes sound through the owner's speakers: start it only when the "
+             "owner asks, or when something they asked for needs it running, never on Claude's own idea. predict_curve "
+             "and run_dyno measure a private copy and need no running engine, so a measurement is not by itself a "
+             "reason to start it. Answers within 10 seconds with what the engine is doing then. While the owner holds "
+             "the key Claude's press is not made, and if the owner presses it meanwhile Claude's is let go. Nothing is "
+             "pressed while the app's window is minimised (its engine does not run then). While the engine is starting or "
+             "stopping, another call presses nothing and says why (Claude's press still down, or already on its way).",
+             object({{"action", {{"type", "string"}, {"enum", {"start", "stop"}}}}}, {"action"}), false},
         };
     }
 

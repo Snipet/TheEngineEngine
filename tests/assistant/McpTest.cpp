@@ -341,8 +341,8 @@ namespace
         Cards cards;
         McpLink link;
         std::atomic<bool> clockThrows{false};   // a fault on the link's own worker (X-063's last guard)
-        App(const std::string& name, const std::string& dir, long user = -1)
-            : rig(name), link(*rig.tools, drivers, cards,
+        App(const std::string& name, const std::string& dir, long user = -1, EngineHands engine = {})
+            : rig(name, {}, {}, std::move(engine)), link(*rig.tools, drivers, cards,
                               [this] {
                                   if (clockThrows)
                                       throw std::runtime_error("a fault in the app");
@@ -407,7 +407,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
         CHECK(t.contains("inputSchema"));
         const bool readOnly = t["annotations"]["readOnlyHint"].get<bool>();
         const std::string name = t["name"].get<std::string>();
-        CHECK(readOnly == (name != "set_fields" && name != "load_build" && name != "save_build_as"));
+        CHECK(readOnly == (name != "set_fields" && name != "load_build" && name != "save_build_as" && name != "engine"));
         CHECK(t["annotations"]["openWorldHint"] == false);
     }
 
@@ -1102,7 +1102,7 @@ TEST_CASE("assistant: tee-mcp lists every tool with no app at all, field for fie
     const json listed = bridge.ask(nullptr, 2, "tools/list", json::object(), 10.0);
     REQUIRE(listed.contains("result"));
     const json& tools = listed["result"]["tools"];
-    REQUIRE(tools.size() == 9);
+    REQUIRE(tools.size() == 10);
     // a call with the app closed: refused in words that say what to ask the owner
     const json call = bridge.ask(nullptr, 3, "tools/call", {{"name", "get_status"}}, 10.0);
     REQUIRE(call.contains("result"));
@@ -1130,7 +1130,7 @@ TEST_CASE("assistant: the app arriving after the list changes nothing in it, and
     REQUIRE(bridge.ask(nullptr, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0).contains("result"));
     bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
     const json before = bridge.ask(nullptr, 2, "tools/list", json::object(), 10.0)["result"]["tools"];
-    REQUIRE(before.size() == 9);
+    REQUIRE(before.size() == 10);
     App app("mcp-later", held.path);
     std::string why;
     REQUIRE(app.link.start(why));
@@ -1201,6 +1201,55 @@ TEST_CASE("assistant: the units are said once, in set_fields and in tee-mcp's in
     REQUIRE(redline->hasRange());
     CHECK(*redline->maximum > 300.0);    // rad/s: its top is 2500 (some 23,900 rpm), never tens of thousands as rpm
     CHECK(*redline->maximum < 3000.0);
+}
+
+TEST_CASE("assistant: Claude Desktop's engine call: a start or stop made is a card, one that pressed nothing is not",
+          "[assistant][sharedsim]")
+{
+    const LinkDir heldDir("engine");
+    FakeKey key;
+    App app("mcp-engine", heldDir.path, -1, key.hands());
+    std::string why;
+    REQUIRE(app.link.start(why));
+    Bridge bridge(heldDir.path);
+    bridge.ask(&app.rig, 1, "initialize",
+               {{"protocolVersion", "2025-06-18"}, {"capabilities", json::object()},
+                {"clientInfo", {{"name", "test"}, {"version", "0"}}}});
+    bridge.send({{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}});
+
+    const json start = bridge.ask(&app.rig, 2, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
+    REQUIRE(start.contains("result"));
+    CHECK(start["result"]["isError"] == false);
+    CHECK(toolResult(start)["engine"] == "running");
+    std::vector<Card> cards = app.cards.list();
+    REQUIRE(cards.size() == 1);
+    CHECK(cards[0].tool == "engine");
+    CHECK(cards[0].summary == "started the engine");
+    CHECK(cards[0].step == 0);   // no Undo: a start is no change to the build
+
+    // already running: nothing pressed, no card; and the status line's count is of field changes only
+    bridge.ask(&app.rig, 3, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
+    CHECK(app.cards.list().size() == 1);
+    const json stop = bridge.ask(&app.rig, 4, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "stop"}}}});
+    CHECK(toolResult(stop)["engine"] == "stopped");
+    cards = app.cards.list();
+    REQUIRE(cards.size() == 2);
+    CHECK(cards[1].summary == "stopped the engine");
+    CHECK(key.released.size() == 2);
+
+    // a card says what happened: none for a start that did not start, none when the owner took the key
+    key.starts = false;
+    const json failed = bridge.ask(&app.rig, 5, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
+    CHECK(failed["result"]["isError"] == true);
+    CHECK(app.cards.list().size() == 2);
+    key.now = "stopped";
+    key.target.clear();
+    key.starts = true;
+    key.owner = true;
+    key.settle = 1000000;
+    const json taken = bridge.ask(&app.rig, 6, "tools/call", {{"name", "engine"}, {"arguments", {{"action", "start"}}}});
+    CHECK(toolResult(taken)["taken"] == true);
+    CHECK(app.cards.list().size() == 2);
 }
 
 #endif

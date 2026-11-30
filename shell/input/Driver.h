@@ -60,7 +60,9 @@ namespace tee::input
     inline constexpr float kCrawlKmh = 5.0f;   // the automatic's own crawl (gearbox.fm: into R only under it)
 
     // Who holds an action: each source lets go of only what it pressed.
-    enum class Source : std::uint8_t { keyboard, gamepad, panel, script, wheel, count };
+    // `assistant`: Claude's own presses of the start key (the engine card: the owner's ruling, 29 Nov), through
+    // Controls::assistantPress, never a second writer of the ignition.
+    enum class Source : std::uint8_t { keyboard, gamepad, panel, script, wheel, assistant, count };
 
     // Seconds for a pedal's whole travel, down and back.
     struct Easing
@@ -107,6 +109,10 @@ namespace tee::input
 
         // A key or a button went down or came up. A repeat of a key that is down changes nothing.
         void set(Source, Action, bool down);
+
+        // Whether `source` holds `action`; whether any other source does.
+        bool heldBy(Action, Source) const noexcept;
+        bool heldByOthers(Action, Source) const noexcept;
 
         // A press with no hold: a shift counted, or a gear asked for (the Panel's own controls report counts).
         void press(Action);
