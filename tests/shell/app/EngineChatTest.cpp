@@ -13,6 +13,8 @@
 #include "WindowEvents.h"
 
 #include "input/Controls.h"
+#include "input/Driver.h"
+#include "input/Keys.h"
 #include "input/SdlInput.h"
 #include "player/SimAdapter.h"
 
@@ -132,4 +134,62 @@ TEST_CASE("the engine card (k): the chat's line holds the keyboard and Claude st
     line = chatLine(*host, items);
     REQUIRE(line != nullptr);
     CHECK(line->value == "start the engine");
+    tick();
+    CHECK(controls->status().find("Claude started the engine") != std::string::npos);
+
+    // the lead's mend (30 Nov). get_status during a stop's hold says "running" until it has stopped, never "starting":
+    // the owner's hold of the start key on the running engine (the session's jobs run one at a time, so a get_status
+    // during Claude's own hold waits for it; the Controls' case (l) has that hold's "stopping")
+    const auto ticksUntil = [&](auto&& done) {
+        const auto by = Clock::now() + std::chrono::seconds(30);
+        while (!done() && Clock::now() < by)
+        {
+            tick();
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        return done();
+    };
+    const auto called = [&](const char* name, nlohmann::json args) {
+        auto f = std::async(std::launch::async, [s, name, args] { return s->tools().call(name, args); });
+        REQUIRE(ticksUntil([&] { return f.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }));
+        return f.get();
+    };
+    {
+        funkgui::KeyEvent esc;   // the line let go, as the owner's Escape does: the keyboard the driver's again
+        esc.key = funkgui::Key::escape;
+        shown.panel->key(esc);
+    }
+    for (int i = 0; i < 30; ++i)   // and Claude's start tap well up
+        tick();
+    REQUIRE_FALSE(controls->typing());
+    REQUIRE(controls->key(input::key::kReturn, true));
+    for (int i = 0; i < 10; ++i)
+        tick();
+    REQUIRE(controls->frame().ignition == 2);
+    const assistant::Result held = called("get_status", nlohmann::json::object());
+    INFO(held.value.dump());
+    CHECK(held.value.value("engine", std::string()) == "running");
+    // held past offHold, let go: it stops (the Driver's "hold: stop")
+    for (int i = 0; i < static_cast<int>(60.0f * (input::DriverSettings{}.offHold + 0.2f)); ++i)
+        tick();
+    controls->key(input::key::kReturn, false);
+    REQUIRE(ticksUntil([&] { return controls->engineState() == "stopped"; }));
+    CHECK(called("get_status", nlohmann::json::object()).value.value("engine", std::string()) == "stopped");
+
+    // Claude's stop, as the chat's turn calls it: the line says it is stopping, then that it stopped
+    REQUIRE(called("engine", nlohmann::json{ { "action", "start" } }).value.value("engine", std::string()) == "running");
+    for (int i = 0; i < 30; ++i)
+        tick();
+    auto stop = std::async(std::launch::async, [s] {
+        return s->tools().call("engine", nlohmann::json{ { "action", "stop" } });
+    });
+    REQUIRE(ticksUntil([&] { return controls->engineState() == "stopping"; }));
+    CHECK(controls->status().find("Claude is stopping the engine") != std::string::npos);
+    REQUIRE(ticksUntil([&] { return stop.wait_for(std::chrono::seconds(0)) == std::future_status::ready; }));
+    const assistant::Result stopped = stop.get();
+    INFO(stopped.value.dump());
+    CHECK_FALSE(stopped.isError);
+    CHECK(controls->engineState() == "stopped");
+    tick();
+    CHECK(controls->status().find("Claude stopped the engine") != std::string::npos);
 }
