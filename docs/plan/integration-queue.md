@@ -3080,6 +3080,25 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**30 Nov 00:45 UTC, lead: TWO FIGURES OF THE LEAD'S CORRECTED (the soak's count and its wall); a bug of the typing fix in `main`, its fix on the way.**
+
+- **The soak's count, corrected by the steward's read:** ctest's own summary is 228 tests, 0 failed, 14 skipped
+  (combo.switch 11 to 14, the same fourteen as both f4788590 soaks), 214 run and passed. The lead's "226 passed" in
+  the entry below and in STATUS was a count of "Test Passed" lines in the log, not ctest's count. The verdict stands:
+  green, 2575 rows ok and 120 held by known findings, none over that `Known.h` lacks, 145 of 251 silent.
+- **The soak's wall, corrected:** the rule (docs/testing.md:95) is the JOB's wall: 8853 s, **4824 s scaled** by the
+  gauge (1138.79 against 620.57), against the reference 4860. The lead measured the Test step (8673 s, 4726 s): the
+  wrong span. The runner was the EPYC 7763 class, repeatable to 0.2 % on the gauge; the steward adds the three
+  runner classes and their gauges to docs/testing.md.
+- **A BUG IN `main` (d408fc02), found by B, U1's fix accepted and released:** type in the chat's line, close the chat:
+  the hidden line keeps the frame's focus, `keysToText()` stays true, and every key goes to the hidden line: nothing
+  drives until a click or Escape. `u1-chat-close.patch` (eded0203): `openChat(false)` clears the focus when it is on
+  the chat's slot; with that taken out `ui.frame.keys.chat` fails at FrameTests.cpp:1664 and :1666 (run by the
+  lead). U1 pushes it now; then a sweep of every way a text entry can be hidden or destroyed while it has the
+  keyboard (SETTINGS closing, a workspace changed by a tool, the inspector remade, a dialog withdrawn).
+- **The engine card** is back with B and card A for two mends (a stop's hold was reported as "starting"; the
+  status line said "started" before it was true); card A's half is in (`a-engine-mend.patch` 684a2614).
+
 **30 Nov 00:41 UTC, lead: THE SOAK IS GREEN; `main` IS AT d408fc02; THE WINDOW IS CLOSED. NOT FROZEN.**
 
 - **The soak, run 46316180618 on d51303d8, job `linux-x64-soak`: green**, ended 00:37:10Z. Read by the lead from

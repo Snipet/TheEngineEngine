@@ -46,8 +46,8 @@
 - **30 Nov 00:41 UTC: `main` = d408fc02: Places sound B, and the rest of the owner's Claude Desktop report that
   was ready.** (1) The owner's choice B for the Places sound: the Tailpipe camera's fixed gain 11 dB lower, a 2 ms
   look-ahead limiter in place of the instant one, a 10 ms fade when the listener is switched; the rotary's limiter
-  finding cured (4 of 17 copies over before, 0 after), the shipped tables re-keyed, the soak green (226 of 226; 145
-  of 251 known records silent; 4726 s scaled). (2) Claude's tools: units said loudly and in each change's answer,
+  finding cured (4 of 17 copies over before, 0 after), the shipped tables re-keyed, the soak green (228 tests, none failed, 14 skipped as before; 145
+  of 251 known records silent; 4824 s scaled by the job's wall). (2) Claude's tools: units said loudly and in each change's answer,
   arrays of numbers settable (a gearbox's ratios), a 2010 Fit made end to end as a test. (3) The inspector: a
   double-click on a value selects it (the changed dot and Delete reset), a value typed in any unit of its quantity,
   Tab to the next value, Cmd/Ctrl+F to the search from anywhere, Home and End, a SECTIONS button, "Settled" in the
