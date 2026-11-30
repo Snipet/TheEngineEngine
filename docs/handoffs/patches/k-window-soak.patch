@@ -1,0 +1,79 @@
+From d47303c9e6d7bccb6111347e55d7fb5e5d203521 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 02:19:32 +0000
+Subject: [PATCH] ci: the window's nightly tests in the Linux soak, from the
+ application's tree
+
+The Linux soak configures and builds the application's tree (it packs and runs
+nothing) and, after its bench, runs the six shell.window.* tests labelled
+nightly (ref, plain, last, edits, stage.cold, twostage), with --no-tests=error
+and a count; their log is kept in the soak's artefact beside the preset's.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ .github/workflows/build.yml | 26 +++++++++++++++++++++++---
+ 1 file changed, 23 insertions(+), 3 deletions(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 41c757e7..2498054a 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -344,9 +344,10 @@ jobs:
+       # and runs those). Its tests are on for Linux alone, and only so that ctest knows the window's tests
+       # (tests/shell/CMakeLists.txt's shell.window.* and shell.probe.*, which need the application target); nothing
+       # but the application's own targets is built here, and the artefacts are packed by name, so they are unchanged.
+-      # Before the sources are saved, so that bgfx's are among them.
++      # Before the sources are saved, so that bgfx's are among them. The Linux soak configures and builds it too, for
++      # the window's nightly tests after its bench; it packs and runs nothing.
+       - name: Configure the application
+-        if: matrix.tier == 'fast'
++        if: matrix.tier == 'fast' || (matrix.tier == 'soak' && runner.os == 'Linux')
+         run: |
+           tests=OFF; [ "$RUNNER_OS" = Linux ] && tests=ON
+           cmd=(cmake --preset "$PRESET" -B build-app -DTEE_DEPS_DIR="$TEE_DEPS_DIR" -DTEE_BUILD_APP=ON
+@@ -402,7 +403,7 @@ jobs:
+       # below is still built with warnings as errors, and fails on the warning as it should.
+       - name: Build the application
+         id: app
+-        if: matrix.tier == 'fast'
++        if: matrix.tier == 'fast' || (matrix.tier == 'soak' && runner.os == 'Linux')
+         run: |
+           # (and on macOS and Linux the Claude Desktop extension, assistant/CMakeLists.txt's tee-mcpb)
+           targets=(TheEngineEngine tee-headless)
+@@ -733,6 +734,24 @@ jobs:
+             echo "::warning::tee-bench --quick did not run"
+           fi
+ 
++      # The window's nightly tests (Linux soak): shell.window.* labelled nightly (ref, plain, last, edits, stage.cold,
++      # twostage), from the application's tree, under scripts/xvfb-run.sh, after the bench so they never delay the
++      # gauge or a failure's report. About 175 s on a 4-core container. Their log is kept beside the preset's
++      # (build-app/Testing/Temporary). The soak's wall is read with this step timed on its own (docs/testing.md).
++      - name: The window's nightly tests (Linux soak, the application's tree)
++        if: ${{ matrix.tier == 'soak' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
++        # (as the fast job's: --no-tests=error and the count make a run with fewer than the six red)
++        run: |
++          log="$RUNNER_TEMP/ctest-window-soak.log"
++          set +e
++          ctest --test-dir build-app -R '^shell\.(window|probe)\.' -L '^nightly$' --no-tests=error --output-on-failure \
++            2>&1 | tee "$log"
++          rc=${PIPESTATUS[0]}
++          set -e
++          ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
++          [ "$ran" -eq 6 ] || { echo "::error::the window's nightly tests: $ran ran, not 6"; exit 1; }
++          exit $rc
++
+       # what was built, as someone would unpack and run it: the build's bin/ without its tests, sim/ and content/
+       # beside the executables (the application's build copies them there; a build without it gets them here)
+       - name: Pack what was built
+@@ -802,6 +821,7 @@ jobs:
+           name: tests-${{ matrix.platform }}${{ matrix.tier == 'soak' && '-soak' || '' }}
+           path: |
+             build-${{ env.PRESET }}/Testing/Temporary/LastTest*.log
++            build-app/Testing/Temporary/LastTest*.log
+             out/
+           retention-days: 7
+           if-no-files-found: ignore
+-- 
+2.43.0
+
