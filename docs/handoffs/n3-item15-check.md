@@ -152,8 +152,11 @@ Read in the patched tree (779c2716), and from section 2. No fix.
 - **sim/intake/airbox.fm:58**, `const float rho = 1.204f;`: the air box's neck inertance (rho Le / A, :65) and
   compliance (V / (rho c^2), :66) are made at sea level's density. The resonance (temperature only) is right at altitude,
   but the box's impedance stays sea level's, about 1/0.69 too strong at 70 kPa. It is the ducts' fault in a part that is
-  not a Duct (the intake's, N1's), so it is not in G's list. Candidate for the superbike's VE falling 1 to 2.7 % (its
-  trumpets in "The air box"); not shown.
+  not a Duct (the intake's, N1's), so it is not in G's list. **Shown on the superbike** (23:10 by `date -u`): a
+  scratch copy of the patched sim with this one line at 70 kPa's density (`1.204f * 0.6909f`, a test, not a fix), the
+  superbike at 70000 Pa: the trapped air over sea level's goes from 0.674 to **0.685** at 5000 rpm and from 0.672 to
+  **0.697** at 12500, against the air's 0.691. This line is most of the superbike's VE deficit at altitude. Its owner
+  (N1, the intake) would take the box's density from the outside, as the ducts' in stage 2.
 - **sim/engine.fm:1232**, `intk.qThr = two.mIn / 1.18f;`: a two-stroke's throttle volume flow is its mass flow over
   sea level's density, so at 70 kPa the volume flow (and what the air box and the intake's sound read from it) is
   about 0.69 of what it should be.
