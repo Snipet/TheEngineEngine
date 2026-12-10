@@ -3080,6 +3080,61 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 21:48 UTC, lead: P's spec-to-build method ACCEPTED (`docs/plan/spec-to-build.md`); "sources" in the build file goes to C, on scratch.**
+
+- **Part 1, the mapping, is `apply_spec`'s specification:** keys that carry their unit in their name, a four-part
+  answer (placed, unplaced, estimated, start), nothing applied that is not listed, one undo step, not saved; the
+  rules are the archetypes' generator's. Acceptance: for each of the 31 archetypes the tool given its sheet answers
+  the fields the generator writes. On the report's Fit sheet the prototype placed 28 writes from 14 keys, left one
+  unplaced and named 13 estimated.
+- **Part 2, the fit, is `fit_to_targets`' method:** one field at a time from a quarter of its range, halving (it beat
+  the simplex on every case: the error is stepped by the curve's 400 rpm grid); the class's bounds and the relative
+  ones built in (with the fields' own ranges the Fit's best answer put the second lobe's lift UNDER the first);
+  never a value outside a bound; the answer says the closest figures, the fields on a bound and the error left
+  (a 150 kW target on the Fit answered 104.4 kW and "valve.stageSpeed at its least"). Measured: 40 evaluations,
+  9 to 13 min by the command line, 1.5 to 7 min in the application (1.9 s a curve). A boosted engine's plateau
+  needs its taper's two ends free; a diesel's torque is set, not fitted. **It targets the figure the app shows as
+  the build's, which is B's power-figures patch (report item 5): it waits on that.**
+- **A finding to pin down (P):** the shipped turbo-four-20-gdi PREDICTS 391 N m and 191 kW with boost hunting at
+  6500, against its validation row; P puts the two side by side, then it is placed on the predictor.
+- **Part 3, "sources" (a source and a confidence a field; top-level beside notes; outside the Spec, the hash and
+  the keys; six confidences): ACCEPTED in principle.** The host's format, so C's: a design page, then a patch
+  file on scratch for the next host window (an edit removes the entry, through the journal so Undo restores it; a
+  tool's write replaces it; the bake's writes touch none; the hash and every bake key unmoved, proved over every
+  shipped build). host/ stays FROZEN until the soak on c7b1aa8e is read.
+- **The prototype scripts do not land** (the tool is C++ in the app; two implementations of one rule set drift);
+  they stay in `p-spec-to-build.patch` as the reference; the 31 sheets and their answers land as fixtures with
+  the tool. Who builds `apply_spec` (card A, or a small library of P's that card A wires) is not ruled yet.
+- **P next:** the Pops proposal. **Sessions with work (ten):** A, B, U1, U2, X, P, J2, G, the integrator, C. D2
+  holds until the rebuilt stage-1 file is up (X-085's patch refreshed first: ln r once a charge).
+
+**10 Dec 21:47 UTC, lead: macOS HAD NO RUNNER TWICE (GitHub's capacity); `main` stays at 3605efe7 until a later code push gets a macOS job. X-085 is a patch file.**
+
+- **Two macOS jobs were never acquired and GitHub cancelled them after 15 minutes** ("The job was not acquired by
+  Runner of type hosted even after multiple attempts"; GitHub's notice of capacity constraints on macOS arm64):
+  `main`'s own run 48652085901 (3605efe7) at 21:45:31, and run 48649841697 (2aa33cfa, the rev limits over C's
+  host change) at 21:40:31. Neither is a test's verdict and neither is re-run.
+  - 3605efe7 IS green on macOS: run 48643376105, 21:25:30, with the Mac build's artifacts. `main` stands on that.
+    `main`'s own run will read "cancelled" for macOS alone; its Linux and Windows jobs are in flight.
+  - 2aa33cfa has NO macOS result (Linux green 21:42:40, Windows in flight). **`main` cannot take it.** The next
+    code push on the branch starts a macOS job on a tip that holds it; `main` then moves to that tip when it is
+    green on the three, the soak green on c7b1aa8e, host/ unchanged since (b9dc7d0a). No empty push to get one.
+- **D2's X-085 is a patch file** (`d2-x085.patch`, 935a9071; one commit after (c); (c) refreshed, 73416061…: the
+  case's window ends at the catch). kappa 0.4 on ONE source: the SAE abstract gives no margin; the Thermal Science
+  paper (doi 10.2298/TSCI180724316Z) could not be read by D2 or by the lead (503s) and is not used: an open
+  question on kappa, recorded in the note. The gate at 70 kPa 0.276 against 0.610 at 101325 on the same top; with
+  kappa 0, 0.590 and the case fails (AirTest.cpp:133). Null 167 of 167. The twelve cells: every count as
+  predicted (with (c): 0, 0, 0 and 5 of 5 at 233, 243, 248 and 258 K); two times under the predicted range, said.
+  Wording with X-085: "may not start below 258 K at altitude (70 kPa)".
+- **The integrator's read of (c) and view on X-085** (`d-item15-c-read.md`, 3e73a6f5): A and B are the right two
+  places and the only two; comb.pAmb's hand-off order right; sinceStart is 0 while cranking, so kStart holds
+  through a long crank. It would land D2's form of the gate, not its own. **A CORRECTION OF THE LEAD'S: "ln r kept
+  from configure" (21:34) was wrong in the core's order of calls** (no configure follows a pressure written while
+  running). RULED 21:47: computed once a charge from outside(), no second stored value; D2 refreshes the patch.
+  Lint rule 12's lines for the allow file: the integrator's own commit in the rebuilt stage-1 file.
+- **G's run rules are down before the run** (60cd3209): the gap between the forms' counts and its extra nudges, P
+  with the valve open, what P moves, its cost.
+
 **10 Dec 21:34 UTC, lead: three rulings since `main` moved (TUNE's proof, the rarefaction floor's run, X-085's form).**
 
 - **`main` = 3605efe7**; its own run 48652085901 in flight (macOS waiting for a runner, as is 2aa33cfa's). P read
