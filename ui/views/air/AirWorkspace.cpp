@@ -105,6 +105,7 @@ namespace tee::ui
             static const std::vector<const char*> kCompressor = { "boost.kind", "boost.layout", "boost.size", "boost.compInducer",
                                                                  "boost.compExducer", "boost.compAR", "boost.compEta" };
             static const Group kGroups[] = {
+                { kOutsideId, "Outside air", { "env.pressure", "env.temperature" } },
                 { "intake.airbox", "Filter and air box", { "intake.boxVolume", "intake.snorkelLength", "intake.snorkelBore", "intake.filter" } },
                 { "boost.turbo", "Turbo", { "boost.kind", "boost.layout", "boost.size", "boost.compInducer", "boost.compExducer",
                                             "boost.compAR", "boost.compEta", "boost.turbWheel", "boost.turbAR", "boost.scrolls",
@@ -151,6 +152,7 @@ namespace tee::ui
             for (const Warn& w : warns_)
                 for (const char ch : w.text)
                     k.mix(static_cast<int>(ch));
+            k.mix(static_cast<float>(peakOf(ctx_.dyno.predicted()))).mix(static_cast<float>(peakOf(ctx_.dyno.before())));
             if (!scopeTrail_.empty())
                 k.mix(scopeTrail_.back().x).mix(scopeTrail_.back().y);
             return k.h;
@@ -247,6 +249,8 @@ namespace tee::ui
             }
             return out;
         }
+        std::string outsideLine() const { return outsideWords(); }
+        std::string predictedLine() const { return predictedWords(); }
         std::vector<std::string> warningLines() const
         {
             std::vector<std::string> out;
@@ -277,11 +281,13 @@ namespace tee::ui
             // (each of card N2's warnings takes a line under the row: the parts give up that height, to 64 at the least,
             // so the panels below keep theirs)
             warns_ = warnings();
-            const float h = std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * static_cast<float>(warns_.size()));
+            // (the outside air's line and each warning's: kWarnLine each)
+            const float lines = 1.0f + static_cast<float>(warns_.size());
+            const float h = std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * lines);
             yc_ = s.y + 62.0f + 22.0f + 10.0f + h * 0.5f;
             readY_ = yc_ + h * 0.5f + 12.0f;
             // a third line: the ram; then a line for each mismatch card N2 reports
-            row_ = { s.x + 20.0f, s.y + 62.0f, s.w - 40.0f, readY_ + 64.0f + kWarnLine * static_cast<float>(warns_.size()) - (s.y + 62.0f) };
+            row_ = { s.x + 20.0f, s.y + 62.0f, s.w - 40.0f, readY_ + 64.0f + kWarnLine * lines - (s.y + 62.0f) };
             const AirBuild& b = build_;
             // the parts and their widths
             struct W
@@ -347,6 +353,8 @@ namespace tee::ui
                 }
                 hits_.push_back({ part.r, id, name });
             }
+            // the outside air's line: a press there opens its page (env.pressure, env.temperature)
+            hits_.push_back({ { row_.x, readY_ + 52.0f, row_.w, kWarnLine }, kOutsideId, "OUTSIDE AIR" });
             rowHits_ = hits_.size();
             lowerLayout();
         }
@@ -639,11 +647,6 @@ namespace tee::ui
         std::vector<Warn> warnings() const
         {
             std::vector<Warn> out;
-            // (U1 for U3, 26 Nov 2026) Air pressure set away from sea level does not reach the engine yet: it says so.
-            // LEAVES with the next window's item 15 (the engine reads env.pressure), with AirModel's held ambientP.
-            if (std::isfinite(build_.docAmbientP) && std::fabs(build_.docAmbientP - 101325.0) > 500.0)
-                out.push_back({ Kind::box, "AIR PRESSURE moves the car's drag only: this engine breathes sea-level air ("
-                                               + ctx_.units.format(Quantity::pressure, 101325.0) + ")" });
             const double bits = ctx_.live.get(N::mismatch);
             if (!std::isfinite(bits) || bits < 0.5)
                 return out;
@@ -677,9 +680,64 @@ namespace tee::ui
         }
         // An amber outline on each part concerned, and the words a line each under the row, from the row's left (the
         // line's right end kept clear for a "match to this engine" button when card C's host gives the action).
+        // The outside air: its pressure and temperature as set, the pressure as a height in the standard atmosphere
+        // (isaAltitude, AirModel.h), and what the app's own prediction says of it: the predicted curve's peak torque,
+        // and how it stands to the prediction before (a change of the air is one such change). Nothing else derived.
+        std::string outsideWords() const
+        {
+            const AirBuild& b = build_;
+            std::string t = ctx_.units.format(Quantity::pressure, b.ambientP) + ", " + ctx_.units.format(Quantity::temperature, b.ambientT, 0)
+                            + ": ";
+            const double hm = isaAltitude(b.ambientP);
+            if (!std::isfinite(hm))
+                return t + "-";
+            const long m10 = std::lround(std::fabs(hm) / 10.0) * 10, ft = std::lround(std::fabs(hm) / 0.3048 / 10.0) * 10;
+            if (m10 < 20)
+                return t + "sea level in the standard atmosphere";
+            return t + "about " + std::to_string(m10) + " m (" + std::to_string(ft) + " ft)" + (hm < 0.0 ? " below sea level" : "")
+                   + " in the standard atmosphere";
+        }
+        // The predicted curve's peak torque (N m; the limiter's points left out), NaN without one.
+        static double peakOf(const DynoTrace& t)
+        {
+            double best = std::nan("");
+            for (std::size_t i = 0; i < t.torque.size(); ++i)
+                if (std::isfinite(t.torque[i]) && !t.limitedAt(i) && !(best >= t.torque[i]))
+                    best = t.torque[i];
+            return best;
+        }
+        std::string predictedWords() const
+        {
+            const double now = peakOf(ctx_.dyno.predicted()), was = peakOf(ctx_.dyno.before());
+            if (!std::isfinite(now))
+                return {};
+            std::string t = "PREDICTED PEAK " + ctx_.units.format(Quantity::torque, now, 0);
+            if (std::isfinite(was) && was > 0.0 && std::fabs(now / was - 1.0) >= 0.005)
+            {
+                char pc[48];
+                std::snprintf(pc, sizeof pc, ", %.0f %% %s the one before", std::fabs(now / was - 1.0) * 100.0, now < was ? "under" : "over");
+                t += pc;
+            }
+            return t;
+        }
+
         void drawWarnings(Canvas& c, const Palette& p) const
         {
             float y = readY_ + 56.0f;
+            {
+                // the outside air's line, then the prediction's words where they fit (with the comparison, or alone)
+                c.text("OUTSIDE AIR", row_.x, y, look::kCaps, p.label);
+                const std::string w = outsideWords();
+                const float x = row_.x + 8.0f + c.textWidth("OUTSIDE AIR", look::kCaps);
+                c.text(w.c_str(), x, y, look::kUnit, p.text);
+                std::string pr = predictedWords();
+                const float px = x + c.textWidth(w.c_str(), look::kUnit) + 18.0f;
+                if (!pr.empty() && px + c.textWidth(pr.c_str(), look::kUnit) > row_.right())
+                    pr = pr.substr(0, pr.find(','));
+                if (!pr.empty() && px + c.textWidth(pr.c_str(), look::kUnit) <= row_.right())
+                    c.text(pr.c_str(), px, y, look::kUnit, p.value);
+                y += kWarnLine;
+            }
             for (const Warn& w : warns_)
             {
                 for (const Part& part : parts_)
@@ -1334,6 +1392,7 @@ namespace tee::ui
         std::uint64_t seenDoc_ = 0;
         std::vector<Warn> warns_;
         static constexpr float kWarnLine = 16.0f;
+        static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
         std::vector<Point> trail_;
         std::vector<Point> history_;   // x: boost (Pa over the air outside), y: shaft speed (rad/s)
     };
@@ -1350,6 +1409,12 @@ namespace tee::ui
     {
         const auto* a = dynamic_cast<const AirWorkspace*>(&w);
         return a != nullptr ? a->absolutes() : std::vector<double>{};
+    }
+
+    std::string air::airOutside(const Workspace& w)
+    {
+        const auto* a = dynamic_cast<const AirWorkspace*>(&w);
+        return a != nullptr ? a->outsideLine() + (a->predictedLine().empty() ? "" : " / " + a->predictedLine()) : std::string();
     }
 
     std::vector<std::string> air::airWarnings(const Workspace& w)

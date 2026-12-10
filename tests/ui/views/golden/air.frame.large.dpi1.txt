@@ -1,8 +1,8 @@
-geometry 3772391abe8479cd
-text abcf5531c150fd47
-statics 1203
+geometry 07118da4fe0a7ff4
+text f90f3220453c700a
+statics 1275
 live 0
-texts 534
+texts 606
 rrects 137
 segments 532
 areas 0

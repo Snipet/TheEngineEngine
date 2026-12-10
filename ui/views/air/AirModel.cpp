@@ -225,11 +225,9 @@ namespace tee::ui::air
             b.displacement = vd;
         }
         b.redRpm = kRedline[layout] + fieldOr(doc, P::redlineTrim, -1, 0.0);
-        // (U1 for U3, 26 Nov 2026) The engine breathes sea-level air whatever env.pressure says (sim/engine.fm's literal
-        // 101325; only the car's drag reads the field), so the absolutes this workspace prints are over 101325 too.
-        // LEAVES with the next window's item 15 (the engine reads env.pressure): then ambientP = docAmbientP again.
-        b.docAmbientP = fieldOr(doc, P::ambientP, -1, 101325.0);
-        b.ambientP = 101325.0;
+        // the outside air: item 15 hands spec.env.pressure to every part, so the absolutes are over the stated air
+        // (U1's sea-level hold, 26 Nov, left with it)
+        b.ambientP = fieldOr(doc, P::ambientP, -1, 101325.0);
         b.ambientT = fieldOr(doc, P::ambientT, -1, 293.15);
 
         // the aspiration, by label where it is a choice
@@ -311,5 +309,20 @@ namespace tee::ui::air
             b.omegaMax = ms > 0.0 ? ms : 560.0 / b.map.rTip;
         }
         return b;
+    }
+
+    namespace
+    {
+        constexpr double kP0 = 101325.0, kT0 = 288.15, kLapse = 0.0065;
+        constexpr double kExp = 9.80665 * 0.0289644 / (8.3144598 * kLapse);   // g M / (R L): 5.2559
+    }
+
+    double isaPressure(double altitude) { return kP0 * std::pow(1.0 - kLapse * altitude / kT0, kExp); }
+
+    double isaAltitude(double pressure)
+    {
+        if (!(pressure > 0.0))
+            return std::nan("");
+        return kT0 / kLapse * (1.0 - std::pow(pressure / kP0, 1.0 / kExp));
     }
 }
