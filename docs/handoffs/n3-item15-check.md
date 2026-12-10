@@ -223,3 +223,15 @@ docs/handoffs/patches/n1-overrun-mends.patch (sha256 c2d7ca5f...), two commits, 
   balance closes on a second build. Two weaknesses, for a follow-up, not a block: (i) has no case of its own (assert the
   overrun charges' spark, lit after the top as N1 measured 9 to 18 deg, not only the pipe's energy); (ii)'s case cannot
   see the toll counted as burned (a check that the fuel burned matches the heat released would).
+
+## 5. The twelfth commit (the reference burn's heat share read as pPlenum / outside()): predictions, 23:22 by `date -u`, before it is up
+
+1. **At 101325, against the ten, my three builds bit for bit:** identical. outside() returns spec.env.pressure, whose
+   default is 101325.0f, so pPlenum / outside() is the same float division as pPlenum / 101325.
+2. **At 80 kPa, a build without wallHeat (the default V8; the superbike too), IMEP per unit of trapped air against sea
+   level:** wide open, pPlenum / outside() stays near 1 at 80 kPa as at sea level, so the share is the same: **within 1 %**
+   (was about 0.94 in section 2's 85 and 70 kPa reading: IMEP 0.790 over fresh 0.832 = 0.95 at 85 kPa on the V8 at 2000).
+   The burn length stays absolute (44 + 11 max(0.8 - pPlenum / 101325, 0)): at 80 kPa pPlenum / 101325 is about 0.78, so
+   0.2 deg longer: negligible. At 70 kPa it would be about 1.2 deg (some 1 % of IMEP), the one part left.
+3. **Torque at 80 kPa:** then about the air's ratio times the indicated share left after friction: the V8's 0.79 air
+   ratio gives about 0.76 at 3500 (friction unchanged on its reference curve).
