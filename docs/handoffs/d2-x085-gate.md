@@ -315,4 +315,4 @@ the band even at tEq.
   - `[air]`: 9 cases, 2769 assertions, all pass. The same X-085 figures: the gate 0.610 against 0.276 at tops of 716.6
     and 715.4 K; the 273 K start in 0.885 s.
   - `[.simhash]`, the eleven against the eleven + X-085: **167 of 167 IDENTICAL**.
-  - The kappa-0 break's line: AirTest.cpp:243, as on the ten.
+  - The kappa-0 break's line is now AirTest.cpp:305 (the eleven's cases before it).
