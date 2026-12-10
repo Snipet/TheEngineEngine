@@ -351,6 +351,30 @@ namespace
 
 namespace
 {
+    // U1 (10 Dec, the lead's ask after C's find): the host's bake state as the interface's phase, the function
+    // ServiceBake::status() reads it through. Ready (a bake done, its tables not yet written by tick()) is `applying`,
+    // working and so not settled; every other state as before. Run directly: on the real bake Ready lasts one tick.
+    // Fails under: Ready mapped to baked (or checked) as before 10 Dec.
+    BUILD_TEST(bakePhaseTest, "build.bake.phase")
+    {
+        using S = tee::KnockBakeState;
+        using P = tee::ui::BakeStatus::Phase;
+        CHECK(tee::ui::bakePhaseOf(S::Ready, false) == P::applying && tee::ui::bakePhaseOf(S::Ready, true) == P::applying);
+        tee::ui::BakeStatus b;
+        b.phase = tee::ui::bakePhaseOf(S::Ready, false);
+        CHECK(b.working());
+        CHECK(tee::ui::bakePhaseOf(S::NoTable, false) == P::none);
+        CHECK(tee::ui::bakePhaseOf(S::Current, false) == P::baked && tee::ui::bakePhaseOf(S::Current, true) == P::checked);
+        CHECK(tee::ui::bakePhaseOf(S::Waiting, false) == P::resting);
+        CHECK(tee::ui::bakePhaseOf(S::Baking, false) == P::baking);
+        CHECK(tee::ui::bakePhaseOf(S::Checking, false) == P::checking);
+        CHECK(tee::ui::bakePhaseOf(S::Failed, false) == P::failed);
+        return 0;
+    }
+}
+
+namespace
+{
     // U1 (27 Nov): the bake across edits (card C's options 1 and 2) as the interface reads it, ServiceBake::status() over
     // the real Spec: first.json, its tables current once baked (the shipped bake, or the test's own where the program has
     // moved since it was shipped: it waits for that bake to land, not on the shipped one being current); an edit of the

@@ -685,6 +685,10 @@ namespace
         // The old states, as a string, keep their words (frame.bake's).
         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("waiting to bake")) == "Bakes once your edits rest");
         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("baking cam 23 of 42")) == "Baking the cam 23 of 42");
+        // Done, its tables not yet written (the host's Ready; C, 10 Dec): still working, in its own words.
+        CHECK(tee::ui::bakeStatusOf("baked, to apply").phase == B::Phase::applying && tee::ui::bakeStatusOf("baked, to apply").working());
+        CHECK_MSG(tee::ui::bakeLine(tee::ui::bakeStatusOf("baked, to apply")) == "Taking in the baked tables",
+                  tee::ui::bakeLine(tee::ui::bakeStatusOf("baked, to apply")));
 
         // The status line and the line under it, on any workspace, at the largest and the smallest window; pictures at
         // both densities (out/ui/frame.bake.*.png). Short of room, a field goes whole, never part of one.
@@ -785,13 +789,18 @@ namespace
             FrameRig rig(1100, 700, dpi);
             AppFrame& f = *rig.frame;
             rig.showWorkspace("engine");
-            // The field in sight: on the page that holds it, Rows' filter brings it to the top.
+            // The field in sight: on the page that holds it (by its fields: a row only partly in view gives no
+            // rectangle), Rows' filter brings it to the top.
             funkgui::Rect dial{};
-            for (int p = 0; p < f.inspectorPageCount() && dial.isEmpty(); ++p)
+            const int comp = rig.demo.doc.find("engine.compression");
+            for (int p = 0; p < f.inspectorPageCount(); ++p)
             {
                 f.showInspectorPage(p);
                 rig.host->tick(2);
                 dial = f.inspectorValueRect("engine.compression");
+                if (const tee::ui::RowsPage* r = f.inspectorRows();
+                    !dial.isEmpty() || (r != nullptr && std::find(r->fields().begin(), r->fields().end(), comp) != r->fields().end()))
+                    break;
             }
             if (f.inspectorRows() != nullptr)
             {
@@ -1668,6 +1677,51 @@ namespace
         return 0;
     }
 
+    // A value box under the rows' pinned band (the search, the count, a pinned heading) is not in view, though it lies in
+    // the inspector's rectangle: openInspectorValue brings it out before it presses, and inspectorValueRect gives no
+    // rectangle for it (U2, 10 Dec: a press at its centre landed on the search band, nothing focused). The page is
+    // wheeled a little at a time until some value box, inside inspectorRect(), has its centre above the rows' own area,
+    // on the search and count band (a press there is the header's; one under a pinned heading still reaches its row).
+    // Fails under: openInspectorValue asking "in view" of inspectorRect() (as before 10 Dec: notTyping, the press on the
+    // band); inspectorValueRect without its viewRect() test (a rectangle under the band).
+    VIEW_TEST(testFrameValueUnderBand, "frame.inspector.underband")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
+        AppFrame& f = *rig.frame;
+        rig.showWorkspace("engine");
+        tee::ui::RowsPage* rows = f.inspectorRows();
+        CHECK(rows != nullptr);
+        if (rows == nullptr)
+            return 0;
+        const funkgui::Rect room = f.inspectorRect();
+        std::string under;
+        for (int notch = 0; notch < 600 && under.empty(); ++notch)
+        {
+            for (const int fi : f.inspectorRows()->fields())
+            {
+                funkgui::Rect row, value;
+                if (rig.demo.doc.info(fi).kind == tee::ui::FieldKind::number && f.inspectorRows()->rows().fieldRect(fi, row, value)
+                    && value.y >= room.y && value.centreY() < f.inspectorRows()->rows().contentRect().y)
+                {
+                    under = rig.demo.doc.info(fi).path;
+                    break;
+                }
+            }
+            if (!under.empty())
+                break;
+            rig.host->wheel(room.centreX(), room.centreY(), -0.04f, true);
+            rig.host->tick(8);
+        }
+        CHECK_MSG(!under.empty(), "no value box ever lay under the pinned band: the case tests nothing");
+        if (under.empty())
+            return 0;
+        CHECK_MSG(f.inspectorValueRect(under).isEmpty(), under + ": a rectangle given for a value box under the band");
+        const AppFrame::Opened o = f.openInspectorValue(under);
+        CHECK_MSG(o == AppFrame::Opened::typing, under + ": " + AppFrame::openedWords(o));
+        rig.host->keys("escape");
+        return 0;
+    }
+
     // A text entry hidden or destroyed while it has the keyboard (the lead's sweep, 30 Nov, after B's closed chat): the
     // keyboard comes back to the driver at once (keysToText() false) and nothing is typed into what is no longer shown.
     // The chat closed is frame.keys.chat's. Here: a workspace changed by show(i), not a click, while GARAGE's Save As
@@ -1921,7 +1975,8 @@ namespace
     // work, the dyno's prediction being made, or made of an earlier build: not settled, each in words. While the window
     // does not tick the answer says so. The status line says "Settled" while it holds over a current bake.
     // Fails under: waitingOn() without its dyno test (an edit's prediction not waited on), or without the window's; the
-    // status line's "Settled" without its `&& settled()` (said while the prediction is waited on).
+    // status line's "Settled" without its `&& settled()` (said while the prediction is waited on); a bake done and not
+    // yet written ("baked, to apply") read as anything but working (bakeStatusOf without its line for it).
     VIEW_TEST(testFrameSettled, "frame.settled")
     {
         FrameRig rig(1280, 800, 2.0f, 4.6, true, false);
@@ -1939,6 +1994,17 @@ namespace
         };
         CHECK_MSG(f.settled(), "baked and the prediction current, and waiting on: " + f.waitingOn());
         CHECK_MSG(statusHas("Settled"), "the status line does not say Settled");
+        // Done, its tables not yet written (the host's Ready, "baked, to apply", for the tick before tick() takes it in;
+        // C, 10 Dec: read as baked, Settled came a tick early): not settled, in words, and the line says the taking in.
+        rig.bakeServed = false;
+        rig.spark = "baked, to apply";
+        rig.host->tick(2);
+        CHECK_MSG(!f.settled() && f.waitingOn() == "the bake's tables being taken in", "a bake not yet applied: '" + f.waitingOn() + "'");
+        CHECK_MSG(!statusHas("Settled") && statusHas("Taking in the baked tables"), "the status line during the taking in");
+        rig.spark = "baked";
+        rig.host->tick(2);
+        CHECK_MSG(f.settled() && statusHas("Settled"), "baked again: " + f.waitingOn());
+        rig.bakeServed = true;
         // An edit resting before its bake; then the bake at work.
         rig.bake.phase = P::resting;
         rig.host->tick(2);
