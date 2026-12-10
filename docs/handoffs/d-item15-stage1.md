@@ -291,6 +291,15 @@ so lint rule 12 can't see them:
 - engine.fm:1232: a two-stroke's throttle volume flow, as mass / 1.18 (N3's check).
 - cylinder2.fm:263: `lastCap`'s 1.18 kg/m^3 (T's read, t-item15-read.md; T is building it).
 - The ExpansionChamber's build and retune, to take the pressure (T's read).
+- **G's stage 2** (patches/g-item15-stage2.patch; g-item15-read.md):
+  - **lint-air.allow, my commit, landing with G's code** (G's brief keeps G out of scripts/; G tried the wording on the
+    stage-2 tree and lint-air passes):
+    - 2 lines in: the new duct.fm `xf` line, replacing the old one's entry, and duct.fm's guard written twice
+      (Valve's and Duct's).
+    - 6 lines out, now stale: duct.fm's nu, z, rho and gk lines, and slots.fm's `kap = lossKap(...)` line.
+  - **The deviation, for the lead's ruling:** the pipes' z, rho and nu are taken only at configure. Commit 10 promises
+    a running write reaches every part within two blocks. The choice is to rule the exception, or move those terms to
+    the 16-sample step (not built, not measured).
 - A new occurrence fails by file and line.
 - **On the lead's break:** `lint: sim/intake/intake.fm:270: the literal 101325 where the outside's pressure is meant
   ...` and the same at `:342`. It failed. Restored, `lint: ok`.
