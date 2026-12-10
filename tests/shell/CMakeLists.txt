@@ -546,8 +546,9 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_tests_properties(shell.window.detached.minimised PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
       FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED|detach-minimise: FAILED")
-    # (and FunkGui's preferences file named beside ours: app/Main.cpp's --info, FG2 step c)
+    # (and FunkGui's preferences file named beside ours: app/Main.cpp's --info, FG2 step c; and between them that the
+    # first click from behind the window acts: SDL's click-through hint, set before the window opens)
     set_tests_properties(shell.window.info PROPERTIES
-      PASS_REGULAR_EXPRESSION "renderer: Vulkan.*\nsettings: [^\n]+\npreferences: [^\n]+preferences\\.txt${_exited}")
+      PASS_REGULAR_EXPRESSION "renderer: Vulkan.*click-through: on\n.*settings: [^\n]+\npreferences: [^\n]+preferences\\.txt${_exited}")
   endif()
 endif()
