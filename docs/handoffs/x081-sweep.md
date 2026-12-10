@@ -118,7 +118,7 @@ of `tests/ui/BuildTests.cpp`, never pushed: when `X081_SEED` is set, it shuffles
 | tee-ui-build-tests | local variant, X081_SEED=4 | 27 of 27 ok (files first) | 0 | 21:47:24 to 22:06:18 |
 | tee-shell-frame-tests | whole | 4 of 4 passed (1016 assertions) | 0 | 21:18:03 to 21:28:16 |
 | tee-shell-tests | whole | 64 cases, 63 passed; 1 CHECK failed, by valgrind (below) | 0 | 20:57:42 to 22:01:10 |
-| tee-shell-app-tests | whole | see below | 0 so far | from 20:55:16 |
+| tee-shell-app-tests | whole | 18 cases: 10 passed, 8 failed, every one on a time limit (below) | 0 | 20:55:16 to 23:01:54 |
 
 **Two things valgrind cannot judge, said as such (not "clean"):**
 - **tee-shell-tests, AudioDeviceTest.cpp:50, `CHECK(device.flushToZeroSeen())`.** Valgrind does not model the CPU's
@@ -128,7 +128,10 @@ of `tests/ui/BuildTests.cpp`, never pushed: when `X081_SEED` is set, it shuffles
   expire:
   - AskChainTest.cpp:186: "timed out before the app took it".
   - AssistantWakeTest.cpp:143: the sim not compiled in time.
-  - EngineChatTest.cpp:129-171: "the app's window is minimised", the frame not ticked within its limit.
+  - AssistantWakeTest.cpp:137 (`waitReady(120.0)`) and :143 (`sim->compiled()`), 3 cases: the sim's compile not done
+    within 120 s.
+  - EngineChatTest.cpp:129, 130, 138, 171 and 176: "the app's window is minimised", the frame not ticked within its
+    limit (`ticksUntil`).
   - The code after each of these timeouts does NOT run under memcheck, so those cases are not read by it. The
     paths up to the timeout are, with 0 invalid reads or writes.
 
