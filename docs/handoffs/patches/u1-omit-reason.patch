@@ -1,0 +1,177 @@
+From 02ff2d504544e5b379572ac1427c25f00dd59199 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:20:32 +0000
+Subject: [PATCH 1/2] ui/kit: FieldInspector::shownOutline public, what a row's
+ entry indexes
+
+The outline as shown now (the filter and CHANGED applied, the search's
+answers for absent fields among it), read-only. Moved from private,
+unchanged: the frame's case reads the search's answer for a left-out field
+by it (Workspace::omitReason). Additive.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ ui/kit/inspect/FieldInspector.h | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 49e89275..d2f4beb1 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -67,6 +67,9 @@ namespace tee::ui
+         // workspace's: every section it shows; none: the outline's own).
+         void setOutline(Outline outline);
+         const Outline& outline() const noexcept { return outline_; }
++        // The outline as shown now (the filter and CHANGED applied; the search's answers for absent fields among it): what
++        // a row's `entry` indexes.
++        const Outline& shownOutline() const noexcept { return filtered_; }
+         void setSearchable(std::vector<int> fields);
+         // The card's look (design 3): a title, a frame and a shadow, no filter; `more` names what the column holds.
+         void setCard(std::string title, std::string more);
+@@ -195,7 +198,6 @@ namespace tee::ui
+         bool matches(int field) const;
+         bool wordsIn(const std::string& text) const;   // every word of the filter is in text, any case
+         bool changed(int field) const;
+-        const Outline& shownOutline() const noexcept { return filtered_; }
+         void rebuild();                      // the shown outline from the filter and CHANGED, then the layout
+         void commit();
+         bool nudge(int field, int dir, bool fine);   // false: nothing moved (at an end, or refused: said)
+-- 
+2.43.0
+
+
+From 2657425ee4562608ea8ee81d9bc411d8714a7979 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:20:32 +0000
+Subject: [PATCH 2/2] ui: an omitted field carries its own reason
+ (Workspace::omitReason)
+
+U2's TUNE (10 Dec, u2-tune-dead-rows.md 6): the frame wrote "Not read by
+this build." for every field a generated page leaves out, so a workspace's
+reason had to go in a section note (amber, a warning's colour, for a fact).
+Workspace::omitReason(section, path) gives a field's own reason; "" (the
+default) keeps the frame's words, so every workspace that gives none reads
+as before. The frame writes it into the field's absent line (a double quote
+read as a single one, which would end the page's string); the search
+answers with it (J2's absentLine).
+
+The colour, read: an absent line's reason is drawn in the label's ink
+(FieldInspector's absent row, l.label), not amber; amber is the frame's
+section notes (withNotes, color=yellow). So a reason moved from a note to
+its omit draws plain, with no kit change.
+
+Fails under (frame.inspector.omitreason): the frame writing "Not read by
+this build." for every omit, as before (FrameTests.cpp:2301, the bore's
+line; :2317, its answer "Not read by this build.").
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 45 +++++++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp           | 10 +++++++-
+ ui/app/Workspace.h            |  4 ++++
+ 3 files changed, 58 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 1dc062e5..7b9b74a4 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -2088,6 +2088,11 @@ namespace
+         {
+             return sec == "engine" && fromList() ? std::vector<std::string>{ "engine.bore", "engine.stroke" } : std::vector<std::string>{};
+         }
++        // The bore's own reason (with a double quote, which the frame reads as a single one); the stroke's none.
++        std::string omitReason(const std::string& sec, const std::string& path) const override
++        {
++            return sec == "engine" && path == "engine.bore" ? std::string("The layout's list sets it: press \"MY OWN\" to set it.") : std::string();
++        }
+         std::uint64_t inspectorKey() const override { return fromList() ? 1 : 2; }
+         bool inspectorAction(const std::string& id) override
+         {
+@@ -2276,6 +2281,46 @@ namespace
+         return 0;
+     }
+ 
++    // A field the generated page leaves out carries its own reason when the workspace gives one (Workspace::omitReason;
++    // U2, 10 Dec: TUNE's limiter speed), else the frame's "Not read by this build.": the page's absent line, and the
++    // search's answer when a person looks for it. The reason draws in the label's ink (J2's absent row), not amber.
++    // Fails under: the frame writing "Not read by this build." for every omit, as before 10 Dec (the bore's line and its
++    // answer then the frame's words).
++    VIEW_TEST(testFrameOmitReason, "frame.inspector.omitreason")
++    {
++        seamOwnPage = false;
++        seamDropRod = false;
++        SeamRig rig;
++        AppFrame& f = *rig.frame;
++        rig.demo.doc.set(rig.at("engine.layout"), 0.0);   // from the list: bore and stroke left out
++        rig.host->tick(3);
++        std::string gui;
++        for (int p = 0; p < f.inspectorPageCount(); ++p)
++            gui += f.inspectorGui(p);
++        CHECK_MSG(gui.find("absent \"engine.bore\" \"The layout's list sets it: press 'MY OWN' to set it.\"") != std::string::npos,
++                  "the bore's own reason not on the page");
++        CHECK_MSG(gui.find("absent \"engine.stroke\" \"Not read by this build.\"") != std::string::npos, "the stroke's line");
++        // The search's answer, each with its reason.
++        const auto answer = [&](const char* words) {
++            f.inspectorRows()->rows().setFilter(words);
++            rig.host->tick(3);
++            const tee::ui::FieldInspector& col = f.inspectorRows()->rows();
++            for (const auto& r : col.rows())
++                if (r.kind == tee::ui::FieldInspector::Row::Kind::absent && r.entry >= 0)
++                    return col.shownOutline()[static_cast<std::size_t>(r.entry)].text;
++            return std::string("(no answer)");
++        };
++        CHECK(f.inspectorRows() != nullptr);
++        if (f.inspectorRows() == nullptr)
++            return 0;
++        const std::string bore = answer("bore"), stroke = answer("stroke");
++        CHECK_MSG(bore == "The layout's list sets it: press 'MY OWN' to set it.", "the bore's answer: " + bore);
++        CHECK_MSG(stroke == "Not read by this build.", "the stroke's answer: " + stroke);
++        f.inspectorRows()->rows().setFilter("");
++        seamOwnPage = true;
++        return 0;
++    }
++
+     // Fields a page says are absent in this build's state (J2's `absent "path" "reason"` lines, the one statement of it:
+     // the lead and J2, 29 Nov) need no row: they are counted (AppFrame::fieldsNotRead) and every other non-hidden field
+     // is still on some page; a field neither shown nor said absent is still caught, by name; the frame's generated pages
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 9f7a2eb2..2aabcc8f 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -789,7 +789,15 @@ namespace tee::ui
+                     if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
+                         (doc_.info(f).table() ? tables : scalars).push_back(f);
+                     else
+-                        absent += " absent \"" + doc_.info(f).path + "\" \"Not read by this build.\" ;";
++                    {
++                        // Its own reason (Workspace::omitReason), else the frame's words; a double quote would end the
++                        // page's string, so it is read as a single one.
++                        std::string why = ws.omitReason(sec, doc_.info(f).path);
++                        if (why.empty())
++                            why = "Not read by this build.";
++                        std::replace(why.begin(), why.end(), '"', '\'');
++                        absent += " absent \"" + doc_.info(f).path + "\" \"" + why + "\" ;";
++                    }
+                 const auto split = scalars.empty() ? std::vector<std::vector<int>>{} : splitPages(doc_, scalars, 60);
+                 const std::vector<std::string> notes = ws.sectionNotes(sec);
+                 for (std::size_t k = 0; k < split.size(); ++k)
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index 37e2fbfc..56511b38 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -466,6 +466,10 @@ namespace tee::ui
+         // AppFrame::fieldsNotRead counts. A workspace's OWN page writes its own `absent "path" "reason"` lines: one
+         // statement of each fact, on the page, with its reason (the lead and J2, 29 Nov).
+         virtual std::vector<std::string> sectionOmits(const std::string& /*section*/) const { return {}; }
++        // Why the generated page leaves out `path` (one of sectionOmits(section)), in a sentence: its `absent` line's reason,
++        // which the search answers with when a person looks for the field (U2, 10 Dec: TUNE's limiter speed, left out under
++        // the reference ECU, has its own reason). "" (the default): "Not read by this build.". No double quotes in it.
++        virtual std::string omitReason(const std::string& /*section*/, const std::string& /*path*/) const { return {}; }
+         // A press on an action row of its own page (J2's `action "id" "LABEL"` element, through RowsPage::setOnAction):
+         // do it. The frame opens one gesture around the call, so all it writes is ONE step of undo (Build::undoStep); to
+         // refuse, write nothing (no step) and say why in the page's own text (moving inspectorKey()). The frame then makes
+-- 
+2.43.0
+
