@@ -3080,6 +3080,37 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 21:58 UTC, lead: U1's patch has GO (after J2's read of its kit commit); item 15's ONE file is under the lead's run; corrections of record.**
+
+- **CI:** 2aa33cfa (run 48649841697): Linux green 21:42:40, Windows green 21:57:28, macOS never acquired. `main`'s
+  own run 48652085901 (3605efe7): Linux green 21:49:20, Windows in flight, macOS never acquired. `main` = 3605efe7.
+  The next code push (U1's) starts the next macOS job, on a tip holding C's change and the rev limits.
+- **U1's `u1-bake-applying.patch` (b42558ce…, three commits): GO, on J2's read of commit 2** (the kit's
+  FieldInspector::viewRect; the kit is J2's). The lead on the tip 26260b48: tee-view-tests 0 of 172,
+  tee-ui-tests 0 of 74, tee-ui-build-tests exit 0, by test name. Break 1 (Ready mapped back to baked):
+  `ui.build.bake.phase` alone fails (BuildTests.cpp:362, :365). Break 2 (the helper's "whole" back on the
+  inspector's rectangle): `ui.frame.inspector.underband` alone fails (FrameTests.cpp:1720). Discarded after.
+- **Item 15, the ONE file** (`d-item15-stage1.patch`, nine commits, 18deaa43…; 8d486439): its four, the two-stroke
+  Valve line with a case that walks EVERY field named pAmb in the schema (no list to keep: a part handed nowhere
+  could not be on a list written from the hand-off's own lines), D2's (c) A and B, the allow file's lines, the
+  stopped write. The integrator: [air] 1081 assertions; the null 306 of 306 against 3605efe7. The lead so far:
+  `git apply` and `git am` give the same 19 files; builds; lint ok; [air] 5 cases, 1081 assertions pass; the whole
+  tier running; four breaks after. **D2 found its commits 6 and 7 are the FIRST (c), not the refreshed one** (the
+  sim's code identical; the truck's 0.28 s window and three comment lines differ): the integrator rebuilds; the
+  lead's tier stands for the sim's code and [air] and lint are re-run on the final file. Asked of the integrator:
+  commit 1's subject ("local, not for push") reworded, a case for a pressure written while RUNNING.
+- **X-085** (`d2-x085.patch`, 7e65e8c8…): ln r once a charge, no stored value; [air] 1046 assertions; kappa 0 fails
+  AirTest.cpp:133; null 167 of 167. D2 rebases it on the nine; its allow line's wording is the integrator's.
+- **C's design for "sources" (`c-build-sources.md`, b0a4894e): ACCEPTED**; the patch on scratch. B's "unsaved"
+  line and tee-validate's check are their own commits in the same window. A finding for that window's list (P's,
+  as corrected): the turbo four's predicted power reads 4 % low because the curve's last point (6500 rpm) lies
+  under the dyno's peak (6663); its hunting flags carry no size.
+- **CORRECTIONS OF RECORD.** (1) The 21:15 entry's "33 run the reference exhaust" (U2's count): they are 31 tune
+  PART files and 2 combo pack files; every whole shipped Maps build runs the Builder exhaust (P). No bake key
+  reads ecu.overrun.* or ecu.pops: Overrun fuel is no bake. (2) P's "the shipped turbo four predicts 391 N m and
+  191 kW against its validation row" (21:48 entry) overstated it: the torque agrees within 0.5 N m. (3) P takes
+  `apply_spec`'s rules as a pure C++ library after the Pops proposal; card A wires the tool.
+
 **10 Dec 21:48 UTC, lead: P's spec-to-build method ACCEPTED (`docs/plan/spec-to-build.md`); "sources" in the build file goes to C, on scratch.**
 
 - **Part 1, the mapping, is `apply_spec`'s specification:** keys that carry their unit in their name, a four-part
