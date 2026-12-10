@@ -254,3 +254,13 @@ or Mechanical).
 
 Numbered for the list, not for now: X-058 (X's), archetypes/v6-35-twin-turbo-pickup, an automatic put into D at rest,
 the "start" window, 1 of 17 over its bound (3.57 against 3.22), 45 ms after the lever and before first is in.
+
+## G's lines in the integrator's files for item 17 and X-060 (10 Dec, G; in docs/handoffs/patches/g-item17-x060.patch, scratch; read by D at 22:58 UTC)
+
+- cylinder.fm `reset`: `vE.wOn = 0; vI.wOn = 0;` and vE's counters cleared (nChat, nFloor, nOut), so they count
+  per configure.
+- cylinder.fm `ppE`: `vE.conv != 0 ? vE.faceP(outside() + 2 bE + zE qEa) : fmaxf(..., 8000)`. ppI is untouched until N1.
+- engine.fm `applyModels`: one `convE` (exhaust.model and spec.exhaust.valveSolve) feeds every `cyl[i].vE.conv` and
+  `exh.faceK`; `vI.conv = 0`. Boost-only builder builds keep the passes, as stated in the comment.
+- engine.fm `writeTelemetry`: vE's counters summed over lay.n into tel.exhaust.valveChatter, valveFloored, valveRanOut.
+- cylinder2.fm, before the ppE line: a comment, the two-stroke stays on the clamp.
