@@ -1,12 +1,13 @@
 # Item 19 as a patch file: a governed engine's redline is its governed high idle (the steward)
 
-Written 10 Dec 2026, about 22:39 UTC by date -u. Revised at about 23:12 for mend (B): the lead's ruling of 22:37,
-after N2's read of X-059 (docs/handoffs/n2-x059.md).
+Written 10 Dec 2026, about 22:39 UTC by date -u. Revised at about 23:12 for mend (B), the lead's ruling of 22:37
+after N2's read of X-059 (docs/handoffs/n2-x059.md). Revised again at about 23:36, to D's list
+(docs/handoffs/d-redrpm-readers.md) as the lead ruled it at 22:46.
 
-The patch is docs/handoffs/patches/k-item19.patch (sha256 f9a0ba9909d78f93...). It is four commits on 3605efe7, on
+The patch is docs/handoffs/patches/k-item19.patch (sha256 5c335ba94893439f...). It is four commits on 3605efe7, on
 top of item 15's ten (docs/handoffs/patches/d-item15-stage1.patch, sha256 00ec13bc84e22824..., applied with git am
-first). The integrator's engine.fm hunks, alone, are in docs/handoffs/patches/k-item19-mend-hunks.diff, with
-combustion.fm's.
+first). The hunks in others' files, alone, are in docs/handoffs/patches/k-item19-mend-hunks.diff: engine.fm,
+car.fm, vehicle.fm and the vehicle rig for the integrator, and combustion.fm for its owner.
 
 ## How to apply
 
@@ -16,7 +17,7 @@ git am docs/handoffs/patches/d-item15-stage1.patch   # item 15: ten commits
 git am docs/handoffs/patches/k-item19.patch          # item 19: four commits
 ```
 
-Both applied clean on a scratch tree, twice. The second time, from the patch file, gave the same tree (19f286f1)
+Both applied clean on a scratch tree, twice. The second time, from the patch file, gave the same tree (b95b7c94)
 as the tree the tests ran on. Item 15 touches ecu.fm's barometer (the ambient, at about :317). Item 19 touches
 redlineFor (about :125). The two do not overlap.
 
@@ -31,24 +32,27 @@ redlineFor (about :125). The two do not overlap.
    - The null builds are truck-15l-six, truck-15l-six-bobtail and diesel-pickup-tuned.
    - The pickup's stated limiter (ecu.model 1) sits 0.3 rpm under its own high idle, so the null is a strict "<",
      not a margin.
-4. `sim: item 19's mend (B): the cap moves the limiter and what is shown, nothing in the air or the burn`: new.
+4. `sim: item 19's mend (B): the cap moves the limiter, the shift points and what is shown, nothing else`: new,
+   built to D's list.
    - **ecu.fm (mine):** `redlineFor` keeps the redline before the cap in `ecu.redRef`. An uncapped build's redRef
      is its redRpm, bit for bit.
-   - **engine.fm (the integrator's to read):** three lines read redRef.
-     - The lead's :988, mRef (the reference boost's flow scale). The voices' reads at :1069 and :1097 take it from
-       mRef.
-     - The same boost.control call's speed share (crank.rpm / redline), one line under it.
-     - The render path's own `voicesInputs` flow scale.
-   - **combustion.fm (its owner's to read):** four lines read redRef.
-     - The diesel's start of injection (:255) and burn duration (:299), which scale with rpm over the redline.
-     - The spark's advance formula (:166, :377). A petrol build is never capped, so these two are null.
-     - Without these lines, the cap still moved the capped diesels' torque at 1200 rpm by 0.1 to 0.6 %, through
-       their injection timing and burn.
-     - The lead's ruling named only the air path and the voices. These are the same kind of read, so they are in.
-       If the lead or combustion.fm's owner says otherwise, they come out.
-   - **combustion.fm:201 keeps the capped figure.** The diesel's fuel droop from the redline − 200 to the redline +
-     50 rpm is a limiter, which the cap should move.
-   - GearsTest gets one more case: "Item 19's mend: the capped diesels' air path is the uncapped one's".
+   - **FOLLOW redRef** (what sizes or scales the hardware):
+     - engine.fm: mRef (the reference boost's flow scale, which the voices' reads take) and the speed share on the
+       same boost.control call; the prime path's own voices flow scale; designSpeed and applyMachine (the boost
+       machine's size, and a supercharger's drive ratio); hd.control16, so heavy.fm's rated-speed fallback is not
+       circular under the cap; the valvetrain's control; and mech.torques (the load dial's curve);
+     - combustion.fm: a diesel's start of injection and its burn duration;
+     - the gearing. car.fm's model 0 configure and vehicle.fm's autoGearing (the final drive's lines) take a separate
+       gearing redline: drive16's new `redGear` argument and the vehicle's new `gearW`. tests/sim/vehicle/rig.fm
+       passes the same value for both.
+   - **STAY on the capped redline** (the speed the engine may reach): the shift points and the launch (vehicle.fm's
+     box.control and wLaunch, car.fm's downshift guard and paddle speed), the panel, telemetry, the keys, the guard,
+     and the diesel's fuel droop (combustion.fm, a limiter).
+   - **Not on the list, so on the capped figure:** the spark's advance (combustion.fm). It's null, since no petrol
+     build is capped. An earlier version of this file had moved it to redRef. That is taken out.
+   - **GearsTest gets two cases:**
+     - "Item 19's mend: the capped diesels' air path is the uncapped one's";
+     - "Item 19's mend: a capped diesel's gearing is the uncapped one's".
 
 ## What ran on the scratch tree (release preset, tee-tests-core)
 
@@ -77,14 +81,21 @@ item 15, within 0.2 %:
 
 - The last column is a deliberate break: with engine.fm's mRef put back on the capped redline, the case fails
   (6 of 307 assertions).
-- With mend (B) on engine.fm alone, without combustion.fm's four lines, it gave 2123.13, 1609.31 and 2157.30 N m
-  and failed.
+- With the engine.fm lines alone and combustion.fm's injection timing and burn still on the capped redline, the
+  case gave 2123.13, 1609.31 and 2157.30 N m and failed.
+
+**The gearing case passed.** The marine V12 is the only one of the three on car.model 0, which gears itself from
+its redline. Put in DRIVE, first gear, half pedal for 2 s, its car.finalDrive is 3.619608, as it was without item
+19. Read from the capped redline it would be shorter by a fifth. The two trucks (car.model 1) state their final
+drive (3.55), so the cap cannot move it, before or after. Their speed after 2 s did move slightly (the marine
+1.5271 -> 1.5278 m/s), because the launch reads the capped redline, as ruled.
 
 **The null over 99 shipped builds** (a scratch-only hidden case, not committed):
 - Each build was played fresh: 1 s on the key, 1 s at idle, 2.5 s at full pedal, 1 s lifted.
 - Its left channel was hashed (FNV-1a over the float bits) and its ecu.redRpm read.
-- It ran on 3605efe7 + item 15, and on the same with item 19 and mend (B), over every build in content/builds/
-  (17), archetypes/ (31) and engines/ (51).
+- It ran on 3605efe7 + item 15, and on the same with item 19 and the final mend (B), over every build in
+  content/builds/ (17), archetypes/ (31) and engines/ (51). It was run again after the list's changes (the gearing
+  split, the extra FOLLOW lines), with the same result.
 - Every hash was bit-identical.
 - Every redline was the same, except the three capped diesels': 2332.32 -> 2014.33, 2364.92 -> 2267.88 and
   2361.48 -> 1890.04 rpm.
@@ -93,7 +104,10 @@ item 15, within 0.2 %:
 - The truck's 2332.32 here, against 2329.69 in the dyno case, is not a contradiction: ecu.redRpm moves with the cold
   idle.
 
-**The rest of tee-tests-core without [nightly]** passed on the final tree: 61 test cases, 642489 assertions, 101 s.
+**The rest of tee-tests-core without [nightly]** passed on the final tree: 62 test cases, 642501 assertions.
+
+**tee-tests-vehicle without [nightly]** passed (its rig's configure call changed): 49 test cases, 1318738
+assertions.
 
 ## What item 19 moved without the mend (superseded)
 
@@ -108,5 +122,8 @@ was the reference boost's flow scale (engine.fm's mRef) and, as found here, comb
   still state nothing, so it should stay failing for the three. Per the lead's 12:55 ruling, it is restated on the
   ECU's value or dropped when item 19 lands.
 - The [nightly] cases, the combo soak and every other test binary were not run on this tree.
-- Driving (the pull, the tour): where the capped diesels shift and limit was not measured.
+- Driving: only the marine V12's gearing and first-gear launch were read. Where the capped diesels shift and
+  limit on the pull and the tour was not measured.
+- No supercharged governed diesel ships, so applyMachine's drive ratio on redRef is null on every shipped build.
+  Nothing tests it.
 - N2's own measure of X-059 against the finished file is N2's to run.
