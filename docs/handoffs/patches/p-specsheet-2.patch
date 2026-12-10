@@ -1,0 +1,1697 @@
+diff -ruN a/specsheet/src/SpecSheet.cpp b/specsheet/src/SpecSheet.cpp
+--- a/specsheet/src/SpecSheet.cpp
++++ b/specsheet/src/SpecSheet.cpp
+@@ -9,6 +9,7 @@
+ #include <map>
+ #include <regex>
+ #include <set>
++#include <utility>
+ 
+ namespace tee::specsheet
+ {
+@@ -78,6 +79,68 @@
+             return w;   // the program's own name ("Premium (91)") is tried as given
+         }
+ 
++
++        // ---- the cam card (rule 1; generate.py: FLANK, card(), tappet_card()) -------------------------------------
++        // The seat-to-1 mm step a side by the valvetrain's class. Cited: Kelford's spec sheets (92 overhead-cam lobes,
++        // medians 20.0 buckets and 21.0 fingers and rockers a side from 0.10 mm), Kent Cams' 0.25 to 1 mm, the pushrod
++        // catalogues (COMP, Howards, Crower, Erson); JUDGEMENT the step from 0.10 to the simulator's 0.15 mm seat
++        // (docs/measurements/2026-11-25-0032-judgement-sources.md, section 8).
++        double flankOf(const std::string& train)
++        {
++            if (train == "Bucket")
++                return 18.0;
++            if (train == "Pushrod")
++                return 20.0;
++            return 19.0;   // Finger, Rocker
++        }
++
++        constexpr double kSeat = 0.0001524, kOneMm = 0.001;
++
++        double rawLift(double u, double p, double k)
++        {
++            const double s = std::sin(kPi * u);
++            return s <= 0.0 ? 0.0 : std::pow(s, p) * (1.0 - std::exp(-k * k * s * s));
++        }
++
++        // where the rising side of sim/valvetrain/cam.fm's curve reaches h, a share of its most (u in [0, 0.5])
++        double rise(double h, double p, double k)
++        {
++            const double top = 1.0 - std::exp(-k * k);
++            double lo = 0.0, hi = 0.5;
++            for (int i = 0; i < 50; ++i)
++            {
++                const double mid = 0.5 * (lo + hi);
++                if (rawLift(mid, p, k) < h * top)
++                    lo = mid;
++                else
++                    hi = mid;
++            }
++            return 0.5 * (lo + hi);
++        }
++
++        // A pushrod's card (advertised at 0.006 in and at 0.050 in, both tappet lift) through the rocker to the valve,
++        // solved in the simulator's own lift curve, read back at its seat (0.15 mm) and at 1 mm: {seat, 1 mm}.
++        std::pair<double, double> tappetCard(double adv, double d50, double liftMm, double ratio, double fat = 0.5)
++        {
++            const double p = 2.0 - 1.5 * fat, L = liftMm / 1000.0;
++            const double ha = 0.006 * kInch * ratio / L, hb = 0.050 * kInch * ratio / L;
++            const double want = d50 / adv;
++            double lo = -3.0, hi = 6.0;
++            for (int i = 0; i < 60; ++i)
++            {
++                const double mid = 0.5 * (lo + hi);
++                const double k = std::exp(mid);
++                const double r = (1 - 2 * rise(hb, p, k)) / (1 - 2 * rise(ha, p, k));
++                if (r < want)
++                    lo = mid;
++                else
++                    hi = mid;
++            }
++            const double k = std::exp(0.5 * (lo + hi));
++            const double span = adv / (1 - 2 * rise(ha, p, k));
++            return {roundTo(span * (1 - 2 * rise(kSeat / L, p, k)), 1), roundTo(span * (1 - 2 * rise(kOneMm / L, p, k)), 1)};
++        }
++
+         struct Ctx
+         {
+             const nlohmann::json& sheet;
+@@ -344,6 +407,39 @@
+             x.num("idle_rpm", "ecu.idle.speed", roundTo(x.d("idle_rpm") * kRpm, 3), "rpm x 2 pi / 60, to 3 places");
+         }
+ 
++        // a diesel's governor and full-load fuel (rule 4; generate.py: the governor's block): the limiter at 1.06 times
++        // the rated speed, the rated speed to 1 place, the boost's fuel allowance, a torque ceiling, the full-load fuel
++        // curve padded to its 8 points with zeros. D2's class shapes (docs/handoffs/d2-x059-sources.md) are the rule
++        // for a curve a sheet does not give: not yet ported, so an absent curve is the start's (estimated).
++        if (x.has("governor") && sheet["governor"].is_object())
++        {
++            take("governor");
++            const nlohmann::json& g = sheet["governor"];
++            x.choice("governor", "ecu.governor", "Electronic", "an electronic governor");
++            if (g.contains("rated_rpm"))
++            {
++                const double rated = g["rated_rpm"].get<double>();
++                x.num("governor.rated_rpm", "ecu.ratedSpeed", roundTo(rated * kRpm, 1), "rpm x 2 pi / 60, to 1 place");
++                const double lim = roundTo(rated * 1.06 * kRpm, 3);
++                x.num("governor.rated_rpm", "engine.redlineSpeed", lim, "the governed limit, 1.06 x the rated speed");
++                x.num("governor.rated_rpm", "ecu.limiter.speed", lim, "the governed limit, 1.06 x the rated speed");
++            }
++            if (g.contains("fuel_boost_pa"))
++                x.num("governor.fuel_boost_pa", "ecu.fuelBoost", g["fuel_boost_pa"].get<double>(), "Pa (the field's unit)");
++            if (g.contains("torque_max_nm"))
++                x.num("governor.torque_max_nm", "ecu.torqueMax", g["torque_max_nm"].get<double>(), "N m, a ceiling");
++            if (g.contains("full_load_rpm_mg") && g["full_load_rpm_mg"].is_array())
++            {
++                const auto& c = g["full_load_rpm_mg"];
++                for (std::size_t k = 0; k < 8; ++k)
++                {
++                    const bool in = k < c.size();
++                    x.num("governor.full_load_rpm_mg", "ecu.fuelCurveRpm", in ? c[k][0].get<double>() : 0.0, "rpm", k);
++                    x.num("governor.full_load_rpm_mg", "ecu.fuelCurveMg", in ? c[k][1].get<double>() : 0.0,
++                          "mg a stroke a cylinder", k);
++                }
++            }
++        }
+         if (cancelled())
+             return a;
+         // the valves
+@@ -365,6 +461,115 @@
+                 take(k);
+                 x.num(k, path, x.d(k), "degrees");
+             }
++        // the cam card (rule 1): the stated duration kept, the other by the train's flank
++        if (x.has("cam") && sheet["cam"].is_object())
++        {
++            take("cam");
++            const nlohmann::json& cam = sheet["cam"];
++            std::string train = cam.value("train", std::string());
++            if (!train.empty())
++                x.choice("cam.train", "valve.train", train, "the valvetrain's class");
++            else
++            {
++                static const char* const kTrains[] = {"Pushrod", "Rocker", "Bucket", "Finger", "Pneumatic"};
++                const int t = static_cast<int>(out.get("valve.train"));
++                train = t >= 0 && t < 5 ? kTrains[t] : "Finger";
++            }
++            const double f = flankOf(train);
++            char how[160];
++            for (const char* side : {"in", "ex"})
++            {
++                if (!cam.contains(side))
++                    continue;
++                const nlohmann::json& c = cam[side];
++                const std::string key = std::string("cam.") + side, V = std::string("valve.") + side;
++                double seat = 0.0, one = 0.0;
++                bool have = true;
++                if (c.contains("seat_deg") && c.contains("at_1mm_deg"))
++                {
++                    seat = c["seat_deg"].get<double>();
++                    one = c["at_1mm_deg"].get<double>();
++                    std::snprintf(how, sizeof how, "both durations as the card states them");
++                }
++                else if (cam.contains("tappet") && c.contains("lift_mm"))
++                {
++                    const nlohmann::json& t = cam["tappet"];
++                    const auto r = tappetCard(t[std::string(side) + "_adv_deg"].get<double>(),
++                                              t[std::string(side) + "_050_deg"].get<double>(), c["lift_mm"].get<double>(),
++                                              t["rocker_ratio"].get<double>());
++                    seat = r.first;
++                    one = r.second;
++                    std::snprintf(how, sizeof how, "a tappet card through its %.1f rocker, solved in the sim's lift curve",
++                                  t["rocker_ratio"].get<double>());
++                }
++                else if (c.contains("at_1mm_deg"))
++                {
++                    one = c["at_1mm_deg"].get<double>();
++                    seat = one + 2 * f;
++                    std::snprintf(how, sizeof how, "the 1 mm duration stated; the seat by the %s flank, %.0f deg a side",
++                                  train.c_str(), f);
++                }
++                else if (c.contains("seat_deg"))
++                {
++                    seat = c["seat_deg"].get<double>();
++                    one = seat - 2 * f;
++                    std::snprintf(how, sizeof how, "the seat duration stated; 1 mm by the %s flank, %.0f deg a side",
++                                  train.c_str(), f);
++                }
++                else
++                    have = false;
++                if (have)
++                {
++                    x.num(key, V + "DurSeat", seat, how);
++                    x.num(key, V + "Dur1mm", one, how);
++                }
++                if (c.contains("lift_mm"))
++                    x.num(key, V + "Lift", c["lift_mm"].get<double>() / 1000.0, "mm / 1000");
++                if (c.contains("centre_deg"))
++                {
++                    double centre = c["centre_deg"].get<double>();
++                    std::string ch = "the card's centreline";
++                    if (std::string(side) == "in" && x.has("in_phase_deg") && x.d("in_phase_deg") > 0.0)
++                    {
++                        centre = cam.contains("park_deg") ? cam["park_deg"].get<double>()
++                                                          : centre + std::min(20.0, x.d("in_phase_deg") / 2.0);
++                        ch = cam.contains("park_deg") ? "the phaser's stated park"
++                                                      : "the card's centreline + half the phaser's range, at most 20 deg";
++                    }
++                    x.num(key, V + "Centre", centre, ch);
++                }
++            }
++            if (cam.contains("stage_b") && cam["stage_b"].is_object())
++            {
++                const nlohmann::json& b = cam["stage_b"];
++                x.choice("cam.stage_b", "valve.stages", "On", "a two-stage cam");
++                if (b.contains("switch_rpm"))
++                    x.num("cam.stage_b", "valve.stageSpeed", b["switch_rpm"].get<double>() * kRpm, "rpm x 2 pi / 60");
++                for (const char* side : {"in", "ex"})
++                {
++                    if (!b.contains(side))
++                        continue;
++                    const nlohmann::json& c = b[side];
++                    const std::string key = std::string("cam.stage_b.") + side, V = std::string("valve.") + side;
++                    if (c.contains("at_1mm_deg"))
++                    {
++                        const double one = c["at_1mm_deg"].get<double>();
++                        x.num(key, V + "DurSeatB", one + 2 * f, "the 1 mm duration stated; the seat by the flank");
++                        x.num(key, V + "Dur1mmB", one, "the 1 mm duration stated");
++                    }
++                    else if (c.contains("seat_deg"))
++                    {
++                        const double seat = c["seat_deg"].get<double>();
++                        x.num(key, V + "DurSeatB", seat, "the seat duration stated");
++                        x.num(key, V + "Dur1mmB", seat - 2 * f, "the seat duration stated; 1 mm by the flank");
++                    }
++                    if (c.contains("lift_mm"))
++                        x.num(key, V + "LiftB", c["lift_mm"].get<double>() / 1000.0, "mm / 1000");
++                    if (c.contains("centre_deg"))
++                        x.num(key, V + "CentreB", c["centre_deg"].get<double>(), "the card's centreline");
++                }
++            }
++        }
+         if (x.has("valvetrain"))
+         {
+             take("valvetrain");
+@@ -383,8 +588,7 @@
+             const nlohmann::json& v = sheet["vtec"];
+             x.choice("vtec", "valve.stages", "On", "a two-stage cam");
+             if (v.contains("switch_rpm"))
+-                x.num("vtec.switch_rpm", "valve.stageSpeed", roundTo(v["switch_rpm"].get<double>() * kRpm, 1),
+-                      "rpm x 2 pi / 60, to 1 place");
++                x.num("vtec.switch_rpm", "valve.stageSpeed", v["switch_rpm"].get<double>() * kRpm, "rpm x 2 pi / 60");
+             if (v.value("side", std::string()) == "intake")
+                 for (const char* f : {"DurSeat", "Dur1mm", "Lift", "Centre"})
+                     x.num("vtec.side", std::string("valve.ex") + f + "B", out.get(std::string("valve.ex") + f),
+@@ -393,6 +597,74 @@
+                 a.estimated.push_back({f, "the second stage's profile is rarely published: the starting build's"});
+         }
+ 
++        // the intake's runners and the exhaust's headers (rule 2; generate.py: RUNNER, MANIFOLD, SWITCHED, HEADER,
++        // SPORTS): a class's length where the sheet names a class (JUDGEMENT, the class's: said so), else as stated
++        if (x.has("intake") && sheet["intake"].is_object())
++        {
++            take("intake");
++            const nlohmann::json& in = sheet["intake"];
++            if (in.contains("manifold_class"))
++            {
++                static const std::map<std::string, std::pair<double, const char*>> kRunner = {
++                    {"carburettor", {0.20, "a four-barrel over a dual-plane or open plenum, 1960s to 80s"}},
++                    {"long-runner", {0.45, "a port-injected road engine's tuned long runners, 1985 to 2005"}},
++                    {"modern", {0.38, "a road engine's composite plenum manifold, 2005 on"}},
++                    {"sports", {0.30, "a high-revving engine's short runners or a throttle a cylinder"}}};
++                const std::string cls = in["manifold_class"].get<std::string>();
++                const auto it = kRunner.find(cls);
++                if (it == kRunner.end())
++                    a.unplaced.push_back({"intake.manifold_class", "no manifold class named " + cls});
++                else
++                {
++                    const double len = it->second.first;
++                    x.num("intake.manifold_class", "intake.runnerLength", len,
++                          "the " + cls + " class's runner (" + it->second.second + "): JUDGEMENT");
++                    if (in.value("switched", false) && x.has("redline_rpm"))
++                    {
++                        x.num("intake.switched", "intake.runnerLength2", roundTo(0.65 * len, 2),
++                              "a switched short runner, 0.65 of the long: the class's JUDGEMENT");
++                        x.num("intake.switched", "intake.runnerSwitch", roundTo(0.65 * x.d("redline_rpm") * kRpm, 1),
++                              "the switch at 0.65 of the redline: the class's JUDGEMENT");
++                    }
++                }
++            }
++            if (in.contains("runner_mm"))
++                x.num("intake.runner_mm", "intake.runnerLength", in["runner_mm"].get<double>() / 1000.0, "mm / 1000");
++            if (in.contains("runner2_mm"))
++                x.num("intake.runner2_mm", "intake.runnerLength2", in["runner2_mm"].get<double>() / 1000.0, "mm / 1000");
++            if (in.contains("runner_switch_rpm"))
++                x.num("intake.runner_switch_rpm", "intake.runnerSwitch", in["runner_switch_rpm"].get<double>() * kRpm,
++                      "rpm x 2 pi / 60");
++            if (in.contains("plenum_l"))
++                x.num("intake.plenum_l", "intake.plenumVolume", in["plenum_l"].get<double>() / 1000.0, "L / 1000");
++            if (in.contains("throttle"))
++                x.choice("intake.throttle", "intake.throttleKind", in["throttle"].get<std::string>(), "the throttle's kind");
++        }
++        if (x.has("exhaust") && sheet["exhaust"].is_object())
++        {
++            take("exhaust");
++            const nlohmann::json& ex = sheet["exhaust"];
++            if (ex.contains("header_class"))
++            {
++                static const std::map<std::string, std::pair<double, const char*>> kHeader = {
++                    {"log", {0.0, "a cast or short log manifold"}},
++                    {"tubular", {0.5, "short tubular headers"}},
++                    {"tuned", {1.0, "tuned long-primary headers"}}};
++                const std::string cls = ex["header_class"].get<std::string>();
++                const auto it = kHeader.find(cls);
++                if (it == kHeader.end())
++                    a.unplaced.push_back({"exhaust.header_class", "no header class named " + cls});
++                else
++                    x.num("exhaust.header_class", "exhaust.headers", it->second.first,
++                          std::string("the class: ") + it->second.second + "; its length JUDGEMENT");
++            }
++            if (ex.value("sports", false))
++                for (std::size_t k = 0; k < 2; ++k)
++                {
++                    x.num("exhaust.sports", "exhaust.converter", 2.0, "a sports exhaust: high-flow converters", k);
++                    x.num("exhaust.sports", "exhaust.mufKind", 1.0, "a sports exhaust: straight-through mufflers", k);
++                }
++        }
+         if (cancelled())
+             return a;
+         // aspiration (generate.py: bo = ..., the level from the target)
+@@ -418,6 +690,76 @@
+                   sc ? "(bar - 0.25) / 0.75, a supercharger's" : "(bar - 0.35) / 1.05, a turbo's");
+         }
+ 
++        // boost (rule 3; generate.py: bo = ..., the intercooler's flow and the charge's volume by its formulas, the
++        // boost taper as ecu.maps.boost by speed and gear)
++        if (x.has("boost") && sheet["boost"].is_object())
++        {
++            take("boost");
++            const nlohmann::json& t = sheet["boost"];
++            for (const auto& [k, path] : {std::pair<const char*, const char*>{"layout", "boost.layout"}, {"scrolls", "boost.scrolls"},
++                                          {"blow_off", "boost.blowOffKind"}, {"charger", "boost.charger"}})
++                if (t.contains(k))
++                    x.choice(std::string("boost.") + k, path, t[k].get<std::string>(), "by its name");
++            if (t.value("variable_vanes", false))
++                x.choice("boost.variable_vanes", "boost.vanes", "Variable vanes", "a variable-vane turbine");
++            if (t.contains("sequential_rpm"))
++                x.num("boost.sequential_rpm", "boost.seqRpm", t["sequential_rpm"].get<double>(), "rpm (the field's unit)");
++            if (t.value("anti_lag", false))
++                x.num("boost.anti_lag", "boost.antiLag", 1.0, "anti-lag");
++            if (t.contains("gate_spring_bar"))
++                x.num("boost.gate_spring_bar", "boost.gateSpring", t["gate_spring_bar"].get<double>() * kBar,
++                      "bar (gauge) x 100000");
++            if (t.value("intercooler", false))
++                x.num("boost.intercooler", "boost.icEffect", 0.75, "an intercooler: 0.75 effective, JUDGEMENT");
++            if (t.contains("charger_l"))
++                x.num("boost.charger_l", "boost.scDisplacement", t["charger_l"].get<double>() / 1000.0, "L / 1000");
++            if (t.value("charger_bypass", false))
++                x.num("boost.charger_bypass", "boost.scBypass", 1.0, "a bypass valve");
++            for (const auto& [k, path] : {std::pair<const char*, const char*>{"compressor_inducer_mm", "boost.compInducer"},
++                                          {"compressor_exducer_mm", "boost.compExducer"}, {"turbine_mm", "boost.turbWheel"}})
++                if (t.contains(k))
++                    x.num(std::string("boost.") + k, path, t[k].get<double>() / 1000.0, "mm / 1000");
++            if (t.contains("taper_rpm_kpa") && t["taper_rpm_kpa"].is_array() && out.fieldOf("ecu.maps.boost") >= 0)
++            {
++                std::vector<double> xs, ys, row;
++                std::vector<std::vector<double>> z;
++                const int gears = x.has("gearbox") && sheet["gearbox"].contains("ratios")
++                                      ? static_cast<int>(sheet["gearbox"]["ratios"].size())
++                                      : std::max(1, static_cast<int>(out.get("car.gears")));
++                for (int g = 1; g <= gears; ++g)
++                    ys.push_back(g);
++                for (const auto& pt : t["taper_rpm_kpa"])
++                {
++                    xs.push_back(roundTo(pt[0].get<double>() * kRpm, 2));
++                    z.emplace_back(ys.size(), pt[1].get<double>() * 1000.0);
++                }
++                if (out.setMap("ecu.maps.boost", xs, ys, z))
++                {
++                    const std::vector<double>& v = out.values(out.fieldOf("ecu.maps.boost"));
++                    for (std::size_t k = 0; k < v.size(); ++k)
++                        x.propose("boost.taper_rpm_kpa", "ecu.maps.boost", v[k], k, "");
++                    a.placed.push_back({"boost.taper_rpm_kpa", "ecu.maps.boost", v,
++                                        "rpm x 2 pi / 60 by kPa x 1000, the same at every gear"});
++                    x.placedPaths.insert("ecu.maps.boost");
++                    x.num("boost.taper_rpm_kpa", "ecu.maps.boostAuto", 0.0, "the taper as stated");
++                }
++            }
++        }
++        if (out.get("boost.kind") != 0.0 && (x.has("boost_bar") || x.has("aspiration")))
++        {
++            // the turbo matched to the engine, the intercooler's flow and the charge's volume (generate.py's formulas)
++            x.num("aspiration", "boost.size", 1.0, "matched to the engine (no size class: the generator's 1.0)");
++            double swept = out.get("engine.displacement");
++            if (x.has("bore_mm") && x.has("stroke_mm") && cyl > 0)
++                swept = cyl * kPi / 4.0 * std::pow(x.d("bore_mm") / 1000.0, 2) * x.d("stroke_mm") / 1000.0;
++            const double bar = x.has("boost_bar") ? x.d("boost_bar") : out.get("boost.target") / kBar;
++            const double redline = x.has("redline_rpm") ? x.d("redline_rpm") : out.get("engine.redlineSpeed") / kRpm;
++            const double air = 1.2 * swept * redline / 120.0 * 0.9 * (1.0 + bar);
++            x.num("aspiration", "boost.icFlow", roundTo(std::clamp(air, 0.05, 2.0), 3),
++                  "the engine's air at the redline and the boost, 1.2 kg/m^3 at 90 %");
++            x.num("aspiration", "boost.chargeVolume", roundTo(std::clamp(2.0 * swept, 0.001, 0.02), 4),
++                  "twice the swept volume");
++        }
+         if (cancelled())
+             return a;
+         // fuel
+diff -ruN a/tests/specsheet/SpecSheetTest.cpp b/tests/specsheet/SpecSheetTest.cpp
+--- a/tests/specsheet/SpecSheetTest.cpp
++++ b/tests/specsheet/SpecSheetTest.cpp
+@@ -196,7 +196,7 @@
+     CHECK(a.unplaced[0].key == "valvetrain");
+     CHECK(out.get("engine.bore") == Catch::Approx(0.073));
+     CHECK(out.get("engine.redlineSpeed") == Catch::Approx(712.094));
+-    CHECK(out.get("valve.stageSpeed") == Catch::Approx(460.8));
++    CHECK(out.get("valve.stageSpeed") == Catch::Approx(4400 * 3.14159265358979323846 / 30));
+     CHECK(out.get("car.tyreRadius") == Catch::Approx(0.2951));
+     CHECK(out.get("car.mass") == Catch::Approx(2489 * 0.45359237));
+     CHECK(out.get("valve.exLiftB") == out.get("valve.exLift"));
+diff -ruN a/tests/specsheet/make_sheets.py b/tests/specsheet/make_sheets.py
+--- a/tests/specsheet/make_sheets.py
++++ b/tests/specsheet/make_sheets.py
+@@ -31,3 +31,140 @@
+     sh["gearbox"] = g
+     json.dump(sh, open(os.path.join(out, os.path.basename(f)), "w"), indent=1)
+ print(len(os.listdir(out)))
++
++# The cam card (P's second patch: specsheet's rule 1), from the generator's own entries: the duration each card STATES
++# (at the seat, or at 1 mm; a pushrod's tappet card), its lift and centreline; the rule makes the other duration.
++import importlib.util as _iu
++_spec = _iu.spec_from_file_location("_gen", os.path.join(ROOT, "content/builds/archetypes/generate.py"))
++_gen = _iu.module_from_spec(_spec)
++_spec.loader.exec_module(_gen)
++for a in _gen.A:
++    p = os.path.join(out, a["slug"] + ".json")
++    sh = json.load(open(p))
++    if "cam" not in a:
++        continue
++    if _gen.rule_on(a) and "camCard" in a:
++        a = dict(a, **a["camCard"])
++    di, d1, li, ci, de, d1e, le, ce = a["cam"]
++    cam = {"train": a["train"]}
++    own = a.get("camOwn", {})
++    judged = "cardNote" not in a and a["train"] != "Pushrod"
++    for side, (seat, one, lift, centre) in (("in", (di, d1, li, ci)), ("ex", (de, d1e, le, ce))):
++        c = {"lift_mm": lift, "centre_deg": centre}
++        if not _gen.rule_on(a):
++            c.update(seat_deg=seat, at_1mm_deg=one)          # a diesel's card: both as given (no rule)
++        elif "tappet" in a:
++            pass                                             # the tappet card below
++        elif own.get(side) == "1mm" or judged:
++            c["at_1mm_deg"] = one
++        else:
++            c["seat_deg"] = seat
++        cam[side] = c
++    if "tappet" in a and _gen.rule_on(a):
++        t = a["tappet"]
++        cam["tappet"] = {"in_adv_deg": t["inAdv"], "in_050_deg": t["in50"], "ex_adv_deg": t["exAdv"],
++                         "ex_050_deg": t["ex50"], "rocker_ratio": t["ratio"]}
++    if "inPark" in a:
++        cam["park_deg"] = a["inPark"]
++    if "stages" in a:
++        s = a["stages"]
++        b = {"switch_rpm": s["stageSpeed"] / RPM}
++        for side, c0 in (("in", ci), ("ex", ce)):
++            c = {"lift_mm": s[side + "LiftB"] * 1000, "centre_deg": s.get(side + "CentreB", c0)}
++            if own.get(side + "B") == "1mm":
++                c["at_1mm_deg"] = s[side + "Dur1mmB"]
++            else:
++                c["seat_deg"] = s[side + "DurSeatB"]
++            b[side] = c
++        cam["stage_b"] = b
++    sh["cam"] = cam
++    json.dump(sh, open(p, "w"), indent=1)
++
++# The intake's runners and the exhaust's headers (specsheet's rule 2): a manifold's class where the generator chose one
++# (MANIFOLD, SWITCHED: JUDGEMENT, the class's), else the runner as stated; the headers' class (EXHAUST_CLASS); a sports
++# exhaust (SPORTS: two converters' worth of flow, straight-through mufflers).
++for f in sorted(glob.glob(os.path.join(ROOT, "content/builds/archetypes/*.json"))):
++    slug = os.path.basename(f)[:-5]
++    p = os.path.join(out, slug + ".json")
++    sh = json.load(open(p))
++    i = json.load(open(f))["spec"]["intake"]
++    if slug in _gen.MANIFOLD:
++        it = {"manifold_class": _gen.MANIFOLD[slug]}
++        if slug in _gen.SWITCHED:
++            it["switched"] = True
++    else:
++        it = {}
++        if "runnerLength" in i:
++            it["runner_mm"] = round(i["runnerLength"] * 1000, 4)
++        if "runnerLength2" in i:
++            it["runner2_mm"] = round(i["runnerLength2"] * 1000, 4)
++            it["runner_switch_rpm"] = i["runnerSwitch"] / RPM
++    if "plenumVolume" in i:
++        it["plenum_l"] = round(i["plenumVolume"] * 1000, 4)
++    if "throttleKind" in i:
++        it["throttle"] = i["throttleKind"]
++    if it:
++        sh["intake"] = it
++    x = {}
++    if slug in _gen.EXHAUST_CLASS:
++        x["header_class"] = _gen.EXHAUST_CLASS[slug]
++    if slug in _gen.SPORTS:
++        x["sports"] = True
++    if x:
++        sh["exhaust"] = x
++    json.dump(sh, open(p, "w"), indent=1)
++
++# Boost (specsheet's rule 3): the turbo's arrangement, the gate's spring, the blow-off, an intercooler, a supercharger's
++# kind and size, the wheels where stated, the boost taper by speed (rpm, kPa), as the generator's entries state them.
++_arch = {a["slug"]: a for a in _gen.A}
++for f in sorted(glob.glob(os.path.join(ROOT, "content/builds/archetypes/*.json"))):
++    slug = os.path.basename(f)[:-5]
++    p = os.path.join(out, slug + ".json")
++    sh = json.load(open(p))
++    b = json.load(open(f))["spec"]["boost"]
++    if b.get("kind", "Natural") == "Natural":
++        continue
++    t = {}
++    for k, key in (("layout", "layout"), ("scrolls", "scrolls"), ("blowOffKind", "blow_off"), ("charger", "charger")):
++        if k in b:
++            t[key] = b[k]
++    if b.get("vanes"):
++        t["variable_vanes"] = True
++    if "seqRpm" in b:
++        t["sequential_rpm"] = b["seqRpm"]
++    if b.get("antiLag"):
++        t["anti_lag"] = True
++    if "gateSpring" in b:
++        t["gate_spring_bar"] = b["gateSpring"] / 1e5
++    if "icEffect" in b:
++        t["intercooler"] = True
++    if "scDisplacement" in b:
++        t["charger_l"] = round(b["scDisplacement"] * 1000, 4)
++    if b.get("scBypass"):
++        t["charger_bypass"] = True
++    for k, key in (("compInducer", "compressor_inducer_mm"), ("compExducer", "compressor_exducer_mm"),
++                   ("turbWheel", "turbine_mm")):
++        if k in b:
++            t[key] = round(b[k] * 1000, 4)
++    if "boostTaper" in _arch[slug]:
++        t["taper_rpm_kpa"] = [[r, k] for r, k in _arch[slug]["boostTaper"]]
++    sh["boost"] = t
++    json.dump(sh, open(p, "w"), indent=1)
++
++# A diesel's governor and full-load fuel (specsheet's rule 4): the rated speed, the boost's fuel allowance, a torque
++# ceiling, the full-load fuel curve (rpm, mg a stroke a cylinder); the sheet's redline is the card's (the governor puts
++# the limiter at 1.06 times the rated speed, as the generator does).
++for a in _gen.A:
++    if "governor" not in a:
++        continue
++    p = os.path.join(out, a["slug"] + ".json")
++    sh = json.load(open(p))
++    rated, fuel_boost = a["governor"]
++    g = {"rated_rpm": rated, "fuel_boost_pa": fuel_boost}
++    if a.get("torqueMax"):
++        g["torque_max_nm"] = a["torqueMax"]
++    if a.get("fuelCurve"):
++        g["full_load_rpm_mg"] = [[r, m] for r, m in a["fuelCurve"]]
++    sh["governor"] = g
++    sh["redline_rpm"] = a["redline"]
++    json.dump(sh, open(p, "w"), indent=1)
+diff -ruN a/tests/specsheet/sheets/air-cooled-flat-six-36.json b/tests/specsheet/sheets/air-cooled-flat-six-36.json
+--- a/tests/specsheet/sheets/air-cooled-flat-six-36.json
++++ b/tests/specsheet/sheets/air-cooled-flat-six-36.json
+@@ -29,5 +29,24 @@
+    1.03,
+    0.79
+   ]
++ },
++ "cam": {
++  "train": "Rocker",
++  "in": {
++   "lift_mm": 11.5,
++   "centre_deg": 108,
++   "at_1mm_deg": 222
++  },
++  "ex": {
++   "lift_mm": 10.5,
++   "centre_deg": 112,
++   "at_1mm_deg": 216
++  }
++ },
++ "intake": {
++  "manifold_class": "long-runner"
++ },
++ "exhaust": {
++  "header_class": "tubular"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/big-block-74-pushrod-v8.json b/tests/specsheet/sheets/big-block-74-pushrod-v8.json
+--- a/tests/specsheet/sheets/big-block-74-pushrod-v8.json
++++ b/tests/specsheet/sheets/big-block-74-pushrod-v8.json
+@@ -27,5 +27,30 @@
+    1.48,
+    1.0
+   ]
++ },
++ "cam": {
++  "train": "Pushrod",
++  "in": {
++   "lift_mm": 11.7,
++   "centre_deg": 110
++  },
++  "ex": {
++   "lift_mm": 12.4,
++   "centre_deg": 114
++  },
++  "tappet": {
++   "in_adv_deg": 268,
++   "in_050_deg": 213,
++   "ex_adv_deg": 274,
++   "ex_050_deg": 217,
++   "rocker_ratio": 1.7
++  }
++ },
++ "intake": {
++  "manifold_class": "carburettor",
++  "plenum_l": 3.0
++ },
++ "exhaust": {
++  "header_class": "log"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/big-bore-70-pushrod-v8.json b/tests/specsheet/sheets/big-bore-70-pushrod-v8.json
+--- a/tests/specsheet/sheets/big-bore-70-pushrod-v8.json
++++ b/tests/specsheet/sheets/big-bore-70-pushrod-v8.json
+@@ -30,5 +30,30 @@
+    0.74,
+    0.5
+   ]
++ },
++ "cam": {
++  "train": "Pushrod",
++  "in": {
++   "lift_mm": 15.06,
++   "centre_deg": 112
++  },
++  "ex": {
++   "lift_mm": 14.94,
++   "centre_deg": 130
++  },
++  "tappet": {
++   "in_adv_deg": 263,
++   "in_050_deg": 211,
++   "ex_adv_deg": 282,
++   "ex_050_deg": 230,
++   "rocker_ratio": 1.8
++  }
++ },
++ "intake": {
++  "manifold_class": "modern"
++ },
++ "exhaust": {
++  "header_class": "tubular",
++  "sports": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/boxer-four-turbo-unequal.json b/tests/specsheet/sheets/boxer-four-turbo-unequal.json
+--- a/tests/specsheet/sheets/boxer-four-turbo-unequal.json
++++ b/tests/specsheet/sheets/boxer-four-turbo-unequal.json
+@@ -32,5 +32,29 @@
+    0.92,
+    0.75
+   ]
++ },
++ "cam": {
++  "train": "Bucket",
++  "in": {
++   "lift_mm": 10.0,
++   "centre_deg": 110,
++   "at_1mm_deg": 228
++  },
++  "ex": {
++   "lift_mm": 9.6,
++   "centre_deg": 112,
++   "at_1mm_deg": 224
++  }
++ },
++ "intake": {
++  "runner_mm": 300.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "blow_off": "Recirculating",
++  "gate_spring_bar": 0.7,
++  "intercooler": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/diesel-20-common-rail.json b/tests/specsheet/sheets/diesel-20-common-rail.json
+--- a/tests/specsheet/sheets/diesel-20-common-rail.json
++++ b/tests/specsheet/sheets/diesel-20-common-rail.json
+@@ -2,7 +2,7 @@
+  "name": "Diesel 2.0 L common rail",
+  "layout": "Inline 4",
+  "cr": 16.5,
+- "redline_rpm": 4240,
++ "redline_rpm": 4800,
+  "idle_rpm": 800,
+  "bore_mm": 81.0,
+  "stroke_mm": 95.5,
+@@ -31,5 +31,37 @@
+    0.76,
+    0.64
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 8.0,
++   "centre_deg": 112,
++   "seat_deg": 228,
++   "at_1mm_deg": 196
++  },
++  "ex": {
++   "lift_mm": 8.0,
++   "centre_deg": 112,
++   "seat_deg": 228,
++   "at_1mm_deg": 196
++  }
++ },
++ "intake": {
++  "runner_mm": 300.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "blow_off": "None",
++  "variable_vanes": true,
++  "gate_spring_bar": 1.0,
++  "intercooler": true
++ },
++ "governor": {
++  "rated_rpm": 4000,
++  "fuel_boost_pa": 130000,
++  "torque_max_nm": 320.0
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/economy-four-15.json b/tests/specsheet/sheets/economy-four-15.json
+--- a/tests/specsheet/sheets/economy-four-15.json
++++ b/tests/specsheet/sheets/economy-four-15.json
+@@ -23,5 +23,24 @@
+  "gearbox": {
+   "type": "CVT",
+   "final": 4.4
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 8.3,
++   "centre_deg": 112,
++   "at_1mm_deg": 200
++  },
++  "ex": {
++   "lift_mm": 7.8,
++   "centre_deg": 112,
++   "at_1mm_deg": 196
++  }
++ },
++ "intake": {
++  "manifold_class": "modern"
++ },
++ "exhaust": {
++  "header_class": "log"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/flat-plane-v8-39-twin-turbo.json b/tests/specsheet/sheets/flat-plane-v8-39-twin-turbo.json
+--- a/tests/specsheet/sheets/flat-plane-v8-39-twin-turbo.json
++++ b/tests/specsheet/sheets/flat-plane-v8-39-twin-turbo.json
+@@ -35,5 +35,32 @@
+    0.84,
+    0.69
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 10.5,
++   "centre_deg": 108,
++   "at_1mm_deg": 220
++  },
++  "ex": {
++   "lift_mm": 10.0,
++   "centre_deg": 112,
++   "at_1mm_deg": 216
++  }
++ },
++ "intake": {
++  "runner_mm": 250.0
++ },
++ "exhaust": {
++  "header_class": "log",
++  "sports": true
++ },
++ "boost": {
++  "layout": "Two, a bank each",
++  "scrolls": "Twin scroll",
++  "blow_off": "Recirculating",
++  "gate_spring_bar": 0.7,
++  "intercooler": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/flat-plane-v8-45.json b/tests/specsheet/sheets/flat-plane-v8-45.json
+--- a/tests/specsheet/sheets/flat-plane-v8-45.json
++++ b/tests/specsheet/sheets/flat-plane-v8-45.json
+@@ -34,5 +34,26 @@
+    0.84,
+    0.69
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 12.0,
++   "centre_deg": 106,
++   "at_1mm_deg": 248
++  },
++  "ex": {
++   "lift_mm": 11.0,
++   "centre_deg": 110,
++   "at_1mm_deg": 240
++  }
++ },
++ "intake": {
++  "manifold_class": "sports",
++  "switched": true
++ },
++ "exhaust": {
++  "header_class": "tuned",
++  "sports": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/four-cam-v8-50.json b/tests/specsheet/sheets/four-cam-v8-50.json
+--- a/tests/specsheet/sheets/four-cam-v8-50.json
++++ b/tests/specsheet/sheets/four-cam-v8-50.json
+@@ -33,5 +33,24 @@
+    1.0,
+    0.65
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 12.0,
++   "centre_deg": 108,
++   "at_1mm_deg": 228
++  },
++  "ex": {
++   "lift_mm": 11.0,
++   "centre_deg": 112,
++   "at_1mm_deg": 224
++  }
++ },
++ "intake": {
++  "manifold_class": "modern"
++ },
++ "exhaust": {
++  "header_class": "tubular"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/hot-hatch-16-16v.json b/tests/specsheet/sheets/hot-hatch-16-16v.json
+--- a/tests/specsheet/sheets/hot-hatch-16-16v.json
++++ b/tests/specsheet/sheets/hot-hatch-16-16v.json
+@@ -29,5 +29,24 @@
+    0.97,
+    0.76
+   ]
++ },
++ "cam": {
++  "train": "Bucket",
++  "in": {
++   "lift_mm": 7.56,
++   "centre_deg": 111,
++   "seat_deg": 240
++  },
++  "ex": {
++   "lift_mm": 7.56,
++   "centre_deg": 111,
++   "seat_deg": 240
++  }
++ },
++ "intake": {
++  "manifold_class": "long-runner"
++ },
++ "exhaust": {
++  "header_class": "tubular"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/inline-five-turbo-rally.json b/tests/specsheet/sheets/inline-five-turbo-rally.json
+--- a/tests/specsheet/sheets/inline-five-turbo-rally.json
++++ b/tests/specsheet/sheets/inline-five-turbo-rally.json
+@@ -31,5 +31,31 @@
+    1.13,
+    0.96
+   ]
++ },
++ "cam": {
++  "train": "Bucket",
++  "in": {
++   "lift_mm": 10.0,
++   "centre_deg": 108,
++   "at_1mm_deg": 220
++  },
++  "ex": {
++   "lift_mm": 9.5,
++   "centre_deg": 110,
++   "at_1mm_deg": 216
++  }
++ },
++ "intake": {
++  "runner_mm": 300.0
++ },
++ "exhaust": {
++  "header_class": "log",
++  "sports": true
++ },
++ "boost": {
++  "blow_off": "Recirculating",
++  "anti_lag": true,
++  "gate_spring_bar": 0.8,
++  "intercooler": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/kei-660-triple-turbo.json b/tests/specsheet/sheets/kei-660-triple-turbo.json
+--- a/tests/specsheet/sheets/kei-660-triple-turbo.json
++++ b/tests/specsheet/sheets/kei-660-triple-turbo.json
+@@ -30,5 +30,67 @@
+    1.09,
+    0.85
+   ]
++ },
++ "cam": {
++  "train": "Bucket",
++  "in": {
++   "lift_mm": 7.5,
++   "centre_deg": 110,
++   "at_1mm_deg": 208
++  },
++  "ex": {
++   "lift_mm": 7.0,
++   "centre_deg": 112,
++   "at_1mm_deg": 204
++  }
++ },
++ "intake": {
++  "runner_mm": 280.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "blow_off": "Recirculating",
++  "gate_spring_bar": 0.1,
++  "intercooler": true,
++  "taper_rpm_kpa": [
++   [
++    1500,
++    65
++   ],
++   [
++    4000,
++    65
++   ],
++   [
++    5000,
++    45
++   ],
++   [
++    5250,
++    36
++   ],
++   [
++    6000,
++    22
++   ],
++   [
++    6500,
++    15
++   ],
++   [
++    7000,
++    12
++   ],
++   [
++    8000,
++    10
++   ],
++   [
++    8500,
++    10
++   ]
++  ]
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/pickup-diesel-67-inline-six.json b/tests/specsheet/sheets/pickup-diesel-67-inline-six.json
+--- a/tests/specsheet/sheets/pickup-diesel-67-inline-six.json
++++ b/tests/specsheet/sheets/pickup-diesel-67-inline-six.json
+@@ -2,7 +2,7 @@
+  "name": "6.7 L straight-six turbo diesel pickup",
+  "layout": "Inline 6",
+  "cr": 16.2,
+- "redline_rpm": 3074,
++ "redline_rpm": 3200,
+  "idle_rpm": 750,
+  "bore_mm": 107.0,
+  "stroke_mm": 124.0,
+@@ -31,5 +31,36 @@
+    0.82,
+    0.62
+   ]
++ },
++ "cam": {
++  "train": "Pushrod",
++  "in": {
++   "lift_mm": 11.0,
++   "centre_deg": 112,
++   "seat_deg": 228,
++   "at_1mm_deg": 196
++  },
++  "ex": {
++   "lift_mm": 10.5,
++   "centre_deg": 112,
++   "seat_deg": 228,
++   "at_1mm_deg": 196
++  }
++ },
++ "intake": {
++  "runner_mm": 350.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "blow_off": "None",
++  "variable_vanes": true,
++  "gate_spring_bar": 1.6,
++  "intercooler": true
++ },
++ "governor": {
++  "rated_rpm": 2900,
++  "fuel_boost_pa": 106000
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/pushrod-v6-38.json b/tests/specsheet/sheets/pushrod-v6-38.json
+--- a/tests/specsheet/sheets/pushrod-v6-38.json
++++ b/tests/specsheet/sheets/pushrod-v6-38.json
+@@ -28,5 +28,24 @@
+    1.0,
+    0.7
+   ]
++ },
++ "cam": {
++  "train": "Pushrod",
++  "in": {
++   "lift_mm": 9.4,
++   "centre_deg": 112,
++   "seat_deg": 240
++  },
++  "ex": {
++   "lift_mm": 9.4,
++   "centre_deg": 114,
++   "seat_deg": 244
++  }
++ },
++ "intake": {
++  "manifold_class": "long-runner"
++ },
++ "exhaust": {
++  "header_class": "log"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/rotary-twin-13.json b/tests/specsheet/sheets/rotary-twin-13.json
+--- a/tests/specsheet/sheets/rotary-twin-13.json
++++ b/tests/specsheet/sheets/rotary-twin-13.json
+@@ -25,5 +25,12 @@
+    1.0,
+    0.72
+   ]
++ },
++ "boost": {
++  "layout": "Sequential",
++  "blow_off": "Recirculating",
++  "sequential_rpm": 4500.0,
++  "gate_spring_bar": 0.5,
++  "intercooler": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/rotary-twin-na-side-port.json b/tests/specsheet/sheets/rotary-twin-na-side-port.json
+--- a/tests/specsheet/sheets/rotary-twin-na-side-port.json
++++ b/tests/specsheet/sheets/rotary-twin-na-side-port.json
+@@ -24,5 +24,10 @@
+    1.0,
+    0.72
+   ]
++ },
++ "intake": {
++  "runner_mm": 450.0,
++  "runner2_mm": 300.0,
++  "runner_switch_rpm": 5500.0
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/small-block-57-carb.json b/tests/specsheet/sheets/small-block-57-carb.json
+--- a/tests/specsheet/sheets/small-block-57-carb.json
++++ b/tests/specsheet/sheets/small-block-57-carb.json
+@@ -28,5 +28,30 @@
+    1.46,
+    1.0
+   ]
++ },
++ "cam": {
++  "train": "Pushrod",
++  "in": {
++   "lift_mm": 9.9,
++   "centre_deg": 110
++  },
++  "ex": {
++   "lift_mm": 10.4,
++   "centre_deg": 114
++  },
++  "tappet": {
++   "in_adv_deg": 251,
++   "in_050_deg": 197,
++   "ex_adv_deg": 256,
++   "ex_050_deg": 204,
++   "rocker_ratio": 1.5
++  }
++ },
++ "intake": {
++  "manifold_class": "carburettor",
++  "plenum_l": 2.5
++ },
++ "exhaust": {
++  "header_class": "log"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/straight-six-32-high-rev.json b/tests/specsheet/sheets/straight-six-32-high-rev.json
+--- a/tests/specsheet/sheets/straight-six-32-high-rev.json
++++ b/tests/specsheet/sheets/straight-six-32-high-rev.json
+@@ -32,5 +32,27 @@
+    1.0,
+    0.83
+   ]
++ },
++ "cam": {
++  "train": "Bucket",
++  "in": {
++   "lift_mm": 12.0,
++   "centre_deg": 110,
++   "seat_deg": 260
++  },
++  "ex": {
++   "lift_mm": 12.0,
++   "centre_deg": 128,
++   "seat_deg": 260
++  },
++  "park_deg": 130.0
++ },
++ "intake": {
++  "manifold_class": "sports",
++  "throttle": "A body a runner"
++ },
++ "exhaust": {
++  "header_class": "tuned",
++  "sports": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/straight-six-twin-turbo-30.json b/tests/specsheet/sheets/straight-six-twin-turbo-30.json
+--- a/tests/specsheet/sheets/straight-six-twin-turbo-30.json
++++ b/tests/specsheet/sheets/straight-six-twin-turbo-30.json
+@@ -35,5 +35,31 @@
+    0.84,
+    0.67
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 9.7,
++   "centre_deg": 105,
++   "at_1mm_deg": 220
++  },
++  "ex": {
++   "lift_mm": 9.7,
++   "centre_deg": 105,
++   "at_1mm_deg": 220
++  }
++ },
++ "intake": {
++  "runner_mm": 300.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "layout": "Two, a bank each",
++  "scrolls": "Twin scroll",
++  "blow_off": "Recirculating",
++  "gate_spring_bar": 0.7,
++  "intercooler": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/supercharged-v8-62.json b/tests/specsheet/sheets/supercharged-v8-62.json
+--- a/tests/specsheet/sheets/supercharged-v8-62.json
++++ b/tests/specsheet/sheets/supercharged-v8-62.json
+@@ -31,5 +31,29 @@
+    0.74,
+    0.5
+   ]
++ },
++ "cam": {
++  "train": "Pushrod",
++  "in": {
++   "lift_mm": 12.6,
++   "centre_deg": 113,
++   "seat_deg": 270
++  },
++  "ex": {
++   "lift_mm": 12.4,
++   "centre_deg": 118,
++   "seat_deg": 270
++  }
++ },
++ "intake": {
++  "runner_mm": 300.0
++ },
++ "exhaust": {
++  "header_class": "tubular"
++ },
++ "boost": {
++  "charger": "Twin-screw",
++  "charger_l": 1.9,
++  "charger_bypass": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/three-cylinder-10-turbo.json b/tests/specsheet/sheets/three-cylinder-10-turbo.json
+--- a/tests/specsheet/sheets/three-cylinder-10-turbo.json
++++ b/tests/specsheet/sheets/three-cylinder-10-turbo.json
+@@ -34,5 +34,29 @@
+    0.85,
+    0.72
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 8.0,
++   "centre_deg": 112,
++   "at_1mm_deg": 200
++  },
++  "ex": {
++   "lift_mm": 7.5,
++   "centre_deg": 112,
++   "at_1mm_deg": 196
++  }
++ },
++ "intake": {
++  "runner_mm": 300.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "blow_off": "Recirculating",
++  "gate_spring_bar": 0.6,
++  "intercooler": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/tractor-15-inline-six.json b/tests/specsheet/sheets/tractor-15-inline-six.json
+--- a/tests/specsheet/sheets/tractor-15-inline-six.json
++++ b/tests/specsheet/sheets/tractor-15-inline-six.json
+@@ -2,7 +2,7 @@
+  "name": "Highway tractor 15 L",
+  "layout": "Inline 6",
+  "cr": 17.0,
+- "redline_rpm": 2014,
++ "redline_rpm": 2250,
+  "idle_rpm": 700,
+  "bore_mm": 137.0,
+  "stroke_mm": 169.0,
+@@ -43,5 +43,62 @@
+    0.86,
+    0.73
+   ]
++ },
++ "cam": {
++  "train": "Rocker",
++  "in": {
++   "lift_mm": 14.0,
++   "centre_deg": 112,
++   "seat_deg": 232,
++   "at_1mm_deg": 200
++  },
++  "ex": {
++   "lift_mm": 13.0,
++   "centre_deg": 112,
++   "seat_deg": 232,
++   "at_1mm_deg": 200
++  }
++ },
++ "intake": {
++  "runner_mm": 400.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "blow_off": "None",
++  "variable_vanes": true,
++  "gate_spring_bar": 2.0,
++  "intercooler": true
++ },
++ "governor": {
++  "rated_rpm": 1900,
++  "fuel_boost_pa": 108000,
++  "full_load_rpm_mg": [
++   [
++    700,
++    250
++   ],
++   [
++    800,
++    293
++   ],
++   [
++    1000,
++    326
++   ],
++   [
++    1400,
++    326
++   ],
++   [
++    1800,
++    287
++   ],
++   [
++    2100,
++    246
++   ]
++  ]
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/turbo-four-20-gdi.json b/tests/specsheet/sheets/turbo-four-20-gdi.json
+--- a/tests/specsheet/sheets/turbo-four-20-gdi.json
++++ b/tests/specsheet/sheets/turbo-four-20-gdi.json
+@@ -34,5 +34,72 @@
+    0.79,
+    0.64
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 10.7,
++   "centre_deg": 110,
++   "at_1mm_deg": 208
++  },
++  "ex": {
++   "lift_mm": 6.35,
++   "centre_deg": 88,
++   "at_1mm_deg": 180
++  },
++  "stage_b": {
++   "switch_rpm": 3099.701671657754,
++   "in": {
++    "lift_mm": 10.7,
++    "centre_deg": 110,
++    "seat_deg": 240
++   },
++   "ex": {
++    "lift_mm": 10.0,
++    "centre_deg": 115.5,
++    "at_1mm_deg": 215
++   }
++  }
++ },
++ "intake": {
++  "runner_mm": 300.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "scrolls": "Twin scroll",
++  "blow_off": "Recirculating",
++  "gate_spring_bar": 0.6,
++  "intercooler": true,
++  "compressor_inducer_mm": 42.5,
++  "compressor_exducer_mm": 54.0,
++  "turbine_mm": 50.0,
++  "taper_rpm_kpa": [
++   [
++    1500,
++    120
++   ],
++   [
++    4500,
++    120
++   ],
++   [
++    5300,
++    105
++   ],
++   [
++    6000,
++    85
++   ],
++   [
++    6500,
++    75
++   ],
++   [
++    7000,
++    70
++   ]
++  ]
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/twin-cam-roadster-18.json b/tests/specsheet/sheets/twin-cam-roadster-18.json
+--- a/tests/specsheet/sheets/twin-cam-roadster-18.json
++++ b/tests/specsheet/sheets/twin-cam-roadster-18.json
+@@ -30,5 +30,24 @@
+    0.97,
+    0.81
+   ]
++ },
++ "cam": {
++  "train": "Bucket",
++  "in": {
++   "lift_mm": 8.6,
++   "centre_deg": 110,
++   "at_1mm_deg": 204
++  },
++  "ex": {
++   "lift_mm": 8.3,
++   "centre_deg": 112,
++   "at_1mm_deg": 200
++  }
++ },
++ "intake": {
++  "manifold_class": "long-runner"
++ },
++ "exhaust": {
++  "header_class": "tubular"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/twin-turbo-hot-vee-v8-40.json b/tests/specsheet/sheets/twin-turbo-hot-vee-v8-40.json
+--- a/tests/specsheet/sheets/twin-turbo-hot-vee-v8-40.json
++++ b/tests/specsheet/sheets/twin-turbo-hot-vee-v8-40.json
+@@ -36,5 +36,31 @@
+    0.82,
+    0.64
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 10.5,
++   "centre_deg": 110,
++   "at_1mm_deg": 212
++  },
++  "ex": {
++   "lift_mm": 9.5,
++   "centre_deg": 112,
++   "at_1mm_deg": 208
++  }
++ },
++ "intake": {
++  "runner_mm": 250.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "layout": "Two, a bank each",
++  "scrolls": "Twin scroll",
++  "blow_off": "Recirculating",
++  "gate_spring_bar": 0.6,
++  "intercooler": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/two-stage-cam-20.json b/tests/specsheet/sheets/two-stage-cam-20.json
+--- a/tests/specsheet/sheets/two-stage-cam-20.json
++++ b/tests/specsheet/sheets/two-stage-cam-20.json
+@@ -30,5 +30,38 @@
+    0.97,
+    0.81
+   ]
++ },
++ "cam": {
++  "train": "Rocker",
++  "in": {
++   "lift_mm": 9.26,
++   "centre_deg": 110,
++   "seat_deg": 244.5
++  },
++  "ex": {
++   "lift_mm": 8.67,
++   "centre_deg": 112,
++   "seat_deg": 242
++  },
++  "stage_b": {
++   "switch_rpm": 5850.0,
++   "in": {
++    "lift_mm": 12.65,
++    "centre_deg": 98,
++    "at_1mm_deg": 247
++   },
++   "ex": {
++    "lift_mm": 12.14,
++    "centre_deg": 112,
++    "seat_deg": 278
++   }
++  }
++ },
++ "intake": {
++  "manifold_class": "sports"
++ },
++ "exhaust": {
++  "header_class": "tuned",
++  "sports": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/v10-52.json b/tests/specsheet/sheets/v10-52.json
+--- a/tests/specsheet/sheets/v10-52.json
++++ b/tests/specsheet/sheets/v10-52.json
+@@ -34,5 +34,24 @@
+    1.0,
+    0.85
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 11.8,
++   "centre_deg": 108,
++   "at_1mm_deg": 240
++  },
++  "ex": {
++   "lift_mm": 10.8,
++   "centre_deg": 112,
++   "at_1mm_deg": 232
++  }
++ },
++ "intake": {
++  "manifold_class": "sports"
++ },
++ "exhaust": {
++  "header_class": "tuned"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/v12-65.json b/tests/specsheet/sheets/v12-65.json
+--- a/tests/specsheet/sheets/v12-65.json
++++ b/tests/specsheet/sheets/v12-65.json
+@@ -34,5 +34,25 @@
+    0.84,
+    0.69
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 12.2,
++   "centre_deg": 106,
++   "at_1mm_deg": 246
++  },
++  "ex": {
++   "lift_mm": 11.2,
++   "centre_deg": 110,
++   "at_1mm_deg": 238
++  }
++ },
++ "intake": {
++  "manifold_class": "sports"
++ },
++ "exhaust": {
++  "header_class": "tuned",
++  "sports": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/v6-35-na.json b/tests/specsheet/sheets/v6-35-na.json
+--- a/tests/specsheet/sheets/v6-35-na.json
++++ b/tests/specsheet/sheets/v6-35-na.json
+@@ -32,5 +32,25 @@
+    0.71,
+    0.61
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 10.2,
++   "centre_deg": 110,
++   "at_1mm_deg": 208
++  },
++  "ex": {
++   "lift_mm": 9.4,
++   "centre_deg": 112,
++   "at_1mm_deg": 204
++  }
++ },
++ "intake": {
++  "manifold_class": "modern",
++  "switched": true
++ },
++ "exhaust": {
++  "header_class": "log"
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/v6-35-twin-turbo-pickup.json b/tests/specsheet/sheets/v6-35-twin-turbo-pickup.json
+--- a/tests/specsheet/sheets/v6-35-twin-turbo-pickup.json
++++ b/tests/specsheet/sheets/v6-35-twin-turbo-pickup.json
+@@ -38,5 +38,30 @@
+    0.69,
+    0.64
+   ]
++ },
++ "cam": {
++  "train": "Finger",
++  "in": {
++   "lift_mm": 9.5,
++   "centre_deg": 112,
++   "at_1mm_deg": 204
++  },
++  "ex": {
++   "lift_mm": 9.0,
++   "centre_deg": 112,
++   "at_1mm_deg": 200
++  }
++ },
++ "intake": {
++  "runner_mm": 300.0
++ },
++ "exhaust": {
++  "header_class": "log"
++ },
++ "boost": {
++  "layout": "Two, a bank each",
++  "blow_off": "Recirculating",
++  "gate_spring_bar": 0.6,
++  "intercooler": true
+  }
+ }
+\ No newline at end of file
+diff -ruN a/tests/specsheet/sheets/vr6-28.json b/tests/specsheet/sheets/vr6-28.json
+--- a/tests/specsheet/sheets/vr6-28.json
++++ b/tests/specsheet/sheets/vr6-28.json
+@@ -29,5 +29,24 @@
+    1.03,
+    0.84
+   ]
++ },
++ "cam": {
++  "train": "Rocker",
++  "in": {
++   "lift_mm": 10.0,
++   "centre_deg": 110,
++   "at_1mm_deg": 206
++  },
++  "ex": {
++   "lift_mm": 9.5,
++   "centre_deg": 112,
++   "at_1mm_deg": 202
++  }
++ },
++ "intake": {
++  "manifold_class": "long-runner"
++ },
++ "exhaust": {
++  "header_class": "log"
+  }
+ }
+\ No newline at end of file
