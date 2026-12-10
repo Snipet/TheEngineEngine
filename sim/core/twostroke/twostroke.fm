@@ -125,11 +125,12 @@ module TwoStroke
 
     void reset(const EngineSpec* s, float theta, float pAir, float tAir)
     {
+        for (int c = 0; c < TS_MAX_CYL; ++c)
+            ch[c].air(pAir);       // (item 15: every pipe, the ones this engine leaves unused too)
         for (int c = 0; c < n; ++c)
         {
             cy[c].reset(angleOf(c, theta), pAir, tAir);
             cy[c].exhaustEdge(exDur);
-            ch[c].pAmb = pAir;
             ch[c].build(s, cSet);
             pPort[c] = 0.0f;
         }
@@ -194,11 +195,10 @@ module TwoStroke
         {
             cSet = cNow;
             pSet = pAirSeen;
+            for (int c = 0; c < TS_MAX_CYL; ++c)
+                ch[c].air(pSet);
             for (int c = 0; c < n; ++c)
-            {
-                ch[c].pAmb = pSet;
                 ch[c].retune(cSet);
-            }
         }
         const float k16 = 1.0f - expf(-d16 / 0.05f);
         for (int c = 0; c < n; ++c)
