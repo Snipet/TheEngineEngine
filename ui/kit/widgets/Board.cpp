@@ -309,7 +309,16 @@ namespace tee::ui
             in->accessibility(out);
         for (const auto& it : items_)
             if (it->shown())
+            {
+                const std::size_t first = out.size();
                 it->accessibility(out);
+                // U5: its hover help (Item::help: a Widget's setHelp sentence) is its first item's help, where that item
+                // gives none of its own (a list's rows keep theirs: only the item itself, the first, takes it)
+                std::string title, body;
+                funkgui::Rect anchor{};
+                if (out.size() > first && out[first].help.empty() && it->help(title, body, anchor))
+                    out[first].help = body;
+            }
     }
 
     uint32_t Board::a11yRevision() const
