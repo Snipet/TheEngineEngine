@@ -658,6 +658,7 @@ TEST_CASE("assistant: the system prompt is the app's own: short, and built from 
     CHECK(s.size() < 12000);
     CHECK(s.find("Tell measured from assumed") != std::string::npos);
     CHECK(s.find("- engine: ") != std::string::npos);
+    CHECK(s.find("call get_status with wait_seconds") != std::string::npos);   // when to wait, said once (0.2.6)
     CHECK(s == systemPromptFor(rig.build().fields()));   // the same every time it is made
     for (const FieldInfo& f : rig.build().fields().all())
         if (f.hidden && f.block == "spec" && !f.label.empty() && f.label.size() > 12)

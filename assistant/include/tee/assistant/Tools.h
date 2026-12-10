@@ -16,8 +16,11 @@
 // changes is one undo step, made only while no gesture is open. Loading over unsaved changes asks the owner first.
 // Save-as refuses a name that is already a build's.
 //
-// What a tool returns is content, not instruction: Schema-known values, the build's name, the library's build names;
-// never its notes, a file, or an error passed through from below.
+// What a tool returns is content, not instruction: Schema-known values, the build's name, the library's build names.
+// Two things come from a build file's own text, and are given as data, never as the owner's words: list_builds' first
+// line of each build's notes (marked as the file's text) and load_build's loader warnings (fields the program does not
+// know named only by plain names; a line naming a path held back). Both lose Unicode's format characters and are cut
+// short. Never a file, a path, or an error passed through from below.
 //
 // Threads: Tools::call and Turn::call on a worker (never the frame's thread: they wait for the frame). The pieces in
 // Host are touched only inside the inbox's jobs, on the frame's thread, except `sim` (a shared program, read-only).

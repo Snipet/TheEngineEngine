@@ -80,6 +80,48 @@ namespace tee::assistant
         }
 
         // False, with `why`, when `v` is not what `schema` describes. A value of several types: "type" an array.
+        // The first `n` bytes of `s`, never inside a character (its continuation bytes backed off).
+        std::string cutUtf8(const std::string& s, std::size_t n)
+        {
+            if (s.size() <= n)
+                return s;
+            while (n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80)
+                --n;
+            return s.substr(0, n);
+        }
+
+        // Unicode's format characters (category Cf: the bidirectional controls, zero-width ones, the tags U+E0000..),
+        // which hide or reorder text a person reads, taken out of a build file's text before Claude is given it.
+        bool formatChar(char32_t c)
+        {
+            return c == 0xAD || (c >= 0x600 && c <= 0x605) || c == 0x61C || c == 0x6DD || c == 0x70F || c == 0x890
+                   || c == 0x891 || c == 0x8E2 || c == 0x180E || (c >= 0x200B && c <= 0x200F)
+                   || (c >= 0x202A && c <= 0x202E) || (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x206F)
+                   || c == 0xFEFF || (c >= 0xFFF9 && c <= 0xFFFB) || c == 0x110BD || c == 0x110CD
+                   || (c >= 0x13430 && c <= 0x1343F) || (c >= 0x1BCA0 && c <= 0x1BCA3) || (c >= 0x1D173 && c <= 0x1D17A)
+                   || c == 0xE0001 || (c >= 0xE0020 && c <= 0xE007F);
+        }
+
+        std::string withoutFormatChars(const std::string& s)
+        {
+            std::string out;
+            out.reserve(s.size());
+            for (std::size_t i = 0; i < s.size();)
+            {
+                const unsigned char b = static_cast<unsigned char>(s[i]);
+                std::size_t n = b < 0x80 ? 1 : (b >> 5) == 0x6 ? 2 : (b >> 4) == 0xE ? 3 : (b >> 3) == 0x1E ? 4 : 1;
+                if (i + n > s.size())
+                    n = 1;
+                char32_t c = n == 1 ? b : n == 2 ? (b & 0x1F) : n == 3 ? (b & 0x0F) : (b & 0x07);
+                for (std::size_t k = 1; k < n; ++k)
+                    c = (c << 6) | (static_cast<unsigned char>(s[i + k]) & 0x3F);
+                if (n == 1 || !formatChar(c))
+                    out.append(s, i, n);
+                i += n;
+            }
+            return out;
+        }
+
         bool conforms(const json& v, const json& schema, const std::string& where, std::string& why)
         {
             if (schema.contains("type"))
@@ -138,6 +180,16 @@ namespace tee::assistant
             if (v.is_string() && schema.contains("maxLength") && v.get<std::string>().size() > schema["maxLength"].get<std::size_t>())
             {
                 why = where + " is longer than " + dumpText(schema["maxLength"]) + " characters";
+                return false;
+            }
+            if (v.is_number() && schema.contains("minimum") && v.get<double>() < schema["minimum"].get<double>())
+            {
+                why = where + " is below " + dumpText(schema["minimum"]);
+                return false;
+            }
+            if (v.is_number() && schema.contains("maximum") && v.get<double>() > schema["maximum"].get<double>())
+            {
+                why = where + " is above " + dumpText(schema["maximum"]);
                 return false;
             }
             if (schema.contains("enum") && std::find(schema["enum"].begin(), schema["enum"].end(), v) == schema["enum"].end())
@@ -456,7 +508,9 @@ namespace tee::assistant
         // wait_seconds: answer once the app has settled, or at that many seconds (real time), whichever is first; at
         // once while the window is minimised, where waiting does not help
         const double wait = std::clamp(a.value("wait_seconds", 0.0), 0.0, host_.limits.settleSeconds);
-        auto since = std::make_shared<double>(-1.0);
+        // from the post, as the ticket's own wait runs: a job the frame takes late still answers before the ticket
+        // gives up (R, 10 Dec)
+        auto since = std::make_shared<double>(this->now());
         return job(
             [this, wait, since]() -> std::optional<Reply> {
                 const Build& build = host_.document.build();
@@ -467,8 +521,6 @@ namespace tee::assistant
                     // it waits on
                     const std::string waiting = host_.waitingOn();
                     const double now = this->now();
-                    if (*since < 0.0)
-                        *since = now;
                     if (!waiting.empty() && wait > 0.0 && now - *since < wait
                         && waiting.rfind(kMinimisedWords, 0) != 0)
                         return std::nullopt;   // not yet: the frame goes on, and this looks again next frame
@@ -573,10 +625,11 @@ namespace tee::assistant
             cancel);
     }
 
-    Result Tools::listBuilds(const json&, const std::atomic<bool>* cancel)
+    Result Tools::listBuilds(const json& a, const std::atomic<bool>* cancel)
     {
+        const int page = a.value("page", 1);
         return job(
-            [this]() -> std::optional<Reply> {
+            [this, page]() -> std::optional<Reply> {
                 json list = json::array();
                 for (const files::WholeBuild& w : host_.library.wholeBuilds(host_.document.build().fields()))
                 {
@@ -585,20 +638,47 @@ namespace tee::assistant
                         continue;
                     json e = {{"name", w.name}, {"own", w.user}};
                     if (!s.title.empty() && s.title != s.name && s.title != w.name)
-                        e["title"] = s.title;
+                        e["title"] = withoutFormatChars(cutUtf8(s.title, 120));
                     if (!s.layout.empty())
                         e["layout"] = s.layout;
                     if (s.displacement > 0.0)
                         e["displacement"] = s.displacement;
                     if (!s.boost.empty())
                         e["boost"] = s.boost;
-                    // each build's notes, their first line (with every shipped build's, the list is some 18 KB of a
-                    // result's 32 KiB: ToolsTest holds it under)
-                    if (const std::string first = s.notes.substr(0, s.notes.find('\n')); !first.empty())
-                        e["notes"] = first.size() > 120 ? first.substr(0, 117) + "..." : first;
+                    // each build's notes, their first line, as the file's text (R, 10 Dec: a stranger's file may write
+                    // anything there): never the owner's words to Claude
+                    if (const std::string first = withoutFormatChars(s.notes.substr(0, s.notes.find('\n'))); !first.empty())
+                        e["notes"] = {{"text", first.size() > 120 ? cutUtf8(first, 117) + "..." : first},
+                                      {"source", "the build file's text"}};
                     list.push_back(std::move(e));
                 }
-                return Reply::of({{"builds", std::move(list)}});
+                // in pages that each fit in three quarters of a result (a library of any size: R's 61 own builds were
+                // 33 KB in one), in the library's order
+                const std::size_t budget = host_.limits.resultBytes * 3 / 4;
+                std::vector<json> pages(1, json::array());
+                std::size_t bytes = 0;
+                for (json& e : list)
+                {
+                    const std::size_t n = dumpText(e).size() + 1;
+                    if (bytes + n > budget && !pages.back().empty())
+                    {
+                        pages.emplace_back(json::array());
+                        bytes = 0;
+                    }
+                    bytes += n;
+                    pages.back().push_back(std::move(e));
+                }
+                if (page > static_cast<int>(pages.size()))
+                    return Reply::failed("there are " + std::to_string(pages.size()) + " pages of builds");
+                json out = {{"builds", std::move(pages[static_cast<std::size_t>(page - 1)])}};
+                if (pages.size() > 1)
+                {
+                    out["page"] = page;
+                    out["pages"] = pages.size();
+                    if (page < static_cast<int>(pages.size()))
+                        out["more"] = "list_builds with page " + std::to_string(page + 1) + " gives the next builds";
+                }
+                return Reply::of(out);
             },
             cancel);
     }
@@ -772,9 +852,59 @@ namespace tee::assistant
 
     namespace
     {
+        // A field's name as a build file spells it, shown to Claude only when it reads as a name: letters, digits, '_'
+        // and '.', and short (R, 10 Dec: an unknown key may be a sentence written to Claude).
+        bool plainName(const std::string& n)
+        {
+            if (n.empty() || n.size() > 64)
+                return false;
+            for (const char c : n)
+                if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_' && c != '.')
+                    return false;
+            return true;
+        }
+
+        // The loader's line naming the fields it does not know ("N field(s) this program does not know, kept and
+        // written back: spec.a, spec.b"), with only the plain names in it and the rest counted.
+        std::string unknownFieldsLine(const std::string& l)
+        {
+            const std::string mark = " this program does not know, kept and written back: ";
+            const std::size_t at = l.find(mark);
+            const std::size_t space = l.find(' ');
+            if (at == std::string::npos || space == std::string::npos || space == 0)
+                return l;
+            std::size_t count = 0;
+            for (std::size_t i = 0; i < space; ++i)
+                if (!std::isdigit(static_cast<unsigned char>(l[i])))
+                    return "fields this program does not know, kept and written back";
+                else
+                    count = count * 10 + static_cast<std::size_t>(l[i] - '0');
+            const std::string list = l.substr(at + mark.size());
+            std::string shown;
+            std::size_t plain = 0;
+            for (std::size_t from = 0; from <= list.size();)
+            {
+                std::size_t to = list.find(", ", from);
+                if (to == std::string::npos)
+                    to = list.size();
+                const std::string n = list.substr(from, to - from);
+                if (plainName(n) && plain < count)
+                {
+                    shown += (shown.empty() ? "" : ", ") + n;
+                    ++plain;
+                }
+                from = to + 2;
+            }
+            std::string out = l.substr(0, at) + mark + shown;
+            if (count > plain)
+                out += std::string(shown.empty() ? "" : "; ") + std::to_string(count - plain) + " with unusual names, not shown";
+            return out;
+        }
+
         // the loader's own lines, at most kShown of them, then "and N more". A line is data from the build's file (a
-        // field the program does not know is named as the file spells it), so: one that names a file path (a slash
-        // or a backslash) is held back, and a long one is cut
+        // field the program does not know is named as the file spells it), so: unknown fields are named only by plain
+        // names, a line that names a file path (a slash or a backslash) is held back, format characters are taken out,
+        // and a long line is cut
         json loaderWarnings(const std::vector<std::string>& lines)
         {
             constexpr std::size_t kShown = 10;
@@ -782,16 +912,11 @@ namespace tee::assistant
             json out = json::array();
             for (std::size_t i = 0; i < lines.size() && i < kShown; ++i)
             {
-                const std::string& l = lines[i];
+                const std::string l = withoutFormatChars(unknownFieldsLine(lines[i]));
                 if (l.find_first_of("/\\") != std::string::npos)
                     out.push_back("a warning that names a path, not shown");
                 else if (l.size() > kLongest)
-                {
-                    std::size_t n = kLongest;   // not inside a character: back off its continuation bytes
-                    while (n > 0 && (static_cast<unsigned char>(l[n]) & 0xC0) == 0x80)
-                        --n;
-                    out.push_back(l.substr(0, n) + "...");
-                }
+                    out.push_back(cutUtf8(l, kLongest) + "...");
                 else
                     out.push_back(l);
             }
