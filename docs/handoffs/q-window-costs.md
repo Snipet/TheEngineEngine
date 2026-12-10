@@ -3,7 +3,7 @@
 **In five lines (23:14 UTC):**
 1. Item 15 stage 1: identical to the bit; no cost measurable (-0.6 % over eight pairs, both orders, each within +-4.5 %).
 2. X-085 over it: identical to the bit on both diesels; no cost measurable (+-2 %).
-3. Item 17 (G's patch on the ten): about +1.5 % with exhaust.model on, +4.3 to 4.5 % on the V8's free revs; G's +2 to 3 % holds.
+3. Item 17 (G's patch on the ten + X-085): +1.4 to +3.0 % in three runs (about +2 %), the V8's free revs +3 to 4.5 %; moves the 40 builder builds of 62, no other.
 4. GARAGE's cards: all engine time; 10 points and 48 kHz take 65 % off with peaks within 0.4 %, but 48 kHz is refused for boost.model 1 by a stale rule (Predict.cpp:925): C's to drop.
 5. Not done: X-085 at 7 runs; the card recommendation beyond two builds. Tools: qbench, patch-cost.sh, qpredict.
 
@@ -77,6 +77,16 @@ V8's free-revs (the blips and the limiter: the deep rarefactions the converged s
 pair noise +-5 %", agrees within the noise. Not identical to the bit (a different solve, by design): the two renders
 part at the first sound (together 0.25 s), as any change of the arithmetic does in this engine; its sound is G's to
 judge.
+
+**On the ten and X-085, the lead's base** (23:14 to 23:18 UTC; git am of the ten, d2-x085 and G's three on 3605efe7
+gives tree 44b5c933, as the lead stated): 5 runs, both orders: V8 with the builder drive-car 1.065 / 0.930: +7.0 %,
+free-revs 1.077 / 1.015: +3.0 %; the six drive-car 0.965 / 1.012: -2.3 %, free-revs 1.061 / 0.955: +5.4 %; **all four
+1.037 / 0.978: +3.0 %** (noisier pairs than the first two runs). **Of record, three runs: +1.4 to +3.0 %, about +2 %;
+the V8's free revs +3.0 to +4.5 % in each.**
+
+**Which shipped builds it moves** (23:20 UTC): all 62 builds of `content/builds/*.json`, `archetypes/`, `cars/`,
+`boost/` and `exhausts/`, once each on drive-car (4 s), the ten + X-085 against the same + G's three: **the 40 with
+`exhaust.model` 1 (the builder) differ, the 22 without it are identical to the bit; no other build moves.**
 
 ## 4. GARAGE's cards: where a card's time goes on one thread, and how to make it cheaper
 
