@@ -132,3 +132,69 @@ The other shipped builds:
   bands by how far its redline sits past its rated speed.
 - **Unchanged to the bit:** every other build (the Machine's governed archetypes, every ungoverned build, every
   petrol). `[.simhash]` over the 167 should differ only in the governed reference-boost diesels.
+
+## 5. The measures (22:37-22:41 UTC by `date -u`)
+
+- **The trees:** today's sim (c9681433, `git archive`), and a scratch copy with engine.fm:988's `mRef` reading
+  `ratedSpeed x 9.549` for a governed diesel that states one.
+- **The run:** one tee-tests-core binary; a local probe `[.d2x059]`, the dyno at full pedal, 4 s settled, 1 s
+  averaged. Item 19 is not in either tree.
+
+| build | rpm | today: torque N m (boost Pa) | sized at rated: torque (boost) | change |
+|---|---|---|---|---|
+| diesel-v8-truck | 1000 | 2321.97 (77172) | 2696.77 (106074) | +16.1 % |
+| | 1200 | 2751.79 (108299) | 3155.93 (139825) | **+14.7 %** (pred. +12 to +16: right; against item 19's 3076.95: +2.6 %, pred. 0 to +4: right) |
+| | 1400 | 3155.15 | 3179.11 | +0.8 % (1400 against 1600's 3182: 0.999, pred. within 5 %: right) |
+| | 1600 | 3185.75 | 3182.13 | -0.1 % |
+| | 1900 (rated) | 3074.51 | 3075.69 | +0.04 % (pred. within 2 %: right) |
+| diesel-marine-v12 | 1000 | 2377.74 (58367) | 2866.07 (87239) | +20.5 % |
+| | 1200 | 2677.17 (77295) | 3344.07 (117883) | **+24.9 %** (pred. +18 to +25: right, at the edge; against item 19's 3208.46: +4.2 %, pred. 0 to +5: right) |
+| | 1400 | 2996.48 | 3549.34 | +18.4 % |
+| | 1600 | 3334.74 | 3520.69 | +5.6 % |
+| | 1800 (rated) | 3445.94 | 3439.03 | -0.2 % (pred. within 3 %: right) |
+| diesel-mechanical-classic | 1000 | 1725.02 | 1835.04 | +6.4 % |
+| | 1200 | 2016.16 (82341) | 2089.21 (94069) | **+3.6 %** (pred. +1 to +4: right; against item 19's 2056.33: +1.6 %, pred. 0 to +2: right) |
+| | 1400 | 2120.84 | 2146.08 | +1.2 % |
+| | 1600 | 2160.43 | 2182.25 | +1.0 % |
+| | 2100 (rated) | 2109.31 | 2109.41 | 0.0 % (pred. within 2 %: right) |
+| truck-15l-six | 1200 | 2417.32 | 2465.82 | +2.0 % (rated 2100: 2049.45 against 2051.09) |
+| diesel-pickup-tuned | 1200 | 993.08 | 1011.89 | +1.9 % (rated 2900: 1158.01 against 1158.00) |
+
+**`[.simhash]`, 167 shipped builds, the two trees:** exactly six differ. They are diesel-v8-truck, diesel-marine-v12,
+diesel-mechanical-classic, diesel-pickup-tuned, truck-15l-six and truck-15l-six-bobtail: every governed diesel on the
+reference boost. The other 161 are identical. Predicted: right.
+
+### Against the sources (the shares of each engine's own peak torque, sized at rated)
+
+| build | 1000 rpm | 1200 rpm | 1400 rpm | rated | the class says |
+|---|---|---|---|---|---|
+| diesel-v8-truck (peak 3182 at 1600) | 0.85 | 0.99 | 1.00 | 0.97 | Scania DC16: 1.00 from 925-1000 to 1325-1400 rpm (published); some 0.70 at rated (derived) |
+| diesel-marine-v12 (peak 3549 at 1400) | 0.81 | 0.94 | 1.00 | 0.97 | Cat C32 (not marine): 0.81 at 1100, 0.94 at 1200, the peak at 1400 (derived from published power); 0.74 at 2100 |
+| diesel-mechanical-classic (peak 2182 at 1600) | 0.84 | 0.96 | 0.98 | 0.97 | Cummins NTC-400 Big Cam III: the peak at 1300 (published); 0.77 at rated (derived); 0.80-0.95 at 1000-1200 (judgement) |
+
+## 6. What this says for N2's mend
+
+1. **The design point.** Sized at rated (a fixed-geometry turbo's match, DieselNet; the Machine's own rule since
+   24 Nov), the reference turbo gives the three their class's low-speed shape at 1200-1400 rpm:
+   - the V8 0.99 against the DC16's 1.00;
+   - the marine 0.94 against the C32's 0.94;
+   - the classic 0.96, at the top of its judgement band.
+   Item 19's redline-sized turbo gives nearly the same (within 1.6 to 4.2 %), but for the wrong reason: the high idle
+   is not a design point. So I recommend `mRef` from the rated speed for a governed diesel that states one, whatever
+   the redline. It moves exactly the six governed reference-boost diesels, and item 19 then moves none of them through
+   the turbo.
+2. **What the sources say the model still lacks, not X-059's:**
+   - the torque at rated is 0.97 of the peak against the class's 0.70-0.77 (the fuel at rated: the governor's full-load
+     line is flat);
+   - the V8's 1000 rpm is 0.85 against the DC16's plateau of 1.00 (it starts at 925-1000 rpm);
+   - the classic's peak sits at 1600 rpm against the NTC's 1300.
+   These are the full-load fuel curve's (spec.ecu.fuelCurveRpm and fuelCurveMg, which these three do not state), a
+   content question for D2 with the class figures above, for the lead to number.
+3. **The marine build at a propeller** never asks the full-load torque below rated (some 0.44 of rated torque at 1200
+   rpm, class). Its low-speed full-load figure matters to the bench only.
+
+**Sources not read** (said here, not used for a figure):
+- MAN D2842's marine catalogs (403);
+- Scania's bodybuilder PDFs (404);
+- Watson and Janota, and Heywood section 6.8 (not openly accessible);
+- Cummins's turbocharger-types page and the variable-flow wastegate patent 8499557 (search summaries only).
