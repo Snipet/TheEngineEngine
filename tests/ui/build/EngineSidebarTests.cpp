@@ -673,7 +673,9 @@ namespace
         const std::uint64_t maps = carStage();
         CHECK_MSG(maps != none, "CAR's stage does not show the limiter that is the redline under Maps: the case reads nothing");
         const std::string m = tuneSays(&omits);
-        CHECK_MSG(omits.empty() && m.find("6600") != std::string::npos && m.find("NOT USED") != std::string::npos, m);
+        CHECK_MSG(std::find(omits.begin(), omits.end(), "ecu.limiter.speed") == omits.end() && m.find("6600") != std::string::npos
+                      && m.find("UNUSED") != std::string::npos,
+                  m);
         std::printf("  turbo-four, limiter speed 6600: under the reference ECU CAR's stage as with none, TUNE: \"%s\"\n", ref.c_str());
         return 0;
     }

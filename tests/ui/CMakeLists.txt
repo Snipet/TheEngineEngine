@@ -123,7 +123,9 @@ if(TARGET tee_ui_build)
   # for the reader: each case's name is in the log.
   # Groups of their own (the lead's ruling, 29 Nov: U2's ENGINE sidebar cases brought ui.build to 29.4 s of its 30 s
   # cap): each prefix's cases run as ui.<prefix> and ui.build leaves them out, once a case of the group exists.
-  set(TEE_BUILD_GROUPS "build.engine")
+  # (build.tune: TUNE's rows, T1 (a), some 17 s, default tier. build.tunenightly: T1 (b), each of TUNE's shown rows
+  # moved alone on the model, some 400 s: nightly only. The lead's ruling of 10 Dec 21:32; U2's, put to J2.)
+  set(TEE_BUILD_GROUPS "build.engine" "build.tune" "build.tunenightly")
   set(_tee_build_except "")
   foreach(_g IN LISTS TEE_BUILD_GROUPS)
     set(_has FALSE)
@@ -135,6 +137,9 @@ if(TARGET tee_ui_build)
     if(_has)
       list(APPEND _tee_build_except --except "${_g}.")
       add_test(NAME ui.${_g} COMMAND tee-ui-build-tests --group "${_g}.")
+      if(_g STREQUAL "build.tunenightly")
+        set_tests_properties(ui.${_g} PROPERTIES LABELS nightly)
+      endif()
     endif()
   endforeach()
   add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
