@@ -16,6 +16,7 @@
 #include "views/engine/EngineModel.h"
 #include "views/tune/Fuel.h"
 #include "views/tune/Tune.h"
+#include "views/tune/TuneRows.h"
 
 #include <funkgui/params/ParamPort.h>
 
@@ -290,24 +291,31 @@ namespace tee::ui
         // words say what the speed is to the engine.
         std::vector<std::string> sectionOmits(const std::string& section) const override
         {
-            if (section == "ecu" && ecuModel() == 0)
-                return { "ecu.limiter.speed" };
+            // the rows the engine does not read now (tune::ecuRowsNotRead: the ECU model, the fuel's kind and model;
+            // docs/handoffs/u2-tune-dead-rows.md): the limiter's speed under the reference ECU among them
+            if (section == "ecu")
+                return tune::ecuRowsNotRead(ctx_.doc);
             return {};
         }
         std::vector<std::string> sectionNotes(const std::string& section) const override
         {
             if (section != "ecu")
                 return {};
-            const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
-            if (!r.known())
-                return {};
-            const std::string red = ctx_.units.format(Quantity::rotation, r.rpm / 9.5492966, 0);
-            if (ecuModel() == 0)
-                return { "LIMITER SPEED: THE REFERENCE ECU CUTS AT THE ENGINE'S REDLINE, " + red
-                         + " (SET ON ENGINE). SET THE ECU MODEL TO MAPS TO GIVE THE LIMITER ITS OWN SPEED." };
-            if (r.source == engine::RevSource::limiter)
-                return { "LIMITER SPEED IS THE ENGINE'S REDLINE, " + red + ": ENGINE'S REDLINE AND TRIM ARE NOT USED WHILE IT IS SET." };
-            return { "LIMITER SPEED 0: IT CUTS AT THE ENGINE'S REDLINE, " + red + " (SET ON ENGINE)." };
+            // where the engine cuts (ENGINE's one rule), then why each left-out kind of row is out
+            std::vector<std::string> notes;
+            if (const engine::RevLimit r = engine::revLimitOf(ctx_.doc); r.known())
+            {
+                const std::string red = ctx_.units.format(Quantity::rotation, r.rpm / 9.5492966, 0);
+                if (ecuModel() == 0)
+                    notes.push_back("THE REFERENCE ECU CUTS AT THE REDLINE, " + red + " (ENGINE). SET MAPS FOR A LIMITER.");
+                else if (r.source == engine::RevSource::limiter)
+                    notes.push_back("LIMITER SPEED IS THE REDLINE, " + red + ": ENGINE'S REDLINE AND TRIM UNUSED.");
+                else
+                    notes.push_back("LIMITER SPEED 0: AT THE REDLINE, " + red + " (ENGINE).");
+            }
+            for (std::string& n : tune::ecuRowsNotes(ctx_.doc))
+                notes.push_back(std::move(n));
+            return notes;
         }
         // The page is made again when the ECU model or the redline moves (its notes and its omitted row follow them).
         std::uint64_t inspectorKey() const override
@@ -315,6 +323,10 @@ namespace tee::ui
             const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
             DrawKey k;
             k.mix(ecuModel()).mix(static_cast<int>(r.source)).mix(std::isfinite(r.rpm) ? static_cast<std::int64_t>(std::llround(r.rpm)) : -1);
+            // the rows left out follow the ECU model, the fuel's kind and model (and the pops note the exhaust's model)
+            const tune::RowsState rs = tune::rowsState(ctx_.doc);
+            const int ex = ctx_.doc.find("exhaust.model");
+            k.mix(rs.diesel).mix(rs.burn1).mix(ex >= 0 ? static_cast<std::int64_t>(std::lround(ctx_.doc.get(ex))) : -1);
             return k.h;
         }
         // ecu.model: 0 the reference's, 1 Maps; -1: no such field
@@ -1237,14 +1249,22 @@ namespace tee::ui
                 const std::string w = std::to_string(absent) + (absent == 1 ? " more map" : " more maps") + " not in this build";
                 chart::wrap(c, w, list_.x + 14.0f, y, list_.w - 28.0f, look::kUnit, p.dim, 13.0f, 2);
             }
+            // under the reference ECU the maps are not the engine's (the lead's ruling, 10 Dec: one line, the editor kept,
+            // so a map can be set before the switch): at the list's foot, where it moves no row
+            if (const tune::RowsState rs = tune::rowsState(ctx_.doc); rs.known && !rs.maps)
+                chart::wrap(c, "NOT READ BY THE REFERENCE ECU: SET THE ECU MODEL TO MAPS", list_.x + 14.0f,
+                            list_.bottom() - 47.0f, list_.w - 28.0f, look::kUnit, p.warning, 13.0f, 3);
         }
 
         void drawMapFrame(Canvas& c, const look::Palette& p) const
         {
             const Slot& s = slot();
             const bool sel = s.field >= 0 && ctx_.selection.is(ctx_.doc.info(s.field).path);
+            // (narrow: no map list to carry the reference ECU's line, so the title does)
+            const tune::RowsState rs = tune::rowsState(ctx_.doc);
+            const std::string unread = narrow_ && rs.known && !rs.maps ? "   NOT READ BY THE REFERENCE ECU" : "";
             look::region(c, p, mapBox_, upper(kMaps[shown_].name) + (narrow_ ? "   " + std::to_string(shown_ + 1) + " OF " +
-                                                                             std::to_string(kMapCount) : std::string()), sel);
+                                                                             std::to_string(kMapCount) : std::string()) + unread, sel);
             if (s.field < 0)
             {
                 look::placeholder(c, p, mapBox_, upper(kMaps[shown_].name),
