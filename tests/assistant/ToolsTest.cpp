@@ -1298,3 +1298,72 @@ TEST_CASE("assistant: set_fields says where the engine's own figures appear afte
     }
 }
 
+
+TEST_CASE("assistant: load_build gives the loader's own warning lines, at most ten, and none that names a path",
+          "[assistant][sharedsim]")
+{
+    Rig rig("load-warnings");
+    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "plain"}}).isError);
+    const json saved = json::parse(readAll(rig.user / "plain.json"));
+    const auto write = [&](const std::string& name, const json& root) {
+        std::ofstream out(rig.user / (name + ".json"), std::ios::binary);
+        out << root.dump(2);
+    };
+    const auto load = [&](const std::string& name) {
+        const Result r = rig.call("load_build", {{"name", name}});
+        INFO(r.text());
+        REQUIRE_FALSE(r.isError);
+        REQUIRE(r.value.contains("warnings"));
+        REQUIRE(r.value["warnings"].is_array());
+        return r;
+    };
+    // thirteen numbers spoiled: thirteen lines of "not a value of its kind", ten of them given
+    {
+        json root = saved;
+        int spoiled = 0;
+        for (const FieldInfo& f : rig.build().fields().all())
+        {
+            if (spoiled == 13 || f.block != "spec" || f.kind != FieldKind::Number || f.table())
+                continue;
+            json* at = &root;
+            std::stringstream parts(f.path);
+            for (std::string p; at != nullptr && std::getline(parts, p, '.');)
+                at = at->contains(p) ? &(*at)[p] : nullptr;
+            if (at == nullptr || !at->is_number())
+                continue;
+            *at = "spoiled";
+            ++spoiled;
+        }
+        REQUIRE(spoiled == 13);
+        write("spoiled", root);
+        const Result r = load("spoiled");
+        INFO(r.text());
+        CHECK(r.value["warnings"].size() == 11);
+        CHECK(r.value["warnings"][0].get<std::string>().find("not a value of its kind") != std::string::npos);
+        CHECK(r.value["warnings"][10] == "and 3 more");
+    }
+    // a field the program does not know, named with a slash: the line is held back
+    {
+        json root = saved;
+        root["spec"]["engine"]["home/owner"] = 1;
+        write("slashed", root);
+        const Result r = load("slashed");
+        INFO(r.text());
+        CHECK(r.text().find("home/owner") == std::string::npos);
+        CHECK(r.value["warnings"] == json::array({"a warning that names a path, not shown"}));
+    }
+    // forty unknown fields: one line, cut
+    {
+        json root = saved;
+        for (int i = 0; i < 40; ++i)
+            root["spec"]["engine"]["unknownFieldNumber" + std::to_string(i)] = i;
+        write("long", root);
+        const Result r = load("long");
+        INFO(r.text());
+        REQUIRE(r.value["warnings"].size() == 1);
+        const std::string line = r.value["warnings"][0].get<std::string>();
+        CHECK(line.find("does not know") != std::string::npos);
+        CHECK(line.size() == 403);
+        CHECK(line.substr(400) == "...");
+    }
+}

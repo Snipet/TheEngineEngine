@@ -770,6 +770,37 @@ namespace tee::assistant
             cancel, wait);
     }
 
+    namespace
+    {
+        // the loader's own lines, at most kShown of them, then "and N more". A line is data from the build's file (a
+        // field the program does not know is named as the file spells it), so: one that names a file path (a slash
+        // or a backslash) is held back, and a long one is cut
+        json loaderWarnings(const std::vector<std::string>& lines)
+        {
+            constexpr std::size_t kShown = 10;
+            constexpr std::size_t kLongest = 400;
+            json out = json::array();
+            for (std::size_t i = 0; i < lines.size() && i < kShown; ++i)
+            {
+                const std::string& l = lines[i];
+                if (l.find_first_of("/\\") != std::string::npos)
+                    out.push_back("a warning that names a path, not shown");
+                else if (l.size() > kLongest)
+                {
+                    std::size_t n = kLongest;   // not inside a character: back off its continuation bytes
+                    while (n > 0 && (static_cast<unsigned char>(l[n]) & 0xC0) == 0x80)
+                        --n;
+                    out.push_back(l.substr(0, n) + "...");
+                }
+                else
+                    out.push_back(l);
+            }
+            if (lines.size() > kShown)
+                out.push_back("and " + std::to_string(lines.size() - kShown) + " more");
+            return out;
+        }
+    }
+
     Result Tools::loadBuild(const json& a, const std::atomic<bool>* cancel)
     {
         const std::string name = a["name"].get<std::string>();
@@ -800,7 +831,7 @@ namespace tee::assistant
                 return Reply::failed("the build \"" + name + "\" could not be read; nothing was loaded");   // (err may name a file: never shown)
             json out = {{"loaded", name}, {"undoStep", host_.document.build().undoStep()}};
             if (!warnings.empty())
-                out["warnings"] = warnings.size();
+                out["warnings"] = loaderWarnings(warnings);
             return Reply::of(out);
         };
         Result first = job(
