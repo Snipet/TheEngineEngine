@@ -1,0 +1,15 @@
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 3a699232..74fe71c1 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -782,6 +782,10 @@ namespace
+             shown.window->autoClutchSays = [&controls] { return controls.clutchLine(); };
+             shown.window->desktopChosen = [&now](bool on) { now.allowClaudeDesktop = on; };
+         }
++        // A click on the window while another application is in front both brings it forward and acts (a press, a drag):
++        // SDL's default drops that first click silently, which is what a person or a screen-control agent clicking the
++        // window from behind met (the owner's report 7.5). Read by SDL at each click, on every platform.
++        SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
+         std::string why;
+         if (!host.open(why))
+         {
