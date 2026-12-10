@@ -223,7 +223,8 @@ namespace tee::ui::engine
         std::string layout;         // the listed layout the base (or a custom engine) comes from
         bool known() const noexcept { return std::isfinite(rpm) && rpm > 0.0; }
     };
-    // Unknown (rpm NaN) for a document without engine.custom or the layout dial: it cannot say which base it takes.
+    // Not a whole engine's document (no engine.custom: a view's stand-in): no figure (rpm NaN); each view then reads as it
+    // did before (CAR: the document's limiter field, else the running redline). No layout dial: no figure either.
     RevLimit revLimitOf(const FieldDoc& doc, double coolantK = kNaN);
     // The size in words for a person: "1.98 L . 1984 cc", with cubic inches when `ci` ("5.73 L . 5733 cc . 350 ci").
     std::string litresText(double m3, bool ci);
