@@ -673,4 +673,53 @@ namespace
         std::printf("  TUNE's stage at %d heights: no text meets text; Wastegate duty unmarked, the spark map marked\n", heights);
         return 0;
     }
+
+    // T6, the formula switch asks the bake (the third commit; maps.fm's design: turning a formula off gives the tuner the
+    // table): pressed off on a map with no table, TUNE asks the bake for that map and writes nothing itself; with no bake
+    // to be had (this rig's services have none) the switch stays on and the map as it was, so the page never says
+    // "table" of the formula. On a map that has its table, the switch turns off as before.
+    // Not covered here: the bake's own path (the host's ctl.bakeMaps, then copyBake: the app's), which only the running
+    // application has.
+    // Fails under: the switch written off whatever the table (the second commit's behaviour).
+    BUILD_TEST(tuneBakeSwitchTest, "build.tune.bakeswitch")
+    {
+        tee::ui::FieldDoc& doc = *rig.doc;
+        tee::ui::AppFrame& f = *rig.frame;
+        if (!load(rig, "boost/turbo-four.json"))
+            return 0;
+        doc.set(doc.find("ecu.model"), 1.0);
+        const int map = doc.find("ecu.maps.spark"), sw = doc.find("ecu.maps.sparkAuto");
+        rig.host->resize(1600, 1000);
+        f.show(f.find("tune"));
+        f.selection().clear();
+        rig.host->tick(5);
+        const auto press = [&] {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title == "Formula (auto)" && it.bounds.w > 0.0f)
+                {
+                    rig.host->click(it.bounds.centreX(), it.bounds.centreY());
+                    rig.host->tick(5);
+                    return true;
+                }
+            return false;
+        };
+        CHECK(doc.get(sw) >= 0.5 && doc.map(map).nx < 1);
+        CHECK_MSG(press(), "no formula switch on TUNE's stage");
+        CHECK_MSG(doc.get(sw) >= 0.5 && doc.map(map).nx < 1, "the switch went off with no table and no bake");
+        // with its table (what the bake writes), the switch turns off
+        tee::ui::Map16 m = doc.map(map);
+        m.nx = 4;
+        m.ny = 4;
+        for (int k = 0; k < 4; ++k)
+        {
+            m.x[static_cast<std::size_t>(k)] = 105.0 + 200.0 * k;
+            m.y[static_cast<std::size_t>(k)] = k / 3.0;
+        }
+        doc.setMap(map, m);
+        rig.host->tick(5);
+        CHECK(press());
+        CHECK_MSG(doc.get(sw) < 0.5, "the switch did not go off on a map with its table");
+        std::printf("  the formula switch: no table, no bake: stays on (nothing written); with its table: off\n");
+        return 0;
+    }
 }
