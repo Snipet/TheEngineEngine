@@ -1277,3 +1277,79 @@
         CHECK(one.col->filterRect().right() + 10.0f >= one.col->changedRect().x);
         return 0;
     }
+
+    // The list's own help in the accessibility tree (J2, 10 Dec, the lead's ruling on U5's 2fb9da60): Board gives an
+    // item's hover help to its first node where that node has none; the rows' first node is the list, and the rows'
+    // help() answers for the row hovered or focused, so the list read one row's sentence and changed as the pointer
+    // moved. The list now says what it is, the same whatever row is hovered or focused. Fails (today's tree) at the
+    // first CHECK_MSG inside the hover loop: the list's help is the hovered row's.
+    TEST(testInspectListHelp, "inspect.listhelp")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        const auto listHelp = [&]() {
+            for (const funkgui::A11yItem& it : rig.host.accessibility())
+                if (it.role == funkgui::a11yrole::list)
+                    return it.help;
+            return std::string("(no list node)");
+        };
+        rig.host.move(10.0f, 880.0f);                    // nothing hovered, nothing focused
+        rig.host.tick(2);
+        const std::string at = listHelp();
+        CHECK_MSG(!at.empty() && at != "(no list node)", at);
+        int seen = 0;
+        for (std::size_t i = 0; i < col.rows().size() && seen < 6; ++i)
+            if (col.rows()[i].kind == tee::ui::FieldInspector::Row::Kind::field)
+            {
+                const funkgui::Rect r = col.rowRect(static_cast<int>(i));
+                rig.host.move(r.x + 12.0f, r.centreY());
+                rig.host.tick(1);
+                CHECK_MSG(listHelp() == at, listHelp());
+                ++seen;
+            }
+        CHECK(seen >= 3);
+        rig.host.move(10.0f, 880.0f);
+        CHECK(col.focusFirst());
+        for (int k = 0; k < 4; ++k)
+        {
+            col.edit(tee::ui::EditCommand::rowDown, false);
+            rig.host.tick(1);
+            CHECK_MSG(listHelp() == at, listHelp());
+        }
+        return 0;
+    }
+
+    // A press on the pinned heading (J2, 10 Dec, the lead's GO): while the rows are scrolled, the heading of what is at
+    // the top is drawn pinned over the rows under it; a press there is the heading's (it folds), never the row drawn
+    // under it. rowAt answers pinnedHeading()'s row inside its rectangle. Fails (today's tree) at the CHECK_MSG on
+    // `folded`: the press lands on the field row under the pin.
+    TEST(testInspectPinned, "inspect.pinned")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows, { "engine", "boost", "exhaust" });
+        tee::ui::FieldInspector& col = *rig.col;
+        col.setPlace({ 20, 20, 340, 360 }, true);        // short: the rows scroll
+        rig.host.tick(5);
+        const funkgui::Rect content = col.contentRect();
+        for (int k = 0; k < 6; ++k)
+            rig.host.wheel(content.x + 20.0f, content.centreY(), -1.0f);
+        rig.host.tick(60);                               // the scroll settled
+        CHECK_MSG(col.scroll() > 40.0f, std::to_string(col.scroll()));
+        const funkgui::Rect view = col.viewRect();
+        CHECK_MSG(view.y > content.y + 4.0f, std::to_string(view.y - content.y));   // a heading is pinned
+        int pinned = -1;
+        for (std::size_t i = 0; i < col.rows().size(); ++i)
+            if (col.rows()[i].kind == tee::ui::FieldInspector::Row::Kind::heading && col.rows()[i].rect.y <= col.scroll() + 0.5f)
+                pinned = static_cast<int>(i);
+        CHECK(pinned >= 0);
+        if (pinned < 0)
+            return 0;
+        const std::size_t before = col.rows().size();
+        rig.host.click(content.x + 40.0f, (content.y + view.y) * 0.5f);
+        rig.host.tick(5);
+        bool folded = false;
+        for (const auto& r : col.rows())
+            folded = folded || (r.kind == tee::ui::FieldInspector::Row::Kind::heading && r.folded);
+        CHECK_MSG(folded && col.rows().size() < before && !col.typing(),
+                  std::to_string(col.rows().size()) + " of " + std::to_string(before) + " rows, typing " + std::to_string(col.typing()));
+        return 0;
+    }

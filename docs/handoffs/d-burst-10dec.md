@@ -49,8 +49,19 @@ plus this patch, frozen copies `/home/user/n15/all2` and `x45n`, one binary; bot
 
 **Still to do in the window, by the lead's ruling of 21:01:**
 - the ten builds' `[.simhash]` rows named as moved by the ruling;
-- the exhaust package's tier on the line;
-- one `tee-fuzz` run of each x038 finding, for the 10 mm floor (X's tool).
+- the exhaust package's tier on the line: **done, 23:03 UTC.** `tee-tests-exhaust` reads the sim from its checkout at
+  run time (Rig.h:32, `TEE_SOURCE_DIR`). In my scratch tree I ran it on the ten + X-045 (x045-ten, 2fd2becf), then on the
+  ten (item15-all2). **Both: all tests passed, 16268 assertions in 43 test cases.** The prediction (written 22:59: both
+  pass with the same counts) held. The tier asserts nothing that the build-at-load moves;
+- one `tee-fuzz` run of each x038 finding, for the 10 mm floor (X's tool): **done, 23:06 UTC.**
+  - The run: `tee-fuzz --build content/builds/combo/findings/x038-boost-tiny-{primary,tailpipe}.json --seed 298 --seconds 10`,
+    `TEE_SIM_DIR` to the frozen copies. tee-fuzz plays through `tee::test::Scenario`, which reads it
+    (host/test/Scenario.cpp:51).
+  - **On ten + X-045: both "seed 298: ok"** (1.27 and 1.15 x real time). On the ten alone: both ok as well.
+  - The prediction (written 23:05: clean on both) held. The floor holds them with the builder built at the load, so
+    X-038 stays retired;
+- left: the ten builds' `[.simhash]` rows named in the window's null as "moved by X-045, by ruling". The sixteen
+  are named above.
 
 ## 2. X-058: an automatic put into D at rest (v6-35-twin-turbo-pickup, the start window, 1 of 17)
 
@@ -121,8 +132,46 @@ UTC. The count compares the row to its control with Fisher's exact test (two-sid
     p = 0.49, not a difference by Fisher's test.
   - The median is 0.24 above the control's, which is 9.3 % of the bound, just under the script's 10 % for "moved".
   - So the combination sits closer to the bound at the 2-3 shift than the plain build does.
-  - The next step is a `[.boundproof]` block read at the nominal draw's 2-3 shift. It is not done by 23:50 behind the
-    lead's added items (the redline readers, X-072).
+- **X-073, read further (22:52 UTC):** `[.boundproof]` at the nominal draw on 3605efe7, then a hidden run-only probe
+  (`[.x073]`). The probe runs the pull through the combo harness with the combination on and with none. It prints each
+  10.7 ms block from 8.40 to 8.80 s with `largestStep` of the left channel.
+  - **The combination's worst window is at 8.581 s.** The 2-3 press is at 8.5 s. The reference ECU's shift cut
+    (`engine.flags` 2) runs over the blocks 8.507-8.549, and the gear goes in at 8.549. **The worst window is the first
+    firings after the cut ends:**
+    - blocks 8.571 and 8.581;
+    - `largestStep` 5.52 and **7.47**, against 3.5-5.2 in the blocks of steady second before the cut;
+    - the engine at 555 → 611 rad/s, the torque at 328 → 403 N m.
+    - So it is a `click-shift-cut`: the re-firing after a shift cut, the same kind as X-030's.
+  - **With no switch (the control), the same re-firing is at 8.571** (`largestStep` 6.79). The control's worst in the
+    2-3 window is later: 8.66 at 8.635 s. That comes right after the engine touches the reference's limiter at 8.613
+    (`engine.flags` 3), and the judge reads it at 8.644, excess 1.78, under.
+  - **The combination differs in two ways:**
+    - its second gear pulls 8 % less torque (about 760 against 830 N m before the cut), so its engine stays off the
+      limiter through the shift (686 rad/s at most);
+    - its re-firing step is the larger (7.47 against 6.79).
+    - By the judge's excess that is 3.17 against the control's 1.78. The excess isn't the raw step: the control's raw
+      8.66 reads 1.78. So which part of the run the excess weighs is the judge's, and not read here.
+  - **Each switch alone** (`[.x073one]`, the same probe, 22:51 UTC). Prediction written first: fuel.model alone gives
+    the louder re-firing, and engine.custom alone keeps the engine off the limiter. **Half wrong:**
+
+    | alone | torque at 8.45 s | step at 8.571 / 8.581 | worst in 8.40-8.80 | limiter blocks |
+    |---|---|---|---|---|
+    | engine.custom | 804 N m | 4.98 / 4.10 | 6.38 at 8.507 | 0 |
+    | engine.wallHeat | 832 N m | 5.39 / 3.81 | 10.23 at 8.645 | 1 |
+    | fuel.model | 795 N m | 5.18 / 3.48 | 5.34 at 8.517 | 0 |
+
+    - **No switch alone makes the 7.47 at 8.581.** Each gives 3.5-4.1 there. So the loud re-firing is the three
+      together: an interaction, or the cut's end falling at a different phase among the firings. The harness already
+      sweeps that phase (`shiftPhase`) for this reason.
+    - The 2 of 17 and the median's +9 % fit a phase-dependent re-firing better than a steady fault.
+    - engine.custom and fuel.model each alone take some 4 % of the torque and keep the engine off the limiter, which
+      bears out the second half of my prediction.
+    - wallHeat alone touches the limiter, as the control does (10.23 at 8.645: the limiter touch, judged as part of the
+      shift window).
+  - **My word for X-073: a sometimes row whose event is the shift cut's re-firing (click-shift-cut).** Its cause in the
+    sim is not found. The next step is the phase sweep (`shiftPhase` over a firing interval) on the combination against
+    the control. Not run tonight.
+  - The probes were run-only and are reverted. They are not kept.
 
 ## 4. The flip of intake.model on the turbo six, while running (under X-053, 6 against 0)
 
