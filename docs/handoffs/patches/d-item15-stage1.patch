@@ -1,9 +1,9 @@
-From e0bdea27519d285c5e1b35b7e96dab0aa0340c65 Mon Sep 17 00:00:00 2001
+From 31518834b46ab24f7d529b80ded1003e79554039 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 13:53:46 +0000
-Subject: [PATCH 1/9] item 15 stage 1 (local, not for push): the outside's
- pressure to the sites that add it to a gauge pressure or are it; guard 0 ->
- 101325
+Subject: [PATCH 01/10] sim: item 15 stage 1, the outside air's pressure
+ (spec.env.pressure) to every site that adds it to a gauge pressure or is it;
+ each part's guard reads 101325 until handed
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
@@ -602,12 +602,12 @@ index 41f6e717..0f9baae7 100644
 2.43.0
 
 
-From b30e6174cfab77fe94e529f6f5911f32445aba05 Mon Sep 17 00:00:00 2001
+From cad331177ae991ba20c17b029429b2408addbd3e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 20:56:35 +0000
-Subject: [PATCH 2/9] tests/core: item 15's case (every part handed the stated
- air, each failing by name when handed 0) and two probes ([.item15start],
- [.x045load])
+Subject: [PATCH 02/10] tests/core: item 15's case (every part handed the
+ stated air, each failing by name when handed 0) and two probes
+ ([.item15start], [.x045load])
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
@@ -723,11 +723,11 @@ index 35af497e..971770fa 100644
 2.43.0
 
 
-From f755e65a46e959fa11ecce8c92c72c448e07c68e Mon Sep 17 00:00:00 2001
+From 02cf815b616918542767cef3022232c34c9fb1b4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:03:33 +0000
-Subject: [PATCH 3/9] scripts: lint rule 12, the literal 101325 under sim/ only
- where lint-air.allow names it with its reason (item 15)
+Subject: [PATCH 03/10] scripts: lint rule 12, the literal 101325 under sim/
+ only where lint-air.allow names it with its reason (item 15)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
@@ -909,10 +909,10 @@ index 59587341..0de83194 100755
 2.43.0
 
 
-From b21961f8c29d21c9868e2c6d87c2540a63e5c996 Mon Sep 17 00:00:00 2001
+From 4d85589094bd4201f1fc98cd465798bebcf601df Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:19:51 +0000
-Subject: [PATCH 4/9] tests/core: item 15's probes: [.item15crank] (a diesel
+Subject: [PATCH 04/10] tests/core: item 15's probes: [.item15crank] (a diesel
  cranking at two pressures), [.item15rest] (what a stopped engine holds),
  [.simhash] over the parts too (TEE_SIMHASH_PARTS); [.item15start] reads the
  large diesel at a stated 258 K and 300 K beside its preset's -40 C
@@ -1041,10 +1041,10 @@ index 971770fa..3f8a6094 100644
 2.43.0
 
 
-From 3ad5c3f01821557cb8b8c2a045e6a090d638f450 Mon Sep 17 00:00:00 2001
+From a152743decf5e376f365d3909aeca543dffcff41 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:36:43 +0000
-Subject: [PATCH 5/9] two-stroke: its exhaust valve is handed the outside's
+Subject: [PATCH 05/10] two-stroke: its exhaust valve is handed the outside's
  pressure (item 15; G's read): the case walks every pAmb in the schema
 
 cylinder2.fm's Valve (vE) held pAmb and was never handed it: its solve took 101325 + 2 bE while :424 took pAir for the
@@ -1141,12 +1141,12 @@ index d1fb79a2..94b02056 100644
 2.43.0
 
 
-From 71b83e4c52ecb76578f1c2b3491ba5c0f63f15fd Mon Sep 17 00:00:00 2001
+From 1fe09fc40495154981821f53b687a337e720d8f5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:19:59 +0000
-Subject: [PATCH 6/9] item 15 (c) A, card D2: a diesel's start fuel is a mass:
- the reference's lever's fuel scaled by the outside's ratio while it cranks
- (kStart, 1 at 101325)
+Subject: [PATCH 06/10] item 15 (c) A, card D2: a diesel's start fuel is a
+ mass: the reference's lever's fuel scaled by the outside's ratio while it
+ cranks (kStart, 1 at 101325)
 
 The reference's start and idle fuel is an equivalence ratio of the air, set at 101325 Pa: cranked at 70 kPa an
 engine got 0.69 of its fuel a stroke. kStart = 1 + (101325 / outside - 1) x exp(-sinceStart / 1 s) restores the mass
@@ -1310,10 +1310,10 @@ index 94b02056..f72c0a76 100644
 2.43.0
 
 
-From 3d1660fef3bf301ed2c0a1a1aada7226cb5ddcd1 Mon Sep 17 00:00:00 2001
+From 287d12cd3da70ef3ee0a38bbbb9ca70e228ee872 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:20:26 +0000
-Subject: [PATCH 7/9] item 15 (c) B, card D2: a metered pump's start quantity
+Subject: [PATCH 07/10] item 15 (c) B, card D2: a metered pump's start quantity
  is not capped by the air: the compensator's cap lifted by kStart while it
  cranks
 
@@ -1389,10 +1389,10 @@ index f72c0a76..0084c00e 100644
 2.43.0
 
 
-From 538e858d89100d5eefa4aa81f641eac0a033d4c5 Mon Sep 17 00:00:00 2001
+From 96b671f25c9e96ae4169f091efdafffa26e5ad85 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:51:29 +0000
-Subject: [PATCH 8/9] scripts: lint-air.allow names (c)'s three lines
+Subject: [PATCH 08/10] scripts: lint-air.allow names (c)'s three lines
  (Combustion's guard and its comment, kStart's ratio to 1 atm)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -1442,10 +1442,10 @@ index 927fea94..4eab7819 100644
 2.43.0
 
 
-From 16e9c6d9cbaa3ba3629147025decbd347f38d5bf Mon Sep 17 00:00:00 2001
+From 9e5ba2997add20b81d5d42b2e490da02034ae5e5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:14:47 +0000
-Subject: [PATCH 9/9] engine: a pressure written while stopped reaches the
+Subject: [PATCH 09/10] engine: a pressure written while stopped reaches the
  parts and what they hold at rest at once (item 15, with X-045's line)
 
 dialsMoved() counts the outside's pressure (airSeen, set where airToParts hands it), so a stopped engine configures;
@@ -1544,6 +1544,65 @@ index 0084c00e..371069a6 100644
 +    }
 +    // (the manifold's gauge, showMap, is worked out only while the engine runs: at rest it is not read here)
 +}
+-- 
+2.43.0
+
+
+From 030bbba13cde552e6ba45d7fdc4cb5a594e4138a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:00:31 +0000
+Subject: [PATCH 10/10] tests/core: item 15, a pressure written while running
+ reaches every part within two blocks, with no configure
+
+The default V8 running at 101325, 70000 Pa written: two blocks on, every field named pAmb (the schema walked) reads it,
+the engine still running, cylinder 1's bias unchanged (a configure redraws it). With airToParts() out of control16()
+it fails on all 57 fields, each at 101325.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/core/AirTest.cpp | 28 ++++++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index 371069a6..362ed5cb 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -83,6 +83,34 @@ TEST_CASE("item 15: every pAmb in the program holds the stated air, the schema w
+     }
+ }
+ 
++// A pressure written while the engine RUNS reaches every part at the next 16-sample step, with no configure (a
++// running engine's dialsMoved() is not read: a configure would redraw every cylinder's bias, engine.fm, so an
++// unchanged bias says none ran) and the engine still running
++TEST_CASE("item 15: a pressure written while running reaches every part within a block, no configure", "[core][engine][air]")
++{
++    Bench b("default");
++    b.start(0.5);
++    REQUIRE(b.field("ecu.state") == 2.0);
++    const double bias = b.field("cyl[0].bias");
++    b.write("spec.env.pressure", kThin);
++    b.play(2.0 * 512.0 / 48000.0);   // two blocks
++    std::vector<std::string> paths;
++    pAmbPaths(b.player().schema().fields(), "", paths);
++    int read = 0;
++    for (const std::string& p : paths)
++    {
++        if (p.rfind("two.", 0) == 0)
++            continue;   // (a four-stroke: the two-stroke's parts are never stepped)
++        ++read;
++        INFO(p << " = " << b.field(p));
++        CHECK(b.field(p) == kThin);
++    }
++    std::printf("item 15: written while running, two blocks on: %d fields named pAmb at %.0f Pa; state %g; cylinder 1's bias %.9g "
++                "against %.9g before\n", read, kThin, b.field("ecu.state"), b.field("cyl[0].bias"), bias);
++    CHECK(b.field("ecu.state") == 2.0);
++    CHECK(b.field("cyl[0].bias") == bias);
++}
++
+ TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[core][engine][air]")
+ {
+     Bench b("engines/two-stroke-mx125");
 -- 
 2.43.0
 

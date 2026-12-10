@@ -6,15 +6,17 @@ the default nothing is promised to match today. sim/ref/ and boost.fm:353 keep t
 
 **This is a patch file for the next sim window. Nothing under sim/ is pushed.**
 
-- **ONE FILE, in landing order (the lead's list of 21:29):** `docs/handoffs/patches/d-item15-stage1.patch`. Nine
-  commits (git format-patch), 1549 lines, sha256 ade0bf121edd04be49b1cc432be44d8b0e2f0eede66d9ba93777ea100136b265. Rebuilt at 21:59 UTC with D2's refreshed (c)
-  (d2-item15-c.patch, sha256 73416061: the case's window ends at the catch, "1 atm" in its comments).
+- **ONE FILE, in landing order (the lead's list of 21:29, and a tenth commit asked at 21:57):**
+  `docs/handoffs/patches/d-item15-stage1.patch`. Ten commits (git format-patch), 1608 lines, sha256
+  00ec13bc84e22824ed44215dd12db42f7768a4a7f41f7ade0089c4fd92b7bb6b. It carries D2's refreshed (c)
+  (d2-item15-c.patch, sha256 73416061: the case's window ends at the catch, "1 atm" in its comments). `git am` on 3605efe7
+  gives the tree 779c271601c12ce64508cfe9160dd428e290e8cb.
 - **Base:** 3605efe7 (sim tree c9681433). Apply with `git am`. Applied on 3605efe7 it gives a tree identical to my
   scratch branch (diff 0 lines).
 - The separate d-item15-stopped-air.patch is withdrawn: it is commit 9 here.
 - **The commits, in order:**
-  1. **(sim/, 12 files)** The stage-1 draft of 27 Nov (7c955f5d), unchanged. Its message still says "local, not for
-     push", from the day it was written; restated when it lands.
+  1. **(sim/, 12 files)** The stage-1 change of 27 Nov (7c955f5d), unchanged. Its subject, which said "local, not
+     for push", is reworded (the lead, 21:57). The tree is 779c2716... before and after: no diff moved.
   2. **(tests/sim/core)** AirTest.cpp's hand-off case and the two-stroke's, and the probes `[.item15start]` and
      `[.x045load]`.
   3. **(scripts/)** Lint rule 12: scripts/lint-air.py and scripts/lint-air.allow.
@@ -30,9 +32,15 @@ the default nothing is promised to match today. sim/ref/ and boost.fm:353 keep t
      `kStart`'s ratio to 1 atm (:224). The refreshed (c) says "1 atm" in its other comments.
   9. **(sim/engine.fm, tests)** The stopped write (point 2): `dialsMoved()` counts the outside's pressure; the air box at
      rest; AirTest's at-rest case. It lands with X-045's line, as ruled.
+  10. **(tests/sim/core)** A pressure written while RUNNING (the lead, 21:57). The default V8 runs at 101325, then 70000 is
+      written. Two blocks on, every field named pAmb reads it (57), the engine still runs (state 2), and cylinder 1's
+      bias is unchanged (-0.0140790856 both). A configure redraws it, so none ran.
+      - With `airToParts()` taken out of `control16()`, it fails at AirTest.cpp:106 on all 57 fields, each 101325. The
+        other five cases still pass under that break; only this one sees it.
 - **The null of the whole file:** all nine commits against today's base (3605efe7), every build the app can load
   (306), frozen copies, one binary: **306 of 306 IDENTICAL** (21:58:40 UTC, on the rebuilt file).
-- **On the final tree:** `[air]`, all five cases, pass with 1097 assertions. The schema walk reads 57 fields named pAmb
+- **On the final tree:** `[air]`, all six cases, pass with 1279 assertions. sim/ is unchanged from the nulled tree
+  (0 diff lines), so the null above holds for this file. The schema walk reads 57 fields named pAmb
   on the four-stroke and 58 on the two-stroke, of 61 in the program. `scripts/lint.sh` is ok.
 
 ## What it does
