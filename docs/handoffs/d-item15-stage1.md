@@ -7,7 +7,8 @@ the default nothing is promised to match today. sim/ref/ and boost.fm:353 keep t
 **This is a patch file for the next sim window. Nothing under sim/ is pushed.**
 
 - **ONE FILE, in landing order (the lead's list of 21:29):** `docs/handoffs/patches/d-item15-stage1.patch`. Nine
-  commits (git format-patch), 1550 lines, sha256 18deaa43148e530b1829dd168a50f550af527a8a08c783fda2b21cb200b1e128.
+  commits (git format-patch), 1549 lines, sha256 ade0bf121edd04be49b1cc432be44d8b0e2f0eede66d9ba93777ea100136b265. Rebuilt at 21:59 UTC with D2's refreshed (c)
+  (d2-item15-c.patch, sha256 73416061: the case's window ends at the catch, "1 atm" in its comments).
 - **Base:** 3605efe7 (sim tree c9681433). Apply with `git am`. Applied on 3605efe7 it gives a tree identical to my
   scratch branch (diff 0 lines).
 - The separate d-item15-stopped-air.patch is withdrawn: it is commit 9 here.
@@ -22,16 +23,16 @@ the default nothing is promised to match today. sim/ref/ and boost.fm:353 keep t
      DROPPED `[.item15start]` and `[.x045load]`; corrected.)
   5. **(sim/core/twostroke/cylinder2.fm, +1; tests)** The two-stroke's exhaust valve handed the outside (G's fault,
      below), and AirTest's schema-walking case.
-  6. **D2's (c) A**, as in d2-item15-c.patch (sha256 157fff36...). Only AirTest.cpp's include block was merged:
-     `<cstdlib>`, `<initializer_list>`, `<vector>`.
+  6. **D2's (c) A**, as in d2-item15-c.patch (refreshed, sha256 73416061...). Only AirTest.cpp's include block was
+     merged: `<cstdlib>`, `<initializer_list>`, `<vector>`.
   7. **D2's (c) B**, unchanged.
-  8. **(scripts/)** lint-air.allow names (c)'s six lines. Without it, lint rule 12 fails on D2's patch at
-     combustion.fm:54, :56, :217, :219, :220 and :224.
+  8. **(scripts/)** lint-air.allow names (c)'s three lines: Combustion's guard and its comment (:54, :56), and
+     `kStart`'s ratio to 1 atm (:224). The refreshed (c) says "1 atm" in its other comments.
   9. **(sim/engine.fm, tests)** The stopped write (point 2): `dialsMoved()` counts the outside's pressure; the air box at
      rest; AirTest's at-rest case. It lands with X-045's line, as ruled.
 - **The null of the whole file:** all nine commits against today's base (3605efe7), every build the app can load
-  (306), frozen copies, one binary: **306 of 306 IDENTICAL** (21:50:13 UTC).
-- **On the final tree:** `[air]`, all five cases, pass with 1081 assertions. The schema walk reads 57 fields named pAmb
+  (306), frozen copies, one binary: **306 of 306 IDENTICAL** (21:58:40 UTC, on the rebuilt file).
+- **On the final tree:** `[air]`, all five cases, pass with 1097 assertions. The schema walk reads 57 fields named pAmb
   on the four-stroke and 58 on the two-stroke, of 61 in the program. `scripts/lint.sh` is ok.
 
 ## What it does
@@ -345,3 +346,9 @@ Line numbers are in the patched tree.
 Item 15 first. Its touch on duct.fm's Valve is one expression (:682, the pipe's pressure with nothing flowing) and its
 null is whole today. Item 17 rewrites `Valve::flow` behind a switch and still has X-060 unexplained. Rebased onto
 item 15, it carries `outside()` into its solve as one line, under its own null (the switch off, to the bit).
+
+## X-085 over this file (D2's d2-x085.patch, its own patch, after (c))
+
+Its sim/ part applies cleanly on this file (`git apply --check`, AirTest.cpp excluded). Its AirTest.cpp hunk fails at the
+include block (line 6), which this file merged. It needs D2's rebase onto this file: one hunk. The lint-air.allow line
+for its `comb.lnAir = logf(comb.outside() / 101325.0f)` (engine.fm) goes in X-085's own patch, not here.
