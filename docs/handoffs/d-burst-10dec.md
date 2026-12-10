@@ -95,9 +95,34 @@ case's clunk is judged against a window with nothing in it.
   - Not proposed without one.
 - **Not** a Known.h record: it's in no case's path today (27 Nov). With (a) it would be judged rather than held.
 
-## 3. X-070, X-071, X-073 (my list's families)
+## 3. X-070, X-071, X-073 (my list's families): the 17-nudge spread, each against its own build with no switch
 
-(Next: see below as measured; if not reached by 23:50, said so.)
+**The measure:** `scripts/combo-spread.sh` on 3605efe7's frozen sim (`/home/user/n15/old/sim`), both sides the same
+tree, so each row is read once. Each red row and its control (`none`, the same build, scenario and event). 22:37-22:42
+UTC. The count compares the row to its control with Fisher's exact test (two-sided, by hand from the table's counts).
+
+| row | nominal | over of 17 | median | bound |
+|---|---|---|---|---|
+| X-070 `intake.model+exhaust.model+ecu.model` turbo-six pull, start | 1.58 | 1 | 1.58 | 2.67 |
+| control `none`, the same | 1.68 | 0 | 1.64 | 2.67 |
+| X-071 `boost.model+exhaust.model+sound.model` turbo-six-mild pull, the rest | 1.60 | 0 | 1.67 | 2.77 |
+| control `none`, the same | 1.66 | 0 | 1.71 | 2.77 |
+| X-073 `engine.custom+engine.wallHeat+fuel.model` turbo-v8-dual pull, shift 2-3 | **3.17 (over)** | **2** | 2.12 | 2.58 |
+| control `none`, the same | 1.78 | 0 | 1.88 | 2.58 |
+
+- **X-070: noise, by this measure.**
+  - 1 over of 17 against the control's 0 (p = 1.0).
+  - The median is under the control's (1.58 against 1.64) and at 59 % of the bound.
+- **X-071: noise, by this measure.**
+  - 0 over of 17, so the soak's red draw doesn't come back in 17.
+  - The median is under the control's.
+- **X-073: a sometimes row, not noise. Its cause is not read tonight.**
+  - The nominal draw is over (3.17 against 2.58), and 2 of 17 are over against the control's 0. 2 against 0 of 17 is
+    p = 0.49, not a difference by Fisher's test.
+  - The median is 0.24 above the control's, which is 9.3 % of the bound, just under the script's 10 % for "moved".
+  - So the combination sits closer to the bound at the 2-3 shift than the plain build does.
+  - The next step is a `[.boundproof]` block read at the nominal draw's 2-3 shift. It is not done by 23:50 behind the
+    lead's added items (the redline readers, X-072).
 
 ## 4. The flip of intake.model on the turbo six, while running (under X-053, 6 against 0)
 
