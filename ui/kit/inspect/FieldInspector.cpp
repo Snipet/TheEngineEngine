@@ -2048,6 +2048,12 @@ namespace tee::ui
         list.bounds = bounds_;
         list.title = card_ ? cardTitle_ : "Fields";
         list.value = std::to_string(shownFields()) + " fields";
+        // The list's own help, whatever row is hovered or focused (Board gives an item's hover help to its first node
+        // where that node has none, and the rows' help() answers for one row: the lead's ruling, 10 Dec, on U5's
+        // 2fb9da60). Each row's own sentence stays on its own node.
+        list.help = card_ ? "The fields of the part chosen on the stage. A click on a value types it."
+                          : "Every field of this page, grouped under its headings. A click on a value types it; Cmd or Ctrl+F "
+                            "finds a field by name.";
         out.push_back(list);
         const Rect content = contentRect();
         int k = 0;
