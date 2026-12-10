@@ -47,6 +47,7 @@ module ExpansionChamber
     float qPrev;
     float tuned;        // the length to the baffle cone's middle (m): where the plugging pulse comes back from
     float c;            // the speed of sound in it (m/s)
+    float pAmb;         // the outside's pressure (Pa), the pipe's mean (item 15): each section's gas at it; 0 the reference's
     float rate;
     int anechoic;       // 1: a test's endless pipe: the far end of the last section sends back none of what moves (a
                         // baseline with no tuning of its own), while its mean pressure stays the air's, as an open end's
@@ -60,6 +61,7 @@ module ExpansionChamber
         anechoic = 0;
         aMean = 0.0f;
         fullLoss = 0;
+        pAmb = 0.0f;
         // (no section is longer than 1 m: a wave crosses it in at most 1 m / 300 m/s)
         const int cap = (int)(1.0f * rate / 300.0f) + 16;
         for (int i = 0; i < TS_MAX_SEG; ++i)
@@ -77,6 +79,7 @@ module ExpansionChamber
 
     void section(int i, float len, float d, float cIn)
     {
+        seg[i].pAmb = pAmb;
         seg[i].set(fminf(len, 0.98f), d, 0.78539816f * d * d, cIn, rate);
         seg[i].pack(0.0f, 0.0f, 0.0f, 0.0f, rate);
         seg[i].extra(0.0f, 1.0f, rate);
@@ -188,7 +191,10 @@ module ExpansionChamber
     {
         c = cIn;
         for (int i = 0; i < n; ++i)
+        {
+            seg[i].pAmb = pAmb;
             seg[i].set(seg[i].len, seg[i].diam, seg[i].area, c, rate);
+        }
         losses();
     }
 

@@ -47,6 +47,7 @@ module TwoStroke
     float tPipe;        // K, the pipes' gas now
     float tFixed;       // > 0: held there (a test's)
     float cSet;         // the sound speed the pipes were last tuned for
+    float pSet;         // and the outside's pressure (item 15: a pressure written while running retunes them)
     double hEx;         // the gas out of the ports since the last control: its mass and its mass times temperature
     double mEx;
     double hSm;         // and both, decaying over some 0.2 s (the port is shut half of every turn: a 16-sample window may
@@ -128,9 +129,11 @@ module TwoStroke
         {
             cy[c].reset(angleOf(c, theta), pAir, tAir);
             cy[c].exhaustEdge(exDur);
+            ch[c].pAmb = pAir;
             ch[c].build(s, cSet);
             pPort[c] = 0.0f;
         }
+        pSet = pAir;
         hEx = 0.0;
         mEx = 0.0;
         hSm = 0.0;
@@ -187,11 +190,15 @@ module TwoStroke
         hEx = 0.0;
         mEx = 0.0;
         const float cNow = soundSpeed(tPipe);
-        if (fabsf(cNow - cSet) > 0.5f)
+        if (fabsf(cNow - cSet) > 0.5f || (pAirSeen > 0.0f && pAirSeen != pSet))
         {
             cSet = cNow;
+            pSet = pAirSeen;
             for (int c = 0; c < n; ++c)
+            {
+                ch[c].pAmb = pSet;
                 ch[c].retune(cSet);
+            }
         }
         const float k16 = 1.0f - expf(-d16 / 0.05f);
         for (int c = 0; c < n; ++c)
