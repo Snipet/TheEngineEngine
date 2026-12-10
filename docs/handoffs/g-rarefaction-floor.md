@@ -321,3 +321,20 @@ the noise's range, both builds the same sign). On Q's figures that is about +0.0
   re-bake.
 - Before any patch, item 17's cold-top bracket fault (2 to 8 solves a point) needs mending, and its five item-15
   lines become `faceP` calls under K.
+
+## 8. Ruled (the lead, 22:16 UTC): form K lands; P is off the table (recorded 22:20 UTC by date -u)
+
+**P, the physical law not taken.** The simple wave's law for rarefactions, (1 + s/7)^7, is the gas's own. On
+X-060 it cured no better than K: 18 of 153 against K's 24, the same number by §6.1's rule. It moves about 70 % of
+the converged exhaust solves on the V8's top point, against K's 6 %. And it puts a half-order lope on the flat-plane
+V8 at 3000 rpm: the 63 Hz band +11.8 dB, the half order +9.5 dB, the first +3.2 dB, the 500 Hz to 1 kHz bands
+about 1 dB down and 2 kHz up about 1 dB up. So it changes every builder build's sound and needs a bake-day, for a
+cure K gives as well. Its figures stay in §7. No renders go to the owner, and nothing of P is kept in the patch.
+
+**The two-stroke stays on today's law** at cylinder2.fm:424 (`fmaxf(outside + 2 bE + zE qEa, 8000)`, the floor
+and all). Its Valve has no converged solve and no face law. The comment there goes through the integrator.
+
+**Next** (the lead's order):
+1. item 17's bracket mend, with a case that fails today;
+2. the patch file: item 17, the mend and form K, on item 15's ten-commit file with D2's X-085 over it; the 70 kPa
+   case, the X-051 cases, ref.null and test 2; X-060's count at 153 on the patch as built.
