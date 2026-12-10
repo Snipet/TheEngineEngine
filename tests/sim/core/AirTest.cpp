@@ -5,8 +5,10 @@
 // process, the kept player (Engine.h).
 #include "Engine.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <initializer_list>
 #include <vector>
 #include <string>
 
@@ -25,7 +27,7 @@ TEST_CASE("item 15: every part that reads the outside air holds the stated press
                     // and their hand-off run once it turns)
     // the hand-off, one line of airToParts each: a part handed 0 fails here, the part named
     for (const char* part : {"cyl[0].pAmb", "cyl[0].vE.pAmb", "cyl[0].vI.pAmb", "wall.pAmb", "intk.pAmb", "exh.pAmb",
-                             "exh.b.pAmb", "exh.b.vLaw.pAmb", "ecu.pAmb", "hd.pAmb", "air.pAmb"})
+                             "exh.b.pAmb", "exh.b.vLaw.pAmb", "ecu.pAmb", "hd.pAmb", "air.pAmb", "comb.pAmb"})
     {
         INFO(part);
         CHECK(b.field(part) == kThin);
@@ -89,4 +91,51 @@ TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[
     std::printf("item 15 at %.0f Pa, the two-stroke running: the pressure its last step was handed %.1f Pa\n", kThin,
                 b.field("two.pAirSeen"));
     CHECK(b.field("two.pAirSeen") == kThin);
+}
+
+// Item 15 (c), card D2: a diesel's start fuel is a pump's stroke, a mass, the same cranked at 3000 m as at sea level
+// (Combustion::chargeDiesel's kStart; docs/handoffs/d2-item15-large-diesel.md). Its fuel as a share of the air (the
+// 1-atmosphere calibration) gives 0.69 of it at 70 kPa, and this case fails by the build's name
+TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a stated 70 kPa", "[core][engine][air]")
+{
+    using tee::EnginePlayer;
+    // (each build's window: from 0.1 s to its catch (the first block running) or `until`, its fuel each 512 samples
+    // averaged while it cranks; at least five blocks of it at each pressure)
+    struct Crank
+    {
+        const char* build;
+        double until;
+    };
+    for (const Crank& c : {Crank{"large-diesel", 1.5}})
+    {
+        double fuel[2] = {0.0, 0.0};
+        int k = 0;
+        for (double pa : {101325.0, kThin})
+        {
+            Bench b(c.build);
+            b.write("spec.env.pressure", pa);
+            b.ctl().ignition = EnginePlayer::kIgnitionStart;
+            double t = 0.0, sum = 0.0;
+            bool caught = false;
+            int n = 0;
+            b.play(c.until, [&] {
+                t += 512.0 / 48000.0;
+                caught = caught || b.field("ecu.state") != 1.0;
+                if (t >= 0.1 && !caught)
+                {
+                    sum += b.field("comb.diesel.fuelLast");
+                    ++n;
+                }
+            });
+            INFO(c.build << " at " << pa << " Pa");
+            REQUIRE(n >= 5);   // (enough of the crank read)
+            fuel[k++] = sum / n;
+        }
+        std::printf("item 15 (c): %s cranking: %.4g mg a stroke at 101325 Pa, %.4g mg at %.0f Pa (%.3f)\n", c.build, fuel[0] * 1e6,
+                    fuel[1] * 1e6, kThin, fuel[1] / fuel[0]);
+        INFO(c.build);
+        REQUIRE(fuel[0] > 0.0);
+        CHECK(fuel[1] / fuel[0] > 0.93);
+        CHECK(fuel[1] / fuel[0] < 1.07);
+    }
 }

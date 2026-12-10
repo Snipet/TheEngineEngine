@@ -50,6 +50,10 @@ const float kBurnSpeedRef = 3000.0f;
 
 module Combustion
 {
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed, reads as
+    // the reference's 101325. Read by a diesel's start (chargeDiesel's kStart)
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float rate;
     Noise* nz;
     Ecu* ecu;
@@ -209,9 +213,19 @@ module Combustion
             diesel.rail = fuel->rail;
             diesel.overFuel = fuel->overFuel;
         }
+        // (item 15, card D2: a start's fuel is a pump's stroke, a MASS, not a share of the air the cylinder holds: the
+        // reference's start fuel and its idle governor's were set at 1 atm, and an engine cranked at 3000 m got 0.69
+        // of the fuel a stroke and started leaner the higher it was. kStart restores the mass while it cranks (the air's
+        // ratio, the outside's against 1 atm) and fades over the second after the catch, as the reference's own start
+        // fuel does. Exactly 1 at 1 atm. On the reference's lever it scales the fuel's equivalence ratio, its burn
+        // levelling off at 1. docs/handoffs/d2-item15-large-diesel.md)
+        const float kStart = 1.0f + (101325.0f / outside() - 1.0f) * expf(-ecu->sinceStart / 1.0f);
         float phi = f1 ? diesel.phiAt(lever) : 0.75f * lever;
+        const float phiIn = phi * kStart;
+        phi = fminf(phiIn, fmaxf(phi, 1.0f));
         if (diesel.metered != 0)
             phi = diesel.phiMetered(air, lever);     // (card D2: the fuel by the rack, capped by the compensator)
+        diesel.fuelLast = air * (diesel.metered != 0 ? diesel.phiAsked : phiIn) / 14.5f;   // (what was injected, kg)
         const float sigma = 0.015f + 0.06f * rough;
         // (the share of the fuel's heat the gas keeps: with Woschni's walls (comb.walls, the engine's one decision) the
         // burn's own completeness, 0.98: a diesel burns lean and all but completely short of its smoke limit (Heywood,

@@ -392,6 +392,7 @@ module Engine
         exh.b.vLaw.pAmb = pa;
         ecu.pAmb = pa;
         hd.pAmb = pa;
+        comb.pAmb = pa;
         air.pAmb = pa;
     }
 
