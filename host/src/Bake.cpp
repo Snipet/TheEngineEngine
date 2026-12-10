@@ -262,6 +262,7 @@ namespace tee
         const SparkTable table(build);
         const double nan = std::numeric_limits<double>::quiet_NaN();
         PredictOptions base = options.predict;
+        base.topPointRpm = 0.0;   // the grid is the bake's own (its rows' speeds; no top point)
         const std::size_t manAt = base.fields.size();
         if (table.on)
             base.fields.push_back("engine.manifold");
@@ -333,11 +334,15 @@ namespace tee
             PredictCurve curve;
             if (!predictCurve(sim, held, base, curve, error, cancel))
                 return false;
+            // the grid's length from the options, not from the first curve (the lead's nit: a first curve taken on trust
+            // would make its own length the rows'): every curve of the sweep exactly the grid's speeds
+            const std::size_t gridPoints =
+                base.speeds.empty() ? static_cast<std::size_t>(std::max(base.points, 2)) : base.speeds.size();
+            if (!whole(curve, gridPoints))
+                return false;
             if (result.speeds.empty())
                 for (const PredictPoint& p : curve.points)
                     result.speeds.push_back(p.speed);
-            if (!whole(curve, result.speeds.size()))
-                return false;
             std::vector<double> torque, knock, se;
             for (const PredictPoint& p : curve.points)
             {
@@ -987,6 +992,7 @@ namespace tee
             return false;
         }
         PredictOptions predict = options.predict;
+        predict.topPointRpm = 0.0;   // the grid is the bake's own (its cells' speeds; no top point)
         predict.fields.insert(predict.fields.begin(), "engine.manifold");   // the load
         predict.points = predict.coarse = std::min(options.speeds, 16);
 
@@ -1094,11 +1100,15 @@ namespace tee
             PredictCurve curve;
             if (!predictCurve(sim, stepBuild, predict, curve, error, cancel))
                 return false;
-            // (a curve is whole or predictCurve says why not; the bake's own guard besides, as the cam bake's)
-            if (k > 0 && curve.points.size() != active.size())
+            // (a curve is whole or predictCurve says why not; the bake's own guard besides, as the cam bake's: the first
+            // step exactly the grid's speeds too, never a point past it, such as a top point: topPointRpm is 0 here)
+            const std::size_t want = k > 0                  ? active.size()
+                                     : !predict.speeds.empty() ? predict.speeds.size()
+                                                               : static_cast<std::size_t>(std::max(predict.points, 2));
+            if (curve.points.size() != want)
             {
                 error = "a knock bake's curve came back with " + std::to_string(curve.points.size()) + " of its "
-                        + std::to_string(active.size()) + " points";
+                        + std::to_string(want) + " points";
                 return false;
             }
             result.points += static_cast<int>(curve.points.size());

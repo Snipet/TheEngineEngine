@@ -112,7 +112,8 @@ namespace
             else if (p.knockRetard > 0.0)
                 std::printf("  knock %.1f deg", p.knockRetard);
             if (p.boostHunting)
-                std::printf("  boost hunting (a mean over windows)");
+                std::printf("  boost hunting (a mean over windows: torque %.1f to %.1f N m, boost swing %.1f kPa)",
+                            p.torqueMin, p.torqueMax, p.boostSpread / 1000.0);
             if (p.limited)
                 std::printf("  LIMITER (the cut's torque, no measure)");
             for (std::size_t k = 0; k < p.fields.size() && k < options.fields.size(); ++k)
@@ -276,6 +277,8 @@ int main(int argc, char** argv)
             ok = number(predictOptions.knockMostSeconds);
         else if (args.is("--redline-margin"))
             ok = number(predictOptions.redlineMarginRpm);
+        else if (args.is("--top-point"))
+            ok = number(predictOptions.topPointRpm);   // rpm under the redline; 0: none
         else if (args.is("--warmup-seconds"))
             ok = number(predictOptions.warmupSeconds);
         else if (args.is("--tolerance"))

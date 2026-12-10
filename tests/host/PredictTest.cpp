@@ -186,11 +186,34 @@ TEST_CASE("a point on which the limiter acted is marked limited; the top speed i
     options.points = 4;
     options.coarse = 4;
     options.redlineMarginRpm = 300.0;
+    options.topPointRpm = 0.0;   // the grid alone: its top the margin under the redline
     REQUIRE(predictCurve(sim, build, options, curve, error));
     REQUIRE(curve.points.size() == 4);
     CHECK(std::fabs(curve.points.back().speed - (700.0 - 300.0 * 3.14159265358979 / 30.0)) < 1e-3);
     for (const PredictPoint& p : curve.points)
         CHECK_FALSE(p.limited);
+
+    // one more point at the redline less topPointRpm, after the grid (a peak inside the margin is then on the curve):
+    // the grid's points the same to the bit, the top point last, clear of the limiter
+    const PredictCurve grid = curve;
+    options.topPointRpm = 100.0;
+    REQUIRE(predictCurve(sim, build, options, curve, error));
+    REQUIRE(curve.points.size() == 5);
+    for (std::size_t i = 0; i < 4; ++i)
+    {
+        CAPTURE(i);
+        CHECK(curve.points[i].speed == grid.points[i].speed);
+        CHECK(curve.points[i].torque == grid.points[i].torque);
+        CHECK(curve.points[i].cycles == grid.points[i].cycles);
+    }
+    CHECK(std::fabs(curve.points.back().speed - (700.0 - 100.0 * 3.14159265358979 / 30.0)) < 1e-3);
+    CHECK_FALSE(curve.points.back().limited);
+    CHECK(curve.key != grid.key);   // another curve in the cache
+
+    // explicit speeds (a bake's): no top point
+    options.speeds = {500.0, 650.0};
+    REQUIRE(predictCurve(sim, build, options, curve, error));
+    CHECK(curve.points.size() == 2);
 }
 
 TEST_CASE("the real V8's predicted curve: braked by the host, coarse within seconds, and a V8's numbers",
