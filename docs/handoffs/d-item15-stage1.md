@@ -34,8 +34,10 @@ ten-commit figures below (sha256 00ec13bc..., tree 779c2716 on 3605efe7), which 
       103.49 N m on the ten (0.7015) and **109.01 N m on the eleven (0.7389)**.
     - B2's 0.678 was a Tmax ratio over a sweep. This is one speed, so 0.7015 is the same build's figure on this measure.
       B2's Woschni figure for the cruiser is 0.743.
-  - The null of commit 11 at 101325 (`[.simhash]`, all 306 builds, the ten against the eleven, frozen copies): running at
-    this push, with no difference in the first 179 rows. The result follows in the next push.
+  - **The null of commit 11 at 101325:** `[.simhash]` with `TEE_SIMHASH_PARTS=1`, all 306 builds, the ten against the
+    eleven, frozen copies, one binary; finished 23:16 UTC.
+    - **0 of 306 differ** in sound or speed. Both runs passed (86905 assertions each).
+    - The prediction (0 moved, written 23:07) held.
 - **d2-x085.patch does NOT apply after the eleven as it stands.** One hunk fails: lint-air.allow's header (@@ -63). Its
   trailing context is the `q` line that commit 11 removes.
   - Its other hunks apply cleanly, including AirTest.cpp: commit 11's case sits before the file's last case and adds no
