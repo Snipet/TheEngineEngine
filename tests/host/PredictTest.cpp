@@ -50,6 +50,7 @@ TEST_CASE("predicted points are the stand-in's torque law, between its idle and 
     PredictOptions options;
     options.threads = 2;
     options.points = 12;
+    options.topPointRpm = 0.0;      // the grid's twelve alone (the top point: its own case below)
     options.minHoldSeconds = 0.0;   // the settling rule alone (the stand-in has nothing slow)
     options.sampleRate = 48000.0;
     PredictCurve curve;
@@ -238,7 +239,9 @@ TEST_CASE("the real V8's predicted curve: braked by the host, coarse within seco
     REQUIRE(!taken.empty());
     const PredictCurve& curve = taken.back();
     REQUIRE(curve.refined);
-    CHECK(curve.points.size() == 16);
+    // the ribbon's sixteen, and its top point at the redline less 100 rpm where the limiter did not act there
+    CHECK((curve.points.size() == 16 || curve.points.size() == 17));
+    CHECK_FALSE(curve.points.back().limited);
     CHECK(curve.brake == "host");   // the reference's crank: the host holds it
     double peakTorque = 0.0, peakPower = 0.0;
     for (const PredictPoint& p : curve.points)
