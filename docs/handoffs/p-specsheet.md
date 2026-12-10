@@ -66,3 +66,32 @@ The petrol-four case first started on `boxer-four-turbo-unequal`. Two rules chan
   counted against it for a sheet that said nothing of stages.
 
 docs/plan/spec-to-build.md's order of choice gains the layout. The Python prototype has neither change.
+
+## The second patch: the generator's deeper rules (`docs/handoffs/patches/p-specsheet-2.patch`, on top of the first)
+
+The lead asked for this at 22:47, in the order an enthusiast's sheet most often states things. Apply the first patch,
+then this one (`git apply` each, in order). It touches only `specsheet/` and `tests/specsheet/`.
+
+| Rule | Sheet keys | What it writes, and its source | Break | Fails |
+|---|---|---|---|---|
+| 1. the cam card | `cam.train`; `cam.in` and `cam.ex` (`seat_deg` or `at_1mm_deg` or both, `lift_mm`, `centre_deg`); `cam.tappet` (a pushrod's advertised and 0.050 in durations, `rocker_ratio`); `cam.park_deg`; `cam.stage_b` (the second stage, `switch_rpm`) | the stated duration kept, the other by the train's flank (18 bucket, 19 finger and rocker, 20 pushrod: Kelford's, Kent's, the pushrod catalogues; the seat step JUDGEMENT, judgement sources section 8); a tappet card solved in the sim's lift curve (`tappet_card`, ported to the bit); the intake's centreline plus half its phaser, at most 20 deg, or the stated park | the finger and rocker flank 18 | `:156`, 34 values (two-stage-cam-20, turbo-four-20-gdi, vr6-28, ...) |
+| 2. the runner and the headers | `intake.manifold_class` (carburettor, long-runner, modern, sports), `intake.switched`, or `intake.runner_mm`, `runner2_mm`, `runner_switch_rpm`; `plenum_l`; `throttle`; `exhaust.header_class` (log, tubular, tuned), `exhaust.sports` | a class's length, marked JUDGEMENT in its reason (the generator's `RUNNER`, `HEADER`); a switched runner at 0.65 of the long one, switched at 0.65 of the redline; a sports exhaust's converters and mufflers | the modern class 0.40 m, not 0.38 | `:156` (v6-35-na, four-cam-v8-50, economy-four-15) |
+| 3. boost | `boost.layout`, `scrolls`, `blow_off`, `variable_vanes`, `sequential_rpm`, `anti_lag`, `gate_spring_bar`, `intercooler`, `charger`, `charger_l`, `charger_bypass`, the wheels in mm, `taper_rpm_kpa` | the names; the gate's spring in Pa; the intercooler at 0.75 (JUDGEMENT); `boost.size` 1.0 (matched: the generator has no size class, so none is invented); the intercooler's flow and the charge's volume by the generator's formulas; the taper as `ecu.maps.boost` by speed and gear | the gate's spring bar x 1000 | `:151` (clamped, 13) and `:156` (12) |
+| 4. the diesel's governor | `governor.rated_rpm`, `fuel_boost_pa`, `torque_max_nm`, `full_load_rpm_mg` | the governor electronic; the rated speed; the limit and the redline at 1.06 x the rated speed; the ceiling; the full-load fuel curve padded to its 8 points | the limit at the rated speed | `:156` (all three diesels) |
+
+**The acceptance is still exact:** 2230 placed values on the 31, each equal to the generator's (it was 1138). The
+tests have 9 cases and 5281 assertions, all passing, and `specsheet.sim` takes 7.4 s.
+
+**Two things this changed:**
+- **The switch speed is converted without rounding.** The generator wrote two-stage-cam-20's 5850 rpm unrounded and
+  the turbo four's rounded to one place, so the sheet states the switch in rpm and the library converts it exactly.
+- **A diesel sheet's `redline_rpm` is the card's.** The governor sets the limit, and the intercooler's flow uses the
+  card's redline, as the generator does.
+
+**Not yet:**
+- the valve springs and the ports (the generator's `SPRINGS`, `PORTS`);
+- a rotary's port timing;
+- D2's full-load shapes as the class rule for a diesel sheet without a curve (`docs/handoffs/d2-x059-sources.md`,
+  when written);
+- a turbo size class.
+A sheet stating these is answered unplaced or estimated, never guessed.
