@@ -1,0 +1,338 @@
+From faac62e1a4e202a12b587aa229c50ff4f1791b5f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:45:07 +0000
+Subject: [PATCH 1/2] combustion: a fuelled overrun's retard reaches its charge
+ under the baked spark (card N1, mend (i) of
+ docs/handoffs/n1-overrun-bangs.md)
+
+Under ecu.maps.sparkAuto each charge's spark is the formula's again, and its dilution terms (burnBase's 1 + 2.5 dx and
+25 min(dx, 0.3): an earlier spark for a dilute part-load charge's slow burn, to keep its half burned at kHalfBurn) gave
+back the overrun's retard: at the overrun's burned shares of 0.3 to 0.75 the dilution's advance is some 40 deg. A
+fuelled overrun charge (CHARGE_OVERRUN) now takes its retard from the spark it would have undiluted: the dilution terms
+are left out for it alone; every other charge's spark is as before.
+
+first.json's overrun clip (G's, the pack's line 105: 0.25 of the overrun fuelled, 30 deg late, Burned in the pipe):
+before, all 123 fuelled charges lit 0 to 26 deg before the top, 0 J to the pipe, 0 bangs; after, lit 9 to 18 deg
+after the top, 0.5 to 1.8 mg late each, 2.3 kJ to the pipe, 21 bangs and 852 J in its lifts (1.46 kJ swept by the
+pipe's flame at burned shares over 0.476: mend (iii), G's). The null: ecu.overrun.fuel is 0 on every shipped build,
+and a share of 0 never fires an overrun charge (limiter.fm, CutPattern::next), so no shipped build moves.
+
+The case (tests/sim/ecu/OverrunSparkTest.cpp, nightly): at least one bang in each of the clip's three lifts and over
+100 J in all; it fails before (0, 0, 0; 0 J) and passes after.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/combustion/combustion.fm       | 11 ++++-
+ tests/sim/ecu/OverrunSparkTest.cpp | 71 ++++++++++++++++++++++++++++++
+ 2 files changed, 81 insertions(+), 1 deletion(-)
+ create mode 100644 tests/sim/ecu/OverrunSparkTest.cpp
+
+diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
+index 12f35467..80407bdb 100644
+--- a/sim/combustion/combustion.fm
++++ b/sim/combustion/combustion.fm
+@@ -382,7 +382,16 @@ module Combustion
+             {
+                 const float flame = f1 ? 1.0f / sqrtf(one.mix.flameShare(fuel->grade, 1.0f / fmaxf(lambda, 0.3f))
+                                                       * kFuelFlame[fuelRow(fuel->grade)]) : 1.0f;
+-                adv += 0.517f * burnBase * flame + 25.0f * fminf(dx, 0.3f) - kHalfBurn - ecu->one.sparkBase;
++                // (the formula's dilution terms, (1 + 2.5 dx) in burnBase and 25 min(dx, 0.3), are a part-load charge's:
++                // a dilute charge burns slowly, so it is lit earlier to keep its half burned at kHalfBurn, best torque. A
++                // fuelled overrun charge is lit late on purpose (ecu.overrun.retard: its burn carried past the exhaust's
++                // opening into the pipe), so its retard is taken from the spark the charge would have undiluted, and the
++                // dilution's advance does not give back what the retard took. Card N1, 10 Dec: on first.json's overrun
++                // clip, 30 deg retarded, all 123 fuelled charges were lit 0 to 26 deg before the top at burned shares of
++                // 0.3 to 0.68 (the dilution's advance some 40 deg at 0.55), none left fuel late, the pipe had none)
++                const bool lateBurn = firing == CHARGE_OVERRUN;
++                adv += 0.517f * (lateBurn ? burnBase / (1.0f + 2.5f * dx) : burnBase) * flame
++                       + (lateBurn ? 0.0f : 25.0f * fminf(dx, 0.3f)) - kHalfBurn - ecu->one.sparkBase;
+                 // (card N2: the baked knock limit, when there is one: best torque less the table at this speed and
+                 // load, the manifold over 1 atm as the formula's own axis)
+                 if (!ecu->spec->maps.knockLimitAuto)
+diff --git a/tests/sim/ecu/OverrunSparkTest.cpp b/tests/sim/ecu/OverrunSparkTest.cpp
+new file mode 100644
+index 00000000..a5324c40
+--- /dev/null
++++ b/tests/sim/ecu/OverrunSparkTest.cpp
+@@ -0,0 +1,71 @@
++// tests/sim/ecu/OverrunSparkTest.cpp: a fuelled overrun's retarded spark reaches the charge under the baked spark (card
++// N1, the lead's ruling of 10 Dec on docs/handoffs/n1-overrun-bangs.md, mend (i)). Under ecu.maps.sparkAuto each charge's
++// spark is the formula's again, and its dilution terms (an earlier spark for a dilute charge's slow burn) gave back the
++// overrun's retard: on first.json's overrun clip (G's, the listening pack's line 105: a quarter of the overrun's firings
++// fuelled, 30 deg late, Burned in the pipe) every fuelled charge was lit before the top, none left fuel late and the pipe
++// burned nothing (0 bangs, 0 J, in all three lifts). With the overrun's retard taken from the undiluted spark, its
++// charges burn on past the exhaust's opening and the pipe burns them: here, at least one bang in each of the three
++// lifts and some 100 J in all (measured 21 bangs, 852 J; P's measure: a new exhaust.bangTime with exhaust.bangEnergy
++// over 0 inside a lift). Played as tee-render plays it (the timeline's runner, 512-sample blocks).
++#include "tee/Timeline.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cstdlib>
++#include <filesystem>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++TEST_CASE("a fuelled overrun's retard reaches its charges under the baked spark: first.json's overrun clip burns in the "
++          "pipe in every lift",
++          "[ecu][integrated][nightly]")
++{
++    const std::filesystem::path root = TEE_SOURCE_DIR;
++    std::string error;
++    const char* other = std::getenv("TEE_SIM_DIR");   // (another sim tree, as the harness reads it)
++    const std::shared_ptr<Sim> sim =
++        Sim::compile(other != nullptr && *other != '\0' ? std::filesystem::path(other) : root / "sim", {}, error);
++    INFO(error);
++    REQUIRE(sim != nullptr);
++    Timeline t;
++    REQUIRE(loadTimeline(root / "content" / "scenarios" / "pops" / "pops-overrun-fuelled-burned.json", t, error));
++    SimHost host;
++    LoadOptions load;
++    load.sampleRate = t.rate;
++    load.maxBlock = t.block;
++    load.worker = false;
++    REQUIRE(host.attach(sim, load, error));
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(root / "content" / "builds" / "first.json", BuildPart::Whole, warnings, error));
++    build.attach(&host);
++    RunOptions options;
++    options.telemetry = {"exhaust.bangTime", "exhaust.bangEnergy"};
++    RunResult run;
++    REQUIRE(runTimeline(host, build, t, options, run, error));
++    const int ct = run.column("exhaust.bangTime"), ce = run.column("exhaust.bangEnergy");
++    REQUIRE(ct >= 0);
++    REQUIRE(ce >= 0);
++    // the clip's three lifts (the throttle shut at 3.5, 6.0 and 8.5 s, each followed by its overrun)
++    const double lifts[3][2] = {{3.6, 5.4}, {6.1, 7.9}, {8.6, 10.4}};
++    int bangs[3] = {0, 0, 0};
++    double energy = 0.0;
++    double last = -1.0;
++    for (std::size_t r = 0; r < run.rowCount(); ++r)
++    {
++        const double bt = run.at(r, std::size_t(ct)), be = run.at(r, std::size_t(ce));
++        const double time = run.rowTime[r];
++        if (bt != last && be > 0.0)
++            for (int k = 0; k < 3; ++k)
++                if (time >= lifts[k][0] && time < lifts[k][1])
++                    bangs[k] += 1, energy += be;
++        last = bt;
++    }
++    INFO("bangs a lift " << bangs[0] << ", " << bangs[1] << ", " << bangs[2] << "; " << energy << " J in all");
++    CHECK(bangs[0] >= 1);
++    CHECK(bangs[1] >= 1);
++    CHECK(bangs[2] >= 1);
++    CHECK(energy > 100.0);
++}
+-- 
+2.43.0
+
+
+From f5972969389a4892ac6881394a0f9784eaaaf9a2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:49:00 +0000
+Subject: [PATCH 2/2] combustion: the fuel the dilution's toll leaves no longer
+ vanishes; the account's balance closes (card N1, mend (ii) of
+ docs/handoffs/n1-overrun-bangs.md)
+
+The toll (cb: the share of a dilute charge's flame that completes, 0.24 at a burned share of 0.6) scaled a charge's
+heat but not the fuel counted burned, so (1 - cb) of what burned was neither heat nor fuel out. Charge1::make takes it
+(complete): a fuelled overrun charge burns lit x complete and lets the rest out with its own air (premixed, its late
+fuel, for the pipe); any other charge's outputs are as before and its toll is counted (Combustion::fuelToll), out of
+the tail unburned, not sent to the stores (a carved bang lights the unmixed store, so the shipped builds' sound stays
+to the bit). Tallies for the balance: Combustion::fuelMixed, fuelBurned, fuelToll; FuelAccount::flushed.
+
+The balance (the V8, both models, the pipe's burn, overrun 0.5 / 35, three blips and lifts): mixed 30426 mg = burned
+26948 + toll out 1579 + to the pipe 673 + flushed 1223 + held 2 (within 0.1 %); before, the toll's 1579 mg (5.2 %) and
+the overrun charges' own had nowhere to go. first.json's overrun clip over mend (i): to the pipe 5.1 kJ (2.3), swept
+4.1 kJ by the pipe's flame past a burned share of 0.476 (mend (iii), G's), 22 bangs and 963 J (21, 852). The null:
+outFuel, outAir and the heat of every charge but a fuelled overrun's are unchanged, and ecu.overrun.fuel is 0 on every
+shipped build. A source for the unburned share of a dilute, late charge: none found (Heywood, ch. 11, gives partial
+burning as a hydrocarbon source under heavy dilution and late spark, with no number here); the share is the model's
+own toll.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/combustion/charge1.fm          | 19 +++++++++--
+ sim/combustion/combustion.fm       |  9 ++++-
+ sim/ecu/overrun.fm                 |  4 +++
+ tests/sim/ecu/OverrunSparkTest.cpp | 53 ++++++++++++++++++++++++++++++
+ 4 files changed, 81 insertions(+), 4 deletions(-)
+
+diff --git a/sim/combustion/charge1.fm b/sim/combustion/charge1.fm
+index b5976986..b89e1ae6 100644
+--- a/sim/combustion/charge1.fm
++++ b/sim/combustion/charge1.fm
+@@ -34,6 +34,9 @@ module Charge1
+     float outFuel;      // kg of fuel and of air that leave unburned (the bangs' account)
+     float outAir;
+     float lambdaOut;    // the exhaust's lambda (the sensor's: a cut fuel's air reads 10)
++    float toll;         // kg of fuel the dilution's toll left unburned (the share 1 - complete of what burned): an overrun
++                        // charge's leaves with it (outFuel), any other's is only counted here, out of the tail unburned
++    float burnedFuel;   // kg of fuel burned in the cylinder (for the account's balance)
+     float tEnd;         // the end gas's starting temperature (K: the charge's less the evaporation's cooling)
+     bool lit;           // it burns in the cylinder
+ 
+@@ -44,8 +47,10 @@ module Charge1
+     // injected over what the mixture holds (a cold start's enrichment: the extra wets the walls and the oil and does not
+     // reach the pipe as fuel that could light there; 1 warm)
+     void make(int kind, int firing, float air, float oxy, float lambda, float direct, float t, float share, float factor,
+-              float sparkAfter, float u, float extra)
++              float sparkAfter, float u, float extra, float complete)
+     {
++        toll = 0.0f;
++        burnedFuel = 0.0f;
+         const int f = fuelRow(kind);
+         heat = 0.0f;
+         burnK = 1.0f;
+@@ -74,9 +79,17 @@ module Charge1
+         if (firing == CHARGE_OVERRUN)
+             inCyl = fminf(fmaxf(1.0f - sparkAfter / 60.0f, 0.0f), 1.0f);
+         heat = mix.heat * share * factor * inCyl;
+-        // what is not burned: the mixture's own leftover, the late burn's, and the air its fuel did not need
+-        const float burned = (mix.fuel - mix.unburned) * inCyl;
++        // what is not burned: the mixture's own leftover, the late burn's, and the air its fuel did not need. The
++        // dilution's toll (`complete`, combustion's cb: the share of a dilute charge's flame that completes) already
++        // scales the heat; the fuel it leaves (card N1, mend (ii) of docs/handoffs/n1-overrun-bangs.md) leaves with a
++        // fuelled overrun charge, premixed with its own air, for the pipe; any other charge's is counted, not sent (its
++        // stores and so its sound as before: a carved bang lights the unmixed store)
++        const float lit = (mix.fuel - mix.unburned) * inCyl;
++        const float done = fminf(fmaxf(complete, 0.0f), 1.0f);
++        toll = lit * (1.0f - done);
++        const float burned = firing == CHARGE_OVERRUN ? lit * done : lit;
+         outFuel = mix.fuel - burned;
+         outAir = fmaxf(air * oxy - burned * kFuelAfr[f], 0.0f);
++        burnedFuel = firing == CHARGE_OVERRUN ? burned : lit * done;
+     }
+ };
+diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
+index 80407bdb..d280e6e3 100644
+--- a/sim/combustion/combustion.fm
++++ b/sim/combustion/combustion.fm
+@@ -72,6 +72,9 @@ module Combustion
+     float droop;        // a diesel's governor near its redline: the share of the fuel it lets through
+     float oxygen;       // the charge's oxygen over air's: Boost's oxygenShare() (1 without nitrous), set by Engine
+     float dilution[MAX_CYL]; // each cylinder's burned-gas share at its last intake closing
++    float fuelMixed;    // kg of fuel in the charges' mixtures since the reset (fuel.model 1; a cold start's wall film left out)
++    float fuelBurned;   // kg of it burned in the cylinders
++    float fuelToll;     // kg the dilution's toll left unburned in charges other than an overrun's (out of the tail)
+     // fuel.model 1 and ecu.model 1 (card H)
+     FuelSpec* fuel;
+     EngineSpec* eng;    // the engine's Spec
+@@ -416,7 +419,11 @@ module Combustion
+         if (f1)
+         {
+             one.make(fuel->grade, firing, burnable, oxygen, lambda, fuel->direct, cy->t, share, factor, -adv,
+-                     0.5f + 0.5f * nz->rnd(), extra);
++                     0.5f + 0.5f * nz->rnd(), extra, cb);
++            // (the balance's tallies, kg: card N1, mend (ii); read by the account's case)
++            fuelMixed += firing == CHARGE_FUEL_CUT ? 0.0f : one.mix.fuel;
++            fuelBurned += one.burnedFuel;
++            fuelToll += firing == CHARGE_OVERRUN ? 0.0f : one.toll;
+             q = one.heat;
+             outFuel = one.outFuel;
+             outAir = one.outAir;
+diff --git a/sim/ecu/overrun.fm b/sim/ecu/overrun.fm
+index 633c8487..9a917886 100644
+--- a/sim/ecu/overrun.fm
++++ b/sim/ecu/overrun.fm
+@@ -82,6 +82,7 @@ module FuelAccount
+     float waited[2];    // seconds a bang has waited to fire
+     float burned[2];    // the fuel it burned, kg
+     float total;        // fuel burned in the pipe since the reset, kg
++    float flushed;      // fuel the stores let out of the tail unburned since the reset, kg (the balance's: card N1, mend (ii))
+     int bangs;
+     float kFlush;       // the stores' emptying, a step
+     // Burned in the pipe (above): set by combustion each sample from the exhaust's Pop::burnPipe
+@@ -124,6 +125,7 @@ module FuelAccount
+             burned[b] = 0.0f;
+         }
+         total = 0.0f;
++        flushed = 0.0f;
+         bangs = 0;
+         pipe = 0;
+         for (int c = 0; c < ACCT_CYL; ++c)
+@@ -261,6 +263,7 @@ module FuelAccount
+                     }
+                 }
+                 sN[b] = keep;
++                flushed += fuel[b] * kFlush;
+                 fuel[b] -= fuel[b] * kFlush;
+                 air[b] -= air[b] * kFlush;
+             }
+@@ -293,6 +296,7 @@ module FuelAccount
+             }
+             else
+                 hazard[b] = 0.0f;
++            flushed += fuel[b] * kFlush;
+             fuel[b] -= fuel[b] * kFlush;
+             air[b] -= air[b] * kFlush;
+         }
+diff --git a/tests/sim/ecu/OverrunSparkTest.cpp b/tests/sim/ecu/OverrunSparkTest.cpp
+index a5324c40..9bc5f059 100644
+--- a/tests/sim/ecu/OverrunSparkTest.cpp
++++ b/tests/sim/ecu/OverrunSparkTest.cpp
+@@ -69,3 +69,56 @@ TEST_CASE("a fuelled overrun's retard reaches its charges under the baked spark:
+     CHECK(bangs[2] >= 1);
+     CHECK(energy > 100.0);
+ }
++
++// Mend (ii) (the same page): the fuel the dilution's toll leaves (combustion's cb) no longer vanishes. A fuelled overrun
++// charge's leaves with it for the pipe; any other charge's is counted out of the tail. The balance, every kilogram of the
++// charges' mixtures: burned in the cylinders + the toll counted out + handed to the pipe + flushed out unburned + still
++// held (each cylinder's charge until its exhaust opens, the slugs waiting, the stores), within 0.1 % (the float's sums).
++// The V8 with both models, the pipe's burn, a fuelled overrun: three blips and lifts
++#include "Sim.h"
++
++#include <catch2/catch_approx.hpp>
++
++TEST_CASE("a fuelled overrun's fuel is all accounted for: burned in the cylinder, out by the toll, to the pipe, flushed "
++          "or held",
++          "[ecu][integrated]")
++{
++    tee::test::h::Sim s("v8");
++    s.set("ecu.model", 1);
++    s.set("fuel.model", 1);
++    s.set("engine.wallHeat", 1);
++    s.set("exhaust.model", 1);
++    s.set("exhaust.bang", 1);
++    s.set("env.temperature", 300.0);
++    s.set("ecu.overrun.fuel", 0.5);
++    s.set("ecu.overrun.retard", 35.0);
++    s.ctl().mode = tee::EnginePlayer::kModeDrive;
++    s.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++    s.run(1.0);
++    s.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++    s.run(1.0);
++    for (int k = 0; k < 3; ++k)
++    {
++        s.ctl().throttle = 1.0;
++        s.run(0.5);
++        s.ctl().throttle = 0.0;
++        s.run(1.8);
++    }
++    double held = 0.0;
++    for (int c = 0; c < 16; ++c)
++        held += s.read("ecu.one.account.hFuelP[" + std::to_string(c) + "]") +
++                s.read("ecu.one.account.hFuelU[" + std::to_string(c) + "]");
++    for (int b = 0; b < 2; ++b)
++    {
++        held += s.read("ecu.one.account.fuel[" + std::to_string(b) + "]");
++        for (int i = 0; i < 4; ++i)
++            held += s.read("ecu.one.account.sFuel[" + std::to_string(b) + "][" + std::to_string(i) + "]");
++    }
++    const double mixed = s.read("comb.fuelMixed"), burned = s.read("comb.fuelBurned"), toll = s.read("comb.fuelToll");
++    const double pipe = s.read("ecu.one.account.total"), flushed = s.read("ecu.one.account.flushed");
++    INFO("mixed " << mixed * 1e6 << " mg: burned " << burned * 1e6 << ", toll out " << toll * 1e6 << ", to the pipe "
++                  << pipe * 1e6 << ", flushed " << flushed * 1e6 << ", held " << held * 1e6);
++    REQUIRE(mixed > 0.0);
++    CHECK(pipe > 0.0);
++    CHECK(burned + toll + pipe + flushed + held == Catch::Approx(mixed).epsilon(0.001));
++}
+-- 
+2.43.0
+
