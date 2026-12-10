@@ -264,3 +264,23 @@ the band even at tEq.
   - combustion.fm:233: (c)'s `kStart`;
   - combustion.fm:292: X-085's `logf(outside() / 101325.0f)`.
   - engine.fm no longer appears.
+
+## On the rebuilt stage-1 file (the lead's 21:56; 22:05 UTC by `date -u`)
+
+- **The base.** `d2-x085.patch` is rebased onto the integrator's nine-commit `d-item15-stage1.patch` (sha256 18deaa43)
+  on 3605efe7. It is now 165 lines, sha256 starts 2e112211c911434e, and replaces 7e65e8c8.
+  - The sim's lines are unchanged.
+  - The one conflict was the end of AirTest.cpp, where both append cases. Both are kept.
+- **Built there and run (21:58-22:05 UTC):**
+  - `[air]`: 7 cases, 1425 assertions, all pass. The figures are the same: the gate 0.610 against 0.276 at tops of
+    716.6 and 715.4 K; the 273 K start in 0.885 s; (c) 1.008 and 1.000.
+  - `[.simhash]` over every shipped build, the nine against the nine + X-085: **167 of 167 IDENTICAL** (both "All
+    tests passed (47429 assertions)").
+- **Lint rule 12 on the nine + X-085: one line,** combustion.fm:292, `const float lnAir = logf(outside() /
+  101325.0f);`. Reason: "X-085's reference: the gate's ratio to 1 atm". The allow file is the integrator's: asked at
+  21:58 whether it gives the line for this commit or adds a tenth.
+- **Found in the nine** (reported to the lead and the integrator at 21:58): commits 6 and 7 are the FIRST (c),
+  157fff36, not the refreshed 73416061.
+  - The sim's code is identical.
+  - The case keeps the truck's fixed 0.28 s window with "cranking throughout".
+  - Three comments say 101325, hence six allow lines, not three.

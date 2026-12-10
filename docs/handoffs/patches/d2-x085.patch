@@ -1,4 +1,4 @@
-From dab9dce6d6e56df78277ff32c1f8d8f5a670e965 Mon Sep 17 00:00:00 2001
+From 5dc26b6f203b0cf3dfa7358d41b2dfa8e44fceae Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:37:03 +0000
 Subject: [PATCH] X-085, card D2: a diesel's light/no-light gate reads the end
@@ -23,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
  3 files changed, 86 insertions(+), 1 deletion(-)
 
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
-index a4fbe43a..12f35467 100644
+index cb586e6a..4d693ab4 100644
 --- a/sim/combustion/combustion.fm
 +++ b/sim/combustion/combustion.fm
 @@ -47,6 +47,15 @@ const float kHalfBurn = 8.0f;
@@ -86,7 +86,7 @@ index 8635d550..d79e4519 100644
      }
  
 diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
-index 5d96f2e4..17cdc6a2 100644
+index d85051d5..1da80b96 100644
 --- a/tests/sim/core/AirTest.cpp
 +++ b/tests/sim/core/AirTest.cpp
 @@ -6,6 +6,7 @@
@@ -95,11 +95,11 @@ index 5d96f2e4..17cdc6a2 100644
  #include <algorithm>
 +#include <cmath>
  #include <cstdio>
+ #include <cstdlib>
  #include <initializer_list>
- #include <string>
-@@ -91,3 +92,62 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
-         CHECK(fuel[1] / fuel[0] < 1.07);
+@@ -171,3 +172,62 @@ TEST_CASE("item 15: a stopped engine holds the stated air at rest, written while
      }
+     // (the manifold's gauge, showMap, is worked out only while the engine runs: at rest it is not read here)
  }
 +
 +// X-085 (card D2): a diesel's light/no-light gate reads the end pressure with the end temperature (Combustion::
