@@ -1,0 +1,149 @@
+From 8165af18289346507090ba76347fc8920ae0cb91 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:37:05 +0000
+Subject: [PATCH] exhaust: the pipes' impedance, density and viscosity at the
+ outside's pressure (item 15 stage 2, G's sites)
+
+Duct holds the outside as Valve does (pAmb, outside(); 0 reads 101325) and
+Duct::set takes it for nu, z and rho; the steepening reads the gas's own
+pressure over it (the x101325 numerator stays: it cancels steep = 0.87/101325);
+gkOf follows z (gk free of the pressure); the flap's rho rescale divides by the
+outside. Engine hands every Duct the outside in airToParts (the integrator's
+lines; the two-stroke's chamber is T's), read at set() in configure: a pressure
+written while running reaches z and rho at the next configure. At 101325 a null:
+ref.null and exhaust.engine-1, -2 pass; the valve cases pass with the 70 kPa
+case's reference gk taking the stated pressure. Lint rule 12: two allow lines
+for the integrator (the steepening line's new text, duct.fm's second outside()).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/engine.fm                   | 19 +++++++++++++++++++
+ sim/exhaust/duct.fm             | 18 +++++++++++-------
+ sim/exhaust/slots.fm            |  2 +-
+ tests/sim/exhaust/ValveTest.cpp |  2 +-
+ 4 files changed, 32 insertions(+), 9 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 31c8f2fc..333b4db5 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -396,6 +396,25 @@ module Engine
+         hd.pAmb = pa;
+         comb.pAmb = pa;
+         air.pAmb = pa;
++        // (G's lines for item 15 stage 2, the integrator's file: every pipe's mean pressure, read at its set() in configure;
++        // the two-stroke's chamber segments are T's)
++        for (int i = 0; i < MAX_PORTS; ++i)
++        {
++            exh.prim[i].pAmb = pa;
++            intk.run[i].pAmb = pa;
++        }
++        for (int i = 0; i < 2; ++i)
++        {
++            exh.sec[i].pAmb = pa;
++            exh.pipe[i].pAmb = pa;
++            exh.ch1[i].pAmb = pa;
++            exh.mid[i].pAmb = pa;
++            exh.ch2[i].pAmb = pa;
++            exh.tail[i].pAmb = pa;
++        }
++        exh.cross.pAmb = pa;
++        for (int i = 0; i < XN_DUCTS; ++i)
++            exh.b.net.d[i].pAmb = pa;
+     }
+ 
+     void configure()
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 9593b4fa..b2545155 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -129,6 +129,10 @@ module Duct
+     float c;            // the speed of sound in it, m/s
+     float y;            // the admittance, up to a constant: area times the speed of sound
+     float z;            // the impedance, Pa s / m^3: rho c / area
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15 stage 2): the pipe's mean, at
++    // which its impedance, density and viscosity are taken (set); 0, never handed, reads as the reference's
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     float rho;          // the gas's density, kg/m^3 (at the outside pressure)
+     float cWall;        // the wall's design: the sound speed, length, bore and rate it was made for (all four its
+     float lWall;        // loss depends on: the integrator's diff of the two init routes, 25 Nov: first.json written
+@@ -318,7 +322,7 @@ module Duct
+         const float t = c * c / (1.35f * 287.0f);
+         // the gas's viscosity (Sutherland's law) over its density at the outside pressure
+         const float mu = 1.716e-5f * expf(1.5f * logf(t / 273.0f)) * (384.0f / (t + 111.0f));
+-        const float nu = mu / (101325.0f / (287.0f * t));
++        const float nu = mu / (outside() / (287.0f * t));
+         const float kap = 8.6858896f * len * sqrtf(3.14159265f * nu) * 1.394f / (0.5f * diam * c);
+         wallOn = kap * 100.0f > 0.5f ? 1 : 0;
+         for (int i = 0; i < 3; ++i)
+@@ -344,8 +348,8 @@ module Duct
+         len = lenIn;
+         c = cIn;
+         y = a * c;
+-        z = 1.4f * 101325.0f / (c * a);            // rho c = gamma p / c
+-        rho = 1.35f * 101325.0f / (c * c);
++        z = 1.4f * outside() / (c * a);            // rho c = gamma p / c, at the pipe's mean pressure (the outside's)
++        rho = 1.35f * outside() / (c * c);
+         rateD = rate;
+         setDelay(len * rate / c);
+         if (fabsf(c - cWall) > 1.5f || fabsf(len - lWall) > 0.001f
+@@ -593,7 +597,7 @@ module Duct
+             // about twice the wave's mean above the air's), arriving no sooner than half a sample after the one before
+             // (a shock's front, as steep as the sampling allows without folding)
+             mInF += kMin * (nearIn - mInF);
+-            const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(101325.0f + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
++            const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(outside() + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
+             float df = dNom / (1.0f + xf - 0.437f * xf * xf);
+             df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)), (float)(cap - 4));
+             fd[w] = df;
+@@ -674,8 +678,8 @@ module Valve
+                         // pushes the pipe's like a piston; the simple wave's p = p0 (1 + (g-1)/2 u/c)^(2g/(g-1)),
+                         // 1 + (gamma + 1)/4 u/c to first order): the pipe is given g times the flow
+ 
+-    // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it; its one atmosphere is
+-    // stage 2's, item 15: the pipes' impedance still at one atmosphere, lint-air.allow)
++    // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it): with z at the
++    // outside's pressure (Duct::set, item 15 stage 2), gk does not depend on it
+     // The pipe's pressure at the valve's face (Pa) for the linear wave's there, pl (X-060, form K): pl itself down to half
+     // the outside's; under it a tail, 0.5 pOut exp(2 (pl / pOut - 0.5)), matching pl and its slope at the knee and
+     // positive everywhere, in place of a clamp. The linear wave has no bottom: a reflected rarefaction can hand the valve
+@@ -693,7 +697,7 @@ module Valve
+ 
+     float gkOf(float z)
+     {
+-        const float gk = 0.59f * z / (1.4f * 101325.0f);             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
++        const float gk = 0.59f * z / (1.4f * outside());             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
+         return gk;
+     }
+ 
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index a8e46e48..74a7b6e7 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -1226,7 +1226,7 @@ module XBuild
+                     const float pB = outside() + fmaxf(pFl[s], 0.0f);
+                     const float r = fminf(fmaxf((outside() + pFa[s]) / pB, 0.0f), 1.0f);
+                     const float t = vLaw.tOf(r, 1);
+-                    kap = lossKap(kO, mp->rho * pB / 101325.0f, f * aPipe) * (2.0f / (t * t));
++                    kap = lossKap(kO, mp->rho * pB / outside(), f * aPipe) * (2.0f / (t * t));
+                 }
+                 if (jDown[s] >= 0)
+                     net.bR[kb] += kap * fmaxf(mp->mach * mp->c * aPipe, 1.0e-4f);
+diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
+index b9d1b7e3..1101c687 100644
+--- a/tests/sim/exhaust/ValveTest.cpp
++++ b/tests/sim/exhaust/ValveTest.cpp
+@@ -36,7 +36,7 @@ namespace
+         const double r0 = pq / pc;
+         const double kd = r0 < rc ? 0.9 : (r0 < rc + 0.15 ? 0.9 + 0.6666667 * (r0 - rc) : 1.0);
+         const double C = kd * area * pc * std::sqrt(287.0 * tc);
+-        const double gk = 0.59 * z / (1.4 * 101325.0);
++        const double gk = 0.59 * z / (1.4 * p0);   // (item 15 stage 2: z at the outside's pressure, gk free of it)
+         static const double kE[65] = {0.66726, 0.67254, 0.67794, 0.68347, 0.68915, 0.69496, 0.70093, 0.70705, 0.71333, 0.71979, 0.72642, 0.73324, 0.74026, 0.74748, 0.75492, 0.76259, 0.77049, 0.77864, 0.78706, 0.79576, 0.80475, 0.81405, 0.82369, 0.83367, 0.84403, 0.85478, 0.86595, 0.87758, 0.88968, 0.90230, 0.91548, 0.92924, 0.94365, 0.95875, 0.97460, 0.99126, 1.00816, 1.02484, 1.04131, 1.05758, 1.07366, 1.08954, 1.10525, 1.12078, 1.13614, 1.15134, 1.16637, 1.18126, 1.19599, 1.21057, 1.22501, 1.23932, 1.25349, 1.26753, 1.28144, 1.29523, 1.30890, 1.32245, 1.33588, 1.34920, 1.36241, 1.37552, 1.38852, 1.40142, 1.41421};
+         auto psi = [&](double r) {   // the solve's law: psi* below rc, never over it (the bracket's mend)
+             if (r < rc)
+-- 
+2.43.0
+

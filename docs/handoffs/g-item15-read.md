@@ -87,3 +87,39 @@ would cure it is not written yet.** It is owed and is next on my list.
 
 About an hour. The patch would still carry X-060's 16 of 51: it lands with or after the floor's design, as ruled on
 27 Nov.
+
+## Stage 2, my sites, as a patch file (written 23:37 UTC by date -u; scratch, nothing landed)
+
+**docs/handoffs/patches/g-item15-stage2.patch** (sha256 8288e93f..., one commit), on g-item17-x060.patch (item 17 first,
+so gk is in `Valve::gkOf`). Result tree 57c50fac.
+- **What follows the outside:**
+  - Duct holds `pAmb` and `outside()` (T's seam, agreed 22:54); `Duct::set` reads it for nu (:321), z (:347) and
+    rho (:348).
+  - The steepening's denominator (:596) is the gas's own pressure over the outside; the 50000 floor and the x101325
+    numerator stay (the pair with steep cancels).
+  - gkOf follows z, so gk does not depend on the pressure.
+  - slots.fm:1229's rho rescale divides by the outside.
+- **Engine's airToParts** (the integrator's lines) hands every Duct: prim, run, sec, pipe, ch1, mid, ch2, tail, cross,
+  b.net.d. The two-stroke's segments are T's. It is read at set() in configure, so a pressure written while running
+  reaches z and rho at the next configure. Stated, not mended.
+- **At 101325, a null:**
+  - ref.null (11) and exhaust.engine-1 and -2 pass on the stage's sim;
+  - the X-051 and X-060 cases pass (8 cases, 4337 assertions), once the 70 kPa case's double reference takes gk at
+    the stated pressure: the law changed, the bound did not.
+  - Not run: the whole tier and [.simhash] on this stage.
+- **N1's case, measured** (the economy four, the predictor's 5-point curve, 17 nudges; torque at 70 kPa over 101325):
+
+  | rpm | pipes at one atmosphere (item 17's tree) | stage 2 |
+  |---|---|---|
+  | 1000 | 0.640 | 0.655 |
+  | 2325 | 0.642 | 0.650 |
+  | 3650 | 0.625 | 0.644 |
+  | 4975 | 0.681 | 0.626 |
+  | 6300 | 0.631 | 0.618 |
+
+  **My prediction (0.67 to 0.70 at 5000 rpm) was wrong**, and so was N1's (0.69 to 0.71): stage 2 reads 0.626 at 4975.
+  N1's 0.726 with the pipes at one atmosphere was on another tree, at 5000 exactly; here it reads 0.681 at 4975. I
+  have not explained why the ratio falls under the air's 0.69 by more than friction's share. That is open.
+- **lint rule 12:** two lines for the integrator's allow file: the steepening line's new text (duct.fm:600), and
+  duct.fm's second `outside()` guard line (Duct's, beside Valve's). Asked for its wording. Until then lint.sh fails
+  on the stage's tree.
