@@ -79,6 +79,53 @@ is timed per block. The 15 s start window is `[.item15start]`.
 - **The turbo four at 3000 rpm** is short of its target at 70 kPa (the ratio 1.45 times today's at the same gauge).
   So "on target" was wrong for 3000. The prediction's mistake, not the code's.
 
+## The large diesel at 70 kPa (the lead's question of 20:59)
+
+**Measured** (`[.item15start]`, 15 s; `[.item15crank]`, the first 3 s of the key, cranking after 0.3 s):
+
+| | at 101325 Pa | at 70000 Pa |
+|---|---|---|
+| running after | 3.488 s | not in 15 s (cranking, 173 rpm at 15 s, the most 309) |
+| cranking speed, mean | 287 rpm | 220 rpm |
+| cylinder 1's peak pressure | 6.41 MPa | 4.62 MPa (0.72) |
+| the charge's ignition delay (`comb.diesel.delayDeg`), mean / most | 9.1 / 14.3 deg | 11.4 / 14.0 deg |
+
+The V8 truck, beside it: 535 against 496 rpm cranking, delay 5.1 against 7.9 deg mean, running at 0.320 and 0.363 s.
+
+**What the model has at 70 kPa that a real engine has too:**
+- **The end temperature does not fall with the inlet pressure.** The squeeze is polytropic by the volume ratio
+  (combustion.fm:242-244, `tc = t exp(nSq lr) + glow`), as it is in a real cylinder.
+- **The glow aid:** +200 K while cranking (combustion.fm:243). It's the same at any pressure, as a real plug's is.
+- **The ignition delay rises as the pressure falls.** It's Wolfer's 0.44 p^-1.19 exp(4650/T) ms with p in atmospheres
+  (combustion.fm:245-246). The 101325 there is the correlation's unit, not the outside, and it stays. At 0.72 of the
+  compression pressure the delay is about 1.48 times longer at the same temperature.
+- **A slower crank gives the delay more degrees.** The delay in degrees goes with the speed (`tau 0.006 rpm`), and a
+  charge lights only if the delay left at the top is under 20 degrees and the top's temperature passes 680 K
+  (combustion.fm:249-260, the "white smoke" rule). A real cold or thin-air diesel misses exactly this way.
+
+**What it lacks:**
+- **The heat loss's share rising as the density falls.** In a real cylinder less charge loses a larger share of its
+  squeeze heat to the same walls, so the end temperature falls too. The model's exponent `nSq` is fixed, so on
+  temperature it's if anything optimistic: it doesn't make the start harder than a real one.
+- **A start strategy for altitude.** A real ECU or pump compensates at altitude: more start fuel, earlier injection,
+  longer glow, a barometric sensor. The large diesel runs the reference fuel model and the reference ECU with no
+  governor stated, so none of these.
+- **A reason for the slower crank.** It cranks SLOWER at 70 kPa (220 against 287 rpm), where less compression to push
+  through should let it crank faster. My reading, NOT measured: at 101325 some charges light during cranking and add
+  torque, and at 70 kPa they don't. That is the first thing to read.
+
+**heavy.fm:209 (the pump's full fuel at 101325) does not bear on it.** The large diesel states no governor and no
+brake, so `hd.on` is 0 (heavy.fm:193) and nothing of heavy.fm runs on it: not :209, and not stage 1's :156-157 either.
+The V8 truck states the electronic governor, so heavy.fm runs on it, and it starts.
+
+**Already marginal at sea level.** A 3.49 s start, cranking at 287 rpm, mean delay 9.1 degrees with peaks at 14. At
+70 kPa it moves over the edge.
+
+**What it is:** a finding for its own number, D2's. A 3000 m start is something a real truck does, so a large
+diesel that never starts there is a fault in what the model lacks, and NOT a reason to gate stage 1 (the lead,
+20:59). D2's first read: whether charges light during cranking at 101325 and not at 70000 (the crank speed's cause),
+then the start strategy a real pump or ECU applies. Nothing of it is changed here.
+
 ## The case for the lead's break
 
 - **The case:** tests/sim/core/AirTest.cpp, `[core][engine][air]`, in the default tier's one-process `[engine]` run.
