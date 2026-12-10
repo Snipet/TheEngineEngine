@@ -1,6 +1,6 @@
 // tests/sim/core/GearsTest.cpp: the gearbox kinds from rest, and the failing cases of record for X-056 (queue item 18)
 // and X-057 (queue item 19), each marked [!shouldfail] on its finding by name until its cure lands, when the mark comes
-// off. Every case prints its figures each run. Whole-engine cases ([engine]): one process, the kept player (Engine.h).
+// off (X-057's came off with item 19's cure). Every case prints its figures each run. Whole-engine cases ([engine]): one process, the kept player (Engine.h).
 #include "Engine.h"
 
 #include <algorithm>
@@ -130,18 +130,34 @@ TEST_CASE("X-056: a synced 1-2 at about 1500 rpm on the overrun keeps the clutch
 }
 
 // X-057's rule (queue item 19): a governed engine's redline is its governor's high idle (heavy.fm:203, rated x
-// (1 + droop) here, none states highIdle). On the reference ECU redlineFor floors it at idle + 1500 (ecu.fm:125-130)
-// and a table engine's base sits above it, so these three cannot reach it in content. Fails today on all three.
-TEST_CASE("X-057: the three governed builds' redline is their high idle", "[core][engine][gears][!shouldfail]")
+// (1 + droop) here, none states highIdle). The reference ECU's idle + 1500 floor (ecu.fm redlineFor) put these three's
+// redlines past their governors; item 19's cap holds them at it. The null: a governed diesel whose redline already sits
+// under its high idle (the two 15 L trucks; the tuned pickup, whose stated limiter (ecu.model 1) sits 0.3 rpm under its
+// own) keeps it, since the cap never raises a redline and never binds below it.
+static double governedHigh(Bench& b)
+{
+    return b.field("spec.ecu.highIdle") > 0.0 ? b.field("spec.ecu.highIdle") * kRpm
+                                              : b.field("spec.ecu.ratedSpeed") * kRpm * (1.0 + b.field("spec.ecu.droop"));
+}
+
+TEST_CASE("X-057: the three governed builds' redline is their high idle", "[core][engine][gears]")
 {
     for (const char* build : {"diesel-v8-truck", "diesel-mechanical-classic", "diesel-marine-v12"})
     {
         Bench b(build);
         b.start();
         b.play(0.5);
-        const double hi = b.field("spec.ecu.highIdle") > 0.0 ? b.field("spec.ecu.highIdle") * kRpm
-                                                              : b.field("spec.ecu.ratedSpeed") * kRpm * (1.0 + b.field("spec.ecu.droop"));
+        const double hi = governedHigh(b);
         std::printf("X-057 %s: governed high idle %.1f rpm, ecu.redRpm %.1f (idle %.1f)\n", build, hi, b.field("ecu.redRpm"), b.field("ecu.idleRpm"));
         CHECK(std::abs(b.field("ecu.redRpm") - hi) < 0.5);
+    }
+    for (const char* build : {"truck-15l-six", "truck-15l-six-bobtail", "diesel-pickup-tuned"})
+    {
+        Bench b(build);
+        b.start();
+        b.play(0.5);
+        const double hi = governedHigh(b);
+        std::printf("X-057 null %s: governed high idle %.1f rpm, ecu.redRpm %.1f (idle %.1f)\n", build, hi, b.field("ecu.redRpm"), b.field("ecu.idleRpm"));
+        CHECK(b.field("ecu.redRpm") < hi);
     }
 }
