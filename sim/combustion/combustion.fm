@@ -78,6 +78,7 @@ module Combustion
     int walls;          // 1: Woschni's walls take the burn's heat (Engine::woschniWalls, handed over by the engine as the
                         // fade makes the switches; card D as integrator, 24 Nov), 0: the reference's
     Charge1 one;
+    int lateSparks;     // fuelled overrun charges sparked after the top since the reset (card N1, mend (i)'s case reads it)
     EndGas gas[MAX_CYL];
     DieselFields diesel;
     int ticks;          // samples, for the end gas's tick every 4
@@ -94,6 +95,7 @@ module Combustion
         lay = layIn;
         pop = pops;
         droop = 1.0f;
+        lateSparks = 0;     // (FMinus zeroes a program's state at its setup too; said where it is used)
     }
 
     // When the intake valve shuts: the fuel for this cycle (none when the ECU cuts it), from what of the charge can
@@ -385,7 +387,16 @@ module Combustion
             {
                 const float flame = f1 ? 1.0f / sqrtf(one.mix.flameShare(fuel->grade, 1.0f / fmaxf(lambda, 0.3f))
                                                       * kFuelFlame[fuelRow(fuel->grade)]) : 1.0f;
-                adv += 0.517f * burnBase * flame + 25.0f * fminf(dx, 0.3f) - kHalfBurn - ecu->one.sparkBase;
+                // (the formula's dilution terms, (1 + 2.5 dx) in burnBase and 25 min(dx, 0.3), are a part-load charge's:
+                // a dilute charge burns slowly, so it is lit earlier to keep its half burned at kHalfBurn, best torque. A
+                // fuelled overrun charge is lit late on purpose (ecu.overrun.retard: its burn carried past the exhaust's
+                // opening into the pipe), so its retard is taken from the spark the charge would have undiluted, and the
+                // dilution's advance does not give back what the retard took. Card N1, 10 Dec: on first.json's overrun
+                // clip, 30 deg retarded, all 123 fuelled charges were lit 0 to 26 deg before the top at burned shares of
+                // 0.3 to 0.68 (the dilution's advance some 40 deg at 0.55), none left fuel late, the pipe had none)
+                const bool lateBurn = firing == CHARGE_OVERRUN;
+                adv += 0.517f * (lateBurn ? burnBase / (1.0f + 2.5f * dx) : burnBase) * flame
+                       + (lateBurn ? 0.0f : 25.0f * fminf(dx, 0.3f)) - kHalfBurn - ecu->one.sparkBase;
                 // (card N2: the baked knock limit, when there is one: best torque less the table at this speed and
                 // load, the manifold over 1 atm as the formula's own axis)
                 if (!ecu->spec->maps.knockLimitAuto)
@@ -402,6 +413,7 @@ module Combustion
                   + 22.0f * (burnK - 1.0f) + timing - ecu->kRet;
         }
         adv = fminf(fmaxf(adv, e1 ? -40.0f : 6.0f), 40.0f);
+        lateSparks += firing == CHARGE_OVERRUN && adv < 0.0f ? 1 : 0;
         // the heat, and what leaves unburned
         float q = 0.0f;
         float outFuel = 0.0f;
