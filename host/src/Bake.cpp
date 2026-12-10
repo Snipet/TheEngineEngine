@@ -307,6 +307,14 @@ namespace tee
             return false;
         };
 
+        // the points still to measure as now known, said before each phase (CamBakeOptions::onPlan): the grid's; the
+        // stage rows', the rows between rows', the half steps' and the acceptance's are known when each begins
+        const auto plan = [&](std::size_t points) {
+            if (options.onPlan)
+                options.onPlan(static_cast<int>(points));
+        };
+        plan(result.advances.size()
+             * (base.speeds.empty() ? static_cast<std::size_t>(std::max(base.points, 2)) : base.speeds.size()));
         for (const double advance : result.advances)
         {
             if (cancel != nullptr && cancel->load())
@@ -357,6 +365,7 @@ namespace tee
         };
         // a row at `speed` measured at every advance, inserted in order (the stage's rows)
         auto insertRows = [&](const std::vector<double>& at) {
+            plan(result.advances.size() * at.size());
             std::vector<std::vector<double>> tAt(result.advances.size()), kAt(result.advances.size()),
                 sAt(result.advances.size());
             for (std::size_t a = 0; a < result.advances.size(); ++a)
@@ -456,6 +465,7 @@ namespace tee
                     probes.push_back({result.speeds[s] + f * (result.speeds[s + 1] - result.speeds[s]), f, s});
                     at.push_back(probes.back().speed);
                 }
+            plan(result.advances.size() * at.size());
             std::vector<std::vector<double>> tAt(result.advances.size()), kAt(result.advances.size()),
                 sAt(result.advances.size());
             for (std::size_t a = 0; a < result.advances.size(); ++a)
@@ -555,6 +565,12 @@ namespace tee
                     if (c > 0.0 && c < range && std::find(extra.begin(), extra.end(), c) == extra.end())
                         extra.push_back(c);
             std::sort(extra.begin(), extra.end());
+            std::size_t halfPoints = 0;
+            for (const double c : extra)
+                for (std::size_t sp = 0; sp < result.speeds.size(); ++sp)
+                    if (std::fabs(result.best[sp] - c) < h + 1e-9)
+                        ++halfPoints;
+            plan(halfPoints);
             for (const double c : extra)
             {
                 if (cancel != nullptr && cancel->load())
@@ -702,6 +718,7 @@ namespace tee
             po.speeds = result.speeds;
             po.fields = {"valve.inPhaseTarget"};
             PredictCurve autoC, mapC;
+            plan(2 * result.speeds.size());
             if (!predictCurve(sim, autoB, po, autoC, error, cancel) || !predictCurve(sim, mapB, po, mapC, error, cancel)
                 || !whole(autoC, result.speeds.size()) || !whole(mapC, result.speeds.size()))
                 return false;
@@ -719,6 +736,7 @@ namespace tee
                 }
             }
         }
+        plan(0);
         result.wallSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         return true;
     }
@@ -1045,6 +1063,13 @@ namespace tee
             return at;
         };
 
+        // the points still to measure as now known, said before each phase (KnockBakeOptions::onPlan): every step at
+        // every speed at most (a lower step measures only the speeds still knocking above it)
+        const auto plan = [&](std::size_t points) {
+            if (options.onPlan)
+                options.onPlan(static_cast<int>(points));
+        };
+        plan(steps.size() * static_cast<std::size_t>(predict.points));
         std::vector<double> active;   // the speeds still knocking at the step above
         for (std::size_t k = 0; k < steps.size(); ++k)
         {
@@ -1061,6 +1086,7 @@ namespace tee
             {
                 if (active.empty())
                     break;
+                plan(active.size() * (steps.size() - k));
                 predict.speeds = active;
                 predict.points = predict.coarse = static_cast<int>(active.size());
             }
@@ -1181,6 +1207,10 @@ namespace tee
                     if (c.valid && c.retardMean > options.correctAbove
                         && (c.corrections == 0 || c.residual >= options.knockLimit))
                         again[static_cast<std::size_t>(c.step)].push_back(result.speeds[s2]);
+            std::size_t passPoints = 0;
+            for (const auto& speeds : again)
+                passPoints += speeds.size();
+            plan(passPoints);   // this pass's (a next one is said when it begins)
             bool any = false;
             for (std::size_t k = 0; k < steps.size(); ++k)
             {
@@ -1229,6 +1259,7 @@ namespace tee
                                                     : (canApply ? false : c.retardMean > options.correctAbove);
         // (a cell measured again whose last residual still knocks; a program without the table could not correct)
         tabulate();
+        plan(0);
 
         result.key = knockLimitKey(build, *sim);
         result.wallSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -1299,16 +1330,17 @@ namespace tee
             return out;
         }
 
+        // Written outside the build's undo journal (Build::setValuesOutside): a table the owner never set is not
+        // theirs to undo, and the write leaves their redo as it was (the lead's ruling, 30 Nov, from B's measure: as
+        // a step of its own, undo took back the table and not the owner's edit, and each apply emptied redo)
         bool applyFields(Build& build, const BakedFields& baked, std::string& error)
         {
-            build.beginGesture();
             bool ok = true;
             for (const auto& [path, values] : baked.fields)
             {
                 const int f = build.fieldOf(path);
-                ok = ok && f >= 0 && build.setValues(f, values);
+                ok = ok && f >= 0 && build.setValuesOutside(f, values);
             }
-            build.endGesture();
             if (!ok)
                 error = "a baked table does not fit this program's fields";
             return ok;
@@ -1714,7 +1746,7 @@ namespace tee
             }
             else
             {
-                build.set(autoField, 1.0);
+                build.setValuesOutside(build.fieldOf(autoField), {1.0});   // the service's, not an undo step (above)
                 aside = why;
             }
         };
@@ -1915,8 +1947,7 @@ namespace tee
         const std::lock_guard<std::mutex> lock(mutex_);
         if (state_ != KnockBakeState::Baking && state_ != KnockBakeState::Checking)
             return {};
-        const int done = done_points_.load();
-        return {done, std::max(done, total_points_.load())};
+        return {done_points_.load(), total_points_.load()};
     }
 
     void CalibrationBakeService::yieldTo(const PredictService& predict)
@@ -2017,10 +2048,24 @@ namespace tee
                 while (busy && !cancel_.load() && busy->load())
                     std::this_thread::sleep_for(std::chrono::milliseconds(20));
             };
+            // the stage's total as the bake says it before each phase: the points counted so far and those it will
+            // still measure (its corrections, a cam's later rows, known as each begins), so the count is never over
+            // it (it read "the cam 58 of 40": later phases' points counted against the first plan)
+            const auto onPlan = [this](int points) {
+                const std::lock_guard<std::mutex> guard(mutex_);
+                total_points_ = done_points_.load() + points;
+                ++revision_;
+            };
+            // the check set measured after a stage, its own points
+            const auto planCheck = [&](const std::vector<double>& speeds) {
+                onPlan(static_cast<int>(speeds.size()));
+            };
             KnockBakeOptions spark = options_.spark;
             spark.predict.onPoint = onPoint;
+            spark.onPlan = onPlan;
             CamBakeOptions cam = options_.cam;
             cam.predict.onPoint = onPoint;
+            cam.onPlan = onPlan;
             const auto sparkPoints = [&](const Build& b) {
                 const bool turbo = b.fieldOf("boost.kind") >= 0 && b.get("boost.kind") >= 1.0 && b.get("boost.kind") <= 3.0;
                 return spark.speeds * (static_cast<int>(spark.pedals.size()) + (turbo ? spark.boostSteps : 0));
@@ -2112,10 +2157,13 @@ namespace tee
                 result.spark.stillKnocking = result.sparkMeasured.stillKnocking;
                 result.spark.fieldsKey = fieldsKey;
                 // its check set, measured now with it applied: what a later program is checked against
-                if (!cache.empty() && options_.verifiedReuse
-                    && !measureCheck(sim_, build, result.sparkMeasured.speeds, spark.predict, result.spark.check, error,
-                                     &cancel_))
-                    return false;
+                if (!cache.empty() && options_.verifiedReuse)
+                {
+                    planCheck(result.sparkMeasured.speeds);
+                    if (!measureCheck(sim_, build, result.sparkMeasured.speeds, spark.predict, result.spark.check, error,
+                                      &cancel_))
+                        return false;
+                }
                 if (!cancel_.load())
                     cacheWrite(cache, options_.cacheEntries, "spark", result.spark);
                 return true;
@@ -2143,10 +2191,13 @@ namespace tee
                     return false;
                 result.cam = capture(build, kCamFields, result.camMeasured.key);
                 result.cam.fieldsKey = fieldsKey;
-                if (!cache.empty() && options_.verifiedReuse
-                    && !measureCheck(sim_, build, result.camMeasured.speeds, spark.predict, result.cam.check, error,
-                                     &cancel_))
-                    return false;
+                if (!cache.empty() && options_.verifiedReuse)
+                {
+                    planCheck(result.camMeasured.speeds);
+                    if (!measureCheck(sim_, build, result.camMeasured.speeds, spark.predict, result.cam.check, error,
+                                      &cancel_))
+                        return false;
+                }
                 if (!cancel_.load())
                     cacheWrite(cache, options_.cacheEntries, "cam", result.cam);
                 return true;
