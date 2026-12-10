@@ -592,6 +592,11 @@ namespace tee::ui
         const Rect c = contentRect();
         if (!c.contains(p))
             return -1;
+        // The heading pinned at the top while scrolled is drawn over the rows under it: a point on it is the heading's
+        // (a press folds it, the pointer over it shows its help), never the row drawn under it (the lead's GO, 10 Dec).
+        Rect pin;
+        if (const int top = pinnedHeading(pin); top >= 0 && pin.contains(p))
+            return top;
         for (std::size_t i = 0; i < rows_.size(); ++i)
             if (onScreen(rows_[i].rect).contains(p))
                 return static_cast<int>(i);

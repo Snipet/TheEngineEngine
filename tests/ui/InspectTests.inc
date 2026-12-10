@@ -1318,3 +1318,38 @@
         }
         return 0;
     }
+
+    // A press on the pinned heading (J2, 10 Dec, the lead's GO): while the rows are scrolled, the heading of what is at
+    // the top is drawn pinned over the rows under it; a press there is the heading's (it folds), never the row drawn
+    // under it. rowAt answers pinnedHeading()'s row inside its rectangle. Fails (today's tree) at the CHECK_MSG on
+    // `folded`: the press lands on the field row under the pin.
+    TEST(testInspectPinned, "inspect.pinned")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows, { "engine", "boost", "exhaust" });
+        tee::ui::FieldInspector& col = *rig.col;
+        col.setPlace({ 20, 20, 340, 360 }, true);        // short: the rows scroll
+        rig.host.tick(5);
+        const funkgui::Rect content = col.contentRect();
+        for (int k = 0; k < 6; ++k)
+            rig.host.wheel(content.x + 20.0f, content.centreY(), -1.0f);
+        rig.host.tick(60);                               // the scroll settled
+        CHECK_MSG(col.scroll() > 40.0f, std::to_string(col.scroll()));
+        const funkgui::Rect view = col.viewRect();
+        CHECK_MSG(view.y > content.y + 4.0f, std::to_string(view.y - content.y));   // a heading is pinned
+        int pinned = -1;
+        for (std::size_t i = 0; i < col.rows().size(); ++i)
+            if (col.rows()[i].kind == tee::ui::FieldInspector::Row::Kind::heading && col.rows()[i].rect.y <= col.scroll() + 0.5f)
+                pinned = static_cast<int>(i);
+        CHECK(pinned >= 0);
+        if (pinned < 0)
+            return 0;
+        const std::size_t before = col.rows().size();
+        rig.host.click(content.x + 40.0f, (content.y + view.y) * 0.5f);
+        rig.host.tick(5);
+        bool folded = false;
+        for (const auto& r : col.rows())
+            folded = folded || (r.kind == tee::ui::FieldInspector::Row::Kind::heading && r.folded);
+        CHECK_MSG(folded && col.rows().size() < before && !col.typing(),
+                  std::to_string(col.rows().size()) + " of " + std::to_string(before) + " rows, typing " + std::to_string(col.typing()));
+        return 0;
+    }
