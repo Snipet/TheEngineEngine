@@ -153,6 +153,7 @@ namespace tee::ui
                 for (const char ch : w.text)
                     k.mix(static_cast<int>(ch));
             k.mix(static_cast<float>(peakOf(ctx_.dyno.predicted()))).mix(static_cast<float>(peakOf(ctx_.dyno.before())));
+            k.mix(static_cast<float>(redSeen_));
             if (!scopeTrail_.empty())
                 k.mix(scopeTrail_.back().x).mix(scopeTrail_.back().y);
             return k.h;
@@ -182,7 +183,7 @@ namespace tee::ui
 
         void step(float) override
         {
-            if (ctx_.doc.revision() != seenDoc_ || warnings() != warns_)
+            if (ctx_.doc.revision() != seenDoc_ || warnings() != warns_ || std::fabs(liveRedline() - redSeen_) > 1.0)
                 rebuild();
             // the boost's and the shaft's recent history (a point each time either moves)
             {
@@ -271,7 +272,8 @@ namespace tee::ui
         void rebuild()
         {
             seenDoc_ = ctx_.doc.revision();
-            build_ = resolveAir(ctx_.doc);
+            redSeen_ = liveRedline();
+            build_ = resolveAir(ctx_.doc, redSeen_);
             mirror_ = build_.hasMap() ? mapLines(build_.map) : MapLines{};
             lines_ = mapFromScope_ ? lines_ : mirror_;
             parts_.clear();
@@ -1016,9 +1018,12 @@ namespace tee::ui
                 return;
             }
             const Rect in = look::region(c, p, mapR_, b.turbos > 1 ? "COMPRESSOR MAP, TURBO 1'S" : "COMPRESSOR MAP");
-            if (mapFromScope_)   // the simulator's own map (else the same arithmetic, here, from the build's sizes)
-                c.text("FROM THE SIMULATOR", mapR_.right() - 12.0f - c.textWidth("FROM THE SIMULATOR", look::kCaps), mapR_.y + 9.0f,
-                       look::kCaps, p.dim);
+            {
+                // the simulator's own map, or U3's mirror of an older sizing rule (machine.fm's design point and the
+                // map's fit have moved past it): said in words, so a sketch is never read as the simulator's
+                const char* src = mapFromScope_ ? "FROM THE SIMULATOR" : "A SKETCH, NOT THE SIMULATOR'S";
+                c.text(src, mapR_.right() - 12.0f - c.textWidth(src, look::kCaps), mapR_.y + 9.0f, look::kCaps, p.dim);
+            }
             // the operating point's numbers in a column at the right; the plot takes the rest
             const float colW = kMapCol;
             const Rect plot{ in.x + 34.0f, in.y + 4.0f, in.w - 34.0f - colW - 30.0f, in.h - 30.0f };
@@ -1392,6 +1397,13 @@ namespace tee::ui
         std::uint64_t seenDoc_ = 0;
         std::vector<Warn> warns_;
         static constexpr float kWarnLine = 16.0f;
+        double redSeen_ = 0.0;   // the simulator's redline the build was resolved with (rpm; 0: none)
+        // tel.engine.redline (rad/s) in rpm, 0 when absent
+        double liveRedline() const
+        {
+            const double w = ctx_.live.get("engine.redline");
+            return std::isfinite(w) && w > 1.0 ? w * 9.5492966 : 0.0;
+        }
         static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
         std::vector<Point> trail_;
         std::vector<Point> history_;   // x: boost (Pa over the air outside), y: shaft speed (rad/s)

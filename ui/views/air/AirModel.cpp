@@ -201,7 +201,7 @@ namespace tee::ui::air
         return s;
     }
 
-    AirBuild resolveAir(const FieldDoc& doc)
+    AirBuild resolveAir(const FieldDoc& doc, double redline)
     {
         using P = AirPaths;
         using exhaust::fieldOr;
@@ -224,7 +224,14 @@ namespace tee::ui::air
             }
             b.displacement = vd;
         }
-        b.redRpm = kRedline[layout] + fieldOr(doc, P::redlineTrim, -1, 0.0);
+        // the redline as sim/engine.fm resolves it: the layout's, or a custom engine's stated one, with the trim; the
+        // simulator's own when the caller passes it (a diesel's and an unstated custom one's piston-speed limits)
+        {
+            const double stated = fieldOr(doc, "engine.custom", -1, 0.0) > 0.5 ? fieldOr(doc, "engine.redlineSpeed", -1, 0.0) : 0.0;
+            b.redRpm = (stated > 0.0 ? stated * 9.5492966 : kRedline[layout]) + fieldOr(doc, P::redlineTrim, -1, 0.0);
+            if (redline > 0.0 && std::isfinite(redline))
+                b.redRpm = redline;
+        }
         // the outside air: item 15 hands spec.env.pressure to every part, so the absolutes are over the stated air
         // (U1's sea-level hold, 26 Nov, left with it)
         b.ambientP = fieldOr(doc, P::ambientP, -1, 101325.0);

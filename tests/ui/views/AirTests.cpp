@@ -471,6 +471,22 @@ namespace
         return 0;
     }
 
+    // The redline AIR sizes its mirror by: the simulator's own (tel.engine.redline) when there is one, else engine.fm's
+    // rule (the layout's with the trim). Fails without the live redline read (the mirror stays at the layout's).
+    VIEW_TEST(testAirRedline, "air.redline")
+    {
+        AirRig rig("turbo4", 696, 574, 1.0f);
+        const air::AirBuild own = air::resolveAir(rig.doc);
+        const air::AirBuild told = air::resolveAir(rig.doc, 9000.0);
+        CHECK(std::fabs(told.redRpm - 9000.0) < 1e-9 && std::fabs(own.redRpm - 9000.0) > 1.0);
+        CHECK(told.map.rTip != own.map.rTip);   // the mirror's wheel follows the redline it is sized at
+        const std::uint64_t k = rig.ws->drawKey();
+        rig.demo.engine.set("engine.redline", 9000.0 / 9.5492966);
+        rig.host->tick(2);
+        CHECK(rig.ws->drawKey() != k);
+        return 0;
+    }
+
     VIEW_TEST(testAirScopeMap, "air.scopemap")
     {
         AirRig rig("turbo4", 696, 574, 2.0f);

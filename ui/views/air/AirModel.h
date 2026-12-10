@@ -120,7 +120,9 @@ namespace tee::ui::air
         std::string sentence() const;
     };
 
-    AirBuild resolveAir(const FieldDoc& doc);
+    // redline: the simulator's own (tel.engine.redline, rpm) when the caller has it; 0: worked out here as engine.fm
+    // does for the layout's and a custom engine's stated redlineSpeed (a diesel's piston-speed limit is not mirrored)
+    AirBuild resolveAir(const FieldDoc& doc, double redline = 0.0);
 
     // Where a runner of `length` (m) is tuned, derived (card E's relation, tests/sim/valvetrain/IntegratedTest.cpp test
     // 12's ring(): with the intake valve open the runner rings as a pipe loaded by the cylinder's volume, x tan x =
