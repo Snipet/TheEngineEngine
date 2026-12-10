@@ -190,3 +190,78 @@ rewritten, the hash fed the sources), with the line that fails, given in the pat
 The inspector's row reads `Build::source(path, out)` for the field it shows, and `Build::sourceNotes()` once per file
 opened. U1 needs nothing else from the host. The confidence's word is the closed list's, for U1 to style (a quiet
 badge for `published`, a warning tint for `estimate`: U1's call).
+
+## The patch (10 Dec, 22:30 UTC; accepted design, the lead's 21:56)
+
+**docs/handoffs/patches/c-sources.patch**, sha256 `ee7709e578a14d1bd5b0d667d5ce39aa0af9e3612de479c7b3c3d2b3648a4f10`.
+Two commits by `git format-patch`, on b0a4894e. It also applies on f6798e10 (`git apply --check`).
+- **faf0d6cd host:** `Build`'s sources, as designed above. It also carries the paragraphs for docs/formats.md and
+  docs/manual/build-files.md.
+- **bb1a2e0d tools:** `tee-validate --sources`, the content gate. It loads every .json under content/builds/ (one
+  that is no build is passed over and counted), prints each build's `sourceNotes()`, and exits 1 when any entry is
+  outside the list.
+  - Today it prints "306 builds (2 .json that are no build passed over), 0 carrying "sources", 0 with an entry outside
+    the list". So the shipped content passes it before and after.
+  - Its test is tests/host/ValidateToolTest.cpp, on the stand-in program.
+
+**For B, a patch of its own: docs/handoffs/patches/c-sources-shell-mark.patch**, sha256
+`c6b08f97482c4b4da4b03d00e47335c17c322906a7d7d2372b7536fb40d6c0d3`. One commit (ae992317), on bb1a2e0d. It applies on
+top of the two above.
+- shell/files' `BuildFile::Mark` gains `sources` (`Build::sourcesText()`), and `dirty()` compares it.
+- The reason: a tool's entry on a value already so moves no hash, yet the file has changed.
+- Test: tests/shell/BuildFilesTest.cpp, "shell: a field's source alone makes the build unsaved; its undo and a save
+  make it clean".
+- It is B's file and B's call. It lands after the host commit in the same window.
+
+**The tier on exactly the three commits** (faf0d6cd, bb1a2e0d, ae992317 on b0a4894e): `ctest -LE nightly -j8
+--timeout 900` in build-dev, alone on the box, Linux x64, dev preset. "100% tests passed, 0 tests failed out of 632".
+- The host commit alone gave "631" on faf0d6cd. The new tools case makes it 632.
+- Not in the run: the nightly label; the app-on tree; macOS and Windows.
+
+**The cases and their breaks**, each broken once by hand and then restored. Test names, and the lines that failed:
+- "a build's sources round-trip whole …": the entry parsed and rewritten (only source and confidence kept) fails
+  BuildTest.cpp:313. The same break fails :440 in "a source for no field …".
+- "a person's edit of a field removes its source …": the removal taken out of change() fails BuildTest.cpp:335 and
+  :350.
+- "a part's file carries its sections' sources …": the part filter in save dropped fails BuildTest.cpp:402, :403 and
+  :406.
+- "sources move no hash …": the hash fed the sources fails BuildTest.cpp:470 and :478.
+- "tee-validate --sources passes the shipped builds and fails a source outside the list": its exit forced to 0 fails
+  ValidateToolTest.cpp:57.
+- B's "shell: a field's source alone makes the build unsaved …": the Mark's comparison taken out fails
+  BuildFilesTest.cpp:134 and :141.
+
+**The null:** all 306 shipped builds under content/builds gave the same hash, knockLimitKey, intakeCamKey and save()
+bytes from the old program and the new one, on the same tree and sim. Two data files that are no build were refused
+alike by both. It was done with a scratch case, not committed: the old binary was built with host/ and BuildTest put
+back, then the outputs were compared with cmp.
+
+**The assistant** (A's, later): set_fields would call `setSource(path, {source, confidence})` after its sets, inside the
+gesture it opens (Tools.cpp:724). get_build would add `sources()` and `sourceNotes()` to its reply. Nothing in this
+patch touches assistant/.
+
+## For that window's list: the predictor at the top of the turbo four's curve (the lead's note, 21:56)
+
+This is from P's fit runs (docs/plan/spec-to-build.md, Part 2) on the shipped turbo-four-20-gdi.
+- **What P found:**
+  - The predicted curve's last point is at 6500 rpm, 190.8 kW. That is under the dyno's peak of 199 kW at 6663 rpm
+    (table P2), so the predicted peak power reads 4 % low and falls "at the curve's last point".
+  - The hunting flags at 1000 to 2100 and 5033 to 6500 rpm report "a mean over windows" with no size.
+  - Torque agrees within 0.5 N m.
+- **What I would do in a window:**
+  - **The top point.** The curve's top is the redline less `redlineMarginRpm` (300 rpm). That margin keeps the top
+    point off the limiter (the cam-bake cure, 26 Nov). But on a build whose peak lies within the margin, the curve ends
+    before the peak.
+    - Add one more point between the top and the redline, at the redline less 100 rpm. Keep it only when it is not
+      `limited` (the flag exists), and drop it otherwise.
+    - The ribbon's peak then reads the engine's own top, or says plainly that the last point stands under the limiter.
+    - The bakes keep their own speeds (they pass explicit ones), so no table or key moves.
+    - Test: the turbo four's predicted peak within 1 % of the stepped dyno's 6663 rpm row, or the extra point flagged
+      `limited` and dropped.
+  - **The hunting's size.** A hunting point (`boostHunting`) is a mean over windows, like a knock-limited one, which
+    already carries `retardMin` and `retardMax`.
+    - Give it `torqueMin` and `torqueMax`: the windows' least and most mean torque. Also `boostSpread`: the boost's
+      swing over those windows, in Pa.
+    - The interface and B's power figures can then show "190.8 kW ± x".
+    - The fields are new in PredictPoint and in its key's version, and no table moves.
+- B's power-figures patch (report item 5) reads the same curve, so both changes reach it.

@@ -1,0 +1,203 @@
+From 0bc5794924c76b25c68650727b0aa18a89f137a5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:19:15 +0000
+Subject: [PATCH] ui/kit: the rows' list node carries a help of its own in the
+ accessibility tree
+
+The lead's ruling, 10 Dec, on U5's 2fb9da60. Board gives an item's hover help to its first node where that node
+has none. The rows' first node is the "Fields" list, and FieldInspector::help() answers for the row hovered or
+focused. So the list read one row's sentence, which changed as the pointer and the focus moved. The list now says
+what it is (the card's says the part's fields), so Board's guard leaves it. Each row's sentence stays on its own
+node. FieldInspector is the only item whose help is per part: AskDialog and ChatSlot forward to a Widget with one
+setHelp sentence.
+
+inspect.listhelp: on today's tree it fails at InspectTests.inc:1299 (the list's help empty at rest), then at :1307
+on each hovered row (the row's own sentence) and :1317 on each focused row.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/CMakeLists.txt           |  2 +-
+ tests/ui/InspectTests.inc         | 41 +++++++++++++++++++++++++++++++
+ ui/kit/inspect/FieldInspector.cpp |  6 +++++
+ 3 files changed, 48 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index ab15ee93..c6d2c0cb 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections
++  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp
+   textfield.draft look.error page.array.narrow)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 61fc27fb..7beff941 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1277,3 +1277,44 @@
+         CHECK(one.col->filterRect().right() + 10.0f >= one.col->changedRect().x);
+         return 0;
+     }
++
++    // The list's own help in the accessibility tree (J2, 10 Dec, the lead's ruling on U5's 2fb9da60): Board gives an
++    // item's hover help to its first node where that node has none; the rows' first node is the list, and the rows'
++    // help() answers for the row hovered or focused, so the list read one row's sentence and changed as the pointer
++    // moved. The list now says what it is, the same whatever row is hovered or focused. Fails (today's tree) at the
++    // first CHECK_MSG inside the hover loop: the list's help is the hovered row's.
++    TEST(testInspectListHelp, "inspect.listhelp")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows);
++        tee::ui::FieldInspector& col = *rig.col;
++        const auto listHelp = [&]() {
++            for (const funkgui::A11yItem& it : rig.host.accessibility())
++                if (it.role == funkgui::a11yrole::list)
++                    return it.help;
++            return std::string("(no list node)");
++        };
++        rig.host.move(10.0f, 880.0f);                    // nothing hovered, nothing focused
++        rig.host.tick(2);
++        const std::string at = listHelp();
++        CHECK_MSG(!at.empty() && at != "(no list node)", at);
++        int seen = 0;
++        for (std::size_t i = 0; i < col.rows().size() && seen < 6; ++i)
++            if (col.rows()[i].kind == tee::ui::FieldInspector::Row::Kind::field)
++            {
++                const funkgui::Rect r = col.rowRect(static_cast<int>(i));
++                rig.host.move(r.x + 12.0f, r.centreY());
++                rig.host.tick(1);
++                CHECK_MSG(listHelp() == at, listHelp());
++                ++seen;
++            }
++        CHECK(seen >= 3);
++        rig.host.move(10.0f, 880.0f);
++        CHECK(col.focusFirst());
++        for (int k = 0; k < 4; ++k)
++        {
++            col.edit(tee::ui::EditCommand::rowDown, false);
++            rig.host.tick(1);
++            CHECK_MSG(listHelp() == at, listHelp());
++        }
++        return 0;
++    }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 2cacb221..0e6b671d 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -2048,6 +2048,12 @@ namespace tee::ui
+         list.bounds = bounds_;
+         list.title = card_ ? cardTitle_ : "Fields";
+         list.value = std::to_string(shownFields()) + " fields";
++        // The list's own help, whatever row is hovered or focused (Board gives an item's hover help to its first node
++        // where that node has none, and the rows' help() answers for one row: the lead's ruling, 10 Dec, on U5's
++        // 2fb9da60). Each row's own sentence stays on its own node.
++        list.help = card_ ? "The fields of the part chosen on the stage. A click on a value types it."
++                          : "Every field of this page, grouped under its headings. A click on a value types it; Cmd or Ctrl+F "
++                            "finds a field by name.";
+         out.push_back(list);
+         const Rect content = contentRect();
+         int k = 0;
+-- 
+2.43.0
+
+From 9f5205b301296e5d196197063a21156de51b774c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:20:44 +0000
+Subject: [PATCH] ui/kit: a press on the pinned heading is the heading's, not
+ the row drawn under it
+
+The lead's GO, 10 Dec, after U1's 0a62a51e (FieldInspector::pinnedHeading). While the rows are scrolled, the
+heading of what is at the top is drawn pinned over the rows under it, but rowAt answered the row under the pin. So a
+press there typed or focused a field the person could not see, the pointer showed that field's help, and the heading
+would not fold. rowAt now answers pinnedHeading()'s row inside its rectangle, which serves the press, the hover, the
+cursor and the double-click alike.
+
+inspect.pinned: on today's tree it fails at InspectTests.inc:1353: the press folds nothing (25 of 25 rows).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/CMakeLists.txt           |  2 +-
+ tests/ui/InspectTests.inc         | 35 +++++++++++++++++++++++++++++++
+ ui/kit/inspect/FieldInspector.cpp |  5 +++++
+ 3 files changed, 41 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index c6d2c0cb..046005e9 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp
++  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 7beff941..62c48bbf 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -1318,3 +1318,38 @@
+         }
+         return 0;
+     }
++
++    // A press on the pinned heading (J2, 10 Dec, the lead's GO): while the rows are scrolled, the heading of what is at
++    // the top is drawn pinned over the rows under it; a press there is the heading's (it folds), never the row drawn
++    // under it. rowAt answers pinnedHeading()'s row inside its rectangle. Fails (today's tree) at the CHECK_MSG on
++    // `folded`: the press lands on the field row under the pin.
++    TEST(testInspectPinned, "inspect.pinned")
++    {
++        InspectRig rig(tee::ui::FieldInspector::Style::rows, { "engine", "boost", "exhaust" });
++        tee::ui::FieldInspector& col = *rig.col;
++        col.setPlace({ 20, 20, 340, 360 }, true);        // short: the rows scroll
++        rig.host.tick(5);
++        const funkgui::Rect content = col.contentRect();
++        for (int k = 0; k < 6; ++k)
++            rig.host.wheel(content.x + 20.0f, content.centreY(), -1.0f);
++        rig.host.tick(60);                               // the scroll settled
++        CHECK_MSG(col.scroll() > 40.0f, std::to_string(col.scroll()));
++        const funkgui::Rect view = col.viewRect();
++        CHECK_MSG(view.y > content.y + 4.0f, std::to_string(view.y - content.y));   // a heading is pinned
++        int pinned = -1;
++        for (std::size_t i = 0; i < col.rows().size(); ++i)
++            if (col.rows()[i].kind == tee::ui::FieldInspector::Row::Kind::heading && col.rows()[i].rect.y <= col.scroll() + 0.5f)
++                pinned = static_cast<int>(i);
++        CHECK(pinned >= 0);
++        if (pinned < 0)
++            return 0;
++        const std::size_t before = col.rows().size();
++        rig.host.click(content.x + 40.0f, (content.y + view.y) * 0.5f);
++        rig.host.tick(5);
++        bool folded = false;
++        for (const auto& r : col.rows())
++            folded = folded || (r.kind == tee::ui::FieldInspector::Row::Kind::heading && r.folded);
++        CHECK_MSG(folded && col.rows().size() < before && !col.typing(),
++                  std::to_string(col.rows().size()) + " of " + std::to_string(before) + " rows, typing " + std::to_string(col.typing()));
++        return 0;
++    }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 0e6b671d..765c55d2 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -592,6 +592,11 @@ namespace tee::ui
+         const Rect c = contentRect();
+         if (!c.contains(p))
+             return -1;
++        // The heading pinned at the top while scrolled is drawn over the rows under it: a point on it is the heading's
++        // (a press folds it, the pointer over it shows its help), never the row drawn under it (the lead's GO, 10 Dec).
++        Rect pin;
++        if (const int top = pinnedHeading(pin); top >= 0 && pin.contains(p))
++            return top;
+         for (std::size_t i = 0; i < rows_.size(); ++i)
+             if (onScreen(rows_[i].rect).contains(p))
+                 return static_cast<int>(i);
+-- 
+2.43.0
+
