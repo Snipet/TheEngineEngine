@@ -53,7 +53,15 @@ plus this patch, frozen copies `/home/user/n15/all2` and `x45n`, one binary; bot
   run time (Rig.h:32, `TEE_SOURCE_DIR`). In my scratch tree I ran it on the ten + X-045 (x045-ten, 2fd2becf), then on the
   ten (item15-all2). **Both: all tests passed, 16268 assertions in 43 test cases.** The prediction (written 22:59: both
   pass with the same counts) held. The tier asserts nothing that the build-at-load moves;
-- one `tee-fuzz` run of each x038 finding, for the 10 mm floor (X's tool).
+- one `tee-fuzz` run of each x038 finding, for the 10 mm floor (X's tool): **done, 23:06 UTC.**
+  - The run: `tee-fuzz --build content/builds/combo/findings/x038-boost-tiny-{primary,tailpipe}.json --seed 298 --seconds 10`,
+    `TEE_SIM_DIR` to the frozen copies. tee-fuzz plays through `tee::test::Scenario`, which reads it
+    (host/test/Scenario.cpp:51).
+  - **On ten + X-045: both "seed 298: ok"** (1.27 and 1.15 x real time). On the ten alone: both ok as well.
+  - The prediction (written 23:05: clean on both) held. The floor holds them with the builder built at the load, so
+    X-038 stays retired;
+- left: the ten builds' `[.simhash]` rows named in the window's null as "moved by X-045, by ruling". The sixteen
+  are named above.
 
 ## 2. X-058: an automatic put into D at rest (v6-35-twin-turbo-pickup, the start window, 1 of 17)
 
