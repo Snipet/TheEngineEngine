@@ -83,6 +83,34 @@ TEST_CASE("item 15: every pAmb in the program holds the stated air, the schema w
     }
 }
 
+// A pressure written while the engine RUNS reaches every part at the next 16-sample step, with no configure (a
+// running engine's dialsMoved() is not read: a configure would redraw every cylinder's bias, engine.fm, so an
+// unchanged bias says none ran) and the engine still running
+TEST_CASE("item 15: a pressure written while running reaches every part within a block, no configure", "[core][engine][air]")
+{
+    Bench b("default");
+    b.start(0.5);
+    REQUIRE(b.field("ecu.state") == 2.0);
+    const double bias = b.field("cyl[0].bias");
+    b.write("spec.env.pressure", kThin);
+    b.play(2.0 * 512.0 / 48000.0);   // two blocks
+    std::vector<std::string> paths;
+    pAmbPaths(b.player().schema().fields(), "", paths);
+    int read = 0;
+    for (const std::string& p : paths)
+    {
+        if (p.rfind("two.", 0) == 0)
+            continue;   // (a four-stroke: the two-stroke's parts are never stepped)
+        ++read;
+        INFO(p << " = " << b.field(p));
+        CHECK(b.field(p) == kThin);
+    }
+    std::printf("item 15: written while running, two blocks on: %d fields named pAmb at %.0f Pa; state %g; cylinder 1's bias %.9g "
+                "against %.9g before\n", read, kThin, b.field("ecu.state"), b.field("cyl[0].bias"), bias);
+    CHECK(b.field("ecu.state") == 2.0);
+    CHECK(b.field("cyl[0].bias") == bias);
+}
+
 TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[core][engine][air]")
 {
     Bench b("engines/two-stroke-mx125");
