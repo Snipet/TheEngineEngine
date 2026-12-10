@@ -110,10 +110,12 @@ namespace tee::ui
                 {
                     before_ = lastRefined_;
                     before_.name = "before";
+                    before_.source = "predicted, before the last edit";
                 }
                 refinedFor_ = request_;
             }
             predicted_ = traceOf(curve, "predicted", predict_.options().fields);
+            predicted_.source = dynoPredictedSource(predicted_);
             predictedFor_ = requestedHash_;
             refined_ = curve.refined;
             if (refined_)
@@ -134,6 +136,7 @@ namespace tee::ui
                 if (!run.cancelled)
                 {
                     runs_.push_back(traceOf(run, runName_));
+                    runs_.back().source = runSource_;
                     if (!runStepped_)
                         runs_.back().settled = -1;   // a sweep: its walls are not said
                 }
@@ -160,20 +163,13 @@ namespace tee::ui
         }
         runStepped_ = !r.steps.empty();
         // r.gear: DynoPlan has no gear yet (card C); a chassis run is in the car's gear.
-        if (r.name.empty())
-        {
-            // what it measured (the owner's 5.1: a run is never "predicted"): a sweep's rate and range, or the steps'
-            const auto rpm = [](double w) { return std::to_string(std::lround(w * 30.0 / 3.14159265358979323846)); };
-            runName_ = "Run " + std::to_string(runs_.size() + 1) + ", measured: "
-                     + (r.steps.empty() ? "sweep " + rpm(r.rate) + " rpm/s, " + rpm(r.from) + " to " + rpm(r.to) + " rpm"
-                                        : "steps, " + rpm(r.steps.front()) + " to " + rpm(r.steps.back()) + " rpm");
-        }
-        else
-            runName_ = r.name;
+        runName_ = r.name.empty() ? "Run " + std::to_string(runs_.size() + 1) : r.name;
+        runSource_ = dynoMeasuredSource(r);   // what it measured, fixed: the name is the person's
         tee::DynoCurve cached;
         if (runner_->request(build_, p, cached))
         {
             runs_.push_back(traceOf(cached, runName_));
+            runs_.back().source = runSource_;
             if (!runStepped_)
                 runs_.back().settled = -1;
             running_ = false;

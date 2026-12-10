@@ -29,25 +29,6 @@ namespace tee::ui
 {
     namespace
     {
-        // A speed in whole rpm with a thousands comma ("6,500").
-        std::string rpmText(double radPerSecond)
-        {
-            const long r = std::lround(radPerSecond / chart::kRpm);
-            std::string n = std::to_string(r);
-            if (r >= 1000)
-                n.insert(n.size() - 3, ",");
-            return n;
-        }
-
-        // What a run measured, as its name says it (the owner's 5.1: every figure says its source): a sweep's rate and
-        // range, or the steps' range.
-        std::string measuredWords(const DynoRequest& r)
-        {
-            if (!r.steps.empty())
-                return "measured: steps, " + rpmText(r.steps.front()) + " to " + rpmText(r.steps.back()) + " rpm";
-            return "measured: sweep " + rpmText(r.rate) + " rpm/s, " + rpmText(r.from) + " to " + rpmText(r.to) + " rpm";
-        }
-
         using funkgui::Canvas;
         using funkgui::Col;
         using funkgui::Rect;
@@ -305,6 +286,7 @@ namespace tee::ui
         {
             return row >= -2 && row < static_cast<int>(rows_.size()) ? &trace(row) : nullptr;
         }
+        std::string sourceOfRow(int row) const { return rowSource(row); }
         // The words the cursor says of a curve at a speed (SI): its knock's and the program's doubt, at the point nearest
         // it when within six tenths of a step (else none).
         static void wordsNear(const DynoTrace& t, double si, std::string& knock, std::string& unsteady, std::string& ripple)
@@ -569,17 +551,33 @@ namespace tee::ui
             if (!any)
                 r.marked = DynoTrace{};
         }
+        // What made a row's curve (DynoTrace::source: fixed, never typed over): "measured: sweep ...", "predicted: ...".
+        std::string rowSource(int row) const { return trace(row).source; }
+        // `text` cut at a whole word with "..." to `room` (never mid-word or mid-number).
+        static std::string cutAtWord(Canvas& c, const std::string& text, const funkgui::TextStyle& font, float room)
+        {
+            if (c.textWidth(text.c_str(), font) <= room)
+                return text;
+            std::string t = text;
+            while (!t.empty())
+            {
+                const std::size_t sp = t.find_last_of(' ', t.size() - 1);   // a space: never inside "1,500"
+                if (sp == std::string::npos || sp == 0)
+                    break;
+                t = t.substr(0, sp);
+                while (!t.empty() && (t.back() == ' ' || t.back() == ','))
+                    t.pop_back();
+                if (c.textWidth((t + "...").c_str(), font) <= room)
+                    return t + "...";
+            }
+            return t.empty() ? std::string() : t + "...";
+        }
         std::string rowName(int row) const
         {
             // A change of fuel between the two curves: each named with its own.
             const bool fuels = !beforeFuel_.empty() && !predictedFuel_.empty() && beforeFuel_ != predictedFuel_;
             if (row == -2)
-            {
-                // the one source for a build's power (the owner's 5.1), with its range: steady, warm, to its top speed
-                const DynoTrace& t = ctx_.dyno.predicted();
-                const std::string to = t.speed.empty() ? std::string() : ", to " + rpmText(t.speed.back()) + " rpm";
-                return "Predicted" + (fuels ? ", " + predictedFuel_ : std::string()) + to;
-            }
+                return fuels ? "Predicted, " + predictedFuel_ : std::string("Predicted");
             if (row == -1)
                 return fuels ? "Before, " + beforeFuel_ : std::string("Before last edit");
             return row >= 0 && row < static_cast<int>(rows_.size()) ? rows_[static_cast<std::size_t>(row)].name : "-";
@@ -648,7 +646,8 @@ namespace tee::ui
             r.name = std::string(plan_.chassis ? "Chassis " : "Engine ") + std::to_string(rows_.size() + 1);
             if (const std::string f = fuelName(); !f.empty())
                 r.name += ", " + f;   // a run held per fuel: the grade it ran on in its name
-            r.name += ", " + measuredWords(r);   // what it measured, last: a narrow list clips it before the fuel
+            // (what it measured is the trace's source, filled from this request: never in the name, which is the
+            // person's to rename)
             runTime_ = 0.0f;
             // the limiter the build has now, kept with the run (a later edit does not move a run's marks)
             const engine::RevLimit lim = engine::revLimitOf(ctx_.doc);
@@ -665,7 +664,9 @@ namespace tee::ui
         std::string csvOf(const DynoTrace& t) const
         {
             // A run says whether its exhaust walls were settled (docs/formats.md): a line before the header when known.
-            std::string out = *t.wallsWord() != '\0' ? std::string("# exhaust ") + t.wallsWord() + "\n" : std::string();
+            // and what made it, so a file kept away from the app still says it ("# source: measured: sweep ...")
+            std::string out = !t.source.empty() ? "# source: " + t.source + "\n" : std::string();
+            out += *t.wallsWord() != '\0' ? std::string("# exhaust ") + t.wallsWord() + "\n" : std::string();
             out += "speed_rad_s,rpm,torque_N_m,power_kW";
             for (const std::string& f : t.fields)
                 out += "," + f;
@@ -799,9 +800,20 @@ namespace tee::ui
             block("PEAK TORQUE", tq.value, Quantity::torque, tq.speed);
             const std::string whose = upper(rowName(lead));
             const Stroke s = strokeOf(p, lead);
-            const float ww = c.textWidth(whose.c_str(), look::kCaps);
+            float ww = c.textWidth(whose.c_str(), look::kCaps);
             c.text(whose.c_str(), x - ww, header_.y + 2.0f, look::kCaps, p.label);
             chart::sample(c, x - ww, x, header_.y + 22.0f, kTorqueW, s.ink, s.dash);
+            // what made it, whole, under its name where the header has room for it beside the title (the owner's 5.1)
+            if (const std::string src = rowSource(lead); !src.empty())
+            {
+                const float sw = c.textWidth(src.c_str(), look::kUnit);
+                const float title = c.textWidth("TORQUE AND POWER AT THE CRANK", look::kTitle);
+                if (x - std::max(ww, sw) - 20.0f - header_.x >= title)
+                {
+                    c.text(src.c_str(), x - sw, header_.y + 28.0f, look::kUnit, p.dim);
+                    ww = std::max(ww, sw);
+                }
+            }
             // The title and a sentence in what is left at the left (the sentence only where it fits whole).
             const float room = x - ww - 20.0f - header_.x;
             const Canvas::ClipScope clip(c, { header_.x, header_.y - 4.0f, std::max(0.0f, room), header_.h + 8.0f });
@@ -1353,6 +1365,7 @@ namespace tee::ui
             look::region(c, p, runsBox_, "CURVES AND RUNS");
             const std::vector<RowHit> hits = rowLayout();
             int listedRuns = 0;
+            std::string sourceUnder;   // the selected row's source, when its row had no room for it
             for (const RowHit& h : hits)
             {
                 const int row = h.row;
@@ -1382,10 +1395,8 @@ namespace tee::ui
                            !shown ? p.dim : t.settled == 0 ? p.warning : p.label, funkgui::Align::right);
                     nameRoom -= ww + 8.0f;
                 }
-                {
-                    const Canvas::ClipScope clip(c, { r.x + 66.0f, r.y, std::max(0.0f, nameRoom), r.h });
-                    c.text(rowName(row).c_str(), r.x + 66.0f, r.y + 1.0f, look::kBody, shown ? p.value : p.dim);
-                }
+                c.text(cutAtWord(c, rowName(row), look::kBody, std::max(0.0f, nameRoom)).c_str(), r.x + 66.0f, r.y + 1.0f,
+                       look::kBody, shown ? p.value : p.dim);
                 std::string sub;
                 if (t.empty())
                     sub = row == -1 ? "none yet: edit the build" : row == -2 ? "being made" : "no points";
@@ -1395,11 +1406,53 @@ namespace tee::ui
                     sub = ctx_.units.format(Quantity::torque, tq.value) + "   " + ctx_.units.format(Quantity::power, pw.value);
                 }
                 c.text(sub.c_str(), r.x + 66.0f, r.y + 14.0f, look::kUnit, shown ? p.label : p.dim);
+                // what made it, after the peaks in dim words where it fits whole; else said under the list for the
+                // selected row
+                if (const std::string src = rowSource(row); !src.empty())
+                {
+                    const float at = r.x + 66.0f + c.textWidth(sub.c_str(), look::kUnit) + 12.0f;
+                    if (at + c.textWidth(src.c_str(), look::kUnit) <= r.right() - 6.0f)
+                        c.text(src.c_str(), at, r.y + 14.0f, look::kUnit, p.dim);
+                    else if (row == selected_)
+                        sourceUnder = src;
+                }
             }
             const int older = static_cast<int>(rows_.size()) - listedRuns;
+            float olderW = 0.0f;
             if (older > 0)
-                c.text((std::to_string(older) + " older runs not listed").c_str(), rowsArea_.right(), rowsArea_.bottom() - 10.0f,
-                       look::kUnit, p.dim, funkgui::Align::right);
+            {
+                const std::string ol = std::to_string(older) + " older runs not listed";
+                olderW = c.textWidth(ol.c_str(), look::kUnit) + 10.0f;
+                c.text(ol.c_str(), rowsArea_.right(), rowsArea_.bottom() - 10.0f, look::kUnit, p.dim, funkgui::Align::right);
+            }
+            // the selected row's source, whole, when its row had no room for it (a narrow list): on two lines at the
+            // list's foot where the rows leave them free, else one line cut at a word
+            if (!sourceUnder.empty())
+            {
+                const float room = rowsArea_.w - olderW;
+                std::vector<std::string> lines(1);
+                std::size_t at = 0;
+                while (at < sourceUnder.size())
+                {
+                    const std::size_t sp = sourceUnder.find(' ', at);
+                    const std::string word = sourceUnder.substr(at, sp == std::string::npos ? std::string::npos : sp - at);
+                    const std::string tried = lines.back().empty() ? word : lines.back() + " " + word;
+                    if (lines.back().empty() || c.textWidth(tried.c_str(), look::kUnit) <= room)
+                        lines.back() = tried;
+                    else
+                        lines.push_back(word);
+                    at = sp == std::string::npos ? sourceUnder.size() : sp + 1;
+                }
+                const float lastRow = hits.empty() ? rowsArea_.y : hits.back().rect.bottom();
+                if (lines.size() == 2 && lastRow + 4.0f <= rowsArea_.bottom() - 24.0f)
+                {
+                    c.text(lines[0].c_str(), rowsArea_.x, rowsArea_.bottom() - 22.0f, look::kUnit, p.label);
+                    c.text(lines[1].c_str(), rowsArea_.x, rowsArea_.bottom() - 10.0f, look::kUnit, p.label);
+                }
+                else
+                    c.text(cutAtWord(c, sourceUnder, look::kUnit, room).c_str(), rowsArea_.x, rowsArea_.bottom() - 10.0f,
+                           look::kUnit, p.label);
+            }
         }
 
         void drawPlan(Canvas& c, const look::Palette& p) const
@@ -1514,6 +1567,11 @@ namespace tee::ui
     {
         auto* d = dynamic_cast<DynoWorkspace*>(&w);
         return d != nullptr ? d->traceOfRow(row) : nullptr;
+    }
+    std::string dynoRowSource(Workspace& w, int row)
+    {
+        auto* d = dynamic_cast<DynoWorkspace*>(&w);
+        return d != nullptr ? d->sourceOfRow(row) : std::string();
     }
     bool dynoReadoutClipped(Workspace& w)
     {
