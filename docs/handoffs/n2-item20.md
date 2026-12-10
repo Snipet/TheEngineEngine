@@ -72,10 +72,14 @@ pedal, 1 s off, a hash of both channels' every sample and the engine's speed; `T
 - I chose the 4 s warm-up after a first protocol (8 s) gave `main` 0.950, which does not discriminate. A 2 s warm-up
   gave 0.728 / 0.799 / 0.834, all failing.
 
+## The whole default tier on the scratch tree (10 Dec 23:05-23:20 UTC)
+
+- **621 of 622**, ref null tests included. Predicted: all but the bake's staleness.
+- The one red is host.sim.bakes: the shipped V12's baked tables are not current by the sim's source hash
+  (tests/host/EngineTest.cpp:1043, `knockLimitCurrent`). Every sim/ change does this until the bake; it is not
+  item 20's.
+
 ## Not run
 
-- The whole default tier on the scratch tree.
-- The ref null tests on it (the hash above covers every shipped build's sound, but not the null's presets against
-  the reference).
 - calibration.boost's groups' time with the new case: it ran 2 s + 2 s + 4 s of engine time; the warn group was about
   11-14 s before it.
