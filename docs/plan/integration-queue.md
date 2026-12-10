@@ -3093,6 +3093,75 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec, 23:55 UTC (the lead, by `date -u`). THE STOP. The owner at 23:31: "Can we try to wrap things up at a good
+stopping point around 7:30?" (00:30 UTC). NOTHING IS FROZEN; the 23:28 entry's window did NOT open.**
+
+- **Why the window did not open:** the integrator's push of the twelve was refused by its session's permission check
+  (23:28). Nobody carried the commits around the refusal (the lead did not either); then the owner asked to wrap up,
+  and a sim push would have left the branch red on the bake's key with a bake, three platforms and a soak still to
+  come. The twelve are verified and wait as two files (7f3eeb74..., e48796f8...; tree a8a64c0a on 0a62a51e). **The
+  next window needs the owner to allow the integrator's push in the integrator's own session.**
+- **`main`** = 0a62a51e; its own run 48665940227 is green on all three (macOS 23:33:45). **Code on the tip beyond it
+  (ui/ and tests/ui only; sim, host, tools and .github trees are `main`'s, so no soak is owed; the steward reads it
+  the same):** fd8b532c, 1933c6f1, a650f04f, b46e9922, 4116c7e8, 0258fa47, 639db02f, 1b2a9460, 89b2d6a1, ec02aafe.
+  The last code push of the night is ec02aafe (23:31); its run 48673212842 had all three in progress at 23:52. Green
+  on three -> the lead fast-forwards `main` to ec02aafe; otherwise `main` stays and the next session reads the run.
+  NO code push tonight after it.
+- **THE NEXT SESSION, in order:**
+  1. `main` <- ec02aafe if its run is green and it has not moved.
+  2. UI code with the lead's GO, each its owner's push, before any window: J2's absent answers (`j2-absent-a11y.patch`
+     4de56a6a...; lead: 0 of 77, break caught at InspectTests.inc:990; J2's tier on the tip 634 of 634); U5's DRIVE
+     smoke (`u5-drive-smoke.patch`, refreshed 1fcd41b4...; lead: 0 of 177, break caught at FxTests.cpp:134, :137);
+     U2's third TUNE commit (`u2-tunebake.patch` 6a4bac89...; lead: `build.tune.bakeswitch` ok, 0 of 176, break caught
+     at TuneRowsTests.cpp:708; the bake's own path through the host is covered by no case, said).
+  3. **Item 15's window** exactly as the 23:28 entry: the integrator's twelve -> U3's two (U3 checks them on the
+     twelve first) -> P's bake with `[soak]` (P: about 40 min from FROZEN to the push, 55 with a tier before; every key
+     moves, no value moves) -> three platforms + the soak -> `main`. New measures on the eleven: Q, identical to the
+     bit at 101325 on 8 pairs and all 99 build files, both orders, X-085 12 of 12; N3, IMEP per gram of trapped air at
+     80 kPa against sea level: the V8 -6.4 % -> -1.7 %, the superbike -7.4 % -> -2.8 % (the rest is the air box,
+     stage 2).
+  4. **The sources window (host + tools, `[soak]`):** C's `c-sources.patch` (b717406e..., four commits: F1, F2, G1
+     to G3 mended, X's nine cases in) + B's `c-sources-shell-mark.patch` (d8c1597f...). **The lead's own run on the
+     tip 1b2a9460: whole tier 654 of 654; break (setSources' refusal of a "spec." path taken out) fails
+     XSourcesProbeTest.cpp:92, 1 of 88.** GO for the window. To consider then: one window for item 15 and the sources
+     together (one soak instead of two) against two windows (the bake's "no value moves" check stays clean): the
+     lead's lean is two. After it, each needing the lead's run: `c-dyno-limited.patch` (c368fa5a...; ui.build red on
+     U4's DynoLimiterTests.cpp:62 and :75, which U4 restates in the same push), `c-predict-top.patch` (ba02d4e7...),
+     `c-dyno-shaft.patch` (6b799f57...), Q's 48 kHz (not started), then B's power-source patch (a third version owed:
+     U4's limiter landed under its commits 6 and 8) and B's bake-clean.
+  5. **Card A's 0.2.6:** `a-wait-notes-words.patch` is SIX commits (43aacc4d...): cases for R's findings 1 to 4 and
+     the six mutants, X's case passes on it. Owed before its code push: R's read of the sixth, the whole default tier,
+     the twenty X-086 runs (1 of 20 done). 0.2.7 is local to A, never built.
+  6. **The next sim window:** G's item 17 (`g-item17-x060.patch`), then stage 2 (`g-item15-stage2.patch` +
+     `t-item15-stage2.patch` a5274227...; T's chain: `[air]` 0 of 10 fail, two-stroke 0 of 22), N1's (i) and (ii)
+     (fc0da041...) with G's (iii) (`g-n1-mend-iii.patch`), item 19 + (B) (`k-item19.patch` 5c335ba9..., tree b95b7c94),
+     item 20, M's DI fuel-cut; content beside it: item 21, the V4 redlines, the Pops values.
+- **Ruled since 23:28:**
+  - Stage 2 (G's flag): no exception from commit 10's claim and no move to the 16-sample step: a Duct recomputes z,
+    rho and nu when the pressure it is handed differs from the one it holds (an event on a write); commit 10's case
+    reads one of them after a running write. If that is not safe outside a configure, G says what breaks.
+  - Item 19 + (B): the list is D's whole FOLLOW column (designSpeed, applyMachine, vt and mech in: null on every
+    shipped build); the gearing on redRef with the shift points and launch capped (the marine V12's final drive
+    3.619608 kept; 2.897007 without). `k-item19-mend-hunks.diff`: engine.fm, car.fm, vehicle.fm and the rig are the
+    integrator's to read, combustion.fm's two lines N1's.
+  - Item 21 (D2): the diesels' free top falling 12.8 / 29.0 / 17.0 rpm with the hold is ACCEPTED as measured (the
+    governor's droop against the lower rated fuel); no `highIdle` per build and no fuel past rated without a source.
+  - Item 10: N1's (b) floor 0 for petrol and (c) freeze k while the torque path is open and 0.2 s after: into the
+    steward's item 10 file, not built.
+- **Open, by name:** the economy four at 70 kPa with stage 2 reads 0.626 against 0.69 (G, N1); the V8's +10 K at IVC
+  at 70 kPa and the superbike's last 2.8 % (N3); G's (iii) 6 % over N1's 5.1 kJ; the 65 Maps builds that state Pops
+  0.1 with no overrun fuel (P, content); X's find in host/: an unknown field whose name has "." or "[" is dropped
+  silently (Build.cpp:843, :846; C's); X's shift-once judge mend (`x-shift-once-x072.patch` bf63774c...) and its
+  17-copy re-count; U4's cursor card cutting letters (after B's revision); neither glow nor smoke seen on a real GPU.
+- **For the owner:** (1) allow the integrator's push, in its session, when the next window opens; (2) the
+  screen-reader route (AccessKit, our own macOS code, or later: the lead's recommendation is later); (3) headroom for
+  bangs on the five loud builds (L's page; recommendation: keep today's); (4) card A's 0.2.7 lets Claude press DYNO's
+  Start run and Stop: say if that is not wanted.
+- **Sessions:** every burst session sent its lines and is idle; only the steward reads run 48673212842 until 00:30.
+  The ten-session ceiling is back from 00:00 UTC and nothing is running against it.
+- **Corrections (the lead's):** the 23:28 entry says the window "IS OPEN": it never opened (see above). Message
+  stamps at 23:33 to 23:35 ran one to two minutes ahead of the clock again.
+
 **10 Dec, 23:28 UTC (the lead, by `date -u`). ITEM 15's SIM WINDOW IS OPEN; `sim/` is FROZEN from the integrator's
 push of the TWELVE; after P's bake push (`[soak]`) the branch takes NO code push until `main` has moved (docs-only
 pushes are fine).**
