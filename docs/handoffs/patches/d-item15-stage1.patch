@@ -1,7 +1,7 @@
 From e0bdea27519d285c5e1b35b7e96dab0aa0340c65 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 13:53:46 +0000
-Subject: [PATCH 1/2] item 15 stage 1 (local, not for push): the outside's
+Subject: [PATCH 1/4] item 15 stage 1 (local, not for push): the outside's
  pressure to the sites that add it to a gauge pressure or are it; guard 0 ->
  101325
 
@@ -605,7 +605,7 @@ index 41f6e717..0f9baae7 100644
 From b30e6174cfab77fe94e529f6f5911f32445aba05 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 20:56:35 +0000
-Subject: [PATCH 2/2] tests/core: item 15's case (every part handed the stated
+Subject: [PATCH 2/4] tests/core: item 15's case (every part handed the stated
  air, each failing by name when handed 0) and two probes ([.item15start],
  [.x045load])
 
@@ -719,6 +719,297 @@ index 35af497e..971770fa 100644
 +                    build, b.field("exh.model"), b.field("spec.exhaust.model"), b.field("spec.boost.model"), b.tel("exhaust.model"));
 +    }
 +}
+-- 
+2.43.0
+
+
+From f755e65a46e959fa11ecce8c92c72c448e07c68e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:03:33 +0000
+Subject: [PATCH 3/4] scripts: lint rule 12, the literal 101325 under sim/ only
+ where lint-air.allow names it with its reason (item 15)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ scripts/lint-air.allow | 82 ++++++++++++++++++++++++++++++++++++++++++
+ scripts/lint-air.py    | 43 ++++++++++++++++++++++
+ scripts/lint.sh        | 11 ++++++
+ 3 files changed, 136 insertions(+)
+ create mode 100644 scripts/lint-air.allow
+ create mode 100644 scripts/lint-air.py
+
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+new file mode 100644
+index 00000000..927fea94
+--- /dev/null
++++ b/scripts/lint-air.allow
+@@ -0,0 +1,82 @@
++# scripts/lint-air.allow: where the literal 101325 may stand under sim/ outside sim/ref/ (scripts/lint-air.py, rule 12 of
++# scripts/lint.sh; item 15, 10 Dec). A file, a tab, the line's text trimmed; a line may repeat (each occurrence counted).
++# A new line is a failure: take the outside (outside(), spec.env.pressure in Engine) or add it here under its reason.
++
++# Each part's guard: outside() reads the reference's 101325 only while pAmb is 0, never handed (a rig that builds the part alone)
++sim/combustion/heavy.fm	// builds this part alone), reads as the reference's 101325
++sim/combustion/heavy.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/core/cylinder.fm	// builds this part alone), reads as the reference's 101325
++sim/core/cylinder.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/core/twostroke/twostroke.fm	const float rhoAir = (pAirSeen > 0.0f ? pAirSeen : 101325.0f) / (287.0f * tAir);
++sim/core/wallheat.fm	// builds this part alone), reads as the reference's 101325
++sim/core/wallheat.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/ecu/ecu.fm	// builds this part alone), reads as the reference's 101325
++sim/ecu/ecu.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/exhaust/duct.fm	// builds this part alone), reads as the reference's 101325
++sim/exhaust/duct.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/exhaust/exhaust.fm	// builds this part alone), reads as the reference's 101325
++sim/exhaust/exhaust.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/exhaust/slots.fm	// builds this part alone), reads as the reference's 101325
++sim/exhaust/slots.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/intake/intake.fm	// builds this part alone), reads as the reference's 101325
++sim/intake/intake.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/vehicle/truckair.fm	// builds this part alone), reads as the reference's 101325
++sim/vehicle/truckair.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++
++# Words: comments, the Spec's default and its help text
++sim/boost/machine.fm	float telFlow[BOOST_TURBOS];    // its corrected flow, kg/s at 101325 Pa and 293.15 K
++sim/boost/machine.fm	// The map's lines for a view, at the standard inlet (101325 Pa, 293.15 K): speed lines from tip Mach 0.4 to
++sim/engine.fm	// The outside air's pressure to every part that reads it (item 15: spec.env.pressure, the reference's 101325 at its
++sim/exhaust/duct.fm	//   d.steep = 0.87 / 101325               (once) the pipe steepens its outgoing waves
++sim/exhaust/exhaust.fm	// (the backflow's mass as the cylinder reckons it: at the port's pressure now, 101325 + 2 a + z q, and the
++sim/spec/env.fm	// asked by card I, added by the integrator: the air's pressure (the reference's 101325 Pa), the road's surface under
++sim/spec/env.fm	float pressure [[fminus::range(50000, 110000)]] [[fminus::default(101325)]] [[ui::label("Air pressure")]]
++sim/spec/scope.fm	// inlet: 101325 Pa, 293.15 K): 8 speed lines (corrected flow kg/s against pressure ratio, 16 points each from the
++sim/spec/telemetry.fm	float tsCrankcase [[ui::label("Crankcase")]] [[ui::quantity("pressure")]] [[ui::help("Two-stroke: cylinder 1's, absolute; the air's pressure (101325 Pa) on a four-stroke")]];
++sim/spec/telemetry.fm	[[ui::help("Through the compressor, at 101325 Pa and 293.15 K")]] [4];
++
++# A reference (G's (b), d-air-pressure-design.md section 1): the steepening's coefficient 0.87 / 101325 stays, the pair cancels
++sim/exhaust/exhaust.fm	prim[i].steep = 0.87f / 101325.0f;
++sim/exhaust/exhaust.fm	sec[k].steep = 0.87f / 101325.0f;
++sim/exhaust/exhaust.fm	pipe[k].steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	q->steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	mp->steep = 0.87f / 101325.0f;
++
++# Stage 2 (G's (a)): the pipes' impedance, density and viscosity, the steepening's absolute pressure, the valve's gk, the muffler's rho rescale: to take the outside with every Duct
++sim/exhaust/duct.fm	const float nu = mu / (101325.0f / (287.0f * t));
++sim/exhaust/duct.fm	z = 1.4f * 101325.0f / (c * a);            // rho c = gamma p / c
++sim/exhaust/duct.fm	rho = 1.35f * 101325.0f / (c * c);
++sim/exhaust/duct.fm	const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(101325.0f + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
++sim/exhaust/duct.fm	const float gk = 0.59f * z / (1.4f * 101325.0f);             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
++sim/exhaust/slots.fm	kap = lossKap(kO, mp->rho * pB / 101325.0f, f * aPipe) * (2.0f / (t * t));
++
++# Boost model 0's absolute boost (N2's null): stays
++sim/boost/boost.fm	return model == 1 ? mach.pressure() : 101325.0f + 100000.0f * boost;
++
++# The compressor's standard inlet (corrected flow and the map's view, 101325 Pa and 293.15 K by definition), and the machine's setup before applyMachine hands it the outside
++sim/boost/machine.fm	pOut = 101325.0f;
++sim/boost/machine.fm	telFlow[t] = comp[t].mdot * sqrtf(comp[t].t1 / 293.15f) / (comp[t].p1 / 101325.0f);
++sim/boost/machine.fm	c.speed(w, 101325.0f, 293.15f);
++
++# References and calibrations: the reference combustion's load axis (pPlenum over 1 atm), the knock table's index, Wolfer's delay in atmospheres, the ECU model 1's load reference, the flame speed's p0 (Metghalchi and Keck)
++sim/combustion/combustion.fm	float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
++sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
++sim/combustion/combustion.fm	const float adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
++sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
++sim/combustion/combustion.fm	const float pc = cy->p * expf(1.35f * lr) / 101325.0f;
++sim/combustion/combustion.fm	const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
++sim/combustion/combustion.fm	const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f);
++sim/combustion/combustion.fm	const float burnBase = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 2.5f * dx) * burnK * bySpeed
++sim/combustion/combustion.fm	adv -= fmaxf(ecu->spec->maps.knockLimit.at(rpm * 0.10471976f, pPlenum / 101325.0f), 0.0f);
++sim/combustion/combustion.fm	adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
++sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
++sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
++sim/combustion/knock.fm	return octaneK * knockRead(kKnockPow, 512, p * (2.0f / 101325.0f)) * knockRead(kKnockArr, 256, (t - 250.0f) * 0.2f);
++sim/ecu/ecu1.fm	const float loadRef = in->manifold / 101325.0f;          // the reference's formulas go by 1 atm
++sim/exhaust/slots.fm	const float sl = sl0 * expf(al * logf(tu / 298.0f)) * expf(be * logf(p / 101325.0f)) * fmaxf(1.0f - 2.1f * xb, 0.0f);
++
++# A calibration (D2 to confirm): a mechanical pump's full fuel, set at 101325 plus its boost
++sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
+diff --git a/scripts/lint-air.py b/scripts/lint-air.py
+new file mode 100644
+index 00000000..47890ef5
+--- /dev/null
++++ b/scripts/lint-air.py
+@@ -0,0 +1,43 @@
++#!/usr/bin/env python3
++"""scripts/lint-air.py: rule 12 of scripts/lint.sh (item 15). The literal 101325 (the reference's outside air, Pa)
++under sim/ outside sim/ref/ only where scripts/lint-air.allow names it: a file and the line's own text (trimmed),
++each under its reason. Since item 15 every reader of the outside's pressure takes it from the Spec
++(spec.env.pressure, handed by Engine::airToParts into each part's outside()); a 101325 pasted back makes that part
++read a fixed air again, and nothing at the default can see it. A line not in the list fails, by file and line. The
++list is also stage 2's worklist (the sites marked "stage 2")."""
++import collections, subprocess, sys
++
++def allowed(path):
++    out = collections.Counter()
++    for raw in open(path, encoding="utf-8"):
++        if raw.startswith("#") or not raw.strip():
++            continue
++        f, sep, text = raw.rstrip("\n").partition("\t")
++        if not sep:
++            sys.exit("lint-air: a line of %s without a tab: %r" % (path, raw))
++        out[(f, text.strip())] += 1
++    return out
++
++def found():
++    r = subprocess.run(["git", "grep", "-n", "101325", "--", "sim/*", ":!sim/ref/*"], capture_output=True, text=True)
++    out = []
++    for line in r.stdout.splitlines():
++        f, _, rest = line.partition(":")
++        n, _, text = rest.partition(":")
++        out.append((f, int(n), text.strip()))
++    return out
++
++def main():
++    allow = allowed(sys.argv[1] if len(sys.argv) > 1 else "scripts/lint-air.allow")
++    seen = collections.Counter()
++    bad = 0
++    for f, n, text in found():
++        seen[(f, text)] += 1
++        if seen[(f, text)] > allow[(f, text)]:
++            print("%s:%d: the literal 101325 where the outside's pressure is meant: outside() (or spec.env.pressure in "
++                  "Engine), or name it in scripts/lint-air.allow with its reason" % (f, n))
++            bad += 1
++    return 1 if bad else 0
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/lint.sh b/scripts/lint.sh
+index 59587341..0de83194 100755
+--- a/scripts/lint.sh
++++ b/scripts/lint.sh
+@@ -42,6 +42,10 @@
+ #      until 2026-11-24 the rigs ran 62 archetypes without their own idle and limiter so. Since C's one strict loader
+ #      (127c350) a field the program lacks is an error by default, and `warnings` holds only values out of their range:
+ #      a note, unless the call passes strict = false (the field is then kept and only `warnings` says so): a failure.
++#  12. the literal 101325 (the reference's outside air, Pa) under sim/ outside sim/ref/ only where
++#      scripts/lint-air.allow names it, with its reason (scripts/lint-air.py; item 15, 10 Dec): every reader of the
++#      outside's pressure takes it from the Spec through its part's outside(), and a 101325 pasted back reads a fixed
++#      air that nothing at the default can see. The list is also stage 2's worklist.
+ #
+ # Our files are the ones git knows (the dependencies are not in the checkout).
+ set -euo pipefail
+@@ -193,6 +197,13 @@ if command -v python3 > /dev/null; then
+   [ "$n" = 0 ] || echo "lint: note: $n known places use a float as an index unclamped (scripts/lint-index.allow): their owners have them"
+ fi
+ 
++# ---- 12. the outside's pressure from the Spec, not the literal ------------------------------------------------------
++if command -v python3 > /dev/null; then
++  if ! out=$(python3 scripts/lint-air.py 2>&1); then
++    while IFS= read -r l; do [ -n "$l" ] && say "$l"; done <<< "$out"
++  fi
++fi
++
+ # ---- 7. telemetry in range from the first block ----------------------------------------------------------------------
+ if [ "${TEE_LINT_TELEMETRY:-1}" != 0 ]; then
+   combo=$(ls -t build-*/bin/tee-tests-combo build-*/bin/tee-tests-combo.exe 2>/dev/null | head -1 || true)
+-- 
+2.43.0
+
+
+From 074f15e31fe0fd9a6c18db9d57fd9f128d42d6b6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:14:47 +0000
+Subject: [PATCH 4/4] tests/core: item 15's probes: [.item15crank] (a diesel
+ cranking at two pressures), [.item15rest] (what a stopped engine holds),
+ [.simhash] over the parts too (TEE_SIMHASH_PARTS)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/core/EngineExplore.cpp | 54 +++++++++++++++++---------------
+ 1 file changed, 29 insertions(+), 25 deletions(-)
+
+diff --git a/tests/sim/core/EngineExplore.cpp b/tests/sim/core/EngineExplore.cpp
+index 971770fa..4166217d 100644
+--- a/tests/sim/core/EngineExplore.cpp
++++ b/tests/sim/core/EngineExplore.cpp
+@@ -1155,7 +1155,10 @@ TEST_CASE("Item 15: every shipped build's sound and speed, hashed", "[.simhash]"
+         if (!e.is_regular_file() || e.path().extension() != ".json")
+             continue;
+         const std::string rel = std::filesystem::relative(e.path(), root).replace_extension("").generic_string();
+-        if (rel.rfind("parts/", 0) == 0)
++        if (rel.rfind("parts/", 0) == 0 && std::getenv("TEE_SIMHASH_PARTS") == nullptr)
++            continue;   // (TEE_SIMHASH_PARTS: the parts too, each loaded as a whole build, as the UI's builds list offers them)
++        if (std::getenv("TEE_SIMHASH_PARTS") != nullptr && std::string(std::getenv("TEE_SIMHASH_PARTS")) == "only" &&
++            rel.rfind("parts/", 0) != 0)
+             continue;
+         {
+             std::ifstream in(e.path());
+@@ -1304,46 +1307,47 @@ TEST_CASE("Item 18: the sequentials' shifts at speed, hashed", "[.seqhash]")
+         }
+ }
+ 
+-// Item 15 (10 Dec): a cold start given a long window, at 101325 and 70000 Pa: when it first runs, or how far it got
+-// (hidden: "[.item15start]"; TEE_START_ONLY: a substring of the build's name)
+-TEST_CASE("Item 15: a cold start's time to running, a long window", "[.item15start]")
++// Item 15 (10 Dec): a diesel cranking at 101325 and 70000 Pa: its cranking speed, the ignition delay the charge sees
++// (comb.diesel.delayDeg), the cylinder's peak pressure, over the first 3 s of the key (hidden: "[.item15crank]")
++TEST_CASE("Item 15: a diesel cranking at two pressures", "[.item15crank]")
+ {
+     using tee::EnginePlayer;
+     const double k = 9.5492966;
+-    for (const char* build : {"large-diesel", "diesel-v8-truck", "default"})
+-    {
+-        if (const char* only = std::getenv("TEE_START_ONLY"); only != nullptr && std::string(build).find(only) == std::string::npos)
+-            continue;
++    for (const char* build : {"large-diesel", "diesel-v8-truck"})
+         for (double pa : {101325.0, 70000.0})
+         {
+             Bench b(build);
+             b.write("spec.env.pressure", pa);
+             b.ctl().ignition = EnginePlayer::kIgnitionStart;
+-            double t = 0, at = -1, top = 0;
+-            b.play(15.0, [&] {
++            double n = 0, w = 0, dl = 0, dlMax = 0, pk = 0, t = 0;
++            b.play(3.0, [&] {
+                 t += 512.0 / 48000.0;
+-                top = std::max(top, b.tel("engine.speed") * k);
+-                if (at < 0 && b.field("ecu.state") == 2.0)
+-                    at = t;
++                if (b.field("ecu.state") != 1.0 || t < 0.3)
++                    return;
++                ++n;
++                w += b.tel("engine.speed") * k;
++                const double d = b.field("comb.diesel.delayDeg");
++                dl += d;
++                dlMax = std::max(dlMax, d);
++                pk = std::max(pk, b.field("cyl[0].p"));
+             });
+-            std::printf("cold start %-20s at %6.0f Pa: running after %.3f s (-1: not in 15 s), state %g, %.0f rpm now, %.0f rpm the most\n",
+-                        build, pa, at, b.field("ecu.state"), b.tel("engine.speed") * k, top);
++            std::printf("%-16s at %6.0f Pa, cranking (state 1, after 0.3 s, %0.f blocks): %.0f rpm mean; ignition delay %.1f deg mean, %.1f the most; "
++                        "cylinder 1's peak %.2f MPa; state at 3 s %g\n", build, pa, n, n > 0 ? w / n : 0.0, n > 0 ? dl / n : 0.0, dlMax, pk * 1e-6,
++                        b.field("ecu.state"));
+         }
+-    }
+ }
+ 
+-// X-045's question (10 Dec): which exhaust a build's load leaves configured before the key, and what the engine
+-// reports, on an archetype and on the exhaust-only presets (hidden: "[.x045load]")
+-TEST_CASE("X-045: the exhaust a load leaves before the key", "[.x045load]")
++TEST_CASE("Item 15: what a stopped engine holds after a pressure write", "[.item15rest]")
+ {
+-    for (const char* build : {"archetypes/v8-twin-turbo-placeholder", "archetypes/four-cam-v8-50", "archetypes/turbo-four-20-gdi",
+-                              "exhausts/zoomies", "exhausts/dual-x-resonated-valved", "combo/findings/x038-boost-tiny-primary"})
++    for (const char* build : {"default", "large-diesel", "engines/two-stroke-mx125"})
+     {
+-        if (std::string(build).find("placeholder") != std::string::npos)
+-            continue;
+         Bench b(build);
++        b.write("spec.env.pressure", 70000.0);
+         b.play(0.2);
+-        std::printf("%-44s before the key: exh.model %g (wanted by the switches: exhaust.model %g, boost.model %g), tel.exhaust.model %g\n",
+-                    build, b.field("exh.model"), b.field("spec.exhaust.model"), b.field("spec.boost.model"), b.tel("exhaust.model"));
++        std::printf("%-26s stopped at 70000: state %g cyl0.p %.1f plenum %.1f box %.1f ends %.1f wall.pr0 %.1f showMap %.5f "
++                    "tel.exhaust.portPressure %.1f tel.engine.tsCrankcase %.1f hd.pPrev %.1f airSeen %.1f exh.prim0 near %.3f far %.3f\n",
++                    build, b.field("ecu.state"), b.field("cyl[0].p"), b.field("intk.pPlenum"), b.field("intk.pBox"), b.field("intk.pEnds"),
++                    b.field("wall.pr[0]"), b.field("showMap"), b.tel("exhaust.portPressure"), b.tel("engine.tsCrankcase"),
++                    b.field("hd.pPrev"), b.field("airSeen"), b.field("exh.prim[0].near"), b.field("exh.prim[0].far"));
+     }
+ }
 -- 
 2.43.0
 
