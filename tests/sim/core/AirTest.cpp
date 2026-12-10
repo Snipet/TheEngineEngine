@@ -139,3 +139,37 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
         CHECK(fuel[1] / fuel[0] < 1.07);
     }
 }
+
+// A pressure written while the engine is STOPPED reaches the parts and what they hold at rest at once (the lead's ruling
+// of 10 Dec: a stopped engine holds what was written; dialsMoved() counts the outside's pressure, so the stopped engine
+// configures). Every pressure held at rest reads the stated air: the cylinders, the plenum, the air box, the runners'
+// ends, the walls, the exhaust's port (its pipes with nothing flowing) and the crankcase's telemetry. (What only a running engine computes, the plenum's gauge in the runners' waves, the valves' pipe
+// pressure, the barometer, the back pressure's density: scripts/lint-air.py holds those to outside().)
+TEST_CASE("item 15: a stopped engine holds the stated air at rest, written while stopped", "[core][engine][air]")
+{
+    Bench b("default");
+    b.write("spec.env.pressure", kThin);
+    b.play(0.2);   // stopped, no key
+    REQUIRE(b.field("ecu.state") == 0.0);
+    struct R { const char* what; double value; };
+    // every cylinder (at rest its pressure is reset()'s, cylinder.fm)
+    const int nc = (int)b.tel("engine.cylinders");
+    for (int c = 0; c < nc; ++c)
+    {
+        const std::string path = "cyl[" + std::to_string(c) + "].p";
+        INFO(path << " (cylinder.fm, reset at rest; engine.fm:501 sets it only under the fade, running): " << b.field(path));
+        CHECK(b.field(path) == kThin);
+    }
+    for (const R& r : {
+                       R{"intk.pPlenum (engine.fm, configure at rest)", b.field("intk.pPlenum")},
+                       R{"intk.pBox (engine.fm, configure at rest)", b.field("intk.pBox")},
+                       R{"intk.pEnds (intake.fm, clear)", b.field("intk.pEnds")},
+                       R{"wall.pr[0] (wallheat.fm, setup)", b.field("wall.pr[0]")},
+                       R{"tel.exhaust.portPressure (exhaust.fm, writeTelemetry)", b.tel("exhaust.portPressure")},
+                       R{"tel.engine.tsCrankcase (engine.fm, a four-stroke's: the air's)", b.tel("engine.tsCrankcase")}})
+    {
+        INFO(r.what << ": " << r.value);
+        CHECK(r.value == kThin);
+    }
+    // (the manifold's gauge, showMap, is worked out only while the engine runs: at rest it is not read here)
+}
