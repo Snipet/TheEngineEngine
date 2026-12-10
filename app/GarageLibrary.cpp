@@ -195,6 +195,13 @@ namespace tee::app
             asking_ = false;
     }
 
+    void GarageLibrary::wanted(const std::vector<std::string>& inView)
+    {
+        inView_ = inView;
+        wantedAt_ = ticks_;
+        everWanted_ = true;
+    }
+
     void GarageLibrary::takeProgram()
     {
         // the program asked for each tick (a background compile; a QUALITY change or a new program plays another):
@@ -224,13 +231,19 @@ namespace tee::app
     {
         if (!sim_ || asking_ || !curveError_.empty())
             return;
+        // only while GARAGE is shown (it says so each frame: wanted); a request in flight finishes, no new one starts
+        if (!everWanted_ || ticks_ > wantedAt_ + 2)
+            return;
         // DYNO's own prediction first (the owner's edit): the library's waits while it runs
         if (current_.busy && current_.busy())
             return;
-        // the chosen card's first, then the rest in the library's order
+        // the chosen card's first, then those in view, then the rest in the library's order
         std::vector<const Entry*> order;
         if (const Entry* chosen = find(preferred_); chosen != nullptr)
             order.push_back(chosen);
+        for (const std::string& id : inView_)
+            if (const Entry* e = find(id); e != nullptr)
+                order.push_back(e);
         for (const Entry& e : entries_)
             order.push_back(&e);
         for (const Entry* ep : order)
@@ -250,6 +263,8 @@ namespace tee::app
                 continue;
             askedFor_ = e.hash;
             asked_ = predict_->request(scratch);
+            ++curvesAsked_;
+            lastAsked_ = e.file.string();
             asking_ = true;
             return;
         }
@@ -257,6 +272,7 @@ namespace tee::app
 
     void GarageLibrary::tick(float dt)
     {
+        ++ticks_;
         takeProgram();
         sinceScan_ += std::max(0.0f, dt);
         if (sinceScan_ >= kRescanSeconds)

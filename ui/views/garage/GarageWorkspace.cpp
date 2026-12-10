@@ -392,6 +392,18 @@ namespace tee::ui
     // ---- time -------------------------------------------------------------------------------------------------------
     void GarageWorkspace::step(float dt)
     {
+        // shown: the library may make curves, the cards in view after the chosen one (step runs only while shown)
+        if (lib_ != nullptr)
+        {
+            std::vector<std::string> inView;
+            for (int k = 0; k < static_cast<int>(shown_.size()); ++k)
+            {
+                const Rect r = cardRect(k);
+                if (!r.isEmpty() && r.bottom() > grid_.y && r.y < grid_.bottom())
+                    inView.push_back(lib_->builds()[static_cast<std::size_t>(shown_[static_cast<std::size_t>(k)])].id);
+            }
+            lib_->wanted(inView);
+        }
         // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
         if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
         {

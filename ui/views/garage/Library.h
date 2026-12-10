@@ -117,5 +117,9 @@ namespace tee::ui::garage
         virtual void setNotes(const std::string& text) = 0;
         // The card a person chose: its curve made before the others' (the curves come one at a time). Nothing by default.
         virtual void prefer(const std::string& /*id*/) {}
+        // GARAGE is shown, with these cards in view (ids, top first): told once a frame while it is, and only then. A
+        // library that makes curves makes them only while it is told so (the lead, 10 Dec: no curve made for a person
+        // who never opens GARAGE): the chosen card's, then those in view, then the rest. Nothing by default.
+        virtual void wanted(const std::vector<std::string>& /*inView*/) {}
     };
 }

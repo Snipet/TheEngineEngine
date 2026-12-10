@@ -79,6 +79,11 @@ namespace tee::app
         // The options each card's curve is predicted with: DYNO's predicted curve's own (PredictOptions{}: to the
         // redline less its margin, steady, warm), on one thread (the same curve whatever the threads, Predict.h).
         static PredictOptions curveOptions();
+        void wanted(const std::vector<std::string>& inView) override;
+        // How many curves the library has asked its predictor for (a test's reading: it does not grow while GARAGE is
+        // not shown).
+        std::uint64_t curvesAsked() const noexcept { return curvesAsked_; }
+        const std::string& lastAsked() const noexcept { return lastAsked_; }   // the card (its id) asked for last
 
         // The current build's curve, DYNO's prediction (ServiceDyno::predicted while its predictedFor is the document's
         // hash): `curve` answers for a hash (nullptr: none for it yet), `revision` moves when it changes, `busy` while
@@ -132,6 +137,10 @@ namespace tee::app
         Current current_;
         std::uint64_t currentSeen_ = 0;
         std::string preferred_;           // the chosen card's id: its curve asked for first
+        std::vector<std::string> inView_; // the cards in view, when GARAGE last said it was shown
+        std::uint64_t ticks_ = 0, wantedAt_ = 0, curvesAsked_ = 0;
+        bool everWanted_ = false;
+        std::string lastAsked_;
     };
 }
 

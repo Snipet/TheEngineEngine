@@ -7,6 +7,7 @@
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
+#include "GarageLibrary.h"
 
 #include "files/BuildFiles.h"
 #include "input/Controls.h"
@@ -240,6 +241,59 @@ TEST_CASE("GARAGE's card: a QUALITY change drops the curves and asks the chosen 
     CHECK(dropped);
     // then the chosen card's curve is the first asked on the new program
     CHECK(rig.until([&] { return lib->curvesAsked() > asked; }, 60.0) >= 0.0);
+    CHECK(lib->lastAsked() == id);
+}
+
+// The cost bounded (the lead, 22:15): the library makes curves only while GARAGE is shown; on another workspace it asks
+// for none, and back on GARAGE it asks again, the chosen card's first. Quick (the lead, 17 Dec): no curve is waited for.
+// A card chosen on DYNO gives up the curve in flight (Library::prefer), so nothing but the rule holds a library back
+// from asking for it on the next frame.
+TEST_CASE("GARAGE's cards are made only while GARAGE is shown, the chosen card's first", "[app][garage][power]")
+{
+    Rig rig;
+    auto* lib = dynamic_cast<app::GarageLibrary*>(&rig.garage->library());
+    REQUIRE(lib != nullptr);
+    // GARAGE shown: it asks (once DYNO's own prediction of the current build is made)
+    REQUIRE(rig.until([&] { return lib->curvesAsked() > 0; }, 120.0) >= 0.0);
+    const std::vector<std::string> ids = rig.shown.workspaces();
+    int garageAt = -1, dynoAt = -1;
+    for (std::size_t i = 0; i < ids.size(); ++i)
+    {
+        if (ids[i] == "garage")
+            garageAt = static_cast<int>(i);
+        if (ids[i] == "dyno")
+            dynoAt = static_cast<int>(i);
+    }
+    REQUIRE(garageAt >= 0);
+    REQUIRE(dynoAt >= 0);
+    // two shipped whole cards with no curve and not the one in flight: the 9,000 rpm build, and another
+    std::string id, other;
+    for (const ui::garage::BuildSummary& b : rig.garage->library().builds())
+        if (!b.current && !b.user && b.part == ui::garage::Part::whole && b.curve.empty() && b.id != lib->lastAsked())
+        {
+            if (b.id.find("two-stage-cam-20") != std::string::npos)
+                id = b.id;
+            else if (other.empty())
+                other = b.id;
+        }
+    REQUIRE_FALSE(id.empty());
+    REQUIRE_FALSE(other.empty());
+    // another workspace, and a card chosen there: the curve in flight is given up, and no other is asked
+    rig.shown.showWorkspace(dynoAt);
+    for (int i = 0; i < 4; ++i)   // past the library's grace (two frames after GARAGE last said it wants curves)
+        rig.tick();
+    rig.garage->choose(other);
+    CHECK_FALSE(lib->makingCurves());
+    const std::uint64_t asked = lib->curvesAsked();
+    for (int i = 0; i < 120; ++i)   // a library free to ask would ask on the first frame
+        rig.tick();
+    CHECK(lib->curvesAsked() == asked);
+    CHECK_FALSE(lib->makingCurves());
+    // the 9,000 rpm card chosen, then GARAGE again: its curve is the first asked on the way back
+    rig.garage->choose(id);
+    rig.shown.showWorkspace(garageAt);
+    REQUIRE(rig.until([&] { return lib->curvesAsked() > asked; }, 60.0) >= 0.0);
+    CHECK(lib->curvesAsked() == asked + 1);
     CHECK(lib->lastAsked() == id);
 }
 
