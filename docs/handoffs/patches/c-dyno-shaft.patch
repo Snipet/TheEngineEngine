@@ -1,0 +1,432 @@
+From 99d51cc4a564336c13f540fe46df100c2d9b5a0c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 26 Nov 2026 05:18:25 +0000
+Subject: [PATCH 1/2] host: the stepped dyno holds a turbo's step until its
+ shaft settles, the heat settled again on it
+
+On a build with a turbine (boost.kind Turbo, Twin or Quad) a held step runs in rounds, each a timeline of its own: held
+until the shaft's 1 s mean is within shaftDrift (0.5 %, the predictor's boost rule on the shaft) of the second before,
+then the heat settled again, until a settle moves the shaft's 2 s mean by under 3 %; shaftMostSeconds (40, N1's 20 s
+and 40 s holds) at most, a step reaching it marked DynoPoint::spooling. first.json at 1796 rpm: 239 N m by the default
+0.6 s, now 383.4 after 27.1 s held (N1's 384.2 held 20 s); 1503 rpm 225.9 after 8.3 s. Without a turbine, and every
+sweep, bit for bit (five CSVs byte-identical). A default case (1503 rpm) and a nightly one (1796 rpm), both shown to
+fail with the rule off (208.4 and 222.1 N m). tee-dyno prints each held step's hold.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Dyno.h   |  23 +++++
+ host/src/Dyno.cpp         | 210 +++++++++++++++++++++++++++++++++++++-
+ tests/host/EngineTest.cpp |  56 ++++++++++
+ tools/tee-dyno/main.cpp   |  14 ++-
+ 4 files changed, 295 insertions(+), 8 deletions(-)
+
+diff --git a/host/include/tee/Dyno.h b/host/include/tee/Dyno.h
+index af5da43a..62483623 100644
+--- a/host/include/tee/Dyno.h
++++ b/host/include/tee/Dyno.h
+@@ -61,6 +61,25 @@ namespace tee
+         // reached as an upward sweep reaches it, whatever the order: let down to a tenth under the lower of it and the
+         // step before, held 0.3 s, then ramped up into it at 100 rad/s^2, as the predictor's points are. A build
+         // without such a part runs as before, bit for bit.)
++        // (Where the build has a turbine, spec.boost.kind Turbo, Twin or Quad, a held step is measured only once the
++        // turbo's shaft has settled, the exhaust's heat settled again on it. The shaft and the heat feed each other near
++        // the boost's threshold, so a step's settles in its first half second land on a shaft not yet spooled, and the
++        // two creep up together over minutes: first.json at 1796 rpm read 239 N m after the default 0.6 s and 266 after
++        // 30 s against 384 held with a settle at 12 s (card N1). The step is held in rounds: each until the shaft's mean
++        // over the last second (tel.boost.shaftSpeed, summed over its turbines) is within shaftDrift of its mean over
++        // the second before, two seconds at least (`settle` at least in the first); then the heat settled again and
++        // another round, until a round ends with the shaft's two-second mean within 3 % of the round before's (its swing
++        // near the threshold +-1.3 %, a settle's move there +29 %); then measured.
++        // shaftMostSeconds in all at most: a step that reaches it is measured as it stands, DynoPoint::spooling.
++        //   - shaftDrift 0.005: the predictor's rule for the boost (Predict.cpp, boostSteady: 1 % a cycle on the boost's
++        //     pressure), on the shaft, which leads the pressure, at half that over a second;
++        //   - shaftMostSeconds 40: N1's 20 s and 40 s holds agreeing at 1503 rpm (224.0 and 225.4 N m), and 1796 rpm's
++        //     384 reached by 20 s. Here 1796 rpm reads 383.4 N m after 31.6 s held, 1503 rpm 224.6 after 6.1 s.
++        // Each round runs as a timeline of its own, from the state the one before left. A build without a turbine, and
++        // every sweep, runs as before, bit for bit (economy four, V12 and two-stage steps, economy and turbo four sweeps:
++        // the CSVs byte-identical).)
++        double shaftDrift = 0.005;
++        double shaftMostSeconds = 40.0;
+         std::string torque = "engine.torque";   // the tel field the absorbed torque is read from
+         std::vector<std::string> fields;        // more tel fields at each point: "boost.pressure", "engine.manifold"
+         double sampleRate = 48000.0;
+@@ -83,6 +102,10 @@ namespace tee
+         // least and most retard over the span
+         bool knockLimited = false;
+         double retardMin = 0.0, retardMax = 0.0;
++        // A step on a build with a turbine whose shaft had not settled by DynoPlan::shaftMostSeconds: measured all the
++        // same, a torque that is no steady state (as the predictor's PredictPoint::boostHunting says of its point)
++        bool spooling = false;
++        double heldSeconds = 0.0;      // a held step's hold before its measure, its rounds' in all; 0 for a planned step
+     };
+ 
+     struct DynoCurve
+diff --git a/host/src/Dyno.cpp b/host/src/Dyno.cpp
+index 29a5d795..5d2b2850 100644
+--- a/host/src/Dyno.cpp
++++ b/host/src/Dyno.cpp
+@@ -82,7 +82,8 @@ namespace tee
+     {
+         std::uint64_t h = 1469598103934665603ull;
+         for (const double v : {chassis ? 1.0 : 0.0, from, to, rate, spacing, settle, measure, pedal, warmup, sampleRate,
+-                               static_cast<double>(block), warm ? 1.0 : 0.0, settleExhaust ? 1.0 : 0.0, upward ? 1.0 : 0.0})
++                               static_cast<double>(block), warm ? 1.0 : 0.0, settleExhaust ? 1.0 : 0.0, upward ? 1.0 : 0.0,
++                               shaftDrift, shaftMostSeconds})
+             h = mix(h, v);
+         for (const double s : steps)
+             h = mix(h, s);
+@@ -261,7 +262,14 @@ namespace tee
+         };
+         std::vector<Window> windows;
+         double end = start;
+-        if (plan.steps.empty())
++        // a build with a turbine: its steps held until the shaft settles, each a timeline of its own (below); the
++        // timeline here is then the warm-up alone
++        const FieldInfo* shaft = fields.find("tel.boost.shaftSpeed");
++        const double kind = build.fieldOf("boost.kind") >= 0 ? build.get("boost.kind") : 0.0;
++        const bool heldShaft = !plan.steps.empty() && shaft != nullptr && kind >= 1.0 && kind <= 3.0;
++        if (heldShaft)
++            end = warmup;
++        else if (plan.steps.empty())
+         {
+             const double rate = std::max(1e-6, std::fabs(plan.rate)) * (plan.to >= plan.from ? 1.0 : -1.0);
+             settleAt(start - 0.5 * plan.settle);   // at the sweep's start (a sweep's walls then follow the sweep)
+@@ -379,6 +387,194 @@ namespace tee
+             error = "the engine tripped the host's guard on the dyno: " + result.stopReason;
+             return false;
+         }
++        std::vector<char> spooling;
++        std::vector<double> heldFor;
++        if (heldShaft && !faulted && !result.cancelled)
++        {
++            // Each step held until the turbo's shaft has settled, from the state the step before left. The shaft and
++            // the exhaust's heat feed each other near the boost's threshold (hotter gas, more spool, more flow, hotter
++            // gas): the step's heat settles, made in its first half second as the planned steps make them, land on the
++            // flow of the shaft not yet spooled, and the two then creep up together over minutes (first.json at 1796
++            // rpm: 213 N m at the step, 266 after 30 s, 384 held with its second settle at 12 s, card N1). So, as the
++            // predictor settles its heat again once its point is steady (Predict.cpp: resettled), the step is held in
++            // rounds, each a timeline of its own: the first reaches the step (let down and ramped up where a part has
++            // hysteresis) with the step's two settles; each round holds until the shaft's mean over the last second is
++            // within DynoPlan::shaftDrift of the second before (two seconds at least, the step's `settle` at least in
++            // the first); then the heat is settled again and another round held, until a round ends with the shaft's
++            // two-second mean within 3 % of the round before's (the settle moved nothing): then the step is measured for
++            // `measure`. shaftMostSeconds in all at most: a step that reaches it is measured as it stands and marked
++            // DynoPoint::spooling.
++            std::vector<double> steps = plan.steps;
++            if (plan.upward)
++                std::sort(steps.begin(), steps.end());
++            stepSums.assign(steps.size(), Sum{});
++            spooling.assign(steps.size(), 0);
++            heldFor.assign(steps.size(), 0.0);
++            double previous = plan.from;
++            double done = result.simulatedSeconds;
++            const double total = done + static_cast<double>(steps.size()) * (plan.settle + plan.measure + 4.0);
++            // a settle that moved the shaft by less than this share moved nothing: over the shaft's own swing (+-1.3 % at
++            // first.json's 1503 rpm), a tenth of a settle that moves it (+29 % at 1796 rpm: 10101 to 13054)
++            constexpr double kShaftUnmoved = 0.03;
++            const auto shaftNow = [&](const TelemetryFrame& frame) {
++                double sum = 0.0;
++                for (std::size_t i = 0; i < shaft->count; ++i)
++                    sum += frame.get(*shaft, i);
++                return sum;
++            };
++            for (std::size_t k = 0; k < steps.size() && !faulted; ++k)
++            {
++                const double s = steps[k];
++                double heldBefore = 0.0;     // the step's hold in the rounds before this one
++                double levelBefore = -1.0;   // the shaft where the round before ended
++                bool measuring = false, measured = false;
++                for (int round = 0; !measured && !faulted; ++round)
++                {
++                    Timeline seg;
++                    seg.rate = plan.sampleRate;
++                    seg.block = plan.block;
++                    const auto segAt = [&](double time, const char* name, double value) {
++                        seg.events.push_back({time, TimelineEvent::Kind::Control, name, value, {}, 0.0});
++                    };
++                    const auto segSettle = [&](double time) {
++                        for (auto& [field, count] : settles)
++                        {
++                            count += 1.0;
++                            seg.events.push_back({time, TimelineEvent::Kind::Spec, field, count, {}, 0.0});
++                        }
++                    };
++                    double holdFrom = 0.0;
++                    if (round == 0)
++                    {
++                        if (hysteresis)
++                        {
++                            // as the planned steps (above)
++                            const double low = 0.9 * std::min(s, previous);
++                            constexpr double kRate = 100.0;
++                            segAt(holdFrom, "dynoRate", 0.0);
++                            segAt(holdFrom, "dynoSpeed", low);
++                            segAt(holdFrom + 0.3, "dynoRate", kRate);
++                            holdFrom += 0.3 + (s - low) / kRate;
++                            segAt(holdFrom, "dynoRate", 0.0);
++                        }
++                        segAt(holdFrom, "dynoSpeed", s);
++                        previous = s;
++                        segSettle(holdFrom + std::min(0.3, 0.3 * plan.settle));
++                        segSettle(holdFrom + 0.6 * plan.settle);
++                    }
++                    else
++                        segSettle(0.0);
++                    const double least = round == 0 ? std::max(plan.settle, 2.0) : 2.0;
++                    seg.seconds = holdFrom + std::max(least, plan.shaftMostSeconds - heldBefore) + plan.measure + 0.1;
++                    seg.sort();
++                    std::vector<std::pair<double, double>> shaftAt;
++                    double measureFrom = -1.0, roundEnd = -1.0, level = 0.0;
++                    RunOptions o = options;
++                    o.cancelled = [cancel, &faulted, &measured, &roundEnd] {
++                        return faulted || measured || roundEnd >= 0.0
++                               || (cancel != nullptr && cancel->load(std::memory_order_relaxed));
++                    };
++                    o.afterBlock = [&](double now, const TelemetryFrame& frame) {
++                        if (flags != nullptr && (static_cast<long>(frame.get(*flags)) & 4) != 0)
++                        {
++                            faulted = true;
++                            ++curve.faults;
++                            stepSums[k].n = 0;
++                            return;
++                        }
++                        if (!measuring)
++                        {
++                            shaftAt.emplace_back(now, shaftNow(frame));
++                            const double held = now - holdFrom;
++                            if (held < least)
++                                return;
++                            double last = 0.0, before = 0.0;
++                            int nl = 0, nb = 0;
++                            for (auto it = shaftAt.rbegin(); it != shaftAt.rend() && it->first > now - 2.0; ++it)
++                            {
++                                if (it->first > now - 1.0)
++                                {
++                                    last += it->second;
++                                    ++nl;
++                                }
++                                else
++                                {
++                                    before += it->second;
++                                    ++nb;
++                                }
++                            }
++                            last /= std::max(nl, 1);
++                            before /= std::max(nb, 1);
++                            const bool steady = std::fabs(last - before) <= plan.shaftDrift * std::fabs(last);
++                            const bool most = heldBefore + held >= plan.shaftMostSeconds;
++                            if (!steady && !most)
++                                return;
++                            // the round's level: the shaft's mean over both seconds (its swing near the threshold some
++                            // +-1.3 %, a knock-limited point's sawtooth, at 1503 rpm), against the round before's
++                            const double level2 = 0.5 * (last + before);
++                            const bool unmoved = levelBefore >= 0.0 && std::fabs(level2 - levelBefore) <= kShaftUnmoved * level2;
++                            if (steady && !unmoved && !most)
++                            {
++                                // the shaft has settled on this heat: settle the heat again (a round of its own)
++                                level = level2;
++                                roundEnd = now;
++                                return;
++                            }
++                            measuring = true;
++                            measureFrom = now;
++                            spooling[k] = steady && unmoved ? 0 : 1;
++                            heldFor[k] = heldBefore + held;
++                            return;
++                        }
++                        Sum& sum = stepSums[k];
++                        sum.speed += frame.get(*speed);
++                        sum.torque += frame.get(*torque, torqueAt);
++                        sum.fields.resize(extra.size(), 0.0);
++                        for (std::size_t e = 0; e < extra.size(); ++e)
++                            sum.fields[e] += frame.get(*extra[e], extraAt[e]);
++                        if (retard != nullptr)
++                        {
++                            const double r = frame.get(*retard);
++                            sum.retardMin = std::min(sum.retardMin, r);
++                            sum.retardMax = std::max(sum.retardMax, r);
++                        }
++                        ++sum.n;
++                        if (now >= measureFrom + plan.measure)
++                            measured = true;
++                        if (progress && done + now - lastProgress > 0.25)
++                        {
++                            lastProgress = done + now;
++                            progress(std::clamp((done + now) / total, 0.0, 1.0));
++                        }
++                    };
++                    RunResult part;
++                    if (!runTimeline(host, copy, seg, o, part, error))
++                        return false;
++                    if (part.host.guardTrips > 0)
++                    {
++                        error = "the engine tripped the host's guard on the dyno: " + part.stopReason;
++                        return false;
++                    }
++                    done += part.simulatedSeconds;
++                    result.simulatedSeconds += part.simulatedSeconds;
++                    result.wallSeconds += part.wallSeconds;
++                    if (cancel != nullptr && cancel->load(std::memory_order_relaxed))
++                    {
++                        result.cancelled = true;
++                        break;
++                    }
++                    if (!measured && roundEnd < 0.0)
++                        break;   // the round ran out without a decision (it cannot, by its length): no point
++                    if (roundEnd >= 0.0)
++                    {
++                        heldBefore += roundEnd - holdFrom;
++                        levelBefore = level;
++                    }
++                }
++                if (result.cancelled)
++                    break;
++            }
++        }
+         const auto point = [&](const Sum& s) {
+             DynoPoint p;
+             p.speed = s.speed / s.n;
+@@ -401,9 +597,13 @@ namespace tee
+                     point(s);
+         }
+         else
+-            for (const Sum& s : stepSums)
+-                if (s.n > 0)
+-                    point(s);
++            for (std::size_t k = 0; k < stepSums.size(); ++k)
++                if (stepSums[k].n > 0)
++                {
++                    point(stepSums[k]);
++                    curve.points.back().spooling = k < spooling.size() && spooling[k] != 0;
++                    curve.points.back().heldSeconds = k < heldFor.size() ? heldFor[k] : 0.0;
++                }
+         curve.simulatedSeconds = result.simulatedSeconds;
+         curve.wallSeconds = result.wallSeconds;
+         curve.cancelled = result.cancelled && !faulted;
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index cb9f8c61..ae5c2dca 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -605,6 +605,62 @@ TEST_CASE("a predicted point lands where a 90 s hold without a settle lands: the
+     }
+ }
+ 
++// The stepped dyno on a build with a turbine holds a step until the turbo's shaft settles, the heat settled again on it
++// (Dyno.h, DynoPlan::shaftDrift). first.json's boost comes in between 1500 and 1800 rpm, the shaft and the exhaust's heat
++// feeding each other there: held by the default 0.6 s, 1796 rpm read 239 N m at 27 kPa where a 20 s hold reads 384 at
++// 120 (card N1, tip 3a403d19). Measured here on d586682c's program: 1503 rpm 224.6 N m after 6.1 s held, 1796 rpm 383.4
++// after 31.6 s; N1's long holds 224.0 / 225.4 (20 s / 40 s) and 384.2 (20 s).
++namespace
++{
++    DynoPoint heldTurboStep(double rpm)
++    {
++        std::string error;
++        const auto sim = compiled(simDir(), {}, error);
++        REQUIRE(sim != nullptr);
++        Build build(sim->fields());
++        std::vector<std::string> warnings;
++        REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/first.json", BuildPart::Whole,
++                               warnings, error));
++        REQUIRE(build.get("boost.kind") >= 1.0);
++        DynoPlan plan;   // the defaults: a 0.6 s settle, a 0.25 s measure
++        plan.steps = {rpm * 3.14159265358979 / 30.0};
++        DynoCurve curve;
++        REQUIRE(runDyno(sim, build, plan, curve, error));
++        INFO(error);
++        REQUIRE(curve.points.size() == 1);
++        const DynoPoint& p = curve.points[0];
++        std::printf("first.json stepped at %.0f rpm: %.1f N m after %.1f s held%s\n", rpm, p.torque, p.heldSeconds,
++                    p.spooling ? " (still spooling)" : "");
++        return p;
++    }
++} // namespace
++
++TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1503 rpm, already steady",
++          "[engine][sim][dyno]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    const DynoPoint p = heldTurboStep(1503.0);
++    CHECK_FALSE(p.spooling);
++    CHECK(p.heldSeconds >= 2.0);    // two seconds of the shaft at least, where a planned step holds 0.6
++    CHECK(p.heldSeconds < 20.0);    // and no more than its rounds need: a step already steady is not held to the most
++    // N1's 20 s and 40 s holds, 224.0 and 225.4: within 2 % of their mean
++    CHECK(std::fabs(p.torque - 224.7) <= 0.02 * 224.7);
++}
++
++TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1796 rpm, inside the boost's "
++          "threshold, reads the long hold's 384 N m",
++          "[engine][sim][dyno][nightly]")
++{
++    // the default run's guard beside it: "... first.json at 1503 rpm, already steady" (the rounds and the shaft's rule)
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    const DynoPoint p = heldTurboStep(1796.0);
++    CHECK_FALSE(p.spooling);
++    // N1's 20 s hold, 384.2 N m: within 2 % (the default 0.6 s read 239, 38 % under)
++    CHECK(std::fabs(p.torque - 384.2) <= 0.02 * 384.2);
++}
++
+ // A part with hysteresis holds its state across a band of speed (the two-stage cam: up over 612.6 rad/s, down under
+ // 581.2), so a predicted point in the band read the state of the way the rig came to it: on the tip of 25 Nov the 5740 rpm
+ // point, reached from 6827 rpm or stepped up from 4110 with the absorber's loop carrying it over the switch, read stage B
+diff --git a/tools/tee-dyno/main.cpp b/tools/tee-dyno/main.cpp
+index 46a8667d..ef601376 100644
+--- a/tools/tee-dyno/main.cpp
++++ b/tools/tee-dyno/main.cpp
+@@ -477,9 +477,17 @@ int main(int argc, char** argv)
+         std::printf("%s\n", curve.settled ? "the exhaust's heat settled at each step (steady state)"
+                                            : "the exhaust's heat not settled: a step's first seconds, its walls warming");
+         for (const tee::DynoPoint& p : curve.points)
+-            if (p.knockLimited)
+-                std::printf("  %.0f rpm knock-limited: retard %.1f to %.1f deg over its span\n",
+-                            p.speed * 60.0 / (2.0 * 3.141592653589793), p.retardMin, p.retardMax);
++            {
++                if (p.knockLimited)
++                    std::printf("  %.0f rpm knock-limited: retard %.1f to %.1f deg over its span\n",
++                                p.speed * 60.0 / (2.0 * 3.141592653589793), p.retardMin, p.retardMax);
++                // a step on a build with a turbine is held until the shaft settles (DynoPlan::shaftDrift)
++                if (p.spooling)
++                    std::printf("  %.0f rpm: the turbo's shaft still moving after %.0f s (no steady state)\n",
++                                p.speed * 60.0 / (2.0 * 3.141592653589793), p.heldSeconds);
++                else if (p.heldSeconds > 0.0)
++                    std::printf("  %.0f rpm held %.1f s\n", p.speed * 60.0 / (2.0 * 3.141592653589793), p.heldSeconds);
++            }
+         std::printf("%zu points, %.1f s simulated in %.2f s: %.1f times real time; %s\n", curve.points.size(),
+                     curve.simulatedSeconds, curve.wallSeconds, curve.realTime(), csv.c_str());
+     }
+-- 
+2.43.0
+
+
+From d09cb7b05eb80c4acf26c61d2bb4f119b01a6a84 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 26 Nov 2026 05:19:35 +0000
+Subject: [PATCH 2/2] host: the shaft rule's note: the settle checked against a
+ five-minute hold at 1733 rpm (no bias)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Dyno.h | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/host/include/tee/Dyno.h b/host/include/tee/Dyno.h
+index 62483623..04f51282 100644
+--- a/host/include/tee/Dyno.h
++++ b/host/include/tee/Dyno.h
+@@ -70,6 +70,10 @@ namespace tee
+         // the second before, two seconds at least (`settle` at least in the first); then the heat settled again and
+         // another round, until a round ends with the shaft's two-second mean within 3 % of the round before's (its swing
+         // near the threshold +-1.3 %, a settle's move there +29 %); then measured.
++        // The settle stands in for minutes of the heat's own approach and does not bias the point: first.json at 1733 rpm
++        // reads 272.5 N m at 41.2 kPa held (271.0 stepped from 1000 rpm), and the same point held five minutes with no
++        // settle anywhere 271.6 to 272.7 reached from above, 271.2 from below after some four minutes (253 at 95 s, the
++        // 6 % of a 90 s hold is its climb, not the settle's bias).
+         // shaftMostSeconds in all at most: a step that reaches it is measured as it stands, DynoPoint::spooling.
+         //   - shaftDrift 0.005: the predictor's rule for the boost (Predict.cpp, boostSteady: 1 % a cycle on the boost's
+         //     pressure), on the shaft, which leads the pressure, at half that over a second;
+-- 
+2.43.0
+

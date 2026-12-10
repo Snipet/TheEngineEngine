@@ -1,7 +1,7 @@
-From 31518834b46ab24f7d529b80ded1003e79554039 Mon Sep 17 00:00:00 2001
+From 0325de5e4c4277a0c84457787347ff48dfb617e7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 13:53:46 +0000
-Subject: [PATCH 01/10] sim: item 15 stage 1, the outside air's pressure
+Subject: [PATCH 01/11] sim: item 15 stage 1, the outside air's pressure
  (spec.env.pressure) to every site that adds it to a gauge pressure or is it;
  each part's guard reads 101325 until handed
 
@@ -602,10 +602,10 @@ index 41f6e717..0f9baae7 100644
 2.43.0
 
 
-From cad331177ae991ba20c17b029429b2408addbd3e Mon Sep 17 00:00:00 2001
+From c8c7cb5a35cb741fda9a9ed83efd953d160f3434 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 20:56:35 +0000
-Subject: [PATCH 02/10] tests/core: item 15's case (every part handed the
+Subject: [PATCH 02/11] tests/core: item 15's case (every part handed the
  stated air, each failing by name when handed 0) and two probes
  ([.item15start], [.x045load])
 
@@ -723,10 +723,10 @@ index 35af497e..971770fa 100644
 2.43.0
 
 
-From 02cf815b616918542767cef3022232c34c9fb1b4 Mon Sep 17 00:00:00 2001
+From 395abb61cca1722b717d5e44b087b38ee9ee65f3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:03:33 +0000
-Subject: [PATCH 03/10] scripts: lint rule 12, the literal 101325 under sim/
+Subject: [PATCH 03/11] scripts: lint rule 12, the literal 101325 under sim/
  only where lint-air.allow names it with its reason (item 15)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -909,10 +909,10 @@ index 59587341..0de83194 100755
 2.43.0
 
 
-From 4d85589094bd4201f1fc98cd465798bebcf601df Mon Sep 17 00:00:00 2001
+From ff29232eda4f3a0ae392ce94c8566ac55cf199a6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:19:51 +0000
-Subject: [PATCH 04/10] tests/core: item 15's probes: [.item15crank] (a diesel
+Subject: [PATCH 04/11] tests/core: item 15's probes: [.item15crank] (a diesel
  cranking at two pressures), [.item15rest] (what a stopped engine holds),
  [.simhash] over the parts too (TEE_SIMHASH_PARTS); [.item15start] reads the
  large diesel at a stated 258 K and 300 K beside its preset's -40 C
@@ -1041,10 +1041,10 @@ index 971770fa..3f8a6094 100644
 2.43.0
 
 
-From a152743decf5e376f365d3909aeca543dffcff41 Mon Sep 17 00:00:00 2001
+From a206c1f45402af679e9de01490f2a30bdec73691 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:36:43 +0000
-Subject: [PATCH 05/10] two-stroke: its exhaust valve is handed the outside's
+Subject: [PATCH 05/11] two-stroke: its exhaust valve is handed the outside's
  pressure (item 15; G's read): the case walks every pAmb in the schema
 
 cylinder2.fm's Valve (vE) held pAmb and was never handed it: its solve took 101325 + 2 bE while :424 took pAir for the
@@ -1141,10 +1141,10 @@ index d1fb79a2..94b02056 100644
 2.43.0
 
 
-From 1fe09fc40495154981821f53b687a337e720d8f5 Mon Sep 17 00:00:00 2001
+From 035fcfd6aa1d86331bddba1a382964cb185015f8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:19:59 +0000
-Subject: [PATCH 06/10] item 15 (c) A, card D2: a diesel's start fuel is a
+Subject: [PATCH 06/11] item 15 (c) A, card D2: a diesel's start fuel is a
  mass: the reference's lever's fuel scaled by the outside's ratio while it
  cranks (kStart, 1 at 101325)
 
@@ -1310,10 +1310,10 @@ index 94b02056..f72c0a76 100644
 2.43.0
 
 
-From 287d12cd3da70ef3ee0a38bbbb9ca70e228ee872 Mon Sep 17 00:00:00 2001
+From 87c5d2cb03d38471269caba202d4c41bf560b878 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:20:26 +0000
-Subject: [PATCH 07/10] item 15 (c) B, card D2: a metered pump's start quantity
+Subject: [PATCH 07/11] item 15 (c) B, card D2: a metered pump's start quantity
  is not capped by the air: the compensator's cap lifted by kStart while it
  cranks
 
@@ -1389,10 +1389,10 @@ index f72c0a76..0084c00e 100644
 2.43.0
 
 
-From 96b671f25c9e96ae4169f091efdafffa26e5ad85 Mon Sep 17 00:00:00 2001
+From e8dd91d871b2f59a6cb01dd471f540bdb419a053 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:51:29 +0000
-Subject: [PATCH 08/10] scripts: lint-air.allow names (c)'s three lines
+Subject: [PATCH 08/11] scripts: lint-air.allow names (c)'s three lines
  (Combustion's guard and its comment, kStart's ratio to 1 atm)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -1442,10 +1442,10 @@ index 927fea94..4eab7819 100644
 2.43.0
 
 
-From 9e5ba2997add20b81d5d42b2e490da02034ae5e5 Mon Sep 17 00:00:00 2001
+From 56141daec531a4a6c561d585c6cd2dcb862f11e3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:14:47 +0000
-Subject: [PATCH 09/10] engine: a pressure written while stopped reaches the
+Subject: [PATCH 09/11] engine: a pressure written while stopped reaches the
  parts and what they hold at rest at once (item 15, with X-045's line)
 
 dialsMoved() counts the outside's pressure (airSeen, set where airToParts hands it), so a stopped engine configures;
@@ -1548,10 +1548,10 @@ index 0084c00e..371069a6 100644
 2.43.0
 
 
-From 030bbba13cde552e6ba45d7fdc4cb5a594e4138a Mon Sep 17 00:00:00 2001
+From 8a66ff7bae96a472b42a68db4a3da7657e6c9417 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:00:31 +0000
-Subject: [PATCH 10/10] tests/core: item 15, a pressure written while running
+Subject: [PATCH 10/11] tests/core: item 15, a pressure written while running
  reaches every part within two blocks, with no configure
 
 The default V8 running at 101325, 70000 Pa written: two blocks on, every field named pAmb (the schema walked) reads it,
@@ -1603,6 +1603,149 @@ index 371069a6..362ed5cb 100644
  TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[core][engine][air]")
  {
      Bench b("engines/two-stroke-mx125");
+-- 
+2.43.0
+
+
+From 147e63dcfe94e0fd5a334abb0794773e49055a90 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:08:02 +0000
+Subject: [PATCH 11/11] combustion: the reference walls' share reads the load
+ over the outside (item 15, the lead's ruling of 10 Dec)
+
+The q and share lines (walls == 0) read pPlenum / outside(): wide open in a
+thinner air is still full load, SAE J1349's indicated work per unit of air.
+Their two lint-air.allow lines leave; the spark, knock, mapB and burn-length
+reads stay absolute. [air] case: default wide open at 80 kPa keeps its IMEP
+per unit of trapped charge within 2 % (0.9855; 0.9357 before) and its brake
+ratio within 0.02 of its Woschni twin (0.7475 against 0.7513).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ scripts/lint-air.allow       |  2 --
+ sim/combustion/combustion.fm |  9 ++++--
+ tests/sim/core/AirTest.cpp   | 62 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 68 insertions(+), 5 deletions(-)
+
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+index 4eab7819..384a4870 100644
+--- a/scripts/lint-air.allow
++++ b/scripts/lint-air.allow
+@@ -64,13 +64,11 @@ sim/boost/machine.fm	telFlow[t] = comp[t].mdot * sqrtf(comp[t].t1 / 293.15f) / (
+ sim/boost/machine.fm	c.speed(w, 101325.0f, 293.15f);
+ 
+ # References and calibrations: the reference combustion's load axis (pPlenum over 1 atm), the knock table's index, Wolfer's delay in atmospheres, the ECU model 1's load reference, the flame speed's p0 (Metghalchi and Keck); a diesel's start fuel as a mass, the outside against 1 atm (item 15 (c), kStart)
+-sim/combustion/combustion.fm	float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
+ sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
+ sim/combustion/combustion.fm	const float adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
+ sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
+ sim/combustion/combustion.fm	const float pc = cy->p * expf(1.35f * lr) / 101325.0f;
+ sim/combustion/combustion.fm	const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
+-sim/combustion/combustion.fm	const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f);
+ sim/combustion/combustion.fm	const float burnBase = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 2.5f * dx) * burnK * bySpeed
+ sim/combustion/combustion.fm	adv -= fmaxf(ecu->spec->maps.knockLimit.at(rpm * 0.10471976f, pPlenum / 101325.0f), 0.0f);
+ sim/combustion/combustion.fm	adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
+diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
+index a4fbe43a..f65d3cdf 100644
+--- a/sim/combustion/combustion.fm
++++ b/sim/combustion/combustion.fm
+@@ -118,8 +118,10 @@ module Combustion
+         const float dil = fminf(cy->mInert / fmaxf(cy->m, 1.0e-9f), 0.95f);
+         const float burnable = fmaxf(cy->m - cy->mInert, 0.0f);
+         // (of the fuel's heat the gas keeps some 80 % at full load: the rest goes to the walls or out unburned; a
+-        // larger share at part load, where the charge is thinner and the walls take more)
+-        float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
++        // larger share at part load, where the charge is thinner and the walls take more; the load as the manifold over the
++        // outside, so wide open in a thinner air is still full load: SAE J1349's indicated work per unit of air held,
++        // the lead's ruling of 10 Dec, item 15)
++        float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / outside(), 1.2f));
+         const float d50 = (lay->rotary != 0 ? 0.62f : 0.56f) * (1.0f + (0.015f + 0.03f * rough) * nz->gauss());
+         const float cb = 1.0f / (1.0f + expf((dil - d50) / 0.035f));
+         cy->cBurn = cb;
+@@ -327,7 +329,8 @@ module Combustion
+         // side's quench). That ratio is published; 0.92 for the burn's efficiency at full load is card D's arithmetic
+         // from it against a piston engine's 0.97 (judgement). The unburned part leaves as it is: its burning in the
+         // port is the exhaust's to add)
+-        const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f);
++        // (the reference walls' share, its load the manifold over the outside, as the line in charge's: item 15)
++        const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / outside(), 1.2f);
+         const float d50 = (lay->rotary != 0 ? 0.62f : 0.56f) * (1.0f + (0.015f + 0.03f * rough) * nz->gauss());
+         const float cb = 1.0f / (1.0f + expf((dil - d50) / 0.035f));
+         cy->cBurn = cb;
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index 362ed5cb..b016084c 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -168,6 +168,68 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
+     }
+ }
+ 
++// The reference walls' share of the fuel's heat reads the load as the manifold over the outside (combustion.fm, the q
++// and share lines; the lead's ruling of 10 Dec): wide open at a stated 80 kPa is still full load. SAE J1349 takes the
++// indicated work per unit of air as the same at any pressure, so a build without wallHeat keeps its IMEP per unit of
++// trapped charge within 2 % of its sea-level figure (0.938 with the load read over 101325, B2's balance), and its brake
++// torque falls within 0.02 of the same build's with Woschni's walls
++namespace
++{
++struct WideOpen
++{
++    double imep = 0.0, trapped = 0.0, torque = 0.0;
++};
++
++WideOpen wideOpenAt(double pressure, bool woschni, double rpm)
++{
++    Bench b("default");
++    b.write("spec.env.pressure", pressure);
++    if (woschni)
++    {
++        b.write("spec.engine.wallHeat", 1.0);
++        b.write("spec.engine.rev", b.field("spec.engine.rev") + 1.0);
++    }
++    b.start();
++    b.ctl().mode = 2;
++    b.ctl().throttle = 1.0f;
++    b.ctl().dynoRate = 0.0f;
++    b.ctl().dynoSpeed = float(rpm / 9.5492966);
++    b.play(2.0);
++    WideOpen w;
++    double n = 0.0;
++    b.play(1.0, [&] {
++        w.imep += b.tel("engine.imep");
++        w.trapped += b.tel("engine.trappedMass");
++        w.torque += b.tel("engine.dynoTorque");
++        n += 1.0;
++    });
++    w.imep /= n;
++    w.trapped /= n;
++    w.torque /= n;
++    return w;
++}
++} // namespace
++
++TEST_CASE("item 15: wide open in a thinner air is full load to the reference walls", "[core][engine][air]")
++{
++    constexpr double kAir = 80000.0;
++    constexpr double kRpmAt = 3000.0;
++    const WideOpen sea = wideOpenAt(101325.0, false, kRpmAt);
++    const WideOpen thin = wideOpenAt(kAir, false, kRpmAt);
++    const WideOpen seaW = wideOpenAt(101325.0, true, kRpmAt);
++    const WideOpen thinW = wideOpenAt(kAir, true, kRpmAt);
++    const double perAir = (thin.imep / thin.trapped) / (sea.imep / sea.trapped);
++    const double ratio = thin.torque / sea.torque;
++    const double ratioW = thinW.torque / seaW.torque;
++    std::printf("default, wide open at %.0f rpm, %.0f Pa against 101325: trapped %.4f, IMEP per unit of charge %.4f, brake torque "
++                "%.4f (%.1f against %.1f N m); with Woschni's walls %.4f\n",
++                kRpmAt, kAir, thin.trapped / sea.trapped, perAir, ratio, thin.torque, sea.torque, ratioW);
++    CHECK(perAir > 0.98);
++    CHECK(perAir < 1.02);
++    CHECK(ratio - ratioW < 0.02);
++    CHECK(ratioW - ratio < 0.02);
++}
++
+ // A pressure written while the engine is STOPPED reaches the parts and what they hold at rest at once (the lead's ruling
+ // of 10 Dec: a stopped engine holds what was written; dialsMoved() counts the outside's pressure, so the stopped engine
+ // configures). Every pressure held at rest reads the stated air: the cylinders, the plenum, the air box, the runners'
 -- 
 2.43.0
 

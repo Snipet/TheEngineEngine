@@ -5,7 +5,9 @@
 
 #include "app/AppFrame.h"
 #include "views/car/Car.h"
+#include "views/dyno/Chart.h"
 #include "views/dyno/Dyno.h"
+#include "views/engine/EngineModel.h"
 #include "views/tune/Tune.h"
 #include "views/tune/TuneDemo.h"
 
@@ -659,4 +661,72 @@ namespace tee::test::u4
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 2) == "Engine 3, Regular (87) at 95", tee::ui::dynoRowName(*rig.ws, 2));
         return 0;
     }
+
+    // The rev limiter on a run (B's finding, 10 Dec): DYNO marks a run's points at or past the limiter the build had at
+    // its start, as the predictor's are, when the runner marks none (the host's does not: build.dyno.limiter, on the
+    // real Spec, is that case). A runner that does say which points it cut keeps its own word: the demo's marks past
+    // its stand-in limiter, 6,600 rpm, stand, though the build's (stated at 6,000 here) is lower.
+    VIEW_TEST(testDynoLimiter, "dyno.limiter")
+    {
+        std::vector<tee::ui::FieldInfo> fields = tee::ui::demoFields(tee::ui::DemoHooks::of({ "tune" }));
+        const auto add = [&fields](const char* path, tee::ui::FieldKind kind, double lo, double hi, double def,
+                                   std::vector<std::string> choices = {}) {
+            tee::ui::FieldInfo f;
+            f.path = path;
+            f.kind = kind;
+            f.min = lo;
+            f.max = hi;
+            f.def = def;
+            f.label = path;
+            f.choices = std::move(choices);
+            fields.push_back(f);
+        };
+        for (tee::ui::FieldInfo& f : fields)
+            if (f.path == "engine.layout")   // the demo's short names, as the Spec's (sim/core/layouts.fm)
+            {
+                f.choices = { "V8 crossplane" };
+                f.min = f.max = f.def = 0.0;
+            }
+        add("engine.custom", tee::ui::FieldKind::toggle, 0.0, 1.0, 0.0);
+        add("engine.displacement", tee::ui::FieldKind::number, 0.0005, 0.01, 0.005);   // the reference's SIZE dial, 5 L
+        add("ecu.model", tee::ui::FieldKind::choice, 0.0, 1.0, 1.0, { "Reference", "Maps" });
+        add("ecu.limiter.speed", tee::ui::FieldKind::number, 0.0, 12000.0 * tee::ui::chart::kRpm, 6000.0 * tee::ui::chart::kRpm);
+        tee::ui::MemoryDoc doc(fields);
+        tee::ui::DemoEngine engine(&doc, tee::ui::DemoHooks::of({ "tune" }));
+        tee::ui::Units units;
+        tee::ui::Selection selection;
+        tee::AppServices app{ [](const tee::PanelControls&) {}, [] { return tee::ControlsFrame{}; },
+                                  [] { return std::string("demo engine   no audio"); } };
+        tee::ui::WorkspaceContext ctx{ doc, engine, engine, engine, units, selection, app };
+        engine.setTime(4.6);
+        const tee::ui::engine::RevLimit lim = tee::ui::engine::revLimitOf(doc);
+        CHECK_MSG(lim.known() && std::fabs(lim.rpm - 6000.0) < 1.0, std::to_string(lim.rpm));
+        std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeDynoWorkspace(ctx);
+        funkgui::HeadlessHost host(*ws, 0, 1.0f);
+        host.resize(1100, 700);
+        ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
+        const auto wait = [&] {
+            for (int i = 0; i < 600; ++i)
+            {
+                engine.tick(1.0f / 60.0f);
+                host.tick(1);
+            }
+        };
+        wait();
+        const funkgui::Rect start = tee::ui::dynoControl(*ws, "start");
+        host.click(start.centreX(), start.centreY());
+        wait();
+        CHECK(engine.runCount() == 1);
+        const tee::ui::DynoTrace* t = tee::ui::dynoRowTrace(*ws, 0);
+        CHECK(t != nullptr);
+        if (t == nullptr || engine.runCount() != 1)
+            return 0;
+        CHECK_MSG(t->speed.back() > lim.rpm * tee::ui::chart::kRpm + 1.0, std::to_string(t->speed.back() / tee::ui::chart::kRpm));
+        for (std::size_t i = 0; i < t->speed.size(); ++i)
+            CHECK_MSG(t->limitedAt(i) == engine.run(0).limitedAt(i), std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm");
+        CHECK(!engine.run(0).limited.empty());
+        picture("dyno.limiter", host);
+        return 0;
+    }
 }
+
