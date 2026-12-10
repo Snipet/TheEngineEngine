@@ -111,3 +111,119 @@ The large-diesel preset's -40 °C start at 70 kPa:
 - **Stage 1:** "does not start, and should not".
 - **When (c) lands:** "may not start below 248 K at altitude" (2 of 5 draws at 233 K and 3 of 5 at 243 K).
 - **If X-085 lands as predicted:** the edge moves to about 258 K.
+
+## The patch, built (the lead's ruling of 21:34; 10 Dec, 21:44 UTC by `date -u`)
+
+### kappa's second source: looked for, not read
+
+The search took half an hour at most, on public sources only, with nothing of the project in any query.
+
+- **SAE 2022-01-0444** (Xu, Fang, Lou, Zhang, Pan and Yang, "Cold Start Performance and Combustion Characteristics of
+  Diesel Engine at Low Temperature and High Altitude", doi 10.4271/2022-01-0444). Only its abstract and conclusion
+  could be read.
+  - It tested a common-rail turbocharged heavy diesel at 0, 3000 and 4000 m, from 10 down to -20 °C. Its conclusion:
+    "When the ambient temperature is below -10°C and the altitude is above 3000m, the engine has obvious cold start
+    difficulty or even failure", and "Start failure at an altitude of 4000m and an ambient temperature of -20°C".
+  - It states no sea-level limit, so it gives no margin. It is consistent with some 10 K or more at 3000 m.
+- **Thermal Science 24 (2020) 51-62, doi 10.2298/TSCI180724316Z** (a low compression ratio diesel's cold start). A
+  search engine's summary of it reads a self-start boundary of -20 °C at sea level and 2000 m at 0 °C (compression
+  ratio 14), which would be some 20 K at 2000 m. Its page and PDF could not be fetched (403 and 503), so the figure is
+  NOT read and is not used.
+- **So kappa = 0.4 stands on ONE source** (Qi and Li 2023), as the constant's comment and this page say. If the
+  Thermal Science figure is read and holds, it would argue for kappa nearer 1: 20 K at 2000 m is about the full
+  Wolfer's 30 K at 3000 m, for a 14:1 engine. kappa between the two would then be some 0.6 to 0.7.
+
+### The files
+
+- `docs/handoffs/patches/d2-item15-c.patch`: (c), A and B, rewritten.
+  - 246 lines, sha256 starts 73416061e0aba798. It replaces 157fff36.
+  - Its case's window now ends at the catch, at least five blocks read (the integrator's point: the truck caught at
+    0.320 s inside a fixed 0.28 s window).
+  - Its comments say "1 atm" where they said 101325.
+  - The sim's code is the same as measured in section 3 of the item-15 page.
+- `docs/handoffs/patches/d2-x085.patch`: X-085, one commit, its own item, after (c), never folded into stage 1.
+  - 185 lines, sha256 starts e695392319f7ccff.
+- **Applied:** both apply with `git am` after the integrator's four-commit `d-item15-stage1.patch` (793c37ac) on its
+  base 3605efe7, cleanly (`git am -3`, checked 21:43).
+- **Lint rule 12 on the applied tree** flags four of my lines, each a reference for `scripts/lint-air.allow` (the
+  integrator's file, as it said for (c)):
+  - combustion.fm:63 and :65: Combustion's guard, its comment and `outside()`, under "Each part's guard".
+  - combustion.fm:234: `kStart`'s `101325.0f / outside()`, the start fuel's calibration at 1 atm.
+  - engine.fm:396: `comb.lnAir = logf(comb.outside() / 101325.0f)`, X-085's reference, the same build at 1 atm.
+
+### What X-085 is
+
+- **The constant:** `kGateKappa = 0.4f` (combustion.fm), with its source, "judgement", and "ONE source" in its comment.
+- **The gate:** in chargeDiesel, the gate's first factor reads `tEq = tTop / (1 - kGateKappa (1.19/4650) tTop lnAir)`.
+  `tTop`, `tau`, `dTop` and lateness are untouched.
+- **ln r:** `comb.lnAir = logf(outside / 101325)` is written in `airToParts()` beside `comb.pAmb`, the lead's "kept from
+  configure (airToParts' hand-off)". airToParts runs at the top of every configure, mechanicsSetup and control16, which
+  meets the integrator's one condition for keeping it: never stale for a charge, with or without the stopped-air patch.
+- **The comment says:**
+  - r from the outside overstates a held boost's deficit; harmless while cranking (no boost there) and while warm;
+  - read the outside, not the plenum;
+  - the end pressure now enters the gate twice (here and through lateness), so add it nowhere else.
+- **For the tests:** `diesel.gateT` (the gate's first factor) and `diesel.tTopLast`.
+
+### The cases and their breaks
+
+AirTest, `[core][engine][air]`, five cases in all:
+
+- **"X-085: a diesel's gate at a stated 70 kPa lights fewer charges than at 101325 for the same top".** The large
+  diesel at 258 K, cranking 0.1-0.5 s at both pressures. The top is the same within 8 K, and the gate at 70 kPa must be
+  under 0.75 of the sea level's. It needs no start.
+  - X-085: top 716.6 against 715.4 K; gate 0.610 against 0.276. Passes.
+  - kGateKappa = 0: 0.590 against 0.610. **FAILS at AirTest.cpp:133.**
+- **"X-085: the large diesel at a stated 70 kPa and 273 K starts"** (what is safe to assert): 0.885 s with X-085.
+  - Without X-085 it passes too (0.704 s); it is the safe assertion, not the break.
+- **(c)'s case, with the window at the catch:** 0.999 and 1.000.
+  - The fuel put back on the air: 0.692 and 0.721, **FAILS at AirTest.cpp:91** for each build.
+  - A alone: the truck at 0.721 **FAILS at AirTest.cpp:91**.
+  - (On the trees without X-085, its gate case also fails, at Engine.h:82: its field `comb.diesel.gateT` does not
+    exist there.)
+
+**The null:** `[.simhash]` over every shipped build, stage 1 + (c) against stage 1 + (c) + X-085. **167 of 167
+IDENTICAL** (the rad/s lines' diff empty; "All tests passed (47429 assertions)"; 21:40:32 UTC).
+
+### The twelve cells against the predictions (kappa 0.4)
+
+Starts out of five draws; the times are in seconds.
+
+| stated air | 101325 Pa | 70 kPa, stage 1 + X-085 (no c) | 70 kPa, (c) + X-085 |
+|---|---|---|---|
+| 233.15 K | 4 of 5, identical to the bit (pred. 4: right) | 0 (pred. 0: right) | 0 (pred. 0: right) |
+| 243 K | 4, identical (right) | 0 (right) | 0 (right) |
+| 248 K | 5, identical (right) | 0 (right) | 0 (pred. 0-1: right) |
+| 258 K | 5, identical (right) | 1 of 5: 7.20 s (pred. 0-2: right) | 5 of 5 (pred. 2-5: right); 4.08, 1.40, 1.24, 2.34, 2.29 s (pred. "slower, 2-12 s": WRONG on two draws under 2 s) |
+
+### The governed diesels, the V8 truck and the rest at 70 kPa, against their (c) times (the engine's own draw)
+
+| build | 101325 | 70 kPa, (c) | 70 kPa, (c) + X-085 |
+|---|---|---|---|
+| diesel-20-common-rail | 0.352 | 0.352 | 0.352 |
+| pickup-diesel-67-inline-six | 0.459 | 0.448 | 0.448 |
+| tractor-15-inline-six | 0.459 | 0.459 | 0.459 |
+| diesel-marine-v12 | 0.459 | 0.459 | 0.459 |
+| diesel-mechanical-classic | 0.437 | 0.427 | 0.427 |
+| diesel-pickup-tuned | 0.384 | 0.395 | 0.395 |
+| truck-15l-six, and its bobtail | 0.384 | 0.405 | 0.405 |
+| diesel-v8-truck | 0.320 | 0.331 | 0.331 |
+| combo/large-diesel, large-diesel-all, x021 | 0.672, 0.544, 0.704 | 0.704, 0.565, 0.747 | the same |
+| large-diesel at 300 K | 0.693 | 0.736 | 0.736 (pred. within 0.1 s: right) |
+| large-diesel at 273 K | 0.661 | 0.704 | 0.885 (pred. "every draw, slower": slower, right on the one draw) |
+| large-diesel at 258 K | 0.981 | 2.059 | 4.085 |
+
+Every shipped diesel at 288-300 K is unchanged by X-085 at 70 kPa (pred. within 0.05 s: right). Their tops are past
+the band even at tEq.
+
+### What is safe to assert, and the preset's line with X-085
+
+- **At 70 kPa with (c) + X-085:** 258 K started in five draws of five (1.2-4.1 s), and 248 K in none.
+  - The case asserts the start at 273 K, as ruled, with a margin.
+  - 258 K would assert today. It is one draw-set from the edge, so it is not asserted.
+- **The preset's line:**
+  - With (c) alone: "may not start below 248 K at altitude".
+  - With X-085: "may not start below 258 K at altitude (70 kPa)": every draw at 248 K failed, every draw at 258 K
+    started.
+- **Against the source:** the 70 kPa edge is now 15-25 K warmer than the sea level's (whose draws start 4 of 5 even at
+  233 K). That is in the range of Qi and Li's 11 K at 3000 m and the unread Thermal Science figure's larger one.

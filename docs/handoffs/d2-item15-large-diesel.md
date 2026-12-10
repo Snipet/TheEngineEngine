@@ -52,7 +52,8 @@ This page sits beside the integrator's (docs/handoffs/d-item15-stage1.md). It co
 - **For the probe.** `[.item15start]` reads the large diesel at 70 kPa at a stated 300 K and 258 K. The -40 °C start at
   70 kPa stays in the table:
   - **Stage 1:** "does not start, and should not".
-  - **When (c) lands:** "may not start below 248 K at altitude" (the lead's ruling, 21:31). The -40 °C start then
+  - **When (c) lands:** "may not start below 248 K at altitude" (the lead's ruling, 21:31). With X-085 after it, "may
+    not start below 258 K at altitude (70 kPa)", as measured (docs/handoffs/d2-x085-gate.md). The -40 °C start then
     starts in 2 of 5 draws, the symptom of X-085 (docs/handoffs/d2-x085-gate.md). No case asserts a start below
     248 K at either pressure.
 
