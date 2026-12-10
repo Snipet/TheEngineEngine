@@ -1034,7 +1034,14 @@ module Engine
         // faces fire once a shaft turn, it is half its flow. Known and kept: model 0 is the reference to the bit; boost.model
         // 1 is matched on the four-stroke-equivalent displacement, below)
         const float mRef = 1.2f * vTotal * ecu.redRef / 120.0f * 0.9f;   // (the redline before a governor's cap: item 19's mend (B))
-        boost.control(aspUse, boost.smTb, exh.mdot * exh.tPort / 1100.0f / fmaxf(mRef, 1.0e-6f), fuelUse != 0 ? 1.0f : ecu.throttle, ecu.throttle,
+        // (item 20, card N2 on D2's sources (docs/handoffs/d2-x059-sources.md): a governed diesel's turbo is matched at
+        // its rated speed, not its redline (DieselNet: a fixed-geometry turbo "sized for engine rated power"); so the
+        // reference turbo's flow scale reads the rated speed where a stated governor and a stated rated speed give it, the
+        // same gate as the ECU's redlineFor. Every other engine keeps mRef, the reference's own scale, to the bit. The
+        // voices keep mRef too: their input is the exhaust's flow as a share of the engine's, a level, not the turbo's match)
+        const bool ratedTurbo = fuelUse != 0 && spec.ecu.governor != 0 && spec.ecu.ratedSpeed > 0.0f;
+        const float mTurbo = ratedTurbo ? 1.2f * vTotal * spec.ecu.ratedSpeed * 9.5492966f / 120.0f * 0.9f : mRef;
+        boost.control(aspUse, boost.smTb, exh.mdot * exh.tPort / 1100.0f / fmaxf(mTurbo, 1.0e-6f), fuelUse != 0 ? 1.0f : ecu.throttle, ecu.throttle,
                    set.bov, crank.rpm / ecu.redRef, crank.rpm * 0.016666667f, boost.smTs, d16);
         if (spec.boost.model != 0)
         {
