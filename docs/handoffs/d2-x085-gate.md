@@ -284,3 +284,19 @@ the band even at tEq.
   - The sim's code is identical.
   - The case keeps the truck's fixed 0.28 s window with "cranking throughout".
   - Three comments say 101325, hence six allow lines, not three.
+
+## On the ten-commit stage-1 file (the integrator's 22:01; 22:14 UTC by `date -u`)
+
+- **The base.** The integrator's file now holds the refreshed (c) (73416061) as commits 6 and 7, and a tenth commit:
+  `d-item15-stage1.patch`, sha256 00ec13bc84e22824, tree 779c2716. My 21:58 finding is answered by it.
+- **`d2-x085.patch` is rebased onto it:** 188 lines, sha256 starts **8bff9bc5917aa955**. It replaces 2e112211.
+  - It applies with `git am` after the ten on 3605efe7, with no conflict.
+  - It carries its own allow line, as the integrator asked, in `scripts/lint-air.allow` under "# References and
+    calibrations": `const float lnAir = logf(outside() / 101325.0f);   // (ln r, a charge's; 0 at the default,
+    exactly)`. The heading's reason gains "; X-085: the diesel's ignition gate's ratio of the outside to 1 atm (Wolfer's
+    equal delay; exactly 0 at the default)". (The lint matches the line's trimmed text: edit both together.)
+  - `scripts/lint.sh`: ok.
+- **Built in that tree and run (22:06-22:14 UTC):**
+  - `[air]`: 8 cases, 1623 assertions, all pass, the same figures.
+  - `[.simhash]`, the ten against the ten + X-085: **167 of 167 IDENTICAL**.
+  - kGateKappa = 0: **FAILS at AirTest.cpp:243** (0.590 against 0.610). The line moved with the ten's appended cases.
