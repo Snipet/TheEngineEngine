@@ -6,19 +6,22 @@ the default nothing is promised to match today. sim/ref/ and boost.fm:353 keep t
 
 **This is a patch file for the next sim window. Nothing under sim/ is pushed.**
 
-- **Stage 1's patch:** `docs/handoffs/patches/d-item15-stage1.patch`. Four commits (git format-patch), 1015 lines,
-  sha256 starts daa59d2b8fa2a286.
+- **Stage 1's patch:** `docs/handoffs/patches/d-item15-stage1.patch`. Four commits (git format-patch), 1042 lines,
+  sha256 starts 793c37ac0dbf5a55.
 - **Base:** 3605efe7 (sim tree c9681433). Apply with `git am`; it applies cleanly there.
 - **Commit 1 (sim/, 12 files, +111/-49):** the stage-1 draft of 27 Nov (7c955f5d), cherry-picked unchanged onto
   today's tree. Its message still says "local, not for push", from the day it was written; I'll restate it when it
   lands.
 - **Commit 2 (tests/sim/core):** AirTest.cpp's first two cases, and the probes `[.item15start]` and `[.x045load]`.
 - **Commit 3 (scripts/):** lint rule 12 (scripts/lint-air.py, scripts/lint-air.allow), below.
-- **Commit 4 (tests/sim/core):** the probes `[.item15crank]` and `[.item15rest]`, and `[.simhash]` over the parts too
-  (`TEE_SIMHASH_PARTS`).
+- **Commit 4 (tests/sim/core):** the probes `[.item15crank]` and `[.item15rest]`, `[.simhash]` over the parts too
+  (`TEE_SIMHASH_PARTS`), and `[.item15start]` restated for the large diesel (below).
+  - **A correction:** the patch I pushed at bd318472 had a commit 4 that DROPPED `[.item15start]` and `[.x045load]`.
+    I had copied the probes file from a tree that lacked them. Found while restating the probe; this version holds all
+    six probes.
 - **Point 2's patch, landing with X-045's line (the lead's ruling):**
   `docs/handoffs/patches/d-item15-stopped-air.patch`. One commit on top of stage 1, 105 lines, sha256 starts
-  dbfd23a388dbd17e. It changes sim/engine.fm (`dialsMoved()` counts the outside's pressure; the air box at rest) and
+  cc2a55e773e658e0. It changes sim/engine.fm (`dialsMoved()` counts the outside's pressure; the air box at rest) and
   adds AirTest.cpp's at-rest case.
 - Both, applied in order with `git am` on 3605efe7, give a tree identical to my scratch branch (an empty diff).
 
@@ -153,6 +156,23 @@ then the start strategy a real pump or ECU applies. Nothing of it is changed her
 - So my P4 for the large diesel was measured at the preset's -40 C air, not at a warm start. At 300 K it would have
   held. `[.item15start]` is to read the diesel at its warm stated air as well (D2's suggestion); any mend is the
   lead's ruling.
+
+**Ruled (the lead, 21:19):** the engine as stated would not start at 3000 m at -40 C without an aid, and should not.
+No site of stage 1 is wrong. D2 makes (c), the cranking fuel as a mass (a pump's start stroke), as a patch on top of
+this one; chargeDiesel is the core's, so it comes to me to read before the lead.
+
+**The probe as ruled** (`[.item15start]`, 15 s, the stated air written and taken before the key; stage 1's tree,
+21:19 UTC). Its 258 K and 300 K rows match D2's to the millisecond:
+
+| large diesel, stated air | at 101325 Pa | at 70000 Pa |
+|---|---|---|
+| 233.15 K (-40 C, the preset's) | 3.488 s (a draw of the noise: D2's sweep, 228 K never, 238 K 11.0 s) | **does not start in 15 s, and should not** (the ruling above) |
+| 258 K | 0.981 s | 1.781 s |
+| 300 K | 0.693 s | 1.109 s (+0.42 s: inside P4's 0.1-0.5 s) |
+
+The V8 truck and the default V8, at their stated 300 K: 0.320 against 0.363 s, and 0.235 against 0.224 s. None of
+these is asserted as a case until D2's scatter (five draws a temperature) says which temperatures are safe to assert
+on.
 
 ## The case for the lead's break
 
