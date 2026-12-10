@@ -390,3 +390,102 @@ is tree 44b5c933, identical to the tree built and tested.
   is Q's, on its host and method.
 - **The integrator's read** (22:58 UTC): all five of G's places in its files. cylinder.fm's reset and ppE,
   engine.fm's gate and telemetry sums, cylinder2.fm's comment.
+
+## 10. Which shipped builds the patch moves: G's prediction, before Q's run (written 23:11 UTC by date -u)
+
+For Q's list of builds not identical to the bit with g-item17-x060.patch, against the same tree without it (the
+ten + X-085). By reading the gate, not by any run:
+- **Expected to move: exactly the 83 build files with exhaust.model on** (77 "Builder", 6 "1"), all four-strokes,
+  valveSolve at its default 1. On them every exhaust valve's flow is the converged root, not the passes, so every
+  one moves, whether or not it ever reaches the knee.
+- **Expected identical to the bit: the other 223.** That includes the 31 with exhaust.model off and a boost model
+  on (boost/roots-v8, boost/turbo-four, boost/twin-turbo-v8, 28 combo findings and the like). They keep the passes
+  and the clamp even where the builder's pipes run under boost alone (builderImplied): item 17's gate is
+  exhaust.model's own. The default V8 (content/builds/default.json) is among them.
+- **No two-stroke** has exhaust.model on, so none is in the 83 (their Valve never converges in any case).
+
+Any of the 223 moving, or any of the 83 identical, is a fault of the gate, and I would read it before anything else.
+The 83 by name:
+- archetypes/air-cooled-flat-six-36.json
+- archetypes/big-block-74-pushrod-v8.json
+- archetypes/big-bore-70-pushrod-v8.json
+- archetypes/boxer-four-turbo-unequal.json
+- archetypes/diesel-20-common-rail.json
+- archetypes/economy-four-15.json
+- archetypes/flat-plane-v8-39-twin-turbo.json
+- archetypes/flat-plane-v8-45.json
+- archetypes/four-cam-v8-50.json
+- archetypes/hot-hatch-16-16v.json
+- archetypes/inline-five-turbo-rally.json
+- archetypes/kei-660-triple-turbo.json
+- archetypes/pickup-diesel-67-inline-six.json
+- archetypes/pushrod-v6-38.json
+- archetypes/rotary-twin-13.json
+- archetypes/rotary-twin-na-side-port.json
+- archetypes/small-block-57-carb.json
+- archetypes/straight-six-32-high-rev.json
+- archetypes/straight-six-twin-turbo-30.json
+- archetypes/supercharged-v8-62.json
+- archetypes/three-cylinder-10-turbo.json
+- archetypes/tractor-15-inline-six.json
+- archetypes/turbo-four-20-gdi.json
+- archetypes/twin-cam-roadster-18.json
+- archetypes/twin-turbo-hot-vee-v8-40.json
+- archetypes/two-stage-cam-20.json
+- archetypes/v10-52.json
+- archetypes/v12-65.json
+- archetypes/v6-35-na.json
+- archetypes/v6-35-twin-turbo-pickup.json
+- archetypes/vr6-28.json
+- combo/findings/x029-rotary-tiny-primary.json
+- combo/pack/large-diesel-all.json
+- combo/pack/small-four-all.json
+- combo/pack/turbo-six-all.json
+- combo/pack/turbo-v8-dual-all.json
+- combo/pack/v8-all.json
+- exhausts/dual-x-resonated-valved.json
+- exhausts/four-4-2-1.json
+- exhausts/glasspack-straight-through.json
+- exhausts/log-manifold.json
+- exhausts/reference-topology.json
+- exhausts/straight-pipes.json
+- exhausts/v8-180-degree.json
+- exhausts/zoomies.json
+- first.json
+- parts/engines/air-cooled-flat-six-36.json
+- parts/engines/big-block-74-pushrod-v8.json
+- parts/engines/big-bore-70-pushrod-v8.json
+- parts/engines/boxer-four-turbo-unequal.json
+- parts/engines/diesel-20-common-rail.json
+- parts/engines/economy-four-15.json
+- parts/engines/flat-plane-v8-39-twin-turbo.json
+- parts/engines/flat-plane-v8-45.json
+- parts/engines/four-cam-v8-50.json
+- parts/engines/hot-hatch-16-16v.json
+- parts/engines/inline-five-turbo-rally.json
+- parts/engines/kei-660-triple-turbo.json
+- parts/engines/pickup-diesel-67-inline-six.json
+- parts/engines/pushrod-v6-38.json
+- parts/engines/rotary-twin-13.json
+- parts/engines/rotary-twin-na-side-port.json
+- parts/engines/small-block-57-carb.json
+- parts/engines/straight-six-32-high-rev.json
+- parts/engines/straight-six-twin-turbo-30.json
+- parts/engines/supercharged-v8-62.json
+- parts/engines/three-cylinder-10-turbo.json
+- parts/engines/tractor-15-inline-six.json
+- parts/engines/turbo-four-20-gdi.json
+- parts/engines/twin-cam-roadster-18.json
+- parts/engines/twin-turbo-hot-vee-v8-40.json
+- parts/engines/two-stage-cam-20.json
+- parts/engines/v10-52.json
+- parts/engines/v12-65.json
+- parts/engines/v6-35-na.json
+- parts/engines/v6-35-twin-turbo-pickup.json
+- parts/engines/vr6-28.json
+- parts/exhausts/h-pipe-dual.json
+- parts/exhausts/long-tube-x-pipe.json
+- parts/exhausts/open-race.json
+- parts/exhausts/sport-cat-back.json
+- parts/exhausts/stock-quiet.json
+- parts/exhausts/truck-stack.json
