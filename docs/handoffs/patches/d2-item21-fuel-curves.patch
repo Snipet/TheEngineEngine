@@ -1,0 +1,94 @@
+From 3ad0fbc460a661173ad89f8b558e777f216c0fe1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:54:15 +0000
+Subject: [PATCH] content: item 21, a full-load fuel curve for the three
+ governed diesels: the v8 truck as the Scania DC16's, the marine V12 as the
+ Caterpillar C32's, the classic as the Cummins NTC-400's
+
+Each curve keeps the pump's flat full load (heavy.fm's, from its fuelBoost) at its plateau and takes the class's fall to
+rated: torque at rated 0.70-0.79 of the peak against the flat pump's 0.97-0.98. Each figure's basis in the build's notes.
+Measured on the ten + X-085, at 101325 Pa: [.simhash] moves exactly these three. docs/handoffs/d2-item21-fuel-curves.md
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
+---
+ content/builds/diesel-marine-v12.json         | 6 ++++--
+ content/builds/diesel-mechanical-classic.json | 6 ++++--
+ content/builds/diesel-v8-truck.json           | 6 ++++--
+ 3 files changed, 12 insertions(+), 6 deletions(-)
+
+diff --git a/content/builds/diesel-marine-v12.json b/content/builds/diesel-marine-v12.json
+index 12111935..fd549d07 100644
+--- a/content/builds/diesel-marine-v12.json
++++ b/content/builds/diesel-marine-v12.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Marine 27 L V12",
+-  "notes": "Card D2. A medium-speed marine V12 within the model's limits: 27 L (137 x 152 mm, 15:1, a turbo a bank), a mechanical governor with 5 % droop, rated 1800 rpm. The model holds at most 30 L and 16 cylinders, a diesel's redline some 13.5 m/s of piston speed, an idle no lower than 350 rpm: a 1000 rpm locomotive's or ship's medium-speed engine of 100 to 200 L is past it. On the bench. Air at 300 K, 101325 Pa. Its valves (25 Nov): the tractor archetype's events, that archetype's judgement; no cam card found. Before, the reference's cam dial at 0.9999 (300 deg on a lobe separation of 106: 88 deg of overlap), which under a turbine's back pressure blows the exhaust back into the intake (card D2's truck fixture, N2's truck-valve-events.md). Its idle trim -400 -> -50: the ECU raised a 0.9999 cam's idle by 350 rpm (idle.fm), which the old trim took back.",
++  "notes": "Card D2. A medium-speed marine V12 within the model's limits: 27 L (137 x 152 mm, 15:1, a turbo a bank), a mechanical governor with 5 % droop, rated 1800 rpm. The model holds at most 30 L and 16 cylinders, a diesel's redline some 13.5 m/s of piston speed, an idle no lower than 350 rpm: a 1000 rpm locomotive's or ship's medium-speed engine of 100 to 200 L is past it. On the bench. Air at 300 K, 101325 Pa. Its valves (25 Nov): the tractor archetype's events, that archetype's judgement; no cam card found. Before, the reference's cam dial at 0.9999 (300 deg on a lobe separation of 106: 88 deg of overlap), which under a turbine's back pressure blows the exhaust back into the intake (card D2's truck fixture, N2's truck-valve-events.md). Its idle trim -400 -> -50: the ECU raised a 0.9999 cam's idle by 350 rpm (idle.fm), which the old trim took back. Its full-load fuel (item 21, 10 Dec): mg a stroke against rpm, the pump's flat 280.3 mg (fuelBoost 140 kPa) held to 1400 rpm, then the Caterpillar C32 ACERT's fall (a 32 L V12, LEHW0049-01, not a marine rating; its torque derived from its published full-load power: the peak at 1400, 0.866 at 1800, 0.743 at 2100). No marine V12's curve was readable (MAN D2842's catalogs refused). Before it, the flat pump: the peak at rated.",
+   "spec": {
+     "engine": {
+       "layout": "V12",
+@@ -60,7 +60,9 @@
+       "brakeSwitch": "Off",
+       "exhaustBrake": "None",
+       "fuelBoost": 140000,
+-      "ratedSpeed": 188.5
++      "ratedSpeed": 188.5,
++      "fuelCurveRpm": [600, 1000, 1400, 1600, 1800, 1900, 2000, 2200],
++      "fuelCurveMg": [280.3, 280.3, 280.3, 261.5, 242.8, 231.2, 219.7, 208.2]
+     },
+     "car": {
+       "kind": "Truck",
+diff --git a/content/builds/diesel-mechanical-classic.json b/content/builds/diesel-mechanical-classic.json
+index fbfdc9eb..da7b9483 100644
+--- a/content/builds/diesel-mechanical-classic.json
++++ b/content/builds/diesel-mechanical-classic.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Classic 14 L mechanical six",
+-  "notes": "Card D2. A 1980s 14 L inline six (140 x 152 mm, 14.5:1, one turbo) on a mechanical in-line pump: an all-speed flyweight governor that hunts at idle, low injection pressure (600 bar), injection advanced 4 degrees, no pilot: the hard clatter; a boost compensator (aneroid) at 0.8; an early compression brake; a straight stack (muffler 0). The 36 t rig. Air at 300 K, 101325 Pa. Card M's voices on: a viscous fan clutch, nine blades. Its valves (25 Nov): the tractor archetype's events scaled to its 140 mm bore (valve diameters and lifts x 1.022), that archetype's judgement; no cam card found. Before, the reference's cam dial at 0.9999 (300 deg on a lobe separation of 106: 88 deg of overlap), which under a turbine's back pressure blows the exhaust back into the intake (card D2's truck fixture, N2's truck-valve-events.md). Its idle trim -350 -> 0: the ECU raised a 0.9999 cam's idle by 350 rpm (idle.fm), which the old trim took back.",
++  "notes": "Card D2. A 1980s 14 L inline six (140 x 152 mm, 14.5:1, one turbo) on a mechanical in-line pump: an all-speed flyweight governor that hunts at idle, low injection pressure (600 bar), injection advanced 4 degrees, no pilot: the hard clatter; a boost compensator (aneroid) at 0.8; an early compression brake; a straight stack (muffler 0). The 36 t rig. Air at 300 K, 101325 Pa. Card M's voices on: a viscous fan clutch, nine blades. Its valves (25 Nov): the tractor archetype's events scaled to its 140 mm bore (valve diameters and lifts x 1.022), that archetype's judgement; no cam card found. Before, the reference's cam dial at 0.9999 (300 deg on a lobe separation of 106: 88 deg of overlap), which under a turbine's back pressure blows the exhaust back into the intake (card D2's truck fixture, N2's truck-valve-events.md). Its idle trim -350 -> 0: the ECU raised a 0.9999 cam's idle by 350 rpm (idle.fm), which the old trim took back. Its full-load fuel (item 21, 10 Dec): mg a stroke against rpm, the pump's flat 255.5 mg (fuelBoost 110 kPa) held to 1300 rpm, then a straight line to 0.769 of it at rated 2100: the Cummins NTC-400 Big Cam III's (TM 9-2815-225-34P: \"1300 lb-ft @ 1300 rpm\", published; 400 bhp at 2100 rpm, 1356 N m, 0.769 of the peak, derived; the line between, judgement). Before it, the flat pump: 0.98 of the peak at rated.",
+   "spec": {
+     "engine": {
+       "layout": "Inline 6",
+@@ -66,7 +66,9 @@
+       "exhaustBrake": "Flap",
+       "fuelBoost": 110000,
+       "ratedSpeed": 219.9,
+-      "afc": 0.8
++      "afc": 0.8,
++      "fuelCurveRpm": [600, 1000, 1300, 1600, 1900, 2100, 2300, 2500],
++      "fuelCurveMg": [255.5, 255.5, 255.5, 233.4, 211.2, 196.5, 196.5, 196.5]
+     },
+     "car": {
+       "kind": "Truck",
+diff --git a/content/builds/diesel-v8-truck.json b/content/builds/diesel-v8-truck.json
+index 62e17d33..2266075c 100644
+--- a/content/builds/diesel-v8-truck.json
++++ b/content/builds/diesel-v8-truck.json
+@@ -2,7 +2,7 @@
+   "format": "tee-build",
+   "version": 1,
+   "name": "Truck 16 L V8",
+-  "notes": "Card D2. A 16.4 L V8 truck engine (130 x 154 mm, 17.3:1, a turbo a bank as the reference's twin), electronic governor, rated 1900 rpm, a compression brake and an exhaust flap (off at their switches); the 36 t rig. Air at 300 K, 101325 Pa. Card M's voices on: a viscous fan clutch, nine blades. Its valves (25 Nov): the tractor archetype's events scaled to its 130 mm bore (valve diameters and lifts x 0.949), that archetype's judgement; no cam card found. Before, the reference's cam dial at 0.9999 (300 deg on a lobe separation of 106: 88 deg of overlap), which under a turbine's back pressure blows the exhaust back into the intake (card D2's truck fixture, N2's truck-valve-events.md). Its idle trim -300 -> 50: the ECU raised a 0.9999 cam's idle by 350 rpm (idle.fm), which the old trim took back.",
++  "notes": "Card D2. A 16.4 L V8 truck engine (130 x 154 mm, 17.3:1, a turbo a bank as the reference's twin), electronic governor, rated 1900 rpm, a compression brake and an exhaust flap (off at their switches); the 36 t rig. Air at 300 K, 101325 Pa. Card M's voices on: a viscous fan clutch, nine blades. Its valves (25 Nov): the tractor archetype's events scaled to its 130 mm bore (valve diameters and lifts x 0.949), that archetype's judgement; no cam card found. Before, the reference's cam dial at 0.9999 (300 deg on a lobe separation of 106: 88 deg of overlap), which under a turbine's back pressure blows the exhaust back into the intake (card D2's truck fixture, N2's truck-valve-events.md). Its idle trim -300 -> 50: the ECU raised a 0.9999 cam's idle by 350 rpm (idle.fm), which the old trim took back. Its full-load fuel (item 21, 10 Dec): mg a stroke against rpm, the pump's flat 266.1 mg (fuelBoost 150 kPa) held to 1350 rpm, then power held to rated (T as 1350 / n): the Scania DC16's shape, its torque flat from 925-1000 to 1325-1400 rpm (brochure SCA0837: \"2800 Nm at 925-1325 r/min\", \"3050 Nm at 925-1350 r/min\"; published) and its power flat from there to 1900 (the 530's curve, derived): 0.71 of the plateau at rated. Before it, the flat pump: 0.97 of the peak at rated.",
+   "spec": {
+     "engine": {
+       "layout": "V8 crossplane",
+@@ -62,7 +62,9 @@
+       "brakeSwitch": "Off",
+       "exhaustBrake": "Flap",
+       "fuelBoost": 150000,
+-      "ratedSpeed": 199.0
++      "ratedSpeed": 199.0,
++      "fuelCurveRpm": [600, 1000, 1350, 1500, 1700, 1900, 2000, 2200],
++      "fuelCurveMg": [266.1, 266.1, 266.1, 239.5, 211.3, 189.1, 179.6, 163.3]
+     },
+     "car": {
+       "kind": "Truck",
+-- 
+2.43.0
+

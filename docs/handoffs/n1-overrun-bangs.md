@@ -187,3 +187,57 @@ is small:**
 The first mend, then, serves both ends. Prediction for it: on the hot hatch at 0.5 / 35, late fuel of 2 to 6 mg a
 fuelled charge and node peaks of 10 to 30 kPa, audible at the mouth. The listener's headroom on the spark cut's +13.9
 dB is the owner's, as L says.
+
+## 6. Mends (i) and (ii), built as the lead ruled (22:42): `docs/handoffs/patches/n1-overrun-mends.patch`
+
+Two commits, on a scratch tree: the branch at 388f6b3e with `d-item15-stage1.patch` (its commits through the
+stopped air) and `d2-x085.patch` applied, base 07072ddd. Not for push under `sim/`: the patch waits for its window.
+
+**(i) faac62e1: the overrun's retard reaches its charge under the baked spark** (combustion.fm, the `sparkAuto` block).
+- *What the formula's dilution advance is for:* a part-load charge with burned gas in it burns slowly, so the formula
+  lights it earlier, `(1 + 2.5 dx)` in the burn's length and `25 min(dx, 0.3)` for its late lighting, to keep its half
+  burned at `kHalfBurn` (best torque).
+- *The mend:* a fuelled overrun charge (`CHARGE_OVERRUN`, which exists only while `ecu.overrun.fuel` > 0) takes its
+  retard from the spark it would have undiluted. Its two dilution terms are left out for it alone. Every other charge,
+  part load's included, is lit as before.
+- *The case* (tests/sim/ecu/OverrunSparkTest.cpp, nightly): first.json on G's overrun clip burns in the pipe in every
+  lift (at least one bang in each, over 100 J in all). Before: 0, 0, 0 and 0 J, so it fails. After: 21 bangs, 852 J.
+  - The charges, measured: lit 9 to 18 deg after the top (before: 0 to 26 before it), 0.5 to 1.8 mg late each.
+  - 2.3 kJ to the pipe, 1.46 kJ of it swept by mend (iii)'s term.
+- *Its null:*
+  - `ecu.overrun.fuel` is 0 on every shipped build, and `CutPattern::next(0)` never fires an overrun charge
+    (limiter.fm:33-36).
+  - Measured by `[.simhash]` (tee-tests-core, `TEE_SIMHASH_PARTS=1`, every build file under content/builds, parts
+    included): the scratch base against the mended tree: **all 167 builds the probe walks hash identically, sound and speed** (the probe printed 167; the folder holds 308 .json files, among them data files and part files it loads as builds; the lead's count of 306 shipped files is not what this probe walks, said so).
+
+**(ii) f5972969: the fuel the dilution's toll leaves no longer vanishes** (charge1.fm `make`, combustion.fm, overrun.fm).
+- *Before:* the toll (`cb`, 0.24 at a burned share of 0.6) scaled a charge's heat, but the fuel counted burned was
+  `(fuel - unburned) x inCyl` without it. So `(1 - cb)` of that fuel was neither heat nor fuel out. In the balance
+  "fuel in = burned in the cylinder + burned in the pipe + out of the tail unburned", it was a term with no home.
+- *After:* `make` takes `complete` (cb).
+  - A fuelled overrun charge burns `lit x complete` and lets the rest out with its own air, as premixed, late fuel for
+    the pipe.
+  - Any other charge's outputs (outFuel, outAir, its heat) are as before. Its toll is counted (`Combustion::fuelToll`),
+    out of the tail unburned, and not sent to the stores. That keeps the null: a carved bang lights the unmixed store.
+  - The tallies: `Combustion::fuelMixed`, `fuelBurned`, `fuelToll`, and `FuelAccount::flushed`.
+- *The balance, measured* (a case in the same file, default tier: the V8, both models, the pipe's burn, overrun 0.5 /
+  35, three blips and lifts): **mixed 30426 mg = burned 26948 + toll out 1579 + to the pipe 673 + flushed 1223 + held
+  2** (within 0.1 %). Before (ii) the toll's 1579 mg, 5.2 % of the fuel, and the overrun charges' own had no home.
+- *What it adds over (i)* on first.json's clip: 5.1 kJ to the pipe (2.3), 4.1 kJ of it swept by mend (iii)'s term,
+  and 22 bangs, 963 J (21, 852).
+- *Its null:* by construction as above. Measured by the same hash, (i) and (ii) together against the base:
+  **the same 167, identical**.
+- *A source* for the unburned share of a dilute, late charge: **none found.** Heywood (Internal Combustion Engine
+  Fundamentals, ch. 11) names partial burning as a hydrocarbon source under heavy dilution and late spark, with no
+  number used here. The share is the model's own toll.
+
+**Run on the mended tree:**
+- tee-tests-ecu `[ecu]`, all 24 cases, nightly included: 10627 assertions, all pass.
+- H9's fuelled overrun under the carved bang: 7 bangs and 18 mg at 0.1, 25 and 73 mg at 0.25. It passes.
+- Not run: the whole default tier on the scratch tree. That is for the window, beside the item-15 stage's own.
+
+**(iii) is G's**, after item 17: the two paragraphs sent to G at 22:46 (the pipe's flame past Metghalchi and Keck's fit:
+`(1 - 2.1 xb)` is zero at 0.476, and whether a slug that left its cylinder alight needs it).
+
+**For P:** with (i) and (ii) in, a fuelled overrun burns in the pipe on every lift of first.json's clip. The class
+values can then be chosen against a sound, once (iii) and L's level at the mouth are read.

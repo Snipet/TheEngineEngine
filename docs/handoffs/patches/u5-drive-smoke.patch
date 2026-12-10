@@ -1,0 +1,165 @@
+diff --git a/docs/ui/fx.md b/docs/ui/fx.md
+index 8ab008a1..d75e3ae9 100644
+--- a/docs/ui/fx.md
++++ b/docs/ui/fx.md
+@@ -26,6 +26,10 @@ fx::heatHaze(c, aboveRect, bonnetKelvin, p, phase_);
+ | `tyreSmoke` | the wheel's slip ratio (absolute) | 0.12 | 0.45 | 0.4 /s | the wheel and the room above and behind it | `out/ui/fx.gpu.smoke.png` |
+ | `heatHaze` | a surface's temperature, K | 450 K | 900 K | 0.6 /s | the air above the surface | `out/ui/fx.gpu.shimmer.png` |
+ 
++DRIVE (U1's view; U5's use, a patch for U1's read): smoke (`fx::smoke`, the palette's label ink) behind each axle's
++wheel while its SPIN shows (`car.wheelSlip` over 15 %), the amount `tyreSmokeAmount(slip)`, eased out over 0.15 s;
++the SPIN word and the amber tyre say it on every renderer (`fx.drive.smoke`). On lavapipe: `out/ui/fx.gpu.drive.png`.
++
+ Each returns whether it drew. The lower-level `glow`, `flame`, `smoke`, `shimmer` take the amount 0..1 and a colour
+ directly. Keep the fact elsewhere: the temperature in numbers and the tint, the pop in its word, the slip in its bar.
+ 
+diff --git a/tests/ui/views/FxTests.cpp b/tests/ui/views/FxTests.cpp
+index 3f6a7eec..99cf8cce 100644
+--- a/tests/ui/views/FxTests.cpp
++++ b/tests/ui/views/FxTests.cpp
+@@ -98,4 +98,43 @@ namespace
+             CHECK(list.find(std::string("\"") + fx::fileOf(e) + "\"") != std::string::npos);
+         return 0;
+     }
++
++    // Tyre smoke in DRIVE (docs/ui/fx.md; U1's view, U5's use): while a wheel spins (its slip over 15 %: the wheel's
++    // SPIN, on every renderer) smoke drifts behind it on a GPU, nothing on the software rasteriser; the stage moves
++    // while the smoke is shown and is at rest 0.15 s after the spin ends.
++    VIEW_TEST(testFxDriveSmoke, "fx.drive.smoke")
++    {
++        tee::ui::WorkspaceFactory drive = nullptr;
++        for (const tee::ui::WorkspaceEntry& e : tee::ui::registeredWorkspaces())
++            if (std::string(e.id) == "drive")
++                drive = e.make;
++        CHECK(drive != nullptr);
++        if (drive == nullptr)
++            return 0;
++        tee::test::views::StageRig rig(drive, 900, 640, 2.0f, 4.6, false);
++        rig.demo.engine.hold(true);
++        const auto slips = [&rig](double rear, double front) {
++            rig.demo.engine.set("car.wheelSlip[0]", front);
++            rig.demo.engine.set("car.wheelSlip[1]", front);
++            rig.demo.engine.set("car.wheelSlip[2]", rear);
++            rig.demo.engine.set("car.wheelSlip[3]", rear);
++        };
++        slips(0.05, 0.0);
++        rig.host->tick(30);
++        const bool restMoving = rig.ws->moving();
++        CHECK(!restMoving);   // gripping: nothing of the smoke
++        slips(0.6, 0.0);      // the rear wheels spin
++        rig.host->tick(1);
++        CHECK(rig.ws->moving());
++        CHECK(rig.host->draw().shaders.empty());   // the software rasteriser: no smoke recorded
++        rig.host->tick(20);
++        CHECK(rig.ws->moving());                   // still spinning: still smoking
++        slips(0.05, 0.0);                          // grip again: eased out within 0.15 s
++        rig.host->tick(15);
++        CHECK(!rig.ws->moving());
++        slips(0.13, 0.0);                          // under the SPIN line (and over tyreSmoke's own 0.12): no smoke
++        rig.host->tick(1);
++        CHECK(!rig.ws->moving());
++        return 0;
++    }
+ }
+diff --git a/ui/views/drive/DriveWorkspace.cpp b/ui/views/drive/DriveWorkspace.cpp
+index 6b1167b2..adb51979 100644
+--- a/ui/views/drive/DriveWorkspace.cpp
++++ b/ui/views/drive/DriveWorkspace.cpp
+@@ -26,6 +26,7 @@
+ #include "kit/widgets/Basic.h"
+ #include "kit/widgets/Gauge.h"
+ #include "views/drive/Dash.h"
++#include "views/fx/Fx.h"
+ 
+ #include <algorithm>
+ #include <array>
+@@ -144,6 +145,8 @@ namespace tee::ui
+         }
+ 
+         const char* id() const override { return "drive"; }
++        // U5: the smoke eases out after a spin, so the stage moves until it has gone.
++        bool moving() const override { return smoke_[0] > 0.0f || smoke_[1] > 0.0f || Workspace::moving(); }
+         const char* title() const override { return "DRIVE"; }
+         std::vector<std::string> sections() const override { return { "env" }; }
+         bool ribbon() const override { return false; }
+@@ -165,6 +168,8 @@ namespace tee::ui
+             const EngineBrakeState eb = engineBrakeState(ctx_);
+             k.mix(eb.shown ? 1 : 0).mix(eb.stage).mix(eb.armed).mix(eb.exhaustOn ? 1 : 0).mix(eb.exhaust ? 1 : 0);
+             k.mix(roll_).mix(squat_).mix(ctx_.selection.revision()).mix(ctx_.units.revision());
++            if (smoke_[0] > 0.0f || smoke_[1] > 0.0f)   // U5: the smoke's drift
++                k.mix(smoke_[0]).mix(smoke_[1]).mix(smokePhase_);
+             if (const int st = style(); st != dash::kStandard)
+             {
+                 k.mix(st);
+@@ -362,6 +367,29 @@ namespace tee::ui
+             blipFlash_ = std::isfinite(bl) && bl != lastBlips_ && std::isfinite(lastBlips_) ? 0.3f : std::max(0.0f, blipFlash_ - dt);
+             lastQs_ = qs;
+             lastBlips_ = bl;
++            // U5: tyre smoke behind a spinning wheel (docs/ui/fx.md): while its SPIN shows (the slip over 15 %), the
++            // amount fx::tyreSmokeAmount gives for its slip, at once; eased out over 0.15 s after; its drift moves only
++            // while there is smoke, so the stage rests without it.
++            {
++                const bool oneTrack = bike();   // a bike: its own two wheels, as drawBike draws them
++                const double rear = oneTrack ? std::fabs(ctx_.live.get(idx("car.wheelSlip", 2)))
++                                         : std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 2))),
++                                                    std::fabs(ctx_.live.get(idx("car.wheelSlip", 3))));
++                const double front = oneTrack ? std::fabs(ctx_.live.get(idx("car.wheelSlip", 0)))
++                                          : std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 0))),
++                                                     std::fabs(ctx_.live.get(idx("car.wheelSlip", 1))));
++                const double slips[2] = { rear, front };
++                bool any = false;
++                for (int a = 0; a < 2; ++a)
++                {
++                    const double sl = slips[a];
++                    const float want = std::isfinite(sl) && sl > 0.15 ? fx::tyreSmokeAmount(sl) : 0.0f;
++                    float& shown = smoke_[static_cast<std::size_t>(a)];
++                    shown = want >= shown ? want : std::max(want, shown - dt / 0.15f);
++                    any = any || shown > 0.0f;
++                }
++                smokePhase_ = any ? std::fmod(smokePhase_ + dt * 0.4f, 1.0f) : 0.0f;
++            }
+             // The tachometer's span follows the redline.
+             const double red = ctx_.live.get(telemetry::kRedline) * kToRpm;
+             if (std::isfinite(red) && red > 1000.0)
+@@ -504,6 +532,14 @@ namespace tee::ui
+             return k < ctx_.doc.info(f).choices.size() && ctx_.doc.info(f).choices[k] == "Motorcycle";
+         }
+ 
++        // U5: tyre smoke from a wheel's contact with the road, drifting back (left) and up: a GPU's (fx::smoke, the
++        // palette's label ink); nothing on the software rasteriser, where the wheel's SPIN says it.
++        void drawSmoke(funkgui::Canvas& c, const look::Palette& p, float x, float y, float r, float amount) const
++        {
++            if (amount > 0.0f)
++                fx::smoke(c, { x - 3.4f * r, y - 1.8f * r, 4.0f * r, 2.8f * r }, amount, p.label, smokePhase_);
++        }
++
+         // A wheel: a tyre ring (amber while it spins), a rim, five spokes turned by the wheel's angle.
+         void drawWheel(funkgui::Canvas& c, const look::Palette& p, float x, float y, float r, double slip) const
+         {
+@@ -554,6 +590,8 @@ namespace tee::ui
+             c.segment(wx0, wy0, wx1, wy1, 1.25f, p.label);
+             const double slipR = std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 2))), std::fabs(ctx_.live.get(idx("car.wheelSlip", 3))));
+             const double slipF = std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 0))), std::fabs(ctx_.live.get(idx("car.wheelSlip", 1))));
++            drawSmoke(c, p, rx, wy, r, smoke_[0]);   // U5: behind the wheels (the front at the right: smoke to the left)
++            drawSmoke(c, p, fx, wy, r, smoke_[1]);
+             drawWheel(c, p, rx, wy, r, slipR);
+             drawWheel(c, p, fx, wy, r, slipF);
+             drawSlips(c, p, s, { 0, 1, 2, 3 }, kWheels);
+@@ -594,6 +632,8 @@ namespace tee::ui
+             const funkgui::Point rear = lines[0][0], front = lines.back()[0], head = lines.back()[1];
+             c.disc(head.x, head.y, static_cast<float>(0.13 * k), look::kClear, 2.0f, p.text);
+             const float r = static_cast<float>(rM) * k;
++            drawSmoke(c, p, rear.x, rear.y, r, smoke_[0]);   // U5
++            drawSmoke(c, p, front.x, front.y, r, smoke_[1]);
+             drawWheel(c, p, rear.x, rear.y, r, ctx_.live.get(idx("car.wheelSlip", 2)));
+             drawWheel(c, p, front.x, front.y, r, ctx_.live.get(idx("car.wheelSlip", 0)));
+             // A wheelie (or the control holding one) and a stoppie say so in words: car.bikeFlags 4 and 64, car.flags 2.
+@@ -667,6 +707,8 @@ namespace tee::ui
+         funkgui::Rect instruments_{}, scene_{}, strip_{};
+         funkgui::Rect carHit_{}, tree_{};
+         float spin_ = 0.0f, roll_ = 0.0f, squat_ = 0.0f, qsFlash_ = 0.0f, blipFlash_ = 0.0f;
++        std::array<float, 2> smoke_{};   // U5: the smoke shown, rear and front, 0..1 (eased in step)
++        float smokePhase_ = 0.0f;        // its drift, cycles
+         double lastQs_ = std::nan(""), lastBlips_ = std::nan("");
+         double lastSpeed_ = 0.0;
+         double tachDivisor_ = 1000.0;   // the tachometer's numerals: thousands, or hundreds under a 4000 rpm redline
