@@ -28,7 +28,7 @@ This page sits beside the integrator's (docs/handoffs/d-item15-stage1.md). It co
   |---|---|---|
   | 223 K | 6.8 s | does not start in 15 s |
   | 228 K | does not start in 15 s | does not start |
-  | 233.15 K (the build's) | 3.5 s | does not start, and should not |
+  | 233.15 K (the build's) | 3.5 s | does not start (stage 1); with (c), may not start (2 of 5 draws) |
   | 238 K | 11.0 s | does not start |
   | 243 K | 11.7 s | does not start |
   | 248 K | 2.3 s | does not start |
@@ -50,7 +50,11 @@ This page sits beside the integrator's (docs/handoffs/d-item15-stage1.md). It co
 - **To start it, a person would** give it warmer air (a block heater, a warm shed), or the aid the model does not have
   beyond its cranking glow: an intake grid heater or ether.
 - **For the probe.** `[.item15start]` reads the large diesel at 70 kPa at a stated 300 K and 258 K. The -40 °C start at
-  70 kPa stays in the table as "does not start, and should not".
+  70 kPa stays in the table:
+  - **Stage 1:** "does not start, and should not".
+  - **When (c) lands:** "may not start below 248 K at altitude" (the lead's ruling, 21:31). The -40 °C start then
+    starts in 2 of 5 draws, the symptom of X-085 (docs/handoffs/d2-x085-gate.md). No case asserts a start below
+    248 K at either pressure.
 
 ## 2. (c): the cranking fuel as a mass (the lead's ruling of 21:19: yes, a patch file on the integrator's)
 
