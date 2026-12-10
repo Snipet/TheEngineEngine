@@ -607,6 +607,15 @@ namespace tee::test::u4
     // The text check, for the other U4 test files.
     std::vector<std::string> textClashesOf(const funkgui::PrimList& list, float w, float h) { return textClashes(list, w, h); }
 
+    // A row's name: its words begin with `head` and end with `tail` (the owner's 5.1: the predicted curve says its top
+    // speed, a run what it measured, each after the fuel where it says one: "Predicted, to 6,500 rpm", "Engine 1,
+    // Premium (91), measured: sweep 600 rpm/s, 1,500 to 7,000 rpm").
+    bool named(const std::string& name, const std::string& head, const std::string& tail)
+    {
+        return name.size() >= head.size() + tail.size() && name.compare(0, head.size(), head) == 0
+               && name.compare(name.size() - tail.size(), tail.size(), tail) == 0;
+    }
+
     // The fuel (TUNE's control; the demo's fields from TUNE's hook): a change of grade with the curve it moves names the
     // predicted curve and the one before the last edit each with its fuel; a run carries the fuel it ran on in its name,
     // so runs on two fuels stay held side by side.
@@ -625,23 +634,23 @@ namespace tee::test::u4
             rig.settle();
         };
         wait();
-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted", tee::ui::dynoRowName(*rig.ws, -2));
+        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, -2), "Predicted, to ", " rpm"), tee::ui::dynoRowName(*rig.ws, -2));
         // A run on Premium.
         const funkgui::Rect start = tee::ui::dynoControl(*rig.ws, "start");
         rig.host->click(start.centreX(), start.centreY());
         wait();
-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 0) == "Engine 1, Premium (91)", tee::ui::dynoRowName(*rig.ws, 0));
+        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 0), "Engine 1, Premium (91), measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 0));
         // Regular, with the compression the demo's curve answers to (the demo does not model the fuel).
         doc.beginGesture();
         doc.set(grade, 0.0);
         doc.set(comp, doc.get(comp) - 1.0);
         doc.endGesture();
         wait();
-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted, Regular (87)", tee::ui::dynoRowName(*rig.ws, -2));
+        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, -2), "Predicted, Regular (87), to ", " rpm"), tee::ui::dynoRowName(*rig.ws, -2));
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -1) == "Before, Premium (91)", tee::ui::dynoRowName(*rig.ws, -1));
         rig.host->click(start.centreX(), start.centreY());
         wait();
-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 1) == "Engine 2, Regular (87)", tee::ui::dynoRowName(*rig.ws, 1));
+        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 1), "Engine 2, Regular (87), measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 1));
         picture("dyno.fuel", *rig.host);
         for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
             CHECK_MSG(false, clash);
@@ -658,7 +667,7 @@ namespace tee::test::u4
         wait();
         rig.host->click(start.centreX(), start.centreY());
         wait();
-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 2) == "Engine 3, Regular (87) at 95", tee::ui::dynoRowName(*rig.ws, 2));
+        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 2), "Engine 3, Regular (87) at 95, measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 2));
         return 0;
     }
 

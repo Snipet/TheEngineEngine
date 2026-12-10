@@ -265,6 +265,8 @@ namespace tee::ui
             chosen_ = id;
             armed_.clear();
             message_.clear();
+            if (lib_ != nullptr)
+                lib_->prefer(id);   // its curve first
             relayout();
         }
     }
@@ -670,6 +672,9 @@ namespace tee::ui
             it.title = b.name;
             it.description = std::string(garage::partWord(b.part)) + ". " + garage::sentence(b, ctx_.doc)
                            + (b.current ? ". The current build" : "");
+            if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
+                it.description += ". Its power: " + source
+                                  + (garage::peakAtTop(b.curve) ? ", its peak at the top of the range" : "");
             it.checkable = true;
             it.checked = b.id == chosen_;
             it.visible = !it.bounds.isEmpty() && it.bounds.bottom() > grid_.y && it.bounds.y < grid_.bottom();
@@ -709,16 +714,23 @@ namespace tee::ui
         const auto peak = [&](float at, const char* label, Quantity q, const DynoTrace::Peak& pk) {
             look::readout(c, p, at, y, label, std::isfinite(pk.value) ? u.number(q, pk.value, 0) : "-", u.unit(q).name,
                           look::kNumberS);
-            const std::string sp = std::isfinite(pk.speed) ? "at " + look::num(pk.speed * kRpmPerRad) + " rpm" : "";
-            c.text(sp.c_str(), at, y + 32.0f, look::kUnit, p.label);
+            const std::string sp = !std::isfinite(pk.speed) ? std::string()
+                                   : q == Quantity::power && garage::peakAtTop(b.curve)
+                                       ? std::string("top of the range")   // the curve cut short, still rising (the
+                                                                            // half card holds no more; the a11y says it whole)
+                                       : "at " + look::num(pk.speed * kRpmPerRad) + " rpm";
+            c.text(fit(c, sp, look::kUnit, w * 0.5f - 4.0f).c_str(), at, y + 32.0f, look::kUnit, p.label);
         };
         if (b.part == Part::whole || b.part == Part::engine)
         {
             peak(x, "TORQUE", Quantity::torque, tq);
             peak(x + w * 0.5f, "POWER", Quantity::power, pw2);
         }
-        // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power.
+        // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power;
+        // over it, what the curve is ("predicted, to 6,500 rpm": the owner's 5.1, every figure says its source).
         const Rect sl{ x, r.bottom() - 34.0f, w, 24.0f };
+        if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
+            c.text(fit(c, source, look::kUnit, w).c_str(), x, sl.y - 13.0f, look::kUnit, p.dim);
         double most = 1.0;
         for (const BuildSummary& o : lib_->builds())
             most = std::max(most, std::isfinite(peakPower(o)) ? peakPower(o) : 0.0);

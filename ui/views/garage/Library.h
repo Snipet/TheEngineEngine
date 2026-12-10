@@ -14,6 +14,8 @@
 
 #include "app/Workspace.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -45,9 +47,41 @@ namespace tee::ui::garage
         bool user = false;              // the user's own (it may be saved over and deleted); else shipped
         bool current = false;           // the build in the document now (at most one)
         std::vector<FieldValue> values; // every field the file sets, in the Spec's order (a part's: its sections)
-        DynoTrace curve;                // its predicted torque and power (card C's dyno runner, cached by the build's
-                                        // hash); empty until made, and always for a car or a tune alone
+        DynoTrace curve;                // its predicted torque and power (the predictor, the one source for a build's
+                                        // power: the current build's is DYNO's own curve); empty until made, and always
+                                        // for a car or a tune alone
     };
+
+    // What a card's curve is, in its words (the owner's 5.1: every figure says its source): "predicted, to 6,500 rpm"
+    // (its name and its top speed), with ", of the unsaved edits" for the current build while the document is unsaved;
+    // "" for no curve.
+    inline std::string curveSource(const BuildSummary& b, bool unsaved)
+    {
+        if (b.curve.empty() || b.curve.speed.empty())
+            return {};
+        const double top = b.curve.speed.back() * 60.0 / (2.0 * 3.14159265358979323846);
+        const long rpm = std::lround(top);
+        std::string n = std::to_string(rpm);
+        if (rpm >= 1000)
+            n.insert(n.size() - 3, ",");
+        return (b.curve.name.empty() ? std::string("predicted") : b.curve.name) + ", to " + n + " rpm"
+               + (b.current && unsaved ? ", of the unsaved edits" : "");
+    }
+
+    // The power's peak is the curve's last point and the curve still rises into it: the range cut it short, so the
+    // card says "top of the range", not a speed (a curve that turns over at its end does not).
+    inline bool peakAtTop(const DynoTrace& t)
+    {
+        const std::size_t n = std::min(t.speed.size(), t.power.size());
+        if (n < 2)
+            return false;
+        double best = -1e300;
+        std::size_t at = 0;
+        for (std::size_t i = 0; i < n; ++i)
+            if (std::isfinite(t.power[i]) && t.power[i] > best)
+                best = t.power[i], at = i;
+        return at == n - 1 && std::isfinite(t.power[n - 2]) && t.power[n - 1] > t.power[n - 2];
+    }
 
     class Library
     {
@@ -81,5 +115,7 @@ namespace tee::ui::garage
         // The current build's notes (kept with it, saved with it).
         virtual std::string notes() const = 0;
         virtual void setNotes(const std::string& text) = 0;
+        // The card a person chose: its curve made before the others' (the curves come one at a time). Nothing by default.
+        virtual void prefer(const std::string& /*id*/) {}
     };
 }

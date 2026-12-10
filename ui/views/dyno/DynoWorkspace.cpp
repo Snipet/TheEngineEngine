@@ -29,6 +29,25 @@ namespace tee::ui
 {
     namespace
     {
+        // A speed in whole rpm with a thousands comma ("6,500").
+        std::string rpmText(double radPerSecond)
+        {
+            const long r = std::lround(radPerSecond / chart::kRpm);
+            std::string n = std::to_string(r);
+            if (r >= 1000)
+                n.insert(n.size() - 3, ",");
+            return n;
+        }
+
+        // What a run measured, as its name says it (the owner's 5.1: every figure says its source): a sweep's rate and
+        // range, or the steps' range.
+        std::string measuredWords(const DynoRequest& r)
+        {
+            if (!r.steps.empty())
+                return "measured: steps, " + rpmText(r.steps.front()) + " to " + rpmText(r.steps.back()) + " rpm";
+            return "measured: sweep " + rpmText(r.rate) + " rpm/s, " + rpmText(r.from) + " to " + rpmText(r.to) + " rpm";
+        }
+
         using funkgui::Canvas;
         using funkgui::Col;
         using funkgui::Rect;
@@ -546,7 +565,12 @@ namespace tee::ui
             // A change of fuel between the two curves: each named with its own.
             const bool fuels = !beforeFuel_.empty() && !predictedFuel_.empty() && beforeFuel_ != predictedFuel_;
             if (row == -2)
-                return fuels ? "Predicted, " + predictedFuel_ : std::string("Predicted");
+            {
+                // the one source for a build's power (the owner's 5.1), with its range: steady, warm, to its top speed
+                const DynoTrace& t = ctx_.dyno.predicted();
+                const std::string to = t.speed.empty() ? std::string() : ", to " + rpmText(t.speed.back()) + " rpm";
+                return "Predicted" + (fuels ? ", " + predictedFuel_ : std::string()) + to;
+            }
             if (row == -1)
                 return fuels ? "Before, " + beforeFuel_ : std::string("Before last edit");
             return row >= 0 && row < static_cast<int>(rows_.size()) ? rows_[static_cast<std::size_t>(row)].name : "-";
@@ -615,6 +639,7 @@ namespace tee::ui
             r.name = std::string(plan_.chassis ? "Chassis " : "Engine ") + std::to_string(rows_.size() + 1);
             if (const std::string f = fuelName(); !f.empty())
                 r.name += ", " + f;   // a run held per fuel: the grade it ran on in its name
+            r.name += ", " + measuredWords(r);   // what it measured, last: a narrow list clips it before the fuel
             runTime_ = 0.0f;
             // the limiter the build has now, kept with the run (a later edit does not move a run's marks)
             const engine::RevLimit lim = engine::revLimitOf(ctx_.doc);
