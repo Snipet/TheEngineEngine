@@ -6,32 +6,33 @@ predicted and what Claude's `predict` returns. GARAGE's card shows the same, and
 The lead opened `ui/views/garage/*`, `ui/views/dyno/*` (labels only) and `ui/app/host/HostSources.*` to B for this
 change by name; U1 was told.
 
-`docs/handoffs/patches/b-power-source.patch`: four commits on the branch tip (9b42cdfa). The size and sha256 are in
-the lead's message and at the foot of this page.
+`docs/handoffs/patches/b-power-source.patch`: ten commits on 55959034 (U1's u1-bake-applying already under it), the
+second version after the lead's 22:15 and the views' owners' findings (ruled 22:47). The size and sha256 are at the
+foot.
 
-1. 6c2cd952 app: the card's curves are the predictor's.
-   - GarageLibrary drops its `DynoService(DynoPlan{})`. That was a sweep cut at 650 rad/s (6,207 rpm) for every
-     build, called "predicted", keyed by the build's hash alone, made from the file.
-   - The current build's card is DYNO's predicted curve itself. `ServiceDyno::predictedFor()` (new) says which build
-     hash that curve is of. The card follows the document as it stands, unsaved edits and the bake's tables included.
-   - Every other build's card is the same predictor on its file, from a `PredictService` of the library's own. It
-     runs on one thread (Predict.h: the curve is the same whatever the threads), never while DYNO's own prediction
-     runs, and the chosen card's first: `Library::prefer` gives up the one being made.
-   - A new program (a QUALITY change) drops every curve and makes them again.
-   - A run's default name in ServiceDyno says what it measured.
-   - `Shown::dynoPredicted` lets a test read DYNO's curve.
-2. 64bd208f ui: the words (labels only: no layout moved).
-   - The card: under the peaks, "predicted, to 6,500 rpm", with ", of the unsaved edits" for the current build
-     while unsaved. A power peak at the end of a curve still rising there reads "top of the range" in place of a
-     speed; half a card holds no more, and the accessibility text says "its peak at the top of the range" whole.
-   - DYNO: the predicted row is "Predicted, to 6,500 rpm". A run is "Engine 1, Premium (91), measured: sweep 600
-     rpm/s, 1,500 to 7,000 rpm", or "..., measured: steps, A to B rpm". The fuel comes before the plan, so the narrow
-     rows list clips the plan and keeps the fuel.
-   - U4's name checks in tests/ui/views/DynoTests.cpp (testDynoFuel) follow the new words: a head and a tail are
-     checked, not the plan's figures.
-3. 0e221031 tests: tests/shell/app/GarageCurveTest.cpp, over the app's own frame and the sim.
-4. 871b74ae app: the click-through hint, U5's patch (docs/plan/accessibility/b-clickthrough.patch), taken as the lead
-   asked.
+1. 8b72bfa6 app: the card's curves are the predictor's; the current build's is DYNO's own (ServiceDyno::predictedFor);
+   other builds on one thread; a new program remakes them.
+2. 0f6fd9fc ui: the card's "predicted, to N rpm" ("of the unsaved edits") and "top of the range". Its DYNO run names
+   with "measured" in them are replaced by commit 8.
+3. 89a37061 tests: GarageCurveTest.
+4. adcab932 app: the click-through hint (U5's).
+5. b2993b7a ui: U5's lines (the source line 3 px over the curve), and GarageTests' check that no card's glyph meets its
+   curve.
+6. ee48dc7c ui: DYNO's cursor card says short names ("Predicted", "Before", "Engine 1").
+7. 6c6dbe4f app: curves only while GARAGE is shown, the chosen card first, then those in view, then the rest.
+8. 0c6d1904 ui: a curve's source is its row's, never its name (U4's, ruled).
+   - DynoTrace::source (ui/app/Workspace.h, with the words beside DynoRequest; U1 told), filled by ServiceDyno and
+     the demo: "measured: sweep 600 rpm/s, 1,500 to 7,000 rpm", "predicted: steady, warm, to 6,500 rpm",
+     "predicted, before the last edit".
+   - Names are the person's again ("Engine 1, Premium (91)", "Predicted"), cut at a whole word with "...".
+   - The list's line 2: the peaks, then the source in dim when it fits whole. Otherwise the selected row's source is
+     at the list's foot: on two lines where the rows leave room, else one line cut at a word.
+   - The header: the source under the name where the header has room beside its title.
+   - The CSV: "# source: ..." first.
+   - No host/ change: the source is set on the UI's copy of each trace, from the request ServiceDyno already holds.
+9. ab1b5a95 ui: GarageWorkspace::cardFoot, one place for the source and curve boxes, the drawing's and the test's.
+   garage.stage checks source.bottom + 3 <= curve.top on every card.
+10. 96dcd00e tests: the goldens, regenerated last (the earlier commits fail their own goldens until this one).
 
 ## The cases, and the lines each break fails at (each run, then restored)
 
@@ -52,23 +53,70 @@ the lead's message and at the foot of this page.
   - The SDL_SetHint line removed: `--info` says "click-through: off" and the test fails.
   - Not tested: that SDL honours the hint at a click. Only a person's click on a Mac (or Windows) proves that.
 
-## Cost
+## The lead's three asks (22:15), done in this version
 
-Measured with the hidden case `[.cost]` (tee-shell-app-tests "[.cost]"), one build at a time, this container:
+**1. The cost, bounded** (the commit "app: GARAGE's cards are made only while GARAGE is shown").
+- GarageWorkspace tells the library once a frame, while it is the shown workspace, which cards are in view
+  (`Library::wanted`). Only a workspace shown is stepped, which the case confirms.
+- The library asks for a curve only within two frames of being told. A request in flight finishes; nothing new
+  starts.
+- The order: the chosen card's (`Library::prefer`, which gives up one in flight for another card), then the cards in
+  view, then the rest.
+- A person who never opens GARAGE makes no card curve at all. One who does pays for the cards they look at first.
+- The case (GarageCurveTest, "GARAGE's cards are made only while GARAGE is shown, the chosen card's first"):
+  - GARAGE shown: the library asks.
+  - DYNO shown: once the curve in flight is done, nothing more is asked over some 5 s of frames.
+  - A card chosen, then GARAGE again: the chosen card's is the first asked, and it comes.
+  - With the gate taken out it fails at :227.
 
-| build | today's card (sweep, DynoPlan{}) | the card now (predictor, one thread) |
+Measured cost per card, `[.cost]`, this container:
+
+| build | the old card (sweep, DynoPlan{}) | the card now (predictor, one thread) |
 |---|---|---|
 | first.json | 4.1 s, 52 points to 6,191 rpm | 27.2 s, 16 points to 6,500 rpm |
 | two-stage-cam-20 | 2.2 s, 52 points to 6,194 rpm | 11.7 s, 16 points to 8,700 rpm |
 
-- A card's curve costs some 5 times today's, on one core, in the background.
-- The chosen card's came in 12.8 s in the case.
-- The current build's costs nothing more, since it is DYNO's own.
-- Never while DYNO predicts: the library waits for DYNO's predictor to be idle before asking.
-- A whole library (267 entries here, the parts with no curve among them) takes a core for many minutes after a
-  launch or a QUALITY change. The chosen card goes first, and the frame is never held.
-- The launch: shell.window.first, the first frame 0.45 s after launch in this container (the 0.42 s quoted was
-  another day's run here). The library asks nothing until the program is in, about 7 s after launch.
+- The chosen card's came in 12.8 s in the case. The current build's costs nothing more (it is DYNO's own).
+- Q's measure (docs/handoffs/q-window-costs.md, item 4) agrees: first.json's card 26.0 s, the two-stage cam's 10.6 s,
+  all of it the engine simulated. With C's card-quality request (48 kHz inside, 10 points; a host patch in C's next
+  window) a card is 9.2 s and 4.0 s. The library would then ask for that quality, a one-line change in
+  GarageLibrary::askNextCurve once C's request exists. At 26 s a card, 30 cards in view is 13 minutes of a core; at
+  9 s it is under 5.
+- shell.window.first: the first frame 0.45 s after launch. The library asks nothing until GARAGE is shown.
+
+**A disk cache, a design only** (its own patch if the lead rules it):
+- Where: a card's predicted curve kept under the app's own cache folder, next to the bakes'
+  (`settings::cacheDirectory() / "curves"`).
+- The key, one file per key: the build's hash; the program's identity (the hash of the program's source as the bakes'
+  cache keys it, `SimHost`'s program key, which a QUALITY change moves); and the predictor's options (PredictOptions'
+  own key, the one PredictCurve::key already folds in).
+- What is kept: the trace (speeds, torque, power, the per-point flags) as JSON, and the key it was made for.
+- Read: GarageLibrary looks a card up there before asking the predictor, so a second launch, or a QUALITY change back,
+  costs a read.
+- Written: when a refined curve comes in.
+- Its own bound: at most some 2,000 entries or 50 MB, the oldest read dropped first.
+- A file whose key does not match is never used: the cache is keyed, not trusted.
+- The current build stays DYNO's own and is not cached here; DYNO's predictor has its own in-memory cache.
+- A case for it: a curve made, the library made again over the same folder, the card's curve present before any ask;
+  another program's key gives none.
+
+## The views' owners' findings (ruled 22:47), and their breaks
+
+- **(4) U4's: the source is the row's.**
+  - DynoTests (testDynoRun): the run renamed "Base pull" keeps its source exactly, and its CSV's first line is
+    "# source: " followed by it.
+  - DynoTests (testDynoFuel): the names are exact again, the predicted row's source begins "predicted: steady, warm,
+    to", and the before-last-edit row's is "predicted, before the last edit".
+  - dyno.walls: the CSV's source line, then its "# exhaust" line.
+  - Seen at the narrowest stage (dyno.stage.dpi1, 1100 x 700): the rows fill the list, so the selected row's source
+    is one line cut at a whole word ("measured: sweep 573 rpm/s..."). The header has no room there either. At that
+    size the whole source is in the CSV and on any wider stage. DYNO's rows have no accessibility items today; that
+    is U4's to add if wanted.
+- **(5) U5's rule on every card.**
+  - With the old layout put back in cardFoot, garage.stage fails at :130 on all ten cards, and the glyph check
+    fails at :133 and :136 (card 8, 2x and 1x).
+- **DYNO's cursor card:** with the long names put back it fails at DynoTests :111, at both stage sizes.
+- **The shown-only rule:** with the gate taken out, GarageCurveTest fails at :227.
 
 ## The engine dyno and the limiter (the lead's question, from the code)
 
@@ -79,19 +127,37 @@ Measured with the hidden case `[.cost]` (tee-shell-app-tests "[.cost]"), one bui
   predictor's do (PredictPoint::limited).
 - A run set above the limiter shows a false drop at its top, not a false peak.
 
-## Goldens that move: NOT blessed (for the lead's before and after)
+## Goldens: regenerated in this version (the lead asked for them in the patch, 22:15)
 
-Text only: in each file the text hash and the text counts moved, and geometry, rrects, segments and areas are the
-same. Run in an app-on or plain tree:
+Commit "tests: the goldens GARAGE's and DYNO's words move, regenerated". Text only, plus GARAGE's small curve 4 px
+shorter (U5's lines). Fourteen files:
+- dyno.stage, dyno.stage.dpi1, dyno.large, dyno.large.dpi1, dyno.paper;
+- garage.stage, garage.stage.dpi1, garage.large, garage.large.dpi1, garage.paper;
+- garage.frame.small, garage.frame.small.dpi1, garage.frame.large, garage.frame.large.dpi1.
 
-    ctest -R '^ui\.(dyno|garage)' --output-on-failure      (the pictures land in out/ui/*.png)
+GARAGE's compare pictures did not move.
 
-- ui.dyno.stage: tests/ui/views/golden/dyno.stage.txt, dyno.stage.dpi1.txt, dyno.large.txt, dyno.large.dpi1.txt,
-  dyno.paper.txt
-- ui.garage.stage: garage.stage.txt, garage.stage.dpi1.txt
-- ui.garage.large: garage.large.txt, garage.large.dpi1.txt, garage.paper.txt
-- ui.garage.framestage: garage.frame.small.txt, garage.frame.small.dpi1.txt, garage.frame.large.txt,
-  garage.frame.large.dpi1.txt
+The pictures for the lead's look: run `ctest -R '^ui\.(dyno|garage)'` in a tree with the patch, then open
+out/ui/<name>.png. To compare with before, run the same on the tip without it. The two the lead named:
+- garage.stage.dpi1.png: the Tow Diesel card, "predicted, to 4,000 rpm" clear of its curve.
+- dyno.stage.dpi1.png: the cursor's card reads "Predicted", "Before", "Engine 1" whole.
+
+**2. The card's line and its curve** (U5's lines, taken whole: the words at r.bottom - 47, the curve's box from
+r.bottom - 30 to r.bottom - 10, 3 px clear).
+- GarageTests' `cardTextOnCurve`: no glyph's cell in a card meets its curve's areas or segments (their soft edge
+  included).
+- It runs at garage.stage (2x and 1x) and garage.framestage (both stages, both densities).
+- On the layout before U5's lines it fails at card 8 (the Tow Diesel) at every one of them.
+
+**3. DYNO's cursor card** takes each row's short name: the words before the first comma, and "Before" for the curve
+before the last edit.
+- The list beside the plot keeps the long names.
+- `dynoReadoutClipped` says whether a draw cut a name. dyno.stage checks it at both stage sizes; with the long names
+  it fails there (:111, at "stage" and at "large").
+
+**U1's u1-bake-applying.patch** (ServiceBake::status's `applying`) is not on the branch yet. When it lands I rebase on
+it. The two meet only in ui/app/host/HostSources.{h,cpp}, in different functions (ServiceDyno's here, ServiceBake's
+there), so I expect no conflict; I'll say if there is one.
 
 ## For the owner
 
@@ -109,13 +175,12 @@ same. Run in an app-on or plain tree:
 
 ## The patch and its tier
 
-`docs/handoffs/patches/b-power-source.patch`: 49433 bytes, sha256 `c44c62c61351b6b39b77a870545c720833ce1b55fbbf57eedefa5d505dc681b1`. Four commits on 9b42cdfa:
-6c2cd952, 64bd208f, 0e221031, 871b74ae.
+`docs/handoffs/patches/b-power-source.patch`: 114242 bytes, sha256
+`db742a2bc151e24533a612892d833bf876088e841a33600580b6ef7eb33552e6`. Ten commits on 55959034.
 
-Tier, first run, on exactly 9b42cdfa + the four (10 Dec, Linux x64, this container); both trees built whole before
-any test; lint clean (582 sources):
-- Plain tree (dev preset, TEE_BUILD_APP OFF, no libsecret, no libcurl), `ctest -LE nightly -j4`: 622 of 626. The
-  four that fail are the golden tests above (ui.dyno.stage, ui.garage.stage, ui.garage.large, ui.garage.framestage),
-  text only, left for the lead to draw and bless.
+Tier, first run, on exactly 55959034 + the ten (10 Dec, Linux x64, this container); both trees built whole before
+any test; lint clean (586 sources):
+- Plain tree (dev preset, TEE_BUILD_APP OFF, no libsecret, no libcurl), `ctest -LE nightly -j4`: 628 of 628, the
+  regenerated goldens included.
 - App-on tree (TEE_BUILD_APP ON, no libsecret, no libcurl): `ctest -R '^shell\.' -LE nightly` 12 of 12;
-  tee-shell-app-tests whole, 22 cases, 407 assertions.
+  tee-shell-app-tests whole, 23 cases, 425 assertions.
