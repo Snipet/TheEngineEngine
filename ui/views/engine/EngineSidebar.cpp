@@ -171,15 +171,19 @@ namespace tee::ui::engine
             add("engine.balance1");
             add("engine.balance2");
         }
+        // under ECU model Maps with a limiter speed, TUNE's limiter IS the redline: the trim and your Redline are not read
+        const bool limited = revLimitOf(doc).source == RevSource::limiter;
         for (const char* p : kAlways)
-            add(p);
+            if (!(limited && std::string(p) == "engine.redlineTrim"))
+                add(p);
         for (int i = 0; i < doc.count(); ++i)
             if (doc.info(i).path.rfind("engine.", 0) == 0 && !known(doc.info(i).path))
                 add(doc.info(i).path);
         if (s.custom)
         {
             add("engine.flywheelInertia");
-            add("engine.redlineSpeed");
+            if (!limited)
+                add("engine.redlineSpeed");
         }
         if (s.physicalFriction)
             for (const char* p : kFriction)
@@ -207,6 +211,14 @@ namespace tee::ui::engine
                     return true;
             return false;
         };
+        if (path == "engine.redlineTrim" || (path == "engine.redlineSpeed" && s.custom))
+            if (const RevLimit r = revLimitOf(doc); r.source == RevSource::limiter)
+            {
+                char b[160];
+                std::snprintf(b, sizeof b, "TUNE's limiter speed (%.0f rpm) is the redline while it is set (ECU model Maps): "
+                              "this is not used.", r.base);
+                return b;
+            }
         if (path == "engine.custom")
             return "Set by the two buttons at the top: FROM THE LAYOUT LIST and MY OWN ENGINE.";
         if (path.rfind("engine.ts", 0) == 0)
@@ -578,6 +590,52 @@ namespace tee::ui::engine
             return out;
         }
 
+        // The redline the engine runs to, and in words where it comes from (docs/handoffs/u2-rev-limits.md): one figure,
+        // the one TUNE and CAR quote too
+        std::string redlineResult(const FieldDoc& doc, const Units& units)
+        {
+            const RevLimit r = revLimitOf(doc);
+            if (!r.known())
+                return {};   // the document cannot say (a stand-in without the custom switch): no row
+            const auto rpm = [&](double v) { return units.format(Quantity::rotation, v / kRpm, 0); };   // v in rpm
+            std::string trim;
+            if (std::fabs(r.trim) >= 0.5)
+            {
+                char b[32];
+                std::snprintf(b, sizeof b, ", trim %+.0f rpm", r.trim);
+                trim = b;
+            }
+            std::string from;
+            switch (r.source)
+            {
+                case RevSource::limiter:
+                {
+                    // what the person set here and does not get, by its figure, and where the one in force is set
+                    const double own = get(doc, "engine.redlineSpeed");
+                    const std::string mine = std::isfinite(own) && own > 0.0 && get(doc, "engine.custom") >= 0.5
+                                                 ? "your Redline (" + rpm(own * kRpm) + ")"
+                                                 : "this engine's own redline";
+                    from = "Set by TUNE's limiter speed (TUNE, Limiter; ECU model Maps). While it is set, " + mine
+                           + " and the trim are not used.";
+                    break;
+                }
+                case RevSource::ownRedline: from = "Your Redline" + trim + "."; break;
+                case RevSource::ownPistonSpeed:
+                    from = std::string("No Redline set: your pistons at ") + (get(doc, "fuel.kind") >= 0.5 ? "13.5" : "25")
+                           + " m/s" + trim + ".";
+                    break;
+                case RevSource::diesel:
+                    from = "A diesel: the " + r.layout + "'s, held to " + rpm(r.base) + " by its stroke" + trim + ".";
+                    break;
+                case RevSource::layout: from = "The " + r.layout + "'s " + rpm(r.base) + trim + "."; break;
+                case RevSource::none: break;
+            }
+            if (r.floored)
+                from += r.source == RevSource::limiter ? " At least the idle + 200 rpm." : " At least the idle + 1500 rpm "
+                                                                                           "(higher while cold).";
+            return pages::result("Redline", rpm(r.rpm)) + pages::words(from);
+        }
+
         const char* kRunning[] = { "engine.flywheel", "engine.idleTrim", "engine.redlineTrim", "engine.rough",
                                    "engine.benchLoad", "engine.wallHeat" };
     }
@@ -602,6 +660,11 @@ namespace tee::ui::engine
         {
             pages::Section e;
             e.title = "THE ENGINE";
+            // how many layouts the list has: the Layout field's own choices (a document with none: no figure)
+            const int lf = doc.find("engine.layout");
+            const std::size_t nListed = lf >= 0 ? doc.info(lf).choices.size() : 0;
+            const std::string listed = nListed > 0 ? std::to_string(nListed) + " " : std::string();
+            
             // the press's words are its hover help; what it would replace or end is said on the page, before it
             const auto help = [](std::string t) {
                 if (t.size() > 240)   // kMaxGuiHelp
@@ -610,12 +673,12 @@ namespace tee::ui::engine
             };
             e.before.push_back(pages::action("toPreset", "FROM THE LAYOUT LIST", !s.custom,
                                              help(s.custom ? presetWords(doc, Said::does)
-                                                           : "One of the 17 tested layouts, sized by its displacement.")));
+                                                           : "One of the " + listed + "tested layouts, sized by its displacement.")));
             e.before.push_back(pages::action("toCustom", "MY OWN ENGINE", s.custom,
                                              help(s.custom ? "Your own cylinders, banks and crank, its bore and stroke."
                                                            : customWords(doc, Said::does))));
             // one line at the small frame (the lead, 29 Nov: a wrapped note pushed SIZE's results under the fold)
-            e.before.push_back(pages::words(s.custom ? "Your own, on the layout below." : "One of the 17 listed layouts."));
+            e.before.push_back(pages::words(s.custom ? "Your own, on the layout below." : "One of the " + listed + "listed layouts."));
             if (const std::string warn = s.custom ? presetWords(doc, Said::warns) : customWords(doc, Said::warns); !warn.empty())
                 e.before.push_back(pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
             secs.push_back(e);
@@ -682,7 +745,12 @@ namespace tee::ui::engine
             std::vector<std::string> running = only({ std::begin(kRunning), std::end(kRunning) });
             for (const std::string& p : only({ "engine.redlineSpeed", "engine.flywheelInertia" }))
                 running.push_back(p);
-            secs.push_back({ "RUNNING", running });
+            {
+                pages::Section r{ "RUNNING", running };
+                if (std::string line = redlineResult(doc, units); !line.empty())
+                    r.after.push_back(std::move(line));
+                secs.push_back(r);
+            }
             secs.push_back({ "MOVING PARTS", only({ "engine.pistonMass", "engine.rodMass", "engine.rodRecip",
                                                     "engine.balance1", "engine.balance2" }) });
             {
@@ -765,6 +833,13 @@ namespace tee::ui::engine
         mix(get(doc, "engine.cycle"));
         mix(get(doc, "fuel.model"));
         mix(get(doc, "fuel.kind"));
+        {
+            const RevLimit r = revLimitOf(doc);
+            mix(static_cast<int>(r.source));
+            mix(r.rpm);
+            mix(r.base);
+            mix(r.trim);
+        }
         for (int c = 0; c < kMaxCyl; ++c)
             mix(get(doc, at("engine.pin", c)) + 7.0 * get(doc, at("engine.bank", c)) + 13.0 * get(doc, at("engine.fireRev", c)));
         return k;

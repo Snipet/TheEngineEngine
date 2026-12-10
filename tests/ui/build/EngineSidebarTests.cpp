@@ -315,9 +315,12 @@ namespace
             { "boost/turbo-four.json", { "engine.layout", "engine.displacement", "engine.boreStroke", "engine.compression" },
               { "engine.bore", "engine.stroke", "engine.cylinders", "engine.pin[0]", "engine.rodLength", "engine.pistonMass",
                 "engine.redlineSpeed", "engine.tsCylinders", "engine.cycle" } },
+            // (first.json runs under ECU model Maps with a limiter speed: TUNE's limiter is its redline, so its own Redline
+            // and the trim are not read: docs/handoffs/u2-rev-limits.md)
             { "first.json", { "engine.layout", "engine.cylinders", "engine.bore", "engine.stroke", "engine.pin[3]", "engine.cycle",
-                              "engine.redlineSpeed", "engine.fricConst" },
-              { "engine.displacement", "engine.boreStroke", "engine.pin[4]", "engine.tsCylinders", "engine.portExOpen" } },
+                              "engine.fricConst" },
+              { "engine.displacement", "engine.boreStroke", "engine.pin[4]", "engine.tsCylinders", "engine.portExOpen",
+                "engine.redlineSpeed", "engine.redlineTrim" } },
             { "engines/ref-12-v8-cross.json", { "engine.displacement", "engine.boreStroke", "engine.cylinders", "engine.pin[7]" },
               { "engine.bore", "engine.stroke" } },
             { "archetypes/rotary-twin-13.json", { "engine.rotors", "engine.pin[1]", "engine.displacement", "engine.portExOpen" },
@@ -445,6 +448,233 @@ namespace
             CHECK_MSG(there != declared, info.path + (there ? " is on a page and declared not read" : " is on no page and read"));
         }
         std::printf("  turbo-four: MY OWN ENGINE pressed in the frame, one step, undone; %zu engine fields not read\n", notRead.size());
+        return 0;
+    }
+
+    // The text drawn inside the stage's rectangle (the sidebar's left out: its focus and typing state are not the
+    // stage's), hashed: what the stage says, not how the inspector looks.
+    std::uint64_t stageText(Rig& rig)
+    {
+        const funkgui::PrimList& frame = rig.host->draw();
+        const funkgui::Rect st = rig.frame->stageRect();
+        std::uint64_t h = 1469598103934665603ull;
+        for (const funkgui::Prim& p : frame.prims)
+        {
+            if (static_cast<int>(p.d2[2]) != static_cast<int>(funkgui::PrimKind::text) || p.x0 < st.x || p.y0 < st.y
+                || p.x1 > st.right() || p.y1 > st.bottom())
+                continue;
+            for (const float v : { p.x0, p.y0, p.d0[0], p.d0[1], p.e0[0], p.e0[1] })
+                h = (h ^ static_cast<std::uint64_t>(std::lround(v * 64.0f))) * 1099511628211ull;
+        }
+        return h;
+    }
+
+    // Item 10 of the owner's report (5.5, "the Bore x Stroke readout updated late"): a bore typed in ENGINE's row is on
+    // the stage (its section's BORE X STROKE line, the block's size) on the first frame after the value is committed,
+    // the same text as a build that had it from the start; before the commit the stage is unchanged (the row holds the
+    // typed text, the document does not have it yet). No bake is waited on: the rig has no bake at all.
+    // Fails under: the stage's model() keyed on anything but the document's revision (it then draws the old cylinder).
+    BUILD_TEST(engineBoreLineTest, "build.engine.boreline")
+    {
+        tee::ui::FieldDoc& doc = *rig.doc;
+        tee::ui::AppFrame& f = *rig.frame;
+        const int bore = doc.find("engine.bore");
+        // the reference: first.json with a 90 mm bore from the start
+        if (!load(rig, "first.json"))
+            return 0;
+        doc.set(bore, 0.090);
+        f.show(f.find("engine"));
+        f.select("engine.bore");
+        rig.host->tick(10);
+        const std::uint64_t want = stageText(rig);
+        // the same build as shipped, the bore typed in its row
+        rig.reset();
+        if (!load(rig, "first.json"))
+            return 0;
+        tee::ui::AppFrame& g = *rig.frame;
+        g.show(g.find("engine"));
+        g.select("engine.bore");
+        rig.host->tick(10);
+        const std::uint64_t before = stageText(rig);
+        CHECK_MSG(before != want, "the stage's text does not depend on the bore: the case reads nothing");
+        tee::ui::RowsPage* rows = g.inspectorRows();
+        funkgui::Rect row, value;
+        CHECK(rows != nullptr && rows->rows().fieldRect(bore, row, value));
+        if (rows == nullptr || value.w <= 0.0f)
+            return 0;
+        rig.host->click(value.centreX(), value.centreY());
+        CHECK(rows->rows().typing());
+        rig.host->keys("9,0");
+        rig.host->tick(1);
+        CHECK_MSG(stageText(rig) == before, "the stage moved before the value was committed");
+        CHECK(rig.doc->get(bore) != 0.090);
+        rig.host->keys("return");
+        CHECK_MSG(std::fabs(rig.doc->get(bore) - 0.090) < 1e-9, "the typed 90 mm was not kept: " + std::to_string(rig.doc->get(bore)));
+        // the first frame after the commit (rows is not read again: the frame may have made the page anew)
+        int frames = 0;
+        for (; frames < 120 && stageText(rig) != want; ++frames)
+            rig.host->tick(1);
+        CHECK_MSG(frames == 0, "the stage showed the new bore " + std::to_string(frames) + " frames after the commit");
+        std::printf("  first.json, bore typed 90 mm in its row: on the stage %d frames after the commit, nothing before it\n", frames);
+        return 0;
+    }
+
+    // The list's size in the words is the Layout field's own (the lead, 29 Nov: "17" was a figure nothing held): the
+    // real Spec's fields with its list cut to five say five; a layout field with no list says no figure.
+    // Fails under: the figure written in the words ("One of the 17 listed layouts.").
+    BUILD_TEST(engineListedTest, "build.engine.listed")
+    {
+        std::vector<tee::ui::FieldInfo> fields;
+        for (int i = 0; i < rig.doc->count(); ++i)
+            fields.push_back(rig.doc->info(i));
+        const int lf = rig.doc->find("engine.layout");
+        CHECK(lf >= 0 && !fields[static_cast<std::size_t>(lf)].choices.empty());
+        if (lf < 0)
+            return 0;
+        const std::size_t real = fields[static_cast<std::size_t>(lf)].choices.size();
+        const auto words = [&](std::size_t keep) {
+            std::vector<tee::ui::FieldInfo> f = fields;
+            f[static_cast<std::size_t>(lf)].choices.resize(keep);
+            tee::ui::MemoryDoc doc(f);
+            doc.set(doc.find("engine.custom"), 0.0);
+            return en::sidebarPage(doc, rig.units, en::SidebarPart::all);
+        };
+        const std::string all = words(real), five = words(5), none = words(0);
+        CHECK_MSG(all.find("One of the " + std::to_string(real) + " listed layouts.") != std::string::npos, all.substr(0, 600));
+        CHECK_MSG(five.find("One of the 5 listed layouts.") != std::string::npos, five.substr(0, 600));
+        CHECK_MSG(none.find("One of the listed layouts.") != std::string::npos, none.substr(0, 600));
+        std::printf("  the Spec's Layout list: %zu; the words follow it (5 of them: five; none: no figure)\n", real);
+        return 0;
+    }
+
+    // R1, the redline as the model works it (docs/handoffs/u2-rev-limits.md): revLimitOf(doc).rpm against the model's
+    // own ecu.redRpm on every shipped build, and on edited states: ECU model 0 and 1 with a limiter speed, your own
+    // engine with and without its Redline, a trim that sinks it under the idle floor, a limiter under its floor.
+    // Fails under: the limiter read under ECU model 0; the trim added to the limiter; a diesel's hold dropped (the
+    // diesels among the shipped builds); the idle floor dropped (the edited trim).
+    BUILD_TEST(engineRedlineTest, "build.engine.redline")
+    {
+        tee::ui::FieldDoc& doc = *rig.doc;
+        const auto set = [&](const char* path, double v) {
+            const int i = doc.find(path);
+            CHECK_MSG(i >= 0, path);
+            if (i >= 0)
+                doc.set(i, v);
+        };
+        int checked = 0, diesels = 0, floored = 0;
+        std::set<int> sources;
+        const auto check = [&](const std::string& what) {
+            const Model m(rig);
+            const double model = m.read("ecu.redRpm"), coolant = m.read("heat.tCool");
+            const en::RevLimit r = en::revLimitOf(doc, coolant);   // the model's own coolant: its fast idle
+            CHECK_MSG(!r.floored || std::fabs(en::revLimitOf(doc).rpm - r.rpm) > 1.0 || coolant >= 328.0,
+                      what + ": floored, yet the same warm and cold");
+            CHECK_MSG(r.known() && std::fabs(r.rpm - model) <= 1.0 + 1e-4 * model,
+                      what + ": revLimitOf " + std::to_string(r.rpm) + " rpm, the model " + std::to_string(model));
+            ++checked;
+            diesels += r.source == en::RevSource::diesel;
+            floored += r.floored;
+            sources.insert(static_cast<int>(r.source));
+            return r;
+        };
+        std::vector<std::filesystem::path> files;
+        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+            if (e.path().extension() == ".json")
+                files.push_back(e.path());
+        std::sort(files.begin(), files.end());
+        int notBuilds = 0;
+        for (const std::filesystem::path& file : files)
+        {
+            std::vector<std::string> warnings;
+            std::string error;
+            if (!rig.build->loadFile(file, tee::BuildPart::Whole, warnings, error))
+            {
+                ++notBuilds;   // a part's file, not a whole build
+                continue;
+            }
+            check(std::filesystem::relative(file, TEE_UI_BUILDS_DIR).string());
+        }
+        const int shipped = checked;
+        // the edited states, on a listed Inline 4 (7000 rpm)
+        if (!load(rig, "boost/turbo-four.json"))
+            return 0;
+        const double rpm = 1.0 / 9.5492966;
+        set("engine.custom", 0.0);
+        set("ecu.model", 0.0);
+        set("ecu.limiter.speed", 6600.0 * rpm);
+        CHECK(check("model 0, limiter 6600").source == en::RevSource::layout);
+        set("ecu.model", 1.0);
+        const en::RevLimit lim = check("model 1, limiter 6600");
+        CHECK(lim.source == en::RevSource::limiter && std::fabs(lim.rpm - 6600.0) < 1.0);
+        set("engine.redlineTrim", 500.0);
+        CHECK(check("model 1, limiter 6600, trim 500").rpm < 6601.0);
+        set("ecu.limiter.speed", 100.0 * rpm);
+        CHECK(check("model 1, limiter 100: the idle + 200").floored);
+        set("ecu.limiter.speed", 0.0);
+        CHECK(check("model 1, no limiter speed, trim 500").source == en::RevSource::layout);
+        set("engine.redlineTrim", 0.0);
+        set("engine.custom", 1.0);
+        set("engine.redlineSpeed", 1000.0 * rpm);
+        CHECK(check("own engine, Redline 1000: the idle + 1500").floored);
+        set("engine.redlineSpeed", 0.0);
+        CHECK(check("own engine, no Redline").source == en::RevSource::ownPistonSpeed);
+        set("engine.redlineSpeed", 6800.0 * rpm);
+        CHECK(check("own engine, Redline 6800").source == en::RevSource::ownRedline);
+        set("ecu.limiter.speed", 6600.0 * rpm);
+        CHECK(check("own engine, Redline 6800, limiter 6600 under Maps").source == en::RevSource::limiter);
+        CHECK_MSG(diesels > 0, "no diesel among the shipped builds: the diesel's hold is not read");
+        std::printf("  %d shipped builds (%d files not whole builds) and %d edited states: revLimitOf is the model's "
+                    "ecu.redRpm; %d diesels, %d floored, %zu sources\n",
+                    shipped, notBuilds, checked - shipped, diesels, floored, sources.size());
+        return 0;
+    }
+
+    // R4, TUNE and CAR quote the one redline (docs/handoffs/u2-rev-limits.md; U4's views, opened to U2 for this change by
+    // the lead, 10 Dec). The owner's report (5.2): "Limiter speed 6,600, which the Car gearing chart kept showing". On a
+    // listed Inline 4 (7000 rpm) under the reference ECU, a limiter speed of 6600 is not read by the engine: CAR's stage
+    // (its gearing chart's limit and each gear's speed there) is the same as with none, and TUNE has no row for it and
+    // says where the engine cuts; under Maps the same 6600 is the redline: CAR's stage changes, TUNE says so.
+    // Fails under: CarWorkspace::limiter() taking ecu.limiter.speed whenever it is set (today's); TUNE's sectionOmits
+    // not leaving the row out under the reference ECU.
+    BUILD_TEST(engineRedlineViewsTest, "build.engine.redline.views")
+    {
+        tee::ui::FieldDoc& doc = *rig.doc;
+        tee::ui::AppFrame& f = *rig.frame;
+        const double rpm = 1.0 / 9.5492966;
+        if (!load(rig, "boost/turbo-four.json"))
+            return 0;
+        const auto set = [&](const char* path, double v) { doc.set(doc.find(path), v); };
+        set("engine.custom", 0.0);
+        set("engine.redlineTrim", 0.0);
+        const auto carStage = [&] {
+            f.show(f.find("car"));
+            f.selection().clear();
+            rig.host->tick(5);
+            return stageText(rig);
+        };
+        const auto tuneSays = [&](std::vector<std::string>* omits) {
+            const tee::ui::Workspace& t = f.workspace(f.find("tune"));
+            if (omits != nullptr)
+                *omits = t.sectionOmits("ecu");
+            const std::vector<std::string> n = t.sectionNotes("ecu");
+            return n.empty() ? std::string() : n.front();
+        };
+        set("ecu.model", 0.0);
+        set("ecu.limiter.speed", 0.0);
+        const std::uint64_t none = carStage();
+        set("ecu.limiter.speed", 6600.0 * rpm);
+        const std::uint64_t unread = carStage();
+        CHECK_MSG(unread == none, "CAR's stage moved with a limiter speed the reference ECU does not read");
+        std::vector<std::string> omits;
+        const std::string ref = tuneSays(&omits);
+        CHECK_MSG(std::find(omits.begin(), omits.end(), "ecu.limiter.speed") != omits.end(), "TUNE shows the limiter speed under the reference ECU");
+        CHECK_MSG(ref.find("7000") != std::string::npos && ref.find("REFERENCE ECU") != std::string::npos, ref);
+        set("ecu.model", 1.0);
+        const std::uint64_t maps = carStage();
+        CHECK_MSG(maps != none, "CAR's stage does not show the limiter that is the redline under Maps: the case reads nothing");
+        const std::string m = tuneSays(&omits);
+        CHECK_MSG(omits.empty() && m.find("6600") != std::string::npos && m.find("NOT USED") != std::string::npos, m);
+        std::printf("  turbo-four, limiter speed 6600: under the reference ECU CAR's stage as with none, TUNE: \"%s\"\n", ref.c_str());
         return 0;
     }
 }

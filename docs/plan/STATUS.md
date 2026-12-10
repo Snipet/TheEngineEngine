@@ -3,6 +3,10 @@
 *Kept by the lead. Times are UTC, 2026-11-24.*
 
 **The owner's standing words on the fleet** (the lead keeps these at the top so they survive a summary):
+- **10 Dec, about 22:23 UTC, for that evening only:** "My weekly usage limit resets in two hours, so we pretty much
+  have unlimited usage for two hours (until 7). With that being said, you have permission to run as much as you want
+  in parallel." The lead's reading: the ceiling of ten was lifted until about 00:00 UTC on 11 Dec and is back in force
+  after it. It is NOT a standing word: it lapsed with its two hours.
 - 25 Nov, about 11:29: "For future note (in the scope of this project), you may use up to 10 concurrent sessions."
   A ceiling, not a target: a session is woken for named work and idles when it has none.
 - 25 Nov, about 10:53: "keep the fleet thin" (given when usage had just run out; the cap above came after it).
@@ -42,6 +46,22 @@
 | Held: W the wheel's feedback, R release | not started | | | W cannot be proven without the owner's wheel and shares files with the shell; R needs the owner's signing identities |
 
 ## Landed
+
+- **10 Dec 21:30 UTC: `main` = 3605efe7: Claude can start and stop the engine, and what is hidden no longer holds
+  the keys.** (1) The owner's "Yes, allow Claude to start and stop the engine": an engine tool for Claude Desktop
+  and the in-app chat (the same start key the owner presses; "stopping" is its own state; a press during Claude's
+  says so; extension 0.2.5, so the new .mcpb is installed once). (2) The rule after the closed chat's bug: a
+  field, list or dialog that is not shown never holds the keyboard (U1's sweep of every such place). (3) The
+  two-stage script's test reads the builds' own figures (X-084). (4) CI: the window's tests run in the Linux fast
+  job, its nightly ones in the soak; the engine cases keep real time (the Windows red of 30 Nov). (5) ENGINE: the
+  list's size from the Layout field's own choices. Run 48643376105 green on Linux, macOS and Windows; `main`'s
+  own run 48652085901. Gated trees unchanged (sim c9681433, host ef1715f6, tools 7c3e4d59). Above it on the
+  branch and not yet in `main`: Undo after a bake and the bake's count (C, soak running), the Redline figure and
+  its source in ENGINE (U2), hover help published to accessibility (U5).
+
+- **30 Nov 01:27 UTC: `main` = 232204df: closing the chat lets go of the keyboard its line had** (U1; the bug in
+  `main` since the chat's line took the keys: after the chat was closed, keys went nowhere). Run 46331791008
+  green on Linux, macOS and Windows; its own run 46334947898 green.
 
 - **30 Nov 00:41 UTC: `main` = d408fc02: Places sound B, and the rest of the owner's Claude Desktop report that
   was ready.** (1) The owner's choice B for the Places sound: the Tailpipe camera's fixed gain 11 dB lower, a 2 ms

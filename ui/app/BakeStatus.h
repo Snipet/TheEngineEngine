@@ -18,6 +18,8 @@ namespace tee::ui
             resting,    // waiting for the edits to rest before it bakes
             baking,
             checking,   // a cached bake checked on this program (seconds, not minutes)
+            applying,   // done, its tables not yet written: taken in at the next tick (the host's Ready; C, 10 Dec: read
+                        // as "baked" it let the status line say Settled, and get_status settled, a tick early)
             baked,
             checked,    // "calibration checked": the cached bake taken
             failed,
@@ -32,11 +34,15 @@ namespace tee::ui
         std::string error;
 
         bool stale() const noexcept { return staleSpark || staleCam; }
-        bool working() const noexcept { return phase == Phase::resting || phase == Phase::baking || phase == Phase::checking; }
+        bool working() const noexcept
+        {
+            return phase == Phase::resting || phase == Phase::baking || phase == Phase::checking || phase == Phase::applying;
+        }
     };
 
-    // ServiceBake's state as one string ("waiting to bake", "baking cam 23 of 42", "checking spark map 3 of 9", "baked",
-    // "calibration checked", "bake failed", "no table"), as FrameServices::sparkMap gives it, into a BakeStatus.
+    // ServiceBake's state as one string ("waiting to bake", "baking cam 23 of 42", "checking spark map 3 of 9",
+    // "baked, to apply", "baked", "calibration checked", "bake failed", "no table"), as FrameServices::sparkMap gives it,
+    // into a BakeStatus.
     BakeStatus bakeStatusOf(const std::string& state);
 
     // The status line's words while the bake works or failed, in fields "   " apart (the line drops whole fields from its
@@ -45,6 +51,7 @@ namespace tee::ui
     //   "Baking the spark map 12 of 80"
     //   "Baking the spark map 0 of 80   restarted: compression changed"
     //   "Baking the cam 3 of 56   spark map kept, unchanged by the edit"
+    //   "Taking in the baked tables" (done, written at the next tick)
     std::string bakeLine(const BakeStatus& b);
     // The second line, under it, while the engine plays on tables from before the edit (option 1): "Old tables in use
     // until baked", "Old spark map in use until baked", "Old cam in use until baked"; "" when nothing stale or set aside.

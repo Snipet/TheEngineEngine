@@ -34,22 +34,22 @@ each item, and the order. Nothing here is ruled as a design; an owner proposes, 
 
 ## Who has what, in order
 
-| # | Item (report section) | Owner | State |
+| # | Item (report section) | Owner | State (as of 10 Dec, 20:56 UTC) |
 |---|---|---|---|
-| 1 | The tool list is never empty: `tee-mcp` lists the tools itself whatever the app's state; a call with the app closed or Allow off says what the owner must do; the two silent paths closed (3.1, 6 last bullet) | card A | asked 29 Nov |
-| 2 | The report's tool list beside ours: what exists, what is cheap (bake state and "settled" in `get_status`, a wait, units on `set_fields`, the notes, engine start and stop, the derived figures), what is a card of its own (`apply_spec`, `fit_to_targets`) (6) | card A | asked: a table, then the lead rules |
-| 3 | No key drives the car while a text field has the keyboard; Return in Save As saves; a space types a space; Cmd/Ctrl+A, Home, End (4.2) | B (the app's loop, the controls) with U1 (the frame says when a field has the keyboard) | asked 29 Nov |
-| 4 | Loading a build over unsaved changes asks first, in GARAGE as in the File menu (4.6) | B (the library) with U5 (GARAGE) | with item 3's push or after |
-| 5 | One figure for a build's power: which sweep the GARAGE card, the DYNO prediction and a run each show, each named; the card's peak under the redline explained or mended (5.1) | U4 (DYNO) with U5 (the card) and B (the library's curves) | after the sidebar lands |
-| 6 | The rev limits said together: the layout's redline, the trim, the own engine's redline, the tune's limiter (5.2) | U2 (ENGINE) with U4 (TUNE) | after the sidebar lands |
-| 7 | The engine's size one way at a time (5.3) | U2, J2, U1 | built: the sidebar stack, landing 29 Nov |
-| 8 | The kit: a double-click on a value box edits it (the reset moves or stays elsewhere); the stored figure shown while editing; a unit typed after a value ("73 mm"); the wheel's step in a long page (4.3, 4.5, 5.4, 5.8) | J2 | after the sidebar lands: a proposal first |
-| 9 | Tab's focus after a value, the help that stays up, SETTINGS closing, the bake line's count over its total, a "settled" mark (4.4, 4.7, 5.6, 7.9) | U1 (the count's source with whoever reports it) | after the sidebar lands |
-| 10 | The axle picture and the bore x stroke line late after an edit (5.5) | U4 (CAR), U2 | after the sidebar lands |
-| 11 | Names for a screen reader and for screen control; a click taken while the window is not the key window (4.1, 7.4, 7.5) | FunkGui's desktop host: the lead plans it | not started |
-| 12 | A cam stage that opens one of two intake valves (5.7) | the next sim window's list | noted |
-| 13 | The build file's format in the manual (3.2) | P | noted |
-| 14 | `engine(start\|stop)` for Claude (6, P1). **The owner, 29 Nov: "Yes, allow Claude to start and stop the engine."** | card A (the tool) with B (the controls) | a proposal first, after items 1 to 4 |
+| 1 | The tool list is never empty: `tee-mcp` lists the tools itself whatever the app's state; a call with the app closed or Allow off says what the owner must do; the two silent paths closed (3.1, 6 last bullet) | card A | **in main** (a13b2c9a, extension 0.2.4) |
+| 2 | The report's tool list beside ours: what exists, what is cheap (bake state and "settled" in `get_status`, a wait, units on `set_fields`, the notes, engine start and stop, the derived figures), what is a card of its own (`apply_spec`, `fit_to_targets`) (6) | card A | the table done; units, arrays and the Fit case **in main** (d408fc02); wait, notes and words as a patch (0.2.6, one unexplained failure being run down); `apply_spec` and `fit_to_targets`: P's method page started 10 Dec (`docs/plan/spec-to-build.md`) |
+| 3 | No key drives the car while a text field has the keyboard; Return in Save As saves; a space types a space; Cmd/Ctrl+A, Home, End (4.2) | B (the app's loop, the controls) with U1 (the frame says when a field has the keyboard) | **in main** (a13b2c9a, d408fc02); "a text entry not shown holds no keys" on the branch (98251809) |
+| 4 | Loading a build over unsaved changes asks first, in GARAGE as in the File menu (4.6) | B (the library) with U5 (GARAGE) | **in main** (a13b2c9a) |
+| 5 | One figure for a build's power: which sweep the GARAGE card, the DYNO prediction and a run each show, each named; the card's peak under the redline explained or mended (5.1) | U4 (DYNO) with U5 (the card) and B (the library's curves) | B's page (`docs/handoffs/b-power-figures.md`); the patch being built |
+| 6 | The rev limits said together: the layout's redline, the trim, the own engine's redline, the tune's limiter (5.2) | U2 (ENGINE) with U4 (TUNE) | U2's patch (`u2-revlimits.patch`) read, run and broken by the lead 10 Dec; waits on U1's helper mend and on CAR's five stage goldens explained |
+| 7 | The engine's size one way at a time (5.3) | U2, J2, U1 | **in main** (cf1a87eb) |
+| 8 | The kit: a double-click on a value box edits it (the reset moves or stays elsewhere); the stored figure shown while editing; a unit typed after a value ("73 mm"); the wheel's step in a long page (4.3, 4.5, 5.4, 5.8) | J2 | **in main** (d408fc02) |
+| 9 | Tab's focus after a value, the help that stays up, SETTINGS closing, the bake line's count over its total, a "settled" mark (4.4, 4.7, 5.6, 7.9) | U1 (the count's source with whoever reports it) | **in main** (d408fc02, 232204df); the "applying" phase as a patch (U1); the count said phase by phase in C's host window (GO 10 Dec) |
+| 10 | The axle picture and the bore x stroke line late after an edit (5.5) | U4 (CAR), U2 | U2's followups on the branch (3605efe7) |
+| 11 | Names for a screen reader and for screen control; a click taken while the window is not the key window (4.1, 7.4, 7.5) | FunkGui's desktop host: the lead plans it | U5's page, 10 Dec (`docs/plan/accessibility.md`): the named tree exists (FunkGui's A11yItem, 48 items a workspace), only the system's mirror is missing. Ruled: tools by name over the tree (card A, a proposal first); the click while not key ON (B, `docs/plan/accessibility/b-clickthrough.patch`); the help text's two holes (U5). **The mirror for a screen reader waits on the owner's choice**: AccessKit (a Rust toolchain in three CI systems) or Objective-C of our own for the Mac alone |
+| 12 | A cam stage that opens one of two intake valves (5.7) | the next sim window's list | **closed for the Fit**, 10 Dec: the 2009 to 2013 1.5 L is high-output VTEC on both intake valves (N1, `docs/plan/one-valve-stage.md`, from Honda R&D Technical Review 20-1), so the two-stage cam is the right model. The one-valve stage (L13A, VTEC-E) is designed and not asked for |
+| 13 | The build file's format in the manual (3.2) | P | done: `docs/manual/build-files.md` (ce8cf538) |
+| 14 | `engine(start\|stop)` for Claude (6, P1). **The owner, 29 Nov: "Yes, allow Claude to start and stop the engine."** | card A (the tool) with B (the controls) | on the branch (68616795, 5a496c2d; extension 0.2.5); waits for a tip green on the three systems |
 
 The report's appendix (the Fit's values) is a ready end-to-end case for item 1's owner: the same build made through
 the tools, in a test that leaves the machine nowhere.

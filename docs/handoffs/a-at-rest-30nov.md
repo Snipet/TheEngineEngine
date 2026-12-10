@@ -89,3 +89,31 @@ What I ruled out, by reading:
 
 The case now prints the whole list when it fails. The next step, when the owner says go: the 200 alone and the 50
 under ctest -j4, and the shim (slow sleeps) on this case too, since the Windows red was a clock of this kind.
+
+### 10 Dec: the runs, and the lead's ruling: OPEN FINDING X-086
+
+The runs, on 61cda64 (b841101 merged with 5a496c2): 200 of the case alone, 0 failed; 50 under
+`ctest -R ^assistant -j4`, 0 failed; 50 alone with every sleep at least 25 ms, 0 failed. 300 runs, none failed.
+
+The lead ruled (22:17 UTC): 0.2.6 goes ahead as a patch file, not held on a failure nobody can make happen, and the
+failure is on the record as an open finding:
+
+**X-086** "assistant's notes case: 'listed false' once in five ctest runs on the tree before b841101; 300 later runs
+clean; ruled out: shared folders, caching, a part-read file, timeouts, size; not ruled out: the whole default tier at
+-j3 beside the sim and host suites".
+
+The instrument: ToolsTest.cpp's `INFO(all.text())` is in scope of `CHECK(listed)`, so a failure prints list_builds'
+whole answer. Next: 20 whole-tier runs on the 0.2.6 state, after the patch file is up; if "listed" fails, the printed
+list goes to the lead whole, and nothing is re-run to get a green.
+
+### 0.2.6's patch file, replaced (10 Dec)
+
+`patches/a-wait-notes-words.patch` now holds five commits, `git am` clean on a07c074: the wait (get_status
+wait_seconds), the notes (save_build_as notes, list_builds' first lines), the words and 0.2.6, every build's first
+line, and **load_build's warning lines** (B's ask: the loader's own lines, at most 10 then "and N more"; a line with a
+slash or a backslash held back; a line over 400 bytes cut on a character boundary; breaks shown at ToolsTest.cpp
+:1315/:1326/:1340). sha256 66149dadeb60673349de0f4fd3d340a73241b434c8cd329d18578ff94eb3ec98.
+
+The whole default tier, first run, on these commits merged with 4659c73: 632 of 632 passed, 22:09:56-22:27:31 UTC; lint
+ok (581 sources). Tree: TEE_BUILD_APP OFF, libsecret 0.21.4 found, libcurl 8.5.0 found. Not in the run: a07c074's
+13 files (ui/kit/inspect and others), which touch none of the patch's files.

@@ -101,6 +101,14 @@ namespace tee::ui
         const std::vector<Row>& rows() const noexcept { return rows_; }
         // A field's row on screen (scrolled), its value's box, and whether it is shown now.
         bool fieldRect(int field, funkgui::Rect& row, funkgui::Rect& value) const;
+        // Where a row is seen whole and takes a press, in window px: the rows' own area under the pinned search and count,
+        // and under the heading pinned at its top while the rows are scrolled (as drawn). A row or a value box is in view
+        // when it lies wholly in here; the inspector's rectangle is not that (U2, 10 Dec: a press there landed on the
+        // search band).
+        funkgui::Rect viewRect() const noexcept;
+        // The rows' own area, under the pinned search and count (a pinned heading is drawn over its top while scrolled):
+        // a press above it is the header's, never a row's.
+        funkgui::Rect contentRect() const noexcept;
         funkgui::Rect filterRect() const noexcept;
         funkgui::Rect changedRect() const noexcept;
         // SECTIONS (the lead's ruling, item 8 (4c)): beside the filter, a menu of the page's headings; a pick shows the
@@ -179,7 +187,8 @@ namespace tee::ui
 
     private:
         void layout();
-        funkgui::Rect contentRect() const noexcept;
+        // The heading pinned at the top of the rows while they are scrolled (pushed up by the next), and its row; -1: none.
+        int pinnedHeading(funkgui::Rect& at) const noexcept;
         float headerH() const noexcept;
         int rowAt(funkgui::Point p) const;   // the row under p (in widget px, scrolled), -1: none
         funkgui::Rect onScreen(const funkgui::Rect& r) const noexcept;

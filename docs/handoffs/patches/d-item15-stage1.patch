@@ -1,0 +1,1608 @@
+From 31518834b46ab24f7d529b80ded1003e79554039 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 13:53:46 +0000
+Subject: [PATCH 01/10] sim: item 15 stage 1, the outside air's pressure
+ (spec.env.pressure) to every site that adds it to a gauge pressure or is it;
+ each part's guard reads 101325 until handed
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/combustion/heavy.fm         | 10 +++--
+ sim/core/cylinder.fm            | 16 +++++---
+ sim/core/twostroke/cylinder2.fm |  2 +-
+ sim/core/twostroke/twostroke.fm |  4 +-
+ sim/core/wallheat.fm            |  6 ++-
+ sim/ecu/ecu.fm                  |  6 ++-
+ sim/engine.fm                   | 70 ++++++++++++++++++++++-----------
+ sim/exhaust/duct.fm             |  6 ++-
+ sim/exhaust/exhaust.fm          | 10 +++--
+ sim/exhaust/slots.fm            | 10 +++--
+ sim/intake/intake.fm            | 14 ++++---
+ sim/vehicle/truckair.fm         |  6 ++-
+ 12 files changed, 111 insertions(+), 49 deletions(-)
+
+diff --git a/sim/combustion/heavy.fm b/sim/combustion/heavy.fm
+index c41acb59..6fc31fa6 100644
+--- a/sim/combustion/heavy.fm
++++ b/sim/combustion/heavy.fm
+@@ -59,6 +59,10 @@ enum
+ 
+ module HeavyDiesel
+ {
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
++    // builds this part alone), reads as the reference's 101325
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     EcuSpec* spec;
+     ValveSpec* valve;
+     float rate;
+@@ -149,8 +153,8 @@ module HeavyDiesel
+         vgtBrake = 0;
+         flapReal = 0;
+         aPrev = 0.0f;
+-        pPrev = 101325.0f;
+-        pPrev2 = 101325.0f;
++        pPrev = outside();
++        pPrev2 = outside();
+         riseMax = 0.0f;
+         riseNow = 0.0f;
+         hfSum = 0.0f;
+@@ -255,7 +259,7 @@ module HeavyDiesel
+         if (exOn != 0 && flapReal == 0)
+         {
+             const float aLeak = fmaxf(spec->exBrakeLeak * 0.85f * vTotal, 1.0e-6f);
+-            const float rho = (101325.0f + backP) / (287.0f * fmaxf(tGas, 300.0f));
++            const float rho = (outside() + backP) / (287.0f * fmaxf(tGas, 300.0f));
+             const float g = mdot / (0.8f * aLeak);
+             const float limit = spec->exBrakeLimit * (spec->exhaustBrake == 2 ? 1.2f : 1.0f);
+             target = fminf(g * g / (2.0f * rho), limit);
+diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
+index 47803c95..c5b2ca46 100644
+--- a/sim/core/cylinder.fm
++++ b/sim/core/cylinder.fm
+@@ -38,6 +38,10 @@ module Cylinder
+     float aI;
+     Valve vE;           // the valves' flows, each solved with its pipe (pipes.fm)
+     Valve vI;
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
++    // builds this part alone), reads as the reference's 101325
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     // (a rotary's faces that share a port: the solve exhaustFlowAt / intakeFlowAt made this sample, its inputs and its
+     // results, which stepAreas takes when its own inputs are the same to the bit: a valve's solve keeps no memory, so
+     // the same inputs give the same flow; 0: none waiting)
+@@ -262,7 +266,7 @@ module Cylinder
+     {
+         ang = a;
+         v = volumeAt(a);
+-        p = 101325.0f;
++        p = outside();
+         t = 330.0f;
+         m = p * v / (287.0f * t);
+         mRes = 0.0f;
+@@ -411,8 +415,8 @@ module Cylinder
+         qEa = le > 0.0f ? qE * vE.g : 0.0f;
+         qIa = li > 0.0f ? qI * vI.g : 0.0f;
+         // their mass flows (out of the cylinder positive) at the pipes' pressures, and the heat they carry
+-        const float ppE = fmaxf(101325.0f + 2.0f * bE + zE * qEa, 8000.0f);
+-        const float ppI = fmaxf(101325.0f + 2.0f * bI + zI * qIa, 8000.0f);
++        const float ppE = fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
++        const float ppI = fmaxf(outside() + 2.0f * bI + zI * qIa, 8000.0f);
+         float mOutE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
+         // (conserve 1: what flows back from the header is this event's own gas first, at the temperature it left at, and
+         // only then the header's at its own: as the intake's below)
+@@ -468,10 +472,10 @@ module Cylinder
+         // the seals' leakage (a rotary's, fuel.model 1): out to the faces beside it, choked or not, with its heat; the
+         // fuel in what leaks before it burns leaves with it
+         float mLk = 0.0f;
+-        if (leakA > 0.0f && p > 101325.0f)
++        if (leakA > 0.0f && p > outside())
+         {
+             const float rho = p / (287.0f * t);
+-            mLk = leakA * fminf(sqrtf(2.0f * rho * (p - 101325.0f)), 0.6847f * p / sqrtf(287.0f * t));
++            mLk = leakA * fminf(sqrtf(2.0f * rho * (p - outside())), 0.6847f * p / sqrtf(287.0f * t));
+             hOut += cpC * t * mLk;
+             mLeak += mLk * dt;
+             const float share = fminf(mLk * dt / fmaxf(m, 1.0e-9f), 1.0f);
+@@ -578,7 +582,7 @@ module Cylinder
+         t = fminf(fmaxf(p * v / (m * 287.0f), 250.0f), 3200.0f);
+         p = m * 287.0f * t / v;
+         dpdt = p - pOld;
+-        tq = (p - 101325.0f) * slopeNow;
++        tq = (p - outside()) * slopeNow;
+     }
+ 
+     // The flows a shared port's faces would pass with their areas given (m^2): exhaustFlowAt's and intakeFlowAt's
+diff --git a/sim/core/twostroke/cylinder2.fm b/sim/core/twostroke/cylinder2.fm
+index 9bf16d9e..b8b11b9d 100644
+--- a/sim/core/twostroke/cylinder2.fm
++++ b/sim/core/twostroke/cylinder2.fm
+@@ -421,7 +421,7 @@ module TwoStrokeCylinder
+         // the flows
+         qE = aE > 0.0f ? vE.flow(p, t, bE, zE, aE, tPipe, 1) : 0.0f;
+         qEa = aE > 0.0f ? qE * vE.g : 0.0f;
+-        const float ppE = fmaxf(101325.0f + 2.0f * bE + zE * qEa, 8000.0f);
++        const float ppE = fmaxf(pAir + 2.0f * bE + zE * qEa, 8000.0f);
+         mE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
+         const float kCyl = gammaAt(t) * p / m;
+         const float kCc = gammaAt(tc) * pc / mc;
+diff --git a/sim/core/twostroke/twostroke.fm b/sim/core/twostroke/twostroke.fm
+index f8f42ac0..19e96fb2 100644
+--- a/sim/core/twostroke/twostroke.fm
++++ b/sim/core/twostroke/twostroke.fm
+@@ -36,6 +36,7 @@ const float TS_LEVEL = 1.0f;
+ 
+ module TwoStroke
+ {
++    float pAirSeen;     // the outside's pressure the last step was handed (item 15); 0 before any: the reference's
+     TwoStrokeCylinder cy[TS_MAX_CYL];
+     ExpansionChamber ch[TS_MAX_CYL];
+     float offset[TS_MAX_CYL];   // degrees after cylinder 1 at which each fires
+@@ -201,7 +202,7 @@ module TwoStroke
+         for (int c = 0; c < n; ++c)
+             del += cy[c].delivered;
+         del /= (float)n;
+-        const float rhoAir = 101325.0f / (287.0f * tAir);
++        const float rhoAir = (pAirSeen > 0.0f ? pAirSeen : 101325.0f) / (287.0f * tAir);
+         delivery = del / (vd * rhoAir);
+         trapping = del > 1.0e-9f ? fminf(cy[0].trappedFresh / del, 1.0f) : 0.0f;
+     }
+@@ -212,6 +213,7 @@ module TwoStroke
+     float step(const EngineSpec* s, float theta, float dDeg, float dt, float omega, float throttle, int fire,
+                float pAir, float tAir)
+     {
++        pAirSeen = pAir;
+         const float rpm = omega * 9.5492966f;
+         float tq = 0.0f;
+         float left = 0.0f;
+diff --git a/sim/core/wallheat.fm b/sim/core/wallheat.fm
+index 52d64fcf..af11fb2d 100644
+--- a/sim/core/wallheat.fm
++++ b/sim/core/wallheat.fm
+@@ -48,6 +48,10 @@ module WallHeat
+     float rotR;         // a rotary's generating radius, eccentricity and housing width (m); rotR 0: not set
+     float rotE;
+     float rotB;
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
++    // builds this part alone), reads as the reference's 101325
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+ 
+     void setup(float boreIn, float swept)
+     {
+@@ -59,7 +63,7 @@ module WallHeat
+         vd = swept;
+         for (int c = 0; c < MAX_CYL; ++c)
+         {
+-            pr[c] = 101325.0f;
++            pr[c] = outside();
+             vr[c] = swept;
+             tr[c] = 330.0f;
+             hNow[c] = 0.0f;
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index fcd2f5a7..6668e9d8 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -25,6 +25,10 @@
+ 
+ module Ecu
+ {
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
++    // builds this part alone), reads as the reference's 101325
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     float overBoostRef; // the boost machine's over-boost level, Pa over the air (Engine sets it; 0: none)
+     float sinceStart;   // seconds since it started (0 while it cranks): a diesel's start fuel tapers off
+     float idleRpm;      // the idle and the redline this engine has: the layout's, moved by the dials
+@@ -314,7 +318,7 @@ module Ecu
+         EcuIn* in = &in1;
+         in->omega = omega;
+         in->manifold = manifold;
+-        in->ambient = 101325.0f;
++        in->ambient = outside();
+         in->loadByPedal = false;
+         in->pedal = pedal;
+         in->clutch = drive != 0 ? clutch : 0.0f;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 3e6b4567..728edbe5 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -298,7 +298,7 @@ module Engine
+         cutWant = 0;
+         vUse = 0;
+         kDial = 1.0f - expf(-16.0f / (0.08f * rate));
+-        intk.pBox = 101325.0f;
++        intk.pBox = spec.env.pressure;
+         set.layout = 12;
+         set.size = 5.76f;
+         set.idle = 0.0f;
+@@ -374,8 +374,30 @@ module Engine
+     }
+ 
+     // The engine for the layout and the size dial: its cylinders, valves and pipes. Everything starts at rest.
++    // The outside air's pressure to every part that reads it (item 15: spec.env.pressure, the reference's 101325 at its
++    // default, the same float); the reference's own (sim/ref/) and boost model 0's absolute boost keep the literal
++    void airToParts()
++    {
++        const float pa = spec.env.pressure;
++        for (int i = 0; i < MAX_CYL; ++i)
++        {
++            cyl[i].pAmb = pa;
++            cyl[i].vE.pAmb = pa;
++            cyl[i].vI.pAmb = pa;
++        }
++        wall.pAmb = pa;
++        intk.pAmb = pa;
++        exh.pAmb = pa;
++        exh.b.pAmb = pa;
++        exh.b.vLaw.pAmb = pa;
++        ecu.pAmb = pa;
++        hd.pAmb = pa;
++        air.pAmb = pa;
++    }
++
+     void configure()
+     {
++        airToParts();
+         applyModels();
+         lay.load(set.layout);
+         customUse = spec.engine.custom ? 1 : 0;
+@@ -474,7 +496,7 @@ module Engine
+                 float e = cy->ang - cy->evo;
+                 if (e < 0.0f)
+                     e += cy->cyc;
+-                cy->p = e < cy->edur ? 101325.0f : intk.pPlenum;
++                cy->p = e < cy->edur ? spec.env.pressure : intk.pPlenum;
+                 cy->m = cy->p * cy->v / (287.0f * cy->t);
+             }
+         }
+@@ -499,7 +521,7 @@ module Engine
+         // they were
+         if (ecu.state == 0)
+         {
+-            intk.pPlenum = 101325.0f;
++            intk.pPlenum = spec.env.pressure;
+             intk.tAir = heat.tAmb + 5.0f * heat.warm;
+             exh.tPort = heat.tAmb + 20.0f * heat.warm;
+             ecu.throttle = 0.0f;
+@@ -525,7 +547,7 @@ module Engine
+         // rotary's faces fire once a shaft turn and a two-stroke's cylinders once a turn, twice vTotal; nothing in model 0)
+         boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRpm) : -1.0f);   // (N2: a governed diesel's rated speed; -1 spark ignition)
+         boost.peakSpeed(&spec.ecu, spec.engine.compression);   // (N2, (b): the torque peak the compressor is sized from)
+-        boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, 101325.0f, heat.tAmb);
++        boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, spec.env.pressure, heat.tAmb);
+         ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
+         // (card T: a two-stroke, on a custom engine's geometry and mechanics: its cylinders and pipes at rest where the
+         // crank stands; the four-stroke's cylinders, valves and pipes above stay configured, unused)
+@@ -537,7 +559,7 @@ module Engine
+         tsSig = two.signature(&spec.engine);
+         if (cycleUse != 0)
+         {
+-            two.configure(&spec.engine, bore, strokeUse, 0.5f * rodRatio * strokeUse, smCR, crank.theta, 101325.0f, heat.tAmb);
++            two.configure(&spec.engine, bore, strokeUse, 0.5f * rodRatio * strokeUse, smCR, crank.theta, spec.env.pressure, heat.tAmb);
+             // (a 360-degree engine for the mechanics, the Scope and the telemetry: its cylinders as TwoStroke fires them)
+             lay.n = two.n;
+             lay.cyc = 360.0f;
+@@ -704,6 +726,7 @@ module Engine
+     // reference's sizes for the reports), the friction, the shaking, the work integral, the dyno's inertia
+     void mechanicsSetup()
+     {
++        airToParts();
+         const float rodLen = rodRatio * 0.5f * strokeUse;
+         jFly = customUse != 0 && spec.engine.flywheelInertia > 0.0f ? spec.engine.flywheelInertia
+                                                                     : mech.jBase * expf(1.6094379f * (set.inertia - 0.5f));
+@@ -897,6 +920,7 @@ module Engine
+ 
+     void control16()
+     {
++        airToParts();
+         const float d16 = 16.0f * dt;
+         crank.sense();
+         // the radiator's fan, its switch and clutch Heat's (package M's FanVoice reads them); its air cools the radiator
+@@ -1004,7 +1028,7 @@ module Engine
+         else
+         {
+             intk.fedByMachine = 0;
+-            intk.pBox = 101325.0f + 100000.0f * boost.boost;
++            intk.pBox = spec.env.pressure + 100000.0f * boost.boost;
+             intk.tAir = heat.tAmb + 5.0f * heat.warm + 25.0f * boost.boost;
+         }
+         intk.tCoolant = heat.tCool;                     // (N1, for card E's charge heating at intake.model 1)
+@@ -1160,13 +1184,13 @@ module Engine
+             scope.degrees = n;
+             scope.cycles += 1;
+             scope.pipePoints = 8;
+-            scope.pipePressure[0] = 101325.0f + exh.prim[0].near + exh.prim[0].far;
+-            scope.pipePressure[1] = 101325.0f + exh.sec[0].near + exh.sec[0].far;
+-            scope.pipePressure[2] = 101325.0f + exh.pipe[0].near + exh.pipe[0].far;
+-            scope.pipePressure[3] = 101325.0f + exh.ch1[0].near + exh.ch1[0].far;
+-            scope.pipePressure[4] = 101325.0f + exh.mid[0].near + exh.mid[0].far;
+-            scope.pipePressure[5] = 101325.0f + exh.ch2[0].near + exh.ch2[0].far;
+-            scope.pipePressure[6] = 101325.0f + exh.tail[0].near + exh.tail[0].far;
++            scope.pipePressure[0] = spec.env.pressure + exh.prim[0].near + exh.prim[0].far;
++            scope.pipePressure[1] = spec.env.pressure + exh.sec[0].near + exh.sec[0].far;
++            scope.pipePressure[2] = spec.env.pressure + exh.pipe[0].near + exh.pipe[0].far;
++            scope.pipePressure[3] = spec.env.pressure + exh.ch1[0].near + exh.ch1[0].far;
++            scope.pipePressure[4] = spec.env.pressure + exh.mid[0].near + exh.mid[0].far;
++            scope.pipePressure[5] = spec.env.pressure + exh.ch2[0].near + exh.ch2[0].far;
++            scope.pipePressure[6] = spec.env.pressure + exh.tail[0].near + exh.tail[0].far;
+             scope.pipePressure[7] = intk.pPlenum;
+         }
+         scAng = a;
+@@ -1180,8 +1204,8 @@ module Engine
+             scI[d] = vt.liftIn(0, a);
+             // (the pressure at each port: the wave arriving and the one leaving, over the air's)
+             const int pt = lay.port[0];
+-            scPi[d] = 101325.0f + 2.0f * intk.run[pt].near + intk.run[pt].z * c1->qIa;
+-            scPe[d] = 101325.0f + 2.0f * exh.prim[pt].near + exh.prim[pt].z * c1->qEa;
++            scPi[d] = spec.env.pressure + 2.0f * intk.run[pt].near + intk.run[pt].z * c1->qIa;
++            scPe[d] = spec.env.pressure + 2.0f * exh.prim[pt].near + exh.prim[pt].z * c1->qEa;
+         }
+     }
+ 
+@@ -1194,7 +1218,7 @@ module Engine
+         // the carburettors' slides: the throttle, with the idle valve as a slide carburettor's idle stop (at most 12 % of
+         // the bore, judgement; the reference's plenum gives its idle valve 4.5 %, too little for a two-stroke to idle)
+         const float thr = fminf(ecu.throttle + 0.12f * ecu.bypass, 1.0f);
+-        const float torque = two.step(&spec.engine, crank.theta, dDeg, dt, crank.omega, thr, ecu.fuelCut ? 0 : 1, 101325.0f, heat.tAmb);
++        const float torque = two.step(&spec.engine, crank.theta, dDeg, dt, crank.omega, thr, ecu.fuelCut ? 0 : 1, spec.env.pressure, heat.tAmb);
+         // (each cylinder's p dV: IMEP, BMEP, the cycle's peak; core/work.fm, its cycle 360 degrees from top dead centre)
+         for (int c = 0; c < two.n; ++c)
+             work.sample(c, two.angleOf(c, crank.theta), two.cy[c].p, two.cy[c].v);
+@@ -1242,7 +1266,7 @@ module Engine
+             for (int k = 0; k < 6; ++k)
+             {
+                 const int i = (k * last) / 5;
+-                scope.pipePressure[k] = 101325.0f + pc->seg[i].near + pc->seg[i].far;
++                scope.pipePressure[k] = spec.env.pressure + pc->seg[i].near + pc->seg[i].far;
+             }
+             scope.pipePressure[6] = two.cy[0].pc;
+         }
+@@ -1256,7 +1280,7 @@ module Engine
+             scE[d] = two.openExhaust(0);
+             scI[d] = two.openTransfer(0);
+             scPi[d] = two.cy[0].pc;                              // (the crankcase: what feeds the transfers)
+-            scPe[d] = 101325.0f + two.pPort[0];
++            scPe[d] = spec.env.pressure + two.pPort[0];
+             scIo[d] = two.cy[0].inletOpen;
+         }
+     }
+@@ -1386,7 +1410,7 @@ module Engine
+             }
+             if (cy->ivcNow)
+             {
+-                work.trapped(c, fmaxf(cy->m - cy->mInert, 0.0f), cy->t, intk.pPlenum, intk.tAir, 101325.0f, heat.tAmb);
++                work.trapped(c, fmaxf(cy->m - cy->mInert, 0.0f), cy->t, intk.pPlenum, intk.tAir, spec.env.pressure, heat.tAmb);
+                 airTrapped += (double)fmaxf(cy->m - cy->mInert, 0.0f);
+                 wall.ivc(c, cy->p, cy->v, cy->t);
+                 if (vt.active(c))
+@@ -1410,7 +1434,7 @@ module Engine
+             if (cy->knockNow)
+                 ex.knockClick(cy->knock);
+             if (cy->slapNow)
+-                ex.slapClick(slapAmp * sqrtf(fmaxf(cy->p - 101325.0f, 0.0f) / 5.0e6f));
++                ex.slapClick(slapAmp * sqrtf(fmaxf(cy->p - spec.env.pressure, 0.0f) / 5.0e6f));
+             if (cy->burnAt >= 0.0f && cy->dpdt > 0.0f)
+                 dps += cy->dpdt;
+         }
+@@ -1567,7 +1591,7 @@ module Engine
+         showGear = set.drive != 0 ? (float)car.gear : -2.0f;
+         showKmh = set.drive != 0 ? car.kmh() : 0.0f;
+         showThr = ecu.throttle;
+-        showMap = (intk.pPlenum - 101325.0f) * 0.00001f;
++        showMap = (intk.pPlenum - spec.env.pressure) * 0.00001f;
+         showLamps = (float)ecu.state + (ecu.limiting || comb.droop < 0.95f ? 4.0f : 0.0f) + (ecu.fuelCut && ecu.state == 2 ? 8.0f : 0.0f) + (set.drive != 0 ? 16.0f : 0.0f)
+                     + 32.0f * floorf(fminf(fmaxf((heat.tCool - 273.15f) * 1.8f + 92.0f, 0.0f), 511.0f) + 0.5f)
+                     + 16384.0f * floorf(fminf(heat.pOil / 6894.76f, 127.0f) + 0.5f) + (set.drive == 2 ? 2097152.0f : 0.0f);
+@@ -1691,7 +1715,7 @@ module Engine
+             s->bov = spec.boost.blowOff;
+             boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRpm) : -1.0f);   // (N2: a governed diesel's rated speed; -1 spark ignition)
+             boost.peakSpeed(&spec.ecu, spec.engine.compression);   // (N2, (b): the torque peak the compressor is sized from)
+-            boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, 101325.0f, heat.tAmb);
++            boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, spec.env.pressure, heat.tAmb);
+             ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
+         }
+         if (moved(4, spec.exhaust.rev))
+@@ -1995,7 +2019,7 @@ module Engine
+         e->tsTrapping = cycleUse != 0 ? two.trapping : 0.0f;
+         e->tsPowerValve = cycleUse != 0 ? two.valve : 0.0f;
+         e->tsPipeTemperature = cycleUse != 0 ? two.tPipe : heat.tAmb;      // (no two-stroke pipe: the air's)
+-        e->tsCrankcase = cycleUse != 0 ? two.cy[0].pc : 101325.0f;          // (no two-stroke crankcase: the air's)
++        e->tsCrankcase = cycleUse != 0 ? two.cy[0].pc : spec.env.pressure;          // (no two-stroke crankcase: the air's)
+         e->tsReed = cycleUse != 0 ? two.cy[0].reed : 0.0f;
+         if (cycleUse != 0)
+             e->peakPressure = two.peak;
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index cbbe52f5..e49a3fff 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -648,6 +648,10 @@ const float kPsiI[65] = {0.68304f, 0.68844f, 0.69397f, 0.69963f, 0.70544f, 0.711
+ // this does not.)
+ module Valve
+ {
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
++    // builds this part alone), reads as the reference's 101325
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     float r;            // the ratio across it (downstream over upstream) at the last solve
+     float g;            // how much harder the pipe's gas pushes back than its linear model for this flow's speed: a
+                         // finite wave's pressure over the linear one for the same piston (the gas the valve lets in
+@@ -675,7 +679,7 @@ module Valve
+     // (no memory of the last one), so it is the same function of where things stand whoever asks and how often.
+     float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
+     {
+-        const float pq = fmaxf(101325.0f + 2.0f * b, 8000.0f);       // the pipe's pressure with nothing flowing
++        const float pq = fmaxf(outside() + 2.0f * b, 8000.0f);       // the pipe's pressure with nothing flowing
+         if (area <= 1.0e-9f)
+         {
+             r = 1.0f;
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index 99041a8f..cdcfb198 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -50,6 +50,10 @@
+ 
+ module Exhaust
+ {
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
++    // builds this part alone), reads as the reference's 101325
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     float rate;
+     Noise* noiseSrc;    // Engine's noise (the reference's one stream)
+     Layout* lay;
+@@ -908,7 +912,7 @@ module Exhaust
+     {
+         const float d = 0.0015f;
+         const float mu = 3.3e-7f * expf(0.7f * logf(fmaxf(tg, 300.0f)));
+-        const float rho = (101325.0f + pPortMean) / (287.0f * fmaxf(tg, 300.0f));
++        const float rho = (outside() + pPortMean) / (287.0f * fmaxf(tg, 300.0f));
+         const float re = rho * fmaxf(tcUMean, 0.0f) * d / mu;
+         const float nu = 2.0f + 0.6f * sqrtf(re) * 0.8879f;
+         const float h = nu * (mu * 1150.0f / 0.7f) / d;
+@@ -1129,7 +1133,7 @@ module Exhaust
+         for (int i = 0; i < np; ++i)
+         {
+             if (qeLet[i] < 0.0f)
+-                backBlk += qeLet[i] * fmaxf(101325.0f + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f) / rtBack / rate;
++                backBlk += qeLet[i] * fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f) / rtBack / rate;
+             qSur[i] += (qe[i] - qeLet[i] * r - qSur[i]) * kSur;
+             qc[i] = qe[i] - qSur[i];
+             blkGiven += qc[i];
+@@ -1782,7 +1786,7 @@ module Exhaust
+             pPortSum = 0.0f;
+             pPortN = 0;
+         }
+-        t->portPressure = 101325.0f + pPortMean;
++        t->portPressure = outside() + pPortMean;
+         t->portHeat = qPort;
+         if (tcN > 0)
+         {
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index 88c0a9a3..a8e46e48 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -84,6 +84,10 @@ enum
+ 
+ module XBuild
+ {
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
++    // builds this part alone), reads as the reference's 101325
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     XNet net;
+     ExhaustSpec* sp;    // the description as built and shaped: gs (follow() sets it)
+     ExhaustSpec* src;   // the owner's description (spec.exhaust's builder fields)
+@@ -1219,8 +1223,8 @@ module XBuild
+                     const float f = 1.0f - (1.0f - sp->flapOrifice) * sh;
+                     const float cd = 1.0f - 0.3f * sh;
+                     const float kO = (1.0f / cd - f) * (1.0f / cd - f) + 0.2f * (1.0f - sh);
+-                    const float pB = 101325.0f + fmaxf(pFl[s], 0.0f);
+-                    const float r = fminf(fmaxf((101325.0f + pFa[s]) / pB, 0.0f), 1.0f);
++                    const float pB = outside() + fmaxf(pFl[s], 0.0f);
++                    const float r = fminf(fmaxf((outside() + pFa[s]) / pB, 0.0f), 1.0f);
+                     const float t = vLaw.tOf(r, 1);
+                     kap = lossKap(kO, mp->rho * pB / 101325.0f, f * aPipe) * (2.0f / (t * t));
+                 }
+@@ -2296,7 +2300,7 @@ module XBuild
+ 
+     float bangP()
+     {
+-        return 101325.0f + pTurb;
++        return outside() + pTurb;
+     }
+ 
+     // How long a premixed slug takes to burn (s), lit by a hot gas at one end (own 0) or burning already within (own
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index cd39d7e0..1a530a7c 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -46,6 +46,10 @@ float statedBore(float d, float floor)
+ 
+ module Intake
+ {
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
++    // builds this part alone), reads as the reference's 101325
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     Duct run[MAX_PORTS];       // the intake runners
+     Biquad endRun[MAX_PORTS];  // each intake runner's end in the plenum: the same, in the air of the plenum
+     float aThrottle;    // the throttle's area wide open, m^2
+@@ -130,7 +134,7 @@ module Intake
+         itbs = model == 1 && spec->throttleKind == 1 ? 1 : 0;
+         box.clear();
+         len.reset();
+-        pEnds = 101325.0f;
++        pEnds = outside();
+         pLo = 1.0e9f;
+         pHi = 0.0f;
+         ripple = 0.0f;
+@@ -263,7 +267,7 @@ module Intake
+             return;
+         }
+         // the intake: the runners open into the plenum (its pressure is what they see there; the highs go on into it)
+-        const float pg = pPlenum - 101325.0f;
++        const float pg = pPlenum - outside();
+         float qIn = 0.0f;
+         for (int i = 0; i < np; ++i)
+         {
+@@ -303,7 +307,7 @@ module Intake
+             // charge pipe drawn near empty by open throttles (X-022: a half-litre charge pipe behind an intercooler at its
+             // least flow fell to 14 Pa) would otherwise drive the linear runners a whole atmosphere below vacuum, and the
+             // engine diverged; the supply's own collapse is the boost's)
+-            const float pOut = fmaxf(pBox + (spec->trumpets == 0 ? box.p : 0.0f), 8000.0f) - 101325.0f;
++            const float pOut = fmaxf(pBox + (spec->trumpets == 0 ? box.p : 0.0f), 8000.0f) - outside();
+             float q = 0.0f;
+             float snd = 0.0f;
+             float pSum = 0.0f;
+@@ -325,7 +329,7 @@ module Intake
+             // empties, still faulted it under throttle blips. So the throttles' books here are the trumpets' flow: with
+             // throttles a runner the air the valves take can differ from it by what the runners' linear waves carry)
+             qThr = -q;
+-            pEnds += (101325.0f + pSum / (float)np - pEnds) * fminf(dt * 6.2831853f * 20.0f, 1.0f);
++            pEnds += (outside() + pSum / (float)np - pEnds) * fminf(dt * 6.2831853f * 20.0f, 1.0f);
+             // (the runners' far ends are sums of linear waves, whose rarefaction is not bounded by vacuum: on the lift
+             // after the limiter, the closed plates and the cylinders still drawing, it read -11 kPa absolute, and the
+             // ECU's load with it (card N1's test, ItbTest.cpp). The reading takes the floor the cylinder's valve takes
+@@ -335,7 +339,7 @@ module Intake
+         }
+         else
+         {
+-            const float pg = pPlenum - 101325.0f;
++            const float pg = pPlenum - outside();
+             float qIn = 0.0f;
+             const float rho = pPlenum / (287.0f * fmaxf(tAir, 200.0f));
+             // (the volume each runner was given at its valve this sample: Engine's rNear is its arriving wave plus z times it)
+diff --git a/sim/vehicle/truckair.fm b/sim/vehicle/truckair.fm
+index 41f6e717..0f9baae7 100644
+--- a/sim/vehicle/truckair.fm
++++ b/sim/vehicle/truckair.fm
+@@ -19,6 +19,10 @@
+ 
+ module TruckAir
+ {
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
++    // builds this part alone), reads as the reference's 101325
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     float rate;
+     Noise nz;
+     float p;            // the tanks' pressure, Pa over the air
+@@ -66,7 +70,7 @@ module TruckAir
+     {
+         // the compressor: 0.5 L of free air a crank turn into 120 L of tanks
+         if (loaded != 0)
+-            p += 101325.0f * 0.0005f * omega * 0.15915494f / 0.12f * d16 * (1.0f - p / 1.3e6f);
++            p += outside() * 0.0005f * omega * 0.15915494f / 0.12f * d16 * (1.0f - p / 1.3e6f);
+         if (loaded != 0 && p >= 830000.0f)
+         {
+             loaded = 0;
+-- 
+2.43.0
+
+
+From cad331177ae991ba20c17b029429b2408addbd3e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 20:56:35 +0000
+Subject: [PATCH 02/10] tests/core: item 15's case (every part handed the
+ stated air, each failing by name when handed 0) and two probes
+ ([.item15start], [.x045load])
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/core/AirTest.cpp       | 44 ++++++++++++++++++++++++++++++++
+ tests/sim/core/EngineExplore.cpp | 44 ++++++++++++++++++++++++++++++++
+ 2 files changed, 88 insertions(+)
+ create mode 100644 tests/sim/core/AirTest.cpp
+
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+new file mode 100644
+index 00000000..d1fb79a2
+--- /dev/null
++++ b/tests/sim/core/AirTest.cpp
+@@ -0,0 +1,44 @@
++// tests/sim/core/AirTest.cpp: item 15 stage 1, the outside air's pressure (spec.env.pressure) handed to every part
++// that reads it (Engine::airToParts, sim/engine.fm). At a stated 70 kPa, the engine running, each part holds the
++// stated value. A part handed 0 reads the reference's 101325 through its guard (outside()), so each
++// check below fails, by name, when that part's line in airToParts hands it 0. Whole-engine cases ([engine]): one
++// process, the kept player (Engine.h).
++#include "Engine.h"
++
++#include <cstdio>
++#include <string>
++
++using tee::test::core::Bench;
++
++namespace
++{
++constexpr double kThin = 70000.0;   // a stated outside, about 3000 m
++}
++
++TEST_CASE("item 15: every part that reads the outside air holds the stated pressure", "[core][engine][air]")
++{
++    Bench b("default");
++    b.write("spec.env.pressure", kThin);
++    b.start(0.5);   // (a stopped engine takes a pressure written while stopped only at the key: its 16-sample steps
++                    // and their hand-off run once it turns)
++    // the hand-off, one line of airToParts each: a part handed 0 fails here, the part named
++    for (const char* part : {"cyl[0].pAmb", "cyl[0].vE.pAmb", "cyl[0].vI.pAmb", "wall.pAmb", "intk.pAmb", "exh.pAmb",
++                             "exh.b.pAmb", "exh.b.vLaw.pAmb", "ecu.pAmb", "hd.pAmb", "air.pAmb"})
++    {
++        INFO(part);
++        CHECK(b.field(part) == kThin);
++    }
++    // what Engine sets every 16 samples: the air box of a build with the reference's boost at zero is the outside
++    std::printf("item 15 at %.0f Pa, running: the box %.1f Pa, the plenum %.1f Pa\n", kThin, b.field("intk.pBox"), b.field("intk.pPlenum"));
++    CHECK(b.field("intk.pBox") == kThin);
++}
++
++TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[core][engine][air]")
++{
++    Bench b("engines/two-stroke-mx125");
++    b.write("spec.env.pressure", kThin);
++    b.start(0.5);
++    std::printf("item 15 at %.0f Pa, the two-stroke running: the pressure its last step was handed %.1f Pa\n", kThin,
++                b.field("two.pAirSeen"));
++    CHECK(b.field("two.pAirSeen") == kThin);
++}
+diff --git a/tests/sim/core/EngineExplore.cpp b/tests/sim/core/EngineExplore.cpp
+index 35af497e..971770fa 100644
+--- a/tests/sim/core/EngineExplore.cpp
++++ b/tests/sim/core/EngineExplore.cpp
+@@ -1303,3 +1303,47 @@ TEST_CASE("Item 18: the sequentials' shifts at speed, hashed", "[.seqhash]")
+                         (unsigned long long)h, b.tel("car.gear"), b.tel("car.speed") * 3.6, minRobotShift);
+         }
+ }
++
++// Item 15 (10 Dec): a cold start given a long window, at 101325 and 70000 Pa: when it first runs, or how far it got
++// (hidden: "[.item15start]"; TEE_START_ONLY: a substring of the build's name)
++TEST_CASE("Item 15: a cold start's time to running, a long window", "[.item15start]")
++{
++    using tee::EnginePlayer;
++    const double k = 9.5492966;
++    for (const char* build : {"large-diesel", "diesel-v8-truck", "default"})
++    {
++        if (const char* only = std::getenv("TEE_START_ONLY"); only != nullptr && std::string(build).find(only) == std::string::npos)
++            continue;
++        for (double pa : {101325.0, 70000.0})
++        {
++            Bench b(build);
++            b.write("spec.env.pressure", pa);
++            b.ctl().ignition = EnginePlayer::kIgnitionStart;
++            double t = 0, at = -1, top = 0;
++            b.play(15.0, [&] {
++                t += 512.0 / 48000.0;
++                top = std::max(top, b.tel("engine.speed") * k);
++                if (at < 0 && b.field("ecu.state") == 2.0)
++                    at = t;
++            });
++            std::printf("cold start %-20s at %6.0f Pa: running after %.3f s (-1: not in 15 s), state %g, %.0f rpm now, %.0f rpm the most\n",
++                        build, pa, at, b.field("ecu.state"), b.tel("engine.speed") * k, top);
++        }
++    }
++}
++
++// X-045's question (10 Dec): which exhaust a build's load leaves configured before the key, and what the engine
++// reports, on an archetype and on the exhaust-only presets (hidden: "[.x045load]")
++TEST_CASE("X-045: the exhaust a load leaves before the key", "[.x045load]")
++{
++    for (const char* build : {"archetypes/v8-twin-turbo-placeholder", "archetypes/four-cam-v8-50", "archetypes/turbo-four-20-gdi",
++                              "exhausts/zoomies", "exhausts/dual-x-resonated-valved", "combo/findings/x038-boost-tiny-primary"})
++    {
++        if (std::string(build).find("placeholder") != std::string::npos)
++            continue;
++        Bench b(build);
++        b.play(0.2);
++        std::printf("%-44s before the key: exh.model %g (wanted by the switches: exhaust.model %g, boost.model %g), tel.exhaust.model %g\n",
++                    build, b.field("exh.model"), b.field("spec.exhaust.model"), b.field("spec.boost.model"), b.tel("exhaust.model"));
++    }
++}
+-- 
+2.43.0
+
+
+From 02cf815b616918542767cef3022232c34c9fb1b4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:03:33 +0000
+Subject: [PATCH 03/10] scripts: lint rule 12, the literal 101325 under sim/
+ only where lint-air.allow names it with its reason (item 15)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ scripts/lint-air.allow | 82 ++++++++++++++++++++++++++++++++++++++++++
+ scripts/lint-air.py    | 43 ++++++++++++++++++++++
+ scripts/lint.sh        | 11 ++++++
+ 3 files changed, 136 insertions(+)
+ create mode 100644 scripts/lint-air.allow
+ create mode 100644 scripts/lint-air.py
+
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+new file mode 100644
+index 00000000..927fea94
+--- /dev/null
++++ b/scripts/lint-air.allow
+@@ -0,0 +1,82 @@
++# scripts/lint-air.allow: where the literal 101325 may stand under sim/ outside sim/ref/ (scripts/lint-air.py, rule 12 of
++# scripts/lint.sh; item 15, 10 Dec). A file, a tab, the line's text trimmed; a line may repeat (each occurrence counted).
++# A new line is a failure: take the outside (outside(), spec.env.pressure in Engine) or add it here under its reason.
++
++# Each part's guard: outside() reads the reference's 101325 only while pAmb is 0, never handed (a rig that builds the part alone)
++sim/combustion/heavy.fm	// builds this part alone), reads as the reference's 101325
++sim/combustion/heavy.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/core/cylinder.fm	// builds this part alone), reads as the reference's 101325
++sim/core/cylinder.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/core/twostroke/twostroke.fm	const float rhoAir = (pAirSeen > 0.0f ? pAirSeen : 101325.0f) / (287.0f * tAir);
++sim/core/wallheat.fm	// builds this part alone), reads as the reference's 101325
++sim/core/wallheat.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/ecu/ecu.fm	// builds this part alone), reads as the reference's 101325
++sim/ecu/ecu.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/exhaust/duct.fm	// builds this part alone), reads as the reference's 101325
++sim/exhaust/duct.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/exhaust/exhaust.fm	// builds this part alone), reads as the reference's 101325
++sim/exhaust/exhaust.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/exhaust/slots.fm	// builds this part alone), reads as the reference's 101325
++sim/exhaust/slots.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/intake/intake.fm	// builds this part alone), reads as the reference's 101325
++sim/intake/intake.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/vehicle/truckair.fm	// builds this part alone), reads as the reference's 101325
++sim/vehicle/truckair.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++
++# Words: comments, the Spec's default and its help text
++sim/boost/machine.fm	float telFlow[BOOST_TURBOS];    // its corrected flow, kg/s at 101325 Pa and 293.15 K
++sim/boost/machine.fm	// The map's lines for a view, at the standard inlet (101325 Pa, 293.15 K): speed lines from tip Mach 0.4 to
++sim/engine.fm	// The outside air's pressure to every part that reads it (item 15: spec.env.pressure, the reference's 101325 at its
++sim/exhaust/duct.fm	//   d.steep = 0.87 / 101325               (once) the pipe steepens its outgoing waves
++sim/exhaust/exhaust.fm	// (the backflow's mass as the cylinder reckons it: at the port's pressure now, 101325 + 2 a + z q, and the
++sim/spec/env.fm	// asked by card I, added by the integrator: the air's pressure (the reference's 101325 Pa), the road's surface under
++sim/spec/env.fm	float pressure [[fminus::range(50000, 110000)]] [[fminus::default(101325)]] [[ui::label("Air pressure")]]
++sim/spec/scope.fm	// inlet: 101325 Pa, 293.15 K): 8 speed lines (corrected flow kg/s against pressure ratio, 16 points each from the
++sim/spec/telemetry.fm	float tsCrankcase [[ui::label("Crankcase")]] [[ui::quantity("pressure")]] [[ui::help("Two-stroke: cylinder 1's, absolute; the air's pressure (101325 Pa) on a four-stroke")]];
++sim/spec/telemetry.fm	[[ui::help("Through the compressor, at 101325 Pa and 293.15 K")]] [4];
++
++# A reference (G's (b), d-air-pressure-design.md section 1): the steepening's coefficient 0.87 / 101325 stays, the pair cancels
++sim/exhaust/exhaust.fm	prim[i].steep = 0.87f / 101325.0f;
++sim/exhaust/exhaust.fm	sec[k].steep = 0.87f / 101325.0f;
++sim/exhaust/exhaust.fm	pipe[k].steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	q->steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
++sim/exhaust/slots.fm	mp->steep = 0.87f / 101325.0f;
++
++# Stage 2 (G's (a)): the pipes' impedance, density and viscosity, the steepening's absolute pressure, the valve's gk, the muffler's rho rescale: to take the outside with every Duct
++sim/exhaust/duct.fm	const float nu = mu / (101325.0f / (287.0f * t));
++sim/exhaust/duct.fm	z = 1.4f * 101325.0f / (c * a);            // rho c = gamma p / c
++sim/exhaust/duct.fm	rho = 1.35f * 101325.0f / (c * c);
++sim/exhaust/duct.fm	const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(101325.0f + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
++sim/exhaust/duct.fm	const float gk = 0.59f * z / (1.4f * 101325.0f);             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
++sim/exhaust/slots.fm	kap = lossKap(kO, mp->rho * pB / 101325.0f, f * aPipe) * (2.0f / (t * t));
++
++# Boost model 0's absolute boost (N2's null): stays
++sim/boost/boost.fm	return model == 1 ? mach.pressure() : 101325.0f + 100000.0f * boost;
++
++# The compressor's standard inlet (corrected flow and the map's view, 101325 Pa and 293.15 K by definition), and the machine's setup before applyMachine hands it the outside
++sim/boost/machine.fm	pOut = 101325.0f;
++sim/boost/machine.fm	telFlow[t] = comp[t].mdot * sqrtf(comp[t].t1 / 293.15f) / (comp[t].p1 / 101325.0f);
++sim/boost/machine.fm	c.speed(w, 101325.0f, 293.15f);
++
++# References and calibrations: the reference combustion's load axis (pPlenum over 1 atm), the knock table's index, Wolfer's delay in atmospheres, the ECU model 1's load reference, the flame speed's p0 (Metghalchi and Keck)
++sim/combustion/combustion.fm	float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
++sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
++sim/combustion/combustion.fm	const float adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
++sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
++sim/combustion/combustion.fm	const float pc = cy->p * expf(1.35f * lr) / 101325.0f;
++sim/combustion/combustion.fm	const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
++sim/combustion/combustion.fm	const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f);
++sim/combustion/combustion.fm	const float burnBase = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 2.5f * dx) * burnK * bySpeed
++sim/combustion/combustion.fm	adv -= fmaxf(ecu->spec->maps.knockLimit.at(rpm * 0.10471976f, pPlenum / 101325.0f), 0.0f);
++sim/combustion/combustion.fm	adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
++sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
++sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
++sim/combustion/knock.fm	return octaneK * knockRead(kKnockPow, 512, p * (2.0f / 101325.0f)) * knockRead(kKnockArr, 256, (t - 250.0f) * 0.2f);
++sim/ecu/ecu1.fm	const float loadRef = in->manifold / 101325.0f;          // the reference's formulas go by 1 atm
++sim/exhaust/slots.fm	const float sl = sl0 * expf(al * logf(tu / 298.0f)) * expf(be * logf(p / 101325.0f)) * fmaxf(1.0f - 2.1f * xb, 0.0f);
++
++# A calibration (D2 to confirm): a mechanical pump's full fuel, set at 101325 plus its boost
++sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
+diff --git a/scripts/lint-air.py b/scripts/lint-air.py
+new file mode 100644
+index 00000000..47890ef5
+--- /dev/null
++++ b/scripts/lint-air.py
+@@ -0,0 +1,43 @@
++#!/usr/bin/env python3
++"""scripts/lint-air.py: rule 12 of scripts/lint.sh (item 15). The literal 101325 (the reference's outside air, Pa)
++under sim/ outside sim/ref/ only where scripts/lint-air.allow names it: a file and the line's own text (trimmed),
++each under its reason. Since item 15 every reader of the outside's pressure takes it from the Spec
++(spec.env.pressure, handed by Engine::airToParts into each part's outside()); a 101325 pasted back makes that part
++read a fixed air again, and nothing at the default can see it. A line not in the list fails, by file and line. The
++list is also stage 2's worklist (the sites marked "stage 2")."""
++import collections, subprocess, sys
++
++def allowed(path):
++    out = collections.Counter()
++    for raw in open(path, encoding="utf-8"):
++        if raw.startswith("#") or not raw.strip():
++            continue
++        f, sep, text = raw.rstrip("\n").partition("\t")
++        if not sep:
++            sys.exit("lint-air: a line of %s without a tab: %r" % (path, raw))
++        out[(f, text.strip())] += 1
++    return out
++
++def found():
++    r = subprocess.run(["git", "grep", "-n", "101325", "--", "sim/*", ":!sim/ref/*"], capture_output=True, text=True)
++    out = []
++    for line in r.stdout.splitlines():
++        f, _, rest = line.partition(":")
++        n, _, text = rest.partition(":")
++        out.append((f, int(n), text.strip()))
++    return out
++
++def main():
++    allow = allowed(sys.argv[1] if len(sys.argv) > 1 else "scripts/lint-air.allow")
++    seen = collections.Counter()
++    bad = 0
++    for f, n, text in found():
++        seen[(f, text)] += 1
++        if seen[(f, text)] > allow[(f, text)]:
++            print("%s:%d: the literal 101325 where the outside's pressure is meant: outside() (or spec.env.pressure in "
++                  "Engine), or name it in scripts/lint-air.allow with its reason" % (f, n))
++            bad += 1
++    return 1 if bad else 0
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/lint.sh b/scripts/lint.sh
+index 59587341..0de83194 100755
+--- a/scripts/lint.sh
++++ b/scripts/lint.sh
+@@ -42,6 +42,10 @@
+ #      until 2026-11-24 the rigs ran 62 archetypes without their own idle and limiter so. Since C's one strict loader
+ #      (127c350) a field the program lacks is an error by default, and `warnings` holds only values out of their range:
+ #      a note, unless the call passes strict = false (the field is then kept and only `warnings` says so): a failure.
++#  12. the literal 101325 (the reference's outside air, Pa) under sim/ outside sim/ref/ only where
++#      scripts/lint-air.allow names it, with its reason (scripts/lint-air.py; item 15, 10 Dec): every reader of the
++#      outside's pressure takes it from the Spec through its part's outside(), and a 101325 pasted back reads a fixed
++#      air that nothing at the default can see. The list is also stage 2's worklist.
+ #
+ # Our files are the ones git knows (the dependencies are not in the checkout).
+ set -euo pipefail
+@@ -193,6 +197,13 @@ if command -v python3 > /dev/null; then
+   [ "$n" = 0 ] || echo "lint: note: $n known places use a float as an index unclamped (scripts/lint-index.allow): their owners have them"
+ fi
+ 
++# ---- 12. the outside's pressure from the Spec, not the literal ------------------------------------------------------
++if command -v python3 > /dev/null; then
++  if ! out=$(python3 scripts/lint-air.py 2>&1); then
++    while IFS= read -r l; do [ -n "$l" ] && say "$l"; done <<< "$out"
++  fi
++fi
++
+ # ---- 7. telemetry in range from the first block ----------------------------------------------------------------------
+ if [ "${TEE_LINT_TELEMETRY:-1}" != 0 ]; then
+   combo=$(ls -t build-*/bin/tee-tests-combo build-*/bin/tee-tests-combo.exe 2>/dev/null | head -1 || true)
+-- 
+2.43.0
+
+
+From 4d85589094bd4201f1fc98cd465798bebcf601df Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:19:51 +0000
+Subject: [PATCH 04/10] tests/core: item 15's probes: [.item15crank] (a diesel
+ cranking at two pressures), [.item15rest] (what a stopped engine holds),
+ [.simhash] over the parts too (TEE_SIMHASH_PARTS); [.item15start] reads the
+ large diesel at a stated 258 K and 300 K beside its preset's -40 C
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/core/EngineExplore.cpp | 76 +++++++++++++++++++++++++++++---
+ 1 file changed, 69 insertions(+), 7 deletions(-)
+
+diff --git a/tests/sim/core/EngineExplore.cpp b/tests/sim/core/EngineExplore.cpp
+index 971770fa..3f8a6094 100644
+--- a/tests/sim/core/EngineExplore.cpp
++++ b/tests/sim/core/EngineExplore.cpp
+@@ -1155,7 +1155,10 @@ TEST_CASE("Item 15: every shipped build's sound and speed, hashed", "[.simhash]"
+         if (!e.is_regular_file() || e.path().extension() != ".json")
+             continue;
+         const std::string rel = std::filesystem::relative(e.path(), root).replace_extension("").generic_string();
+-        if (rel.rfind("parts/", 0) == 0)
++        if (rel.rfind("parts/", 0) == 0 && std::getenv("TEE_SIMHASH_PARTS") == nullptr)
++            continue;   // (TEE_SIMHASH_PARTS: the parts too, each loaded as a whole build, as the UI's builds list offers them)
++        if (std::getenv("TEE_SIMHASH_PARTS") != nullptr && std::string(std::getenv("TEE_SIMHASH_PARTS")) == "only" &&
++            rel.rfind("parts/", 0) != 0)
+             continue;
+         {
+             std::ifstream in(e.path());
+@@ -1305,19 +1308,32 @@ TEST_CASE("Item 18: the sequentials' shifts at speed, hashed", "[.seqhash]")
+ }
+ 
+ // Item 15 (10 Dec): a cold start given a long window, at 101325 and 70000 Pa: when it first runs, or how far it got
+-// (hidden: "[.item15start]"; TEE_START_ONLY: a substring of the build's name)
++// (hidden: "[.item15start]"; TEE_START_ONLY: a substring of the build's name). The large diesel at its preset's stated
++// air (233.15 K, -40 C) does not start at 70 kPa, and should not (the lead's ruling of 21:19, on D2's read:
++// docs/handoffs/d-item15-stage1.md, "The large diesel at 70 kPa"; a real engine as stated needs an aid at 3000 m at
++// -40 C), and its start at 101325 there is a draw of the noise; so it is also read at a stated 258 K and 300 K. A start
++// asserted on a draw is not a case: D2's scatter says which temperatures are safe to assert on.
+ TEST_CASE("Item 15: a cold start's time to running, a long window", "[.item15start]")
+ {
+     using tee::EnginePlayer;
+     const double k = 9.5492966;
+-    for (const char* build : {"large-diesel", "diesel-v8-truck", "default"})
++    struct S { const char* build; double tK; };   // tK 0: the build's own stated air
++    for (const S& s : {S{"large-diesel", 0.0}, S{"large-diesel", 258.0}, S{"large-diesel", 300.0}, S{"diesel-v8-truck", 0.0},
++                       S{"default", 0.0}})
+     {
+-        if (const char* only = std::getenv("TEE_START_ONLY"); only != nullptr && std::string(build).find(only) == std::string::npos)
++        if (const char* only = std::getenv("TEE_START_ONLY"); only != nullptr && std::string(s.build).find(only) == std::string::npos)
+             continue;
+         for (double pa : {101325.0, 70000.0})
+         {
+-            Bench b(build);
++            Bench b(s.build);
++            if (s.tK > 0.0)
++            {
++                b.write("spec.env.temperature", s.tK);
++                b.write("spec.env.rev", b.field("spec.env.rev") + 1.0);   // (the air's temperature is taken as its section moves)
++            }
+             b.write("spec.env.pressure", pa);
++            b.play(0.05);   // stopped: the stated air taken
++            const double tAmb = b.field("heat.tAmb");
+             b.ctl().ignition = EnginePlayer::kIgnitionStart;
+             double t = 0, at = -1, top = 0;
+             b.play(15.0, [&] {
+@@ -1326,8 +1342,9 @@ TEST_CASE("Item 15: a cold start's time to running, a long window", "[.item15sta
+                 if (at < 0 && b.field("ecu.state") == 2.0)
+                     at = t;
+             });
+-            std::printf("cold start %-20s at %6.0f Pa: running after %.3f s (-1: not in 15 s), state %g, %.0f rpm now, %.0f rpm the most\n",
+-                        build, pa, at, b.field("ecu.state"), b.tel("engine.speed") * k, top);
++            std::printf("cold start %-16s air %6.2f K at %6.0f Pa: running after %.3f s (-1: not in 15 s), state %g, %.0f rpm now, "
++                        "%.0f rpm the most%s\n", s.build, tAmb, pa, at, b.field("ecu.state"), b.tel("engine.speed") * k, top,
++                        s.tK == 0.0 && std::string(s.build) == "large-diesel" && pa < 100000.0 ? "  (-40 C at 3000 m: does not start, and should not)" : "");
+         }
+     }
+ }
+@@ -1347,3 +1364,48 @@ TEST_CASE("X-045: the exhaust a load leaves before the key", "[.x045load]")
+                     build, b.field("exh.model"), b.field("spec.exhaust.model"), b.field("spec.boost.model"), b.tel("exhaust.model"));
+     }
+ }
++
++// Item 15 (10 Dec): a diesel cranking at 101325 and 70000 Pa: its cranking speed, the ignition delay the charge sees
++// (comb.diesel.delayDeg), the cylinder's peak pressure, over the first 3 s of the key (hidden: "[.item15crank]")
++TEST_CASE("Item 15: a diesel cranking at two pressures", "[.item15crank]")
++{
++    using tee::EnginePlayer;
++    const double k = 9.5492966;
++    for (const char* build : {"large-diesel", "diesel-v8-truck"})
++        for (double pa : {101325.0, 70000.0})
++        {
++            Bench b(build);
++            b.write("spec.env.pressure", pa);
++            b.ctl().ignition = EnginePlayer::kIgnitionStart;
++            double n = 0, w = 0, dl = 0, dlMax = 0, pk = 0, t = 0;
++            b.play(3.0, [&] {
++                t += 512.0 / 48000.0;
++                if (b.field("ecu.state") != 1.0 || t < 0.3)
++                    return;
++                ++n;
++                w += b.tel("engine.speed") * k;
++                const double d = b.field("comb.diesel.delayDeg");
++                dl += d;
++                dlMax = std::max(dlMax, d);
++                pk = std::max(pk, b.field("cyl[0].p"));
++            });
++            std::printf("%-16s at %6.0f Pa, cranking (state 1, after 0.3 s, %0.f blocks): %.0f rpm mean; ignition delay %.1f deg mean, %.1f the most; "
++                        "cylinder 1's peak %.2f MPa; state at 3 s %g\n", build, pa, n, n > 0 ? w / n : 0.0, n > 0 ? dl / n : 0.0, dlMax, pk * 1e-6,
++                        b.field("ecu.state"));
++        }
++}
++
++TEST_CASE("Item 15: what a stopped engine holds after a pressure write", "[.item15rest]")
++{
++    for (const char* build : {"default", "large-diesel", "engines/two-stroke-mx125"})
++    {
++        Bench b(build);
++        b.write("spec.env.pressure", 70000.0);
++        b.play(0.2);
++        std::printf("%-26s stopped at 70000: state %g cyl0.p %.1f plenum %.1f box %.1f ends %.1f wall.pr0 %.1f showMap %.5f "
++                    "tel.exhaust.portPressure %.1f tel.engine.tsCrankcase %.1f hd.pPrev %.1f airSeen %.1f exh.prim0 near %.3f far %.3f\n",
++                    build, b.field("ecu.state"), b.field("cyl[0].p"), b.field("intk.pPlenum"), b.field("intk.pBox"), b.field("intk.pEnds"),
++                    b.field("wall.pr[0]"), b.field("showMap"), b.tel("exhaust.portPressure"), b.tel("engine.tsCrankcase"),
++                    b.field("hd.pPrev"), b.field("airSeen"), b.field("exh.prim[0].near"), b.field("exh.prim[0].far"));
++    }
++}
+-- 
+2.43.0
+
+
+From a152743decf5e376f365d3909aeca543dffcff41 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:36:43 +0000
+Subject: [PATCH 05/10] two-stroke: its exhaust valve is handed the outside's
+ pressure (item 15; G's read): the case walks every pAmb in the schema
+
+cylinder2.fm's Valve (vE) held pAmb and was never handed it: its solve took 101325 + 2 bE while :424 took pAir for the
+same flow's mass. vE.pAmb = pAir before the solve. AirTest's new case reads every field named pAmb in the program (the
+schema walked, not a list kept by hand) on a running four-stroke and two-stroke at a stated 70 kPa: without the line it
+fails at two.cy[0].vE.pAmb = 0.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/core/twostroke/cylinder2.fm |  1 +
+ tests/sim/core/AirTest.cpp      | 48 +++++++++++++++++++++++++++++++++
+ 2 files changed, 49 insertions(+)
+
+diff --git a/sim/core/twostroke/cylinder2.fm b/sim/core/twostroke/cylinder2.fm
+index b8b11b9d..9d831bfb 100644
+--- a/sim/core/twostroke/cylinder2.fm
++++ b/sim/core/twostroke/cylinder2.fm
+@@ -419,6 +419,7 @@ module TwoStrokeCylinder
+         inletOpen = aValve / s->tsInletArea;
+         const float aIn = aValve > 1.0e-10f ? 0.85f / sqrtf(1.0f / (aCarb * aCarb) + 1.0f / (aValve * aValve)) : 0.0f;
+         // the flows
++        vE.pAmb = pAir;     // (item 15: the exhaust valve's pipe pressure over the outside, as ppE below; G's read)
+         qE = aE > 0.0f ? vE.flow(p, t, bE, zE, aE, tPipe, 1) : 0.0f;
+         qEa = aE > 0.0f ? qE * vE.g : 0.0f;
+         const float ppE = fmaxf(pAir + 2.0f * bE + zE * qEa, 8000.0f);
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index d1fb79a2..94b02056 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -6,6 +6,8 @@
+ #include "Engine.h"
+ 
+ #include <cstdio>
++#include <cstdlib>
++#include <vector>
+ #include <string>
+ 
+ using tee::test::core::Bench;
+@@ -33,6 +35,52 @@ TEST_CASE("item 15: every part that reads the outside air holds the stated press
+     CHECK(b.field("intk.pBox") == kThin);
+ }
+ 
++// Every field named pAmb anywhere in the program (the schema walked, not a list kept by hand), on a running four-stroke
++// and a running two-stroke at a stated 70 kPa, holds the stated air: a part that holds the outside and is never handed
++// it reads 0 (its guard then reads 101325) and fails here by its path. Parts past what the engine has in use are left
++// out: the two-stroke's parts on a four-stroke (cycleUse 0), and its cylinders past two.n (never stepped).
++namespace
++{
++void pAmbPaths(const std::vector<tee::Schema::Node>& nodes, const std::string& prefix, std::vector<std::string>& out)
++{
++    for (const auto& n : nodes)
++        for (std::size_t i = 0; i < n.count(); ++i)
++        {
++            const std::string path = prefix + n.name + (n.extents.empty() ? "" : "[" + std::to_string(i) + "]");
++            if (!n.children.empty())
++                pAmbPaths(n.children, path + ".", out);
++            else if (n.name == "pAmb")
++                out.push_back(path);
++        }
++}
++} // namespace
++
++TEST_CASE("item 15: every pAmb in the program holds the stated air, the schema walked", "[core][engine][air]")
++{
++    for (const char* build : {"default", "engines/two-stroke-mx125"})
++    {
++        Bench b(build);
++        b.write("spec.env.pressure", kThin);
++        b.start(0.5);
++        std::vector<std::string> paths;
++        pAmbPaths(b.player().schema().fields(), "", paths);
++        const bool two = b.field("cycleUse") != 0.0;
++        const int twoN = two ? (int)b.field("two.n") : 0;
++        int read = 0;
++        for (const std::string& p : paths)
++        {
++            int k = 0;
++            if (p.rfind("two.", 0) == 0 && (!two || (p.rfind("two.cy[", 0) == 0 && (k = std::atoi(p.c_str() + 7)) >= twoN)))
++                continue;   // (the two-stroke's parts on a four-stroke, or its cylinders past those it has: never stepped)
++            ++read;
++            INFO(build << ": " << p << " = " << b.field(p));
++            CHECK(b.field(p) == kThin);
++        }
++        std::printf("item 15: %s at %.0f Pa: %d fields named pAmb read (of %zu in the program)\n", build, kThin, read, paths.size());
++        CHECK(read > 0);
++    }
++}
++
+ TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[core][engine][air]")
+ {
+     Bench b("engines/two-stroke-mx125");
+-- 
+2.43.0
+
+
+From 1fe09fc40495154981821f53b687a337e720d8f5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:19:59 +0000
+Subject: [PATCH 06/10] item 15 (c) A, card D2: a diesel's start fuel is a
+ mass: the reference's lever's fuel scaled by the outside's ratio while it
+ cranks (kStart, 1 at 101325)
+
+The reference's start and idle fuel is an equivalence ratio of the air, set at 101325 Pa: cranked at 70 kPa an
+engine got 0.69 of its fuel a stroke. kStart = 1 + (101325 / outside - 1) x exp(-sinceStart / 1 s) restores the mass
+while it cranks and fades over the second after the catch; exactly 1 at 101325 (the float untouched). Combustion
+holds pAmb, handed in airToParts. AirTest: comb.pAmb in the hand-off; a case that the fuel a stroke while cranking
+is the same at 70 kPa (0.999 here; 0.692 with the fuel put back on the air, failing).
+docs/handoffs/d2-item15-large-diesel.md
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
+---
+ sim/combustion/combustion.fm | 14 ++++++++++
+ sim/combustion/diesel.fm     |  2 ++
+ sim/engine.fm                |  1 +
+ tests/sim/core/AirTest.cpp   | 51 +++++++++++++++++++++++++++++++++++-
+ 4 files changed, 67 insertions(+), 1 deletion(-)
+
+diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
+index f9a579dc..688d68e1 100644
+--- a/sim/combustion/combustion.fm
++++ b/sim/combustion/combustion.fm
+@@ -50,6 +50,10 @@ const float kBurnSpeedRef = 3000.0f;
+ 
+ module Combustion
+ {
++    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed, reads as
++    // the reference's 101325. Read by a diesel's start (chargeDiesel's kStart)
++    float pAmb;
++    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     float rate;
+     Noise* nz;
+     Ecu* ecu;
+@@ -209,9 +213,19 @@ module Combustion
+             diesel.rail = fuel->rail;
+             diesel.overFuel = fuel->overFuel;
+         }
++        // (item 15, card D2: a start's fuel is a pump's stroke, a MASS, not a share of the air the cylinder holds: the
++        // reference's start fuel and its idle governor's were set at 1 atm, and an engine cranked at 3000 m got 0.69
++        // of the fuel a stroke and started leaner the higher it was. kStart restores the mass while it cranks (the air's
++        // ratio, the outside's against 1 atm) and fades over the second after the catch, as the reference's own start
++        // fuel does. Exactly 1 at 1 atm. On the reference's lever it scales the fuel's equivalence ratio, its burn
++        // levelling off at 1. docs/handoffs/d2-item15-large-diesel.md)
++        const float kStart = 1.0f + (101325.0f / outside() - 1.0f) * expf(-ecu->sinceStart / 1.0f);
+         float phi = f1 ? diesel.phiAt(lever) : 0.75f * lever;
++        const float phiIn = phi * kStart;
++        phi = fminf(phiIn, fmaxf(phi, 1.0f));
+         if (diesel.metered != 0)
+             phi = diesel.phiMetered(air, lever);     // (card D2: the fuel by the rack, capped by the compensator)
++        diesel.fuelLast = air * (diesel.metered != 0 ? diesel.phiAsked : phiIn) / 14.5f;   // (what was injected, kg)
+         const float sigma = 0.015f + 0.06f * rough;
+         // (the share of the fuel's heat the gas keeps: with Woschni's walls (comb.walls, the engine's one decision) the
+         // burn's own completeness, 0.98: a diesel burns lean and all but completely short of its smoke limit (Heywood,
+diff --git a/sim/combustion/diesel.fm b/sim/combustion/diesel.fm
+index 880fd38b..fb1b9107 100644
+--- a/sim/combustion/diesel.fm
++++ b/sim/combustion/diesel.fm
+@@ -53,6 +53,7 @@ module DieselFields
+     // its panels ring as sharp lines at the firing harmonics (card P's idle row)
+     float delayDeg;
+     float socSpread;
++    float fuelLast;     // the last charge's fuel, kg (item 15's case reads a start's: a mass, the same at any outside)
+     float socLast;      // the last charge's start of combustion's offset from its mean (degrees: the reference's rough and
+                         // this spread together), for the tests to read its spread
+ 
+@@ -73,6 +74,7 @@ module DieselFields
+         phiBurned = 0.0f;
+         delayDeg = 0.0f;
+         socLast = 0.0f;
++        fuelLast = 0.0f;
+         socSpread = 0.150f;
+     }
+ 
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 728edbe5..1d5cf9bb 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -392,6 +392,7 @@ module Engine
+         exh.b.vLaw.pAmb = pa;
+         ecu.pAmb = pa;
+         hd.pAmb = pa;
++        comb.pAmb = pa;
+         air.pAmb = pa;
+     }
+ 
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index 94b02056..f72c0a76 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -5,8 +5,10 @@
+ // process, the kept player (Engine.h).
+ #include "Engine.h"
+ 
++#include <algorithm>
+ #include <cstdio>
+ #include <cstdlib>
++#include <initializer_list>
+ #include <vector>
+ #include <string>
+ 
+@@ -25,7 +27,7 @@ TEST_CASE("item 15: every part that reads the outside air holds the stated press
+                     // and their hand-off run once it turns)
+     // the hand-off, one line of airToParts each: a part handed 0 fails here, the part named
+     for (const char* part : {"cyl[0].pAmb", "cyl[0].vE.pAmb", "cyl[0].vI.pAmb", "wall.pAmb", "intk.pAmb", "exh.pAmb",
+-                             "exh.b.pAmb", "exh.b.vLaw.pAmb", "ecu.pAmb", "hd.pAmb", "air.pAmb"})
++                             "exh.b.pAmb", "exh.b.vLaw.pAmb", "ecu.pAmb", "hd.pAmb", "air.pAmb", "comb.pAmb"})
+     {
+         INFO(part);
+         CHECK(b.field(part) == kThin);
+@@ -90,3 +92,50 @@ TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[
+                 b.field("two.pAirSeen"));
+     CHECK(b.field("two.pAirSeen") == kThin);
+ }
++
++// Item 15 (c), card D2: a diesel's start fuel is a pump's stroke, a mass, the same cranked at 3000 m as at sea level
++// (Combustion::chargeDiesel's kStart; docs/handoffs/d2-item15-large-diesel.md). Its fuel as a share of the air (the
++// 1-atmosphere calibration) gives 0.69 of it at 70 kPa, and this case fails by the build's name
++TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a stated 70 kPa", "[core][engine][air]")
++{
++    using tee::EnginePlayer;
++    // (each build's window: from 0.1 s to its catch (the first block running) or `until`, its fuel each 512 samples
++    // averaged while it cranks; at least five blocks of it at each pressure)
++    struct Crank
++    {
++        const char* build;
++        double until;
++    };
++    for (const Crank& c : {Crank{"large-diesel", 1.5}})
++    {
++        double fuel[2] = {0.0, 0.0};
++        int k = 0;
++        for (double pa : {101325.0, kThin})
++        {
++            Bench b(c.build);
++            b.write("spec.env.pressure", pa);
++            b.ctl().ignition = EnginePlayer::kIgnitionStart;
++            double t = 0.0, sum = 0.0;
++            bool caught = false;
++            int n = 0;
++            b.play(c.until, [&] {
++                t += 512.0 / 48000.0;
++                caught = caught || b.field("ecu.state") != 1.0;
++                if (t >= 0.1 && !caught)
++                {
++                    sum += b.field("comb.diesel.fuelLast");
++                    ++n;
++                }
++            });
++            INFO(c.build << " at " << pa << " Pa");
++            REQUIRE(n >= 5);   // (enough of the crank read)
++            fuel[k++] = sum / n;
++        }
++        std::printf("item 15 (c): %s cranking: %.4g mg a stroke at 101325 Pa, %.4g mg at %.0f Pa (%.3f)\n", c.build, fuel[0] * 1e6,
++                    fuel[1] * 1e6, kThin, fuel[1] / fuel[0]);
++        INFO(c.build);
++        REQUIRE(fuel[0] > 0.0);
++        CHECK(fuel[1] / fuel[0] > 0.93);
++        CHECK(fuel[1] / fuel[0] < 1.07);
++    }
++}
+-- 
+2.43.0
+
+
+From 287d12cd3da70ef3ee0a38bbbb9ca70e228ee872 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:20:26 +0000
+Subject: [PATCH 07/10] item 15 (c) B, card D2: a metered pump's start quantity
+ is not capped by the air: the compensator's cap lifted by kStart while it
+ cranks
+
+The metered pump's fuel is a mass already (rack x fuelFull), but the boost compensator capped it at afcPhi of the
+air there: on the V8 truck cranked at 70 kPa it took 0.72 of the start's fuel (capShare 0.724; 1.0 at 101325). A
+pump's start quantity is apart from its full-load limit (Bosch; heavy.fm's comment at :210). The cap times kStart,
+exactly 1 at 101325. AirTest's case takes the V8 truck too (1.000 here; 0.717 on A alone, failing).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
+---
+ sim/combustion/combustion.fm | 6 ++++--
+ sim/combustion/diesel.fm     | 4 ++--
+ tests/sim/core/AirTest.cpp   | 2 +-
+ 3 files changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
+index 688d68e1..a4fbe43a 100644
+--- a/sim/combustion/combustion.fm
++++ b/sim/combustion/combustion.fm
+@@ -218,13 +218,15 @@ module Combustion
+         // of the fuel a stroke and started leaner the higher it was. kStart restores the mass while it cranks (the air's
+         // ratio, the outside's against 1 atm) and fades over the second after the catch, as the reference's own start
+         // fuel does. Exactly 1 at 1 atm. On the reference's lever it scales the fuel's equivalence ratio, its burn
+-        // levelling off at 1. docs/handoffs/d2-item15-large-diesel.md)
++        // levelling off at 1; on the metered pump (whose fuel is a mass already) it lifts the compensator's cap by the
++        // same ratio: a pump's start quantity is apart from its full-load limit (Bosch, the start quantity; heavy.fm
++        // :210). docs/handoffs/d2-item15-large-diesel.md)
+         const float kStart = 1.0f + (101325.0f / outside() - 1.0f) * expf(-ecu->sinceStart / 1.0f);
+         float phi = f1 ? diesel.phiAt(lever) : 0.75f * lever;
+         const float phiIn = phi * kStart;
+         phi = fminf(phiIn, fmaxf(phi, 1.0f));
+         if (diesel.metered != 0)
+-            phi = diesel.phiMetered(air, lever);     // (card D2: the fuel by the rack, capped by the compensator)
++            phi = diesel.phiMetered(air, lever, kStart);     // (card D2: the fuel by the rack, capped by the compensator)
+         diesel.fuelLast = air * (diesel.metered != 0 ? diesel.phiAsked : phiIn) / 14.5f;   // (what was injected, kg)
+         const float sigma = 0.015f + 0.06f * rough;
+         // (the share of the fuel's heat the gas keeps: with Woschni's walls (comb.walls, the engine's one decision) the
+diff --git a/sim/combustion/diesel.fm b/sim/combustion/diesel.fm
+index fb1b9107..8635d550 100644
+--- a/sim/combustion/diesel.fm
++++ b/sim/combustion/diesel.fm
+@@ -81,13 +81,13 @@ module DieselFields
+     // Card D2: the rack's fuel (over-fuelled by overFuel) against the air the cylinder holds (kg), as an equivalence
+     // ratio, the compensator's cap taken; past some 0.85 the fuel finds less and less oxygen: what burns levels off
+     // toward 1, the rest goes out as soot (the smoke number, as phiAt's, from what was injected)
+-    float phiMetered(float air, float rack)
++    float phiMetered(float air, float rack, float capK)
+     {
+         const float fuel = fmaxf(rack, 0.0f) * fuelFull * (1.0f + fminf(fmaxf(overFuel, 0.0f), 0.4f));
+         float phi = fuel * 14.5f / fmaxf(air, 1.0e-7f);
+         const float raw = phi;
+         if (afcPhi > 0.0f)
+-            phi = fminf(phi, afcPhi);
++            phi = fminf(phi, afcPhi * capK);       // (capK: item 15's kStart, 1 but while a start's fuel is metered)
+         phiAsked = phi;
+         capShare = raw > 1.0e-6f ? phi / raw : 1.0f;
+         const float x = fmaxf(phi - 0.6f, 0.0f) / 0.3f;
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index f72c0a76..0084c00e 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -106,7 +106,7 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
+         const char* build;
+         double until;
+     };
+-    for (const Crank& c : {Crank{"large-diesel", 1.5}})
++    for (const Crank& c : {Crank{"large-diesel", 1.5}, Crank{"diesel-v8-truck", 0.5}})
+     {
+         double fuel[2] = {0.0, 0.0};
+         int k = 0;
+-- 
+2.43.0
+
+
+From 96b671f25c9e96ae4169f091efdafffa26e5ad85 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:51:29 +0000
+Subject: [PATCH 08/10] scripts: lint-air.allow names (c)'s three lines
+ (Combustion's guard and its comment, kStart's ratio to 1 atm)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ scripts/lint-air.allow | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+index 927fea94..4eab7819 100644
+--- a/scripts/lint-air.allow
++++ b/scripts/lint-air.allow
+@@ -22,6 +22,7 @@ sim/intake/intake.fm	// builds this part alone), reads as the reference's 101325
+ sim/intake/intake.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+ sim/vehicle/truckair.fm	// builds this part alone), reads as the reference's 101325
+ sim/vehicle/truckair.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/combustion/combustion.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+ 
+ # Words: comments, the Spec's default and its help text
+ sim/boost/machine.fm	float telFlow[BOOST_TURBOS];    // its corrected flow, kg/s at 101325 Pa and 293.15 K
+@@ -34,6 +35,7 @@ sim/spec/env.fm	float pressure [[fminus::range(50000, 110000)]] [[fminus::defaul
+ sim/spec/scope.fm	// inlet: 101325 Pa, 293.15 K): 8 speed lines (corrected flow kg/s against pressure ratio, 16 points each from the
+ sim/spec/telemetry.fm	float tsCrankcase [[ui::label("Crankcase")]] [[ui::quantity("pressure")]] [[ui::help("Two-stroke: cylinder 1's, absolute; the air's pressure (101325 Pa) on a four-stroke")]];
+ sim/spec/telemetry.fm	[[ui::help("Through the compressor, at 101325 Pa and 293.15 K")]] [4];
++sim/combustion/combustion.fm	// the reference's 101325. Read by a diesel's start (chargeDiesel's kStart)
+ 
+ # A reference (G's (b), d-air-pressure-design.md section 1): the steepening's coefficient 0.87 / 101325 stays, the pair cancels
+ sim/exhaust/exhaust.fm	prim[i].steep = 0.87f / 101325.0f;
+@@ -61,7 +63,7 @@ sim/boost/machine.fm	pOut = 101325.0f;
+ sim/boost/machine.fm	telFlow[t] = comp[t].mdot * sqrtf(comp[t].t1 / 293.15f) / (comp[t].p1 / 101325.0f);
+ sim/boost/machine.fm	c.speed(w, 101325.0f, 293.15f);
+ 
+-# References and calibrations: the reference combustion's load axis (pPlenum over 1 atm), the knock table's index, Wolfer's delay in atmospheres, the ECU model 1's load reference, the flame speed's p0 (Metghalchi and Keck)
++# References and calibrations: the reference combustion's load axis (pPlenum over 1 atm), the knock table's index, Wolfer's delay in atmospheres, the ECU model 1's load reference, the flame speed's p0 (Metghalchi and Keck); a diesel's start fuel as a mass, the outside against 1 atm (item 15 (c), kStart)
+ sim/combustion/combustion.fm	float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
+ sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
+ sim/combustion/combustion.fm	const float adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
+@@ -77,6 +79,7 @@ sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
+ sim/combustion/knock.fm	return octaneK * knockRead(kKnockPow, 512, p * (2.0f / 101325.0f)) * knockRead(kKnockArr, 256, (t - 250.0f) * 0.2f);
+ sim/ecu/ecu1.fm	const float loadRef = in->manifold / 101325.0f;          // the reference's formulas go by 1 atm
+ sim/exhaust/slots.fm	const float sl = sl0 * expf(al * logf(tu / 298.0f)) * expf(be * logf(p / 101325.0f)) * fmaxf(1.0f - 2.1f * xb, 0.0f);
++sim/combustion/combustion.fm	const float kStart = 1.0f + (101325.0f / outside() - 1.0f) * expf(-ecu->sinceStart / 1.0f);
+ 
+ # A calibration (D2 to confirm): a mechanical pump's full fuel, set at 101325 plus its boost
+ sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
+-- 
+2.43.0
+
+
+From 9e5ba2997add20b81d5d42b2e490da02034ae5e5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:14:47 +0000
+Subject: [PATCH 09/10] engine: a pressure written while stopped reaches the
+ parts and what they hold at rest at once (item 15, with X-045's line)
+
+dialsMoved() counts the outside's pressure (airSeen, set where airToParts hands it), so a stopped engine configures;
+the air box at rest is the outside, as the plenum is. AirTest's at-rest case: every cylinder, the plenum, the box, the
+runners' ends, the walls, the exhaust's port and the crankcase's telemetry read the stated air on a stopped engine.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/engine.fm              |  8 ++++++--
+ tests/sim/core/AirTest.cpp | 34 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 40 insertions(+), 2 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 1d5cf9bb..8f610473 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -138,6 +138,7 @@ module Engine
+     // what the layout and the dials made
+     int lastLayout;
+     float lastSize;
++    float airSeen;      // the outside's pressure last handed to the parts (item 15: a stopped engine takes a new one at once)
+     // the dials that shape the pipes and the cams, smoothed (80 ms): a pipe's length or bore, the muffler's chambers or
+     // the cams' timing that jumped would jolt the flow the system holds, a loud click
+     float kDial;
+@@ -379,6 +380,7 @@ module Engine
+     void airToParts()
+     {
+         const float pa = spec.env.pressure;
++        airSeen = pa;
+         for (int i = 0; i < MAX_CYL; ++i)
+         {
+             cyl[i].pAmb = pa;
+@@ -523,6 +525,7 @@ module Engine
+         if (ecu.state == 0)
+         {
+             intk.pPlenum = spec.env.pressure;
++            intk.pBox = spec.env.pressure;      // (item 15: the air box at rest is the outside, as the plenum is)
+             intk.tAir = heat.tAmb + 5.0f * heat.warm;
+             exh.tPort = heat.tAmb + 20.0f * heat.warm;
+             ecu.throttle = 0.0f;
+@@ -835,11 +838,12 @@ module Engine
+     // ---- the keys ----
+ 
+     // Whether the dials as read from the Spec want another engine than the one configured: a layout, fuel, aspiration,
+-    // geometry, size or ambient moved
++    // geometry, size or ambient moved, or the outside's pressure (item 15: a pressure written while stopped reaches the
++    // parts and what they hold at rest at once, not at the key)
+     bool dialsMoved()
+     {
+         return set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || geoSig != geoUsed || fabsf(set.size - lastSize) > 0.001f
+-               || fabsf(set.ambF - heat.ambSeen) > 0.25f;
++               || fabsf(set.ambF - heat.ambSeen) > 0.25f || spec.env.pressure != airSeen;
+     }
+ 
+     int keyDown(float note, float vel)
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index 0084c00e..371069a6 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -139,3 +139,37 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
+         CHECK(fuel[1] / fuel[0] < 1.07);
+     }
+ }
++
++// A pressure written while the engine is STOPPED reaches the parts and what they hold at rest at once (the lead's ruling
++// of 10 Dec: a stopped engine holds what was written; dialsMoved() counts the outside's pressure, so the stopped engine
++// configures). Every pressure held at rest reads the stated air: the cylinders, the plenum, the air box, the runners'
++// ends, the walls, the exhaust's port (its pipes with nothing flowing) and the crankcase's telemetry. (What only a running engine computes, the plenum's gauge in the runners' waves, the valves' pipe
++// pressure, the barometer, the back pressure's density: scripts/lint-air.py holds those to outside().)
++TEST_CASE("item 15: a stopped engine holds the stated air at rest, written while stopped", "[core][engine][air]")
++{
++    Bench b("default");
++    b.write("spec.env.pressure", kThin);
++    b.play(0.2);   // stopped, no key
++    REQUIRE(b.field("ecu.state") == 0.0);
++    struct R { const char* what; double value; };
++    // every cylinder (at rest its pressure is reset()'s, cylinder.fm)
++    const int nc = (int)b.tel("engine.cylinders");
++    for (int c = 0; c < nc; ++c)
++    {
++        const std::string path = "cyl[" + std::to_string(c) + "].p";
++        INFO(path << " (cylinder.fm, reset at rest; engine.fm:501 sets it only under the fade, running): " << b.field(path));
++        CHECK(b.field(path) == kThin);
++    }
++    for (const R& r : {
++                       R{"intk.pPlenum (engine.fm, configure at rest)", b.field("intk.pPlenum")},
++                       R{"intk.pBox (engine.fm, configure at rest)", b.field("intk.pBox")},
++                       R{"intk.pEnds (intake.fm, clear)", b.field("intk.pEnds")},
++                       R{"wall.pr[0] (wallheat.fm, setup)", b.field("wall.pr[0]")},
++                       R{"tel.exhaust.portPressure (exhaust.fm, writeTelemetry)", b.tel("exhaust.portPressure")},
++                       R{"tel.engine.tsCrankcase (engine.fm, a four-stroke's: the air's)", b.tel("engine.tsCrankcase")}})
++    {
++        INFO(r.what << ": " << r.value);
++        CHECK(r.value == kThin);
++    }
++    // (the manifold's gauge, showMap, is worked out only while the engine runs: at rest it is not read here)
++}
+-- 
+2.43.0
+
+
+From 030bbba13cde552e6ba45d7fdc4cb5a594e4138a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:00:31 +0000
+Subject: [PATCH 10/10] tests/core: item 15, a pressure written while running
+ reaches every part within two blocks, with no configure
+
+The default V8 running at 101325, 70000 Pa written: two blocks on, every field named pAmb (the schema walked) reads it,
+the engine still running, cylinder 1's bias unchanged (a configure redraws it). With airToParts() out of control16()
+it fails on all 57 fields, each at 101325.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/core/AirTest.cpp | 28 ++++++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index 371069a6..362ed5cb 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -83,6 +83,34 @@ TEST_CASE("item 15: every pAmb in the program holds the stated air, the schema w
+     }
+ }
+ 
++// A pressure written while the engine RUNS reaches every part at the next 16-sample step, with no configure (a
++// running engine's dialsMoved() is not read: a configure would redraw every cylinder's bias, engine.fm, so an
++// unchanged bias says none ran) and the engine still running
++TEST_CASE("item 15: a pressure written while running reaches every part within a block, no configure", "[core][engine][air]")
++{
++    Bench b("default");
++    b.start(0.5);
++    REQUIRE(b.field("ecu.state") == 2.0);
++    const double bias = b.field("cyl[0].bias");
++    b.write("spec.env.pressure", kThin);
++    b.play(2.0 * 512.0 / 48000.0);   // two blocks
++    std::vector<std::string> paths;
++    pAmbPaths(b.player().schema().fields(), "", paths);
++    int read = 0;
++    for (const std::string& p : paths)
++    {
++        if (p.rfind("two.", 0) == 0)
++            continue;   // (a four-stroke: the two-stroke's parts are never stepped)
++        ++read;
++        INFO(p << " = " << b.field(p));
++        CHECK(b.field(p) == kThin);
++    }
++    std::printf("item 15: written while running, two blocks on: %d fields named pAmb at %.0f Pa; state %g; cylinder 1's bias %.9g "
++                "against %.9g before\n", read, kThin, b.field("ecu.state"), b.field("cyl[0].bias"), bias);
++    CHECK(b.field("ecu.state") == 2.0);
++    CHECK(b.field("cyl[0].bias") == bias);
++}
++
+ TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[core][engine][air]")
+ {
+     Bench b("engines/two-stroke-mx125");
+-- 
+2.43.0
+
