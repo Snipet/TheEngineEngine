@@ -1,0 +1,86 @@
+From 33219cf7891ec3395270d3a67ef93831ba6c07e9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:03:15 +0000
+Subject: [PATCH] boost (model 0): a governed diesel's reference turbo matched
+ at its rated speed (item 20, on D2's sources): its flow scale reads
+ spec.ecu.ratedSpeed where a stated governor and rated speed give it, the
+ voices keep the redline's; the V8 truck's 1200 rpm share of its plateau
+ against the Scania DC16's (0.841 -> 0.987)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
+---
+ sim/engine.fm                                |  9 ++++-
+ tests/sim/calibration/boost/GovernedTest.cpp | 40 ++++++++++++++++++++
+ 2 files changed, 48 insertions(+), 1 deletion(-)
+ create mode 100644 tests/sim/calibration/boost/GovernedTest.cpp
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 8f610473..703d339c 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1015,7 +1015,14 @@ module Engine
+         // faces fire once a shaft turn, it is half its flow. Known and kept: model 0 is the reference to the bit; boost.model
+         // 1 is matched on the four-stroke-equivalent displacement, below)
+         const float mRef = 1.2f * vTotal * ecu.redRpm / 120.0f * 0.9f;
+-        boost.control(aspUse, boost.smTb, exh.mdot * exh.tPort / 1100.0f / fmaxf(mRef, 1.0e-6f), fuelUse != 0 ? 1.0f : ecu.throttle, ecu.throttle,
++        // (item 20, card N2 on D2's sources (docs/handoffs/d2-x059-sources.md): a governed diesel's turbo is matched at
++        // its rated speed, not its redline (DieselNet: a fixed-geometry turbo "sized for engine rated power"); so the
++        // reference turbo's flow scale reads the rated speed where a stated governor and a stated rated speed give it, the
++        // same gate as the ECU's redlineFor. Every other engine keeps the reference's own scale to the bit. The voices
++        // keep mRef: their input is the exhaust's flow as a share of the engine's, a level, not the turbo's match)
++        const bool ratedTurbo = fuelUse != 0 && spec.ecu.governor != 0 && spec.ecu.ratedSpeed > 0.0f;
++        const float mTurbo = ratedTurbo ? 1.2f * vTotal * spec.ecu.ratedSpeed * 9.5492966f / 120.0f * 0.9f : mRef;
++        boost.control(aspUse, boost.smTb, exh.mdot * exh.tPort / 1100.0f / fmaxf(mTurbo, 1.0e-6f), fuelUse != 0 ? 1.0f : ecu.throttle, ecu.throttle,
+                    set.bov, crank.rpm / ecu.redRpm, crank.rpm * 0.016666667f, boost.smTs, d16);
+         if (spec.boost.model != 0)
+         {
+diff --git a/tests/sim/calibration/boost/GovernedTest.cpp b/tests/sim/calibration/boost/GovernedTest.cpp
+new file mode 100644
+index 00000000..f20a9ba2
+--- /dev/null
++++ b/tests/sim/calibration/boost/GovernedTest.cpp
+@@ -0,0 +1,40 @@
++// Item 20 (card N2, on D2's sources, docs/handoffs/d2-x059-sources.md): a governed diesel's reference turbo is matched at
++// its rated speed, so its torque at the low end of its plateau stands with its peak. The class: the Scania DC16 16.4 L
++// V8, rated 1900 rpm, whose published full-load torque is flat from 925-1000 to 1325-1450 rpm (SCA0837, 2022: "Max.
++// torque: 2800 Nm at 925-1325 r/min", the 590's "3050 Nm at 925-1350"), so 1200 rpm makes its peak. diesel-v8-truck is
++// built in that class (16.35 L V8, rated 1900 rpm). Matched at the reference's redline (idle + 1500, 2343 rpm, 23 % past
++// rated) its turbo spooled late and 1200 rpm made 0.86 of the peak; matched at rated, 0.99 (D2's scratch, 10 Dec).
++#include "Bench.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cstdio>
++#include <memory>
++#include <string>
++#include <vector>
++
++TEST_CASE("calibration boost: a governed diesel's reference turbo is matched at its rated speed (the V8 truck's plateau)",
++          "[calibration][boost][warn]")
++{
++    std::string errors;
++    const std::shared_ptr<tee::Sim> sim = tee::calib::compileSim(errors);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    std::vector<tee::calib::Row> rows;
++    std::string error;
++    // (full pedal on the engine dyno: 4 s warm-up at 1200 rpm (the throttle open for its last 2 s), then each speed 2 s
++    // and read over 0.5 s: the spool's lag is what the match moves, and the share at 1200 is against the most of the two
++    // speeds, the plateau's 1600. Measured by harness on this protocol, 10 Dec: matched at the reference's redline 0.841,
++    // at item 19's high idle 0.944, at the rated speed 0.987)
++    REQUIRE(tee::calib::dyno(sim, "content/builds/diesel-v8-truck.json", {1200.0, 1600.0}, {}, {"engine.torque", "boost.pressure"},
++                             rows, error, 2.0, 0.5, 4.0));
++    INFO(error);
++    const double low = rows[0].at("engine.torque");
++    const double peak = std::max(low, rows[1].at("engine.torque"));
++    std::printf("diesel-v8-truck, full pedal: 1200 rpm %.0f N m (%.1f kPa), 1600 rpm %.0f N m (%.1f kPa): share %.3f\n", low,
++                rows[0].at("boost.pressure") / 1000.0, rows[1].at("engine.torque"), rows[1].at("boost.pressure") / 1000.0,
++                low / peak);
++    // (the class makes 1.00 there; 0.95 its least, a reasoned margin: matched at the redline it read 0.841 here)
++    CHECK(low / peak > 0.95);
++}
+-- 
+2.43.0
+

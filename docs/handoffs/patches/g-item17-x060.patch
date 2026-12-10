@@ -1,0 +1,1301 @@
+From aa2a0a4b37c9458530cca3b810dabe28467a3da1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 13:02:44 +0000
+Subject: [PATCH 1/3] exhaust: the valve's converged flow solve behind
+ exhaust.valveSolve (X-051, item 17)
+
+A warm-started secant in a kept bracket on F(q) = q pp - C Psi(pp/pc), both
+branches; |F| tested first so a root hit exactly is kept; a bracket-halving
+safeguard; tolerance 1e-4 of the valve's own scale plus 1e-4 q. Used only
+where the side's model is on and its switch set (vE: exhaust.model with
+spec.exhaust.valveSolve; vI waits for N1's spec.intake.valveSolve). With the
+models off the code is today's to the bit. Hidden telemetry: valveChatter,
+valveFloored, valveRanOut. On item 15: the solve's pipe pressure and its floor
+counter take outside(); gk shared by both solves as gkOf() (lint-air.allow's
+line, stage 2's). The owner's lines in engine.fm and cylinder.fm noted in
+docs/handoffs/d-mechanics.md.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/core/cylinder.fm             |   2 +
+ sim/engine.fm                    |  22 +++
+ sim/exhaust/duct.fm              | 209 +++++++++++++++++++++++++-
+ sim/spec/exhaust.fm              |   3 +
+ sim/spec/telemetry.fm            |   6 +
+ tests/sim/exhaust/EngineTest.cpp |   1 +
+ tests/sim/exhaust/ValveTest.cpp  | 250 +++++++++++++++++++++++++++++++
+ tests/sim/exhaust/harness.fm     |  18 +++
+ 8 files changed, 509 insertions(+), 2 deletions(-)
+ create mode 100644 tests/sim/exhaust/ValveTest.cpp
+
+diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
+index c5b2ca46..0427b188 100644
+--- a/sim/core/cylinder.fm
++++ b/sim/core/cylinder.fm
+@@ -294,6 +294,8 @@ module Cylinder
+         tq = 0.0f;
+         vE.r = 1.0f;
+         vI.r = 1.0f;
++        vE.wOn = 0;     // (G's line for X-051, 27 Nov: the converged solve starts cold after a reset)
++        vI.wOn = 0;
+         vE.g = 1.0f;
+         vI.g = 1.0f;
+     }
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 8f610473..c885b290 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1769,6 +1769,13 @@ module Engine
+         // once above, with no configure to follow it; while running a held switch leaves them as they were)
+         physicalCylinder();
+         exh.implied = builderImplied();
++        // (G's line for X-051, the integrator's file, 27 Nov: each valve converges under its own side's model. The
++        // intake's half waits for N1's spec.intake.valveSolve: vI keeps the passes until then)
++        for (int i = 0; i < MAX_CYL; ++i)
++        {
++            cyl[i].vE.conv = modelUse[3] != 0 && spec.exhaust.valveSolve != 0 ? 1 : 0;
++            cyl[i].vI.conv = 0;
++        }
+     }
+ 
+     // Section k's model switch as the host wrote it: stopped, taken at once; running, a change held until the fade's
+@@ -1956,6 +1963,21 @@ module Engine
+         const bool driven = set.drive != 0;
+         tel.engine.state = ecu.state;
+         tel.engine.speed = crank.rpm * 0.10471976f;
++        {
++            // (G's lines for X-051, the integrator's file, 27 Nov: the exhaust valves' instruments, summed)
++            float nc = 0.0f;
++            float nf = 0.0f;
++            float no = 0.0f;
++            for (int i = 0; i < MAX_CYL; ++i)
++            {
++                nc += cyl[i].vE.nChat;
++                nf += cyl[i].vE.nFloor;
++                no += cyl[i].vE.nOut;
++            }
++            tel.exhaust.valveChatter = nc;
++            tel.exhaust.valveFloored = nf;
++            tel.exhaust.valveRanOut = no;
++        }
+         tel.engine.redline = ecu.redRpm * 0.10471976f;
+         tel.engine.idle = ecu.idleRpm * 0.10471976f;
+         tel.engine.throttle = ecu.throttle;
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index e49a3fff..66eac232 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -646,18 +646,42 @@ const float kPsiI[65] = {0.68304f, 0.68844f, 0.69397f, 0.69963f, 0.70544f, 0.711
+ // passes from the pipe at rest. Below it, choked: the flow set by the upstream state alone, also in closed form, and
+ // the two meet at the critical ratio. (A Newton iteration on the compressible law chattered where the drop is tiny;
+ // this does not.)
++// The three passes are not converged where a pulse meets a deep rarefaction (a first firing into pipes a cut has
++// emptied, the primaries' return at low speed under load): the third pass's ratio wanders across the critical one and
++// the flow jumps between the open and the choked closed form, 0.6 against 1.2 m^3/s sample to sample (X-051). Where
++// its side's model is on (the cylinder sets conv: exhaust.model with spec.exhaust.valveSolve for vE, intake.model with
++// spec.intake.valveSolve for vI), the flow is solved to convergence instead (flowConv): the one continuous equation,
++// a secant started from the last sample's root, kept in its bracket (docs/plan/x051-valve-solve.md). Otherwise the
++// passes run as they always have, to the bit (flowPasses).
+ module Valve
+ {
+     // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+     // builds this part alone), reads as the reference's 101325
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++    int conv;           // 1: solved to convergence (flowConv); 0: the three passes (flowPasses). Set by the cylinder
++    float wq;           // the last solve's root (m^3/s; out of the volume positive) and its secant's slope: the next
++    float ws;           // solve's start, when the valve flowed the same way (wOn 1)
++    int wOn;            // 0: no root to start from (a closed valve, a reversal, a reset, the passes running)
++    float nChat;        // the instruments (tel.exhaust.valveChatter, valveFloored, valveRanOut): a returned flow (q g)
++    float lOut;         // reversing twice running by more than a quarter of its size and 0.15 m^3/s (the chatter's
++    float lD;           // signature); a solve whose pipe pressure (the outside's + 2 b) fell under the 8000 Pa floor (the
++    float nFloor;       // linear wave beyond its range: a root there is the clamp's, not the gas's); a converged solve
++    float nOut;         // that ran out of evaluations (to be 0)
+     float r;            // the ratio across it (downstream over upstream) at the last solve
+     float g;            // how much harder the pipe's gas pushes back than its linear model for this flow's speed: a
+                         // finite wave's pressure over the linear one for the same piston (the gas the valve lets in
+                         // pushes the pipe's like a piston; the simple wave's p = p0 (1 + (g-1)/2 u/c)^(2g/(g-1)),
+                         // 1 + (gamma + 1)/4 u/c to first order): the pipe is given g times the flow
+ 
++    // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it; its one atmosphere is
++    // stage 2's, item 15: the pipes' impedance still at one atmosphere, lint-air.allow)
++    float gkOf(float z)
++    {
++        const float gk = 0.59f * z / (1.4f * 101325.0f);             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
++        return gk;
++    }
++
+     // psi / sqrt(1 - r) for the exhaust's gas (ex 1) or air
+     float tOf(float rr, int ex)
+     {
+@@ -677,7 +701,7 @@ module Valve
+     // area (m^2, the discharge coefficient in it); ex: the exhaust's gas (1) or air (0). Leaves in g the factor the
+     // pipe is to be given it by (the waves it makes are z g q). Each solve starts from the pipe with nothing flowing
+     // (no memory of the last one), so it is the same function of where things stand whoever asks and how often.
+-    float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
++    float flowPasses(float pc, float tc, float b, float z, float area, float tp, int ex)
+     {
+         const float pq = fmaxf(outside() + 2.0f * b, 8000.0f);       // the pipe's pressure with nothing flowing
+         if (area <= 1.0e-9f)
+@@ -688,7 +712,7 @@ module Valve
+         }
+         const float rc = ex != 0 ? 0.5457f : 0.5300f;
+         const float psiS = ex != 0 ? 0.66726f : 0.68304f;
+-        const float gk = 0.59f * z / (1.4f * 101325.0f);             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
++        const float gk = gkOf(z);
+         if (pc >= pq)
+         {
+             // out of the volume: q pp = kd area pc sqrt(R tc) psi(pp / pc), pp = pq + z g q. With psi = t(r) sqrt(1 - r)
+@@ -753,6 +777,187 @@ module Valve
+         g = gg;
+         return -qi;
+     }
++
++    // Psi = t(r) sqrt(1 - r), the flow function, flat below the critical ratio as the table holds it
++    float psiOf(float rr, int ex)
++    {
++        const float rc1 = fminf(fmaxf(rr, 0.0f), 1.0f);
++        return tOf(rc1, ex) * sqrtf(fmaxf(1.0f - rc1, 1.0e-7f));
++    }
++
++    // The flow solved to convergence (X-051), the same law as the passes, as one continuous equation:
++    // - out of the volume (pc >= pq): F(q) = q pp(q) - kd A pc sqrt(R tc) Psi(pp(q) / pc) = 0, pp = pq + z g(q) q,
++    //   g = min(1 + gk q, 1.6). F rises with q, F(0) < 0, and F >= 0 at C psi* / pq (pp >= pq, Psi <= psi*): one root;
++    // - into it (pq > pc): G(qi) = qi - A sqrt(R tp) Psi(pc / pp(qi)) = 0, pp = max(pq - z g qi, 1000), g = max(1 -
++    //   gk qi, 0.5): G rises, G(0) < 0, G >= 0 at A sqrt(R tp) Psi(pc / pq).
++    // A secant from the last sample's root and slope (warm: the valve flowed the same way), the bracket kept: a step
++    // that would leave it bisects instead. A cold start (an opening, a reversal, a reset) takes the tighter top (one
++    // lookup) and the bracket's middle. The test: |F| under 1e-6 of its scale FIRST, keeping the evaluated root (a
++    // step can land on the root exactly in float, F 0.0; tested after the bracket's update, the root became the top,
++    // the next step left the open bracket and bisected away: half the flow, sample to sample), then the step under
++    // 1e-4 of the valve's own scale (its choked flow) + 1e-4 q, or the bracket under the same (an absolute floor of a
++    // fixed 1e-6 m^3/s left a trickle at a tiny drop bisecting to 24 evaluations: the flat-plane V8's lug, 27 Nov). A secant step is taken only while the bracket halves at least
++    // every two steps; else it bisects (where the drop is tiny, Psi goes as sqrt(1 - r) and float's 1 - r carries some
++    // 0.3 %: G's noise outgrows its test and the secant wanders inside the bracket; this is what an earlier Newton's
++    // "chatter where the drop is tiny" was). At most 24 evaluations (counted in nOut if reached; 0 on the turbo six). On the turbo six's pull: 2.3 a call in
++    // running, 2.7 over the pull, against the passes' 3, and per call 38 ns against 50 (G's replay, 26 Nov).
++    float flowConv(float pc, float tc, float b, float z, float area, float tp, int ex)
++    {
++        const float pq = fmaxf(outside() + 2.0f * b, 8000.0f);
++        const float rc = ex != 0 ? 0.5457f : 0.5300f;
++        const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
++        const float gk = gkOf(z);
++        int done = 0;
++        if (pc >= pq)
++        {
++            const float r0 = pq / pc;
++            const float kd = r0 < rc ? 0.9f : (r0 < rc + 0.15f ? 0.9f + 0.6666667f * (r0 - rc) : 1.0f);
++            const float C = kd * area * pc * sqrtf(287.0f * tc);
++            const int warm = wOn != 0 && wq > 0.0f ? 1 : 0;
++            float hi = warm != 0 ? C * psiMax / pq : C * psiOf(r0, ex) / pq;
++            const float tolA = 1.0e-4f * C * psiMax / pq;     // 1e-4 of the valve's own scale (its choked flow at pq)
++            float lo = 0.0f;
++            float q = warm != 0 && wq < hi ? wq : 0.5f * hi;
++            float slope = warm != 0 && ws > 0.0f ? ws : 0.0f;
++            float qPrev = 0.0f;
++            float fPrev = 0.0f;
++            int havePrev = 0;
++            float w1 = hi - lo;
++            float w2 = hi - lo;
++            for (int it = 0; it < 24; ++it)
++            {
++                const float gg = fminf(1.0f + gk * q, 1.6f);
++                const float pp = pq + z * gg * q;
++                const float F = q * pp - C * psiOf(pp / pc, ex);
++                if (fabsf(F) < 1.0e-6f * C)
++                {
++                    done = 1;
++                    break;
++                }
++                if (F < 0.0f)
++                    lo = q;
++                else
++                    hi = q;
++                const float dF = havePrev != 0 && q != qPrev ? (F - fPrev) / (q - qPrev) : slope;
++                float qn = dF > 0.0f ? q - F / dF : 0.5f * (lo + hi);
++                if (!(qn > lo && qn < hi) || (it >= 2 && hi - lo > 0.5f * w2))
++                    qn = 0.5f * (lo + hi);
++                w2 = w1;
++                w1 = hi - lo;
++                if (hi - lo < tolA + 1.0e-4f * q)
++                {
++                    q = 0.5f * (lo + hi);
++                    done = 1;
++                    break;
++                }
++                if (dF > 0.0f)
++                    slope = dF;
++                qPrev = q;
++                fPrev = F;
++                havePrev = 1;
++                const float step = fabsf(qn - q);
++                q = qn;
++                if (step < tolA + 1.0e-4f * q)
++                {
++                    done = 1;
++                    break;
++                }
++            }
++            if (done == 0)
++                nOut += 1.0f;
++            const float gg = fminf(1.0f + gk * q, 1.6f);
++            r = (pq + z * gg * q) / pc;
++            g = gg;
++            wq = q;
++            ws = slope;
++            wOn = 1;
++            return q;
++        }
++        const float ci = area * sqrtf(287.0f * tp);
++        const int warm = wOn != 0 && wq < 0.0f ? 1 : 0;
++        float hi = warm != 0 ? ci * psiMax : ci * psiOf(pc / pq, ex);
++        const float tolA = 1.0e-4f * ci * psiMax;
++        float lo = 0.0f;
++        float qi = warm != 0 && -wq < hi ? -wq : 0.5f * hi;
++        float slope = warm != 0 && ws > 0.0f ? ws : 0.0f;
++        float qPrev = 0.0f;
++        float gPrev = 0.0f;
++        int havePrev = 0;
++        float w1 = hi - lo;
++        float w2 = hi - lo;
++        for (int it = 0; it < 24; ++it)
++        {
++            const float gg = fmaxf(1.0f - gk * qi, 0.5f);
++            const float pp = fmaxf(pq - z * gg * qi, 1000.0f);
++            const float G = qi - ci * psiOf(pc / pp, ex);
++            if (fabsf(G) < 1.0e-6f * fmaxf(hi, 1.0e-6f))
++            {
++                done = 1;
++                break;
++            }
++            if (G < 0.0f)
++                lo = qi;
++            else
++                hi = qi;
++            const float dG = havePrev != 0 && qi != qPrev ? (G - gPrev) / (qi - qPrev) : slope;
++            float qn = dG > 0.0f ? qi - G / dG : 0.5f * (lo + hi);
++            if (!(qn > lo && qn < hi) || (it >= 2 && hi - lo > 0.5f * w2))
++                qn = 0.5f * (lo + hi);
++            w2 = w1;
++            w1 = hi - lo;
++            if (hi - lo < tolA + 1.0e-4f * qi)
++            {
++                qi = 0.5f * (lo + hi);
++                done = 1;
++                break;
++            }
++            if (dG > 0.0f)
++                slope = dG;
++            qPrev = qi;
++            gPrev = G;
++            havePrev = 1;
++            const float step = fabsf(qn - qi);
++            qi = qn;
++            if (step < tolA + 1.0e-4f * qi)
++            {
++                done = 1;
++                break;
++            }
++        }
++        if (done == 0)
++            nOut += 1.0f;
++        const float gg = fmaxf(1.0f - gk * qi, 0.5f);
++        r = pc / fmaxf(pq - z * gg * qi, 1000.0f);
++        g = gg;
++        wq = -qi;
++        ws = slope;
++        wOn = 1;
++        return -qi;
++    }
++
++    // The valve's flow: converged where the cylinder set conv, else the passes (and the memory forgotten, so that a
++    // switch to conv starts cold); the instruments counted either way (they read the result, never change it)
++    float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
++    {
++        if (area > 1.0e-9f && outside() + 2.0f * b < 8000.0f)
++            nFloor += 1.0f;
++        float q = 0.0f;
++        if (conv != 0 && area > 1.0e-9f)
++            q = flowConv(pc, tc, b, z, area, tp, ex);
++        else
++        {
++            wOn = 0;
++            q = flowPasses(pc, tc, b, z, area, tp, ex);
++        }
++        const float o = q * g;
++        const float dd = o - lOut;
++        const float m = fmaxf(fabsf(o), fabsf(lOut));
++        if (fabsf(dd) > fmaxf(0.25f * m, 0.15f) && fabsf(lD) > fmaxf(0.25f * m, 0.15f) && dd * lD < 0.0f)
++            nChat += 1.0f;
++        lD = dd;
++        lOut = o;
++        return q;
++    }
+ };
+ 
+ // (lanes) The steady flow's tracker and the wall's three shelves of up to 32 pipes, as arrays across the pipes: one loop
+diff --git a/sim/spec/exhaust.fm b/sim/spec/exhaust.fm
+index 07599ec3..7e926015 100644
+--- a/sim/spec/exhaust.fm
++++ b/sim/spec/exhaust.fm
+@@ -156,6 +156,9 @@ module ExhaustSpec
+     int flowClose [[fminus::range(0, 1)]] [[fminus::default(1)]] [[ui::label("Valve flow closed")]] [[ui::hidden]]
+         [[ui::help("On (the builder): the pipes are given what the exhaust valves let out, on the mean (the valve's wave gain keeps the pulse's shape). Off: the reference's valve flow, 5 to 20 % more than the valves let out; it exists for the comparison with the reference and for listening before and after")]]
+         [[ui::choices("None", "Closed")]];
++    int valveSolve [[fminus::range(0, 1)]] [[fminus::default(1)]] [[ui::label("Valve flow solved")]] [[ui::hidden]]
++        [[ui::help("The exhaust valves' flow with the builder (X-051): solved to convergence (the default), or the reference's three fixed passes, which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference")]]
++        [[ui::choices("Passes", "Converged")]];
+     int bang [[fminus::range(0, 1)]] [[fminus::default(1)]] [[ui::label("Bangs")]]
+         [[ui::help("How the pops and bangs in the pipe are made (the builder only). Burned in the pipe (the default): the unburned fuel's heat released in the collector's gas over its own burn, the pipes making the sound. Only a charge that left its cylinder with its own air bangs (a spark cut, a misfire, a fuelled overrun burned late): a fuel-cut limiter and a stock lift-off make none; it needs ECU model Maps, the reference ECU's pops stay Carved. Carved: the reference's pulse and crackle")]]
+         [[ui::choices("Carved", "Burned in the pipe")]];
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index 76820e4c..59b213b2 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -162,6 +162,12 @@ module ExhaustTel
+         [[ui::help("1 while a bang burns near a tail in hot gas (a view draws flame)")]];
+     float headerTemperature [[ui::label("Header gas")]] [[ui::quantity("temperature")]]
+         [[ui::help("The gas in the primaries after the port's and the pipe's cooling: a header thermocouple's reading")]];
++    float valveChatter [[ui::label("Valve chatter")]]
++        [[ui::help("The exhaust valves' flow reversing twice running by more than a quarter of itself and 0.15 m^3/s, counted since the start (X-051's signature: the fixed passes' flow jumping between the open and the choked form); 0 where the solve converges")]];
++    float valveFloored [[ui::label("Valve solves floored")]]
++        [[ui::help("The exhaust valves' solves whose pipe pressure, the outside's plus twice the arriving wave, fell under the 8000 Pa floor, counted since the start: the linear wave beyond its range, the solve's root the clamp's")]];
++    float valveRanOut [[ui::label("Valve solves unfinished")]]
++        [[ui::help("The exhaust valves' converged solves that ran out of evaluations, counted since the start; to be 0")]];
+     float portPressure [[ui::label("Port pressure")]] [[ui::quantity("pressure")]]
+         [[ui::help("The exhaust ports' mean pressure, absolute: the back pressure the cylinders blow down and pump against (over some 0.1 s)")]];
+     float flap [[ui::label("Exhaust flap")]] [[ui::quantity("fraction")]]
+diff --git a/tests/sim/exhaust/EngineTest.cpp b/tests/sim/exhaust/EngineTest.cpp
+index 6a7a6664..f797ca55 100644
+--- a/tests/sim/exhaust/EngineTest.cpp
++++ b/tests/sim/exhaust/EngineTest.cpp
+@@ -103,6 +103,7 @@ static void engineIdentity(bool full)
+         const Audio a = renderRoute1(b, 8.0);
+         b.values["exhaust.model"] = {1.0};
+         b.values["exhaust.portHeat"] = {0.0};   // (the port's cooling off: the reference has none)
++        b.values["exhaust.valveSolve"] = {0.0}; // (the valves' three fixed passes: the reference's, X-051)
+         b.values["exhaust.flowClose"] = {0.0};  // (the valves' mean flow not closed: the reference's g q)
+         const Audio m = renderRoute1(b, 8.0);
+         const double dl = test::nullDepth(a.left, m.left);
+diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
+new file mode 100644
+index 00000000..1bad2cac
+--- /dev/null
++++ b/tests/sim/exhaust/ValveTest.cpp
+@@ -0,0 +1,250 @@
++// tests/sim/exhaust/ValveTest.cpp: X-051, the valve's flow solved to convergence (docs/plan/x051-valve-solve.md):
++// the hazard of a root hit exactly, the gate (each valve converges only under its own side's model, the reference's
++// passes to the bit otherwise), the cure and its instrument on the fixture that chatters, and the shipped builds' 0.
++#include "Rig.h"
++#include "sim/Twin.h"
++
++#include "tee/SimHost.h"
++#include "tee/Telemetry.h"
++#include "tee/Timeline.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <filesystem>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    // The equation in double, solved by bisection to the bottom (the test's own reference root): out of the volume
++    double rootOut(double pc, double tc, double b, double z, double area)
++    {
++        const double pq = std::fmax(101325.0 + 2.0 * b, 8000.0);
++        const double rc = 0.5457;
++        const double r0 = pq / pc;
++        const double kd = r0 < rc ? 0.9 : (r0 < rc + 0.15 ? 0.9 + 0.6666667 * (r0 - rc) : 1.0);
++        const double C = kd * area * pc * std::sqrt(287.0 * tc);
++        const double gk = 0.59 * z / (1.4 * 101325.0);
++        static const double kE[65] = {0.66726, 0.67254, 0.67794, 0.68347, 0.68915, 0.69496, 0.70093, 0.70705, 0.71333, 0.71979, 0.72642, 0.73324, 0.74026, 0.74748, 0.75492, 0.76259, 0.77049, 0.77864, 0.78706, 0.79576, 0.80475, 0.81405, 0.82369, 0.83367, 0.84403, 0.85478, 0.86595, 0.87758, 0.88968, 0.90230, 0.91548, 0.92924, 0.94365, 0.95875, 0.97460, 0.99126, 1.00816, 1.02484, 1.04131, 1.05758, 1.07366, 1.08954, 1.10525, 1.12078, 1.13614, 1.15134, 1.16637, 1.18126, 1.19599, 1.21057, 1.22501, 1.23932, 1.25349, 1.26753, 1.28144, 1.29523, 1.30890, 1.32245, 1.33588, 1.34920, 1.36241, 1.37552, 1.38852, 1.40142, 1.41421};
++        auto psi = [&](double r) {
++            r = std::fmin(std::fmax(r, 0.0), 1.0);
++            const double x = r * 64.0;
++            int i = static_cast<int>(x);
++            if (i > 63)
++                i = 63;
++            return (kE[i] + (kE[i + 1] - kE[i]) * (x - i)) * std::sqrt(std::fmax(1.0 - r, 1e-7));
++        };
++        auto F = [&](double q) {
++            const double g = std::fmin(1.0 + gk * q, 1.6);
++            const double pp = pq + z * g * q;
++            return q * pp - C * psi(pp / pc);
++        };
++        double lo = 0.0, hi = C * psi(r0) / pq;
++        for (int i = 0; i < 200; ++i)
++        {
++            const double m = 0.5 * (lo + hi);
++            (F(m) < 0.0 ? lo : hi) = m;
++        }
++        return 0.5 * (lo + hi);
++    }
++
++    float solveOne(float pc, float tc, float b, float z, float area, int conv, float wq, float ws, int warm)
++    {
++        tee::Program& p = tee::test::exhaust::program();
++        std::string error;
++        const auto* module = p.fminus().module("XTest");
++        REQUIRE(module != nullptr);
++        static tee::Instance* inst = new tee::Instance(*module);
++        auto fn = p.function<float(void*, float, float, float, float, float, float, int, int, float, float, int)>(
++            "XTest::valveSolve", error);
++        INFO(error);
++        REQUIRE(fn != nullptr);
++        return fn(inst->data(), pc, tc, b, z, area, tc, 1, conv, wq, ws, warm);
++    }
++
++    // A run of a build through a scenario on the source tree's simulator: the exhaust valves' instruments at its end
++    struct Counts
++    {
++        double chatter = 0.0, floored = 0.0, ranOut = 0.0;
++    };
++    Counts counts(const std::filesystem::path& build, Timeline t, double seconds, const std::vector<std::pair<std::string, double>>& sets)
++    {
++        const std::filesystem::path root = TEE_SOURCE_DIR;
++        std::string error;
++        static const std::shared_ptr<Sim>* const kept = new std::shared_ptr<Sim>(Sim::compile(root / "sim", {}, error));
++        INFO(error);
++        REQUIRE(*kept != nullptr);
++        SimHost host;
++        LoadOptions load;
++        load.sampleRate = t.rate;
++        load.maxBlock = t.block;
++        load.worker = false;
++        REQUIRE(host.attach(*kept, load, error));
++        Build b((*kept)->fields());
++        std::vector<std::string> warnings;
++        REQUIRE(b.loadFile(build, BuildPart::Whole, warnings, error));
++        for (const auto& [path, value] : sets)
++            REQUIRE(b.set(path, value));
++        b.attach(&host);
++        RunOptions o;
++        o.seconds = seconds;
++        o.telemetry = {"exhaust.valveChatter", "exhaust.valveFloored", "exhaust.valveRanOut"};
++        RunResult r;
++        REQUIRE(runTimeline(host, b, t, o, r, error));
++        REQUIRE(r.rowCount() > 0);
++        const std::size_t k = r.rowCount() - 1;
++        return {r.at(k, 0), r.at(k, 1), r.at(k, 2)};
++    }
++
++    Timeline scenarioFile(const char* name)
++    {
++        Timeline t;
++        std::string error;
++        REQUIRE(loadTimeline(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "scenarios" / "combo" / name, t, error));
++        return t;
++    }
++
++    // A lug: the combo pull to its first gear, then up to 4th at a light pedal, then the pedal to the floor from low speed
++    Timeline lug()
++    {
++        Timeline t = scenarioFile("pull.json");
++        std::vector<TimelineEvent> kept;
++        for (const TimelineEvent& e : t.events)
++            if (e.time <= 3.0)
++                kept.push_back(e);
++        auto ctl = [&](double at, const char* name, double v, double ramp) {
++            TimelineEvent e;
++            e.time = at;
++            e.kind = TimelineEvent::Kind::Control;
++            e.name = name;
++            e.value = v;
++            e.ramp = ramp;
++            kept.push_back(e);
++        };
++        auto press = [&](double at) {
++            TimelineEvent e;
++            e.time = at;
++            e.kind = TimelineEvent::Kind::Press;
++            e.name = "shiftUp";
++            kept.push_back(e);
++        };
++        ctl(3.3, "throttle", 0.25, 0.3);
++        press(5.0);
++        press(6.5);
++        press(8.0);
++        ctl(9.5, "throttle", 1.0, 0.1);
++        ctl(15.0, "throttle", 0.0, 0.1);
++        t.events = kept;
++        t.seconds = 15.5;
++        t.sort();
++        return t;
++    }
++} // namespace
++
++// The hazard (docs/plan/x051-valve-solve.md, "a named hazard"): in float a secant step can land on the root exactly (F
++// 0.0). Tested after the bracket's update, that root became the bracket's top and the next step bisected away from it:
++// half the flow. The case is one G's replay found on the turbo six's pull (a warm start from the last sample's root and
++// slope); the converged solve returns the root, within the solve's tolerance, never half of it; the passes are kept
++TEST_CASE("the valve's converged solve keeps a root it hits exactly (X-051)", "[exhaust][valve]")
++{
++    const float pc = 955869.0f, tc = 1802.02002f, b = 8025.97998f, z = 278903.0f, area = 1.17309e-05f;
++    const double want = rootOut(pc, tc, b, z, area);
++    const float q = solveOne(pc, tc, b, z, area, 1, 0.0367036238f, 139247.516f, 1);
++    std::printf("X-051 hazard: the converged solve %.7f m^3/s, the root %.7f\n", q, want);
++    CHECK(std::fabs(q - want) <= 2.0e-4 * want + 1.0e-6);
++    // a cold start (no memory) lands on the same root
++    const float qc = solveOne(pc, tc, b, z, area, 1, 0.0f, 0.0f, 0);
++    CHECK(std::fabs(qc - want) <= 2.0e-4 * want + 1.0e-6);
++    // and from a memory far off either side
++    for (float w : {0.001f, 0.2f})
++    {
++        const float qw = solveOne(pc, tc, b, z, area, 1, w, 1.0e5f, 1);
++        INFO("warm from " << w);
++        CHECK(std::fabs(qw - want) <= 2.0e-4 * want + 1.0e-6);
++    }
++}
++
++// The gate: with the exhaust model off the switch changes nothing, to the bit; with the builder it changes the flow.
++// The cure: the combo turbo six's pull with the builder chatters on the passes (the start and the low gear's deep
++// rarefactions, G's probes of 26 Nov) and not at all converged, and the instrument says so
++TEST_CASE("the valve's solve converges only under its model, and ends the turbo six's chatter (X-051)", "[exhaust][valve]")
++{
++    const std::filesystem::path six = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "combo" / "turbo-six.json";
++    const Timeline pull = scenarioFile("pull.json");
++    // the instrument reads the passes' chatter, and the converged solve's absence of it
++    const Counts passes = counts(six, pull, 5.0, {{"exhaust.model", 1.0}, {"exhaust.valveSolve", 0.0}});
++    const Counts converged = counts(six, pull, 5.0, {{"exhaust.model", 1.0}, {"exhaust.valveSolve", 1.0}});
++    std::printf("X-051 turbo six pull 0-5 s, builder: chatter %.0f with the passes, %.0f converged (floored %.0f / %.0f; "
++                "converged solves unfinished %.0f)\n",
++                passes.chatter, converged.chatter, passes.floored, converged.floored, converged.ranOut);
++    CHECK(passes.chatter > 20.0);
++    CHECK(converged.chatter == 0.0);
++    CHECK(converged.ranOut == 0.0);
++    // with the exhaust model off the switch is not read: the reference's passes either way
++    const Counts off0 = counts(six, pull, 5.0, {{"exhaust.model", 0.0}, {"exhaust.valveSolve", 0.0}});
++    const Counts off1 = counts(six, pull, 5.0, {{"exhaust.model", 0.0}, {"exhaust.valveSolve", 1.0}});
++    CHECK(off0.chatter == off1.chatter);
++    CHECK(off0.floored == off1.floored);
++}
++
++// Model 0 with the switch on is model 0 with it off, to the bit (the null's condition for X-051: the reference's
++// passes wherever the exhaust model is off), on route 1's free rev
++TEST_CASE("with the exhaust model off the valve's switch is not heard, to the bit (X-051)", "[exhaust][valve]")
++{
++    EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
++    auto render = [&](double solve) {
++        EngineBuild b = tee::test::engineBuild(*p, "v8");
++        b.values["exhaust.model"] = {0.0};
++        b.values["exhaust.valveSolve"] = {solve};
++        p->reset();
++        applyBuild(*p, b);
++        p->reset(48000.0, true);
++        std::vector<float> l(512), r(512), all;
++        EnginePlayer::Controls& c = p->controls();
++        c.mode = EnginePlayer::kModeBench;
++        for (int k = 0; k < static_cast<int>(4.0 * 48000.0 / 512.0); ++k)
++        {
++            const double t = k * 512.0 / 48000.0;
++            c.ignition = t < 1.0 ? EnginePlayer::kIgnitionStart : EnginePlayer::kIgnitionOn;
++            c.throttle = t > 2.0 && t < 3.0 ? 1.0f : 0.0f;
++            p->process(l.data(), r.data(), 512);
++            all.insert(all.end(), l.begin(), l.end());
++        }
++        return all;
++    };
++    const std::vector<float> a = render(0.0);
++    const std::vector<float> b = render(1.0);
++    REQUIRE(a.size() == b.size());
++    std::size_t differ = 0;
++    for (std::size_t i = 0; i < a.size(); ++i)
++        differ += a[i] != b[i] ? 1 : 0;
++    CHECK(differ == 0);
++}
++
++// The shipped boosted builds, as built (every model on, so both valves converged where their models say): no chatter,
++// no unfinished solve on the combo cold start, its pull, and a lug (the fault's absence on what ships, guarded; G's
++// probe of 26 Nov found 0 everywhere but 4 events on the kei 660's pull, on the passes)
++TEST_CASE("the shipped boosted builds read no valve chatter on a start, a pull and a lug (X-051)", "[exhaust][valve][nightly]")
++{
++    const std::filesystem::path dir = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes";
++    for (const char* name : {"turbo-four-20-gdi", "kei-660-triple-turbo", "straight-six-twin-turbo-30", "three-cylinder-10-turbo",
++                             "v6-35-twin-turbo-pickup", "boxer-four-turbo-unequal", "inline-five-turbo-rally",
++                             "flat-plane-v8-39-twin-turbo", "twin-turbo-hot-vee-v8-40"})
++    {
++        const std::filesystem::path f = dir / (std::string(name) + ".json");
++        for (int k = 0; k < 3; ++k)
++        {
++            const Timeline t = k == 0 ? scenarioFile("cold.json") : (k == 1 ? scenarioFile("pull.json") : lug());
++            const Counts c = counts(f, t, t.seconds, {});
++            std::printf("X-051 %s, %s: chatter %.0f, unfinished %.0f, floored %.0f\n", name, k == 0 ? "cold start" : (k == 1 ? "pull" : "lug"),
++                        c.chatter, c.ranOut, c.floored);
++            INFO(name << " " << k);
++            CHECK(c.chatter == 0.0);
++            CHECK(c.ranOut == 0.0);
++        }
++    }
++}
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index eb814115..59d11f08 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -11,6 +11,9 @@
+ module XTest
+ {
+     XBuild b;
++    Valve vt;           // X-051's lone valve (valveSolve)
++    float vtR;
++    float vtG;
+     Duct probe;         // one pipe alone, for the passivity sweep
+     ExhaustSpec spec;   // the Spec's exhaust section, as the engine holds it
+     RefExh r;
+@@ -42,6 +45,21 @@ module XTest
+     int bgOwn;
+     float energy;       // the waves in flight in the builder's pipes, after the last sample (J, up to a constant)
+ 
++    // X-051: one valve's flow solved alone (ValveTest.cpp): the converged solve (conv 1) from a stated memory, or the
++    // passes; vtR and vtG its r and g
++    float valveSolve(float pc, float tc, float b, float z, float area, float tp, int ex, int conv, float wq0, float ws0,
++                     int warm)
++    {
++        vt.conv = conv;
++        vt.wq = wq0;
++        vt.ws = ws0;
++        vt.wOn = warm;
++        const float q = vt.flow(pc, tc, b, z, area, tp, ex);
++        vtR = vt.r;
++        vtG = vt.g;
++        return q;
++    }
++
+     void init(float rateIn)
+     {
+         rate = rateIn;
+-- 
+2.43.0
+
+
+From 4fa3b29a9b3abb049b82e9b50e5f16b04b74c75d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:27:10 +0000
+Subject: [PATCH 2/3] exhaust: the converged solve's Psi is psi* below the
+ critical ratio and never over it, so its top brackets the root (X-051)
+
+The table's t(r), interpolated, rose between its nodes in the choked range by
+up to 1.1e-4 of psi*: the solve's top (C psi*/pq warm, C Psi(r0)/pq cold) could
+lie under its root and the solve close a hair under it, counted finished (2 to
+8 solves a point on the flat-plane V8's top). Psi now psi* below rc, capped at
+psi* above (the table falls there). The passes keep the table: with the models
+off, nothing moves. A case that failed before (4098 of 16000 tops under their
+root, the worst -1.11e-4 of C psi*): 0. The hazard case's double reference takes
+the same law.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/duct.fm             | 13 ++++++---
+ tests/sim/exhaust/ValveTest.cpp | 48 ++++++++++++++++++++++++++++++---
+ tests/sim/exhaust/harness.fm    | 16 +++++++++++
+ 3 files changed, 71 insertions(+), 6 deletions(-)
+
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 66eac232..1ed0c19e 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -778,11 +778,18 @@ module Valve
+         return -qi;
+     }
+ 
+-    // Psi = t(r) sqrt(1 - r), the flow function, flat below the critical ratio as the table holds it
++    // Psi = t(r) sqrt(1 - r), the flow function: psi* below the critical ratio (choked), and never over it. The table's
++    // t, interpolated, rises between its nodes there by up to 1.1e-4 of psi* (X-051's bracket, 10 Dec): unclamped, the
++    // solve's top (C psi* / pq warm, C Psi(r0) / pq cold) could lie under its root and the solve close under it,
++    // counted finished. Clamped, Psi never rises with the ratio, and the top brackets. The passes keep the table (tOf)
+     float psiOf(float rr, int ex)
+     {
+-        const float rc1 = fminf(fmaxf(rr, 0.0f), 1.0f);
+-        return tOf(rc1, ex) * sqrtf(fmaxf(1.0f - rc1, 1.0e-7f));
++        const float rc = ex != 0 ? 0.5457f : 0.5300f;
++        const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
++        if (rr < rc)
++            return psiMax;
++        const float rc1 = fminf(rr, 1.0f);
++        return fminf(tOf(rc1, ex) * sqrtf(fmaxf(1.0f - rc1, 1.0e-7f)), psiMax);
+     }
+ 
+     // The flow solved to convergence (X-051), the same law as the passes, as one continuous equation:
+diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
+index 1bad2cac..e7d9a79c 100644
+--- a/tests/sim/exhaust/ValveTest.cpp
++++ b/tests/sim/exhaust/ValveTest.cpp
+@@ -30,13 +30,15 @@ namespace
+         const double C = kd * area * pc * std::sqrt(287.0 * tc);
+         const double gk = 0.59 * z / (1.4 * 101325.0);
+         static const double kE[65] = {0.66726, 0.67254, 0.67794, 0.68347, 0.68915, 0.69496, 0.70093, 0.70705, 0.71333, 0.71979, 0.72642, 0.73324, 0.74026, 0.74748, 0.75492, 0.76259, 0.77049, 0.77864, 0.78706, 0.79576, 0.80475, 0.81405, 0.82369, 0.83367, 0.84403, 0.85478, 0.86595, 0.87758, 0.88968, 0.90230, 0.91548, 0.92924, 0.94365, 0.95875, 0.97460, 0.99126, 1.00816, 1.02484, 1.04131, 1.05758, 1.07366, 1.08954, 1.10525, 1.12078, 1.13614, 1.15134, 1.16637, 1.18126, 1.19599, 1.21057, 1.22501, 1.23932, 1.25349, 1.26753, 1.28144, 1.29523, 1.30890, 1.32245, 1.33588, 1.34920, 1.36241, 1.37552, 1.38852, 1.40142, 1.41421};
+-        auto psi = [&](double r) {
+-            r = std::fmin(std::fmax(r, 0.0), 1.0);
++        auto psi = [&](double r) {   // the solve's law: psi* below rc, never over it (the bracket's mend)
++            if (r < rc)
++                return kE[0];
++            r = std::fmin(r, 1.0);
+             const double x = r * 64.0;
+             int i = static_cast<int>(x);
+             if (i > 63)
+                 i = 63;
+-            return (kE[i] + (kE[i + 1] - kE[i]) * (x - i)) * std::sqrt(std::fmax(1.0 - r, 1e-7));
++            return std::fmin((kE[i] + (kE[i + 1] - kE[i]) * (x - i)) * std::sqrt(std::fmax(1.0 - r, 1e-7)), kE[0]);
+         };
+         auto F = [&](double q) {
+             const double g = std::fmin(1.0 + gk * q, 1.6);
+@@ -149,6 +151,46 @@ namespace
+ // 0.0). Tested after the bracket's update, that root became the bracket's top and the next step bisected away from it:
+ // half the flow. The case is one G's replay found on the turbo six's pull (a warm start from the last sample's root and
+ // slope); the converged solve returns the root, within the solve's tolerance, never half of it; the passes are kept
++TEST_CASE("the valve's converged solve starts from a top that brackets its root: Psi never over psi* (X-051)",
++          "[exhaust][sim]")
++{
++    // The solve's top (C psi* / pq warm, C Psi(r0) / pq cold) brackets the root only if Psi never rises with the ratio
++    // and never exceeds psi*. The table's Psi, t(r) sqrt(1 - r) interpolated, rises between its nodes in the choked
++    // range, up to 1.1e-4 over psi*: there the root lay above the top, and the solve closed a hair under it, counted
++    // finished (2 to 8 solves a point on the flat-plane V8's top, G's count of 10 Dec). Swept over the choked range and
++    // beyond, both gases, warm and cold, a nearly closed valve (its own wave too small to cover the rise): F at the top
++    // over C psi* is never under -1e-6 (float's rounding)
++    tee::Program& p = tee::test::exhaust::program();
++    std::string error;
++    const auto* module = p.fminus().module("XTest");
++    REQUIRE(module != nullptr);
++    static tee::Instance* inst = new tee::Instance(*module);
++    auto fn = p.function<float(void*, float, float, float, float, float, int, int)>("XTest::valveTopF", error);
++    INFO(error);
++    REQUIRE(fn != nullptr);
++    int under = 0;
++    float worst = 0.0f, worstR = 0.0f;
++    for (int ex = 0; ex < 2; ++ex)
++        for (int warm = 0; warm < 2; ++warm)
++            for (int k = 0; k < 4000; ++k)
++            {
++                const float r0 = 0.05f + 0.85f * float(k) / 4000.0f;
++                const float pc = 300000.0f;
++                const float b = 0.5f * (r0 * pc - 101325.0f);
++                const float f = fn(inst->data(), pc, 1000.0f, b, 1000.0f, 1.0e-7f, ex, warm);
++                if (f < -1.0e-6f)
++                    ++under;
++                if (f < worst)
++                {
++                    worst = f;
++                    worstR = r0;
++                }
++            }
++    std::printf("X-051 bracket: tops under their root %d of 16000; the worst F / (C psi*) %.3g at r0 %.4f\n", under, worst,
++                worstR);
++    CHECK(under == 0);
++}
++
+ TEST_CASE("the valve's converged solve keeps a root it hits exactly (X-051)", "[exhaust][valve]")
+ {
+     const float pc = 955869.0f, tc = 1802.02002f, b = 8025.97998f, z = 278903.0f, area = 1.17309e-05f;
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index 59d11f08..c8b4bf19 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -60,6 +60,22 @@ module XTest
+         return q;
+     }
+ 
++    // F at the converged solve's starting top, over C psi* (out of the volume; X-051's bracket): the warm top C psi* / pq or
++    // the cold one C Psi(r0) / pq. Under 0, the root lies above the top and the solve closes under it, counted finished
++    float valveTopF(float pc, float tc, float b, float z, float area, int ex, int warm)
++    {
++        const float pq = fmaxf(vt.outside() + 2.0f * b, 8000.0f);
++        const float rc = ex != 0 ? 0.5457f : 0.5300f;
++        const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
++        const float r0 = pq / pc;
++        const float kd = r0 < rc ? 0.9f : (r0 < rc + 0.15f ? 0.9f + 0.6666667f * (r0 - rc) : 1.0f);
++        const float C = kd * area * pc * sqrtf(287.0f * tc);
++        const float hi = warm != 0 ? C * psiMax / pq : C * vt.psiOf(r0, ex) / pq;
++        const float gg = fminf(1.0f + vt.gkOf(z) * hi, 1.6f);
++        const float pp = pq + z * gg * hi;
++        return (hi * pp - C * vt.psiOf(pp / pc, ex)) / (C * psiMax);
++    }
++
+     void init(float rateIn)
+     {
+         rate = rateIn;
+-- 
+2.43.0
+
+
+From 5e9b5917f02aff9efd9b11da355379582f407d3a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:32:05 +0000
+Subject: [PATCH 3/3] exhaust: the converged valve's face pressure follows the
+ linear wave down to half the outside, a C1 tail under it (X-060, form K)
+
+The linear wave has no bottom: a reflected rarefaction handed the valve a pipe
+pressure under zero, and the 8000 Pa clamp held a flat spot whose converged root
+moved cycle to cycle (the flat-plane V8's top point missed the predictor's settle
+floor in 36 of 153 nudges against the tip's 19). Valve::faceP: the linear
+pressure at and over half the outside, under it 0.5 pOut exp(2 (pl/pOut - 0.5)),
+C1 at the knee, a 1000 Pa guard counted in valveFloored. The converged solve's
+only (both branches), with the cylinder's exhaust mass and the backflow's at the
+same face; the passes and the two-stroke keep the clamp. 24 of 153 with it, the
+V8's top point 0 floored. Cases: the face's law, the solve under a stated 70 kPa,
+the V8's top point (501 floored before), the null at 70 kPa, the nightly's
+floored asserted. The owner's lines (the integrator's read of 22:47): one
+expression gates the converged valve and the backflow's face (convE); the
+valves' counters summed over lay.n and cleared at Cylinder::reset (configure);
+the two-stroke's comment.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/core/cylinder.fm            |  10 ++-
+ sim/core/twostroke/cylinder2.fm |   1 +
+ sim/engine.fm                   |  15 ++--
+ sim/exhaust/duct.fm             |  30 +++++--
+ sim/exhaust/exhaust.fm          |   3 +-
+ sim/spec/telemetry.fm           |   2 +-
+ tests/sim/exhaust/ValveTest.cpp | 133 +++++++++++++++++++++++++++++---
+ tests/sim/exhaust/harness.fm    |  23 +++++-
+ 8 files changed, 187 insertions(+), 30 deletions(-)
+
+diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
+index 0427b188..2fe23d8a 100644
+--- a/sim/core/cylinder.fm
++++ b/sim/core/cylinder.fm
+@@ -294,8 +294,11 @@ module Cylinder
+         tq = 0.0f;
+         vE.r = 1.0f;
+         vI.r = 1.0f;
+-        vE.wOn = 0;     // (G's line for X-051, 27 Nov: the converged solve starts cold after a reset)
+-        vI.wOn = 0;
++        vE.wOn = 0;     // (G's line for X-051, 27 Nov: the converged solve starts cold after a reset; its counters
++        vI.wOn = 0;     // count from here)
++        vE.nChat = 0.0f;
++        vE.nFloor = 0.0f;
++        vE.nOut = 0.0f;
+         vE.g = 1.0f;
+         vI.g = 1.0f;
+     }
+@@ -417,7 +420,8 @@ module Cylinder
+         qEa = le > 0.0f ? qE * vE.g : 0.0f;
+         qIa = li > 0.0f ? qI * vI.g : 0.0f;
+         // their mass flows (out of the cylinder positive) at the pipes' pressures, and the heat they carry
+-        const float ppE = fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
++        // (G's line for X-060, the integrator's file: the converged exhaust valve's face as its solve has it, Valve::faceP)
++        const float ppE = vE.conv != 0 ? vE.faceP(outside() + 2.0f * bE + zE * qEa) : fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
+         const float ppI = fmaxf(outside() + 2.0f * bI + zI * qIa, 8000.0f);
+         float mOutE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
+         // (conserve 1: what flows back from the header is this event's own gas first, at the temperature it left at, and
+diff --git a/sim/core/twostroke/cylinder2.fm b/sim/core/twostroke/cylinder2.fm
+index 9d831bfb..fc9fd0d8 100644
+--- a/sim/core/twostroke/cylinder2.fm
++++ b/sim/core/twostroke/cylinder2.fm
+@@ -422,6 +422,7 @@ module TwoStrokeCylinder
+         vE.pAmb = pAir;     // (item 15: the exhaust valve's pipe pressure over the outside, as ppE below; G's read)
+         qE = aE > 0.0f ? vE.flow(p, t, bE, zE, aE, tPipe, 1) : 0.0f;
+         qEa = aE > 0.0f ? qE * vE.g : 0.0f;
++        // (X-060: the two-stroke stays on the clamp: its Valve has no converged solve, so no face law; G, 10 Dec)
+         const float ppE = fmaxf(pAir + 2.0f * bE + zE * qEa, 8000.0f);
+         mE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
+         const float kCyl = gammaAt(t) * p / m;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index c885b290..31c8f2fc 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1769,13 +1769,17 @@ module Engine
+         // once above, with no configure to follow it; while running a held switch leaves them as they were)
+         physicalCylinder();
+         exh.implied = builderImplied();
+-        // (G's line for X-051, the integrator's file, 27 Nov: each valve converges under its own side's model. The
+-        // intake's half waits for N1's spec.intake.valveSolve: vI keeps the passes until then)
++        // (G's lines for X-051 and X-060, the integrator's file: each valve converges under its own side's model, and the
++        // exhaust's backflow (exhaust.fm, faceK) reckons the converged valve's face by the same one expression. The exhaust
++        // model's own: a build that runs the builder's pipes under boost.model alone (builderImplied) keeps the passes and
++        // the clamp, as designed (X-051, 27 Nov). The intake's half waits for N1's spec.intake.valveSolve)
++        const int convE = modelUse[3] != 0 && spec.exhaust.valveSolve != 0 ? 1 : 0;
+         for (int i = 0; i < MAX_CYL; ++i)
+         {
+-            cyl[i].vE.conv = modelUse[3] != 0 && spec.exhaust.valveSolve != 0 ? 1 : 0;
++            cyl[i].vE.conv = convE;
+             cyl[i].vI.conv = 0;
+         }
++        exh.faceK = convE;
+     }
+ 
+     // Section k's model switch as the host wrote it: stopped, taken at once; running, a change held until the fade's
+@@ -1964,11 +1968,12 @@ module Engine
+         tel.engine.state = ecu.state;
+         tel.engine.speed = crank.rpm * 0.10471976f;
+         {
+-            // (G's lines for X-051, the integrator's file, 27 Nov: the exhaust valves' instruments, summed)
++            // (G's lines for X-051, the integrator's file, 27 Nov: the exhaust valves' instruments, summed over the
++            // engine's cylinders; each counts since its cylinder's last reset, Cylinder::reset)
+             float nc = 0.0f;
+             float nf = 0.0f;
+             float no = 0.0f;
+-            for (int i = 0; i < MAX_CYL; ++i)
++            for (int i = 0; i < lay.n; ++i)
+             {
+                 nc += cyl[i].vE.nChat;
+                 nf += cyl[i].vE.nFloor;
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 1ed0c19e..9593b4fa 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -665,7 +665,7 @@ module Valve
+     int wOn;            // 0: no root to start from (a closed valve, a reversal, a reset, the passes running)
+     float nChat;        // the instruments (tel.exhaust.valveChatter, valveFloored, valveRanOut): a returned flow (q g)
+     float lOut;         // reversing twice running by more than a quarter of its size and 0.15 m^3/s (the chatter's
+-    float lD;           // signature); a solve whose pipe pressure (the outside's + 2 b) fell under the 8000 Pa floor (the
++    float lD;           // signature); a solve whose pipe pressure at rest reached its floor (the passes' 8000 Pa clamp; the converged solve's 1000 Pa guard under its tail) (the
+     float nFloor;       // linear wave beyond its range: a root there is the clamp's, not the gas's); a converged solve
+     float nOut;         // that ran out of evaluations (to be 0)
+     float r;            // the ratio across it (downstream over upstream) at the last solve
+@@ -676,6 +676,21 @@ module Valve
+ 
+     // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it; its one atmosphere is
+     // stage 2's, item 15: the pipes' impedance still at one atmosphere, lint-air.allow)
++    // The pipe's pressure at the valve's face (Pa) for the linear wave's there, pl (X-060, form K): pl itself down to half
++    // the outside's; under it a tail, 0.5 pOut exp(2 (pl / pOut - 0.5)), matching pl and its slope at the knee and
++    // positive everywhere, in place of a clamp. The linear wave has no bottom: a reflected rarefaction can hand the valve
++    // a pressure under zero (to -38 kPa measured), and today's clamp at 8000 Pa held a flat spot there whose converged
++    // root moved from cycle to cycle (the flat-plane V8's top point: its settle floor missed in 36 of 153 nudges, 24
++    // with the tail; docs/handoffs/g-rarefaction-floor.md). The converged solve's only: the passes keep the clamp, and
++    // so does the two-stroke (cylinder2.fm). A guard at 1000 Pa stays for psi's sake (counted in nFloor; to be 0)
++    float faceP(float pl)
++    {
++        const float po = outside();
++        if (pl >= 0.5f * po)
++            return pl;
++        return fmaxf(0.5f * po * expf(2.0f * (pl / po - 0.5f)), 1000.0f);
++    }
++
+     float gkOf(float z)
+     {
+         const float gk = 0.59f * z / (1.4f * 101325.0f);             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
+@@ -810,7 +825,8 @@ module Valve
+     // running, 2.7 over the pull, against the passes' 3, and per call 38 ns against 50 (G's replay, 26 Nov).
+     float flowConv(float pc, float tc, float b, float z, float area, float tp, int ex)
+     {
+-        const float pq = fmaxf(outside() + 2.0f * b, 8000.0f);
++        const float pql = outside() + 2.0f * b;                      // the pipe's linear pressure at rest
++        const float pq = faceP(pql);
+         const float rc = ex != 0 ? 0.5457f : 0.5300f;
+         const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
+         const float gk = gkOf(z);
+@@ -834,7 +850,7 @@ module Valve
+             for (int it = 0; it < 24; ++it)
+             {
+                 const float gg = fminf(1.0f + gk * q, 1.6f);
+-                const float pp = pq + z * gg * q;
++                const float pp = faceP(pql + z * gg * q);
+                 const float F = q * pp - C * psiOf(pp / pc, ex);
+                 if (fabsf(F) < 1.0e-6f * C)
+                 {
+@@ -873,7 +889,7 @@ module Valve
+             if (done == 0)
+                 nOut += 1.0f;
+             const float gg = fminf(1.0f + gk * q, 1.6f);
+-            r = (pq + z * gg * q) / pc;
++            r = faceP(pql + z * gg * q) / pc;
+             g = gg;
+             wq = q;
+             ws = slope;
+@@ -895,7 +911,7 @@ module Valve
+         for (int it = 0; it < 24; ++it)
+         {
+             const float gg = fmaxf(1.0f - gk * qi, 0.5f);
+-            const float pp = fmaxf(pq - z * gg * qi, 1000.0f);
++            const float pp = faceP(pql - z * gg * qi);
+             const float G = qi - ci * psiOf(pc / pp, ex);
+             if (fabsf(G) < 1.0e-6f * fmaxf(hi, 1.0e-6f))
+             {
+@@ -934,7 +950,7 @@ module Valve
+         if (done == 0)
+             nOut += 1.0f;
+         const float gg = fmaxf(1.0f - gk * qi, 0.5f);
+-        r = pc / fmaxf(pq - z * gg * qi, 1000.0f);
++        r = pc / faceP(pql - z * gg * qi);
+         g = gg;
+         wq = -qi;
+         ws = slope;
+@@ -946,7 +962,7 @@ module Valve
+     // switch to conv starts cold); the instruments counted either way (they read the result, never change it)
+     float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
+     {
+-        if (area > 1.0e-9f && outside() + 2.0f * b < 8000.0f)
++        if (area > 1.0e-9f && (conv != 0 ? faceP(outside() + 2.0f * b) <= 1000.0f : outside() + 2.0f * b < 8000.0f))
+             nFloor += 1.0f;
+         float q = 0.0f;
+         if (conv != 0 && area > 1.0e-9f)
+diff --git a/sim/exhaust/exhaust.fm b/sim/exhaust/exhaust.fm
+index cdcfb198..a5e9a589 100644
+--- a/sim/exhaust/exhaust.fm
++++ b/sim/exhaust/exhaust.fm
+@@ -53,6 +53,7 @@ module Exhaust
+     // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+     // builds this part alone), reads as the reference's 101325
+     float pAmb;
++    int faceK;          // 1: the exhaust valves converge (X-051), their face's pressure the tail's (X-060, Valve::faceP); Engine sets it
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+     float rate;
+     Noise* noiseSrc;    // Engine's noise (the reference's one stream)
+@@ -1133,7 +1134,7 @@ module Exhaust
+         for (int i = 0; i < np; ++i)
+         {
+             if (qeLet[i] < 0.0f)
+-                backBlk += qeLet[i] * fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f) / rtBack / rate;
++                backBlk += qeLet[i] * (faceK != 0 ? b.vLaw.faceP(outside() + 2.0f * prim[i].near + prim[i].z * qe[i]) : fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f)) / rtBack / rate;
+             qSur[i] += (qe[i] - qeLet[i] * r - qSur[i]) * kSur;
+             qc[i] = qe[i] - qSur[i];
+             blkGiven += qc[i];
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index 59b213b2..437c8cb4 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -165,7 +165,7 @@ module ExhaustTel
+     float valveChatter [[ui::label("Valve chatter")]]
+         [[ui::help("The exhaust valves' flow reversing twice running by more than a quarter of itself and 0.15 m^3/s, counted since the start (X-051's signature: the fixed passes' flow jumping between the open and the choked form); 0 where the solve converges")]];
+     float valveFloored [[ui::label("Valve solves floored")]]
+-        [[ui::help("The exhaust valves' solves whose pipe pressure, the outside's plus twice the arriving wave, fell under the 8000 Pa floor, counted since the start: the linear wave beyond its range, the solve's root the clamp's")]];
++        [[ui::help("The exhaust valves' solves whose pipe pressure at rest reached its floor, counted since the start: the passes' 8000 Pa clamp under the outside's plus twice the arriving wave (the linear wave beyond its range); the converged solve's 1000 Pa guard under its tail (X-060), to be 0")]];
+     float valveRanOut [[ui::label("Valve solves unfinished")]]
+         [[ui::help("The exhaust valves' converged solves that ran out of evaluations, counted since the start; to be 0")]];
+     float portPressure [[ui::label("Port pressure")]] [[ui::quantity("pressure")]]
+diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
+index e7d9a79c..b9d1b7e3 100644
+--- a/tests/sim/exhaust/ValveTest.cpp
++++ b/tests/sim/exhaust/ValveTest.cpp
+@@ -4,6 +4,7 @@
+ #include "Rig.h"
+ #include "sim/Twin.h"
+ 
++#include "tee/Predict.h"
+ #include "tee/SimHost.h"
+ #include "tee/Telemetry.h"
+ #include "tee/Timeline.h"
+@@ -21,9 +22,16 @@ using namespace tee;
+ namespace
+ {
+     // The equation in double, solved by bisection to the bottom (the test's own reference root): out of the volume
+-    double rootOut(double pc, double tc, double b, double z, double area)
++    // The face law in double (X-060, form K): linear down to half the outside, the tail under it, the guard at 1000 Pa
++    double faceK(double p0, double pl)
+     {
+-        const double pq = std::fmax(101325.0 + 2.0 * b, 8000.0);
++        return pl >= 0.5 * p0 ? pl : std::fmax(0.5 * p0 * std::exp(2.0 * (pl / p0 - 0.5)), 1000.0);
++    }
++
++    double rootOut(double pc, double tc, double b, double z, double area, double p0 = 101325.0)
++    {
++        const double pql = p0 + 2.0 * b;
++        const double pq = faceK(p0, pql);
+         const double rc = 0.5457;
+         const double r0 = pq / pc;
+         const double kd = r0 < rc ? 0.9 : (r0 < rc + 0.15 ? 0.9 + 0.6666667 * (r0 - rc) : 1.0);
+@@ -42,7 +50,7 @@ namespace
+         };
+         auto F = [&](double q) {
+             const double g = std::fmin(1.0 + gk * q, 1.6);
+-            const double pp = pq + z * g * q;
++            const double pp = faceK(p0, pql + z * g * q);
+             return q * pp - C * psi(pp / pc);
+         };
+         double lo = 0.0, hi = C * psi(r0) / pq;
+@@ -102,6 +110,26 @@ namespace
+         return {r.at(k, 0), r.at(k, 1), r.at(k, 2)};
+     }
+ 
++    template <class Fn>
++    Fn* harnessFn(const char* name)
++    {
++        tee::Program& p = tee::test::exhaust::program();
++        std::string error;
++        auto fn = p.function<Fn>(name, error);
++        INFO(error);
++        REQUIRE(fn != nullptr);
++        return fn;
++    }
++
++    void* harnessData()
++    {
++        tee::Program& p = tee::test::exhaust::program();
++        const auto* module = p.fminus().module("XTest");
++        REQUIRE(module != nullptr);
++        static tee::Instance* inst = new tee::Instance(*module);
++        return inst->data();
++    }
++
+     Timeline scenarioFile(const char* name)
+     {
+         Timeline t;
+@@ -238,10 +266,11 @@ TEST_CASE("the valve's solve converges only under its model, and ends the turbo
+ TEST_CASE("with the exhaust model off the valve's switch is not heard, to the bit (X-051)", "[exhaust][valve]")
+ {
+     EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
+-    auto render = [&](double solve) {
++    auto render = [&](double solve, double pressure) {
+         EngineBuild b = tee::test::engineBuild(*p, "v8");
+         b.values["exhaust.model"] = {0.0};
+         b.values["exhaust.valveSolve"] = {solve};
++        b.values["env.pressure"] = {pressure};
+         p->reset();
+         applyBuild(*p, b);
+         p->reset(48000.0, true);
+@@ -258,13 +287,94 @@ TEST_CASE("with the exhaust model off the valve's switch is not heard, to the bi
+         }
+         return all;
+     };
+-    const std::vector<float> a = render(0.0);
+-    const std::vector<float> b = render(1.0);
+-    REQUIRE(a.size() == b.size());
+-    std::size_t differ = 0;
+-    for (std::size_t i = 0; i < a.size(); ++i)
+-        differ += a[i] != b[i] ? 1 : 0;
+-    CHECK(differ == 0);
++    for (const double pressure : {101325.0, 70000.0})   // (and under a stated 70 kPa: item 15)
++    {
++        const std::vector<float> a = render(0.0, pressure);
++        const std::vector<float> b = render(1.0, pressure);
++        REQUIRE(a.size() == b.size());
++        std::size_t differ = 0;
++        for (std::size_t i = 0; i < a.size(); ++i)
++            differ += a[i] != b[i] ? 1 : 0;
++        INFO(pressure);
++        CHECK(differ == 0);
++    }
++}
++
++TEST_CASE("the valve's face under the linear wave: its own down to half the outside, a C1 tail under it, never a floor (X-060)",
++          "[exhaust][sim]")
++{
++    // Valve::faceP at a stated 70 kPa and with nothing stated (101325): the linear pressure itself at and over the knee
++    // (half the outside), under it a tail matching its value and slope, rising with the linear pressure everywhere and
++    // over the 1000 Pa guard down to the deepest rarefaction measured (2 b = -1.375 of the outside)
++    auto* face = harnessFn<float(void*, float, float)>("XTest::valveFace");
++    for (const float pAmb : {70000.0f, 0.0f})
++    {
++        const float po = pAmb > 0.0f ? pAmb : 101325.0f;
++        const float knee = 0.5f * po;
++        CHECK(face(harnessData(), pAmb, knee) == knee);
++        CHECK(face(harnessData(), pAmb, 1.3f * po) == 1.3f * po);
++        const float d = 1.0e-3f * po;
++        const float below = face(harnessData(), pAmb, knee - d);
++        CHECK(std::fabs(below - (knee - d)) < 2.0e-5f * po);            // C1: the slope 1 at the knee
++        float last = 0.0f;
++        int falls = 0;
++        for (int k = 0; k <= 2000; ++k)
++        {
++            const float pl = po * (-0.375f + 1.875f * float(k) / 2000.0f);  // from 1 + 2 b / po = -0.375 to 1.5
++            const float f = face(harnessData(), pAmb, pl);
++            falls += f < last ? 1 : 0;
++            last = f;
++        }
++        CHECK(falls == 0);
++        CHECK(face(harnessData(), pAmb, -0.375f * po) > 1000.0f);           // the deepest measured: over the guard
++        CHECK(face(harnessData(), pAmb, -0.375f * po) < knee);
++    }
++}
++
++TEST_CASE("the valve's converged solve under a stated 70 kPa takes the outside's pipe pressure (item 15, X-051)",
++          "[exhaust][sim]")
++{
++    // The converged solve's pipe at rest is the outside's plus twice the arriving wave: under a stated 70 kPa its flow is
++    // the equation's root at 70 kPa (the test's double bisection), not at 101325, on the linear side and on the tail
++    auto* solve = harnessFn<float(void*, float, float, float, float, float, float, int)>("XTest::valveSolveAt");
++    for (const float b : {2000.0f, -20000.0f})   // 70 kPa + 2 b = 74 kPa (linear) and 30 kPa (under the knee: the tail)
++    {
++        const float q = solve(harnessData(), 70000.0f, 150000.0f, 1000.0f, b, 278903.0f, 1.0e-4f, 1);
++        const double at70 = rootOut(150000.0, 1000.0, b, 278903.0, 1.0e-4, 70000.0);
++        const double atSea = rootOut(150000.0, 1000.0, b, 278903.0, 1.0e-4, 101325.0);
++        std::printf("X-051 at 70 kPa, 2 b = %.0f: the solve %.6f m^3/s, the root %.6f (at 101325: %.6f)\n", 2.0 * b, q, at70,
++                    atSea);
++        CHECK(std::fabs(q - at70) < 5.0e-4 * at70);
++        CHECK(std::fabs(atSea - at70) > 0.05 * at70);   // (the case bites: the sea-level root is far from it)
++    }
++}
++
++TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (X-060)", "[exhaust][sim]")
++{
++    // X-060's point, the predictor's top (8700 rpm): under today's clamp its converged solves sat on the 8000 Pa floor
++    // some 470 times a point, and its settle floor missed in 36 of 153 nudges (16 of 51); with the face's tail, 0 floored
++    // (G, docs/handoffs/g-rarefaction-floor.md)
++    std::string error;
++    static const std::shared_ptr<Sim>* const kept =
++        new std::shared_ptr<Sim>(Sim::compile(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error));
++    INFO(error);
++    REQUIRE(*kept != nullptr);
++    Build build((*kept)->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "flat-plane-v8-45.json",
++                           BuildPart::Whole, warnings, error));
++    PredictOptions options;
++    options.points = options.coarse = 2;
++    options.fields = {"exhaust.valveFloored", "exhaust.valveChatter", "exhaust.valveRanOut"};
++    PredictCurve curve;
++    REQUIRE(predictCurve(*kept, build, options, curve, error));
++    const PredictPoint& p = curve.points.back();
++    REQUIRE(p.fields.size() == 3);
++    std::printf("X-060 the V8's top point %.0f rpm: floored %.0f, chatter %.0f, unfinished %.0f\n", p.speed * 30.0 / 3.14159265358979,
++                p.fields[0], p.fields[1], p.fields[2]);
++    CHECK(p.fields[0] == 0.0);
++    CHECK(p.fields[1] == 0.0);
++    CHECK(p.fields[2] == 0.0);
+ }
+ 
+ // The shipped boosted builds, as built (every model on, so both valves converged where their models say): no chatter,
+@@ -287,6 +397,7 @@ TEST_CASE("the shipped boosted builds read no valve chatter on a start, a pull a
+             INFO(name << " " << k);
+             CHECK(c.chatter == 0.0);
+             CHECK(c.ranOut == 0.0);
++            CHECK(c.floored == 0.0);   // (X-060: the converged solve's tail reaches no floor)
+         }
+     }
+ }
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index c8b4bf19..38cdb0b8 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -64,7 +64,8 @@ module XTest
+     // the cold one C Psi(r0) / pq. Under 0, the root lies above the top and the solve closes under it, counted finished
+     float valveTopF(float pc, float tc, float b, float z, float area, int ex, int warm)
+     {
+-        const float pq = fmaxf(vt.outside() + 2.0f * b, 8000.0f);
++        const float pql = vt.outside() + 2.0f * b;
++        const float pq = vt.faceP(pql);
+         const float rc = ex != 0 ? 0.5457f : 0.5300f;
+         const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
+         const float r0 = pq / pc;
+@@ -72,10 +73,28 @@ module XTest
+         const float C = kd * area * pc * sqrtf(287.0f * tc);
+         const float hi = warm != 0 ? C * psiMax / pq : C * vt.psiOf(r0, ex) / pq;
+         const float gg = fminf(1.0f + vt.gkOf(z) * hi, 1.6f);
+-        const float pp = pq + z * gg * hi;
++        const float pp = vt.faceP(pql + z * gg * hi);
+         return (hi * pp - C * vt.psiOf(pp / pc, ex)) / (C * psiMax);
+     }
+ 
++    // The valve's face pressure under a stated outside (X-060's tail; 0 hands it nothing, the guard's 101325)
++    float valveFace(float pAmb, float pl)
++    {
++        vt.pAmb = pAmb;
++        const float p = vt.faceP(pl);
++        vt.pAmb = 0.0f;
++        return p;
++    }
++
++    // valveSolve under a stated outside (item 15: the solve's pipe at rest is the outside's plus twice the wave)
++    float valveSolveAt(float pAmb, float pc, float tc, float b, float z, float area, int conv)
++    {
++        vt.pAmb = pAmb;
++        const float q = valveSolve(pc, tc, b, z, area, tc, 1, conv, 0.0f, 0.0f, 0);
++        vt.pAmb = 0.0f;
++        return q;
++    }
++
+     void init(float rateIn)
+     {
+         rate = rateIn;
+-- 
+2.43.0
+
