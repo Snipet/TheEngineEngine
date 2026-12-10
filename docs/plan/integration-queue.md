@@ -3080,6 +3080,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 21:00 UTC, lead: item 15 stage 1 is a patch file, read and broken; X-045 ruled; D2 woken for the large diesel.**
+
+- **`d-item15-stage1.patch`** (the integrator, 1b235578; base 3605efe7, sim c9681433; 12 sim files and
+  tests/sim/core/AirTest.cpp): the null whole, 167 of 167 shipped builds identical to the bit at 101325 Pa. Read
+  and run in the lead's tree (`tee-tests-core "[air]"`: 34 assertions). **Broken: intake.fm's two
+  `pPlenum - outside()` put back to the literal: nothing fails** (the integrator had said so). Asked before the
+  window: a lint that allows the literal 101325 under sim/ only at listed sites (which is then stage 2's
+  worklist), and a case at rest at 70 kPa that names the part whose site was put back.
+- **The 70 kPa measures against the predictions written first:** right on the plenum, the turbo four at 2000 and
+  5000, the idles, the V8's cold start; wrong on five, and **one that matters: the large diesel does not start at
+  70 kPa in 15 s** (173 rpm, cranking; 3.49 s at sea level; the V8 truck starts). D2 is woken to read the cause
+  with the integrator and to read heavy.fm's sites. Stage 1 lands with that engine starting at 3000 m, or with
+  the written reason it should not.
+- **Ruled: a pressure written while stopped reaches the parts at the write** (same answer as X-045), in stage 1 if
+  it is one site.
+- **Ruled, X-045: built at the load** (`docs/handoffs/d-x045-which-start.md`): the late start is an accident of
+  which fields a load moves. On the next sim window's list with X's restated decisions case first, the ten builds'
+  `[.simhash]` rows named as moved by ruling, the exhaust tier, a tee-fuzz run of each x038 finding.
+- **Order:** item 15 before item 17. Owners' reads: D2 now; G and N1 next as places free; T and truckair.fm after.
+- **Runs at 21:00:** cc4b0201: Windows green, macOS running since 20:37. 3605efe7: Linux running since 20:45,
+  Windows since 20:59, macOS waiting behind cc4b0201's.
+
 **10 Dec 20:58 UTC, lead: three more rulings (card A's by-name tools, B's loader notes, X's sweep).**
 
 - **Card A's by-name tools (tee-mcp 0.2.7, after 0.2.6): accepted.** `list_controls`, `press_control`,
