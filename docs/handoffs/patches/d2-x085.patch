@@ -1,4 +1,4 @@
-From f7b5a36e135e26685135613ade2b6dec3f633104 Mon Sep 17 00:00:00 2001
+From b9f290cf3a677c02192da1c589ff437af3326c40 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:37:03 +0000
 Subject: [PATCH] X-085, card D2: a diesel's light/no-light gate reads the end
@@ -25,7 +25,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
  4 files changed, 88 insertions(+), 2 deletions(-)
 
 diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
-index 4eab7819..5721df76 100644
+index 384a4870..24676832 100644
 --- a/scripts/lint-air.allow
 +++ b/scripts/lint-air.allow
 @@ -63,7 +63,7 @@ sim/boost/machine.fm	pOut = 101325.0f;
@@ -34,10 +34,10 @@ index 4eab7819..5721df76 100644
  
 -# References and calibrations: the reference combustion's load axis (pPlenum over 1 atm), the knock table's index, Wolfer's delay in atmospheres, the ECU model 1's load reference, the flame speed's p0 (Metghalchi and Keck); a diesel's start fuel as a mass, the outside against 1 atm (item 15 (c), kStart)
 +# References and calibrations: the reference combustion's load axis (pPlenum over 1 atm), the knock table's index, Wolfer's delay in atmospheres, the ECU model 1's load reference, the flame speed's p0 (Metghalchi and Keck); a diesel's start fuel as a mass, the outside against 1 atm (item 15 (c), kStart); X-085: the diesel's ignition gate's ratio of the outside to 1 atm (Wolfer's equal delay; exactly 0 at the default)
- sim/combustion/combustion.fm	float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
  sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
  sim/combustion/combustion.fm	const float adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
-@@ -80,6 +80,7 @@ sim/combustion/knock.fm	return octaneK * knockRead(kKnockPow, 512, p * (2.0f / 1
+ sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
+@@ -78,6 +78,7 @@ sim/combustion/knock.fm	return octaneK * knockRead(kKnockPow, 512, p * (2.0f / 1
  sim/ecu/ecu1.fm	const float loadRef = in->manifold / 101325.0f;          // the reference's formulas go by 1 atm
  sim/exhaust/slots.fm	const float sl = sl0 * expf(al * logf(tu / 298.0f)) * expf(be * logf(p / 101325.0f)) * fmaxf(1.0f - 2.1f * xb, 0.0f);
  sim/combustion/combustion.fm	const float kStart = 1.0f + (101325.0f / outside() - 1.0f) * expf(-ecu->sinceStart / 1.0f);
@@ -46,7 +46,7 @@ index 4eab7819..5721df76 100644
  # A calibration (D2 to confirm): a mechanical pump's full fuel, set at 101325 plus its boost
  sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
-index a4fbe43a..12f35467 100644
+index f65d3cdf..4fc13843 100644
 --- a/sim/combustion/combustion.fm
 +++ b/sim/combustion/combustion.fm
 @@ -47,6 +47,15 @@ const float kHalfBurn = 8.0f;
@@ -65,7 +65,7 @@ index a4fbe43a..12f35467 100644
  
  module Combustion
  {
-@@ -273,7 +282,19 @@ module Combustion
+@@ -275,7 +284,19 @@ module Combustion
          const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
          const float dTop = 0.44f * expf(-1.19f * logf(fmaxf(pTop, 1.0f))) * expf(4650.0f / fmaxf(tTop, 400.0f)) * 0.006f * fmaxf(rpm, 100.0f);
          const float late = delayRaw > soi ? (delayRaw - soi) * dTop / fmaxf(delayRaw, 0.001f) : 0.0f;
@@ -109,7 +109,7 @@ index 8635d550..d79e4519 100644
      }
  
 diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
-index 362ed5cb..652105ec 100644
+index b016084c..55f9a2af 100644
 --- a/tests/sim/core/AirTest.cpp
 +++ b/tests/sim/core/AirTest.cpp
 @@ -6,6 +6,7 @@
@@ -120,7 +120,7 @@ index 362ed5cb..652105ec 100644
  #include <cstdio>
  #include <cstdlib>
  #include <initializer_list>
-@@ -201,3 +202,62 @@ TEST_CASE("item 15: a stopped engine holds the stated air at rest, written while
+@@ -263,3 +264,62 @@ TEST_CASE("item 15: a stopped engine holds the stated air at rest, written while
      }
      // (the manifold's gauge, showMap, is worked out only while the engine runs: at rest it is not read here)
  }

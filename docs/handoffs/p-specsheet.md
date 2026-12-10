@@ -78,10 +78,11 @@ then this one (`git apply` each, in order). It touches only `specsheet/` and `te
 | 2. the runner and the headers | `intake.manifold_class` (carburettor, long-runner, modern, sports), `intake.switched`, or `intake.runner_mm`, `runner2_mm`, `runner_switch_rpm`; `plenum_l`; `throttle`; `exhaust.header_class` (log, tubular, tuned), `exhaust.sports` | a class's length, marked JUDGEMENT in its reason (the generator's `RUNNER`, `HEADER`); a switched runner at 0.65 of the long one, switched at 0.65 of the redline; a sports exhaust's converters and mufflers | the modern class 0.40 m, not 0.38 | `:156` (v6-35-na, four-cam-v8-50, economy-four-15) |
 | 3. boost | `boost.layout`, `scrolls`, `blow_off`, `variable_vanes`, `sequential_rpm`, `anti_lag`, `gate_spring_bar`, `intercooler`, `charger`, `charger_l`, `charger_bypass`, the wheels in mm, `taper_rpm_kpa` | the names; the gate's spring in Pa; the intercooler at 0.75 (JUDGEMENT); `boost.size` 1.0 (matched: the generator has no size class, so none is invented); the intercooler's flow and the charge's volume by the generator's formulas; the taper as `ecu.maps.boost` by speed and gear | the gate's spring bar x 1000 | `:151` (clamped, 13) and `:156` (12) |
 | 4. the diesel's governor | `governor.rated_rpm`, `fuel_boost_pa`, `torque_max_nm`, `full_load_rpm_mg` | the governor electronic; the rated speed; the limit and the redline at 1.06 x the rated speed; the ceiling; the full-load fuel curve padded to its 8 points | the limit at the rated speed | `:156` (all three diesels) |
+| 4b. a diesel with no curve | `governor.peak_torque_nm`, `plateau_rpm`, `rated_power_kw`, `power_band_rpm` (and `nm_per_mg`) | D2's class shape (`docs/handoffs/d2-x059-sources.md`): 0.75 and 0.88 of the peak at 700 and 800 rpm, the peak across the plateau, the power constant over the band; mg by the tractor's 8.34 N m a mg; ESTIMATED, so named. On the tractor's own figures it gives its curve within 2.5 % (the generator's plateau was trimmed by hand from 333 to 326 mg) | 0.70 at 700 rpm | `:295` (point 0) |
 | 5. springs, heads, a rotary's ports | `spring.rate_n_mm`, `spring.preload_n`; `head_class` (wedge, high, race, cnc) or `head_flow` [in, ex]; `rotary` (`cam_dial`, the four port timings in degrees) | a spring as stated, half again for a two-stage cam and floored at a road spring (25 kN/m, 150 N), the generator's rule (`SPRINGS` holds measured figures, so a sheet's own spring is the input); a head's flow by class (`PORTS`: N1's and N3's bench) or as stated; a rotary's ports as free valves | no half again for a two-stage cam; the wedge's intake at 1.20; the rotary's ports not free valves | `:156` (two-stage-cam-20, turbo-four-20-gdi); `:156` (5 values); `:160` (both rotaries: the choice answered unplaced) |
 
 **The acceptance is still exact:** 2328 placed values on the 31, each equal to the generator's (it was 1138). The
-tests have 9 cases and 5478 assertions, all passing, and `specsheet.sim` takes 7.4 s.
+tests have 11 cases and 5625 assertions, all passing, and `specsheet.sim` takes 7.4 s.
 
 **A rotary starts on a rotary.** Each rotary's sheet had started on a piston engine, because aspiration outweighed
 the layout, and the other rotary differs in aspiration. A rotary layout is now the first criterion, ahead of the fuel,
@@ -94,7 +95,33 @@ and it is tested.
   card's redline, as the generator does.
 
 **Not yet:**
-- D2's full-load shapes as the class rule for a diesel sheet without a curve (`docs/handoffs/d2-x059-sources.md`,
-  when written);
+- D2's marine and classic shapes (only the truck's is a rule so far);
 - a turbo size class.
 A sheet stating these is answered unplaced or estimated, never guessed.
+
+## B2's read against two bikes (docs/handoffs/b2-dec10.md, section 3): what the second patch takes, and what it leaves
+
+**Taken:**
+- **A rotary never starts a piston engine**, and a piston sheet never starts on a rotary. This was already the first
+  criterion of the choice.
+- **The layout is copied.** It is placed from the sheet (a 45-degree twin's uneven firing is the layout's, not a fit
+  field).
+- **The bike rows:**
+  - `vehicle: motorcycle` sets `car.kind` Motorcycle and `car.model` Vehicle;
+  - `primary_ratio`, `front_sprocket`, `rear_sprocket`;
+  - `rider_kg` sets `car.riderMass`. A motorcycle's kerb mass is the bike's alone, with no +75 kg, because the rider
+    has his own field;
+  - `tyre_rear` gives the driven radius. `tyre_front` is answered unplaced (no field);
+  - a stated final drive is answered unplaced on a bike: its final drive is its sprockets.
+  Tested ("a motorcycle's rows"). The break, a bike's kerb + 75 kg, fails `:314`.
+
+**Left, with why:**
+- **The cam's bounds for a sport four (262 deg, 10.5 mm out of a car class's reach), the coupled runner and inlet
+  closing, the predictor's 900 rpm grid at 14,000, crank or wheel power.** These are `fit_to_targets`' concerns
+  (part 2 of docs/plan/spec-to-build.md), not `apply_spec`'s. A bike sheet that states its cam gets it placed exactly;
+  the fit's class bounds need a bike class (B2's: inDur1mm 250 to 270, lift 9 to 11 mm, ITB 0.20 to 0.30 m) and a
+  joint two-field step. These are for the fit's design, with B2's numbers.
+- **A bike as a starting build.** The candidates are the caller's. Passing `content/builds/bike-*.json` beside the 31
+  lets a bike sheet start on a bike, and the vehicle kind should then weigh first, as the rotary does. That is not
+  done here, because no fixture exists for it yet.
+- **ITB, trumpets, airbox, 4-2-1:** no class in the generator, so none is invented.

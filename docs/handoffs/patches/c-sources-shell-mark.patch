@@ -1,4 +1,4 @@
-From ae99231775f5f3ec02dfa0213e0f16847cfe1c20 Mon Sep 17 00:00:00 2001
+From 494bde556c684a6140a03d5d62c0e910a9c4b578 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:17:21 +0000
 Subject: [PATCH] shell: a field's source is the file's: the clean mark carries

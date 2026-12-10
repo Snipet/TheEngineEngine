@@ -64,7 +64,8 @@ So it is not the push's pulsation, not the gate's own gain, not the loop's gains
   of the excess while the turbine inlet runs over 1.4 × the boost's absolute pressure.
 - **The truck at 1300 rpm**, measured 26 Nov:
   - vanes 0.52 at the 1.4 limit (365 against 264 kPa abs): 165 kPa, 2551 N m;
-  - vanes 1.0 (the fixed nozzle): 208 kPa, 2708 N m.
+  - the fixed nozzle (`boost.vanes` 0): 208 kPa, 2708 N m. Not the same as the vanes wide open: see the curve
+    below, where vanes held at 1.0 never spool from 800 rpm.
 - **Bisected:** the vane surge guard's removal (971a339e) on top of rule (b)'s stronger fixed nozzle (7e05b42d).
 
 **The target loop** (machine.fm:1306-1325) does not reach this. Its vanes are `1 − u`, its integral is held while the
@@ -85,3 +86,31 @@ back-pressure limit holds the vanes (`vanesHeld`, 1409), and every shipped varia
    the reversal today: 2.0 0.38, pickup 0.49, tractor 0.44 at the 1.4 limit. To be measured: whether the floor or the
    limit binds first.
 3. The null is unchanged (no variable vanes in model 0).
+
+## Item 11's curve, measured (10 Dec 22:51 UTC)
+
+The truck at 1300 rpm on the spring law, from 800 rpm, 15 s + 5 s, heat-settled. The vanes cannot be held from the
+harness (`--hold boost.mach.cmdVanes` has no effect: the ECU rewrites it each step). So the back-pressure limit, the
+law that sets them in this state, is moved instead. I predicted boost rising toward the fixed nozzle's 208 kPa as the
+vanes open to 1.
+
+| limit (× boost abs) | vanes | boost kPa | N m | turbine inlet kPa abs |
+|---|---|---|---|---|
+| 1.0 | 1.00 | 36.8 | 1559 | 138.9 |
+| 1.1 | 0.72 | 188.0 | 2720 | 318.2 |
+| 1.2 | 0.63 | 202.1 | 2690 | 363.1 |
+| 1.3 | 0.57 | 184.0 | 2641 | 369.7 |
+| 1.4 (today) | 0.52 | 162.9 | 2553 | 365.0 |
+
+- **Wrong in part.** The boost peaks near vanes 0.63 (202 kPa) and falls on both sides. Wide open (1.0) the engine
+  never spools from 800: a second, low state (37 kPa), so the vanes at 1.0 are not the fixed nozzle.
+- **The reversal is between 0.57 and 0.63:** shutting from 0.63 to 0.52 loses 39 kPa while the turbine's inlet
+  pressure barely changes (363 → 365 kPa abs).
+- **Torque peaks nearer 0.72** (2720 N m, over the fixed nozzle's 2708): the pumping across the turbine costs more
+  than the boost gains past it.
+- **For the design:** a floor at the reversal holds about vanes 0.63, 202 kPa (0.972 of the fixed nozzle's 208:
+  N2-38's 0.97 met, by a hair) and 2690 N m (0.993: its 0.95 met). Prediction 1 above is therefore "met at the
+  reversal, by a margin of 0.2 %". A floor on torque (work against pumping) would sit nearer 0.72 and pass both with
+  room, but needs the engine's pumping term, which the turbine's own law does not see. That is the choice for the
+  lead: the floor on the turbine's work (no new number, boost-optimal), or on the engine's torque (better, but the
+  machine would need the engine's pumping).

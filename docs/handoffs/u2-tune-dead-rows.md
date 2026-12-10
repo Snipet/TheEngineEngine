@@ -176,3 +176,70 @@ warning, for what is a statement of fact.
 
 **The CMake lines** (tests/ui/CMakeLists.txt, J2's): `build.tune` and `build.tunenightly` added to `TEE_BUILD_GROUPS`,
 the second labelled nightly. Asked of J2 through the lead.
+
+## 7. The second commit (10 Dec, the lead's rulings of 22:36, 22:46 and 22:49): `docs/handoffs/patches/u2-tunerows-maps.patch`
+
+**Maps' tables (question 1 of section 6, the lead's read, verified):** `Maps::read` (sim/ecu/maps.fm:131-136) gives the
+formula when `automatic || map->nx < 1 || map->ny < 1`: a table is read only once it has axes, which the bake writes.
+- **T1 (b)** gives each moved map four speeds and four loads in BOTH runs: the spark table and more now move the engine;
+  `kNotReached` fell from 222 to 203 (by the diesel rows below, to 185; by the telemetry now compared, Maps' anti-lag band and overrun retard move: 183).
+- **In the app (the lead's question iii):** TUNE's switch writes the switch alone (SwitchPort::setValue01); on a build
+  whose map was never baked (turbo-four's spark: nx 0, ny 0) the list said "table", the "FORMULA IN USE" note went, the
+  editor showed no cell, and the engine went on reading the formula. Nothing could be edited, so no edit was lost; but
+  the page said "table" of a formula. **Mended:** `tune::mapTableRead` (the switch off AND the axes); the list says
+  "formula: no table yet", the note "NO TABLE YET: the ECU reads its formula until BAKE makes the table." **T4**
+  (`build.tune.notable`): the rule false with no axes, the model agreeing (the table's every element moved: the engine
+  does not move), true with axes. Broken: the rule without the axes: T4 fails.
+- **Can the host make ONE map's table from its formula, touching nothing else?** Read (host/ and ui/, not changed):
+  `ctl.bakeMaps` (a counter, host/include/tee/SimHost.h:73) makes the simulator write every map's formula at its
+  breakpoints into the Scope (sim/ecu/ecu.fm:414-420), a read-out, not the build; TUNE's `copyBake` (TuneWorkspace.cpp)
+  then copies the SHOWN map alone into the document, its axes and values, and turns its switch off, in one gesture.
+  No other map and no other value is touched. **So yes:** TUNE asking for the bake when the switch goes off on a map
+  with no table is a third commit of its own (the bake is asynchronous: the switch would wait for it, as BAKE does).
+  Nothing is asked of C.
+
+**U4's findings in the first commit:**
+- **(a)** the narrow map frame's title said "NOT READ BY THE REFERENCE ECU" on every map, Wastegate duty (boost.duty)
+  included. Now only when the shown map's own path is not read (`tune::ecuRowRead`). Each row of the wide list says the
+  same of itself ("not read (reference ECU)").
+- **(b)** the list's feet (the reference ECU's line; "N more maps not in this build") sat at fixed places while the rows
+  ran down to the list's foot: on a short list they met. Now the feet are anchored at the foot and the rows stop above
+  them. **T5** (`build.tune.stage`): on a real Spec at 1600 x 700, 760, 820, 900, 1000 no text of TUNE's stage meets
+  another (the view tests' text-collision check, copied); in the narrow layout Wastegate duty's stage is the same under
+  either ECU, the spark map's is not. Broken: the title on every map (fails :608); the rows down to the foot (fails :584
+  at 700, 760, 820).
+- **Goldens:** `tune.large` and `tune.large.dpi1` move (TuneDemo's "1 more map not in this build" now at the list's foot);
+  made again in the patch. Before and after side by side: `out/ui/u2-tune/goldens/tune.large.before-after.png` (not
+  committed). The others do not move.
+
+**D2's diesel under Maps (the lead's ruling):** left out with their reason in a diesel's words ("A DIESEL: NO SPARK,
+KNOCK, LAMBDA OR OVERRUN CUT TO SET; ITS LIMITER CUTS FUEL, ONLY ITS SPEED."): the overrun block (ecu.fm:369-376), knock
+control and the spark and lambda maps (combustion.fm chargeDiesel reads none). Anti-lag stays shown (read; lit only with
+the housing over 750 K, machine.fm:1023: a state of the run), on `kNotReached`.
+
+**X's examination of T1 (a), its four mends** (docs/handoffs/x-examines-c-sources-u2-t1.md):
+1. A gate is never among the rows moved in the run it gates: the rows behind the gates are moved with every gate open;
+   the gates themselves (left out too) are moved in a run of their own.
+2. Both channels, every sample, are hashed.
+3. The telemetry a row could move without moving the sound in 4 s is compared bit for bit each block: the engine's
+   torque and speed, the boost, the lambda, the spark asked.
+4. A left-out row the script does not reach is proved by neither run: such rows are counted apart, each block with its
+   reader (`kReaders`), and the case's line says both counts: **"6 states, 332 rows left out: 85 proved by a run; 247
+   proved by the read of sim/ alone"**; the second may only fall (`kByReadMost`).
+**What T1 (a) cannot see, in X's words:** see X's page; in short: two left-out rows whose effects cancel to the bit; a row
+dead in these six states and live in another; and, before mend 4, a left-out row the script does not reach (X built it:
+Maps' launch block mislabelled "not read" under Maps passed). After the mends that mislabelling still passes the run (the
+launch button is out of the script's reach), and it is now COUNTED among the rows proved by the read alone, not by a run.
+
+## 8. The third commit (10 Dec, the lead's GO to build, 23:26): `docs/handoffs/patches/u2-tunebake.patch`, not pushed
+
+The formula switch on TUNE's stage, turned off on a map with no table (no axes), asks the bake for that map
+(`TuneWorkspace::bake`: the host's `bakeMaps`, then `copyBake` copies the shown map's formula in at its breakpoints and
+turns its switch off, one gesture) and writes nothing itself; with no bake to be had, nothing is written and the page
+says why. A map that has its table turns off as before. The knock limit and the wastegate are not the ECU's formula to
+bake: their switch is unchanged. **T6** `build.tune.bakeswitch`: on turbo-four under Maps, the spark map's switch pressed
+off with no table and no bake (the rig has none): stays on, the map unchanged; with its table: off. Broken: the switch
+written off whatever the table: T6 fails (:708). Not covered by a case: the bake's own path through the host (only the
+running application has `bakeMaps`). **Not changed:** the inspector's own page for a map (`switch …Auto "TABLE"
+"FORMULA"`, a generic switch row) still writes the switch alone; a row that asks the bake is the kit's (an action), named
+for the lead.

@@ -1,6 +1,7 @@
 # Item 15 stage 2: the two-stroke's piece (T; 10 Dec, 22:51 UTC by `date -u`)
 
-**The file:** docs/handoffs/patches/t-item15-stage2.patch, four commits, sha256 57391d82...
+**The file:** docs/handoffs/patches/t-item15-stage2.patch, five commits, sha256 a5274227... (refreshed 23:22 UTC by
+`date -u`: commit 5 adds N3's two lines, section 5).
 
 **Where it applies:** `git am` on 3605efe7 + the ten (d-item15-stage1.patch) + X-085 (d2-x085.patch) + **G's stage-2 duct.fm**.
 It does not compile without G's file: it writes `seg[i].pAmb`, which only G's change gives a Duct. Until G's file
@@ -64,9 +65,9 @@ the four commits.
 | engines/two-stroke-utility | 5afd25f9721ae888 |
 | combo/findings/x025-two-stroke-rotary-silent | 5f88a387fc404c8e |
 
-**`tee-tests-twostroke`, whole (nightly included):** 21 of 21 pass.
+**`tee-tests-twostroke`, whole (nightly included):** 22 of 22 pass (with commit 5).
 
-**`tee-tests-core "[air]"`:** 6 of 8 pass. Two fail, and both failures are the stand-in's, not this patch's:
+**`tee-tests-core "[air]"`:** 7 of 9 pass (with commit 5). Two fail, and both failures are the stand-in's, not this patch's:
 - "item 15: every pAmb in the program holds the stated air, the schema walked"
 - "item 15: a pressure written while running reaches every part within a block, no configure"
 
@@ -76,6 +77,30 @@ Every field they find at 0 is a four-stroke Duct that the stand-in gives a `pAmb
 
 **Checked** (22:54 UTC): the stand-in alone, without this patch, fails the same two cases on the same fields,
 plus `two.ch[].seg[]`, which this patch hands.
+
+## 5. N3's two lines (commit 5; the lead's 23:13)
+
+**Its null:** `[.simhash]` over all 167 shipped builds (parts too, by default the builds), before and after commit 5,
+is identical to the bit (101325 Pa, 20 C).
+
+**sim/intake/airbox.fm:58, the air box's density. N1's file: N1 reads this hunk.**
+- `rho = 1.204 x (pAir / 101325)`, 20 C as before. `pAir` is a new AirBox field, 0 meaning the reference (card E's
+  standalone AirBoxTest never hands it).
+- sim/intake/intake.fm hands `box.pAir = outside()` just before `box.setup`. That runs every 16 samples, so a pressure
+  written while running is taken at the next one.
+- The field is `pAir`, not `pAmb`, so the core's walk does not count it twice; the intake's own `pAmb` is walked already.
+- **Its case** (tests/sim/core/AirBoxAirTest.cpp, the superbike, whose box is on): the box's resistance for Q 2.2,
+  rho c sqrt(Le / (A V)) / 2.2, at the stated air, configured at 70 kPa and two blocks after 70 kPa is written while
+  running. Without the line it reads 1.4475 of it in both, and fails at :38 and :40.
+
+**sim/engine.fm:1232, a two-stroke's carburettor volume flow:** `two.mIn / (1.18 x (spec.env.pressure / 101325))`.
+- **Its case** ("item 15: a two-stroke's carburettors draw a volume at the stated air", the mx125, 70 kPa, half throttle):
+  12.34 l/s for 10.06 g/s. Without the line it reads 8.525 l/s and fails at AirTest.cpp:98.
+
+Both lines are densities at the reference times the outside's ratio, exactly 1 at 101325. They get two allow lines
+under one reason.
+
+**cylinder2.fm:263**, N3's third, is commit 1 (section 1).
 
 ## 3. The floor after 1 and 2
 

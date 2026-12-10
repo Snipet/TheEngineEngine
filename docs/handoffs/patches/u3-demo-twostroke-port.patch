@@ -1,0 +1,110 @@
+From 24d645468c6f2d233a78693279b2e99509b4698d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:09:22 +0000
+Subject: [PATCH] exhaust: the demo's two-stroke port is card T's measured turn
+ (U1's setTwoStrokePort); a build changed reads the Scope again
+
+On u1-demo-twostroke.patch:
+- EXHAUST's demo hook hands the demo exhaustTwoStrokePort (card T's 125 single,
+  stretched to the build's port timing), read in place of the demo's generic
+  trace while the build is a two-stroke.
+- The stage read the Scope only when its generation moved, so a build changed
+  to a two-stroke while the engine stood kept "no port pressure from the Scope
+  yet" until the next copy. It reads again when the build's revision moved.
+
+exhaust.demoport: in U1's demo with EXHAUST's and ENGINE's hooks, the ts-125
+build's portExhaust is the measured turn to the pascal (fails without the hook's
+line: 43 kPa off, the generic trace). Picture out/ui/exhaust.demoport.png, the
+port plot drawn. tee-view-tests all 175 of 175, tee-ui-tests all 74 of 74, on the
+item-15 commits, X-085, U3's two item-15 patches and U1's.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTSo5cKehJoa4H3k2A
+---
+ tests/ui/views/ExhaustTests.cpp       | 26 ++++++++++++++++++++++++++
+ ui/views/exhaust/ExhaustDemo.cpp      |  6 ++++++
+ ui/views/exhaust/ExhaustWorkspace.cpp |  5 ++++-
+ 3 files changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/ExhaustTests.cpp b/tests/ui/views/ExhaustTests.cpp
+index c129238b..ee445d26 100644
+--- a/tests/ui/views/ExhaustTests.cpp
++++ b/tests/ui/views/ExhaustTests.cpp
+@@ -433,6 +433,32 @@ namespace
+         return 0;
+     }
+ 
++    // In U1's demo with EXHAUST's hook (u1-demo-twostroke.patch's setTwoStrokePort): a two-stroke build's port over
++    // its turn is card T's measured one, stretched to the build's timing, and the port plot draws it. Fails without
++    // the hook's line (the demo's generic trace).
++    VIEW_TEST(testExhaustDemoPort, "exhaust.demoport")
++    {
++        // (its own hook, and ENGINE's for the demo document's engine.cycle and the two-stroke's fields)
++        StageRig hooked(tee::ui::makeExhaustWorkspace, 1100, 700, 1.0f, 4.6, tee::ui::DemoHooks::of({ "exhaust", "engine" }));
++        CHECK(ex::setExhaustDemoBuild(hooked.demo.doc, "ts-125"));
++        hooked.host->tick(3);
++        const ex::ExhaustBuild b = ex::resolveExhaust(hooked.demo.doc);
++        CHECK(b.ts.on);
++        std::vector<float> want(360), got(1080);
++        CHECK(ex::exhaustTwoStrokePort(b, want.data(), 360) == 360);
++        tee::ui::ScopeSource& sc = hooked.demo.engine;
++        const int h = sc.find("portExhaust");
++        CHECK(h >= 0);
++        const int n = h >= 0 ? sc.read(h, got.data(), 1080) : 0;
++        CHECK_MSG(n == 360, std::to_string(n));
++        float worst = 0.0f;
++        for (int i = 0; i < std::min(n, 360); ++i)
++            worst = std::max(worst, std::fabs(got[static_cast<std::size_t>(i)] - want[static_cast<std::size_t>(i)]));
++        CHECK_MSG(n == 360 && worst < 1.0f, "worst " + std::to_string(worst) + " Pa");
++        picture("exhaust.demoport", *hooked.host);
++        return 0;
++    }
++
+     // card G's ductMid: each pipe's trace bends through its middle's pressure; without it the trace runs straight
+     // between the ends, and the stage draws either way.
+     VIEW_TEST(testExhaustDuctMid, "exhaust.ductmid")
+diff --git a/ui/views/exhaust/ExhaustDemo.cpp b/ui/views/exhaust/ExhaustDemo.cpp
+index 5cadb1fc..0101993b 100644
+--- a/ui/views/exhaust/ExhaustDemo.cpp
++++ b/ui/views/exhaust/ExhaustDemo.cpp
+@@ -440,6 +440,12 @@ namespace tee::ui
+             x.engine->addScope("ductNear", ducts(1));
+             x.engine->addScope("ductFar", ducts(2));
+             x.engine->addScope("ductMid", ducts(3));
++            // a two-stroke's port over its turn: card T's measured 125 single, stretched to the build's port timing
++            // (read by the demo in place of its generic trace while the build is a two-stroke; U1's setTwoStrokePort)
++            x.engine->setTwoStrokePort([](const DemoEngine& e, float* out, int max) {
++                const exhaust::EngineFields doc(e, exhaust::hookInfos());
++                return exhaust::exhaustTwoStrokePort(exhaust::resolveExhaust(doc), out, max);
++            });
+         }
+         if (x.engine != nullptr)
+             for (const auto& [name, v0] : exhaust::exhaustLiveValues(3000.0, 0.5))
+diff --git a/ui/views/exhaust/ExhaustWorkspace.cpp b/ui/views/exhaust/ExhaustWorkspace.cpp
+index ee327115..489f7967 100644
+--- a/ui/views/exhaust/ExhaustWorkspace.cpp
++++ b/ui/views/exhaust/ExhaustWorkspace.cpp
+@@ -602,9 +602,11 @@ namespace tee::ui
+         void readScope()
+         {
+             ScopeSource& sc = ctx_.scope;
+-            if (scopeGen_ == sc.generation() && !history_.empty())
++            // (a new copy, or a build changed since the last read: a four-stroke's copy is no two-stroke's port)
++            if (scopeGen_ == sc.generation() && !history_.empty() && scopeDoc_ == seenDoc_)
+                 return;
+             scopeGen_ = sc.generation();
++            scopeDoc_ = seenDoc_;
+             float buf[256];
+             int n = 0;
+             double ambient = 0.0;
+@@ -1427,6 +1429,7 @@ namespace tee::ui
+         ExhaustBuild build_;
+         Geo geo_;
+         std::uint64_t seenDoc_ = 0;
++        std::uint64_t scopeDoc_ = 0;   // the build's revision at the last Scope read
+         Button* slowButton_ = nullptr;
+         Rect slowButtonRect_{};
+         bool slow_ = false;
+-- 
+2.43.0
+

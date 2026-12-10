@@ -6,6 +6,44 @@ the default nothing is promised to match today. sim/ref/ and boost.fm:353 keep t
 
 **This is a patch file for the next sim window. Nothing under sim/ is pushed.**
 
+**REBUILT 10 Dec, 23:1x UTC: ELEVEN commits on `main` 0a62a51e (the lead's ruling of 22:55).** This supersedes the
+ten-commit figures below (sha256 00ec13bc..., tree 779c2716 on 3605efe7), which stay for the record.
+- `docs/handoffs/patches/d-item15-stage1.patch`: eleven commits, 1751 lines, sha256
+  7f3eeb7410dc6c383d6bcec7d4ccc7fefa2f3acb27a4d8be29c3fcbdff5e2661. `git am` on 0a62a51e gives the tree
+  **6cf550e543c1ac6f37870a98d9b091bcc4efd5f0**.
+- 0a62a51e's sim/ is 3605efe7's: `git diff 3605efe7 0a62a51e -- sim` is empty. The first ten replay onto it unchanged
+  (cherry-picked, no conflict). Lint is ok (582 sources).
+- **Commit 11 (sim/combustion/combustion.fm, scripts/lint-air.allow, tests/sim/core/AirTest.cpp):** the reference walls'
+  share reads the load over the outside.
+  - The `q` line and the `share` line (walls == 0) read `pPlenum / outside()`.
+  - Their two lint-air.allow lines leave.
+  - The spark, knock, mapB and burn-length reads stay absolute.
+  - The [air] case "wide open in a thinner air is full load to the reference walls" runs default on the dyno at 3000 rpm,
+    wide open, at 101325 and 80000 Pa, with wallHeat off and with Woschni:
+    - **with the line:** IMEP per unit of trapped charge 0.9855; brake ratio 0.7475 (374.9 against 501.6 N m), against
+      Woschni's 0.7513. Green.
+    - **the break (the line put back to 101325):** 0.9357 and 0.6994. Two checks fail, as B2's balance read 0.938.
+  - The [air] tier on the eleven: 7 cases, 2425 assertions, all passed.
+  - **The predictions (written 23:07, before any run):**
+    - the cruiser's ratio would go from 0.678 (B2's) to 0.72-0.74;
+    - default would land within 0.02 of its Woschni twin.
+  - **Measured, both held:**
+    - default 0.7475 against Woschni's 0.7513 (above);
+    - **bike-cruiser** at its torque peak (tee-dyno `--steps 299.3`, 2859 rpm, frozen copies of the ten and the eleven,
+      `spec.env.pressure` in a copy of the build): 147.53 N m at 101325 on both, the same to the last digit; at 80 kPa,
+      103.49 N m on the ten (0.7015) and **109.01 N m on the eleven (0.7389)**.
+    - B2's 0.678 was a Tmax ratio over a sweep. This is one speed, so 0.7015 is the same build's figure on this measure.
+      B2's Woschni figure for the cruiser is 0.743.
+  - **The null of commit 11 at 101325:** `[.simhash]` with `TEE_SIMHASH_PARTS=1`, all 306 builds, the ten against the
+    eleven, frozen copies, one binary; finished 23:16 UTC.
+    - **0 of 306 differ** in sound or speed. Both runs passed (86905 assertions each).
+    - The prediction (0 moved, written 23:07) held.
+- **d2-x085.patch, rebased by D2 onto the eleven (23:20 UTC), sha256 e48796f8d35d96d92eba1e87f39cd8d01d0d8cbb2d93297ac321f9179c674193.**
+  - `git am` after the eleven on 0a62a51e gives the tree a8a64c0a5ae76eaeaafb70d0d3a73d63d2401d4d, lint ok (checked
+    23:21).
+  - That is the same tree my refreshed copy gave. My copy (d2-x085-after-stage1.patch) is withdrawn, so D2's file is the
+    one.
+
 - **ONE FILE, in landing order (the lead's list of 21:29, and a tenth commit asked at 21:57):**
   `docs/handoffs/patches/d-item15-stage1.patch`. Ten commits (git format-patch), 1608 lines, sha256
   00ec13bc84e22824ed44215dd12db42f7768a4a7f41f7ade0089c4fd92b7bb6b. It carries D2's refreshed (c)
@@ -245,6 +283,23 @@ The lead's break put intake.fm's two `pPlenum - outside()` back to `pPlenum - 10
   - the references and calibrations: the reference combustion's load axis, the knock index, Wolfer's atmospheres,
     ecu1.fm:195, the flame speed's p0 (15);
   - heavy.fm:209, the pump (1).
+  - (Commit 11 takes 2 lines out of "the references and calibrations": the walls' share reads the outside.)
+
+**Stage 2's list, added 10 Dec (the lead's messages of 22:37 and 22:55).** These sites hold a density, not the literal,
+so lint rule 12 can't see them:
+- airbox.fm:58: the box's neck at rho 1.204 (N3's check, n3-item15-check.md section 3).
+- engine.fm:1232: a two-stroke's throttle volume flow, as mass / 1.18 (N3's check).
+- cylinder2.fm:263: `lastCap`'s 1.18 kg/m^3 (T's read, t-item15-read.md; T is building it).
+- The ExpansionChamber's build and retune, to take the pressure (T's read).
+- **G's stage 2** (patches/g-item15-stage2.patch; g-item15-read.md):
+  - **lint-air.allow, my commit, landing with G's code** (G's brief keeps G out of scripts/; G tried the wording on the
+    stage-2 tree and lint-air passes):
+    - 2 lines in: the new duct.fm `xf` line, replacing the old one's entry, and duct.fm's guard written twice
+      (Valve's and Duct's).
+    - 6 lines out, now stale: duct.fm's nu, z, rho and gk lines, and slots.fm's `kap = lossKap(...)` line.
+  - **The deviation, for the lead's ruling:** the pipes' z, rho and nu are taken only at configure. Commit 10 promises
+    a running write reaches every part within two blocks. The choice is to rule the exception, or move those terms to
+    the 16-sample step (not built, not measured).
 - A new occurrence fails by file and line.
 - **On the lead's break:** `lint: sim/intake/intake.fm:270: the literal 101325 where the outside's pressure is meant
   ...` and the same at `:342`. It failed. Restored, `lint: ok`.

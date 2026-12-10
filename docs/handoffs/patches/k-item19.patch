@@ -1,7 +1,7 @@
 From 1458f00ad3c041382b72057742c32df53a70fb0f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 12:55:27 +0000
-Subject: [PATCH 1/3] sim: ecu: a stated governor caps the redline at its high
+Subject: [PATCH 1/4] sim: ecu: a stated governor caps the redline at its high
  idle (X-057, item 19)
 
 redlineFor floored every reference ECU's redline at the idle + 1500 and took
@@ -62,7 +62,7 @@ index 6668e9d8..64a73358 100644
 From 9be8935eab3442ead51b9706ae7ad85f3f5991e6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 13:05:56 +0000
-Subject: [PATCH 2/3] sim: ecu: item 19's cap gated on a diesel's governor (the
+Subject: [PATCH 2/4] sim: ecu: item 19's cap gated on a diesel's governor (the
  integrator's review); held for the next window with X-059
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -115,7 +115,7 @@ index 64a73358..9e0707cf 100644
 From f224608e2ae7f6af15f0a42a810de6bec6b5e99e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:31:28 +0000
-Subject: [PATCH 3/3] tests/core: X-057's case passes with item 19's cap, and
+Subject: [PATCH 3/4] tests/core: X-057's case passes with item 19's cap, and
  its null: a governed diesel under its high idle keeps its redline
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -176,6 +176,400 @@ index 967e9d1f..6eba8d41 100644
 +        CHECK(b.field("ecu.redRpm") < hi);
 +    }
  }
+-- 
+2.43.0
+
+
+From 1c42790d73cdbc1ef95f2a03c45e9055e4a9217b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:20:10 +0000
+Subject: [PATCH 4/4] sim: item 19's mend (B): the cap moves the limiter, the
+ shift points and what is shown, nothing else
+
+The ECU keeps the redline before a governor's cap (ecu.redRef; an uncapped build's is its redRpm, bit for bit).
+Built to D's list (docs/handoffs/d-redrpm-readers.md), as the lead ruled it (10 Dec 22:37 and 22:46; N2's X-059 read).
+FOLLOW redRef, the hardware's scales and sizes:
+- engine.fm: the reference boost's flow scale (mRef, which the voices' reads take) and its speed share on the same
+  call; the prime path's voices flow scale; the boost machine's design speed and sizing (designSpeed, applyMachine);
+  heavy.fm's rated-speed fallback through hd.control16 (else circular under the cap); the valvetrain's and the load
+  curve's scales;
+- combustion.fm: a diesel's start of injection and burn duration;
+- the gearing: car.fm's model 0 configure and vehicle.fm's autoGearing take a separate gearing redline (drive16's
+  redGear, the vehicle's gearW). tests/sim/vehicle/rig.fm passes it.
+STAY on the capped redline: the shift points and the launch, the panel, telemetry, the keys, the guard, the
+diesel's fuel droop (a limiter).
+Cases: the three capped diesels at 1200 rpm, full pedal, 2 s settled, equal to before item 19 (dyno and manifold);
+the marine V12's final drive (car.model 0 gears itself from the redline) equal to before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ sim/combustion/combustion.fm |  4 +--
+ sim/ecu/ecu.fm               |  9 ++++++-
+ sim/engine.fm                | 24 +++++++++---------
+ sim/vehicle/car.fm           | 15 ++++++-----
+ sim/vehicle/vehicle.fm       | 23 ++++++++++-------
+ tests/sim/core/GearsTest.cpp | 49 ++++++++++++++++++++++++++++++++++++
+ tests/sim/vehicle/rig.fm     |  4 +--
+ 7 files changed, 96 insertions(+), 32 deletions(-)
+
+diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
+index a4fbe43a..8fd07515 100644
+--- a/sim/combustion/combustion.fm
++++ b/sim/combustion/combustion.fm
+@@ -252,7 +252,7 @@ module Combustion
+         // (TIMING injects earlier; a cold chamber's walls take more of the squeeze's heat, its charge some 4 % cooler
+         // at the top, and cranking's slow squeeze loses more still (and blows by), some 20 %; its glow plugs heat it
+         // while it cranks, and for a minute and a half after a cold start)
+-        const float soi = 4.0f + 14.0f * fminf(rpm / ecu->redRpm, 1.2f) + 3.0f * lever + timing + (f1 ? diesel.soiAdd : 0.0f);
++        const float soi = 4.0f + 14.0f * fminf(rpm / ecu->redRef, 1.2f) + 3.0f * lever + timing + (f1 ? diesel.soiAdd : 0.0f);
+         const float lr = logf(fmaxf(cy->v / cy->volumeAt(lay->cyc - soi), 1.0f));
+         const float cold = 1.0f - heat->warmS;
+         const float nSq = 0.35f - 0.015f * cold - (ecu->state == 1 ? 0.08f : 0.0f);
+@@ -296,7 +296,7 @@ module Combustion
+         cy->beta = fminf(fmaxf(1.0f - 0.926f * expf(0.37f * logf(fmaxf(phi, 0.01f)) - 0.26f * logf(fmaxf(tau, 0.05f))), 0.05f), 0.9f);
+         if (f1)
+             cy->beta = diesel.premixed(cy->beta);
+-        cy->burnDur = 4.5f + 2.5f * fminf(rpm / ecu->redRpm, 1.0f);
++        cy->burnDur = 4.5f + 2.5f * fminf(rpm / ecu->redRef, 1.0f);
+         cy->knock = 0.0f;
+         cy->dur2 = (35.0f + 30.0f * lever) * (1.0f + 0.08f * rough * nz->gauss()) * burnK;
+         if (f1)
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 9e0707cf..0afc1267 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -33,6 +33,9 @@ module Ecu
+     float sinceStart;   // seconds since it started (0 while it cranks): a diesel's start fuel tapers off
+     float idleRpm;      // the idle and the redline this engine has: the layout's, moved by the dials
+     float redRpm;
++    float redRef;       // the redline before a governor's cap (item 19's mend (B)): what sizes or scales the hardware reads
++                        // this (the boost's, the voices', the pump's timing, the gearing: D's list, d-redrpm-readers.md),
++                        // so the cap moves the limiter, the shift points and what is shown, nothing else
+     int state;          // 0 stopped, 1 cranking, 2 running, 3 the key off: running down
+     float throttle;     // the throttle plate, 0 to 1
+     float pedal;
+@@ -129,7 +132,10 @@ module Ecu
+     // can turn, as heavy.fm computes it: it never raises it, and the floor does not hold the cap up (item 19, the lead's
+     // ruling of 27 Nov: "a stated redline is a speed the engine reaches". The idle + 1500 put three governed diesels'
+     // redlines 120 to 470 rpm past their governors, a band and lights the engine never saw). One rule for every reader:
+-    // the engine's configure (the car's gearing and launch take it there), sense, and model 1's control
++    // the engine's configure (the car's gearing and launch take it there), sense, and model 1's control. It also keeps
++    // the redline before the cap in redRef (mend (B), the lead's rulings of 10 Dec 22:37 and 22:46): the hardware's
++    // scales and sizes read that, so the cap moves no boost, voice, timing or gearing; an uncapped build's redRef is its
++    // redRpm
+     float redlineFor(float base)
+     {
+         const float red = model1() && spec->limiter.speed > 0.0f ? fmaxf(spec->limiter.speed * 9.5492966f, idleRpm + 200.0f)
+@@ -141,6 +147,7 @@ module Ecu
+         const float high = !governed ? 0.0f
+                            : (spec->highIdle > 0.0f ? spec->highIdle
+                               : (spec->ratedSpeed > 0.0f ? spec->ratedSpeed * (1.0f + fmaxf(spec->droop, 0.005f)) : 0.0f));
++        redRef = red;
+         return high > 0.0f ? fminf(red, high * 9.5492966f) : red;
+     }
+ 
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 8f610473..2fe615f9 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -549,9 +549,9 @@ module Engine
+         mechanicsSetup();
+         // (card F: boost.model 1's machine sized to this engine, at rest, on its four-stroke-equivalent displacement: a
+         // rotary's faces fire once a shaft turn and a two-stroke's cylinders once a turn, twice vTotal; nothing in model 0)
+-        boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRpm) : -1.0f);   // (N2: a governed diesel's rated speed; -1 spark ignition)
++        boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);   // (N2: a governed diesel's rated speed; -1 spark ignition)
+         boost.peakSpeed(&spec.ecu, spec.engine.compression);   // (N2, (b): the torque peak the compressor is sized from)
+-        boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, spec.env.pressure, heat.tAmb);
++        boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRef, spec.env.pressure, heat.tAmb);
+         ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
+         // (card T: a two-stroke, on a custom engine's geometry and mechanics: its cylinders and pipes at rest where the
+         // crank stands; the four-stroke's cylinders, valves and pipes above stay configured, unused)
+@@ -982,7 +982,7 @@ module Engine
+         car.traction(spec.ecu.model != 0 && spec.ecu.traction.on, spec.ecu.traction.slip, spec.ecu.model != 0 && spec.ecu.launch.on, spec.ecu.launch.speed);   // (card I: a launch)
+         if (set.drive != 0)
+             ped = car.drive16(set.drive, d16, mech.jBase * expf(1.6094379f * (set.inertia - 0.5f)), peakTorque(), gearTq, set.mass,
+-                              ecu.redRpm, lay.bike, set.clutch, set.brake, set.lever, set.buttons, set.gas, crank.rpm, ecu.idleRpm, ecu.rpmAvg);
++                              ecu.redRpm, ecu.redRef, lay.bike, set.clutch, set.brake, set.lever, set.buttons, set.gas, crank.rpm, ecu.idleRpm, ecu.rpmAvg);
+         else
+             car.lastDrive = 0;
+         ecu.fillShare = intk.itbs != 0 ? 0.0f : intk.vPlenum / fmaxf(vTotal, 1.0e-5f);   // (N1, for card H: the idle spark's look-ahead)
+@@ -990,7 +990,7 @@ module Engine
+                         set.clutch, crank.omega, intk.pPlenum, set.drive != 0 ? fabsf(car.v) : 0.0f, exh.gasTemperature(0)))
+             crank.omega = 0.0f;
+         // card D2: a diesel's governor and brakes (nothing at the defaults: hd.on 0, the lever the reference's)
+-        hd.control16(d16, fuelUse, ecu.state, ecu.throttle, crank.omega, ecu.idleRpm, ecu.redRpm, ecu.sinceStart,
++        hd.control16(d16, fuelUse, ecu.state, ecu.throttle, crank.omega, ecu.idleRpm, ecu.redRef, ecu.sinceStart,
+                      set.drive != 0 ? set.clutch : 0.0f, exh.mdot, exh.tPort, boost.boost, vTotal, lay.n, bore, heat.tAmb, ctl.buttons,
+                      tqBrake);
+         hd.feed(&comb.diesel);
+@@ -1014,9 +1014,9 @@ module Engine
+         // (the reference turbo's flow scale: a four-stroke's air, vTotal rpm / 120, for every engine; for a rotary, whose
+         // faces fire once a shaft turn, it is half its flow. Known and kept: model 0 is the reference to the bit; boost.model
+         // 1 is matched on the four-stroke-equivalent displacement, below)
+-        const float mRef = 1.2f * vTotal * ecu.redRpm / 120.0f * 0.9f;
++        const float mRef = 1.2f * vTotal * ecu.redRef / 120.0f * 0.9f;   // (the redline before a governor's cap: item 19's mend (B))
+         boost.control(aspUse, boost.smTb, exh.mdot * exh.tPort / 1100.0f / fmaxf(mRef, 1.0e-6f), fuelUse != 0 ? 1.0f : ecu.throttle, ecu.throttle,
+-                   set.bov, crank.rpm / ecu.redRpm, crank.rpm * 0.016666667f, boost.smTs, d16);
++                   set.bov, crank.rpm / ecu.redRef, crank.rpm * 0.016666667f, boost.smTs, d16);
+         if (spec.boost.model != 0)
+         {
+             // (card F: its machine's air at the throttle, toward the ECU's target; card H's)
+@@ -1085,7 +1085,7 @@ module Engine
+         {
+             vt.oil(heat.oilPressure(), heat.oilTemperature());
+             vt.tCool = heat.tCool;   // (N1, for card E: the cam stage's gate reads the coolant, as an ECU does)
+-            vt.control16(d16, crank.omega, ecu.redRpm * 0.10471976f, ecu.throttle, crank.theta, &lay.fire[0], ecu.camTarget(0),
++            vt.control16(d16, crank.omega, ecu.redRef * 0.10471976f, ecu.throttle, crank.theta, &lay.fire[0], ecu.camTarget(0),
+                          ecu.camTarget(1), ecu.liftCommand());
+         }
+         if (spec.ecu.model != 0 && set.drive != 0)
+@@ -1230,7 +1230,7 @@ module Engine
+         if (ctl.scopeOn != 0)
+             scopeTwo();
+         intk.qThr = two.mIn / 1.18f;
+-        mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRpm, heat.tAmb, ecu.starterOn,
++        mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRef, heat.tAmb, ecu.starterOn,
+                      two.vd);
+         const float tf = fric.torque(&spec.engine, crank.omega, fmaxf(two.peak, 3.0e6f), oilK);
+         heat.fricJ += tf * crank.omega * dt;
+@@ -1462,7 +1462,7 @@ module Engine
+         // (the throttle's volume flow taken at the pressure the intake took it at: the box's, with its depression, behind
+         // intake.model 1's single throttle)
+         airThrottle += (double)(intk.qThr * (spec.intake.model != 0 && intk.itbs == 0 && intk.fedByMachine == 0 ? intk.pBox + intk.box.p : intk.pBox) / (287.0f * intk.tAir) * dt);
+-        mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRpm, heat.tAmb, ecu.starterOn,
++        mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRef, heat.tAmb, ecu.starterOn,
+                      cyl[0].vd);
+         // (a custom engine's friction by part: core/friction.fm, on the last cycle's peak pressure)
+         const float tf = physicalFriction() ? fric.torque(&spec.engine, crank.omega, fmaxf(work.peakMax, 3.0e6f), oilK) : mech.tf;
+@@ -1547,7 +1547,7 @@ module Engine
+                     // the voices alone (prime): their inputs read from the resting engine every 16 samples of their
+                     // own, their sounds at no flow and no speed; the engine's ticks, Heat, the ECU and the stores rest
+                     if (primeTick == 0)
+-                        voicesInputs(16.0f * dt, 1.2f * vTotal * ecu.redRpm / 120.0f * 0.9f);
++                        voicesInputs(16.0f * dt, 1.2f * vTotal * ecu.redRef / 120.0f * 0.9f);
+                     primeTick = primeTick == 15 ? 0 : primeTick + 1;
+                     ex.tick(0.0f, 0.0f, 0.0f, 0.0f, spec.intake.model, 0.0f, 0.0f);
+                     ex.tickStarter(0.0f, 0.0f);
+@@ -1718,9 +1718,9 @@ module Engine
+             s->turbo = spec.boost.level;
+             s->tsize = spec.boost.size;
+             s->bov = spec.boost.blowOff;
+-            boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRpm) : -1.0f);   // (N2: a governed diesel's rated speed; -1 spark ignition)
++            boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);   // (N2: a governed diesel's rated speed; -1 spark ignition)
+             boost.peakSpeed(&spec.ecu, spec.engine.compression);   // (N2, (b): the torque peak the compressor is sized from)
+-            boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, spec.env.pressure, heat.tAmb);
++            boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRef, spec.env.pressure, heat.tAmb);
+             ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
+         }
+         if (moved(4, spec.exhaust.rev))
+diff --git a/sim/vehicle/car.fm b/sim/vehicle/car.fm
+index 8efb7da0..5d94f3e3 100644
+--- a/sim/vehicle/car.fm
++++ b/sim/vehicle/car.fm
+@@ -192,7 +192,8 @@ module Car
+         return r[k] * finalDrive;
+     }
+ 
+-    void configure(float jEngine, float peak, float gearTq, float kg, float redRpm, float bike, int truckIn)
++    void configure(float jEngine, float peak, float gearTq, float kg, float redRpm, float bike, int truckIn)   // (redRpm: the
++                                        // gearing's, before a governor's cap: item 19's mend (B))
+     {
+         jE = jEngine;
+         cap = 1.35f * peak;
+@@ -408,11 +409,11 @@ module Car
+ 
+     // Every 16 samples with model 1: the Spec, the engine, the controls into m1; m1's state out to what Engine and the ECU
+     // read; its telemetry into tel.car. Returns the throttle the pedal asks, with a downshift's blip.
+-    float vehicle16(float d16, float jEngine, float peak, float redRpm, float clutch, float brake, int lever, int buttons,
++    float vehicle16(float d16, float jEngine, float peak, float redRpm, float redGear, float clutch, float brake, int lever, int buttons,
+                     float gas, float idleRpm, float rpmAvg)
+     {
+         takeSpec();
+-        m1.configure(jEngine, peak, idleRpm * 0.10471976f, redRpm * 0.10471976f);
++        m1.configure(jEngine, peak, idleRpm * 0.10471976f, redRpm * 0.10471976f, redGear * 0.10471976f);
+         m1.control(d16, gas, clutch, brake, cc->handbrake, lever, cc->shiftUp, cc->shiftDown, cc->buttons, cc->mode,
+                    cc->dynoSpeed, cc->dynoRate, cc->strip);
+         lastButtons = buttons;      // (Engine's paddle pulses wait to be seen; m1 counts ctl's counters itself)
+@@ -710,7 +711,9 @@ module Car
+     // Every 16 samples, driven: the car for the engine (its inertia, its torque, the torque its gears are chosen for), the
+     // mass, the pedals, the shifter and the paddles (buttons: bit 16 the right, 32 the left). Returns the throttle the
+     // pedal asks (with a blip through a paddle's downshift).
+-    float drive16(int drive, float d16, float jEngine, float peak, float gearTorque, float kg, float redRpm, float bike,
++    // redRpm: the redline the engine reaches (the shift points, the launch); redGear: the one the gearing is sized for,
++    // before a governor's cap (item 19's mend (B): the cap moves the shift points, not the gearing)
++    float drive16(int drive, float d16, float jEngine, float peak, float gearTorque, float kg, float redRpm, float redGear, float bike,
+                   float clutch, float brake, int lever, int buttons, float gas, float rpm, float idleRpm, float rpmAvg)
+     {
+         const int want = cs->model == 1 ? 1 : 0;
+@@ -736,9 +739,9 @@ module Car
+         if (model == 1 && bikeOn != 0)
+             return bike16(d16, jEngine, peak, redRpm, clutch, brake, buttons, gas, idleRpm, rpmAvg);
+         if (model == 1)
+-            return vehicle16(d16, jEngine, peak, redRpm, clutch, brake, lever, buttons, gas, idleRpm, rpmAvg);
++            return vehicle16(d16, jEngine, peak, redRpm, redGear, clutch, brake, lever, buttons, gas, idleRpm, rpmAvg);
+         followLever(drive, lever);
+-        configure(jEngine, peak, gearTorque, kg, redRpm, bike, drive == 2 ? 1 : 0);
++        configure(jEngine, peak, gearTorque, kg, redGear, bike, drive == 2 ? 1 : 0);
+         pedals(clutch, brake, kPedal);
+         // the paddles shift in turn while the shifter stands in neutral: the right one up, the left one down, through
+         // R, N, 1 to 6, a truck's to 18 (into reverse only at a crawl, and never down into a gear the speed would take
+diff --git a/sim/vehicle/vehicle.fm b/sim/vehicle/vehicle.fm
+index e707d988..d1618134 100644
+--- a/sim/vehicle/vehicle.fm
++++ b/sim/vehicle/vehicle.fm
+@@ -35,8 +35,10 @@
+ //
+ //   v.setup(rate)                       in init: the filters, the state at rest
+ //   v.apply()                           when v.spec or v.env changed: the derived numbers, the gearing
+-//   v.configure(jE, peakTq, idleW, redW) the engine's inertia, about its peak torque, its idle and redline (rad/s):
+-//                                       when they change (the gearing follows them while autoGearing is on)
++//   v.configure(jE, peakTq, idleW, redW, gearW) the engine's inertia, about its peak torque, its idle and redline
++//                                       (rad/s), and the redline the gearing is sized for (gearW: before a governor's
++//                                       cap, item 19's mend (B); else redW): when they change (the gearing follows
++//                                       gearW while autoGearing is on; the shift points and the launch, redW)
+ //   v.control(d16, throttle, clutch, brake, handbrake, lever, up, down, buttons, mode, dynoSpeed, dynoRate, strip)
+ //                                       every 16 samples: the controls, as 02-contracts.md §4 has them
+ //   w = v.step(w, tq, dt, jCrank)       one sample: the crank's speed after it, from its speed and torque
+@@ -108,6 +110,7 @@ module Vehicle
+     float peakTq;
+     float idleW;
+     float redW;
++    float gearW;        // the redline the gearing is sized for (rad/s): before a governor's cap (item 19's mend (B))
+     // what the Spec and the engine made
+     float mass;
+     float radius;
+@@ -221,6 +224,7 @@ module Vehicle
+         peakTq = 300.0f;
+         idleW = 80.0f;
+         redW = 680.0f;
++        gearW = 680.0f;
+         lastStrip = 0;
+         stripSeen = false;
+         apply();
+@@ -299,14 +303,15 @@ module Vehicle
+         eLift = 0.0;
+     }
+ 
+-    void configure(float jEngine, float peak, float idle, float red)
++    void configure(float jEngine, float peak, float idle, float red, float gear)
+     {
+-        const bool regear = fabsf(peak - peakTq) > 0.01f * peakTq || fabsf(red - redW) > 1.0f;
++        const bool regear = fabsf(peak - peakTq) > 0.01f * peakTq || fabsf(red - redW) > 1.0f || fabsf(gear - gearW) > 1.0f;
+         jE = fmaxf(jEngine, 0.01f);
+         iEcfg = 1.0f / jE;
+         peakTq = fmaxf(peak, 10.0f);
+         idleW = idle;
+         redW = fmaxf(red, idle + 50.0f);
++        gearW = fmaxf(gear, idle + 50.0f);
+         clutchCap = spec.clutchTorque > 0.0f ? spec.clutchTorque : 1.35f * peakTq;
+         bandCap = 1.5f * fmaxf(spec.converterRatio, 1.0f) * peakTq;
+         lockCap = clutchCap;
+@@ -417,7 +422,7 @@ module Vehicle
+             for (int i = 0; i < 18; ++i)
+                 box.r[i] = rr.ratioOf(i + 1);
+             box.rRev = 13.1f;
+-            box.fd = spec.autoGearing ? 0.6f * redW * radius / (29.2f * box.r[17]) : spec.finalDrive;
++            box.fd = spec.autoGearing ? 0.6f * gearW * radius / (29.2f * box.r[17]) : spec.finalDrive;
+             dirty = true;
+             return;
+         }
+@@ -453,18 +458,18 @@ module Vehicle
+         }
+         // the speed the power holds
+         const float roll = vehCompoundValue(spec.tyre, 6) * 9.81f * mass;
+-        const float pw = 0.9f * 0.88f * peakTq * redW;
++        const float pw = 0.9f * 0.88f * peakTq * gearW;
+         const float ka = fmaxf(0.5f * env.density * spec.cdA, 0.01f);
+         float vm = cbrt3(pw / ka);
+         for (int it = 0; it < 4; ++it)
+             vm -= (ka * vm * vm * vm + roll * vm - pw) / (3.0f * ka * vm * vm + roll);
+         vm = fmaxf(vm, 10.0f);
+         if (n >= 16)
+-            box.fd = 0.6f * redW * radius / (29.2f * box.r[n - 1]);
++            box.fd = 0.6f * gearW * radius / (29.2f * box.r[n - 1]);
+         else if (spec.gearbox == VEH_CVT)
+-            box.fd = 0.9f * redW * radius / (vm * spec.cvtHigh);
++            box.fd = 0.9f * gearW * radius / (vm * spec.cvtHigh);
+         else
+-            box.fd = redW * radius / (vm * box.r[n >= 2 ? n - 2 : 0]);
++            box.fd = gearW * radius / (vm * box.r[n >= 2 ? n - 2 : 0]);
+         dirty = true;
+     }
+ 
+diff --git a/tests/sim/core/GearsTest.cpp b/tests/sim/core/GearsTest.cpp
+index 6eba8d41..d58db3a7 100644
+--- a/tests/sim/core/GearsTest.cpp
++++ b/tests/sim/core/GearsTest.cpp
+@@ -161,3 +161,52 @@ TEST_CASE("X-057: the three governed builds' redline is their high idle", "[core
+         CHECK(b.field("ecu.redRpm") < hi);
+     }
+ }
++
++// Item 19's mend (B) (the lead's ruling, 10 Dec 22:37; N2's X-059 read): the cap moves the limiter and what is shown,
++// nothing in the air. The reference boost's flow scale (engine.fm's mRef) and the voices read the redline BEFORE the
++// cap (ecu.redRef), so each capped diesel's torque and boost at 1200 rpm, full pedal, 2 s settled, is what it was
++// before item 19: measured on 3605efe7 + item 15 without item 19 (dyno and manifold means over 0.5 s after the 2 s).
++// Reading the capped redline there moves them by several per cent (N2's measure: the truck 2703 -> 3030 N m).
++TEST_CASE("Item 19's mend: the capped diesels' air path is the uncapped one's", "[core][engine][gears]")
++{
++    struct Before { const char* build; double torque, boost; };
++    for (const Before& w : {Before{"diesel-v8-truck", 2125.5747, 163973.50}, Before{"diesel-mechanical-classic", 1618.7224, 150145.60},
++                            Before{"diesel-marine-v12", 2145.1601, 149192.76}})
++    {
++        Bench b(w.build);
++        b.start();
++        b.ctl().mode = 2;
++        b.ctl().throttle = 1.0f;
++        b.ctl().dynoSpeed = float(1200.0 / kRpm);
++        b.play(2.0);
++        double tq = 0.0, pb = 0.0, n = 0.0;
++        b.play(0.5, [&] { tq += b.tel("engine.dynoTorque"); pb += b.tel("engine.manifold"); n += 1.0; });
++        tq /= n;
++        pb /= n;
++        std::printf("Item 19 mend %s: 1200 rpm full pedal, dyno %.2f N m, manifold %.0f Pa; ecu.redRpm %.1f, ecu.redRef %.1f\n",
++                    w.build, tq, pb, b.field("ecu.redRpm"), b.field("ecu.redRef"));
++        CHECK(b.field("ecu.redRef") > b.field("ecu.redRpm"));
++        CHECK(std::abs(tq - w.torque) <= 0.002 * w.torque);
++        CHECK(std::abs(pb - w.boost) <= 0.002 * std::max(w.boost, 1000.0));
++    }
++}
++
++// Item 19's mend (B), the gearing split (D's list, docs/handoffs/d-redrpm-readers.md): the gearing is sized for the
++// redline before the cap; the shift points and the launch keep the capped one. The marine V12 (car.model 0) gears
++// itself from its redline (car.fm's configure): its final drive is what it was before item 19 (3.619608, measured on
++// 3605efe7 + item 15 without item 19). Reading the capped redline would shorten it by a fifth.
++TEST_CASE("Item 19's mend: a capped diesel's gearing is the uncapped one's", "[core][engine][gears]")
++{
++    Bench b("diesel-marine-v12", true);
++    b.start();
++    b.ctl().mode = 1;
++    b.play(0.5);
++    b.ctl().shiftUp += 1;
++    b.ctl().throttle = 0.5f;
++    b.play(2.0);
++    std::printf("Item 19 mend gearing diesel-marine-v12: car.finalDrive %.6f, ecu.redRpm %.2f, ecu.redRef %.2f, gear %g\n",
++                b.field("car.finalDrive"), b.field("ecu.redRpm"), b.field("ecu.redRef"), b.tel("car.gear"));
++    CHECK(b.field("spec.car.model") == 0.0);
++    CHECK(b.tel("car.gear") == 1.0);
++    CHECK(std::abs(b.field("car.finalDrive") - 3.619608) < 1.0e-5);
++}
+diff --git a/tests/sim/vehicle/rig.fm b/tests/sim/vehicle/rig.fm
+index cecba0e6..416f7560 100644
+--- a/tests/sim/vehicle/rig.fm
++++ b/tests/sim/vehicle/rig.fm
+@@ -98,9 +98,9 @@ module Rig
+     // After the test has written car.spec, car.env or the engine's fields
+     void settle()
+     {
+-        car.configure(jE, peak, idleW, redW);
++        car.configure(jE, peak, idleW, redW, redW);
+         car.apply();
+-        car.configure(jE, peak, idleW, redW);
++        car.configure(jE, peak, idleW, redW, redW);
+     }
+ 
+     void clearMeasures()
 -- 
 2.43.0
 

@@ -466,6 +466,10 @@ namespace tee::ui
         // AppFrame::fieldsNotRead counts. A workspace's OWN page writes its own `absent "path" "reason"` lines: one
         // statement of each fact, on the page, with its reason (the lead and J2, 29 Nov).
         virtual std::vector<std::string> sectionOmits(const std::string& /*section*/) const { return {}; }
+        // Why the generated page leaves out `path` (one of sectionOmits(section)), in a sentence: its `absent` line's reason,
+        // which the search answers with when a person looks for the field (U2, 10 Dec: TUNE's limiter speed, left out under
+        // the reference ECU, has its own reason). "" (the default): "Not read by this build.". No double quotes in it.
+        virtual std::string omitReason(const std::string& /*section*/, const std::string& /*path*/) const { return {}; }
         // A press on an action row of its own page (J2's `action "id" "LABEL"` element, through RowsPage::setOnAction):
         // do it. The frame opens one gesture around the call, so all it writes is ONE step of undo (Build::undoStep); to
         // refuse, write nothing (no step) and say why in the page's own text (moving inspectorKey()). The frame then makes

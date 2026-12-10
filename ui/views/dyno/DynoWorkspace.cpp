@@ -12,6 +12,7 @@
 #include "kit/widgets/Basic.h"
 #include "views/dyno/Chart.h"
 #include "views/dyno/Dyno.h"
+#include "views/engine/EngineModel.h"
 
 #include <funkgui/params/ParamPort.h>
 
@@ -215,7 +216,7 @@ namespace tee::ui
             k.mix(cursorPx_).mix(ctx_.units.revision()).mix(static_cast<int>(runTime_ * 10.0f)).mix(plan_.chassis);
             k.mix(static_cast<float>(plan_.from)).mix(static_cast<float>(plan_.to)).mix(static_cast<float>(plan_.pedal));
             for (const RowView& r : rows_)
-                k.mix(r.shown).mix(r.name);
+                k.mix(r.shown).mix(r.name).mix(r.hasMarked);
             k.mix(showPredicted_).mix(showBefore_).mix(message_).mix(stepped_).mix(beforeFuel_).mix(predictedFuel_);
             if (const DynoTrace* so = ctx_.dyno.runSoFar())
                 k.mix(static_cast<int>(so->speed.size()));
@@ -265,6 +266,10 @@ namespace tee::ui
         // For tests: the rows (-2 predicted, -1 before, 0.. runs), and the cursor's speed (rad/s; NaN: none).
         int selectedRow() const noexcept { return selected_; }
         std::string nameOfRow(int row) const { return rowName(row); }
+        const DynoTrace* traceOfRow(int row) const
+        {
+            return row >= -2 && row < static_cast<int>(rows_.size()) ? &trace(row) : nullptr;
+        }
         // The words the cursor says of a curve at a speed (SI): its knock's and the program's doubt, at the point nearest
         // it when within six tenths of a step (else none).
         static void wordsNear(const DynoTrace& t, double si, std::string& knock, std::string& unsteady, std::string& ripple)
@@ -312,9 +317,14 @@ namespace tee::ui
             while (static_cast<int>(rows_.size()) < n)
             {
                 const int i = static_cast<int>(rows_.size());
-                rows_.push_back({ ctx_.dyno.run(i).name, true });
+                RowView row;
+                row.name = ctx_.dyno.run(i).name;
+                rows_.push_back(std::move(row));
+                if (std::isfinite(pendingLimit_) && ctx_.dyno.run(i).name == pendingName_)
+                    markLimited(rows_.back(), ctx_.dyno.run(i), pendingLimit_);
+                pendingLimit_ = std::nan("");
                 selected_ = i;
-                const DynoTrace& t = ctx_.dyno.run(i);
+                const DynoTrace& t = trace(i);
                 message_ = rows_.back().name + " is in: " + peakWords(t);
             }
             if (gearStep_->shown() != plan_.chassis)
@@ -406,6 +416,13 @@ namespace tee::ui
         {
             std::string name;
             bool shown = true;
+            // A run's points at or past the rev limiter the build had when DYNO started it (engine::revLimitOf; the
+            // runner's DynoPoint carries no `limited` mark, the predictor's does): the run as drawn, those points marked
+            // as the predictor's are (a dim ring, out of the curve and of its peaks). `limit` NaN: not known (a run
+            // started elsewhere, or a document without the rule), and the run is drawn as it came.
+            double limit = std::nan("");   // rad/s
+            DynoTrace marked;
+            bool hasMarked = false;
         };
         struct RowHit
         {
@@ -478,11 +495,35 @@ namespace tee::ui
             }
         }
         std::uint64_t fuelRevision_ = ~0ull;
+        double pendingLimit_ = std::nan("");   // the limiter (rad/s) of the run DYNO started, until it lands
+        std::string pendingName_;
 
         // ---- rows: -2 predicted, -1 before the last edit, 0.. the runs ----------------------------------------------
         const DynoTrace& trace(int row) const
         {
+            if (row >= 0 && row < static_cast<int>(rows_.size()) && rows_[static_cast<std::size_t>(row)].hasMarked)
+                return rows_[static_cast<std::size_t>(row)].marked;
             return row == -2 ? ctx_.dyno.predicted() : row == -1 ? ctx_.dyno.before() : ctx_.dyno.run(row);
+        }
+        // A run's points at or past `limit` (rad/s) marked limited, unless the runner already says which are (then its
+        // own marks stand). Within a sweep's step of the limiter: a point 1 rpm short of it counts as at it.
+        static void markLimited(RowView& r, const DynoTrace& run, double limit)
+        {
+            r.limit = limit;
+            if (!run.limited.empty() || run.speed.empty())
+                return;
+            r.marked = run;
+            r.marked.limited.assign(run.speed.size(), 0);
+            bool any = false;
+            for (std::size_t i = 0; i < run.speed.size(); ++i)
+                if (run.speed[i] >= limit - chart::kRpm)
+                {
+                    r.marked.limited[i] = 1;
+                    any = true;
+                }
+            r.hasMarked = any;
+            if (!any)
+                r.marked = DynoTrace{};
         }
         std::string rowName(int row) const
         {
@@ -559,8 +600,12 @@ namespace tee::ui
             if (const std::string f = fuelName(); !f.empty())
                 r.name += ", " + f;   // a run held per fuel: the grade it ran on in its name
             runTime_ = 0.0f;
+            // the limiter the build has now, kept with the run (a later edit does not move a run's marks)
+            const engine::RevLimit lim = engine::revLimitOf(ctx_.doc);
             if (ctx_.dyno.startRun(r))
             {
+                pendingLimit_ = lim.known() ? lim.rpm / 9.5492965855 : std::nan("");
+                pendingName_ = r.name;
                 runName_ = r.name;
                 message_.clear();
             }
@@ -1404,5 +1449,10 @@ namespace tee::ui
     {
         auto* d = dynamic_cast<DynoWorkspace*>(&w);
         return d != nullptr ? d->nameOfRow(row) : std::string();
+    }
+    const DynoTrace* dynoRowTrace(Workspace& w, int row)
+    {
+        auto* d = dynamic_cast<DynoWorkspace*>(&w);
+        return d != nullptr ? d->traceOfRow(row) : nullptr;
     }
 }

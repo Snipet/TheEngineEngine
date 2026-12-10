@@ -117,3 +117,28 @@ slash or a backslash held back; a line over 400 bytes cut on a character boundar
 The whole default tier, first run, on these commits merged with 4659c73: 632 of 632 passed, 22:09:56-22:27:31 UTC; lint
 ok (581 sources). Tree: TEE_BUILD_APP OFF, libsecret 0.21.4 found, libcurl 8.5.0 found. Not in the run: a07c074's
 13 files (ui/kit/inspect and others), which touch none of the patch's files.
+
+### 0.2.6 revised on R's second review (10 Dec, 23:3x UTC)
+
+`patches/a-wait-notes-words.patch` now holds **six** commits: the five above, mended by a sixth (1adc58a here; it
+applies by `git am --3way` clean on 50b1520). sha256 43aacc4d5104612a28c8a2db2f65abb8692fbca72ce22ff97fdd09ecc8fb978f.
+
+The sixth, on R's findings (docs/handoffs/r-review-10dec.md):
+1. list_builds in pages that each fit three quarters of a result (`page`; the answer gives `pages` and `more`);
+   case: 120 own builds through a real Turn, every page answered, no build on two pages (break: ToolsTest.cpp:1369).
+2. set_fields' figures words: the redline and idle are worked out from the fields, which the Redline and Idle speed
+   fields override when set (break :1262/:1263).
+3. A file's text as data: notes as {"text", "source": "the build file's text"} (break :1232); unknown fields named
+   only by plain names ([A-Za-z0-9_.], 64 at most), the rest counted "N with unusual names, not shown" (break
+   :1405/:1413); Unicode format characters out of notes, titles and warning lines (break :1424-:1426). X's case
+   (x-a-warn-case.patch, XWarnProbeTest.cpp) passes on it: 6 of 6 assertions.
+4. conforms() keeps minimum and maximum (break :1440).
+5. Tools.h's promise rewritten. 6. One cutUtf8 for notes and warnings (break: Rig.h:223 through the file-text case).
+7. get_status' wait counts from the call (break, the old code restored: :1481).
+Surviving mutants, each now caught: M3 :1469, M5 :1493, M13 Rig.h:223, M14 ChatTest.cpp:661, M16 :1451, M17
+:1440/:1449.
+
+Run: the assistant set, 26 of 26 ctest entries, on 1adc58a over 4659c73 (build-a, a separate build tree, 23:25:50
+UTC); lint ok (581 sources). **Not run: the whole default tier** (the container restarted mid-run, 23:3x), and the
+twenty whole-tier runs for X-086 (1 of 20 passed before they were stopped; the next session's, on this revision, as the
+lead ruled at 23:34). Not in the run: the tip's moves after 4659c73 (to 50b1520), none in the patch's files.
