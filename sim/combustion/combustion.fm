@@ -218,13 +218,15 @@ module Combustion
         // of the fuel a stroke and started leaner the higher it was. kStart restores the mass while it cranks (the air's
         // ratio, the outside's against 1 atm) and fades over the second after the catch, as the reference's own start
         // fuel does. Exactly 1 at 1 atm. On the reference's lever it scales the fuel's equivalence ratio, its burn
-        // levelling off at 1. docs/handoffs/d2-item15-large-diesel.md)
+        // levelling off at 1; on the metered pump (whose fuel is a mass already) it lifts the compensator's cap by the
+        // same ratio: a pump's start quantity is apart from its full-load limit (Bosch, the start quantity; heavy.fm
+        // :210). docs/handoffs/d2-item15-large-diesel.md)
         const float kStart = 1.0f + (101325.0f / outside() - 1.0f) * expf(-ecu->sinceStart / 1.0f);
         float phi = f1 ? diesel.phiAt(lever) : 0.75f * lever;
         const float phiIn = phi * kStart;
         phi = fminf(phiIn, fmaxf(phi, 1.0f));
         if (diesel.metered != 0)
-            phi = diesel.phiMetered(air, lever);     // (card D2: the fuel by the rack, capped by the compensator)
+            phi = diesel.phiMetered(air, lever, kStart);     // (card D2: the fuel by the rack, capped by the compensator)
         diesel.fuelLast = air * (diesel.metered != 0 ? diesel.phiAsked : phiIn) / 14.5f;   // (what was injected, kg)
         const float sigma = 0.015f + 0.06f * rough;
         // (the share of the fuel's heat the gas keeps: with Woschni's walls (comb.walls, the engine's one decision) the

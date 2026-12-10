@@ -81,13 +81,13 @@ module DieselFields
     // Card D2: the rack's fuel (over-fuelled by overFuel) against the air the cylinder holds (kg), as an equivalence
     // ratio, the compensator's cap taken; past some 0.85 the fuel finds less and less oxygen: what burns levels off
     // toward 1, the rest goes out as soot (the smoke number, as phiAt's, from what was injected)
-    float phiMetered(float air, float rack)
+    float phiMetered(float air, float rack, float capK)
     {
         const float fuel = fmaxf(rack, 0.0f) * fuelFull * (1.0f + fminf(fmaxf(overFuel, 0.0f), 0.4f));
         float phi = fuel * 14.5f / fmaxf(air, 1.0e-7f);
         const float raw = phi;
         if (afcPhi > 0.0f)
-            phi = fminf(phi, afcPhi);
+            phi = fminf(phi, afcPhi * capK);       // (capK: item 15's kStart, 1 but while a start's fuel is metered)
         phiAsked = phi;
         capShare = raw > 1.0e-6f ? phi / raw : 1.0f;
         const float x = fmaxf(phi - 0.6f, 0.0f) / 0.3f;

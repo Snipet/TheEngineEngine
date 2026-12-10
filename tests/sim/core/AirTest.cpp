@@ -106,7 +106,7 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
         const char* build;
         double until;
     };
-    for (const Crank& c : {Crank{"large-diesel", 1.5}})
+    for (const Crank& c : {Crank{"large-diesel", 1.5}, Crank{"diesel-v8-truck", 0.5}})
     {
         double fuel[2] = {0.0, 0.0};
         int k = 0;
