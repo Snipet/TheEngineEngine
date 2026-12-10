@@ -596,7 +596,7 @@ namespace tee::ui::engine
         {
             const RevLimit r = revLimitOf(doc);
             if (!r.known())
-                return pages::result("Redline", "-");
+                return {};   // the document cannot say (a stand-in without the custom switch): no row
             const auto rpm = [&](double v) { return units.format(Quantity::rotation, v / kRpm, 0); };   // v in rpm
             std::string trim;
             if (std::fabs(r.trim) >= 0.5)
@@ -747,7 +747,8 @@ namespace tee::ui::engine
                 running.push_back(p);
             {
                 pages::Section r{ "RUNNING", running };
-                r.after.push_back(redlineResult(doc, units));
+                if (std::string line = redlineResult(doc, units); !line.empty())
+                    r.after.push_back(std::move(line));
                 secs.push_back(r);
             }
             secs.push_back({ "MOVING PARTS", only({ "engine.pistonMass", "engine.rodMass", "engine.rodRecip",

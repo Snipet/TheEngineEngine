@@ -1575,8 +1575,12 @@ namespace tee::ui
             // where it cuts: the redline the engine runs to, by ENGINE's one rule (the limiter's speed only under ECU
             // model Maps: docs/handoffs/u2-rev-limits.md), rad/s
             const double limiter = [&] {
-                const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
-                return r.known() ? r.rpm / 9.5492966 : std::nan("");
+                if (const engine::RevLimit r = engine::revLimitOf(ctx_.doc); r.known())
+                    return r.rpm / 9.5492966;
+                // a document that cannot answer it (a view's stand-in): its limiter field, as before
+                const int f = ctx_.doc.find("ecu.limiter.speed");
+                const int g = f >= 0 ? f : ctx_.doc.find("ecu.limiter");
+                return g >= 0 && ctx_.doc.info(g).kind == FieldKind::number ? ctx_.doc.get(g) : std::nan("");
             }();
             struct L
             {

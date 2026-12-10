@@ -582,6 +582,10 @@ namespace tee::ui::engine
     RevLimit revLimitOf(const FieldDoc& doc, double coolantK)
     {
         RevLimit r;
+        // the rule needs the custom switch (every real Spec has it); a document without it (a view's stand-in) cannot
+        // say which base the engine takes: unknown, and the views fall back to the engine's redline as it runs
+        if (doc.find("engine.custom") < 0)
+            return r;
         const int k = dialPreset(doc);
         const EngineSize z = sizeOf(doc);
         const bool rotary = z.kind == SizeKind::rotary;
