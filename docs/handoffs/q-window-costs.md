@@ -84,9 +84,9 @@ free-revs 1.077 / 1.015: +3.0 %; the six drive-car 0.965 / 1.012: -2.3 %, free-r
 1.037 / 0.978: +3.0 %** (noisier pairs than the first two runs). **Of record, three runs: +1.4 to +3.0 %, about +2 %;
 the V8's free revs +3.0 to +4.5 % in each.**
 
-**Which shipped builds it moves** (23:20 UTC): all 62 builds of , , , 
-and , once each on drive-car (4 s), the ten + X-085 against the same + G's three: **the 40 with
- 1 (the builder) differ, the 22 without it are identical to the bit; no other build moves.**
+**Which shipped builds it moves** (23:20 UTC): all 62 builds of `content/builds/*.json`, `archetypes/`, `cars/`,
+`boost/` and `exhausts/`, once each on drive-car (4 s), the ten + X-085 against the same + G's three: **the 40 with
+`exhaust.model` 1 (the builder) differ, the 22 without it are identical to the bit; no other build moves.**
 
 ## 4. GARAGE's cards: where a card's time goes on one thread, and how to make it cheaper
 
