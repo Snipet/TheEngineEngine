@@ -38,14 +38,11 @@ ten-commit figures below (sha256 00ec13bc..., tree 779c2716 on 3605efe7), which 
     eleven, frozen copies, one binary; finished 23:16 UTC.
     - **0 of 306 differ** in sound or speed. Both runs passed (86905 assertions each).
     - The prediction (0 moved, written 23:07) held.
-- **d2-x085.patch does NOT apply after the eleven as it stands.** One hunk fails: lint-air.allow's header (@@ -63). Its
-  trailing context is the `q` line that commit 11 removes.
-  - Its other hunks apply cleanly, including AirTest.cpp: commit 11's case sits before the file's last case and adds no
-    include, so X-085's `<cmath>` and its appended case land as written.
-  - **Refreshed copy:** `docs/handoffs/patches/d2-x085-after-stage1.patch`, sha256
-    d0bbd16234f37d69d300065b4d505fc48a1db50aef0633d2bfaf41cd80604d3b. It is D2's commit with its author, date and
-    message; its +/- lines are byte-identical to d2-x085.patch's (only the context differs).
-  - `git am` after the eleven gives the tree a8a64c0a5ae76eaeaafb70d0d3a73d63d2401d4d, lint ok. D2 to confirm.
+- **d2-x085.patch, rebased by D2 onto the eleven (23:20 UTC), sha256 e48796f8d35d96d92eba1e87f39cd8d01d0d8cbb2d93297ac321f9179c674193.**
+  - `git am` after the eleven on 0a62a51e gives the tree a8a64c0a5ae76eaeaafb70d0d3a73d63d2401d4d, lint ok (checked
+    23:21).
+  - That is the same tree my refreshed copy gave. My copy (d2-x085-after-stage1.patch) is withdrawn, so D2's file is the
+    one.
 
 - **ONE FILE, in landing order (the lead's list of 21:29, and a tenth commit asked at 21:57):**
   `docs/handoffs/patches/d-item15-stage1.patch`. Ten commits (git format-patch), 1608 lines, sha256
