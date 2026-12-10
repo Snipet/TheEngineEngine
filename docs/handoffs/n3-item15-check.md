@@ -70,7 +70,15 @@ Scratch worktree at 3605efe7; `git am` of the ten (clean, tree 779c2716 as state
 - The one local edit in the tree (my hidden probe's "default") is not in any test of the default tier.
 
 **X-085 on top** (`git am`, clean: c22f73e6), an incremental build (5 targets), then `tee-tests-core "[air]"`: **all
-tests passed (1623 assertions in 8 test cases)**, 22:49:50. The tier again: (running)
+tests passed (1623 assertions in 8 test cases)**, 22:49:50. **The tier again** (ten plus X-085; nothing else running):
+22:49:54 to 23:02:37, 763.1 s. **621 of 622 passed; 1 failed, run once, not re-run:**
+- **host.sim.bakes** (test 99): the same assertion, tests/host/EngineTest.cpp:1043, `REQUIRE( knockLimitCurrent(build,
+  *sim) )`, false, now in more sections: "an edit keeps the stale tables playing and undone is current at once"
+  (:1056), "an edit of a table's axes or meaning sets it aside, and says which field" (:1218), :1262, :1296 and on.
+- **ui.build passed** this time (168.4 s). It failed in the first tier, which ran with my probe on the fourth core; it
+  did not fail here. I report both runs as they fell: one failure of ui.build in two runs, not shown to be the patch's.
+(23:03 by `date -u`) The base check, 3605efe7 with nothing applied, built in its own worktree, the two tests alone:
+(running)
 
 ## 2. The physics (22:50 by `date -u`; the ten applied, before X-085)
 
