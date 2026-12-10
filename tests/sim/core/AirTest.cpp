@@ -6,6 +6,8 @@
 #include "Engine.h"
 
 #include <cstdio>
+#include <cstdlib>
+#include <vector>
 #include <string>
 
 using tee::test::core::Bench;
@@ -31,6 +33,52 @@ TEST_CASE("item 15: every part that reads the outside air holds the stated press
     // what Engine sets every 16 samples: the air box of a build with the reference's boost at zero is the outside
     std::printf("item 15 at %.0f Pa, running: the box %.1f Pa, the plenum %.1f Pa\n", kThin, b.field("intk.pBox"), b.field("intk.pPlenum"));
     CHECK(b.field("intk.pBox") == kThin);
+}
+
+// Every field named pAmb anywhere in the program (the schema walked, not a list kept by hand), on a running four-stroke
+// and a running two-stroke at a stated 70 kPa, holds the stated air: a part that holds the outside and is never handed
+// it reads 0 (its guard then reads 101325) and fails here by its path. Parts past what the engine has in use are left
+// out: the two-stroke's parts on a four-stroke (cycleUse 0), and its cylinders past two.n (never stepped).
+namespace
+{
+void pAmbPaths(const std::vector<tee::Schema::Node>& nodes, const std::string& prefix, std::vector<std::string>& out)
+{
+    for (const auto& n : nodes)
+        for (std::size_t i = 0; i < n.count(); ++i)
+        {
+            const std::string path = prefix + n.name + (n.extents.empty() ? "" : "[" + std::to_string(i) + "]");
+            if (!n.children.empty())
+                pAmbPaths(n.children, path + ".", out);
+            else if (n.name == "pAmb")
+                out.push_back(path);
+        }
+}
+} // namespace
+
+TEST_CASE("item 15: every pAmb in the program holds the stated air, the schema walked", "[core][engine][air]")
+{
+    for (const char* build : {"default", "engines/two-stroke-mx125"})
+    {
+        Bench b(build);
+        b.write("spec.env.pressure", kThin);
+        b.start(0.5);
+        std::vector<std::string> paths;
+        pAmbPaths(b.player().schema().fields(), "", paths);
+        const bool two = b.field("cycleUse") != 0.0;
+        const int twoN = two ? (int)b.field("two.n") : 0;
+        int read = 0;
+        for (const std::string& p : paths)
+        {
+            int k = 0;
+            if (p.rfind("two.", 0) == 0 && (!two || (p.rfind("two.cy[", 0) == 0 && (k = std::atoi(p.c_str() + 7)) >= twoN)))
+                continue;   // (the two-stroke's parts on a four-stroke, or its cylinders past those it has: never stepped)
+            ++read;
+            INFO(build << ": " << p << " = " << b.field(p));
+            CHECK(b.field(p) == kThin);
+        }
+        std::printf("item 15: %s at %.0f Pa: %d fields named pAmb read (of %zu in the program)\n", build, kThin, read, paths.size());
+        CHECK(read > 0);
+    }
 }
 
 TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[core][engine][air]")
