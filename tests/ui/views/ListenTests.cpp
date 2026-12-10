@@ -259,6 +259,59 @@ namespace
         rig.press("TUNNEL");
         rig.press("DRIVER");
         picture("listen.driver", *rig.host);
+        // a pop at the tails (the word; the glow is a GPU's)
+        rig.press("TAILPIPE");
+        rig.demo.engine.set("exhaust.flame", 1.0);
+        rig.host->tick(1);
+        picture("listen.pop", *rig.host);
+        return 0;
+    }
+
+    // An overrun pop (docs/ui/fx.md, the atmosphere's first use in LISTEN): the tails' label says POP on every
+    // renderer, a glow lights behind each tail on a GPU (nothing recorded on the software rasteriser), and 0.15 s after
+    // the pop the stage is at rest again, as it was.
+    VIEW_TEST(testListenPop, "listen.pop")
+    {
+        ListenRig rig;
+        rig.demo.engine.hold(true);   // one moment of the script: only the pop changes
+        rig.demo.engine.set("exhaust.flame", 0.0);
+        rig.host->tick(30);
+        const auto glyphs = [&rig] {
+            int n = 0;
+            for (const funkgui::Prim& p : rig.host->draw().prims)
+                if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text))
+                    ++n;
+            return n;
+        };
+        const int rest = glyphs();
+        CHECK(rig.ws->pop() == 0.0 && !rig.ws->moving());
+        rig.demo.engine.set("exhaust.flame", 1.0);
+        rig.host->tick(1);
+        CHECK_MSG(rig.ws->pop() > 0.5, std::to_string(rig.ws->pop()));
+        CHECK(rig.ws->moving());
+        const int popping = glyphs();
+        CHECK_MSG(popping - rest == 6, "glyphs at rest " + std::to_string(rest) + ", popping " + std::to_string(popping)
+                                           + " (POP in both tails' labels: 6)");
+        CHECK(rig.host->draw().shaders.empty());   // the software rasteriser: the glow records nothing
+        CHECK_MSG(rig.faults().empty(), rig.faults());
+        const std::uint64_t k0 = rig.ws->drawKey();
+        rig.host->tick(1);
+        CHECK(rig.ws->drawKey() != k0);   // the glow's flicker moves while it shows
+        // The pop over: eased out within 0.15 s, then at rest, as before.
+        rig.demo.engine.set("exhaust.flame", 0.0);
+        rig.host->tick(15);
+        CHECK_MSG(rig.ws->pop() == 0.0, std::to_string(rig.ws->pop()));
+        CHECK(!rig.ws->moving());
+        const std::uint64_t k1 = rig.ws->drawKey();
+        rig.host->tick(30);
+        CHECK(rig.ws->drawKey() == k1);
+        CHECK(glyphs() == rest);
+        // A fuel cut with the throttle shut, and no flame published: EXHAUST's rule, a smaller pop.
+        rig.demo.engine.forget("exhaust.flame");
+        rig.demo.engine.set("engine.flags", 2.0);
+        rig.demo.engine.set("engine.throttle", 0.0);
+        rig.host->tick(1);
+        CHECK_MSG(std::abs(rig.ws->pop() - 0.5) < 1e-9, std::to_string(rig.ws->pop()));
         return 0;
     }
 }
