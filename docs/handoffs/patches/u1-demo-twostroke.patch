@@ -1,0 +1,197 @@
+From 6449f5bd5269131813cb8c9ed59d40c849607a14 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:46:34 +0000
+Subject: [PATCH] ui: the demo serves a two-stroke's Scope, one turn of 360
+ degrees
+
+U3 found it (26 Nov, again 10 Dec): the demo's Scope was a four-stroke's
+720 degrees for a two-stroke build too, so EXHAUST's port plot (which takes
+a two-stroke's port pressure only from a turn of 360) said there was no port
+pressure. With the document's engine.cycle 1 (card T's), DemoEngine::read
+now serves one turn: the exhaust port's and the transfers' open shares about
+bottom dead centre at the document's timings (engine.tsExhaustDur,
+tsTransferDur) in place of the valves' lifts, the cylinder's pressure with
+the burn at the top and the port open about the bottom, the crankcase
+through the transfer port, and the exhaust port's pressure (the blowdown's
+pulse, the pipe's pull, the plugging return). A four-stroke is as before.
+
+A package cannot add `portExhaust` again (the base serves it; the demo's
+hooks name a conflict), so DemoEngine::setTwoStrokePort lets one serve its
+own turn in its place: EXHAUST can hand it card T's measured turn
+(exhaustTwoStrokePort), a line in U3's ExhaustDemo.cpp, left to U3.
+
+No picture moves (tee-view-tests all: 0 of 173 failed).
+Fails under (demo.twostroke): DemoEngine::read without its two-stroke
+branch (ExampleTests.cpp:194, degrees 720 for a two-stroke).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/ExampleTests.cpp | 49 ++++++++++++++++++++++++++++++
+ ui/app/Demo.cpp                 | 53 ++++++++++++++++++++++++++++++---
+ ui/app/Demo.h                   |  5 ++++
+ 3 files changed, 103 insertions(+), 4 deletions(-)
+
+diff --git a/tests/ui/views/ExampleTests.cpp b/tests/ui/views/ExampleTests.cpp
+index 46c1f50e..fca458fa 100644
+--- a/tests/ui/views/ExampleTests.cpp
++++ b/tests/ui/views/ExampleTests.cpp
+@@ -169,6 +169,55 @@ namespace
+         return 0;
+     }
+ 
++    // A two-stroke's Scope (U3, 10 Dec: the demo served a four-stroke's 720 degrees to a two-stroke build, so EXHAUST's
++    // port plot said there was no port pressure): engine.cycle 1 serves one turn of 360 degrees, the exhaust port and the
++    // transfers open about bottom dead centre at the document's timings in place of the valves, a port pressure over the
++    // turn (a package's own when set: setTwoStrokePort); engine.cycle 0, a four-stroke's 720 as before.
++    // Fails under: DemoEngine::read without its two-stroke branch (degrees 720 for a two-stroke).
++    VIEW_TEST(testDemoTwoStroke, "demo.twostroke")
++    {
++        tee::ui::DemoRig rig(3.2);   // with the packages' hooks: engine.cycle and the port timings are ENGINE's
++        tee::ui::DemoEngine& e = rig.engine;
++        const int cyc = rig.doc.find("engine.cycle");
++        CHECK(cyc >= 0);
++        if (cyc < 0)
++            return 0;
++        const auto arr = [&](const char* name) {
++            std::vector<float> v(1080, -1.0f);
++            const int h = e.find(name);
++            const int n = h < 0 ? 0 : e.read(h, v.data(), static_cast<int>(v.size()));
++            v.resize(static_cast<std::size_t>(std::max(0, n)));
++            return v;
++        };
++        CHECK(arr("degrees") == std::vector<float>{ 720.0f });   // a four-stroke at first
++        rig.doc.set(cyc, 1.0);
++        CHECK_MSG(arr("degrees") == std::vector<float>{ 360.0f }, "a two-stroke's turn is not 360 degrees");
++        const std::vector<float> ex = arr("liftExhaust"), tr = arr("liftIntake"), port = arr("portExhaust"), p = arr("pressure");
++        CHECK(ex.size() == 360 && tr.size() == 360 && port.size() == 360 && p.size() == 360);
++        if (ex.size() == 360 && tr.size() == 360 && port.size() == 360 && p.size() == 360)
++        {
++            const double exDur = rig.doc.get(rig.doc.find("engine.tsExhaustDur")), trDur = rig.doc.get(rig.doc.find("engine.tsTransferDur"));
++            CHECK(ex[180] > 0.9f && ex[0] == 0.0f && ex[static_cast<std::size_t>(180.0 - 0.5 * exDur) - 2] == 0.0f);   // open about BDC only
++            CHECK(tr[180] > 0.9f && tr[static_cast<std::size_t>(180.0 - 0.5 * trDur) - 2] == 0.0f && tr[180] > 0.0f);
++            CHECK(p[5] > 10.0f * p[180]);   // the burn near top dead centre, the port open about the bottom
++            const float hi = *std::max_element(port.begin(), port.end()), lo = *std::min_element(port.begin(), port.end());
++            CHECK_MSG(hi > 115e3f && lo < 100e3f, "the port's pulse and pull: " + std::to_string(lo) + " to " + std::to_string(hi));
++        }
++        // A package's own turn, when set, in place of the base's.
++        e.setTwoStrokePort([](const tee::ui::DemoEngine&, float* out, int max) {
++            const int n = std::min(max, 360);
++            for (int i = 0; i < n; ++i)
++                out[i] = 123456.0f;
++            return n;
++        });
++        const std::vector<float> own = arr("portExhaust");
++        CHECK(own.size() == 360 && own[17] == 123456.0f);
++        // A four-stroke again: 720, the package's turn not read.
++        rig.doc.set(cyc, 0.0);
++        CHECK(arr("degrees") == std::vector<float>{ 720.0f } && arr("portExhaust").size() == 720 && arr("portExhaust")[17] != 123456.0f);
++        return 0;
++    }
++
+     // A length field that prefers metres (a listener's distance) reads in m while the person's length unit is mm or
+     // cm; inches stay inches; a field with no preference (a bore) keeps the chosen unit. The inspector's parameter
+     // (FieldParams) carries it: its unit, its range and its value.
+diff --git a/ui/app/Demo.cpp b/ui/app/Demo.cpp
+index 4a986ca5..8b582f50 100644
+--- a/ui/app/Demo.cpp
++++ b/ui/app/Demo.cpp
+@@ -522,13 +522,20 @@ namespace tee::ui
+             return clearance + kPi / 4.0 * bore * bore * x;   // 0 deg: top dead centre of the power stroke
+         };
+         const double manifold = values_[5];
+-        const auto lift = [](double deg, double open, double dur) {
+-            const double u = std::fmod(deg - open + 720.0, 720.0) / dur;
++        // A two-stroke (the document's engine.cycle 1, card T's): its cycle is one turn of 360 degrees, its ports open
++        // about bottom dead centre in place of valves (U3, 10 Dec: a four-stroke's 720 degrees made EXHAUST's port plot
++        // say there was no port pressure).
++        const bool two = fieldOr("engine.cycle", 0.0) > 0.5;
++        const int cycle = two ? 360 : kDegrees;
++        const auto lift = [cycle](double deg, double open, double dur) {
++            const double u = std::fmod(deg - open + cycle, static_cast<double>(cycle)) / dur;
+             return u < 1.0 ? std::pow(std::sin(kPi * u), 1.6) : 0.0;
+         };
++        const double exDur = fieldOr("engine.tsExhaustDur", 192.0), trDur = fieldOr("engine.tsTransferDur", 130.0);
++        const double epo = 180.0 - 0.5 * exDur, epc = 180.0 + 0.5 * exDur, tpo = 180.0 - 0.5 * trDur;
+         switch (handle)
+         {
+-            case 0: out[0] = kDegrees; return 1;
++            case 0: out[0] = static_cast<float>(cycle); return 1;
+             case 1: out[0] = static_cast<float>(generation_ / 4); return 1;
+             case 6: out[0] = kPipePoints; return 1;
+             case 7:
+@@ -544,9 +551,47 @@ namespace tee::ui
+             }
+             default: break;
+         }
+-        const int n = std::min(max, kDegrees);
++        if (two && handle == 9 && twoStrokePort_)
++            return twoStrokePort_(*this, out, max);
++        const int n = std::min(max, cycle);
+         const double v0 = volumeAt(180.0);
+         const double peak = std::max(manifold, 30e3) * std::pow(cr, 1.3) * (2.2 + 1.8 * throttle_);
++        if (two)
++        {
++            const double ambient = 101325.0, vClose = volumeAt(epc), pClose = ambient * 1.04;
++            for (int i = 0; i < n; ++i)
++            {
++                const double deg = static_cast<double>(i);
++                const double vol = volumeAt(deg);
++                const double exOpen = lift(deg, epo, exDur), trOpen = lift(deg, tpo, trDur);
++                double p;
++                if (deg < epo)          // power: from the burn's peak, expanding
++                    p = peak * std::pow(volumeAt(12.0) / std::max(vol, volumeAt(12.0)), 1.3) * smooth(deg / 14.0 + 0.4);
++                else if (deg < epc)     // the exhaust port open: blowdown, then the transfers' scavenge
++                    p = ambient * 1.04 + 1.5e5 * std::exp(-(deg - epo) / 12.0);
++                else                    // compression from the exhaust port's close, then the spark's start
++                    p = pClose * std::pow(vClose / vol, 1.3) + (deg > 345.0 ? (deg - 345.0) / 15.0 * 0.3 * peak : 0.0);
++                switch (handle)
++                {
++                    case 2: out[i] = static_cast<float>(p); break;
++                    case 3: out[i] = static_cast<float>(vol); break;
++                    case 4: out[i] = static_cast<float>(exOpen); break;   // the exhaust port's open share
++                    case 5: out[i] = static_cast<float>(trOpen); break;   // the transfers' open share
++                    case 8:   // the transfer port: the crankcase, pressed as the piston comes down, let out to the cylinder
++                        out[i] = static_cast<float>(ambient * (0.9 + 0.3 * std::sin(kPi * deg / 360.0)) * (1.0 - 0.15 * trOpen));
++                        break;
++                    case 9:   // the exhaust port: the blowdown's pulse as it opens, the pipe's pull, its plugging return
++                    {
++                        const double plug = (deg - (epc - 15.0)) / 12.0, pull = (deg - 200.0) / 20.0;
++                        out[i] = static_cast<float>(ambient * 1.02 + (60e3 + 80e3 * throttle_) * exOpen * std::exp(-std::max(0.0, deg - epo) / 40.0)
++                                                    - 15e3 * std::exp(-pull * pull) + 30e3 * std::exp(-plug * plug));
++                        break;
++                    }
++                    default: return 0;
++                }
++            }
++            return n;
++        }
+         for (int i = 0; i < n; ++i)
+         {
+             const double deg = static_cast<double>(i);
+diff --git a/ui/app/Demo.h b/ui/app/Demo.h
+index 95ef01e8..3efc9743 100644
+--- a/ui/app/Demo.h
++++ b/ui/app/Demo.h
+@@ -84,6 +84,10 @@ namespace tee::ui
+         // function writes up to max entries into out and answers how many).
+         void addTelemetry(std::string name, std::function<double(const DemoEngine&)> value);
+         void addScope(std::string name, std::function<int(const DemoEngine&, float* out, int max)> read);
++        // A two-stroke's exhaust port pressure over its turn of 360 degrees (EXHAUST's, card T's measured turn: the base
++        // serves `portExhaust` and a package may not add it again), read in place of the base's generic one while the
++        // document's engine.cycle is a two-stroke (U3, 10 Dec). Unset: the base's own.
++        void setTwoStrokePort(std::function<int(const DemoEngine&, float* out, int max)> read) { twoStrokePort_ = std::move(read); }
+         // The script's state, for those functions: rpm, the throttle (0..1), the crank's phase over the cycle (0..1).
+         double rpm() const noexcept { return rpm_; }
+         double throttle() const noexcept { return throttle_; }
+@@ -143,6 +147,7 @@ namespace tee::ui
+         std::map<std::string, std::string, std::less<>> owner_;   // a name's definer
+         std::vector<std::pair<std::string, std::function<double(const DemoEngine&)>>> extraTel_;
+         std::vector<std::pair<std::string, std::function<int(const DemoEngine&, float*, int)>>> extraScope_;
++        std::function<int(const DemoEngine&, float*, int)> twoStrokePort_;
+         double t_ = 0.0, rpm_ = 850.0, throttle_ = 0.0, phase_ = 0.0;
+         bool frozen_ = false;
+         std::vector<std::string> names_;
+-- 
+2.43.0
+
