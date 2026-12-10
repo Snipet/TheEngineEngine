@@ -20,6 +20,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -59,6 +60,10 @@ namespace tee
         bool accept = true;
         double acceptLoss = 0.02;
         PredictOptions predict;       // the curves' (their range, speeds: 8 by default here)
+        // Said before each phase of the bake's points (on the bake's thread): the points it will still measure as now
+        // known, at most so many before it says again (its later phases' are known as each begins). The service's
+        // progress counts against it, so its count is never over its total. Not in the key.
+        std::function<void(int)> onPlan;
 
         // the top speed redline less 300 rpm: at the default 100 the top point sat on the rev limiter on three builds
         // (card C: economy four -36 N m, v6-35-na -81, flat-plane -155; at 300 all clean), its torque no measure
@@ -166,6 +171,10 @@ namespace tee
         int corrections = 2;
         double knockLimit = 0.5;      // degrees: a mean retard under it is no knock
         PredictOptions predict;       // the points' (fields: engine.manifold is added)
+        // Said before each phase of the bake's points (on the bake's thread): the points it will still measure as now
+        // known, at most so many before it says again (its later phases' are known as each begins). The service's
+        // progress counts against it, so its count is never over its total. Not in the key.
+        std::function<void(int)> onPlan;
     };
 
     struct KnockBakeCell
@@ -400,8 +409,9 @@ namespace tee
         bool take(KnockBakeResult& out);
         KnockBakeState state() const;
         std::string stage() const;     // "spark map", "cam", "spark map again"; empty when not baking or checking
-        // The stage running: fast-dyno points done of about `total` (an estimate made at the stage's start, from its
-        // grid; corrections and refinements add to it as they come). {0, 0} when not baking.
+        // The stage running: fast-dyno points done of `total`, the points done and those the bake says it will still
+        // measure (onPlan: its later phases, its corrections and its check set, added as each begins), so `done` is
+        // never over `total`. {0, 0} when not baking.
         struct Progress
         {
             int done = 0, total = 0;

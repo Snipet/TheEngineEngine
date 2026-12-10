@@ -1,0 +1,757 @@
+From a3e463795620fff95d00c7faac6a94aca24cc2eb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 20:21:26 +0000
+Subject: [PATCH 1/4] ui/engine: revLimitOf, the redline as the model works it;
+ ENGINE's Redline result and its source; the trim and Redline absent while
+ TUNE's limiter is the redline
+
+R1 build.engine.redline: revLimitOf against the model's ecu.redRpm on 306 shipped builds and 9 edited states.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ tests/ui/build/EngineSidebarTests.cpp | 89 ++++++++++++++++++++++++++-
+ ui/views/engine/EngineModel.cpp       | 88 ++++++++++++++++++++++++++
+ ui/views/engine/EngineModel.h         | 19 ++++++
+ ui/views/engine/EngineSidebar.cpp     | 75 +++++++++++++++++++++-
+ 4 files changed, 266 insertions(+), 5 deletions(-)
+
+diff --git a/tests/ui/build/EngineSidebarTests.cpp b/tests/ui/build/EngineSidebarTests.cpp
+index 3d0c0960..e8fe225f 100644
+--- a/tests/ui/build/EngineSidebarTests.cpp
++++ b/tests/ui/build/EngineSidebarTests.cpp
+@@ -315,9 +315,12 @@ namespace
+             { "boost/turbo-four.json", { "engine.layout", "engine.displacement", "engine.boreStroke", "engine.compression" },
+               { "engine.bore", "engine.stroke", "engine.cylinders", "engine.pin[0]", "engine.rodLength", "engine.pistonMass",
+                 "engine.redlineSpeed", "engine.tsCylinders", "engine.cycle" } },
++            // (first.json runs under ECU model Maps with a limiter speed: TUNE's limiter is its redline, so its own Redline
++            // and the trim are not read: docs/handoffs/u2-rev-limits.md)
+             { "first.json", { "engine.layout", "engine.cylinders", "engine.bore", "engine.stroke", "engine.pin[3]", "engine.cycle",
+-                              "engine.redlineSpeed", "engine.fricConst" },
+-              { "engine.displacement", "engine.boreStroke", "engine.pin[4]", "engine.tsCylinders", "engine.portExOpen" } },
++                              "engine.fricConst" },
++              { "engine.displacement", "engine.boreStroke", "engine.pin[4]", "engine.tsCylinders", "engine.portExOpen",
++                "engine.redlineSpeed", "engine.redlineTrim" } },
+             { "engines/ref-12-v8-cross.json", { "engine.displacement", "engine.boreStroke", "engine.cylinders", "engine.pin[7]" },
+               { "engine.bore", "engine.stroke" } },
+             { "archetypes/rotary-twin-13.json", { "engine.rotors", "engine.pin[1]", "engine.displacement", "engine.portExOpen" },
+@@ -543,4 +546,86 @@ namespace
+         std::printf("  the Spec's Layout list: %zu; the words follow it (5 of them: five; none: no figure)\n", real);
+         return 0;
+     }
++
++    // R1, the redline as the model works it (docs/handoffs/u2-rev-limits.md): revLimitOf(doc).rpm against the model's
++    // own ecu.redRpm on every shipped build, and on edited states: ECU model 0 and 1 with a limiter speed, your own
++    // engine with and without its Redline, a trim that sinks it under the idle floor, a limiter under its floor.
++    // Fails under: the limiter read under ECU model 0; the trim added to the limiter; a diesel's hold dropped (the
++    // diesels among the shipped builds); the idle floor dropped (the edited trim).
++    BUILD_TEST(engineRedlineTest, "build.engine.redline")
++    {
++        tee::ui::FieldDoc& doc = *rig.doc;
++        const auto set = [&](const char* path, double v) {
++            const int i = doc.find(path);
++            CHECK_MSG(i >= 0, path);
++            if (i >= 0)
++                doc.set(i, v);
++        };
++        int checked = 0, diesels = 0, floored = 0;
++        std::set<int> sources;
++        const auto check = [&](const std::string& what) {
++            const Model m(rig);
++            const double model = m.read("ecu.redRpm"), coolant = m.read("heat.tCool");
++            const en::RevLimit r = en::revLimitOf(doc, coolant);   // the model's own coolant: its fast idle
++            CHECK_MSG(!r.floored || std::fabs(en::revLimitOf(doc).rpm - r.rpm) > 1.0 || coolant >= 328.0,
++                      what + ": floored, yet the same warm and cold");
++            CHECK_MSG(r.known() && std::fabs(r.rpm - model) <= 1.0 + 1e-4 * model,
++                      what + ": revLimitOf " + std::to_string(r.rpm) + " rpm, the model " + std::to_string(model));
++            ++checked;
++            diesels += r.source == en::RevSource::diesel;
++            floored += r.floored;
++            sources.insert(static_cast<int>(r.source));
++            return r;
++        };
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
++            if (e.path().extension() == ".json")
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        int notBuilds = 0;
++        for (const std::filesystem::path& file : files)
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            if (!rig.build->loadFile(file, tee::BuildPart::Whole, warnings, error))
++            {
++                ++notBuilds;   // a part's file, not a whole build
++                continue;
++            }
++            check(std::filesystem::relative(file, TEE_UI_BUILDS_DIR).string());
++        }
++        const int shipped = checked;
++        // the edited states, on a listed Inline 4 (7000 rpm)
++        if (!load(rig, "boost/turbo-four.json"))
++            return 0;
++        const double rpm = 1.0 / 9.5492966;
++        set("engine.custom", 0.0);
++        set("ecu.model", 0.0);
++        set("ecu.limiter.speed", 6600.0 * rpm);
++        CHECK(check("model 0, limiter 6600").source == en::RevSource::layout);
++        set("ecu.model", 1.0);
++        const en::RevLimit lim = check("model 1, limiter 6600");
++        CHECK(lim.source == en::RevSource::limiter && std::fabs(lim.rpm - 6600.0) < 1.0);
++        set("engine.redlineTrim", 500.0);
++        CHECK(check("model 1, limiter 6600, trim 500").rpm < 6601.0);
++        set("ecu.limiter.speed", 100.0 * rpm);
++        CHECK(check("model 1, limiter 100: the idle + 200").floored);
++        set("ecu.limiter.speed", 0.0);
++        CHECK(check("model 1, no limiter speed, trim 500").source == en::RevSource::layout);
++        set("engine.redlineTrim", 0.0);
++        set("engine.custom", 1.0);
++        set("engine.redlineSpeed", 1000.0 * rpm);
++        CHECK(check("own engine, Redline 1000: the idle + 1500").floored);
++        set("engine.redlineSpeed", 0.0);
++        CHECK(check("own engine, no Redline").source == en::RevSource::ownPistonSpeed);
++        set("engine.redlineSpeed", 6800.0 * rpm);
++        CHECK(check("own engine, Redline 6800").source == en::RevSource::ownRedline);
++        set("ecu.limiter.speed", 6600.0 * rpm);
++        CHECK(check("own engine, Redline 6800, limiter 6600 under Maps").source == en::RevSource::limiter);
++        CHECK_MSG(diesels > 0, "no diesel among the shipped builds: the diesel's hold is not read");
++        std::printf("  %d shipped builds (%d files not whole builds) and %d edited states: revLimitOf is the model's "
++                    "ecu.redRpm; %d diesels, %d floored, %zu sources\n",
++                    shipped, notBuilds, checked - shipped, diesels, floored, sources.size());
++        return 0;
++    }
+ }
+diff --git a/ui/views/engine/EngineModel.cpp b/ui/views/engine/EngineModel.cpp
+index 678aab99..ce44033d 100644
+--- a/ui/views/engine/EngineModel.cpp
++++ b/ui/views/engine/EngineModel.cpp
+@@ -551,6 +551,94 @@ namespace tee::ui::engine
+         return z;
+     }
+ 
++    namespace
++    {
++        // core/layouts.fm ir[17], rl[17]: each listed layout's idle and redline
++        constexpr double kLayoutIdle[kPresetCount] = { 1300, 1200, 1200, 950, 900, 850, 800, 1300, 800,
++                                                       750,  700,  850,  700, 1000, 950, 900, 900 };
++        constexpr double kLayoutRedline[kPresetCount] = { 8500, 9500, 10000, 5800, 7000, 7000, 6800, 14000, 6800,
++                                                          6800, 7000, 8500,  6500, 9000, 8500, 8500, 9000 };
++        constexpr double kRadPerSecToRpm = 9.5492966;
++        double num(const FieldDoc& doc, const char* path)
++        {
++            const int i = doc.find(path);
++            return i < 0 ? kNaN : doc.get(i);
++        }
++        // the layout dial's listed layout, by its choice's name as dialLayoutOf finds it; -1: none
++        int dialPreset(const FieldDoc& doc)
++        {
++            const int f = findField(doc, kEngineFields[static_cast<int>(EF::layout)]);
++            if (f < 0)
++                return -1;
++            const FieldInfo& info = doc.info(f);
++            const int v = static_cast<int>(std::lround(doc.get(f)));
++            const int k = v >= 0 && v < static_cast<int>(info.choices.size()) ? presetByName(info.choices[static_cast<std::size_t>(v)])
++                          : info.choices.empty()                               ? v
++                                                                               : -1;
++            return k >= 0 && k < kPresetCount ? k : -1;
++        }
++    }
++
++    RevLimit revLimitOf(const FieldDoc& doc, double coolantK)
++    {
++        RevLimit r;
++        const int k = dialPreset(doc);
++        const EngineSize z = sizeOf(doc);
++        const bool rotary = z.kind == SizeKind::rotary;
++        if (k < 0 || (!rotary && !(std::isfinite(z.stroke) && z.stroke > 0.0)))
++            return r;
++        r.layout = presetLayout(k).name;
++        const double fuel = num(doc, "fuel.kind");
++        const bool diesel = std::isfinite(fuel) && fuel >= 0.5;
++        const double stroke = rotary ? 0.01 : z.stroke;
++        // the listed layout's (engine.fm 783-784)
++        double red = diesel ? std::min(0.6 * kLayoutRedline[k], 405.0 / std::max(stroke, 0.01)) : kLayoutRedline[k];
++        double idle = diesel ? std::min(kLayoutIdle[k], 0.27 * red) : kLayoutIdle[k];
++        r.source = diesel ? RevSource::diesel : RevSource::layout;
++        // your own engine's (785-792): its Redline, else by its pistons' speed (a rotary keeps the layout's)
++        if (z.custom)
++        {
++            const double own = num(doc, "engine.redlineSpeed");
++            if (std::isfinite(own) && own > 0.0)
++            {
++                red = own * kRadPerSecToRpm;
++                r.source = RevSource::ownRedline;
++            }
++            else if (!rotary)
++            {
++                red = std::min((diesel ? 13.5 : 25.0) * 30.0 / std::max(stroke, 0.01), 20000.0);
++                r.source = RevSource::ownPistonSpeed;
++            }
++            idle = std::min(idle, 0.3 * red);
++        }
++        // the idle the floor stands on (engine.fm 439); a cold engine's fast idle (heat.fm coldIdle) when a coolant
++        // temperature is given
++        const double idleTrim = num(doc, "engine.idleTrim"), cam = num(doc, "valve.cam");
++        const double cold = std::isfinite(coolantK)
++                                ? (std::isfinite(fuel) && std::lround(fuel) != 0 ? 250.0 : 500.0) * std::clamp((328.0 - coolantK) / 75.0, 0.0, 1.0)
++                                : 0.0;
++        const double idleRpm = std::max(idle + (std::isfinite(idleTrim) ? idleTrim : 0.0)
++                                            + 350.0 * std::max((std::isfinite(cam) ? cam : 0.35) - 0.35, 0.0) / 0.65 + cold,
++                                        350.0);
++        // ecu.fm redlineFor: under model 1 a stated limiter's speed is the redline
++        const double model = num(doc, "ecu.model"), limiter = num(doc, "ecu.limiter.speed");
++        if (std::isfinite(model) && std::lround(model) == 1 && std::isfinite(limiter) && limiter > 0.0)
++        {
++            r.source = RevSource::limiter;
++            r.base = limiter * kRadPerSecToRpm;
++            r.trim = 0.0;
++            r.rpm = std::max(r.base, idleRpm + 200.0);
++            r.floored = r.base < idleRpm + 200.0;
++            return r;
++        }
++        const double trim = num(doc, "engine.redlineTrim");
++        r.base = red;
++        r.trim = std::isfinite(trim) ? trim : 0.0;
++        r.rpm = std::max(red + r.trim, idleRpm + 1500.0);
++        r.floored = red + r.trim < idleRpm + 1500.0;
++        return r;
++    }
++
+     std::string litresText(double m3, bool ci)
+     {
+         if (!std::isfinite(m3))
+diff --git a/ui/views/engine/EngineModel.h b/ui/views/engine/EngineModel.h
+index 695413fb..45a61cb6 100644
+--- a/ui/views/engine/EngineModel.h
++++ b/ui/views/engine/EngineModel.h
+@@ -205,6 +205,25 @@ namespace tee::ui::engine
+         bool known() const noexcept { return std::isfinite(total) && total > 0.0; }
+     };
+     EngineSize sizeOf(const FieldDoc& doc);
++
++    // The redline the engine runs to, as the model works it (sim/ecu/ecu.fm redlineFor; sim/engine.fm boreStroke's base):
++    // one rule for ENGINE, TUNE and CAR (docs/handoffs/u2-rev-limits.md). Under ECU model Maps with a limiter speed set,
++    // the limiter IS the redline (at least the idle + 200 rpm); otherwise the base and the trim (at least the idle + 1500),
++    // the base being your own engine's Redline (or its pistons' 25 m/s, a diesel's 13.5) or the listed layout's (a
++    // diesel's held by its stroke). The floor stands on the idle, which a cold engine raises (core/heat.fm coldIdle): give
++    // the coolant's temperature (K) for that; none (NaN): warm, as the engine runs once it has warmed.
++    enum class RevSource { none, limiter, ownRedline, ownPistonSpeed, layout, diesel };
++    struct RevLimit
++    {
++        RevSource source = RevSource::none;
++        double rpm = kNaN;          // what the engine runs to
++        double base = kNaN;         // rpm: the limiter's speed (limiter), or the base the trim is added to
++        double trim = 0.0;          // rpm: engine.redlineTrim, added under every source but the limiter
++        bool floored = false;       // the idle floor lifted it (then it moves with the idle: higher while cold)
++        std::string layout;         // the listed layout the base (or a custom engine) comes from
++        bool known() const noexcept { return std::isfinite(rpm) && rpm > 0.0; }
++    };
++    RevLimit revLimitOf(const FieldDoc& doc, double coolantK = kNaN);
+     // The size in words for a person: "1.98 L . 1984 cc", with cubic inches when `ci` ("5.73 L . 5733 cc . 350 ci").
+     std::string litresText(double m3, bool ci);
+     inline constexpr double kSweptMin = 3.0e-5, kSweptMax = 5.0e-3;   // engine.fm: each cylinder 30 cc..5 L
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index 45ef9625..cacb0bf5 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -171,15 +171,19 @@ namespace tee::ui::engine
+             add("engine.balance1");
+             add("engine.balance2");
+         }
++        // under ECU model Maps with a limiter speed, TUNE's limiter IS the redline: the trim and your Redline are not read
++        const bool limited = revLimitOf(doc).source == RevSource::limiter;
+         for (const char* p : kAlways)
+-            add(p);
++            if (!(limited && std::string(p) == "engine.redlineTrim"))
++                add(p);
+         for (int i = 0; i < doc.count(); ++i)
+             if (doc.info(i).path.rfind("engine.", 0) == 0 && !known(doc.info(i).path))
+                 add(doc.info(i).path);
+         if (s.custom)
+         {
+             add("engine.flywheelInertia");
+-            add("engine.redlineSpeed");
++            if (!limited)
++                add("engine.redlineSpeed");
+         }
+         if (s.physicalFriction)
+             for (const char* p : kFriction)
+@@ -207,6 +211,14 @@ namespace tee::ui::engine
+                     return true;
+             return false;
+         };
++        if (path == "engine.redlineTrim" || (path == "engine.redlineSpeed" && s.custom))
++            if (const RevLimit r = revLimitOf(doc); r.source == RevSource::limiter)
++            {
++                char b[160];
++                std::snprintf(b, sizeof b, "TUNE's limiter speed (%.0f rpm) is the redline while it is set (ECU model Maps): "
++                              "this is not used.", r.base);
++                return b;
++            }
+         if (path == "engine.custom")
+             return "Set by the two buttons at the top: FROM THE LAYOUT LIST and MY OWN ENGINE.";
+         if (path.rfind("engine.ts", 0) == 0)
+@@ -578,6 +590,52 @@ namespace tee::ui::engine
+             return out;
+         }
+ 
++        // The redline the engine runs to, and in words where it comes from (docs/handoffs/u2-rev-limits.md): one figure,
++        // the one TUNE and CAR quote too
++        std::string redlineResult(const FieldDoc& doc, const Units& units)
++        {
++            const RevLimit r = revLimitOf(doc);
++            if (!r.known())
++                return pages::result("Redline", "-");
++            const auto rpm = [&](double v) { return units.format(Quantity::rotation, v / kRpm, 0); };   // v in rpm
++            std::string trim;
++            if (std::fabs(r.trim) >= 0.5)
++            {
++                char b[32];
++                std::snprintf(b, sizeof b, ", trim %+.0f rpm", r.trim);
++                trim = b;
++            }
++            std::string from;
++            switch (r.source)
++            {
++                case RevSource::limiter:
++                {
++                    // what the person set here and does not get, by its figure, and where the one in force is set
++                    const double own = get(doc, "engine.redlineSpeed");
++                    const std::string mine = std::isfinite(own) && own > 0.0 && get(doc, "engine.custom") >= 0.5
++                                                 ? "your Redline (" + rpm(own * kRpm) + ")"
++                                                 : "this engine's own redline";
++                    from = "Set by TUNE's limiter speed (TUNE, Limiter; ECU model Maps). While it is set, " + mine
++                           + " and the trim are not used.";
++                    break;
++                }
++                case RevSource::ownRedline: from = "Your Redline" + trim + "."; break;
++                case RevSource::ownPistonSpeed:
++                    from = std::string("No Redline set: your pistons at ") + (get(doc, "fuel.kind") >= 0.5 ? "13.5" : "25")
++                           + " m/s" + trim + ".";
++                    break;
++                case RevSource::diesel:
++                    from = "A diesel: the " + r.layout + "'s, held to " + rpm(r.base) + " by its stroke" + trim + ".";
++                    break;
++                case RevSource::layout: from = "The " + r.layout + "'s " + rpm(r.base) + trim + "."; break;
++                case RevSource::none: break;
++            }
++            if (r.floored)
++                from += r.source == RevSource::limiter ? " At least the idle + 200 rpm." : " At least the idle + 1500 rpm "
++                                                                                           "(higher while cold).";
++            return pages::result("Redline", rpm(r.rpm)) + pages::words(from);
++        }
++
+         const char* kRunning[] = { "engine.flywheel", "engine.idleTrim", "engine.redlineTrim", "engine.rough",
+                                    "engine.benchLoad", "engine.wallHeat" };
+     }
+@@ -687,7 +745,11 @@ namespace tee::ui::engine
+             std::vector<std::string> running = only({ std::begin(kRunning), std::end(kRunning) });
+             for (const std::string& p : only({ "engine.redlineSpeed", "engine.flywheelInertia" }))
+                 running.push_back(p);
+-            secs.push_back({ "RUNNING", running });
++            {
++                pages::Section r{ "RUNNING", running };
++                r.after.push_back(redlineResult(doc, units));
++                secs.push_back(r);
++            }
+             secs.push_back({ "MOVING PARTS", only({ "engine.pistonMass", "engine.rodMass", "engine.rodRecip",
+                                                     "engine.balance1", "engine.balance2" }) });
+             {
+@@ -770,6 +832,13 @@ namespace tee::ui::engine
+         mix(get(doc, "engine.cycle"));
+         mix(get(doc, "fuel.model"));
+         mix(get(doc, "fuel.kind"));
++        {
++            const RevLimit r = revLimitOf(doc);
++            mix(static_cast<int>(r.source));
++            mix(r.rpm);
++            mix(r.base);
++            mix(r.trim);
++        }
+         for (int c = 0; c < kMaxCyl; ++c)
+             mix(get(doc, at("engine.pin", c)) + 7.0 * get(doc, at("engine.bank", c)) + 13.0 * get(doc, at("engine.fireRev", c)));
+         return k;
+-- 
+2.43.0
+
+
+From e406968e568d48e2547de96d8fcee1a8005376fc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 20:26:01 +0000
+Subject: [PATCH 2/4] ui/tune, ui/car: the limiter speed and the redline from
+ ENGINE's one rule: TUNE's row out under the reference ECU with words, the
+ lamp and CAR's gearing chart at the redline the engine runs to
+
+The owner's report 5.2 (CAR kept showing a limiter speed the reference ECU does not read). U4's files, opened to U2 by the
+lead for this change. R4 build.engine.redline.views.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ tests/ui/build/EngineSidebarTests.cpp | 49 +++++++++++++++++++++++++++
+ ui/views/car/CarWorkspace.cpp         | 10 +++---
+ ui/views/tune/TuneWorkspace.cpp       | 47 +++++++++++++++++++++++--
+ 3 files changed, 99 insertions(+), 7 deletions(-)
+
+diff --git a/tests/ui/build/EngineSidebarTests.cpp b/tests/ui/build/EngineSidebarTests.cpp
+index e8fe225f..8b86f04d 100644
+--- a/tests/ui/build/EngineSidebarTests.cpp
++++ b/tests/ui/build/EngineSidebarTests.cpp
+@@ -628,4 +628,53 @@ namespace
+                     shipped, notBuilds, checked - shipped, diesels, floored, sources.size());
+         return 0;
+     }
++
++    // R4, TUNE and CAR quote the one redline (docs/handoffs/u2-rev-limits.md; U4's views, opened to U2 for this change by
++    // the lead, 10 Dec). The owner's report (5.2): "Limiter speed 6,600, which the Car gearing chart kept showing". On a
++    // listed Inline 4 (7000 rpm) under the reference ECU, a limiter speed of 6600 is not read by the engine: CAR's stage
++    // (its gearing chart's limit and each gear's speed there) is the same as with none, and TUNE has no row for it and
++    // says where the engine cuts; under Maps the same 6600 is the redline: CAR's stage changes, TUNE says so.
++    // Fails under: CarWorkspace::limiter() taking ecu.limiter.speed whenever it is set (today's); TUNE's sectionOmits
++    // not leaving the row out under the reference ECU.
++    BUILD_TEST(engineRedlineViewsTest, "build.engine.redline.views")
++    {
++        tee::ui::FieldDoc& doc = *rig.doc;
++        tee::ui::AppFrame& f = *rig.frame;
++        const double rpm = 1.0 / 9.5492966;
++        if (!load(rig, "boost/turbo-four.json"))
++            return 0;
++        const auto set = [&](const char* path, double v) { doc.set(doc.find(path), v); };
++        set("engine.custom", 0.0);
++        set("engine.redlineTrim", 0.0);
++        const auto carStage = [&] {
++            f.show(f.find("car"));
++            f.selection().clear();
++            rig.host->tick(5);
++            return stageText(rig);
++        };
++        const auto tuneSays = [&](std::vector<std::string>* omits) {
++            const tee::ui::Workspace& t = f.workspace(f.find("tune"));
++            if (omits != nullptr)
++                *omits = t.sectionOmits("ecu");
++            const std::vector<std::string> n = t.sectionNotes("ecu");
++            return n.empty() ? std::string() : n.front();
++        };
++        set("ecu.model", 0.0);
++        set("ecu.limiter.speed", 0.0);
++        const std::uint64_t none = carStage();
++        set("ecu.limiter.speed", 6600.0 * rpm);
++        const std::uint64_t unread = carStage();
++        CHECK_MSG(unread == none, "CAR's stage moved with a limiter speed the reference ECU does not read");
++        std::vector<std::string> omits;
++        const std::string ref = tuneSays(&omits);
++        CHECK_MSG(std::find(omits.begin(), omits.end(), "ecu.limiter.speed") != omits.end(), "TUNE shows the limiter speed under the reference ECU");
++        CHECK_MSG(ref.find("7000") != std::string::npos && ref.find("REFERENCE ECU") != std::string::npos, ref);
++        set("ecu.model", 1.0);
++        const std::uint64_t maps = carStage();
++        CHECK_MSG(maps != none, "CAR's stage does not show the limiter that is the redline under Maps: the case reads nothing");
++        const std::string m = tuneSays(&omits);
++        CHECK_MSG(omits.empty() && m.find("6600") != std::string::npos && m.find("NOT USED") != std::string::npos, m);
++        std::printf("  turbo-four, limiter speed 6600: under the reference ECU CAR's stage as with none, TUNE: \"%s\"\n", ref.c_str());
++        return 0;
++    }
+ }
+diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
+index d6c2c1eb..bfb54d44 100644
+--- a/ui/views/car/CarWorkspace.cpp
++++ b/ui/views/car/CarWorkspace.cpp
+@@ -16,6 +16,7 @@
+ // fallback: a value that is not in the build yet is drawn from the Spec's default and marked with a star.
+ #include "app/Look.h"
+ #include "app/Workspace.h"
++#include "views/engine/EngineModel.h"
+ #include "kit/bind/Binding.h"
+ #include "views/car/Car.h"
+ #include "views/dyno/Chart.h"
+@@ -396,12 +397,13 @@ namespace tee::ui
+                 return ctx_.doc.get(f);
+             return kTypicalRatios[std::min<std::size_t>(static_cast<std::size_t>(g), std::size(kTypicalRatios) - 1)];
+         }
+-        // The limiter's speed, rad/s: the ECU's field when it is set, else the engine's redline.
++        // The limiter's speed, rad/s: the redline the engine runs to, by ENGINE's one rule (engine::revLimitOf; under the
++        // reference ECU the limiter's speed is not read: docs/handoffs/u2-rev-limits.md); a document without the
++        // engine's fields: the engine's redline as it runs.
+         double limiter() const
+         {
+-            for (const char* p : { "ecu.limiter.speed", "ecu.limiter" })
+-                if (const int f = ctx_.doc.find(p); f >= 0 && ctx_.doc.info(f).kind == FieldKind::number && ctx_.doc.get(f) > 0.0)
+-                    return ctx_.doc.get(f);
++            if (const engine::RevLimit r = engine::revLimitOf(ctx_.doc); r.known())
++                return r.rpm * kRpm;
+             const double r = ctx_.live.get(kTel.redline);
+             return std::isfinite(r) && r > 0.0 ? r : 6500.0 * kRpm;
+         }
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index 4d0e24fa..eb5503fb 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -13,6 +13,7 @@
+ #include "kit/widgets/Plot.h"
+ #include "kit/widgets/Tables.h"
+ #include "views/dyno/Chart.h"
++#include "views/engine/EngineModel.h"
+ #include "views/tune/Fuel.h"
+ #include "views/tune/Tune.h"
+ 
+@@ -284,6 +285,45 @@ namespace tee::ui
+             return page;
+         }
+ 
++        // The limiter's speed and the redline, said together (docs/handoffs/u2-rev-limits.md, ENGINE's one rule): under
++        // the reference ECU its row goes (the search answers it) and the words say where the engine cuts; under Maps the
++        // words say what the speed is to the engine.
++        std::vector<std::string> sectionOmits(const std::string& section) const override
++        {
++            if (section == "ecu" && ecuModel() == 0)
++                return { "ecu.limiter.speed" };
++            return {};
++        }
++        std::vector<std::string> sectionNotes(const std::string& section) const override
++        {
++            if (section != "ecu")
++                return {};
++            const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
++            if (!r.known())
++                return {};
++            const std::string red = ctx_.units.format(Quantity::rotation, r.rpm / 9.5492966, 0);
++            if (ecuModel() == 0)
++                return { "LIMITER SPEED: THE REFERENCE ECU CUTS AT THE ENGINE'S REDLINE, " + red
++                         + " (SET ON ENGINE). SET THE ECU MODEL TO MAPS TO GIVE THE LIMITER ITS OWN SPEED." };
++            if (r.source == engine::RevSource::limiter)
++                return { "LIMITER SPEED IS THE ENGINE'S REDLINE, " + red + ": ENGINE'S REDLINE AND TRIM ARE NOT USED WHILE IT IS SET." };
++            return { "LIMITER SPEED 0: IT CUTS AT THE ENGINE'S REDLINE, " + red + " (SET ON ENGINE)." };
++        }
++        // The page is made again when the ECU model or the redline moves (its notes and its omitted row follow them).
++        std::uint64_t inspectorKey() const override
++        {
++            const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
++            DrawKey k;
++            k.mix(ecuModel()).mix(static_cast<int>(r.source)).mix(std::isfinite(r.rpm) ? static_cast<std::int64_t>(std::llround(r.rpm)) : -1);
++            return k.h;
++        }
++        // ecu.model: 0 the reference's, 1 Maps; -1: no such field
++        int ecuModel() const
++        {
++            const int f = ctx_.doc.find("ecu.model");
++            return f < 0 ? -1 : static_cast<int>(std::lround(ctx_.doc.get(f)));
++        }
++
+         std::uint64_t drawKey() const override
+         {
+             DrawKey k;
+@@ -1532,10 +1572,11 @@ namespace tee::ui
+             drawCylinders(c, p);
+             const int flags = history_.empty() ? -1 : history_.back().flags;
+             const bool known = flags >= 0;
++            // where it cuts: the redline the engine runs to, by ENGINE's one rule (the limiter's speed only under ECU
++            // model Maps: docs/handoffs/u2-rev-limits.md), rad/s
+             const double limiter = [&] {
+-                const int f = ctx_.doc.find("ecu.limiter.speed");
+-                const int g = f >= 0 ? f : ctx_.doc.find("ecu.limiter");
+-                return g >= 0 && ctx_.doc.info(g).kind == FieldKind::number ? ctx_.doc.get(g) : std::nan("");
++                const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
++                return r.known() ? r.rpm / 9.5492966 : std::nan("");
+             }();
+             struct L
+             {
+-- 
+2.43.0
+
+
+From 30c88878b584f5f61805d47629d08aef2ab61743 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:01:03 +0000
+Subject: [PATCH 3/4] ui/engine, ui/car, ui/tune: a document without
+ engine.custom cannot answer the redline (a view's stand-in): revLimitOf
+ unknown, and each view keeps its reading of before
+
+The lead's run of u2-revlimits.patch: CAR's stand-in document (no custom switch) was read as an own engine with no Redline,
+25 m/s over its 88.4 mm stroke: 8484 rpm on the chart, where its engine sits on its 6600 limiter. Now: unknown; CAR and
+TUNE's lamp read the stand-in's limiter field, else the running redline, as before; ENGINE shows no Redline row. The five
+car goldens do not move.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ ui/views/car/CarWorkspace.cpp     | 8 ++++++--
+ ui/views/engine/EngineModel.cpp   | 4 ++++
+ ui/views/engine/EngineModel.h     | 1 +
+ ui/views/engine/EngineSidebar.cpp | 5 +++--
+ ui/views/tune/TuneWorkspace.cpp   | 8 ++++++--
+ 5 files changed, 20 insertions(+), 6 deletions(-)
+
+diff --git a/ui/views/car/CarWorkspace.cpp b/ui/views/car/CarWorkspace.cpp
+index bfb54d44..5490bf5a 100644
+--- a/ui/views/car/CarWorkspace.cpp
++++ b/ui/views/car/CarWorkspace.cpp
+@@ -398,12 +398,16 @@ namespace tee::ui
+             return kTypicalRatios[std::min<std::size_t>(static_cast<std::size_t>(g), std::size(kTypicalRatios) - 1)];
+         }
+         // The limiter's speed, rad/s: the redline the engine runs to, by ENGINE's one rule (engine::revLimitOf; under the
+-        // reference ECU the limiter's speed is not read: docs/handoffs/u2-rev-limits.md); a document without the
+-        // engine's fields: the engine's redline as it runs.
++        // reference ECU the limiter's speed is not read: docs/handoffs/u2-rev-limits.md). A document that cannot answer
++        // it (a view's stand-in, without the engine's custom switch): as before, its limiter field when set, else the
++        // engine's redline as it runs.
+         double limiter() const
+         {
+             if (const engine::RevLimit r = engine::revLimitOf(ctx_.doc); r.known())
+                 return r.rpm * kRpm;
++            for (const char* p : { "ecu.limiter.speed", "ecu.limiter" })
++                if (const int f = ctx_.doc.find(p); f >= 0 && ctx_.doc.info(f).kind == FieldKind::number && ctx_.doc.get(f) > 0.0)
++                    return ctx_.doc.get(f);
+             const double r = ctx_.live.get(kTel.redline);
+             return std::isfinite(r) && r > 0.0 ? r : 6500.0 * kRpm;
+         }
+diff --git a/ui/views/engine/EngineModel.cpp b/ui/views/engine/EngineModel.cpp
+index ce44033d..ce98fc91 100644
+--- a/ui/views/engine/EngineModel.cpp
++++ b/ui/views/engine/EngineModel.cpp
+@@ -582,6 +582,10 @@ namespace tee::ui::engine
+     RevLimit revLimitOf(const FieldDoc& doc, double coolantK)
+     {
+         RevLimit r;
++        // the rule needs the custom switch (every real Spec has it); a document without it (a view's stand-in) cannot
++        // say which base the engine takes: unknown, and the views fall back to the engine's redline as it runs
++        if (doc.find("engine.custom") < 0)
++            return r;
+         const int k = dialPreset(doc);
+         const EngineSize z = sizeOf(doc);
+         const bool rotary = z.kind == SizeKind::rotary;
+diff --git a/ui/views/engine/EngineModel.h b/ui/views/engine/EngineModel.h
+index 45a61cb6..0ccef903 100644
+--- a/ui/views/engine/EngineModel.h
++++ b/ui/views/engine/EngineModel.h
+@@ -223,6 +223,7 @@ namespace tee::ui::engine
+         std::string layout;         // the listed layout the base (or a custom engine) comes from
+         bool known() const noexcept { return std::isfinite(rpm) && rpm > 0.0; }
+     };
++    // Unknown (rpm NaN) for a document without engine.custom or the layout dial: it cannot say which base it takes.
+     RevLimit revLimitOf(const FieldDoc& doc, double coolantK = kNaN);
+     // The size in words for a person: "1.98 L . 1984 cc", with cubic inches when `ci` ("5.73 L . 5733 cc . 350 ci").
+     std::string litresText(double m3, bool ci);
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index cacb0bf5..408b4f09 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -596,7 +596,7 @@ namespace tee::ui::engine
+         {
+             const RevLimit r = revLimitOf(doc);
+             if (!r.known())
+-                return pages::result("Redline", "-");
++                return {};   // the document cannot say (a stand-in without the custom switch): no row
+             const auto rpm = [&](double v) { return units.format(Quantity::rotation, v / kRpm, 0); };   // v in rpm
+             std::string trim;
+             if (std::fabs(r.trim) >= 0.5)
+@@ -747,7 +747,8 @@ namespace tee::ui::engine
+                 running.push_back(p);
+             {
+                 pages::Section r{ "RUNNING", running };
+-                r.after.push_back(redlineResult(doc, units));
++                if (std::string line = redlineResult(doc, units); !line.empty())
++                    r.after.push_back(std::move(line));
+                 secs.push_back(r);
+             }
+             secs.push_back({ "MOVING PARTS", only({ "engine.pistonMass", "engine.rodMass", "engine.rodRecip",
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index eb5503fb..9428e816 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -1575,8 +1575,12 @@ namespace tee::ui
+             // where it cuts: the redline the engine runs to, by ENGINE's one rule (the limiter's speed only under ECU
+             // model Maps: docs/handoffs/u2-rev-limits.md), rad/s
+             const double limiter = [&] {
+-                const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
+-                return r.known() ? r.rpm / 9.5492966 : std::nan("");
++                if (const engine::RevLimit r = engine::revLimitOf(ctx_.doc); r.known())
++                    return r.rpm / 9.5492966;
++                // a document that cannot answer it (a view's stand-in): its limiter field, as before
++                const int f = ctx_.doc.find("ecu.limiter.speed");
++                const int g = f >= 0 ? f : ctx_.doc.find("ecu.limiter");
++                return g >= 0 && ctx_.doc.info(g).kind == FieldKind::number ? ctx_.doc.get(g) : std::nan("");
+             }();
+             struct L
+             {
+-- 
+2.43.0
+
+
+From f8bf5e3056ac94468b1b198ce969145cae31aa0b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:08:05 +0000
+Subject: [PATCH 4/4] ui/engine: revLimitOf's header says it: not a whole
+ engine's document, no figure; engine.redline.standin holds the stand-in's
+ reading
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ tests/ui/views/EngineTests.cpp | 31 +++++++++++++++++++++++++++++++
+ ui/views/engine/EngineModel.h  |  3 ++-
+ 2 files changed, 33 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/EngineTests.cpp b/tests/ui/views/EngineTests.cpp
+index 4379dbc7..2ed0fb27 100644
+--- a/tests/ui/views/EngineTests.cpp
++++ b/tests/ui/views/EngineTests.cpp
+@@ -3,6 +3,10 @@
+ // SLOW switch's time, and its pictures (the software rasteriser's) at both densities, two sizes and both themes.
+ #include "ViewKit.h"
+ 
++#include "views/car/Car.h"
++
++#include <funkgui/canvas/Fingerprint.h>
++
+ #include "views/engine/EngineModel.h"
+ #include "views/engine/EngineWorkspace.h"
+ 
+@@ -726,4 +730,31 @@ namespace
+         CHECK(tee::ui::engineRunningLayout(*ws) == "Custom");
+         return 0;
+     }
++
++    // The redline's one rule and a stand-in (docs/handoffs/u2-rev-limits.md, section 5): a document that is not a whole
++    // engine's (no engine.custom: the views' demo) has no figure from engine::revLimitOf, and CAR's gearing chart reads
++    // the document's own limiter as it did before (a real Spec's reads revLimitOf: build.engine.redline.views).
++    // Fails under: revLimitOf giving a figure for a document without the custom switch (the demo's 8484 rpm: the chart
++    // no longer follows its limiter field).
++    VIEW_TEST(testEngineRedlineStandIn, "engine.redline.standin")
++    {
++        StageRig rig(tee::ui::makeCarWorkspace, 1100, 700, 1.0f, 4.6);
++        tee::ui::MemoryDoc& doc = rig.demo.doc;
++        CHECK(doc.find("engine.custom") < 0);
++        CHECK_MSG(!tee::ui::engine::revLimitOf(doc).known(), "a figure for a stand-in that is not a whole engine");
++        const int lim = doc.find("ecu.limiter");
++        CHECK(lim >= 0);
++        if (lim < 0)
++            return 1;
++        const auto text = [&] {
++            rig.host->tick(2);
++            return funkgui::fingerprint(rig.host->draw()).text;
++        };
++        const std::uint64_t at6600 = text();
++        doc.set(lim, 7000.0 / 9.5492966);
++        const std::uint64_t at7000 = text();
++        doc.set(lim, 6600.0 / 9.5492966);
++        CHECK_MSG(at7000 != at6600 && text() == at6600, "CAR's chart does not follow the stand-in's limiter field");
++        return 0;
++    }
+ }
+diff --git a/ui/views/engine/EngineModel.h b/ui/views/engine/EngineModel.h
+index 0ccef903..8e98a2aa 100644
+--- a/ui/views/engine/EngineModel.h
++++ b/ui/views/engine/EngineModel.h
+@@ -223,7 +223,8 @@ namespace tee::ui::engine
+         std::string layout;         // the listed layout the base (or a custom engine) comes from
+         bool known() const noexcept { return std::isfinite(rpm) && rpm > 0.0; }
+     };
+-    // Unknown (rpm NaN) for a document without engine.custom or the layout dial: it cannot say which base it takes.
++    // Not a whole engine's document (no engine.custom: a view's stand-in): no figure (rpm NaN); each view then reads as it
++    // did before (CAR: the document's limiter field, else the running redline). No layout dial: no figure either.
+     RevLimit revLimitOf(const FieldDoc& doc, double coolantK = kNaN);
+     // The size in words for a person: "1.98 L . 1984 cc", with cubic inches when `ci` ("5.73 L . 5733 cc . 350 ci").
+     std::string litresText(double m3, bool ci);
+-- 
+2.43.0
+

@@ -369,9 +369,23 @@ namespace
     options.predict.from = 209.44;
     options.predict.to = 628.32;
     options.predict.points = options.predict.coarse = speeds;
+    // its count against its plan (onPlan, said before each phase: the grid, the rows between rows, the half steps, the
+    // acceptance): a point never over what was said (the owner's app read "the cam 58 of 40")
+    std::atomic<int> done{0}, planned{0}, overs{0}, plans{0};
+    options.onPlan = [&](int more) {
+        planned = done.load() + more;
+        ++plans;
+    };
+    options.predict.onPoint = [&] {
+        if (++done > planned.load())
+            ++overs;
+    };
     CamBakeResult r;
     REQUIRE(bakeIntakeCam(sim, build, options, r, error));
     INFO(error);
+    CHECK(overs.load() == 0);
+    CHECK(plans.load() >= 3);   // the grid, the half steps, the acceptance at least
+    CHECK(planned.load() == done.load());   // said at the end: nothing more
     const int cells = static_cast<int>(std::lround(50.0 / step)) + 1;
     REQUIRE(r.advances.size() >= static_cast<std::size_t>(cells));   // the grid's cells, and the half steps beside each best
     for (int k = 0; k < cells; ++k)
@@ -857,6 +871,35 @@ TEST_CASE("the knock limit's key moves with what moves the knock limit, and not 
     CHECK_FALSE(knockLimitCurrent(again, *sim));
 }
 
+// A bake's count against what it said before each phase (onPlan): no point over the points said, and at its end the
+// last said is the count (the soak's read of the spark's count through its lower steps and a corrections pass; the
+// owner's app read "the cam 58 of 40" when later phases were counted against the first plan)
+namespace
+{
+    struct PlanCount
+    {
+        std::atomic<int> done{0}, planned{0}, overs{0}, plans{0};
+        void attach(KnockBakeOptions& o)
+        {
+            o.onPlan = [this](int more) {
+                planned = done.load() + more;
+                ++plans;
+            };
+            o.predict.onPoint = [this] {
+                if (++done > planned.load())
+                    ++overs;
+            };
+        }
+        void check() const
+        {
+            INFO(done.load() << " points against " << plans.load() << " plans");
+            CHECK(overs.load() == 0);
+            CHECK(plans.load() >= 2);   // the first, and the last (0) at the end
+            CHECK(planned.load() == done.load());
+        }
+    };
+} // namespace
+
 TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its mean retard and 2, none 0, lower "
           "pedals run only where it knocks",
           "[engine][sim][bake][nightly]")
@@ -875,8 +918,11 @@ TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its 
     options.speeds = 5;
     options.pedals = {1.0, 0.5};
     options.boostSteps = 0;   // the pedals' rules here; the boost targets' below
+    PlanCount count;   // through the lower pedal's speeds still knocking, and the corrections
+    count.attach(options);
     KnockBakeResult r;
     REQUIRE(bakeKnockLimit(sim, build, options, r, error));
+    count.check();
     REQUIRE(r.speeds.size() == 5);
     REQUIRE(r.limit.size() == 5);
     CHECK(r.key == knockLimitKey(build, *sim));
@@ -1512,8 +1558,11 @@ TEST_CASE("the knock limit's corrections: a cell whose mean retard was over 12 d
     options.speeds = 4;
     options.pedals = {1.0};
     options.boostSteps = 1;   // the build's own level: where the retard sits at its ceiling
+    PlanCount count;   // through its corrections passes: each said before its points
+    count.attach(options);
     KnockBakeResult r;
     REQUIRE(bakeKnockLimit(sim, build, options, r, error));
+    count.check();
     int corrected = 0;
     for (std::size_t s = 0; s < r.measured.size(); ++s)
         for (const KnockBakeCell& c : r.measured[s])
@@ -2269,6 +2318,123 @@ TEST_CASE("the calibration bake's cache: a table baked once is taken by its key 
         CHECK_FALSE(service.lastWasChecked());
         CHECK(knockLimitCurrent(again, *sim));
     }
+}
+
+// The owner's undo across the bake's writes (B's measure in the app, 30 Nov: Ctrl+Z took back the bake's table, not
+// the owner's compression, and each apply after it emptied redo; the lead's ruling: a table the owner never set is not
+// theirs to undo). Neither of the service's writes to the build is an undo step or touches redo: the set-aside (a table
+// not seen current here, its Auto switch set) and the apply of a bake. So undo takes back the owner's own last edit and
+// redo brings it back, whatever the bake writes between; undoStep() (the assistant's card's Undo) is the owner's step.
+// And the bake's count is never over its total, read every few ms through status() as the interface reads it (it read
+// "Baking the cam 58 of 40": the points of a later phase, here the check set the cache measures after the stage, were
+// counted against the stage's first plan). The economy four, the spark alone at two speeds at full load, a cache of
+// the test's own: two short bakes; the undo's and the redo's tables are taken from the cache by their keys.
+TEST_CASE("the bake's writes are no undo step: undo takes back the owner's edit and redo brings it back across the "
+          "bake's applies; the bake's count is never over its total",
+          "[engine][sim][bake]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    Build build(sim->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
+                           BuildPart::Whole, warnings, error));
+    if (build.fieldOf("ecu.maps.knockLimitAuto") < 0)
+        SKIP("the program has no knock-limit table yet");
+    ScratchFolder scratch("tee-undo");
+    CalibrationBakeOptions options;
+    options.debounceSeconds = 0.05;
+    options.bakeCam = false;
+    options.spark.pedals = {1.0};
+    options.spark.speeds = 2;
+    options.cacheDirectory = scratch.dir / "cache";
+    CalibrationBakeService bakes(sim, options);
+
+    // the app's frame (ui/app/host/HostSources.cpp, ServiceBake::tick): a change considered, what finished applied, the
+    // apply's own write considered; until the table is current, every status read on the way
+    int overs = 0, polls = 0, mostTotal = 0;
+    const auto applyWhenBaked = [&](double seconds) {
+        std::uint64_t seen = 0;
+        bool first = true, applied = false;
+        const auto until = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+        while (!applied && std::chrono::steady_clock::now() < until)
+        {
+            if (first || build.hash() != seen)
+            {
+                first = false;
+                bakes.consider(build);
+                seen = build.hash();
+            }
+            REQUIRE(bakes.state() != KnockBakeState::Failed);
+            const BakeStatus s = bakes.status();
+            ++polls;
+            mostTotal = std::max(mostTotal, s.total);
+            if (s.done > s.total)
+            {
+                ++overs;
+                UNSCOPED_INFO("the count over its total: " << s.stage << " " << s.done << " of " << s.total);
+            }
+            applied = bakes.takeAndApply(build, error);
+            INFO(error);
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        if (applied)
+            bakes.consider(build);
+        return applied;
+    };
+
+    // a table of another build in use (a key not this one's): an owner's step, set aside by the service at once
+    build.set("ecu.maps.knockLimitAuto", 0.0);
+    build.set("ecu.maps.knockLimitKey", 12345.0);
+    const double compression = build.get("engine.compression");
+    const std::uint64_t opened = build.undoStep();
+    REQUIRE(opened != 0);
+    bakes.consider(build);
+    CHECK(build.get("ecu.maps.knockLimitAuto") == 1.0);   // set aside ...
+    CHECK(build.undoStep() == opened);                    // ... no step of the owner's
+    REQUIRE(applyWhenBaked(120.0));
+    CHECK(knockLimitCurrent(build, *sim));
+    CHECK(build.undoStep() == opened);   // the apply: no step either
+    CHECK_FALSE(build.canRedo());
+
+    // the owner's edit, baked and applied: undo takes back the edit, not the table
+    build.set("engine.compression", compression + 0.5);
+    const std::uint64_t edited = build.undoStep();
+    REQUIRE(edited != opened);
+    REQUIRE(applyWhenBaked(120.0));
+    CHECK(knockLimitCurrent(build, *sim));
+    CHECK(build.undoStep() == edited);   // the assistant's card's Undo still on top
+    const std::int64_t editedKey = knockLimitKey(build, *sim);
+    // the count through both bakes (each measured its check set for the cache after its stage)
+    CHECK(overs == 0);
+    REQUIRE(build.undo());
+    CHECK(build.get("engine.compression") == compression);   // the owner's edit taken back
+    CHECK(build.canRedo());
+    CHECK(build.redoStep() == edited);
+    // the bake writes again (the undone build's table, from the cache by its key): redo is kept
+    REQUIRE(applyWhenBaked(60.0));
+    CHECK(knockLimitCurrent(build, *sim));
+    CHECK(build.get("engine.compression") == compression);
+    CHECK(build.canRedo());
+    CHECK(build.undoStep() == opened);
+    // redo: the edit back, its table back from the cache; one more undo takes the edit back again
+    REQUIRE(build.redo());
+    CHECK(build.get("engine.compression") == compression + 0.5);
+    REQUIRE(applyWhenBaked(60.0));
+    CHECK(knockLimitKey(build, *sim) == editedKey);
+    CHECK(knockLimitCurrent(build, *sim));
+    CHECK(build.undoStep() == edited);
+    REQUIRE(build.undo());
+    CHECK(build.get("engine.compression") == compression);
+
+    // the count, every read of it: never over its total (a stage's points, a phase announced before its points)
+    INFO(polls << " reads of the status; the most total " << mostTotal);
+    CHECK(polls > 10);
+    CHECK(mostTotal >= 2);
+    CHECK(overs == 0);
 }
 
 TEST_CASE("the fuel's octane number moves the knock and cam keys; at 0 (the grade's own) it keys as before it was there",

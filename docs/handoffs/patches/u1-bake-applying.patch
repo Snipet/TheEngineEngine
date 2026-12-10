@@ -1,0 +1,543 @@
+From 6f6509d8e069d5379801e26a18ac7e244236e549 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 20:05:30 +0000
+Subject: [PATCH 1/3] ui: a bake done and not yet taken in is not settled ("the
+ bake's tables being taken in")
+
+C found it (10 Dec, B's undo case, Undo after a bake): for the one tick a
+finished bake waits for ServiceBake::tick to write its tables (the host's
+KnockBakeState::Ready), the interface read it as baked: waitingOn() empty,
+the status line "Settled", get_status settled, all a tick before the tables
+were written; B's settle() in a test returned in that tick 2 runs of 5.
+
+At the source: BakeStatus gains the phase `applying` (working: the ribbon's
+stale line, the status line and waitingOn() agree); the host's state to the
+phase is one function, bakePhaseOf(KnockBakeState, lastWasChecked), which
+ServiceBake::status() reads it through, Ready to applying instead of to
+baked; and bakeStatusOf maps the host's
+string for it ("baked, to apply", which it read as nothing) to it too. Its
+words: "Taking in the baked tables" on the status line, "the bake's tables
+being taken in" in waitingOn().
+
+Fails under (frame.settled :1952, :1953; frame.bake.stale :689, :691):
+bakeStatusOf without its line for "baked, to apply", as today; and
+(build.bake.phase, BuildTests.cpp:362, :365) bakePhaseOf with Ready mapped
+to baked or checked, as today. Run directly: on the real bake Ready lasts
+one tick.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/BuildTests.cpp       | 24 ++++++++++++++++++++++++
+ tests/ui/views/FrameTests.cpp | 18 +++++++++++++++++-
+ ui/app/AppFrame.cpp           |  4 +++-
+ ui/app/BakeStatus.cpp         |  4 ++++
+ ui/app/BakeStatus.h           | 13 ++++++++++---
+ ui/app/host/HostSources.cpp   | 33 ++++++++++++++++++---------------
+ ui/app/host/HostSources.h     |  5 +++++
+ 7 files changed, 81 insertions(+), 20 deletions(-)
+
+diff --git a/tests/ui/BuildTests.cpp b/tests/ui/BuildTests.cpp
+index ba204e0a..2c1635be 100644
+--- a/tests/ui/BuildTests.cpp
++++ b/tests/ui/BuildTests.cpp
+@@ -349,6 +349,30 @@ namespace
+     }
+ }
+ 
++namespace
++{
++    // U1 (10 Dec, the lead's ask after C's find): the host's bake state as the interface's phase, the function
++    // ServiceBake::status() reads it through. Ready (a bake done, its tables not yet written by tick()) is `applying`,
++    // working and so not settled; every other state as before. Run directly: on the real bake Ready lasts one tick.
++    // Fails under: Ready mapped to baked (or checked) as before 10 Dec.
++    BUILD_TEST(bakePhaseTest, "build.bake.phase")
++    {
++        using S = tee::KnockBakeState;
++        using P = tee::ui::BakeStatus::Phase;
++        CHECK(tee::ui::bakePhaseOf(S::Ready, false) == P::applying && tee::ui::bakePhaseOf(S::Ready, true) == P::applying);
++        tee::ui::BakeStatus b;
++        b.phase = tee::ui::bakePhaseOf(S::Ready, false);
++        CHECK(b.working());
++        CHECK(tee::ui::bakePhaseOf(S::NoTable, false) == P::none);
++        CHECK(tee::ui::bakePhaseOf(S::Current, false) == P::baked && tee::ui::bakePhaseOf(S::Current, true) == P::checked);
++        CHECK(tee::ui::bakePhaseOf(S::Waiting, false) == P::resting);
++        CHECK(tee::ui::bakePhaseOf(S::Baking, false) == P::baking);
++        CHECK(tee::ui::bakePhaseOf(S::Checking, false) == P::checking);
++        CHECK(tee::ui::bakePhaseOf(S::Failed, false) == P::failed);
++        return 0;
++    }
++}
++
+ namespace
+ {
+     // U1 (27 Nov): the bake across edits (card C's options 1 and 2) as the interface reads it, ServiceBake::status() over
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index bd8f8782..b1aeac4e 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -685,6 +685,10 @@ namespace
+         // The old states, as a string, keep their words (frame.bake's).
+         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("waiting to bake")) == "Bakes once your edits rest");
+         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("baking cam 23 of 42")) == "Baking the cam 23 of 42");
++        // Done, its tables not yet written (the host's Ready; C, 10 Dec): still working, in its own words.
++        CHECK(tee::ui::bakeStatusOf("baked, to apply").phase == B::Phase::applying && tee::ui::bakeStatusOf("baked, to apply").working());
++        CHECK_MSG(tee::ui::bakeLine(tee::ui::bakeStatusOf("baked, to apply")) == "Taking in the baked tables",
++                  tee::ui::bakeLine(tee::ui::bakeStatusOf("baked, to apply")));
+ 
+         // The status line and the line under it, on any workspace, at the largest and the smallest window; pictures at
+         // both densities (out/ui/frame.bake.*.png). Short of room, a field goes whole, never part of one.
+@@ -1921,7 +1925,8 @@ namespace
+     // work, the dyno's prediction being made, or made of an earlier build: not settled, each in words. While the window
+     // does not tick the answer says so. The status line says "Settled" while it holds over a current bake.
+     // Fails under: waitingOn() without its dyno test (an edit's prediction not waited on), or without the window's; the
+-    // status line's "Settled" without its `&& settled()` (said while the prediction is waited on).
++    // status line's "Settled" without its `&& settled()` (said while the prediction is waited on); a bake done and not
++    // yet written ("baked, to apply") read as anything but working (bakeStatusOf without its line for it).
+     VIEW_TEST(testFrameSettled, "frame.settled")
+     {
+         FrameRig rig(1280, 800, 2.0f, 4.6, true, false);
+@@ -1939,6 +1944,17 @@ namespace
+         };
+         CHECK_MSG(f.settled(), "baked and the prediction current, and waiting on: " + f.waitingOn());
+         CHECK_MSG(statusHas("Settled"), "the status line does not say Settled");
++        // Done, its tables not yet written (the host's Ready, "baked, to apply", for the tick before tick() takes it in;
++        // C, 10 Dec: read as baked, Settled came a tick early): not settled, in words, and the line says the taking in.
++        rig.bakeServed = false;
++        rig.spark = "baked, to apply";
++        rig.host->tick(2);
++        CHECK_MSG(!f.settled() && f.waitingOn() == "the bake's tables being taken in", "a bake not yet applied: '" + f.waitingOn() + "'");
++        CHECK_MSG(!statusHas("Settled") && statusHas("Taking in the baked tables"), "the status line during the taking in");
++        rig.spark = "baked";
++        rig.host->tick(2);
++        CHECK_MSG(f.settled() && statusHas("Settled"), "baked again: " + f.waitingOn());
++        rig.bakeServed = true;
+         // An edit resting before its bake; then the bake at work.
+         rig.bake.phase = P::resting;
+         rig.host->tick(2);
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index cd9916b9..d0b8115b 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -491,7 +491,9 @@ namespace tee::ui
+         std::string out;
+         bool bake = true;
+         if (b.working())
+-            out = b.phase == BakeStatus::Phase::resting ? "an edit resting before its bake" : "the bake (" + bakeState(b) + ")";
++            out = b.phase == BakeStatus::Phase::resting    ? std::string("an edit resting before its bake")
++                  : b.phase == BakeStatus::Phase::applying ? std::string("the bake's tables being taken in")
++                                                           : "the bake (" + bakeState(b) + ")";
+         else if (dyno_->busy())
+             out = "the dyno's prediction", bake = false;
+         else if (curveDocRev_ != doc_.revision() && dyno_->predicted().speed.size() > 0 && dyno_->error().empty())
+diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
+index ec1659e2..ab81907c 100644
+--- a/ui/app/BakeStatus.cpp
++++ b/ui/app/BakeStatus.cpp
+@@ -39,6 +39,8 @@ namespace tee::ui
+             }
+         if (s == "waiting to bake")
+             b.phase = BakeStatus::Phase::resting;
++        else if (s == "baked, to apply")
++            b.phase = BakeStatus::Phase::applying;
+         else if (s == "baked")
+             b.phase = BakeStatus::Phase::baked;
+         else if (s == "calibration checked")
+@@ -70,6 +72,8 @@ namespace tee::ui
+                 return "checking the calibration" + countOf(b);
+             case BakeStatus::Phase::baking:
+                 return (b.stage.empty() ? std::string("baking the calibration") : "baking the " + b.stage) + countOf(b);
++            case BakeStatus::Phase::applying:
++                return "taking in the baked tables";
+             default:
+                 return {};
+         }
+diff --git a/ui/app/BakeStatus.h b/ui/app/BakeStatus.h
+index 459b23b1..83cb6a1f 100644
+--- a/ui/app/BakeStatus.h
++++ b/ui/app/BakeStatus.h
+@@ -18,6 +18,8 @@ namespace tee::ui
+             resting,    // waiting for the edits to rest before it bakes
+             baking,
+             checking,   // a cached bake checked on this program (seconds, not minutes)
++            applying,   // done, its tables not yet written: taken in at the next tick (the host's Ready; C, 10 Dec: read
++                        // as "baked" it let the status line say Settled, and get_status settled, a tick early)
+             baked,
+             checked,    // "calibration checked": the cached bake taken
+             failed,
+@@ -32,11 +34,15 @@ namespace tee::ui
+         std::string error;
+ 
+         bool stale() const noexcept { return staleSpark || staleCam; }
+-        bool working() const noexcept { return phase == Phase::resting || phase == Phase::baking || phase == Phase::checking; }
++        bool working() const noexcept
++        {
++            return phase == Phase::resting || phase == Phase::baking || phase == Phase::checking || phase == Phase::applying;
++        }
+     };
+ 
+-    // ServiceBake's state as one string ("waiting to bake", "baking cam 23 of 42", "checking spark map 3 of 9", "baked",
+-    // "calibration checked", "bake failed", "no table"), as FrameServices::sparkMap gives it, into a BakeStatus.
++    // ServiceBake's state as one string ("waiting to bake", "baking cam 23 of 42", "checking spark map 3 of 9",
++    // "baked, to apply", "baked", "calibration checked", "bake failed", "no table"), as FrameServices::sparkMap gives it,
++    // into a BakeStatus.
+     BakeStatus bakeStatusOf(const std::string& state);
+ 
+     // The status line's words while the bake works or failed, in fields "   " apart (the line drops whole fields from its
+@@ -45,6 +51,7 @@ namespace tee::ui
+     //   "Baking the spark map 12 of 80"
+     //   "Baking the spark map 0 of 80   restarted: compression changed"
+     //   "Baking the cam 3 of 56   spark map kept, unchanged by the edit"
++    //   "Taking in the baked tables" (done, written at the next tick)
+     std::string bakeLine(const BakeStatus& b);
+     // The second line, under it, while the engine plays on tables from before the edit (option 1): "Old tables in use
+     // until baked", "Old spark map in use until baked", "Old cam in use until baked"; "" when nothing stale or set aside.
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index 5a3d6b96..2ff5d5ad 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -305,6 +305,21 @@ namespace tee::ui
+             + (p.total > 0 ? " " + std::to_string(p.done) + " of " + std::to_string(p.total) : std::string());
+     }
+ 
++    BakeStatus::Phase bakePhaseOf(tee::KnockBakeState state, bool lastWasChecked) noexcept
++    {
++        switch (state)
++        {
++            case tee::KnockBakeState::NoTable: return BakeStatus::Phase::none;
++            case tee::KnockBakeState::Current: return lastWasChecked ? BakeStatus::Phase::checked : BakeStatus::Phase::baked;
++            case tee::KnockBakeState::Ready: return BakeStatus::Phase::applying;   // done, not yet written: tick() takes it in
++            case tee::KnockBakeState::Waiting: return BakeStatus::Phase::resting;
++            case tee::KnockBakeState::Baking: return BakeStatus::Phase::baking;
++            case tee::KnockBakeState::Checking: return BakeStatus::Phase::checking;
++            case tee::KnockBakeState::Failed: return BakeStatus::Phase::failed;
++        }
++        return BakeStatus::Phase::none;
++    }
++
+     BakeStatus ServiceBake::status() const
+     {
+         BakeStatus b;
+@@ -315,21 +330,9 @@ namespace tee::ui
+             return b;
+         }
+         const tee::BakeStatus h = bakes_.status();
+-        switch (h.state)
+-        {
+-            case tee::KnockBakeState::NoTable: b.phase = BakeStatus::Phase::none; break;
+-            case tee::KnockBakeState::Current:
+-            case tee::KnockBakeState::Ready:
+-                b.phase = bakes_.lastWasChecked() ? BakeStatus::Phase::checked : BakeStatus::Phase::baked;
+-                break;
+-            case tee::KnockBakeState::Waiting: b.phase = BakeStatus::Phase::resting; break;
+-            case tee::KnockBakeState::Baking: b.phase = BakeStatus::Phase::baking; break;
+-            case tee::KnockBakeState::Checking: b.phase = BakeStatus::Phase::checking; break;
+-            case tee::KnockBakeState::Failed:
+-                b.phase = BakeStatus::Phase::failed;
+-                b.error = bakes_.error();
+-                break;
+-        }
++        b.phase = bakePhaseOf(h.state, bakes_.lastWasChecked());
++        if (b.phase == BakeStatus::Phase::failed)
++            b.error = bakes_.error();
+         if (h.waiting)
+             b.phase = BakeStatus::Phase::resting;
+         if (b.phase == BakeStatus::Phase::baking || b.phase == BakeStatus::Phase::checking)
+diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
+index 309a01fb..dda79e29 100644
+--- a/ui/app/host/HostSources.h
++++ b/ui/app/host/HostSources.h
+@@ -100,6 +100,11 @@ namespace tee::ui
+     // (the cam, then the spark, an undo step each). state(): "no table", "waiting to bake", "baking", "baked, to apply",
+     // "baked", "bake failed" (error() says why); while baking, "baking spark map", "baking cam", "baking spark map
+     // again" (stage()). The shell makes one beside ServiceDyno and fills FrameServices::sparkMap from it.
++    // The host's bake state as the interface's phase (ServiceBake::status()). Ready, a bake done whose tables tick() has not
++    // yet written, is `applying`: working, not settled (C, 10 Dec: read as baked it let Settled come a tick early).
++    // Current is baked, or checked when the tables taken were a cached bake checked on this program.
++    BakeStatus::Phase bakePhaseOf(tee::KnockBakeState state, bool lastWasChecked) noexcept;
++
+     class ServiceBake
+     {
+     public:
+-- 
+2.43.0
+
+
+From 1e3736b57cc237b7caefa0b1d602fac82b3d8dfc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 20:51:44 +0000
+Subject: [PATCH 2/3] ui/kit: FieldInspector::viewRect, where a row is seen
+ whole and takes a press
+
+The rows' own area under the pinned search and count, and under the
+heading pinned at its top while the rows are scrolled, as drawn (the
+drawing and viewRect now share pinnedHeading(), the same rectangle).
+contentRect() is public: a press above it is the header's. Additive; the
+picture is unchanged (frame.help's goldens pass). For the frame's question "is this value
+box in view", which it asked of the inspector's rectangle (U2, 10 Dec).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ ui/kit/inspect/FieldInspector.cpp | 43 +++++++++++++++++++++----------
+ ui/kit/inspect/FieldInspector.h   | 11 +++++++-
+ 2 files changed, 40 insertions(+), 14 deletions(-)
+
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index cfb4523f..2cacb221 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -313,6 +313,34 @@ namespace tee::ui
+         return { bounds_.x, bounds_.y + top, bounds_.w, std::max(0.0f, bounds_.h - top - bottom) };
+     }
+ 
++    int FieldInspector::pinnedHeading(Rect& at) const noexcept
++    {
++        int top = -1;
++        for (std::size_t i = 0; i < rows_.size(); ++i)
++            if (rows_[i].kind == Row::Kind::heading && rows_[i].rect.y <= shownScroll_ + 0.5f)
++                top = static_cast<int>(i);
++        if (top < 0 || shownScroll_ <= 0.5f)
++            return -1;
++        const Row& h = rows_[static_cast<std::size_t>(top)];
++        float y = contentRect().y;
++        for (std::size_t k = static_cast<std::size_t>(top) + 1; k < rows_.size(); ++k)
++            if (rows_[k].kind == Row::Kind::heading)
++            {
++                y = std::min(y, onScreen(rows_[k].rect).y - h.rect.h);
++                break;
++            }
++        at = { h.rect.x, y, h.rect.w, h.rect.h };
++        return top;
++    }
++
++    Rect FieldInspector::viewRect() const noexcept
++    {
++        const Rect c = contentRect();
++        Rect pin;
++        const float top = pinnedHeading(pin) >= 0 ? std::clamp(pin.bottom(), c.y, c.bottom()) : c.y;
++        return { c.x, top, c.w, c.bottom() - top };
++    }
++
+     Rect FieldInspector::filterRect() const noexcept
+     {
+         if (card_)
+@@ -1992,21 +2020,10 @@ namespace tee::ui
+             const Canvas::ClipScope clip(c, { c.snapX(content.x), c.snapY(content.y), content.w, content.h });
+             drawRows(c, l);
+             // The heading of what is at the top stays there while its group scrolls under it (pushed up by the next).
+-            int top = -1;
+-            for (std::size_t i = 0; i < rows_.size(); ++i)
+-                if (rows_[i].kind == Row::Kind::heading && rows_[i].rect.y <= shownScroll_ + 0.5f)
+-                    top = static_cast<int>(i);
+-            if (top >= 0 && shownScroll_ > 0.5f)
++            Rect at;
++            if (const int top = pinnedHeading(at); top >= 0)
+             {
+                 const Row& h = rows_[static_cast<std::size_t>(top)];
+-                float y = content.y;
+-                for (std::size_t k = static_cast<std::size_t>(top) + 1; k < rows_.size(); ++k)
+-                    if (rows_[k].kind == Row::Kind::heading)
+-                    {
+-                        y = std::min(y, onScreen(rows_[k].rect).y - h.rect.h);
+-                        break;
+-                    }
+-                const Rect at{ h.rect.x, y, h.rect.w, h.rect.h };
+                 c.rrect(at.x, at.y, at.w, at.h, 0.0f, card_ ? l.over(l.edge, 0.35f) : l.ground);
+                 drawHeading(c, l, h, at);
+             }
+diff --git a/ui/kit/inspect/FieldInspector.h b/ui/kit/inspect/FieldInspector.h
+index 8bea5c66..49e89275 100644
+--- a/ui/kit/inspect/FieldInspector.h
++++ b/ui/kit/inspect/FieldInspector.h
+@@ -101,6 +101,14 @@ namespace tee::ui
+         const std::vector<Row>& rows() const noexcept { return rows_; }
+         // A field's row on screen (scrolled), its value's box, and whether it is shown now.
+         bool fieldRect(int field, funkgui::Rect& row, funkgui::Rect& value) const;
++        // Where a row is seen whole and takes a press, in window px: the rows' own area under the pinned search and count,
++        // and under the heading pinned at its top while the rows are scrolled (as drawn). A row or a value box is in view
++        // when it lies wholly in here; the inspector's rectangle is not that (U2, 10 Dec: a press there landed on the
++        // search band).
++        funkgui::Rect viewRect() const noexcept;
++        // The rows' own area, under the pinned search and count (a pinned heading is drawn over its top while scrolled):
++        // a press above it is the header's, never a row's.
++        funkgui::Rect contentRect() const noexcept;
+         funkgui::Rect filterRect() const noexcept;
+         funkgui::Rect changedRect() const noexcept;
+         // SECTIONS (the lead's ruling, item 8 (4c)): beside the filter, a menu of the page's headings; a pick shows the
+@@ -179,7 +187,8 @@ namespace tee::ui
+ 
+     private:
+         void layout();
+-        funkgui::Rect contentRect() const noexcept;
++        // The heading pinned at the top of the rows while they are scrolled (pushed up by the next), and its row; -1: none.
++        int pinnedHeading(funkgui::Rect& at) const noexcept;
+         float headerH() const noexcept;
+         int rowAt(funkgui::Point p) const;   // the row under p (in widget px, scrolled), -1: none
+         funkgui::Rect onScreen(const funkgui::Rect& r) const noexcept;
+-- 
+2.43.0
+
+
+From aa96ae0b6a59c3aac37eb0582e9980e8f17d3242 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 20:51:44 +0000
+Subject: [PATCH 3/3] ui: a value box is in view in the rows' own area, not the
+ inspector's rectangle
+
+U2 found it (10 Dec, ENGINE's page a line longer): openInspectorValue
+counted a row as in view when its box lay in inspectorRect(), so a box under
+the pinned search band took the press at its centre, nothing was focused,
+and keysToText() was false. Now "in view" is FieldInspector::viewRect():
+under the pinned search, count and heading. The same question was asked by
+inspectorValueRect ("empty: not shown on the page in view"), which gave a
+box whenever its row touched the rows' area; it now gives one only wholly in
+view (frame.help's dial now finds its page by the page's fields: a row only
+partly in view gives no rectangle; its pictures are unchanged). The
+helper's wheel takes a trackpad's small steps: a mouse notch moved
+the short page from end to end, over the narrower view.
+
+Other uses of inspectorRect() in the frame, read: the settings page's room
+(its own, no pinned band: placeSettings, bringSettingsIn, the drawing);
+the pages' placement and the panes; the page-less line. None asks whether
+a row is in view.
+
+Fails under (frame.inspector.underband, a box inside inspectorRect() whose
+centre is above the rows' own area, on the search and count band):
+openInspectorValue asking of inspectorRect() (:1720, notTyping, the press
+on the band); inspectorValueRect without its viewRect() test (:1718).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 54 +++++++++++++++++++++++++++++++++--
+ ui/app/AppFrame.cpp           | 19 +++++++++---
+ 2 files changed, 67 insertions(+), 6 deletions(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index b1aeac4e..1dc062e5 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -789,13 +789,18 @@ namespace
+             FrameRig rig(1100, 700, dpi);
+             AppFrame& f = *rig.frame;
+             rig.showWorkspace("engine");
+-            // The field in sight: on the page that holds it, Rows' filter brings it to the top.
++            // The field in sight: on the page that holds it (by its fields: a row only partly in view gives no
++            // rectangle), Rows' filter brings it to the top.
+             funkgui::Rect dial{};
+-            for (int p = 0; p < f.inspectorPageCount() && dial.isEmpty(); ++p)
++            const int comp = rig.demo.doc.find("engine.compression");
++            for (int p = 0; p < f.inspectorPageCount(); ++p)
+             {
+                 f.showInspectorPage(p);
+                 rig.host->tick(2);
+                 dial = f.inspectorValueRect("engine.compression");
++                if (const tee::ui::RowsPage* r = f.inspectorRows();
++                    !dial.isEmpty() || (r != nullptr && std::find(r->fields().begin(), r->fields().end(), comp) != r->fields().end()))
++                    break;
+             }
+             if (f.inspectorRows() != nullptr)
+             {
+@@ -1672,6 +1677,51 @@ namespace
+         return 0;
+     }
+ 
++    // A value box under the rows' pinned band (the search, the count, a pinned heading) is not in view, though it lies in
++    // the inspector's rectangle: openInspectorValue brings it out before it presses, and inspectorValueRect gives no
++    // rectangle for it (U2, 10 Dec: a press at its centre landed on the search band, nothing focused). The page is
++    // wheeled a little at a time until some value box, inside inspectorRect(), has its centre above the rows' own area,
++    // on the search and count band (a press there is the header's; one under a pinned heading still reaches its row).
++    // Fails under: openInspectorValue asking "in view" of inspectorRect() (as before 10 Dec: notTyping, the press on the
++    // band); inspectorValueRect without its viewRect() test (a rectangle under the band).
++    VIEW_TEST(testFrameValueUnderBand, "frame.inspector.underband")
++    {
++        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
++        AppFrame& f = *rig.frame;
++        rig.showWorkspace("engine");
++        tee::ui::RowsPage* rows = f.inspectorRows();
++        CHECK(rows != nullptr);
++        if (rows == nullptr)
++            return 0;
++        const funkgui::Rect room = f.inspectorRect();
++        std::string under;
++        for (int notch = 0; notch < 600 && under.empty(); ++notch)
++        {
++            for (const int fi : f.inspectorRows()->fields())
++            {
++                funkgui::Rect row, value;
++                if (rig.demo.doc.info(fi).kind == tee::ui::FieldKind::number && f.inspectorRows()->rows().fieldRect(fi, row, value)
++                    && value.y >= room.y && value.centreY() < f.inspectorRows()->rows().contentRect().y)
++                {
++                    under = rig.demo.doc.info(fi).path;
++                    break;
++                }
++            }
++            if (!under.empty())
++                break;
++            rig.host->wheel(room.centreX(), room.centreY(), -0.04f, true);
++            rig.host->tick(8);
++        }
++        CHECK_MSG(!under.empty(), "no value box ever lay under the pinned band: the case tests nothing");
++        if (under.empty())
++            return 0;
++        CHECK_MSG(f.inspectorValueRect(under).isEmpty(), under + ": a rectangle given for a value box under the band");
++        const AppFrame::Opened o = f.openInspectorValue(under);
++        CHECK_MSG(o == AppFrame::Opened::typing, under + ": " + AppFrame::openedWords(o));
++        rig.host->keys("escape");
++        return 0;
++    }
++
+     // A text entry hidden or destroyed while it has the keyboard (the lead's sweep, 30 Nov, after B's closed chat): the
+     // keyboard comes back to the driver at once (keysToText() false) and nothing is typed into what is no longer shown.
+     // The chat closed is frame.keys.chat's. Here: a workspace changed by show(i), not a click, while GARAGE's Save As
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index d0b8115b..9f7a2eb2 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -995,17 +995,23 @@ namespace tee::ui
+             return Opened::none;
+         // Its row into view as a person brings it: the wheel over the inspector, a notch at a time, the rows' own ease
+         // let settle between notches (they draw where the eased scroll is).
++        // In view: wholly in the rows' own area, under the pinned search, count and heading (FieldInspector::viewRect),
++        // never merely in the inspector's rectangle (U2, 10 Dec: a box there under the search band took the press).
+         const funkgui::Rect room = inspectorRect();
+         const auto whole = [&] {
+-            return rows->rows().fieldRect(f, row, value) && value.y >= room.y && value.bottom() <= room.bottom();
++            const funkgui::Rect view = rows->rows().viewRect();
++            return rows->rows().fieldRect(f, row, value) && value.y >= view.y && value.bottom() <= view.bottom();
+         };
+-        for (int notch = 0; notch < 200 && !whole(); ++notch)
++        // A trackpad's small steps (smooth): a mouse notch moves a short page by most of itself, and would step over a
++        // view the pinned band has made shorter.
++        for (int notch = 0; notch < 800 && !whole(); ++notch)
+         {
+             rows->rows().fieldRect(f, row, value);
+             funkgui::WheelEvent w;
+             w.x = room.centreX();
+             w.y = room.centreY();
+-            w.dy = row.y < room.y ? 1.0f : -1.0f;   // positive: wheel up, the page down to what is above
++            w.dy = row.y < rows->rows().viewRect().y ? 0.05f : -0.05f;   // positive: wheel up, the page down to what is above
++            w.smooth = true;
+             const float before = rows->rows().scroll();
+             wheel(w);
+             rows->tick(1.0f);
+@@ -1108,9 +1114,14 @@ namespace tee::ui
+     {
+         if (const RowsPage* rows = inspectorRows())
+         {
++            // Wholly in the rows' own area (under the pinned search, count and heading), or none: a box under the band
++            // takes no press.
+             funkgui::Rect row, value;
+             const int f = doc_.find(path);
+-            return f >= 0 && rows->rows().fieldRect(f, row, value) ? value : funkgui::Rect{};
++            const funkgui::Rect view = rows->rows().viewRect();
++            return f >= 0 && rows->rows().fieldRect(f, row, value) && value.y >= view.y && value.bottom() <= view.bottom()
++                       ? value
++                       : funkgui::Rect{};
+         }
+         if (FieldPage* page = inspector())
+             return page->controlRect(path);
+-- 
+2.43.0
+

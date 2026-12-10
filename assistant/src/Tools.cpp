@@ -958,11 +958,17 @@ namespace tee::assistant
         // the job given up on (its wait ran out, the call cancelled, the inbox closing) never runs again: the press is let
         // go by a job of its own, which nobody waits for (the Driver lets go of it on its own clock besides)
         if (const std::uint64_t token = p->token.load(); token != 0 && !p->released.load())
+        {
             host_.inbox.post([this, token]() -> std::optional<Reply> {
                 if (host_.engine.release)
                     host_.engine.release(token);
                 return Reply::of(nullptr);
             });
+            // the press was made: the inbox's "nothing was done" would not be true
+            return error(std::string(stopped(cancel) ? "the call was cancelled" : "the call's time ran out")
+                         + " after Claude's press of the start key was made; the press has been let go. What the engine is "
+                           "doing now: get_status");
+        }
         return r;
     }
 

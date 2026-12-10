@@ -381,7 +381,12 @@ TEST_CASE("assistant: save-as refuses a name that is already a build's, and over
 
 TEST_CASE("assistant: a batch waits while a control is held, and never joins its gesture", "[assistant][sharedsim]")
 {
-    Rig rig("gesture");
+    // The tool's clock real time, as the app's, and the gesture's limit short: on the rig's frame clock the 5 s ran on
+    // frames while the inbox's wait ran on real time, so a slow runner timed the call out in place of the gesture's
+    // own refusal (the engine's case, run 46334462546; the lead's ruling of 30 Nov).
+    Limits limits;
+    limits.gestureSeconds = 3.0;
+    Rig rig("gesture", limits, [] { return realSeconds(); });
     const auto fields = rig.settable(2);
     REQUIRE(fields.size() == 2);
     const FieldInfo& held = *fields[0].first;
@@ -393,8 +398,8 @@ TEST_CASE("assistant: a batch waits while a control is held, and never joins its
     auto pending = std::async(std::launch::async, [&] {
         return rig.tools->call("set_fields", {{"changes", {{{"path", shortPath(asked)}, {"value", fields[1].second}}}}});
     });
-    const double from = rig.clock;
-    while (rig.clock - from < 1.0)
+    const double from = realSeconds();
+    while (realSeconds() - from < 0.5)   // held half a second of the gesture's 3: the batch still waits
     {
         rig.frame();
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -421,7 +426,9 @@ TEST_CASE("assistant: a batch waits while a control is held, and never joins its
         return rig.tools->call("set_fields", {{"changes", {{{"path", shortPath(asked)}, {"value", fields[1].second}}}}});
     });
     rig.build().endGesture();
+    INFO(late.text());
     CHECK(late.isError);
+    CHECK(late.text().find("a control is being moved") != std::string::npos);   // its own refusal, not a timeout
     CHECK(rig.build().get(asked.path) == stored);
 }
 
@@ -1012,7 +1019,12 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
           "[assistant][sharedsim]")
 {
     FakeKey key;
-    Rig rig("engine-refused", {}, {}, key.hands());
+    // The tool's clock real time, as the app's (Session: realSeconds), and the limit short: on the rig's frame clock a
+    // limit ran on frames while the inbox's wait ran on real time, and a runner whose frames are slower than 1/60 s
+    // (Windows: a 1 ms sleep is 15.6 ms) gave the call up first (run 46334462546).
+    Limits limits;
+    limits.engineSeconds = 1.0;
+    Rig rig("engine-refused", limits, [] { return realSeconds(); }, key.hands());
 
     SECTION("(c) the owner holds the key, or (i) the window is minimised: refused in the key's words, no press")
     {
@@ -1048,7 +1060,7 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
         const Result r = engineCall(rig, "start");
         INFO(r.text());
         CHECK(r.isError);
-        CHECK(r.text().find("did not start within 10 s") != std::string::npos);
+        CHECK(r.text().find("did not start within 1 s") != std::string::npos);
         CHECK(r.value["engine"] == "starting");
         CHECK(key.released.size() == 1);
     }
@@ -1062,6 +1074,10 @@ TEST_CASE("assistant: engine never presses against the owner, and never leaves i
         INFO(r.text());
         CHECK(r.isError);
         CHECK(key.presses == 1);
+        // the press was made: never "nothing was done", and what to read now
+        CHECK(r.text().find("nothing was done") == std::string::npos);
+        CHECK(r.text().find("after Claude's press of the start key was made") != std::string::npos);
+        CHECK(r.text().find("get_status") != std::string::npos);
         for (int i = 0; i < 6 && key.released.empty(); ++i)
             rig.frame();   // the release's own job, which nobody waits for
         REQUIRE(key.released.size() == 1);

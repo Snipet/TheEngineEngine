@@ -1,0 +1,165 @@
+From dab9dce6d6e56df78277ff32c1f8d8f5a670e965 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:37:03 +0000
+Subject: [PATCH] X-085, card D2: a diesel's light/no-light gate reads the end
+ pressure with the end temperature (Wolfer's equal delay at the build's 1-atm
+ end pressure, kGateKappa 0.4)
+
+chargeDiesel's gate read the top's temperature alone: a charge squeezed to 25 atm at 3000 m lit as one at 36 atm.
+The gate now reads tEq = tTop / (1 - kGateKappa x (1.19 / 4650) x tTop x ln r), r = outside / 101325 (Wolfer's
+own exponents; ln r computed a charge from outside(), no stored value). Exactly tTop at 101325 (ln r 0, the denominator 1): the
+float untouched. kGateKappa 0.4, judgement on one source (Qi and Li 2023). tTop, tau, dTop and lateness untouched.
+r is the outside's: it overstates a held boost's deficit, harmless while cranking and while warm.
+AirTest: the gate at 70 kPa against 101325 at the same top (0.276 against 0.610 here; 0.590 at kappa 0, failing),
+and the start that is safe to assert at 70 kPa (273 K).
+docs/handoffs/d2-x085-gate.md
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
+---
+ sim/combustion/combustion.fm | 23 +++++++++++++-
+ sim/combustion/diesel.fm     |  4 +++
+ tests/sim/core/AirTest.cpp   | 60 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 86 insertions(+), 1 deletion(-)
+
+diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
+index a4fbe43a..12f35467 100644
+--- a/sim/combustion/combustion.fm
++++ b/sim/combustion/combustion.fm
+@@ -47,6 +47,15 @@ const float kHalfBurn = 8.0f;
+ // 600 rpm (cranking) the angle holds at 600's.
+ const float kBurnSpeedExp = 0.333f;
+ const float kBurnSpeedRef = 3000.0f;
++// X-085 (card D2): a diesel's light/no-light gate reads the charge's temperature at the top at the delay it would have at
++// the end pressure this build reaches at 1 atm: tEq = tTop / (1 - kGateKappa x (1.19 / 4650) x tTop x ln r), r the
++// outside's pressure over 1 atm's (Wolfer's delay's own exponents, 0.44 p^-1.19 exp(4650 / T)). Wolfer whole (kappa 1)
++// moves a large diesel's 70 kPa start some 30 K of outside air colder; the band of 680 to 740 K lumps the walls' and
++// the crank's losses with the delay, which a bomb's correlation does not hold. kGateKappa is a share of it, judgement,
++// aimed at a real engine's margin from ONE source: Qi and Li, E3S Web of Conferences 441, 02001 (2023), a review: 4000 m at
++// -25 C as hard to start as -40 C at sea level, some 11 K at 3000 m by a straight line; 0.4 puts the large diesel's 70
++// kPa edge some 15 K colder. A second figure was looked for and not read (docs/handoffs/d2-x085-gate.md)
++const float kGateKappa = 0.4f;
+ 
+ module Combustion
+ {
+@@ -273,7 +282,19 @@ module Combustion
+         const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
+         const float dTop = 0.44f * expf(-1.19f * logf(fmaxf(pTop, 1.0f))) * expf(4650.0f / fmaxf(tTop, 400.0f)) * 0.006f * fmaxf(rpm, 100.0f);
+         const float late = delayRaw > soi ? (delayRaw - soi) * dTop / fmaxf(delayRaw, 0.001f) : 0.0f;
+-        const float pIgn = fminf(fmaxf((tTop - 680.0f) / 60.0f, 0.0f), 1.0f) * fminf(fmaxf((20.0f - late) / 10.0f, 0.0f), 1.0f);
++        // (X-085: the gate reads the top's temperature at the delay it would have at the end pressure this build reaches
++        // at 1 atm (kGateKappa). Exactly tTop at 1 atm: lnAir 0, the denominator 1. r is the outside's, which overstates
++        // the deficit of a turbo holding its boost at altitude; harmless while cranking (no boost there) and while warm
++        // and running, where the top is far above the band. Read r from the outside, not the plenum: the plenum at intake
++        // closing differs from the same build's at 1 atm for reasons other than the air. The end pressure now enters the
++        // gate twice, here and through lateness (Wolfer's p^-1.19, past 10 degrees, seldom reached while cranking): one
++        // reason kappa sits under 1; add it nowhere else)
++        const float lnAir = logf(outside() / 101325.0f);   // (ln r, a charge's; 0 at the default, exactly)
++        const float tEq = tTop / (1.0f - kGateKappa * (1.19f / 4650.0f) * tTop * lnAir);
++        const float gateT = fminf(fmaxf((tEq - 680.0f) / 60.0f, 0.0f), 1.0f);
++        const float pIgn = gateT * fminf(fmaxf((20.0f - late) / 10.0f, 0.0f), 1.0f);
++        diesel.gateT = gateT;
++        diesel.tTopLast = tTop;
+         if (pIgn < 1.0f && 0.5f + 0.5f * nz->rnd() >= pIgn)
+             q = 0.0f;
+         // (past some 18, a higher compression's tighter chamber gives its walls more of the burn: 1.5 % a point)
+diff --git a/sim/combustion/diesel.fm b/sim/combustion/diesel.fm
+index 8635d550..d79e4519 100644
+--- a/sim/combustion/diesel.fm
++++ b/sim/combustion/diesel.fm
+@@ -54,6 +54,8 @@ module DieselFields
+     float delayDeg;
+     float socSpread;
+     float fuelLast;     // the last charge's fuel, kg (item 15's case reads a start's: a mass, the same at any outside)
++    float gateT;        // X-085: the last charge's gate on its temperature (0 to 1: the share of such charges that light)
++    float tTopLast;     // and its temperature squeezed to the top, K
+     float socLast;      // the last charge's start of combustion's offset from its mean (degrees: the reference's rough and
+                         // this spread together), for the tests to read its spread
+ 
+@@ -75,6 +77,8 @@ module DieselFields
+         delayDeg = 0.0f;
+         socLast = 0.0f;
+         fuelLast = 0.0f;
++        gateT = 0.0f;
++        tTopLast = 0.0f;
+         socSpread = 0.150f;
+     }
+ 
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index 5d96f2e4..17cdc6a2 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -6,6 +6,7 @@
+ #include "Engine.h"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <cstdio>
+ #include <initializer_list>
+ #include <string>
+@@ -91,3 +92,62 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
+         CHECK(fuel[1] / fuel[0] < 1.07);
+     }
+ }
++
++// X-085 (card D2): a diesel's light/no-light gate reads the end pressure with the end temperature (Combustion::
++// chargeDiesel's tEq; docs/handoffs/d2-x085-gate.md). The large diesel stated at 258 K, cranked at 101325 and at 70 kPa:
++// its top's temperature is all but the same (721 against 718 K), and the gate's share of charges that light must be
++// well below at 70 kPa. Without X-085 it reads the temperature alone (0.69 against 0.64) and this case fails. No start
++// is needed: the gate is read while it cranks
++TEST_CASE("X-085: a diesel's gate at a stated 70 kPa lights fewer charges than at 101325 for the same top", "[core][engine][air]")
++{
++    using tee::EnginePlayer;
++    double gate[2] = {0.0, 0.0}, top[2] = {0.0, 0.0};
++    int k = 0;
++    for (double pa : {101325.0, kThin})
++    {
++        Bench b("large-diesel");
++        b.write("spec.env.pressure", pa);
++        b.write("spec.env.temperature", 258.0);
++        b.ctl().ignition = EnginePlayer::kIgnitionStart;
++        double t = 0.0, sumG = 0.0, sumT = 0.0, state = 1.0;
++        int n = 0;
++        b.play(0.5, [&] {
++            t += 512.0 / 48000.0;
++            state = std::max(state, b.field("ecu.state"));
++            if (t >= 0.1)
++            {
++                sumG += b.field("comb.diesel.gateT");
++                sumT += b.field("comb.diesel.tTopLast");
++                ++n;
++            }
++        });
++        INFO("at " << pa << " Pa");
++        REQUIRE(state == 1.0);   // (cranking throughout)
++        gate[k] = sumG / std::max(n, 1);
++        top[k++] = sumT / std::max(n, 1);
++    }
++    std::printf("X-085: large-diesel at 258 K cranking: top %.1f K, gate %.3f at 101325 Pa; top %.1f K, gate %.3f at %.0f Pa\n",
++                top[0], gate[0], top[1], gate[1], kThin);
++    CHECK(std::abs(top[1] - top[0]) < 8.0);   // (the same top, near enough)
++    REQUIRE(gate[0] > 0.3);
++    CHECK(gate[1] < 0.75 * gate[0]);
++}
++
++// X-085 with item 15 (c): what is safe to assert at 70 kPa: the large diesel stated at 273 K starts within 15 s (below it
++// the start is the noise's, at either pressure; nothing is asserted there)
++TEST_CASE("X-085: the large diesel at a stated 70 kPa and 273 K starts", "[core][engine][air]")
++{
++    using tee::EnginePlayer;
++    Bench b("large-diesel");
++    b.write("spec.env.pressure", kThin);
++    b.write("spec.env.temperature", 273.0);
++    b.ctl().ignition = EnginePlayer::kIgnitionStart;
++    double t = 0.0, at = -1.0;
++    b.play(15.0, [&] {
++        t += 512.0 / 48000.0;
++        if (at < 0.0 && b.field("ecu.state") == 2.0)
++            at = t;
++    });
++    std::printf("X-085: large-diesel at 273 K, %.0f Pa: running after %.3f s (-1: not in 15 s)\n", kThin, at);
++    CHECK(at > 0.0);
++}
+-- 
+2.43.0
+

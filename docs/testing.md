@@ -96,14 +96,25 @@ nightly near the bound", which were both refused.
     run 46190870701, the reference runner.
   - To read the gauge from a run's LastTest.log (tests-linux-x64-soak), take the "Test time =" line that follows
     "Testing: host.sim.nightly".
-  - The runners come in classes, and each class gives its own gauge. The soak job's bench step ("The bench,
-    quickly (the soak's runner)") prints the CPU on its "Machine:" line:
+  - The runners come in classes. The soak job's bench step ("The bench, quickly (the soak's runner)") prints the
+    CPU on its "Machine:" line. A class does not fix the gauge: the same EPYC 9V74 gave 829.89 s one night and
+    1040.75 s another. Read the gauge from each run; never take it from the class. The classes seen so far:
 
     | CPU (the bench's "Machine:" line) | gauge | runs |
     |---|---|---|
-    | Intel Xeon 6975P-C | 620.57 s | 46190870701 |
-    | AMD EPYC 9V74 | 829.89 s | 46261040820 |
-    | AMD EPYC 7763 | 1136.72 s, 1138.79 s | 46233999457, 46316180618 |
+    | AMD EPYC 9V45 | 546.33 s | 48617836085 |
+    | Intel Xeon 6975P-C | 615.59 s to 647.23 s | 46190870701, 47021643503, 47267469036, 47648050181 |
+    | AMD EPYC 9V74 | 829.89 s, 1040.75 s | 46261040820, 46434047348 |
+    | Intel Xeon Platinum 8573C | 843.24 s | 48356101301 |
+    | Intel Xeon Platinum 8370C | 984.61 s | 46750278717 |
+    | AMD EPYC 7763 | 1136.72 s to 1144.75 s | 46233999457, 46316180618, 47518722751, 47834907140, 48084313272 |
+
+  - The gauge leaves up to about 8 % between classes. On the one sim tree (c9681433, 30 Nov to 10 Dec), EPYC
+    7763 runners scaled to 4824 to 4883 s, Xeon runners to 5004 to 5097 s, and the EPYC 9V45 to 5218 s. That is
+    inside the 900 s line, so a rise of that size across classes is not a finding. The spread is between classes
+    at both ends of the gauge: one faster than the reference class (the 9V45, 546.33 s, at 5218 s scaled) as well
+    as ones slower (the 7763, about 1140 s, at 4824 to 4883 s). Compare a night with nights of its own class before reading
+    a trend.
 
   - The bench's CPU line names the class a run drew. It cannot stand in for the gauge, because the bench
     understates the spread: v8 free-revs at 1657, 1983 and 2262 ns is x1.20 and x1.37, where the gauge is x1.34

@@ -7,7 +7,14 @@
 #include "ViewKit.h"
 
 #include "app/AppFrame.h"
+#include "kit/bind/Binding.h"
+#include "kit/widgets/Basic.h"
+#include "kit/widgets/Board.h"
 #include "kit/widgets/Widget.h"
+
+#include <funkgui/panel/HeadlessHost.h>
+
+#include <vector>
 
 #include <string>
 #include <utility>
@@ -99,6 +106,105 @@ namespace
                     hover(rig, title);
                     picture(std::string("stages.help.") + id, *rig.host);
                 }
+        return 0;
+    }
+
+    // The accessibility tree carries the hover help (docs/plan/accessibility.md section 1's two holes): a screen
+    // reader speaks what the tooltip shows. A kit widget's setHelp sentence is its item's help (Board::accessibility),
+    // and a bound control's Options::help is its row's (GuiPanel::accessibility).
+    const funkgui::A11yItem* titledItem(const std::vector<funkgui::A11yItem>& items, const std::string& title)
+    {
+        for (const funkgui::A11yItem& it : items)
+            if (it.title == title)
+                return &it;
+        return nullptr;
+    }
+
+    // A widget whose accessibility() says a help of its own: the hover sentence does not replace it.
+    class OwnWords final : public tee::ui::Widget
+    {
+    public:
+        explicit OwnWords(uint32_t id) : Widget(id) { setTitle("Own"); }
+        void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
+        void accessibility(std::vector<funkgui::A11yItem>& out) const override
+        {
+            funkgui::A11yItem it;
+            it.id = id_;
+            it.role = funkgui::A11yRole::staticText;
+            it.title = "Own";
+            it.help = "its own words";
+            it.bounds = bounds_;
+            out.push_back(std::move(it));
+        }
+        bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
+
+    protected:
+        const char* kind() const override { return "own"; }
+    };
+
+    class HelpBoard final : public tee::ui::Board
+    {
+    public:
+        HelpBoard() : Board(400, 200)
+        {
+            said_ = &make<tee::ui::Button>("Say", [] {});
+            said_->setHelp("Says what this button does");
+            make<tee::ui::Button>("Quiet", [] {});
+            make<OwnWords>().setHelp("the hover sentence");
+        }
+
+    protected:
+        void arrange() override
+        {
+            item(0).setPlace({ 10.0f, 10.0f, 80.0f, 24.0f }, true);
+            item(1).setPlace({ 100.0f, 10.0f, 80.0f, 24.0f }, true);
+            item(2).setPlace({ 190.0f, 10.0f, 80.0f, 24.0f }, true);
+        }
+
+    private:
+        tee::ui::Button* said_ = nullptr;
+    };
+
+    VIEW_TEST(testA11yHelpKit, "a11y.help.kit")
+    {
+        HelpBoard board;
+        funkgui::HeadlessHost host(board, 0, 1.0f);
+        host.tick(2);
+        std::vector<funkgui::A11yItem> items;
+        board.accessibility(items);
+        const funkgui::A11yItem* say = titledItem(items, "Say");
+        const funkgui::A11yItem* quiet = titledItem(items, "Quiet");
+        CHECK(say != nullptr && quiet != nullptr);
+        if (say != nullptr)
+            CHECK_MSG(say->help == "Says what this button does", "Say's help: \"" + say->help + "\"");
+        if (quiet != nullptr)
+            CHECK(quiet->help.empty());   // nothing said: nothing made up
+        const funkgui::A11yItem* own = titledItem(items, "Own");
+        CHECK(own != nullptr);
+        if (own != nullptr)   // an item's own help stays (Board::accessibility's guard)
+            CHECK_MSG(own->help == "its own words", "Own's help: \"" + own->help + "\"");
+        return 0;
+    }
+
+    VIEW_TEST(testA11yHelpInspector, "a11y.help.inspector")
+    {
+        tee::ui::DemoRig demo;
+        const std::string gui = "knob engine.compression\nknob engine.cylinders\n";
+        tee::ui::GuiPanel::Options o;
+        o.width = 320;
+        tee::ui::FieldPage page(demo.doc, demo.units, demo.engine, { { "page.gui", gui } }, o);
+        funkgui::HeadlessHost host(page, 0, 1.0f);
+        host.tick(2);
+        std::vector<funkgui::A11yItem> items;
+        page.accessibility(items);
+        const funkgui::A11yItem* c = titledItem(items, "COMPRESSION");
+        CHECK_MSG(c != nullptr, "no COMPRESSION in the page's tree");
+        if (c != nullptr)
+            CHECK_MSG(c->help.find("volume at the bottom of the stroke") != std::string::npos,
+                      "Compression's help: \"" + c->help + "\"");
+        // a field with no help of its own (the demo's Cylinders) gets none made up
+        if (const funkgui::A11yItem* n = titledItem(items, "CYLINDERS"))
+            CHECK_MSG(n->help.empty(), "Cylinders' help: \"" + n->help + "\"");
         return 0;
     }
 }
