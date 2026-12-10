@@ -151,6 +151,63 @@ TEST_CASE("undo and redo go by gesture", "[build][undo]")
     CHECK(b.get("engine.friction") == 0.2);
 }
 
+// A write outside the journal (the calibration bake's tables; the lead's ruling, 30 Nov): no step, redo kept, nothing
+// joined to a gesture held open; the owner's edits undone and redone around it. Each case of the journal a bake meets:
+// after an edit; between an undo and its redo; while a knob is held; after a batch of the assistant's (one step).
+TEST_CASE("a write outside the undo journal is no step, keeps redo and joins no open gesture", "[build][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    const int friction = b.fieldOf("engine.friction");
+    REQUIRE(friction >= 0);
+    // an edit, then the outside write: undo takes back the edit, the outside value stays
+    b.set("engine.redline", 700);
+    const std::uint64_t edit = b.undoStep();
+    REQUIRE(b.setValuesOutside(friction, {0.3}));
+    CHECK(b.get("engine.friction") == 0.3);
+    CHECK(b.undoStep() == edit);
+    CHECK_FALSE(b.canRedo());
+    REQUIRE(b.undo());
+    CHECK(b.get("engine.redline") != 700);
+    CHECK(b.get("engine.friction") == 0.3);
+    CHECK_FALSE(b.canUndo());
+    // between the undo and its redo: redo kept, and brings the edit back
+    REQUIRE(b.setValuesOutside(friction, {0.25}));
+    CHECK(b.canRedo());
+    CHECK(b.redoStep() == edit);
+    REQUIRE(b.redo());
+    CHECK(b.get("engine.redline") == 700);
+    CHECK(b.get("engine.friction") == 0.25);
+    // a knob held while the outside write lands: the gesture is the knob's alone
+    b.beginGesture();
+    b.set("engine.idle", 90);
+    REQUIRE(b.setValuesOutside(friction, {0.2}));
+    b.set("engine.idle", 95);
+    b.endGesture();
+    const std::uint64_t knob = b.undoStep();
+    CHECK(knob != edit);
+    REQUIRE(b.undo());
+    CHECK(b.get("engine.idle") == 80);
+    CHECK(b.get("engine.friction") == 0.2);
+    CHECK(b.undoStep() == edit);
+    REQUIRE(b.redo());
+    CHECK(b.get("engine.idle") == 95);
+    // a batch of the assistant's (one gesture, one step), then the outside write: its card's Undo still on top
+    b.beginGesture();
+    b.set("engine.idle", 85);
+    b.set("engine.redline", 720);
+    b.endGesture();
+    const std::uint64_t batch = b.undoStep();
+    REQUIRE(b.setValuesOutside(friction, {0.15}));
+    CHECK(b.undoStep() == batch);
+    REQUIRE(b.undo());
+    CHECK(b.get("engine.idle") == 95);
+    CHECK(b.get("engine.redline") == 700);
+    // a value refused as setValues refuses it (another count, a field out of range)
+    CHECK_FALSE(b.setValuesOutside(friction, {0.1, 0.2}));
+    CHECK_FALSE(b.setValuesOutside(-1, {0.1}));
+}
+
 TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")
 {
     const auto sim = standinSim();

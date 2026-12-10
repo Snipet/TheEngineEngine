@@ -81,6 +81,12 @@ namespace tee
         // A field's values whole, laid out as above; setValues takes them (the count must be the field's).
         const std::vector<double>& values(int field) const;
         bool setValues(int field, std::vector<double> values);
+        // A write that is not the owner's (the calibration bake's: a table baked, or one set aside): sent as any
+        // change, but outside the undo journal. No step is made, it joins no open gesture, and redo is kept, so undo
+        // and redo go on taking back and bringing back the owner's own edits, and undoStep() does not move. (The lead's
+        // ruling, 30 Nov: a table the owner never set is not theirs to undo.) A step of the owner's that holds the same
+        // field still puts its own value back when undone or redone. False as setValues.
+        bool setValuesOutside(int field, std::vector<double> values);
         // A curve from its points (at most 16), a map from its axes and z[i][j] at x[i], y[j].
         bool setCurve(std::string_view path, const std::vector<double>& x, const std::vector<double>& y);
         bool setMap(std::string_view path, const std::vector<double>& x, const std::vector<double>& y,

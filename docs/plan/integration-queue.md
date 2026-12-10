@@ -3080,6 +3080,51 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 21:00 UTC, lead: item 15 stage 1 is a patch file, read and broken; X-045 ruled; D2 woken for the large diesel.**
+
+- **`d-item15-stage1.patch`** (the integrator, 1b235578; base 3605efe7, sim c9681433; 12 sim files and
+  tests/sim/core/AirTest.cpp): the null whole, 167 of 167 shipped builds identical to the bit at 101325 Pa. Read
+  and run in the lead's tree (`tee-tests-core "[air]"`: 34 assertions). **Broken: intake.fm's two
+  `pPlenum - outside()` put back to the literal: nothing fails** (the integrator had said so). Asked before the
+  window: a lint that allows the literal 101325 under sim/ only at listed sites (which is then stage 2's
+  worklist), and a case at rest at 70 kPa that names the part whose site was put back.
+- **The 70 kPa measures against the predictions written first:** right on the plenum, the turbo four at 2000 and
+  5000, the idles, the V8's cold start; wrong on five, and **one that matters: the large diesel does not start at
+  70 kPa in 15 s** (173 rpm, cranking; 3.49 s at sea level; the V8 truck starts). D2 is woken to read the cause
+  with the integrator and to read heavy.fm's sites. Stage 1 lands with that engine starting at 3000 m, or with
+  the written reason it should not.
+- **Ruled: a pressure written while stopped reaches the parts at the write** (same answer as X-045), in stage 1 if
+  it is one site.
+- **Ruled, X-045: built at the load** (`docs/handoffs/d-x045-which-start.md`): the late start is an accident of
+  which fields a load moves. On the next sim window's list with X's restated decisions case first, the ten builds'
+  `[.simhash]` rows named as moved by ruling, the exhaust tier, a tee-fuzz run of each x038 finding.
+- **Order:** item 15 before item 17. Owners' reads: D2 now; G and N1 next as places free; T and truckair.fm after.
+- **Runs at 21:00:** cc4b0201: Windows green, macOS running since 20:37. 3605efe7: Linux running since 20:45,
+  Windows since 20:59, macOS waiting behind cc4b0201's.
+
+**10 Dec 20:58 UTC, lead: three more rulings (card A's by-name tools, B's loader notes, X's sweep).**
+
+- **Card A's by-name tools (tee-mcp 0.2.7, after 0.2.6): accepted.** `list_controls`, `press_control`,
+  `set_control` over the frame's published tree; a name is the titles from the window down, looked up at each
+  call. Never pressed or set by Claude: the Claude Desktop row and **all of SETTINGS** (read-only), the key
+  dialog, any ask up for the owner (a press that raises one stops and says so), the chat's line and Send, **Undo
+  and Redo (the owner's only: a step is not marked with its maker)**, an inspector's Spec row (set_fields),
+  GARAGE's load, save, rename and delete (their own tools), **the output's level and where the sound plays**, a
+  control that destroys what the owner made unless an ask guards it (the patch's page lists every one found),
+  anything while the window is minimised or does not tick. START goes through EngineHands (one way to start).
+  DYNO's Start run and Stop are allowed under the owner's word of 29 Nov; run_dyno stays the way to measure.
+  Every press and set is said in the status line. Text is listed and read, never typed.
+- **B's loader notes: the shape approved.** Said at the load in the line that says what happened (GARAGE, the File
+  menu, Ctrl+O, the launch file), a count on the card from the scan, no question; at most two notes in words and
+  "and N more", the whole list reachable without the console; the field named as the page names it with both
+  figures. `ui/views/garage` opened to B by name for it. After the power figures.
+- **X-081, step 1 (X's static sweep of about 18,000 lines of frame tests):** only `makeInspector` frees pages and
+  rows (from tick's four causes, show, units, Settings, the workspace edits, the two field lists). No certain
+  use after a remake; **five possible, all in tee-ui-build-tests** (RowsTests.cpp:179/183, :303, :324, :369/372;
+  RowsLaunchTests.cpp:13), safe only because today's inputs fire no remake at that tick. Ruled: mended now; the
+  two files opened to X by name; one shown to bite under valgrind with an input that fires the remake. Step 2
+  (each program under valgrind, shuffled orders for tee-ui-build-tests) is running.
+
 **10 Dec 20:56 UTC, lead: first reports read and ruled; the steward's push is in.**
 
 - **The steward's push** (cc4b0201: the soak's nightly window step, `docs/testing.md`) went in at 20:44 on the
