@@ -154,3 +154,42 @@ The bands allow torque falling a little less than the fuel (a leaner burn's effi
   separately: the starts lie inside `[.simhash]`'s run, which moved for these three only through the running engine.
 
 **Nothing in the fuel curve's fields was missing** for the shape: eight points were enough for each.
+
+## Refreshed (the lead's ruling of 22:58): the points past rated hold the rated figure (23:01 UTC by `date -u`)
+
+- **The change.**
+  - v8 truck: 2000 and 2200 rpm now hold 1900's 189.1 mg (were 179.6 and 163.3).
+  - marine: 1900, 2000 and 2200 hold 1800's 242.8 mg (were 231.2, 219.7 and 208.2).
+  - classic: already held its 2100 figure past 2100 (2300, 2500: 196.5). Only its notes changed.
+  - Each notes sentence says so.
+- **The file:** `d2-item21-fuel-curves.patch` is refreshed. It applies after the ten + d2-x085.patch, and on the
+  tip's content alone. lint ok.
+- **The three hashes** (`[.simhash]`, 167):
+  - against the ten + X-085: exactly the three differ, as before;
+  - held against sloped: the v8 truck and the marine differ;
+  - the classic is identical to the bit (its curve did not change; its notes are not read by the sim).
+- **The rated points:**
+  - v8 1900 rpm: 2213.81 N m (was 2212.24 sloped), smoke 0.00, port gas 798 K;
+  - marine 1800: 3018.19 (3019.00), smoke 0.12, 757 K;
+  - classic 2100: 1652.13, unchanged.
+
+| free top at full pedal, rpm | before (flat pump) | sloped past rated | held past rated |
+|---|---|---|---|
+| diesel-v8-truck | 2034.5 | 2020.5 (-14.0) | 2021.7 (**-12.8**) |
+| diesel-marine-v12 | 2128.4 | 2084.1 (-44.3) | 2099.4 (**-29.0**) |
+| diesel-mechanical-classic | 2464.9 | 2447.9 (-17.0) | 2447.9 (**-17.0**, the same curve) |
+
+**The fall does NOT go away. Holding past rated takes back only part of it** (v8 1.2 of 14 rpm, marine 15 of 44, the
+classic none).
+
+- **The cause is the rated figure itself, not the points past it.** The governor's rack is a share of the full-load
+  fuel at the speed (heavy.fm:274-299). The droop line runs in rack from 1 at high idle - droop x rated to 0 at high
+  idle.
+  - Free at full pedal, the engine settles where rack x full-load fuel meets its friction's fuel.
+  - Past rated the full-load fuel is now the rated figure: 0.71, 0.87 and 0.77 of the flat pump's. So the same
+    friction needs more rack, which lies lower on the droop line.
+- **A real pump's all-speed governor droops in rack travel the same way.** A pump calibrated to a lower rated delivery
+  runs out a little below the same high-idle setting. That is the model's arithmetic and the real pump's alike.
+- **Keeping the old top exactly** would need the flat pump's fuel past rated: a figure above rated that no source
+  states. Or the high idle stated per build (`spec.ecu.highIdle`), to put the run-out where the build wants it.
+  Neither is done; the lead's to rule.
