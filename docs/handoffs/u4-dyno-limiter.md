@@ -56,3 +56,15 @@ DYNO's speed rule then yields to the runner's word, with no change in DYNO.
 The band under the plot (boost, lambda, advance) draws every point of every curve, limited ones included, as it
 already does for the predicted curve. Those values are what happened during the cut. If they should break too, that is
 one rule for both curves, U1's band.
+
+## Also: TUNE's fuel band under the reference ECU (`docs/handoffs/patches/u4-fuel-reference-ecu.patch`, 44a26064)
+
+- The knock-limit table is read only under the Maps ECU (`sim/combustion/combustion.fm`, inside `if (e1)`). The knock
+  model's octane term acts either way.
+- Before this patch, under the reference ECU a change of grade or octane in the FUEL band still said "the knock-limit
+  table re-bakes" and switched to that map.
+- Now, after a change under the reference ECU, it says "the reference ECU reads no knock-limit table; the octane moves
+  the knock itself. Set the ECU model to Maps for the table." The map stays where it was.
+- Case `tune.fuel.reference`: 21 checks fail without the change. With it, `tee-view-tests all` 0 of 173 failed and
+  `tee-ui-tests all` 0 of 74.
+- It applies on the tip alone, and also on top of u2-tunerows.patch (checked).
