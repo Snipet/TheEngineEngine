@@ -1,0 +1,92 @@
+From ae99231775f5f3ec02dfa0213e0f16847cfe1c20 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:17:21 +0000
+Subject: [PATCH] shell: a field's source is the file's: the clean mark carries
+ Build::sourcesText (for B; C's sources)
+
+For B's BuildFile (shell/files), a patch of its own beside C's sources (the lead's note, 21:56): a tool's entry written
+on a value already so moves no hash, so the file's clean mark (Mark: the hash, the name, the notes) gains the sources
+as save writes them (Build::sourcesText()); dirty() compares it too.
+Test (tests/shell/BuildFilesTest.cpp, [shell][files][sharedsim]): an entry alone makes the build unsaved and leaves the
+hash; its undo clean; a save clean; the entry undone after the save unsaved. Broken by hand (the comparison taken out):
+BuildFilesTest.cpp:134 and :141 fail.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ shell/files/BuildFiles.cpp     |  4 ++--
+ shell/files/BuildFiles.h       |  1 +
+ tests/shell/BuildFilesTest.cpp | 25 +++++++++++++++++++++++++
+ 3 files changed, 28 insertions(+), 2 deletions(-)
+
+diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
+index c098ebe9..834dd63e 100644
+--- a/shell/files/BuildFiles.cpp
++++ b/shell/files/BuildFiles.cpp
+@@ -69,13 +69,13 @@ namespace tee::files
+ 
+     BuildFile::Mark BuildFile::now() const
+     {
+-        return { build_.hash(), build_.name, build_.notes };
++        return { build_.hash(), build_.name, build_.notes, build_.sourcesText() };
+     }
+ 
+     bool BuildFile::dirty() const
+     {
+         const Mark m = now();
+-        return m.hash != clean_.hash || m.name != clean_.name || m.notes != clean_.notes;
++        return m.hash != clean_.hash || m.name != clean_.name || m.notes != clean_.notes || m.sources != clean_.sources;
+     }
+ 
+     void BuildFile::markClean()
+diff --git a/shell/files/BuildFiles.h b/shell/files/BuildFiles.h
+index c41237e2..e3867916 100644
+--- a/shell/files/BuildFiles.h
++++ b/shell/files/BuildFiles.h
+@@ -79,6 +79,7 @@ namespace tee::files
+         {
+             std::uint64_t hash = 0;
+             std::string name, notes;
++            std::string sources;   // each field's source (Build::sourcesText): a note outside the hash, still the file's
+         };
+         Mark now() const;
+ 
+diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
+index fa4c2d92..bfb683f9 100644
+--- a/tests/shell/BuildFilesTest.cpp
++++ b/tests/shell/BuildFilesTest.cpp
+@@ -116,6 +116,31 @@ TEST_CASE("shell: a build saved, changed and opened again; the dirty flag; a par
+     CHECK_FALSE(doc.open(dir / "junk.json", BuildPart::Whole, warnings, error));
+ }
+ 
++// Each field's source is the file's, outside the hash (C's Build::sourcesText, docs/handoffs/c-build-sources.md): a
++// tool's entry written on a value already so makes the build unsaved, its undo clean again, a save clean.
++TEST_CASE("shell: a field's source alone makes the build unsaved; its undo and a save make it clean",
++          "[shell][files][sharedsim]")
++{
++    const fs::path dir = freshFolder("sources");
++    const auto sim = simulator();
++    tee::Build& build = sim->build();
++    files::BuildFile doc(build);
++    std::string error;
++    REQUIRE(doc.saveAs(dir / "cited", BuildPart::Whole, error));
++    CHECK_FALSE(doc.dirty());
++    const std::uint64_t hash = build.hash();
++    REQUIRE(build.setSource("engine.compression", {"the maker's sheet", "published"}));
++    CHECK(build.hash() == hash);   // a note: no value moved
++    CHECK(doc.dirty());
++    REQUIRE(build.undo());
++    CHECK_FALSE(doc.dirty());
++    REQUIRE(build.redo());
++    REQUIRE(doc.save(error));
++    CHECK_FALSE(doc.dirty());
++    REQUIRE(build.undo());   // the entry undone after the save: the file has it, the build not
++    CHECK(doc.dirty());
++}
++
+ TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")
+ {
+     const fs::path dir = freshFolder("recent");
+-- 
+2.43.0
+
