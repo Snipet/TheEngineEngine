@@ -78,10 +78,11 @@ then this one (`git apply` each, in order). It touches only `specsheet/` and `te
 | 2. the runner and the headers | `intake.manifold_class` (carburettor, long-runner, modern, sports), `intake.switched`, or `intake.runner_mm`, `runner2_mm`, `runner_switch_rpm`; `plenum_l`; `throttle`; `exhaust.header_class` (log, tubular, tuned), `exhaust.sports` | a class's length, marked JUDGEMENT in its reason (the generator's `RUNNER`, `HEADER`); a switched runner at 0.65 of the long one, switched at 0.65 of the redline; a sports exhaust's converters and mufflers | the modern class 0.40 m, not 0.38 | `:156` (v6-35-na, four-cam-v8-50, economy-four-15) |
 | 3. boost | `boost.layout`, `scrolls`, `blow_off`, `variable_vanes`, `sequential_rpm`, `anti_lag`, `gate_spring_bar`, `intercooler`, `charger`, `charger_l`, `charger_bypass`, the wheels in mm, `taper_rpm_kpa` | the names; the gate's spring in Pa; the intercooler at 0.75 (JUDGEMENT); `boost.size` 1.0 (matched: the generator has no size class, so none is invented); the intercooler's flow and the charge's volume by the generator's formulas; the taper as `ecu.maps.boost` by speed and gear | the gate's spring bar x 1000 | `:151` (clamped, 13) and `:156` (12) |
 | 4. the diesel's governor | `governor.rated_rpm`, `fuel_boost_pa`, `torque_max_nm`, `full_load_rpm_mg` | the governor electronic; the rated speed; the limit and the redline at 1.06 x the rated speed; the ceiling; the full-load fuel curve padded to its 8 points | the limit at the rated speed | `:156` (all three diesels) |
+| 4b. a diesel with no curve | `governor.peak_torque_nm`, `plateau_rpm`, `rated_power_kw`, `power_band_rpm` (and `nm_per_mg`) | D2's class shape (`docs/handoffs/d2-x059-sources.md`): 0.75 and 0.88 of the peak at 700 and 800 rpm, the peak across the plateau, the power constant over the band; mg by the tractor's 8.34 N m a mg; ESTIMATED, so named. On the tractor's own figures it gives its curve within 2.5 % (the generator's plateau was trimmed by hand from 333 to 326 mg) | 0.70 at 700 rpm | `:295` (point 0) |
 | 5. springs, heads, a rotary's ports | `spring.rate_n_mm`, `spring.preload_n`; `head_class` (wedge, high, race, cnc) or `head_flow` [in, ex]; `rotary` (`cam_dial`, the four port timings in degrees) | a spring as stated, half again for a two-stage cam and floored at a road spring (25 kN/m, 150 N), the generator's rule (`SPRINGS` holds measured figures, so a sheet's own spring is the input); a head's flow by class (`PORTS`: N1's and N3's bench) or as stated; a rotary's ports as free valves | no half again for a two-stage cam; the wedge's intake at 1.20; the rotary's ports not free valves | `:156` (two-stage-cam-20, turbo-four-20-gdi); `:156` (5 values); `:160` (both rotaries: the choice answered unplaced) |
 
 **The acceptance is still exact:** 2328 placed values on the 31, each equal to the generator's (it was 1138). The
-tests have 9 cases and 5478 assertions, all passing, and `specsheet.sim` takes 7.4 s.
+tests have 10 cases and 5585 assertions, all passing, and `specsheet.sim` takes 7.4 s.
 
 **A rotary starts on a rotary.** Each rotary's sheet had started on a piston engine, because aspiration outweighed
 the layout, and the other rotary differs in aspiration. A rotary layout is now the first criterion, ahead of the fuel,
@@ -94,7 +95,6 @@ and it is tested.
   card's redline, as the generator does.
 
 **Not yet:**
-- D2's full-load shapes as the class rule for a diesel sheet without a curve (`docs/handoffs/d2-x059-sources.md`,
-  when written);
+- D2's marine and classic shapes (only the truck's is a rule so far);
 - a turbo size class.
 A sheet stating these is answered unplaced or estimated, never guessed.

@@ -104,7 +104,7 @@ diff -ruN a/specsheet/src/SpecSheet.cpp b/specsheet/src/SpecSheet.cpp
              score += 50.0 * ((b.get("boost.kind") != 0.0) != boosted);
              score += 20.0 * (cyl > 0 && static_cast<int>(b.get("engine.cylinders")) != cyl);
              score += 10.0 * (stages && b.get("valve.stages") == 0.0);   // only a stated two-stage cam counts
-@@ -344,6 +414,39 @@
+@@ -344,6 +414,65 @@
              x.num("idle_rpm", "ecu.idle.speed", roundTo(x.d("idle_rpm") * kRpm, 3), "rpm x 2 pi / 60, to 3 places");
          }
  
@@ -129,22 +129,48 @@ diff -ruN a/specsheet/src/SpecSheet.cpp b/specsheet/src/SpecSheet.cpp
 +                x.num("governor.fuel_boost_pa", "ecu.fuelBoost", g["fuel_boost_pa"].get<double>(), "Pa (the field's unit)");
 +            if (g.contains("torque_max_nm"))
 +                x.num("governor.torque_max_nm", "ecu.torqueMax", g["torque_max_nm"].get<double>(), "N m, a ceiling");
-+            if (g.contains("full_load_rpm_mg") && g["full_load_rpm_mg"].is_array())
++            // a sheet with no curve but its class figures (rule 4b, D2's class shape, docs/handoffs/d2-x059-sources.md):
++            // 0.75 and 0.88 of the peak at 700 and 800 rpm (the tractor's, JUDGEMENT), the peak held across the stated
++            // plateau, the stated power constant over the stated band past it; mg by the tractor's own 8.34 N m a mg
++            // (measured at 1300 rpm on its flat line) unless the sheet gives its own: ESTIMATED, so said.
++            nlohmann::json curve = g.contains("full_load_rpm_mg") ? g["full_load_rpm_mg"] : nlohmann::json();
++            bool shaped = false;
++            if (!curve.is_array() && g.contains("peak_torque_nm") && g.contains("plateau_rpm") && g.contains("rated_power_kw")
++                && g.contains("power_band_rpm"))
 +            {
-+                const auto& c = g["full_load_rpm_mg"];
++                const double T = g["peak_torque_nm"].get<double>(), perMg = g.value("nm_per_mg", 8.34);
++                const double P = g["rated_power_kw"].get<double>() * 1000.0;
++                curve = nlohmann::json::array();
++                const auto at = [&](double rpm, double torque) {
++                    curve.push_back({rpm, std::round(std::min(torque, T) / perMg)});
++                };
++                at(700, 0.75 * T);
++                at(800, 0.88 * T);
++                at(g["plateau_rpm"][0].get<double>(), T);
++                at(g["plateau_rpm"][1].get<double>(), T);
++                for (const auto& r : g["power_band_rpm"])
++                    at(r.get<double>(), P / (r.get<double>() * kRpm));
++                shaped = true;
++            }
++            if (curve.is_array())
++            {
++                const auto& c = curve;
 +                for (std::size_t k = 0; k < 8; ++k)
 +                {
 +                    const bool in = k < c.size();
-+                    x.num("governor.full_load_rpm_mg", "ecu.fuelCurveRpm", in ? c[k][0].get<double>() : 0.0, "rpm", k);
-+                    x.num("governor.full_load_rpm_mg", "ecu.fuelCurveMg", in ? c[k][1].get<double>() : 0.0,
-+                          "mg a stroke a cylinder", k);
++                    const char* key = shaped ? "governor.peak_torque_nm" : "governor.full_load_rpm_mg";
++                    x.num(key, "ecu.fuelCurveRpm", in ? c[k][0].get<double>() : 0.0, shaped ? "D2's class shape: ESTIMATED" : "rpm", k);
++                    x.num(key, "ecu.fuelCurveMg", in ? c[k][1].get<double>() : 0.0,
++                          shaped ? "D2's class shape, mg by 8.34 N m a mg: ESTIMATED" : "mg a stroke a cylinder", k);
 +                }
++                if (shaped)
++                    a.estimated.push_back({"ecu.fuelCurveMg", "the full-load curve by the class's shape (D2's), not stated"});
 +            }
 +        }
          if (cancelled())
              return a;
          // the valves
-@@ -365,6 +468,169 @@
+@@ -365,6 +494,169 @@
                  take(k);
                  x.num(k, path, x.d(k), "degrees");
              }
@@ -314,7 +340,7 @@ diff -ruN a/specsheet/src/SpecSheet.cpp b/specsheet/src/SpecSheet.cpp
          if (x.has("valvetrain"))
          {
              take("valvetrain");
-@@ -383,8 +649,7 @@
+@@ -383,8 +675,7 @@
              const nlohmann::json& v = sheet["vtec"];
              x.choice("vtec", "valve.stages", "On", "a two-stage cam");
              if (v.contains("switch_rpm"))
@@ -324,7 +350,7 @@ diff -ruN a/specsheet/src/SpecSheet.cpp b/specsheet/src/SpecSheet.cpp
              if (v.value("side", std::string()) == "intake")
                  for (const char* f : {"DurSeat", "Dur1mm", "Lift", "Centre"})
                      x.num("vtec.side", std::string("valve.ex") + f + "B", out.get(std::string("valve.ex") + f),
-@@ -393,6 +658,74 @@
+@@ -393,6 +684,74 @@
                  a.estimated.push_back({f, "the second stage's profile is rarely published: the starting build's"});
          }
  
@@ -399,7 +425,7 @@ diff -ruN a/specsheet/src/SpecSheet.cpp b/specsheet/src/SpecSheet.cpp
          if (cancelled())
              return a;
          // aspiration (generate.py: bo = ..., the level from the target)
-@@ -418,6 +751,76 @@
+@@ -418,6 +777,76 @@
                    sc ? "(bar - 0.25) / 0.75, a supercharger's" : "(bar - 0.35) / 1.05, a turbo's");
          }
  
@@ -499,6 +525,36 @@ diff -ruN a/tests/specsheet/SpecSheetTest.cpp b/tests/specsheet/SpecSheetTest.cp
  }
  
  TEST_CASE("a key with no unit in its name is answered unplaced, never guessed", "[sim]")
+@@ -266,3 +270,29 @@
+     CHECK_FALSE(b.cancelled);
+     CHECK_FALSE(b.proposed.empty());
+ }
++
++TEST_CASE("a diesel sheet with no curve: the class's shape, estimated, against the tractor's own", "[sim]")
++{
++    // the tractor's class figures (its notes: 2779 N m at 1000 held to 1400, 451 kW at 1800 and 2100), no curve
++    std::ifstream in(fs::path(TEE_SOURCE_DIR) / "tests/specsheet/sheets/tractor-15-inline-six.json");
++    nlohmann::json s = nlohmann::json::parse(in);
++    s["governor"].erase("full_load_rpm_mg");
++    s["governor"]["peak_torque_nm"] = 2779;
++    s["governor"]["plateau_rpm"] = {1000, 1400};
++    s["governor"]["rated_power_kw"] = 451;
++    s["governor"]["power_band_rpm"] = {1800, 2100};
++    const auto c = candidates("tractor-15-inline-six");
++    const Answer a = tee::specsheet::apply(s, c);
++    tee::Build out(sharedSim()->fields());
++    applyTo(a, c, out);
++    const tee::Build& want = *archetypes().builds[static_cast<std::size_t>(
++        std::find(archetypes().names.begin(), archetypes().names.end(), "tractor-15-inline-six") - archetypes().names.begin())];
++    for (std::size_t k = 0; k < 6; ++k)
++    {
++        INFO("point " << k);
++        CHECK(out.get("ecu.fuelCurveRpm", k) == want.get("ecu.fuelCurveRpm", k));
++        // the generator's plateau was trimmed by hand from 333 to 326 mg to meet the cited torque: the class rule's 333
++        CHECK(out.get("ecu.fuelCurveMg", k) == Catch::Approx(want.get("ecu.fuelCurveMg", k)).epsilon(0.025));
++    }
++    CHECK(std::any_of(a.estimated.begin(), a.estimated.end(), [](const Estimated& e) { return e.path == "ecu.fuelCurveMg"; }));
++}
 diff -ruN a/tests/specsheet/make_sheets.py b/tests/specsheet/make_sheets.py
 --- a/tests/specsheet/make_sheets.py
 +++ b/tests/specsheet/make_sheets.py
