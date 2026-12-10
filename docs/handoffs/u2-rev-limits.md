@@ -99,3 +99,38 @@ The figure is now the Layout field's own list's length (`engine.layout`'s choice
 no list says "One of the listed layouts." Both the line and the button's help. Case `build.engine.listed`: the real
 Spec's fields with the list as shipped (17), cut to 5, and empty. Forced failure: the figure written as 17 again: the
 5 and the empty case fail. The goldens do not move (the shipped list is 17).
+
+## 4. Built (10 Dec, after the lead's yes): `docs/handoffs/patches/u2-revlimits.patch`
+
+Two commits on top of `u2-followups.patch` (base 1703231f). Not pushed as code.
+
+- **`revLimitOf(doc, coolantK)`** in `views/engine/EngineModel.h`, beside `sizeOf`. The idle floor stands on the idle, and
+  a cold engine idles faster (core/heat.fm coldIdle), so a build whose redline is the floor's (10 shipped diesels among
+  them) runs 93 to 187 rpm higher while cold. The function takes the coolant's temperature; without it, warm.
+- **ENGINE:** RUNNING ends with `result "Redline"` (the figure the engine obeys) and one line naming its source. Under Maps
+  with a limiter speed: "Set by TUNE's limiter speed (TUNE, Limiter; ECU model Maps). While it is set, your Redline
+  (6800 rpm) and the trim are not used.", and `engine.redlineTrim` and `engine.redlineSpeed` are `absent` with "TUNE's
+  limiter speed (6600 rpm) is the redline while it is set (ECU model Maps): this is not used." The line is words, not a
+  press: no workspace can ask the frame to show another one today (that would be a frame service, U1's).
+  **first.json runs under Maps with a limiter speed of 6800 rpm (equal to its own Redline):** by the sim's rule its Redline
+  and trim are not read, so on its page they are now absent with that reason. C1's expectation is restated.
+- **TUNE:** under the reference ECU `ecu.limiter.speed` is left out (`sectionOmits`: the frame's absent line, its fixed
+  reason "Not read by this build.") and a line under ECU says "LIMITER SPEED: THE REFERENCE ECU CUTS AT THE ENGINE'S
+  REDLINE, 7000 rpm (SET ON ENGINE). SET THE ECU MODEL TO MAPS TO GIVE THE LIMITER ITS OWN SPEED."; under Maps the line
+  says what the speed is to the engine. A generated page cannot carry a `result` row or its own absent reason: the words
+  are `sectionNotes` (amber). TUNE's inspector is remade when the ECU model or the redline moves. The LIMITER lamp's "at"
+  figure is `revLimitOf`.
+- **CAR:** `limiter()` is `revLimitOf` (a document without the engine's fields: the running redline, as before).
+- **Cases:** R1 `build.engine.redline` (306 shipped builds and 9 edited states against the model's `ecu.redRpm`, the
+  model's coolant given; forced failures: the limiter read under model 0, the trim added to the limiter, the diesel's
+  hold dropped, the idle floor dropped: each fails). R4 `build.engine.redline.views` (turbo-four, model 0, limiter 6600:
+  CAR's stage text the same as with none, TUNE without the row and with the words; under Maps CAR's stage changes;
+  forced failures: CAR's old `limiter()`, TUNE's omit removed: each fails). C1 restated for first.json.
+- **Goldens:** none of U4's moved (`tee-view-tests all`: the demo documents have no engine fields, so TUNE and CAR keep
+  the running redline there). None of mine moved.
+- **Not green:** `ui.frame.keys.text` (U1's, FrameTests.cpp:1546): its helper `AppFrame::openInspectorValue` takes a row
+  as in view from the inspector's rectangle (y 82), and the search field and the field count cover 90 to about 140; with
+  RUNNING's two new rows `engine.compression` ends under them at the page's end and the press misses it. U1's to mend
+  (the rows' content area and the pinned heading); this patch waits for it.
+- **Left as found, for the lead:** under the reference ECU every other `ecu.*` setting of Maps (the limiter's kind, its
+  soft band, launch, ...) is also not read, and TUNE still shows them. Only the limiter speed was asked.

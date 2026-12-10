@@ -1,0 +1,174 @@
+From 1f1f483444631c7b70a39829cb6b2f588ca1a037 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 20:05:30 +0000
+Subject: [PATCH] ui: a bake done and not yet taken in is not settled ("the
+ bake's tables being taken in")
+
+C found it (10 Dec, B's undo case, Undo after a bake): for the one tick a
+finished bake waits for ServiceBake::tick to write its tables (the host's
+KnockBakeState::Ready), the interface read it as baked: waitingOn() empty,
+the status line "Settled", get_status settled, all a tick before the tables
+were written; B's settle() in a test returned in that tick 2 runs of 5.
+
+At the source: BakeStatus gains the phase `applying` (working: the ribbon's
+stale line, the status line and waitingOn() agree), ServiceBake::status()
+maps Ready to it instead of to baked, and bakeStatusOf maps the host's
+string for it ("baked, to apply", which it read as nothing) to it too. Its
+words: "Taking in the baked tables" on the status line, "the bake's tables
+being taken in" in waitingOn().
+
+Fails under (frame.settled :1952, :1953; frame.bake.stale :689, :691):
+bakeStatusOf without its line for "baked, to apply", as today. Not run:
+ServiceBake::status()'s Ready -> applying itself (Ready lasts a tick on the
+real bake; read, not caught deterministically).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEvM8vsbaJsuRqXAz
+---
+ tests/ui/views/FrameTests.cpp | 18 +++++++++++++++++-
+ ui/app/AppFrame.cpp           |  4 +++-
+ ui/app/BakeStatus.cpp         |  4 ++++
+ ui/app/BakeStatus.h           | 13 ++++++++++---
+ ui/app/host/HostSources.cpp   |  4 +++-
+ 5 files changed, 37 insertions(+), 6 deletions(-)
+
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index bd8f8782..b1aeac4e 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -685,6 +685,10 @@ namespace
+         // The old states, as a string, keep their words (frame.bake's).
+         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("waiting to bake")) == "Bakes once your edits rest");
+         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("baking cam 23 of 42")) == "Baking the cam 23 of 42");
++        // Done, its tables not yet written (the host's Ready; C, 10 Dec): still working, in its own words.
++        CHECK(tee::ui::bakeStatusOf("baked, to apply").phase == B::Phase::applying && tee::ui::bakeStatusOf("baked, to apply").working());
++        CHECK_MSG(tee::ui::bakeLine(tee::ui::bakeStatusOf("baked, to apply")) == "Taking in the baked tables",
++                  tee::ui::bakeLine(tee::ui::bakeStatusOf("baked, to apply")));
+ 
+         // The status line and the line under it, on any workspace, at the largest and the smallest window; pictures at
+         // both densities (out/ui/frame.bake.*.png). Short of room, a field goes whole, never part of one.
+@@ -1921,7 +1925,8 @@ namespace
+     // work, the dyno's prediction being made, or made of an earlier build: not settled, each in words. While the window
+     // does not tick the answer says so. The status line says "Settled" while it holds over a current bake.
+     // Fails under: waitingOn() without its dyno test (an edit's prediction not waited on), or without the window's; the
+-    // status line's "Settled" without its `&& settled()` (said while the prediction is waited on).
++    // status line's "Settled" without its `&& settled()` (said while the prediction is waited on); a bake done and not
++    // yet written ("baked, to apply") read as anything but working (bakeStatusOf without its line for it).
+     VIEW_TEST(testFrameSettled, "frame.settled")
+     {
+         FrameRig rig(1280, 800, 2.0f, 4.6, true, false);
+@@ -1939,6 +1944,17 @@ namespace
+         };
+         CHECK_MSG(f.settled(), "baked and the prediction current, and waiting on: " + f.waitingOn());
+         CHECK_MSG(statusHas("Settled"), "the status line does not say Settled");
++        // Done, its tables not yet written (the host's Ready, "baked, to apply", for the tick before tick() takes it in;
++        // C, 10 Dec: read as baked, Settled came a tick early): not settled, in words, and the line says the taking in.
++        rig.bakeServed = false;
++        rig.spark = "baked, to apply";
++        rig.host->tick(2);
++        CHECK_MSG(!f.settled() && f.waitingOn() == "the bake's tables being taken in", "a bake not yet applied: '" + f.waitingOn() + "'");
++        CHECK_MSG(!statusHas("Settled") && statusHas("Taking in the baked tables"), "the status line during the taking in");
++        rig.spark = "baked";
++        rig.host->tick(2);
++        CHECK_MSG(f.settled() && statusHas("Settled"), "baked again: " + f.waitingOn());
++        rig.bakeServed = true;
+         // An edit resting before its bake; then the bake at work.
+         rig.bake.phase = P::resting;
+         rig.host->tick(2);
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index cd9916b9..d0b8115b 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -491,7 +491,9 @@ namespace tee::ui
+         std::string out;
+         bool bake = true;
+         if (b.working())
+-            out = b.phase == BakeStatus::Phase::resting ? "an edit resting before its bake" : "the bake (" + bakeState(b) + ")";
++            out = b.phase == BakeStatus::Phase::resting    ? std::string("an edit resting before its bake")
++                  : b.phase == BakeStatus::Phase::applying ? std::string("the bake's tables being taken in")
++                                                           : "the bake (" + bakeState(b) + ")";
+         else if (dyno_->busy())
+             out = "the dyno's prediction", bake = false;
+         else if (curveDocRev_ != doc_.revision() && dyno_->predicted().speed.size() > 0 && dyno_->error().empty())
+diff --git a/ui/app/BakeStatus.cpp b/ui/app/BakeStatus.cpp
+index ec1659e2..ab81907c 100644
+--- a/ui/app/BakeStatus.cpp
++++ b/ui/app/BakeStatus.cpp
+@@ -39,6 +39,8 @@ namespace tee::ui
+             }
+         if (s == "waiting to bake")
+             b.phase = BakeStatus::Phase::resting;
++        else if (s == "baked, to apply")
++            b.phase = BakeStatus::Phase::applying;
+         else if (s == "baked")
+             b.phase = BakeStatus::Phase::baked;
+         else if (s == "calibration checked")
+@@ -70,6 +72,8 @@ namespace tee::ui
+                 return "checking the calibration" + countOf(b);
+             case BakeStatus::Phase::baking:
+                 return (b.stage.empty() ? std::string("baking the calibration") : "baking the " + b.stage) + countOf(b);
++            case BakeStatus::Phase::applying:
++                return "taking in the baked tables";
+             default:
+                 return {};
+         }
+diff --git a/ui/app/BakeStatus.h b/ui/app/BakeStatus.h
+index 459b23b1..83cb6a1f 100644
+--- a/ui/app/BakeStatus.h
++++ b/ui/app/BakeStatus.h
+@@ -18,6 +18,8 @@ namespace tee::ui
+             resting,    // waiting for the edits to rest before it bakes
+             baking,
+             checking,   // a cached bake checked on this program (seconds, not minutes)
++            applying,   // done, its tables not yet written: taken in at the next tick (the host's Ready; C, 10 Dec: read
++                        // as "baked" it let the status line say Settled, and get_status settled, a tick early)
+             baked,
+             checked,    // "calibration checked": the cached bake taken
+             failed,
+@@ -32,11 +34,15 @@ namespace tee::ui
+         std::string error;
+ 
+         bool stale() const noexcept { return staleSpark || staleCam; }
+-        bool working() const noexcept { return phase == Phase::resting || phase == Phase::baking || phase == Phase::checking; }
++        bool working() const noexcept
++        {
++            return phase == Phase::resting || phase == Phase::baking || phase == Phase::checking || phase == Phase::applying;
++        }
+     };
+ 
+-    // ServiceBake's state as one string ("waiting to bake", "baking cam 23 of 42", "checking spark map 3 of 9", "baked",
+-    // "calibration checked", "bake failed", "no table"), as FrameServices::sparkMap gives it, into a BakeStatus.
++    // ServiceBake's state as one string ("waiting to bake", "baking cam 23 of 42", "checking spark map 3 of 9",
++    // "baked, to apply", "baked", "calibration checked", "bake failed", "no table"), as FrameServices::sparkMap gives it,
++    // into a BakeStatus.
+     BakeStatus bakeStatusOf(const std::string& state);
+ 
+     // The status line's words while the bake works or failed, in fields "   " apart (the line drops whole fields from its
+@@ -45,6 +51,7 @@ namespace tee::ui
+     //   "Baking the spark map 12 of 80"
+     //   "Baking the spark map 0 of 80   restarted: compression changed"
+     //   "Baking the cam 3 of 56   spark map kept, unchanged by the edit"
++    //   "Taking in the baked tables" (done, written at the next tick)
+     std::string bakeLine(const BakeStatus& b);
+     // The second line, under it, while the engine plays on tables from before the edit (option 1): "Old tables in use
+     // until baked", "Old spark map in use until baked", "Old cam in use until baked"; "" when nothing stale or set aside.
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index 5a3d6b96..bf79010a 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -319,9 +319,11 @@ namespace tee::ui
+         {
+             case tee::KnockBakeState::NoTable: b.phase = BakeStatus::Phase::none; break;
+             case tee::KnockBakeState::Current:
+-            case tee::KnockBakeState::Ready:
+                 b.phase = bakes_.lastWasChecked() ? BakeStatus::Phase::checked : BakeStatus::Phase::baked;
+                 break;
++            case tee::KnockBakeState::Ready:   // done, not yet written: tick() takes it in (C, 10 Dec: not settled yet)
++                b.phase = BakeStatus::Phase::applying;
++                break;
+             case tee::KnockBakeState::Waiting: b.phase = BakeStatus::Phase::resting; break;
+             case tee::KnockBakeState::Baking: b.phase = BakeStatus::Phase::baking; break;
+             case tee::KnockBakeState::Checking: b.phase = BakeStatus::Phase::checking; break;
+-- 
+2.43.0
+
