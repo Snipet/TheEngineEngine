@@ -16,6 +16,8 @@ namespace tee::ui
     funkgui::Rect dynoControl(Workspace& w, const char* which);
     // A row's name as the runs list says it (-2 predicted, -1 before the last edit, 0.. the runs).
     std::string dynoRowName(Workspace& w, int row);
+    // A row's trace as DYNO draws it (a run's points past its limiter marked: DynoTrace::limited); nullptr: no such row.
+    const DynoTrace* dynoRowTrace(Workspace& w, int row);
     // (U1 for U4, 26 Nov) The words the cursor says of a row's curve at a speed (SI): its knock's, the program's doubt
     // (DynoTrace::distrustText) and its boost's ripple (rippleText), a line each; "" for an ordinary point. And the
     // dashed rings (points the program distrusts) the last draw made on the plot.
