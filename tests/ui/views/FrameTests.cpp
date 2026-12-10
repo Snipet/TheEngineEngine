@@ -685,6 +685,10 @@ namespace
         // The old states, as a string, keep their words (frame.bake's).
         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("waiting to bake")) == "Bakes once your edits rest");
         CHECK(tee::ui::bakeLine(tee::ui::bakeStatusOf("baking cam 23 of 42")) == "Baking the cam 23 of 42");
+        // Done, its tables not yet written (the host's Ready; C, 10 Dec): still working, in its own words.
+        CHECK(tee::ui::bakeStatusOf("baked, to apply").phase == B::Phase::applying && tee::ui::bakeStatusOf("baked, to apply").working());
+        CHECK_MSG(tee::ui::bakeLine(tee::ui::bakeStatusOf("baked, to apply")) == "Taking in the baked tables",
+                  tee::ui::bakeLine(tee::ui::bakeStatusOf("baked, to apply")));
 
         // The status line and the line under it, on any workspace, at the largest and the smallest window; pictures at
         // both densities (out/ui/frame.bake.*.png). Short of room, a field goes whole, never part of one.
@@ -1921,7 +1925,8 @@ namespace
     // work, the dyno's prediction being made, or made of an earlier build: not settled, each in words. While the window
     // does not tick the answer says so. The status line says "Settled" while it holds over a current bake.
     // Fails under: waitingOn() without its dyno test (an edit's prediction not waited on), or without the window's; the
-    // status line's "Settled" without its `&& settled()` (said while the prediction is waited on).
+    // status line's "Settled" without its `&& settled()` (said while the prediction is waited on); a bake done and not
+    // yet written ("baked, to apply") read as anything but working (bakeStatusOf without its line for it).
     VIEW_TEST(testFrameSettled, "frame.settled")
     {
         FrameRig rig(1280, 800, 2.0f, 4.6, true, false);
@@ -1939,6 +1944,17 @@ namespace
         };
         CHECK_MSG(f.settled(), "baked and the prediction current, and waiting on: " + f.waitingOn());
         CHECK_MSG(statusHas("Settled"), "the status line does not say Settled");
+        // Done, its tables not yet written (the host's Ready, "baked, to apply", for the tick before tick() takes it in;
+        // C, 10 Dec: read as baked, Settled came a tick early): not settled, in words, and the line says the taking in.
+        rig.bakeServed = false;
+        rig.spark = "baked, to apply";
+        rig.host->tick(2);
+        CHECK_MSG(!f.settled() && f.waitingOn() == "the bake's tables being taken in", "a bake not yet applied: '" + f.waitingOn() + "'");
+        CHECK_MSG(!statusHas("Settled") && statusHas("Taking in the baked tables"), "the status line during the taking in");
+        rig.spark = "baked";
+        rig.host->tick(2);
+        CHECK_MSG(f.settled() && statusHas("Settled"), "baked again: " + f.waitingOn());
+        rig.bakeServed = true;
         // An edit resting before its bake; then the bake at work.
         rig.bake.phase = P::resting;
         rig.host->tick(2);

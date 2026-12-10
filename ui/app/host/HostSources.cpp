@@ -305,6 +305,21 @@ namespace tee::ui
             + (p.total > 0 ? " " + std::to_string(p.done) + " of " + std::to_string(p.total) : std::string());
     }
 
+    BakeStatus::Phase bakePhaseOf(tee::KnockBakeState state, bool lastWasChecked) noexcept
+    {
+        switch (state)
+        {
+            case tee::KnockBakeState::NoTable: return BakeStatus::Phase::none;
+            case tee::KnockBakeState::Current: return lastWasChecked ? BakeStatus::Phase::checked : BakeStatus::Phase::baked;
+            case tee::KnockBakeState::Ready: return BakeStatus::Phase::applying;   // done, not yet written: tick() takes it in
+            case tee::KnockBakeState::Waiting: return BakeStatus::Phase::resting;
+            case tee::KnockBakeState::Baking: return BakeStatus::Phase::baking;
+            case tee::KnockBakeState::Checking: return BakeStatus::Phase::checking;
+            case tee::KnockBakeState::Failed: return BakeStatus::Phase::failed;
+        }
+        return BakeStatus::Phase::none;
+    }
+
     BakeStatus ServiceBake::status() const
     {
         BakeStatus b;
@@ -315,21 +330,9 @@ namespace tee::ui
             return b;
         }
         const tee::BakeStatus h = bakes_.status();
-        switch (h.state)
-        {
-            case tee::KnockBakeState::NoTable: b.phase = BakeStatus::Phase::none; break;
-            case tee::KnockBakeState::Current:
-            case tee::KnockBakeState::Ready:
-                b.phase = bakes_.lastWasChecked() ? BakeStatus::Phase::checked : BakeStatus::Phase::baked;
-                break;
-            case tee::KnockBakeState::Waiting: b.phase = BakeStatus::Phase::resting; break;
-            case tee::KnockBakeState::Baking: b.phase = BakeStatus::Phase::baking; break;
-            case tee::KnockBakeState::Checking: b.phase = BakeStatus::Phase::checking; break;
-            case tee::KnockBakeState::Failed:
-                b.phase = BakeStatus::Phase::failed;
-                b.error = bakes_.error();
-                break;
-        }
+        b.phase = bakePhaseOf(h.state, bakes_.lastWasChecked());
+        if (b.phase == BakeStatus::Phase::failed)
+            b.error = bakes_.error();
         if (h.waiting)
             b.phase = BakeStatus::Phase::resting;
         if (b.phase == BakeStatus::Phase::baking || b.phase == BakeStatus::Phase::checking)

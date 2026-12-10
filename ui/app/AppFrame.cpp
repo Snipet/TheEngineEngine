@@ -491,7 +491,9 @@ namespace tee::ui
         std::string out;
         bool bake = true;
         if (b.working())
-            out = b.phase == BakeStatus::Phase::resting ? "an edit resting before its bake" : "the bake (" + bakeState(b) + ")";
+            out = b.phase == BakeStatus::Phase::resting    ? std::string("an edit resting before its bake")
+                  : b.phase == BakeStatus::Phase::applying ? std::string("the bake's tables being taken in")
+                                                           : "the bake (" + bakeState(b) + ")";
         else if (dyno_->busy())
             out = "the dyno's prediction", bake = false;
         else if (curveDocRev_ != doc_.revision() && dyno_->predicted().speed.size() > 0 && dyno_->error().empty())
