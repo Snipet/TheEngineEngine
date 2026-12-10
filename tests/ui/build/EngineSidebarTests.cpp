@@ -447,4 +447,100 @@ namespace
         std::printf("  turbo-four: MY OWN ENGINE pressed in the frame, one step, undone; %zu engine fields not read\n", notRead.size());
         return 0;
     }
+
+    // The text drawn inside the stage's rectangle (the sidebar's left out: its focus and typing state are not the
+    // stage's), hashed: what the stage says, not how the inspector looks.
+    std::uint64_t stageText(Rig& rig)
+    {
+        const funkgui::PrimList& frame = rig.host->draw();
+        const funkgui::Rect st = rig.frame->stageRect();
+        std::uint64_t h = 1469598103934665603ull;
+        for (const funkgui::Prim& p : frame.prims)
+        {
+            if (static_cast<int>(p.d2[2]) != static_cast<int>(funkgui::PrimKind::text) || p.x0 < st.x || p.y0 < st.y
+                || p.x1 > st.right() || p.y1 > st.bottom())
+                continue;
+            for (const float v : { p.x0, p.y0, p.d0[0], p.d0[1], p.e0[0], p.e0[1] })
+                h = (h ^ static_cast<std::uint64_t>(std::lround(v * 64.0f))) * 1099511628211ull;
+        }
+        return h;
+    }
+
+    // Item 10 of the owner's report (5.5, "the Bore x Stroke readout updated late"): a bore typed in ENGINE's row is on
+    // the stage (its section's BORE X STROKE line, the block's size) on the first frame after the value is committed,
+    // the same text as a build that had it from the start; before the commit the stage is unchanged (the row holds the
+    // typed text, the document does not have it yet). No bake is waited on: the rig has no bake at all.
+    // Fails under: the stage's model() keyed on anything but the document's revision (it then draws the old cylinder).
+    BUILD_TEST(engineBoreLineTest, "build.engine.boreline")
+    {
+        tee::ui::FieldDoc& doc = *rig.doc;
+        tee::ui::AppFrame& f = *rig.frame;
+        const int bore = doc.find("engine.bore");
+        // the reference: first.json with a 90 mm bore from the start
+        if (!load(rig, "first.json"))
+            return 0;
+        doc.set(bore, 0.090);
+        f.show(f.find("engine"));
+        f.select("engine.bore");
+        rig.host->tick(10);
+        const std::uint64_t want = stageText(rig);
+        // the same build as shipped, the bore typed in its row
+        rig.reset();
+        if (!load(rig, "first.json"))
+            return 0;
+        tee::ui::AppFrame& g = *rig.frame;
+        g.show(g.find("engine"));
+        g.select("engine.bore");
+        rig.host->tick(10);
+        const std::uint64_t before = stageText(rig);
+        CHECK_MSG(before != want, "the stage's text does not depend on the bore: the case reads nothing");
+        tee::ui::RowsPage* rows = g.inspectorRows();
+        funkgui::Rect row, value;
+        CHECK(rows != nullptr && rows->rows().fieldRect(bore, row, value));
+        if (rows == nullptr || value.w <= 0.0f)
+            return 0;
+        rig.host->click(value.centreX(), value.centreY());
+        CHECK(rows->rows().typing());
+        rig.host->keys("9,0");
+        rig.host->tick(1);
+        CHECK_MSG(stageText(rig) == before, "the stage moved before the value was committed");
+        CHECK(rig.doc->get(bore) != 0.090);
+        rig.host->keys("return");
+        CHECK_MSG(std::fabs(rig.doc->get(bore) - 0.090) < 1e-9, "the typed 90 mm was not kept: " + std::to_string(rig.doc->get(bore)));
+        // the first frame after the commit (rows is not read again: the frame may have made the page anew)
+        int frames = 0;
+        for (; frames < 120 && stageText(rig) != want; ++frames)
+            rig.host->tick(1);
+        CHECK_MSG(frames == 0, "the stage showed the new bore " + std::to_string(frames) + " frames after the commit");
+        std::printf("  first.json, bore typed 90 mm in its row: on the stage %d frames after the commit, nothing before it\n", frames);
+        return 0;
+    }
+
+    // The list's size in the words is the Layout field's own (the lead, 29 Nov: "17" was a figure nothing held): the
+    // real Spec's fields with its list cut to five say five; a layout field with no list says no figure.
+    // Fails under: the figure written in the words ("One of the 17 listed layouts.").
+    BUILD_TEST(engineListedTest, "build.engine.listed")
+    {
+        std::vector<tee::ui::FieldInfo> fields;
+        for (int i = 0; i < rig.doc->count(); ++i)
+            fields.push_back(rig.doc->info(i));
+        const int lf = rig.doc->find("engine.layout");
+        CHECK(lf >= 0 && !fields[static_cast<std::size_t>(lf)].choices.empty());
+        if (lf < 0)
+            return 0;
+        const std::size_t real = fields[static_cast<std::size_t>(lf)].choices.size();
+        const auto words = [&](std::size_t keep) {
+            std::vector<tee::ui::FieldInfo> f = fields;
+            f[static_cast<std::size_t>(lf)].choices.resize(keep);
+            tee::ui::MemoryDoc doc(f);
+            doc.set(doc.find("engine.custom"), 0.0);
+            return en::sidebarPage(doc, rig.units, en::SidebarPart::all);
+        };
+        const std::string all = words(real), five = words(5), none = words(0);
+        CHECK_MSG(all.find("One of the " + std::to_string(real) + " listed layouts.") != std::string::npos, all.substr(0, 600));
+        CHECK_MSG(five.find("One of the 5 listed layouts.") != std::string::npos, five.substr(0, 600));
+        CHECK_MSG(none.find("One of the listed layouts.") != std::string::npos, none.substr(0, 600));
+        std::printf("  the Spec's Layout list: %zu; the words follow it (5 of them: five; none: no figure)\n", real);
+        return 0;
+    }
 }

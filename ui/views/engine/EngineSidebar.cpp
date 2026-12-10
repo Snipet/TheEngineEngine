@@ -602,6 +602,11 @@ namespace tee::ui::engine
         {
             pages::Section e;
             e.title = "THE ENGINE";
+            // how many layouts the list has: the Layout field's own choices (a document with none: no figure)
+            const int lf = doc.find("engine.layout");
+            const std::size_t nListed = lf >= 0 ? doc.info(lf).choices.size() : 0;
+            const std::string listed = nListed > 0 ? std::to_string(nListed) + " " : std::string();
+            
             // the press's words are its hover help; what it would replace or end is said on the page, before it
             const auto help = [](std::string t) {
                 if (t.size() > 240)   // kMaxGuiHelp
@@ -610,12 +615,12 @@ namespace tee::ui::engine
             };
             e.before.push_back(pages::action("toPreset", "FROM THE LAYOUT LIST", !s.custom,
                                              help(s.custom ? presetWords(doc, Said::does)
-                                                           : "One of the 17 tested layouts, sized by its displacement.")));
+                                                           : "One of the " + listed + "tested layouts, sized by its displacement.")));
             e.before.push_back(pages::action("toCustom", "MY OWN ENGINE", s.custom,
                                              help(s.custom ? "Your own cylinders, banks and crank, its bore and stroke."
                                                            : customWords(doc, Said::does))));
             // one line at the small frame (the lead, 29 Nov: a wrapped note pushed SIZE's results under the fold)
-            e.before.push_back(pages::words(s.custom ? "Your own, on the layout below." : "One of the 17 listed layouts."));
+            e.before.push_back(pages::words(s.custom ? "Your own, on the layout below." : "One of the " + listed + "listed layouts."));
             if (const std::string warn = s.custom ? presetWords(doc, Said::warns) : customWords(doc, Said::warns); !warn.empty())
                 e.before.push_back(pages::words((s.custom ? "FROM THE LAYOUT LIST: " : "MY OWN ENGINE: ") + warn));
             secs.push_back(e);
