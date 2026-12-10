@@ -321,3 +321,171 @@ the noise's range, both builds the same sign). On Q's figures that is about +0.0
   re-bake.
 - Before any patch, item 17's cold-top bracket fault (2 to 8 solves a point) needs mending, and its five item-15
   lines become `faceP` calls under K.
+
+## 8. Ruled (the lead, 22:16 UTC): form K lands; P is off the table (recorded 22:20 UTC by date -u)
+
+**P, the physical law not taken.** The simple wave's law for rarefactions, (1 + s/7)^7, is the gas's own. On
+X-060 it cured no better than K: 18 of 153 against K's 24, the same number by §6.1's rule. It moves about 70 % of
+the converged exhaust solves on the V8's top point, against K's 6 %. And it puts a half-order lope on the flat-plane
+V8 at 3000 rpm: the 63 Hz band +11.8 dB, the half order +9.5 dB, the first +3.2 dB, the 500 Hz to 1 kHz bands
+about 1 dB down and 2 kHz up about 1 dB up. So it changes every builder build's sound and needs a bake-day, for a
+cure K gives as well. Its figures stay in §7. No renders go to the owner, and nothing of P is kept in the patch.
+
+**The two-stroke stays on today's law** at cylinder2.fm:424 (`fmaxf(outside + 2 bE + zE qEa, 8000)`, the floor
+and all). Its Valve has no converged solve and no face law. The comment there goes through the integrator.
+
+**Next** (the lead's order):
+1. item 17's bracket mend, with a case that fails today;
+2. the patch file: item 17, the mend and form K, on item 15's ten-commit file with D2's X-085 over it; the 70 kPa
+   case, the X-051 cases, ref.null and test 2; X-060's count at 153 on the patch as built.
+
+## 9. The patch file: item 17, its bracket mend and form K (written 23:04 UTC by date -u; scratch, nothing landed)
+
+**docs/handoffs/patches/g-item17-x060.patch** (sha256 1d86aeaf..., three commits). Apply it with `git am` on 3605efe7,
+after d-item15-stage1.patch (ten commits, 00ec13bc...; tree 779c2716) and d2-x085.patch (8bff9bc5...). The result
+is tree 44b5c933, identical to the tree built and tested.
+1. **aa2a0a4b, item 17 on item 15.** The converged solve (X-051) as it stood on 27 Nov, plus: its pipe at rest
+   and its floor counter take `outside()`; gk is shared by both solves as `Valve::gkOf(float z)`, keeping
+   lint-air.allow's line verbatim (no allow change: the integrator's read).
+2. **4fa3b29a, the bracket mend.** The converged solve's Psi is psi* below rc and never over it (the table's t,
+   interpolated, rose between nodes by up to 1.1e-4 of psi*, so a top could lie under its root). I took the clamp,
+   not a raised top. The clamp makes the solve's premise true: Psi never rises with the ratio, so both tops
+   bracket. A raised top would have left F non-monotone, with roots ambiguous by 1e-4. Nothing moves with the
+   models off: the passes keep the table. With item 17 on, answers move up to 1.1e-4 in the choked range (the
+   hazard's root 0.0377287 to 0.0377276). **The case that failed before:** "the valve's converged solve starts
+   from a top that brackets its root": 4098 of 16000 tops under their root (worst -1.11e-4 of C psi* at r0 0.539)
+   before, 0 after. The hazard's input was found under the old law; it is not re-searched for an exact float hit
+   under the clamp.
+3. **5e9b5917, form K.** `Valve::faceP` (the linear pressure at and over half the outside, `0.5 pOut exp(2 (pl/pOut -
+   0.5))` under it, C1 at the knee, a 1000 Pa guard counted in valveFloored).
+   - Where: both branches of the converged solve, the cylinder's exhaust mass (`ppE`) and the backflow's
+     (exhaust.fm:1136, `faceK`), all gated by one expression, `convE` (the integrator's read).
+   - What keeps the clamp: the passes and the two-stroke (cylinder2.fm, a comment says so), and builds that run
+     the builder's pipes under boost.model alone (item 17's per-side gate, as ruled 27 Nov).
+   - The counters: summed over lay.n, cleared at Cylinder::reset (per configure).
+   - Cases:
+     - the face's law: its own at and over the knee, C1, rising, over the guard at the deepest measured;
+     - the solve under a stated 70 kPa, on the linear side and on the tail, against the double root at 70 kPa
+       (it fails by 26 % with the solve at sea level);
+     - the V8's top point floored 0 (501 at commit 2);
+     - the model-off null at 70 kPa as well as at 101325;
+     - the nightly's floored asserted 0 on the nine boosted builds.
+
+**As built:**
+- All X-051 and X-060 cases pass: 8 cases, 4337 assertions.
+- ref.null (all 11) and exhaust.engine-1 and -2 (test 2) pass.
+- **The whole default tier on the final tree: 621 of 622 in 10 min 57 s, -j4, 22:51 to 23:02 UTC.** The one red
+  is host.sim.bakes, the window's known red for any sim change: the knock key holds the program's source hash
+  until P bakes. assistant.sim passed on this worktree's path.
+- **X-060 at 153 nudges, the base (item 15 + X-085, sim 3a46cb77) against the patch:**
+
+  | tree | over 0.005 | V8 top torque | floored, chatter, unfinished |
+  |---|---|---|---|
+  | the base | 19 | 396.48 N m | n/a |
+  | the patch | 18 | 392.16 N m | 0, 0, 0 on all 153 |
+
+  The base reproduces the tip (item 15 is a null at 101325 here). The final tree gives the 153 lines identical
+  to the run before the integrator's read.
+- **The cost:** "+2 to +3 %, this host, pair noise +-5 %" (item 17 against the tip, model on). The figure of record
+  is Q's, on its host and method.
+- **The integrator's read** (22:58 UTC): all five of G's places in its files. cylinder.fm's reset and ppE,
+  engine.fm's gate and telemetry sums, cylinder2.fm's comment.
+
+## 10. Which shipped builds the patch moves: G's prediction, before Q's run (written 23:11 UTC by date -u)
+
+For Q's list of builds not identical to the bit with g-item17-x060.patch, against the same tree without it (the
+ten + X-085). By reading the gate, not by any run:
+- **Expected to move: exactly the 83 build files with exhaust.model on** (77 "Builder", 6 "1"), all four-strokes,
+  valveSolve at its default 1. On them every exhaust valve's flow is the converged root, not the passes, so every
+  one moves, whether or not it ever reaches the knee.
+- **Expected identical to the bit: the other 223.** That includes the 31 with exhaust.model off and a boost model
+  on (boost/roots-v8, boost/turbo-four, boost/twin-turbo-v8, 28 combo findings and the like). They keep the passes
+  and the clamp even where the builder's pipes run under boost alone (builderImplied): item 17's gate is
+  exhaust.model's own. The default V8 (content/builds/default.json) is among them.
+- **No two-stroke** has exhaust.model on, so none is in the 83 (their Valve never converges in any case).
+
+Any of the 223 moving, or any of the 83 identical, is a fault of the gate, and I would read it before anything else.
+The 83 by name:
+- archetypes/air-cooled-flat-six-36.json
+- archetypes/big-block-74-pushrod-v8.json
+- archetypes/big-bore-70-pushrod-v8.json
+- archetypes/boxer-four-turbo-unequal.json
+- archetypes/diesel-20-common-rail.json
+- archetypes/economy-four-15.json
+- archetypes/flat-plane-v8-39-twin-turbo.json
+- archetypes/flat-plane-v8-45.json
+- archetypes/four-cam-v8-50.json
+- archetypes/hot-hatch-16-16v.json
+- archetypes/inline-five-turbo-rally.json
+- archetypes/kei-660-triple-turbo.json
+- archetypes/pickup-diesel-67-inline-six.json
+- archetypes/pushrod-v6-38.json
+- archetypes/rotary-twin-13.json
+- archetypes/rotary-twin-na-side-port.json
+- archetypes/small-block-57-carb.json
+- archetypes/straight-six-32-high-rev.json
+- archetypes/straight-six-twin-turbo-30.json
+- archetypes/supercharged-v8-62.json
+- archetypes/three-cylinder-10-turbo.json
+- archetypes/tractor-15-inline-six.json
+- archetypes/turbo-four-20-gdi.json
+- archetypes/twin-cam-roadster-18.json
+- archetypes/twin-turbo-hot-vee-v8-40.json
+- archetypes/two-stage-cam-20.json
+- archetypes/v10-52.json
+- archetypes/v12-65.json
+- archetypes/v6-35-na.json
+- archetypes/v6-35-twin-turbo-pickup.json
+- archetypes/vr6-28.json
+- combo/findings/x029-rotary-tiny-primary.json
+- combo/pack/large-diesel-all.json
+- combo/pack/small-four-all.json
+- combo/pack/turbo-six-all.json
+- combo/pack/turbo-v8-dual-all.json
+- combo/pack/v8-all.json
+- exhausts/dual-x-resonated-valved.json
+- exhausts/four-4-2-1.json
+- exhausts/glasspack-straight-through.json
+- exhausts/log-manifold.json
+- exhausts/reference-topology.json
+- exhausts/straight-pipes.json
+- exhausts/v8-180-degree.json
+- exhausts/zoomies.json
+- first.json
+- parts/engines/air-cooled-flat-six-36.json
+- parts/engines/big-block-74-pushrod-v8.json
+- parts/engines/big-bore-70-pushrod-v8.json
+- parts/engines/boxer-four-turbo-unequal.json
+- parts/engines/diesel-20-common-rail.json
+- parts/engines/economy-four-15.json
+- parts/engines/flat-plane-v8-39-twin-turbo.json
+- parts/engines/flat-plane-v8-45.json
+- parts/engines/four-cam-v8-50.json
+- parts/engines/hot-hatch-16-16v.json
+- parts/engines/inline-five-turbo-rally.json
+- parts/engines/kei-660-triple-turbo.json
+- parts/engines/pickup-diesel-67-inline-six.json
+- parts/engines/pushrod-v6-38.json
+- parts/engines/rotary-twin-13.json
+- parts/engines/rotary-twin-na-side-port.json
+- parts/engines/small-block-57-carb.json
+- parts/engines/straight-six-32-high-rev.json
+- parts/engines/straight-six-twin-turbo-30.json
+- parts/engines/supercharged-v8-62.json
+- parts/engines/three-cylinder-10-turbo.json
+- parts/engines/tractor-15-inline-six.json
+- parts/engines/turbo-four-20-gdi.json
+- parts/engines/twin-cam-roadster-18.json
+- parts/engines/twin-turbo-hot-vee-v8-40.json
+- parts/engines/two-stage-cam-20.json
+- parts/engines/v10-52.json
+- parts/engines/v12-65.json
+- parts/engines/v6-35-na.json
+- parts/engines/v6-35-twin-turbo-pickup.json
+- parts/engines/vr6-28.json
+- parts/exhausts/h-pipe-dual.json
+- parts/exhausts/long-tube-x-pipe.json
+- parts/exhausts/open-race.json
+- parts/exhausts/sport-cat-back.json
+- parts/exhausts/stock-quiet.json
+- parts/exhausts/truck-stack.json

@@ -513,5 +513,60 @@ namespace
         CHECK(!table.extrapolated(2, 0.0) && !table.extrapolated(6, 200.0));
         return 0;
     }
+
+    // Under the reference ECU (ecu.model 0) no knock-limit table is read (sim/combustion/combustion.fm reads it under the
+    // Maps ECU alone): a change of grade does not show that table, and the band's line says the octane moves the knock
+    // itself, not that a table re-bakes. Under Maps the same change lands on the table, as before.
+    VIEW_TEST(testTuneFuelReference, "tune.fuel.reference")
+    {
+        std::vector<tee::ui::FieldInfo> fields = tee::ui::demoFields(tee::ui::DemoHooks::of({ "tune" }));
+        tee::ui::FieldInfo m;
+        m.path = "ecu.model";
+        m.kind = tee::ui::FieldKind::choice;
+        m.max = 1.0;
+        m.label = "ECU model";
+        m.choices = { "Reference", "Maps" };
+        fields.push_back(m);
+        tee::ui::MemoryDoc doc(fields);
+        tee::ui::DemoEngine engine(&doc, tee::ui::DemoHooks::of({ "tune" }));
+        tee::ui::Units units;
+        tee::ui::Selection selection;
+        tee::AppServices app{ [](const tee::PanelControls&) {}, [] { return tee::ControlsFrame{}; },
+                              [] { return std::string("demo engine   no audio"); } };
+        tee::ui::WorkspaceContext ctx{ doc, engine, engine, engine, units, selection, app };
+        tee::ui::FrameServices svc;
+        svc.simSource = simSource;
+        svc.sparkMap = [] { return std::string("baked"); };
+        ctx.services = &svc;
+        engine.setTime(4.6);
+        std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeTuneWorkspace(ctx);
+        funkgui::HeadlessHost host(*ws, 0, 1.0f);
+        host.resize(1100, 700);
+        ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
+        host.tick(5);
+        const int shown = tee::ui::tuneShownMap(*ws);
+        const funkgui::Rect next = tee::ui::tuneFuelButton(*ws, 1);
+        CHECK(!next.isEmpty());
+        host.click(next.centreX(), next.centreY());
+        host.tick(5);
+        CHECK(tee::ui::tuneShownMap(*ws) == shown);      // no table to land in: the map stays
+        std::string t = tee::ui::tuneFuelText(*ws);
+        CHECK_MSG(has(t, "Premium (91) to Premium (93): the reference ECU reads no knock-limit table; the octane moves the knock itself."), t);
+        CHECK_MSG(!has(t, "re-bakes"), t);
+        picture("tune.fuel.reference", host);
+        for (const std::string& clash : tee::test::u4::textClashesOf(host.draw(), 1100.0f, 700.0f))
+            CHECK_MSG(false, clash);
+        // Maps: the same change shows the table and its bake.
+        doc.beginGesture();
+        doc.set(doc.find("ecu.model"), 1.0);
+        doc.endGesture();
+        host.tick(5);
+        host.click(next.centreX(), next.centreY());
+        host.tick(5);
+        CHECK(tee::ui::tuneShownMap(*ws) == 7);
+        t = tee::ui::tuneFuelText(*ws);
+        CHECK_MSG(has(t, "Premium (93) to E85: the knock-limit table re-bakes"), t);
+        return 0;
+    }
 }
 

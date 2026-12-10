@@ -13,8 +13,8 @@ for w in a b; do
 done
 git -C "$SCR/wb" -c user.name=Q -c user.email=q@local am -q "$patch"
 date -u
-"$root/build-dev/q/qbench" --a "$SCR/wa/sim" --b "$SCR/wb/sim" --builds "$builds" --scenarios "$scen" --repeat 5 --seconds 6
+"$root/build-dev/q/qbench" --a "$SCR/wa/sim" --b "$SCR/wb/sim" --builds "$builds" --scenarios "$scen" --repeat ${REPEAT:-5} --seconds 6
 date -u
-"$root/build-dev/q/qbench" --a "$SCR/wb/sim" --b "$SCR/wa/sim" --builds "$builds" --scenarios "$scen" --repeat 5 --seconds 6
+"$root/build-dev/q/qbench" --a "$SCR/wb/sim" --b "$SCR/wa/sim" --builds "$builds" --scenarios "$scen" --repeat ${REPEAT:-5} --seconds 6
 date -u
 git -C "$root" worktree remove --force "$SCR/wa"; git -C "$root" worktree remove --force "$SCR/wb"

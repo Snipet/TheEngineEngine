@@ -2,6 +2,7 @@
 #include "views/listen/ListenWorkspace.h"
 
 #include "views/engine/PageText.h"
+#include "views/fx/Fx.h"
 #include "views/scope/ScopePlot.h"
 
 #include <algorithm>
@@ -353,8 +354,30 @@ namespace tee::ui
     }
 
     // ---- time and input ---------------------------------------------------------------------------------------------
-    void ListenWorkspace::step(float)
+    void ListenWorkspace::step(float dt)
     {
+        // The pop: EXHAUST's rule (its pop()), shown at once and eased down over 0.15 s; the glow's flicker moves only
+        // while it shows, so the stage rests when there is none.
+        {
+            double target = 0.0;
+            const double flame = ctx_.live.get("exhaust.flame");
+            if (std::isfinite(flame))
+                target = flame > 0.5 ? 0.8 : 0.0;
+            else
+            {
+                const double flags = ctx_.live.get("engine.flags"), th = ctx_.live.get("engine.throttle");
+                const bool cut = std::isfinite(flags) && (static_cast<int>(flags) & 2) != 0;   // FLAG_FUEL_CUT
+                target = cut && std::isfinite(th) && th < 0.05 ? 0.5 : 0.0;
+            }
+            const double was = pop_;
+            pop_ = target >= pop_ ? target : std::max(target, pop_ - static_cast<double>(dt) / 0.15 * 0.8);
+            if (pop_ > 0.0)
+                popPhase_ = std::fmod(popPhase_ + dt * 3.0f, 1.0f);
+            else
+                popPhase_ = 0.0f;
+            if ((was > 0.0) != (pop_ > 0.0))
+                ++revision_;   // the label's word comes or goes
+        }
         // What the stage reads, mixed: when it moves, the plan is fitted again and drawn again.
         const Scene s = scene();
         DrawKey k;
@@ -380,9 +403,16 @@ namespace tee::ui
         }
     }
 
-    bool ListenWorkspace::moving() const { return drag_ != Drag::none || wantsFullRate(); }
+    bool ListenWorkspace::moving() const { return drag_ != Drag::none || pop_ > 0.0 || wantsFullRate(); }
 
-    std::uint64_t ListenWorkspace::drawKey() const { return DrawKey{}.mix(revision_).mix(seen_).mix(ctx_.units.revision()).h; }
+    std::uint64_t ListenWorkspace::drawKey() const
+    {
+        DrawKey k;
+        k.mix(revision_).mix(seen_).mix(ctx_.units.revision());
+        if (pop_ > 0.0)
+            k.mix(static_cast<float>(pop_)).mix(popPhase_);
+        return k.h;
+    }
 
     void ListenWorkspace::pointerDown(const funkgui::PointerEvent& e)
     {
@@ -646,6 +676,14 @@ namespace tee::ui
             const Point q = toPx(o.x, o.y);
             taken.push_back({ q.x - 6.0f, q.y - 6.0f, 12.0f, 12.0f });
         }
+        // A pop: a glow behind each tail (a GPU's; nothing on the software rasteriser), under the dots and words. The
+        // word POP in the tails' label (below) says it on every renderer: the glow alone never does.
+        if (pop_ > 0.0)
+            for (int i = 0; i <= 1; ++i)
+            {
+                const Point q = toPx(s.src[static_cast<std::size_t>(i)].x, s.src[static_cast<std::size_t>(i)].y);
+                fx::glow(c, { q.x - 18.0f, q.y - 12.0f, 36.0f, 36.0f }, static_cast<float>(pop_), p.hot, popPhase_, 0.25f);
+            }
         taken.push_back({ l.x - 10.0f, l.y - 10.0f, 20.0f, 20.0f });
         for (const Rect& w : wheelRects())   // no label on a wheel
             taken.push_back(w);
@@ -692,6 +730,8 @@ namespace tee::ui
                         loudest = u.level;
                 }
             }
+            if (i <= 1 && pop_ > 0.0)
+                name += "  POP";
             const Col ink = i <= 1 ? p.hot : i == 2 ? p.cold : p.text;
             const bool known = std::isfinite(loudest) && loudest > -120.0;
             const float r = known ? 3.0f + 8.0f * static_cast<float>(std::clamp((loudest + 60.0) / 60.0, 0.0, 1.0)) : 4.0f;

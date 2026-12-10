@@ -77,8 +77,19 @@ tests passed (1623 assertions in 8 test cases)**, 22:49:50. **The tier again** (
   (:1056), "an edit of a table's axes or meaning sets it aside, and says which field" (:1218), :1262, :1296 and on.
 - **ui.build passed** this time (168.4 s). It failed in the first tier, which ran with my probe on the fourth core; it
   did not fail here. I report both runs as they fell: one failure of ui.build in two runs, not shown to be the patch's.
-(23:03 by `date -u`) The base check, 3605efe7 with nothing applied, built in its own worktree, the two tests alone:
-(running)
+(23:02 to 23:10 by `date -u`) **The base and a bisection**, in a second worktree, each built and the tests alone:
+- **3605efe7, nothing applied:** host.sim.bakes and ui.build **both pass** (55.9 s, 23:06:11 to 23:07:07).
+- **Commits 1 to 8** (5acfe327, without commit 9's dialsMoved and commit 10): host.sim.bakes **fails**, five times at
+  EngineTest.cpp:1043.
+- **Commit 1 alone** (872eac4e, the sim/ change): host.sim.bakes **fails**, the same five.
+- **Why** (read, then confirmed by the bisection): EngineTest.cpp:1043 is the `ShippedV12` fixture's
+  `REQUIRE(knockLimitCurrent(build, *sim))`, commented "as shipped: baked on this program". knockLimitCurrent compares
+  the build's stored `ecu.maps.knockLimitKey` with knockLimitKey(build, sim), which mixes in `sim->sourceHash()`
+  (host/src/Bake.cpp:913-914, :967-973). Any change under sim/ makes the shipped archetypes' baked tables stale on the
+  new program, so every section built on that fixture fails there. **Not a physics fault of stage 1: a landing
+  obligation.** When the sim/ commit lands, the shipped builds' knock-limit (and cam) tables must be re-baked on that
+  program (the archetypes' generator and cams.py), or host.sim.bakes stays red. The same staleness is my reading of
+  ui.build's one failure (BuildTests.cpp:404, "staleSpark && staleCam" expected), not shown.
 
 ## 2. The physics (22:50 by `date -u`; the ten applied, before X-085)
 
@@ -141,8 +152,11 @@ Read in the patched tree (779c2716), and from section 2. No fix.
 - **sim/intake/airbox.fm:58**, `const float rho = 1.204f;`: the air box's neck inertance (rho Le / A, :65) and
   compliance (V / (rho c^2), :66) are made at sea level's density. The resonance (temperature only) is right at altitude,
   but the box's impedance stays sea level's, about 1/0.69 too strong at 70 kPa. It is the ducts' fault in a part that is
-  not a Duct (the intake's, N1's), so it is not in G's list. Candidate for the superbike's VE falling 1 to 2.7 % (its
-  trumpets in "The air box"); not shown.
+  not a Duct (the intake's, N1's), so it is not in G's list. **Shown on the superbike** (23:10 by `date -u`): a
+  scratch copy of the patched sim with this one line at 70 kPa's density (`1.204f * 0.6909f`, a test, not a fix), the
+  superbike at 70000 Pa: the trapped air over sea level's goes from 0.674 to **0.685** at 5000 rpm and from 0.672 to
+  **0.697** at 12500, against the air's 0.691. This line is most of the superbike's VE deficit at altitude. Its owner
+  (N1, the intake) would take the box's density from the outside, as the ducts' in stage 2.
 - **sim/engine.fm:1232**, `intk.qThr = two.mIn / 1.18f;`: a two-stroke's throttle volume flow is its mass flow over
   sea level's density, so at 70 kPa the volume flow (and what the air box and the intake's sound read from it) is
   about 0.69 of what it should be.
@@ -150,10 +164,34 @@ Read in the patched tree (779c2716), and from section 2. No fix.
   tenth of the swept volume at sea level's density; at altitude it should hold about 0.69 of that mass.
 - **The economy four at 3500 rpm** (VE -4.8 % at 70 kPa, the other sign from its 5500's +2.0 %): consistent with the
   ducts' one-atmosphere impedance (on stage 2's list), whose overstrong waves help where the engine is tuned and hurt
-  where it is not. Listed here only because the sign was not predicted (N1 and I both said "only up").
-- **The default V8 at 2000 rpm** (VE -1.7 % at 70 kPa; no waves in its reference parts): unexplained. One candidate
+  where it is not. Listed here only because the sign was not predicted (N1 and I both said "only up"). **Tested** (23:10 by `date -u`): a scratch
+  copy of the patched sim with duct.fm:347-348 at 70 kPa (`1.4f * 70000.0f`, `1.35f * 70000.0f`: a test of stage 2's
+  first lines, not a fix), the four at 70000 Pa: trapped air over sea level's 0.695 to 0.686 at 2000, **0.658 to 0.678**
+  at 3500, **0.704 to 0.680** at 5500 (the air 0.691). Both signs mostly go: stage 2's ducts are the cause, as N1 said for
+  5500. A remainder of -1 to -2 % is left at every speed (the ducts' other stage-2 lines, :321, :596, :687, slots.fm:1225,
+  were not changed in the test; or the box, above).
+- **The default V8 at 2000 rpm** (VE -1.7 % at 70 kPa; no waves in its reference parts): unexplained, measured further
+  (23:11 by `date -u`): from 101325 to 70000 Pa the charge at intake closing goes 359.5 to 369.3 K (+10 K; 3500 rpm +8 K,
+  5000 +9 K) and the residual 0.0585 to 0.0646 (+0.6 points), the plenum's heated air staying at 305 K: the extra heat is
+  taken in the cylinder. The residual's mixing explains some 3 to 4 K. The V8 runs the reference walls (engine.wallHeat
+  0, "a fixed share of heat lost"), not Woschni's, so the physical p^-0.2 (about +4 K) is not its law; where its +10 K
+  comes from is not found. No site named. One candidate
   read, not measured: the intake's charge heating (intake.fm:184 to 187), whose NTU goes as (mass / mRef)^-0.2 with mRef
   a fixed flow; at 0.69 of the mass the heating rises some 8 %, which is the physical form (a heat transfer coefficient
   as the mass flux to the 0.8), so it may be right.
 - Not wrong, checked: intake.fm:185's mRef and engine.fm:1017's (flow scales), valvetrain/bench.fm:23 (the bench's
   standard air), the compressor's corrected flow in boost/machine.fm (standard air by definition).
+
+## Done and not done (23:11 by `date -u`)
+
+1. **Done, the mechanical run:** both patches apply clean and checksum; the ten give tree 779c2716; the tier 620 of 622
+   with the ten, 621 of 622 with X-085 on top; [air] 8 of 8 (1623 assertions); host.sim.bakes bisected to commit 1, a
+   re-bake owed on landing (the shipped tables are keyed on the program's hash), not a physics fault.
+2. **Done, the physics:** three builds, three pressures, three speeds; IMEP, FMEP, ledger mostly as predicted; the
+   trapped air's predictions wrong in three places, two of them now traced (the four: the ducts, stage 2; the superbike:
+   airbox.fm:58, not on stage 2's list).
+3. **Named, not on stage 2's list:** airbox.fm:58 (shown), engine.fm:1232 and cylinder2.fm:263 (the two-stroke's 1.18,
+   read, not measured).
+4. **Not done:** the V8's +10 K at intake closing (unexplained); ui.build's one failure in two runs (not shown to be the
+   patch's or the bake's); the superbike's ledger residual of 1.3 to 1.6 % at sea level (a book of mine, not item 15).
+5. **Nothing landed:** the scratch trees and their one-line test edits stay in my scratchpad; only this page is pushed.

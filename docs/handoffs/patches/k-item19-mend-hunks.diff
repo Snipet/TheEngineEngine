@@ -1,0 +1,81 @@
+commit cc5b9ca170c34d0f8500e9e3f7aa726b76b1d8e0
+Author: Claude <noreply@anthropic.com>
+Date:   Thu Dec 10 23:08:56 2026 +0000
+
+    sim: item 19's mend (B): the cap moves the limiter and what is shown, nothing in the air or the burn
+    
+    The ECU keeps the redline before a governor's cap (ecu.redRef; an uncapped build's is its redRpm, bit for bit).
+    The reference boost's flow scale and its speed share, and the voices' flow scale, read it (engine.fm's mRef, the
+    boost control's crank.rpm / redline, the render path's voicesInputs), and so do combustion's speed-scaled shapes:
+    the diesel's start of injection and burn duration, the spark's advance formula (combustion.fm). The diesel's
+    fuel droop near the redline keeps the capped figure: it is a limiter. N2's read of X-059 and the lead's ruling of
+    10 Dec 22:37. Case: the three capped diesels at 1200 rpm, full pedal, 2 s settled, equal to before item 19.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+
+diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
+index a4fbe43a..5dac15f3 100644
+--- a/sim/combustion/combustion.fm
++++ b/sim/combustion/combustion.fm
+@@ -163,7 +163,7 @@ module Combustion
+             cy->qTot = q;
+         }
+         // the spark: earlier at speed, later under load; TIMING moves it, the ECU takes back what knocks
+-        const float adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
++        const float adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRef, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
+                           + 22.0f * (burnK - 1.0f) + timing - ecu->kRet;
+         // (a diluted charge lights later and burns slower: the flame's development and its speed)
+         const float dx = fmaxf(dil - 0.15f, 0.0f);
+@@ -252,7 +252,7 @@ module Combustion
+         // (TIMING injects earlier; a cold chamber's walls take more of the squeeze's heat, its charge some 4 % cooler
+         // at the top, and cranking's slow squeeze loses more still (and blows by), some 20 %; its glow plugs heat it
+         // while it cranks, and for a minute and a half after a cold start)
+-        const float soi = 4.0f + 14.0f * fminf(rpm / ecu->redRpm, 1.2f) + 3.0f * lever + timing + (f1 ? diesel.soiAdd : 0.0f);
++        const float soi = 4.0f + 14.0f * fminf(rpm / ecu->redRef, 1.2f) + 3.0f * lever + timing + (f1 ? diesel.soiAdd : 0.0f);
+         const float lr = logf(fmaxf(cy->v / cy->volumeAt(lay->cyc - soi), 1.0f));
+         const float cold = 1.0f - heat->warmS;
+         const float nSq = 0.35f - 0.015f * cold - (ecu->state == 1 ? 0.08f : 0.0f);
+@@ -296,7 +296,7 @@ module Combustion
+         cy->beta = fminf(fmaxf(1.0f - 0.926f * expf(0.37f * logf(fmaxf(phi, 0.01f)) - 0.26f * logf(fmaxf(tau, 0.05f))), 0.05f), 0.9f);
+         if (f1)
+             cy->beta = diesel.premixed(cy->beta);
+-        cy->burnDur = 4.5f + 2.5f * fminf(rpm / ecu->redRpm, 1.0f);
++        cy->burnDur = 4.5f + 2.5f * fminf(rpm / ecu->redRef, 1.0f);
+         cy->knock = 0.0f;
+         cy->dur2 = (35.0f + 30.0f * lever) * (1.0f + 0.08f * rough * nz->gauss()) * burnK;
+         if (f1)
+@@ -374,7 +374,7 @@ module Combustion
+         else
+         {
+             firing = ecu->fuelCut ? CHARGE_FUEL_CUT : CHARGE_BURN;
+-            adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
++            adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRef, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
+                   + 22.0f * (burnK - 1.0f) + timing - ecu->kRet;
+         }
+         adv = fminf(fmaxf(adv, e1 ? -40.0f : 6.0f), 40.0f);
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 8f610473..7685bc44 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1014,9 +1014,9 @@ module Engine
+         // (the reference turbo's flow scale: a four-stroke's air, vTotal rpm / 120, for every engine; for a rotary, whose
+         // faces fire once a shaft turn, it is half its flow. Known and kept: model 0 is the reference to the bit; boost.model
+         // 1 is matched on the four-stroke-equivalent displacement, below)
+-        const float mRef = 1.2f * vTotal * ecu.redRpm / 120.0f * 0.9f;
++        const float mRef = 1.2f * vTotal * ecu.redRef / 120.0f * 0.9f;   // (the redline before a governor's cap: item 19's mend (B))
+         boost.control(aspUse, boost.smTb, exh.mdot * exh.tPort / 1100.0f / fmaxf(mRef, 1.0e-6f), fuelUse != 0 ? 1.0f : ecu.throttle, ecu.throttle,
+-                   set.bov, crank.rpm / ecu.redRpm, crank.rpm * 0.016666667f, boost.smTs, d16);
++                   set.bov, crank.rpm / ecu.redRef, crank.rpm * 0.016666667f, boost.smTs, d16);
+         if (spec.boost.model != 0)
+         {
+             // (card F: its machine's air at the throttle, toward the ECU's target; card H's)
+@@ -1547,7 +1547,7 @@ module Engine
+                     // the voices alone (prime): their inputs read from the resting engine every 16 samples of their
+                     // own, their sounds at no flow and no speed; the engine's ticks, Heat, the ECU and the stores rest
+                     if (primeTick == 0)
+-                        voicesInputs(16.0f * dt, 1.2f * vTotal * ecu.redRpm / 120.0f * 0.9f);
++                        voicesInputs(16.0f * dt, 1.2f * vTotal * ecu.redRef / 120.0f * 0.9f);
+                     primeTick = primeTick == 15 ? 0 : primeTick + 1;
+                     ex.tick(0.0f, 0.0f, 0.0f, 0.0f, spec.intake.model, 0.0f, 0.0f);
+                     ex.tickStarter(0.0f, 0.0f);
