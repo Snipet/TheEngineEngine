@@ -12,7 +12,12 @@ its camera in words. Drag the listener and the camera becomes FREE at the place 
 `listenerY`, camera 7, one undo step); drag the handle to turn it (`sound.facing`, 5 degree steps). The place drawn
 round the car: the tunnel's walls 9 m apart, the garage's 6 by 7 m box, the street's facades (4 m to the left, 14 m
 across), the field's tree line said in words (34 m off), the hall said to be the reference's room. Trackside: the road
-along the car's line, the car's distance past the listener. A scale bar (1, 2, 5 or 10 m).
+along the car's line, the car's distance past the listener. A scale bar (1, 2, 5 or 10 m). An overrun pop
+(EXHAUST's rule: `exhaust.flame` over 0.5, else a fuel cut, `engine.flags` & 2, with `engine.throttle` under 0.05),
+shown at once and eased out over 0.15 s: the tails' label says POP, and on a GPU a glow (`fx::glow`, the palette's hot,
+36 px round each tail, flickering at 3 cycles a second) lights behind each tail; nothing of it at rest (`listen.pop`).
+Seen rarely for now: N1 found (10 Dec) that today's sim makes almost no pops under the baked spark (every fuelled
+overrun charge is lit before the top); its mend is a patch for the sim window, and the pops come with it.
 
 **The bar**: CAMERA (Tailpipe, Rear, Side, Engine bay, Driver, Trackside, Chase, Free) and PLACE (Hall, Field,
 Street, Tunnel, Garage), one click each, lit while chosen. With the reference's listener (`sound.model` 0) the

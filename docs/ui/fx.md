@@ -26,6 +26,9 @@ fx::heatHaze(c, aboveRect, bonnetKelvin, p, phase_);                            
 | `tyreSmoke` | the wheel's slip ratio (absolute) | 0.12 | 0.45 | 0.4 /s | the wheel and the room above and behind it | `out/ui/fx.gpu.smoke.png` |
 | `heatHaze` | a surface's temperature, K | 450 K | 900 K | 0.6 /s | the air above the surface | `out/ui/fx.gpu.shimmer.png` |
 
+Used now by EXHAUST (U3: the headers' and turbine's glow, the tail's flame) and LISTEN (U5: a glow behind each tail
+while it pops, its word POP in the label; docs/ui/listen.md).
+
 Each returns whether it drew. The lower-level `glow`, `flame`, `smoke`, `shimmer` take the amount 0..1 and a colour
 directly. Keep the fact elsewhere: the temperature in numbers and the tint, the pop in its word, the slip in its bar.
 

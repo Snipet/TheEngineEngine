@@ -72,6 +72,10 @@ namespace tee::ui
         const funkgui::Rect& plan() const noexcept { return plan_; }
         const funkgui::Rect& column() const noexcept { return column_; }
         const funkgui::Rect& bar() const noexcept { return bar_; }
+        // An overrun pop at the tailpipes, as EXHAUST reads it (exhaust.flame, else a fuel cut with the throttle shut),
+        // eased down over 0.15 s: 0 at rest. While it is over 0 the tails' label says POP and, on a GPU, a glow lights
+        // behind each tail (docs/ui/fx.md).
+        double pop() const noexcept { return pop_; }
 
         // funkgui::Panel
         void pointerDown(const funkgui::PointerEvent& e) override;
@@ -103,6 +107,8 @@ namespace tee::ui
         double scale_ = 40.0, cx_ = 0.0, cy_ = 2.0;
         enum class Drag : std::uint8_t { none, listener, facing, windows } drag_ = Drag::none;
         std::uint64_t seen_ = 0, revision_ = 1;
+        double pop_ = 0.0;      // the pop shown, eased (step)
+        float popPhase_ = 0.0f; // the glow's flicker, cycles (step)
     };
 
     std::unique_ptr<Workspace> makeListenWorkspace(WorkspaceContext& c);
