@@ -26,7 +26,7 @@ set_tests_properties(host.timing PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE LABELS "
 catch_discover_tests(tee-host-tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sim]~[timing]" PROPERTIES TIMEOUT 900)
 # the tools a test runs, beside the tests in bin/
 target_compile_definitions(tee-host-tests PRIVATE "TEE_BIN_DIR=\"$<TARGET_FILE_DIR:tee-host-tests>\"")
-foreach(_tool tee-dyno tee-render)
+foreach(_tool tee-dyno tee-render tee-validate)
   if(TARGET ${_tool})
     add_dependencies(tee-host-tests ${_tool})
   endif()

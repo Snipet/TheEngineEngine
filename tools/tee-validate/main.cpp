@@ -10,10 +10,14 @@
 // target the reference misses is reported, not failed: the reference is the baseline, and the packages bring the
 // simulator inside. Exit 0 unless the simulator misses a target the reference meets, or a fast target fails (1);
 // a target the program cannot be measured for yet is "n/a", no failure. --simulator: the simulator's column only.
+//   tee-validate --sources             every build under content/builds/: each field's source ("sources", docs/formats.md)
+//                                      as the list has it (Build::sourceNotes); exit 1 when any is not: a shipped
+//                                      build's sources are cited. Prints how many builds carry the object at all.
 #include "common/Paths.h"
 
 #include "tee/Validation.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 
@@ -21,7 +25,7 @@ int main(int argc, char** argv)
 {
     tee::tools::Arguments args(argc, argv);
     std::string simFlag, contentFlag;
-    bool fast = false, simulatorOnly = false;
+    bool fast = false, simulatorOnly = false, sourcesOnly = false;
     std::vector<std::string> names;
     while (!args.done())
     {
@@ -39,9 +43,12 @@ int main(int argc, char** argv)
             fast = true;
         else if (args.is("--simulator"))
             simulatorOnly = true;
+        else if (args.is("--sources"))
+            sourcesOnly = true;
         else if (args.is("--help") || args.is("-h"))
         {
-            std::printf("usage: tee-validate [--sim DIR] [--content DIR] [--fast] [--simulator] [name-or-file ...]\n");
+            std::printf("usage: tee-validate [--sim DIR] [--content DIR] [--fast] [--simulator] [name-or-file ...]\n"
+                        "       tee-validate --sources [--sim DIR] [--content DIR]\n");
             return 0;
         }
         else
@@ -59,6 +66,39 @@ int main(int argc, char** argv)
     {
         std::fprintf(stderr, "%s", errors.c_str());
         return 1;
+    }
+    if (sourcesOnly)
+    {
+        // every shipped build (a .json that is no build, a table's data, is passed over, said by its count)
+        std::vector<std::filesystem::path> files;
+        for (const auto& e : std::filesystem::recursive_directory_iterator(content / "builds"))
+            if (e.is_regular_file() && e.path().extension() == ".json")
+                files.push_back(e.path());
+        std::sort(files.begin(), files.end());
+        int builds = 0, notBuilds = 0, carrying = 0, faults = 0;
+        for (const std::filesystem::path& f : files)
+        {
+            tee::Build b(compiled->fields());
+            std::vector<std::string> warnings;
+            std::string why;
+            if (!b.loadFile(f, tee::BuildPart::Whole, warnings, why))
+            {
+                ++notBuilds;
+                continue;
+            }
+            ++builds;
+            if (!b.sourcesText().empty())
+                ++carrying;
+            if (const std::string notes = b.sourceNotes(); !notes.empty())
+            {
+                ++faults;
+                std::printf("%s: %s\n", std::filesystem::relative(f, content).generic_string().c_str(), notes.c_str());
+            }
+        }
+        std::printf("sources: %d builds (%d .json that are no build passed over), %d carrying \"sources\", %d with an "
+                    "entry outside the list\n",
+                    builds, notBuilds, carrying, faults);
+        return faults > 0 ? 1 : 0;
     }
     bool failed = false;
     for (const std::string& name : names)
