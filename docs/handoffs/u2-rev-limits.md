@@ -134,3 +134,25 @@ Two commits on top of `u2-followups.patch` (base 1703231f). Not pushed as code.
   (the rows' content area and the pinned heading); this patch waits for it.
 - **Left as found, for the lead:** under the reference ECU every other `ecu.*` setting of Maps (the limiter's kind, its
   soft band, launch, ...) is also not read, and TUNE still shows them. Only the limiter speed was asked.
+
+## 5. The lead's run (10 Dec 20:54): CAR's stand-in, mended (third commit of the patch)
+
+1. **Before / after in CAR's stand-in.** CAR's view tests run on the base demo document (ui/app/Demo.cpp). It has a bore
+   (101.6 mm), a stroke (88.4 mm) and a layout dial, but no `engine.custom`, `fuel.kind` or `ecu.model`; and one
+   `ecu.limiter` field of 6600 rpm (Demo.cpp:183), the speed its engine sits on (Demo.cpp:47-49). Its live
+   `engine.redline` is 6800 (Demo.cpp:15). **Before the patch** CAR's chart read the document's `ecu.limiter`: 6600.
+   **The patch's first two commits** read `revLimitOf`, which took a document without the custom switch as an own engine
+   sized by its bore and stroke (`sizeOf`'s rule for the demo) with no Redline: 25 m/s over 88.4 mm, **8484 rpm**.
+2. **Was 8484 that engine's?** No. The stand-in is two things that disagree (its document is not a whole engine; its live
+   source cuts at 6600). Every real Spec has `engine.custom`; a document without it cannot say which base the engine
+   takes. **Now:** `revLimitOf` is unknown for such a document; CAR's `limiter()` and TUNE's lamp then read as they did
+   before (the document's limiter field, else the running redline), and ENGINE shows no Redline row. On a real Spec the
+   views follow `revLimitOf` (the document's warm figure, steady), not the live redline (which moves while cold).
+3. **The five car goldens do not move** with the mend (`tee-view-tests all`: 168 of 168). Nothing is made again;
+   `out/ui/car.stage.png` reads LIMITER 6600 as before.
+4. **Why my run did not show it:** I ran `tee-view-tests all` whole (exit 1) and read its failures with a `grep -B3
+   FAILED`, which caught the FAIL lines of `ui.frame.keys.text` only: a golden's FAIL line sits above its dump, far from
+   its FAILED line. I did not count the FAILED lines (2). Now read by test name (`awk` over the log), and counted.
+   (`ui.frame.keys.text` also passes now: without the stand-in's Redline row its compression row ends where it did. U1's
+   helper finding stands for any page that puts a row under the search band.)
+5. **CAR's label:** LIMITER under the reference ECU too: it is where the engine cuts. Kept.
