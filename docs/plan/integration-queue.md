@@ -1030,6 +1030,19 @@ budget of 0.08 R (measured 0.06 to 0.07 R on the V8 when the package landed). No
 +0.025 R while the fan runs, FanVoice 32 to 71 ns). One machine, one run of three repeats; its run-to-run spread is
 some 0.04 R. M profiles where it goes after the bake (`tee-bench --profile --engine`), before proposing anything.
 
+**Profiled, 10 Dec 22:56 UTC** (`tee-bench --profile --engine`, first.json, free-revs, 10 s, voices.model 1 against 0,
+the sampler running): the render 2742 against 2560 ns a 96 kHz sample, +182. By module (ns, on less off): GearVoice +43,
+DriveVoice +40, Scene::hear +40 (L's: the voices' own places), FuelVoice +30, StarterVoice +25, Extras +14, Voices +9,
+FanVoice +6, ValveVoice +4, BikeVoice +4; the rest moves both ways within the sampler's spread (some 10 to 20 each).
+Package M's own: about 175 ns, some 0.11 R at the reference's 1520 ns; L's places some 0.03 R. Where it is waste, not
+sound: the starter runs its three resonators and its envelopes every sample with no crank (25 ns); the gearbox turns
+its four shafts and, where the rattle is live, its three loose gears every sample on a bench with no gearbox (43 ns); a
+car runs the bike's voice (4 ns). M's proposal, for the next window: each voice returns at once when its inputs are
+zero and its state has settled (the host flushes denormals, so its resonators settle; the envelopes' fixed points
+need checking so that the skip is bit for bit, which is the work), measured by the null over the 17 shipped builds and
+the profile before and after. Expected: some 70 ns (0.045 R) of the 175. The belt, the fuel and the gear's live voices
+are sound and stay.
+
 ## The round at 19:44 UTC: what landed, what was found, what was ruled
 
 **Landed on the branch since the diesel package (e9b2ef3f):** B2's bike clutch 9eb34e2a (60e87aef; the bike's suite
