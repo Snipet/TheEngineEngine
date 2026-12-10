@@ -1,4 +1,4 @@
-From 4a30f78e367b3797a0727fa07bcbcf134384ae50 Mon Sep 17 00:00:00 2001
+From 71dd67a23cff45b9d3e23d02d5aadd973762f7c6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:03:13 +0000
 Subject: [PATCH] ui/tune: TUNE's rows, the second commit: a map's switch off
@@ -15,16 +15,16 @@ made again (the maps-not-in-this-build line at the list's foot).
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
 ---
- tests/ui/build/TuneRowsTests.cpp          | 432 +++++++++++++++++-----
+ tests/ui/build/TuneRowsTests.cpp          | 437 +++++++++++++++++-----
  tests/ui/views/golden/tune.large.dpi1.txt |   2 +-
  tests/ui/views/golden/tune.large.txt      |   2 +-
  ui/views/tune/TuneRows.cpp                |  22 +-
  ui/views/tune/TuneRows.h                  |   4 +
  ui/views/tune/TuneWorkspace.cpp           |  53 ++-
- 6 files changed, 403 insertions(+), 112 deletions(-)
+ 6 files changed, 405 insertions(+), 115 deletions(-)
 
 diff --git a/tests/ui/build/TuneRowsTests.cpp b/tests/ui/build/TuneRowsTests.cpp
-index e17406e3..a3cd4b7c 100644
+index e17406e3..0d8c7677 100644
 --- a/tests/ui/build/TuneRowsTests.cpp
 +++ b/tests/ui/build/TuneRowsTests.cpp
 @@ -51,7 +51,9 @@ namespace
@@ -103,7 +103,7 @@ index e17406e3..a3cd4b7c 100644
                  }
              }
          };
-@@ -162,56 +200,13 @@ namespace
+@@ -162,65 +200,20 @@ namespace
          return g;
      }
  
@@ -163,11 +163,13 @@ index e17406e3..a3cd4b7c 100644
 +            // does not read with their axes given (the spark table now moves; the rest are open), and Maps' blocks on a
 +            // diesel (open: some may be dead there, to be read in sim/ before a rule is made).
              "petrol, Maps: ecu.launch.on", "petrol, Maps: ecu.launch.speed", "petrol, Maps: ecu.launch.retard",
-             "petrol, Maps: ecu.launch.flatShift", "petrol, Maps: ecu.overrun.retard", "petrol, Maps: ecu.knock.on",
+-            "petrol, Maps: ecu.launch.flatShift", "petrol, Maps: ecu.overrun.retard", "petrol, Maps: ecu.knock.on",
++            "petrol, Maps: ecu.launch.flatShift", "petrol, Maps: ecu.knock.on",
              "petrol, Maps: ecu.knock.step", "petrol, Maps: ecu.knock.most", "petrol, Maps: ecu.knock.recover",
-@@ -219,8 +214,7 @@ namespace
-             "petrol, Maps: ecu.traction.pitSpeed", "petrol, Maps: ecu.antiLag.low",
-             "petrol, Maps: ecu.antiLag.lambda", "petrol, Maps: ecu.nitrous.on", "petrol, Maps: ecu.nitrous.low",
+             "petrol, Maps: ecu.traction.on", "petrol, Maps: ecu.traction.slip",
+-            "petrol, Maps: ecu.traction.pitSpeed", "petrol, Maps: ecu.antiLag.low",
+-            "petrol, Maps: ecu.antiLag.lambda", "petrol, Maps: ecu.nitrous.on", "petrol, Maps: ecu.nitrous.low",
++            "petrol, Maps: ecu.traction.pitSpeed", "petrol, Maps: ecu.antiLag.lambda", "petrol, Maps: ecu.nitrous.on", "petrol, Maps: ecu.nitrous.low",
              "petrol, Maps: ecu.nitrous.gear", "petrol, Maps: ecu.nitrous.retard", "petrol, Maps: ecu.nitrous.lambda",
 -            "petrol, Maps: ecu.maps.spark.x", "petrol, Maps: ecu.maps.spark.y", "petrol, Maps: ecu.maps.spark.z",
 -            "petrol, Maps: ecu.maps.spark.nx", "petrol, Maps: ecu.maps.spark.ny", "petrol, Maps: ecu.maps.lambda.x",
@@ -175,7 +177,7 @@ index e17406e3..a3cd4b7c 100644
              "petrol, Maps: ecu.maps.lambda.y", "petrol, Maps: ecu.maps.lambda.z", "petrol, Maps: ecu.maps.lambda.nx",
              "petrol, Maps: ecu.maps.lambda.ny", "petrol, Maps: ecu.maps.lambdaAuto",
              "petrol, Maps: ecu.maps.boost.x", "petrol, Maps: ecu.maps.boost.y", "petrol, Maps: ecu.maps.boost.z",
-@@ -229,25 +223,21 @@ namespace
+@@ -229,25 +222,21 @@ namespace
              "petrol, Maps: ecu.maps.camIn.nx", "petrol, Maps: ecu.maps.camIn.ny", "petrol, Maps: ecu.maps.camInAuto",
              "petrol, Maps: ecu.maps.camEx.x", "petrol, Maps: ecu.maps.camEx.y", "petrol, Maps: ecu.maps.camEx.z",
              "petrol, Maps: ecu.maps.camEx.nx", "petrol, Maps: ecu.maps.camEx.ny", "petrol, Maps: ecu.maps.camExAuto",
@@ -212,7 +214,7 @@ index e17406e3..a3cd4b7c 100644
              "petrol, Maps, fuel model 1: ecu.maps.lambdaAuto", "petrol, Maps, fuel model 1: ecu.maps.boost.x",
              "petrol, Maps, fuel model 1: ecu.maps.boost.y", "petrol, Maps, fuel model 1: ecu.maps.boost.z",
              "petrol, Maps, fuel model 1: ecu.maps.boost.nx", "petrol, Maps, fuel model 1: ecu.maps.boost.ny",
-@@ -258,13 +248,11 @@ namespace
+@@ -258,13 +247,11 @@ namespace
              "petrol, Maps, fuel model 1: ecu.maps.camEx.y", "petrol, Maps, fuel model 1: ecu.maps.camEx.z",
              "petrol, Maps, fuel model 1: ecu.maps.camEx.nx", "petrol, Maps, fuel model 1: ecu.maps.camEx.ny",
              "petrol, Maps, fuel model 1: ecu.maps.camExAuto", "petrol, Maps, fuel model 1: ecu.maps.pedal.x",
@@ -231,7 +233,7 @@ index e17406e3..a3cd4b7c 100644
              "petrol, Maps, fuel model 1: ecu.maps.knockLimit.nx",
              "petrol, Maps, fuel model 1: ecu.maps.knockLimit.ny",
              "petrol, Maps, fuel model 1: ecu.maps.knockLimitAuto", "petrol, Maps, fuel model 1: ecu.overBoost",
-@@ -274,26 +262,18 @@ namespace
+@@ -274,26 +261,18 @@ namespace
              "diesel, reference ECU: ecu.exBrakeLeak", "diesel, reference ECU: ecu.fuelCurveRpm",
              "diesel, reference ECU: ecu.torqueMax", "diesel, reference ECU: ecu.powerMax",
              "diesel, Maps: ecu.launch.on", "diesel, Maps: ecu.launch.speed", "diesel, Maps: ecu.launch.retard",
@@ -261,7 +263,7 @@ index e17406e3..a3cd4b7c 100644
              "diesel, Maps: ecu.maps.lift.x", "diesel, Maps: ecu.maps.lift.y", "diesel, Maps: ecu.maps.lift.z",
              "diesel, Maps: ecu.maps.lift.nx", "diesel, Maps: ecu.maps.lift.ny", "diesel, Maps: ecu.maps.liftAuto",
              "diesel, Maps: ecu.maps.knockLimit.x", "diesel, Maps: ecu.maps.knockLimit.y",
-@@ -304,6 +284,106 @@ namespace
+@@ -304,6 +283,106 @@ namespace
              "diesel, Maps: ecu.exBrakeLeak", "diesel, Maps: ecu.fuelCurveRpm", "diesel, Maps: ecu.torqueMax",
              "diesel, Maps: ecu.powerMax", "diesel, Maps: ecu.overBoost",
          };
@@ -302,7 +304,7 @@ index e17406e3..a3cd4b7c 100644
 +                return readerOf(path) != nullptr;
 +        return false;
 +    }
-+    constexpr int kByReadMost = 251;   // the run of 10 Dec 23:0x UTC; may only fall
++    constexpr int kByReadMost = 247;   // the run of 10 Dec 23:10 UTC; may only fall
 +
 +    // T1 (a), FAST (the lead's ruling, 10 Dec 21:32): per state, one run with EVERY left-out row moved at once (their
 +    // gates open), bit for bit against the same gates untouched. Identical: every left-out row is dead in that state.
@@ -368,7 +370,7 @@ index e17406e3..a3cd4b7c 100644
          int live = 0, notReached = 0;
          std::set<std::string> seen;
          for (const State& s : kStates)
-@@ -318,7 +398,7 @@ namespace
+@@ -318,7 +397,7 @@ namespace
                      continue;
                  ++live;
                  const Sets gate = gatesOf({ f });
@@ -377,7 +379,7 @@ index e17406e3..a3cd4b7c 100644
                      continue;
                  const std::string key = std::string(s.name) + ": " + f.second;
                  ++notReached;
-@@ -353,7 +433,7 @@ namespace
+@@ -353,7 +432,7 @@ namespace
              { "petrol, reference ECU", "boost/turbo-four.json", 0, "THE REFERENCE ECU: LAUNCH" },
              { "petrol, Maps", "boost/turbo-four.json", 1, "POPS: UNDER MAPS" },
              { "diesel, reference ECU", "diesel-pickup-tuned.json", 0, "POPS: A PETROL ENGINE'S" },
@@ -386,7 +388,7 @@ index e17406e3..a3cd4b7c 100644
              { "diesel, Maps", "diesel-pickup-tuned.json", 1, "POPS: A PETROL ENGINE'S" },
          };
          for (const State& st : states)
-@@ -424,4 +504,174 @@ namespace
+@@ -424,4 +503,174 @@ namespace
          std::printf("  %d shipped builds opened on TUNE: no field moved\n", opened);
          return 0;
      }

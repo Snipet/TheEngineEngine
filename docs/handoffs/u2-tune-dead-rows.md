@@ -182,7 +182,7 @@ the second labelled nightly. Asked of J2 through the lead.
 **Maps' tables (question 1 of section 6, the lead's read, verified):** `Maps::read` (sim/ecu/maps.fm:131-136) gives the
 formula when `automatic || map->nx < 1 || map->ny < 1`: a table is read only once it has axes, which the bake writes.
 - **T1 (b)** gives each moved map four speeds and four loads in BOTH runs: the spark table and more now move the engine;
-  `kNotReached` fell from 222 to 203 (and by the diesel rows below, to 185 shown rows not reached).
+  `kNotReached` fell from 222 to 203 (by the diesel rows below, to 185; by the telemetry now compared, Maps' anti-lag band and overrun retard move: 183).
 - **In the app (the lead's question iii):** TUNE's switch writes the switch alone (SwitchPort::setValue01); on a build
   whose map was never baked (turbo-four's spark: nx 0, ny 0) the list said "table", the "FORMULA IN USE" note went, the
   editor showed no cell, and the engine went on reading the formula. Nothing could be edited, so no edit was lost; but
@@ -224,7 +224,7 @@ the housing over 750 K, machine.fm:1023: a state of the run), on `kNotReached`.
 3. The telemetry a row could move without moving the sound in 4 s is compared bit for bit each block: the engine's
    torque and speed, the boost, the lambda, the spark asked.
 4. A left-out row the script does not reach is proved by neither run: such rows are counted apart, each block with its
-   reader (`kReaders`), and the case's line says both counts: **"6 states, 332 rows left out: 81 proved by a run; 251
+   reader (`kReaders`), and the case's line says both counts: **"6 states, 332 rows left out: 85 proved by a run; 247
    proved by the read of sim/ alone"**; the second may only fall (`kByReadMost`).
 **What T1 (a) cannot see, in X's words:** see X's page; in short: two left-out rows whose effects cancel to the bit; a row
 dead in these six states and live in another; and, before mend 4, a left-out row the script does not reach (X built it:
