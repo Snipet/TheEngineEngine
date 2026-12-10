@@ -789,13 +789,18 @@ namespace
             FrameRig rig(1100, 700, dpi);
             AppFrame& f = *rig.frame;
             rig.showWorkspace("engine");
-            // The field in sight: on the page that holds it, Rows' filter brings it to the top.
+            // The field in sight: on the page that holds it (by its fields: a row only partly in view gives no
+            // rectangle), Rows' filter brings it to the top.
             funkgui::Rect dial{};
-            for (int p = 0; p < f.inspectorPageCount() && dial.isEmpty(); ++p)
+            const int comp = rig.demo.doc.find("engine.compression");
+            for (int p = 0; p < f.inspectorPageCount(); ++p)
             {
                 f.showInspectorPage(p);
                 rig.host->tick(2);
                 dial = f.inspectorValueRect("engine.compression");
+                if (const tee::ui::RowsPage* r = f.inspectorRows();
+                    !dial.isEmpty() || (r != nullptr && std::find(r->fields().begin(), r->fields().end(), comp) != r->fields().end()))
+                    break;
             }
             if (f.inspectorRows() != nullptr)
             {
@@ -1669,6 +1674,51 @@ namespace
         CHECK_MSG(!f.keysToText(), "the chat closed and its hidden line still has the keyboard");
         rig.host->keys("x");
         CHECK_MSG(c.line == "hi e", "a key after the chat closed went to its line: '" + c.line + "'");
+        return 0;
+    }
+
+    // A value box under the rows' pinned band (the search, the count, a pinned heading) is not in view, though it lies in
+    // the inspector's rectangle: openInspectorValue brings it out before it presses, and inspectorValueRect gives no
+    // rectangle for it (U2, 10 Dec: a press at its centre landed on the search band, nothing focused). The page is
+    // wheeled a little at a time until some value box, inside inspectorRect(), has its centre above the rows' own area,
+    // on the search and count band (a press there is the header's; one under a pinned heading still reaches its row).
+    // Fails under: openInspectorValue asking "in view" of inspectorRect() (as before 10 Dec: notTyping, the press on the
+    // band); inspectorValueRect without its viewRect() test (a rectangle under the band).
+    VIEW_TEST(testFrameValueUnderBand, "frame.inspector.underband")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail
+        AppFrame& f = *rig.frame;
+        rig.showWorkspace("engine");
+        tee::ui::RowsPage* rows = f.inspectorRows();
+        CHECK(rows != nullptr);
+        if (rows == nullptr)
+            return 0;
+        const funkgui::Rect room = f.inspectorRect();
+        std::string under;
+        for (int notch = 0; notch < 600 && under.empty(); ++notch)
+        {
+            for (const int fi : f.inspectorRows()->fields())
+            {
+                funkgui::Rect row, value;
+                if (rig.demo.doc.info(fi).kind == tee::ui::FieldKind::number && f.inspectorRows()->rows().fieldRect(fi, row, value)
+                    && value.y >= room.y && value.centreY() < f.inspectorRows()->rows().contentRect().y)
+                {
+                    under = rig.demo.doc.info(fi).path;
+                    break;
+                }
+            }
+            if (!under.empty())
+                break;
+            rig.host->wheel(room.centreX(), room.centreY(), -0.04f, true);
+            rig.host->tick(8);
+        }
+        CHECK_MSG(!under.empty(), "no value box ever lay under the pinned band: the case tests nothing");
+        if (under.empty())
+            return 0;
+        CHECK_MSG(f.inspectorValueRect(under).isEmpty(), under + ": a rectangle given for a value box under the band");
+        const AppFrame::Opened o = f.openInspectorValue(under);
+        CHECK_MSG(o == AppFrame::Opened::typing, under + ": " + AppFrame::openedWords(o));
+        rig.host->keys("escape");
         return 0;
     }
 

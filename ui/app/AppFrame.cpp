@@ -995,17 +995,23 @@ namespace tee::ui
             return Opened::none;
         // Its row into view as a person brings it: the wheel over the inspector, a notch at a time, the rows' own ease
         // let settle between notches (they draw where the eased scroll is).
+        // In view: wholly in the rows' own area, under the pinned search, count and heading (FieldInspector::viewRect),
+        // never merely in the inspector's rectangle (U2, 10 Dec: a box there under the search band took the press).
         const funkgui::Rect room = inspectorRect();
         const auto whole = [&] {
-            return rows->rows().fieldRect(f, row, value) && value.y >= room.y && value.bottom() <= room.bottom();
+            const funkgui::Rect view = rows->rows().viewRect();
+            return rows->rows().fieldRect(f, row, value) && value.y >= view.y && value.bottom() <= view.bottom();
         };
-        for (int notch = 0; notch < 200 && !whole(); ++notch)
+        // A trackpad's small steps (smooth): a mouse notch moves a short page by most of itself, and would step over a
+        // view the pinned band has made shorter.
+        for (int notch = 0; notch < 800 && !whole(); ++notch)
         {
             rows->rows().fieldRect(f, row, value);
             funkgui::WheelEvent w;
             w.x = room.centreX();
             w.y = room.centreY();
-            w.dy = row.y < room.y ? 1.0f : -1.0f;   // positive: wheel up, the page down to what is above
+            w.dy = row.y < rows->rows().viewRect().y ? 0.05f : -0.05f;   // positive: wheel up, the page down to what is above
+            w.smooth = true;
             const float before = rows->rows().scroll();
             wheel(w);
             rows->tick(1.0f);
@@ -1108,9 +1114,14 @@ namespace tee::ui
     {
         if (const RowsPage* rows = inspectorRows())
         {
+            // Wholly in the rows' own area (under the pinned search, count and heading), or none: a box under the band
+            // takes no press.
             funkgui::Rect row, value;
             const int f = doc_.find(path);
-            return f >= 0 && rows->rows().fieldRect(f, row, value) ? value : funkgui::Rect{};
+            const funkgui::Rect view = rows->rows().viewRect();
+            return f >= 0 && rows->rows().fieldRect(f, row, value) && value.y >= view.y && value.bottom() <= view.bottom()
+                       ? value
+                       : funkgui::Rect{};
         }
         if (FieldPage* page = inspector())
             return page->controlRect(path);
