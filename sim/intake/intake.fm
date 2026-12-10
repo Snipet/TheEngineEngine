@@ -196,6 +196,7 @@ module Intake
                 heatRise += (want - heatRise) * fminf(d16 * 2.0f, 1.0f);
             tAir += heatRise;
         }
+        box.pAir = outside();       // (item 15 stage 2: the box's air at the stated pressure; rebuilt every 16 samples)
         box.setup(spec->boxVolume, spec->snorkelLength, statedBore(spec->snorkelBore, kSnorkelBoreFloor), vTotal, aThrottle, rateNow);
         since += d16;
         if (since >= cycle)

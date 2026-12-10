@@ -86,3 +86,8 @@ sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost)
 # A judgement's density at the reference, scaled by the outside's ratio (T, item 15 stage 2): the two-stroke's column by
 # the port is a volume of the header's gas, whose mean is the outside; 1.0 exactly at 101325, so the default's bits stay
 sim/core/twostroke/cylinder2.fm	lastCap = capVol * 1.18f * (pAir / 101325.0f);  // (the header's mean is the outside: item 15)
+
+# A density at the reference scaled by the outside's ratio, exactly 1 at 101325 (item 15 stage 2, from N3's check): the
+# air box's air (N1's file; 20 C) and a two-stroke's carburettor volume flow over its mass flow
+sim/intake/airbox.fm	const float rho = 1.204f * (pAir > 0.0f ? pAir / 101325.0f : 1.0f);    // (20 C; at the stated air: item 15)
+sim/engine.fm	intk.qThr = two.mIn / (1.18f * (spec.env.pressure / 101325.0f));     // (the carburettors' volume at the stated air: item 15)

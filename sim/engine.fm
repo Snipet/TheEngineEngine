@@ -1248,7 +1248,7 @@ module Engine
             work.sample(c, two.angleOf(c, crank.theta), two.cy[c].p, two.cy[c].v);
         if (ctl.scopeOn != 0)
             scopeTwo();
-        intk.qThr = two.mIn / 1.18f;
+        intk.qThr = two.mIn / (1.18f * (spec.env.pressure / 101325.0f));     // (the carburettors' volume at the stated air: item 15)
         mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRpm, heat.tAmb, ecu.starterOn,
                      two.vd);
         const float tf = fric.torque(&spec.engine, crank.omega, fmaxf(two.peak, 3.0e6f), oilK);

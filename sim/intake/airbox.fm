@@ -37,6 +37,7 @@ module AirBox
     float le;           // m: the effective length
     float res;          // Pa s / m^3
     float f0;           // Hz, its resonance
+    float pAir;         // the outside's pressure (Pa) its air is at (item 15 stage 2, the intake hands it); 0 the reference's
     float rate;
     // the trapezoidal rule's matrices: x' = M x + N (u + u'), x = (p, qn)
     float m00;
@@ -55,7 +56,7 @@ module AirBox
     void setup(float volIn, float lenIn, float boreIn, float displacement, float throttleArea, float rateIn)
     {
         rate = rateIn;
-        const float rho = 1.204f;
+        const float rho = 1.204f * (pAir > 0.0f ? pAir / 101325.0f : 1.0f);    // (20 C; at the stated air: item 15)
         const float c = 343.0f;
         vol = volIn > 0.0f ? volIn : fmaxf(2.0f * displacement, 0.002f);
         const float tb = sqrtf(fmaxf(throttleArea, 1.0e-4f) * 1.2732395f);

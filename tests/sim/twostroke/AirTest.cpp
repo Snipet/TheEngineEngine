@@ -78,3 +78,22 @@ TEST_CASE("item 15: a two-stroke's chamber holds the stated air, configured at i
     CHECK(offBefore == 0);
     CHECK(offRunning == 0);
 }
+
+// N3's check: the carburettors' volume flow (what the intake's sound and air box read, intk.qThr) is the mass they draw
+// at the stated air's density, not sea level's
+TEST_CASE("item 15: a two-stroke's carburettors draw a volume at the stated air", "[twostroke][engine][air]")
+{
+    Bench b("two-stroke-mx125");
+    if (!b.hooked())
+        SKIP("sim/engine.fm has no two-stroke hook yet (card D)");
+    write(b, "spec.env.pressure", kThin);
+    b.start(0.5);
+    b.ctl().throttle = 0.5f;
+    b.play(0.3);
+    const double m = b.field("two.mIn"), q = b.field("intk.qThr");
+    const double want = m / (1.18 * kThin / 101325.0);
+    std::printf("item 15 at %.0f Pa: the carburettors draw %.4g g/s, %.5g l/s against %.5g l/s at the stated air\n", kThin, m * 1e3,
+                q * 1e3, want * 1e3);
+    REQUIRE(m > 1.0e-6);
+    CHECK(std::abs(q / want - 1.0) < 1.0e-5);
+}
