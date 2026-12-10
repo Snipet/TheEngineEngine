@@ -64,8 +64,16 @@ that proves Pops moves nothing under Maps.)
   any shipped build set).
 - Builds stating `pops` where it is not read: **82** (73 under Maps, 9 diesels). These are values a person sees on TUNE
   and changes to no effect today.
-- Non-diesel builds stating diesel rows: **3** (`governor`, `ratedSpeed`, `fuelBoost` in each; one also the engine and
-  exhaust brakes and their switches).
+- Files stating diesel rows with no diesel fuel: **3**, and none is a petrol build: they are tune part files for diesel
+  engines with no fuel section of their own (`parts/tunes/diesel-20-common-rail.json`: governor, ratedSpeed, fuelBoost;
+  `parts/tunes/pickup-diesel-67-inline-six.json`: those and exhaustBrake, exBrakeSwitch;
+  `parts/tunes/tractor-15-inline-six.json`: those and engineBrake, brakeSwitch). Nothing for P to tidy.
+- The 9 diesels stating Pops (all under the reference ECU) state **0**: the value does nothing either way
+  (combo/findings/x021-diesel-boost-vehicle, combo/large-diesel, diesel-marine-v12, diesel-mechanical-classic,
+  diesel-pickup-tuned, diesel-v8-truck, large-diesel, truck-15l-six-bobtail, truck-15l-six). Nothing for P to tidy.
+- N1's `n1-pops-seam.patch` (the pipe's burns under Maps) **has landed**: its commits 991a00d3 and 2470f87c, then 682ba1fe
+  (25 Nov), are in today's sim; the patch file no longer applies either way because 682ba1fe changed `release()` after it.
+  The Pops section above was read from the sim with it in, so it stands as written.
 A file read, not a model run: T1 below is the proof that these rows are dead.
 
 ## 3. Proposed: what the page does
