@@ -13,6 +13,7 @@
 #include "kit/widgets/Plot.h"
 #include "kit/widgets/Tables.h"
 #include "views/dyno/Chart.h"
+#include "views/engine/EngineModel.h"
 #include "views/tune/Fuel.h"
 #include "views/tune/Tune.h"
 
@@ -282,6 +283,45 @@ namespace tee::ui
                 page += "  switch " + ctx_.doc.info(s.autoField).path + " \"TABLE\" \"FORMULA\"\n";
             page += "  map " + ctx_.doc.info(s.field).path + "\n}\n";
             return page;
+        }
+
+        // The limiter's speed and the redline, said together (docs/handoffs/u2-rev-limits.md, ENGINE's one rule): under
+        // the reference ECU its row goes (the search answers it) and the words say where the engine cuts; under Maps the
+        // words say what the speed is to the engine.
+        std::vector<std::string> sectionOmits(const std::string& section) const override
+        {
+            if (section == "ecu" && ecuModel() == 0)
+                return { "ecu.limiter.speed" };
+            return {};
+        }
+        std::vector<std::string> sectionNotes(const std::string& section) const override
+        {
+            if (section != "ecu")
+                return {};
+            const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
+            if (!r.known())
+                return {};
+            const std::string red = ctx_.units.format(Quantity::rotation, r.rpm / 9.5492966, 0);
+            if (ecuModel() == 0)
+                return { "LIMITER SPEED: THE REFERENCE ECU CUTS AT THE ENGINE'S REDLINE, " + red
+                         + " (SET ON ENGINE). SET THE ECU MODEL TO MAPS TO GIVE THE LIMITER ITS OWN SPEED." };
+            if (r.source == engine::RevSource::limiter)
+                return { "LIMITER SPEED IS THE ENGINE'S REDLINE, " + red + ": ENGINE'S REDLINE AND TRIM ARE NOT USED WHILE IT IS SET." };
+            return { "LIMITER SPEED 0: IT CUTS AT THE ENGINE'S REDLINE, " + red + " (SET ON ENGINE)." };
+        }
+        // The page is made again when the ECU model or the redline moves (its notes and its omitted row follow them).
+        std::uint64_t inspectorKey() const override
+        {
+            const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
+            DrawKey k;
+            k.mix(ecuModel()).mix(static_cast<int>(r.source)).mix(std::isfinite(r.rpm) ? static_cast<std::int64_t>(std::llround(r.rpm)) : -1);
+            return k.h;
+        }
+        // ecu.model: 0 the reference's, 1 Maps; -1: no such field
+        int ecuModel() const
+        {
+            const int f = ctx_.doc.find("ecu.model");
+            return f < 0 ? -1 : static_cast<int>(std::lround(ctx_.doc.get(f)));
         }
 
         std::uint64_t drawKey() const override
@@ -1532,7 +1572,12 @@ namespace tee::ui
             drawCylinders(c, p);
             const int flags = history_.empty() ? -1 : history_.back().flags;
             const bool known = flags >= 0;
+            // where it cuts: the redline the engine runs to, by ENGINE's one rule (the limiter's speed only under ECU
+            // model Maps: docs/handoffs/u2-rev-limits.md), rad/s
             const double limiter = [&] {
+                if (const engine::RevLimit r = engine::revLimitOf(ctx_.doc); r.known())
+                    return r.rpm / 9.5492966;
+                // a document that cannot answer it (a view's stand-in): its limiter field, as before
                 const int f = ctx_.doc.find("ecu.limiter.speed");
                 const int g = f >= 0 ? f : ctx_.doc.find("ecu.limiter");
                 return g >= 0 && ctx_.doc.info(g).kind == FieldKind::number ? ctx_.doc.get(g) : std::nan("");

@@ -3,6 +3,10 @@
 // SLOW switch's time, and its pictures (the software rasteriser's) at both densities, two sizes and both themes.
 #include "ViewKit.h"
 
+#include "views/car/Car.h"
+
+#include <funkgui/canvas/Fingerprint.h>
+
 #include "views/engine/EngineModel.h"
 #include "views/engine/EngineWorkspace.h"
 
@@ -724,6 +728,33 @@ namespace
         host.tick(1);
         CHECK(!refusedText());
         CHECK(tee::ui::engineRunningLayout(*ws) == "Custom");
+        return 0;
+    }
+
+    // The redline's one rule and a stand-in (docs/handoffs/u2-rev-limits.md, section 5): a document that is not a whole
+    // engine's (no engine.custom: the views' demo) has no figure from engine::revLimitOf, and CAR's gearing chart reads
+    // the document's own limiter as it did before (a real Spec's reads revLimitOf: build.engine.redline.views).
+    // Fails under: revLimitOf giving a figure for a document without the custom switch (the demo's 8484 rpm: the chart
+    // no longer follows its limiter field).
+    VIEW_TEST(testEngineRedlineStandIn, "engine.redline.standin")
+    {
+        StageRig rig(tee::ui::makeCarWorkspace, 1100, 700, 1.0f, 4.6);
+        tee::ui::MemoryDoc& doc = rig.demo.doc;
+        CHECK(doc.find("engine.custom") < 0);
+        CHECK_MSG(!tee::ui::engine::revLimitOf(doc).known(), "a figure for a stand-in that is not a whole engine");
+        const int lim = doc.find("ecu.limiter");
+        CHECK(lim >= 0);
+        if (lim < 0)
+            return 1;
+        const auto text = [&] {
+            rig.host->tick(2);
+            return funkgui::fingerprint(rig.host->draw()).text;
+        };
+        const std::uint64_t at6600 = text();
+        doc.set(lim, 7000.0 / 9.5492966);
+        const std::uint64_t at7000 = text();
+        doc.set(lim, 6600.0 / 9.5492966);
+        CHECK_MSG(at7000 != at6600 && text() == at6600, "CAR's chart does not follow the stand-in's limiter field");
         return 0;
     }
 }

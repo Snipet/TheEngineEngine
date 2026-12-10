@@ -43,6 +43,22 @@
 
 ## Landed
 
+- **10 Dec 21:30 UTC: `main` = 3605efe7: Claude can start and stop the engine, and what is hidden no longer holds
+  the keys.** (1) The owner's "Yes, allow Claude to start and stop the engine": an engine tool for Claude Desktop
+  and the in-app chat (the same start key the owner presses; "stopping" is its own state; a press during Claude's
+  says so; extension 0.2.5, so the new .mcpb is installed once). (2) The rule after the closed chat's bug: a
+  field, list or dialog that is not shown never holds the keyboard (U1's sweep of every such place). (3) The
+  two-stage script's test reads the builds' own figures (X-084). (4) CI: the window's tests run in the Linux fast
+  job, its nightly ones in the soak; the engine cases keep real time (the Windows red of 30 Nov). (5) ENGINE: the
+  list's size from the Layout field's own choices. Run 48643376105 green on Linux, macOS and Windows; `main`'s
+  own run 48652085901. Gated trees unchanged (sim c9681433, host ef1715f6, tools 7c3e4d59). Above it on the
+  branch and not yet in `main`: Undo after a bake and the bake's count (C, soak running), the Redline figure and
+  its source in ENGINE (U2), hover help published to accessibility (U5).
+
+- **30 Nov 01:27 UTC: `main` = 232204df: closing the chat lets go of the keyboard its line had** (U1; the bug in
+  `main` since the chat's line took the keys: after the chat was closed, keys went nowhere). Run 46331791008
+  green on Linux, macOS and Windows; its own run 46334947898 green.
+
 - **30 Nov 00:41 UTC: `main` = d408fc02: Places sound B, and the rest of the owner's Claude Desktop report that
   was ready.** (1) The owner's choice B for the Places sound: the Tailpipe camera's fixed gain 11 dB lower, a 2 ms
   look-ahead limiter in place of the instant one, a 10 ms fade when the listener is switched; the rotary's limiter

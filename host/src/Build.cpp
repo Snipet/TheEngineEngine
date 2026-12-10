@@ -317,6 +317,21 @@ namespace tee
         return true;
     }
 
+    bool Build::setValuesOutside(int field, std::vector<double> v)
+    {
+        if (field < 0 || static_cast<std::size_t>(field) >= values_.size() || values_[static_cast<std::size_t>(field)].empty()
+            || v.size() != values_[static_cast<std::size_t>(field)].size())
+            return false;
+        clampValues(fields_->all()[static_cast<std::size_t>(field)], v);
+        std::vector<double>& now = values_[static_cast<std::size_t>(field)];
+        if (now != v)
+        {
+            now = std::move(v);
+            send(field);
+        }
+        return true;
+    }
+
     bool Build::setCurve(std::string_view path, const std::vector<double>& x, const std::vector<double>& y)
     {
         const int i = fieldOf(path);
