@@ -30,13 +30,15 @@ namespace
         const double C = kd * area * pc * std::sqrt(287.0 * tc);
         const double gk = 0.59 * z / (1.4 * 101325.0);
         static const double kE[65] = {0.66726, 0.67254, 0.67794, 0.68347, 0.68915, 0.69496, 0.70093, 0.70705, 0.71333, 0.71979, 0.72642, 0.73324, 0.74026, 0.74748, 0.75492, 0.76259, 0.77049, 0.77864, 0.78706, 0.79576, 0.80475, 0.81405, 0.82369, 0.83367, 0.84403, 0.85478, 0.86595, 0.87758, 0.88968, 0.90230, 0.91548, 0.92924, 0.94365, 0.95875, 0.97460, 0.99126, 1.00816, 1.02484, 1.04131, 1.05758, 1.07366, 1.08954, 1.10525, 1.12078, 1.13614, 1.15134, 1.16637, 1.18126, 1.19599, 1.21057, 1.22501, 1.23932, 1.25349, 1.26753, 1.28144, 1.29523, 1.30890, 1.32245, 1.33588, 1.34920, 1.36241, 1.37552, 1.38852, 1.40142, 1.41421};
-        auto psi = [&](double r) {
-            r = std::fmin(std::fmax(r, 0.0), 1.0);
+        auto psi = [&](double r) {   // the solve's law: psi* below rc, never over it (the bracket's mend)
+            if (r < rc)
+                return kE[0];
+            r = std::fmin(r, 1.0);
             const double x = r * 64.0;
             int i = static_cast<int>(x);
             if (i > 63)
                 i = 63;
-            return (kE[i] + (kE[i + 1] - kE[i]) * (x - i)) * std::sqrt(std::fmax(1.0 - r, 1e-7));
+            return std::fmin((kE[i] + (kE[i + 1] - kE[i]) * (x - i)) * std::sqrt(std::fmax(1.0 - r, 1e-7)), kE[0]);
         };
         auto F = [&](double q) {
             const double g = std::fmin(1.0 + gk * q, 1.6);
@@ -149,6 +151,46 @@ namespace
 // 0.0). Tested after the bracket's update, that root became the bracket's top and the next step bisected away from it:
 // half the flow. The case is one G's replay found on the turbo six's pull (a warm start from the last sample's root and
 // slope); the converged solve returns the root, within the solve's tolerance, never half of it; the passes are kept
+TEST_CASE("the valve's converged solve starts from a top that brackets its root: Psi never over psi* (X-051)",
+          "[exhaust][sim]")
+{
+    // The solve's top (C psi* / pq warm, C Psi(r0) / pq cold) brackets the root only if Psi never rises with the ratio
+    // and never exceeds psi*. The table's Psi, t(r) sqrt(1 - r) interpolated, rises between its nodes in the choked
+    // range, up to 1.1e-4 over psi*: there the root lay above the top, and the solve closed a hair under it, counted
+    // finished (2 to 8 solves a point on the flat-plane V8's top, G's count of 10 Dec). Swept over the choked range and
+    // beyond, both gases, warm and cold, a nearly closed valve (its own wave too small to cover the rise): F at the top
+    // over C psi* is never under -1e-6 (float's rounding)
+    tee::Program& p = tee::test::exhaust::program();
+    std::string error;
+    const auto* module = p.fminus().module("XTest");
+    REQUIRE(module != nullptr);
+    static tee::Instance* inst = new tee::Instance(*module);
+    auto fn = p.function<float(void*, float, float, float, float, float, int, int)>("XTest::valveTopF", error);
+    INFO(error);
+    REQUIRE(fn != nullptr);
+    int under = 0;
+    float worst = 0.0f, worstR = 0.0f;
+    for (int ex = 0; ex < 2; ++ex)
+        for (int warm = 0; warm < 2; ++warm)
+            for (int k = 0; k < 4000; ++k)
+            {
+                const float r0 = 0.05f + 0.85f * float(k) / 4000.0f;
+                const float pc = 300000.0f;
+                const float b = 0.5f * (r0 * pc - 101325.0f);
+                const float f = fn(inst->data(), pc, 1000.0f, b, 1000.0f, 1.0e-7f, ex, warm);
+                if (f < -1.0e-6f)
+                    ++under;
+                if (f < worst)
+                {
+                    worst = f;
+                    worstR = r0;
+                }
+            }
+    std::printf("X-051 bracket: tops under their root %d of 16000; the worst F / (C psi*) %.3g at r0 %.4f\n", under, worst,
+                worstR);
+    CHECK(under == 0);
+}
+
 TEST_CASE("the valve's converged solve keeps a root it hits exactly (X-051)", "[exhaust][valve]")
 {
     const float pc = 955869.0f, tc = 1802.02002f, b = 8025.97998f, z = 278903.0f, area = 1.17309e-05f;

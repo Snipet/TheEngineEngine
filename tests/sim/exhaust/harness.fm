@@ -69,6 +69,22 @@ module XTest
         return q;
     }
 
+    // F at the converged solve's starting top, over C psi* (out of the volume; X-051's bracket): the warm top C psi* / pq or
+    // the cold one C Psi(r0) / pq. Under 0, the root lies above the top and the solve closes under it, counted finished
+    float valveTopF(float pc, float tc, float b, float z, float area, int ex, int warm)
+    {
+        const float pq = fmaxf(vt.outside() + 2.0f * b, 8000.0f);
+        const float rc = ex != 0 ? 0.5457f : 0.5300f;
+        const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
+        const float r0 = pq / pc;
+        const float kd = r0 < rc ? 0.9f : (r0 < rc + 0.15f ? 0.9f + 0.6666667f * (r0 - rc) : 1.0f);
+        const float C = kd * area * pc * sqrtf(287.0f * tc);
+        const float hi = warm != 0 ? C * psiMax / pq : C * vt.psiOf(r0, ex) / pq;
+        const float gg = fminf(1.0f + vt.gkOf(z) * hi, 1.6f);
+        const float pp = pq + z * gg * hi;
+        return (hi * pp - C * vt.psiOf(pp / pc, ex)) / (C * psiMax);
+    }
+
     void init(float rateIn)
     {
         rate = rateIn;

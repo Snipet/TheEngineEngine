@@ -784,11 +784,18 @@ module Valve
         return -qi;
     }
 
-    // Psi = t(r) sqrt(1 - r), the flow function, flat below the critical ratio as the table holds it
+    // Psi = t(r) sqrt(1 - r), the flow function: psi* below the critical ratio (choked), and never over it. The table's
+    // t, interpolated, rises between its nodes there by up to 1.1e-4 of psi* (X-051's bracket, 10 Dec): unclamped, the
+    // solve's top (C psi* / pq warm, C Psi(r0) / pq cold) could lie under its root and the solve close under it,
+    // counted finished. Clamped, Psi never rises with the ratio, and the top brackets. The passes keep the table (tOf)
     float psiOf(float rr, int ex)
     {
-        const float rc1 = fminf(fmaxf(rr, 0.0f), 1.0f);
-        return tOf(rc1, ex) * sqrtf(fmaxf(1.0f - rc1, 1.0e-7f));
+        const float rc = ex != 0 ? 0.5457f : 0.5300f;
+        const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
+        if (rr < rc)
+            return psiMax;
+        const float rc1 = fminf(rr, 1.0f);
+        return fminf(tOf(rc1, ex) * sqrtf(fmaxf(1.0f - rc1, 1.0e-7f)), psiMax);
     }
 
     // The flow solved to convergence (X-051), the same law as the passes, as one continuous equation:
