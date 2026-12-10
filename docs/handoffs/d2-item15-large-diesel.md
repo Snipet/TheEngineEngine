@@ -100,3 +100,85 @@ The scatter (the lead's item 4), five noise draws a temperature at both pressure
 | 258 K | 5 of 5 | 5 of 5 | 5 of 5 |
 
 The measures follow in section 3.
+
+## 3. The measures (21:20-21:27 UTC), and the patch file
+
+- **The patch:** `docs/handoffs/patches/d2-item15-c.patch`, two commits (git format-patch), 244 lines, sha256 starts
+  157fff36d2d965d0.
+  - **Base:** the integrator's `d-item15-stage1.patch` applied at b03aae5d. It applies cleanly on top
+    (`git apply --check`). Apply with `git am` after the integrator's.
+  - **A** (sim/combustion/combustion.fm, sim/engine.fm, tests/sim/core/AirTest.cpp): kStart on the reference's lever.
+    Combustion holds `pAmb`, handed in `airToParts()`. `comb.pAmb` joins AirTest's hand-off list.
+  - **B** (sim/combustion/diesel.fm, combustion.fm, AirTest.cpp): the metered pump's compensator cap times kStart.
+    Take A alone by leaving B out.
+- **The case:** AirTest.cpp, "item 15: a diesel's fuel while it cranks is a mass, the same at a stated 70 kPa"
+  (`[core][engine][air]`). It reads each build's fuel a stroke (`comb.diesel.fuelLast`, what was injected), averaged
+  each 512 samples from 0.1 s while it cranks at both pressures, and requires a ratio of 0.93 to 1.07.
+
+  | tree | large-diesel (path A) | diesel-v8-truck (path B) |
+  |---|---|---|
+  | A + B | 93.11 / 93.02 mg, 0.999: passes | 119.8 / 119.8 mg, 1.000: passes |
+  | A alone | 0.999: passes | 85.82 mg, 0.717: FAILS (AirTest.cpp:88) |
+  | the fuel put back on the air (kStart = 1) | 64.44 mg, 0.692: FAILS (AirTest.cpp:88) | (fails the same) |
+
+- **The null:** `[.simhash]` over every shipped build. Stage 1 (git archive of the integrator's patch) against stage
+  1 + A + B, one tee-tests-core binary: **167 of 167 IDENTICAL** (the diff of the rad/s lines empty; both "All tests
+  passed (47429 assertions)"; 21:26:52 UTC).
+
+### The predictions against the measures (the engine's own noise draw; 15 s window)
+
+| | stage 1, 70 kPa | predicted with (c) | measured with (c) | |
+|---|---|---|---|---|
+| large diesel, 300 K | 1.109 s | 0.70-0.95 s | 0.736 s (sea level 0.693) | right |
+| large diesel, 273 K | 1.056 s | 0.68-0.95 s | 0.704 s (0.661) | right |
+| large diesel, 258 K | 1.781 s | 0.9-1.5 s | 2.059 s (0.981) | WRONG on this draw (the five draws: 2.06, 0.89, 1.04, 0.80, 1.03; four in the range) |
+| large diesel, 248 K | does not start | starts, 2-12 s | 4.277 s (2.315) | right |
+| large diesel, 243 K | does not start | starts in some of five, not all | 3 of 5 (below) | right |
+| large diesel, 233.15 K | does not start | 0 of 5 | **2 of 5** (below) | **WRONG** |
+| V8 truck | 0.363 s | 0.30-0.35 s | 0.331 s (0.320) | right |
+| diesel-20-common-rail | 0.373 s | no later than stage 1; within 0.1 s of sea level | 0.352 s (0.352) | right |
+| pickup-diesel-67-inline-six | 0.480 s | the same | 0.448 s (0.459) | right |
+| tractor-15-inline-six | 0.491 s | the same | 0.459 s (0.459) | right |
+| diesel-marine-v12 | 0.501 s | the same | 0.459 s (0.459) | right |
+| diesel-mechanical-classic | 0.437 s | the same | 0.427 s (0.437) | right |
+| diesel-pickup-tuned | 0.395 s | the same | 0.395 s (0.384) | right (unchanged: neither cap bound) |
+| truck-15l-six, and its bobtail | 0.427 s | the same | 0.405 s (0.384) | right |
+| combo/large-diesel (293 K, A) | 1.077 s | within 0.15 s of sea level | 0.704 s (0.672) | right |
+| combo/pack/large-diesel-all (293 K, A) | 0.725 s | the same | 0.565 s (0.544) | right |
+| combo/findings/x021 (293 K, A) | 1.216 s | the same | 0.747 s (0.704) | right |
+| the null at 101325 | | 167 identical | 167 identical | right |
+
+### The scatter (the lead's item 4): five noise draws
+
+The draws are the engine's own, then `noise.rs` written before the key: 987654321, 13579, 24680, 1122334. Starts are
+in seconds; "-" means not in 15 s. The sea level is the same in both trees (the null).
+
+| stated air | 101325 Pa | 70000 Pa, stage 1 | 70000 Pa, with (c) |
+|---|---|---|---|
+| 233.15 K | 4 of 5: 3.49, 5.53, -, 7.87, 4.88 | 0 of 5 | 2 of 5: 8.48, -, -, 6.44, - |
+| 243 K | 4 of 5: 11.70, 3.70, -, 3.72, 4.16 | 0 of 5 | 3 of 5: 14.11, -, 13.00, 2.15, - |
+| 248 K | 5 of 5: 2.31, 2.00, 1.94, 2.60, 2.52 | 0 of 5 | 5 of 5: 4.28, 2.07, 5.18, 4.76, 3.66 |
+| 258 K | 5 of 5: 0.98, 1.10, 0.79, 0.81, 1.15 | 5 of 5: 1.78, 1.83, 2.40, 3.53, 1.70 | 5 of 5: 2.06, 0.89, 1.04, 0.80, 1.03 |
+
+Against my predictions, the sea level was right at every temperature (2-4, 2-4, 3-5 and 5 of 5 predicted). With (c),
+70 kPa was right at 243, 248 and 258 K, and WRONG at 233.15 K: it starts in 2 of 5.
+
+**Safe to assert, for the probe:**
+- At 70 kPa, a start within 15 s is certain at 248 K and above with (c), and at 258 K and above without it. At 300 K
+  and 273 K it starts within 0.75 s with (c) and 1.11 s without it, on the one draw.
+- Below 248 K the start is the noise's, at either pressure. Nothing there is safe to assert, and that includes the
+  sea-level -40 °C start (4 of 5 draws).
+
+### What the miss at 233.15 K says
+
+With (c) the model's altitude penalty is smaller than the source's: 248 K starts every draw at 70 kPa, while
+Qi and Li put 3000 m at some 11 K colder. That is because the gate that decides whether a charge lights still reads
+only the temperature at the top. The pressure enters the delay (Wolfer's, p^-1.19) and only through lateness, which
+takes from the gate past 10 degrees.
+
+A real diesel's ignition limit falls with the compression's end pressure too: the same source names both, the end
+temperature and the pressure. That gate is another calibration of one atmosphere, in the core's chargeDiesel. It is not
+mended here: it is a question for the lead and the integrator, for after (c).
+
+So, strictly, the line "does not start, and should not" in section 1 holds for stage 1. With (c), -40 °C at 70 kPa
+starts in 2 of 5 draws, which the source says a real engine would not.
