@@ -336,6 +336,14 @@ namespace tee::ui
             return out;
         }
         int unsteadyDrawn() const noexcept { return unsteadyDrawn_; }
+        bool readoutClipped() const noexcept { return readoutClipped_; }   // the last draw cut a name in the cursor's card
+        std::string readoutName(int row) const
+        {
+            if (row == -1)
+                return "Before";
+            const std::string n = rowName(row);
+            return n.substr(0, n.find(','));
+        }
         float plotX(double si) const { return xScale_.px(ctx_.units.toUser(Quantity::rotation, si)); }
         double cursorSpeed() const noexcept
         {
@@ -447,6 +455,7 @@ namespace tee::ui
 
     private:
         mutable int unsteadyDrawn_ = 0;   // the dashed rings the last draw made (for tests)
+        mutable bool readoutClipped_ = false;   // the last draw cut a name in the cursor's card (for tests)
         struct RowView
         {
             std::string name;
@@ -939,6 +948,7 @@ namespace tee::ui
 
             // The traces: the selected row last, so it is on top.
             unsteadyDrawn_ = 0;
+            readoutClipped_ = false;
             bool any = false;
             std::vector<int> order;
             for (int row : allRows())
@@ -1263,9 +1273,12 @@ namespace tee::ui
             {
                 const Stroke s = strokeOf(p, l.row);
                 chart::sample(c, cx + 10.0f, cx + 26.0f, y + 6.0f, 2.0f, s.ink, s.dash);
-                std::string nm = rowName(l.row);
+                // the short name (the words before the first comma: "Predicted", "Engine 1"; "Before" for the curve
+                // before the last edit): the list beside the plot keeps the long one
+                std::string nm = readoutName(l.row);
                 while (nm.size() > 3 && c.textWidth(nm.c_str(), look::kUnit) > nameW - 34.0f)
                 {
+                    readoutClipped_ = true;
                     nm = nm.substr(0, nm.size() - 2);
                     while (!nm.empty() && nm.back() == ' ')
                         nm.pop_back();
@@ -1501,5 +1514,10 @@ namespace tee::ui
     {
         auto* d = dynamic_cast<DynoWorkspace*>(&w);
         return d != nullptr ? d->traceOfRow(row) : nullptr;
+    }
+    bool dynoReadoutClipped(Workspace& w)
+    {
+        auto* d = dynamic_cast<DynoWorkspace*>(&w);
+        return d != nullptr && d->readoutClipped();
     }
 }

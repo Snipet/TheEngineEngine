@@ -21,6 +21,9 @@ namespace tee::ui
     std::string dynoLimitedWords(Workspace& w);
     // A row's trace as DYNO draws it (a run's points past its limiter marked: DynoTrace::limited); nullptr: no such row.
     const DynoTrace* dynoRowTrace(Workspace& w, int row);
+    // Whether the last draw cut a name short in the cursor's card (each row there says its short name: "Predicted",
+    // "Before", "Engine 1"; the list beside the plot keeps the long one).
+    bool dynoReadoutClipped(Workspace& w);
     // (U1 for U4, 26 Nov) The words the cursor says of a row's curve at a speed (SI): its knock's, the program's doubt
     // (DynoTrace::distrustText) and its boost's ripple (rippleText), a line each; "" for an ordinary point. And the
     // dashed rings (points the program distrusts) the last draw made on the plot.

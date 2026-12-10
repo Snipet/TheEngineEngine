@@ -104,6 +104,14 @@ namespace
                 const int w = tee::test::u4::stageW(window), h = tee::test::u4::stageH(window);
                 StageRig rig(factoryOf(row), w, h, dpi, row == 1 ? 0.0 : 4.6);
                 prepare(row, rig, w, h);
+                if (row == 0)
+                {
+                    // the cursor's card says each row's short name whole, at both stage sizes (the lead found
+                    // "Predicted, t." and "Before last." when it took the list's long names)
+                    (void)TEE_DRAW(*rig.host);   // (prepare put the cursor on the plot)
+                    CHECK_MSG(!tee::ui::dynoReadoutClipped(*rig.ws),
+                              std::string("a name cut in the cursor's card, ") + (window == 1100 ? "stage" : "large"));
+                }
                 golden(std::string(name) + (window == 1100 ? ".stage" : ".large") + (dpi > 1.5f ? "" : ".dpi1"), *rig.host);
             }
         const int w = tee::test::u4::stageW(1100), h = tee::test::u4::stageH(1100);
@@ -654,6 +662,15 @@ namespace tee::test::u4
         picture("dyno.fuel", *rig.host);
         for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
             CHECK_MSG(false, clash);
+        // The cursor's card over these rows (the verifier's read, 17 Dec: dyno.stage holds only "Before last edit"): the
+        // fuel-named predicted curve and the runs "Engine N, <fuel>" each say their short name whole ("Predicted",
+        // "Engine 1"), where the list's long ones would be cut.
+        rig.host->move(1100.0f * 0.45f, 700.0f * 0.4f);
+        rig.settle();
+        (void)TEE_DRAW(*rig.host);
+        CHECK_MSG(!tee::ui::dynoReadoutClipped(*rig.ws), "a fuel-named row's name cut in the cursor's card");
+        rig.host->move(-10.0f, -10.0f);
+        rig.settle();
         // An edit that is not the fuel: the plain words again.
         doc.beginGesture();
         doc.set(comp, doc.get(comp) + 0.5);
