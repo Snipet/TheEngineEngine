@@ -3080,6 +3080,44 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 21:15 UTC, lead: C's host window is PUSHED (c7b1aa8e, its soak running); host/ is FROZEN until the soak is read. Rulings since 21:00.**
+
+- **C pushed at 21:03** (c7b1aa8e; host b9dc7d0a, sim c9681433, tools 7c3e4d59), `[soak]` on its own line; run
+  48647053042: Linux and the soak in flight since 21:03:58, Windows and macOS waiting behind 3605efe7's. **P: the
+  shipped tables stand, by reading** (onPlan beside the loops; setValuesOutside writes the same values; no key, no
+  version, no measure touched). The steward reads the soak (the first with the window's nightly step).
+- **`main` waits on run 48643376105 (3605efe7):** Linux green 21:03; Windows in flight since 20:59, macOS since
+  21:03 (it waited behind cc4b0201's macOS job, not for a runner). cc4b0201's own run: Windows and macOS green.
+- **Code pushes after C's:** the lead's wait of 21:03 ("nothing with code until every job of C's run has started")
+  is LIFTED: C's Linux and soak jobs are in flight and always finish; a later push only moves the waiting Windows
+  and macOS jobs onto the newer tip. `main` takes C's change on a tip green on the three, with the soak green on
+  c7b1aa8e and host/ unchanged since.
+- **U2's rev limits (four commits, a72757f8…): GO, pushing.** The mend: `revLimitOf` gives no figure for a
+  document without `engine.custom` (a view's stand-in), each view then reading as before; CAR's five goldens do
+  not move. Re-run by the lead on 909f6817: tee-view-tests and tee-ui-build-tests whole, none failed (169 and 29
+  ok); the guard removed fails EngineTests.cpp:744 and :757 with `ui.car.stage` and `ui.frame.keys.text`.
+  (U2 missed the goldens by reading failures near "FAILED" lines; it now counts by test name.)
+- **U5's help text into the tree (`u5-a11y-help.patch`): GO.** Run by the lead whole (0 of 74, 0 of 170, exit 0);
+  the copy emptied fails StageHelpTests.cpp:176; both "keeps its own" guards removed failed nothing at first:
+  the Board's is now held (:185); GuiPanel's is unreachable today and says so, with no case that cannot fail.
+- **U2's TUNE proposal (`u2-tune-dead-rows.md`): BUILD IT.** Rows the engine does not read are left out with a
+  note a reason (the whole Maps ECU under the reference; a diesel's twelve rows on a petrol; Pops under Maps, on
+  a diesel, under the physical burn); T1 proves each row dead or live on the model, bit for bit; one line over
+  TUNE's map list under the reference ECU, the editor kept. An omit with its own reason: U1's, asked later.
+- **A finding for the owner and P (content): 65 of the 73 shipped Maps builds state Pops (63 at 0.1) and do not
+  pop**: Maps reads the Overrun block's fuel, which none of them states, and 33 run the reference exhaust, where
+  nothing burns in the pipe. P proposes which builds should burble and with what, after the spec work.
+- **X refused the five mends** (its owner's rule: never edit another package's code; a relayed ruling does not
+  lift it): right, and the lead's opening of the two files to X is withdrawn. They go to J2, the files' owner,
+  with X's edits and the proof's recipe (sent 21:09).
+- **Item 15, the large diesel (D2's read): cleared.** The preset states its air at -40 °C, where its sea-level
+  start is already a draw of the noise (228 K never starts); the gate reads the charge's temperature alone, and
+  70 kPa takes each lit charge's heat because the cranking fuel is a ratio of the air. A source gives the real
+  margin (4000 m at -25 °C starts like -40 °C on the plain). Ruled (a): it would not start there without an aid
+  and should not; the probe reads it at 300 K and 258 K. D2 makes (c), the cranking fuel as a mass, as a patch
+  on the integrator's, with a small scatter of draws. D2's four sites in heavy.fm confirmed, :209 kept.
+- The lead's stamps on messages today ran 3 to 10 minutes ahead of `date -u`; times in this file are read.
+
 **10 Dec 21:00 UTC, lead: item 15 stage 1 is a patch file, read and broken; X-045 ruled; D2 woken for the large diesel.**
 
 - **`d-item15-stage1.patch`** (the integrator, 1b235578; base 3605efe7, sim c9681433; 12 sim files and
