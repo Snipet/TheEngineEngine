@@ -31,6 +31,11 @@ namespace tee::files
     class BuildLibrary;
 }
 
+namespace tee::ui
+{
+    struct DynoTrace;
+}
+
 namespace tee::assistant
 {
     class Session;
@@ -81,6 +86,8 @@ namespace tee::app
         // Waits up to `seconds` for the dyno's first predicted curve (a picture that should show it); false: none
         // came (`error`: the dyno's own words), or there is no dyno. Empty function: no frame.
         std::function<bool(double, std::string& error)> waitForDyno;
+        // DYNO's predicted curve as it stands (a test's reading: GARAGE's card of the current build is this curve)
+        std::function<const ui::DynoTrace&()> dynoPredicted;
         // The frame's workspaces by id, and one shown (--workspace all: each pictured in turn). Empty: no frame.
         std::function<std::vector<std::string>()> workspaces;
         std::function<void(int)> showWorkspace;

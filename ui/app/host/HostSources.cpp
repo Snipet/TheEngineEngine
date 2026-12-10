@@ -93,6 +93,7 @@ namespace tee::ui
         {
             quiet_ = 0.0;
             request_ = predict_.request(build_);
+            requestedHash_ = build_.hash();
             ++requests_;
             ++revision_;
         }
@@ -113,6 +114,7 @@ namespace tee::ui
                 refinedFor_ = request_;
             }
             predicted_ = traceOf(curve, "predicted", predict_.options().fields);
+            predictedFor_ = requestedHash_;
             refined_ = curve.refined;
             if (refined_)
                 lastRefined_ = predicted_;
@@ -158,7 +160,16 @@ namespace tee::ui
         }
         runStepped_ = !r.steps.empty();
         // r.gear: DynoPlan has no gear yet (card C); a chassis run is in the car's gear.
-        runName_ = r.name.empty() ? "Run " + std::to_string(runs_.size() + 1) : r.name;
+        if (r.name.empty())
+        {
+            // what it measured (the owner's 5.1: a run is never "predicted"): a sweep's rate and range, or the steps'
+            const auto rpm = [](double w) { return std::to_string(std::lround(w * 30.0 / 3.14159265358979323846)); };
+            runName_ = "Run " + std::to_string(runs_.size() + 1) + ", measured: "
+                     + (r.steps.empty() ? "sweep " + rpm(r.rate) + " rpm/s, " + rpm(r.from) + " to " + rpm(r.to) + " rpm"
+                                        : "steps, " + rpm(r.steps.front()) + " to " + rpm(r.steps.back()) + " rpm");
+        }
+        else
+            runName_ = r.name;
         tee::DynoCurve cached;
         if (runner_->request(build_, p, cached))
         {

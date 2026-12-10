@@ -49,6 +49,9 @@ namespace tee::ui
         bool running() const override { return running_; }
         void stopRun() override;
         bool refined() const noexcept { return refined_; }   // predicted() is the refined curve
+        // The build's hash predicted() is of (0: none yet): GARAGE's card shows this curve for the current build while
+        // the document's hash is this one (the one source for a build's power, the owner's 5.1).
+        std::uint64_t predictedFor() const noexcept { return predictedFor_; }
         const tee::PredictService& predictor() const noexcept { return predict_; }   // for ServiceBake::yieldTo
         std::uint64_t requests() const override { return requests_; }
 
@@ -69,6 +72,7 @@ namespace tee::ui
         std::string runName_;
         bool runStepped_ = false;   // the run under way is stepped (its walls said), else a sweep (-1)
         std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0, refinedFor_ = 0;
+        std::uint64_t requestedHash_ = 0, predictedFor_ = 0;   // the build's hash at the request; predicted()'s
         double quiet_ = 0.0;
         std::uint64_t requests_ = 0;
         bool running_ = false, first_ = true, refined_ = false;
