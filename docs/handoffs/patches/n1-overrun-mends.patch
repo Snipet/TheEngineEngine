@@ -1,4 +1,4 @@
-From faac62e1a4e202a12b587aa229c50ff4f1791b5f Mon Sep 17 00:00:00 2001
+From b80a17e3561564cfd52ba1bc1ce75f69c42187b2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:45:07 +0000
 Subject: [PATCH 1/2] combustion: a fuelled overrun's retard reaches its charge
@@ -17,22 +17,33 @@ after the top, 0.5 to 1.8 mg late each, 2.3 kJ to the pipe, 21 bangs and 852 J i
 pipe's flame at burned shares over 0.476: mend (iii), G's). The null: ecu.overrun.fuel is 0 on every shipped build,
 and a share of 0 never fires an overrun charge (limiter.fm, CutPattern::next), so no shipped build moves.
 
-The case (tests/sim/ecu/OverrunSparkTest.cpp, nightly): at least one bang in each of the clip's three lifts and over
-100 J in all; it fails before (0, 0, 0; 0 J) and passes after.
+The cases (tests/sim/ecu/OverrunSparkTest.cpp). Nightly: at least one bang in each of the clip's three lifts and over
+100 J in all; it fails before (0, 0, 0; 0 J) and passes after. Default tier, 6.5 s: the clip's first lift on the test
+helper, at least one fuelled overrun charge sparked after the top (comb.lateSparks, a new tally of exactly that: only
+such a charge leaves fuel late); 0 before, 35 after. (With mend (ii) on top the pipe burns the toll's fuel without
+this mend too, 117 J over the three lifts, so the late sparks are what pin this one.)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/combustion/combustion.fm       | 11 ++++-
- tests/sim/ecu/OverrunSparkTest.cpp | 71 ++++++++++++++++++++++++++++++
- 2 files changed, 81 insertions(+), 1 deletion(-)
+ sim/combustion/combustion.fm       |  13 +++-
+ tests/sim/ecu/OverrunSparkTest.cpp | 104 +++++++++++++++++++++++++++++
+ 2 files changed, 116 insertions(+), 1 deletion(-)
  create mode 100644 tests/sim/ecu/OverrunSparkTest.cpp
 
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
-index 12f35467..80407bdb 100644
+index 12f35467..62f5d749 100644
 --- a/sim/combustion/combustion.fm
 +++ b/sim/combustion/combustion.fm
-@@ -382,7 +382,16 @@ module Combustion
+@@ -78,6 +78,7 @@ module Combustion
+     int walls;          // 1: Woschni's walls take the burn's heat (Engine::woschniWalls, handed over by the engine as the
+                         // fade makes the switches; card D as integrator, 24 Nov), 0: the reference's
+     Charge1 one;
++    int lateSparks;     // fuelled overrun charges sparked after the top since the reset (card N1, mend (i)'s case reads it)
+     EndGas gas[MAX_CYL];
+     DieselFields diesel;
+     int ticks;          // samples, for the end gas's tick every 4
+@@ -382,7 +383,16 @@ module Combustion
              {
                  const float flame = f1 ? 1.0f / sqrtf(one.mix.flameShare(fuel->grade, 1.0f / fmaxf(lambda, 0.3f))
                                                        * kFuelFlame[fuelRow(fuel->grade)]) : 1.0f;
@@ -50,12 +61,20 @@ index 12f35467..80407bdb 100644
                  // (card N2: the baked knock limit, when there is one: best torque less the table at this speed and
                  // load, the manifold over 1 atm as the formula's own axis)
                  if (!ecu->spec->maps.knockLimitAuto)
+@@ -399,6 +409,7 @@ module Combustion
+                   + 22.0f * (burnK - 1.0f) + timing - ecu->kRet;
+         }
+         adv = fminf(fmaxf(adv, e1 ? -40.0f : 6.0f), 40.0f);
++        lateSparks += firing == CHARGE_OVERRUN && adv < 0.0f ? 1 : 0;
+         // the heat, and what leaves unburned
+         float q = 0.0f;
+         float outFuel = 0.0f;
 diff --git a/tests/sim/ecu/OverrunSparkTest.cpp b/tests/sim/ecu/OverrunSparkTest.cpp
 new file mode 100644
-index 00000000..a5324c40
+index 00000000..99756cf0
 --- /dev/null
 +++ b/tests/sim/ecu/OverrunSparkTest.cpp
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,104 @@
 +// tests/sim/ecu/OverrunSparkTest.cpp: a fuelled overrun's retarded spark reaches the charge under the baked spark (card
 +// N1, the lead's ruling of 10 Dec on docs/handoffs/n1-overrun-bangs.md, mend (i)). Under ecu.maps.sparkAuto each charge's
 +// spark is the formula's again, and its dilution terms (an earlier spark for a dilute charge's slow burn) gave back the
@@ -65,6 +84,7 @@ index 00000000..a5324c40
 +// charges burn on past the exhaust's opening and the pipe burns them: here, at least one bang in each of the three
 +// lifts and some 100 J in all (measured 21 bangs, 852 J; P's measure: a new exhaust.bangTime with exhaust.bangEnergy
 +// over 0 inside a lift). Played as tee-render plays it (the timeline's runner, 512-sample blocks).
++#include "Sim.h"
 +#include "tee/Timeline.h"
 +
 +#include <catch2/catch_test_macros.hpp>
@@ -127,11 +147,43 @@ index 00000000..a5324c40
 +    CHECK(bangs[2] >= 1);
 +    CHECK(energy > 100.0);
 +}
++
++// The same in the default tier, in seconds: one build, one lift, played as the clip plays it (first.json in neutral,
++// started, one blip and its lift, 5.4 s). Mend (i)'s own mark: a fuelled overrun charge sparked after the top (only such a
++// charge leaves fuel late, charge1.fm's inCyl under 1). Before it, none (the dilution's advance put all 123 of the clip's
++// 0 to 26 deg before the top). (The pipe's bangs do not tell it: mend (ii)'s toll alone hands the pipe fuel, 7 bangs and
++// 45 J in this lift, 372 J with both; nor does the V8 in drive, its overrun too little diluted.)
++TEST_CASE("a fuelled overrun's retard reaches its charges under the baked spark: the clip's first lift sparks after the top",
++          "[ecu][integrated]")
++{
++    tee::test::h::Sim s("first");
++    s.set("env.temperature", 300.0);
++    s.set("ecu.overrun.fuel", 0.25);
++    s.set("ecu.overrun.retard", 30.0);
++    s.set("exhaust.bang", 1);
++    s.ctl().mode = tee::EnginePlayer::kModeDrive;
++    s.ctl().lever = 0;
++    s.ctl().clutch = 0.0;
++    s.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++    s.run(0.25);
++    s.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++    s.run(1.75);
++    s.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++    s.run(1.0);
++    s.ctl().throttle = 1.0;
++    s.run(0.5);
++    s.ctl().throttle = 0.0;
++    const double before = s.read("comb.lateSparks");
++    s.run(1.9);
++    const double late = s.read("comb.lateSparks") - before;
++    INFO("fuelled overrun charges sparked after the top in the lift: " << late);
++    CHECK(late >= 1.0);
++}
 -- 
 2.43.0
 
 
-From f5972969389a4892ac6881394a0f9784eaaaf9a2 Mon Sep 17 00:00:00 2001
+From 45be953f8102d1f6b8af4df36a861f817b8cb4d5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:49:00 +0000
 Subject: [PATCH 2/2] combustion: the fuel the dilution's toll leaves no longer
@@ -160,8 +212,9 @@ Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
  sim/combustion/charge1.fm          | 19 +++++++++--
  sim/combustion/combustion.fm       |  9 ++++-
  sim/ecu/overrun.fm                 |  4 +++
- tests/sim/ecu/OverrunSparkTest.cpp | 53 ++++++++++++++++++++++++++++++
- 4 files changed, 81 insertions(+), 4 deletions(-)
+ tests/sim/combustion/charge.fm     |  2 +-
+ tests/sim/ecu/OverrunSparkTest.cpp | 54 ++++++++++++++++++++++++++++++
+ 5 files changed, 83 insertions(+), 5 deletions(-)
 
 diff --git a/sim/combustion/charge1.fm b/sim/combustion/charge1.fm
 index b5976986..b89e1ae6 100644
@@ -210,7 +263,7 @@ index b5976986..b89e1ae6 100644
      }
  };
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
-index 80407bdb..d280e6e3 100644
+index 62f5d749..6797ce69 100644
 --- a/sim/combustion/combustion.fm
 +++ b/sim/combustion/combustion.fm
 @@ -72,6 +72,9 @@ module Combustion
@@ -223,7 +276,7 @@ index 80407bdb..d280e6e3 100644
      // fuel.model 1 and ecu.model 1 (card H)
      FuelSpec* fuel;
      EngineSpec* eng;    // the engine's Spec
-@@ -416,7 +419,11 @@ module Combustion
+@@ -418,7 +421,11 @@ module Combustion
          if (f1)
          {
              one.make(fuel->grade, firing, burnable, oxygen, lambda, fuel->direct, cy->t, share, factor, -adv,
@@ -272,21 +325,35 @@ index 633c8487..9a917886 100644
              fuel[b] -= fuel[b] * kFlush;
              air[b] -= air[b] * kFlush;
          }
+diff --git a/tests/sim/combustion/charge.fm b/tests/sim/combustion/charge.fm
+index ad2c83ed..298d550c 100644
+--- a/tests/sim/combustion/charge.fm
++++ b/tests/sim/combustion/charge.fm
+@@ -7,7 +7,7 @@ module ChargeRig
+ 
+     float make(int kind, int firing, float air, float lambda, float sparkAfter, float u)
+     {
+-        c.make(kind, firing, air, 1.0f, lambda, 0.0f, 350.0f, 0.8f, 1.0f, sparkAfter, u, 1.0f);
++        c.make(kind, firing, air, 1.0f, lambda, 0.0f, 350.0f, 0.8f, 1.0f, sparkAfter, u, 1.0f, 1.0f);
+         return c.heat;
+     }
+ };
 diff --git a/tests/sim/ecu/OverrunSparkTest.cpp b/tests/sim/ecu/OverrunSparkTest.cpp
-index a5324c40..9bc5f059 100644
+index 99756cf0..db506e42 100644
 --- a/tests/sim/ecu/OverrunSparkTest.cpp
 +++ b/tests/sim/ecu/OverrunSparkTest.cpp
-@@ -69,3 +69,56 @@ TEST_CASE("a fuelled overrun's retard reaches its charges under the baked spark:
-     CHECK(bangs[2] >= 1);
-     CHECK(energy > 100.0);
+@@ -102,3 +102,57 @@ TEST_CASE("a fuelled overrun's retard reaches its charges under the baked spark:
+     INFO("fuelled overrun charges sparked after the top in the lift: " << late);
+     CHECK(late >= 1.0);
  }
 +
 +// Mend (ii) (the same page): the fuel the dilution's toll leaves (combustion's cb) no longer vanishes. A fuelled overrun
 +// charge's leaves with it for the pipe; any other charge's is counted out of the tail. The balance, every kilogram of the
 +// charges' mixtures: burned in the cylinders + the toll counted out + handed to the pipe + flushed out unburned + still
 +// held (each cylinder's charge until its exhaust opens, the slugs waiting, the stores), within 0.1 % (the float's sums).
++// (With this mend the clip's lifts burn in the pipe without mend (i) too, the toll's fuel alone: 7, 8, 6 bangs, 117 J;
++// mend (i)'s own mark is the sparks after the top, above.)
 +// The V8 with both models, the pipe's burn, a fuelled overrun: three blips and lifts
-+#include "Sim.h"
 +
 +#include <catch2/catch_approx.hpp>
 +
