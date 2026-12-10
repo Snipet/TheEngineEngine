@@ -243,3 +243,29 @@ docs/handoffs/patches/n1-overrun-mends.patch (sha256 c2d7ca5f...), two commits, 
    0.2 deg longer: negligible. At 70 kPa it would be about 1.2 deg (some 1 % of IMEP), the one part left.
 3. **Torque at 80 kPa:** then about the air's ratio times the indicated share left after friction: the V8's 0.79 air
    ratio gives about 0.76 at 3500 (friction unchanged on its reference curve).
+
+**Measured** (23:33 by `date -u`): commit 11 of the new file (7f3eeb74..., "combustion: the reference walls' share reads
+the load") applied alone (`git apply`, sim/ only) onto a frozen copy of the ten + X-085's sim, my probe's binary,
+`BAL_SIM`. IMEP per unit of trapped fresh air (kPa per g/L/cycle):
+
+| build, rpm | 101325 before / after | 80000 before | 80000 after | after against sea level |
+|---|---|---|---|---|
+| default V8, 3500 | 1162.6 / 1162.6 | 1088.0 (-6.4 %) | 1142.6 | **-1.7 %** |
+| superbike, 9000 | 1182.4 / 1182.4 | 1095.0 (-7.4 %) | 1149.3 | **-2.8 %** |
+
+At 101325 nothing moves to the probe's printed digits (not a bit hash). **My "within 1 %" was wrong on both**: the V8 is
+inside the lead's 2 %, the superbike is not. The rest is more than the burn length's 0.2 deg I allowed; not found
+tonight. Torque at 80 kPa: V8 341.0 to 362.3 N m (0.739 of sea level), superbike 49.7 to 53.0 (0.713).
+
+## Five lines (23:3x by `date -u`; stopped)
+
+1. **Done:** the ten's mechanical run (620/622; the two reds the bake's currency, bisected to commit 1); with X-085
+   621/622 and [air] 8/8.
+2. **Done:** the physics on three builds at three pressures (predictions pushed first; IMEP, FMEP, ledger mostly right;
+   trapped air wrong in three places, two traced: the ducts and airbox.fm:58).
+3. **Done:** N1's overrun mends reviewed (null 306/306, ecu and core whole pass, balance +0.09 % on the economy four;
+   (i) not guarded alone; ride next window).
+4. **Done, the walls commit:** IMEP per gram at 80 kPa from -6.4 % to -1.7 % (V8) and -7.4 % to -2.8 % (superbike); the
+   superbike's -2.8 % is outside 2 %, cause not found.
+5. **Not done:** the V8's +10 K at intake closing; the superbike's remaining 2.8 %; ui.build's one red (not seen by the
+   lead); the eleven's full bit-compare by hash (probe digits only). Scratch trees stay local.
