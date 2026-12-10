@@ -74,6 +74,9 @@ Every field they find at 0 is a four-stroke Duct that the stand-in gives a `pAmb
 `exh.b.net.d[]`, `intk.run[]`, `exh.prim[]`, `exh.tail[]`, `exh.sec[]`, `exh.pipe[]`, `exh.mid[]`, `exh.ch1[]`,
 `exh.ch2[]`, `exh.cross`. Handing those is G's stage 2 (`airToParts`). No field under `two.` fails.
 
+**Checked** (22:54 UTC): the stand-in alone, without this patch, fails the same two cases on the same fields,
+plus `two.ch[].seg[]`, which this patch hands.
+
 ## 3. The floor after 1 and 2
 
 **Predicted** (22:47:25 UTC): the waves 0.69 as strong, so the deepest `pAir + 2b` about 9 to 12 kPa. The floor binds on
