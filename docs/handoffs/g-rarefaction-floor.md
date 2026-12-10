@@ -202,7 +202,7 @@ on the exhaust side's open valves, inside the solve's evaluations.
   Valve::flow is 24 % of R on Q's profile).
 - **Prediction:** under 1 % of R for either form, within the run-to-run noise.
 
-## 7. The counts (10 Dec, run 21:37 to 22:11 UTC by date -u; scratch trees only, nothing under sim/ touched)
+## 7. The counts (10 Dec, run 21:37 to 22:09 UTC by date -u, pushed 22:10; scratch trees only, nothing under sim/ touched)
 
 **Trees.** "The tip" is sim c9681433, unchanged. "Item 17" is 7f7219ea cherry-picked onto the tip, clean (local
 9c21bfec). P and K are item 17 plus the face law, made by a script (scratchpad x060/mkface.py) on the exhaust side
