@@ -3080,6 +3080,32 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 19:53 UTC, lead: RESUMED, at the owner's word ("Continue where you left off"). Code pushes on the lead's word, as before.**
+
+- **Nothing moved in the pause:** `main` = 232204df, the branch tip 1703231f, gated trees sim c9681433, host
+  ef1715f6, tools 7c3e4d59. Ten scheduled soaks green in between (the steward's reads: 228 tests, 0 failed, 14
+  skipped; 145 of 251 silent; the wall 4824 to 5097 s scaled, about 4 % apart between runner classes, which is the
+  gauge and not a slowdown).
+- **Card A's Windows mend, `a-engine-windows.patch` (abee2dc7): ACCEPTED, GO given.** Read by the lead on 1703231f:
+  `tee-tests-assistant` whole (25 cases without the shared sim, 64 with it) passes; the true words after a press
+  taken out fails ToolsTest.cpp:1078, :1079, :1080. A applies it on the tip, runs the tier, pushes. **That tip is
+  the next checkpoint for `main`**: the engine card (tee-mcp 0.2.5), U1's hidden keys, B's X-084, the steward's
+  Linux window step (its first run 46338748220 read by the lead: six ran and passed; green on all three).
+- **The steward: GO for the soak part** (`k-window-soak.patch` d665e551, read: the nightly six after the bench with
+  `--no-tests=error` and the count) and the gauge's docs correction, one push, before A's.
+- **THE HOST WINDOW IS OPEN AGAIN, to C alone:** Undo after a bake, and the bake's count over its total. C finishes
+  `c-bake-undo.patch` (5dcd66af) with B's app-level case under it (780e3134): the tier, the proof that no shipped
+  key moves, the patch file for the lead's read; C's push closes the window; then P's proof, the soak (the first to
+  carry the window's nightly step: the steward takes the new wall reference from it), `main`.
+- **Parked, in order behind those:** card A's notes case that failed once in five (200 alone, 50 beside) and then
+  the wait/notes/words patch (14d10269, 0.2.6); B's bake-clean rule (8094e851) after C's change, on a clean
+  first-run tier.
+- **Started today, proposals first (docs only):** U2: the rev limits said together (with U4), the bore x stroke
+  line's timing, the "17" follow-up; B: the three power figures (item 5: where the card's, the prediction's and a
+  run's come from); P: the build file's format as a manual page an agent can write a build from (item 13).
+- **Not started:** item 11 (names for a screen reader, a click while not the key window: FunkGui; the lead plans
+  it); the custom card (card A, after its two patches); the page-less column; the next sim window's list.
+
 **30 Nov 02:15 UTC, lead: STOPPED, at the owner's word ("Find a place to stop for now"). NOBODY PUSHES CODE UNTIL THE OWNER OR THE LEAD SAYS. Read this entry first on resuming.**
 
 - **`main` = 232204df**, green on Linux, macOS and Windows (run 46331791008), its own run 46334947898 green with the
