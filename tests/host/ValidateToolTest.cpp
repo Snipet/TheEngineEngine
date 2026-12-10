@@ -55,5 +55,26 @@ TEST_CASE("tee-validate --sources passes the shipped builds and fails a source o
     write(dir / "builds" / "uncited.json", R"({"format": "tee-build", "version": 1,
         "sources": {"engine.idle": {"source": "a friend", "confidence": "hearsay"}}, "spec": {}})");
     CHECK(runValidate("--sources " + standin + " --content \"" + dir.string() + "\"") == 1);
+    std::filesystem::remove(dir / "builds" / "uncited.json");
+    CHECK(runValidate("--sources " + standin + " --content \"" + dir.string() + "\"") == 0);
+
+    // X's three (10 Dec), each alone beside the cited build: each fails the run
+    const auto failsAlone = [&](const char* file, const char* text) {
+        write(dir / "builds" / file, text);
+        const int rc = runValidate("--sources " + standin + " --content \"" + dir.string() + "\"");
+        std::filesystem::remove(dir / "builds" / file);
+        return rc;
+    };
+    // G1: "sources" not an object (a load warning, which the gate reads)
+    CHECK(failsAlone("g1.json", R"({"format": "tee-build", "version": 1, "sources": "published, all of it", "spec": {}})")
+          == 1);
+    // G2: a source for no field of this program (a typo is no citation)
+    CHECK(failsAlone("g2.json", R"({"format": "tee-build", "version": 1,
+        "sources": {"engine.boer": {"source": "the sheet", "confidence": "published"}}, "spec": {}})") == 1);
+    // G3: a build file cut short (no JSON): a broken file, not a table's data
+    CHECK(failsAlone("g3.json", R"({"format": "tee-build", "version": 1, "sources": {"engine.idle": {"sou)") == 1);
+    // and a source written under the Spec's own path (the one spelling is set_fields')
+    CHECK(failsAlone("spec.json", R"({"format": "tee-build", "version": 1,
+        "sources": {"spec.engine.idle": {"source": "the sheet", "confidence": "published"}}, "spec": {}})") == 1);
     std::filesystem::remove_all(dir);
 }

@@ -143,7 +143,8 @@ namespace tee
         // Every entry that is an object, in path order.
         std::vector<std::pair<std::string, FieldSource>> sources() const;
         // Write one (the whole entry: {"source", "confidence"}); many in one undo step; remove one. False, nothing
-        // written, when a path is empty or a confidence is not in confidences() (a tool's write is checked; a file's
+        // written, when a path is empty or begins "spec." (the one spelling is set_fields': "engine.bore"), or a
+        // confidence is not in confidences() (a tool's write is checked; a file's
         // entry is kept as written); removeSource false when there was none.
         bool setSource(std::string_view path, const FieldSource& s);
         bool setSources(const std::vector<std::pair<std::string, FieldSource>>& many);

@@ -12,7 +12,9 @@
 // a target the program cannot be measured for yet is "n/a", no failure. --simulator: the simulator's column only.
 //   tee-validate --sources             every build under content/builds/: each field's source ("sources", docs/formats.md)
 //                                      as the list has it (Build::sourceNotes); exit 1 when any is not: a shipped
-//                                      build's sources are cited. Prints how many builds carry the object at all.
+//                                      build's sources are cited; so is a "sources" that is not an object, a source
+//                                      for no field of this program, and a file that is no JSON (one that is JSON
+//                                      but no build, a table's data, is passed over). Prints how many carry it.
 #include "common/Paths.h"
 
 #include "tee/Validation.h"
@@ -75,28 +77,52 @@ int main(int argc, char** argv)
             if (e.is_regular_file() && e.path().extension() == ".json")
                 files.push_back(e.path());
         std::sort(files.begin(), files.end());
-        int builds = 0, notBuilds = 0, carrying = 0, faults = 0;
+        int builds = 0, notBuilds = 0, carrying = 0, faults = 0;   // (faults: one a line said)
         for (const std::filesystem::path& f : files)
         {
+            const std::string name = std::filesystem::relative(f, content).generic_string();
+            const auto fault = [&](const std::string& why) {
+                ++faults;
+                std::printf("%s: %s\n", name.c_str(), why.c_str());
+            };
+            // the loader's refusal says which: a file that is no JSON is a broken file, not a table's data (X's G3), a
+            // fault; JSON whose "format" is not "tee-build" (a table's data beside the builds) is passed over
             tee::Build b(compiled->fields());
             std::vector<std::string> warnings;
             std::string why;
             if (!b.loadFile(f, tee::BuildPart::Whole, warnings, why))
             {
-                ++notBuilds;
+                if (why.find("\"format\" is not") != std::string::npos)
+                    ++notBuilds;
+                else
+                    fault("refused: " + why);
                 continue;
             }
             ++builds;
-            if (!b.sourcesText().empty())
+            bool notObject = false;
+            for (const std::string& w : warnings)
+                notObject = notObject || w.find("\"sources\"") != std::string::npos;
+            if (!b.sourcesText().empty() || notObject)
                 ++carrying;
+            std::vector<std::string> said;
+            // "sources" not an object: a load warning, which the gate reads (X's G1)
+            for (const std::string& w : warnings)
+                if (w.find("\"sources\"") != std::string::npos)
+                    said.push_back(w);
             if (const std::string notes = b.sourceNotes(); !notes.empty())
-            {
-                ++faults;
-                std::printf("%s: %s\n", std::filesystem::relative(f, content).generic_string().c_str(), notes.c_str());
-            }
+                said.push_back(notes);
+            // a shipped source names a field of this program (X's G2: a typo, "engine.boer", is no citation)
+            std::string strays;
+            for (const auto& [path, s] : b.sources())
+                if (path.rfind("spec.", 0) != 0 && b.fieldOf("spec." + path) < 0)
+                    strays += (strays.empty() ? "" : ", ") + path;
+            if (!strays.empty())
+                said.push_back("sources for no field of this program: " + strays);
+            for (const std::string& w : said)
+                fault(w);
         }
         std::printf("sources: %d builds (%d .json that are no build passed over), %d carrying \"sources\", %d with an "
-                    "entry outside the list\n",
+                    "entry the gate refuses\n",
                     builds, notBuilds, carrying, faults);
         return faults > 0 ? 1 : 0;
     }

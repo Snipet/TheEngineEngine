@@ -173,7 +173,11 @@ pressure is absolute (sea level is `101325`).
 - **A source the app cannot place is kept as written:** a path that is no field, or a confidence outside the list. The
   app says so once when it opens the file, not as a warning on every load.
 - **A part's file** (engine, car or tune) carries the sources of its own sections only.
-- **An older version of the app** ignores `"sources"`. Saving the build in it drops them.
+- **Write the path without `spec.`**: `"engine.bore"`, not `"spec.engine.bore"`. The app reports the second form
+  once when it opens the file, and an edit of the field would not clear it.
+- **The calibration bake** leaves a table's source alone when it writes the table, so a source on a baked table names
+  who placed it, not the numbers the bake measured.
+- **An older version of the app** ignores `"sources"` without a warning. Saving the build in it drops them.
 
 ## What loading does
 

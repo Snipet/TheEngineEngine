@@ -143,7 +143,8 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
   or `"tune"` (the ecu section). Loading a part touches only its sections; a part's file is refused as another part.
 - The build's hash (`Build::hash`, the dyno's cache key) is of the Spec's values alone, not the name or the notes.
 - **`"sources"`** (optional, beside `"notes"`): each field's source, keyed by its path without `spec.` (`"engine.bore"`,
-  as `set_fields` names it), each entry `{"source": text, "confidence": one of published, derived, recalled, class,
+  as `set_fields` names it: the one spelling; a tool's `"spec.engine.bore"` is refused, a file's is kept and named by
+  `sourceNotes`), each entry `{"source": text, "confidence": one of published, derived, recalled, class,
   fitted, estimate}` (in that order of trust).
   - It is a note, never a value. It is outside the Spec, the hash and every bake key, and an entry is kept whole as
     written (a key it does not know included).
@@ -154,7 +155,14 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
     `apply_spec` and `fit_to_targets`) replaces it.
   - A part's file carries only its sections' entries, and loading one replaces only those. A whole build loaded
     replaces them all.
-  - None, and no key is written. An application before this one drops the object at its first save.
+  - None, and no key is written. An application before this one drops the object at its first save, without a word:
+    it ignores the key on loading, and the file stays version 1, so no version warning can tell the owner (a choice:
+    the object is a note, and an older application loses nothing it could read).
+  - A duplicate path in the object keeps the last, as JSON readers do, without a word.
+  - The bake's own writes (the knock-limit and cam tables) leave a table's entry as it was: a table's source names
+    who placed the table, and the bake's numbers may then stand under it.
+  - `tee-validate --sources` is the shipped content's gate: an entry outside the list, a `"sources"` that is not an
+    object, a path that is no field of the program, or a file that is no JSON fails it.
 
 ## A scenario: `tee-scenario`, version 1
 

@@ -435,17 +435,25 @@ namespace tee
         }
         if (gestureDepth_ > 0)
         {
+            // a source has one change in a gesture, wherever it was first recorded (this field's change, or a tool's
+            // setSource between two sets: X's F1, 10 Dec): its before the gesture's start, its after the last write
+            if (!c.sourcePath.empty())
+                for (Change& had : gesture_)
+                    if (had.sourcePath == c.sourcePath)
+                    {
+                        had.sourceAfter = std::nullopt;
+                        c.sourcePath.clear();
+                        c.sourceBefore.reset();
+                        break;
+                    }
             for (Change& had : gesture_)
                 if (had.field == field)
                 {
                     had.after = c.after;
-                    if (!c.sourcePath.empty())
+                    if (!c.sourcePath.empty())   // (none of this gesture's changes had it: this one starts it)
                     {
-                        if (had.sourcePath.empty())
-                        {
-                            had.sourcePath = c.sourcePath;
-                            had.sourceBefore = c.sourceBefore;
-                        }
+                        had.sourcePath = c.sourcePath;
+                        had.sourceBefore = c.sourceBefore;
                         had.sourceAfter = std::nullopt;
                     }
                     return;
@@ -609,8 +617,10 @@ namespace tee
 
     bool Build::setSources(const std::vector<std::pair<std::string, FieldSource>>& many)
     {
+        // a path as set_fields names it, without "spec." (the one spelling: X's F2, 10 Dec; a "spec." path would never
+        // be found by a person's edit of its field)
         for (const auto& [path, s] : many)
-            if (path.empty() || !knownConfidence(s.confidence))
+            if (path.empty() || path.rfind("spec.", 0) == 0 || !knownConfidence(s.confidence))
                 return false;
         beginGesture();
         for (const auto& [path, s] : many)
@@ -638,7 +648,9 @@ namespace tee
         for (const auto& [path, text] : sources_)
         {
             const ordered_json e = ordered_json::parse(text, nullptr, false);
-            if (e.is_discarded() || !e.is_object())
+            if (path.rfind("spec.", 0) == 0)
+                odd.push_back(path + " (a path is written without \"spec.\")");
+            else if (e.is_discarded() || !e.is_object())
                 odd.push_back(path + " (not an object)");
             else if (!e.contains("source") || !e["source"].is_string())
                 odd.push_back(path + " (no \"source\")");
