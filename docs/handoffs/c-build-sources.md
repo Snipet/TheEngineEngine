@@ -318,3 +318,46 @@ format-patch`. It applies on the tip (99f667be, `git apply --check`).
 - Its own measures are in its commit message: first.json at 1796 rpm 383.4 N m after 27.1 s held; without a turbine,
   five CSVs byte-identical; a default case and a nightly one, each failing with the rule off.
 - Not re-run on today's tip: its tier is owed when its window comes.
+
+## Two more patch files for the window after sources (10 Dec, 23:52 UTC)
+
+### docs/handoffs/patches/c-predict-top.patch: the predictor's top point and a windowed point's size
+
+sha256 `ba02d4e7210665de34643ef6721ecf09cce306c93031565e6cdc6036aebe9f90`. Two commits on 391cdc6d (87a43fb0,
+721b3f6a); it applies on the tip.
+- **The top point.** `PredictOptions::topPointRpm` is 100.
+  - Where the speeds are the program's own, there is one more point at the redline less 100 rpm. It is measured last,
+    after the grid, and kept only when the limiter did not act in it and it is valid.
+  - The bakes set it to 0. Their first curves are checked against the grid's length taken from the options, so a top
+    point in a bake's grid would be an error. This also settles the lead's nit on whole().
+- **The hunting size.** A knock-limited or hunting point gets `torqueMin`, `torqueMax` and `boostSpread`.
+- **tee-dyno:** `--top-point`, and the hunting size printed.
+- **The figure.** The turbo four's top point is 6700 rpm, 198.3 kW, settled and not limited, against the dyno's 199 kW
+  at 6663 (before: 6500 rpm, 190.8 kW, 4 % under).
+  - Its 16 grid points are digit-identical with and without the top point.
+  - The economy four's top point is on the limiter and dropped. The V12's is kept at 8800 rpm.
+- **The null.** The bakes on three builds (hot-hatch-16-16v 757, economy-four-15 1178, rotary-twin-13 1075 bytes) are
+  byte-identical from the old tee-dyno (host/ ef1715f6) and this one.
+- **Tier on 721b3f6a:** "100% tests passed, 0 tests failed out of 627". The first commit alone failed two cases that
+  counted the default curve's points (PredictTest.cpp:61 and :241). Those are restated on their property in the
+  second commit.
+- **Breaks:**
+  - limited top points kept: EngineTest.cpp:626, :627, :633;
+  - the coarse speeds over the whole list: :620, :621;
+  - torqueMin unset: :597;
+  - the bakes' opt-out removed with limited tops kept: :457.
+
+### docs/handoffs/patches/c-dyno-limited.patch: the engine dyno's runner marks the limiter (U4's host half)
+
+sha256 `c368fa5a3789fda95f596c3bd5e103f8516db8d9bff0af6f3ce00e594f336087`. One commit on c8ef0cd3 (f235b1fb); it
+applies on the tip.
+- `DynoPoint::limited` is set from FLAG_LIMITER in the point's span. ServiceDyno::traceOf copies it.
+- v8.json's sweep CSV is byte-identical from the old tee-dyno and this one.
+- Test: DynoTest.cpp, "a sweep's points the rev limiter held are marked limited; under it none". The flag never set
+  fails :96.
+- **Tier on f235b1fb: "99% tests passed, 1 tests failed out of 634": `ui.build`.** This is U4's
+  build.dyno.limiter, landed on the tip, which pins today's runner:
+  - DynoLimiterTests.cpp:62 asserts the runner's own trace marks nothing. It marks now.
+  - :75 expects 4,935 rpm (270.3 N m) unmarked. The runner marks it, because the ripple's early cut acted there, the
+    very point U4's page says only the runner can see.
+  - Both lines are U4's to restate when this lands, in the same window. U4 is told.

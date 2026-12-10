@@ -1,0 +1,471 @@
+From 87a43fb0450193be322f9e6f23b836e9aa6cc10c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:49:54 +0000
+Subject: [PATCH 1/2] host: the predicted curve's top point at the redline less
+ 100 rpm (kept unlimited), and a windowed point's size (P's fit runs)
+
+The lead's list for the next host window (10 Dec, P's spec-to-build.md part 2): the shipped turbo four's predicted
+curve ended at 6500 rpm, 190.8 kW, under its dyno's 199 kW at 6663: its peak read 4 % low, at the curve's last point;
+its hunting points said "a mean over windows" with no size.
+- PredictOptions::topPointRpm (100): where the speeds are the program's own (to 0), one more point at the redline less
+  it, after the grid, measured last of all (the coarse speeds and the order are the grid's own, so the grid's points
+  are its points to the bit), and kept only when the limiter did not act in it and it is valid. The bakes set 0: their
+  grids are their own. In predictKey.
+- PredictPoint::torqueMin, torqueMax (the counted cycles' least and most over the two windows) and boostSpread (the
+  boost's swing over them, Pa) on a knock-limited or boost-hunting point.
+- The bakes' guards: the cam sweep's curves and the knock bake's first step are checked against the grid's length from
+  the options, not the first curve's own (the lead's nit on whole()): a top point in a bake's grid is an error.
+- tee-dyno --top-point RPM (0: none); --predict prints a hunting point's size.
+Measured (tee-dyno --predict, the default options): the turbo four's top point 6700 rpm, 282.6 N m, 198.3 kW, settled,
+not limited (the dyno's 199 kW at 6663: 0.4 % under); its 16 grid points the same digits with --top-point 0. The
+economy four's top point is on the limiter and left off (16 points both ways, the same); the V12's kept at 8800 rpm
+(17 against 16, the grid the same). The hunting sizes on the turbo four: 1000 rpm 163.7 to 167.7 N m, boost swing
+0.2 kPa; 5033 rpm 244.5 to 338.2 N m (one low cycle), 5.1 kPa.
+Tests: the stand-in's top point (5 points, the grid's four to the bit, the top clear of the limiter, another key; none
+with explicit speeds); the real sim's grid null with three shares over four points (economy four); a hunting point's
+size (turbo four, 1000 rpm); the default curve ends clear of the limiter with its top point (restated: 2 or 3 points,
+none limited); the fast cam sweep's knock bake on the V12, two rows. Restated on their property: PredictTest's
+limiter case (its grid part with topPointRpm 0) and EngineTest's "ends clear of the rev limiter" (2 or 3 points).
+Breaks: limited top points kept fails EngineTest.cpp:626, :627, :633; the coarse speeds over the whole list fails
+:620, :621; torqueMin unset fails :597; the bakes' opt-out removed with limited tops kept fails :457 (the bake's
+guard); the opt-out alone fails nothing (the bakes' top points land on the limiter and are dropped: their grid is the
+same, no table can move).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Predict.h | 10 +++++
+ host/src/Bake.cpp          | 20 ++++++---
+ host/src/Predict.cpp       | 49 ++++++++++++++++++----
+ tests/host/EngineTest.cpp  | 83 +++++++++++++++++++++++++++++++++++++-
+ tests/host/PredictTest.cpp | 23 +++++++++++
+ tools/tee-dyno/main.cpp    |  5 ++-
+ 6 files changed, 175 insertions(+), 15 deletions(-)
+
+diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
+index faeaa612..e271edb6 100644
+--- a/host/include/tee/Predict.h
++++ b/host/include/tee/Predict.h
+@@ -60,6 +60,12 @@ namespace tee
+         // The top speed's margin under the redline when `to` is 0: 300 rpm, so the top point is clear of the limiter
+         // (at 100 it sat on it on the economy four, v6-35-na and flat-plane-v8-45, drawing -36, -81, -155 N m)
+         double redlineMarginRpm = 300.0;
++        // One more point at the redline less this when the speeds are the program's own (to 0): after the grid, measured
++        // last, and kept only when the limiter did not act in it (PredictPoint::limited) and it is valid. A peak inside
++        // the margin above is then on the curve (P's fit runs, 10 Dec: the turbo four's last point 6500 rpm, 190.8 kW,
++        // under its dyno's 199 kW at 6663: the peak read 4 % low, "at the curve's last point"). 0: none (the bakes:
++        // their grids are their own).
++        double topPointRpm = 100.0;
+         std::vector<double> speeds;   // rad/s, ascending: these speeds instead of from, to and points (a bake's own)
+         double pedal = 1.0;           // the throttle, 0 to 1
+         double tolerance = 0.01;      // two cycles in a row within this share of each other: settled
+@@ -124,6 +130,10 @@ namespace tee
+         // windows of the retard's sawtooth (above), whose least and most retard over them are these
+         bool knockLimited = false;
+         double retardMin = 0.0, retardMax = 0.0;
++        // A knock-limited or boost-hunting point's size beside its mean: its counted cycles' least and most torque over
++        // the two windows (N m), and the boost's swing over them (Pa, the most less the least; 0 without boost). 0 on a
++        // point that settled by its cycles.
++        double torqueMin = 0.0, torqueMax = 0.0, boostSpread = 0.0;
+         double retardMean = 0.0;      // the mean retard over those windows (else the retard at the point's end)
+         bool boostHunting = false;    // its boost hunted: the mean over windows (PredictOptions::boostHuntSeconds)
+         // The rev limiter (tel.engine.flags' FLAG_LIMITER; a diesel's governor) acted in a counted cycle: the torque is
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index dd1adb6a..fe6867bd 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -261,6 +261,7 @@ namespace tee
+         const SparkTable table(build);
+         const double nan = std::numeric_limits<double>::quiet_NaN();
+         PredictOptions base = options.predict;
++        base.topPointRpm = 0.0;   // the grid is the bake's own (its rows' speeds; no top point)
+         const std::size_t manAt = base.fields.size();
+         if (table.on)
+             base.fields.push_back("engine.manifold");
+@@ -332,11 +333,15 @@ namespace tee
+             PredictCurve curve;
+             if (!predictCurve(sim, held, base, curve, error, cancel))
+                 return false;
++            // the grid's length from the options, not from the first curve (the lead's nit: a first curve taken on trust
++            // would make its own length the rows'): every curve of the sweep exactly the grid's speeds
++            const std::size_t gridPoints =
++                base.speeds.empty() ? static_cast<std::size_t>(std::max(base.points, 2)) : base.speeds.size();
++            if (!whole(curve, gridPoints))
++                return false;
+             if (result.speeds.empty())
+                 for (const PredictPoint& p : curve.points)
+                     result.speeds.push_back(p.speed);
+-            if (!whole(curve, result.speeds.size()))
+-                return false;
+             std::vector<double> torque, knock, se;
+             for (const PredictPoint& p : curve.points)
+             {
+@@ -986,6 +991,7 @@ namespace tee
+             return false;
+         }
+         PredictOptions predict = options.predict;
++        predict.topPointRpm = 0.0;   // the grid is the bake's own (its cells' speeds; no top point)
+         predict.fields.insert(predict.fields.begin(), "engine.manifold");   // the load
+         predict.points = predict.coarse = std::min(options.speeds, 16);
+ 
+@@ -1093,11 +1099,15 @@ namespace tee
+             PredictCurve curve;
+             if (!predictCurve(sim, stepBuild, predict, curve, error, cancel))
+                 return false;
+-            // (a curve is whole or predictCurve says why not; the bake's own guard besides, as the cam bake's)
+-            if (k > 0 && curve.points.size() != active.size())
++            // (a curve is whole or predictCurve says why not; the bake's own guard besides, as the cam bake's: the first
++            // step exactly the grid's speeds too, never a point past it, such as a top point: topPointRpm is 0 here)
++            const std::size_t want = k > 0                  ? active.size()
++                                     : !predict.speeds.empty() ? predict.speeds.size()
++                                                               : static_cast<std::size_t>(std::max(predict.points, 2));
++            if (curve.points.size() != want)
+             {
+                 error = "a knock bake's curve came back with " + std::to_string(curve.points.size()) + " of its "
+-                        + std::to_string(active.size()) + " points";
++                        + std::to_string(want) + " points";
+                 return false;
+             }
+             result.points += static_cast<int>(curve.points.size());
+diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
+index f6193c2a..467006bc 100644
+--- a/host/src/Predict.cpp
++++ b/host/src/Predict.cpp
+@@ -474,6 +474,14 @@ namespace tee
+                                 p.torque = 0.5 * (last + before);
+                                 p.retardMin = *std::min_element(retards.end() - static_cast<long>(2 * w), retards.end());
+                                 p.retardMax = *std::max_element(retards.end() - static_cast<long>(2 * w), retards.end());
++                                // the size beside the mean: the cycles' least and most torque over the two windows,
++                                // and the boost's swing over them (a hunting point's, a knock-limited one's)
++                                p.torqueMin = *std::min_element(counted.end() - static_cast<long>(2 * w), counted.end());
++                                p.torqueMax = *std::max_element(counted.end() - static_cast<long>(2 * w), counted.end());
++                                if (hasBoost_)
++                                    p.boostSpread =
++                                        *std::max_element(boosts.end() - static_cast<long>(2 * w), boosts.end())
++                                        - *std::min_element(boosts.end() - static_cast<long>(2 * w), boosts.end());
+                                 double r = 0.0;
+                                 for (std::size_t i = m - 2 * w; i < m; ++i)
+                                     r += retards[i];
+@@ -887,8 +895,10 @@ namespace tee
+ 
+         // The speeds of a curve: the options' range, else the program's own idle and redline.
+         bool speedsOf(const std::shared_ptr<Sim>& sim, const Build& build, const PredictOptions& options,
+-                      std::vector<double>& speeds, std::string& error)
++                      std::vector<double>& speeds, std::string& error, bool* top = nullptr)
+         {
++            if (top != nullptr)
++                *top = false;
+             if (!options.speeds.empty())
+             {
+                 speeds = options.speeds;
+@@ -905,7 +915,22 @@ namespace tee
+                 if (from <= 0.0)
+                     from = std::max(1000.0 * kFourPi / 120.0, idle);   // 1000 rpm
+                 if (to <= 0.0)
++                {
+                     to = redline > from ? redline - options.redlineMarginRpm * kFourPi / 120.0 : from * 6.0;
++                    // one more point between the grid's top and the redline (PredictOptions::topPointRpm), after the
++                    // grid: a peak inside the margin is then on the curve; makeCurve drops it if the limiter acted
++                    const double extra = redline - options.topPointRpm * kFourPi / 120.0;
++                    if (top != nullptr && options.topPointRpm > 0.0 && redline > from && extra > to + 1e-6)
++                    {
++                        const int n = std::max(options.points, 2);
++                        speeds.resize(static_cast<std::size_t>(n));
++                        for (int i = 0; i < n; ++i)
++                            speeds[static_cast<std::size_t>(i)] = from + (to - from) * i / (n - 1);
++                        speeds.push_back(extra);
++                        *top = true;
++                        return true;
++                    }
++                }
+             }
+             const int n = std::max(options.points, 2);
+             speeds.resize(static_cast<std::size_t>(n));
+@@ -929,16 +954,18 @@ namespace tee
+             curve.key = predictKey(build, options);
+ 
+             std::vector<double> speeds;
+-            if (!speedsOf(sim, build, options, speeds, error))
++            bool top = false;   // the last speed is the top point (speedsOf): measured last, kept only unlimited
++            if (!speedsOf(sim, build, options, speeds, error, &top))
+                 return false;
+             const int n = static_cast<int>(speeds.size());
+-            const int c = std::clamp(options.coarse, 2, n);
++            const int grid = top ? n - 1 : n;   // the grid's coarse speeds and order as without the top point
++            const int c = std::clamp(options.coarse, 2, grid);
+             // the coarse ones first, then the rest from the bottom
+             std::vector<int> order;
+             std::vector<bool> isCoarse(static_cast<std::size_t>(n), false);
+             for (int k = 0; k < c; ++k)
+             {
+-                const int i = static_cast<int>(std::lround(static_cast<double>(k) * (n - 1) / (c - 1)));
++                const int i = static_cast<int>(std::lround(static_cast<double>(k) * (grid - 1) / (c - 1)));
+                 if (!isCoarse[static_cast<std::size_t>(i)])
+                 {
+                     isCoarse[static_cast<std::size_t>(i)] = true;
+@@ -948,7 +975,7 @@ namespace tee
+             const int coarseCount = static_cast<int>(order.size());
+             for (int i = 0; i < n; ++i)
+                 if (!isCoarse[static_cast<std::size_t>(i)])
+-                    order.push_back(i);
++                    order.push_back(i);   // (the top point, the last speed, last of all: the grid's points as before)
+ 
+             std::mutex mutex;
+             std::vector<PredictPoint> done(static_cast<std::size_t>(n));
+@@ -964,8 +991,14 @@ namespace tee
+                 PredictCurve p;
+                 p.key = curve.key;
+                 for (int i = 0; i < n; ++i)
+-                    if (have[static_cast<std::size_t>(i)])
+-                        p.points.push_back(done[static_cast<std::size_t>(i)]);
++                {
++                    if (!have[static_cast<std::size_t>(i)])
++                        continue;
++                    const PredictPoint& q = done[static_cast<std::size_t>(i)];
++                    if (top && i == n - 1 && (q.limited || !q.valid))
++                        continue;   // the top point on the limiter, or faulted: no measure of the engine, left off
++                    p.points.push_back(q);
++                }
+                 p.refined = final;
+                 p.brake = program ? "program" : "host";
+                 p.innerRate = rateInside;
+@@ -1100,7 +1133,7 @@ namespace tee
+         std::uint64_t h = build.hash();
+         for (const double v : {static_cast<double>(o.coarse), static_cast<double>(o.points), o.from, o.to, o.pedal,
+                                o.tolerance, static_cast<double>(o.minCycles), static_cast<double>(o.maxCycles),
+-                               o.sampleRate, static_cast<double>(o.block), o.startSeconds, o.warm ? 1.0 : 0.0, o.warmupSeconds, o.settleExhaust ? 1.0 : 0.0, o.holdSeconds, o.brake == "host" ? 1.0 : o.brake == "program" ? 2.0 : 0.0, o.innerRate, static_cast<double>(o.fields.size()), o.minHoldSeconds, o.knockLimit, o.knockWindowSeconds, o.knockMostSeconds, o.boostHuntSeconds, static_cast<double>(o.shares), o.redlineMarginRpm})
++                               o.sampleRate, static_cast<double>(o.block), o.startSeconds, o.warm ? 1.0 : 0.0, o.warmupSeconds, o.settleExhaust ? 1.0 : 0.0, o.holdSeconds, o.brake == "host" ? 1.0 : o.brake == "program" ? 2.0 : 0.0, o.innerRate, static_cast<double>(o.fields.size()), o.minHoldSeconds, o.knockLimit, o.knockWindowSeconds, o.knockMostSeconds, o.boostHuntSeconds, static_cast<double>(o.shares), o.redlineMarginRpm, o.topPointRpm})
+             h = mix(h, v);
+         for (const double v : o.speeds)
+             h = mix(h, v);
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 1a3d34ec..a61287c0 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -383,6 +383,7 @@ namespace
+     CamBakeResult r;
+     REQUIRE(bakeIntakeCam(sim, build, options, r, error));
+     INFO(error);
++    REQUIRE(r.speeds.size() >= static_cast<std::size_t>(speeds));   // (the rows between rows may add; never a top point)
+     CHECK(overs.load() == 0);
+     CHECK(plans.load() >= 3);   // the grid, the half steps, the acceptance at least
+     CHECK(planned.load() == done.load());   // said at the end: nothing more
+@@ -437,6 +438,24 @@ TEST_CASE("the intake cam baked by a sweep of the fast dyno: the best advance by
+     if (!haveSim())
+         SKIP("sim/engine.fm is not there yet");
+     camSweep(50.0, 2);
++
++    // the knock bake's grid is its own speeds on the V12, whose ribbon keeps a top point at the redline less 100 rpm
++    // (PredictOptions::topPointRpm, which the bakes set to 0): two speeds, two rows
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/v12-65.json",
++                           BuildPart::Whole, warnings, error));
++    unbaked(build);
++    KnockBakeOptions k;
++    k.speeds = 2;
++    k.pedals = {1.0};
++    k.corrections = 0;
++    KnockBakeResult kr;
++    REQUIRE(bakeKnockLimit(sim, build, k, kr, error));
++    CHECK(kr.speeds.size() == 2);
+ }
+ 
+ // (the full form: three cells and three speeds, a middle speed and a middle cell the fast form leaves out)
+@@ -566,6 +585,62 @@ namespace
+     }
+ } // namespace
+ 
++// A hunting point's size beside its mean (P's fit runs, 10 Dec: "a mean over windows" with no size): the turbo four at
++// 1000 rpm hunts (its boost a limit cycle there); its counted cycles' least and most torque span its mean, and its boost
++// swings. One point, explicit (no top point).
++TEST_CASE("a boost-hunting point carries its size: the cycles' least and most torque about its mean, and the boost's "
++          "swing",
++          "[engine][sim][predict]")
++{
++    if (!haveSim())
++        SKIP("no simulator");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/turbo-four-20-gdi.json",
++                           BuildPart::Whole, warnings, error));
++    PredictOptions options;
++    options.speeds = {1000.0 * 3.14159265358979 / 30.0};
++    PredictCurve curve;
++    REQUIRE(predictCurve(sim, build, options, curve, error));
++    REQUIRE(curve.points.size() == 1);
++    const PredictPoint& p = curve.points[0];
++    CAPTURE(p.torque, p.torqueMin, p.torqueMax, p.boostSpread);
++    REQUIRE(p.boostHunting);   // tee-dyno --predict, 10 Dec: 1000 rpm hunting, 163.7 to 167.7 N m, 0.2 kPa
++    CHECK(p.torqueMin <= p.torque);
++    CHECK(p.torqueMax >= p.torque);
++    CHECK(p.torqueMax > p.torqueMin);
++    // the cycles about the mean, not 0 (unset) nor another point's: within a quarter of it each way
++    CHECK(p.torqueMin > 0.75 * p.torque);
++    CHECK(p.torqueMax < 1.25 * p.torque);
++    CHECK(p.boostSpread > 0.0);
++
++    // the grid's points as without the top point, to the bit, on an engine whose points carry their history (three
++    // shares over four points: a point's share runs the one before it): the top point measured last of all, the coarse
++    // speeds the grid's own
++    Build four(sim->fields());
++    REQUIRE(four.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                          BuildPart::Whole, warnings, error));
++    PredictOptions g;
++    g.points = 4;
++    g.coarse = 2;
++    g.topPointRpm = 0.0;
++    PredictCurve grid, topped;
++    REQUIRE(predictCurve(sim, four, g, grid, error));
++    g.topPointRpm = 100.0;
++    REQUIRE(predictCurve(sim, four, g, topped, error));
++    REQUIRE(grid.points.size() == 4);
++    REQUIRE(topped.points.size() >= 4);
++    for (std::size_t i = 0; i < 4; ++i)
++    {
++        CAPTURE(i);
++        CHECK(topped.points[i].torque == grid.points[i].torque);
++        CHECK(topped.points[i].cycles == grid.points[i].cycles);
++    }
++}
++
+ TEST_CASE("a default predicted curve ends clear of the rev limiter: no point limited, the top point's torque positive",
+           "[engine][sim][predict]")
+ {
+@@ -585,7 +660,10 @@ TEST_CASE("a default predicted curve ends clear of the rev limiter: no point lim
+         options.points = options.coarse = 2;
+         PredictCurve curve;
+         REQUIRE(predictCurve(sim, build, options, curve, error));
+-        REQUIRE(curve.points.size() == 2);
++        // the grid's two, and the top point at the redline less 100 rpm where the limiter did not act there (left off
++        // where it did: no limited point either way)
++        REQUIRE(curve.points.size() >= 2);
++        REQUIRE(curve.points.size() <= 3);
+         for (const PredictPoint& p : curve.points)
+         {
+             CAPTURE(archetype, p.speed * 30.0 / 3.14159265358979, p.torque);
+@@ -2398,6 +2476,9 @@ TEST_CASE("the bake's writes are no undo step: undo takes back the owner's edit
+     REQUIRE(applyWhenBaked(120.0));
+     CHECK(knockLimitCurrent(build, *sim));
+     CHECK(build.undoStep() == opened);   // the apply: no step either
++    // the table's speeds the bake's own two (its grid has no top point: PredictOptions::topPointRpm 0 in the bake);
++    // Map16's values: x[16], y[16], z[16][16], nx, ny
++    CHECK(build.values(build.fieldOf("ecu.maps.knockLimit"))[16 + 16 + 256] == 2.0);
+     CHECK_FALSE(build.canRedo());
+ 
+     // the owner's edit, baked and applied: undo takes back the edit, not the table
+diff --git a/tests/host/PredictTest.cpp b/tests/host/PredictTest.cpp
+index 08abad1b..287a94cd 100644
+--- a/tests/host/PredictTest.cpp
++++ b/tests/host/PredictTest.cpp
+@@ -186,11 +186,34 @@ TEST_CASE("a point on which the limiter acted is marked limited; the top speed i
+     options.points = 4;
+     options.coarse = 4;
+     options.redlineMarginRpm = 300.0;
++    options.topPointRpm = 0.0;   // the grid alone: its top the margin under the redline
+     REQUIRE(predictCurve(sim, build, options, curve, error));
+     REQUIRE(curve.points.size() == 4);
+     CHECK(std::fabs(curve.points.back().speed - (700.0 - 300.0 * 3.14159265358979 / 30.0)) < 1e-3);
+     for (const PredictPoint& p : curve.points)
+         CHECK_FALSE(p.limited);
++
++    // one more point at the redline less topPointRpm, after the grid (a peak inside the margin is then on the curve):
++    // the grid's points the same to the bit, the top point last, clear of the limiter
++    const PredictCurve grid = curve;
++    options.topPointRpm = 100.0;
++    REQUIRE(predictCurve(sim, build, options, curve, error));
++    REQUIRE(curve.points.size() == 5);
++    for (std::size_t i = 0; i < 4; ++i)
++    {
++        CAPTURE(i);
++        CHECK(curve.points[i].speed == grid.points[i].speed);
++        CHECK(curve.points[i].torque == grid.points[i].torque);
++        CHECK(curve.points[i].cycles == grid.points[i].cycles);
++    }
++    CHECK(std::fabs(curve.points.back().speed - (700.0 - 100.0 * 3.14159265358979 / 30.0)) < 1e-3);
++    CHECK_FALSE(curve.points.back().limited);
++    CHECK(curve.key != grid.key);   // another curve in the cache
++
++    // explicit speeds (a bake's): no top point
++    options.speeds = {500.0, 650.0};
++    REQUIRE(predictCurve(sim, build, options, curve, error));
++    CHECK(curve.points.size() == 2);
+ }
+ 
+ TEST_CASE("the real V8's predicted curve: braked by the host, coarse within seconds, and a V8's numbers",
+diff --git a/tools/tee-dyno/main.cpp b/tools/tee-dyno/main.cpp
+index 46a8667d..2a554964 100644
+--- a/tools/tee-dyno/main.cpp
++++ b/tools/tee-dyno/main.cpp
+@@ -111,7 +111,8 @@ namespace
+             else if (p.knockRetard > 0.0)
+                 std::printf("  knock %.1f deg", p.knockRetard);
+             if (p.boostHunting)
+-                std::printf("  boost hunting (a mean over windows)");
++                std::printf("  boost hunting (a mean over windows: torque %.1f to %.1f N m, boost swing %.1f kPa)",
++                            p.torqueMin, p.torqueMax, p.boostSpread / 1000.0);
+             if (p.limited)
+                 std::printf("  LIMITER (the cut's torque, no measure)");
+             for (std::size_t k = 0; k < p.fields.size() && k < options.fields.size(); ++k)
+@@ -275,6 +276,8 @@ int main(int argc, char** argv)
+             ok = number(predictOptions.knockMostSeconds);
+         else if (args.is("--redline-margin"))
+             ok = number(predictOptions.redlineMarginRpm);
++        else if (args.is("--top-point"))
++            ok = number(predictOptions.topPointRpm);   // rpm under the redline; 0: none
+         else if (args.is("--warmup-seconds"))
+             ok = number(predictOptions.warmupSeconds);
+         else if (args.is("--tolerance"))
+-- 
+2.43.0
+
+
+From 721b3f6a1158bb9214a67ce93a7fc326c1cb523a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:21:58 +0000
+Subject: [PATCH 2/2] tests/host: two counts of the default curve restated on
+ their property (the grid's own; 16 or 17 with the top point)
+
+The tier on 87a43fb0 failed two cases that counted the default curve's points: PredictTest.cpp:61 (the stand-in's
+torque law, 12 points: 13) and :241 (the V8's service curve, 16: 17). The first is the grid's law: topPointRpm 0
+there (the top point has its own case). The second is the ribbon's curve: 16, or 17 with its top point, the last
+never limited.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ tests/host/PredictTest.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/tests/host/PredictTest.cpp b/tests/host/PredictTest.cpp
+index 287a94cd..308fa7d5 100644
+--- a/tests/host/PredictTest.cpp
++++ b/tests/host/PredictTest.cpp
+@@ -50,6 +50,7 @@ TEST_CASE("predicted points are the stand-in's torque law, between its idle and
+     PredictOptions options;
+     options.threads = 2;
+     options.points = 12;
++    options.topPointRpm = 0.0;      // the grid's twelve alone (the top point: its own case below)
+     options.minHoldSeconds = 0.0;   // the settling rule alone (the stand-in has nothing slow)
+     options.sampleRate = 48000.0;
+     PredictCurve curve;
+@@ -238,7 +239,9 @@ TEST_CASE("the real V8's predicted curve: braked by the host, coarse within seco
+     REQUIRE(!taken.empty());
+     const PredictCurve& curve = taken.back();
+     REQUIRE(curve.refined);
+-    CHECK(curve.points.size() == 16);
++    // the ribbon's sixteen, and its top point at the redline less 100 rpm where the limiter did not act there
++    CHECK((curve.points.size() == 16 || curve.points.size() == 17));
++    CHECK_FALSE(curve.points.back().limited);
+     CHECK(curve.brake == "host");   // the reference's crank: the host holds it
+     double peakTorque = 0.0, peakPower = 0.0;
+     for (const PredictPoint& p : curve.points)
+-- 
+2.43.0
+
