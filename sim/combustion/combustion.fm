@@ -47,6 +47,15 @@ const float kHalfBurn = 8.0f;
 // 600 rpm (cranking) the angle holds at 600's.
 const float kBurnSpeedExp = 0.333f;
 const float kBurnSpeedRef = 3000.0f;
+// X-085 (card D2): a diesel's light/no-light gate reads the charge's temperature at the top at the delay it would have at
+// the end pressure this build reaches at 1 atm: tEq = tTop / (1 - kGateKappa x (1.19 / 4650) x tTop x ln r), r the
+// outside's pressure over 1 atm's (Wolfer's delay's own exponents, 0.44 p^-1.19 exp(4650 / T)). Wolfer whole (kappa 1)
+// moves a large diesel's 70 kPa start some 30 K of outside air colder; the band of 680 to 740 K lumps the walls' and
+// the crank's losses with the delay, which a bomb's correlation does not hold. kGateKappa is a share of it, judgement,
+// aimed at a real engine's margin from ONE source: Qi and Li, E3S Web of Conferences 441, 02001 (2023), a review: 4000 m at
+// -25 C as hard to start as -40 C at sea level, some 11 K at 3000 m by a straight line; 0.4 puts the large diesel's 70
+// kPa edge some 15 K colder. A second figure was looked for and not read (docs/handoffs/d2-x085-gate.md)
+const float kGateKappa = 0.4f;
 
 module Combustion
 {
@@ -275,7 +284,19 @@ module Combustion
         const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
         const float dTop = 0.44f * expf(-1.19f * logf(fmaxf(pTop, 1.0f))) * expf(4650.0f / fmaxf(tTop, 400.0f)) * 0.006f * fmaxf(rpm, 100.0f);
         const float late = delayRaw > soi ? (delayRaw - soi) * dTop / fmaxf(delayRaw, 0.001f) : 0.0f;
-        const float pIgn = fminf(fmaxf((tTop - 680.0f) / 60.0f, 0.0f), 1.0f) * fminf(fmaxf((20.0f - late) / 10.0f, 0.0f), 1.0f);
+        // (X-085: the gate reads the top's temperature at the delay it would have at the end pressure this build reaches
+        // at 1 atm (kGateKappa). Exactly tTop at 1 atm: lnAir 0, the denominator 1. r is the outside's, which overstates
+        // the deficit of a turbo holding its boost at altitude; harmless while cranking (no boost there) and while warm
+        // and running, where the top is far above the band. Read r from the outside, not the plenum: the plenum at intake
+        // closing differs from the same build's at 1 atm for reasons other than the air. The end pressure now enters the
+        // gate twice, here and through lateness (Wolfer's p^-1.19, past 10 degrees, seldom reached while cranking): one
+        // reason kappa sits under 1; add it nowhere else)
+        const float lnAir = logf(outside() / 101325.0f);   // (ln r, a charge's; 0 at the default, exactly)
+        const float tEq = tTop / (1.0f - kGateKappa * (1.19f / 4650.0f) * tTop * lnAir);
+        const float gateT = fminf(fmaxf((tEq - 680.0f) / 60.0f, 0.0f), 1.0f);
+        const float pIgn = gateT * fminf(fmaxf((20.0f - late) / 10.0f, 0.0f), 1.0f);
+        diesel.gateT = gateT;
+        diesel.tTopLast = tTop;
         if (pIgn < 1.0f && 0.5f + 0.5f * nz->rnd() >= pIgn)
             q = 0.0f;
         // (past some 18, a higher compression's tighter chamber gives its walls more of the burn: 1.5 % a point)

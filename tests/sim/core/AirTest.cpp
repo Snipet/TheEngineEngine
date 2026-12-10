@@ -6,6 +6,7 @@
 #include "Engine.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <initializer_list>
@@ -262,4 +263,63 @@ TEST_CASE("item 15: a stopped engine holds the stated air at rest, written while
         CHECK(r.value == kThin);
     }
     // (the manifold's gauge, showMap, is worked out only while the engine runs: at rest it is not read here)
+}
+
+// X-085 (card D2): a diesel's light/no-light gate reads the end pressure with the end temperature (Combustion::
+// chargeDiesel's tEq; docs/handoffs/d2-x085-gate.md). The large diesel stated at 258 K, cranked at 101325 and at 70 kPa:
+// its top's temperature is all but the same (721 against 718 K), and the gate's share of charges that light must be
+// well below at 70 kPa. Without X-085 it reads the temperature alone (0.69 against 0.64) and this case fails. No start
+// is needed: the gate is read while it cranks
+TEST_CASE("X-085: a diesel's gate at a stated 70 kPa lights fewer charges than at 101325 for the same top", "[core][engine][air]")
+{
+    using tee::EnginePlayer;
+    double gate[2] = {0.0, 0.0}, top[2] = {0.0, 0.0};
+    int k = 0;
+    for (double pa : {101325.0, kThin})
+    {
+        Bench b("large-diesel");
+        b.write("spec.env.pressure", pa);
+        b.write("spec.env.temperature", 258.0);
+        b.ctl().ignition = EnginePlayer::kIgnitionStart;
+        double t = 0.0, sumG = 0.0, sumT = 0.0, state = 1.0;
+        int n = 0;
+        b.play(0.5, [&] {
+            t += 512.0 / 48000.0;
+            state = std::max(state, b.field("ecu.state"));
+            if (t >= 0.1)
+            {
+                sumG += b.field("comb.diesel.gateT");
+                sumT += b.field("comb.diesel.tTopLast");
+                ++n;
+            }
+        });
+        INFO("at " << pa << " Pa");
+        REQUIRE(state == 1.0);   // (cranking throughout)
+        gate[k] = sumG / std::max(n, 1);
+        top[k++] = sumT / std::max(n, 1);
+    }
+    std::printf("X-085: large-diesel at 258 K cranking: top %.1f K, gate %.3f at 101325 Pa; top %.1f K, gate %.3f at %.0f Pa\n",
+                top[0], gate[0], top[1], gate[1], kThin);
+    CHECK(std::abs(top[1] - top[0]) < 8.0);   // (the same top, near enough)
+    REQUIRE(gate[0] > 0.3);
+    CHECK(gate[1] < 0.75 * gate[0]);
+}
+
+// X-085 with item 15 (c): what is safe to assert at 70 kPa: the large diesel stated at 273 K starts within 15 s (below it
+// the start is the noise's, at either pressure; nothing is asserted there)
+TEST_CASE("X-085: the large diesel at a stated 70 kPa and 273 K starts", "[core][engine][air]")
+{
+    using tee::EnginePlayer;
+    Bench b("large-diesel");
+    b.write("spec.env.pressure", kThin);
+    b.write("spec.env.temperature", 273.0);
+    b.ctl().ignition = EnginePlayer::kIgnitionStart;
+    double t = 0.0, at = -1.0;
+    b.play(15.0, [&] {
+        t += 512.0 / 48000.0;
+        if (at < 0.0 && b.field("ecu.state") == 2.0)
+            at = t;
+    });
+    std::printf("X-085: large-diesel at 273 K, %.0f Pa: running after %.3f s (-1: not in 15 s)\n", kThin, at);
+    CHECK(at > 0.0);
 }
