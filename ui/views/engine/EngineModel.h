@@ -205,6 +205,27 @@ namespace tee::ui::engine
         bool known() const noexcept { return std::isfinite(total) && total > 0.0; }
     };
     EngineSize sizeOf(const FieldDoc& doc);
+
+    // The redline the engine runs to, as the model works it (sim/ecu/ecu.fm redlineFor; sim/engine.fm boreStroke's base):
+    // one rule for ENGINE, TUNE and CAR (docs/handoffs/u2-rev-limits.md). Under ECU model Maps with a limiter speed set,
+    // the limiter IS the redline (at least the idle + 200 rpm); otherwise the base and the trim (at least the idle + 1500),
+    // the base being your own engine's Redline (or its pistons' 25 m/s, a diesel's 13.5) or the listed layout's (a
+    // diesel's held by its stroke). The floor stands on the idle, which a cold engine raises (core/heat.fm coldIdle): give
+    // the coolant's temperature (K) for that; none (NaN): warm, as the engine runs once it has warmed.
+    enum class RevSource { none, limiter, ownRedline, ownPistonSpeed, layout, diesel };
+    struct RevLimit
+    {
+        RevSource source = RevSource::none;
+        double rpm = kNaN;          // what the engine runs to
+        double base = kNaN;         // rpm: the limiter's speed (limiter), or the base the trim is added to
+        double trim = 0.0;          // rpm: engine.redlineTrim, added under every source but the limiter
+        bool floored = false;       // the idle floor lifted it (then it moves with the idle: higher while cold)
+        std::string layout;         // the listed layout the base (or a custom engine) comes from
+        bool known() const noexcept { return std::isfinite(rpm) && rpm > 0.0; }
+    };
+    // Not a whole engine's document (no engine.custom: a view's stand-in): no figure (rpm NaN); each view then reads as it
+    // did before (CAR: the document's limiter field, else the running redline). No layout dial: no figure either.
+    RevLimit revLimitOf(const FieldDoc& doc, double coolantK = kNaN);
     // The size in words for a person: "1.98 L . 1984 cc", with cubic inches when `ci` ("5.73 L . 5733 cc . 350 ci").
     std::string litresText(double m3, bool ci);
     inline constexpr double kSweptMin = 3.0e-5, kSweptMax = 5.0e-3;   // engine.fm: each cylinder 30 cc..5 L

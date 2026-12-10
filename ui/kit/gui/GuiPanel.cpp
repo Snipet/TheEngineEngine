@@ -734,7 +734,16 @@ namespace tee::ui
         const std::vector<int>& keyboards = view_.keyboards();
         for (std::size_t i = 0; i < items_.size(); ++i)
             if (items_[i]->shown() && std::find(keyboards.begin(), keyboards.end(), static_cast<int>(i)) == keyboards.end())
+            {
+                const std::size_t first = out.size();
                 items_[i]->accessibility(out);
+                // U5: a bound control's help (Options::help, the sentence its tooltip shows) is its item's help. No item
+                // of a GuiPanel gives a help of its own today (a .gui action's help= is the inspector's, kit/inspect/):
+                // the guard keeps one that would
+                const int slot = view_.slotOfItem(static_cast<int>(i));
+                if (out.size() > first && out[first].help.empty() && options_.help && slot >= 0 && slot < params_.count())
+                    out[first].help = options_.help(slot);
+            }
     }
 
     void GuiPanel::a11yAction(uint32_t id, funkgui::A11yAction a, double value)

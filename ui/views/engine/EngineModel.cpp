@@ -551,6 +551,98 @@ namespace tee::ui::engine
         return z;
     }
 
+    namespace
+    {
+        // core/layouts.fm ir[17], rl[17]: each listed layout's idle and redline
+        constexpr double kLayoutIdle[kPresetCount] = { 1300, 1200, 1200, 950, 900, 850, 800, 1300, 800,
+                                                       750,  700,  850,  700, 1000, 950, 900, 900 };
+        constexpr double kLayoutRedline[kPresetCount] = { 8500, 9500, 10000, 5800, 7000, 7000, 6800, 14000, 6800,
+                                                          6800, 7000, 8500,  6500, 9000, 8500, 8500, 9000 };
+        constexpr double kRadPerSecToRpm = 9.5492966;
+        double num(const FieldDoc& doc, const char* path)
+        {
+            const int i = doc.find(path);
+            return i < 0 ? kNaN : doc.get(i);
+        }
+        // the layout dial's listed layout, by its choice's name as dialLayoutOf finds it; -1: none
+        int dialPreset(const FieldDoc& doc)
+        {
+            const int f = findField(doc, kEngineFields[static_cast<int>(EF::layout)]);
+            if (f < 0)
+                return -1;
+            const FieldInfo& info = doc.info(f);
+            const int v = static_cast<int>(std::lround(doc.get(f)));
+            const int k = v >= 0 && v < static_cast<int>(info.choices.size()) ? presetByName(info.choices[static_cast<std::size_t>(v)])
+                          : info.choices.empty()                               ? v
+                                                                               : -1;
+            return k >= 0 && k < kPresetCount ? k : -1;
+        }
+    }
+
+    RevLimit revLimitOf(const FieldDoc& doc, double coolantK)
+    {
+        RevLimit r;
+        // the rule needs the custom switch (every real Spec has it); a document without it (a view's stand-in) cannot
+        // say which base the engine takes: unknown, and the views fall back to the engine's redline as it runs
+        if (doc.find("engine.custom") < 0)
+            return r;
+        const int k = dialPreset(doc);
+        const EngineSize z = sizeOf(doc);
+        const bool rotary = z.kind == SizeKind::rotary;
+        if (k < 0 || (!rotary && !(std::isfinite(z.stroke) && z.stroke > 0.0)))
+            return r;
+        r.layout = presetLayout(k).name;
+        const double fuel = num(doc, "fuel.kind");
+        const bool diesel = std::isfinite(fuel) && fuel >= 0.5;
+        const double stroke = rotary ? 0.01 : z.stroke;
+        // the listed layout's (engine.fm 783-784)
+        double red = diesel ? std::min(0.6 * kLayoutRedline[k], 405.0 / std::max(stroke, 0.01)) : kLayoutRedline[k];
+        double idle = diesel ? std::min(kLayoutIdle[k], 0.27 * red) : kLayoutIdle[k];
+        r.source = diesel ? RevSource::diesel : RevSource::layout;
+        // your own engine's (785-792): its Redline, else by its pistons' speed (a rotary keeps the layout's)
+        if (z.custom)
+        {
+            const double own = num(doc, "engine.redlineSpeed");
+            if (std::isfinite(own) && own > 0.0)
+            {
+                red = own * kRadPerSecToRpm;
+                r.source = RevSource::ownRedline;
+            }
+            else if (!rotary)
+            {
+                red = std::min((diesel ? 13.5 : 25.0) * 30.0 / std::max(stroke, 0.01), 20000.0);
+                r.source = RevSource::ownPistonSpeed;
+            }
+            idle = std::min(idle, 0.3 * red);
+        }
+        // the idle the floor stands on (engine.fm 439); a cold engine's fast idle (heat.fm coldIdle) when a coolant
+        // temperature is given
+        const double idleTrim = num(doc, "engine.idleTrim"), cam = num(doc, "valve.cam");
+        const double cold = std::isfinite(coolantK)
+                                ? (std::isfinite(fuel) && std::lround(fuel) != 0 ? 250.0 : 500.0) * std::clamp((328.0 - coolantK) / 75.0, 0.0, 1.0)
+                                : 0.0;
+        const double idleRpm = std::max(idle + (std::isfinite(idleTrim) ? idleTrim : 0.0)
+                                            + 350.0 * std::max((std::isfinite(cam) ? cam : 0.35) - 0.35, 0.0) / 0.65 + cold,
+                                        350.0);
+        // ecu.fm redlineFor: under model 1 a stated limiter's speed is the redline
+        const double model = num(doc, "ecu.model"), limiter = num(doc, "ecu.limiter.speed");
+        if (std::isfinite(model) && std::lround(model) == 1 && std::isfinite(limiter) && limiter > 0.0)
+        {
+            r.source = RevSource::limiter;
+            r.base = limiter * kRadPerSecToRpm;
+            r.trim = 0.0;
+            r.rpm = std::max(r.base, idleRpm + 200.0);
+            r.floored = r.base < idleRpm + 200.0;
+            return r;
+        }
+        const double trim = num(doc, "engine.redlineTrim");
+        r.base = red;
+        r.trim = std::isfinite(trim) ? trim : 0.0;
+        r.rpm = std::max(red + r.trim, idleRpm + 1500.0);
+        r.floored = red + r.trim < idleRpm + 1500.0;
+        return r;
+    }
+
     std::string litresText(double m3, bool ci)
     {
         if (!std::isfinite(m3))
