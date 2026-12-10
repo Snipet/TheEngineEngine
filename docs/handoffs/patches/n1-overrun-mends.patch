@@ -1,4 +1,4 @@
-From b80a17e3561564cfd52ba1bc1ce75f69c42187b2 Mon Sep 17 00:00:00 2001
+From bdd269ac14ce6c0c370cfbb3d1a505159cf48aaf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:45:07 +0000
 Subject: [PATCH 1/2] combustion: a fuelled overrun's retard reaches its charge
@@ -26,13 +26,13 @@ this mend too, 117 J over the three lifts, so the late sparks are what pin this 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/combustion/combustion.fm       |  13 +++-
+ sim/combustion/combustion.fm       |  14 +++-
  tests/sim/ecu/OverrunSparkTest.cpp | 104 +++++++++++++++++++++++++++++
- 2 files changed, 116 insertions(+), 1 deletion(-)
+ 2 files changed, 117 insertions(+), 1 deletion(-)
  create mode 100644 tests/sim/ecu/OverrunSparkTest.cpp
 
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
-index 12f35467..62f5d749 100644
+index 12f35467..cbc9ba47 100644
 --- a/sim/combustion/combustion.fm
 +++ b/sim/combustion/combustion.fm
 @@ -78,6 +78,7 @@ module Combustion
@@ -43,7 +43,15 @@ index 12f35467..62f5d749 100644
      EndGas gas[MAX_CYL];
      DieselFields diesel;
      int ticks;          // samples, for the end gas's tick every 4
-@@ -382,7 +383,16 @@ module Combustion
+@@ -94,6 +95,7 @@ module Combustion
+         lay = layIn;
+         pop = pops;
+         droop = 1.0f;
++        lateSparks = 0;     // (FMinus zeroes a program's state at its setup too; said where it is used)
+     }
+ 
+     // When the intake valve shuts: the fuel for this cycle (none when the ECU cuts it), from what of the charge can
+@@ -382,7 +384,16 @@ module Combustion
              {
                  const float flame = f1 ? 1.0f / sqrtf(one.mix.flameShare(fuel->grade, 1.0f / fmaxf(lambda, 0.3f))
                                                        * kFuelFlame[fuelRow(fuel->grade)]) : 1.0f;
@@ -61,7 +69,7 @@ index 12f35467..62f5d749 100644
                  // (card N2: the baked knock limit, when there is one: best torque less the table at this speed and
                  // load, the manifold over 1 atm as the formula's own axis)
                  if (!ecu->spec->maps.knockLimitAuto)
-@@ -399,6 +409,7 @@ module Combustion
+@@ -399,6 +410,7 @@ module Combustion
                    + 22.0f * (burnK - 1.0f) + timing - ecu->kRet;
          }
          adv = fminf(fmaxf(adv, e1 ? -40.0f : 6.0f), 40.0f);
@@ -183,7 +191,7 @@ index 00000000..99756cf0
 2.43.0
 
 
-From 45be953f8102d1f6b8af4df36a861f817b8cb4d5 Mon Sep 17 00:00:00 2001
+From 4aace7ff9b5fe566c90d9cf2996f3a4dbe1b1ce0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:49:00 +0000
 Subject: [PATCH 2/2] combustion: the fuel the dilution's toll leaves no longer
@@ -206,15 +214,21 @@ shipped build. A source for the unburned share of a dilute, late charge: none fo
 burning as a hydrocarbon source under heavy dilution and late spark, with no number here); the share is the model's
 own toll.
 
+The tallies start with the account: Combustion's setup zeroes them, in the same engine init where the Ecu's setup
+resets the account (FMinus also zeroes a program's state at its setup; the lines say so where the tallies live). The
+balance case runs twice, the second time on the test helper's reused player after its reset, and each balance closes
+on its own (both passes 30426 mg). The charge fixture (tests/sim/combustion/charge.fm) passes complete = 1, its old
+behaviour.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/combustion/charge1.fm          | 19 +++++++++--
- sim/combustion/combustion.fm       |  9 ++++-
- sim/ecu/overrun.fm                 |  4 +++
+ sim/combustion/charge1.fm          | 19 ++++++++--
+ sim/combustion/combustion.fm       | 16 +++++++-
+ sim/ecu/overrun.fm                 |  4 ++
  tests/sim/combustion/charge.fm     |  2 +-
- tests/sim/ecu/OverrunSparkTest.cpp | 54 ++++++++++++++++++++++++++++++
- 5 files changed, 83 insertions(+), 5 deletions(-)
+ tests/sim/ecu/OverrunSparkTest.cpp | 59 ++++++++++++++++++++++++++++++
+ 5 files changed, 94 insertions(+), 6 deletions(-)
 
 diff --git a/sim/combustion/charge1.fm b/sim/combustion/charge1.fm
 index b5976986..b89e1ae6 100644
@@ -263,7 +277,7 @@ index b5976986..b89e1ae6 100644
      }
  };
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
-index 62f5d749..6797ce69 100644
+index cbc9ba47..166f287e 100644
 --- a/sim/combustion/combustion.fm
 +++ b/sim/combustion/combustion.fm
 @@ -72,6 +72,9 @@ module Combustion
@@ -276,7 +290,21 @@ index 62f5d749..6797ce69 100644
      // fuel.model 1 and ecu.model 1 (card H)
      FuelSpec* fuel;
      EngineSpec* eng;    // the engine's Spec
-@@ -418,7 +421,11 @@ module Combustion
+@@ -95,7 +98,12 @@ module Combustion
+         lay = layIn;
+         pop = pops;
+         droop = 1.0f;
+-        lateSparks = 0;     // (FMinus zeroes a program's state at its setup too; said where it is used)
++        // (the balance's tallies start with the account's, whose reset the Ecu's setup makes in the same init; FMinus
++        // zeroes a program's state at its setup too, these say so where they are used)
++        fuelMixed = 0.0f;
++        fuelBurned = 0.0f;
++        fuelToll = 0.0f;
++        lateSparks = 0;
+     }
+ 
+     // When the intake valve shuts: the fuel for this cycle (none when the ECU cuts it), from what of the charge can
+@@ -419,7 +427,11 @@ module Combustion
          if (f1)
          {
              one.make(fuel->grade, firing, burnable, oxygen, lambda, fuel->direct, cy->t, share, factor, -adv,
@@ -339,10 +367,10 @@ index ad2c83ed..298d550c 100644
      }
  };
 diff --git a/tests/sim/ecu/OverrunSparkTest.cpp b/tests/sim/ecu/OverrunSparkTest.cpp
-index 99756cf0..db506e42 100644
+index 99756cf0..817ccec9 100644
 --- a/tests/sim/ecu/OverrunSparkTest.cpp
 +++ b/tests/sim/ecu/OverrunSparkTest.cpp
-@@ -102,3 +102,57 @@ TEST_CASE("a fuelled overrun's retard reaches its charges under the baked spark:
+@@ -102,3 +102,62 @@ TEST_CASE("a fuelled overrun's retard reaches its charges under the baked spark:
      INFO("fuelled overrun charges sparked after the top in the lift: " << late);
      CHECK(late >= 1.0);
  }
@@ -361,44 +389,49 @@ index 99756cf0..db506e42 100644
 +          "or held",
 +          "[ecu][integrated]")
 +{
-+    tee::test::h::Sim s("v8");
-+    s.set("ecu.model", 1);
-+    s.set("fuel.model", 1);
-+    s.set("engine.wallHeat", 1);
-+    s.set("exhaust.model", 1);
-+    s.set("exhaust.bang", 1);
-+    s.set("env.temperature", 300.0);
-+    s.set("ecu.overrun.fuel", 0.5);
-+    s.set("ecu.overrun.retard", 35.0);
-+    s.ctl().mode = tee::EnginePlayer::kModeDrive;
-+    s.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
-+    s.run(1.0);
-+    s.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
-+    s.run(1.0);
-+    for (int k = 0; k < 3; ++k)
++    // twice, the second on the same player after its reset (the test helper reuses one): each balance alone, so the
++    // tallies start with the account's (zeroed in Combustion's setup and the account's reset, both in the engine's init)
++    for (int pass = 0; pass < 2; ++pass)
 +    {
-+        s.ctl().throttle = 1.0;
-+        s.run(0.5);
-+        s.ctl().throttle = 0.0;
-+        s.run(1.8);
++        tee::test::h::Sim s("v8");
++        s.set("ecu.model", 1);
++        s.set("fuel.model", 1);
++        s.set("engine.wallHeat", 1);
++        s.set("exhaust.model", 1);
++        s.set("exhaust.bang", 1);
++        s.set("env.temperature", 300.0);
++        s.set("ecu.overrun.fuel", 0.5);
++        s.set("ecu.overrun.retard", 35.0);
++        s.ctl().mode = tee::EnginePlayer::kModeDrive;
++        s.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
++        s.run(1.0);
++        s.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
++        s.run(1.0);
++        for (int k = 0; k < 3; ++k)
++        {
++            s.ctl().throttle = 1.0;
++            s.run(0.5);
++            s.ctl().throttle = 0.0;
++            s.run(1.8);
++        }
++        double held = 0.0;
++        for (int c = 0; c < 16; ++c)
++            held += s.read("ecu.one.account.hFuelP[" + std::to_string(c) + "]") +
++                    s.read("ecu.one.account.hFuelU[" + std::to_string(c) + "]");
++        for (int b = 0; b < 2; ++b)
++        {
++            held += s.read("ecu.one.account.fuel[" + std::to_string(b) + "]");
++            for (int i = 0; i < 4; ++i)
++                held += s.read("ecu.one.account.sFuel[" + std::to_string(b) + "][" + std::to_string(i) + "]");
++        }
++        const double mixed = s.read("comb.fuelMixed"), burned = s.read("comb.fuelBurned"), toll = s.read("comb.fuelToll");
++        const double pipe = s.read("ecu.one.account.total"), flushed = s.read("ecu.one.account.flushed");
++        INFO("pass " << pass << ": mixed " << mixed * 1e6 << " mg: burned " << burned * 1e6 << ", toll out " << toll * 1e6 << ", to the pipe "
++                      << pipe * 1e6 << ", flushed " << flushed * 1e6 << ", held " << held * 1e6);
++        REQUIRE(mixed > 0.0);
++        CHECK(pipe > 0.0);
++        CHECK(burned + toll + pipe + flushed + held == Catch::Approx(mixed).epsilon(0.001));
 +    }
-+    double held = 0.0;
-+    for (int c = 0; c < 16; ++c)
-+        held += s.read("ecu.one.account.hFuelP[" + std::to_string(c) + "]") +
-+                s.read("ecu.one.account.hFuelU[" + std::to_string(c) + "]");
-+    for (int b = 0; b < 2; ++b)
-+    {
-+        held += s.read("ecu.one.account.fuel[" + std::to_string(b) + "]");
-+        for (int i = 0; i < 4; ++i)
-+            held += s.read("ecu.one.account.sFuel[" + std::to_string(b) + "][" + std::to_string(i) + "]");
-+    }
-+    const double mixed = s.read("comb.fuelMixed"), burned = s.read("comb.fuelBurned"), toll = s.read("comb.fuelToll");
-+    const double pipe = s.read("ecu.one.account.total"), flushed = s.read("ecu.one.account.flushed");
-+    INFO("mixed " << mixed * 1e6 << " mg: burned " << burned * 1e6 << ", toll out " << toll * 1e6 << ", to the pipe "
-+                  << pipe * 1e6 << ", flushed " << flushed * 1e6 << ", held " << held * 1e6);
-+    REQUIRE(mixed > 0.0);
-+    CHECK(pipe > 0.0);
-+    CHECK(burned + toll + pipe + flushed + held == Catch::Approx(mixed).epsilon(0.001));
 +}
 -- 
 2.43.0
