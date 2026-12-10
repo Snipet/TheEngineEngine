@@ -1,4 +1,4 @@
-From 0f413fd66027f4c5d8f85b07e13ff54c728f3bbd Mon Sep 17 00:00:00 2001
+From 0847083cc1a1a10a25ed1a92bc6c25405fb282f0 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:14:47 +0000
 Subject: [PATCH] engine: a pressure written while stopped reaches the parts
