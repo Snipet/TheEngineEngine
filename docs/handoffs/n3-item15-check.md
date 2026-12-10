@@ -164,7 +164,12 @@ Read in the patched tree (779c2716), and from section 2. No fix.
   tenth of the swept volume at sea level's density; at altitude it should hold about 0.69 of that mass.
 - **The economy four at 3500 rpm** (VE -4.8 % at 70 kPa, the other sign from its 5500's +2.0 %): consistent with the
   ducts' one-atmosphere impedance (on stage 2's list), whose overstrong waves help where the engine is tuned and hurt
-  where it is not. Listed here only because the sign was not predicted (N1 and I both said "only up").
+  where it is not. Listed here only because the sign was not predicted (N1 and I both said "only up"). **Tested** (23:10 by `date -u`): a scratch
+  copy of the patched sim with duct.fm:347-348 at 70 kPa (`1.4f * 70000.0f`, `1.35f * 70000.0f`: a test of stage 2's
+  first lines, not a fix), the four at 70000 Pa: trapped air over sea level's 0.695 to 0.686 at 2000, **0.658 to 0.678**
+  at 3500, **0.704 to 0.680** at 5500 (the air 0.691). Both signs mostly go: stage 2's ducts are the cause, as N1 said for
+  5500. A remainder of -1 to -2 % is left at every speed (the ducts' other stage-2 lines, :321, :596, :687, slots.fm:1225,
+  were not changed in the test; or the box, above).
 - **The default V8 at 2000 rpm** (VE -1.7 % at 70 kPa; no waves in its reference parts): unexplained. One candidate
   read, not measured: the intake's charge heating (intake.fm:184 to 187), whose NTU goes as (mass / mRef)^-0.2 with mRef
   a fixed flow; at 0.69 of the mass the heating rises some 8 %, which is the physical form (a heat transfer coefficient
