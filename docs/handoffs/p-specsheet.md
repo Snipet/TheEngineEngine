@@ -9,7 +9,16 @@
    30 as its candidates (never itself). Every one of the 1138 placed values equals the value the generator wrote. No
    key is unplaced and no value clamped.
 3. **Done: the four-part answer** (placed, unplaced, estimated, start), plus `clamped` (a clamp is reported, never
-   passed on silently) and `massTaken` (the kerb mass by its own key, `mass_kerb_kg` / `_lb`, + 75 kg).
+   passed on silently) and `massTaken` (the kerb mass by its own key, `mass_kerb_kg` / `_lb`, + 75 kg). **Card A's
+   seam, as the lead ruled it (22:36):**
+   - (a) `apply(sheet, candidates, cancel)` returns `proposed` (path to its values, in the stored unit; a choice's name
+     beside its index) and changes no Build it is given. It works on a scratch copy of its own, and the test checks
+     a candidate's hash before and after.
+   - (b) every entry carries the sheet's key and a one-line reason, with no newline (checked).
+   - (c) the start is named by the candidate's name.
+   - (d) a cancel flag is read between the rule families. A raised flag proposes nothing (tested). Cost: 2.6 ms for
+     the Fit's sheet against 31 candidates.
+   - (e) `fit_to_targets` is not in the library. Its evaluation will be passed in.
 4. **Not done: the generator's deeper rules.** These are the cam card's second duration (`card()`, the train's
    flank), the geometry presets (`geometry()`: banks, pins, firing order), the runner and header classes, the springs,
    the turbo's intercooler and charge volume, a diesel's governor and fuel curve, and the boost taper. A sheet stating
@@ -24,18 +33,19 @@
 |---|---|
 | `specsheet.a tyre's size gives its loaded rolling radius` | 175/65R15 is 0.2951 m; 225/40ZR18 is 0.3090; a non-size is refused |
 | `specsheet.a layout's word gives the program's name and its cylinders` | I4, flat six, V10, W16 (unknown) |
-| `specsheet.sim` (one compile, 6 cases) | the 31 archetypes' acceptance; the Fit's answer; the kerb mass; a clamp; the starting build's choice (a petrol turbo four of the diesel's bore and stroke starts on `turbo-four-20-gdi`); a key with no unit answered unplaced |
+| `specsheet.sim` (one compile, 7 cases) | the 31 archetypes' acceptance (the candidates unchanged); the Fit's answer and its cost; the kerb mass; a clamp; the starting build's choice (a petrol turbo four of the diesel's bore and stroke starts on `turbo-four-20-gdi`); a key with no unit answered unplaced; the cancel flag |
 
-All three pass: 1954 assertions in 8 test cases, `specsheet.sim` in 7.4 s. Lint ok. The whole default tier was not
+All three pass: 3450 assertions in 9 test cases (the proposals applied to a copy of the start, as the tool will),
+`specsheet.sim` in 7.4 s. Lint ok. The whole default tier was not
 run, because this is a patch and does not land.
 
 ## One break per rule family, and the line that fails
 
 | Break (in `specsheet/src/SpecSheet.cpp`) | Fails |
 |---|---|
-| a unit conversion: the rod's mm / 100, not / 1000 | `SpecSheetTest.cpp:133` (`a.clamped.empty()`, 29 archetypes: 1.4 m clamped to 0.6) and `:138` (the generator's value, 29 archetypes); `:166`, `:194` (the Fit's clamp checks) |
-| the starting build's choice: the fuel weighed 0 | `:213` (the petrol four starts on the diesel) |
-| the tyre's radius: the 0.97 dropped | `:99`, `:101`, `:172` |
+| a unit conversion: the rod's mm / 100, not / 1000 | `SpecSheetTest.cpp:151` (`a.clamped.empty()`, 29 archetypes: 1.4 m clamped to 0.6) and `:156` (the generator's value, 29 archetypes); `:194`, `:223` (the Fit's clamp checks) |
+| the starting build's choice: the fuel weighed 0 | `:242` (the petrol four starts on the diesel) |
+| the tyre's radius: the 0.97 dropped | `:113`, `:115`, `:200` |
 
 ## The Fit's sheet (the report's), answered
 
