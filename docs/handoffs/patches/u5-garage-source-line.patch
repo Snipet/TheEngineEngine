@@ -1,0 +1,20 @@
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index a2141359..3af7c05e 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -819,9 +819,13 @@ namespace tee::ui
+         }
+         // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power;
+         // over it, what the curve is ("predicted, to 6,500 rpm": the owner's 5.1, every figure says its source).
+-        const Rect sl{ x, r.bottom() - 34.0f, w, 24.0f };
++        // The source line's box (kUnit: 10 px on a 1.4 line, 14 px) ends 3 px over the curve's box, which the curve
++        // never leaves (its points are clamped into it; the stroke's half width and the edge's softening are under
++        // 2 px): no curve reaches the words, at any density (the card's height is the same on every stage).
++        const float srcY = r.bottom() - 47.0f;
++        const Rect sl{ x, srcY + 14.0f + 3.0f, w, r.bottom() - 10.0f - (srcY + 17.0f) };
+         if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
+-            c.text(fit(c, source, look::kUnit, w).c_str(), x, sl.y - 13.0f, look::kUnit, p.dim);
++            c.text(fit(c, source, look::kUnit, w).c_str(), x, srcY, look::kUnit, p.dim);
+         double most = 1.0;
+         for (const BuildSummary& o : lib_->builds())
+             most = std::max(most, std::isfinite(peakPower(o)) ? peakPower(o) : 0.0);

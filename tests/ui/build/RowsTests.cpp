@@ -189,7 +189,12 @@ namespace
         CHECK(col.typing());
         rig.host->keys("9,9,9,9,9,9,return");
         rig.host->tick(2);
-        CHECK_MSG(col.refusal().find("Out of range: ") == 0, col.refusal());
+        // Read from the page shown now, never `col`: a tick may remake the inspector (AppFrame::makeInspector frees the
+        // old pages; a value kept on ENGINE moves its sidebar's key), and X-082 and X-083 were tests that kept one.
+        const tee::ui::RowsPage* after = f.inspectorRows();
+        CHECK(after != nullptr);
+        const std::string refused = after != nullptr ? after->rows().refusal() : std::string();
+        CHECK_MSG(refused.find("Out of range: ") == 0, refused);
         CHECK(rig.doc->get(field) == was);
         rig.host->keys("escape");
         // A table's OPEN, through the filter: the frame shows its page.
@@ -310,7 +315,11 @@ namespace
         rig.host->move(10.0f, 690.0f);                   // the pointer away: no hover, the focus alone
         rig.host->tick(30);
         picture(rig, "rows.focus");
-        // The focused row also changed (its dot): the mark must not fight it.
+        // The focused row also changed (its dot): the mark must not fight it. The page again: the ticks may have remade it.
+        rows = rig.frame->inspectorRows();
+        CHECK(rows != nullptr);
+        if (rows == nullptr)
+            return 1;
         rows->edit(tee::ui::EditCommand::valueUpCoarse, false);
         rig.host->tick(60);
         picture(rig, "rows.focus.changed");
@@ -326,6 +335,11 @@ namespace
                 rows = r;
         }
         rig.host->tick(5);
+        if (rows != nullptr)
+        {
+            rows = rig.frame->inspectorRows();   // the page found, as it is after the tick (the tick may remake it)
+            CHECK_MSG(rows != nullptr, "EXHAUST's page with exhaust.crossD went at a tick");
+        }
         CHECK_MSG(rows != nullptr && crossD >= 0, "exhaust.crossD is on no Rows page of EXHAUST");
         if (rows == nullptr || crossD < 0)
             return 0;
@@ -379,6 +393,12 @@ namespace
                 }
                 if (std::string(p.name) == "engine")
                 {
+                    // After a tick, the rows of the page shown now, never `col` (a tick may remake the inspector).
+                    const auto shownCol = [&]() -> FieldInspector* {
+                        tee::ui::RowsPage* now = rig.frame->inspectorRows();
+                        CHECK_MSG(now != nullptr, std::string(p.ws) + ": no Rows page after a tick");
+                        return now != nullptr ? &now->rows() : nullptr;
+                    };
                     funkgui::Rect value;
                     if (shownNumber(col, *rig.doc, value) >= 0)
                     {
@@ -388,14 +408,19 @@ namespace
                         picture(rig, base + ".refused");
                         rig.host->keys("escape");
                     }
-                    col.setFilter("valve");
+                    if (FieldInspector* c = shownCol())
+                        c->setFilter("valve");
                     rig.host->tick(20);
                     picture(rig, "rows.filter." + size);
-                    col.setFilter({});
-                    col.setChangedOnly(true);
+                    if (FieldInspector* c = shownCol())
+                    {
+                        c->setFilter({});
+                        c->setChangedOnly(true);
+                    }
                     rig.host->tick(20);
                     picture(rig, "rows.changed." + size);
-                    col.setChangedOnly(false);
+                    if (FieldInspector* c = shownCol())
+                        c->setChangedOnly(false);
                 }
             }
             if (w == 1100)

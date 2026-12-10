@@ -1,0 +1,344 @@
+From 53aa910ce60da8ad2bda92dda64d1f924c2e1ac0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:38:52 +0000
+Subject: [PATCH] dyno: a run's points at or past the build's rev limiter
+ marked as the predictor's are (out of the curve and its peaks);
+ build.dyno.limiter on the real runner
+
+The host's runner marks none of a run's points (DynoPoint has no limited); the engine dyno's sweep obeys the limiter,
+so a run swept past it read the cut's torque as measured (first.json at a 5,000 rpm limiter: -97 N m by 7,000 rpm).
+DYNO keeps the limiter the build had when it started the run (engine::revLimitOf) and marks those points; a runner's
+own marks stand.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYn8yFr9MJ2vQvgRd
+---
+ tests/ui/build/DynoLimiterTests.cpp | 90 +++++++++++++++++++++++++++++
+ tests/ui/views/DynoTests.cpp        | 70 ++++++++++++++++++++++
+ ui/views/dyno/Dyno.h                |  2 +
+ ui/views/dyno/DynoWorkspace.cpp     | 56 +++++++++++++++++-
+ 4 files changed, 215 insertions(+), 3 deletions(-)
+ create mode 100644 tests/ui/build/DynoLimiterTests.cpp
+
+diff --git a/tests/ui/build/DynoLimiterTests.cpp b/tests/ui/build/DynoLimiterTests.cpp
+new file mode 100644
+index 00000000..75ac257c
+--- /dev/null
++++ b/tests/ui/build/DynoLimiterTests.cpp
+@@ -0,0 +1,90 @@
++// tests/ui/build/DynoLimiterTests.cpp: DYNO's runs at the rev limiter (U4; B's finding of 10 Dec) on the real Spec and
++// the host's runner (ServiceDyno over card C's): the engine dyno's sweep obeys the limiter and the runner marks none of
++// a run's points (DynoPoint has no `limited`; the predictor's PredictPoint has), so a run swept past the limiter reads
++// the cut's torque at its top as if measured. DYNO marks the points at or past the limiter the build had when the run
++// started (engine::revLimitOf), as the predictor's are: out of the curve and of the peaks, a dim ring.
++#include "build/BuildKit.h"
++
++#include "app/host/HostSources.h"
++#include "views/dyno/Chart.h"
++#include "views/dyno/Dyno.h"
++#include "views/engine/EngineModel.h"
++
++#include <chrono>
++#include <thread>
++
++namespace
++{
++    BUILD_TEST(dynoLimiter, "build.dyno.limiter")
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "first.json", tee::BuildPart::Whole, warnings, error), error);
++        // Maps, its limiter at 5,000 rpm: a sweep to 7,000 crosses it.
++        const int model = rig.doc->find("ecu.model"), speed = rig.doc->find("ecu.limiter.speed");
++        CHECK(model >= 0 && speed >= 0);
++        if (model < 0 || speed < 0)
++            return 0;
++        rig.doc->beginGesture();
++        rig.doc->set(model, 1.0);
++        rig.doc->set(speed, 5000.0 * tee::ui::chart::kRpm);
++        rig.doc->endGesture();
++        const tee::ui::engine::RevLimit lim = tee::ui::engine::revLimitOf(*rig.doc);
++        CHECK_MSG(lim.known() && std::fabs(lim.rpm - 5000.0) < 1.0, std::to_string(lim.rpm));
++        tee::ui::ServiceDyno dyno(rig.sim, *rig.build);
++        tee::ui::FrameServices services = tee::ui::buildServices(*rig.build, TEE_UI_BUILDS_DIR, rig.user, {});
++        tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, services, &dyno, nullptr, tee::ui::defaultSlots(), 1280, 800);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        host.tick(5);
++        const int d = frame.find("dyno");
++        CHECK(d >= 0);
++        if (d < 0)
++            return 0;
++        frame.show(d);
++        host.tick(5);
++        tee::ui::Workspace& ws = frame.workspace(d);
++        const funkgui::Rect start = tee::ui::dynoControl(ws, "start");
++        CHECK(!start.isEmpty());
++        host.click(start.centreX(), start.centreY());
++        const auto t0 = std::chrono::steady_clock::now();
++        while (dyno.runCount() == 0 && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(240))
++        {
++            host.tick(1);
++            std::this_thread::sleep_for(std::chrono::milliseconds(20));
++        }
++        host.tick(5);
++        std::printf("  the run in after %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
++        CHECK(dyno.runCount() == 1);
++        if (dyno.runCount() != 1)
++            return 0;
++        // The runner's own: no point marked (B's finding).
++        const tee::ui::DynoTrace& raw = dyno.run(0);
++        CHECK(raw.limited.empty());
++        const tee::ui::DynoTrace* t = tee::ui::dynoRowTrace(ws, 0);
++        CHECK(t != nullptr);
++        if (t == nullptr)
++            return 0;
++        const double cut = lim.rpm * tee::ui::chart::kRpm;
++        CHECK_MSG(!t->speed.empty() && t->speed.back() > cut + 100.0 * tee::ui::chart::kRpm,
++                  std::to_string(t->speed.empty() ? 0.0 : t->speed.back() / tee::ui::chart::kRpm));
++        int past = 0;
++        for (std::size_t i = 0; i < t->speed.size(); ++i)
++        {
++            const bool beyond = t->speed[i] >= cut - tee::ui::chart::kRpm;
++            past += beyond ? 1 : 0;
++            CHECK_MSG(t->limitedAt(i) == beyond, std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm");
++        }
++        CHECK(past > 0);
++        CHECK(t->peakTorque().speed < cut && t->peakPower().speed < cut);
++        // What the runner measured there, printed: the cut's torque against the last measured point's.
++        for (std::size_t i = 0; i < raw.speed.size(); ++i)
++            if (raw.speed[i] > cut - 600.0 * tee::ui::chart::kRpm)
++                std::printf("  %5.0f rpm  %6.1f N m  %s\n", raw.speed[i] / tee::ui::chart::kRpm, raw.torque[i],
++                            t->limitedAt(i) ? "limited (marked by DYNO)" : "");
++        const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.dyno.limiter.png";
++        host.draw();
++        if (!host.writePng(shot.c_str(), 1))
++            std::printf("  (no picture %s)\n", shot.c_str());
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/DynoTests.cpp b/tests/ui/views/DynoTests.cpp
+index 6ce64e15..e0521365 100644
+--- a/tests/ui/views/DynoTests.cpp
++++ b/tests/ui/views/DynoTests.cpp
+@@ -5,7 +5,9 @@
+ 
+ #include "app/AppFrame.h"
+ #include "views/car/Car.h"
++#include "views/dyno/Chart.h"
+ #include "views/dyno/Dyno.h"
++#include "views/engine/EngineModel.h"
+ #include "views/tune/Tune.h"
+ #include "views/tune/TuneDemo.h"
+ 
+@@ -659,4 +661,72 @@ namespace tee::test::u4
+         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 2) == "Engine 3, Regular (87) at 95", tee::ui::dynoRowName(*rig.ws, 2));
+         return 0;
+     }
++
++    // The rev limiter on a run (B's finding, 10 Dec): DYNO marks a run's points at or past the limiter the build had at
++    // its start, as the predictor's are, when the runner marks none (the host's does not: build.dyno.limiter, on the
++    // real Spec, is that case). A runner that does say which points it cut keeps its own word: the demo's marks past
++    // its stand-in limiter, 6,600 rpm, stand, though the build's (stated at 6,000 here) is lower.
++    VIEW_TEST(testDynoLimiter, "dyno.limiter")
++    {
++        std::vector<tee::ui::FieldInfo> fields = tee::ui::demoFields(tee::ui::DemoHooks::of({ "tune" }));
++        const auto add = [&fields](const char* path, tee::ui::FieldKind kind, double lo, double hi, double def,
++                                   std::vector<std::string> choices = {}) {
++            tee::ui::FieldInfo f;
++            f.path = path;
++            f.kind = kind;
++            f.min = lo;
++            f.max = hi;
++            f.def = def;
++            f.label = path;
++            f.choices = std::move(choices);
++            fields.push_back(f);
++        };
++        for (tee::ui::FieldInfo& f : fields)
++            if (f.path == "engine.layout")   // the demo's short names, as the Spec's (sim/core/layouts.fm)
++            {
++                f.choices = { "V8 crossplane" };
++                f.min = f.max = f.def = 0.0;
++            }
++        add("engine.custom", tee::ui::FieldKind::toggle, 0.0, 1.0, 0.0);
++        add("engine.displacement", tee::ui::FieldKind::number, 0.0005, 0.01, 0.005);   // the reference's SIZE dial, 5 L
++        add("ecu.model", tee::ui::FieldKind::choice, 0.0, 1.0, 1.0, { "Reference", "Maps" });
++        add("ecu.limiter.speed", tee::ui::FieldKind::number, 0.0, 12000.0 * tee::ui::chart::kRpm, 6000.0 * tee::ui::chart::kRpm);
++        tee::ui::MemoryDoc doc(fields);
++        tee::ui::DemoEngine engine(&doc, tee::ui::DemoHooks::of({ "tune" }));
++        tee::ui::Units units;
++        tee::ui::Selection selection;
++        tee::AppServices app{ [](const tee::PanelControls&) {}, [] { return tee::ControlsFrame{}; },
++                                  [] { return std::string("demo engine   no audio"); } };
++        tee::ui::WorkspaceContext ctx{ doc, engine, engine, engine, units, selection, app };
++        engine.setTime(4.6);
++        const tee::ui::engine::RevLimit lim = tee::ui::engine::revLimitOf(doc);
++        CHECK_MSG(lim.known() && std::fabs(lim.rpm - 6000.0) < 1.0, std::to_string(lim.rpm));
++        std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeDynoWorkspace(ctx);
++        funkgui::HeadlessHost host(*ws, 0, 1.0f);
++        host.resize(1100, 700);
++        ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
++        const auto wait = [&] {
++            for (int i = 0; i < 600; ++i)
++            {
++                engine.tick(1.0f / 60.0f);
++                host.tick(1);
++            }
++        };
++        wait();
++        const funkgui::Rect start = tee::ui::dynoControl(*ws, "start");
++        host.click(start.centreX(), start.centreY());
++        wait();
++        CHECK(engine.runCount() == 1);
++        const tee::ui::DynoTrace* t = tee::ui::dynoRowTrace(*ws, 0);
++        CHECK(t != nullptr);
++        if (t == nullptr || engine.runCount() != 1)
++            return 0;
++        CHECK_MSG(t->speed.back() > lim.rpm * tee::ui::chart::kRpm + 1.0, std::to_string(t->speed.back() / tee::ui::chart::kRpm));
++        for (std::size_t i = 0; i < t->speed.size(); ++i)
++            CHECK_MSG(t->limitedAt(i) == engine.run(0).limitedAt(i), std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm");
++        CHECK(!engine.run(0).limited.empty());
++        picture("dyno.limiter", host);
++        return 0;
++    }
+ }
++
+diff --git a/ui/views/dyno/Dyno.h b/ui/views/dyno/Dyno.h
+index 5f5d295c..5ac2a294 100644
+--- a/ui/views/dyno/Dyno.h
++++ b/ui/views/dyno/Dyno.h
+@@ -16,6 +16,8 @@ namespace tee::ui
+     funkgui::Rect dynoControl(Workspace& w, const char* which);
+     // A row's name as the runs list says it (-2 predicted, -1 before the last edit, 0.. the runs).
+     std::string dynoRowName(Workspace& w, int row);
++    // A row's trace as DYNO draws it (a run's points past its limiter marked: DynoTrace::limited); nullptr: no such row.
++    const DynoTrace* dynoRowTrace(Workspace& w, int row);
+     // (U1 for U4, 26 Nov) The words the cursor says of a row's curve at a speed (SI): its knock's, the program's doubt
+     // (DynoTrace::distrustText) and its boost's ripple (rippleText), a line each; "" for an ordinary point. And the
+     // dashed rings (points the program distrusts) the last draw made on the plot.
+diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
+index 191b214d..4062eddb 100644
+--- a/ui/views/dyno/DynoWorkspace.cpp
++++ b/ui/views/dyno/DynoWorkspace.cpp
+@@ -12,6 +12,7 @@
+ #include "kit/widgets/Basic.h"
+ #include "views/dyno/Chart.h"
+ #include "views/dyno/Dyno.h"
++#include "views/engine/EngineModel.h"
+ 
+ #include <funkgui/params/ParamPort.h>
+ 
+@@ -215,7 +216,7 @@ namespace tee::ui
+             k.mix(cursorPx_).mix(ctx_.units.revision()).mix(static_cast<int>(runTime_ * 10.0f)).mix(plan_.chassis);
+             k.mix(static_cast<float>(plan_.from)).mix(static_cast<float>(plan_.to)).mix(static_cast<float>(plan_.pedal));
+             for (const RowView& r : rows_)
+-                k.mix(r.shown).mix(r.name);
++                k.mix(r.shown).mix(r.name).mix(r.hasMarked);
+             k.mix(showPredicted_).mix(showBefore_).mix(message_).mix(stepped_).mix(beforeFuel_).mix(predictedFuel_);
+             if (const DynoTrace* so = ctx_.dyno.runSoFar())
+                 k.mix(static_cast<int>(so->speed.size()));
+@@ -265,6 +266,10 @@ namespace tee::ui
+         // For tests: the rows (-2 predicted, -1 before, 0.. runs), and the cursor's speed (rad/s; NaN: none).
+         int selectedRow() const noexcept { return selected_; }
+         std::string nameOfRow(int row) const { return rowName(row); }
++        const DynoTrace* traceOfRow(int row) const
++        {
++            return row >= -2 && row < static_cast<int>(rows_.size()) ? &trace(row) : nullptr;
++        }
+         // The words the cursor says of a curve at a speed (SI): its knock's and the program's doubt, at the point nearest
+         // it when within six tenths of a step (else none).
+         static void wordsNear(const DynoTrace& t, double si, std::string& knock, std::string& unsteady, std::string& ripple)
+@@ -312,9 +317,14 @@ namespace tee::ui
+             while (static_cast<int>(rows_.size()) < n)
+             {
+                 const int i = static_cast<int>(rows_.size());
+-                rows_.push_back({ ctx_.dyno.run(i).name, true });
++                RowView row;
++                row.name = ctx_.dyno.run(i).name;
++                rows_.push_back(std::move(row));
++                if (std::isfinite(pendingLimit_) && ctx_.dyno.run(i).name == pendingName_)
++                    markLimited(rows_.back(), ctx_.dyno.run(i), pendingLimit_);
++                pendingLimit_ = std::nan("");
+                 selected_ = i;
+-                const DynoTrace& t = ctx_.dyno.run(i);
++                const DynoTrace& t = trace(i);
+                 message_ = rows_.back().name + " is in: " + peakWords(t);
+             }
+             if (gearStep_->shown() != plan_.chassis)
+@@ -406,6 +416,13 @@ namespace tee::ui
+         {
+             std::string name;
+             bool shown = true;
++            // A run's points at or past the rev limiter the build had when DYNO started it (engine::revLimitOf; the
++            // runner's DynoPoint carries no `limited` mark, the predictor's does): the run as drawn, those points marked
++            // as the predictor's are (a dim ring, out of the curve and of its peaks). `limit` NaN: not known (a run
++            // started elsewhere, or a document without the rule), and the run is drawn as it came.
++            double limit = std::nan("");   // rad/s
++            DynoTrace marked;
++            bool hasMarked = false;
+         };
+         struct RowHit
+         {
+@@ -478,12 +495,36 @@ namespace tee::ui
+             }
+         }
+         std::uint64_t fuelRevision_ = ~0ull;
++        double pendingLimit_ = std::nan("");   // the limiter (rad/s) of the run DYNO started, until it lands
++        std::string pendingName_;
+ 
+         // ---- rows: -2 predicted, -1 before the last edit, 0.. the runs ----------------------------------------------
+         const DynoTrace& trace(int row) const
+         {
++            if (row >= 0 && row < static_cast<int>(rows_.size()) && rows_[static_cast<std::size_t>(row)].hasMarked)
++                return rows_[static_cast<std::size_t>(row)].marked;
+             return row == -2 ? ctx_.dyno.predicted() : row == -1 ? ctx_.dyno.before() : ctx_.dyno.run(row);
+         }
++        // A run's points at or past `limit` (rad/s) marked limited, unless the runner already says which are (then its
++        // own marks stand). Within a sweep's step of the limiter: a point 1 rpm short of it counts as at it.
++        static void markLimited(RowView& r, const DynoTrace& run, double limit)
++        {
++            r.limit = limit;
++            if (!run.limited.empty() || run.speed.empty())
++                return;
++            r.marked = run;
++            r.marked.limited.assign(run.speed.size(), 0);
++            bool any = false;
++            for (std::size_t i = 0; i < run.speed.size(); ++i)
++                if (run.speed[i] >= limit - chart::kRpm)
++                {
++                    r.marked.limited[i] = 1;
++                    any = true;
++                }
++            r.hasMarked = any;
++            if (!any)
++                r.marked = DynoTrace{};
++        }
+         std::string rowName(int row) const
+         {
+             // A change of fuel between the two curves: each named with its own.
+@@ -559,8 +600,12 @@ namespace tee::ui
+             if (const std::string f = fuelName(); !f.empty())
+                 r.name += ", " + f;   // a run held per fuel: the grade it ran on in its name
+             runTime_ = 0.0f;
++            // the limiter the build has now, kept with the run (a later edit does not move a run's marks)
++            const engine::RevLimit lim = engine::revLimitOf(ctx_.doc);
+             if (ctx_.dyno.startRun(r))
+             {
++                pendingLimit_ = lim.known() ? lim.rpm / 9.5492965855 : std::nan("");
++                pendingName_ = r.name;
+                 runName_ = r.name;
+                 message_.clear();
+             }
+@@ -1405,4 +1450,9 @@ namespace tee::ui
+         auto* d = dynamic_cast<DynoWorkspace*>(&w);
+         return d != nullptr ? d->nameOfRow(row) : std::string();
+     }
++    const DynoTrace* dynoRowTrace(Workspace& w, int row)
++    {
++        auto* d = dynamic_cast<DynoWorkspace*>(&w);
++        return d != nullptr ? d->traceOfRow(row) : nullptr;
++    }
+ }
+-- 
+2.43.0
+

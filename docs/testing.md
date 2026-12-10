@@ -132,7 +132,18 @@ nightly near the bound", which were both refused.
     arithmetic, built up from estimates, and is retired.
   - Both f4788590 runs gave the same rows, apart from the timing fields: 0 over that Known.h lacks, 126 known-only,
     and 139 of 251 known records silent.
-- **The line is 15 minutes:** a scaled wall more than 900 s over 4860 s is read at once.
+- **The reference with the window's nightly step is 5090 s, scaled** (the lead's go, 10 Dec 22:42). The soak has
+  configured, built and run the application's tree since cc4b0201 (k-window-soak), which costs about 230 s:
+
+  | part | raw | scaled |
+  |---|---|---|
+  | the window's nightly step (six shell.window.* tests) | 176.9 s | 174 s |
+  | the application's configure and build | 19 + 38 s | 56 s |
+
+  So 4860 + 174 + 56 = 5090 s. This is ONE NIGHT ON ONE CLASS: C's [soak] 48647053042 on c7b1aa8e, a Xeon 6975P-C at
+  gauge 630.34 s, scaled wall 5337 s. Restate it after three nights, and name the classes seen then.
+- **The line is 15 minutes:** a scaled wall more than 900 s over the reference is read at once: 5990 s (5090 + 900)
+  for a soak that carries the window's step, and 5760 s (4860 + 900) for one that does not.
 - **A wall prediction names the gauge it assumes, or is given scaled.**
 
 ## The script: scripts/combo-spread.sh (the judge's own measure, two trees, one table)
