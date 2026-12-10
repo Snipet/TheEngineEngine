@@ -123,3 +123,23 @@ so gk is in `Valve::gkOf`). Result tree 57c50fac.
 - **lint rule 12:** two lines for the integrator's allow file: the steepening line's new text (duct.fm:600), and
   duct.fm's second `outside()` guard line (Duct's, beside Valve's). Asked for its wording. Until then lint.sh fails
   on the stage's tree.
+
+**Stage 2: a deviation, for the lead's ruling** (D's read, 23:40; written 23:38 UTC by date -u). Item 15's
+commit 10 promises that a pressure written while running reaches every part within two blocks, with no configure. The
+pipes' acoustics break that promise: z, rho and nu are taken in Duct::set, at configure, so a running change reaches them
+only at the next configure. The commit-10 case reads only pAmb fields, so it stays green and cannot see this. Two ways:
+- rule the exception: the pipes' gas is taken at configure;
+- or move Duct::set's pressure terms to the 16-sample step.
+
+The second is the honest one, but it costs per step: an unmeasured cost, and the delay lines' z read live. I have not
+built it.
+
+**The allow file is the integrator's** (and my brief keeps me out of scripts/), so stage 2's lint lines are D's commit,
+in D's wording, tried here (lint-air passes with them, the file restored after):
+- (a) the steepening line's new text replaces the old xf entry;
+- (b) duct.fm's outside() guard line twice;
+- out as stale, with the code that retires them: nu, z, rho, the old gk line (`gkOf`'s now reads outside()) and
+  slots.fm's rho rescale.
+
+**Item 17's cost of record (Q, docs/handoffs/q-window-costs.md §3):** +1.6 % and +1.4 % overall on the V8 (exhaust.model
+1) and the twin-turbo six, both orders, quiet host. The V8's free-revs is +4.5 and +4.3 %; the rest are within +-2.3 %.
