@@ -16,6 +16,7 @@
 // fallback: a value that is not in the build yet is drawn from the Spec's default and marked with a star.
 #include "app/Look.h"
 #include "app/Workspace.h"
+#include "views/engine/EngineModel.h"
 #include "kit/bind/Binding.h"
 #include "views/car/Car.h"
 #include "views/dyno/Chart.h"
@@ -396,12 +397,13 @@ namespace tee::ui
                 return ctx_.doc.get(f);
             return kTypicalRatios[std::min<std::size_t>(static_cast<std::size_t>(g), std::size(kTypicalRatios) - 1)];
         }
-        // The limiter's speed, rad/s: the ECU's field when it is set, else the engine's redline.
+        // The limiter's speed, rad/s: the redline the engine runs to, by ENGINE's one rule (engine::revLimitOf; under the
+        // reference ECU the limiter's speed is not read: docs/handoffs/u2-rev-limits.md); a document without the
+        // engine's fields: the engine's redline as it runs.
         double limiter() const
         {
-            for (const char* p : { "ecu.limiter.speed", "ecu.limiter" })
-                if (const int f = ctx_.doc.find(p); f >= 0 && ctx_.doc.info(f).kind == FieldKind::number && ctx_.doc.get(f) > 0.0)
-                    return ctx_.doc.get(f);
+            if (const engine::RevLimit r = engine::revLimitOf(ctx_.doc); r.known())
+                return r.rpm * kRpm;
             const double r = ctx_.live.get(kTel.redline);
             return std::isfinite(r) && r > 0.0 ? r : 6500.0 * kRpm;
         }

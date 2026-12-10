@@ -628,4 +628,53 @@ namespace
                     shipped, notBuilds, checked - shipped, diesels, floored, sources.size());
         return 0;
     }
+
+    // R4, TUNE and CAR quote the one redline (docs/handoffs/u2-rev-limits.md; U4's views, opened to U2 for this change by
+    // the lead, 10 Dec). The owner's report (5.2): "Limiter speed 6,600, which the Car gearing chart kept showing". On a
+    // listed Inline 4 (7000 rpm) under the reference ECU, a limiter speed of 6600 is not read by the engine: CAR's stage
+    // (its gearing chart's limit and each gear's speed there) is the same as with none, and TUNE has no row for it and
+    // says where the engine cuts; under Maps the same 6600 is the redline: CAR's stage changes, TUNE says so.
+    // Fails under: CarWorkspace::limiter() taking ecu.limiter.speed whenever it is set (today's); TUNE's sectionOmits
+    // not leaving the row out under the reference ECU.
+    BUILD_TEST(engineRedlineViewsTest, "build.engine.redline.views")
+    {
+        tee::ui::FieldDoc& doc = *rig.doc;
+        tee::ui::AppFrame& f = *rig.frame;
+        const double rpm = 1.0 / 9.5492966;
+        if (!load(rig, "boost/turbo-four.json"))
+            return 0;
+        const auto set = [&](const char* path, double v) { doc.set(doc.find(path), v); };
+        set("engine.custom", 0.0);
+        set("engine.redlineTrim", 0.0);
+        const auto carStage = [&] {
+            f.show(f.find("car"));
+            f.selection().clear();
+            rig.host->tick(5);
+            return stageText(rig);
+        };
+        const auto tuneSays = [&](std::vector<std::string>* omits) {
+            const tee::ui::Workspace& t = f.workspace(f.find("tune"));
+            if (omits != nullptr)
+                *omits = t.sectionOmits("ecu");
+            const std::vector<std::string> n = t.sectionNotes("ecu");
+            return n.empty() ? std::string() : n.front();
+        };
+        set("ecu.model", 0.0);
+        set("ecu.limiter.speed", 0.0);
+        const std::uint64_t none = carStage();
+        set("ecu.limiter.speed", 6600.0 * rpm);
+        const std::uint64_t unread = carStage();
+        CHECK_MSG(unread == none, "CAR's stage moved with a limiter speed the reference ECU does not read");
+        std::vector<std::string> omits;
+        const std::string ref = tuneSays(&omits);
+        CHECK_MSG(std::find(omits.begin(), omits.end(), "ecu.limiter.speed") != omits.end(), "TUNE shows the limiter speed under the reference ECU");
+        CHECK_MSG(ref.find("7000") != std::string::npos && ref.find("REFERENCE ECU") != std::string::npos, ref);
+        set("ecu.model", 1.0);
+        const std::uint64_t maps = carStage();
+        CHECK_MSG(maps != none, "CAR's stage does not show the limiter that is the redline under Maps: the case reads nothing");
+        const std::string m = tuneSays(&omits);
+        CHECK_MSG(omits.empty() && m.find("6600") != std::string::npos && m.find("NOT USED") != std::string::npos, m);
+        std::printf("  turbo-four, limiter speed 6600: under the reference ECU CAR's stage as with none, TUNE: \"%s\"\n", ref.c_str());
+        return 0;
+    }
 }
