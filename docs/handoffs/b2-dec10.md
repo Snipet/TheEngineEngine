@@ -111,15 +111,41 @@ Density's ratios are 0.888 and 0.790. The cars are about at the rule, and the bi
 | both of those | 0.684 |
 | economy-four-15's car block (vehicle kind) | 0.687 |
 
-So the extra loss is not the bike's lab intake, valve, ECU, exhaust or the vehicle kind. What is left is the engine
-block itself: a custom engine (`custom: true`, own bore and stroke, 2 cylinders), against the archetypes' engines. I
-have not found where. **Next read for N1/N3:** cruiser's engine block onto economy-four-15's, at 80 kPa.
+So the extra loss is not the bike's lab intake, valve, ECU, exhaust or the vehicle kind.
+
+**Cause found (22:48 UTC).** I moved parts between the cruiser and economy-four-15. With the economy's engine block,
+the cruiser keeps 0.745; the economy build with the cruiser's engine keeps 0.754. The economy's `fuel` block alone
+gives 0.751. Setting only `engine.wallHeat: "Woschni"` on the bikes gives the cruiser 0.743 and the superbike 0.719.
+
+With wallHeat Woschni:
+
+| bike | Tmax at 101k (N m) | Tmax at 80k (N m) | ratio |
+|---|---|---|---|
+| cruiser | 148.32 | 110.21 | 0.743 |
+| superbike | 74.99 | 53.90 | 0.719 |
+
+The cause is in sim/combustion/combustion.fm on the patched tree. With `walls == 0` (no wallHeat), the reference
+fuel path's share of heat kept is `0.60 + 0.20 * fminf(pPlenum / 101325.0f, 1.2f)` (lines 122 and 330). That reads
+**absolute** plenum pressure as load. At 80 kPa, an engine at wide-open throttle is taken for part load: share 0.758
+in place of 0.80, so about 5 % less heat before friction. The burn duration (lines 174, 341, 434) and the reference
+spark (lines 166, 377) read `pPlenum / 101325.0f` the same way. Item 15's ten made the engine breathe the outside air.
+These load proxies still read sea level.
+
+**Who it touches:** 107 of the 170 shipped build files set no wallHeat. That is the 6 bikes, the 13 bike engines,
+default.json, v8.json, v10.json, the ref-00..16 engines, the diesels, the two-strokes, and the combo packs. The 63
+with Woschni (the archetypes) are right.
+
+**What I suggest (stage 2, sim/, D's or the integrator's, as a patch file):** read load as `pPlenum / outside()` in
+those five places. It is the null at 101325 (`outside()` returns 101325 there), so main's numbers do not move. I have
+not written it: sim/ is closed. Content alternative (mine, not done): give the bike builds wallHeat Woschni. That
+moves their sea-level numbers (cruiser +6 %, superbike +5 %) and their tests, so it waits for the lead's word.
 
 T's two-stroke for comparison: 0.635 at 70 kPa is about 0.92 of density's share. The bikes' four-strokes are at 0.82 to 0.86.
 
-**Verdict for item 15:** the null holds for every bike. The bikes' loss at altitude is not believable against the
-rule of thumb, and it points at something item 15 exposes rather than adds. I do not ask that this hold item 15. The
-cars are right, and the bikes were never measured at altitude before.
+**Verdict for item 15:** the null holds for every bike. The bikes' loss at altitude is not believable. The cause is
+the reference walls' load proxy reading absolute pressure, which item 15's ten leaves in place, and it touches every
+build without wallHeat, not only the bikes. It does not change anything at 101325, so it need not hold stage 1. It
+belongs in stage 2.
 
 ## 3. P's method (docs/plan/spec-to-build.md) against two bikes
 
