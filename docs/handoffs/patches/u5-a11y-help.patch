@@ -1,0 +1,137 @@
+diff --git a/tests/ui/views/StageHelpTests.cpp b/tests/ui/views/StageHelpTests.cpp
+index 6da21f4d..26899b78 100644
+--- a/tests/ui/views/StageHelpTests.cpp
++++ b/tests/ui/views/StageHelpTests.cpp
+@@ -7,8 +7,15 @@
+ #include "ViewKit.h"
+ 
+ #include "app/AppFrame.h"
++#include "kit/bind/Binding.h"
++#include "kit/widgets/Basic.h"
++#include "kit/widgets/Board.h"
+ #include "kit/widgets/Widget.h"
+ 
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <vector>
++
+ #include <string>
+ #include <utility>
+ 
+@@ -101,4 +108,75 @@ namespace
+                 }
+         return 0;
+     }
++
++    // The accessibility tree carries the hover help (docs/plan/accessibility.md section 1's two holes): a screen
++    // reader speaks what the tooltip shows. A kit widget's setHelp sentence is its item's help (Board::accessibility),
++    // and a bound control's Options::help is its row's (GuiPanel::accessibility).
++    const funkgui::A11yItem* titledItem(const std::vector<funkgui::A11yItem>& items, const std::string& title)
++    {
++        for (const funkgui::A11yItem& it : items)
++            if (it.title == title)
++                return &it;
++        return nullptr;
++    }
++
++    class HelpBoard final : public tee::ui::Board
++    {
++    public:
++        HelpBoard() : Board(400, 200)
++        {
++            said_ = &make<tee::ui::Button>("Say", [] {});
++            said_->setHelp("Says what this button does");
++            make<tee::ui::Button>("Quiet", [] {});
++        }
++
++    protected:
++        void arrange() override
++        {
++            item(0).setPlace({ 10.0f, 10.0f, 80.0f, 24.0f }, true);
++            item(1).setPlace({ 100.0f, 10.0f, 80.0f, 24.0f }, true);
++        }
++
++    private:
++        tee::ui::Button* said_ = nullptr;
++    };
++
++    VIEW_TEST(testA11yHelpKit, "a11y.help.kit")
++    {
++        HelpBoard board;
++        funkgui::HeadlessHost host(board, 0, 1.0f);
++        host.tick(2);
++        std::vector<funkgui::A11yItem> items;
++        board.accessibility(items);
++        const funkgui::A11yItem* say = titledItem(items, "Say");
++        const funkgui::A11yItem* quiet = titledItem(items, "Quiet");
++        CHECK(say != nullptr && quiet != nullptr);
++        if (say != nullptr)
++            CHECK_MSG(say->help == "Says what this button does", "Say's help: \"" + say->help + "\"");
++        if (quiet != nullptr)
++            CHECK(quiet->help.empty());   // nothing said: nothing made up
++        return 0;
++    }
++
++    VIEW_TEST(testA11yHelpInspector, "a11y.help.inspector")
++    {
++        tee::ui::DemoRig demo;
++        const std::string gui = "knob engine.compression\nknob engine.cylinders\n";
++        tee::ui::GuiPanel::Options o;
++        o.width = 320;
++        tee::ui::FieldPage page(demo.doc, demo.units, demo.engine, { { "page.gui", gui } }, o);
++        funkgui::HeadlessHost host(page, 0, 1.0f);
++        host.tick(2);
++        std::vector<funkgui::A11yItem> items;
++        page.accessibility(items);
++        const funkgui::A11yItem* c = titledItem(items, "COMPRESSION");
++        CHECK_MSG(c != nullptr, "no COMPRESSION in the page's tree");
++        if (c != nullptr)
++            CHECK_MSG(c->help.find("volume at the bottom of the stroke") != std::string::npos,
++                      "Compression's help: \"" + c->help + "\"");
++        // a field with no help of its own (the demo's Cylinders) gets none made up
++        if (const funkgui::A11yItem* n = titledItem(items, "CYLINDERS"))
++            CHECK_MSG(n->help.empty(), "Cylinders' help: \"" + n->help + "\"");
++        return 0;
++    }
+ }
+diff --git a/ui/kit/gui/GuiPanel.cpp b/ui/kit/gui/GuiPanel.cpp
+index 97ccce12..0c913451 100644
+--- a/ui/kit/gui/GuiPanel.cpp
++++ b/ui/kit/gui/GuiPanel.cpp
+@@ -734,7 +734,15 @@ namespace tee::ui
+         const std::vector<int>& keyboards = view_.keyboards();
+         for (std::size_t i = 0; i < items_.size(); ++i)
+             if (items_[i]->shown() && std::find(keyboards.begin(), keyboards.end(), static_cast<int>(i)) == keyboards.end())
++            {
++                const std::size_t first = out.size();
+                 items_[i]->accessibility(out);
++                // U5: a bound control's help (Options::help, the sentence its tooltip shows) is its item's help, where
++                // the item gives none of its own (a .gui file's help= stays)
++                const int slot = view_.slotOfItem(static_cast<int>(i));
++                if (out.size() > first && out[first].help.empty() && options_.help && slot >= 0 && slot < params_.count())
++                    out[first].help = options_.help(slot);
++            }
+     }
+ 
+     void GuiPanel::a11yAction(uint32_t id, funkgui::A11yAction a, double value)
+diff --git a/ui/kit/widgets/Board.cpp b/ui/kit/widgets/Board.cpp
+index fee41973..d532ca26 100644
+--- a/ui/kit/widgets/Board.cpp
++++ b/ui/kit/widgets/Board.cpp
+@@ -309,7 +309,16 @@ namespace tee::ui
+             in->accessibility(out);
+         for (const auto& it : items_)
+             if (it->shown())
++            {
++                const std::size_t first = out.size();
+                 it->accessibility(out);
++                // U5: its hover help (Item::help: a Widget's setHelp sentence) is its first item's help, where that item
++                // gives none of its own (a list's rows keep theirs: only the item itself, the first, takes it)
++                std::string title, body;
++                funkgui::Rect anchor{};
++                if (out.size() > first && out[first].help.empty() && it->help(title, body, anchor))
++                    out[first].help = body;
++            }
+     }
+ 
+     uint32_t Board::a11yRevision() const
