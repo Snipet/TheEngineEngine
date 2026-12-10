@@ -26,5 +26,7 @@ and what is known to be wrong today.
 
 - [Glossary](glossary.md): BMEP, VE, overlap, lobe separation, A/R, surge, lambda, knock and more.
 - [Every setting](parameters.md), generated from the simulator's own description of itself.
+- [Writing a build file](build-files.md): a build by hand or by an agent: where it goes, its shape, its units, what
+  loading does.
 - [The shipped builds](builds.md): the thirty archetypes and the parts they are made of.
 - [How right is it?](validation.md): each archetype against published figures, and the table of misses.
