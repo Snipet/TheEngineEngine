@@ -170,9 +170,28 @@ Read in the patched tree (779c2716), and from section 2. No fix.
   at 3500, **0.704 to 0.680** at 5500 (the air 0.691). Both signs mostly go: stage 2's ducts are the cause, as N1 said for
   5500. A remainder of -1 to -2 % is left at every speed (the ducts' other stage-2 lines, :321, :596, :687, slots.fm:1225,
   were not changed in the test; or the box, above).
-- **The default V8 at 2000 rpm** (VE -1.7 % at 70 kPa; no waves in its reference parts): unexplained. One candidate
+- **The default V8 at 2000 rpm** (VE -1.7 % at 70 kPa; no waves in its reference parts): unexplained, measured further
+  (23:11 by `date -u`): from 101325 to 70000 Pa the charge at intake closing goes 359.5 to 369.3 K (+10 K; 3500 rpm +8 K,
+  5000 +9 K) and the residual 0.0585 to 0.0646 (+0.6 points), the plenum's heated air staying at 305 K: the extra heat is
+  taken in the cylinder. The residual's mixing explains some 3 to 4 K. The V8 runs the reference walls (engine.wallHeat
+  0, "a fixed share of heat lost"), not Woschni's, so the physical p^-0.2 (about +4 K) is not its law; where its +10 K
+  comes from is not found. No site named. One candidate
   read, not measured: the intake's charge heating (intake.fm:184 to 187), whose NTU goes as (mass / mRef)^-0.2 with mRef
   a fixed flow; at 0.69 of the mass the heating rises some 8 %, which is the physical form (a heat transfer coefficient
   as the mass flux to the 0.8), so it may be right.
 - Not wrong, checked: intake.fm:185's mRef and engine.fm:1017's (flow scales), valvetrain/bench.fm:23 (the bench's
   standard air), the compressor's corrected flow in boost/machine.fm (standard air by definition).
+
+## Done and not done (23:11 by `date -u`)
+
+1. **Done, the mechanical run:** both patches apply clean and checksum; the ten give tree 779c2716; the tier 620 of 622
+   with the ten, 621 of 622 with X-085 on top; [air] 8 of 8 (1623 assertions); host.sim.bakes bisected to commit 1, a
+   re-bake owed on landing (the shipped tables are keyed on the program's hash), not a physics fault.
+2. **Done, the physics:** three builds, three pressures, three speeds; IMEP, FMEP, ledger mostly as predicted; the
+   trapped air's predictions wrong in three places, two of them now traced (the four: the ducts, stage 2; the superbike:
+   airbox.fm:58, not on stage 2's list).
+3. **Named, not on stage 2's list:** airbox.fm:58 (shown), engine.fm:1232 and cylinder2.fm:263 (the two-stroke's 1.18,
+   read, not measured).
+4. **Not done:** the V8's +10 K at intake closing (unexplained); ui.build's one failure in two runs (not shown to be the
+   patch's or the bake's); the superbike's ledger residual of 1.3 to 1.6 % at sea level (a book of mine, not item 15).
+5. **Nothing landed:** the scratch trees and their one-line test edits stay in my scratchpad; only this page is pushed.
