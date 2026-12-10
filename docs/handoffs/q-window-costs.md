@@ -1,5 +1,12 @@
 # Q: the cost figures of record for the next sim window (10 Dec)
 
+**In five lines (23:14 UTC):**
+1. Item 15 stage 1: identical to the bit; no cost measurable (-0.6 % over eight pairs, both orders, each within +-4.5 %).
+2. X-085 over it: identical to the bit on both diesels; no cost measurable (+-2 %).
+3. Item 17 (G's patch on the ten): about +1.5 % with exhaust.model on, +4.3 to 4.5 % on the V8's free revs; G's +2 to 3 % holds.
+4. GARAGE's cards: all engine time; 10 points and 48 kHz take 65 % off with peaks within 0.4 %, but 48 kHz is refused for boost.model 1 by a stale rule (Predict.cpp:925): C's to drop.
+5. Not done: X-085 at 7 runs; the card recommendation beyond two builds. Tools: qbench, patch-cost.sh, qpredict.
+
 *Package Q, 10 Dec 2026, from 22:29 UTC (`date -u` before each stamp). Base: `main` at 3605efe7 in a worktree, built
 fresh in this container (bootstrap, the dev preset, `tee-bench`, `tee-render`, `tee-dyno`, qbench). Each patch applied
 with `git am` on 3605efe7 in a second worktree; qbench compares the two `sim/` trees in one process (the host is
