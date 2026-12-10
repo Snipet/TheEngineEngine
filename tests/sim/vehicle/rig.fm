@@ -98,9 +98,9 @@ module Rig
     // After the test has written car.spec, car.env or the engine's fields
     void settle()
     {
-        car.configure(jE, peak, idleW, redW);
+        car.configure(jE, peak, idleW, redW, redW);
         car.apply();
-        car.configure(jE, peak, idleW, redW);
+        car.configure(jE, peak, idleW, redW, redW);
     }
 
     void clearMeasures()

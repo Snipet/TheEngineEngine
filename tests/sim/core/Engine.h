@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -48,7 +49,10 @@ namespace tee::test::core
             return p;
         }
 
-        explicit Bench(const std::string& build, bool fresh = false)
+        explicit Bench(const std::string& build, bool fresh = false) : Bench(build, {}, fresh) {}
+
+        // The build with some of its Spec fields set first (by Spec path, "ecu.highIdle"), as its file would state them
+        Bench(const std::string& build, const std::map<std::string, double>& set, bool fresh = false)
         {
             std::string errors;
             player_ = shared(fresh);
@@ -60,6 +64,8 @@ namespace tee::test::core
             REQUIRE(ok);
             if (std::getenv("TEE_CORE_WARN") != nullptr && !warnings.empty())
                 std::printf("%s: %s\n", build.c_str(), warnings.c_str());
+            for (const auto& [path, value] : set)
+                b.values[path] = {value};
             applyBuild(*player_, b);
         }
 

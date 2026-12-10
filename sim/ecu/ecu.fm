@@ -33,6 +33,9 @@ module Ecu
     float sinceStart;   // seconds since it started (0 while it cranks): a diesel's start fuel tapers off
     float idleRpm;      // the idle and the redline this engine has: the layout's, moved by the dials
     float redRpm;
+    float redRef;       // the redline before a governor's cap (item 19's mend (B)): what sizes or scales the hardware reads
+                        // this (the boost's, the voices', the pump's timing, the gearing: D's list, d-redrpm-readers.md),
+                        // so the cap moves the limiter, the shift points and what is shown, nothing else
     int state;          // 0 stopped, 1 cranking, 2 running, 3 the key off: running down
     float throttle;     // the throttle plate, 0 to 1
     float pedal;
@@ -129,7 +132,10 @@ module Ecu
     // can turn, as heavy.fm computes it: it never raises it, and the floor does not hold the cap up (item 19, the lead's
     // ruling of 27 Nov: "a stated redline is a speed the engine reaches". The idle + 1500 put three governed diesels'
     // redlines 120 to 470 rpm past their governors, a band and lights the engine never saw). One rule for every reader:
-    // the engine's configure (the car's gearing and launch take it there), sense, and model 1's control
+    // the engine's configure (the car's gearing and launch take it there), sense, and model 1's control. It also keeps
+    // the redline before the cap in redRef (mend (B), the lead's rulings of 10 Dec 22:37 and 22:46): the hardware's
+    // scales and sizes read that, so the cap moves no boost, voice, timing or gearing; an uncapped build's redRef is its
+    // redRpm
     float redlineFor(float base)
     {
         const float red = model1() && spec->limiter.speed > 0.0f ? fmaxf(spec->limiter.speed * 9.5492966f, idleRpm + 200.0f)
@@ -141,6 +147,7 @@ module Ecu
         const float high = !governed ? 0.0f
                            : (spec->highIdle > 0.0f ? spec->highIdle
                               : (spec->ratedSpeed > 0.0f ? spec->ratedSpeed * (1.0f + fmaxf(spec->droop, 0.005f)) : 0.0f));
+        redRef = red;
         return high > 0.0f ? fminf(red, high * 9.5492966f) : red;
     }
 

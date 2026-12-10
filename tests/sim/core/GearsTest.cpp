@@ -161,3 +161,78 @@ TEST_CASE("X-057: the three governed builds' redline is their high idle", "[core
         CHECK(b.field("ecu.redRpm") < hi);
     }
 }
+
+// Item 19's mend (B) (the lead's ruling, 10 Dec 22:37; N2's X-059 read): the cap moves the limiter and what is shown,
+// nothing in the air. The reference boost's flow scale (engine.fm's mRef) and the voices read the redline BEFORE the
+// cap (ecu.redRef). Stated as that property, not as numbers (the lead's ruling of 21 Dec 21:12: item 20 moves this air
+// path by design): each capped diesel against its uncapped twin on the same tree, the same build with its high idle
+// stated far past its redline so that no cap binds (redRpm = redRef). At 1200 rpm, full pedal, 2 s settled, dyno and
+// manifold means over 0.5 s: the twin's boost within 0.5 % and its torque within 0.8 %. With the mend taken out (the
+// air path reading the capped redline) the three move apart by 1.3 to 11.6 % in torque and 1.5 to 9.6 % in boost; with
+// it they agree within 0.52 % and 0.10 % (item 19's tree and item 20's; the torque's rest is the mechanical governors'
+// own droop, which the raised high idle stretches).
+namespace
+{
+    struct AirAt1200 { double torque = 0.0, boost = 0.0, redRpm = 0.0; };
+
+    AirAt1200 airAt1200(Bench& b)
+    {
+        b.start();
+        b.ctl().mode = 2;
+        b.ctl().throttle = 1.0f;
+        b.ctl().dynoSpeed = float(1200.0 / kRpm);
+        b.play(2.0);
+        AirAt1200 a;
+        double n = 0.0;
+        b.play(0.5, [&] { a.torque += b.tel("engine.dynoTorque"); a.boost += b.tel("engine.manifold"); n += 1.0; });
+        a.torque /= n;
+        a.boost /= n;
+        a.redRpm = b.field("ecu.redRpm");
+        return a;
+    }
+}
+
+TEST_CASE("Item 19's mend: the capped diesels' air path is the uncapped one's", "[core][engine][gears]")
+{
+    for (const char* build : {"diesel-v8-truck", "diesel-mechanical-classic", "diesel-marine-v12"})
+    {
+        AirAt1200 capped, twin;
+        double rated = 0.0;
+        {
+            Bench b(build);
+            capped = airAt1200(b);
+            rated = b.field("spec.ecu.ratedSpeed");
+        }
+        {
+            Bench b(build, {{"ecu.highIdle", 4.0 * rated}});
+            twin = airAt1200(b);
+        }
+        std::printf("Item 19 mend %s: 1200 rpm full pedal, capped %.2f N m %.0f Pa (redRpm %.1f), twin %.2f N m %.0f Pa "
+                    "(redRpm %.1f): torque %+.3f %%, boost %+.3f %%\n",
+                    build, capped.torque, capped.boost, capped.redRpm, twin.torque, twin.boost, twin.redRpm,
+                    100.0 * (twin.torque - capped.torque) / capped.torque, 100.0 * (twin.boost - capped.boost) / capped.boost);
+        CHECK(capped.redRpm < twin.redRpm - 50.0);   // the cap binds on the build and not on its twin
+        CHECK(std::abs(twin.boost - capped.boost) <= 0.005 * capped.boost);
+        CHECK(std::abs(twin.torque - capped.torque) <= 0.008 * capped.torque);
+    }
+}
+
+// Item 19's mend (B), the gearing split (D's list, docs/handoffs/d-redrpm-readers.md): the gearing is sized for the
+// redline before the cap; the shift points and the launch keep the capped one. The marine V12 (car.model 0) gears
+// itself from its redline (car.fm's configure): its final drive is what it was before item 19 (3.619608, measured on
+// 3605efe7 + item 15 without item 19). Reading the capped redline would shorten it by a fifth.
+TEST_CASE("Item 19's mend: a capped diesel's gearing is the uncapped one's", "[core][engine][gears]")
+{
+    Bench b("diesel-marine-v12", true);
+    b.start();
+    b.ctl().mode = 1;
+    b.play(0.5);
+    b.ctl().shiftUp += 1;
+    b.ctl().throttle = 0.5f;
+    b.play(2.0);
+    std::printf("Item 19 mend gearing diesel-marine-v12: car.finalDrive %.6f, ecu.redRpm %.2f, ecu.redRef %.2f, gear %g\n",
+                b.field("car.finalDrive"), b.field("ecu.redRpm"), b.field("ecu.redRef"), b.tel("car.gear"));
+    CHECK(b.field("spec.car.model") == 0.0);
+    CHECK(b.tel("car.gear") == 1.0);
+    CHECK(std::abs(b.field("car.finalDrive") - 3.619608) < 1.0e-5);
+}

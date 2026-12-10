@@ -192,7 +192,8 @@ module Car
         return r[k] * finalDrive;
     }
 
-    void configure(float jEngine, float peak, float gearTq, float kg, float redRpm, float bike, int truckIn)
+    void configure(float jEngine, float peak, float gearTq, float kg, float redRpm, float bike, int truckIn)   // (redRpm: the
+                                        // gearing's, before a governor's cap: item 19's mend (B))
     {
         jE = jEngine;
         cap = 1.35f * peak;
@@ -408,11 +409,11 @@ module Car
 
     // Every 16 samples with model 1: the Spec, the engine, the controls into m1; m1's state out to what Engine and the ECU
     // read; its telemetry into tel.car. Returns the throttle the pedal asks, with a downshift's blip.
-    float vehicle16(float d16, float jEngine, float peak, float redRpm, float clutch, float brake, int lever, int buttons,
+    float vehicle16(float d16, float jEngine, float peak, float redRpm, float redGear, float clutch, float brake, int lever, int buttons,
                     float gas, float idleRpm, float rpmAvg)
     {
         takeSpec();
-        m1.configure(jEngine, peak, idleRpm * 0.10471976f, redRpm * 0.10471976f);
+        m1.configure(jEngine, peak, idleRpm * 0.10471976f, redRpm * 0.10471976f, redGear * 0.10471976f);
         m1.control(d16, gas, clutch, brake, cc->handbrake, lever, cc->shiftUp, cc->shiftDown, cc->buttons, cc->mode,
                    cc->dynoSpeed, cc->dynoRate, cc->strip);
         lastButtons = buttons;      // (Engine's paddle pulses wait to be seen; m1 counts ctl's counters itself)
@@ -710,7 +711,9 @@ module Car
     // Every 16 samples, driven: the car for the engine (its inertia, its torque, the torque its gears are chosen for), the
     // mass, the pedals, the shifter and the paddles (buttons: bit 16 the right, 32 the left). Returns the throttle the
     // pedal asks (with a blip through a paddle's downshift).
-    float drive16(int drive, float d16, float jEngine, float peak, float gearTorque, float kg, float redRpm, float bike,
+    // redRpm: the redline the engine reaches (the shift points, the launch); redGear: the one the gearing is sized for,
+    // before a governor's cap (item 19's mend (B): the cap moves the shift points, not the gearing)
+    float drive16(int drive, float d16, float jEngine, float peak, float gearTorque, float kg, float redRpm, float redGear, float bike,
                   float clutch, float brake, int lever, int buttons, float gas, float rpm, float idleRpm, float rpmAvg)
     {
         const int want = cs->model == 1 ? 1 : 0;
@@ -736,9 +739,9 @@ module Car
         if (model == 1 && bikeOn != 0)
             return bike16(d16, jEngine, peak, redRpm, clutch, brake, buttons, gas, idleRpm, rpmAvg);
         if (model == 1)
-            return vehicle16(d16, jEngine, peak, redRpm, clutch, brake, lever, buttons, gas, idleRpm, rpmAvg);
+            return vehicle16(d16, jEngine, peak, redRpm, redGear, clutch, brake, lever, buttons, gas, idleRpm, rpmAvg);
         followLever(drive, lever);
-        configure(jEngine, peak, gearTorque, kg, redRpm, bike, drive == 2 ? 1 : 0);
+        configure(jEngine, peak, gearTorque, kg, redGear, bike, drive == 2 ? 1 : 0);
         pedals(clutch, brake, kPedal);
         // the paddles shift in turn while the shifter stands in neutral: the right one up, the left one down, through
         // R, N, 1 to 6, a truck's to 18 (into reverse only at a crawl, and never down into a gear the speed would take

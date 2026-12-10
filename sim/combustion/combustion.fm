@@ -273,7 +273,7 @@ module Combustion
         // (TIMING injects earlier; a cold chamber's walls take more of the squeeze's heat, its charge some 4 % cooler
         // at the top, and cranking's slow squeeze loses more still (and blows by), some 20 %; its glow plugs heat it
         // while it cranks, and for a minute and a half after a cold start)
-        const float soi = 4.0f + 14.0f * fminf(rpm / ecu->redRpm, 1.2f) + 3.0f * lever + timing + (f1 ? diesel.soiAdd : 0.0f);
+        const float soi = 4.0f + 14.0f * fminf(rpm / ecu->redRef, 1.2f) + 3.0f * lever + timing + (f1 ? diesel.soiAdd : 0.0f);
         const float lr = logf(fmaxf(cy->v / cy->volumeAt(lay->cyc - soi), 1.0f));
         const float cold = 1.0f - heat->warmS;
         const float nSq = 0.35f - 0.015f * cold - (ecu->state == 1 ? 0.08f : 0.0f);
@@ -329,7 +329,7 @@ module Combustion
         cy->beta = fminf(fmaxf(1.0f - 0.926f * expf(0.37f * logf(fmaxf(phi, 0.01f)) - 0.26f * logf(fmaxf(tau, 0.05f))), 0.05f), 0.9f);
         if (f1)
             cy->beta = diesel.premixed(cy->beta);
-        cy->burnDur = 4.5f + 2.5f * fminf(rpm / ecu->redRpm, 1.0f);
+        cy->burnDur = 4.5f + 2.5f * fminf(rpm / ecu->redRef, 1.0f);
         cy->knock = 0.0f;
         cy->dur2 = (35.0f + 30.0f * lever) * (1.0f + 0.08f * rough * nz->gauss()) * burnK;
         if (f1)
