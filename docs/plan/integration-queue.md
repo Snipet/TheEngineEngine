@@ -3080,6 +3080,33 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 21:47 UTC, lead: macOS HAD NO RUNNER TWICE (GitHub's capacity); `main` stays at 3605efe7 until a later code push gets a macOS job. X-085 is a patch file.**
+
+- **Two macOS jobs were never acquired and GitHub cancelled them after 15 minutes** ("The job was not acquired by
+  Runner of type hosted even after multiple attempts"; GitHub's notice of capacity constraints on macOS arm64):
+  `main`'s own run 48652085901 (3605efe7) at 21:45:31, and run 48649841697 (2aa33cfa, the rev limits over C's
+  host change) at 21:40:31. Neither is a test's verdict and neither is re-run.
+  - 3605efe7 IS green on macOS: run 48643376105, 21:25:30, with the Mac build's artifacts. `main` stands on that.
+    `main`'s own run will read "cancelled" for macOS alone; its Linux and Windows jobs are in flight.
+  - 2aa33cfa has NO macOS result (Linux green 21:42:40, Windows in flight). **`main` cannot take it.** The next
+    code push on the branch starts a macOS job on a tip that holds it; `main` then moves to that tip when it is
+    green on the three, the soak green on c7b1aa8e, host/ unchanged since (b9dc7d0a). No empty push to get one.
+- **D2's X-085 is a patch file** (`d2-x085.patch`, 935a9071; one commit after (c); (c) refreshed, 73416061…: the
+  case's window ends at the catch). kappa 0.4 on ONE source: the SAE abstract gives no margin; the Thermal Science
+  paper (doi 10.2298/TSCI180724316Z) could not be read by D2 or by the lead (503s) and is not used: an open
+  question on kappa, recorded in the note. The gate at 70 kPa 0.276 against 0.610 at 101325 on the same top; with
+  kappa 0, 0.590 and the case fails (AirTest.cpp:133). Null 167 of 167. The twelve cells: every count as
+  predicted (with (c): 0, 0, 0 and 5 of 5 at 233, 243, 248 and 258 K); two times under the predicted range, said.
+  Wording with X-085: "may not start below 258 K at altitude (70 kPa)".
+- **The integrator's read of (c) and view on X-085** (`d-item15-c-read.md`, 3e73a6f5): A and B are the right two
+  places and the only two; comb.pAmb's hand-off order right; sinceStart is 0 while cranking, so kStart holds
+  through a long crank. It would land D2's form of the gate, not its own. **A CORRECTION OF THE LEAD'S: "ln r kept
+  from configure" (21:34) was wrong in the core's order of calls** (no configure follows a pressure written while
+  running). RULED 21:47: computed once a charge from outside(), no second stored value; D2 refreshes the patch.
+  Lint rule 12's lines for the allow file: the integrator's own commit in the rebuilt stage-1 file.
+- **G's run rules are down before the run** (60cd3209): the gap between the forms' counts and its extra nudges, P
+  with the valve open, what P moves, its cost.
+
 **10 Dec 21:34 UTC, lead: three rulings since `main` moved (TUNE's proof, the rarefaction floor's run, X-085's form).**
 
 - **`main` = 3605efe7**; its own run 48652085901 in flight (macOS waiting for a runner, as is 2aa33cfa's). P read
