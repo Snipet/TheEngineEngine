@@ -1,0 +1,88 @@
+# U2: TUNE's rows the engine does not read (proposal, 10 Dec)
+
+The lead's item (TUNE opened to U2 by name): under the reference ECU, TUNE shows every setting of ECU model Maps, which
+the engine does not read: the confusion the owner asked to remove on ENGINE. Proposal only; nothing of it is built.
+`sim/` read at tip 3605efe7, not changed. Every reading below is to be proved by case T1 on the model, not trusted.
+
+## 1. What the engine reads, by the sim's own code
+
+**The switch.** `Ecu::control` (sim/ecu/ecu.fm:299-306) runs the reference's `control0` always and `control1` (the whole
+Maps ECU, `Ecu1` in sim/ecu/ecu1.fm and its modules limiter.fm, launch.fm, overrun.fm, knockctl.fm, idle.fm,
+traction.fm, maps.fm) only under `model1()` (ecu.fm:117-120: `spec->model == 1`). `Ecu1::control` (ecu1.fm:157) is the
+reader of the blocks below (ecu1.fm:165-198).
+
+| TUNE rows (`ecu.` …) | Read when | By the code |
+|---|---|---|
+| `limiter.kind`, `.soft`, `.retard` | Maps | ecu1.fm:180-181 (`limiter.control`, inside `control1`) |
+| `limiter.speed` | Maps | ecu1.fm:179; the redline, ecu.fm:127 under `model1()` (u2-rev-limits.md) |
+| `launch.*` (on, speed, retard, flat-shift) | Maps | ecu1.fm:182-183; the car's launch, engine.fm:953 (`spec.ecu.model != 0 && launch.on`) |
+| `traction.*` (on, slip target, pit limiter) | Maps | ecu1.fm:185; the car's traction, engine.fm:953 (`spec.ecu.model != 0 && traction.on`) |
+| `overrun.*` (fuel, retard) | Maps | ecu1.fm:177, 231-232 (the overrun cut, its fuel and its retard) |
+| `knock.*` (on, step, most, recovery) | Maps | ecu1.fm:191; the sensor, combustion.fm:447-451: under the reference a fixed 1.5 degrees a knock to 15 |
+| `idle.*` (cold fast idle, idle speed) | Maps | ecu1.fm:165 (`idle.speed`) |
+| `antiLag.*`, `nitrous.*` | Maps | ecu1.fm:187-190; their outputs only under `model1()`, ecu.fm:467, 472 |
+| `maps.*` (seven maps, their formula switches, the knock limit) | Maps | baked into `one.maps` (ecu.fm:414-420); each output read only under `model1()` (ecu.fm:444-460) |
+| `timing` | always | engine.fm:1708, into every charge (combustion.fm:94-104, 147, 362, 434) |
+| `starter` | always | engine.fm:1710, 851 |
+| `pops` | **reference ECU, petrol, fuel model 0 only** | engine.fm:1709 → `comb.charge(…, set.pops, …)`; but `charge` hands it on only on the reference petrol path (combustion.fm:109, 129-131): a diesel goes to `chargeDiesel` (:96-99) and Maps or fuel model 1 to `charge1` (:101-104), neither of which takes it. Under Maps the pops are the Overrun block's. |
+| `governor`, `droop`, `highIdle`, `ratedSpeed`, `fuelBoost`, `afc`, `engineBrake`, `brakeSwitch`, `brakeValve`, `brakeMin`, `exhaustBrake`, `exBrakeSwitch` | **a diesel** (`fuel.kind` 1), either ECU model | sim/combustion/heavy.fm:189 (`on = fuelUse != 0 && (governor || engineBrake || exhaustBrake)`: nothing of it on a petrol engine); engine.fm:526, 1692 (rated speed, only when `fuelUse != 0`) |
+| `model` | always | the switch |
+
+**The reverse case (rows Maps ignores):** `pops`. Under Maps the engine does not read it (the Overrun block sets the
+overrun's fuel and its retard, whose late burns are the pops). Nothing else of the reference's is ignored by Maps:
+`timing` and `starter` are read under both.
+
+## 2. Checked on the shipped builds (the files, 306 with a spec, at 3605efe7)
+
+- Reference-ECU builds stating any Maps-only block: **0** (so leaving those rows out under the reference hides no value
+  any shipped build set).
+- Builds stating `pops` where it is not read: **82** (73 under Maps, 9 diesels). These are values a person sees on TUNE
+  and changes to no effect today.
+- Non-diesel builds stating diesel rows: **3** (`governor`, `ratedSpeed`, `fuelBoost` in each; one also the engine and
+  exhaust brakes and their switches).
+A file read, not a model run: T1 below is the proof that these rows are dead.
+
+## 3. Proposed: what the page does
+
+One function in TUNE's files, `ecuRowsNotRead(doc)`: each `ecu.*` path not read in this state, from the table above, by
+three facts only: the ECU model, the fuel's kind, the fuel's model. TUNE's generated `ecu` page:
+
+- **Left out** (`sectionOmits`: no row; the frame writes its `absent` line, the search still finds it, the every-field
+  check counts it as said), with **one line under the section** (`sectionNotes`) for each reason that applies, in TUNE's
+  words:
+  - reference ECU: "THE REFERENCE ECU HAS ITS OWN LIMITER (AT THE ENGINE'S REDLINE), IDLE, OVERRUN CUT AND KNOCK RULE.
+    SET THE ECU MODEL TO MAPS FOR THE LIMITER, LAUNCH, TRACTION, ANTI-LAG, NITROUS, KNOCK CONTROL AND THE MAPS."
+  - not a diesel: "THE GOVERNOR AND THE ENGINE AND EXHAUST BRAKES ARE A DIESEL'S."
+  - Pops not read: "POPS: UNDER MAPS THE OVERRUN BLOCK SETS THEM." / "POPS ARE A PETROL ENGINE'S." / "POPS: THE
+    PHYSICAL BURN (FUEL MODEL) LIGHTS ITS OWN."
+- **Not "shown and marked":** a dimmed row a person can still turn is the confusion we are removing; the sidebar's rule
+  (only what the engine reads is a row) is kept for TUNE too.
+- TUNE's `inspectorKey` follows the three facts (it already follows the ECU model and the redline in u2-revlimits.patch),
+  so the page is made again when they move.
+- A left-out row says its own reason only through the frame: the frame writes "Not read by this build." for every
+  `sectionOmits` path. If the lead wants the search to answer "Read under ECU model Maps" per row, that is one change in
+  U1's frame (an omit with a reason); named, not worked around.
+- **TUNE's stage** (the map list and its editor) under the reference ECU: the maps are not the engine's. Proposed: one
+  line over the list ("THE REFERENCE ECU DOES NOT READ THESE MAPS: SET THE ECU MODEL TO MAPS"), the editor kept (the
+  owner may set a map before switching). U4's stage: for the lead to rule; not in this change unless ruled.
+
+## 4. Cases
+
+- **T1, the reading proved on the model:** a petrol and a diesel shipped build, each under each ECU model (and the petrol
+  under fuel model 1): every `ecu.*` field in turn moved within its range (a switch flipped), the model run a fixed
+  number of blocks over a fixed script (bench, a throttle step past the limiter's speed, a lift for the overrun, knock
+  provoked by timing), its outputs (the crank's speed, the torque, the sound's samples) compared bit for bit with the
+  untouched run. A row `ecuRowsNotRead` calls dead moves nothing; a row it calls live moves something in at least one
+  run, else the case names it ("not reached by the script") instead of passing it. Fails under: a dead row called live
+  (e.g. pops under Maps), or a live one called dead (e.g. timing under Maps).
+- **T2, the page:** the four states (reference/Maps × petrol/diesel): the left-out rows are not on TUNE's page and are in
+  `AppFrame::fieldsNotRead()`; the notes are the ones above; the frame's every-field check holds.
+- **T3:** no build changes value on load or when its TUNE page is opened (the shipped builds).
+
+## 5. Goldens
+
+TUNE's view goldens (`tune.stage`, `tune.stage.dpi1`, `tune.large`, `tune.large.dpi1`, `tune.paper`) come from
+TuneDemo's document, which has `ecu.maps.*` and no `ecu.model`: no ECU model is read as Maps, so nothing is left out and
+these are predicted not to move (to be shown by `tee-view-tests all` on the change). The frame's real-Spec pictures
+(`build.frame`, `build.rows.pictures`: pictures, not goldens) will show the shorter TUNE page. Any golden that moves is
+U4's: listed with its command for the lead, not blessed by me.
