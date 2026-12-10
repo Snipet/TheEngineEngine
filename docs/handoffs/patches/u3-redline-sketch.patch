@@ -1,0 +1,561 @@
+From eaf99c55883f6457306d1e4072c4ff76f0892ef4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:48:32 +0000
+Subject: [PATCH] air: the redline the simulator resolved, and the mirror's map
+ said in words to be a sketch
+
+Read against what landed since AIR was last built:
+- The redline: AIR sized its compressor mirror at the layout's redline plus the
+  trim, while sim/engine.fm resolves a custom engine's stated redlineSpeed, a
+  diesel's piston-speed limit and the ECU's own (tel.engine.redline). resolveAir
+  takes the simulator's (the workspace reads tel.engine.redline and resolves
+  again when it moves) and, without it, mirrors engine.fm's stated redlineSpeed
+  for a custom engine.
+- The map's source: machine.fm's sizing moved to a design point (designShare,
+  the charge's density at the design ratio, the choke at its tip speed, a
+  governed diesel's surge margin) and compressor.fm's map was refitted; AIR's
+  mirror is the older rule. When the Scope's map is absent the panel now says
+  "A SKETCH, NOT THE SIMULATOR'S" where it says "FROM THE SIMULATOR" with it.
+  A new mirror of the sizing is not attempted in this window.
+
+air.redline: resolveAir with the simulator's redline takes it and resizes the
+wheel; the stage's key moves when tel.engine.redline does (fails without the
+live read). air.* goldens moved by the words, each looked at. tee-view-tests all
+173 of 173, tee-ui-tests all 74 of 74, on the ten item-15 commits, X-085 and the
+outside air's patch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTSo5cKehJoa4H3k2A
+---
+ tests/ui/views/AirTests.cpp                   | 16 ++++++++++++++
+ tests/ui/views/golden/air.absent.txt          | 10 ++++-----
+ tests/ui/views/golden/air.build.cf-v8.txt     | 10 ++++-----
+ tests/ui/views/golden/air.build.cmp6.txt      |  8 +++----
+ tests/ui/views/golden/air.build.seq6.txt      |  8 +++----
+ tests/ui/views/golden/air.build.tt-v8.txt     | 10 ++++-----
+ .../ui/views/golden/air.build.turbo4.dpi1.txt |  8 +++----
+ tests/ui/views/golden/air.build.turbo4.txt    |  8 +++----
+ .../ui/views/golden/air.frame.large.dpi1.txt  |  8 +++----
+ tests/ui/views/golden/air.frame.large.txt     | 10 ++++-----
+ .../ui/views/golden/air.frame.small.dpi1.txt  |  8 +++----
+ tests/ui/views/golden/air.frame.small.txt     | 10 ++++-----
+ tests/ui/views/golden/air.large.dpi1.txt      |  8 +++----
+ tests/ui/views/golden/air.large.txt           |  8 +++----
+ tests/ui/views/golden/air.mismatch.txt        |  8 +++----
+ tests/ui/views/golden/air.paper.dpi1.txt      | 10 ++++-----
+ tests/ui/views/golden/air.paper.txt           | 10 ++++-----
+ .../views/golden/air.scopemap.none.dpi1.txt   |  8 +++----
+ tests/ui/views/golden/air.scopemap.txt        |  4 ++--
+ tests/ui/views/golden/air.select.txt          |  8 +++----
+ tests/ui/views/golden/air.stage.dpi1.txt      | 10 ++++-----
+ tests/ui/views/golden/air.stage.txt           | 10 ++++-----
+ ui/views/air/AirModel.cpp                     | 11 ++++++++--
+ ui/views/air/AirModel.h                       |  4 +++-
+ ui/views/air/AirWorkspace.cpp                 | 22 ++++++++++++++-----
+ 25 files changed, 136 insertions(+), 99 deletions(-)
+
+diff --git a/tests/ui/views/AirTests.cpp b/tests/ui/views/AirTests.cpp
+index 98f75abe..9b603b33 100644
+--- a/tests/ui/views/AirTests.cpp
++++ b/tests/ui/views/AirTests.cpp
+@@ -471,6 +471,22 @@ namespace
+         return 0;
+     }
+ 
++    // The redline AIR sizes its mirror by: the simulator's own (tel.engine.redline) when there is one, else engine.fm's
++    // rule (the layout's with the trim). Fails without the live redline read (the mirror stays at the layout's).
++    VIEW_TEST(testAirRedline, "air.redline")
++    {
++        AirRig rig("turbo4", 696, 574, 1.0f);
++        const air::AirBuild own = air::resolveAir(rig.doc);
++        const air::AirBuild told = air::resolveAir(rig.doc, 9000.0);
++        CHECK(std::fabs(told.redRpm - 9000.0) < 1e-9 && std::fabs(own.redRpm - 9000.0) > 1.0);
++        CHECK(told.map.rTip != own.map.rTip);   // the mirror's wheel follows the redline it is sized at
++        const std::uint64_t k = rig.ws->drawKey();
++        rig.demo.engine.set("engine.redline", 9000.0 / 9.5492966);
++        rig.host->tick(2);
++        CHECK(rig.ws->drawKey() != k);
++        return 0;
++    }
++
+     VIEW_TEST(testAirScopeMap, "air.scopemap")
+     {
+         AirRig rig("turbo4", 696, 574, 2.0f);
+diff --git a/tests/ui/views/golden/air.absent.txt b/tests/ui/views/golden/air.absent.txt
+index 15e7a645..7d95d8eb 100644
+--- a/tests/ui/views/golden/air.absent.txt
++++ b/tests/ui/views/golden/air.absent.txt
+@@ -1,9 +1,9 @@
+-geometry 3a040e93355ef9db
+-text 8913fbd641f9949b
+-statics 1142
++geometry e56fa306ec7265af
++text a84e1f0bd37156c5
++statics 1171
+ live 0
+-texts 522
+-rrects 49
++texts 550
++rrects 50
+ segments 571
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.build.cf-v8.txt b/tests/ui/views/golden/air.build.cf-v8.txt
+index 20dcfe6f..63a09c1f 100644
+--- a/tests/ui/views/golden/air.build.cf-v8.txt
++++ b/tests/ui/views/golden/air.build.cf-v8.txt
+@@ -1,9 +1,9 @@
+-geometry ac7f475df872f1d9
+-text 81a340173ca33598
+-statics 1240
++geometry 1b19286e70f4115c
++text 7ca0c892ee7a7a1a
++statics 1277
+ live 0
+-texts 519
+-rrects 130
++texts 553
++rrects 133
+ segments 591
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.build.cmp6.txt b/tests/ui/views/golden/air.build.cmp6.txt
+index 20c428e2..7467efa6 100644
+--- a/tests/ui/views/golden/air.build.cmp6.txt
++++ b/tests/ui/views/golden/air.build.cmp6.txt
+@@ -1,8 +1,8 @@
+-geometry 8056bab0d5fdb8a5
+-text c2d5d654bdeed575
+-statics 1300
++geometry 8fc822f14e79a8d0
++text bd2d6a218d2991b5
++statics 1325
+ live 0
+-texts 586
++texts 611
+ rrects 136
+ segments 578
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.seq6.txt b/tests/ui/views/golden/air.build.seq6.txt
+index d1473bcf..4262812a 100644
+--- a/tests/ui/views/golden/air.build.seq6.txt
++++ b/tests/ui/views/golden/air.build.seq6.txt
+@@ -1,8 +1,8 @@
+-geometry 7e4ef16fbf8c7427
+-text c77506bf2f632ec7
+-statics 1334
++geometry 695c14e46e962f1d
++text 865f6bac41184773
++statics 1359
+ live 0
+-texts 570
++texts 595
+ rrects 135
+ segments 629
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.tt-v8.txt b/tests/ui/views/golden/air.build.tt-v8.txt
+index 8cf11284..b1c05bcc 100644
+--- a/tests/ui/views/golden/air.build.tt-v8.txt
++++ b/tests/ui/views/golden/air.build.tt-v8.txt
+@@ -1,9 +1,9 @@
+-geometry dbbb656e0eeb3f58
+-text 2d135ba7f51d73bc
+-statics 1337
++geometry 7bf0f3ee69d042a3
++text f5a05360e28258b1
++statics 1366
+ live 0
+-texts 554
+-rrects 134
++texts 582
++rrects 135
+ segments 649
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.build.turbo4.dpi1.txt b/tests/ui/views/golden/air.build.turbo4.dpi1.txt
+index 9b37606d..86ad8489 100644
+--- a/tests/ui/views/golden/air.build.turbo4.dpi1.txt
++++ b/tests/ui/views/golden/air.build.turbo4.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry b3c36c0757383251
+-text 23a5f9c43cbe0ad5
+-statics 1275
++geometry 8ad3985fc540af09
++text d785b2815b927cfb
++statics 1300
+ live 0
+-texts 606
++texts 631
+ rrects 137
+ segments 532
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.turbo4.txt b/tests/ui/views/golden/air.build.turbo4.txt
+index f94df5fe..71a4a71a 100644
+--- a/tests/ui/views/golden/air.build.turbo4.txt
++++ b/tests/ui/views/golden/air.build.turbo4.txt
+@@ -1,8 +1,8 @@
+-geometry c3d2c3543d07a10b
+-text 157c207fbed17a87
+-statics 1283
++geometry 55ea746949538b4b
++text 1b569c608652bca5
++statics 1308
+ live 0
+-texts 606
++texts 631
+ rrects 137
+ segments 540
+ areas 0
+diff --git a/tests/ui/views/golden/air.frame.large.dpi1.txt b/tests/ui/views/golden/air.frame.large.dpi1.txt
+index a77dfc4f..9a69e4ae 100644
+--- a/tests/ui/views/golden/air.frame.large.dpi1.txt
++++ b/tests/ui/views/golden/air.frame.large.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 07118da4fe0a7ff4
+-text f90f3220453c700a
+-statics 1275
++geometry 096850ebafe1b05a
++text faeb3fbe2922824d
++statics 1300
+ live 0
+-texts 606
++texts 631
+ rrects 137
+ segments 532
+ areas 0
+diff --git a/tests/ui/views/golden/air.frame.large.txt b/tests/ui/views/golden/air.frame.large.txt
+index eb065901..034ee1d8 100644
+--- a/tests/ui/views/golden/air.frame.large.txt
++++ b/tests/ui/views/golden/air.frame.large.txt
+@@ -1,9 +1,9 @@
+-geometry 118dd0ce527d3303
+-text 6df01de2cf349747
+-statics 1337
++geometry 8a7ee40076a92f31
++text e6da9251e676289a
++statics 1366
+ live 0
+-texts 554
+-rrects 134
++texts 582
++rrects 135
+ segments 649
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.frame.small.dpi1.txt b/tests/ui/views/golden/air.frame.small.dpi1.txt
+index adfc2bcf..938a8f67 100644
+--- a/tests/ui/views/golden/air.frame.small.dpi1.txt
++++ b/tests/ui/views/golden/air.frame.small.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry ebc39bc28df4cf70
+-text 9f776f8c4920029c
+-statics 1117
++geometry efc10ce560bb82b4
++text 7109af3a1de77934
++statics 1142
+ live 0
+-texts 577
++texts 602
+ rrects 50
+ segments 490
+ areas 0
+diff --git a/tests/ui/views/golden/air.frame.small.txt b/tests/ui/views/golden/air.frame.small.txt
+index 9e042a78..13d4f043 100644
+--- a/tests/ui/views/golden/air.frame.small.txt
++++ b/tests/ui/views/golden/air.frame.small.txt
+@@ -1,9 +1,9 @@
+-geometry a0e91d89a7bdac97
+-text c9a523fa14e09d17
+-statics 1199
++geometry 3e5b70787c74e178
++text b8ab3503dfc110fd
++statics 1228
+ live 0
+-texts 533
+-rrects 49
++texts 561
++rrects 50
+ segments 617
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.large.dpi1.txt b/tests/ui/views/golden/air.large.dpi1.txt
+index 79c8f431..fa90f40d 100644
+--- a/tests/ui/views/golden/air.large.dpi1.txt
++++ b/tests/ui/views/golden/air.large.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 2f147df45390e2a9
+-text 65dfb87fa6bc696d
+-statics 1275
++geometry a655af520aaf3847
++text 13f2fd06b580af42
++statics 1300
+ live 0
+-texts 606
++texts 631
+ rrects 137
+ segments 532
+ areas 0
+diff --git a/tests/ui/views/golden/air.large.txt b/tests/ui/views/golden/air.large.txt
+index 6252356e..12845063 100644
+--- a/tests/ui/views/golden/air.large.txt
++++ b/tests/ui/views/golden/air.large.txt
+@@ -1,8 +1,8 @@
+-geometry 12a7fe248a283617
+-text afb870996598c867
+-statics 1283
++geometry ffc048b659608d69
++text 7806df99c625ce48
++statics 1308
+ live 0
+-texts 606
++texts 631
+ rrects 137
+ segments 540
+ areas 0
+diff --git a/tests/ui/views/golden/air.mismatch.txt b/tests/ui/views/golden/air.mismatch.txt
+index f1618940..38c28643 100644
+--- a/tests/ui/views/golden/air.mismatch.txt
++++ b/tests/ui/views/golden/air.mismatch.txt
+@@ -1,8 +1,8 @@
+-geometry d28c87e70d0e8ecd
+-text 16ddb8a72a234021
+-statics 1334
++geometry 10a139cc55a869d7
++text 9a0334b478a5a56d
++statics 1359
+ live 0
+-texts 787
++texts 812
+ rrects 50
+ segments 497
+ areas 0
+diff --git a/tests/ui/views/golden/air.paper.dpi1.txt b/tests/ui/views/golden/air.paper.dpi1.txt
+index 17f95fb2..ac89ef13 100644
+--- a/tests/ui/views/golden/air.paper.dpi1.txt
++++ b/tests/ui/views/golden/air.paper.dpi1.txt
+@@ -1,9 +1,9 @@
+-geometry 25693077c313c59e
+-text dd8ca2967bc586e9
+-statics 1321
++geometry bf5667da8b6b9600
++text ee3b0f6f70376298
++statics 1350
+ live 0
+-texts 554
+-rrects 134
++texts 582
++rrects 135
+ segments 633
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.paper.txt b/tests/ui/views/golden/air.paper.txt
+index 8cf11284..b1c05bcc 100644
+--- a/tests/ui/views/golden/air.paper.txt
++++ b/tests/ui/views/golden/air.paper.txt
+@@ -1,9 +1,9 @@
+-geometry dbbb656e0eeb3f58
+-text 2d135ba7f51d73bc
+-statics 1337
++geometry 7bf0f3ee69d042a3
++text f5a05360e28258b1
++statics 1366
+ live 0
+-texts 554
+-rrects 134
++texts 582
++rrects 135
+ segments 649
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.scopemap.none.dpi1.txt b/tests/ui/views/golden/air.scopemap.none.dpi1.txt
+index adfc2bcf..938a8f67 100644
+--- a/tests/ui/views/golden/air.scopemap.none.dpi1.txt
++++ b/tests/ui/views/golden/air.scopemap.none.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry ebc39bc28df4cf70
+-text 9f776f8c4920029c
+-statics 1117
++geometry efc10ce560bb82b4
++text 7109af3a1de77934
++statics 1142
+ live 0
+-texts 577
++texts 602
+ rrects 50
+ segments 490
+ areas 0
+diff --git a/tests/ui/views/golden/air.scopemap.txt b/tests/ui/views/golden/air.scopemap.txt
+index 7fbc476d..f1913228 100644
+--- a/tests/ui/views/golden/air.scopemap.txt
++++ b/tests/ui/views/golden/air.scopemap.txt
+@@ -1,5 +1,5 @@
+-geometry 895e9106082be8fb
+-text ae66cb4c38a6322c
++geometry 51aeb2c2c13eb5a0
++text c78edcc353c0841d
+ statics 942
+ live 0
+ texts 583
+diff --git a/tests/ui/views/golden/air.select.txt b/tests/ui/views/golden/air.select.txt
+index 97a0eb13..a3acaa36 100644
+--- a/tests/ui/views/golden/air.select.txt
++++ b/tests/ui/views/golden/air.select.txt
+@@ -1,8 +1,8 @@
+-geometry 972c45aa35c5f381
+-text 27c692af2a58c4a5
+-statics 1298
++geometry 7567490eb8a10341
++text 22bd6e254e4e06d3
++statics 1323
+ live 0
+-texts 619
++texts 644
+ rrects 139
+ segments 540
+ areas 0
+diff --git a/tests/ui/views/golden/air.stage.dpi1.txt b/tests/ui/views/golden/air.stage.dpi1.txt
+index 0dae682e..9571e3d1 100644
+--- a/tests/ui/views/golden/air.stage.dpi1.txt
++++ b/tests/ui/views/golden/air.stage.dpi1.txt
+@@ -1,9 +1,9 @@
+-geometry 165144364daac0cb
+-text b63e750a78168492
+-statics 1031
++geometry 5d5cfe4dec7019b1
++text 28e135d7b20bf76c
++statics 1060
+ live 0
+-texts 498
+-rrects 50
++texts 526
++rrects 51
+ segments 483
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.stage.txt b/tests/ui/views/golden/air.stage.txt
+index da17c6f0..e51f5ecd 100644
+--- a/tests/ui/views/golden/air.stage.txt
++++ b/tests/ui/views/golden/air.stage.txt
+@@ -1,9 +1,9 @@
+-geometry db5a02a799aa9c49
+-text b568c87de2b02ee9
+-statics 1039
++geometry 2c3ba5d4983f4996
++text e8d2732681a04db3
++statics 1068
+ live 0
+-texts 498
+-rrects 50
++texts 526
++rrects 51
+ segments 491
+ areas 0
+ shaders 0
+diff --git a/ui/views/air/AirModel.cpp b/ui/views/air/AirModel.cpp
+index 943e91fb..365eb348 100644
+--- a/ui/views/air/AirModel.cpp
++++ b/ui/views/air/AirModel.cpp
+@@ -201,7 +201,7 @@ namespace tee::ui::air
+         return s;
+     }
+ 
+-    AirBuild resolveAir(const FieldDoc& doc)
++    AirBuild resolveAir(const FieldDoc& doc, double redline)
+     {
+         using P = AirPaths;
+         using exhaust::fieldOr;
+@@ -224,7 +224,14 @@ namespace tee::ui::air
+             }
+             b.displacement = vd;
+         }
+-        b.redRpm = kRedline[layout] + fieldOr(doc, P::redlineTrim, -1, 0.0);
++        // the redline as sim/engine.fm resolves it: the layout's, or a custom engine's stated one, with the trim; the
++        // simulator's own when the caller passes it (a diesel's and an unstated custom one's piston-speed limits)
++        {
++            const double stated = fieldOr(doc, "engine.custom", -1, 0.0) > 0.5 ? fieldOr(doc, "engine.redlineSpeed", -1, 0.0) : 0.0;
++            b.redRpm = (stated > 0.0 ? stated * 9.5492966 : kRedline[layout]) + fieldOr(doc, P::redlineTrim, -1, 0.0);
++            if (redline > 0.0 && std::isfinite(redline))
++                b.redRpm = redline;
++        }
+         // the outside air: item 15 hands spec.env.pressure to every part, so the absolutes are over the stated air
+         // (U1's sea-level hold, 26 Nov, left with it)
+         b.ambientP = fieldOr(doc, P::ambientP, -1, 101325.0);
+diff --git a/ui/views/air/AirModel.h b/ui/views/air/AirModel.h
+index 502225bb..88d2141b 100644
+--- a/ui/views/air/AirModel.h
++++ b/ui/views/air/AirModel.h
+@@ -120,7 +120,9 @@ namespace tee::ui::air
+         std::string sentence() const;
+     };
+ 
+-    AirBuild resolveAir(const FieldDoc& doc);
++    // redline: the simulator's own (tel.engine.redline, rpm) when the caller has it; 0: worked out here as engine.fm
++    // does for the layout's and a custom engine's stated redlineSpeed (a diesel's piston-speed limit is not mirrored)
++    AirBuild resolveAir(const FieldDoc& doc, double redline = 0.0);
+ 
+     // Where a runner of `length` (m) is tuned, derived (card E's relation, tests/sim/valvetrain/IntegratedTest.cpp test
+     // 12's ring(): with the intake valve open the runner rings as a pipe loaded by the cylinder's volume, x tan x =
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 6997022d..69d6268f 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -153,6 +153,7 @@ namespace tee::ui
+                 for (const char ch : w.text)
+                     k.mix(static_cast<int>(ch));
+             k.mix(static_cast<float>(peakOf(ctx_.dyno.predicted()))).mix(static_cast<float>(peakOf(ctx_.dyno.before())));
++            k.mix(static_cast<float>(redSeen_));
+             if (!scopeTrail_.empty())
+                 k.mix(scopeTrail_.back().x).mix(scopeTrail_.back().y);
+             return k.h;
+@@ -182,7 +183,7 @@ namespace tee::ui
+ 
+         void step(float) override
+         {
+-            if (ctx_.doc.revision() != seenDoc_ || warnings() != warns_)
++            if (ctx_.doc.revision() != seenDoc_ || warnings() != warns_ || std::fabs(liveRedline() - redSeen_) > 1.0)
+                 rebuild();
+             // the boost's and the shaft's recent history (a point each time either moves)
+             {
+@@ -271,7 +272,8 @@ namespace tee::ui
+         void rebuild()
+         {
+             seenDoc_ = ctx_.doc.revision();
+-            build_ = resolveAir(ctx_.doc);
++            redSeen_ = liveRedline();
++            build_ = resolveAir(ctx_.doc, redSeen_);
+             mirror_ = build_.hasMap() ? mapLines(build_.map) : MapLines{};
+             lines_ = mapFromScope_ ? lines_ : mirror_;
+             parts_.clear();
+@@ -1016,9 +1018,12 @@ namespace tee::ui
+                 return;
+             }
+             const Rect in = look::region(c, p, mapR_, b.turbos > 1 ? "COMPRESSOR MAP, TURBO 1'S" : "COMPRESSOR MAP");
+-            if (mapFromScope_)   // the simulator's own map (else the same arithmetic, here, from the build's sizes)
+-                c.text("FROM THE SIMULATOR", mapR_.right() - 12.0f - c.textWidth("FROM THE SIMULATOR", look::kCaps), mapR_.y + 9.0f,
+-                       look::kCaps, p.dim);
++            {
++                // the simulator's own map, or U3's mirror of an older sizing rule (machine.fm's design point and the
++                // map's fit have moved past it): said in words, so a sketch is never read as the simulator's
++                const char* src = mapFromScope_ ? "FROM THE SIMULATOR" : "A SKETCH, NOT THE SIMULATOR'S";
++                c.text(src, mapR_.right() - 12.0f - c.textWidth(src, look::kCaps), mapR_.y + 9.0f, look::kCaps, p.dim);
++            }
+             // the operating point's numbers in a column at the right; the plot takes the rest
+             const float colW = kMapCol;
+             const Rect plot{ in.x + 34.0f, in.y + 4.0f, in.w - 34.0f - colW - 30.0f, in.h - 30.0f };
+@@ -1392,6 +1397,13 @@ namespace tee::ui
+         std::uint64_t seenDoc_ = 0;
+         std::vector<Warn> warns_;
+         static constexpr float kWarnLine = 16.0f;
++        double redSeen_ = 0.0;   // the simulator's redline the build was resolved with (rpm; 0: none)
++        // tel.engine.redline (rad/s) in rpm, 0 when absent
++        double liveRedline() const
++        {
++            const double w = ctx_.live.get("engine.redline");
++            return std::isfinite(w) && w > 1.0 ? w * 9.5492966 : 0.0;
++        }
+         static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
+         std::vector<Point> trail_;
+         std::vector<Point> history_;   // x: boost (Pa over the air outside), y: shaft speed (rad/s)
+-- 
+2.43.0
+

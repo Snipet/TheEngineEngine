@@ -214,6 +214,29 @@ fan runs and nothing while it is off. On the same machine `tee-bench --engine` o
 against 0 on first.json at 0.24 R (3054 against 2722 ns a sample): far over the voices' 0.08 R and not this change's;
 not yet profiled (25 Nov, open).
 
+## On the overrun (10 Dec)
+
+The lead's question with P's pops finding (docs/handoffs/p-pops-overrun.md): with the burned bangs gone, what are the
+voices on an overrun? p-free-rev warm (the limiter 5 to 9 s, then the lift), the default camera, each voice alone (the
+others and the starter at -60 dB) less every voice silent, A-weighted against that silent run's mix (the exhaust's):
+
+| Build, window | rpm | All voices | Each |
+|---|---|---|---|
+| first.json, on the limiter | 6749 | -52.1 | rattle -59, gate -54, injectors -68, belt -69, pump -84 |
+| first.json, overrun high | 6053 | -53.6 | rattle -54, injectors -63, belt -66, pump -78 |
+| first.json, overrun mid | 4619 | -59.0 | rattle -60, injectors -66, belt -72, pump -80 |
+| first.json, overrun low | 3329 | -54.4 | rattle -56, injectors -61, belt -72, pump -73 |
+| diesel-v8-truck, governed | 2007 | -84.7 | fan -86, belt -93, pump -94 |
+| diesel-v8-truck, overrun | 1795 to 891 | -78.9 to -84.4 | pump -80 to -91, fan -85 to -96, belt -88 to -93 |
+
+The exhaust itself on first.json falls from 59.2 dB(A) on the limiter to 36.9 to 47.8 on the overrun while its rms
+in dBFS stays put (-28.5 to -30.9): what is left is low. The voices sit 53 to 84 dB(A) under it: they neither make the
+overrun nor hide it, and with them or without, the overrun sounds as the exhaust makes it. Of the twelve shipped builds
+without them (voices.model 0), nothing of this applies. My prediction before the measure was wrong in size (the belt
+some 30 dB under; it is 66 to 72), right in kind. The measure found one fault: the direct injectors went on ticking
+through the fuel cut (-61 to -66 dB(A) at the default camera, a part of the highs at Side): the patch
+docs/handoffs/patches/m-di-fuelcut.patch.
+
 ## Judgement
 
 Every level (the idle bounds above included); the constant ratio 1.55 and the 48-tooth sum; the 12 % eccentricity; the rattle's backlash, drag and
