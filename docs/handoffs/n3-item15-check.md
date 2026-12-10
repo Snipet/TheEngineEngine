@@ -195,3 +195,31 @@ Read in the patched tree (779c2716), and from section 2. No fix.
 4. **Not done:** the V8's +10 K at intake closing (unexplained); ui.build's one failure in two runs (not shown to be the
    patch's or the bake's); the superbike's ledger residual of 1.3 to 1.6 % at sea level (a book of mine, not item 15).
 5. **Nothing landed:** the scratch trees and their one-line test edits stay in my scratchpad; only this page is pushed.
+
+## 4. N1's overrun mends, reviewed independently (the lead's 22:55; 23:22 by `date -u`)
+
+docs/handoffs/patches/n1-overrun-mends.patch (sha256 c2d7ca5f...), two commits, `git am` clean on the ten + X-085
+(c22f73e6): 6728adfc (i), cde190dd (ii). Built (dev, incremental). (The lead's message reached me at 23:12.)
+- **tee-tests-ecu, whole:** all tests passed, 10627 assertions in 24 test cases.
+- **tee-tests-core, whole:** 774453 assertions, 774450 passed, 3 failed as expected (the marked ones); exit 0.
+- **The null** (`[.simhash]`, TEE_SIMHASH_PARTS=1, one binary, frozen copies of the ten + X-085's sim and the mended
+  sim): **306 of 306 identical** (diff of the rad/s lines empty; both "All tests passed (86905 assertions)"; 23:12:45 to
+  23:18:13). N1's 167 is the count without the parts.
+- **Each mend broken by hand once** (scratch, restored after):
+  - (i) broken alone (`lateBurn = false` at combustion.fm:395): **neither case fails** (69 assertions, 2 cases pass).
+    With (ii) in, the overrun's toll already sends fuel to the pipe, so "the pipe burns in every lift" holds without
+    (i). (i) is not guarded alone.
+  - (i) and (ii) both broken: the pipe case fails at OverrunSparkTest.cpp:67, :68, :69, :70.
+  - (ii)'s burned line broken alone (`burned = lit`, the toll counted as burned, charge1.fm:90): **the balance case
+    passes**: the books stay consistent, the fuel moved from "toll" to "burned". The case checks the fuel's bookkeeping,
+    not that the fuel counted burned matches the heat released.
+  - (ii)'s toll tally dropped (combustion.fm:426): the balance case **fails** at OverrunSparkTest.cpp:123 (1 of 58).
+- **The balance by my own sum, on economy-four-15** (the case's own settings, the build swapped): mixed 5828.92 mg;
+  burned 5380.48 + toll out 0.03 + to the pipe 174.03 + flushed 274.33 + held 5.09 = 5833.96 mg: **+0.09 %**, inside the
+  case's 0.1 %. On this build the toll is near nil (its charges barely dilute), so the toll term is exercised less than
+  on the V8 (1579 mg).
+- **Not run:** the default tier on the mended tree (time); N1 ran none either.
+- **Would I let it ride tonight:** **yes**. No shipped build moves (306 of 306), both test binaries pass whole, and the
+  balance closes on a second build. Two weaknesses, for a follow-up, not a block: (i) has no case of its own (assert the
+  overrun charges' spark, lit after the top as N1 measured 9 to 18 deg, not only the pipe's energy); (ii)'s case cannot
+  see the toll counted as burned (a check that the fuel burned matches the heat released would).
