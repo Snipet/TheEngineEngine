@@ -62,7 +62,7 @@ index 3f6a7eec..99cf8cce 100644
 +    }
  }
 diff --git a/ui/views/drive/DriveWorkspace.cpp b/ui/views/drive/DriveWorkspace.cpp
-index 6b1167b2..0b9defb7 100644
+index 6b1167b2..adb51979 100644
 --- a/ui/views/drive/DriveWorkspace.cpp
 +++ b/ui/views/drive/DriveWorkspace.cpp
 @@ -26,6 +26,7 @@
@@ -99,11 +99,11 @@ index 6b1167b2..0b9defb7 100644
 +            // amount fx::tyreSmokeAmount gives for its slip, at once; eased out over 0.15 s after; its drift moves only
 +            // while there is smoke, so the stage rests without it.
 +            {
-+                const bool bike = ctx_.live.get("car.kind") == 1.0 || std::isfinite(ctx_.live.get("car.bikeFlags"));
-+                const double rear = bike ? std::fabs(ctx_.live.get(idx("car.wheelSlip", 2)))
++                const bool oneTrack = bike();   // a bike: its own two wheels, as drawBike draws them
++                const double rear = oneTrack ? std::fabs(ctx_.live.get(idx("car.wheelSlip", 2)))
 +                                         : std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 2))),
 +                                                    std::fabs(ctx_.live.get(idx("car.wheelSlip", 3))));
-+                const double front = bike ? std::fabs(ctx_.live.get(idx("car.wheelSlip", 0)))
++                const double front = oneTrack ? std::fabs(ctx_.live.get(idx("car.wheelSlip", 0)))
 +                                          : std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 0))),
 +                                                     std::fabs(ctx_.live.get(idx("car.wheelSlip", 1))));
 +                const double slips[2] = { rear, front };
