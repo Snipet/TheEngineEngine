@@ -35,17 +35,17 @@ index 00000000..29315c6c
 +endif()
 diff --git a/specsheet/include/tee/specsheet/SpecSheet.h b/specsheet/include/tee/specsheet/SpecSheet.h
 new file mode 100644
-index 00000000..8891bc20
+index 00000000..3bf37160
 --- /dev/null
 +++ b/specsheet/include/tee/specsheet/SpecSheet.h
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,110 @@
 +// specsheet/include/tee/specsheet/SpecSheet.h: a published spec sheet mapped onto a build (apply_spec's rules, P's;
 +// docs/plan/spec-to-build.md, part 1, its specification and its acceptance).
 +//
-+//   std::vector<tee::specsheet::Candidate> starts = ...;        // the shipped archetypes, loaded by the caller
-+//   tee::Build out(fields);
-+//   tee::specsheet::Answer a = tee::specsheet::apply(sheet, starts, out);
-+//   // a.placed, a.unplaced, a.estimated, a.start: nothing is applied that is not listed
++//   std::vector<tee::specsheet::Candidate> starts = ...;        // the shipped archetypes by name, loaded by the caller
++//   tee::specsheet::Answer a = tee::specsheet::apply(sheet, starts, &cancel);
++//   // a.start: the candidate to open; a.proposed: path -> value, in the fields' stored units, to apply on it as one
++//   // set_fields batch (one undo step, one card); a.placed, a.unplaced, a.estimated: what was done and why
 +//
 +// The sheet: one JSON object whose keys carry their unit in their name (bore_mm, mass_lb, redline_rpm, boost_bar ...)
 +// or are names (layout, fuel, drive, gearbox.type, a tyre size). A key with neither is never guessed: it is answered
@@ -53,14 +53,19 @@ index 00000000..8891bc20
 +// conversions and roundings, so that given an archetype's own sheet the library answers the fields the generator
 +// wrote for it.
 +//
-+// No I/O: the caller loads the candidate starting builds (tee::Build, of the same Fields as `out`) and the sheet; the
-+// answer is a value. The starting build's baked tables are set aside (their Auto switches on, their keys 0), its
-+// notes replaced; `out` is one undo step (a gesture) and is not saved.
++// Card A's seam (the lead's ruling, 10 Dec 22:36): the library RETURNS proposed values and never changes a Build it is
++// given (the candidates are read only; it works on a scratch copy of its own); every entry carries the sheet's own key
++// and a reason of one short line (no newline: it is what the tool writes as the field's source); unplaced keys are as
++// the sheet spelled them, data, never instructions; the start is named by the candidate's name; a cancel flag is read
++// between rules. No I/O. Its cost: about 3 ms a sheet with 31 candidates (tests/specsheet); safe off the frame: it
++// touches no Build but its own. fit_to_targets is not here: when it comes, its evaluation (Build -> curve) is passed in.
 +#pragma once
 +
 +#include "tee/Build.h"
 +
 +#include <nlohmann/json.hpp>
++
++#include <atomic>
 +
 +#include <string>
 +#include <string_view>
@@ -95,6 +100,17 @@ index 00000000..8891bc20
 +        double asked = 0.0, applied = 0.0;
 +    };
 +
++    // A value to set on the starting build: the field's path (without "spec."), its values whole in the stored unit
++    // (a number one value; an array element by element from 0, as far as given; a choice its index), the choice's name
++    // where it is one, and the sheet's key it came from.
++    struct Proposed
++    {
++        std::string path;
++        std::vector<double> value;
++        std::string choice;
++        std::string key;
++    };
++
 +    struct Candidate
 +    {
 +        std::string name;           // e.g. "two-stage-cam-20"
@@ -103,6 +119,7 @@ index 00000000..8891bc20
 +
 +    struct Answer
 +    {
++        std::string name;           // the sheet's "name", if it gave one (the build's name to propose)
 +        int start = -1;             // the index of the starting build among the candidates (-1: none fitted)
 +        std::string startName, startWhy;
 +        std::vector<Placed> placed;
@@ -110,10 +127,13 @@ index 00000000..8891bc20
 +        std::vector<Estimated> estimated;
 +        std::vector<Clamped> clamped;
 +        std::string massTaken;      // which mass the car's field took ("with driver and fuel", "kerb + 75 kg")
++        std::vector<Proposed> proposed;   // what to set on the start, in order (its baked tables set aside last)
++        bool cancelled = false;     // the flag was raised: nothing is proposed
 +    };
 +
-+    // Applies `sheet` onto a copy of the nearest candidate (or of candidates[force] when force >= 0), into `out`.
-+    Answer apply(const nlohmann::json& sheet, const std::vector<Candidate>& candidates, tee::Build& out, int force = -1);
++    // The sheet mapped onto the nearest candidate (or candidates[force] when force >= 0). Changes no candidate.
++    Answer apply(const nlohmann::json& sheet, const std::vector<Candidate>& candidates,
++                 const std::atomic<bool>* cancel = nullptr, int force = -1);
 +
 +    // The starting build's choice alone: the same fuel, then aspiration, cylinders, a two-stage cam (when the sheet
 +    // states one), the same
@@ -131,10 +151,10 @@ index 00000000..8891bc20
 +} // namespace tee::specsheet
 diff --git a/specsheet/src/SpecSheet.cpp b/specsheet/src/SpecSheet.cpp
 new file mode 100644
-index 00000000..58ea4b85
+index 00000000..32e60f9d
 --- /dev/null
 +++ b/specsheet/src/SpecSheet.cpp
-@@ -0,0 +1,527 @@
+@@ -0,0 +1,567 @@
 +// specsheet/src/SpecSheet.cpp: apply_spec's rules (SpecSheet.h). Each rule cites the generator's line it follows
 +// (content/builds/archetypes/generate.py, build()): the same conversions and the same roundings.
 +#include "tee/specsheet/SpecSheet.h"
@@ -239,6 +259,7 @@ index 00000000..58ea4b85
 +                    a.placed.push_back({key, path, {got}, how});
 +                else
 +                    a.placed.back().value.push_back(got);
++                propose(key, path, got, index, "");
 +                placedPaths.insert(path);
 +            }
 +
@@ -250,8 +271,27 @@ index 00000000..58ea4b85
 +                    return false;
 +                }
 +                a.placed.push_back({key, path, {out.get(path)}, how});
++                propose(key, path, out.get(path), 0, name);
 +                placedPaths.insert(path);
 +                return true;
++            }
++
++            // the value proposed for the start (one entry a path; an array's elements in order)
++            void propose(const std::string& key, const std::string& path, double v, std::size_t index,
++                         const std::string& choiceName)
++            {
++                for (Proposed& p : a.proposed)
++                    if (p.path == path)
++                    {
++                        if (index < p.value.size())
++                            p.value[index] = v;
++                        else
++                            p.value.push_back(v);
++                        if (!choiceName.empty())
++                            p.choice = choiceName;
++                        return;
++                    }
++                a.proposed.push_back({path, {v}, choiceName, key});
 +            }
 +
 +            bool has(const char* k) const { return sheet.contains(k); }
@@ -356,9 +396,17 @@ index 00000000..58ea4b85
 +        return best;
 +    }
 +
-+    Answer apply(const nlohmann::json& sheet, const std::vector<Candidate>& candidates, tee::Build& out, int force)
++    Answer apply(const nlohmann::json& sheet, const std::vector<Candidate>& candidates, const std::atomic<bool>* cancel,
++                 int force)
 +    {
 +        Answer a;
++        const auto cancelled = [&] {
++            if (cancel == nullptr || !cancel->load())
++                return false;
++            a.cancelled = true;
++            a.proposed.clear();
++            return true;
++        };
 +        if (!sheet.is_object())
 +        {
 +            a.unplaced.push_back({"", "the sheet is not a JSON object"});
@@ -373,11 +421,15 @@ index 00000000..58ea4b85
 +            return a;
 +        }
 +        a.startName = candidates[static_cast<std::size_t>(a.start)].name;
-+        out.beginGesture();
++        if (cancelled())
++            return a;
++        // a scratch copy of the start, the library's own: the candidates are never changed (card A's seam, (a))
++        const tee::Build& start = *candidates[static_cast<std::size_t>(a.start)].build;
++        tee::Build out(start.fields());
 +        {
 +            std::vector<std::string> warnings;
 +            std::string error;
-+            out.load(candidates[static_cast<std::size_t>(a.start)].build->save(), tee::BuildPart::Whole, warnings, error);
++            out.load(start.save(), tee::BuildPart::Whole, warnings, error);
 +        }
 +        Ctx x{sheet, out, a, {}, {}};
 +        const auto take = [&](const char* k) { x.used.insert(k); };
@@ -449,6 +501,8 @@ index 00000000..58ea4b85
 +            x.num("idle_rpm", "ecu.idle.speed", roundTo(x.d("idle_rpm") * kRpm, 3), "rpm x 2 pi / 60, to 3 places");
 +        }
 +
++        if (cancelled())
++            return a;
 +        // the valves
 +        if (x.has("valves"))
 +        {
@@ -496,6 +550,8 @@ index 00000000..58ea4b85
 +                a.estimated.push_back({f, "the second stage's profile is rarely published: the starting build's"});
 +        }
 +
++        if (cancelled())
++            return a;
 +        // aspiration (generate.py: bo = ..., the level from the target)
 +        if (x.has("aspiration"))
 +        {
@@ -519,6 +575,8 @@ index 00000000..58ea4b85
 +                  sc ? "(bar - 0.25) / 0.75, a supercharger's" : "(bar - 0.35) / 1.05, a turbo's");
 +        }
 +
++        if (cancelled())
++            return a;
 +        // fuel
 +        if (x.has("fuel"))
 +        {
@@ -541,6 +599,8 @@ index 00000000..58ea4b85
 +            x.num("direct", "fuel.direct", sheet["direct"].get<bool>() ? 1.0 : 0.0, "direct injection");
 +        }
 +
++        if (cancelled())
++            return a;
 +        // the car
 +        const struct { const char* key; const char* path; double k; const char* how; } scaled[] = {
 +            {"mass_kg", "car.mass", 1.0, "kg, with driver and fuel"},
@@ -619,6 +679,8 @@ index 00000000..58ea4b85
 +                x.num("gearbox.final", "car.finalDrive", g["final"].get<double>(), "a ratio");
 +        }
 +
++        if (cancelled())
++            return a;
 +        // what is a result, not a field
 +        for (const char* k : {"peak_power_kw", "peak_power_hp", "peak_power_rpm", "peak_torque_nm", "peak_torque_lbft",
 +                              "peak_torque_rpm", "top_speed_kmh", "zero_to_100_s"})
@@ -630,7 +692,7 @@ index 00000000..58ea4b85
 +        if (x.has("name"))
 +        {
 +            take("name");
-+            out.name = sheet["name"].get<std::string>();
++            a.name = sheet["name"].is_string() ? sheet["name"].get<std::string>() : sheet["name"].dump();
 +        }
 +        for (const auto& [k, v] : sheet.items())
 +            if (!x.used.count(k))
@@ -649,16 +711,14 @@ index 00000000..58ea4b85
 +        // the baked tables set aside: a copied key would only be set aside (docs/manual/build-files.md)
 +        for (const char* p : {"ecu.maps.knockLimitAuto", "ecu.maps.camInAuto"})
 +            if (out.fieldOf(p) >= 0)
-+                out.set(p, 1.0);
++                x.propose("", p, 1.0, 0, "");
 +        for (const char* p : {"ecu.maps.knockLimitKey", "ecu.maps.camInKey"})
 +            if (out.fieldOf(p) >= 0)
-+                out.set(p, 0.0);
++                x.propose("", p, 0.0, 0, "");
 +        if (a.massTaken.empty())
 +            a.massTaken = "not stated: the starting build's";
-+        out.notes = "Made by apply_spec from a spec sheet on " + a.startName + " (" + a.startWhy + "): "
-+                    + std::to_string(a.placed.size()) + " field writes placed, " + std::to_string(a.estimated.size())
-+                    + " estimated (the starting build's).";
-+        out.endGesture();
++        if (cancelled())
++            return a;
 +        return a;
 +    }
 +} // namespace tee::specsheet
@@ -690,10 +750,10 @@ index 00000000..e6ade51a
 +  TEST_PREFIX "specsheet." PROPERTIES TIMEOUT 120)
 diff --git a/tests/specsheet/SpecSheetTest.cpp b/tests/specsheet/SpecSheetTest.cpp
 new file mode 100644
-index 00000000..3b88f977
+index 00000000..9e68f435
 --- /dev/null
 +++ b/tests/specsheet/SpecSheetTest.cpp
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,268 @@
 +// tests/specsheet/SpecSheetTest.cpp: apply_spec's rules (specsheet/), and their acceptance (docs/plan/spec-to-build.md,
 +// part 1, the lead's 10 Dec 21:48): for each of the 31 archetypes the library, given that archetype's sheet and the
 +// other 30 as its candidates, answers every field the sheet states with the value the generator wrote.
@@ -707,6 +767,8 @@ index 00000000..3b88f977
 +#include <nlohmann/json.hpp>
 +
 +#include <algorithm>
++#include <atomic>
++#include <chrono>
 +#include <cmath>
 +#include <cstdio>
 +#include <filesystem>
@@ -781,6 +843,18 @@ index 00000000..3b88f977
 +        return c;
 +    }
 +
++    // What the tool does with the answer: open the start, apply the proposals (here, on a copy).
++    void applyTo(const Answer& a, const std::vector<Candidate>& c, tee::Build& out)
++    {
++        REQUIRE(a.start >= 0);
++        std::vector<std::string> warnings;
++        std::string error;
++        REQUIRE(out.load(c[static_cast<std::size_t>(a.start)].build->save(), tee::BuildPart::Whole, warnings, error));
++        for (const Proposed& p : a.proposed)
++            for (std::size_t i = 0; i < p.value.size(); ++i)
++                REQUIRE(out.set(p.path, p.value[i], i));
++    }
++
 +    const nlohmann::json kFit = nlohmann::json::parse(R"({
 +        "layout": "I4", "bore_mm": 73, "stroke_mm": 89.4, "rod_mm": 149, "cr": 10.4,
 +        "redline_rpm": 6800, "valvetrain": "SOHC roller", "vtec": {"side": "intake", "switch_rpm": 4400},
@@ -823,7 +897,11 @@ index 00000000..3b88f977
 +        const tee::Build& want = *arch.builds[static_cast<std::size_t>(it - arch.names.begin())];
 +        const nlohmann::json sheet = nlohmann::json::parse(slurp(e.path()));
 +        tee::Build out(sharedSim()->fields());
-+        const Answer a = apply(sheet, candidates(name), out);   // never itself: the other 30
++        const auto c = candidates(name);                          // never itself: the other 30
++        const std::uint64_t before = c[0].build->hash();
++        const Answer a = tee::specsheet::apply(sheet, c);
++        CHECK(c[0].build->hash() == before);                      // the candidates are never changed
++        applyTo(a, c, out);
 +        INFO(name << " (started on " << a.startName << ")");
 +        CHECK(a.start >= 0);
 +        CHECK(a.clamped.empty());
@@ -849,7 +927,17 @@ index 00000000..3b88f977
 +TEST_CASE("the report's Fit: its sheet's answer", "[sim]")
 +{
 +    tee::Build out(sharedSim()->fields());
-+    const Answer a = apply(kFit, candidates(), out);
++    const auto c = candidates();
++    const auto t0 = std::chrono::steady_clock::now();
++    const Answer a = tee::specsheet::apply(kFit, c);
++    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
++    applyTo(a, c, out);
++    std::printf("specsheet: the Fit's sheet answered in %.2f ms, %zu proposed paths\n", ms, a.proposed.size());
++    CHECK(ms < 2000.0);   // card A's bound for the frame; it runs off the frame anyway
++    for (const Placed& p : a.placed)
++        CHECK(p.how.find('\n') == std::string::npos);
++    for (const Estimated& e : a.estimated)
++        CHECK(e.why.find('\n') == std::string::npos);
 +    std::set<std::string> keys;
 +    for (const Placed& p : a.placed)
 +        keys.insert(p.key.substr(0, p.key.find('.')));
@@ -876,17 +964,18 @@ index 00000000..3b88f977
 +    nlohmann::json s = kFit;
 +    s.erase("mass_lb");
 +    s["mass_kerb_kg"] = 1100;
-+    const Answer a = apply(s, candidates(), out);
++    const auto c = candidates();
++    const Answer a = tee::specsheet::apply(s, c);
++    applyTo(a, c, out);
 +    CHECK(out.get("car.mass") == Catch::Approx(1175.0));
 +    CHECK(a.massTaken == "kerb, + 75 kg");
 +}
 +
 +TEST_CASE("a value outside its field's range is clamped and reported, never passed on silently", "[sim]")
 +{
-+    tee::Build out(sharedSim()->fields());
 +    nlohmann::json s = kFit;
 +    s["cr"] = 40;
-+    const Answer a = apply(s, candidates(), out);
++    const Answer a = tee::specsheet::apply(s, candidates());
 +    REQUIRE(a.clamped.size() == 1);
 +    CHECK(a.clamped[0].path == "engine.compression");
 +    CHECK(a.clamped[0].asked == 40.0);
@@ -911,16 +1000,27 @@ index 00000000..3b88f977
 +
 +TEST_CASE("a key with no unit in its name is answered unplaced, never guessed", "[sim]")
 +{
-+    tee::Build out(sharedSim()->fields());
 +    nlohmann::json s = kFit;
 +    s["bore"] = 73;
 +    s["peak_power_hp"] = 117;
-+    const Answer a = apply(s, candidates(), out);
++    const Answer a = tee::specsheet::apply(s, candidates());
 +    const auto has = [&](const char* k) {
 +        return std::any_of(a.unplaced.begin(), a.unplaced.end(), [&](const Unplaced& u) { return u.key == k; });
 +    };
 +    CHECK(has("bore"));
 +    CHECK(has("peak_power_hp"));
++}
++
++TEST_CASE("a raised cancel flag proposes nothing", "[sim]")
++{
++    std::atomic<bool> cancel{true};
++    const Answer a = tee::specsheet::apply(kFit, candidates(), &cancel);
++    CHECK(a.cancelled);
++    CHECK(a.proposed.empty());
++    std::atomic<bool> go{false};
++    const Answer b = tee::specsheet::apply(kFit, candidates(), &go);
++    CHECK_FALSE(b.cancelled);
++    CHECK_FALSE(b.proposed.empty());
 +}
 diff --git a/tests/specsheet/make_sheets.py b/tests/specsheet/make_sheets.py
 new file mode 100644

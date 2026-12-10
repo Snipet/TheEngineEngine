@@ -31,7 +31,8 @@ namespace
             return 0;
         rig.host->click(value.centreX(), value.centreY());
         rig.host->tick(5);
-        CHECK_MSG(rows->rows().typing(), "a click on " + rig.doc->info(field).path + "'s value at launch did not start typing");
+        rows = f.inspectorRows();   // as the page is after the tick (a tick may remake the inspector)
+        CHECK_MSG(rows != nullptr && rows->rows().typing(), "a click on " + rig.doc->info(field).path + "'s value at launch did not start typing");
         std::printf("  %s: a click on %s's value at launch types it\n", f.slot(f.shown()).id.c_str(), rig.doc->info(field).path.c_str());
         return 0;
     }
