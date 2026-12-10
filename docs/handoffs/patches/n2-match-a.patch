@@ -1,4 +1,4 @@
-From 6115fbf7f0b3c9da56f835e0e66aea23d60d4035 Mon Sep 17 00:00:00 2001
+From 2ba382fd4fbe033e3d56de8ae5e7ca934c5c33c9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 25 Nov 2026 23:53:14 +0000
 Subject: [PATCH 1/5] boost: the turbine matched on the build's own rated state
@@ -17,10 +17,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
  4 files changed, 86 insertions(+), 4 deletions(-)
 
 diff --git a/sim/boost/boost.fm b/sim/boost/boost.fm
-index 8f094850..7c8d5165 100644
+index f9b97c24..6418e808 100644
 --- a/sim/boost/boost.fm
 +++ b/sim/boost/boost.fm
-@@ -511,6 +511,13 @@ module Boost
+@@ -512,6 +512,13 @@ module Boost
              if (mach.sc == 0 && mach.turbNozWants > 0.0f
                  && (mach.turbNozHas < 0.5f * mach.turbNozWants || mach.turbNozHas > 2.0f * mach.turbNozWants))
                  mm |= 16;
@@ -31,14 +31,14 @@ index 8f094850..7c8d5165 100644
 +                mm |= 32;
 +            if (mach.sc == 0 && mach.turbos > 0 && mach.bothEnds == 0)
 +                mm |= 64;
-         }
-         t->mismatch = mm;
-         t->coolerHas = on != 0 ? mach.icFlowHas : 0.0f;
+             // (the lead's ruling: a twin turbo whose second wheel the exhaust leaves without gas, a one-bank engine's
+             // one collector: the builder's to cure, this says it)
+             if (mach.unfedTurbo() != 0)
 diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
-index db2dc83a..3b253807 100644
+index 0b4d0b8b..79e33f46 100644
 --- a/sim/boost/machine.fm
 +++ b/sim/boost/machine.fm
-@@ -130,7 +130,10 @@ module BoostMachine
+@@ -131,7 +131,10 @@ module BoostMachine
      int exSides;        // the exhaust's sides (card G tells, at every configure; 2 until it does): a turbo of side 1 on a
                          // one-sided exhaust empties into side 0's downpipe
      float omegaMax[BOOST_TURBOS];
@@ -50,7 +50,7 @@ index db2dc83a..3b253807 100644
      // (card N2: the charge system against the engine it is on, for the telemetry's warnings: has, wants; see apply)
      float icFlowHas;
      float chargeVolHas;
-@@ -473,6 +476,28 @@ module BoostMachine
+@@ -475,6 +478,28 @@ module BoostMachine
          const float t2Des = tOut * (1.0f + tauDes / fmaxf(s->compEta, 0.3f));
          const float tCharge = t2Des - s->icEffect * (t2Des - tOut);
          mMatch = fmaxf(vd * nDesign / 120.0f * (prDesign * pOut / (kBoostR * tCharge)) * 0.9f, 0.01f);
@@ -79,7 +79,7 @@ index db2dc83a..3b253807 100644
          // (the sizing rule's wording under the corrected map, the lead's ruling, not a new constant: F's rule is that
          // the choke is 1.15 x the design flow (F's judgement, unchanged), meaning the choke the wheel has at its design
          // speed. Under the old map the full choke came at a tip Mach of 1.2, so the full choke was that; the choke now
-@@ -545,6 +570,47 @@ module BoostMachine
+@@ -547,6 +572,47 @@ module BoostMachine
                      best = fminf(best, a);
                  }
                  aAnn = fminf(aRated, best);
@@ -127,7 +127,7 @@ index db2dc83a..3b253807 100644
              }
              if (t == 0)
              {
-@@ -573,7 +639,7 @@ module BoostMachine
+@@ -575,7 +641,7 @@ module BoostMachine
              // the target (the lead's ruling, 25 Nov: matched as a wastegate's, every machine diesel's shaft ran at its
              // relief firing at rated with the vanes wide open; healthy-match.md))
              const float nozShare = s->vanes != 0 ? 1.0f : 0.65f;
@@ -136,7 +136,7 @@ index db2dc83a..3b253807 100644
              if (s->turbAR > 0.0f)
                  aNoz = s->turbAR * 0.0254f * rc;
              else
-@@ -607,7 +673,7 @@ module BoostMachine
+@@ -609,7 +675,7 @@ module BoostMachine
              // transfer valve: its gate bypasses the whole engine's flow)
              const float mGate = mMatch * (layout == BOOST_SEQUENTIAL && t == 0 ? 1.0f : share)
                                  * (layout == BOOST_COMPOUND && t == 0 ? 0.65f : 1.0f);
@@ -166,15 +166,15 @@ index e7469a53..46b4bc59 100644
          [[ui::unit("rpm")]]
          [[ui::help("A sequential pair's changeover speed; 0: the speed at which the engine passes the join flow at the design boost")]];
 diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
-index 148295e7..7d59eba8 100644
+index 76820e4c..4a4a2bbc 100644
 --- a/sim/spec/telemetry.fm
 +++ b/sim/spec/telemetry.fm
 @@ -117,7 +117,7 @@ module BoostTel
      // (card N2, boost.model 1: the charge system far from the engine it is on; warnings, not physics: each a pair,
      // what the build has and what this engine's match would want; thresholds in sim/boost/boost.fm, telemetry)
      int mismatch [[ui::label("Charge system mismatch")]]
--        [[ui::help("1 intercooler rated flow under 0.4 of the engine's matched flow, 2 gate spring under a tenth of the boost asked, 4 charge pipes' volume under 0.3 or over 4 times the engine's match, 8 compressors' choke flow over 4 times a matched one's, 16 turbines' nozzle under half or over twice the design point's")]];
-+        [[ui::help("1 intercooler rated flow under 0.4 of the engine's matched flow, 2 gate spring under a tenth of the boost asked, 4 charge pipes' volume under 0.3 or over 4 times the engine's match, 8 compressors' choke flow over 4 times a matched one's, 16 turbines' nozzle under half or over twice the design point's, 32 turbine matched on stand-ins (its rated state not baked), 64 a governed diesel's compressor unable to meet both its surge margin at the torque peak and the choke check at rated")]];
+-        [[ui::help("1 intercooler rated flow under 0.4 of the engine's matched flow, 2 gate spring under a tenth of the boost asked, 4 charge pipes' volume under 0.3 or over 4 times the engine's match, 8 compressors' choke flow over 4 times a matched one's, 16 turbines' nozzle under half or over twice the design point's, 128 a twin's or a quad's turbo whose housings the exhaust feeds no gas")]];
++        [[ui::help("1 intercooler rated flow under 0.4 of the engine's matched flow, 2 gate spring under a tenth of the boost asked, 4 charge pipes' volume under 0.3 or over 4 times the engine's match, 8 compressors' choke flow over 4 times a matched one's, 16 turbines' nozzle under half or over twice the design point's, 32 turbine matched on stand-ins (its rated state not baked), 64 a governed diesel's compressor unable to meet both its surge margin at the torque peak and the choke check at rated, 128 a twin's or a quad's turbo whose housings the exhaust feeds no gas")]];
      float coolerHas [[ui::label("Intercooler rated flow")]] [[ui::quantity("flow")]];
      float coolerWants [[ui::label("Engine's matched flow")]] [[ui::quantity("flow")]];
      float springHas [[ui::label("Gate spring")]] [[ui::quantity("pressure")]];
@@ -182,7 +182,7 @@ index 148295e7..7d59eba8 100644
 2.43.0
 
 
-From 5b6409fb5be156a9a95a42eecf3a5fa2a54a74a9 Mon Sep 17 00:00:00 2001
+From cc1198097586eed397df2b420b6eb51980f91a21 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 00:04:02 +0000
 Subject: [PATCH 2/5] calib-boost: the mismatch case restated on the charge
@@ -196,10 +196,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
  1 file changed, 5 insertions(+), 2 deletions(-)
 
 diff --git a/tests/sim/calibration/boost/GateTest.cpp b/tests/sim/calibration/boost/GateTest.cpp
-index a66af757..ee2eda33 100644
+index eadd3c79..beefde3a 100644
 --- a/tests/sim/calibration/boost/GateTest.cpp
 +++ b/tests/sim/calibration/boost/GateTest.cpp
-@@ -220,9 +220,12 @@ TEST_CASE("calibration boost: the telemetry says when the charge system is far f
+@@ -234,9 +234,12 @@ TEST_CASE("calibration boost: the telemetry says when the charge system is far f
                  static_cast<int>(big.at("boost.mismatch")), big.at("boost.coolerHas"), big.at("boost.coolerWants"),
                  1000.0 * big.at("boost.volumeHas"), 1000.0 * big.at("boost.volumeWants"),
                  static_cast<int>(four.at("boost.mismatch")));
@@ -218,7 +218,7 @@ index a66af757..ee2eda33 100644
 2.43.0
 
 
-From fd427a4b2b76191e5240c1c94e600332fa7fa9e4 Mon Sep 17 00:00:00 2001
+From d2fbdd92fc63f2e501019379e78843d68b1ff796 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 00:31:17 +0000
 Subject: [PATCH 3/5] boost: step A's two further baked inputs, the
@@ -234,10 +234,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
  2 files changed, 19 insertions(+), 1 deletion(-)
 
 diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
-index 3b253807..88bee0fb 100644
+index 79e33f46..921f3eca 100644
 --- a/sim/boost/machine.fm
 +++ b/sim/boost/machine.fm
-@@ -476,6 +476,10 @@ module BoostMachine
+@@ -478,6 +478,10 @@ module BoostMachine
          const float t2Des = tOut * (1.0f + tauDes / fmaxf(s->compEta, 0.3f));
          const float tCharge = t2Des - s->icEffect * (t2Des - tOut);
          mMatch = fmaxf(vd * nDesign / 120.0f * (prDesign * pOut / (kBoostR * tCharge)) * 0.9f, 0.01f);
@@ -248,7 +248,7 @@ index 3b253807..88bee0fb 100644
          // (card N2's design, turbine-match-design.md (2): with the engine's own rated state baked into the build (the
          // turbine's outlet p4, its inlet gas T3), the turbine's inlet pressure at the design point is the rated power
          // balance's, not 1.247 times the boost: the compressor's power on the design flow at the design ratio, its
-@@ -488,7 +492,12 @@ module BoostMachine
+@@ -490,7 +494,12 @@ module BoostMachine
          matchBaked = 0;
          if (s->ratedP4 > 0.0f && s->ratedT3 > 0.0f)
          {
@@ -286,7 +286,7 @@ index 46b4bc59..50c61be6 100644
 2.43.0
 
 
-From bab1de9d9e9992b79af60b40f54e41fa95c7b694 Mon Sep 17 00:00:00 2001
+From 8817790230160936fcfc6f2afdc2a656882a2573 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 00:32:00 +0000
 Subject: [PATCH 4/5] boost: the baked air sets the turbine's flow only; the
@@ -300,10 +300,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
  1 file changed, 4 insertions(+), 5 deletions(-)
 
 diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
-index 88bee0fb..b7e7f83f 100644
+index 921f3eca..7f05ff99 100644
 --- a/sim/boost/machine.fm
 +++ b/sim/boost/machine.fm
-@@ -476,10 +476,6 @@ module BoostMachine
+@@ -478,10 +478,6 @@ module BoostMachine
          const float t2Des = tOut * (1.0f + tauDes / fmaxf(s->compEta, 0.3f));
          const float tCharge = t2Des - s->icEffect * (t2Des - tOut);
          mMatch = fmaxf(vd * nDesign / 120.0f * (prDesign * pOut / (kBoostR * tCharge)) * 0.9f, 0.01f);
@@ -314,7 +314,7 @@ index 88bee0fb..b7e7f83f 100644
          // (card N2's design, turbine-match-design.md (2): with the engine's own rated state baked into the build (the
          // turbine's outlet p4, its inlet gas T3), the turbine's inlet pressure at the design point is the rated power
          // balance's, not 1.247 times the boost: the compressor's power on the design flow at the design ratio, its
-@@ -648,7 +644,10 @@ module BoostMachine
+@@ -650,7 +646,10 @@ module BoostMachine
              // the target (the lead's ruling, 25 Nov: matched as a wastegate's, every machine diesel's shaft ran at its
              // relief firing at rated with the vanes wide open; healthy-match.md))
              const float nozShare = s->vanes != 0 ? 1.0f : 0.65f;
@@ -330,7 +330,7 @@ index 88bee0fb..b7e7f83f 100644
 2.43.0
 
 
-From c5ef44325b0f5b85ad68b457a9e711c99f8ce429 Mon Sep 17 00:00:00 2001
+From a465ff77788367be7d9c6669dd9f51fb56bfd54a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 26 Nov 2026 00:33:59 +0000
 Subject: [PATCH 5/5] boost telemetry for the match's bake:
@@ -347,10 +347,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSxnqsW2XUcFC39ruQ
  3 files changed, 11 insertions(+)
 
 diff --git a/sim/boost/boost.fm b/sim/boost/boost.fm
-index 7c8d5165..1d994cec 100644
+index 6418e808..242131ba 100644
 --- a/sim/boost/boost.fm
 +++ b/sim/boost/boost.fm
-@@ -470,9 +470,11 @@ module Boost
+@@ -471,9 +471,11 @@ module Boost
              t->vanes[i] = on != 0 ? mach.telVanes[i] : 0.0f;
              t->turbineIn[i] = on != 0 ? mach.telPTurb[i] : 0.0f;
              t->turbineInTemp[i] = on != 0 ? mach.telTTurb[i] : 0.0f;
@@ -363,10 +363,10 @@ index 7c8d5165..1d994cec 100644
          t->throttleIn = on != 0 ? mach.v2.t : tCharge;
          t->blowOffValve = on != 0 ? mach.bovLift : 0.0f;
 diff --git a/sim/boost/machine.fm b/sim/boost/machine.fm
-index b7e7f83f..94057ff2 100644
+index 7f05ff99..29c0bab9 100644
 --- a/sim/boost/machine.fm
 +++ b/sim/boost/machine.fm
-@@ -244,6 +244,7 @@ module BoostMachine
+@@ -245,6 +245,7 @@ module BoostMachine
      float telVanes[BOOST_TURBOS];
      float telPTurb[BOOST_TURBOS];   // before the turbine, Pa absolute (a twin scroll's mean)
      float telTTurb[BOOST_TURBOS];
@@ -374,7 +374,7 @@ index b7e7f83f..94057ff2 100644
      float telDrive[BOOST_TURBOS];   // that over the boost's absolute pressure
      float telBoost;                 // before the throttle, Pa above the outside
      float telIcOut;                 // K
-@@ -381,6 +382,8 @@ module BoostMachine
+@@ -383,6 +384,8 @@ module BoostMachine
          seqDwell = 0.0f;
          seqAbove = 0.0f;
          drawMean = 0.0f;
@@ -383,7 +383,7 @@ index b7e7f83f..94057ff2 100644
          bypassOpen = 1.0f;
          scDrive = 0.0f;
          crankTorque = 0.0f;
-@@ -988,6 +991,8 @@ module BoostMachine
+@@ -1009,6 +1012,8 @@ module BoostMachine
          bovAt += (bovMid - bovAt) * kAt;
          exhaustSide();
          chargeSide();
@@ -393,7 +393,7 @@ index b7e7f83f..94057ff2 100644
          for (int t = 0; t < turbos; ++t)
          {
 diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
-index 7d59eba8..beb09734 100644
+index 4a4a2bbc..265701c7 100644
 --- a/sim/spec/telemetry.fm
 +++ b/sim/spec/telemetry.fm
 @@ -103,6 +103,10 @@ module BoostTel
