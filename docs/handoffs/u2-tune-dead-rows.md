@@ -32,6 +32,32 @@ reader of the blocks below (ecu1.fm:165-198).
 overrun's fuel and its retard, whose late burns are the pops). Nothing else of the reference's is ignored by Maps:
 `timing` and `starter` are read under both.
 
+### Pops under Maps, sourced (the lead asked for this one most carefully)
+
+What makes the overrun's pops under Maps: unburned fuel let into the pipe and lit there, through the fuel account
+(combustion.fm:470-491, `ecu->one.account`), which runs only when the pipe burns (`pop[0].burnPipe != 0`). That needs:
+
+1. **the builder exhaust**: `exhaust.model` 1; the reference exhaust clears `burnPipe` every 16 samples (exhaust.fm:763-768);
+2. **its Bangs on**: `exhaust.bang` 1, "Burned in the pipe", the default (slots.fm:1883 `bangSet(sp->bang)`, exhaust.fm:1591);
+3. **fuel that reaches the pipe unburned**, from one of Maps' own blocks: the **Overrun** block's fuel (`ecu.overrun.fuel`,
+   a share of overrun firings fuelled and burned `ecu.overrun.retard` late: ecu1.fm:46-47, 231-232); a **spark-cut limiter**
+   (`ecu.limiter.kind`); **anti-lag** (`ecu.antiLag.*`).
+
+So the note under the section, for a Maps build: "POPS: UNDER MAPS THE OVERRUN BLOCK'S FUEL MAKES THEM, BURNING IN THE
+BUILDER EXHAUST'S PIPE (EXHAUST MODEL BUILDER, BANGS ON)". With the reference exhaust it says that no bangs are burned at
+all ("...: SET THE EXHAUST MODEL TO BUILDER").
+
+**Were the 73 Maps builds meant to pop?** Read in their files:
+- 65 state Pops above 0 (63 at **0.1**, one 0.5, one 1.0; Pops' default is 0.3, so 0.1 was chosen, not left); 8 state 0.
+- **None of the 73 states any Overrun fuel** (all at the default 0): under Maps none of them makes overrun pops.
+- 33 of the 65 run the **reference exhaust**: no fuel burns in their pipe at all under Maps.
+- Other routes to bangs: 2 have a spark-cut limiter, 2 anti-lag.
+
+So the 65 look meant to pop a little on the overrun (0.1), and under Maps they do not. That is a content (or a sim)
+question, not the page's: either those builds state their overrun as Maps reads it (an Overrun fuel), or Maps is to honour
+Pops. Named for the lead and the owner; the page only says the truth of the engine as it is. (A file read; T1 is the run
+that proves Pops moves nothing under Maps.)
+
 ## 2. Checked on the shipped builds (the files, 306 with a spec, at 3605efe7)
 
 - Reference-ECU builds stating any Maps-only block: **0** (so leaving those rows out under the reference hides no value
