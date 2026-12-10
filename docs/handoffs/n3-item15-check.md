@@ -77,8 +77,19 @@ tests passed (1623 assertions in 8 test cases)**, 22:49:50. **The tier again** (
   (:1056), "an edit of a table's axes or meaning sets it aside, and says which field" (:1218), :1262, :1296 and on.
 - **ui.build passed** this time (168.4 s). It failed in the first tier, which ran with my probe on the fourth core; it
   did not fail here. I report both runs as they fell: one failure of ui.build in two runs, not shown to be the patch's.
-(23:03 by `date -u`) The base check, 3605efe7 with nothing applied, built in its own worktree, the two tests alone:
-(running)
+(23:02 to 23:10 by `date -u`) **The base and a bisection**, in a second worktree, each built and the tests alone:
+- **3605efe7, nothing applied:** host.sim.bakes and ui.build **both pass** (55.9 s, 23:06:11 to 23:07:07).
+- **Commits 1 to 8** (5acfe327, without commit 9's dialsMoved and commit 10): host.sim.bakes **fails**, five times at
+  EngineTest.cpp:1043.
+- **Commit 1 alone** (872eac4e, the sim/ change): host.sim.bakes **fails**, the same five.
+- **Why** (read, then confirmed by the bisection): EngineTest.cpp:1043 is the `ShippedV12` fixture's
+  `REQUIRE(knockLimitCurrent(build, *sim))`, commented "as shipped: baked on this program". knockLimitCurrent compares
+  the build's stored `ecu.maps.knockLimitKey` with knockLimitKey(build, sim), which mixes in `sim->sourceHash()`
+  (host/src/Bake.cpp:913-914, :967-973). Any change under sim/ makes the shipped archetypes' baked tables stale on the
+  new program, so every section built on that fixture fails there. **Not a physics fault of stage 1: a landing
+  obligation.** When the sim/ commit lands, the shipped builds' knock-limit (and cam) tables must be re-baked on that
+  program (the archetypes' generator and cams.py), or host.sim.bakes stays red. The same staleness is my reading of
+  ui.build's one failure (BuildTests.cpp:404, "staleSpark && staleCam" expected), not shown.
 
 ## 2. The physics (22:50 by `date -u`; the ten applied, before X-085)
 
