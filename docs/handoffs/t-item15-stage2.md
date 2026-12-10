@@ -13,6 +13,17 @@ lands, my scratch tree carries a stand-in that does exactly what I asked G for (
 
 If G names it differently, I follow G's and redo the patch.
 
+## On G's real file (23:41 UTC by `date -u`)
+
+The stand-in is no longer needed. The chain is 3605efe7 + d-item15-stage1 + d2-x085 + g-item17-x060 + g-item15-stage2
+(G's, 23:37) + this patch. Each applies with `git am`.
+
+- `tee-tests-core "[air]"`: **10 of 10 pass**. The two failures above were the stand-in's: G's `airToParts` hands
+  every four-stroke Duct.
+- `tee-tests-twostroke`, whole: **22 of 22**.
+- `[.simhash]` over the 6 two-stroke builds: identical with and without this patch on G's tree.
+- `scripts/lint-air.py` flags duct.fm:600 and :665 there. Both are G's lines; G has been told.
+
 ## 1. The column by the port (cylinder2.fm:263; commit 1)
 
 **What it should be: a volume, stated as one.** It is a tenth of the swept volume, of the header's gas next to the port:
