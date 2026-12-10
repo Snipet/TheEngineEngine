@@ -1303,3 +1303,47 @@ TEST_CASE("Item 18: the sequentials' shifts at speed, hashed", "[.seqhash]")
                         (unsigned long long)h, b.tel("car.gear"), b.tel("car.speed") * 3.6, minRobotShift);
         }
 }
+
+// Item 15 (10 Dec): a cold start given a long window, at 101325 and 70000 Pa: when it first runs, or how far it got
+// (hidden: "[.item15start]"; TEE_START_ONLY: a substring of the build's name)
+TEST_CASE("Item 15: a cold start's time to running, a long window", "[.item15start]")
+{
+    using tee::EnginePlayer;
+    const double k = 9.5492966;
+    for (const char* build : {"large-diesel", "diesel-v8-truck", "default"})
+    {
+        if (const char* only = std::getenv("TEE_START_ONLY"); only != nullptr && std::string(build).find(only) == std::string::npos)
+            continue;
+        for (double pa : {101325.0, 70000.0})
+        {
+            Bench b(build);
+            b.write("spec.env.pressure", pa);
+            b.ctl().ignition = EnginePlayer::kIgnitionStart;
+            double t = 0, at = -1, top = 0;
+            b.play(15.0, [&] {
+                t += 512.0 / 48000.0;
+                top = std::max(top, b.tel("engine.speed") * k);
+                if (at < 0 && b.field("ecu.state") == 2.0)
+                    at = t;
+            });
+            std::printf("cold start %-20s at %6.0f Pa: running after %.3f s (-1: not in 15 s), state %g, %.0f rpm now, %.0f rpm the most\n",
+                        build, pa, at, b.field("ecu.state"), b.tel("engine.speed") * k, top);
+        }
+    }
+}
+
+// X-045's question (10 Dec): which exhaust a build's load leaves configured before the key, and what the engine
+// reports, on an archetype and on the exhaust-only presets (hidden: "[.x045load]")
+TEST_CASE("X-045: the exhaust a load leaves before the key", "[.x045load]")
+{
+    for (const char* build : {"archetypes/v8-twin-turbo-placeholder", "archetypes/four-cam-v8-50", "archetypes/turbo-four-20-gdi",
+                              "exhausts/zoomies", "exhausts/dual-x-resonated-valved", "combo/findings/x038-boost-tiny-primary"})
+    {
+        if (std::string(build).find("placeholder") != std::string::npos)
+            continue;
+        Bench b(build);
+        b.play(0.2);
+        std::printf("%-44s before the key: exh.model %g (wanted by the switches: exhaust.model %g, boost.model %g), tel.exhaust.model %g\n",
+                    build, b.field("exh.model"), b.field("spec.exhaust.model"), b.field("spec.boost.model"), b.tel("exhaust.model"));
+    }
+}
