@@ -1,0 +1,901 @@
+From faf0d6cdbcca1e2cb6f0f4254f3215a90eb962be Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:00:47 +0000
+Subject: [PATCH 1/2] host: each field's source in the build file ("sources",
+ P's Part 3, accepted in principle): kept whole, outside the Spec, the hash
+ and the keys
+
+The owner's desktop report, 6 P2 (field provenance); C's design, docs/handoffs/c-build-sources.md.
+- tee::Build keeps a top-level "sources" object beside the notes: path (as set_fields names it) to the entry's JSON,
+  kept whole as the file states it. source(), sources(), setSource(), setSources() (one undo step), removeSource(),
+  confidences() (published, derived, recalled, class, fitted, estimate), sourceNotes(), sourcesText().
+- Build::change removes a field's entry when its value really changes, in the same journal Change (the Change carries
+  a source's path, before and after; a source-only Change has field -1), so Undo puts the entry back with the value and
+  Redo removes it again; in a gesture a source merges by path, so a tool's set plus its setSource is one step.
+  setValuesOutside (the bake's) touches none.
+- load: an entry for no field is kept and never applied, without a warning; one outside the list is kept as written and
+  said by sourceNotes(), not by the load's warnings; "sources" not an object is one load warning and none read; a
+  part's file carries and replaces only its sections' entries (a path's first word its section; a word that is no
+  section goes with the whole build only); a whole load replaces the object, journaled in the load's step.
+- save: after the notes, path order; none, no key (a build without sources saves byte for byte as before).
+- Build::hash and every bake key read Spec values only: unchanged. The null: all 306 shipped builds (content/builds,
+  and 2 data files that are no build, refused alike) give the same hash, knockLimitKey, intakeCamKey and saved bytes
+  before and after (a scratch case, not committed).
+- Tests ([build][sources], the stand-in, no simulation): the round trip; an edit's removal, its undo and redo, a knob,
+  a tool's set plus source, the value already so, the bake's write; a part's file; an unknown path and confidence; the
+  hash. Each broken by hand: the removal out of change() fails BuildTest.cpp:335 and :350; the part filter in save
+  dropped fails :402, :403, :406; the entry parsed and rewritten fails :313 and :440; the hash fed the sources fails
+  :470 and :478.
+- docs/formats.md and docs/manual/build-files.md: the object's paragraph, and that an older program drops it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ docs/formats.md            |  13 +++
+ docs/manual/build-files.md |  28 +++++
+ host/include/tee/Build.h   |  42 ++++++-
+ host/src/Build.cpp         | 232 ++++++++++++++++++++++++++++++++++++-
+ tests/host/BuildTest.cpp   | 206 ++++++++++++++++++++++++++++++++
+ 5 files changed, 514 insertions(+), 7 deletions(-)
+
+diff --git a/docs/formats.md b/docs/formats.md
+index b95b7a0d..d130d1f2 100644
+--- a/docs/formats.md
++++ b/docs/formats.md
+@@ -142,6 +142,19 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
+ - **A part** saved alone carries `"part"`: `"engine"` (the sections engine, valve, intake, boost, exhaust, fuel), `"car"`
+   or `"tune"` (the ecu section). Loading a part touches only its sections; a part's file is refused as another part.
+ - The build's hash (`Build::hash`, the dyno's cache key) is of the Spec's values alone, not the name or the notes.
++- **`"sources"`** (optional, beside `"notes"`): each field's source, keyed by its path without `spec.` (`"engine.bore"`,
++  as `set_fields` names it), each entry `{"source": text, "confidence": one of published, derived, recalled, class,
++  fitted, estimate}` (in that order of trust).
++  - It is a note, never a value. It is outside the Spec, the hash and every bake key, and an entry is kept whole as
++    written (a key it does not know included).
++  - An entry whose path is no field is kept and written back. An entry outside the list (not an object, no source, a
++    confidence not in it) is kept too, and is said once where the file is opened (`Build::sourceNotes`), not as a load
++    warning.
++  - A person's edit of a field removes its entry in the same undo step. A tool's write (`set_fields`, later
++    `apply_spec` and `fit_to_targets`) replaces it.
++  - A part's file carries only its sections' entries, and loading one replaces only those. A whole build loaded
++    replaces them all.
++  - None, and no key is written. An application before this one drops the object at its first save.
+ 
+ ## A scenario: `tee-scenario`, version 1
+ 
+diff --git a/docs/manual/build-files.md b/docs/manual/build-files.md
+index 86c64417..c6db2a57 100644
+--- a/docs/manual/build-files.md
++++ b/docs/manual/build-files.md
+@@ -54,6 +54,7 @@ because that field is given in rpm. Every field it leaves out takes its default.
+ | `"version"` | no (write `1`) | A number above 1 is read as far as it goes, with a warning |
+ | `"name"` | no | The name shown in the top bar. Without one, the file's name is used |
+ | `"notes"` | no | Free text: what the build is and where its figures come from |
++| `"sources"` | no | Where each field's value came from, and how far it is trusted (below) |
+ | `"part"` | no | Only in a part's file: `"engine"`, `"car"` or `"tune"` (below). A whole build has none |
+ | `"spec"` | no | The values, by section. Without it, every field takes its default |
+ 
+@@ -110,6 +111,33 @@ on), or its unit where the field has one (`rpm`, `deg`). The application's displ
+ rpm, Celsius or Fahrenheit) never appear in the file. The air temperature is in kelvin (15 C is `288.15`), and its
+ pressure is absolute (sea level is `101325`).
+ 
++### Each field's source
++
++`"sources"` says where a field's value came from and how far you trust it. It is keyed by the field's path without
++`spec.`:
++
++```json
++"sources": {
++  "engine.bore":   {"source": "Honda's spec sheet", "confidence": "published"},
++  "car.tyreRadius": {"source": "175/65R15 x 0.97", "confidence": "derived"}
++}
++```
++
++- **The confidence** is one of, from most trusted to least:
++  - `published`: a maker's figure, cited;
++  - `derived`: worked from published figures by a stated rule;
++  - `recalled`: from memory, uncited;
++  - `class`: the class's or the starting build's value, a judgement;
++  - `fitted`: moved by a search to meet a target;
++  - `estimate`: a guess.
++- **It is a note.** It never sets a value, and it does not change the build's hash or its baked tables' keys.
++- **Editing a field clears its source**, since you have decided that value yourself. Undo brings it back with the
++  value. A tool that sets a field (the assistant's `set_fields`) writes its own source in the same undo step.
++- **A source the app cannot place is kept as written:** a path that is no field, or a confidence outside the list. The
++  app says so once when it opens the file, not as a warning on every load.
++- **A part's file** (engine, car or tune) carries the sources of its own sections only.
++- **An older version of the app** ignores `"sources"`. Saving the build in it drops them.
++
+ ## What loading does
+ 
+ | The file has | The loader |
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index 479f8dd5..8277c7bd 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -13,7 +13,8 @@
+ // z[16][16], nx, ny). Every write is clamped to the field's range (a table's points are taken as given). Paths are the
+ // Fields' ("spec.engine.bore"); "engine.bore" is taken too.
+ //
+-// The file (docs/formats.md, "A build"): {"format": "tee-build", "version": 1, "name", "notes", "spec": {...}}, the
++// The file (docs/formats.md, "A build"): {"format": "tee-build", "version": 1, "name", "notes", "sources" (each
++// field's source, a note beside its value: below), "spec": {...}}, the
+ // Spec nested by section, numbers as numbers, choices by name, switches as true and false, arrays as arrays, a curve
+ // as {"x": [...], "y": [...]} and a map as {"x": [...], "y": [...], "z": [[...], ...]} (z[i] the row at x[i]), each
+ // only as long as its points in use. A field the file lacks takes its default; a field the program lacks is kept and
+@@ -31,6 +32,7 @@
+ #include <cstdint>
+ #include <filesystem>
+ #include <map>
++#include <optional>
+ #include <set>
+ #include <string>
+ #include <string_view>
+@@ -122,6 +124,36 @@ namespace tee
+         // What the build holds that the program does not know: dotted paths under "spec", each with its JSON.
+         const std::map<std::string, std::string>& unknown() const noexcept { return unknown_; }
+ 
++        // ---- each field's source (docs/formats.md, "sources"; docs/handoffs/c-build-sources.md) -------------------
++        // A note beside a field's value: where it came from and how far it is trusted. Keyed by the field's path without
++        // "spec." ("engine.bore"), as set_fields names it. Outside the Spec: never applied to a value, outside hash()
++        // and every bake key. A path need not be a field's (a file's entry for a field this program does not have is
++        // kept and written back). A person's edit of a field (any journaled write that changes its value) removes the
++        // field's entry in the same undo step; a tool sets its own after its values, in its gesture. setValuesOutside
++        // (the bake's) touches none. Each write is journaled: undo puts an entry back with its value.
++        struct FieldSource
++        {
++            std::string source;       // the entry's "source" ("" when absent)
++            std::string confidence;   // its "confidence" as written ("" when absent)
++        };
++        // The confidences, in their order of trust: published, derived, recalled, class, fitted, estimate.
++        static const std::vector<std::string>& confidences();
++        // One entry: false when the path has none (or the entry is not an object).
++        bool source(std::string_view path, FieldSource& out) const;
++        // Every entry that is an object, in path order.
++        std::vector<std::pair<std::string, FieldSource>> sources() const;
++        // Write one (the whole entry: {"source", "confidence"}); many in one undo step; remove one. False, nothing
++        // written, when a path is empty or a confidence is not in confidences() (a tool's write is checked; a file's
++        // entry is kept as written); removeSource false when there was none.
++        bool setSource(std::string_view path, const FieldSource& s);
++        bool setSources(const std::vector<std::pair<std::string, FieldSource>>& many);
++        bool removeSource(std::string_view path);
++        // What the file's entries say that the list does not know (an entry not an object, no "source", a confidence
++        // outside the list): one line, empty when none. Not a load warning: shown once where the file is opened.
++        std::string sourceNotes() const;
++        // The object as save writes it (its JSON, compact; "" when there are none): for a file's clean mark.
++        std::string sourcesText() const;
++
+         // ---- comparing ------------------------------------------------------------------------------------------
+         struct Difference
+         {
+@@ -149,19 +181,25 @@ namespace tee
+     private:
+         struct Change
+         {
+-            int field;
++            int field;                                       // -1: a source's change alone
+             std::vector<double> before, after;
++            std::string sourcePath;                          // "" when no source moved
++            std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
+         };
+ 
+         void defaults();
+         std::vector<double> defaultsOf(const FieldInfo& f) const;
+         void change(int field, std::vector<double> after);
++        // A source's entry set (or removed: nullopt), journaled as change() journals a value
++        void changeSource(const std::string& path, std::optional<std::string> after);
++        void putSource(const std::string& path, const std::optional<std::string>& entry);
+         void send(int field);
+         void clampValues(const FieldInfo& f, std::vector<double>& v) const;
+ 
+         const Fields* fields_;
+         std::vector<std::vector<double>> values_;   // a Spec field's, by its index in Fields::all(); empty otherwise
+         std::map<std::string, std::string> unknown_;
++        std::map<std::string, std::string> sources_;   // a field's path without "spec." -> its entry's JSON, as written
+         std::vector<std::vector<Change>> undo_, redo_;
+         std::vector<std::uint64_t> undoIds_, redoIds_;   // each step's id, beside it
+         std::uint64_t nextStep_ = 1;
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 624cc35e..d36fff79 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -19,6 +19,12 @@ namespace tee
+ 
+     namespace
+     {
++        // A field's source's key: its path without "spec." ("spec.engine.bore" -> "engine.bore"), as set_fields names it
++        std::string sourcePathOf(const FieldInfo& f)
++        {
++            return f.path.rfind("spec.", 0) == 0 ? f.path.substr(5) : f.path;
++        }
++
+         // "engine.torqueShape" -> {"engine", "torqueShape"}; "boost.turbo[1].size" -> {"boost", "turbo[1]", "size"}
+         std::vector<std::string> split(std::string_view path)
+         {
+@@ -401,17 +407,35 @@ namespace tee
+         std::vector<double>& now = values_[static_cast<std::size_t>(field)];
+         if (now == after)
+             return;
+-        Change c{field, now, after};
++        Change c{field, now, after, {}, std::nullopt, std::nullopt};
+         now = std::move(after);
+         send(field);
+         redo_.clear();
+         redoIds_.clear();
++        // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
++        // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
++        const std::string path = sourcePathOf(f);
++        if (const auto at = sources_.find(path); at != sources_.end())
++        {
++            c.sourcePath = path;
++            c.sourceBefore = at->second;
++            sources_.erase(at);
++        }
+         if (gestureDepth_ > 0)
+         {
+             for (Change& had : gesture_)
+                 if (had.field == field)
+                 {
+                     had.after = c.after;
++                    if (!c.sourcePath.empty())
++                    {
++                        if (had.sourcePath.empty())
++                        {
++                            had.sourcePath = c.sourcePath;
++                            had.sourceBefore = c.sourceBefore;
++                        }
++                        had.sourceAfter = std::nullopt;
++                    }
+                     return;
+                 }
+             gesture_.push_back(std::move(c));
+@@ -450,8 +474,13 @@ namespace tee
+         undoIds_.pop_back();
+         for (auto it = step.rbegin(); it != step.rend(); ++it)
+         {
+-            values_[static_cast<std::size_t>(it->field)] = it->before;
+-            send(it->field);
++            if (it->field >= 0)
++            {
++                values_[static_cast<std::size_t>(it->field)] = it->before;
++                send(it->field);
++            }
++            if (!it->sourcePath.empty())
++                putSource(it->sourcePath, it->sourceBefore);
+         }
+         redo_.push_back(std::move(step));
+         return true;
+@@ -467,13 +496,168 @@ namespace tee
+         redoIds_.pop_back();
+         for (const Change& c : step)
+         {
+-            values_[static_cast<std::size_t>(c.field)] = c.after;
+-            send(c.field);
++            if (c.field >= 0)
++            {
++                values_[static_cast<std::size_t>(c.field)] = c.after;
++                send(c.field);
++            }
++            if (!c.sourcePath.empty())
++                putSource(c.sourcePath, c.sourceAfter);
+         }
+         undo_.push_back(std::move(step));
+         return true;
+     }
+ 
++    // ---- each field's source ----------------------------------------------------------------------------------------
++
++    const std::vector<std::string>& Build::confidences()
++    {
++        static const std::vector<std::string> list = {"published", "derived", "recalled", "class", "fitted", "estimate"};
++        return list;
++    }
++
++    namespace
++    {
++        bool readSource(const std::string& text, Build::FieldSource& out)
++        {
++            const ordered_json e = ordered_json::parse(text, nullptr, false);
++            if (e.is_discarded() || !e.is_object())
++                return false;
++            out = {};
++            if (const auto it = e.find("source"); it != e.end() && it->is_string())
++                out.source = it->get<std::string>();
++            if (const auto it = e.find("confidence"); it != e.end() && it->is_string())
++                out.confidence = it->get<std::string>();
++            return true;
++        }
++
++        bool knownConfidence(const std::string& c)
++        {
++            const auto& list = Build::confidences();
++            return std::find(list.begin(), list.end(), c) != list.end();
++        }
++    } // namespace
++
++    bool Build::source(std::string_view path, FieldSource& out) const
++    {
++        const auto at = sources_.find(std::string(path));
++        return at != sources_.end() && readSource(at->second, out);
++    }
++
++    std::vector<std::pair<std::string, Build::FieldSource>> Build::sources() const
++    {
++        std::vector<std::pair<std::string, FieldSource>> out;
++        for (const auto& [path, text] : sources_)
++            if (FieldSource s; readSource(text, s))
++                out.emplace_back(path, std::move(s));
++        return out;
++    }
++
++    void Build::putSource(const std::string& path, const std::optional<std::string>& entry)
++    {
++        if (entry)
++            sources_[path] = *entry;
++        else
++            sources_.erase(path);
++    }
++
++    void Build::changeSource(const std::string& path, std::optional<std::string> after)
++    {
++        const auto at = sources_.find(path);
++        std::optional<std::string> before;
++        if (at != sources_.end())
++            before = at->second;
++        if (before == after)
++            return;
++        putSource(path, after);
++        redo_.clear();
++        redoIds_.clear();
++        if (gestureDepth_ > 0)
++        {
++            // joins this gesture's change of the same source (a field's set removed it: the tool's entry replaces that)
++            for (Change& had : gesture_)
++                if (had.sourcePath == path)
++                {
++                    had.sourceAfter = std::move(after);
++                    return;
++                }
++            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after)});
++        }
++        else
++        {
++            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after)}});
++            undoIds_.push_back(nextStep_++);
++        }
++    }
++
++    bool Build::setSource(std::string_view path, const FieldSource& s)
++    {
++        return setSources({{std::string(path), s}});
++    }
++
++    bool Build::setSources(const std::vector<std::pair<std::string, FieldSource>>& many)
++    {
++        for (const auto& [path, s] : many)
++            if (path.empty() || !knownConfidence(s.confidence))
++                return false;
++        beginGesture();
++        for (const auto& [path, s] : many)
++        {
++            ordered_json e = ordered_json::object();
++            e["source"] = s.source;
++            e["confidence"] = s.confidence;
++            changeSource(path, e.dump());
++        }
++        endGesture();
++        return true;
++    }
++
++    bool Build::removeSource(std::string_view path)
++    {
++        if (sources_.find(std::string(path)) == sources_.end())
++            return false;
++        changeSource(std::string(path), std::nullopt);
++        return true;
++    }
++
++    std::string Build::sourceNotes() const
++    {
++        std::vector<std::string> odd;
++        for (const auto& [path, text] : sources_)
++        {
++            const ordered_json e = ordered_json::parse(text, nullptr, false);
++            if (e.is_discarded() || !e.is_object())
++                odd.push_back(path + " (not an object)");
++            else if (!e.contains("source") || !e["source"].is_string())
++                odd.push_back(path + " (no \"source\")");
++            else if (!e.contains("confidence") || !e["confidence"].is_string()
++                     || !knownConfidence(e["confidence"].get<std::string>()))
++                odd.push_back(path + " " + (e.contains("confidence") ? e["confidence"].dump() : std::string("(no \"confidence\")")));
++        }
++        if (odd.empty())
++            return {};
++        std::string list, known;
++        for (const std::string& o : odd)
++            list += (list.empty() ? "" : ", ") + o;
++        for (const std::string& c : confidences())
++            known += (known.empty() ? "" : ", ") + c;
++        return std::to_string(odd.size()) + (odd.size() == 1 ? " source does" : " sources do")
++               + " not state a source and a confidence of the list (" + known + "), kept as written: " + list;
++    }
++
++    std::string Build::sourcesText() const
++    {
++        if (sources_.empty())
++            return {};
++        ordered_json o = ordered_json::object();
++        for (const auto& [path, text] : sources_)
++        {
++            const ordered_json e = ordered_json::parse(text, nullptr, false);
++            o[path] = e.is_discarded() ? ordered_json(text) : e;
++        }
++        return o.dump();
++    }
++
+     // ---- the simulator ----------------------------------------------------------------------------------------------
+ 
+     std::vector<unsigned char> Build::bytes(int field) const
+@@ -577,6 +761,20 @@ namespace tee
+             root["part"] = partName(part);
+         root["name"] = name;
+         root["notes"] = notes;
++        // each field's source: this part's sections' entries (a path's first word its section), path order; none, no key
++        {
++            ordered_json src = ordered_json::object();
++            for (const auto& [path, text] : sources_)
++            {
++                if (!inPart(split(path).front(), part))
++                    continue;
++                const ordered_json e = ordered_json::parse(text, nullptr, false);
++                if (!e.is_discarded())
++                    src[path] = e;
++            }
++            if (!src.empty())
++                root["sources"] = src;
++        }
+         ordered_json spec = ordered_json::object();
+         for (const Section& s : fields_->sections())
+             if (inPart(s.name, part))
+@@ -704,6 +902,17 @@ namespace tee
+         const ordered_json empty = ordered_json::object();
+         if (spec == nullptr)
+             spec = &empty;
++        // each field's source: kept whole as written, never applied to a value; this part's sections' entries
++        std::map<std::string, std::string> fileSources;
++        if (const auto it = root.find("sources"); it != root.end())
++        {
++            if (!it->is_object())
++                warnings.push_back("its \"sources\" is not an object: not read");
++            else
++                for (const auto& [path, entry] : it->items())
++                    if (!path.empty() && inPart(split(path).front(), part))
++                        fileSources[path] = entry.dump();
++        }
+ 
+         beginGesture();
+         if (part == BuildPart::Whole)
+@@ -812,6 +1021,19 @@ namespace tee
+             }
+             change(static_cast<int>(i), std::move(v));
+         }
++        // the sources as the file states them (after the values, whose changes removed their fields' entries: these
++        // replace them in the same step): a whole build replaces the object, a part's file its sections' entries
++        {
++            std::vector<std::string> paths;
++            for (const auto& [path, text] : sources_)
++                if (inPart(split(path).front(), part))
++                    paths.push_back(path);
++            for (const std::string& path : paths)
++                if (fileSources.find(path) == fileSources.end())
++                    changeSource(path, std::nullopt);
++            for (auto& [path, text] : fileSources)
++                changeSource(path, std::move(text));
++        }
+         endGesture();
+         if (!outOfRange.empty())
+         {
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index 45da5799..df49ab71 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -271,3 +271,209 @@ TEST_CASE("the presets list the shipped builds and the user's", "[build][presets
+     CHECK(list[2].name == "mine");
+     CHECK(list[2].user);
+ }
++
++// Each field's source (docs/handoffs/c-build-sources.md; P's proposal, docs/plan/spec-to-build.md Part 3): a note
++// beside the value, outside the Spec, the hash and every key, kept whole as the file states it.
++namespace
++{
++    Build::FieldSource src(const char* source, const char* confidence)
++    {
++        return {source, confidence};
++    }
++}
++
++TEST_CASE("a build's sources round-trip whole: each entry as written, none written when there are none", "[build][sources]")
++{
++    const auto sim = standinSim();
++    Build a(sim->fields());
++    const std::string bare = a.save();
++    CHECK(bare.find("\"sources\"") == std::string::npos);   // none: the file as before
++    REQUIRE(a.setSource("engine.idle", src("the maker's sheet", "published")));
++    REQUIRE(a.setSource("ecu.spark", src("the class's map", "class")));
++    const std::string text = a.save();
++    CHECK(text.find("\"sources\"") < text.find("\"spec\""));   // beside the notes, before the spec
++    CHECK(text.find("\"sources\"") > text.find("\"notes\""));
++
++    // read back the same; an entry's key this program does not know kept byte for byte
++    std::string withMore = text;
++    const std::string at = "\"the maker's sheet\"";
++    withMore.insert(withMore.find(at) + at.size(), ", \"page\": 12");
++    Build b(sim->fields());
++    std::vector<std::string> warnings;
++    std::string error;
++    REQUIRE(b.load(withMore, BuildPart::Whole, warnings, error));
++    CHECK(warnings.empty());
++    Build::FieldSource s;
++    REQUIRE(b.source("engine.idle", s));
++    CHECK(s.source == "the maker's sheet");
++    CHECK(s.confidence == "published");
++    REQUIRE(b.source("ecu.spark", s));
++    CHECK(s.confidence == "class");
++    CHECK(b.sources().size() == 2);
++    CHECK(b.save().find("\"page\": 12") != std::string::npos);
++    CHECK(b.sourceNotes().empty());
++
++    // a build loaded over another replaces the whole object; a file without one leaves none
++    REQUIRE(b.load(bare, BuildPart::Whole, warnings, error));
++    CHECK(b.sources().empty());
++    CHECK(b.sourcesText().empty());
++}
++
++TEST_CASE("a person's edit of a field removes its source in the same undo step; a tool's write replaces it; the bake's "
++          "write outside the journal touches none",
++          "[build][sources][undo]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    REQUIRE(b.setSource("engine.idle", src("the maker's sheet", "published")));
++    const std::uint64_t sourced = b.undoStep();
++    CHECK(sourced != 0);   // a tool's write of an entry alone is a step
++
++    // an edit: the entry goes with it; undo puts both back; redo takes both again
++    b.set("engine.idle", 90);
++    Build::FieldSource s;
++    CHECK_FALSE(b.source("engine.idle", s));
++    REQUIRE(b.undo());
++    CHECK(b.get("engine.idle") == 80);
++    REQUIRE(b.source("engine.idle", s));
++    CHECK(s.source == "the maker's sheet");
++    REQUIRE(b.redo());
++    CHECK(b.get("engine.idle") == 90);
++    CHECK_FALSE(b.source("engine.idle", s));
++    REQUIRE(b.undo());
++
++    // a knob dragged: one step, one removal
++    b.beginGesture();
++    for (int i = 1; i < 10; ++i)
++        b.set("engine.idle", 80 + i);
++    b.endGesture();
++    CHECK_FALSE(b.source("engine.idle", s));
++    REQUIRE(b.undo());
++    CHECK(b.get("engine.idle") == 80);
++    REQUIRE(b.source("engine.idle", s));
++    CHECK(b.undoStep() == sourced);
++
++    // the value already so: nothing changes, the entry stays
++    b.set("engine.idle", 80);
++    CHECK(b.source("engine.idle", s));
++    CHECK(b.undoStep() == sourced);
++
++    // a tool's write (set_fields' gesture: the values, then its entries): one step, its entry in place; undo puts the
++    // old value and the old entry back
++    b.beginGesture();
++    b.set("engine.idle", 95);
++    REQUIRE(b.setSource("engine.idle", src("fit_to_targets, 117 hp", "fitted")));
++    b.endGesture();
++    REQUIRE(b.source("engine.idle", s));
++    CHECK(s.confidence == "fitted");
++    REQUIRE(b.undo());
++    CHECK(b.get("engine.idle") == 80);
++    REQUIRE(b.source("engine.idle", s));
++    CHECK(s.confidence == "published");
++    CHECK(b.undoStep() == sourced);
++
++    // removeSource is a step of its own, undone
++    REQUIRE(b.removeSource("engine.idle"));
++    CHECK_FALSE(b.source("engine.idle", s));
++    REQUIRE(b.undo());
++    CHECK(b.source("engine.idle", s));
++    CHECK_FALSE(b.removeSource("engine.redline"));   // none there
++
++    // the bake's write (outside the journal): no entry touched
++    REQUIRE(b.setValuesOutside(b.fieldOf("engine.idle"), {85}));
++    CHECK(b.source("engine.idle", s));
++    CHECK(b.undoStep() == sourced);
++
++    // a confidence outside the list, or no path: refused, nothing written
++    CHECK_FALSE(b.setSource("engine.redline", src("a friend", "hearsay")));
++    CHECK_FALSE(b.setSource("", src("x", "estimate")));
++    CHECK_FALSE(b.source("engine.redline", s));
++}
++
++TEST_CASE("a part's file carries its sections' sources; loading one replaces those and keeps the rest", "[build][sources]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    REQUIRE(b.setSources({{"engine.idle", src("sheet", "published")},
++                          {"ecu.spark", src("class map", "class")},
++                          {"sound.harmonics", src("ear", "estimate")}}));
++    const std::string engine = b.save(BuildPart::Engine);
++    CHECK(engine.find("\"engine.idle\"") != std::string::npos);
++    CHECK(engine.find("\"ecu.spark\"") == std::string::npos);
++    CHECK(engine.find("\"sound.harmonics\"") == std::string::npos);
++    const std::string tune = b.save(BuildPart::Tune);
++    CHECK(tune.find("\"ecu.spark\"") != std::string::npos);
++    CHECK(tune.find("\"engine.idle\"") == std::string::npos);
++
++    // another build's tune over this one: its ecu entries replace these, the engine's and the sound's stay
++    Build other(sim->fields());
++    REQUIRE(other.setSource("ecu.spark", src("the tuner's map", "fitted")));
++    std::vector<std::string> warnings;
++    std::string error;
++    REQUIRE(b.load(other.save(BuildPart::Tune), BuildPart::Tune, warnings, error));
++    Build::FieldSource s;
++    REQUIRE(b.source("ecu.spark", s));
++    CHECK(s.confidence == "fitted");
++    CHECK(b.source("engine.idle", s));
++    CHECK(b.source("sound.harmonics", s));
++    // a tune without sources takes the ecu's away and only those
++    REQUIRE(b.load(Build(sim->fields()).save(BuildPart::Tune), BuildPart::Tune, warnings, error));
++    CHECK_FALSE(b.source("ecu.spark", s));
++    CHECK(b.source("engine.idle", s));
++    REQUIRE(b.undo());   // the load is one step, its sources with it
++    CHECK(b.source("ecu.spark", s));
++}
++
++TEST_CASE("a source for no field, or of a confidence outside the list, is kept as written, said once by sourceNotes and "
++          "not by the load's warnings",
++          "[build][sources]")
++{
++    const auto sim = standinSim();
++    const std::string file = R"({"format": "tee-build", "version": 1, "name": "x", "notes": "",
++        "sources": {"engine.noSuchField": {"source": "a later program's", "confidence": "published"},
++                    "engine.idle": {"source": "a friend", "confidence": "hearsay"},
++                    "engine.redline": "just text"},
++        "spec": {}})";
++    Build b(sim->fields());
++    std::vector<std::string> warnings;
++    std::string error;
++    REQUIRE(b.load(file, BuildPart::Whole, warnings, error));
++    CHECK(warnings.empty());   // a note, not a value: no warning on any load
++    const std::string notes = b.sourceNotes();
++    INFO(notes);
++    CHECK(notes.find("2 sources") == 0);
++    CHECK(notes.find("engine.idle \"hearsay\"") != std::string::npos);
++    CHECK(notes.find("engine.redline (not an object)") != std::string::npos);
++    CHECK(notes.find("noSuchField") == std::string::npos);   // a path no field has is no fault
++    CHECK(b.get("engine.idle") == 80);   // never applied
++    const std::string saved = b.save();
++    CHECK(saved.find("\"engine.noSuchField\"") != std::string::npos);
++    CHECK(saved.find("\"hearsay\"") != std::string::npos);
++    CHECK(saved.find("\"just text\"") != std::string::npos);
++
++    // "sources" not an object: a damaged file, said once on its load, none read
++    Build c(sim->fields());
++    REQUIRE(c.load(R"({"format": "tee-build", "version": 1, "sources": [1, 2], "spec": {}})", BuildPart::Whole,
++                   warnings, error));
++    REQUIRE(warnings.size() == 1);
++    CHECK(warnings[0].find("\"sources\" is not an object") != std::string::npos);
++    CHECK(c.sources().empty());
++}
++
++TEST_CASE("sources move no hash: two builds that differ only in their sources hash alike", "[build][sources]")
++{
++    const auto sim = standinSim();
++    Build a(sim->fields()), b(sim->fields());
++    a.set("engine.redline", 700);
++    b.set("engine.redline", 700);
++    REQUIRE(b.setSources({{"engine.redline", src("sheet", "published")}, {"ecu.spark", src("class", "class")}}));
++    CHECK(a.hash() == b.hash());
++    CHECK(Build::diff(a, b).empty());
++    CHECK_FALSE(b.sourcesText().empty());
++    // and read back from its file, the same
++    Build c(sim->fields());
++    std::vector<std::string> warnings;
++    std::string error;
++    REQUIRE(c.load(b.save(), BuildPart::Whole, warnings, error));
++    CHECK(c.hash() == a.hash());
++}
+-- 
+2.43.0
+
+
+From bb1a2e0d62331bd8bfdc91e822f9ce3873929c27 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:17:21 +0000
+Subject: [PATCH 2/2] tools: tee-validate --sources, the content gate on each
+ field's source (shipped builds' entries of the list)
+
+The lead's note (21:56): the error on shipped content is in tools/, its own commit in the window. tee-validate
+--sources loads every .json under content/builds/ (one that is no build is passed over, counted) and prints each
+build's Build::sourceNotes(); exit 1 when any has an entry outside the list (shipped builds' sources are cited). It
+prints how many builds carry "sources": today 306 builds, 2 data files passed over, 0 carrying, 0 outside: it passes
+before and after.
+Test (tests/host/ValidateToolTest.cpp, [tools][sources], on the stand-in program, no simulation): the shipped content
+passes; a planted content with a cited build and a data file passes, and with an entry outside the list fails. Broken by
+hand (the run's exit always 0): ValidateToolTest.cpp:57 fails.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ tests/host/CMakeLists.txt       |  2 +-
+ tests/host/ValidateToolTest.cpp | 59 +++++++++++++++++++++++++++++++++
+ tools/tee-validate/main.cpp     | 44 ++++++++++++++++++++++--
+ 3 files changed, 102 insertions(+), 3 deletions(-)
+ create mode 100644 tests/host/ValidateToolTest.cpp
+
+diff --git a/tests/host/CMakeLists.txt b/tests/host/CMakeLists.txt
+index 832d3ecd..3edd6c28 100644
+--- a/tests/host/CMakeLists.txt
++++ b/tests/host/CMakeLists.txt
+@@ -26,7 +26,7 @@ set_tests_properties(host.timing PROPERTIES TIMEOUT 900 RUN_SERIAL TRUE LABELS "
+ catch_discover_tests(tee-host-tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sim]~[timing]" PROPERTIES TIMEOUT 900)
+ # the tools a test runs, beside the tests in bin/
+ target_compile_definitions(tee-host-tests PRIVATE "TEE_BIN_DIR=\"$<TARGET_FILE_DIR:tee-host-tests>\"")
+-foreach(_tool tee-dyno tee-render)
++foreach(_tool tee-dyno tee-render tee-validate)
+   if(TARGET ${_tool})
+     add_dependencies(tee-host-tests ${_tool})
+   endif()
+diff --git a/tests/host/ValidateToolTest.cpp b/tests/host/ValidateToolTest.cpp
+new file mode 100644
+index 00000000..661d4bdf
+--- /dev/null
++++ b/tests/host/ValidateToolTest.cpp
+@@ -0,0 +1,59 @@
++// tests/host/ValidateToolTest.cpp: tee-validate --sources, the content gate on each field's source (docs/formats.md,
++// "sources"): every shipped build's entries of the list (none carries the object yet), and a planted entry outside
++// it failing the run. On the stand-in program (the gate reads the sources, not the values): no simulation.
++#include "Support.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cstdlib>
++#include <fstream>
++#if !defined(_WIN32)
++#include <sys/wait.h>
++#endif
++
++using namespace tee;
++using namespace tee::test;
++
++namespace
++{
++    int runValidate(const std::string& arguments)
++    {
++        const std::string command = std::string("\"") + TEE_BIN_DIR + "/tee-validate\" " + arguments;
++#if defined(_WIN32)
++        const std::string line = "\"" + command + "\"";   // cmd /c strips the outer pair of quotes
++#else
++        const std::string& line = command;
++#endif
++        const int status = std::system(line.c_str());
++#if defined(_WIN32)
++        return status;
++#else
++        return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
++#endif
++    }
++
++    void write(const std::filesystem::path& file, const char* text)
++    {
++        std::filesystem::create_directories(file.parent_path());
++        std::ofstream(file, std::ios::binary) << text;
++    }
++} // namespace
++
++TEST_CASE("tee-validate --sources passes the shipped builds and fails a source outside the list", "[tools][sources]")
++{
++    const std::string standin = std::string("--sim \"") + TEE_STANDIN_DIR + "\"";
++    // the shipped content as it is
++    CHECK(runValidate("--sources " + standin + " --content \"" + std::string(TEE_SOURCE_DIR) + "/content\"") == 0);
++
++    // a planted content: one build whose sources are of the list, one with an entry outside it, one .json no build
++    const std::filesystem::path dir = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "tests" / "validate-sources";
++    std::filesystem::remove_all(dir);
++    write(dir / "builds" / "cited.json", R"({"format": "tee-build", "version": 1,
++        "sources": {"engine.idle": {"source": "the sheet", "confidence": "published"}}, "spec": {}})");
++    write(dir / "builds" / "data" / "table.json", R"({"rows": [1, 2]})");
++    CHECK(runValidate("--sources " + standin + " --content \"" + dir.string() + "\"") == 0);
++    write(dir / "builds" / "uncited.json", R"({"format": "tee-build", "version": 1,
++        "sources": {"engine.idle": {"source": "a friend", "confidence": "hearsay"}}, "spec": {}})");
++    CHECK(runValidate("--sources " + standin + " --content \"" + dir.string() + "\"") == 1);
++    std::filesystem::remove_all(dir);
++}
+diff --git a/tools/tee-validate/main.cpp b/tools/tee-validate/main.cpp
+index b6289f14..7880e0f8 100644
+--- a/tools/tee-validate/main.cpp
++++ b/tools/tee-validate/main.cpp
+@@ -10,10 +10,14 @@
+ // target the reference misses is reported, not failed: the reference is the baseline, and the packages bring the
+ // simulator inside. Exit 0 unless the simulator misses a target the reference meets, or a fast target fails (1);
+ // a target the program cannot be measured for yet is "n/a", no failure. --simulator: the simulator's column only.
++//   tee-validate --sources             every build under content/builds/: each field's source ("sources", docs/formats.md)
++//                                      as the list has it (Build::sourceNotes); exit 1 when any is not: a shipped
++//                                      build's sources are cited. Prints how many builds carry the object at all.
+ #include "common/Paths.h"
+ 
+ #include "tee/Validation.h"
+ 
++#include <algorithm>
+ #include <cstdio>
+ #include <functional>
+ 
+@@ -21,7 +25,7 @@ int main(int argc, char** argv)
+ {
+     tee::tools::Arguments args(argc, argv);
+     std::string simFlag, contentFlag;
+-    bool fast = false, simulatorOnly = false;
++    bool fast = false, simulatorOnly = false, sourcesOnly = false;
+     std::vector<std::string> names;
+     while (!args.done())
+     {
+@@ -39,9 +43,12 @@ int main(int argc, char** argv)
+             fast = true;
+         else if (args.is("--simulator"))
+             simulatorOnly = true;
++        else if (args.is("--sources"))
++            sourcesOnly = true;
+         else if (args.is("--help") || args.is("-h"))
+         {
+-            std::printf("usage: tee-validate [--sim DIR] [--content DIR] [--fast] [--simulator] [name-or-file ...]\n");
++            std::printf("usage: tee-validate [--sim DIR] [--content DIR] [--fast] [--simulator] [name-or-file ...]\n"
++                        "       tee-validate --sources [--sim DIR] [--content DIR]\n");
+             return 0;
+         }
+         else
+@@ -60,6 +67,39 @@ int main(int argc, char** argv)
+         std::fprintf(stderr, "%s", errors.c_str());
+         return 1;
+     }
++    if (sourcesOnly)
++    {
++        // every shipped build (a .json that is no build, a table's data, is passed over, said by its count)
++        std::vector<std::filesystem::path> files;
++        for (const auto& e : std::filesystem::recursive_directory_iterator(content / "builds"))
++            if (e.is_regular_file() && e.path().extension() == ".json")
++                files.push_back(e.path());
++        std::sort(files.begin(), files.end());
++        int builds = 0, notBuilds = 0, carrying = 0, faults = 0;
++        for (const std::filesystem::path& f : files)
++        {
++            tee::Build b(compiled->fields());
++            std::vector<std::string> warnings;
++            std::string why;
++            if (!b.loadFile(f, tee::BuildPart::Whole, warnings, why))
++            {
++                ++notBuilds;
++                continue;
++            }
++            ++builds;
++            if (!b.sourcesText().empty())
++                ++carrying;
++            if (const std::string notes = b.sourceNotes(); !notes.empty())
++            {
++                ++faults;
++                std::printf("%s: %s\n", std::filesystem::relative(f, content).generic_string().c_str(), notes.c_str());
++            }
++        }
++        std::printf("sources: %d builds (%d .json that are no build passed over), %d carrying \"sources\", %d with an "
++                    "entry outside the list\n",
++                    builds, notBuilds, carrying, faults);
++        return faults > 0 ? 1 : 0;
++    }
+     bool failed = false;
+     for (const std::string& name : names)
+     {
+-- 
+2.43.0
+
