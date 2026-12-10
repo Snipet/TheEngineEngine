@@ -695,6 +695,17 @@ namespace tee::ui
     }
 
     // ---- drawing ----------------------------------------------------------------------------------------------------
+    GarageWorkspace::CardFoot GarageWorkspace::cardFoot(const Rect& r)
+    {
+        // The source line's box (kUnit: 10 px on a 1.4 line, 14 px) ends 3 px over the curve's box, which the curve
+        // never leaves (its points are clamped into it): no curve reaches the words, at any density (U5's lines).
+        const float x = r.x + look::kPad, w = r.w - 2 * look::kPad;
+        CardFoot f;
+        f.source = { x, r.bottom() - 47.0f, w, 14.0f };
+        f.curve = { x, f.source.bottom() + 3.0f, w, r.bottom() - 10.0f - (f.source.bottom() + 3.0f) };
+        return f;
+    }
+
     void GarageWorkspace::drawCard(Canvas& c, const look::Palette& p, const BuildSummary& b, const Rect& r) const
     {
         const bool chosen = b.id == chosen_;
@@ -743,10 +754,10 @@ namespace tee::ui
         // The source line's box (kUnit: 10 px on a 1.4 line, 14 px) ends 3 px over the curve's box, which the curve
         // never leaves (its points are clamped into it; the stroke's half width and the edge's softening are under
         // 2 px): no curve reaches the words, at any density (the card's height is the same on every stage).
-        const float srcY = r.bottom() - 47.0f;
-        const Rect sl{ x, srcY + 14.0f + 3.0f, w, r.bottom() - 10.0f - (srcY + 17.0f) };
+        const CardFoot foot = cardFoot(r);
+        const Rect sl = foot.curve;
         if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
-            c.text(fit(c, source, look::kUnit, w).c_str(), x, srcY, look::kUnit, p.dim);
+            c.text(fit(c, source, look::kUnit, w).c_str(), x, foot.source.y, look::kUnit, p.dim);
         double most = 1.0;
         for (const BuildSummary& o : lib_->builds())
             most = std::max(most, std::isfinite(peakPower(o)) ? peakPower(o) : 0.0);

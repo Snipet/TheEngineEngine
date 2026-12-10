@@ -68,6 +68,12 @@ namespace tee::ui
         const std::string& message() const noexcept { return message_; }
         // Where a card is (window px) while shown; empty when scrolled out or not shown.
         funkgui::Rect cardRect(int k) const noexcept;
+        // A card's foot: the source line's box and the small curve's (U5's lines: the first ends 3 px over the second).
+        struct CardFoot
+        {
+            funkgui::Rect source, curve;
+        };
+        static CardFoot cardFoot(const funkgui::Rect& card);
 
         // funkgui::Panel
         void pointerDown(const funkgui::PointerEvent& e) override;

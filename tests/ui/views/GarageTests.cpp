@@ -123,6 +123,13 @@ namespace
         rig.host->click(r.centreX(), r.centreY());
         rig.settle();
         CHECK(g.chosen() == named(g, "Big Block")->id);
+        // every card's source line ends 3 px over its curve's box (U5's rule; the drawing reads the same cardFoot)
+        for (int k = 0; k < static_cast<int>(garageOf(rig).shown().size()); ++k)
+        {
+            const GarageWorkspace::CardFoot f = GarageWorkspace::cardFoot(garageOf(rig).cardRect(k));
+            CHECK(f.source.bottom() + 3.0f <= f.curve.y + 1e-3f);
+            CHECK(f.curve.h > 0.0f);
+        }
         CHECK_MSG(cardTextOnCurve(TEE_DRAW(*rig.host), garageOf(rig)).empty(), "2x: " + cardTextOnCurve(TEE_DRAW(*rig.host), garageOf(rig)));
         golden("garage.stage", *rig.host);
         StageRig one(tee::ui::makeGarageWorkspace, 1100, 700, 1.0f);
