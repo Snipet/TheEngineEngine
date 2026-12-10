@@ -227,3 +227,17 @@ the band even at tEq.
     started.
 - **Against the source:** the 70 kPa edge is now 15-25 K warmer than the sea level's (whose draws start 4 of 5 even at
   233 K). That is in the range of Qi and Li's 11 K at 3000 m and the unread Thermal Science figure's larger one.
+
+## OPEN QUESTION ON kappa (the lead's ruling of 21:46)
+
+- **kappa = 0.4 stands on one source**, Qi and Li 2023: some 11 K at 3000 m.
+- **Thermal Science 24 (2020) 51-62, doi 10.2298/TSCI180724316Z: UNREAD** (D2 at 21:40; the lead at 21:46: the
+  publisher's pages 503, the indexes refused).
+  - What we were told it says, from a search engine's summary only: a 14:1 diesel self-starts to -20 °C at sea level
+    and up to 2000 m at 0 °C, some 20 K at 2000 m.
+  - If that holds: kappa near 1 on it alone (Wolfer whole gives some 30 K at 3000 m), and some 0.6 to 0.7 between it and
+    Qi and Li.
+- **SAE 2022-01-0444 (Xu et al., abstract and conclusion read)** stays cited as consistent: difficulty below -10 °C
+  above 3000 m, failure at 4000 m and -20 °C. It states no sea-level limit, so it gives no margin.
+- **One constant, kGateKappa.** It is revisited the day either paper is read, by whoever reads it, with the twelve cells
+  rerun (five draws each: 233.15, 243, 248 and 258 K; 101325 Pa, 70 kPa without (c), 70 kPa with (c)).
