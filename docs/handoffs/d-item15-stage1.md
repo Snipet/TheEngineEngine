@@ -6,24 +6,42 @@ the default nothing is promised to match today. sim/ref/ and boost.fm:353 keep t
 
 **This is a patch file for the next sim window. Nothing under sim/ is pushed.**
 
-- **Stage 1's patch:** `docs/handoffs/patches/d-item15-stage1.patch`. Four commits (git format-patch), 1042 lines,
-  sha256 starts 793c37ac0dbf5a55.
-- **Base:** 3605efe7 (sim tree c9681433). Apply with `git am`; it applies cleanly there.
-- **Commit 1 (sim/, 12 files, +111/-49):** the stage-1 draft of 27 Nov (7c955f5d), cherry-picked unchanged onto
-  today's tree. Its message still says "local, not for push", from the day it was written; I'll restate it when it
-  lands.
-- **Commit 2 (tests/sim/core):** AirTest.cpp's first two cases, and the probes `[.item15start]` and `[.x045load]`.
-- **Commit 3 (scripts/):** lint rule 12 (scripts/lint-air.py, scripts/lint-air.allow), below.
-- **Commit 4 (tests/sim/core):** the probes `[.item15crank]` and `[.item15rest]`, `[.simhash]` over the parts too
-  (`TEE_SIMHASH_PARTS`), and `[.item15start]` restated for the large diesel (below).
-  - **A correction:** the patch I pushed at bd318472 had a commit 4 that DROPPED `[.item15start]` and `[.x045load]`.
-    I had copied the probes file from a tree that lacked them. Found while restating the probe; this version holds all
-    six probes.
-- **Point 2's patch, landing with X-045's line (the lead's ruling):**
-  `docs/handoffs/patches/d-item15-stopped-air.patch`. One commit on top of stage 1, 105 lines, sha256 starts
-  cc2a55e773e658e0. It changes sim/engine.fm (`dialsMoved()` counts the outside's pressure; the air box at rest) and
-  adds AirTest.cpp's at-rest case.
-- Both, applied in order with `git am` on 3605efe7, give a tree identical to my scratch branch (an empty diff).
+- **ONE FILE, in landing order (the lead's list of 21:29, and a tenth commit asked at 21:57):**
+  `docs/handoffs/patches/d-item15-stage1.patch`. Ten commits (git format-patch), 1608 lines, sha256
+  00ec13bc84e22824ed44215dd12db42f7768a4a7f41f7ade0089c4fd92b7bb6b. It carries D2's refreshed (c)
+  (d2-item15-c.patch, sha256 73416061: the case's window ends at the catch, "1 atm" in its comments). `git am` on 3605efe7
+  gives the tree 779c271601c12ce64508cfe9160dd428e290e8cb.
+- **Base:** 3605efe7 (sim tree c9681433). Apply with `git am`. Applied on 3605efe7 it gives a tree identical to my
+  scratch branch (diff 0 lines).
+- The separate d-item15-stopped-air.patch is withdrawn: it is commit 9 here.
+- **The commits, in order:**
+  1. **(sim/, 12 files)** The stage-1 change of 27 Nov (7c955f5d), unchanged. Its subject, which said "local, not
+     for push", is reworded (the lead, 21:57). The tree is 779c2716... before and after: no diff moved.
+  2. **(tests/sim/core)** AirTest.cpp's hand-off case and the two-stroke's, and the probes `[.item15start]` and
+     `[.x045load]`.
+  3. **(scripts/)** Lint rule 12: scripts/lint-air.py and scripts/lint-air.allow.
+  4. **(tests/sim/core)** The probes `[.item15crank]` and `[.item15rest]`; `[.simhash]` over the parts too; `[.item15start]`
+     reading the large diesel at 258 K and 300 K beside its -40 C. (The patch pushed at bd318472 had a commit 4 that
+     DROPPED `[.item15start]` and `[.x045load]`; corrected.)
+  5. **(sim/core/twostroke/cylinder2.fm, +1; tests)** The two-stroke's exhaust valve handed the outside (G's fault,
+     below), and AirTest's schema-walking case.
+  6. **D2's (c) A**, as in d2-item15-c.patch (refreshed, sha256 73416061...). Only AirTest.cpp's include block was
+     merged: `<cstdlib>`, `<initializer_list>`, `<vector>`.
+  7. **D2's (c) B**, unchanged.
+  8. **(scripts/)** lint-air.allow names (c)'s three lines: Combustion's guard and its comment (:54, :56), and
+     `kStart`'s ratio to 1 atm (:224). The refreshed (c) says "1 atm" in its other comments.
+  9. **(sim/engine.fm, tests)** The stopped write (point 2): `dialsMoved()` counts the outside's pressure; the air box at
+     rest; AirTest's at-rest case. It lands with X-045's line, as ruled.
+  10. **(tests/sim/core)** A pressure written while RUNNING (the lead, 21:57). The default V8 runs at 101325, then 70000 is
+      written. Two blocks on, every field named pAmb reads it (57), the engine still runs (state 2), and cylinder 1's
+      bias is unchanged (-0.0140790856 both). A configure redraws it, so none ran.
+      - With `airToParts()` taken out of `control16()`, it fails at AirTest.cpp:106 on all 57 fields, each 101325. The
+        other five cases still pass under that break; only this one sees it.
+- **The null of the whole file:** all nine commits against today's base (3605efe7), every build the app can load
+  (306), frozen copies, one binary: **306 of 306 IDENTICAL** (21:58:40 UTC, on the rebuilt file).
+- **On the final tree:** `[air]`, all six cases, pass with 1279 assertions. sim/ is unchanged from the nulled tree
+  (0 diff lines), so the null above holds for this file. The schema walk reads 57 fields named pAmb
+  on the four-stroke and 58 on the two-stroke, of 61 in the program. `scripts/lint.sh` is ok.
 
 ## What it does
 
@@ -283,6 +301,38 @@ The lead's break put intake.fm's two `pPlenum - outside()` back to `pPlenum - 10
 set at setup and overwritten by the first sample after the key. Their at-rest value is not a pressure anyone reads, so
 Engine does not reach into them. D2's read.
 
+## G's fault: the two-stroke's own valve (G's read, docs/handoffs/g-item15-read.md, 5b57e44c)
+
+**The fault.**
+- The two-stroke cylinder holds its own Valve (cylinder2.fm:42, `Valve vE`), which holds `pAmb`. Nothing handed it the
+  outside.
+- So its solve (`vE.flow`, :423) read 101325 + 2 bE through its guard, while :425 (stage 1's line) took `pAir` for the
+  same flow's mass.
+- At 101325 the null held. At a stated pressure, the two disagreed.
+
+**The cure** (commit 5): `vE.pAmb = pAir;` before the solve. `pAir` is the step's own argument, the outside Engine hands
+`two.step`.
+
+**The case:** AirTest's "every pAmb in the program holds the stated air, the schema walked".
+- It walks the program's schema for every leaf named `pAmb` and reads each one, on a running four-stroke (the default
+  V8) and a running two-stroke (engines/two-stroke-mx125), at a stated 70000 Pa.
+- It leaves out the two-stroke's parts on a four-stroke (`cycleUse` 0) and its cylinders past `two.n`, none of which is
+  stepped.
+- What it measures: each field's value.
+  - With the line: `two.cy[0].vE.pAmb` reads 70000 and the case passes.
+  - Without it (stage 1 alone): it reads 0, and the case fails at AirTest.cpp:77, "engines/two-stroke-mx125:
+    two.cy[0].vE.pAmb = 0".
+- **The null of the line** (306 builds, the line against stage 1 alone): 306 of 306 identical (21:42:59 UTC).
+
+**Why neither guard caught it.**
+- **Lint rule 12** looks for the literal 101325. The valve had none at its site: the 101325 it read sits in its guard
+  (`outside()`), which is allowed, and the fault was a hand-off that never happened.
+- **The hand-off case** checked a list I wrote by hand from `airToParts()`'s own lines. A part handed nowhere could not
+  be on that list.
+- The schema-walking case reads every `pAmb` the program has, whoever is meant to hand it. A new part that holds one
+  and isn't handed it fails by its path, with nothing to add to a list.
+- It's also what reads D2's `comb.pAmb` (61 fields in the program with (c), 60 without).
+
 ## Each owner's sites, for their read (nobody woken; the lead asks, two at a time)
 
 Line numbers are in the patched tree.
@@ -304,3 +354,9 @@ Line numbers are in the patched tree.
 Item 15 first. Its touch on duct.fm's Valve is one expression (:682, the pipe's pressure with nothing flowing) and its
 null is whole today. Item 17 rewrites `Valve::flow` behind a switch and still has X-060 unexplained. Rebased onto
 item 15, it carries `outside()` into its solve as one line, under its own null (the switch off, to the bit).
+
+## X-085 over this file (D2's d2-x085.patch, its own patch, after (c))
+
+Its sim/ part applies cleanly on this file (`git apply --check`, AirTest.cpp excluded). Its AirTest.cpp hunk fails at the
+include block (line 6), which this file merged. It needs D2's rebase onto this file: one hunk. The lint-air.allow line
+for its `comb.lnAir = logf(comb.outside() / 101325.0f)` (engine.fm) goes in X-085's own patch, not here.

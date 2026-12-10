@@ -100,6 +100,11 @@ namespace tee::ui
     // (the cam, then the spark, an undo step each). state(): "no table", "waiting to bake", "baking", "baked, to apply",
     // "baked", "bake failed" (error() says why); while baking, "baking spark map", "baking cam", "baking spark map
     // again" (stage()). The shell makes one beside ServiceDyno and fills FrameServices::sparkMap from it.
+    // The host's bake state as the interface's phase (ServiceBake::status()). Ready, a bake done whose tables tick() has not
+    // yet written, is `applying`: working, not settled (C, 10 Dec: read as baked it let Settled come a tick early).
+    // Current is baked, or checked when the tables taken were a cached bake checked on this program.
+    BakeStatus::Phase bakePhaseOf(tee::KnockBakeState state, bool lastWasChecked) noexcept;
+
     class ServiceBake
     {
     public:

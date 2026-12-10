@@ -152,6 +152,17 @@ The prototype's answer for the report's sheet:
 
 A change to the file's format changes both pages.
 
+### Accepted (the lead, 10 Dec 21:48), and the acceptance
+
+Part 1 is `apply_spec`'s specification, and its rules are the generator's. **The acceptance:** for each of the 31
+archetypes, the tool given that archetype's sheet (its `arch(...)` entry, as keys) answers the fields the generator
+writes for it. Every field the sheet states must come back as placed with the generator's value, and every other field
+the build carries must be named as estimated. **Mass:** `mass_kg` and `mass_lb` are the field's mass, with the driver
+and the fuel. A kerb mass has a key of its own (`mass_kerb_kg`, `mass_kerb_lb`), to which the tool adds 75 kg. The
+answer always says which mass it took. The two prototype scripts do not land: the tool is C++ in the application. They
+stay in the patch file as the reference, and what lands from them, when the tool is built, is the 31 sheets and their
+expected answers as fixtures.
+
 ## Part 2. The fit, measured
 
 **The prototype.** `scripts/fit-to-targets.py` (in the patch) takes:
@@ -204,9 +215,9 @@ of relative misses.
 3. **What the curve cannot do is the real limit.** On this build, the Fit's predicted power is highest at the curve's
    last point (6700 rpm, under the 7000 limiter) for every trial. So no field moved here makes the peak fall at 6600.
    The report's author reached it on a run of the DYNO (cold), not on the prediction. That is item 5 of the report:
-   one figure for a build's power. **The fit must target the figure the app shows as the build's.** The prediction
-   also differs from the validation's runs on a boosted build: the shipped turbo four, as shipped, predicts 391 N m and
-   191 kW, with boost "hunting" at 6500, against the validation table's figures from its long full-load runs.
+   one figure for a build's power. **The fit must target the figure the app shows as the build's.** Which figure that
+   is waits on B's power-figures patch (the lead's ruling), so `fit_to_targets` waits on it and `apply_spec` does not.
+   On a boosted build the prediction and the validation's dyno differ in how far up they reach (below).
 4. **A target out of reach says so.** At 150 kW the search returned the closest (104.4 kW) and the bound that stopped
    it (the switch at its least). It never returned an engine outside the bounds. A tool's answer should carry the same
    three things: the closest figures, the fields at a bound, and the error left.
@@ -214,6 +225,19 @@ of relative misses.
    4500 to 6200 is made by its boost taper (1.2 bar to 4500, 0.7 by 7000), not by one target. With the taper removed
    and one target free, the search pushed the turbo to its smallest and the runner to 0.55 m, and still missed both by
    10 %. For a boosted engine the free fields must include the taper's two ends.
+
+### A finding on the predictor: the shipped turbo four, predicted and on the validation's dyno
+
+| | Peak torque | Peak power | How it was run |
+|---|---|---|---|
+| Validation, Table P2 (`docs/manual/validation.md`; trees sim f23337cc, host 2e7c1bec) | 392 N m | 199 kW at 6663 rpm | the full engine dyno, nine steps held 5 s and measured 1 s (a boosted build is not read on the prediction) |
+| Prediction (`tee-dyno --predict`, 16 points, warm; sim c9681433, host ef1715f6) | 391.5 N m at 2467 rpm | 190.8 kW at 6500 rpm, the curve's last point | steady points, 11.4 s to the refined curve, 113 s of engine time |
+
+The torque agrees within 0.5 N m. The power is 4 % under, because the prediction's grid ends at 6500 rpm, below the
+dyno's peak at 6663. The prediction flags boost as **hunting** (its figure "a mean over windows") at 1000 to 2100 rpm
+and 5033 to 6500 rpm. Two of those points, 1367 and 1733 rpm, did not settle in their 93 and 117 cycles. Table P2's
+note that the prediction reads a boosted engine "some 10 % high" does not hold here, at this peak, on these trees. This
+is for C (the predictor's owner): the curve's top point, and the hunting's size inside its mean.
 
 ### The fields to free by default
 
@@ -229,6 +253,9 @@ Every bound is the class's, and every relative bound is kept (B at least A, a sw
 names each fitted field, so that part 3's sources can mark it `fitted`.
 
 ## Part 3. Each field's source: a proposal
+
+*Accepted in principle (the lead, 10 Dec 21:48). The format is the host's, so the design and its patch are C's, for the next host
+window: who removes an entry on an edit, what Undo does with it, what a part's file carries. P reads it.*
 
 The report asks for a source and a confidence on each field ("honda spec", "estimate"). Today the notes are the only
 place: the archetypes write theirs in prose ("cited", "recalled", "JUDGEMENT", the bases of docs/manual/validation.md).

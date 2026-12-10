@@ -3080,6 +3080,141 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 22:35 UTC, lead: THE OWNER'S WORD AT 22:23 (a burst until about 00:00 UTC); who is woken for what; J2's test mend has GO; B's power-source patch is NOT yet GO; corrections of record.**
+
+- **The owner, 10 Dec about 22:23 UTC, verbatim:** "My weekly usage limit resets in two hours, so we pretty much have
+  unlimited usage for two hours (until 7). With that being said, you have permission to run as much as you want in
+  parallel." **The lead's reading:** the ten-session ceiling is lifted until about 00:00 UTC on 11 Dec and no longer;
+  after it the fleet is ten or fewer again. Every session woken for the burst was told: at 23:50 UTC stop, push what
+  you have (pages and patch files only) with five lines on done and not done, and idle. The closed trees stay closed;
+  nothing lands without the lead's read; the gate for `main` is unchanged.
+- **Woken for the burst (22:29 to 22:34), each for named work:** P (the specsheet library, on card A's five
+  conditions, below); D2 (a diesel under Maps read in sim/; X-059's sources); N2 (X-059's design; item 9's boost
+  threshold; items 3 and 11; X-069, X-074, X-048 read); N3 (the WHOLE tier on item 15's ten and on the ten + X-085 in
+  its own container, and the air balance at three pressures); Q (the ten's cost of record); L (a bang at the listener;
+  an exposure rule for dense bangs); the integrator (X-045 as a patch file on the ten; X-058, X-070/071/073 cause
+  reads; intake.model's flip; G's cylinder.fm hunks when they come); the steward (the soak's read; item 19 as a patch
+  file on the ten; X-072's cause); U4 (B's DYNO words; a "limited" mark for a run's points past the limiter; U2's
+  TUNE hunks); U5 (B's GARAGE card; the atmosphere's next use); U3 (AIR's presentation of the outside air, on the
+  ten); R (second review of card A's 0.2.6; its 27 Nov findings against `main`); X (C's sources patch as the
+  adversary; U2's T1); M (the mechanical voices on an overrun with no pops; its first open item); B2 (the motorcycle
+  builds' rev limits and their loss at 80 kPa on the ten; P's method against two bikes). Already at work before it:
+  A, B, C, G, U1, U2, J2, N1 (the Pops chain), T (done, below).
+- **CI:** 0a62a51e (U1's three commits; run 48659744241): Linux, Windows and macOS all in flight since 22:12 (macOS
+  got a runner this time). The soak on c7b1aa8e (run 48647053042) in flight since 21:03:59. `main`'s own run
+  48652085901 (3605efe7): Linux green 21:49:20, Windows green 22:28:54, macOS never acquired (cancelled 21:45:31, not
+  re-run). `main` = 3605efe7. It moves to 0a62a51e when that run is green on the three AND the soak is green AND
+  host/ is unchanged since (b9dc7d0a).
+- **Item 15, the ONE file is final at TEN commits** (docs/handoffs/patches/d-item15-stage1.patch, sha256 00ec13bc...,
+  `git am` on 3605efe7 gives tree 779c2716...). **What the lead ran was the superseded nine** (18deaa43...): it
+  applied, built, lint ok, `[air]` 5 cases 1081 assertions; its tier was STOPPED at 25 of 632 (none failed so far)
+  when D2 found the file's commits 6 and 7 were the first (c). On the ten the lead has run nothing yet: the four
+  breaks and kappa 0 are the lead's; the whole tier is N3's independent run, and the lead's own if time allows.
+  **T's read (docs/handoffs/t-item15-read.md): right as patched for the two-stroke**: `vE.pAmb = pAir;` is the right
+  value and place; `[air]` 6 of 6 and tee-tests-twostroke 18 of 18 on the ten; the mx125 at 70 kPa makes 0.635 of its
+  sea-level torque (predicted 0.62 to 0.68 before the measure; friction is the whole gap, the wave gain T expected did
+  not show). Two follow-ups for stage 2: cylinder2.fm:263 lastCap's 1.18 kg/m^3; the ExpansionChamber's build and
+  retune to take the pressure. The two-stroke stays on today's floor law.
+- **J2's docs/handoffs/patches/j2-x081-rows-tick.patch (5516d06a..., tests only): GO at 22:32.** On ac346731:
+  tee-ui-build-tests all, exit 0, 30 ok. The proof repeated in the lead's tree: the OLD read (a reference to the
+  inspector's rows held across a tick) with the keys "5,return" under memcheck: exit 99, "Invalid read of size 8" at
+  RowsTests.cpp:191, in a block freed by AppFrame::Page::~Page from makeInspector from remakeInspectorKeepingPage
+  (AppFrame.cpp:1058); the MENDED read with the same keys: 0 invalid reads, the case failing on logic alone (:197,
+  :198). The fault was the test's stale reference, not the app's.
+- **B's docs/handoffs/patches/b-power-source.patch (c44c62c6..., four commits): NOT YET GO.** On 0ef0b54f: `[garage]`
+  6 cases 109 assertions pass; broken once (the current card not taking DYNO's curve), GarageCurveTest.cpp:140 alone
+  fails; tee-view-tests 4 of 171 fail by name (ui.dyno.stage, ui.garage.stage, ui.garage.large,
+  ui.garage.framestage: text moved, geometry equal, as B said). Sent back for three: (1) `GarageLibrary::tick` asks
+  for the next curve every tick whatever workspace is shown: bound it to while GARAGE is shown (the chosen card, then
+  the cards in view, then the rest), with a case, and a disk cache designed in the page; (2) a tall curve runs through
+  the card's source line (the Tow Diesel card, "predicted, to 4,000 rpm"): move the line and make the collision case
+  see it; (3) DYNO's hover table clips the new names ("Predicted, t.", "Before last."): the readout takes a short
+  name. Then goldens regenerated in the patch, rebased on U1's push. U4 and U5 (the views' owners) are reading it.
+- **U2's docs/handoffs/patches/u2-tunerows.patch (894155e8...)** is applied in the lead's tree now (on 391cdc6d);
+  J2 read its two CMake lines RIGHT (ui.build.reverse, nightly, will run tunenightly.rows too: some 400 s more a
+  night). The three UI programs are running whole.
+- **Card A's 0.2.6 is a patch file** (a-wait-notes-words.patch, 66149dad..., five commits; A's tier 632 of 632): R
+  reads it second, then the lead. **X-086** (card A's page a-at-rest-30nov.md): one "listed false" in 300 runs that
+  A could not explain; the case now prints list_builds' whole answer on a failure (ToolsTest.cpp:1226); 20 whole-tier
+  runs are going on A's machine to catch it again. **The specsheet seam, ruled:** P's library returns proposed values
+  and never mutates the Build; placed/unplaced/estimated carry the sheet's own key and a reason, as data; the start is
+  a candidate named by its library name; a cancel flag and a run off the frame on a copy; fit_to_targets takes its
+  evaluation as a function passed in.
+- **C's sources are patch files** (c-sources.patch ee7709e5..., host + tools; c-sources-shell-mark.patch c6b08f97...
+  for B): C's tier 632 of 632, null on 306 builds, six breaks. X examines; the lead reads after. Its window follows the
+  soak and `main`'s move; B's bake-clean after it.
+- **G's rarefaction floor, ruled at about 22:05:** form K lands (one Valve::faceP for the seven clamps; null above
+  the knee); form P is off the table; item 17's bracket fault (psiOf not monotone between the table's nodes) is
+  mended first; then one patch on the ten; Q measures its cost.
+- **Pops barely sound on today's tree** (docs/handoffs/p-pops-overrun.md: the listening pack's overrun clip is silent
+  on c9681433 and on 74d46356; a V10 at Overrun 0.5/35 went from 10 bangs to 0 inside the 26 Nov window, first zero
+  98d0dc4d, and its revert 2c4624e5 is still 0). N1 traces fuel to bangEnergy; L the bang to the listener; M measures
+  what is left to hear off throttle.
+- **Corrections of record (the lead's):** (1) the lead's review of U5's help patch (75a8567a, on the branch, not on
+  `main` yet) missed a fault J2 found: Board::accessibility puts the inspector's hovered or focused ROW's help on the
+  "Fields" LIST node. J2 mends it in the kit (the list node gets its own help; a case). Nothing reads that node yet
+  but tests (no screen-reader route is chosen), so it does not hold `main`. (2) Stamps: the lead's messages stamped
+  22:33 and 22:36 were sent between 22:32 and 22:34 (guessed again; the rule is date -u before each batch).
+
+**10 Dec 21:58 UTC, lead: U1's patch has GO (after J2's read of its kit commit); item 15's ONE file is under the lead's run; corrections of record.**
+
+- **CI:** 2aa33cfa (run 48649841697): Linux green 21:42:40, Windows green 21:57:28, macOS never acquired. `main`'s
+  own run 48652085901 (3605efe7): Linux green 21:49:20, Windows in flight, macOS never acquired. `main` = 3605efe7.
+  The next code push (U1's) starts the next macOS job, on a tip holding C's change and the rev limits.
+- **U1's `u1-bake-applying.patch` (b42558ce…, three commits): GO, on J2's read of commit 2** (the kit's
+  FieldInspector::viewRect; the kit is J2's). The lead on the tip 26260b48: tee-view-tests 0 of 172,
+  tee-ui-tests 0 of 74, tee-ui-build-tests exit 0, by test name. Break 1 (Ready mapped back to baked):
+  `ui.build.bake.phase` alone fails (BuildTests.cpp:362, :365). Break 2 (the helper's "whole" back on the
+  inspector's rectangle): `ui.frame.inspector.underband` alone fails (FrameTests.cpp:1720). Discarded after.
+- **Item 15, the ONE file** (`d-item15-stage1.patch`, nine commits, 18deaa43…; 8d486439): its four, the two-stroke
+  Valve line with a case that walks EVERY field named pAmb in the schema (no list to keep: a part handed nowhere
+  could not be on a list written from the hand-off's own lines), D2's (c) A and B, the allow file's lines, the
+  stopped write. The integrator: [air] 1081 assertions; the null 306 of 306 against 3605efe7. The lead so far:
+  `git apply` and `git am` give the same 19 files; builds; lint ok; [air] 5 cases, 1081 assertions pass; the whole
+  tier running; four breaks after. **D2 found its commits 6 and 7 are the FIRST (c), not the refreshed one** (the
+  sim's code identical; the truck's 0.28 s window and three comment lines differ): the integrator rebuilds; the
+  lead's tier stands for the sim's code and [air] and lint are re-run on the final file. Asked of the integrator:
+  commit 1's subject ("local, not for push") reworded, a case for a pressure written while RUNNING.
+- **X-085** (`d2-x085.patch`, 7e65e8c8…): ln r once a charge, no stored value; [air] 1046 assertions; kappa 0 fails
+  AirTest.cpp:133; null 167 of 167. D2 rebases it on the nine; its allow line's wording is the integrator's.
+- **C's design for "sources" (`c-build-sources.md`, b0a4894e): ACCEPTED**; the patch on scratch. B's "unsaved"
+  line and tee-validate's check are their own commits in the same window. A finding for that window's list (P's,
+  as corrected): the turbo four's predicted power reads 4 % low because the curve's last point (6500 rpm) lies
+  under the dyno's peak (6663); its hunting flags carry no size.
+- **CORRECTIONS OF RECORD.** (1) The 21:15 entry's "33 run the reference exhaust" (U2's count): they are 31 tune
+  PART files and 2 combo pack files; every whole shipped Maps build runs the Builder exhaust (P). No bake key
+  reads ecu.overrun.* or ecu.pops: Overrun fuel is no bake. (2) P's "the shipped turbo four predicts 391 N m and
+  191 kW against its validation row" (21:48 entry) overstated it: the torque agrees within 0.5 N m. (3) P takes
+  `apply_spec`'s rules as a pure C++ library after the Pops proposal; card A wires the tool.
+
+**10 Dec 21:48 UTC, lead: P's spec-to-build method ACCEPTED (`docs/plan/spec-to-build.md`); "sources" in the build file goes to C, on scratch.**
+
+- **Part 1, the mapping, is `apply_spec`'s specification:** keys that carry their unit in their name, a four-part
+  answer (placed, unplaced, estimated, start), nothing applied that is not listed, one undo step, not saved; the
+  rules are the archetypes' generator's. Acceptance: for each of the 31 archetypes the tool given its sheet answers
+  the fields the generator writes. On the report's Fit sheet the prototype placed 28 writes from 14 keys, left one
+  unplaced and named 13 estimated.
+- **Part 2, the fit, is `fit_to_targets`' method:** one field at a time from a quarter of its range, halving (it beat
+  the simplex on every case: the error is stepped by the curve's 400 rpm grid); the class's bounds and the relative
+  ones built in (with the fields' own ranges the Fit's best answer put the second lobe's lift UNDER the first);
+  never a value outside a bound; the answer says the closest figures, the fields on a bound and the error left
+  (a 150 kW target on the Fit answered 104.4 kW and "valve.stageSpeed at its least"). Measured: 40 evaluations,
+  9 to 13 min by the command line, 1.5 to 7 min in the application (1.9 s a curve). A boosted engine's plateau
+  needs its taper's two ends free; a diesel's torque is set, not fitted. **It targets the figure the app shows as
+  the build's, which is B's power-figures patch (report item 5): it waits on that.**
+- **A finding to pin down (P):** the shipped turbo-four-20-gdi PREDICTS 391 N m and 191 kW with boost hunting at
+  6500, against its validation row; P puts the two side by side, then it is placed on the predictor.
+- **Part 3, "sources" (a source and a confidence a field; top-level beside notes; outside the Spec, the hash and
+  the keys; six confidences): ACCEPTED in principle.** The host's format, so C's: a design page, then a patch
+  file on scratch for the next host window (an edit removes the entry, through the journal so Undo restores it; a
+  tool's write replaces it; the bake's writes touch none; the hash and every bake key unmoved, proved over every
+  shipped build). host/ stays FROZEN until the soak on c7b1aa8e is read.
+- **The prototype scripts do not land** (the tool is C++ in the app; two implementations of one rule set drift);
+  they stay in `p-spec-to-build.patch` as the reference; the 31 sheets and their answers land as fixtures with
+  the tool. Who builds `apply_spec` (card A, or a small library of P's that card A wires) is not ruled yet.
+- **P next:** the Pops proposal. **Sessions with work (ten):** A, B, U1, U2, X, P, J2, G, the integrator, C. D2
+  holds until the rebuilt stage-1 file is up (X-085's patch refreshed first: ln r once a charge).
+
 **10 Dec 21:47 UTC, lead: macOS HAD NO RUNNER TWICE (GitHub's capacity); `main` stays at 3605efe7 until a later code push gets a macOS job. X-085 is a patch file.**
 
 - **Two macOS jobs were never acquired and GitHub cancelled them after 15 minutes** ("The job was not acquired by

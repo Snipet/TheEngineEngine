@@ -120,3 +120,59 @@ TuneDemo's document, which has `ecu.maps.*` and no `ecu.model`: no ECU model is 
 these are predicted not to move (to be shown by `tee-view-tests all` on the change). The frame's real-Spec pictures
 (`build.frame`, `build.rows.pictures`: pictures, not goldens) will show the shorter TUNE page. Any golden that moves is
 U4's: listed with its command for the lead, not blessed by me.
+
+## 6. Built (10 Dec, after the lead's rulings of 21:17 and 21:32): `docs/handoffs/patches/u2-tunerows.patch`
+
+**The rule** (ruling 1): a row is left out only when a choice made elsewhere stops the engine reading it: the ECU model,
+the fuel's kind, the fuel's model. `tune::ecuRowsNotRead` (ui/views/tune/TuneRows.h), each rule naming its reader:
+- reference ECU: the Maps ECU's blocks (limiter, launch, overrun, knock, idle, traction, anti-lag, nitrous, the maps,
+  over-boost);
+- not a diesel: the twelve diesel rows and the seven behind the diesel's own switches (exhaust brake's pressure and leak,
+  the full-load curve, the torque and power ceilings);
+- Pops: under Maps, on a diesel, under fuel model 1;
+- a diesel under Maps: the limiter's kind, soft band and soft retard ("a diesel's limiter cuts fuel"); its speed stays.
+Rows behind a switch on their own page stay (Maps' tables behind their formula switch; the diesel's rows behind its own
+brake and governor switches). A document without `ecu.model` (a view's stand-in) leaves nothing out.
+
+**TUNE:** `sectionOmits("ecu")` is that list; `sectionNotes("ecu")` is the redline's line and one line a reason, cut
+short so the ECU's rows stay above the fold at 1100 x 700 (looked at; out/ui/u2-tune/, not committed). The map list
+under the reference ECU ends with "NOT READ BY THE REFERENCE ECU: SET THE ECU MODEL TO MAPS"; in the narrow layout (no
+list) the map frame's title says "NOT READ BY THE REFERENCE ECU". The editor is kept. TUNE's inspector key follows the
+three facts and the exhaust's model (the Pops note names the builder exhaust).
+
+**T1 (a), fast, `ui.build.tune` (its own default-tier group, some 17 s):** six states (petrol: reference, Maps,
+reference + fuel model 1, Maps + fuel model 1; diesel: reference, Maps). Per state one run with every left-out row
+moved at once, their gates open, against the same gates untouched: 314 left-out rows, none moves the engine. Broken
+once: `timing` left out under the reference ECU: the case names `ecu.timing` in the three reference states.
+**What (a) cannot see:** two left-out rows whose effects cancel to the bit (not credible); a row dead in these six states
+and live in a seventh (another build's state); a live row the script does not reach (that is (b)'s).
+
+**T1 (b), nightly, `ui.build.tunenightly` (label nightly, some 400 s):** each shown row moved alone, its gate open in
+both runs. 280 shown rows run; **222 not reached by the script**, each named by state in the case (`kNotReached`, its
+count may only fall; a listed row that starts to move fails, so the list stays true). Behind a button, a mode or a
+condition the script does not make: launch (its button), traction and the pit limiter (drive mode), nitrous (its button),
+knock (knocking), over-boost, the diesel's brakes (their switch), the full-load curve's speeds and the ceilings (governor
+2). **Two open questions this run raised, for the lead:**
+1. **Maps' tables do not move the engine even with their formula switch off** (each table's every element moved, its
+   `…Auto` 0 in both runs), in all three Maps states. Either the script's run never reads them (a bake step, or the table
+   read only from a key T1 does not set), or they are dead there. Not decided by me; they stay shown (ruling 1) and
+   listed as not reached until read in sim/.
+2. **On a diesel under Maps nearly every Maps block does not move the engine** (idle, overrun, anti-lag, nitrous, knock,
+   the maps). Some are likely dead on a diesel (a spark map, knock control); the governor may override others. A rule for
+   them waits on reading sim/ (the diesel's governor against `Ecu1`), as the redline's did.
+
+**T2, `build.tune.rows.page`:** four states; the left-out rows are on no page and in `AppFrame::fieldsNotRead()`, the
+kept ones on a page, every field shown or said, each state's note present (the diesel under Maps: its limiter's and
+Pops'). Broken once: `sectionOmits` returning nothing: 166 failures (each left-out row "on a page or not said").
+**T3, `build.tune.rows.untouched`:** 306 shipped builds opened on TUNE: no field moved.
+
+**Goldens:** none moves (`tee-view-tests all`: TuneDemo's document has no `ecu.model`). R4 (`build.engine.redline.views`)
+restated on its property: under Maps the limiter's speed is shown and the note says the trim is unused (TUNE now leaves
+out other rows under Maps, the diesel's).
+
+**What reads clumsily** (for U1's omit-with-a-reason): a search for a left-out row answers "Not read by this build." (the
+frame's fixed words), not its reason; the reason is in the notes at the page's head. The notes are amber, the colour of a
+warning, for what is a statement of fact.
+
+**The CMake lines** (tests/ui/CMakeLists.txt, J2's): `build.tune` and `build.tunenightly` added to `TEE_BUILD_GROUPS`,
+the second labelled nightly. Asked of J2 through the lead.

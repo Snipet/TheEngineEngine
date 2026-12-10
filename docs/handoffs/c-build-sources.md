@@ -1,0 +1,267 @@
+# Each field's source in the build file: the host's design (card C, 10 Dec)
+
+The lead accepted P's proposal (docs/plan/spec-to-build.md, Part 3, 785ef4ae) in principle at 21:48 UTC, and asked C
+for this page before any code. It answers the owner's desktop report, section 6, P2 "Field provenance"
+(docs/handoffs/owner-desktop-link-report.md).
+
+**Status:**
+- This page is a design. The code is to come as a patch file in docs/handoffs/patches/ for the next host window.
+- host/ is frozen until the soak on c7b1aa8e is read.
+
+## The file
+
+A top-level `"sources"` object, beside `"notes"`. It is keyed by the field's path as `set_fields` names it (the Spec
+path without `spec.`):
+
+```json
+"sources": {
+  "engine.bore":   {"source": "Honda's spec sheet", "confidence": "published"},
+  "valve.inLiftB": {"source": "fit_to_targets, 117 hp at 6600", "confidence": "fitted"}
+}
+```
+
+**The confidences:** one closed list, in order of trust: `published`, `derived`, `recalled`, `class`, `fitted`,
+`estimate`. P's Part 3 defines each one.
+
+**What `save` writes:**
+- `sources` comes after `notes` and before `spec`, with its entries in path order.
+- An empty object is not written, so a build without sources saves byte for byte as today.
+
+## 1. Where it lives, and its API (tee::Build)
+
+A private member beside `unknown_`:
+
+```cpp
+std::map<std::string, std::string> sources_;   // path ("engine.bore") -> the entry's JSON, kept whole as written
+```
+
+An entry is kept as its JSON text, whole. So any key a later program adds to an entry (a date, a link) round-trips
+untouched, as an unknown field's value does today. The two known keys are read from it when asked.
+
+```cpp
+struct FieldSource
+{
+    std::string source;       // the entry's "source" ("" when absent)
+    std::string confidence;   // its "confidence" as written ("" when absent)
+};
+// Read one: false when the path has no entry.
+bool source(std::string_view path, FieldSource& out) const;
+// Every entry, path order (the inspector's and the assistant's read).
+std::vector<std::pair<std::string, FieldSource>> sources() const;
+// Write one; write many in one undo step; remove one. False when a confidence is outside the list (a tool's write
+// is checked; a file's is not) or the path is empty. The path need not be a field's (as the loader keeps them).
+bool setSource(std::string_view path, const FieldSource& s);
+bool setSources(const std::vector<std::pair<std::string, FieldSource>>& many);
+bool removeSource(std::string_view path);
+// The confidences, in their order of trust; and the file's entries the list does not know, for the note below.
+static const std::vector<std::string>& confidences();
+std::vector<std::string> sourceNotes() const;
+```
+
+`setSource` writes `{"source", "confidence"}`, replacing the whole entry. A tool that wants to keep the other keys of
+an entry has none to keep today.
+
+## 2. Edits, and the journal
+
+**A person's edit of a field removes that field's entry.**
+- It happens in `Build::change`, the one place every journaled write goes through: set, setValues, setCurve, setMap,
+  setChoice, reset.
+- When a field's value really changes (change() returns early when it does not) and the field has an entry, that
+  entry's removal is recorded in the same step as the value.
+- So Undo puts the entry back with the value, and Redo removes it again.
+
+**The journal can carry it.** `Change` gains a source part:
+
+```cpp
+struct Change
+{
+    int field;                                    // -1: a source's change alone
+    std::vector<double> before, after;
+    std::string sourcePath;                       // "" when no source moved
+    std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
+};
+```
+
+- undo() and redo() put back `sourceBefore` and `sourceAfter` as they put back the values.
+- In a gesture, changes merge by field, and source-only changes merge by path. The first `before` is kept and the last
+  `after` is taken, as the values do now.
+- Nothing else in the journal changes. A step's id, gestureOpen() and setValuesOutside behave as now.
+
+**A tool's write** (set_fields today; apply_spec and fit_to_targets later) is the value's set followed by
+`setSource`, inside the gesture the tool already opens (assistant/src/Tools.cpp:724). The set removes the old entry
+and setSource writes the tool's own. Both merge into the same step:
+- Undo puts back the value and the entry the field had before.
+- If the value was already so, change() records nothing, and setSource alone is the step (field -1).
+
+**The bake's writes** (setValuesOutside) touch no entry. The bake's tables are not a person's edit and carry no
+source today.
+
+**Loading** is one step (as now): the whole object's change goes into that step as per-path source changes. So Undo of
+a load puts the old sources back with the old values.
+
+`rebind` (a program reloaded) keeps `sources_` whole, by path. A path whose field went away is kept, as the loader
+keeps it.
+
+## 3. Loading
+
+- **An entry whose path is no field** is kept as written, saved back, and never applied to a value. It is not warned
+  about, unlike an unknown field under `spec`, which warns: an entry is a note, not a value.
+- **A confidence outside the list** (or an entry that is not an object, or has no `source`) is kept as written and
+  never rewritten.
+  - It is reported once through `sourceNotes()`, not through the load's warnings. So reopening the file does not warn
+    every time.
+  - The note's one line names how many and which: `2 sources state a confidence outside the list (published,
+    derived, recalled, class, fitted, estimate): engine.bore "honda", car.mass "guess"`.
+  - Who shows it: the inspector (U1, later) once per file opened; the assistant's read of the build (`get_build`) in
+    its reply; and `tee-validate` on shipped content (P's content gate), where it is an error, since shipped builds
+    are cited.
+- **A part's file** (engine, car, tune) carries only its own sections' entries: those whose path's first word is a
+  section of that part.
+  - Loading a part's file replaces only those entries and keeps the others.
+  - An entry whose first word is no section goes with the whole build only.
+- **A build loaded over another** (a whole load) replaces the whole object. An absent `"sources"` means none.
+- **Save As** keeps it: `saveFile` writes what `save` writes.
+- **A file that is not well formed** (`"sources"` not an object) loads as no sources, with one load warning: `its
+  "sources" is not an object: not read`. That is a damaged file, so the warning is right there.
+
+**An old program and a new file:**
+- An old program does not read the object and does not warn: an unknown top-level key is ignored today.
+- It drops the object at its first save: `save` writes only the keys it knows.
+- The owner loses the sources by opening and saving in an old program. The manual says so.
+
+## 4. What does not move
+
+- **Build::hash** is of the Spec's known values only (Build.cpp), so sources never enter it. The dyno's cache key and
+  B's clean Mark both read that hash.
+- **Every bake key:** knockLimitKey, intakeCamKey, the fields keys and matchKey hash Spec fields only.
+- **The shipped tables:** no shipped build has a `sources` object today, and none of the above reads one.
+
+**The proof (the null):** for every shipped build (content/builds/**/*.json, the archetypes and the presets), its
+`Build::hash`, knockLimitKey, intakeCamKey and `save()` bytes are compared before and after the change, with the old
+and new tee-host-tests on the same tree. They must be equal for every file. A scratch case prints them; it is not
+committed. The patch's page gives the count and the result.
+
+**One thing does move, on purpose:** what "unsaved" means.
+- B's `BuildFile::Mark` (shell/files/BuildFiles.h:78) is the hash, the name and the notes.
+- A tool that writes only an entry, on a value already so, changes the file without moving the hash.
+- So the Mark should gain `Build::sourcesText()` (the object's JSON as save writes it) beside the notes.
+- That line is B's, in shell/. I'll send it to B with the patch.
+
+## 5. The format's paragraph
+
+**For docs/formats.md** (in "A build", after notes):
+
+> `sources` (optional): each field's source, keyed by its path without `spec.` ("engine.bore"), each entry
+> `{"source": text, "confidence": one of published, derived, recalled, class, fitted, estimate}`.
+> - It is outside the Spec, the hash and every bake key: a note, never a value.
+> - An entry whose path is no field is kept and written back.
+> - A person's edit of a field removes its entry. A tool's write replaces it.
+> - A part's file carries only its sections' entries.
+> - A program before this one drops the object at its first save.
+
+**For docs/manual/build-files.md:** the same, in the manual's words, with the example above. It also says that a
+person's edit clears the field's source (Undo brings it back), and that saving in an older version of the app loses
+the sources.
+
+## 6. The tests (tee-host-tests "[build]", the stand-in program, no simulation)
+
+1. **The round trip.** Sources written, saved and loaded back are the same entries. An entry with an extra key keeps
+   it, byte for byte, through save. A build with no sources saves as today, with no "sources" key.
+2. **An edit's removal and its Undo.**
+   - set() on a sourced field removes its entry. undo() puts back the value and the entry; redo() removes it again.
+   - The same in a gesture: a knob dragged over many values is one step and one removal.
+   - A tool's set plus setSource in one gesture is one step. Its undo puts back the old value and the old entry.
+   - A set to the value already there removes nothing.
+   - setValuesOutside removes nothing.
+3. **A part's file.** save(Engine) carries only `engine.*` (and the engine part's other sections') entries. Loading
+   a tune file over a build replaces the `ecu.*` entries and keeps the `engine.*` ones.
+4. **The unknown path and the unknown confidence.**
+   - A path that is no field is kept and saved back, and no value moves.
+   - A confidence outside the list is kept as written, named in sourceNotes() and not in the load's warnings.
+   - setSource with a confidence outside the list is refused.
+5. **The hash and the keys unchanged.** Two builds that differ only in their sources have the same hash(). Their
+   knockLimitKey and intakeCamKey are equal too, where the stand-in has the fields.
+
+Each case is broken once by hand (the removal taken out of change(), the part filter dropped, the entry parsed and
+rewritten, the hash fed the sources), with the line that fails, given in the patch's page.
+
+## The view (U1's, later)
+
+The inspector's row reads `Build::source(path, out)` for the field it shows, and `Build::sourceNotes()` once per file
+opened. U1 needs nothing else from the host. The confidence's word is the closed list's, for U1 to style (a quiet
+badge for `published`, a warning tint for `estimate`: U1's call).
+
+## The patch (10 Dec, 22:30 UTC; accepted design, the lead's 21:56)
+
+**docs/handoffs/patches/c-sources.patch**, sha256 `ee7709e578a14d1bd5b0d667d5ce39aa0af9e3612de479c7b3c3d2b3648a4f10`.
+Two commits by `git format-patch`, on b0a4894e. It also applies on f6798e10 (`git apply --check`).
+- **faf0d6cd host:** `Build`'s sources, as designed above. It also carries the paragraphs for docs/formats.md and
+  docs/manual/build-files.md.
+- **bb1a2e0d tools:** `tee-validate --sources`, the content gate. It loads every .json under content/builds/ (one
+  that is no build is passed over and counted), prints each build's `sourceNotes()`, and exits 1 when any entry is
+  outside the list.
+  - Today it prints "306 builds (2 .json that are no build passed over), 0 carrying "sources", 0 with an entry outside
+    the list". So the shipped content passes it before and after.
+  - Its test is tests/host/ValidateToolTest.cpp, on the stand-in program.
+
+**For B, a patch of its own: docs/handoffs/patches/c-sources-shell-mark.patch**, sha256
+`c6b08f97482c4b4da4b03d00e47335c17c322906a7d7d2372b7536fb40d6c0d3`. One commit (ae992317), on bb1a2e0d. It applies on
+top of the two above.
+- shell/files' `BuildFile::Mark` gains `sources` (`Build::sourcesText()`), and `dirty()` compares it.
+- The reason: a tool's entry on a value already so moves no hash, yet the file has changed.
+- Test: tests/shell/BuildFilesTest.cpp, "shell: a field's source alone makes the build unsaved; its undo and a save
+  make it clean".
+- It is B's file and B's call. It lands after the host commit in the same window.
+
+**The tier on exactly the three commits** (faf0d6cd, bb1a2e0d, ae992317 on b0a4894e): `ctest -LE nightly -j8
+--timeout 900` in build-dev, alone on the box, Linux x64, dev preset. "100% tests passed, 0 tests failed out of 632".
+- The host commit alone gave "631" on faf0d6cd. The new tools case makes it 632.
+- Not in the run: the nightly label; the app-on tree; macOS and Windows.
+
+**The cases and their breaks**, each broken once by hand and then restored. Test names, and the lines that failed:
+- "a build's sources round-trip whole …": the entry parsed and rewritten (only source and confidence kept) fails
+  BuildTest.cpp:313. The same break fails :440 in "a source for no field …".
+- "a person's edit of a field removes its source …": the removal taken out of change() fails BuildTest.cpp:335 and
+  :350.
+- "a part's file carries its sections' sources …": the part filter in save dropped fails BuildTest.cpp:402, :403 and
+  :406.
+- "sources move no hash …": the hash fed the sources fails BuildTest.cpp:470 and :478.
+- "tee-validate --sources passes the shipped builds and fails a source outside the list": its exit forced to 0 fails
+  ValidateToolTest.cpp:57.
+- B's "shell: a field's source alone makes the build unsaved …": the Mark's comparison taken out fails
+  BuildFilesTest.cpp:134 and :141.
+
+**The null:** all 306 shipped builds under content/builds gave the same hash, knockLimitKey, intakeCamKey and save()
+bytes from the old program and the new one, on the same tree and sim. Two data files that are no build were refused
+alike by both. It was done with a scratch case, not committed: the old binary was built with host/ and BuildTest put
+back, then the outputs were compared with cmp.
+
+**The assistant** (A's, later): set_fields would call `setSource(path, {source, confidence})` after its sets, inside the
+gesture it opens (Tools.cpp:724). get_build would add `sources()` and `sourceNotes()` to its reply. Nothing in this
+patch touches assistant/.
+
+## For that window's list: the predictor at the top of the turbo four's curve (the lead's note, 21:56)
+
+This is from P's fit runs (docs/plan/spec-to-build.md, Part 2) on the shipped turbo-four-20-gdi.
+- **What P found:**
+  - The predicted curve's last point is at 6500 rpm, 190.8 kW. That is under the dyno's peak of 199 kW at 6663 rpm
+    (table P2), so the predicted peak power reads 4 % low and falls "at the curve's last point".
+  - The hunting flags at 1000 to 2100 and 5033 to 6500 rpm report "a mean over windows" with no size.
+  - Torque agrees within 0.5 N m.
+- **What I would do in a window:**
+  - **The top point.** The curve's top is the redline less `redlineMarginRpm` (300 rpm). That margin keeps the top
+    point off the limiter (the cam-bake cure, 26 Nov). But on a build whose peak lies within the margin, the curve ends
+    before the peak.
+    - Add one more point between the top and the redline, at the redline less 100 rpm. Keep it only when it is not
+      `limited` (the flag exists), and drop it otherwise.
+    - The ribbon's peak then reads the engine's own top, or says plainly that the last point stands under the limiter.
+    - The bakes keep their own speeds (they pass explicit ones), so no table or key moves.
+    - Test: the turbo four's predicted peak within 1 % of the stepped dyno's 6663 rpm row, or the extra point flagged
+      `limited` and dropped.
+  - **The hunting's size.** A hunting point (`boostHunting`) is a mean over windows, like a knock-limited one, which
+    already carries `retardMin` and `retardMax`.
+    - Give it `torqueMin` and `torqueMax`: the windows' least and most mean torque. Also `boostSpread`: the boost's
+      swing over those windows, in Pa.
+    - The interface and B's power figures can then show "190.8 kW ± x".
+    - The fields are new in PredictPoint and in its key's version, and no table moves.
+- B's power-figures patch (report item 5) reads the same curve, so both changes reach it.

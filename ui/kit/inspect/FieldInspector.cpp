@@ -313,6 +313,34 @@ namespace tee::ui
         return { bounds_.x, bounds_.y + top, bounds_.w, std::max(0.0f, bounds_.h - top - bottom) };
     }
 
+    int FieldInspector::pinnedHeading(Rect& at) const noexcept
+    {
+        int top = -1;
+        for (std::size_t i = 0; i < rows_.size(); ++i)
+            if (rows_[i].kind == Row::Kind::heading && rows_[i].rect.y <= shownScroll_ + 0.5f)
+                top = static_cast<int>(i);
+        if (top < 0 || shownScroll_ <= 0.5f)
+            return -1;
+        const Row& h = rows_[static_cast<std::size_t>(top)];
+        float y = contentRect().y;
+        for (std::size_t k = static_cast<std::size_t>(top) + 1; k < rows_.size(); ++k)
+            if (rows_[k].kind == Row::Kind::heading)
+            {
+                y = std::min(y, onScreen(rows_[k].rect).y - h.rect.h);
+                break;
+            }
+        at = { h.rect.x, y, h.rect.w, h.rect.h };
+        return top;
+    }
+
+    Rect FieldInspector::viewRect() const noexcept
+    {
+        const Rect c = contentRect();
+        Rect pin;
+        const float top = pinnedHeading(pin) >= 0 ? std::clamp(pin.bottom(), c.y, c.bottom()) : c.y;
+        return { c.x, top, c.w, c.bottom() - top };
+    }
+
     Rect FieldInspector::filterRect() const noexcept
     {
         if (card_)
@@ -1992,21 +2020,10 @@ namespace tee::ui
             const Canvas::ClipScope clip(c, { c.snapX(content.x), c.snapY(content.y), content.w, content.h });
             drawRows(c, l);
             // The heading of what is at the top stays there while its group scrolls under it (pushed up by the next).
-            int top = -1;
-            for (std::size_t i = 0; i < rows_.size(); ++i)
-                if (rows_[i].kind == Row::Kind::heading && rows_[i].rect.y <= shownScroll_ + 0.5f)
-                    top = static_cast<int>(i);
-            if (top >= 0 && shownScroll_ > 0.5f)
+            Rect at;
+            if (const int top = pinnedHeading(at); top >= 0)
             {
                 const Row& h = rows_[static_cast<std::size_t>(top)];
-                float y = content.y;
-                for (std::size_t k = static_cast<std::size_t>(top) + 1; k < rows_.size(); ++k)
-                    if (rows_[k].kind == Row::Kind::heading)
-                    {
-                        y = std::min(y, onScreen(rows_[k].rect).y - h.rect.h);
-                        break;
-                    }
-                const Rect at{ h.rect.x, y, h.rect.w, h.rect.h };
                 c.rrect(at.x, at.y, at.w, at.h, 0.0f, card_ ? l.over(l.edge, 0.35f) : l.ground);
                 drawHeading(c, l, h, at);
             }

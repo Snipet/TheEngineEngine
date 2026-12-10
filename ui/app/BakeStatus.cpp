@@ -39,6 +39,8 @@ namespace tee::ui
             }
         if (s == "waiting to bake")
             b.phase = BakeStatus::Phase::resting;
+        else if (s == "baked, to apply")
+            b.phase = BakeStatus::Phase::applying;
         else if (s == "baked")
             b.phase = BakeStatus::Phase::baked;
         else if (s == "calibration checked")
@@ -70,6 +72,8 @@ namespace tee::ui
                 return "checking the calibration" + countOf(b);
             case BakeStatus::Phase::baking:
                 return (b.stage.empty() ? std::string("baking the calibration") : "baking the " + b.stage) + countOf(b);
+            case BakeStatus::Phase::applying:
+                return "taking in the baked tables";
             default:
                 return {};
         }

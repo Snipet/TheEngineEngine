@@ -241,3 +241,62 @@ the band even at tEq.
   above 3000 m, failure at 4000 m and -20 °C. It states no sea-level limit, so it gives no margin.
 - **One constant, kGateKappa.** It is revisited the day either paper is read, by whoever reads it, with the twelve cells
   rerun (five draws each: 233.15, 243, 248 and 258 K; 101325 Pa, 70 kPa without (c), 70 kPa with (c)).
+
+## Amended (the lead's ruling of 21:47, the integrator's view): ln r computed a charge, no stored value
+
+- **The change.** `comb.lnAir` and its line in `airToParts()` are gone. chargeDiesel computes
+  `const float lnAir = logf(outside() / 101325.0f)` where it reads it, once a charge (20 to 100 a second). It is exactly
+  0 at 101325, as before, and the same float as the stored value off it.
+- **Why.** A second stored value has to be kept in step with pAmb by hand, and the integrator's schema-walking case
+  does not see it. The comment's three sentences are kept: the boost simplification, the outside and not the plenum,
+  and the end pressure entering the gate twice already, so add it nowhere else.
+- **The file:** `docs/handoffs/patches/d2-x085.patch`, now 165 lines, sha256 starts 7e65e8c82c92384b. It replaces
+  e6953923. It applies after `d-item15-stage1.patch` (793c37ac) and `d2-item15-c.patch` (73416061) on 3605efe7
+  (21:50).
+- **Measured again (21:47-21:50 UTC):**
+  - `[air]`: all five cases pass, 1046 assertions. The same figures as before: the gate 0.610 against 0.276 at the same
+    top, 716.6 against 715.4 K; the 273 K start 0.885 s; (c) 1.008 and 1.000.
+  - The kappa-0 break still **FAILS at AirTest.cpp:133** (0.590 against 0.610).
+  - `[.simhash]` against stage 1 + (c): **167 of 167 IDENTICAL** (21:50:48).
+  - No case or null moved, so the twelve cells' counts are not rerun.
+- **Lint rule 12 on the applied tree now flags four lines:**
+  - combustion.fm:63 and :65: (c)'s guard, its comment and `outside()`;
+  - combustion.fm:233: (c)'s `kStart`;
+  - combustion.fm:292: X-085's `logf(outside() / 101325.0f)`.
+  - engine.fm no longer appears.
+
+## On the rebuilt stage-1 file (the lead's 21:56; 22:05 UTC by `date -u`)
+
+- **The base.** `d2-x085.patch` is rebased onto the integrator's nine-commit `d-item15-stage1.patch` (sha256 18deaa43)
+  on 3605efe7. It is now 165 lines, sha256 starts 2e112211c911434e, and replaces 7e65e8c8.
+  - The sim's lines are unchanged.
+  - The one conflict was the end of AirTest.cpp, where both append cases. Both are kept.
+- **Built there and run (21:58-22:05 UTC):**
+  - `[air]`: 7 cases, 1425 assertions, all pass. The figures are the same: the gate 0.610 against 0.276 at tops of
+    716.6 and 715.4 K; the 273 K start in 0.885 s; (c) 1.008 and 1.000.
+  - `[.simhash]` over every shipped build, the nine against the nine + X-085: **167 of 167 IDENTICAL** (both "All
+    tests passed (47429 assertions)").
+- **Lint rule 12 on the nine + X-085: one line,** combustion.fm:292, `const float lnAir = logf(outside() /
+  101325.0f);`. Reason: "X-085's reference: the gate's ratio to 1 atm". The allow file is the integrator's: asked at
+  21:58 whether it gives the line for this commit or adds a tenth.
+- **Found in the nine** (reported to the lead and the integrator at 21:58): commits 6 and 7 are the FIRST (c),
+  157fff36, not the refreshed 73416061.
+  - The sim's code is identical.
+  - The case keeps the truck's fixed 0.28 s window with "cranking throughout".
+  - Three comments say 101325, hence six allow lines, not three.
+
+## On the ten-commit stage-1 file (the integrator's 22:01; 22:14 UTC by `date -u`)
+
+- **The base.** The integrator's file now holds the refreshed (c) (73416061) as commits 6 and 7, and a tenth commit:
+  `d-item15-stage1.patch`, sha256 00ec13bc84e22824, tree 779c2716. My 21:58 finding is answered by it.
+- **`d2-x085.patch` is rebased onto it:** 188 lines, sha256 starts **8bff9bc5917aa955**. It replaces 2e112211.
+  - It applies with `git am` after the ten on 3605efe7, with no conflict.
+  - It carries its own allow line, as the integrator asked, in `scripts/lint-air.allow` under "# References and
+    calibrations": `const float lnAir = logf(outside() / 101325.0f);   // (ln r, a charge's; 0 at the default,
+    exactly)`. The heading's reason gains "; X-085: the diesel's ignition gate's ratio of the outside to 1 atm (Wolfer's
+    equal delay; exactly 0 at the default)". (The lint matches the line's trimmed text: edit both together.)
+  - `scripts/lint.sh`: ok.
+- **Built in that tree and run (22:06-22:14 UTC):**
+  - `[air]`: 8 cases, 1623 assertions, all pass, the same figures.
+  - `[.simhash]`, the ten against the ten + X-085: **167 of 167 IDENTICAL**.
+  - kGateKappa = 0: **FAILS at AirTest.cpp:243** (0.590 against 0.610). The line moved with the ten's appended cases.

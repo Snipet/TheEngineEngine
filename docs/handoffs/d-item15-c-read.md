@@ -34,7 +34,7 @@ The patch is the lead's file (sha256 starts 157fff36d2d965d0). I applied it with
 **Measured on the applied tree** (`[air]` built from the patch's AirTest.cpp, `TEE_CORE_SIM` to a frozen copy):
 - D2's case passes. Large diesel, 93.11 mg a stroke at 101325 against 93.02 mg at 70000 (0.999). V8 truck, 119.8
   against 119.8 mg (1.000).
-- The null over all 306 builds, (c) against stage 1 alone: RUNNING at this commit; its result comes in the next one.
+- The null over all 306 builds, (c) against stage 1 alone (frozen copies, one binary): **306 of 306 IDENTICAL** (21:35:30 UTC).
 
 **Two things the patch needs before it lands:**
 1. **Lint rule 12 fails on it**, at six new lines of combustion.fm: the guard and its comment (:54, :56), three comment
@@ -42,7 +42,7 @@ The patch is the lead's file (sha256 starts 157fff36d2d965d0). I applied it with
    - None of them is wrong. The ratio is the start fuel's calibration at one atmosphere, a reference.
    - They need naming in scripts/lint-air.allow under their reasons: the guard under "Each part's guard", the comments
      under "Words", and :224 under the references.
-   - In the combined file this is one commit of mine after D2's two (scripts/ is mine). D2 is told.
+   - In the combined file this is commit 8, mine, after D2's two (scripts/ is mine).
 2. **The V8 truck's window in the case is tight.**
    - `Crank{"diesel-v8-truck", 0.28}` REQUIREs cranking throughout to 0.28 s. The truck catches at 0.320 s (warm,
      70 kPa: 0.363 s).
