@@ -86,7 +86,7 @@ item 15, within 0.2 %:
 
 **The gearing case passed.** The marine V12 is the only one of the three on car.model 0, which gears itself from
 its redline. Put in DRIVE, first gear, half pedal for 2 s, its car.finalDrive is 3.619608, as it was without item
-19. Read from the capped redline it would be shorter by a fifth. The two trucks (car.model 1) state their final
+19. With the gearing put back on the capped redline (one run, restored after), it reads 2.897007, 20.0 % shorter, and the case fails. The two trucks (car.model 1) state their final
 drive (3.55), so the cap cannot move it, before or after. Their speed after 2 s did move slightly (the marine
 1.5271 -> 1.5278 m/s), because the launch reads the capped redline, as ruled.
 
