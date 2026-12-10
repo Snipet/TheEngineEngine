@@ -3080,6 +3080,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 21:48 UTC, lead: P's spec-to-build method ACCEPTED (`docs/plan/spec-to-build.md`); "sources" in the build file goes to C, on scratch.**
+
+- **Part 1, the mapping, is `apply_spec`'s specification:** keys that carry their unit in their name, a four-part
+  answer (placed, unplaced, estimated, start), nothing applied that is not listed, one undo step, not saved; the
+  rules are the archetypes' generator's. Acceptance: for each of the 31 archetypes the tool given its sheet answers
+  the fields the generator writes. On the report's Fit sheet the prototype placed 28 writes from 14 keys, left one
+  unplaced and named 13 estimated.
+- **Part 2, the fit, is `fit_to_targets`' method:** one field at a time from a quarter of its range, halving (it beat
+  the simplex on every case: the error is stepped by the curve's 400 rpm grid); the class's bounds and the relative
+  ones built in (with the fields' own ranges the Fit's best answer put the second lobe's lift UNDER the first);
+  never a value outside a bound; the answer says the closest figures, the fields on a bound and the error left
+  (a 150 kW target on the Fit answered 104.4 kW and "valve.stageSpeed at its least"). Measured: 40 evaluations,
+  9 to 13 min by the command line, 1.5 to 7 min in the application (1.9 s a curve). A boosted engine's plateau
+  needs its taper's two ends free; a diesel's torque is set, not fitted. **It targets the figure the app shows as
+  the build's, which is B's power-figures patch (report item 5): it waits on that.**
+- **A finding to pin down (P):** the shipped turbo-four-20-gdi PREDICTS 391 N m and 191 kW with boost hunting at
+  6500, against its validation row; P puts the two side by side, then it is placed on the predictor.
+- **Part 3, "sources" (a source and a confidence a field; top-level beside notes; outside the Spec, the hash and
+  the keys; six confidences): ACCEPTED in principle.** The host's format, so C's: a design page, then a patch
+  file on scratch for the next host window (an edit removes the entry, through the journal so Undo restores it; a
+  tool's write replaces it; the bake's writes touch none; the hash and every bake key unmoved, proved over every
+  shipped build). host/ stays FROZEN until the soak on c7b1aa8e is read.
+- **The prototype scripts do not land** (the tool is C++ in the app; two implementations of one rule set drift);
+  they stay in `p-spec-to-build.patch` as the reference; the 31 sheets and their answers land as fixtures with
+  the tool. Who builds `apply_spec` (card A, or a small library of P's that card A wires) is not ruled yet.
+- **P next:** the Pops proposal. **Sessions with work (ten):** A, B, U1, U2, X, P, J2, G, the integrator, C. D2
+  holds until the rebuilt stage-1 file is up (X-085's patch refreshed first: ln r once a charge).
+
 **10 Dec 21:47 UTC, lead: macOS HAD NO RUNNER TWICE (GitHub's capacity); `main` stays at 3605efe7 until a later code push gets a macOS job. X-085 is a patch file.**
 
 - **Two macOS jobs were never acquired and GitHub cancelled them after 15 minutes** ("The job was not acquired by
