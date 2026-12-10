@@ -1,0 +1,135 @@
+From 8bc8a1ba5e6b0f8cb823c488529399a21b2b7c3b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:07:27 +0000
+Subject: [PATCH] ui/kit: the search's absent answers in the accessibility tree
+
+U1's find, the lead's order (10 Dec). FieldInspector::accessibility reported field, result and action rows but not
+the search's answers for a field left out here (NOT SHOWN, the label and the reason). So a screen reader that
+searched for a left-out field heard nothing. Each answer is now a static text node, as the screen shows it:
+- title: the field's label (a path the document lacks: the path);
+- value: "Not shown here: " and the reason;
+- description: the path.
+With no search there is none.
+
+inspect.absent.a11y: on today's tree it fails at InspectTests.inc:984 (0 answers), and at :997 for a path the
+document lacks.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/CMakeLists.txt           |  2 +-
+ tests/ui/InspectTests.inc         | 47 +++++++++++++++++++++++++++++++
+ ui/kit/inspect/FieldInspector.cpp | 19 ++++++++++++-
+ 3 files changed, 66 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 3afdf6d9..c6295577 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
+   fieldport fieldparams page.generated gui.auto gui.widgets page.split
+   display.tail
+   gui.element page.array
+-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
++  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow)
+ foreach(_t IN LISTS TEE_UI_TESTS)
+   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 62c48bbf..97d197ab 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -954,6 +954,53 @@
+         return 0;
+     }
+ 
++    // The search's absent answers in the accessibility tree (J2, 10 Dec; U1's find, the lead's order): a reader that
++    // searches for a field left out here hears the answer the screen shows, never nothing. Each answer is a static
++    // text node: its title the field's label (a path the document lacks: the path), its value "Not shown here:" and the
++    // reason, its description the path. With no search there is none. Fails (today's tree) at the first CHECK_MSG: no
++    // node answers the search.
++    TEST(testInspectAbsentA11y, "inspect.absent.a11y")
++    {
++        PageRig rig(kRowKindsPage, 1100, 700);
++        std::unique_ptr<tee::ui::RowsPage> rows = tee::ui::RowsPage::over(*rig.page, rig.doc, rig.units);
++        CHECK(rows != nullptr);
++        if (rows == nullptr)
++            return 0;
++        funkgui::HeadlessHost host(*rows, 0, 2.0f);
++        rows->place(1100, 700, { 760, 82, 340, 330 });
++        host.tick(2);
++        tee::ui::FieldInspector& col = rows->rows();
++        const auto answers = [&]() {
++            std::vector<funkgui::A11yItem> out;
++            for (const funkgui::A11yItem& it : host.accessibility())
++                if (it.value.rfind("Not shown here: ", 0) == 0)
++                    out.push_back(it);
++            return out;
++        };
++        CHECK(answers().empty());                        // nothing searched: no answer
++        col.setFilter("cylinders");
++        host.tick(1);
++        std::vector<funkgui::A11yItem> a = answers();
++        CHECK_MSG(a.size() == 1, std::to_string(a.size()) + " answers");
++        if (a.size() == 1)
++        {
++            const tee::ui::FieldInfo& f = rig.doc.info(rig.doc.find("engine.cylinders"));
++            CHECK_MSG(a[0].title == f.label && a[0].role == funkgui::A11yRole::staticText, a[0].title);
++            CHECK_MSG(a[0].value == "Not shown here: Your own engine's: press MY OWN ENGINE to set them", a[0].value);
++            CHECK(a[0].description == "engine.cylinders" && a[0].bounds.w > 0.0f);
++        }
++        // A path the document lacks: titled by its path.
++        col.setFilter("nope");
++        host.tick(1);
++        a = answers();
++        CHECK_MSG(a.size() == 1 && a[0].title == "engine.nope" && a[0].value == "Not shown here: Not in this build",
++                  a.empty() ? std::string("none") : a[0].title + " / " + a[0].value);
++        col.setFilter({});
++        host.tick(1);
++        CHECK(answers().empty());
++        return 0;
++    }
++
+     // The stored figure (J2, 29 Nov: the owner's report 7.8, and a defect it showed): typing begins with the stored
+     // value at full precision, all of it selected, not the rounded figure the row shows at rest; a click on the value
+     // and a press away, or Enter, with the text unchanged writes nothing and makes no undo step, so the stored value
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 765c55d2..0bc700b8 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -2065,7 +2065,9 @@ namespace tee::ui
+         for (std::size_t ri = 0; ri < rows_.size(); ++ri)
+         {
+             const Row& r = rows_[ri];
+-            if ((r.kind != Row::Kind::field && r.kind != Row::Kind::result && r.kind != Row::Kind::action) || k >= kIds)
++            if ((r.kind != Row::Kind::field && r.kind != Row::Kind::result && r.kind != Row::Kind::action
++                 && r.kind != Row::Kind::absent)
++                || k >= kIds)
+                 continue;
+             const Rect at = onScreen(r.rect);
+             if (at.bottom() <= content.y || at.y >= content.bottom())
+@@ -2085,6 +2087,21 @@ namespace tee::ui
+                 out.push_back(std::move(it));
+                 continue;
+             }
++            if (r.kind == Row::Kind::absent)   // the search's answer for a field left out here: what the screen says
++            {
++                const OutlineEntry& e = filtered_[static_cast<std::size_t>(r.entry)];
++                funkgui::A11yItem it;
++                it.id = id_ + 1 + static_cast<uint32_t>(k++);
++                it.parent = id_;
++                it.bounds = at;
++                it.role = funkgui::A11yRole::staticText;
++                it.title = e.field >= 0 ? (doc_.info(e.field).label.empty() ? doc_.info(e.field).path : doc_.info(e.field).label)
++                                        : e.value;
++                it.value = "Not shown here: " + e.text;
++                it.description = e.value;
++                out.push_back(std::move(it));
++                continue;
++            }
+             if (r.kind == Row::Kind::action)   // each a button, checked when in force
+             {
+                 for (int a = 0; a < r.count && k < kIds; ++a)
+-- 
+2.43.0
+
