@@ -2088,6 +2088,11 @@ namespace
         {
             return sec == "engine" && fromList() ? std::vector<std::string>{ "engine.bore", "engine.stroke" } : std::vector<std::string>{};
         }
+        // The bore's own reason (with a double quote, which the frame reads as a single one); the stroke's none.
+        std::string omitReason(const std::string& sec, const std::string& path) const override
+        {
+            return sec == "engine" && path == "engine.bore" ? std::string("The layout's list sets it: press \"MY OWN\" to set it.") : std::string();
+        }
         std::uint64_t inspectorKey() const override { return fromList() ? 1 : 2; }
         bool inspectorAction(const std::string& id) override
         {
@@ -2273,6 +2278,46 @@ namespace
         rig.host->keys("return");   // MY OWN, pressed
         rig.host->tick(2);
         CHECK_MSG(rig.value("engine.layout") == 3.0 && doc.steps() == s0 + 3, std::to_string(rig.value("engine.layout")));
+        return 0;
+    }
+
+    // A field the generated page leaves out carries its own reason when the workspace gives one (Workspace::omitReason;
+    // U2, 10 Dec: TUNE's limiter speed), else the frame's "Not read by this build.": the page's absent line, and the
+    // search's answer when a person looks for it. The reason draws in the label's ink (J2's absent row), not amber.
+    // Fails under: the frame writing "Not read by this build." for every omit, as before 10 Dec (the bore's line and its
+    // answer then the frame's words).
+    VIEW_TEST(testFrameOmitReason, "frame.inspector.omitreason")
+    {
+        seamOwnPage = false;
+        seamDropRod = false;
+        SeamRig rig;
+        AppFrame& f = *rig.frame;
+        rig.demo.doc.set(rig.at("engine.layout"), 0.0);   // from the list: bore and stroke left out
+        rig.host->tick(3);
+        std::string gui;
+        for (int p = 0; p < f.inspectorPageCount(); ++p)
+            gui += f.inspectorGui(p);
+        CHECK_MSG(gui.find("absent \"engine.bore\" \"The layout's list sets it: press 'MY OWN' to set it.\"") != std::string::npos,
+                  "the bore's own reason not on the page");
+        CHECK_MSG(gui.find("absent \"engine.stroke\" \"Not read by this build.\"") != std::string::npos, "the stroke's line");
+        // The search's answer, each with its reason.
+        const auto answer = [&](const char* words) {
+            f.inspectorRows()->rows().setFilter(words);
+            rig.host->tick(3);
+            const tee::ui::FieldInspector& col = f.inspectorRows()->rows();
+            for (const auto& r : col.rows())
+                if (r.kind == tee::ui::FieldInspector::Row::Kind::absent && r.entry >= 0)
+                    return col.shownOutline()[static_cast<std::size_t>(r.entry)].text;
+            return std::string("(no answer)");
+        };
+        CHECK(f.inspectorRows() != nullptr);
+        if (f.inspectorRows() == nullptr)
+            return 0;
+        const std::string bore = answer("bore"), stroke = answer("stroke");
+        CHECK_MSG(bore == "The layout's list sets it: press 'MY OWN' to set it.", "the bore's answer: " + bore);
+        CHECK_MSG(stroke == "Not read by this build.", "the stroke's answer: " + stroke);
+        f.inspectorRows()->rows().setFilter("");
+        seamOwnPage = true;
         return 0;
     }
 

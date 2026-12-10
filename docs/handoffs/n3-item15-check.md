@@ -195,3 +195,77 @@ Read in the patched tree (779c2716), and from section 2. No fix.
 4. **Not done:** the V8's +10 K at intake closing (unexplained); ui.build's one failure in two runs (not shown to be the
    patch's or the bake's); the superbike's ledger residual of 1.3 to 1.6 % at sea level (a book of mine, not item 15).
 5. **Nothing landed:** the scratch trees and their one-line test edits stay in my scratchpad; only this page is pushed.
+
+## 4. N1's overrun mends, reviewed independently (the lead's 22:55; 23:22 by `date -u`)
+
+docs/handoffs/patches/n1-overrun-mends.patch (sha256 c2d7ca5f...), two commits, `git am` clean on the ten + X-085
+(c22f73e6): 6728adfc (i), cde190dd (ii). Built (dev, incremental). (The lead's message reached me at 23:12.)
+- **tee-tests-ecu, whole:** all tests passed, 10627 assertions in 24 test cases.
+- **tee-tests-core, whole:** 774453 assertions, 774450 passed, 3 failed as expected (the marked ones); exit 0.
+- **The null** (`[.simhash]`, TEE_SIMHASH_PARTS=1, one binary, frozen copies of the ten + X-085's sim and the mended
+  sim): **306 of 306 identical** (diff of the rad/s lines empty; both "All tests passed (86905 assertions)"; 23:12:45 to
+  23:18:13). N1's 167 is the count without the parts.
+- **Each mend broken by hand once** (scratch, restored after):
+  - (i) broken alone (`lateBurn = false` at combustion.fm:395): **neither case fails** (69 assertions, 2 cases pass).
+    With (ii) in, the overrun's toll already sends fuel to the pipe, so "the pipe burns in every lift" holds without
+    (i). (i) is not guarded alone.
+  - (i) and (ii) both broken: the pipe case fails at OverrunSparkTest.cpp:67, :68, :69, :70.
+  - (ii)'s burned line broken alone (`burned = lit`, the toll counted as burned, charge1.fm:90): **the balance case
+    passes**: the books stay consistent, the fuel moved from "toll" to "burned". The case checks the fuel's bookkeeping,
+    not that the fuel counted burned matches the heat released.
+  - (ii)'s toll tally dropped (combustion.fm:426): the balance case **fails** at OverrunSparkTest.cpp:123 (1 of 58).
+- **The balance by my own sum, on economy-four-15** (the case's own settings, the build swapped): mixed 5828.92 mg;
+  burned 5380.48 + toll out 0.03 + to the pipe 174.03 + flushed 274.33 + held 5.09 = 5833.96 mg: **+0.09 %**, inside the
+  case's 0.1 %. On this build the toll is near nil (its charges barely dilute), so the toll term is exercised less than
+  on the V8 (1579 mg).
+- **Not run:** the default tier on the mended tree (time); N1 ran none either.
+- **[air] on the mended tree** (23:23): all tests passed, 1623 assertions in 8 test cases.
+- **The lead's find, confirmed by my read:** Combustion's `fuelMixed`, `fuelBurned` and `fuelToll` ("since the
+  reset", combustion.fm:75-77) are only added to (:424-426), never zeroed. My economy-four sum ran on a fresh player, so
+  it is unaffected. Two further points for N1: they are floats summed over a whole run (a kilogram scale at one sample's
+  milligrams: they lose the small terms over minutes), and the balance case would see a non-zeroed carry-over only if
+  it ran after another case on the kept player.
+- **The ruling (the lead, 23:13):** they ride the next sim window with G's item 17, not tonight's. My verdict below
+  stands for that window.
+- **Would I let it ride (the next window):** **yes**. No shipped build moves (306 of 306), both test binaries pass whole, and the
+  balance closes on a second build. Two weaknesses, for a follow-up, not a block: (i) has no case of its own (assert the
+  overrun charges' spark, lit after the top as N1 measured 9 to 18 deg, not only the pipe's energy); (ii)'s case cannot
+  see the toll counted as burned (a check that the fuel burned matches the heat released would).
+
+## 5. The twelfth commit (the reference burn's heat share read as pPlenum / outside()): predictions, 23:22 by `date -u`, before it is up
+
+1. **At 101325, against the ten, my three builds bit for bit:** identical. outside() returns spec.env.pressure, whose
+   default is 101325.0f, so pPlenum / outside() is the same float division as pPlenum / 101325.
+2. **At 80 kPa, a build without wallHeat (the default V8; the superbike too), IMEP per unit of trapped air against sea
+   level:** wide open, pPlenum / outside() stays near 1 at 80 kPa as at sea level, so the share is the same: **within 1 %**
+   (was about 0.94 in section 2's 85 and 70 kPa reading: IMEP 0.790 over fresh 0.832 = 0.95 at 85 kPa on the V8 at 2000).
+   The burn length stays absolute (44 + 11 max(0.8 - pPlenum / 101325, 0)): at 80 kPa pPlenum / 101325 is about 0.78, so
+   0.2 deg longer: negligible. At 70 kPa it would be about 1.2 deg (some 1 % of IMEP), the one part left.
+3. **Torque at 80 kPa:** then about the air's ratio times the indicated share left after friction: the V8's 0.79 air
+   ratio gives about 0.76 at 3500 (friction unchanged on its reference curve).
+
+**Measured** (23:33 by `date -u`): commit 11 of the new file (7f3eeb74..., "combustion: the reference walls' share reads
+the load") applied alone (`git apply`, sim/ only) onto a frozen copy of the ten + X-085's sim, my probe's binary,
+`BAL_SIM`. IMEP per unit of trapped fresh air (kPa per g/L/cycle):
+
+| build, rpm | 101325 before / after | 80000 before | 80000 after | after against sea level |
+|---|---|---|---|---|
+| default V8, 3500 | 1162.6 / 1162.6 | 1088.0 (-6.4 %) | 1142.6 | **-1.7 %** |
+| superbike, 9000 | 1182.4 / 1182.4 | 1095.0 (-7.4 %) | 1149.3 | **-2.8 %** |
+
+At 101325 nothing moves to the probe's printed digits (not a bit hash). **My "within 1 %" was wrong on both**: the V8 is
+inside the lead's 2 %, the superbike is not. The rest is more than the burn length's 0.2 deg I allowed; not found
+tonight. Torque at 80 kPa: V8 341.0 to 362.3 N m (0.739 of sea level), superbike 49.7 to 53.0 (0.713).
+
+## Five lines (23:3x by `date -u`; stopped)
+
+1. **Done:** the ten's mechanical run (620/622; the two reds the bake's currency, bisected to commit 1); with X-085
+   621/622 and [air] 8/8.
+2. **Done:** the physics on three builds at three pressures (predictions pushed first; IMEP, FMEP, ledger mostly right;
+   trapped air wrong in three places, two traced: the ducts and airbox.fm:58).
+3. **Done:** N1's overrun mends reviewed (null 306/306, ecu and core whole pass, balance +0.09 % on the economy four;
+   (i) not guarded alone; ride next window).
+4. **Done, the walls commit:** IMEP per gram at 80 kPa from -6.4 % to -1.7 % (V8) and -7.4 % to -2.8 % (superbike); the
+   superbike's -2.8 % is outside 2 %, cause not found.
+5. **Not done:** the V8's +10 K at intake closing; the superbike's remaining 2.8 %; ui.build's one red (not seen by the
+   lead); the eleven's full bit-compare by hash (probe digits only). Scratch trees stay local.

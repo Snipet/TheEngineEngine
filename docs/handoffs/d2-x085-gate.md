@@ -300,3 +300,19 @@ the band even at tEq.
   - `[air]`: 8 cases, 1623 assertions, all pass, the same figures.
   - `[.simhash]`, the ten against the ten + X-085: **167 of 167 IDENTICAL**.
   - kGateKappa = 0: **FAILS at AirTest.cpp:243** (0.590 against 0.610). The line moved with the ten's appended cases.
+
+## On the eleven-commit stage-1 file (the integrator's, 7f3eeb74; 23:19 UTC by `date -u`)
+
+- **The base.** The integrator's eleventh commit ("combustion: the reference walls' share reads the load over the
+  outside") takes the `q` line out of `scripts/lint-air.allow`'s "References and calibrations".
+- **The conflict:** `d2-x085.patch` met it in that file only, where both sides touch the heading's block.
+  - Resolved: the eleven's heading, with X-085's reason appended as before, and without the `q` line the eleventh
+    removed.
+  - X-085's own allow line is unchanged. lint ok.
+- **`d2-x085.patch` MOVED:** 188 lines, sha256 starts **e48796f8d35d96d9**. It replaces 8bff9bc5 and applies with
+  `git am` after the eleven on 3605efe7.
+- **Built in that tree and run (23:15-23:19):**
+  - `[air]`: 9 cases, 2769 assertions, all pass. The same X-085 figures: the gate 0.610 against 0.276 at tops of 716.6
+    and 715.4 K; the 273 K start in 0.885 s.
+  - `[.simhash]`, the eleven against the eleven + X-085: **167 of 167 IDENTICAL**.
+  - The kappa-0 break's line is now AirTest.cpp:305 (the eleven's cases before it).

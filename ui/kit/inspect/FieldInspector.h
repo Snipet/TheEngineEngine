@@ -67,6 +67,9 @@ namespace tee::ui
         // workspace's: every section it shows; none: the outline's own).
         void setOutline(Outline outline);
         const Outline& outline() const noexcept { return outline_; }
+        // The outline as shown now (the filter and CHANGED applied; the search's answers for absent fields among it): what
+        // a row's `entry` indexes.
+        const Outline& shownOutline() const noexcept { return filtered_; }
         void setSearchable(std::vector<int> fields);
         // The card's look (design 3): a title, a frame and a shadow, no filter; `more` names what the column holds.
         void setCard(std::string title, std::string more);
@@ -195,7 +198,6 @@ namespace tee::ui
         bool matches(int field) const;
         bool wordsIn(const std::string& text) const;   // every word of the filter is in text, any case
         bool changed(int field) const;
-        const Outline& shownOutline() const noexcept { return filtered_; }
         void rebuild();                      // the shown outline from the filter and CHANGED, then the layout
         void commit();
         bool nudge(int field, int dir, bool fine);   // false: nothing moved (at an end, or refused: said)

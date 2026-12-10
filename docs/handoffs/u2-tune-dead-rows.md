@@ -230,3 +230,16 @@ the housing over 750 K, machine.fm:1023: a state of the run), on `kNotReached`.
 dead in these six states and live in another; and, before mend 4, a left-out row the script does not reach (X built it:
 Maps' launch block mislabelled "not read" under Maps passed). After the mends that mislabelling still passes the run (the
 launch button is out of the script's reach), and it is now COUNTED among the rows proved by the read alone, not by a run.
+
+## 8. The third commit (10 Dec, the lead's GO to build, 23:26): `docs/handoffs/patches/u2-tunebake.patch`, not pushed
+
+The formula switch on TUNE's stage, turned off on a map with no table (no axes), asks the bake for that map
+(`TuneWorkspace::bake`: the host's `bakeMaps`, then `copyBake` copies the shown map's formula in at its breakpoints and
+turns its switch off, one gesture) and writes nothing itself; with no bake to be had, nothing is written and the page
+says why. A map that has its table turns off as before. The knock limit and the wastegate are not the ECU's formula to
+bake: their switch is unchanged. **T6** `build.tune.bakeswitch`: on turbo-four under Maps, the spark map's switch pressed
+off with no table and no bake (the rig has none): stays on, the map unchanged; with its table: off. Broken: the switch
+written off whatever the table: T6 fails (:708). Not covered by a case: the bake's own path through the host (only the
+running application has `bakeMaps`). **Not changed:** the inspector's own page for a map (`switch …Auto "TABLE"
+"FORMULA"`, a generic switch row) still writes the switch alone; a row that asks the bake is the kit's (an action), named
+for the lead.

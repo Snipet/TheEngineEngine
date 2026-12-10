@@ -1,0 +1,113 @@
+From 3916ece22d6939a1b2f294732cb6f35fa575506c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:14:46 +0000
+Subject: [PATCH] exhaust: a slug that left its cylinder alight burns in the
+ pipe past the burned-share fit's edge (N1's mend (iii))
+
+burnTime's (1 - 2.1 xb) is Metghalchi and Keck's dilution term, fitted to 0 to
+0.3 of residual (Rhodes and Keck, SAE 850047, 350 to 550 K); it reaches 0 at
+0.476 only by extrapolation. A fuelled overrun's charges leave at 0.3 to 0.75
+burned, every one still alight, and their heat was swept unburned (first.json's
+overrun clip on N1's (i)+(ii): 4.1 kJ swept, 22 bangs, 963 J). A slug already
+burning (own 1) is a flame continuing: its burned share is taken at most at the
+fit's edge, 0.3. A slug lit by the gas it meets (own 0) keeps the term. On the
+clip: 0 swept, 77 bangs, 5.4 kJ. A case fails without it (an own-flame slug at
+0.6: -1). Its null: only own-flame slugs past 0.3 move.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/slots.fm                |  9 +++++++-
+ tests/sim/exhaust/BangFlameTest.cpp | 33 +++++++++++++++++++++++++++++
+ tests/sim/exhaust/harness.fm        |  9 ++++++++
+ 3 files changed, 50 insertions(+), 1 deletion(-)
+ create mode 100644 tests/sim/exhaust/BangFlameTest.cpp
+
+diff --git a/sim/exhaust/slots.fm b/sim/exhaust/slots.fm
+index a8e46e48..b7eadda2 100644
+--- a/sim/exhaust/slots.fm
++++ b/sim/exhaust/slots.fm
+@@ -2309,13 +2309,20 @@ module XBuild
+     //   constants (0.2632 m/s, -0.8472 m/s, phi 1.13 at the fastest: ANSYS CFX Theory Guide, Table 7.2, which gives
+     //   them; the exponents 2.18 - 0.8 (phi - 1) and -0.16 + 0.22 (phi - 1) and the burned gas's (1 - 2.1 xb), Heywood's
+     //   Table 9.3 as recalled, not re-read here), at the slug's temperature as it left and the collector's pressure.
++    //   The burned share's term is a fit to 0 to 0.3 of residual (Rhodes and Keck, SAE 850047: 350 to 550 K); it falls
++    //   to 0 at 0.476 only by extrapolation. A slug lit by the hot gas it meets (own 0) keeps it: no kernel past the
++    //   dilution's limit, which no source here moves. A slug already burning (own 1) is a flame continuing, not one lit:
++    //   its burned share is taken at most at the fit's edge, 0.3 (N1's mend (iii), G's judgement, 10 Dec: a fuelled
++    //   overrun's charges leave at 0.3 to 0.75 burned and every one alight; with the term, 4.1 kJ of first.json's
++    //   overrun clip was swept unburned, with the edge none)
+     // - The turbulence: a tenth of the gas's speed through the collector as its blowdowns drive it, and Damkohler's
+     //   large-scale S_T = S_L + u'.
+     // - The burning velocity is against the unburned gas: the burned gas's expansion moves the front in the pipe but
+     //   pushes the unburned gas ahead as fast, so it does not shorten the burn. The flame's area does: the hot gas
+     //   folding into the slug along its length (below) is that area.
+-    float burnTime(float mass, float t, float phi, float xb, int own)
++    float burnTime(float mass, float t, float phi, float xbIn, int own)
+     {
++        const float xb = own != 0 ? fminf(xbIn, 0.3f) : xbIn;   // (the fit's edge for a slug alight: above)
+         const int sct = bangSect();
+         const float p = bangP();
+         const float tu = fminf(fmaxf(t, 300.0f), 1500.0f);
+diff --git a/tests/sim/exhaust/BangFlameTest.cpp b/tests/sim/exhaust/BangFlameTest.cpp
+new file mode 100644
+index 00000000..9ec0139d
+--- /dev/null
++++ b/tests/sim/exhaust/BangFlameTest.cpp
+@@ -0,0 +1,33 @@
++// tests/sim/exhaust/BangFlameTest.cpp: the pipe's flame in a slug past Metghalchi and Keck's burned-share fit (N1's
++// mend (iii) of docs/handoffs/n1-overrun-bangs.md, G's): a slug already burning keeps the fit's edge, one lit does not
++#include "Rig.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cstdio>
++#include <string>
++
++TEST_CASE("a slug that left its cylinder alight burns in the pipe past the fit's burned share; one lit there does not (N1's (iii))",
++          "[exhaust][bang]")
++{
++    tee::Program& p = tee::test::exhaust::program();
++    std::string error;
++    const auto* module = p.fminus().module("XTest");
++    REQUIRE(module != nullptr);
++    static tee::Instance* inst = new tee::Instance(*module);
++    auto fn = p.function<float(void*, float, int)>("XTest::slugBurn", error);
++    INFO(error);
++    REQUIRE(fn != nullptr);
++    const float alight60 = fn(inst->data(), 0.6f, 1);
++    const float alight30 = fn(inst->data(), 0.3f, 1);
++    const float lit60 = fn(inst->data(), 0.6f, 0);
++    const float lit20 = fn(inst->data(), 0.2f, 0);
++    const float alight20 = fn(inst->data(), 0.2f, 1);
++    std::printf("slug burn (s): alight at 0.6 %.5f, at 0.3 %.5f; lit at 0.6 %.5f; at 0.2 lit %.5f, alight %.5f\n", alight60,
++                alight30, lit60, lit20, alight20);
++    CHECK(alight60 > 0.0f);          // before: -1, its heat swept unburned
++    CHECK(alight60 == alight30);     // the fit's edge, held
++    CHECK(lit60 == -1.0f);           // a kernel past the dilution's limit: none
++    CHECK(lit20 > 0.0f);             // inside the fit, both alike in speed (a slug alight has two fronts: shorter)
++    CHECK(alight20 > 0.0f);
++}
+diff --git a/tests/sim/exhaust/harness.fm b/tests/sim/exhaust/harness.fm
+index eb814115..c8ae5747 100644
+--- a/tests/sim/exhaust/harness.fm
++++ b/tests/sim/exhaust/harness.fm
+@@ -42,6 +42,15 @@ module XTest
+     int bgOwn;
+     float energy;       // the waves in flight in the builder's pipes, after the last sample (J, up to a constant)
+ 
++    // The pipe's flame in a slug (slots.fm burnTime) at a burned share xb, lit (own 0) or already burning (own 1): a
++    // stoichiometric 0.5 g slug at 1000 K; -1 when no flame runs
++    float slugBurn(float xb, int own)
++    {
++        if (rate <= 0.0f)
++            init(96000.0f);
++        return b.burnTime(0.0005f, 1000.0f, 1.0f, xb, own);
++    }
++
+     void init(float rateIn)
+     {
+         rate = rateIn;
+-- 
+2.43.0
+

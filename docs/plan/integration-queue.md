@@ -3093,6 +3093,69 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec, 23:28 UTC (the lead, by `date -u`). ITEM 15's SIM WINDOW IS OPEN; `sim/` is FROZEN from the integrator's
+push of the TWELVE; after P's bake push (`[soak]`) the branch takes NO code push until `main` has moved (docs-only
+pushes are fine).**
+
+- **What rides:** item 15 stage 1 as ELEVEN commits (`d-item15-stage1.patch`, sha256 7f3eeb74...) + D2's X-085
+  (`d2-x085.patch`, e48796f8...): on `main` 0a62a51e they give tree a8a64c0a. The eleventh is new tonight (B2's find,
+  the lead's ruling): `combustion.fm`'s kept heat on a build with no `engine.wallHeat` read `pPlenum / 101325` as the
+  load, so at 80 kPa wide open it kept 5.3 % less heat on 107 of 170 shipped builds; the two lines (the `q` line and
+  `share`) read `pPlenum / outside()`. The spark, knock, mapB and burn length stay absolute.
+- **The lead's own check of those two files** (second tree, on 0a62a51e): tree a8a64c0a, lint exit 0, `[air]` 9
+  cases 2769 assertions pass. Break of commit 11 (the `q` line back to 101325): AirTest.cpp:228 and :231 fail (2 of
+  2769) and lint rule 12 names combustion.fm:133. Earlier, the ten + X-085: six breaks, each one case (AirTest.cpp:80,
+  :167, :190/:201, lint on intake.fm:53, :243, :107), and the whole tier 632 of 633, the one red `host.sim.bakes`
+  (the bake's key; expected until P's bake). Others': the integrator's `[.simhash]` ten against eleven 0 of 306; D2's
+  eleven against eleven + X-085 167 of 167 identical; N3's tiers 620/622 and 621/622 (bisected `host.sim.bakes` to
+  commit 1, the key); Q: identical to the bit at 101325 and no measurable cost; B2: null byte for byte on six bikes.
+- **Order:** the integrator pushes the twelve (no `[soak]`; that run is RED on `host.sim.bakes`, expected, never
+  re-run) -> U2's second TUNE commit and U3's two air patches as code, if before the bake -> P bakes the content on
+  the frozen trees and pushes one commit with `[soak]` (P's prediction is the check: every key moves, NO value moves;
+  a value that moves stops the push) -> three platforms + the soak green -> the lead moves `main`. The steward reads
+  the CI and the soak (reference 5090 s scaled, the line 5990 s; `docs/testing.md`, 073914e6).
+- **NOT in this window (the next sim window, in this order):** G's item 17 + bracket mend + form K
+  (`g-item17-x060.patch`, 1d86aeaf...; moves values, so its own bake; Q: about +2 % cost, the V8's free revs +3 to
+  4.5 %; moves the 40 shipped builds with `exhaust.model` 1 and no other, as G predicted); N1's overrun mends (i) and
+  (ii) (`n1-overrun-mends.patch`, fc0da041...; N3's review: null 306 of 306, the balance closes; the lead's read:
+  the tallies' reset, now explicit and pinned by a two-pass case); item 19 + (B) (the steward rebuilds it to
+  `d-redrpm-readers.md`'s list: the rated-speed fallback, the gearing split, the spark's two lines back out;
+  combustion's start of injection and burn length on redRef KEPT on the steward's measure); item 20 (N2); stage 2 of
+  item 15 (T's file, with N3's three new lines: `airbox.fm:58`, `engine.fm:1232`, `cylinder2.fm:263`; G's duct
+  lines); M's DI fuel-cut. Content beside it: item 21 (D2's fuel curves), B2's V4 redlines, P's Pops values.
+- **UI landed as code since 22:49:** J2's kit a650f04f, b46e9922 (the list node's help; the pinned heading); U5's
+  LISTEN pop 4116c7e8; U4's two 0258fa47, 639db02f (DYNO's points at the limiter; the fuel band under the reference
+  ECU; U4's push was first refused by its permission check and made on its person's word, not worked around). The
+  lead ran each before its GO: the five-patch stack 0 of 74 / 0 of 176 / 34 ok with six breaks each caught (see the
+  pages); J2's kit and U1's omit-reason 0 of 76 / 0 of 173 with three breaks.
+- **GO given, not yet on the tip at 23:26:** U1's `u1-omit-reason.patch` (edfe6db9...); U2's second TUNE commit
+  (`u2-tunerows-maps.patch`, ddce4989...: the lead's run 0 of 76, 0 of 175, `build.tune.rows` ok; break of the foot
+  rule at TuneWorkspace.cpp:1265 fails `build.tune.stage` alone, TuneRowsTests.cpp:648 at 700, 760, 820); U3's two
+  after the twelve. Each: before the bake push, or held until `main` has moved.
+- **Card A, 0.2.6:** R's review is `docs/handoffs/r-review-10dec.md` (committed by the lead: R's brief forbids it to
+  push). REQUIRED before 0.2.6's code push: findings 1 to 4 (list_builds refused at about 60 own builds; "are not
+  fields" wrong; a stranger's file's words reach Claude verbatim; `conforms()` ignores minimum/maximum) and a case
+  for each of the six surviving mutants. A is revising as a sixth commit; R reads it once more. A's twenty whole-tier
+  runs stopped at 1 (its detached shells were reaped at a turn's end): it resumes them on the revision.
+- **C:** `c-sources.patch` revised on X's findings (b717406e...: F1, F2, G1 to G3; 641 of 641) with B's shell-mark on
+  top (d8c1597f...): the lead's run is owed before the sources window (host + tools, `[soak]`). `c-dyno-shaft.patch`
+  (item 12, 6b799f57...) posted. The predictor's top point is NOT a patch yet (two cases count the curve's points).
+  Q's find: `Predict.cpp:925-926` still refuses 48 kHz for `boost.model` 1 (a card 26.0 -> 9.2 s if lifted, peaks
+  within 0.4 %): C's, not started.
+- **In the lead's review queue (no GO yet):** U1 `u1-demo-twostroke.patch` (d3e443de...) and U3's port on it
+  (4ea22bbe...); U5 `u5-drive-smoke.patch`; B's revised power-source patch (owed); J2's absent-answers patch (owed);
+  P's `p-specsheet.patch` + `-2`; the integrator's X-045 file; `n2-match-a.patch`; L's headroom question (to the
+  owner, with the recommendation to keep today's).
+- **CI:** `main`'s own run 48665940227 on 0a62a51e: Linux green 23:06:39, Windows green 23:14:51, macOS still in
+  progress at 23:25. J2's run on b46e9922 lost its Linux and macOS jobs to the next push's run six seconds after it
+  began (cancelled, not a verdict); nobody re-ran anything.
+- **Corrections (the lead's):** asked D2 to show the diesels' free top "comes back": it does not (rack and droop;
+  D2's measure stands). Friction on the bikes was not the loss at altitude (B2: 0.13 to 0.18 of the share); the heat
+  line was. Message stamps ran a minute or two ahead of the clock at 22:33 to 22:58; read before each batch since.
+- **After 00:00 UTC the ten-session ceiling is back.** Working past 23:50: the integrator (the push only), P (the
+  bake), the steward (the watch), U3 (its two), and whoever of U1/U2 pushes before the bake. Everyone else: five
+  lines and idle.
+
 **10 Dec 22:49 UTC, lead: `main` = 0a62a51e (moved 22:47:22Z); the soak on C's host change is green; item 15's ten + X-085 broken six ways in the lead's tree; U2's TUNE rows GO (and what that GO missed); the burst's rulings.**
 
 - **`main` moved 3605efe7 -> 0a62a51ea5e22c53a8a57c977b9eededfc04fea3 at 22:47:22Z, a fast-forward** (99 commits). Its
