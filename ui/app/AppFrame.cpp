@@ -789,7 +789,15 @@ namespace tee::ui
                     if (std::find(omits.begin(), omits.end(), doc_.info(f).path) == omits.end())
                         (doc_.info(f).table() ? tables : scalars).push_back(f);
                     else
-                        absent += " absent \"" + doc_.info(f).path + "\" \"Not read by this build.\" ;";
+                    {
+                        // Its own reason (Workspace::omitReason), else the frame's words; a double quote would end the
+                        // page's string, so it is read as a single one.
+                        std::string why = ws.omitReason(sec, doc_.info(f).path);
+                        if (why.empty())
+                            why = "Not read by this build.";
+                        std::replace(why.begin(), why.end(), '"', '\'');
+                        absent += " absent \"" + doc_.info(f).path + "\" \"" + why + "\" ;";
+                    }
                 const auto split = scalars.empty() ? std::vector<std::vector<int>>{} : splitPages(doc_, scalars, 60);
                 const std::vector<std::string> notes = ws.sectionNotes(sec);
                 for (std::size_t k = 0; k < split.size(); ++k)
