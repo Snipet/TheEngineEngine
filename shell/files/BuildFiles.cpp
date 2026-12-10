@@ -250,13 +250,13 @@ namespace tee::files
 
     BuildFile::Mark BuildFile::now() const
     {
-        return { build_.hash(), build_.name, build_.notes };
+        return { build_.hash(), build_.name, build_.notes, build_.sourcesText() };
     }
 
     bool BuildFile::dirty() const
     {
         const Mark m = now();
-        return m.hash != clean_.hash || m.name != clean_.name || m.notes != clean_.notes;
+        return m.hash != clean_.hash || m.name != clean_.name || m.notes != clean_.notes || m.sources != clean_.sources;
     }
 
     void BuildFile::markClean()

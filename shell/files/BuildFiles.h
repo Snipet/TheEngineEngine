@@ -106,6 +106,7 @@ namespace tee::files
         {
             std::uint64_t hash = 0;
             std::string name, notes;
+            std::string sources;   // each field's source (Build::sourcesText): a note outside the hash, still the file's
         };
         Mark now() const;
 

@@ -117,6 +117,31 @@ TEST_CASE("shell: a build saved, changed and opened again; the dirty flag; a par
     CHECK_FALSE(doc.open(dir / "junk.json", BuildPart::Whole, warnings, error));
 }
 
+// Each field's source is the file's, outside the hash (C's Build::sourcesText, docs/handoffs/c-build-sources.md): a
+// tool's entry written on a value already so makes the build unsaved, its undo clean again, a save clean.
+TEST_CASE("shell: a field's source alone makes the build unsaved; its undo and a save make it clean",
+          "[shell][files][sharedsim]")
+{
+    const fs::path dir = freshFolder("sources");
+    const auto sim = simulator();
+    tee::Build& build = sim->build();
+    files::BuildFile doc(build);
+    std::string error;
+    REQUIRE(doc.saveAs(dir / "cited", BuildPart::Whole, error));
+    CHECK_FALSE(doc.dirty());
+    const std::uint64_t hash = build.hash();
+    REQUIRE(build.setSource("engine.compression", {"the maker's sheet", "published"}));
+    CHECK(build.hash() == hash);   // a note: no value moved
+    CHECK(doc.dirty());
+    REQUIRE(build.undo());
+    CHECK_FALSE(doc.dirty());
+    REQUIRE(build.redo());
+    REQUIRE(doc.save(error));
+    CHECK_FALSE(doc.dirty());
+    REQUIRE(build.undo());   // the entry undone after the save: the file has it, the build not
+    CHECK(doc.dirty());
+}
+
 TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")
 {
     const fs::path dir = freshFolder("recent");
