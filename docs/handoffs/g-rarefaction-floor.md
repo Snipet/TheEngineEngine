@@ -201,3 +201,123 @@ on the exhaust side's open valves, inside the solve's evaluations.
   runs, % of a core), item 17 against item 17 + P and + K, stated in R against Q's budget (the card allows 1.6 R;
   Valve::flow is 24 % of R on Q's profile).
 - **Prediction:** under 1 % of R for either form, within the run-to-run noise.
+
+## 7. The counts (10 Dec, run 21:37 to 22:11 UTC by date -u; scratch trees only, nothing under sim/ touched)
+
+**Trees.** "The tip" is sim c9681433, unchanged. "Item 17" is 7f7219ea cherry-picked onto the tip, clean (local
+9c21bfec). P and K are item 17 plus the face law, made by a script (scratchpad x060/mkface.py) on the exhaust side
+only:
+- the converged solve's `pq`, both branches' `pp` and `r`;
+- cylinder.fm's `ppE`, exhaust.fm:1136.
+
+The tip and item 17 reproduced 27 Nov's figures exactly (396.50 N m, 6 of 51; 392.28 N m, 16 of 51), so the
+rebase moved nothing.
+
+**The counter** (the V8's top point, a point's converged exhaust solves, about 453,000 to 504,000):
+
+| condition (the pipe at rest) | count | share |
+|---|---|---|
+| under the outside (where P acts) | 314,000 to 349,000 | about 70 % |
+| under the knee, half the outside (where K acts) | 27,000 to 30,000 | about 6 % |
+| under today's 8000 Pa floor | 458 to 484 | about 0.1 % |
+
+Prediction 4 held (knee far above 458).
+
+**Bracket faults, a finding against item 17 itself, not the law.** Solves whose starting top leaves F below zero
+by more than the solve's own tolerance: 2 to 8 a point, the same on item 17 alone (today's linear face) as on P and
+K. Counted without the tolerance it was about 1000 a point on all three. The cause is the cold top
+`C Psi(r0) / pq`: it assumes Psi falls with the ratio, but `psiOf` is the table's `t(r) sqrt(1 - r)`,
+interpolated, and not monotone between its nodes in the choked range. Such a solve closes on the top, a hair under
+the root, and is counted finished. It has to be mended before item 17's patch (a top a little above Psi's table
+maximum, or Psi clamped to psi* under rc). The X-051 cases cannot see it.
+
+**X-060, by the rule of §6.1:**
+
+| tree | at 51: over 0.005 | at 153 | V8 top torque (mean, 153) | verdict |
+|---|---|---|---|---|
+| the tip | 6 | 19 | 396.48 N m | (reference) |
+| item 17 | 16 | 36 | 392.27 | no cure (34 or over); within the "not decided" band 27 to 39 |
+| item 17 + P | 6 (predicted 3 to 9: held) | 18 | 391.96 | cure |
+| item 17 + K | 8 (predicted 11 to 18: **wrong**) | 24 | 392.08 | cure |
+
+K's 8 of 51 sat in the undecided 8 to 14, so all three trees took 102 more nudges (item 17 beside them). P beats K
+only by 6 at 153, under the 11 the rule asks, so the two forms are the same number. **By the page, K is the form I
+propose: the null-keeping one.** And by §5, **my mechanism was wrong**: the settle tail comes from the clamp's flat
+spot, not from how deep the floored pressure is. Item 17's torque correction (-1.1 %) stays under both forms.
+
+**What they move** (the predictor's 5-point curve, 17 nudges a tree; torque in N m, mean +- sd, change against
+item 17):
+
+| build | rpm | the tip | item 17 | + P | + K |
+|---|---|---|---|---|---|
+| default V8 (exhaust.model 0) | all five | identical | identical | identical | identical to the printed 0.01 N m |
+| economy four | 1000 | 104.35 (+0.12 %) | 104.23 | +0.07 % | +0.00 % |
+| | 2325 | +0.03 % | 131.46 | +0.05 % | +0.03 % |
+| | 3650 | +0.10 % | 135.87 | +0.02 % | -0.02 % |
+| | 4975 | +0.24 % | 139.64 | +0.01 % | +0.01 % |
+| | 6300 | +0.55 % | 133.46 | +0.08 % | -0.05 % |
+| twin-turbo six (archetype) | 1000 | +0.04 % | 294.60 | +0.01 % | 0.00 % |
+| | 2425 | -0.88 % | 558.72 +- 8.67 | -0.66 % | 0.00 % |
+| | 3850 | -0.25 % | 507.34 +- 2.82 | -0.20 % | -0.08 % |
+| | 5275 | +0.01 % | 462.86 | +0.01 % | 0.00 % |
+| | 6700 | +0.04 % | 438.45 | -0.01 % | 0.00 % |
+
+Power moves in proportion. The predictions held: P within 2 %, K within 0.3 %, the default V8 a null. The
+largest move, -0.66 % under P on the six at 2425 rpm, is inside that point's own spread (+- 7.7 N m). K is
+identical to item 17 at every point that never reaches the knee.
+
+**The X-051 cases on both forms** (`tee-tests-exhaust "*X-051*"` on the tip tree with each form's files in
+place): all 4 cases pass, 266 assertions on each. Chatter 0 and unfinished 0 on all nine boosted builds' start, pull
+and lug. The turbo six's pull reads 228 on the passes and 0 converged. The hazard's root is kept; with the model
+off, the switch is not heard. So by §6.2, P's law with the valve open shows nothing wrong (and the bracket faults
+above are item 17's, equal on all three).
+
+**The sound** (the flat-plane V8 held on the engine dyno at full load, 3 s settling then 2 s; the listener's default
+output; one render a tree; renders in out/g-x060, not committed). The level in dBFS, then each octave band's change
+against item 17 in dB:
+
+| rpm | tree | level | 63 | 125 | 250 | 500 | 1k | 2k | 4k | 8k | 16k |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3000 | the tip | -14.82 | +0.71 | +0.16 | -0.01 | -0.03 | -0.10 | +0.11 | +0.08 | -0.08 | +0.12 |
+| 3000 | item 17 | -14.81 | | | | | | | | | |
+| 3000 | + P | -14.61 | **+11.77** | +1.50 | -0.02 | -1.16 | -0.96 | +1.20 | +1.11 | +1.02 | +1.07 |
+| 3000 | + K | -14.81 | +0.30 | +0.05 | +0.11 | +0.19 | -0.26 | +0.05 | -0.05 | +0.02 | +0.20 |
+| 7000 | the tip | -15.01 | +0.04 | -0.12 | -0.21 | -0.17 | +0.05 | -0.04 | +0.01 | -0.22 | -0.31 |
+| 7000 | item 17 | -14.95 | | | | | | | | | |
+| 7000 | + P | -14.90 | -0.11 | -0.20 | +0.03 | +0.04 | -0.05 | -0.14 | +0.05 | -0.01 | +0.04 |
+| 7000 | + K | -14.97 | -0.11 | -0.42 | -0.12 | -0.07 | -0.11 | -0.04 | -0.19 | -0.11 | -0.12 |
+
+**P at 3000 rpm is a change the owner would hear.** The 63 Hz band rises from 35.0 to 23.5 dB under the render's
+total (still 21 dB under the 250 Hz band, the firing's). The engine's half order (25 Hz) rises 9.5 dB and its
+first order (50 Hz) 3.2 dB: a sub-firing beat, a lope. The 500 Hz to 1 kHz bands fall about 1 dB, and those from
+2 kHz up rise about 1 dB. My prediction for P (no band over 1.5 dB) was wrong at 3000 rpm and held at 7000. K held:
+level within 0.02 dB, every band within 0.42 dB; that is a little over the 0.3 I predicted, at 125 Hz, 7000 rpm.
+One render a tree, so a band's change under about 0.5 dB is not a finding.
+
+**The cost** (`tee-fuzz --play <v8|turbo-six> pull exhaust.model`, % of a core, 7 rounds in both orders, serial;
+P and K without the scratch check):
+- **The V8:** medians tip 27.3, item 17 29.4, P 28.2, K 27.1.
+  - Item 17 against the tip: +3.3 % in the pairs' median (-1.6 to +7.6).
+  - P and K against item 17: -2.4 % and -7.8 %.
+- **The turbo six:** medians 21.5, 21.5, 21.3, 22.6.
+  - Item 17 against the tip: +2.3 % (-1.4 to +2.2).
+  - P and K against item 17: +0.5 % and +0.9 %.
+
+K cannot be cheaper than item 17 (it adds work), so the host's noise on one pair is about +-5 %. **P's and K's
+cost is not resolvable from item 17's here; under 1 % of R by the operation count (§6.4) stands as a reading, not a
+measurement.**
+**A correction to 27 Nov:** item 17's "+0.7 %, within the noise" in docs/plan/x051-valve-solve.md was played with
+switches `none`. With every model off, item 17's gate keeps it from running, so that figure compared two identical
+programs and measured nothing. Measured with exhaust.model on, item 17 costs about +2 to +3 % of the program (in
+the noise's range, both builds the same sign). On Q's figures that is about +0.03 to +0.05 R on builds at 1.40 to
+1.49 R, with no margin under the card's 1.6 R. Q's own host and method should give the figure of record.
+
+**Summary for the lead's ruling.**
+- K (the knee and its tail) cures X-060 as well as P does at 153 nudges (24 and 18 against item 17's 36 and the
+  tip's 19; the same number by the rule).
+- K keeps the null above the knee (94 % of the V8's top-point solves), moves torque under 0.1 % and the sound under
+  0.5 dB, and passes the X-051 cases.
+- P moves 70 % of solves, and the V8 at 3000 rpm by an audible low-order beat: a change for the owner's ears and a
+  re-bake.
+- Before any patch, item 17's cold-top bracket fault (2 to 8 solves a point) needs mending, and its five item-15
+  lines become `faceP` calls under K.
