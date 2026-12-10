@@ -583,6 +583,13 @@ namespace tee::ui
             const int f = slots_[static_cast<std::size_t>(i)].autoField;
             return f >= 0 && ctx_.doc.get(f) >= 0.5;
         }
+        // The switch off and still no table (no axes: never baked): the ECU reads the formula all the same
+        // (sim/ecu/maps.fm:131-136); the page says so rather than "table" (the lead's question, 10 Dec)
+        bool noTable(int i) const
+        {
+            const Slot& s = slots_[static_cast<std::size_t>(i)];
+            return s.field >= 0 && !isAuto(i) && !tune::mapTableRead(ctx_.doc, s.field, s.autoField);
+        }
 
         // The engine's operating point on map i's axes (false: none: stopped, or a value absent).
         bool livePoint(int i, double& x, double& y) const
@@ -1239,32 +1246,44 @@ namespace tee::ui
             int absent = 0, present = 0;
             for (int i = 0; i < kMapCount; ++i)
                 (slots_[static_cast<std::size_t>(i)].field >= 0 ? present : absent) += 1;
+            // The feet, at the list's foot, and the rows stop above them (U4's finding, 10 Dec: on a short list they
+            // overlapped the last rows): under the reference ECU the maps it does not read; the maps not in this build.
+            // A map row's own state says when its map is one of them.
+            const tune::RowsState rs = tune::rowsState(ctx_.doc);
+            bool unreadShown = false;
+            for (int i = 0; i < kMapCount; ++i)
+                if (const Slot& s = slots_[static_cast<std::size_t>(i)]; s.field >= 0 && !tune::ecuRowRead(rs, ctx_.doc.info(s.field).path))
+                    unreadShown = true;
+            float foot = list_.bottom() - 4.0f;
+            const float unreadY = unreadShown ? foot - 43.0f : foot;
+            foot = unreadY;
+            const float absentY = absent > 0 ? foot - 30.0f : foot;
+            foot = absentY;
             for (int i = 0; i < kMapCount; ++i)
             {
                 const Rect r = listRow(i);
-                if (r.isEmpty() || r.bottom() > list_.bottom() - 4.0f)
+                if (r.isEmpty() || r.bottom() > foot)
                     continue;
                 const Slot& s = slots_[static_cast<std::size_t>(i)];
                 const bool sel = i == shown_, there = s.field >= 0;
+                const bool read = !there || tune::ecuRowRead(rs, ctx_.doc.info(s.field).path);
                 if (sel)
                     c.rrect(r.x, r.y, r.w, r.h, 5.0f, p.over(p.selected, 0.12f), 1.5f, p.selected);
                 c.text(kMaps[i].name, r.x + 8.0f, r.y + 5.0f, look::kBody, there ? p.value : p.dim);
-                const char* state = !there ? "not in this build" : s.autoField < 0 ? "table"
-                                  : i == kKnockLimit ? (isAuto(i) ? "not baked" : "baked table")
-                                  : isAuto(i) ? "formula (auto)" : "table";
-                c.text(state, r.x + 8.0f, r.y + 21.0f, look::kUnit, there && isAuto(i) ? p.selected : p.label);
+                const char* state = !there ? "not in this build" : !read ? "not read (reference ECU)" : s.autoField < 0 ? "table"
+                                  : i == kKnockLimit ? (isAuto(i) || noTable(i) ? "not baked" : "baked table")
+                                  : isAuto(i) ? "formula (auto)" : noTable(i) ? "formula: no table yet" : "table";
+                c.text(state, r.x + 8.0f, r.y + 21.0f, look::kUnit, !read ? p.warning : there && (isAuto(i) || noTable(i)) ? p.selected : p.label);
             }
             if (absent > 0)
             {
-                const float y = list_.y + 30.0f + 40.0f * static_cast<float>(present) + 6.0f;
                 const std::string w = std::to_string(absent) + (absent == 1 ? " more map" : " more maps") + " not in this build";
-                chart::wrap(c, w, list_.x + 14.0f, y, list_.w - 28.0f, look::kUnit, p.dim, 13.0f, 2);
+                chart::wrap(c, w, list_.x + 14.0f, absentY + 4.0f, list_.w - 28.0f, look::kUnit, p.dim, 13.0f, 2);
             }
-            // under the reference ECU the maps are not the engine's (the lead's ruling, 10 Dec: one line, the editor kept,
-            // so a map can be set before the switch): at the list's foot, where it moves no row
-            if (const tune::RowsState rs = tune::rowsState(ctx_.doc); rs.known && !rs.maps)
-                chart::wrap(c, "NOT READ BY THE REFERENCE ECU: SET THE ECU MODEL TO MAPS", list_.x + 14.0f,
-                            list_.bottom() - 47.0f, list_.w - 28.0f, look::kUnit, p.warning, 13.0f, 3);
+            // under the reference ECU the maps are not the engine's (the lead's ruling, 10 Dec: one line, the editor kept)
+            if (unreadShown)
+                chart::wrap(c, "NOT READ BY THE REFERENCE ECU: SET THE ECU MODEL TO MAPS", list_.x + 14.0f, unreadY + 4.0f,
+                            list_.w - 28.0f, look::kUnit, p.warning, 13.0f, 3);
         }
 
         void drawMapFrame(Canvas& c, const look::Palette& p) const
@@ -1272,8 +1291,10 @@ namespace tee::ui
             const Slot& s = slot();
             const bool sel = s.field >= 0 && ctx_.selection.is(ctx_.doc.info(s.field).path);
             // (narrow: no map list to carry the reference ECU's line, so the title does)
+            // (the shown map's own path: Wastegate duty, boost.duty, is read under either ECU; U4's finding, 10 Dec)
             const tune::RowsState rs = tune::rowsState(ctx_.doc);
-            const std::string unread = narrow_ && rs.known && !rs.maps ? "   NOT READ BY THE REFERENCE ECU" : "";
+            const std::string unread = narrow_ && s.field >= 0 && !tune::ecuRowRead(rs, ctx_.doc.info(s.field).path)
+                                           ? "   NOT READ BY THE REFERENCE ECU" : "";
             look::region(c, p, mapBox_, upper(kMaps[shown_].name) + (narrow_ ? "   " + std::to_string(shown_ + 1) + " OF " +
                                                                              std::to_string(kMapCount) : std::string()) + unread, sel);
             if (s.field < 0)
@@ -1426,10 +1447,12 @@ namespace tee::ui
                             c.segment(r.right() - h * 0.5f - 2.0f, r.y + 2.0f, r.right() - 2.0f, r.y + h * 0.5f + 2.0f, 1.5f, p.warning);
                         }
             }
-            if (isAuto(shown_))
+            if (isAuto(shown_) || noTable(shown_))
             {
                 const Rect b = s.edit->bounds();
-                const std::string words = shown_ == kKnockLimit
+                const std::string words = noTable(shown_) && shown_ != kKnockLimit
+                                              ? "NO TABLE YET: the ECU reads its formula until BAKE makes the table."
+                                          : shown_ == kKnockLimit
                                               ? "NOT BAKED: best-torque spark, the knock control does the work. A dyno sweep bakes "
                                                 "this table for the build (its state is over the map)."
                                               : "FORMULA IN USE: the ECU makes this map itself; the table is kept, not read. "

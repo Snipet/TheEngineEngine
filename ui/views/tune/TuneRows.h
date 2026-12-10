@@ -24,6 +24,10 @@ namespace tee::ui::tune
 
     // Each ecu.* path of the document the engine does not read now, in the document's order.
     std::vector<std::string> ecuRowsNotRead(const FieldDoc& doc);
+    // Whether the engine reads a map's TABLE (sim/ecu/maps.fm:131-136, Maps::read): its formula switch off AND the table
+    // has its axes (nx and ny at least 1, what the bake writes). Else the ECU reads the formula, whatever the switch says.
+    bool mapTableRead(const FieldDoc& doc, int mapField, int autoField);
+
     // One line a reason that applies (TUNE's words, upper case), for the section's notes.
     std::vector<std::string> ecuRowsNotes(const FieldDoc& doc);
 }
