@@ -82,3 +82,7 @@ sim/combustion/combustion.fm	const float lnAir = logf(outside() / 101325.0f);   
 
 # A calibration (D2 to confirm): a mechanical pump's full fuel, set at 101325 plus its boost
 sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
+
+# A judgement's density at the reference, scaled by the outside's ratio (T, item 15 stage 2): the two-stroke's column by
+# the port is a volume of the header's gas, whose mean is the outside; 1.0 exactly at 101325, so the default's bits stay
+sim/core/twostroke/cylinder2.fm	lastCap = capVol * 1.18f * (pAir / 101325.0f);  // (the header's mean is the outside: item 15)
