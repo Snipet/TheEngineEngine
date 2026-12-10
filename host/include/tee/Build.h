@@ -13,7 +13,8 @@
 // z[16][16], nx, ny). Every write is clamped to the field's range (a table's points are taken as given). Paths are the
 // Fields' ("spec.engine.bore"); "engine.bore" is taken too.
 //
-// The file (docs/formats.md, "A build"): {"format": "tee-build", "version": 1, "name", "notes", "spec": {...}}, the
+// The file (docs/formats.md, "A build"): {"format": "tee-build", "version": 1, "name", "notes", "sources" (each
+// field's source, a note beside its value: below), "spec": {...}}, the
 // Spec nested by section, numbers as numbers, choices by name, switches as true and false, arrays as arrays, a curve
 // as {"x": [...], "y": [...]} and a map as {"x": [...], "y": [...], "z": [[...], ...]} (z[i] the row at x[i]), each
 // only as long as its points in use. A field the file lacks takes its default; a field the program lacks is kept and
@@ -31,6 +32,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -122,6 +124,36 @@ namespace tee
         // What the build holds that the program does not know: dotted paths under "spec", each with its JSON.
         const std::map<std::string, std::string>& unknown() const noexcept { return unknown_; }
 
+        // ---- each field's source (docs/formats.md, "sources"; docs/handoffs/c-build-sources.md) -------------------
+        // A note beside a field's value: where it came from and how far it is trusted. Keyed by the field's path without
+        // "spec." ("engine.bore"), as set_fields names it. Outside the Spec: never applied to a value, outside hash()
+        // and every bake key. A path need not be a field's (a file's entry for a field this program does not have is
+        // kept and written back). A person's edit of a field (any journaled write that changes its value) removes the
+        // field's entry in the same undo step; a tool sets its own after its values, in its gesture. setValuesOutside
+        // (the bake's) touches none. Each write is journaled: undo puts an entry back with its value.
+        struct FieldSource
+        {
+            std::string source;       // the entry's "source" ("" when absent)
+            std::string confidence;   // its "confidence" as written ("" when absent)
+        };
+        // The confidences, in their order of trust: published, derived, recalled, class, fitted, estimate.
+        static const std::vector<std::string>& confidences();
+        // One entry: false when the path has none (or the entry is not an object).
+        bool source(std::string_view path, FieldSource& out) const;
+        // Every entry that is an object, in path order.
+        std::vector<std::pair<std::string, FieldSource>> sources() const;
+        // Write one (the whole entry: {"source", "confidence"}); many in one undo step; remove one. False, nothing
+        // written, when a path is empty or a confidence is not in confidences() (a tool's write is checked; a file's
+        // entry is kept as written); removeSource false when there was none.
+        bool setSource(std::string_view path, const FieldSource& s);
+        bool setSources(const std::vector<std::pair<std::string, FieldSource>>& many);
+        bool removeSource(std::string_view path);
+        // What the file's entries say that the list does not know (an entry not an object, no "source", a confidence
+        // outside the list): one line, empty when none. Not a load warning: shown once where the file is opened.
+        std::string sourceNotes() const;
+        // The object as save writes it (its JSON, compact; "" when there are none): for a file's clean mark.
+        std::string sourcesText() const;
+
         // ---- comparing ------------------------------------------------------------------------------------------
         struct Difference
         {
@@ -149,19 +181,25 @@ namespace tee
     private:
         struct Change
         {
-            int field;
+            int field;                                       // -1: a source's change alone
             std::vector<double> before, after;
+            std::string sourcePath;                          // "" when no source moved
+            std::optional<std::string> sourceBefore, sourceAfter;   // the entry's JSON; nullopt: none
         };
 
         void defaults();
         std::vector<double> defaultsOf(const FieldInfo& f) const;
         void change(int field, std::vector<double> after);
+        // A source's entry set (or removed: nullopt), journaled as change() journals a value
+        void changeSource(const std::string& path, std::optional<std::string> after);
+        void putSource(const std::string& path, const std::optional<std::string>& entry);
         void send(int field);
         void clampValues(const FieldInfo& f, std::vector<double>& v) const;
 
         const Fields* fields_;
         std::vector<std::vector<double>> values_;   // a Spec field's, by its index in Fields::all(); empty otherwise
         std::map<std::string, std::string> unknown_;
+        std::map<std::string, std::string> sources_;   // a field's path without "spec." -> its entry's JSON, as written
         std::vector<std::vector<Change>> undo_, redo_;
         std::vector<std::uint64_t> undoIds_, redoIds_;   // each step's id, beside it
         std::uint64_t nextStep_ = 1;

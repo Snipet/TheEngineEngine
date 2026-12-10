@@ -142,6 +142,19 @@ does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.m
 - **A part** saved alone carries `"part"`: `"engine"` (the sections engine, valve, intake, boost, exhaust, fuel), `"car"`
   or `"tune"` (the ecu section). Loading a part touches only its sections; a part's file is refused as another part.
 - The build's hash (`Build::hash`, the dyno's cache key) is of the Spec's values alone, not the name or the notes.
+- **`"sources"`** (optional, beside `"notes"`): each field's source, keyed by its path without `spec.` (`"engine.bore"`,
+  as `set_fields` names it), each entry `{"source": text, "confidence": one of published, derived, recalled, class,
+  fitted, estimate}` (in that order of trust).
+  - It is a note, never a value. It is outside the Spec, the hash and every bake key, and an entry is kept whole as
+    written (a key it does not know included).
+  - An entry whose path is no field is kept and written back. An entry outside the list (not an object, no source, a
+    confidence not in it) is kept too, and is said once where the file is opened (`Build::sourceNotes`), not as a load
+    warning.
+  - A person's edit of a field removes its entry in the same undo step. A tool's write (`set_fields`, later
+    `apply_spec` and `fit_to_targets`) replaces it.
+  - A part's file carries only its sections' entries, and loading one replaces only those. A whole build loaded
+    replaces them all.
+  - None, and no key is written. An application before this one drops the object at its first save.
 
 ## A scenario: `tee-scenario`, version 1
 

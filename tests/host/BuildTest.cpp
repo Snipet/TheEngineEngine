@@ -271,3 +271,209 @@ TEST_CASE("the presets list the shipped builds and the user's", "[build][presets
     CHECK(list[2].name == "mine");
     CHECK(list[2].user);
 }
+
+// Each field's source (docs/handoffs/c-build-sources.md; P's proposal, docs/plan/spec-to-build.md Part 3): a note
+// beside the value, outside the Spec, the hash and every key, kept whole as the file states it.
+namespace
+{
+    Build::FieldSource src(const char* source, const char* confidence)
+    {
+        return {source, confidence};
+    }
+}
+
+TEST_CASE("a build's sources round-trip whole: each entry as written, none written when there are none", "[build][sources]")
+{
+    const auto sim = standinSim();
+    Build a(sim->fields());
+    const std::string bare = a.save();
+    CHECK(bare.find("\"sources\"") == std::string::npos);   // none: the file as before
+    REQUIRE(a.setSource("engine.idle", src("the maker's sheet", "published")));
+    REQUIRE(a.setSource("ecu.spark", src("the class's map", "class")));
+    const std::string text = a.save();
+    CHECK(text.find("\"sources\"") < text.find("\"spec\""));   // beside the notes, before the spec
+    CHECK(text.find("\"sources\"") > text.find("\"notes\""));
+
+    // read back the same; an entry's key this program does not know kept byte for byte
+    std::string withMore = text;
+    const std::string at = "\"the maker's sheet\"";
+    withMore.insert(withMore.find(at) + at.size(), ", \"page\": 12");
+    Build b(sim->fields());
+    std::vector<std::string> warnings;
+    std::string error;
+    REQUIRE(b.load(withMore, BuildPart::Whole, warnings, error));
+    CHECK(warnings.empty());
+    Build::FieldSource s;
+    REQUIRE(b.source("engine.idle", s));
+    CHECK(s.source == "the maker's sheet");
+    CHECK(s.confidence == "published");
+    REQUIRE(b.source("ecu.spark", s));
+    CHECK(s.confidence == "class");
+    CHECK(b.sources().size() == 2);
+    CHECK(b.save().find("\"page\": 12") != std::string::npos);
+    CHECK(b.sourceNotes().empty());
+
+    // a build loaded over another replaces the whole object; a file without one leaves none
+    REQUIRE(b.load(bare, BuildPart::Whole, warnings, error));
+    CHECK(b.sources().empty());
+    CHECK(b.sourcesText().empty());
+}
+
+TEST_CASE("a person's edit of a field removes its source in the same undo step; a tool's write replaces it; the bake's "
+          "write outside the journal touches none",
+          "[build][sources][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    REQUIRE(b.setSource("engine.idle", src("the maker's sheet", "published")));
+    const std::uint64_t sourced = b.undoStep();
+    CHECK(sourced != 0);   // a tool's write of an entry alone is a step
+
+    // an edit: the entry goes with it; undo puts both back; redo takes both again
+    b.set("engine.idle", 90);
+    Build::FieldSource s;
+    CHECK_FALSE(b.source("engine.idle", s));
+    REQUIRE(b.undo());
+    CHECK(b.get("engine.idle") == 80);
+    REQUIRE(b.source("engine.idle", s));
+    CHECK(s.source == "the maker's sheet");
+    REQUIRE(b.redo());
+    CHECK(b.get("engine.idle") == 90);
+    CHECK_FALSE(b.source("engine.idle", s));
+    REQUIRE(b.undo());
+
+    // a knob dragged: one step, one removal
+    b.beginGesture();
+    for (int i = 1; i < 10; ++i)
+        b.set("engine.idle", 80 + i);
+    b.endGesture();
+    CHECK_FALSE(b.source("engine.idle", s));
+    REQUIRE(b.undo());
+    CHECK(b.get("engine.idle") == 80);
+    REQUIRE(b.source("engine.idle", s));
+    CHECK(b.undoStep() == sourced);
+
+    // the value already so: nothing changes, the entry stays
+    b.set("engine.idle", 80);
+    CHECK(b.source("engine.idle", s));
+    CHECK(b.undoStep() == sourced);
+
+    // a tool's write (set_fields' gesture: the values, then its entries): one step, its entry in place; undo puts the
+    // old value and the old entry back
+    b.beginGesture();
+    b.set("engine.idle", 95);
+    REQUIRE(b.setSource("engine.idle", src("fit_to_targets, 117 hp", "fitted")));
+    b.endGesture();
+    REQUIRE(b.source("engine.idle", s));
+    CHECK(s.confidence == "fitted");
+    REQUIRE(b.undo());
+    CHECK(b.get("engine.idle") == 80);
+    REQUIRE(b.source("engine.idle", s));
+    CHECK(s.confidence == "published");
+    CHECK(b.undoStep() == sourced);
+
+    // removeSource is a step of its own, undone
+    REQUIRE(b.removeSource("engine.idle"));
+    CHECK_FALSE(b.source("engine.idle", s));
+    REQUIRE(b.undo());
+    CHECK(b.source("engine.idle", s));
+    CHECK_FALSE(b.removeSource("engine.redline"));   // none there
+
+    // the bake's write (outside the journal): no entry touched
+    REQUIRE(b.setValuesOutside(b.fieldOf("engine.idle"), {85}));
+    CHECK(b.source("engine.idle", s));
+    CHECK(b.undoStep() == sourced);
+
+    // a confidence outside the list, or no path: refused, nothing written
+    CHECK_FALSE(b.setSource("engine.redline", src("a friend", "hearsay")));
+    CHECK_FALSE(b.setSource("", src("x", "estimate")));
+    CHECK_FALSE(b.source("engine.redline", s));
+}
+
+TEST_CASE("a part's file carries its sections' sources; loading one replaces those and keeps the rest", "[build][sources]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    REQUIRE(b.setSources({{"engine.idle", src("sheet", "published")},
+                          {"ecu.spark", src("class map", "class")},
+                          {"sound.harmonics", src("ear", "estimate")}}));
+    const std::string engine = b.save(BuildPart::Engine);
+    CHECK(engine.find("\"engine.idle\"") != std::string::npos);
+    CHECK(engine.find("\"ecu.spark\"") == std::string::npos);
+    CHECK(engine.find("\"sound.harmonics\"") == std::string::npos);
+    const std::string tune = b.save(BuildPart::Tune);
+    CHECK(tune.find("\"ecu.spark\"") != std::string::npos);
+    CHECK(tune.find("\"engine.idle\"") == std::string::npos);
+
+    // another build's tune over this one: its ecu entries replace these, the engine's and the sound's stay
+    Build other(sim->fields());
+    REQUIRE(other.setSource("ecu.spark", src("the tuner's map", "fitted")));
+    std::vector<std::string> warnings;
+    std::string error;
+    REQUIRE(b.load(other.save(BuildPart::Tune), BuildPart::Tune, warnings, error));
+    Build::FieldSource s;
+    REQUIRE(b.source("ecu.spark", s));
+    CHECK(s.confidence == "fitted");
+    CHECK(b.source("engine.idle", s));
+    CHECK(b.source("sound.harmonics", s));
+    // a tune without sources takes the ecu's away and only those
+    REQUIRE(b.load(Build(sim->fields()).save(BuildPart::Tune), BuildPart::Tune, warnings, error));
+    CHECK_FALSE(b.source("ecu.spark", s));
+    CHECK(b.source("engine.idle", s));
+    REQUIRE(b.undo());   // the load is one step, its sources with it
+    CHECK(b.source("ecu.spark", s));
+}
+
+TEST_CASE("a source for no field, or of a confidence outside the list, is kept as written, said once by sourceNotes and "
+          "not by the load's warnings",
+          "[build][sources]")
+{
+    const auto sim = standinSim();
+    const std::string file = R"({"format": "tee-build", "version": 1, "name": "x", "notes": "",
+        "sources": {"engine.noSuchField": {"source": "a later program's", "confidence": "published"},
+                    "engine.idle": {"source": "a friend", "confidence": "hearsay"},
+                    "engine.redline": "just text"},
+        "spec": {}})";
+    Build b(sim->fields());
+    std::vector<std::string> warnings;
+    std::string error;
+    REQUIRE(b.load(file, BuildPart::Whole, warnings, error));
+    CHECK(warnings.empty());   // a note, not a value: no warning on any load
+    const std::string notes = b.sourceNotes();
+    INFO(notes);
+    CHECK(notes.find("2 sources") == 0);
+    CHECK(notes.find("engine.idle \"hearsay\"") != std::string::npos);
+    CHECK(notes.find("engine.redline (not an object)") != std::string::npos);
+    CHECK(notes.find("noSuchField") == std::string::npos);   // a path no field has is no fault
+    CHECK(b.get("engine.idle") == 80);   // never applied
+    const std::string saved = b.save();
+    CHECK(saved.find("\"engine.noSuchField\"") != std::string::npos);
+    CHECK(saved.find("\"hearsay\"") != std::string::npos);
+    CHECK(saved.find("\"just text\"") != std::string::npos);
+
+    // "sources" not an object: a damaged file, said once on its load, none read
+    Build c(sim->fields());
+    REQUIRE(c.load(R"({"format": "tee-build", "version": 1, "sources": [1, 2], "spec": {}})", BuildPart::Whole,
+                   warnings, error));
+    REQUIRE(warnings.size() == 1);
+    CHECK(warnings[0].find("\"sources\" is not an object") != std::string::npos);
+    CHECK(c.sources().empty());
+}
+
+TEST_CASE("sources move no hash: two builds that differ only in their sources hash alike", "[build][sources]")
+{
+    const auto sim = standinSim();
+    Build a(sim->fields()), b(sim->fields());
+    a.set("engine.redline", 700);
+    b.set("engine.redline", 700);
+    REQUIRE(b.setSources({{"engine.redline", src("sheet", "published")}, {"ecu.spark", src("class", "class")}}));
+    CHECK(a.hash() == b.hash());
+    CHECK(Build::diff(a, b).empty());
+    CHECK_FALSE(b.sourcesText().empty());
+    // and read back from its file, the same
+    Build c(sim->fields());
+    std::vector<std::string> warnings;
+    std::string error;
+    REQUIRE(c.load(b.save(), BuildPart::Whole, warnings, error));
+    CHECK(c.hash() == a.hash());
+}

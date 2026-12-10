@@ -31,6 +31,12 @@ namespace tee
 
     namespace
     {
+        // A field's source's key: its path without "spec." ("spec.engine.bore" -> "engine.bore"), as set_fields names it
+        std::string sourcePathOf(const FieldInfo& f)
+        {
+            return f.path.rfind("spec.", 0) == 0 ? f.path.substr(5) : f.path;
+        }
+
         // "engine.torqueShape" -> {"engine", "torqueShape"}; "boost.turbo[1].size" -> {"boost", "turbo[1]", "size"}
         std::vector<std::string> split(std::string_view path)
         {
@@ -413,17 +419,35 @@ namespace tee
         std::vector<double>& now = values_[static_cast<std::size_t>(field)];
         if (now == after)
             return;
-        Change c{field, now, after};
+        Change c{field, now, after, {}, std::nullopt, std::nullopt};
         now = std::move(after);
         send(field);
         redo_.clear();
         redoIds_.clear();
+        // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
+        // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
+        const std::string path = sourcePathOf(f);
+        if (const auto at = sources_.find(path); at != sources_.end())
+        {
+            c.sourcePath = path;
+            c.sourceBefore = at->second;
+            sources_.erase(at);
+        }
         if (gestureDepth_ > 0)
         {
             for (Change& had : gesture_)
                 if (had.field == field)
                 {
                     had.after = c.after;
+                    if (!c.sourcePath.empty())
+                    {
+                        if (had.sourcePath.empty())
+                        {
+                            had.sourcePath = c.sourcePath;
+                            had.sourceBefore = c.sourceBefore;
+                        }
+                        had.sourceAfter = std::nullopt;
+                    }
                     return;
                 }
             gesture_.push_back(std::move(c));
@@ -462,8 +486,13 @@ namespace tee
         undoIds_.pop_back();
         for (auto it = step.rbegin(); it != step.rend(); ++it)
         {
-            values_[static_cast<std::size_t>(it->field)] = it->before;
-            send(it->field);
+            if (it->field >= 0)
+            {
+                values_[static_cast<std::size_t>(it->field)] = it->before;
+                send(it->field);
+            }
+            if (!it->sourcePath.empty())
+                putSource(it->sourcePath, it->sourceBefore);
         }
         redo_.push_back(std::move(step));
         return true;
@@ -479,11 +508,166 @@ namespace tee
         redoIds_.pop_back();
         for (const Change& c : step)
         {
-            values_[static_cast<std::size_t>(c.field)] = c.after;
-            send(c.field);
+            if (c.field >= 0)
+            {
+                values_[static_cast<std::size_t>(c.field)] = c.after;
+                send(c.field);
+            }
+            if (!c.sourcePath.empty())
+                putSource(c.sourcePath, c.sourceAfter);
         }
         undo_.push_back(std::move(step));
         return true;
+    }
+
+    // ---- each field's source ----------------------------------------------------------------------------------------
+
+    const std::vector<std::string>& Build::confidences()
+    {
+        static const std::vector<std::string> list = {"published", "derived", "recalled", "class", "fitted", "estimate"};
+        return list;
+    }
+
+    namespace
+    {
+        bool readSource(const std::string& text, Build::FieldSource& out)
+        {
+            const ordered_json e = ordered_json::parse(text, nullptr, false);
+            if (e.is_discarded() || !e.is_object())
+                return false;
+            out = {};
+            if (const auto it = e.find("source"); it != e.end() && it->is_string())
+                out.source = it->get<std::string>();
+            if (const auto it = e.find("confidence"); it != e.end() && it->is_string())
+                out.confidence = it->get<std::string>();
+            return true;
+        }
+
+        bool knownConfidence(const std::string& c)
+        {
+            const auto& list = Build::confidences();
+            return std::find(list.begin(), list.end(), c) != list.end();
+        }
+    } // namespace
+
+    bool Build::source(std::string_view path, FieldSource& out) const
+    {
+        const auto at = sources_.find(std::string(path));
+        return at != sources_.end() && readSource(at->second, out);
+    }
+
+    std::vector<std::pair<std::string, Build::FieldSource>> Build::sources() const
+    {
+        std::vector<std::pair<std::string, FieldSource>> out;
+        for (const auto& [path, text] : sources_)
+            if (FieldSource s; readSource(text, s))
+                out.emplace_back(path, std::move(s));
+        return out;
+    }
+
+    void Build::putSource(const std::string& path, const std::optional<std::string>& entry)
+    {
+        if (entry)
+            sources_[path] = *entry;
+        else
+            sources_.erase(path);
+    }
+
+    void Build::changeSource(const std::string& path, std::optional<std::string> after)
+    {
+        const auto at = sources_.find(path);
+        std::optional<std::string> before;
+        if (at != sources_.end())
+            before = at->second;
+        if (before == after)
+            return;
+        putSource(path, after);
+        redo_.clear();
+        redoIds_.clear();
+        if (gestureDepth_ > 0)
+        {
+            // joins this gesture's change of the same source (a field's set removed it: the tool's entry replaces that)
+            for (Change& had : gesture_)
+                if (had.sourcePath == path)
+                {
+                    had.sourceAfter = std::move(after);
+                    return;
+                }
+            gesture_.push_back(Change{-1, {}, {}, path, std::move(before), std::move(after)});
+        }
+        else
+        {
+            undo_.push_back({Change{-1, {}, {}, path, std::move(before), std::move(after)}});
+            undoIds_.push_back(nextStep_++);
+        }
+    }
+
+    bool Build::setSource(std::string_view path, const FieldSource& s)
+    {
+        return setSources({{std::string(path), s}});
+    }
+
+    bool Build::setSources(const std::vector<std::pair<std::string, FieldSource>>& many)
+    {
+        for (const auto& [path, s] : many)
+            if (path.empty() || !knownConfidence(s.confidence))
+                return false;
+        beginGesture();
+        for (const auto& [path, s] : many)
+        {
+            ordered_json e = ordered_json::object();
+            e["source"] = s.source;
+            e["confidence"] = s.confidence;
+            changeSource(path, e.dump());
+        }
+        endGesture();
+        return true;
+    }
+
+    bool Build::removeSource(std::string_view path)
+    {
+        if (sources_.find(std::string(path)) == sources_.end())
+            return false;
+        changeSource(std::string(path), std::nullopt);
+        return true;
+    }
+
+    std::string Build::sourceNotes() const
+    {
+        std::vector<std::string> odd;
+        for (const auto& [path, text] : sources_)
+        {
+            const ordered_json e = ordered_json::parse(text, nullptr, false);
+            if (e.is_discarded() || !e.is_object())
+                odd.push_back(path + " (not an object)");
+            else if (!e.contains("source") || !e["source"].is_string())
+                odd.push_back(path + " (no \"source\")");
+            else if (!e.contains("confidence") || !e["confidence"].is_string()
+                     || !knownConfidence(e["confidence"].get<std::string>()))
+                odd.push_back(path + " " + (e.contains("confidence") ? e["confidence"].dump() : std::string("(no \"confidence\")")));
+        }
+        if (odd.empty())
+            return {};
+        std::string list, known;
+        for (const std::string& o : odd)
+            list += (list.empty() ? "" : ", ") + o;
+        for (const std::string& c : confidences())
+            known += (known.empty() ? "" : ", ") + c;
+        return std::to_string(odd.size()) + (odd.size() == 1 ? " source does" : " sources do")
+               + " not state a source and a confidence of the list (" + known + "), kept as written: " + list;
+    }
+
+    std::string Build::sourcesText() const
+    {
+        if (sources_.empty())
+            return {};
+        ordered_json o = ordered_json::object();
+        for (const auto& [path, text] : sources_)
+        {
+            const ordered_json e = ordered_json::parse(text, nullptr, false);
+            o[path] = e.is_discarded() ? ordered_json(text) : e;
+        }
+        return o.dump();
     }
 
     // ---- the simulator ----------------------------------------------------------------------------------------------
@@ -589,6 +773,20 @@ namespace tee
             root["part"] = partName(part);
         root["name"] = name;
         root["notes"] = notes;
+        // each field's source: this part's sections' entries (a path's first word its section), path order; none, no key
+        {
+            ordered_json src = ordered_json::object();
+            for (const auto& [path, text] : sources_)
+            {
+                if (!inPart(split(path).front(), part))
+                    continue;
+                const ordered_json e = ordered_json::parse(text, nullptr, false);
+                if (!e.is_discarded())
+                    src[path] = e;
+            }
+            if (!src.empty())
+                root["sources"] = src;
+        }
         ordered_json spec = ordered_json::object();
         for (const Section& s : fields_->sections())
             if (inPart(s.name, part))
@@ -716,6 +914,17 @@ namespace tee
         const ordered_json empty = ordered_json::object();
         if (spec == nullptr)
             spec = &empty;
+        // each field's source: kept whole as written, never applied to a value; this part's sections' entries
+        std::map<std::string, std::string> fileSources;
+        if (const auto it = root.find("sources"); it != root.end())
+        {
+            if (!it->is_object())
+                warnings.push_back("its \"sources\" is not an object: not read");
+            else
+                for (const auto& [path, entry] : it->items())
+                    if (!path.empty() && inPart(split(path).front(), part))
+                        fileSources[path] = entry.dump();
+        }
 
         beginGesture();
         if (part == BuildPart::Whole)
@@ -823,6 +1032,19 @@ namespace tee
                 }
             }
             change(static_cast<int>(i), std::move(v));
+        }
+        // the sources as the file states them (after the values, whose changes removed their fields' entries: these
+        // replace them in the same step): a whole build replaces the object, a part's file its sections' entries
+        {
+            std::vector<std::string> paths;
+            for (const auto& [path, text] : sources_)
+                if (inPart(split(path).front(), part))
+                    paths.push_back(path);
+            for (const std::string& path : paths)
+                if (fileSources.find(path) == fileSources.end())
+                    changeSource(path, std::nullopt);
+            for (auto& [path, text] : fileSources)
+                changeSource(path, std::move(text));
         }
         endGesture();
         if (!outOfRange.empty())

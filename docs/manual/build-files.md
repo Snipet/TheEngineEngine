@@ -91,6 +91,7 @@ because that field is given in rpm. Every field it leaves out takes its default.
 | `"version"` | no (write `1`) | A number above 1 is read as far as it goes, with a warning |
 | `"name"` | no | The name shown in the top bar. Without one, the file's name is used |
 | `"notes"` | no | Free text: what the build is and where its figures come from |
+| `"sources"` | no | Where each field's value came from, and how far it is trusted (below) |
 | `"part"` | no | Only in a part's file: `"engine"`, `"car"` or `"tune"` (below). A whole build has none |
 | `"spec"` | no | The values, by section. Without it, every field takes its default |
 
@@ -146,6 +147,33 @@ same words:
 on), or its unit where the field has one (`rpm`, `deg`). The application's display units (millimetres or inches,
 rpm, Celsius or Fahrenheit) never appear in the file. The air temperature is in kelvin (15 C is `288.15`), and its
 pressure is absolute (sea level is `101325`).
+
+### Each field's source
+
+`"sources"` says where a field's value came from and how far you trust it. It is keyed by the field's path without
+`spec.`:
+
+```json
+"sources": {
+  "engine.bore":   {"source": "Honda's spec sheet", "confidence": "published"},
+  "car.tyreRadius": {"source": "175/65R15 x 0.97", "confidence": "derived"}
+}
+```
+
+- **The confidence** is one of, from most trusted to least:
+  - `published`: a maker's figure, cited;
+  - `derived`: worked from published figures by a stated rule;
+  - `recalled`: from memory, uncited;
+  - `class`: the class's or the starting build's value, a judgement;
+  - `fitted`: moved by a search to meet a target;
+  - `estimate`: a guess.
+- **It is a note.** It never sets a value, and it does not change the build's hash or its baked tables' keys.
+- **Editing a field clears its source**, since you have decided that value yourself. Undo brings it back with the
+  value. A tool that sets a field (the assistant's `set_fields`) writes its own source in the same undo step.
+- **A source the app cannot place is kept as written:** a path that is no field, or a confidence outside the list. The
+  app says so once when it opens the file, not as a warning on every load.
+- **A part's file** (engine, car or tune) carries the sources of its own sections only.
+- **An older version of the app** ignores `"sources"`. Saving the build in it drops them.
 
 ## What loading does
 
