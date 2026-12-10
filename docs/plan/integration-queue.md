@@ -3080,7 +3080,7 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
-**10 Dec 21:02 UTC, lead: C's host window has its GO (one added check first); every other open item that can run was started, at the owner's word ("If there are any other TODOs that can also be run now, run them").**
+**10 Dec 20:46 UTC (by `date -u`; the lead's messages of this entry are stamped 20:55 and 20:58, guessed and about ten minutes fast: they were sent between 20:44 and 20:46), lead: C's host window has its GO (one added check first); every other open item that can run was started, at the owner's word ("If there are any other TODOs that can also be run now, run them").**
 
 - **C's patch** (`c-bake-undo.patch`, db5920a6…: `Build::setValuesOutside` for the bake's two writes; each bake phase
   says its points before it measures them; B's Undo case amended) read, run and broken in the lead's tree on
