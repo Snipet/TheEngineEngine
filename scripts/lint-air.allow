@@ -1,0 +1,82 @@
+# scripts/lint-air.allow: where the literal 101325 may stand under sim/ outside sim/ref/ (scripts/lint-air.py, rule 12 of
+# scripts/lint.sh; item 15, 10 Dec). A file, a tab, the line's text trimmed; a line may repeat (each occurrence counted).
+# A new line is a failure: take the outside (outside(), spec.env.pressure in Engine) or add it here under its reason.
+
+# Each part's guard: outside() reads the reference's 101325 only while pAmb is 0, never handed (a rig that builds the part alone)
+sim/combustion/heavy.fm	// builds this part alone), reads as the reference's 101325
+sim/combustion/heavy.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+sim/core/cylinder.fm	// builds this part alone), reads as the reference's 101325
+sim/core/cylinder.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+sim/core/twostroke/twostroke.fm	const float rhoAir = (pAirSeen > 0.0f ? pAirSeen : 101325.0f) / (287.0f * tAir);
+sim/core/wallheat.fm	// builds this part alone), reads as the reference's 101325
+sim/core/wallheat.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+sim/ecu/ecu.fm	// builds this part alone), reads as the reference's 101325
+sim/ecu/ecu.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+sim/exhaust/duct.fm	// builds this part alone), reads as the reference's 101325
+sim/exhaust/duct.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+sim/exhaust/exhaust.fm	// builds this part alone), reads as the reference's 101325
+sim/exhaust/exhaust.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+sim/exhaust/slots.fm	// builds this part alone), reads as the reference's 101325
+sim/exhaust/slots.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+sim/intake/intake.fm	// builds this part alone), reads as the reference's 101325
+sim/intake/intake.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+sim/vehicle/truckair.fm	// builds this part alone), reads as the reference's 101325
+sim/vehicle/truckair.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+
+# Words: comments, the Spec's default and its help text
+sim/boost/machine.fm	float telFlow[BOOST_TURBOS];    // its corrected flow, kg/s at 101325 Pa and 293.15 K
+sim/boost/machine.fm	// The map's lines for a view, at the standard inlet (101325 Pa, 293.15 K): speed lines from tip Mach 0.4 to
+sim/engine.fm	// The outside air's pressure to every part that reads it (item 15: spec.env.pressure, the reference's 101325 at its
+sim/exhaust/duct.fm	//   d.steep = 0.87 / 101325               (once) the pipe steepens its outgoing waves
+sim/exhaust/exhaust.fm	// (the backflow's mass as the cylinder reckons it: at the port's pressure now, 101325 + 2 a + z q, and the
+sim/spec/env.fm	// asked by card I, added by the integrator: the air's pressure (the reference's 101325 Pa), the road's surface under
+sim/spec/env.fm	float pressure [[fminus::range(50000, 110000)]] [[fminus::default(101325)]] [[ui::label("Air pressure")]]
+sim/spec/scope.fm	// inlet: 101325 Pa, 293.15 K): 8 speed lines (corrected flow kg/s against pressure ratio, 16 points each from the
+sim/spec/telemetry.fm	float tsCrankcase [[ui::label("Crankcase")]] [[ui::quantity("pressure")]] [[ui::help("Two-stroke: cylinder 1's, absolute; the air's pressure (101325 Pa) on a four-stroke")]];
+sim/spec/telemetry.fm	[[ui::help("Through the compressor, at 101325 Pa and 293.15 K")]] [4];
+
+# A reference (G's (b), d-air-pressure-design.md section 1): the steepening's coefficient 0.87 / 101325 stays, the pair cancels
+sim/exhaust/exhaust.fm	prim[i].steep = 0.87f / 101325.0f;
+sim/exhaust/exhaust.fm	sec[k].steep = 0.87f / 101325.0f;
+sim/exhaust/exhaust.fm	pipe[k].steep = 0.87f / 101325.0f;
+sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
+sim/exhaust/slots.fm	q->steep = 0.87f / 101325.0f;
+sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
+sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
+sim/exhaust/slots.fm	mp->steep = 0.87f / 101325.0f;
+
+# Stage 2 (G's (a)): the pipes' impedance, density and viscosity, the steepening's absolute pressure, the valve's gk, the muffler's rho rescale: to take the outside with every Duct
+sim/exhaust/duct.fm	const float nu = mu / (101325.0f / (287.0f * t));
+sim/exhaust/duct.fm	z = 1.4f * 101325.0f / (c * a);            // rho c = gamma p / c
+sim/exhaust/duct.fm	rho = 1.35f * 101325.0f / (c * c);
+sim/exhaust/duct.fm	const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(101325.0f + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
+sim/exhaust/duct.fm	const float gk = 0.59f * z / (1.4f * 101325.0f);             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
+sim/exhaust/slots.fm	kap = lossKap(kO, mp->rho * pB / 101325.0f, f * aPipe) * (2.0f / (t * t));
+
+# Boost model 0's absolute boost (N2's null): stays
+sim/boost/boost.fm	return model == 1 ? mach.pressure() : 101325.0f + 100000.0f * boost;
+
+# The compressor's standard inlet (corrected flow and the map's view, 101325 Pa and 293.15 K by definition), and the machine's setup before applyMachine hands it the outside
+sim/boost/machine.fm	pOut = 101325.0f;
+sim/boost/machine.fm	telFlow[t] = comp[t].mdot * sqrtf(comp[t].t1 / 293.15f) / (comp[t].p1 / 101325.0f);
+sim/boost/machine.fm	c.speed(w, 101325.0f, 293.15f);
+
+# References and calibrations: the reference combustion's load axis (pPlenum over 1 atm), the knock table's index, Wolfer's delay in atmospheres, the ECU model 1's load reference, the flame speed's p0 (Metghalchi and Keck)
+sim/combustion/combustion.fm	float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
+sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
+sim/combustion/combustion.fm	const float adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
+sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
+sim/combustion/combustion.fm	const float pc = cy->p * expf(1.35f * lr) / 101325.0f;
+sim/combustion/combustion.fm	const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
+sim/combustion/combustion.fm	const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f);
+sim/combustion/combustion.fm	const float burnBase = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 2.5f * dx) * burnK * bySpeed
+sim/combustion/combustion.fm	adv -= fmaxf(ecu->spec->maps.knockLimit.at(rpm * 0.10471976f, pPlenum / 101325.0f), 0.0f);
+sim/combustion/combustion.fm	adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
+sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
+sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
+sim/combustion/knock.fm	return octaneK * knockRead(kKnockPow, 512, p * (2.0f / 101325.0f)) * knockRead(kKnockArr, 256, (t - 250.0f) * 0.2f);
+sim/ecu/ecu1.fm	const float loadRef = in->manifold / 101325.0f;          // the reference's formulas go by 1 atm
+sim/exhaust/slots.fm	const float sl = sl0 * expf(al * logf(tu / 298.0f)) * expf(be * logf(p / 101325.0f)) * fmaxf(1.0f - 2.1f * xb, 0.0f);
+
+# A calibration (D2 to confirm): a mechanical pump's full fuel, set at 101325 plus its boost
+sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
