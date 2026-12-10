@@ -48,13 +48,28 @@ The two orders point opposite ways (X-085 1.4 % dearer one way, 1.7 % cheaper th
 +-2 % over the four pairs; a single pair's noise +-5 to 8 %.** One `logf` a charge is some 20 ns a cycle a cylinder:
 below anything a render can resolve.
 
-## 3. Item 17 (the exhaust valve's flow solved to convergence)
+## 3. Item 17 (`g-item17-x060.patch`, three commits on the ten, sha256 1d86aeaf...)
 
-Waiting for G's patch file (item 17 + faceP form K + a bracket mend, on the ten): not on the branch at 22:51 UTC.
-Ready to run when it is: `docs/measurements/tools/patch-cost.sh 3605efe7 "<d-item15-stage1.patch>" <G's patch>
-"out/q/v8-exm1.json,content/builds/archetypes/straight-six-twin-turbo-30.json"` (two scratch worktrees, the ten
-applied to both, G's to one; 5 runs a side of 6 s, both orders: some 6 minutes). `v8-exm1.json` is
-`content/builds/v8.json` with `exhaust.model` 1; the twin-turbo six has the builder already.
+23:05 to 23:13 UTC, quiet host. Both sides carry item 15's ten commits (on 3605efe7); B carries G's three on top
+(`spec.exhaust.valveSolve`, default 1, acting under `exhaust.model` 1: the valve's flow solved to convergence, its Psi
+below the critical ratio, the face pressure's form K). `docs/measurements/tools/patch-cost.sh`, two runs: 5 runs a side
+then 7, each in both orders. The V8 is `content/builds/v8.json` with `exhaust.model` 1 written in; the twin-turbo six
+has the builder already. R this session 2182 to 2229 ns (the V8 with the builder reads 1.2 to 1.3 R).
+
+| build | scenario | 5 runs: B / A, swapped A / B, both orders | 7 runs: the same |
+|---|---|---:|---:|
+| V8, exhaust.model 1 | drive-car | 0.971, 0.935: +1.9 % | 0.988, 1.034: -2.3 % |
+| | free-revs | 1.058, 0.968: **+4.5 %** | 1.043, 0.958: **+4.3 %** |
+| straight-six-twin-turbo-30 | drive-car | 1.005, 0.995: +0.5 % | (both scenarios) 1.035, 0.998: +1.8 % |
+| | free-revs | 0.989, 0.985: +0.2 % | |
+| all four | | 1.005, 0.973: **+1.6 %** | 1.026, 0.997: **+1.4 %** |
+
+**Item 17 costs about +1.5 % over these builds with the model on (+1.4 and +1.6 % in two runs), +4.3 to +4.5 % on the
+V8's free-revs (the blips and the limiter: the deep rarefactions the converged solve is for), each pair's noise +-3 to
+5 %.** In R: about +0.02 R on the V8 with the builder, +0.03 R on the six. G's figure, "+2 to +3 % with the model on,
+pair noise +-5 %", agrees within the noise. Not identical to the bit (a different solve, by design): the two renders
+part at the first sound (together 0.25 s), as any change of the arithmetic does in this engine; its sound is G's to
+judge.
 
 ## 4. GARAGE's cards: where a card's time goes on one thread, and how to make it cheaper
 
@@ -106,6 +121,7 @@ two-stage cam (naturally aspirated): 10.57 s for 56 s of engine time, 3.5 s a po
 
 ## Not done
 
-- Item 17's figure (waiting for G's patch).
+- Item 17 at 7 runs printed the six's two scenarios together (a filter of mine dropped their lines; the total is
+  right).
 - 7 runs both orders for X-085 (5 runs were enough to show nothing: the four pairs straddle 1 both ways).
 - The predictor's 48 kHz and 10-point cards beyond the two builds above; DYNO's own predicted curve untouched.
