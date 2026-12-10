@@ -1,0 +1,2276 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a3795f35..59b81923 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -90,6 +90,8 @@ add_subdirectory(shell)
+ # assistant/ (docs/plan/w3-a-assistant.md): Claude in the app, its inbox, tools and Claude Desktop's link, and their
+ # tests; before app/, which links it.
+ add_subdirectory(assistant)
++# specsheet/ (docs/plan/spec-to-build.md, part 1): apply_spec's rules, a static library with no I/O, and its tests.
++add_subdirectory(specsheet)
+ add_subdirectory(app)
+ tee_check_targets()       # every target of ours has tee_target_defaults() (cmake/TeeChecks.cmake)
+ 
+diff --git a/specsheet/CMakeLists.txt b/specsheet/CMakeLists.txt
+new file mode 100644
+index 00000000..29315c6c
+--- /dev/null
++++ b/specsheet/CMakeLists.txt
+@@ -0,0 +1,16 @@
++# specsheet/: apply_spec's rules (docs/plan/spec-to-build.md, part 1; P's). One static library, no I/O:
++#
++#   tee_specsheet   a published spec sheet (JSON, keys with their units in their names) mapped onto a copy of the
++#                   nearest starting build, with the answer (placed, unplaced, estimated, the start). tee_host's
++#                   tee/Build.h and tee/Fields.h and nlohmann/json only; card A wires the tool over it.
++#
++# Its tests (tests/specsheet/) are added here, so the root names this directory once.
++add_library(tee_specsheet STATIC src/SpecSheet.cpp)
++add_library(Tee::specsheet ALIAS tee_specsheet)
++tee_target_defaults(tee_specsheet)
++target_include_directories(tee_specsheet PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
++target_link_libraries(tee_specsheet PUBLIC Tee::host nlohmann_json::nlohmann_json)
++
++if(TEE_BUILD_TESTS AND EXISTS "${PROJECT_SOURCE_DIR}/tests/specsheet/CMakeLists.txt")
++  add_subdirectory("${PROJECT_SOURCE_DIR}/tests/specsheet" "${CMAKE_CURRENT_BINARY_DIR}/tests")
++endif()
+diff --git a/specsheet/include/tee/specsheet/SpecSheet.h b/specsheet/include/tee/specsheet/SpecSheet.h
+new file mode 100644
+index 00000000..8891bc20
+--- /dev/null
++++ b/specsheet/include/tee/specsheet/SpecSheet.h
+@@ -0,0 +1,90 @@
++// specsheet/include/tee/specsheet/SpecSheet.h: a published spec sheet mapped onto a build (apply_spec's rules, P's;
++// docs/plan/spec-to-build.md, part 1, its specification and its acceptance).
++//
++//   std::vector<tee::specsheet::Candidate> starts = ...;        // the shipped archetypes, loaded by the caller
++//   tee::Build out(fields);
++//   tee::specsheet::Answer a = tee::specsheet::apply(sheet, starts, out);
++//   // a.placed, a.unplaced, a.estimated, a.start: nothing is applied that is not listed
++//
++// The sheet: one JSON object whose keys carry their unit in their name (bore_mm, mass_lb, redline_rpm, boost_bar ...)
++// or are names (layout, fuel, drive, gearbox.type, a tyre size). A key with neither is never guessed: it is answered
++// as unplaced. The rules are the archetypes' generator's (content/builds/archetypes/generate.py, build()): the same
++// conversions and roundings, so that given an archetype's own sheet the library answers the fields the generator
++// wrote for it.
++//
++// No I/O: the caller loads the candidate starting builds (tee::Build, of the same Fields as `out`) and the sheet; the
++// answer is a value. The starting build's baked tables are set aside (their Auto switches on, their keys 0), its
++// notes replaced; `out` is one undo step (a gesture) and is not saved.
++#pragma once
++
++#include "tee/Build.h"
++
++#include <nlohmann/json.hpp>
++
++#include <string>
++#include <string_view>
++#include <vector>
++
++namespace tee::specsheet
++{
++    // A field the sheet set: the key it came from, the field's path (without "spec."), the stored value(s) and how.
++    struct Placed
++    {
++        std::string key, path;
++        std::vector<double> value;
++        std::string how;
++    };
++
++    // A key no field took, and why ("no field takes it", "a result, not a field: a target for fit_to_targets" ...).
++    struct Unplaced
++    {
++        std::string key, why;
++    };
++
++    // A field a build needs that the sheet did not state, and where its value came from.
++    struct Estimated
++    {
++        std::string path, why;
++    };
++
++    // A value the field's range would not take: asked, applied (clamped). Reported, never passed on silently.
++    struct Clamped
++    {
++        std::string key, path;
++        double asked = 0.0, applied = 0.0;
++    };
++
++    struct Candidate
++    {
++        std::string name;           // e.g. "two-stage-cam-20"
++        const tee::Build* build = nullptr;
++    };
++
++    struct Answer
++    {
++        int start = -1;             // the index of the starting build among the candidates (-1: none fitted)
++        std::string startName, startWhy;
++        std::vector<Placed> placed;
++        std::vector<Unplaced> unplaced;
++        std::vector<Estimated> estimated;
++        std::vector<Clamped> clamped;
++        std::string massTaken;      // which mass the car's field took ("with driver and fuel", "kerb + 75 kg")
++    };
++
++    // Applies `sheet` onto a copy of the nearest candidate (or of candidates[force] when force >= 0), into `out`.
++    Answer apply(const nlohmann::json& sheet, const std::vector<Candidate>& candidates, tee::Build& out, int force = -1);
++
++    // The starting build's choice alone: the same fuel, then aspiration, cylinders, a two-stage cam (when the sheet
++    // states one), the same
++    // layout's name, the displacement nearest (by its logarithm). -1 when there are no candidates.
++    int chooseStart(const nlohmann::json& sheet, const std::vector<Candidate>& candidates, std::string* why = nullptr);
++
++    // "175/65R15" (also "175/65 R 15", "225/40ZR18") to the loaded rolling radius in metres: (rim x 0.0254 / 2 +
++    // width / 1000 x aspect / 100) x 0.97. False when the text is no such size.
++    bool tyreRadius(std::string_view size, double& metres);
++
++    // The layout's name from a sheet's word ("I4", "V8", "flat six", "Inline 4"): empty when unknown.
++    std::string layoutName(std::string_view word);
++    // The cylinders of a layout's name (the reference's layouts); 0 when unknown.
++    int layoutCylinders(std::string_view layout);
++} // namespace tee::specsheet
+diff --git a/specsheet/src/SpecSheet.cpp b/specsheet/src/SpecSheet.cpp
+new file mode 100644
+index 00000000..58ea4b85
+--- /dev/null
++++ b/specsheet/src/SpecSheet.cpp
+@@ -0,0 +1,527 @@
++// specsheet/src/SpecSheet.cpp: apply_spec's rules (SpecSheet.h). Each rule cites the generator's line it follows
++// (content/builds/archetypes/generate.py, build()): the same conversions and the same roundings.
++#include "tee/specsheet/SpecSheet.h"
++
++#include <algorithm>
++#include <cctype>
++#include <cmath>
++#include <cstdio>
++#include <map>
++#include <regex>
++#include <set>
++
++namespace tee::specsheet
++{
++    namespace
++    {
++        constexpr double kPi = 3.14159265358979323846;
++        constexpr double kRpm = 2.0 * kPi / 60.0;     // rpm to rad/s
++        constexpr double kInch = 0.0254;
++        constexpr double kPound = 0.45359237;
++        constexpr double kBar = 100000.0;
++        constexpr double kKerbAdded = 75.0;           // a kerb mass to the field's (driver and fuel), the lead's 21:48
++
++        double roundTo(double v, int places)
++        {
++            const double k = std::pow(10.0, places);
++            return std::round(v * k) / k;
++        }
++
++        std::string lower(std::string_view s)
++        {
++            std::string o(s);
++            std::transform(o.begin(), o.end(), o.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
++            return o;
++        }
++
++
++        // A sheet's word for a layout, to the program's name (the reference's layouts).
++        const std::map<std::string, std::string>& layoutWords()
++        {
++            static const std::map<std::string, std::string> m = {
++                {"single", "Single"}, {"1", "Single"}, {"twin", "Twin 360"}, {"parallel twin", "Twin 360"},
++                {"i3", "Inline 3"}, {"inline 3", "Inline 3"}, {"triple", "Inline 3"},
++                {"i4", "Inline 4"}, {"inline 4", "Inline 4"}, {"l4", "Inline 4"}, {"straight four", "Inline 4"},
++                {"h4", "Flat 4"}, {"f4", "Flat 4"}, {"flat 4", "Flat 4"}, {"flat four", "Flat 4"}, {"boxer four", "Flat 4"},
++                {"i5", "Inline 5"}, {"inline 5", "Inline 5"}, {"v6", "V6"},
++                {"i6", "Inline 6"}, {"inline 6", "Inline 6"}, {"straight six", "Inline 6"},
++                {"h6", "Flat 6"}, {"f6", "Flat 6"}, {"flat 6", "Flat 6"}, {"flat six", "Flat 6"},
++                {"v8", "V8 crossplane"}, {"v8 crossplane", "V8 crossplane"}, {"v8 flat-plane", "V8 flat-plane"},
++                {"v8 flat plane", "V8 flat-plane"}, {"v10", "V10"}, {"v12", "V12"}, {"rotary", "Rotary"},
++                {"wankel", "Rotary"}, {"crossplane i4", "Crossplane I4"}, {"v-twin", "V-twin 45"},
++            };
++            return m;
++        }
++
++        const std::map<std::string, int>& layoutCylinderTable()
++        {
++            static const std::map<std::string, int> m = {
++                {"Single", 1}, {"Twin 360", 2}, {"Twin 270", 2}, {"V-twin 45", 2}, {"Inline 3", 3}, {"Inline 4", 4},
++                {"Flat 4", 4}, {"Crossplane I4", 4}, {"Inline 5", 5}, {"V6", 6}, {"Inline 6", 6}, {"Flat 6", 6},
++                {"V8 crossplane", 8}, {"V8 flat-plane", 8}, {"V10", 10}, {"V12", 12}, {"Rotary", 2},
++            };
++            return m;
++        }
++
++        // The fuel's grade from a sheet's word: an AKI figure by name, a RON figure to its AKI grade.
++        std::string gradeOf(const std::string& w)
++        {
++            const std::string l = lower(w);
++            static const std::map<std::string, std::string> m = {
++                {"87", "Regular (87)"}, {"89", "Midgrade (89)"}, {"91", "Premium (91)"}, {"93", "Premium (93)"},
++                {"95 ron", "Premium (91)"}, {"95", "Premium (91)"}, {"98 ron", "Premium (93)"}, {"98", "Premium (93)"},
++                {"91 ron", "Regular (87)"}, {"e85", "E85"}, {"methanol", "Methanol"}, {"race", "Race"},
++                {"regular", "Regular (87)"}, {"premium", "Premium (91)"},
++            };
++            if (const auto it = m.find(l); it != m.end())
++                return it->second;
++            return w;   // the program's own name ("Premium (91)") is tried as given
++        }
++
++        struct Ctx
++        {
++            const nlohmann::json& sheet;
++            tee::Build& out;
++            Answer& a;
++            std::set<std::string> used;      // keys answered (placed or unplaced)
++            std::set<std::string> placedPaths;
++
++            // One number, clamped by the build: the clamp reported.
++            void num(const std::string& key, const std::string& path, double v, const std::string& how, std::size_t index = 0)
++            {
++                if (out.fieldOf(path) < 0)
++                {
++                    a.unplaced.push_back({key, "this program has no field " + path});
++                    return;
++                }
++                out.set(path, v, index);
++                const double got = out.get(path, index);
++                if (std::fabs(got - v) > 1e-9 * std::max(1.0, std::fabs(v)))
++                    a.clamped.push_back({key, path, v, got});
++                if (index == 0 || a.placed.empty() || a.placed.back().path != path)
++                    a.placed.push_back({key, path, {got}, how});
++                else
++                    a.placed.back().value.push_back(got);
++                placedPaths.insert(path);
++            }
++
++            bool choice(const std::string& key, const std::string& path, const std::string& name, const std::string& how)
++            {
++                if (out.fieldOf(path) < 0 || !out.setChoice(path, name))
++                {
++                    a.unplaced.push_back({key, "no " + path + " named \"" + name + "\""});
++                    return false;
++                }
++                a.placed.push_back({key, path, {out.get(path)}, how});
++                placedPaths.insert(path);
++                return true;
++            }
++
++            bool has(const char* k) const { return sheet.contains(k); }
++            double d(const char* k) const { return sheet.at(k).get<double>(); }
++        };
++
++        double sheetDisplacement(const nlohmann::json& s, int cylinders)
++        {
++            if (s.contains("bore_mm") && s.contains("stroke_mm") && cylinders > 0)
++            {
++                const double b = s["bore_mm"].get<double>() / 1000.0, st = s["stroke_mm"].get<double>() / 1000.0;
++                return cylinders * kPi / 4.0 * b * b * st;
++            }
++            if (s.contains("displacement_cc"))
++                return s["displacement_cc"].get<double>() / 1e6;
++            if (s.contains("displacement_l"))
++                return s["displacement_l"].get<double>() / 1000.0;
++            return 0.0;
++        }
++
++        bool sheetDiesel(const nlohmann::json& s)
++        {
++            return s.contains("fuel") && s["fuel"].is_string() && lower(s["fuel"].get<std::string>()) == "diesel";
++        }
++
++        bool sheetBoosted(const nlohmann::json& s)
++        {
++            if (s.contains("aspiration") && s["aspiration"].is_string())
++                return lower(s["aspiration"].get<std::string>()) != "natural";
++            return s.contains("boost_bar") && s["boost_bar"].get<double>() > 0.0;
++        }
++    } // namespace
++
++    std::string layoutName(std::string_view word)
++    {
++        const std::string l = lower(word);
++        if (const auto it = layoutWords().find(l); it != layoutWords().end())
++            return it->second;
++        for (const auto& [name, n] : layoutCylinderTable())
++            if (lower(name) == l)
++                return name;
++        return {};
++    }
++
++    int layoutCylinders(std::string_view layout)
++    {
++        const auto it = layoutCylinderTable().find(std::string(layout));
++        return it == layoutCylinderTable().end() ? 0 : it->second;
++    }
++
++    bool tyreRadius(std::string_view size, double& metres)
++    {
++        static const std::regex re(R"(^\s*(\d{3})\s*/\s*(\d{2})\s*Z?\s*R\s*(\d{2})\s*$)", std::regex::icase);
++        std::cmatch m;
++        const std::string s(size);
++        if (!std::regex_match(s.c_str(), m, re))
++            return false;
++        const double w = std::stod(m[1].str()), ar = std::stod(m[2].str()), rim = std::stod(m[3].str());
++        metres = roundTo(0.97 * (rim * kInch / 2.0 + w / 1000.0 * ar / 100.0), 4);
++        return true;
++    }
++
++    int chooseStart(const nlohmann::json& s, const std::vector<Candidate>& c, std::string* why)
++    {
++        const std::string layout = s.contains("layout") && s["layout"].is_string() ? layoutName(s["layout"].get<std::string>()) : "";
++        const int cyl = layoutCylinders(layout);
++        const bool diesel = sheetDiesel(s), boosted = sheetBoosted(s);
++        const bool stages = s.contains("vtec") || s.contains("stages");
++        const double disp = sheetDisplacement(s, cyl);
++        int best = -1;
++        double bestScore = 0.0;
++        for (std::size_t i = 0; i < c.size(); ++i)
++        {
++            const tee::Build& b = *c[i].build;
++            double score = 0.0;
++            score += 100.0 * ((b.get("fuel.kind") == 1.0) != diesel);
++            score += 50.0 * ((b.get("boost.kind") != 0.0) != boosted);
++            score += 20.0 * (cyl > 0 && static_cast<int>(b.get("engine.cylinders")) != cyl);
++            score += 10.0 * (stages && b.get("valve.stages") == 0.0);   // only a stated two-stage cam counts
++            if (!layout.empty() && b.fieldOf("engine.layout") >= 0)
++            {
++                tee::Build probe(b.fields());
++                probe.setChoice("engine.layout", layout);
++                score += 5.0 * (b.get("engine.layout") != probe.get("engine.layout"));   // the same layout's name
++            }
++            if (disp > 0.0 && b.get("engine.displacement") > 0.0)
++                score += 10.0 * std::fabs(std::log(b.get("engine.displacement") / disp));
++            if (best < 0 || score < bestScore)
++            {
++                best = static_cast<int>(i);
++                bestScore = score;
++            }
++        }
++        if (why != nullptr && best >= 0)
++        {
++            char line[240];
++            std::snprintf(line, sizeof line, "nearest by fuel (%s), aspiration (%s), cylinders (%d), %s, the layout, displacement",
++                          diesel ? "diesel" : "petrol", boosted ? "boosted" : "natural", cyl,
++                          stages ? "a two-stage cam" : "one cam profile");
++            *why = line;
++        }
++        return best;
++    }
++
++    Answer apply(const nlohmann::json& sheet, const std::vector<Candidate>& candidates, tee::Build& out, int force)
++    {
++        Answer a;
++        if (!sheet.is_object())
++        {
++            a.unplaced.push_back({"", "the sheet is not a JSON object"});
++            return a;
++        }
++        a.start = force >= 0 && force < static_cast<int>(candidates.size()) ? force : chooseStart(sheet, candidates, &a.startWhy);
++        if (force >= 0)
++            a.startWhy = "given";
++        if (a.start < 0)
++        {
++            a.unplaced.push_back({"", "no starting build: no candidates"});
++            return a;
++        }
++        a.startName = candidates[static_cast<std::size_t>(a.start)].name;
++        out.beginGesture();
++        {
++            std::vector<std::string> warnings;
++            std::string error;
++            out.load(candidates[static_cast<std::size_t>(a.start)].build->save(), tee::BuildPart::Whole, warnings, error);
++        }
++        Ctx x{sheet, out, a, {}, {}};
++        const auto take = [&](const char* k) { x.used.insert(k); };
++
++        // the engine (generate.py: build(), its first block)
++        std::string layout;
++        if (x.has("layout"))
++        {
++            take("layout");
++            layout = sheet["layout"].is_string() ? layoutName(sheet["layout"].get<std::string>()) : "";
++            if (layout.empty())
++                a.unplaced.push_back({"layout", "no layout named " + sheet["layout"].dump()});
++            else
++                x.choice("layout", "engine.layout", layout, "the layout's name");
++        }
++        const int cyl = layoutCylinders(layout.empty() ? std::string() : layout);
++        if (layout == "Rotary" && (x.has("displacement_cc") || x.has("displacement_l")))
++        {
++            const double v = x.has("displacement_cc") ? x.d("displacement_cc") / 1e6 : x.d("displacement_l") / 1000.0;
++            const char* k = x.has("displacement_cc") ? "displacement_cc" : "displacement_l";
++            take(k);
++            x.num(k, "engine.displacement", v, "cc / 10^6 (a rotary's: its rotors' chambers)");
++            x.num(k, "engine.boreStroke", 1.0, "a rotary's: 1");
++        }
++        else if (x.has("bore_mm") && x.has("stroke_mm"))
++        {
++            take("bore_mm");
++            take("stroke_mm");
++            const double b = x.d("bore_mm") / 1000.0, s = x.d("stroke_mm") / 1000.0;
++            const int n = cyl > 0 ? cyl : static_cast<int>(out.get("engine.cylinders"));
++            x.num("bore_mm", "engine.custom", 1.0, "a stated bore and stroke: the custom engine");
++            x.num("bore_mm", "engine.displacement", roundTo(kPi / 4.0 * b * b * s * n, 7), "n pi/4 bore^2 stroke");
++            x.num("bore_mm", "engine.boreStroke", roundTo(b / s, 4), "bore / stroke");
++            x.num("bore_mm", "engine.bore", b, "mm / 1000");
++            x.num("stroke_mm", "engine.stroke", s, "mm / 1000");
++        }
++        else if (x.has("displacement_cc") || x.has("displacement_l"))
++        {
++            const char* k = x.has("displacement_cc") ? "displacement_cc" : "displacement_l";
++            take(k);
++            x.num(k, "engine.displacement", x.has("displacement_cc") ? x.d(k) / 1e6 : x.d(k) / 1000.0, "to m^3");
++        }
++        if (x.has("rod_mm"))
++        {
++            take("rod_mm");
++            x.num("rod_mm", "engine.rodLength", x.d("rod_mm") / 1000.0, "mm / 1000");
++        }
++        if (x.has("cr"))
++        {
++            take("cr");
++            x.num("cr", "engine.compression", x.d("cr"), "a ratio");
++        }
++        if (x.has("redline_rpm"))
++        {
++            take("redline_rpm");
++            const double w = roundTo(x.d("redline_rpm") * kRpm, 3);
++            x.num("redline_rpm", "engine.redlineSpeed", w, "rpm x 2 pi / 60, to 3 places");
++            if (!x.has("limiter_rpm"))
++                x.num("redline_rpm", "ecu.limiter.speed", w, "the limiter at the redline (no limiter stated)");
++        }
++        if (x.has("limiter_rpm"))
++        {
++            take("limiter_rpm");
++            x.num("limiter_rpm", "ecu.limiter.speed", roundTo(x.d("limiter_rpm") * kRpm, 3), "rpm x 2 pi / 60");
++        }
++        if (x.has("idle_rpm"))
++        {
++            take("idle_rpm");
++            x.num("idle_rpm", "ecu.idle.speed", roundTo(x.d("idle_rpm") * kRpm, 3), "rpm x 2 pi / 60, to 3 places");
++        }
++
++        // the valves
++        if (x.has("valves"))
++        {
++            take("valves");
++            x.num("valves", "valve.valves", x.d("valves"), "a count");
++        }
++        for (const auto& [k, path] : {std::pair<const char*, const char*>{"valve_in_mm", "valve.dIn"}, {"valve_ex_mm", "valve.dEx"}})
++            if (x.has(k))
++            {
++                take(k);
++                x.num(k, path, x.d(k) / 1000.0, "mm / 1000");
++            }
++        for (const auto& [k, path] : {std::pair<const char*, const char*>{"in_phase_deg", "valve.inPhaseRange"},
++                                      {"ex_phase_deg", "valve.exPhaseRange"}})
++            if (x.has(k))
++            {
++                take(k);
++                x.num(k, path, x.d(k), "degrees");
++            }
++        if (x.has("valvetrain"))
++        {
++            take("valvetrain");
++            const std::string v = lower(sheet["valvetrain"].get<std::string>());
++            if (v.find("roller") != std::string::npos)
++                x.choice("valvetrain", "engine.frictionValvetrain", "Roller", "'roller'");
++            if (v.find("pushrod") != std::string::npos || v.find("ohv") != std::string::npos)
++                x.choice("valvetrain", "valve.train", "Pushrod", "'pushrod'");
++            else if (v.find("sohc") != std::string::npos)
++                x.choice("valvetrain", "valve.train", "Rocker", "'SOHC': rockers off one cam");
++            a.unplaced.push_back({"valvetrain", "the number of camshafts sets no field (the profiles and the train do)"});
++        }
++        if (x.has("vtec"))
++        {
++            take("vtec");
++            const nlohmann::json& v = sheet["vtec"];
++            x.choice("vtec", "valve.stages", "On", "a two-stage cam");
++            if (v.contains("switch_rpm"))
++                x.num("vtec.switch_rpm", "valve.stageSpeed", roundTo(v["switch_rpm"].get<double>() * kRpm, 1),
++                      "rpm x 2 pi / 60, to 1 place");
++            if (v.value("side", std::string()) == "intake")
++                for (const char* f : {"DurSeat", "Dur1mm", "Lift", "Centre"})
++                    x.num("vtec.side", std::string("valve.ex") + f + "B", out.get(std::string("valve.ex") + f),
++                          "an intake-only stage: exhaust B = exhaust A");
++            for (const char* f : {"valve.inDurSeatB", "valve.inDur1mmB", "valve.inLiftB", "valve.inCentreB"})
++                a.estimated.push_back({f, "the second stage's profile is rarely published: the starting build's"});
++        }
++
++        // aspiration (generate.py: bo = ..., the level from the target)
++        if (x.has("aspiration"))
++        {
++            take("aspiration");
++            const std::string w = sheet["aspiration"].get<std::string>();
++            static const std::map<std::string, std::string> kinds = {
++                {"natural", "Natural"}, {"turbo", "Turbo"}, {"twin turbos", "Twin turbos"}, {"twin turbo", "Twin turbos"},
++                {"quad turbos", "Quad turbos"}, {"supercharger", "Supercharger"}, {"supercharged", "Supercharger"}};
++            const auto it = kinds.find(lower(w));
++            x.choice("aspiration", "boost.kind", it == kinds.end() ? w : it->second, "the aspiration's name");
++            x.choice("aspiration", "boost.model", "Machine", "the machine model, as every archetype");
++        }
++        if (x.has("boost_bar"))
++        {
++            take("boost_bar");
++            const double bar = x.d("boost_bar");
++            const bool sc = out.get("boost.kind") == 4.0;
++            x.num("boost_bar", "boost.target", bar * kBar, "bar (gauge) x 100000");
++            x.num("boost_bar", "boost.level",
++                  roundTo(std::clamp((bar - (sc ? 0.25 : 0.35)) / (sc ? 0.75 : 1.05), 0.0, 1.0), 3),
++                  sc ? "(bar - 0.25) / 0.75, a supercharger's" : "(bar - 0.35) / 1.05, a turbo's");
++        }
++
++        // fuel
++        if (x.has("fuel"))
++        {
++            take("fuel");
++            const std::string w = sheet["fuel"].is_string() ? sheet["fuel"].get<std::string>() : sheet["fuel"].dump();
++            if (lower(w) == "diesel")
++            {
++                x.choice("fuel", "fuel.kind", "Diesel", "diesel");
++                x.choice("fuel", "fuel.grade", "Diesel", "diesel");
++            }
++            else
++            {
++                x.choice("fuel", "fuel.kind", "Gasoline", "petrol");
++                x.choice("fuel", "fuel.grade", gradeOf(w), "the octane (AKI by name; RON to its AKI grade)");
++            }
++        }
++        if (x.has("direct"))
++        {
++            take("direct");
++            x.num("direct", "fuel.direct", sheet["direct"].get<bool>() ? 1.0 : 0.0, "direct injection");
++        }
++
++        // the car
++        const struct { const char* key; const char* path; double k; const char* how; } scaled[] = {
++            {"mass_kg", "car.mass", 1.0, "kg, with driver and fuel"},
++            {"mass_lb", "car.mass", kPound, "lb x 0.45359, with driver and fuel"},
++            {"wheelbase_mm", "car.wheelbase", 0.001, "mm / 1000"},
++            {"wheelbase_in", "car.wheelbase", kInch, "in x 0.0254"},
++            {"track_mm", "car.track", 0.001, "mm / 1000"},
++            {"track_in", "car.track", kInch, "in x 0.0254"},
++            {"front_weight_pct", "car.frontWeight", 0.01, "% / 100"},
++            {"cda_m2", "car.cdA", 1.0, "m^2"},
++            {"tyre_radius_mm", "car.tyreRadius", 0.001, "mm / 1000"},
++        };
++        for (const auto& s : scaled)
++            if (x.has(s.key))
++            {
++                take(s.key);
++                x.num(s.key, s.path, x.d(s.key) * s.k, s.how);
++                if (std::string(s.path) == "car.mass")
++                    a.massTaken = "with driver and fuel (the field's), as stated";
++            }
++        for (const auto& [k, f] : {std::pair<const char*, double>{"mass_kerb_kg", 1.0}, {"mass_kerb_lb", kPound}})
++            if (x.has(k))
++            {
++                take(k);
++                x.num(k, "car.mass", x.d(k) * f + kKerbAdded, "a kerb mass + 75 kg (the driver and the fuel)");
++                a.massTaken = "kerb, + 75 kg";
++            }
++        for (const char* k : {"tire", "tyre"})
++            if (x.has(k))
++            {
++                take(k);
++                double r = 0.0;
++                if (tyreRadius(sheet[k].get<std::string>(), r))
++                    x.num(k, "car.tyreRadius", r, "(rim / 2 + width x aspect) x 0.97, the loaded rolling radius");
++                else
++                    a.unplaced.push_back({k, "not a size of the form 175/65R15"});
++            }
++        if (x.has("drive"))
++        {
++            take("drive");
++            static const std::map<std::string, std::string> drives = {
++                {"fwd", "Front"}, {"front", "Front"}, {"rwd", "Rear"}, {"rear", "Rear"}, {"awd", "All"},
++                {"4wd", "All"}, {"all", "All"}};
++            const auto it = drives.find(lower(sheet["drive"].get<std::string>()));
++            x.choice("drive", "car.drive", it == drives.end() ? sheet["drive"].get<std::string>() : it->second,
++                     "the driven wheels");
++        }
++        if (x.has("gearbox"))
++        {
++            take("gearbox");
++            const nlohmann::json& g = sheet["gearbox"];
++            std::string type;
++            if (g.contains("type"))
++            {
++                static const std::map<std::string, std::string> boxes = {
++                    {"manual", "Manual"}, {"sequential", "Sequential"}, {"dct", "Dual clutch"},
++                    {"dual clutch", "Dual clutch"}, {"automatic", "Automatic"}, {"auto", "Automatic"}, {"cvt", "CVT"}};
++                const std::string w = g["type"].get<std::string>();
++                const auto it = boxes.find(lower(w));
++                type = it == boxes.end() ? w : it->second;
++                x.choice("gearbox.type", "car.gearbox", type, "the gearbox's name");
++            }
++            if (g.contains("ratios") && g["ratios"].is_array())
++            {
++                const auto& r = g["ratios"];
++                x.num("gearbox.ratios", "car.gears", static_cast<double>(r.size()), "their count");
++                for (std::size_t i = 0; i < r.size(); ++i)
++                    x.num("gearbox.ratios", "car.ratio", r[i].get<double>(), "first gear first", i);
++                x.num("gearbox.ratios", "car.autoGearing", 0.0, "the ratios as stated");
++            }
++            else if (type == "CVT")
++                x.num("gearbox.type", "car.gears", 1.0, "a CVT: one");
++            if (g.contains("reverse"))
++                x.num("gearbox.reverse", "car.reverseRatio", g["reverse"].get<double>(), "a ratio");
++            if (g.contains("final"))
++                x.num("gearbox.final", "car.finalDrive", g["final"].get<double>(), "a ratio");
++        }
++
++        // what is a result, not a field
++        for (const char* k : {"peak_power_kw", "peak_power_hp", "peak_power_rpm", "peak_torque_nm", "peak_torque_lbft",
++                              "peak_torque_rpm", "top_speed_kmh", "zero_to_100_s"})
++            if (x.has(k))
++            {
++                take(k);
++                a.unplaced.push_back({k, "a result, not a field: a target for fit_to_targets, or a check"});
++            }
++        if (x.has("name"))
++        {
++            take("name");
++            out.name = sheet["name"].get<std::string>();
++        }
++        for (const auto& [k, v] : sheet.items())
++            if (!x.used.count(k))
++                a.unplaced.push_back({k, "no field takes it (or no unit in its name)"});
++
++        // what the build needs that the sheet did not state: the starting build's
++        for (const char* p : {"valve.inDurSeat", "valve.inDur1mm", "valve.inLift", "valve.inCentre", "valve.exDurSeat",
++                              "valve.exDur1mm", "valve.exLift", "valve.exCentre", "valve.dIn", "valve.dEx", "valve.train",
++                              "intake.runnerLength", "exhaust.headers", "boost.size", "boost.gateSpring", "car.cgHeight",
++                              "car.cdA", "car.tyre", "car.tyreRadius", "engine.bank", "engine.pin", "engine.fireRev",
++                              "engine.place", "ecu.idle.speed"})
++            if (!x.placedPaths.count(p) && out.fieldOf(p) >= 0
++                && std::none_of(a.estimated.begin(), a.estimated.end(), [&](const Estimated& e) { return e.path == p; }))
++                a.estimated.push_back({p, "not on the sheet: the starting build's (" + a.startName + ")"});
++
++        // the baked tables set aside: a copied key would only be set aside (docs/manual/build-files.md)
++        for (const char* p : {"ecu.maps.knockLimitAuto", "ecu.maps.camInAuto"})
++            if (out.fieldOf(p) >= 0)
++                out.set(p, 1.0);
++        for (const char* p : {"ecu.maps.knockLimitKey", "ecu.maps.camInKey"})
++            if (out.fieldOf(p) >= 0)
++                out.set(p, 0.0);
++        if (a.massTaken.empty())
++            a.massTaken = "not stated: the starting build's";
++        out.notes = "Made by apply_spec from a spec sheet on " + a.startName + " (" + a.startWhy + "): "
++                    + std::to_string(a.placed.size()) + " field writes placed, " + std::to_string(a.estimated.size())
++                    + " estimated (the starting build's).";
++        out.endGesture();
++        return a;
++    }
++} // namespace tee::specsheet
+diff --git a/tests/specsheet/CMakeLists.txt b/tests/specsheet/CMakeLists.txt
+new file mode 100644
+index 00000000..e6ade51a
+--- /dev/null
++++ b/tests/specsheet/CMakeLists.txt
+@@ -0,0 +1,20 @@
++# tests/specsheet/: apply_spec's rules (specsheet/), added from specsheet/CMakeLists.txt.
++#
++#   tee-tests-specsheet   Catch2. The rules alone (no simulator: a tyre's size, a layout's word) discovered, a process
++#                         each; the rules on a real simulator's Fields (tagged [sim]: one ctest entry, one compile): the
++#                         31 archetypes' sheets (sheets/*.json, each read back from the archetype the generator wrote)
++#                         against the fields the generator wrote, the Fit's sheet, the start, a clamp, the kerb mass.
++if(TARGET tee-tests-specsheet)
++  return()
++endif()
++include(Catch)
++add_executable(tee-tests-specsheet SpecSheetTest.cpp)
++tee_target_defaults(tee-tests-specsheet)
++target_link_libraries(tee-tests-specsheet PRIVATE Tee::specsheet Tee::host Catch2::Catch2WithMain)
++target_compile_definitions(tee-tests-specsheet PRIVATE
++  "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
++  "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
++add_test(NAME specsheet.sim COMMAND tee-tests-specsheet "[sim]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++set_tests_properties(specsheet.sim PROPERTIES TIMEOUT 600 LABELS specsheet)
++catch_discover_tests(tee-tests-specsheet DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sim]"
++  TEST_PREFIX "specsheet." PROPERTIES TIMEOUT 120)
+diff --git a/tests/specsheet/SpecSheetTest.cpp b/tests/specsheet/SpecSheetTest.cpp
+new file mode 100644
+index 00000000..3b88f977
+--- /dev/null
++++ b/tests/specsheet/SpecSheetTest.cpp
+@@ -0,0 +1,228 @@
++// tests/specsheet/SpecSheetTest.cpp: apply_spec's rules (specsheet/), and their acceptance (docs/plan/spec-to-build.md,
++// part 1, the lead's 10 Dec 21:48): for each of the 31 archetypes the library, given that archetype's sheet and the
++// other 30 as its candidates, answers every field the sheet states with the value the generator wrote.
++#include "tee/specsheet/SpecSheet.h"
++
++#include "tee/Build.h"
++#include "tee/Sim.h"
++
++#include <catch2/catch_approx.hpp>
++#include <catch2/catch_test_macros.hpp>
++#include <nlohmann/json.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <filesystem>
++#include <fstream>
++#include <memory>
++#include <set>
++#include <sstream>
++
++namespace fs = std::filesystem;
++using namespace tee::specsheet;
++
++namespace
++{
++    std::shared_ptr<tee::Sim> sharedSim()
++    {
++        static std::shared_ptr<tee::Sim> sim;
++        if (!sim)
++        {
++            std::string errors;
++            sim = tee::Sim::compile(fs::path(TEE_SOURCE_SIM_DIR), tee::Sim::Options{}, errors);
++            if (!sim)
++                FAIL("the simulator did not compile: " << errors);
++        }
++        return sim;
++    }
++
++    std::string slurp(const fs::path& p)
++    {
++        std::ifstream in(p);
++        std::stringstream s;
++        s << in.rdbuf();
++        return s.str();
++    }
++
++    struct Archetypes
++    {
++        std::vector<std::string> names;
++        std::vector<std::unique_ptr<tee::Build>> builds;
++    };
++
++    const Archetypes& archetypes()
++    {
++        static Archetypes a;
++        if (a.names.empty())
++        {
++            const auto& fields = sharedSim()->fields();
++            std::vector<fs::path> files;
++            for (const auto& e : fs::directory_iterator(fs::path(TEE_SOURCE_DIR) / "content/builds/archetypes"))
++                if (e.path().extension() == ".json")
++                    files.push_back(e.path());
++            std::sort(files.begin(), files.end());
++            for (const fs::path& f : files)
++            {
++                auto b = std::make_unique<tee::Build>(fields);
++                std::vector<std::string> warnings;
++                std::string error;
++                REQUIRE(b->loadFile(f, tee::BuildPart::Whole, warnings, error));
++                a.names.push_back(f.stem().string());
++                a.builds.push_back(std::move(b));
++            }
++        }
++        return a;
++    }
++
++    std::vector<Candidate> candidates(const std::string& leaveOut = "")
++    {
++        std::vector<Candidate> c;
++        const Archetypes& a = archetypes();
++        for (std::size_t i = 0; i < a.names.size(); ++i)
++            if (a.names[i] != leaveOut)
++                c.push_back({a.names[i], a.builds[i].get()});
++        return c;
++    }
++
++    const nlohmann::json kFit = nlohmann::json::parse(R"({
++        "layout": "I4", "bore_mm": 73, "stroke_mm": 89.4, "rod_mm": 149, "cr": 10.4,
++        "redline_rpm": 6800, "valvetrain": "SOHC roller", "vtec": {"side": "intake", "switch_rpm": 4400},
++        "gearbox": {"type": "manual", "ratios": [3.308, 1.870, 1.303, 0.949, 0.727], "reverse": 3.308, "final": 4.62},
++        "tire": "175/65R15", "mass_lb": 2489, "front_weight_pct": 62, "wheelbase_in": 98.4, "fuel": "87"})");
++} // namespace
++
++TEST_CASE("a tyre's size gives its loaded rolling radius", "[specsheet]")
++{
++    double r = 0.0;
++    REQUIRE(tyreRadius("175/65R15", r));
++    CHECK(r == Catch::Approx(0.2951).margin(1e-9));   // (0.1905 + 0.11375) x 0.97
++    REQUIRE(tyreRadius("225/40ZR18", r));
++    CHECK(r == Catch::Approx(0.3090).margin(1e-9));   // (0.2286 + 0.09) x 0.97
++    CHECK_FALSE(tyreRadius("P175/65", r));
++    CHECK_FALSE(tyreRadius("a wide one", r));
++}
++
++TEST_CASE("a layout's word gives the program's name and its cylinders", "[specsheet]")
++{
++    CHECK(layoutName("I4") == "Inline 4");
++    CHECK(layoutName("flat six") == "Flat 6");
++    CHECK(layoutName("V10") == "V10");
++    CHECK(layoutName("Inline 4") == "Inline 4");
++    CHECK(layoutName("W16").empty());
++    CHECK(layoutCylinders("V12") == 12);
++    CHECK(layoutCylinders("Rotary") == 2);
++}
++
++TEST_CASE("each archetype's sheet answers the fields the generator wrote for it", "[sim]")
++{
++    const Archetypes& arch = archetypes();
++    REQUIRE(arch.names.size() == 31);
++    int fields = 0, sheets = 0;
++    for (const auto& e : fs::directory_iterator(fs::path(TEE_SOURCE_DIR) / "tests/specsheet/sheets"))
++    {
++        const std::string name = e.path().stem().string();
++        const auto it = std::find(arch.names.begin(), arch.names.end(), name);
++        REQUIRE(it != arch.names.end());
++        const tee::Build& want = *arch.builds[static_cast<std::size_t>(it - arch.names.begin())];
++        const nlohmann::json sheet = nlohmann::json::parse(slurp(e.path()));
++        tee::Build out(sharedSim()->fields());
++        const Answer a = apply(sheet, candidates(name), out);   // never itself: the other 30
++        INFO(name << " (started on " << a.startName << ")");
++        CHECK(a.start >= 0);
++        CHECK(a.clamped.empty());
++        for (const Placed& p : a.placed)
++            for (std::size_t i = 0; i < p.value.size(); ++i)
++            {
++                INFO(p.key << " -> " << p.path << "[" << i << "]: " << p.how);
++                CHECK(out.get(p.path, i) == Catch::Approx(want.get(p.path, i)).epsilon(1e-9).margin(1e-9));
++                ++fields;
++            }
++        for (const Unplaced& u : a.unplaced)
++            FAIL_CHECK(name << ": the key " << u.key << " unplaced (" << u.why << ")");
++        for (const Estimated& es : a.estimated)
++            CHECK(std::none_of(a.placed.begin(), a.placed.end(), [&](const Placed& p) { return p.path == es.path; }));
++        CHECK(out.get("ecu.maps.knockLimitAuto") == 1.0);
++        CHECK(out.get("ecu.maps.knockLimitKey") == 0.0);
++        ++sheets;
++    }
++    CHECK(sheets == 31);
++    std::printf("specsheet: 31 archetypes' sheets, %d placed values each the generator's\n", fields);
++}
++
++TEST_CASE("the report's Fit: its sheet's answer", "[sim]")
++{
++    tee::Build out(sharedSim()->fields());
++    const Answer a = apply(kFit, candidates(), out);
++    std::set<std::string> keys;
++    for (const Placed& p : a.placed)
++        keys.insert(p.key.substr(0, p.key.find('.')));
++    std::printf("specsheet: the Fit: start %s (%s); %zu placed from %zu keys, %zu unplaced, %zu estimated, %zu clamped; "
++                "mass %s\n", a.startName.c_str(), a.startWhy.c_str(), a.placed.size(), keys.size(), a.unplaced.size(),
++                a.estimated.size(), a.clamped.size(), a.massTaken.c_str());
++    for (const Unplaced& u : a.unplaced)
++        std::printf("  unplaced %s: %s\n", u.key.c_str(), u.why.c_str());
++    CHECK(a.startName == "two-stage-cam-20");
++    CHECK(a.clamped.empty());
++    REQUIRE(a.unplaced.size() == 1);
++    CHECK(a.unplaced[0].key == "valvetrain");
++    CHECK(out.get("engine.bore") == Catch::Approx(0.073));
++    CHECK(out.get("engine.redlineSpeed") == Catch::Approx(712.094));
++    CHECK(out.get("valve.stageSpeed") == Catch::Approx(460.8));
++    CHECK(out.get("car.tyreRadius") == Catch::Approx(0.2951));
++    CHECK(out.get("car.mass") == Catch::Approx(2489 * 0.45359237));
++    CHECK(out.get("valve.exLiftB") == out.get("valve.exLift"));
++}
++
++TEST_CASE("a kerb mass is a key of its own, and 75 kg is added and said", "[sim]")
++{
++    tee::Build out(sharedSim()->fields());
++    nlohmann::json s = kFit;
++    s.erase("mass_lb");
++    s["mass_kerb_kg"] = 1100;
++    const Answer a = apply(s, candidates(), out);
++    CHECK(out.get("car.mass") == Catch::Approx(1175.0));
++    CHECK(a.massTaken == "kerb, + 75 kg");
++}
++
++TEST_CASE("a value outside its field's range is clamped and reported, never passed on silently", "[sim]")
++{
++    tee::Build out(sharedSim()->fields());
++    nlohmann::json s = kFit;
++    s["cr"] = 40;
++    const Answer a = apply(s, candidates(), out);
++    REQUIRE(a.clamped.size() == 1);
++    CHECK(a.clamped[0].path == "engine.compression");
++    CHECK(a.clamped[0].asked == 40.0);
++    CHECK(a.clamped[0].applied == 25.0);
++}
++
++TEST_CASE("the starting build: the same fuel first, then aspiration, cylinders, stages, displacement", "[sim]")
++{
++    const nlohmann::json diesel = {{"layout", "I4"}, {"bore_mm", 81}, {"stroke_mm", 95.5}, {"fuel", "diesel"},
++                                   {"aspiration", "turbo"}};
++    std::string why;
++    const auto c = candidates();
++    CHECK(c[static_cast<std::size_t>(chooseStart(diesel, c, &why))].name == "diesel-20-common-rail");
++    const nlohmann::json v10 = {{"layout", "V10"}, {"bore_mm", 84.5}, {"stroke_mm", 92.8}, {"fuel", "91"}};
++    CHECK(c[static_cast<std::size_t>(chooseStart(v10, c))].name == "v10-52");
++    CHECK(chooseStart(v10, {}) == -1);
++    // the fuel decides first: a petrol turbo four of the diesel's own bore and stroke starts on the petrol one
++    const nlohmann::json petrol = {{"layout", "I4"}, {"bore_mm", 81}, {"stroke_mm", 95.5}, {"fuel", "95 RON"},
++                                   {"aspiration", "turbo"}};
++    CHECK(c[static_cast<std::size_t>(chooseStart(petrol, c))].name == "turbo-four-20-gdi");
++}
++
++TEST_CASE("a key with no unit in its name is answered unplaced, never guessed", "[sim]")
++{
++    tee::Build out(sharedSim()->fields());
++    nlohmann::json s = kFit;
++    s["bore"] = 73;
++    s["peak_power_hp"] = 117;
++    const Answer a = apply(s, candidates(), out);
++    const auto has = [&](const char* k) {
++        return std::any_of(a.unplaced.begin(), a.unplaced.end(), [&](const Unplaced& u) { return u.key == k; });
++    };
++    CHECK(has("bore"));
++    CHECK(has("peak_power_hp"));
++}
+diff --git a/tests/specsheet/make_sheets.py b/tests/specsheet/make_sheets.py
+new file mode 100644
+index 00000000..27062613
+--- /dev/null
++++ b/tests/specsheet/make_sheets.py
+@@ -0,0 +1,33 @@
++# tests/specsheet/make_sheets.py: each archetype's generated file read back into the sheet a maker would publish (keys with their units).
++# (the fixtures of specsheet/'s acceptance: run it again when an archetype changes; the test compares against the archetypes as built)
++import json, glob, math, os
++RPM = 2 * math.pi / 60
++ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++out = os.path.join(ROOT, "tests/specsheet/sheets")
++for f in sorted(glob.glob(os.path.join(ROOT, "content/builds/archetypes/*.json"))):
++    d = json.load(open(f)); s = d["spec"]; e, v, b, fu, ec, c = (s[k] for k in ("engine", "valve", "boost", "fuel", "ecu", "car"))
++    sh = {"name": d["name"], "layout": e["layout"], "cr": e["compression"],
++          "redline_rpm": round(e["redlineSpeed"] / RPM), "idle_rpm": round(ec["idle"]["speed"] / RPM)}
++    if e["layout"] == "Rotary":
++        sh["displacement_cc"] = round(e["displacement"] * 1e6, 3)
++    else:
++        sh.update(bore_mm=round(e["bore"] * 1000, 4), stroke_mm=round(e["stroke"] * 1000, 4), rod_mm=round(e["rodLength"] * 1000, 4))
++    if "valves" in v:
++        sh.update(valves=v["valves"], valve_in_mm=round(v["dIn"] * 1000, 4), valve_ex_mm=round(v["dEx"] * 1000, 4))
++    for k, key in (("inPhaseRange", "in_phase_deg"), ("exPhaseRange", "ex_phase_deg")):
++        if v.get(k):
++            sh[key] = v[k]
++    sh["aspiration"] = b.get("kind", "Natural")
++    if b.get("target") and b.get("kind", "Natural") != "Natural":
++        sh["boost_bar"] = b["target"] / 1e5
++    sh["fuel"] = "diesel" if fu["kind"] == "Diesel" else fu["grade"]
++    if fu.get("direct") and fu["kind"] != "Diesel":
++        sh["direct"] = True
++    sh.update(mass_kg=c["mass"], drive=c["drive"], wheelbase_mm=round(c["wheelbase"] * 1000, 3), track_mm=round(c["track"] * 1000, 3),
++              front_weight_pct=round(c["frontWeight"] * 100, 4), cda_m2=c["cdA"], tyre_radius_mm=round(c["tyreRadius"] * 1000, 3))
++    g = {"type": c["gearbox"], "final": c["finalDrive"]}
++    if c["gearbox"] != "CVT":
++        g["ratios"] = c["ratio"]
++    sh["gearbox"] = g
++    json.dump(sh, open(os.path.join(out, os.path.basename(f)), "w"), indent=1)
++print(len(os.listdir(out)))
+diff --git a/tests/specsheet/sheets/air-cooled-flat-six-36.json b/tests/specsheet/sheets/air-cooled-flat-six-36.json
+new file mode 100644
+index 00000000..b6dd658d
+--- /dev/null
++++ b/tests/specsheet/sheets/air-cooled-flat-six-36.json
+@@ -0,0 +1,33 @@
++{
++ "name": "Air-cooled flat six",
++ "layout": "Flat 6",
++ "cr": 11.3,
++ "redline_rpm": 6700,
++ "idle_rpm": 850,
++ "bore_mm": 100.0,
++ "stroke_mm": 76.4,
++ "rod_mm": 127.0,
++ "valves": 2,
++ "valve_in_mm": 49.0,
++ "valve_ex_mm": 42.5,
++ "aspiration": "Natural",
++ "fuel": "Premium (91)",
++ "mass_kg": 1450,
++ "drive": "Rear",
++ "wheelbase_mm": 2270.0,
++ "track_mm": 1400.0,
++ "front_weight_pct": 40.0,
++ "cda_m2": 0.62,
++ "tyre_radius_mm": 310.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 3.44,
++  "ratios": [
++   3.5,
++   2.12,
++   1.43,
++   1.03,
++   0.79
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/big-block-74-pushrod-v8.json b/tests/specsheet/sheets/big-block-74-pushrod-v8.json
+new file mode 100644
+index 00000000..debef0b6
+--- /dev/null
++++ b/tests/specsheet/sheets/big-block-74-pushrod-v8.json
+@@ -0,0 +1,31 @@
++{
++ "name": "Big-block 7.4 L pushrod V8",
++ "layout": "V8 crossplane",
++ "cr": 8.5,
++ "redline_rpm": 5600,
++ "idle_rpm": 650,
++ "bore_mm": 107.95,
++ "stroke_mm": 101.6,
++ "rod_mm": 155.8,
++ "valves": 2,
++ "valve_in_mm": 52.3,
++ "valve_ex_mm": 43.7,
++ "aspiration": "Natural",
++ "fuel": "Regular (87)",
++ "mass_kg": 1800,
++ "drive": "Rear",
++ "wheelbase_mm": 2840.0,
++ "track_mm": 1520.0,
++ "front_weight_pct": 57.0,
++ "cda_m2": 0.88,
++ "tyre_radius_mm": 345.0,
++ "gearbox": {
++  "type": "Automatic",
++  "final": 3.73,
++  "ratios": [
++   2.48,
++   1.48,
++   1.0
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/big-bore-70-pushrod-v8.json b/tests/specsheet/sheets/big-bore-70-pushrod-v8.json
+new file mode 100644
+index 00000000..1a47728b
+--- /dev/null
++++ b/tests/specsheet/sheets/big-bore-70-pushrod-v8.json
+@@ -0,0 +1,34 @@
++{
++ "name": "7.0 L pushrod V8, dry sump",
++ "layout": "V8 crossplane",
++ "cr": 11.0,
++ "redline_rpm": 7000,
++ "idle_rpm": 750,
++ "bore_mm": 104.8,
++ "stroke_mm": 101.6,
++ "rod_mm": 158.0,
++ "valves": 2,
++ "valve_in_mm": 56.0,
++ "valve_ex_mm": 41.0,
++ "aspiration": "Natural",
++ "fuel": "Premium (91)",
++ "mass_kg": 1500,
++ "drive": "Rear",
++ "wheelbase_mm": 2690.0,
++ "track_mm": 1600.0,
++ "front_weight_pct": 51.0,
++ "cda_m2": 0.62,
++ "tyre_radius_mm": 340.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 3.42,
++  "ratios": [
++   2.66,
++   1.78,
++   1.3,
++   1.0,
++   0.74,
++   0.5
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/boxer-four-turbo-unequal.json b/tests/specsheet/sheets/boxer-four-turbo-unequal.json
+new file mode 100644
+index 00000000..2a505eed
+--- /dev/null
++++ b/tests/specsheet/sheets/boxer-four-turbo-unequal.json
+@@ -0,0 +1,36 @@
++{
++ "name": "Boxer four turbo with unequal headers",
++ "layout": "Flat 4",
++ "cr": 8.2,
++ "redline_rpm": 7000,
++ "idle_rpm": 800,
++ "bore_mm": 99.5,
++ "stroke_mm": 79.0,
++ "rod_mm": 130.5,
++ "valves": 4,
++ "valve_in_mm": 36.0,
++ "valve_ex_mm": 32.0,
++ "in_phase_deg": 35,
++ "aspiration": "Turbo",
++ "boost_bar": 1.0,
++ "fuel": "Premium (91)",
++ "mass_kg": 1550,
++ "drive": "All",
++ "wheelbase_mm": 2630.0,
++ "track_mm": 1530.0,
++ "front_weight_pct": 58.0,
++ "cda_m2": 0.72,
++ "tyre_radius_mm": 325.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 3.9,
++  "ratios": [
++   3.64,
++   2.24,
++   1.52,
++   1.13,
++   0.92,
++   0.75
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/diesel-20-common-rail.json b/tests/specsheet/sheets/diesel-20-common-rail.json
+new file mode 100644
+index 00000000..fcce3be1
+--- /dev/null
++++ b/tests/specsheet/sheets/diesel-20-common-rail.json
+@@ -0,0 +1,35 @@
++{
++ "name": "Diesel 2.0 L common rail",
++ "layout": "Inline 4",
++ "cr": 16.5,
++ "redline_rpm": 4240,
++ "idle_rpm": 800,
++ "bore_mm": 81.0,
++ "stroke_mm": 95.5,
++ "rod_mm": 144.0,
++ "valves": 4,
++ "valve_in_mm": 27.0,
++ "valve_ex_mm": 24.0,
++ "aspiration": "Turbo",
++ "boost_bar": 1.4,
++ "fuel": "diesel",
++ "mass_kg": 1500,
++ "drive": "Front",
++ "wheelbase_mm": 2640.0,
++ "track_mm": 1550.0,
++ "front_weight_pct": 62.0,
++ "cda_m2": 0.66,
++ "tyre_radius_mm": 315.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 3.39,
++  "ratios": [
++   3.77,
++   2.09,
++   1.32,
++   0.98,
++   0.76,
++   0.64
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/economy-four-15.json b/tests/specsheet/sheets/economy-four-15.json
+new file mode 100644
+index 00000000..793c258d
+--- /dev/null
++++ b/tests/specsheet/sheets/economy-four-15.json
+@@ -0,0 +1,27 @@
++{
++ "name": "1.5 L economy four",
++ "layout": "Inline 4",
++ "cr": 11.0,
++ "redline_rpm": 6600,
++ "idle_rpm": 750,
++ "bore_mm": 75.0,
++ "stroke_mm": 84.7,
++ "rod_mm": 137.0,
++ "valves": 4,
++ "valve_in_mm": 28.0,
++ "valve_ex_mm": 23.5,
++ "in_phase_deg": 40,
++ "aspiration": "Natural",
++ "fuel": "Regular (87)",
++ "mass_kg": 1250,
++ "drive": "Front",
++ "wheelbase_mm": 2600.0,
++ "track_mm": 1520.0,
++ "front_weight_pct": 62.0,
++ "cda_m2": 0.64,
++ "tyre_radius_mm": 310.0,
++ "gearbox": {
++  "type": "CVT",
++  "final": 4.4
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/flat-plane-v8-39-twin-turbo.json b/tests/specsheet/sheets/flat-plane-v8-39-twin-turbo.json
+new file mode 100644
+index 00000000..b26d3c8f
+--- /dev/null
++++ b/tests/specsheet/sheets/flat-plane-v8-39-twin-turbo.json
+@@ -0,0 +1,39 @@
++{
++ "name": "Flat-plane 3.9 L V8, twin turbo",
++ "layout": "V8 flat-plane",
++ "cr": 9.4,
++ "redline_rpm": 8000,
++ "idle_rpm": 900,
++ "bore_mm": 86.5,
++ "stroke_mm": 83.0,
++ "rod_mm": 148.0,
++ "valves": 4,
++ "valve_in_mm": 33.0,
++ "valve_ex_mm": 28.0,
++ "in_phase_deg": 40,
++ "ex_phase_deg": 40,
++ "aspiration": "Twin turbos",
++ "boost_bar": 1.3,
++ "fuel": "Premium (91)",
++ "direct": true,
++ "mass_kg": 1550,
++ "drive": "Rear",
++ "wheelbase_mm": 2650.0,
++ "track_mm": 1650.0,
++ "front_weight_pct": 42.0,
++ "cda_m2": 0.62,
++ "tyre_radius_mm": 345.0,
++ "gearbox": {
++  "type": "Dual clutch",
++  "final": 4.44,
++  "ratios": [
++   3.08,
++   2.19,
++   1.63,
++   1.29,
++   1.03,
++   0.84,
++   0.69
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/flat-plane-v8-45.json b/tests/specsheet/sheets/flat-plane-v8-45.json
+new file mode 100644
+index 00000000..78cde987
+--- /dev/null
++++ b/tests/specsheet/sheets/flat-plane-v8-45.json
+@@ -0,0 +1,38 @@
++{
++ "name": "Flat-plane 4.5 L V8",
++ "layout": "V8 flat-plane",
++ "cr": 12.5,
++ "redline_rpm": 9000,
++ "idle_rpm": 1000,
++ "bore_mm": 94.0,
++ "stroke_mm": 81.0,
++ "rod_mm": 150.0,
++ "valves": 4,
++ "valve_in_mm": 36.5,
++ "valve_ex_mm": 30.5,
++ "in_phase_deg": 50,
++ "ex_phase_deg": 40,
++ "aspiration": "Natural",
++ "fuel": "Premium (91)",
++ "direct": true,
++ "mass_kg": 1550,
++ "drive": "Rear",
++ "wheelbase_mm": 2650.0,
++ "track_mm": 1650.0,
++ "front_weight_pct": 42.0,
++ "cda_m2": 0.62,
++ "tyre_radius_mm": 345.0,
++ "gearbox": {
++  "type": "Dual clutch",
++  "final": 4.44,
++  "ratios": [
++   3.08,
++   2.19,
++   1.63,
++   1.29,
++   1.03,
++   0.84,
++   0.69
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/four-cam-v8-50.json b/tests/specsheet/sheets/four-cam-v8-50.json
+new file mode 100644
+index 00000000..91f3bb86
+--- /dev/null
++++ b/tests/specsheet/sheets/four-cam-v8-50.json
+@@ -0,0 +1,37 @@
++{
++ "name": "Four-cam 5.0 L V8",
++ "layout": "V8 crossplane",
++ "cr": 12.0,
++ "redline_rpm": 7500,
++ "idle_rpm": 700,
++ "bore_mm": 93.0,
++ "stroke_mm": 92.7,
++ "rod_mm": 150.7,
++ "valves": 4,
++ "valve_in_mm": 37.0,
++ "valve_ex_mm": 31.0,
++ "in_phase_deg": 50,
++ "ex_phase_deg": 50,
++ "aspiration": "Natural",
++ "fuel": "Premium (91)",
++ "direct": true,
++ "mass_kg": 1750,
++ "drive": "Rear",
++ "wheelbase_mm": 2720.0,
++ "track_mm": 1580.0,
++ "front_weight_pct": 54.0,
++ "cda_m2": 0.75,
++ "tyre_radius_mm": 345.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 3.73,
++  "ratios": [
++   3.66,
++   2.43,
++   1.69,
++   1.32,
++   1.0,
++   0.65
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/hot-hatch-16-16v.json b/tests/specsheet/sheets/hot-hatch-16-16v.json
+new file mode 100644
+index 00000000..49d0528e
+--- /dev/null
++++ b/tests/specsheet/sheets/hot-hatch-16-16v.json
+@@ -0,0 +1,33 @@
++{
++ "name": "1.6 L 16-valve hot hatch",
++ "layout": "Inline 4",
++ "cr": 9.4,
++ "redline_rpm": 7200,
++ "idle_rpm": 850,
++ "bore_mm": 81.0,
++ "stroke_mm": 77.0,
++ "rod_mm": 134.0,
++ "valves": 4,
++ "valve_in_mm": 31.0,
++ "valve_ex_mm": 27.0,
++ "aspiration": "Natural",
++ "fuel": "Regular (87)",
++ "mass_kg": 1100,
++ "drive": "Front",
++ "wheelbase_mm": 2470.0,
++ "track_mm": 1430.0,
++ "front_weight_pct": 62.0,
++ "cda_m2": 0.62,
++ "tyre_radius_mm": 290.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 4.27,
++  "ratios": [
++   3.23,
++   1.9,
++   1.28,
++   0.97,
++   0.76
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/inline-five-turbo-rally.json b/tests/specsheet/sheets/inline-five-turbo-rally.json
+new file mode 100644
+index 00000000..5ffe9fda
+--- /dev/null
++++ b/tests/specsheet/sheets/inline-five-turbo-rally.json
+@@ -0,0 +1,35 @@
++{
++ "name": "Inline five turbo rally",
++ "layout": "Inline 5",
++ "cr": 9.3,
++ "redline_rpm": 7000,
++ "idle_rpm": 1000,
++ "bore_mm": 81.0,
++ "stroke_mm": 86.4,
++ "rod_mm": 144.0,
++ "valves": 4,
++ "valve_in_mm": 30.0,
++ "valve_ex_mm": 26.5,
++ "aspiration": "Turbo",
++ "boost_bar": 1.3,
++ "fuel": "Race",
++ "mass_kg": 1300,
++ "drive": "All",
++ "wheelbase_mm": 2520.0,
++ "track_mm": 1500.0,
++ "front_weight_pct": 58.0,
++ "cda_m2": 0.75,
++ "tyre_radius_mm": 320.0,
++ "gearbox": {
++  "type": "Sequential",
++  "final": 4.11,
++  "ratios": [
++   2.92,
++   2.12,
++   1.67,
++   1.36,
++   1.13,
++   0.96
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/kei-660-triple-turbo.json b/tests/specsheet/sheets/kei-660-triple-turbo.json
+new file mode 100644
+index 00000000..4b74617e
+--- /dev/null
++++ b/tests/specsheet/sheets/kei-660-triple-turbo.json
+@@ -0,0 +1,34 @@
++{
++ "name": "Kei 660 cc triple turbo",
++ "layout": "Inline 3",
++ "cr": 8.6,
++ "redline_rpm": 8000,
++ "idle_rpm": 850,
++ "bore_mm": 68.0,
++ "stroke_mm": 60.4,
++ "rod_mm": 110.0,
++ "valves": 4,
++ "valve_in_mm": 24.5,
++ "valve_ex_mm": 21.0,
++ "aspiration": "Turbo",
++ "boost_bar": 0.65,
++ "fuel": "Regular (87)",
++ "mass_kg": 780,
++ "drive": "Rear",
++ "wheelbase_mm": 2230.0,
++ "track_mm": 1300.0,
++ "front_weight_pct": 45.0,
++ "cda_m2": 0.55,
++ "tyre_radius_mm": 275.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 4.55,
++  "ratios": [
++   3.31,
++   2.06,
++   1.46,
++   1.09,
++   0.85
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/pickup-diesel-67-inline-six.json b/tests/specsheet/sheets/pickup-diesel-67-inline-six.json
+new file mode 100644
+index 00000000..d96247d2
+--- /dev/null
++++ b/tests/specsheet/sheets/pickup-diesel-67-inline-six.json
+@@ -0,0 +1,35 @@
++{
++ "name": "6.7 L straight-six turbo diesel pickup",
++ "layout": "Inline 6",
++ "cr": 16.2,
++ "redline_rpm": 3074,
++ "idle_rpm": 750,
++ "bore_mm": 107.0,
++ "stroke_mm": 124.0,
++ "rod_mm": 192.0,
++ "valves": 4,
++ "valve_in_mm": 36.0,
++ "valve_ex_mm": 33.0,
++ "aspiration": "Turbo",
++ "boost_bar": 2.0,
++ "fuel": "diesel",
++ "mass_kg": 3400,
++ "drive": "Rear",
++ "wheelbase_mm": 3790.0,
++ "track_mm": 1730.0,
++ "front_weight_pct": 60.0,
++ "cda_m2": 1.35,
++ "tyre_radius_mm": 400.0,
++ "gearbox": {
++  "type": "Automatic",
++  "final": 3.42,
++  "ratios": [
++   3.23,
++   2.19,
++   1.41,
++   1.0,
++   0.82,
++   0.62
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/pushrod-v6-38.json b/tests/specsheet/sheets/pushrod-v6-38.json
+new file mode 100644
+index 00000000..54ccde66
+--- /dev/null
++++ b/tests/specsheet/sheets/pushrod-v6-38.json
+@@ -0,0 +1,32 @@
++{
++ "name": "3.8 L pushrod V6",
++ "layout": "V6",
++ "cr": 9.4,
++ "redline_rpm": 5700,
++ "idle_rpm": 650,
++ "bore_mm": 96.5,
++ "stroke_mm": 86.4,
++ "rod_mm": 145.0,
++ "valves": 2,
++ "valve_in_mm": 46.0,
++ "valve_ex_mm": 38.0,
++ "aspiration": "Natural",
++ "fuel": "Regular (87)",
++ "mass_kg": 1650,
++ "drive": "Front",
++ "wheelbase_mm": 2850.0,
++ "track_mm": 1560.0,
++ "front_weight_pct": 63.0,
++ "cda_m2": 0.72,
++ "tyre_radius_mm": 330.0,
++ "gearbox": {
++  "type": "Automatic",
++  "final": 3.05,
++  "ratios": [
++   2.92,
++   1.57,
++   1.0,
++   0.7
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/rotary-twin-13.json b/tests/specsheet/sheets/rotary-twin-13.json
+new file mode 100644
+index 00000000..c7c2f42d
+--- /dev/null
++++ b/tests/specsheet/sheets/rotary-twin-13.json
+@@ -0,0 +1,29 @@
++{
++ "name": "Rotary twin",
++ "layout": "Rotary",
++ "cr": 9.0,
++ "redline_rpm": 8000,
++ "idle_rpm": 800,
++ "displacement_cc": 1308.0,
++ "aspiration": "Twin turbos",
++ "boost_bar": 0.7,
++ "fuel": "Premium (91)",
++ "mass_kg": 1330,
++ "drive": "Rear",
++ "wheelbase_mm": 2430.0,
++ "track_mm": 1460.0,
++ "front_weight_pct": 50.0,
++ "cda_m2": 0.55,
++ "tyre_radius_mm": 315.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 4.1,
++  "ratios": [
++   3.48,
++   2.02,
++   1.39,
++   1.0,
++   0.72
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/rotary-twin-na-side-port.json b/tests/specsheet/sheets/rotary-twin-na-side-port.json
+new file mode 100644
+index 00000000..83afed01
+--- /dev/null
++++ b/tests/specsheet/sheets/rotary-twin-na-side-port.json
+@@ -0,0 +1,28 @@
++{
++ "name": "Rotary twin, side ports",
++ "layout": "Rotary",
++ "cr": 10.0,
++ "redline_rpm": 9000,
++ "idle_rpm": 800,
++ "displacement_cc": 1308.0,
++ "aspiration": "Natural",
++ "fuel": "Premium (91)",
++ "mass_kg": 1330,
++ "drive": "Rear",
++ "wheelbase_mm": 2430.0,
++ "track_mm": 1460.0,
++ "front_weight_pct": 50.0,
++ "cda_m2": 0.55,
++ "tyre_radius_mm": 315.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 4.1,
++  "ratios": [
++   3.48,
++   2.02,
++   1.39,
++   1.0,
++   0.72
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/small-block-57-carb.json b/tests/specsheet/sheets/small-block-57-carb.json
+new file mode 100644
+index 00000000..502b32ad
+--- /dev/null
++++ b/tests/specsheet/sheets/small-block-57-carb.json
+@@ -0,0 +1,32 @@
++{
++ "name": "Small-block 5.7 L, carburettor-like",
++ "layout": "V8 crossplane",
++ "cr": 8.5,
++ "redline_rpm": 5500,
++ "idle_rpm": 700,
++ "bore_mm": 101.6,
++ "stroke_mm": 88.4,
++ "rod_mm": 144.8,
++ "valves": 2,
++ "valve_in_mm": 49.3,
++ "valve_ex_mm": 38.1,
++ "aspiration": "Natural",
++ "fuel": "Regular (87)",
++ "mass_kg": 1600,
++ "drive": "Rear",
++ "wheelbase_mm": 2740.0,
++ "track_mm": 1520.0,
++ "front_weight_pct": 56.0,
++ "cda_m2": 0.82,
++ "tyre_radius_mm": 340.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 3.55,
++  "ratios": [
++   2.52,
++   1.88,
++   1.46,
++   1.0
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/straight-six-32-high-rev.json b/tests/specsheet/sheets/straight-six-32-high-rev.json
+new file mode 100644
+index 00000000..27ffee02
+--- /dev/null
++++ b/tests/specsheet/sheets/straight-six-32-high-rev.json
+@@ -0,0 +1,36 @@
++{
++ "name": "3.2 L straight six, high-revving",
++ "layout": "Inline 6",
++ "cr": 11.5,
++ "redline_rpm": 8000,
++ "idle_rpm": 850,
++ "bore_mm": 87.0,
++ "stroke_mm": 91.0,
++ "rod_mm": 139.0,
++ "valves": 4,
++ "valve_in_mm": 35.0,
++ "valve_ex_mm": 30.5,
++ "in_phase_deg": 60,
++ "ex_phase_deg": 45,
++ "aspiration": "Natural",
++ "fuel": "Premium (91)",
++ "mass_kg": 1550,
++ "drive": "Rear",
++ "wheelbase_mm": 2730.0,
++ "track_mm": 1520.0,
++ "front_weight_pct": 51.0,
++ "cda_m2": 0.63,
++ "tyre_radius_mm": 335.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 3.62,
++  "ratios": [
++   4.23,
++   2.53,
++   1.67,
++   1.23,
++   1.0,
++   0.83
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/straight-six-twin-turbo-30.json b/tests/specsheet/sheets/straight-six-twin-turbo-30.json
+new file mode 100644
+index 00000000..a193c819
+--- /dev/null
++++ b/tests/specsheet/sheets/straight-six-twin-turbo-30.json
+@@ -0,0 +1,39 @@
++{
++ "name": "3.0 L straight six, twin turbo",
++ "layout": "Inline 6",
++ "cr": 10.2,
++ "redline_rpm": 7000,
++ "idle_rpm": 650,
++ "bore_mm": 84.0,
++ "stroke_mm": 89.6,
++ "rod_mm": 144.35,
++ "valves": 4,
++ "valve_in_mm": 31.4,
++ "valve_ex_mm": 28.0,
++ "in_phase_deg": 70,
++ "ex_phase_deg": 55,
++ "aspiration": "Twin turbos",
++ "boost_bar": 1.0,
++ "fuel": "Premium (91)",
++ "direct": true,
++ "mass_kg": 1700,
++ "drive": "Rear",
++ "wheelbase_mm": 2850.0,
++ "track_mm": 1580.0,
++ "front_weight_pct": 52.0,
++ "cda_m2": 0.66,
++ "tyre_radius_mm": 335.0,
++ "gearbox": {
++  "type": "Dual clutch",
++  "final": 3.15,
++  "ratios": [
++   4.81,
++   2.59,
++   1.7,
++   1.28,
++   1.0,
++   0.84,
++   0.67
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/supercharged-v8-62.json b/tests/specsheet/sheets/supercharged-v8-62.json
+new file mode 100644
+index 00000000..45f9e4fe
+--- /dev/null
++++ b/tests/specsheet/sheets/supercharged-v8-62.json
+@@ -0,0 +1,35 @@
++{
++ "name": "Supercharged 6.2 L V8",
++ "layout": "V8 crossplane",
++ "cr": 9.1,
++ "redline_rpm": 6200,
++ "idle_rpm": 700,
++ "bore_mm": 103.25,
++ "stroke_mm": 92.0,
++ "rod_mm": 154.0,
++ "valves": 2,
++ "valve_in_mm": 54.0,
++ "valve_ex_mm": 40.4,
++ "aspiration": "Supercharger",
++ "boost_bar": 0.62,
++ "fuel": "Premium (91)",
++ "mass_kg": 1950,
++ "drive": "Rear",
++ "wheelbase_mm": 2850.0,
++ "track_mm": 1600.0,
++ "front_weight_pct": 54.0,
++ "cda_m2": 0.75,
++ "tyre_radius_mm": 350.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 3.73,
++  "ratios": [
++   2.66,
++   1.78,
++   1.3,
++   1.0,
++   0.74,
++   0.5
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/three-cylinder-10-turbo.json b/tests/specsheet/sheets/three-cylinder-10-turbo.json
+new file mode 100644
+index 00000000..a45939d0
+--- /dev/null
++++ b/tests/specsheet/sheets/three-cylinder-10-turbo.json
+@@ -0,0 +1,38 @@
++{
++ "name": "1.0 L three-cylinder turbo",
++ "layout": "Inline 3",
++ "cr": 10.0,
++ "redline_rpm": 6500,
++ "idle_rpm": 800,
++ "bore_mm": 71.9,
++ "stroke_mm": 82.0,
++ "rod_mm": 137.0,
++ "valves": 4,
++ "valve_in_mm": 27.0,
++ "valve_ex_mm": 23.0,
++ "in_phase_deg": 50,
++ "ex_phase_deg": 50,
++ "aspiration": "Turbo",
++ "boost_bar": 1.0,
++ "fuel": "Regular (87)",
++ "direct": true,
++ "mass_kg": 1200,
++ "drive": "Front",
++ "wheelbase_mm": 2560.0,
++ "track_mm": 1520.0,
++ "front_weight_pct": 62.0,
++ "cda_m2": 0.62,
++ "tyre_radius_mm": 310.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 4.06,
++  "ratios": [
++   3.69,
++   1.96,
++   1.3,
++   1.03,
++   0.85,
++   0.72
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/tractor-15-inline-six.json b/tests/specsheet/sheets/tractor-15-inline-six.json
+new file mode 100644
+index 00000000..f1115c69
+--- /dev/null
++++ b/tests/specsheet/sheets/tractor-15-inline-six.json
+@@ -0,0 +1,47 @@
++{
++ "name": "Highway tractor 15 L",
++ "layout": "Inline 6",
++ "cr": 17.0,
++ "redline_rpm": 2014,
++ "idle_rpm": 700,
++ "bore_mm": 137.0,
++ "stroke_mm": 169.0,
++ "rod_mm": 262.0,
++ "valves": 4,
++ "valve_in_mm": 46.0,
++ "valve_ex_mm": 43.0,
++ "aspiration": "Turbo",
++ "boost_bar": 2.6,
++ "fuel": "diesel",
++ "mass_kg": 36000,
++ "drive": "Rear",
++ "wheelbase_mm": 5800.0,
++ "track_mm": 2000.0,
++ "front_weight_pct": 25.0,
++ "cda_m2": 6.0,
++ "tyre_radius_mm": 510.0,
++ "gearbox": {
++  "type": "Eighteen-speed",
++  "final": 3.55,
++  "ratios": [
++   14.4,
++   12.29,
++   8.51,
++   7.26,
++   6.05,
++   5.16,
++   4.38,
++   3.74,
++   3.2,
++   2.73,
++   2.29,
++   1.95,
++   1.62,
++   1.38,
++   1.17,
++   1.0,
++   0.86,
++   0.73
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/turbo-four-20-gdi.json b/tests/specsheet/sheets/turbo-four-20-gdi.json
+new file mode 100644
+index 00000000..5ca12049
+--- /dev/null
++++ b/tests/specsheet/sheets/turbo-four-20-gdi.json
+@@ -0,0 +1,38 @@
++{
++ "name": "2.0 L turbo four, direct injection",
++ "layout": "Inline 4",
++ "cr": 9.6,
++ "redline_rpm": 6800,
++ "idle_rpm": 750,
++ "bore_mm": 82.5,
++ "stroke_mm": 92.8,
++ "rod_mm": 144.0,
++ "valves": 4,
++ "valve_in_mm": 33.8,
++ "valve_ex_mm": 28.0,
++ "in_phase_deg": 60,
++ "ex_phase_deg": 42,
++ "aspiration": "Turbo",
++ "boost_bar": 1.2,
++ "fuel": "Premium (91)",
++ "direct": true,
++ "mass_kg": 1450,
++ "drive": "Front",
++ "wheelbase_mm": 2630.0,
++ "track_mm": 1540.0,
++ "front_weight_pct": 62.0,
++ "cda_m2": 0.68,
++ "tyre_radius_mm": 320.0,
++ "gearbox": {
++  "type": "Dual clutch",
++  "final": 3.65,
++  "ratios": [
++   3.56,
++   2.53,
++   1.68,
++   1.02,
++   0.79,
++   0.64
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/twin-cam-roadster-18.json b/tests/specsheet/sheets/twin-cam-roadster-18.json
+new file mode 100644
+index 00000000..45584452
+--- /dev/null
++++ b/tests/specsheet/sheets/twin-cam-roadster-18.json
+@@ -0,0 +1,34 @@
++{
++ "name": "1.8 L twin-cam roadster",
++ "layout": "Inline 4",
++ "cr": 10.0,
++ "redline_rpm": 7000,
++ "idle_rpm": 850,
++ "bore_mm": 83.0,
++ "stroke_mm": 85.0,
++ "rod_mm": 133.0,
++ "valves": 4,
++ "valve_in_mm": 31.0,
++ "valve_ex_mm": 26.0,
++ "aspiration": "Natural",
++ "fuel": "Regular (87)",
++ "mass_kg": 1250,
++ "drive": "Rear",
++ "wheelbase_mm": 2400.0,
++ "track_mm": 1470.0,
++ "front_weight_pct": 50.0,
++ "cda_m2": 0.62,
++ "tyre_radius_mm": 320.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 4.1,
++  "ratios": [
++   3.13,
++   2.05,
++   1.48,
++   1.16,
++   0.97,
++   0.81
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/twin-turbo-hot-vee-v8-40.json b/tests/specsheet/sheets/twin-turbo-hot-vee-v8-40.json
+new file mode 100644
+index 00000000..8a13b621
+--- /dev/null
++++ b/tests/specsheet/sheets/twin-turbo-hot-vee-v8-40.json
+@@ -0,0 +1,40 @@
++{
++ "name": "Twin-turbo 4.0 L hot-vee V8",
++ "layout": "V8 crossplane",
++ "cr": 10.5,
++ "redline_rpm": 6800,
++ "idle_rpm": 650,
++ "bore_mm": 86.0,
++ "stroke_mm": 86.0,
++ "rod_mm": 143.0,
++ "valves": 4,
++ "valve_in_mm": 33.0,
++ "valve_ex_mm": 28.0,
++ "in_phase_deg": 42,
++ "ex_phase_deg": 42,
++ "aspiration": "Twin turbos",
++ "boost_bar": 1.2,
++ "fuel": "Premium (91)",
++ "direct": true,
++ "mass_kg": 2050,
++ "drive": "All",
++ "wheelbase_mm": 2920.0,
++ "track_mm": 1630.0,
++ "front_weight_pct": 55.0,
++ "cda_m2": 0.7,
++ "tyre_radius_mm": 345.0,
++ "gearbox": {
++  "type": "Automatic",
++  "final": 3.15,
++  "ratios": [
++   5.0,
++   3.2,
++   2.14,
++   1.72,
++   1.31,
++   1.0,
++   0.82,
++   0.64
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/two-stage-cam-20.json b/tests/specsheet/sheets/two-stage-cam-20.json
+new file mode 100644
+index 00000000..af95993c
+--- /dev/null
++++ b/tests/specsheet/sheets/two-stage-cam-20.json
+@@ -0,0 +1,34 @@
++{
++ "name": "Two-stage-cam 2.0 L",
++ "layout": "Inline 4",
++ "cr": 11.7,
++ "redline_rpm": 9000,
++ "idle_rpm": 900,
++ "bore_mm": 87.0,
++ "stroke_mm": 84.0,
++ "rod_mm": 153.0,
++ "valves": 4,
++ "valve_in_mm": 34.0,
++ "valve_ex_mm": 29.0,
++ "aspiration": "Natural",
++ "fuel": "Premium (91)",
++ "mass_kg": 1250,
++ "drive": "Rear",
++ "wheelbase_mm": 2400.0,
++ "track_mm": 1470.0,
++ "front_weight_pct": 50.0,
++ "cda_m2": 0.62,
++ "tyre_radius_mm": 320.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 4.1,
++  "ratios": [
++   3.13,
++   2.05,
++   1.48,
++   1.16,
++   0.97,
++   0.81
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/v10-52.json b/tests/specsheet/sheets/v10-52.json
+new file mode 100644
+index 00000000..c46ea356
+--- /dev/null
++++ b/tests/specsheet/sheets/v10-52.json
+@@ -0,0 +1,38 @@
++{
++ "name": "V10 5.2 L",
++ "layout": "V10",
++ "cr": 12.5,
++ "redline_rpm": 8700,
++ "idle_rpm": 900,
++ "bore_mm": 84.5,
++ "stroke_mm": 92.8,
++ "rod_mm": 154.0,
++ "valves": 4,
++ "valve_in_mm": 33.8,
++ "valve_ex_mm": 28.0,
++ "in_phase_deg": 42,
++ "ex_phase_deg": 42,
++ "aspiration": "Natural",
++ "fuel": "Premium (91)",
++ "direct": true,
++ "mass_kg": 1650,
++ "drive": "All",
++ "wheelbase_mm": 2650.0,
++ "track_mm": 1640.0,
++ "front_weight_pct": 42.0,
++ "cda_m2": 0.65,
++ "tyre_radius_mm": 345.0,
++ "gearbox": {
++  "type": "Dual clutch",
++  "final": 4.0,
++  "ratios": [
++   3.13,
++   2.59,
++   1.96,
++   1.55,
++   1.24,
++   1.0,
++   0.85
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/v12-65.json b/tests/specsheet/sheets/v12-65.json
+new file mode 100644
+index 00000000..a39e8696
+--- /dev/null
++++ b/tests/specsheet/sheets/v12-65.json
+@@ -0,0 +1,38 @@
++{
++ "name": "V12 6.5 L",
++ "layout": "V12",
++ "cr": 13.5,
++ "redline_rpm": 8900,
++ "idle_rpm": 900,
++ "bore_mm": 95.0,
++ "stroke_mm": 76.4,
++ "rod_mm": 145.0,
++ "valves": 4,
++ "valve_in_mm": 37.0,
++ "valve_ex_mm": 31.0,
++ "in_phase_deg": 50,
++ "ex_phase_deg": 40,
++ "aspiration": "Natural",
++ "fuel": "Premium (91)",
++ "direct": true,
++ "mass_kg": 1750,
++ "drive": "Rear",
++ "wheelbase_mm": 2720.0,
++ "track_mm": 1660.0,
++ "front_weight_pct": 47.0,
++ "cda_m2": 0.68,
++ "tyre_radius_mm": 350.0,
++ "gearbox": {
++  "type": "Dual clutch",
++  "final": 4.8,
++  "ratios": [
++   3.08,
++   2.19,
++   1.63,
++   1.29,
++   1.03,
++   0.84,
++   0.69
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/v6-35-na.json b/tests/specsheet/sheets/v6-35-na.json
+new file mode 100644
+index 00000000..02706130
+--- /dev/null
++++ b/tests/specsheet/sheets/v6-35-na.json
+@@ -0,0 +1,36 @@
++{
++ "name": "3.5 L V6",
++ "layout": "V6",
++ "cr": 10.8,
++ "redline_rpm": 6700,
++ "idle_rpm": 700,
++ "bore_mm": 94.0,
++ "stroke_mm": 83.0,
++ "rod_mm": 152.0,
++ "valves": 4,
++ "valve_in_mm": 35.0,
++ "valve_ex_mm": 29.0,
++ "in_phase_deg": 40,
++ "ex_phase_deg": 30,
++ "aspiration": "Natural",
++ "fuel": "Regular (87)",
++ "mass_kg": 1650,
++ "drive": "Front",
++ "wheelbase_mm": 2780.0,
++ "track_mm": 1580.0,
++ "front_weight_pct": 62.0,
++ "cda_m2": 0.68,
++ "tyre_radius_mm": 330.0,
++ "gearbox": {
++  "type": "Automatic",
++  "final": 3.3,
++  "ratios": [
++   3.3,
++   1.9,
++   1.42,
++   1.0,
++   0.71,
++   0.61
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/v6-35-twin-turbo-pickup.json b/tests/specsheet/sheets/v6-35-twin-turbo-pickup.json
+new file mode 100644
+index 00000000..036a57e8
+--- /dev/null
++++ b/tests/specsheet/sheets/v6-35-twin-turbo-pickup.json
+@@ -0,0 +1,42 @@
++{
++ "name": "3.5 L twin-turbo V6 pickup",
++ "layout": "V6",
++ "cr": 10.5,
++ "redline_rpm": 6000,
++ "idle_rpm": 650,
++ "bore_mm": 92.5,
++ "stroke_mm": 86.6,
++ "rod_mm": 152.0,
++ "valves": 4,
++ "valve_in_mm": 34.0,
++ "valve_ex_mm": 28.0,
++ "in_phase_deg": 50,
++ "ex_phase_deg": 40,
++ "aspiration": "Twin turbos",
++ "boost_bar": 1.0,
++ "fuel": "Regular (87)",
++ "direct": true,
++ "mass_kg": 2500,
++ "drive": "All",
++ "wheelbase_mm": 3680.0,
++ "track_mm": 1710.0,
++ "front_weight_pct": 57.0,
++ "cda_m2": 1.25,
++ "tyre_radius_mm": 390.0,
++ "gearbox": {
++  "type": "Automatic",
++  "final": 3.55,
++  "ratios": [
++   4.7,
++   2.99,
++   2.15,
++   1.8,
++   1.52,
++   1.28,
++   1.0,
++   0.85,
++   0.69,
++   0.64
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/tests/specsheet/sheets/vr6-28.json b/tests/specsheet/sheets/vr6-28.json
+new file mode 100644
+index 00000000..c03dbc31
+--- /dev/null
++++ b/tests/specsheet/sheets/vr6-28.json
+@@ -0,0 +1,33 @@
++{
++ "name": "Narrow-angle VR6 2.8 L",
++ "layout": "Inline 6",
++ "cr": 10.0,
++ "redline_rpm": 6500,
++ "idle_rpm": 750,
++ "bore_mm": 81.0,
++ "stroke_mm": 90.3,
++ "rod_mm": 164.0,
++ "valves": 2,
++ "valve_in_mm": 40.0,
++ "valve_ex_mm": 35.0,
++ "aspiration": "Natural",
++ "fuel": "Regular (87)",
++ "mass_kg": 1300,
++ "drive": "Front",
++ "wheelbase_mm": 2470.0,
++ "track_mm": 1470.0,
++ "front_weight_pct": 63.0,
++ "cda_m2": 0.66,
++ "tyre_radius_mm": 300.0,
++ "gearbox": {
++  "type": "Manual",
++  "final": 3.39,
++  "ratios": [
++   3.78,
++   2.12,
++   1.43,
++   1.03,
++   0.84
++  ]
++ }
++}
+\ No newline at end of file
