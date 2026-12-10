@@ -61,6 +61,47 @@ TEST_CASE("a sweep's curve is the stand-in's torque law, and the runner says how
     CHECK(curve.chart().find('T') != std::string::npos);
 }
 
+// The runner marks a point the rev limiter held (U4's finding, 10 Dec: first.json swept past its 5,000 rpm limiter read
+// the cut's torque, -97 N m at 7,000, as measured): DynoPoint::limited from tel.engine.flags' FLAG_LIMITER, as the
+// predictor's. The stand-in cuts at its redline: a sweep across it marks the points past it and none under; a sweep
+// that never meets it marks none.
+TEST_CASE("a sweep's points the rev limiter held are marked limited; under it none", "[dyno]")
+{
+    const auto sim = standinSim();
+    Build build(sim->fields());
+    build.set("engine.redline", 500);
+    DynoPlan plan;
+    plan.from = 150;
+    plan.to = 650;
+    plan.rate = 100;
+    plan.spacing = 25;
+    DynoCurve curve;
+    std::string error;
+    REQUIRE(runDyno(sim, build, plan, curve, error));
+    INFO(error);
+    REQUIRE(curve.points.size() >= 10);
+    int under = 0, past = 0;
+    for (const DynoPoint& p : curve.points)
+    {
+        CAPTURE(p.speed, p.torque, p.limited);
+        if (p.speed < 450.0)
+        {
+            CHECK_FALSE(p.limited);   // clear of the cut
+            ++under;
+        }
+        else if (p.limited)
+            ++past;
+    }
+    CHECK(under >= 5);
+    CHECK(past >= 1);   // the sweep reached the cut and says so
+
+    // a sweep that never meets the limiter: none marked
+    build.set("engine.redline", 1200);
+    REQUIRE(runDyno(sim, build, plan, curve, error));
+    for (const DynoPoint& p : curve.points)
+        CHECK_FALSE(p.limited);
+}
+
 TEST_CASE("steps, a part throttle, and a torque curve the Spec gives", "[dyno]")
 {
     const auto sim = standinSim();

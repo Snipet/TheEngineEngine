@@ -44,6 +44,7 @@ namespace tee::ui
             t.knock.push_back(p.knockLimited ? 1 : 0);
             t.retardMin.push_back(p.retardMin);
             t.retardMax.push_back(p.retardMax);
+            t.limited.push_back(p.limited ? 1 : 0);   // the runner's word (U4's DYNO yields to it)
             for (std::size_t f = 0; f < t.values.size(); ++f)
                 t.values[f].push_back(f < p.fields.size() ? p.fields[f] : 0.0);
         }

@@ -83,6 +83,10 @@ namespace tee
         // least and most retard over the span
         bool knockLimited = false;
         double retardMin = 0.0, retardMax = 0.0;
+        // The rev limiter (tel.engine.flags' FLAG_LIMITER: a cut, a soft band's retard, a diesel's governor) acted in
+        // the point's span: its torque is the cut's, no measure of the engine (PredictPoint::limited's meaning). A
+        // sweep run past the limiter draws these as a false drop unless they are marked (U4, 10 Dec).
+        bool limited = false;
     };
 
     struct DynoCurve

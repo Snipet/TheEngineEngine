@@ -316,6 +316,7 @@ namespace tee
             std::vector<double> fields;
             int n = 0;
             double retardMin = 1e300, retardMax = -1e300;
+            bool limited = false;   // FLAG_LIMITER in any block of its span
         };
         std::map<long, Sum> bins;
         std::vector<Sum> stepSums(windows.size());
@@ -363,6 +364,9 @@ namespace tee
                     sum->retardMin = std::min(sum->retardMin, r);
                     sum->retardMax = std::max(sum->retardMax, r);
                 }
+                // FLAG_LIMITER: the rev limiter held it here (the predictor's limiting_, Predict.cpp)
+                if (flags != nullptr && (static_cast<long>(frame.get(*flags)) & 1) != 0)
+                    sum->limited = true;
                 ++sum->n;
             }
             if (progress && time - lastProgress > 0.25)
@@ -392,6 +396,7 @@ namespace tee
                 p.retardMax = s.retardMax;
                 p.knockLimited = s.retardMax >= 0.5;
             }
+            p.limited = s.limited;
             curve.points.push_back(std::move(p));
         };
         if (plan.steps.empty())
