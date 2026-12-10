@@ -36,11 +36,26 @@ Counts with the patch applied, each program run whole:
 
 ## What it cannot see, and the host change that would (host/, C's: not built)
 
-- **The soft limiter.** In first.json's run, the point at 4,935 rpm is already 20 N m under the one before it. That is
-  the soft band's retard (`ecu.limiter.soft`, 300 rpm), which a speed rule does not mark.
+- **The points just below the limiter** (corrected 22:55: not the soft band; first.json's limiter is the fuel-cut kind,
+  which has none). first.json's run falls about 3 N m a point from its peak to 4,746 rpm (308.5), then 289.8 at 4,844
+  and 270.3 at 4,935. The limiter reads the instantaneous crank speed, not a mean: `speed.rpm`, ecu1.fm:160, which is
+  `omega * 9.549` (idle.fm:46), every 16 samples. The firing ripple's peaks pass 5,000 while the point's mean speed is
+  still some 60 to 160 rpm under it, and the fuel cut then holds until the instantaneous speed is 140 rpm under
+  (limiter.fm). So those points are partly cut.
 - **A run DYNO did not start** (the assistant's tools, a script) carries no limiter.
 
-The runner knows both. The change:
+**Can DYNO mark them from what it holds? No, only the runner knows.**
+- How far below the limit the cuts begin is the ripple's amplitude. That depends on the cylinders, the flywheel, the
+  load and the absorber, and nothing in the document or the trace gives it.
+- A fixed margin would mark good points on a smooth V12 and miss cut ones on a rough single.
+- The soft kind (Maps, `ecu.limiter.kind` Soft) adds a known band below the limit, `ecu.limiter.soft`, retard over its
+  first half (SoftHold, limiter.fm:50). DYNO could mark that band from the document, but the ripple's early cuts would
+  still be unseen. A partial rule would be a confident wrong mark, so I would not build it.
+- The runner sees the limiter's flag at every sample (tel.engine.flags FLAG_LIMITER, engine.fm:1936, which under Maps is
+  `limiter.active`, ecu.fm:373: the soft retard and every cut). The change below marks all of these: the ripple's cuts, the soft
+  band, and runs DYNO did not start.
+
+The change:
 
 1. `host/include/tee/Dyno.h`: give `DynoPoint` a `bool limited`, as `PredictPoint` has, with the same meaning: "the rev
    limiter acted in the point's span, the torque the cut's".
