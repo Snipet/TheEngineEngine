@@ -6,15 +6,24 @@ the default nothing is promised to match today. sim/ref/ and boost.fm:353 keep t
 
 **This is a patch file for the next sim window. Nothing under sim/ is pushed.**
 
-- **The patch:** `docs/handoffs/patches/d-item15-stage1.patch`. Two commits (git format-patch), 724 lines, sha256 starts
-  ec1127c4d720c478.
-- **Base:** 3605efe7 (sim tree c9681433). It applies cleanly there (`git apply --check`).
-- **Apply:** `git am docs/handoffs/patches/d-item15-stage1.patch`.
+- **Stage 1's patch:** `docs/handoffs/patches/d-item15-stage1.patch`. Four commits (git format-patch), 1042 lines,
+  sha256 starts 793c37ac0dbf5a55.
+- **Base:** 3605efe7 (sim tree c9681433). Apply with `git am`; it applies cleanly there.
 - **Commit 1 (sim/, 12 files, +111/-49):** the stage-1 draft of 27 Nov (7c955f5d), cherry-picked unchanged onto
   today's tree. Its message still says "local, not for push", from the day it was written; I'll restate it when it
   lands.
-- **Commit 2 (tests/sim/core only):** AirTest.cpp (the case below) and two hidden probes in EngineExplore.cpp,
-  `[.item15start]` and `[.x045load]`.
+- **Commit 2 (tests/sim/core):** AirTest.cpp's first two cases, and the probes `[.item15start]` and `[.x045load]`.
+- **Commit 3 (scripts/):** lint rule 12 (scripts/lint-air.py, scripts/lint-air.allow), below.
+- **Commit 4 (tests/sim/core):** the probes `[.item15crank]` and `[.item15rest]`, `[.simhash]` over the parts too
+  (`TEE_SIMHASH_PARTS`), and `[.item15start]` restated for the large diesel (below).
+  - **A correction:** the patch I pushed at bd318472 had a commit 4 that DROPPED `[.item15start]` and `[.x045load]`.
+    I had copied the probes file from a tree that lacked them. Found while restating the probe; this version holds all
+    six probes.
+- **Point 2's patch, landing with X-045's line (the lead's ruling):**
+  `docs/handoffs/patches/d-item15-stopped-air.patch`. One commit on top of stage 1, 105 lines, sha256 starts
+  cc2a55e773e658e0. It changes sim/engine.fm (`dialsMoved()` counts the outside's pressure; the air box at rest) and
+  adds AirTest.cpp's at-rest case.
+- Both, applied in order with `git am` on 3605efe7, give a tree identical to my scratch branch (an empty diff).
 
 ## What it does
 
@@ -45,6 +54,12 @@ the default nothing is promised to match today. sim/ref/ and boost.fm:353 keep t
   `TEE_CORE_SIM=<old>/sim build-dev/bin/tee-tests-core "[.simhash]" > old.txt`, the same with `<new>` into new.txt,
   then `diff <(grep rad/s old.txt) <(grep rad/s new.txt)`.
 - **Result: 167 of 167 IDENTICAL** (the diff empty; both runs "All tests passed (47429 assertions)"; 20:52:48 UTC).
+- **The set (the lead's question):** my 167 are content/builds' tee-build files outside parts/. U2's redline case
+  (tests/ui/build/EngineSidebarTests.cpp, `build.engine.untouched`) walks the same directory (TEE_UI_BUILDS_DIR is
+  content/builds) and tries every .json as a whole build. That's 308 files: my 167, the 139 under parts/ (cams, tunes,
+  exhausts and the like, all tee-build files that load as whole builds), and 2 data files that aren't builds. So 306.
+- **The null over the other 139** (`TEE_SIMHASH_PARTS=only`, the same frozen copies and binary): **139 of 139
+  IDENTICAL** (21:03:57 UTC). **306 of 306 in all.**
 
 ## The predictions, written first (20:46:29 UTC), against the measures
 
@@ -126,6 +141,39 @@ diesel that never starts there is a fault in what the model lacks, and NOT a rea
 20:59). D2's first read: whether charges light during cranking at 101325 and not at 70000 (the crank speed's cause),
 then the start strategy a real pump or ECU applies. Nothing of it is changed here.
 
+**D2's read (21:20 UTC by D2's clock; the full report to the lead):**
+- **The cause:** the large diesel preset states its air at 233.15 K (-40 C). The ignition gate reads only the
+  temperature at the top: 692-705 K with the cranking glow, at both pressures, so 20-40 % of charges light. The
+  cranking fuel is an equivalence ratio of the air, so a lit charge gives 0.69 of the heat at 70 kPa (2460 against
+  3600 J), and the crank hangs at 180-280 rpm, under the 550 it needs.
+- **Sea level is luck:** its 3.488 s at 101325 is one lucky draw. At 228 K it never starts in 15 s, and at 238 K and
+  243 K it takes 11 s.
+- **At a stated 300 K:** 0.69 s at sea level and 1.11 s at 70 kPa (+0.42 s, inside my predicted 0.1-0.5 s). At 258 K:
+  1.0 against 1.8 s. The V8 truck at 300 K lights every charge (816 K at the top).
+- **D2's verdict:** (a), the model is right and the build states what it states. Qi and Li 2023 (E3S 441, 02001) put a
+  4000 m start at -25 C as hard as -40 C at sea level. Secondary (c): the cranking fuel goes by the air, not by mass.
+  Held fixed in mass, 243 K and 248 K start at 70 kPa; 233 K still does not.
+- So my P4 for the large diesel was measured at the preset's -40 C air, not at a warm start. At 300 K it would have
+  held. `[.item15start]` is to read the diesel at its warm stated air as well (D2's suggestion); any mend is the
+  lead's ruling.
+
+**Ruled (the lead, 21:19):** the engine as stated would not start at 3000 m at -40 C without an aid, and should not.
+No site of stage 1 is wrong. D2 makes (c), the cranking fuel as a mass (a pump's start stroke), as a patch on top of
+this one; chargeDiesel is the core's, so it comes to me to read before the lead.
+
+**The probe as ruled** (`[.item15start]`, 15 s, the stated air written and taken before the key; stage 1's tree,
+21:19 UTC). Its 258 K and 300 K rows match D2's to the millisecond:
+
+| large diesel, stated air | at 101325 Pa | at 70000 Pa |
+|---|---|---|
+| 233.15 K (-40 C, the preset's) | 3.488 s (a draw of the noise: D2's sweep, 228 K never, 238 K 11.0 s) | **does not start in 15 s, and should not** (the ruling above) |
+| 258 K | 0.981 s | 1.781 s |
+| 300 K | 0.693 s | 1.109 s (+0.42 s: inside P4's 0.1-0.5 s) |
+
+The V8 truck and the default V8, at their stated 300 K: 0.320 against 0.363 s, and 0.235 against 0.224 s. None of
+these is asserted as a case until D2's scatter (five draws a temperature) says which temperatures are safe to assert
+on.
+
 ## The case for the lead's break
 
 - **The case:** tests/sim/core/AirTest.cpp, `[core][engine][air]`, in the default tier's one-process `[engine]` run.
@@ -159,6 +207,81 @@ then the start strategy a real pump or ECU applies. Nothing of it is changed her
   engine runs no 16-sample step, and `dialsMoved()` doesn't count the pressure, so no configure follows. The first form
   of the case read every part at 101325 on a stopped engine. It's the same class as X-045 (a stopped engine reports
   the last state until the key). Left as it is (the case starts the engine); a question for the window, with X-045.
+
+## Two guards against the literal coming back (the lead's break of 21:00 and ruling)
+
+The lead's break put intake.fm's two `pPlenum - outside()` back to `pPlenum - 101325.0f` with pAmb still handed, and
+`[air]` passed 34 of 34.
+
+**1. The lint: rule 12 of scripts/lint.sh** (scripts/lint-air.py; stage 1's commit 3).
+- The literal 101325 under sim/ outside sim/ref/ may stand only where scripts/lint-air.allow names it: a file and the
+  line's text, trimmed, each under its reason. A line may repeat; each occurrence counts. Matching by text, not by
+  line number, lets an edit elsewhere in a file leave the list as it is.
+- The list holds 63 sites under 8 reasons:
+  - each part's guard in `outside()` and its comment (19);
+  - words: comments, the Spec's default and its help text (10);
+  - the steepening's `0.87 / 101325`, G's (b) (8);
+  - **stage 2**: duct.fm's viscosity, impedance, density, :596 and :691, slots.fm:1229 (6). This is stage 2's worklist;
+  - boost.fm:353, model 0's absolute boost (1);
+  - the compressor's standard inlet and the machine's setup (3);
+  - the references and calibrations: the reference combustion's load axis, the knock index, Wolfer's atmospheres,
+    ecu1.fm:195, the flame speed's p0 (15);
+  - heavy.fm:209, the pump (1).
+- A new occurrence fails by file and line.
+- **On the lead's break:** `lint: sim/intake/intake.fm:270: the literal 101325 where the outside's pressure is meant
+  ...` and the same at `:342`. It failed. Restored, `lint: ok`.
+
+**2. The case at rest at 70 kPa** (AirTest.cpp's third case; in point 2's patch, since it needs point 2).
+- The default build, a stated 70000 Pa written while STOPPED, 0.2 s, no key. Every pressure a part holds at rest must
+  read 70000:
+  - every cylinder's (cylinder.fm's reset);
+  - the plenum and the air box (engine.fm's configure at rest);
+  - the runners' ends (intake.fm's clear, :137);
+  - the walls (wallheat.fm, :66);
+  - tel.exhaust.portPressure (exhaust.fm, :1789: its pipes with nothing flowing);
+  - tel.engine.tsCrankcase (engine.fm:2022).
+- **On stage 1 alone it fails at six of them** (each reads 101325: no configure follows a stopped write). With point 2
+  it passes, 75 assertions over the three cases.
+- **One site of each at-rest part put back to the literal, one copy each:**
+
+| put back to 101325 | fails at |
+|---|---|
+| intake.fm:137 (`pEnds = outside()`) | AirTest.cpp:75, "intk.pEnds (intake.fm, clear)" |
+| wallheat.fm:66 | AirTest.cpp:75, "wall.pr[0] (wallheat.fm, setup)" |
+| exhaust.fm:1789 (portPressure) | AirTest.cpp:75, "tel.exhaust.portPressure (exhaust.fm, writeTelemetry)" |
+| cylinder.fm:269 (`p = outside()` in reset) | AirTest.cpp:64, every cylinder named |
+| engine.fm, the plenum at rest | AirTest.cpp:75, "intk.pPlenum" |
+| engine.fm, the box at rest | AirTest.cpp:75, "intk.pBox" |
+| engine.fm:2022 (tsCrankcase) | AirTest.cpp:75, "tel.engine.tsCrankcase" |
+| **the lead's break** (intake.fm:270 and :342, the plenum's gauge in the runners' waves) | **passes**: a stopped engine computes no waves. The lint catches it (above) |
+
+- **What the at-rest case cannot see:** sites that only a running engine computes. These are the plenum's gauge in the
+  runners' waves (the lead's break), the valves' pipe pressure, the cylinders' ports, rings and gas torque, the
+  barometer, the diesel's back pressure, the muffler and the bangs, the truck's compressor, the two-stroke's port, and
+  engine.fm:501, which sets a cylinder's charge only under the fade, running.
+- The manifold's gauge (`showMap`) is worked out only while running, so its zero at rest is never recomputed. It's not
+  read at rest. A break of it passed my first form of the case, so I took that check out rather than leave it hollow.
+- The running sites are held by the lint and by the 70 kPa measures, not by a case.
+
+## Point 2: a pressure written while stopped (the lead's ruling of 21:00)
+
+**It meets dialsMoved(), so it lands with X-045's line, as ruled.**
+- A stopped engine's at-rest pressures are set only by a configure, and a stopped engine configures only when
+  `dialsMoved()` says so (process(), engine.fm:2076).
+- `airToParts()` alone, called where the Spec is read, would hand the parts the air but leave the cylinders, the plenum
+  and the box at the old pressure. The manifold's gauge would then read a vacuum on an engine at rest.
+
+**The change** (`d-item15-stopped-air.patch`, sim/engine.fm, +5/-2):
+- `dialsMoved()` adds `|| spec.env.pressure != airSeen`, where `airSeen` is set in `airToParts()`.
+- The air box at rest is the outside, set beside the plenum in configure's stopped branch.
+
+**Measured:**
+- `[.item15rest]` on the default V8, the large diesel and the two-stroke: every held pressure 70000.
+- The null over all 306 builds, point 2 against stage 1 alone: **306 of 306 IDENTICAL** (21:11:35 UTC).
+
+**Not taken from D2's state:** `hd.pPrev` and `hd.pPrev2` (heavy.fm:156-157), the pressure-rise measure's history, are
+set at setup and overwritten by the first sample after the key. Their at-rest value is not a pressure anyone reads, so
+Engine does not reach into them. D2's read.
 
 ## Each owner's sites, for their read (nobody woken; the lead asks, two at a time)
 
