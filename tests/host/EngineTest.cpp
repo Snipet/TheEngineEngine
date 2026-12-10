@@ -871,6 +871,35 @@ TEST_CASE("the knock limit's key moves with what moves the knock limit, and not 
     CHECK_FALSE(knockLimitCurrent(again, *sim));
 }
 
+// A bake's count against what it said before each phase (onPlan): no point over the points said, and at its end the
+// last said is the count (the soak's read of the spark's count through its lower steps and a corrections pass; the
+// owner's app read "the cam 58 of 40" when later phases were counted against the first plan)
+namespace
+{
+    struct PlanCount
+    {
+        std::atomic<int> done{0}, planned{0}, overs{0}, plans{0};
+        void attach(KnockBakeOptions& o)
+        {
+            o.onPlan = [this](int more) {
+                planned = done.load() + more;
+                ++plans;
+            };
+            o.predict.onPoint = [this] {
+                if (++done > planned.load())
+                    ++overs;
+            };
+        }
+        void check() const
+        {
+            INFO(done.load() << " points against " << plans.load() << " plans");
+            CHECK(overs.load() == 0);
+            CHECK(plans.load() >= 2);   // the first, and the last (0) at the end
+            CHECK(planned.load() == done.load());
+        }
+    };
+} // namespace
+
 TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its mean retard and 2, none 0, lower "
           "pedals run only where it knocks",
           "[engine][sim][bake][nightly]")
@@ -889,8 +918,11 @@ TEST_CASE("the knock limit baked on the turbo four: a knocking point's cell its 
     options.speeds = 5;
     options.pedals = {1.0, 0.5};
     options.boostSteps = 0;   // the pedals' rules here; the boost targets' below
+    PlanCount count;   // through the lower pedal's speeds still knocking, and the corrections
+    count.attach(options);
     KnockBakeResult r;
     REQUIRE(bakeKnockLimit(sim, build, options, r, error));
+    count.check();
     REQUIRE(r.speeds.size() == 5);
     REQUIRE(r.limit.size() == 5);
     CHECK(r.key == knockLimitKey(build, *sim));
@@ -1526,8 +1558,11 @@ TEST_CASE("the knock limit's corrections: a cell whose mean retard was over 12 d
     options.speeds = 4;
     options.pedals = {1.0};
     options.boostSteps = 1;   // the build's own level: where the retard sits at its ceiling
+    PlanCount count;   // through its corrections passes: each said before its points
+    count.attach(options);
     KnockBakeResult r;
     REQUIRE(bakeKnockLimit(sim, build, options, r, error));
+    count.check();
     int corrected = 0;
     for (std::size_t s = 0; s < r.measured.size(); ++s)
         for (const KnockBakeCell& c : r.measured[s])
