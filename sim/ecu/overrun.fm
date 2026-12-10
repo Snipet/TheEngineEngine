@@ -82,6 +82,7 @@ module FuelAccount
     float waited[2];    // seconds a bang has waited to fire
     float burned[2];    // the fuel it burned, kg
     float total;        // fuel burned in the pipe since the reset, kg
+    float flushed;      // fuel the stores let out of the tail unburned since the reset, kg (the balance's: card N1, mend (ii))
     int bangs;
     float kFlush;       // the stores' emptying, a step
     // Burned in the pipe (above): set by combustion each sample from the exhaust's Pop::burnPipe
@@ -124,6 +125,7 @@ module FuelAccount
             burned[b] = 0.0f;
         }
         total = 0.0f;
+        flushed = 0.0f;
         bangs = 0;
         pipe = 0;
         for (int c = 0; c < ACCT_CYL; ++c)
@@ -261,6 +263,7 @@ module FuelAccount
                     }
                 }
                 sN[b] = keep;
+                flushed += fuel[b] * kFlush;
                 fuel[b] -= fuel[b] * kFlush;
                 air[b] -= air[b] * kFlush;
             }
@@ -293,6 +296,7 @@ module FuelAccount
             }
             else
                 hazard[b] = 0.0f;
+            flushed += fuel[b] * kFlush;
             fuel[b] -= fuel[b] * kFlush;
             air[b] -= air[b] * kFlush;
         }

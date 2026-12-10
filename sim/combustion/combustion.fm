@@ -72,6 +72,9 @@ module Combustion
     float droop;        // a diesel's governor near its redline: the share of the fuel it lets through
     float oxygen;       // the charge's oxygen over air's: Boost's oxygenShare() (1 without nitrous), set by Engine
     float dilution[MAX_CYL]; // each cylinder's burned-gas share at its last intake closing
+    float fuelMixed;    // kg of fuel in the charges' mixtures since the reset (fuel.model 1; a cold start's wall film left out)
+    float fuelBurned;   // kg of it burned in the cylinders
+    float fuelToll;     // kg the dilution's toll left unburned in charges other than an overrun's (out of the tail)
     // fuel.model 1 and ecu.model 1 (card H)
     FuelSpec* fuel;
     EngineSpec* eng;    // the engine's Spec
@@ -95,7 +98,12 @@ module Combustion
         lay = layIn;
         pop = pops;
         droop = 1.0f;
-        lateSparks = 0;     // (FMinus zeroes a program's state at its setup too; said where it is used)
+        // (the balance's tallies start with the account's, whose reset the Ecu's setup makes in the same init; FMinus
+        // zeroes a program's state at its setup too, these say so where they are used)
+        fuelMixed = 0.0f;
+        fuelBurned = 0.0f;
+        fuelToll = 0.0f;
+        lateSparks = 0;
     }
 
     // When the intake valve shuts: the fuel for this cycle (none when the ECU cuts it), from what of the charge can
@@ -422,7 +430,11 @@ module Combustion
         if (f1)
         {
             one.make(fuel->grade, firing, burnable, oxygen, lambda, fuel->direct, cy->t, share, factor, -adv,
-                     0.5f + 0.5f * nz->rnd(), extra);
+                     0.5f + 0.5f * nz->rnd(), extra, cb);
+            // (the balance's tallies, kg: card N1, mend (ii); read by the account's case)
+            fuelMixed += firing == CHARGE_FUEL_CUT ? 0.0f : one.mix.fuel;
+            fuelBurned += one.burnedFuel;
+            fuelToll += firing == CHARGE_OVERRUN ? 0.0f : one.toll;
             q = one.heat;
             outFuel = one.outFuel;
             outAir = one.outAir;

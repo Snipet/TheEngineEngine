@@ -34,6 +34,9 @@ module Charge1
     float outFuel;      // kg of fuel and of air that leave unburned (the bangs' account)
     float outAir;
     float lambdaOut;    // the exhaust's lambda (the sensor's: a cut fuel's air reads 10)
+    float toll;         // kg of fuel the dilution's toll left unburned (the share 1 - complete of what burned): an overrun
+                        // charge's leaves with it (outFuel), any other's is only counted here, out of the tail unburned
+    float burnedFuel;   // kg of fuel burned in the cylinder (for the account's balance)
     float tEnd;         // the end gas's starting temperature (K: the charge's less the evaporation's cooling)
     bool lit;           // it burns in the cylinder
 
@@ -44,8 +47,10 @@ module Charge1
     // injected over what the mixture holds (a cold start's enrichment: the extra wets the walls and the oil and does not
     // reach the pipe as fuel that could light there; 1 warm)
     void make(int kind, int firing, float air, float oxy, float lambda, float direct, float t, float share, float factor,
-              float sparkAfter, float u, float extra)
+              float sparkAfter, float u, float extra, float complete)
     {
+        toll = 0.0f;
+        burnedFuel = 0.0f;
         const int f = fuelRow(kind);
         heat = 0.0f;
         burnK = 1.0f;
@@ -74,9 +79,17 @@ module Charge1
         if (firing == CHARGE_OVERRUN)
             inCyl = fminf(fmaxf(1.0f - sparkAfter / 60.0f, 0.0f), 1.0f);
         heat = mix.heat * share * factor * inCyl;
-        // what is not burned: the mixture's own leftover, the late burn's, and the air its fuel did not need
-        const float burned = (mix.fuel - mix.unburned) * inCyl;
+        // what is not burned: the mixture's own leftover, the late burn's, and the air its fuel did not need. The
+        // dilution's toll (`complete`, combustion's cb: the share of a dilute charge's flame that completes) already
+        // scales the heat; the fuel it leaves (card N1, mend (ii) of docs/handoffs/n1-overrun-bangs.md) leaves with a
+        // fuelled overrun charge, premixed with its own air, for the pipe; any other charge's is counted, not sent (its
+        // stores and so its sound as before: a carved bang lights the unmixed store)
+        const float lit = (mix.fuel - mix.unburned) * inCyl;
+        const float done = fminf(fmaxf(complete, 0.0f), 1.0f);
+        toll = lit * (1.0f - done);
+        const float burned = firing == CHARGE_OVERRUN ? lit * done : lit;
         outFuel = mix.fuel - burned;
         outAir = fmaxf(air * oxy - burned * kFuelAfr[f], 0.0f);
+        burnedFuel = firing == CHARGE_OVERRUN ? burned : lit * done;
     }
 };
