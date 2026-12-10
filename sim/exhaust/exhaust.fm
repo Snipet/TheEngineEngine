@@ -53,6 +53,7 @@ module Exhaust
     // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
     // builds this part alone), reads as the reference's 101325
     float pAmb;
+    int faceK;          // 1: the exhaust valves converge (X-051), their face's pressure the tail's (X-060, Valve::faceP); Engine sets it
     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float rate;
     Noise* noiseSrc;    // Engine's noise (the reference's one stream)
@@ -1133,7 +1134,7 @@ module Exhaust
         for (int i = 0; i < np; ++i)
         {
             if (qeLet[i] < 0.0f)
-                backBlk += qeLet[i] * fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f) / rtBack / rate;
+                backBlk += qeLet[i] * (faceK != 0 ? b.vLaw.faceP(outside() + 2.0f * prim[i].near + prim[i].z * qe[i]) : fmaxf(outside() + 2.0f * prim[i].near + prim[i].z * qe[i], 8000.0f)) / rtBack / rate;
             qSur[i] += (qe[i] - qeLet[i] * r - qSur[i]) * kSur;
             qc[i] = qe[i] - qSur[i];
             blkGiven += qc[i];

@@ -4,6 +4,7 @@
 #include "Rig.h"
 #include "sim/Twin.h"
 
+#include "tee/Predict.h"
 #include "tee/SimHost.h"
 #include "tee/Telemetry.h"
 #include "tee/Timeline.h"
@@ -21,14 +22,21 @@ using namespace tee;
 namespace
 {
     // The equation in double, solved by bisection to the bottom (the test's own reference root): out of the volume
-    double rootOut(double pc, double tc, double b, double z, double area)
+    // The face law in double (X-060, form K): linear down to half the outside, the tail under it, the guard at 1000 Pa
+    double faceK(double p0, double pl)
     {
-        const double pq = std::fmax(101325.0 + 2.0 * b, 8000.0);
+        return pl >= 0.5 * p0 ? pl : std::fmax(0.5 * p0 * std::exp(2.0 * (pl / p0 - 0.5)), 1000.0);
+    }
+
+    double rootOut(double pc, double tc, double b, double z, double area, double p0 = 101325.0)
+    {
+        const double pql = p0 + 2.0 * b;
+        const double pq = faceK(p0, pql);
         const double rc = 0.5457;
         const double r0 = pq / pc;
         const double kd = r0 < rc ? 0.9 : (r0 < rc + 0.15 ? 0.9 + 0.6666667 * (r0 - rc) : 1.0);
         const double C = kd * area * pc * std::sqrt(287.0 * tc);
-        const double gk = 0.59 * z / (1.4 * 101325.0);
+        const double gk = 0.59 * z / (1.4 * p0);   // (item 15 stage 2: z at the outside's pressure, gk free of it)
         static const double kE[65] = {0.66726, 0.67254, 0.67794, 0.68347, 0.68915, 0.69496, 0.70093, 0.70705, 0.71333, 0.71979, 0.72642, 0.73324, 0.74026, 0.74748, 0.75492, 0.76259, 0.77049, 0.77864, 0.78706, 0.79576, 0.80475, 0.81405, 0.82369, 0.83367, 0.84403, 0.85478, 0.86595, 0.87758, 0.88968, 0.90230, 0.91548, 0.92924, 0.94365, 0.95875, 0.97460, 0.99126, 1.00816, 1.02484, 1.04131, 1.05758, 1.07366, 1.08954, 1.10525, 1.12078, 1.13614, 1.15134, 1.16637, 1.18126, 1.19599, 1.21057, 1.22501, 1.23932, 1.25349, 1.26753, 1.28144, 1.29523, 1.30890, 1.32245, 1.33588, 1.34920, 1.36241, 1.37552, 1.38852, 1.40142, 1.41421};
         auto psi = [&](double r) {   // the solve's law: psi* below rc, never over it (the bracket's mend)
             if (r < rc)
@@ -42,7 +50,7 @@ namespace
         };
         auto F = [&](double q) {
             const double g = std::fmin(1.0 + gk * q, 1.6);
-            const double pp = pq + z * g * q;
+            const double pp = faceK(p0, pql + z * g * q);
             return q * pp - C * psi(pp / pc);
         };
         double lo = 0.0, hi = C * psi(r0) / pq;
@@ -100,6 +108,26 @@ namespace
         REQUIRE(r.rowCount() > 0);
         const std::size_t k = r.rowCount() - 1;
         return {r.at(k, 0), r.at(k, 1), r.at(k, 2)};
+    }
+
+    template <class Fn>
+    Fn* harnessFn(const char* name)
+    {
+        tee::Program& p = tee::test::exhaust::program();
+        std::string error;
+        auto fn = p.function<Fn>(name, error);
+        INFO(error);
+        REQUIRE(fn != nullptr);
+        return fn;
+    }
+
+    void* harnessData()
+    {
+        tee::Program& p = tee::test::exhaust::program();
+        const auto* module = p.fminus().module("XTest");
+        REQUIRE(module != nullptr);
+        static tee::Instance* inst = new tee::Instance(*module);
+        return inst->data();
     }
 
     Timeline scenarioFile(const char* name)
@@ -238,10 +266,11 @@ TEST_CASE("the valve's solve converges only under its model, and ends the turbo 
 TEST_CASE("with the exhaust model off the valve's switch is not heard, to the bit (X-051)", "[exhaust][valve]")
 {
     EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
-    auto render = [&](double solve) {
+    auto render = [&](double solve, double pressure) {
         EngineBuild b = tee::test::engineBuild(*p, "v8");
         b.values["exhaust.model"] = {0.0};
         b.values["exhaust.valveSolve"] = {solve};
+        b.values["env.pressure"] = {pressure};
         p->reset();
         applyBuild(*p, b);
         p->reset(48000.0, true);
@@ -258,13 +287,94 @@ TEST_CASE("with the exhaust model off the valve's switch is not heard, to the bi
         }
         return all;
     };
-    const std::vector<float> a = render(0.0);
-    const std::vector<float> b = render(1.0);
-    REQUIRE(a.size() == b.size());
-    std::size_t differ = 0;
-    for (std::size_t i = 0; i < a.size(); ++i)
-        differ += a[i] != b[i] ? 1 : 0;
-    CHECK(differ == 0);
+    for (const double pressure : {101325.0, 70000.0})   // (and under a stated 70 kPa: item 15)
+    {
+        const std::vector<float> a = render(0.0, pressure);
+        const std::vector<float> b = render(1.0, pressure);
+        REQUIRE(a.size() == b.size());
+        std::size_t differ = 0;
+        for (std::size_t i = 0; i < a.size(); ++i)
+            differ += a[i] != b[i] ? 1 : 0;
+        INFO(pressure);
+        CHECK(differ == 0);
+    }
+}
+
+TEST_CASE("the valve's face under the linear wave: its own down to half the outside, a C1 tail under it, never a floor (X-060)",
+          "[exhaust][sim]")
+{
+    // Valve::faceP at a stated 70 kPa and with nothing stated (101325): the linear pressure itself at and over the knee
+    // (half the outside), under it a tail matching its value and slope, rising with the linear pressure everywhere and
+    // over the 1000 Pa guard down to the deepest rarefaction measured (2 b = -1.375 of the outside)
+    auto* face = harnessFn<float(void*, float, float)>("XTest::valveFace");
+    for (const float pAmb : {70000.0f, 0.0f})
+    {
+        const float po = pAmb > 0.0f ? pAmb : 101325.0f;
+        const float knee = 0.5f * po;
+        CHECK(face(harnessData(), pAmb, knee) == knee);
+        CHECK(face(harnessData(), pAmb, 1.3f * po) == 1.3f * po);
+        const float d = 1.0e-3f * po;
+        const float below = face(harnessData(), pAmb, knee - d);
+        CHECK(std::fabs(below - (knee - d)) < 2.0e-5f * po);            // C1: the slope 1 at the knee
+        float last = 0.0f;
+        int falls = 0;
+        for (int k = 0; k <= 2000; ++k)
+        {
+            const float pl = po * (-0.375f + 1.875f * float(k) / 2000.0f);  // from 1 + 2 b / po = -0.375 to 1.5
+            const float f = face(harnessData(), pAmb, pl);
+            falls += f < last ? 1 : 0;
+            last = f;
+        }
+        CHECK(falls == 0);
+        CHECK(face(harnessData(), pAmb, -0.375f * po) > 1000.0f);           // the deepest measured: over the guard
+        CHECK(face(harnessData(), pAmb, -0.375f * po) < knee);
+    }
+}
+
+TEST_CASE("the valve's converged solve under a stated 70 kPa takes the outside's pipe pressure (item 15, X-051)",
+          "[exhaust][sim]")
+{
+    // The converged solve's pipe at rest is the outside's plus twice the arriving wave: under a stated 70 kPa its flow is
+    // the equation's root at 70 kPa (the test's double bisection), not at 101325, on the linear side and on the tail
+    auto* solve = harnessFn<float(void*, float, float, float, float, float, float, int)>("XTest::valveSolveAt");
+    for (const float b : {2000.0f, -20000.0f})   // 70 kPa + 2 b = 74 kPa (linear) and 30 kPa (under the knee: the tail)
+    {
+        const float q = solve(harnessData(), 70000.0f, 150000.0f, 1000.0f, b, 278903.0f, 1.0e-4f, 1);
+        const double at70 = rootOut(150000.0, 1000.0, b, 278903.0, 1.0e-4, 70000.0);
+        const double atSea = rootOut(150000.0, 1000.0, b, 278903.0, 1.0e-4, 101325.0);
+        std::printf("X-051 at 70 kPa, 2 b = %.0f: the solve %.6f m^3/s, the root %.6f (at 101325: %.6f)\n", 2.0 * b, q, at70,
+                    atSea);
+        CHECK(std::fabs(q - at70) < 5.0e-4 * at70);
+        CHECK(std::fabs(atSea - at70) > 0.05 * at70);   // (the case bites: the sea-level root is far from it)
+    }
+}
+
+TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (X-060)", "[exhaust][sim]")
+{
+    // X-060's point, the predictor's top (8700 rpm): under today's clamp its converged solves sat on the 8000 Pa floor
+    // some 470 times a point, and its settle floor missed in 36 of 153 nudges (16 of 51); with the face's tail, 0 floored
+    // (G, docs/handoffs/g-rarefaction-floor.md)
+    std::string error;
+    static const std::shared_ptr<Sim>* const kept =
+        new std::shared_ptr<Sim>(Sim::compile(std::filesystem::path(TEE_SOURCE_DIR) / "sim", {}, error));
+    INFO(error);
+    REQUIRE(*kept != nullptr);
+    Build build((*kept)->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "flat-plane-v8-45.json",
+                           BuildPart::Whole, warnings, error));
+    PredictOptions options;
+    options.points = options.coarse = 2;
+    options.fields = {"exhaust.valveFloored", "exhaust.valveChatter", "exhaust.valveRanOut"};
+    PredictCurve curve;
+    REQUIRE(predictCurve(*kept, build, options, curve, error));
+    const PredictPoint& p = curve.points.back();
+    REQUIRE(p.fields.size() == 3);
+    std::printf("X-060 the V8's top point %.0f rpm: floored %.0f, chatter %.0f, unfinished %.0f\n", p.speed * 30.0 / 3.14159265358979,
+                p.fields[0], p.fields[1], p.fields[2]);
+    CHECK(p.fields[0] == 0.0);
+    CHECK(p.fields[1] == 0.0);
+    CHECK(p.fields[2] == 0.0);
 }
 
 // The shipped boosted builds, as built (every model on, so both valves converged where their models say): no chatter,
@@ -287,6 +397,7 @@ TEST_CASE("the shipped boosted builds read no valve chatter on a start, a pull a
             INFO(name << " " << k);
             CHECK(c.chatter == 0.0);
             CHECK(c.ranOut == 0.0);
+            CHECK(c.floored == 0.0);   // (X-060: the converged solve's tail reaches no floor)
         }
     }
 }

@@ -73,7 +73,8 @@ module XTest
     // the cold one C Psi(r0) / pq. Under 0, the root lies above the top and the solve closes under it, counted finished
     float valveTopF(float pc, float tc, float b, float z, float area, int ex, int warm)
     {
-        const float pq = fmaxf(vt.outside() + 2.0f * b, 8000.0f);
+        const float pql = vt.outside() + 2.0f * b;
+        const float pq = vt.faceP(pql);
         const float rc = ex != 0 ? 0.5457f : 0.5300f;
         const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
         const float r0 = pq / pc;
@@ -81,8 +82,26 @@ module XTest
         const float C = kd * area * pc * sqrtf(287.0f * tc);
         const float hi = warm != 0 ? C * psiMax / pq : C * vt.psiOf(r0, ex) / pq;
         const float gg = fminf(1.0f + vt.gkOf(z) * hi, 1.6f);
-        const float pp = pq + z * gg * hi;
+        const float pp = vt.faceP(pql + z * gg * hi);
         return (hi * pp - C * vt.psiOf(pp / pc, ex)) / (C * psiMax);
+    }
+
+    // The valve's face pressure under a stated outside (X-060's tail; 0 hands it nothing, the guard's 101325)
+    float valveFace(float pAmb, float pl)
+    {
+        vt.pAmb = pAmb;
+        const float p = vt.faceP(pl);
+        vt.pAmb = 0.0f;
+        return p;
+    }
+
+    // valveSolve under a stated outside (item 15: the solve's pipe at rest is the outside's plus twice the wave)
+    float valveSolveAt(float pAmb, float pc, float tc, float b, float z, float area, int conv)
+    {
+        vt.pAmb = pAmb;
+        const float q = valveSolve(pc, tc, b, z, area, tc, 1, conv, 0.0f, 0.0f, 0);
+        vt.pAmb = 0.0f;
+        return q;
     }
 
     void init(float rateIn)

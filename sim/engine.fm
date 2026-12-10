@@ -1798,13 +1798,17 @@ module Engine
         // once above, with no configure to follow it; while running a held switch leaves them as they were)
         physicalCylinder();
         exh.implied = builderImplied();
-        // (G's line for X-051, the integrator's file, 27 Nov: each valve converges under its own side's model. The
-        // intake's half waits for N1's spec.intake.valveSolve: vI keeps the passes until then)
+        // (G's lines for X-051 and X-060, the integrator's file: each valve converges under its own side's model, and the
+        // exhaust's backflow (exhaust.fm, faceK) reckons the converged valve's face by the same one expression. The exhaust
+        // model's own: a build that runs the builder's pipes under boost.model alone (builderImplied) keeps the passes and
+        // the clamp, as designed (X-051, 27 Nov). The intake's half waits for N1's spec.intake.valveSolve)
+        const int convE = modelUse[3] != 0 && spec.exhaust.valveSolve != 0 ? 1 : 0;
         for (int i = 0; i < MAX_CYL; ++i)
         {
-            cyl[i].vE.conv = modelUse[3] != 0 && spec.exhaust.valveSolve != 0 ? 1 : 0;
+            cyl[i].vE.conv = convE;
             cyl[i].vI.conv = 0;
         }
+        exh.faceK = convE;
     }
 
     // Section k's model switch as the host wrote it: stopped, taken at once; running, a change held until the fade's
@@ -1993,11 +1997,12 @@ module Engine
         tel.engine.state = ecu.state;
         tel.engine.speed = crank.rpm * 0.10471976f;
         {
-            // (G's lines for X-051, the integrator's file, 27 Nov: the exhaust valves' instruments, summed)
+            // (G's lines for X-051, the integrator's file, 27 Nov: the exhaust valves' instruments, summed over the
+            // engine's cylinders; each counts since its cylinder's last reset, Cylinder::reset)
             float nc = 0.0f;
             float nf = 0.0f;
             float no = 0.0f;
-            for (int i = 0; i < MAX_CYL; ++i)
+            for (int i = 0; i < lay.n; ++i)
             {
                 nc += cyl[i].vE.nChat;
                 nf += cyl[i].vE.nFloor;

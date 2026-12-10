@@ -296,8 +296,11 @@ module Cylinder
         tq = 0.0f;
         vE.r = 1.0f;
         vI.r = 1.0f;
-        vE.wOn = 0;     // (G's line for X-051, 27 Nov: the converged solve starts cold after a reset)
-        vI.wOn = 0;
+        vE.wOn = 0;     // (G's line for X-051, 27 Nov: the converged solve starts cold after a reset; its counters
+        vI.wOn = 0;     // count from here)
+        vE.nChat = 0.0f;
+        vE.nFloor = 0.0f;
+        vE.nOut = 0.0f;
         vE.g = 1.0f;
         vI.g = 1.0f;
         nHeldI = 0;
@@ -453,7 +456,8 @@ module Cylinder
         qEa = le > 0.0f ? qE * vE.g : 0.0f;
         qIa = li > 0.0f ? qI * vI.g : 0.0f;
         // their mass flows (out of the cylinder positive) at the pipes' pressures, and the heat they carry
-        const float ppE = fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
+        // (G's line for X-060, the integrator's file: the converged exhaust valve's face as its solve has it, Valve::faceP)
+        const float ppE = vE.conv != 0 ? vE.faceP(outside() + 2.0f * bE + zE * qEa) : fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
         const float ppI = fmaxf(outside() + 2.0f * bI + zI * qIa, 8000.0f);
         float mOutE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
         // (conserve 1: what flows back from the header is this event's own gas first, at the temperature it left at, and

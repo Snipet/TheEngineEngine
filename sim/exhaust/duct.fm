@@ -671,7 +671,7 @@ module Valve
     int wOn;            // 0: no root to start from (a closed valve, a reversal, a reset, the passes running)
     float nChat;        // the instruments (tel.exhaust.valveChatter, valveFloored, valveRanOut): a returned flow (q g)
     float lOut;         // reversing twice running by more than a quarter of its size and 0.15 m^3/s (the chatter's
-    float lD;           // signature); a solve whose pipe pressure (the outside's + 2 b) fell under the 8000 Pa floor (the
+    float lD;           // signature); a solve whose pipe pressure at rest reached its floor (the passes' 8000 Pa clamp; the converged solve's 1000 Pa guard under its tail) (the
     float nFloor;       // linear wave beyond its range: a root there is the clamp's, not the gas's); a converged solve
     float nOut;         // that ran out of evaluations (to be 0)
     float r;            // the ratio across it (downstream over upstream) at the last solve
@@ -679,6 +679,21 @@ module Valve
                         // finite wave's pressure over the linear one for the same piston (the gas the valve lets in
                         // pushes the pipe's like a piston; the simple wave's p = p0 (1 + (g-1)/2 u/c)^(2g/(g-1)),
                         // 1 + (gamma + 1)/4 u/c to first order): the pipe is given g times the flow
+
+    // The pipe's pressure at the valve's face (Pa) for the linear wave's there, pl (X-060, form K): pl itself down to half
+    // the outside's; under it a tail, 0.5 pOut exp(2 (pl / pOut - 0.5)), matching pl and its slope at the knee and
+    // positive everywhere, in place of a clamp. The linear wave has no bottom: a reflected rarefaction can hand the valve
+    // a pressure under zero (to -38 kPa measured), and today's clamp at 8000 Pa held a flat spot there whose converged
+    // root moved from cycle to cycle (the flat-plane V8's top point: its settle floor missed in 36 of 153 nudges, 24
+    // with the tail; docs/handoffs/g-rarefaction-floor.md). The converged solve's only: the passes keep the clamp, and
+    // so does the two-stroke (cylinder2.fm). A guard at 1000 Pa stays for psi's sake (counted in nFloor; to be 0)
+    float faceP(float pl)
+    {
+        const float po = outside();
+        if (pl >= 0.5f * po)
+            return pl;
+        return fmaxf(0.5f * po * expf(2.0f * (pl / po - 0.5f)), 1000.0f);
+    }
 
     // The pipe's finite-wave gain per m^3/s: (gamma + 1)/4 over rho c^2, times z (both solves share it): with z at the
     // outside's pressure (Duct::set, item 15 stage 2), gk does not depend on it
@@ -816,7 +831,8 @@ module Valve
     // running, 2.7 over the pull, against the passes' 3, and per call 38 ns against 50 (G's replay, 26 Nov).
     float flowConv(float pc, float tc, float b, float z, float area, float tp, int ex)
     {
-        const float pq = fmaxf(outside() + 2.0f * b, 8000.0f);
+        const float pql = outside() + 2.0f * b;                      // the pipe's linear pressure at rest
+        const float pq = faceP(pql);
         const float rc = ex != 0 ? 0.5457f : 0.5300f;
         const float psiMax = ex != 0 ? kPsiE[0] : kPsiI[0];
         const float gk = gkOf(z);
@@ -840,7 +856,7 @@ module Valve
             for (int it = 0; it < 24; ++it)
             {
                 const float gg = fminf(1.0f + gk * q, 1.6f);
-                const float pp = pq + z * gg * q;
+                const float pp = faceP(pql + z * gg * q);
                 const float F = q * pp - C * psiOf(pp / pc, ex);
                 if (fabsf(F) < 1.0e-6f * C)
                 {
@@ -879,7 +895,7 @@ module Valve
             if (done == 0)
                 nOut += 1.0f;
             const float gg = fminf(1.0f + gk * q, 1.6f);
-            r = (pq + z * gg * q) / pc;
+            r = faceP(pql + z * gg * q) / pc;
             g = gg;
             wq = q;
             ws = slope;
@@ -901,7 +917,7 @@ module Valve
         for (int it = 0; it < 24; ++it)
         {
             const float gg = fmaxf(1.0f - gk * qi, 0.5f);
-            const float pp = fmaxf(pq - z * gg * qi, 1000.0f);
+            const float pp = faceP(pql - z * gg * qi);
             const float G = qi - ci * psiOf(pc / pp, ex);
             if (fabsf(G) < 1.0e-6f * fmaxf(hi, 1.0e-6f))
             {
@@ -940,7 +956,7 @@ module Valve
         if (done == 0)
             nOut += 1.0f;
         const float gg = fmaxf(1.0f - gk * qi, 0.5f);
-        r = pc / fmaxf(pq - z * gg * qi, 1000.0f);
+        r = pc / faceP(pql - z * gg * qi);
         g = gg;
         wq = -qi;
         ws = slope;
@@ -952,7 +968,7 @@ module Valve
     // switch to conv starts cold); the instruments counted either way (they read the result, never change it)
     float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
     {
-        if (area > 1.0e-9f && outside() + 2.0f * b < 8000.0f)
+        if (area > 1.0e-9f && (conv != 0 ? faceP(outside() + 2.0f * b) <= 1000.0f : outside() + 2.0f * b < 8000.0f))
             nFloor += 1.0f;
         float q = 0.0f;
         if (conv != 0 && area > 1.0e-9f)
