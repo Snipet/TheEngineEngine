@@ -143,3 +143,11 @@ in D's wording, tried here (lint-air passes with them, the file restored after):
 
 **Item 17's cost of record (Q, docs/handoffs/q-window-costs.md §3):** +1.6 % and +1.4 % overall on the V8 (exhaust.model
 1) and the twin-turbo six, both orders, quiet host. The V8's free-revs is +4.5 and +4.3 %; the rest are within +-2.3 %.
+
+**Ruled (the lead, 23:46 UTC; recorded 23:46 by date -u), for the next session, not built tonight.** There is
+no exception from commit 10, and nothing per step. Stage 2 takes a third way: when airToParts hands a Duct a pressure
+different from the one it holds, the Duct recomputes z, rho and nu there and then. It is an event on a write: nothing
+per step, a null when nothing is written. Commit 10's case is extended to read one of the three after a running write. If
+the recompute cannot be done safely outside a configure (state to rebuild, a click), I say what breaks, and the lead
+rules the exception in its words. The economy four's 0.626 at 70 kPa stays open under G's and N1's names; it does not
+block stage 2's file. The lint-air lines are D's commit.
