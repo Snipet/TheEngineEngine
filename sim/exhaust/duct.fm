@@ -129,6 +129,10 @@ module Duct
     float c;            // the speed of sound in it, m/s
     float y;            // the admittance, up to a constant: area times the speed of sound
     float z;            // the impedance, Pa s / m^3: rho c / area
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15 stage 2): the pipe's mean, at
+    // which its impedance, density and viscosity are taken (set); 0, never handed, reads as the reference's
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float rho;          // the gas's density, kg/m^3 (at the outside pressure)
     float cWall;        // the wall's design: the sound speed, length, bore and rate it was made for (all four its
     float lWall;        // loss depends on: the integrator's diff of the two init routes, 25 Nov: first.json written
@@ -318,7 +322,7 @@ module Duct
         const float t = c * c / (1.35f * 287.0f);
         // the gas's viscosity (Sutherland's law) over its density at the outside pressure
         const float mu = 1.716e-5f * expf(1.5f * logf(t / 273.0f)) * (384.0f / (t + 111.0f));
-        const float nu = mu / (101325.0f / (287.0f * t));
+        const float nu = mu / (outside() / (287.0f * t));
         const float kap = 8.6858896f * len * sqrtf(3.14159265f * nu) * 1.394f / (0.5f * diam * c);
         wallOn = kap * 100.0f > 0.5f ? 1 : 0;
         for (int i = 0; i < 3; ++i)
@@ -344,8 +348,8 @@ module Duct
         len = lenIn;
         c = cIn;
         y = a * c;
-        z = 1.4f * 101325.0f / (c * a);            // rho c = gamma p / c
-        rho = 1.35f * 101325.0f / (c * c);
+        z = 1.4f * outside() / (c * a);            // rho c = gamma p / c, at the pipe's mean pressure (the outside's)
+        rho = 1.35f * outside() / (c * c);
         rateD = rate;
         setDelay(len * rate / c);
         if (fabsf(c - cWall) > 1.5f || fabsf(len - lWall) > 0.001f
@@ -593,7 +597,7 @@ module Duct
             // about twice the wave's mean above the air's), arriving no sooner than half a sample after the one before
             // (a shock's front, as steep as the sampling allows without folding)
             mInF += kMin * (nearIn - mInF);
-            const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(101325.0f + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
+            const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(outside() + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
             float df = dNom / (1.0f + xf - 0.437f * xf * xf);
             df = fminf(fmaxf(df, fmaxf(dPrevF - 0.5f, 2.0f)), (float)(cap - 4));
             fd[w] = df;
@@ -688,7 +692,8 @@ module Valve
         }
         const float rc = ex != 0 ? 0.5457f : 0.5300f;
         const float psiS = ex != 0 ? 0.66726f : 0.68304f;
-        const float gk = 0.59f * z / (1.4f * 101325.0f);             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
+        const float gk = 0.59f * z / (1.4f * outside());             // (gamma + 1)/4 over rho c^2, times z: per m^3/s (with z at the
+                                                                       // outside's pressure, Duct::set: gk does not depend on it)
         if (pc >= pq)
         {
             // out of the volume: q pp = kd area pc sqrt(R tc) psi(pp / pc), pp = pq + z g q. With psi = t(r) sqrt(1 - r)

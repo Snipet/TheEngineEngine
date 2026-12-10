@@ -1226,7 +1226,7 @@ module XBuild
                     const float pB = outside() + fmaxf(pFl[s], 0.0f);
                     const float r = fminf(fmaxf((outside() + pFa[s]) / pB, 0.0f), 1.0f);
                     const float t = vLaw.tOf(r, 1);
-                    kap = lossKap(kO, mp->rho * pB / 101325.0f, f * aPipe) * (2.0f / (t * t));
+                    kap = lossKap(kO, mp->rho * pB / outside(), f * aPipe) * (2.0f / (t * t));
                 }
                 if (jDown[s] >= 0)
                     net.bR[kb] += kap * fmaxf(mp->mach * mp->c * aPipe, 1.0e-4f);

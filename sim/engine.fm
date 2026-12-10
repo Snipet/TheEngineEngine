@@ -396,6 +396,25 @@ module Engine
         hd.pAmb = pa;
         comb.pAmb = pa;
         air.pAmb = pa;
+        // (G's lines for item 15 stage 2, the integrator's file: every pipe's mean pressure, read at its set() in configure;
+        // the two-stroke's chamber segments are T's)
+        for (int i = 0; i < MAX_PORTS; ++i)
+        {
+            exh.prim[i].pAmb = pa;
+            intk.run[i].pAmb = pa;
+        }
+        for (int i = 0; i < 2; ++i)
+        {
+            exh.sec[i].pAmb = pa;
+            exh.pipe[i].pAmb = pa;
+            exh.ch1[i].pAmb = pa;
+            exh.mid[i].pAmb = pa;
+            exh.ch2[i].pAmb = pa;
+            exh.tail[i].pAmb = pa;
+        }
+        exh.cross.pAmb = pa;
+        for (int i = 0; i < XN_DUCTS; ++i)
+            exh.b.net.d[i].pAmb = pa;
     }
 
     void configure()
