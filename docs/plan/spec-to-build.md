@@ -94,8 +94,9 @@ that. *rad/s* is rpm x 2 pi / 60 (6800 rpm is 712.09). Engine sheets give mm and
 1. the same fuel (petrol or diesel);
 2. the same aspiration (natural or boosted);
 3. the same number of cylinders;
-4. a two-stage cam if the sheet has one;
-5. the nearest displacement (by its logarithm).
+4. a two-stage cam, only when the sheet states one;
+5. the same layout's name (the C++ library's, docs/handoffs/p-specsheet.md);
+6. the nearest displacement (by its logarithm).
 
 The prototype scores every archetype that way (`apply-spec.py`, `choose_start`). For the Fit it chose
 `two-stage-cam-20` (petrol, naturally aspirated, 4 cylinders, two-stage cam; 2.0 L, the nearest with a two-stage cam).
