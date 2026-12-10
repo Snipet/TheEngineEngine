@@ -1,5 +1,5 @@
 diff --git a/tests/ui/views/StageHelpTests.cpp b/tests/ui/views/StageHelpTests.cpp
-index 6da21f4d..26899b78 100644
+index 6da21f4d..c405fecd 100644
 --- a/tests/ui/views/StageHelpTests.cpp
 +++ b/tests/ui/views/StageHelpTests.cpp
 @@ -7,8 +7,15 @@
@@ -18,7 +18,7 @@ index 6da21f4d..26899b78 100644
  #include <string>
  #include <utility>
  
-@@ -101,4 +108,75 @@ namespace
+@@ -101,4 +108,103 @@ namespace
                  }
          return 0;
      }
@@ -34,6 +34,28 @@ index 6da21f4d..26899b78 100644
 +        return nullptr;
 +    }
 +
++    // A widget whose accessibility() says a help of its own: the hover sentence does not replace it.
++    class OwnWords final : public tee::ui::Widget
++    {
++    public:
++        explicit OwnWords(uint32_t id) : Widget(id) { setTitle("Own"); }
++        void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
++        void accessibility(std::vector<funkgui::A11yItem>& out) const override
++        {
++            funkgui::A11yItem it;
++            it.id = id_;
++            it.role = funkgui::A11yRole::staticText;
++            it.title = "Own";
++            it.help = "its own words";
++            it.bounds = bounds_;
++            out.push_back(std::move(it));
++        }
++        bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
++
++    protected:
++        const char* kind() const override { return "own"; }
++    };
++
 +    class HelpBoard final : public tee::ui::Board
 +    {
 +    public:
@@ -42,6 +64,7 @@ index 6da21f4d..26899b78 100644
 +            said_ = &make<tee::ui::Button>("Say", [] {});
 +            said_->setHelp("Says what this button does");
 +            make<tee::ui::Button>("Quiet", [] {});
++            make<OwnWords>().setHelp("the hover sentence");
 +        }
 +
 +    protected:
@@ -49,6 +72,7 @@ index 6da21f4d..26899b78 100644
 +        {
 +            item(0).setPlace({ 10.0f, 10.0f, 80.0f, 24.0f }, true);
 +            item(1).setPlace({ 100.0f, 10.0f, 80.0f, 24.0f }, true);
++            item(2).setPlace({ 190.0f, 10.0f, 80.0f, 24.0f }, true);
 +        }
 +
 +    private:
@@ -69,6 +93,10 @@ index 6da21f4d..26899b78 100644
 +            CHECK_MSG(say->help == "Says what this button does", "Say's help: \"" + say->help + "\"");
 +        if (quiet != nullptr)
 +            CHECK(quiet->help.empty());   // nothing said: nothing made up
++        const funkgui::A11yItem* own = titledItem(items, "Own");
++        CHECK(own != nullptr);
++        if (own != nullptr)   // an item's own help stays (Board::accessibility's guard)
++            CHECK_MSG(own->help == "its own words", "Own's help: \"" + own->help + "\"");
 +        return 0;
 +    }
 +
@@ -95,18 +123,19 @@ index 6da21f4d..26899b78 100644
 +    }
  }
 diff --git a/ui/kit/gui/GuiPanel.cpp b/ui/kit/gui/GuiPanel.cpp
-index 97ccce12..0c913451 100644
+index 97ccce12..12fe0531 100644
 --- a/ui/kit/gui/GuiPanel.cpp
 +++ b/ui/kit/gui/GuiPanel.cpp
-@@ -734,7 +734,15 @@ namespace tee::ui
+@@ -734,7 +734,16 @@ namespace tee::ui
          const std::vector<int>& keyboards = view_.keyboards();
          for (std::size_t i = 0; i < items_.size(); ++i)
              if (items_[i]->shown() && std::find(keyboards.begin(), keyboards.end(), static_cast<int>(i)) == keyboards.end())
 +            {
 +                const std::size_t first = out.size();
                  items_[i]->accessibility(out);
-+                // U5: a bound control's help (Options::help, the sentence its tooltip shows) is its item's help, where
-+                // the item gives none of its own (a .gui file's help= stays)
++                // U5: a bound control's help (Options::help, the sentence its tooltip shows) is its item's help. No item
++                // of a GuiPanel gives a help of its own today (a .gui action's help= is the inspector's, kit/inspect/):
++                // the guard keeps one that would
 +                const int slot = view_.slotOfItem(static_cast<int>(i));
 +                if (out.size() > first && out[first].help.empty() && options_.help && slot >= 0 && slot < params_.count())
 +                    out[first].help = options_.help(slot);
