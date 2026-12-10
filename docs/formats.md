@@ -122,6 +122,8 @@ as far as it goes.
 
 What the machine is: the Spec's values (02-contracts.md, section 8). `content/builds/` holds the shipped ones; the
 user's are in their own folder (`tee::Presets::userDirectory()`). `tee::Build` reads and writes them.
+To write one by hand (where each platform keeps them, a whole example, every section, the units, what loading
+does, the baked tables' keys): [docs/manual/build-files.md](manual/build-files.md).
 
 ```json
 {"format": "tee-build", "version": 1, "name": "V8", "notes": "...",
