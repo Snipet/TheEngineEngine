@@ -265,3 +265,56 @@ This is from P's fit runs (docs/plan/spec-to-build.md, Part 2) on the shipped tu
     - The interface and B's power figures can then show "190.8 kW ± x".
     - The fields are new in PredictPoint and in its key's version, and no table moves.
 - B's power-figures patch (report item 5) reads the same curve, so both changes reach it.
+
+## The patch revised on X's examination (10 Dec, 23:25 UTC)
+
+X's findings (docs/handoffs/x-examines-c-sources-u2-t1.md) are mended. **docs/handoffs/patches/c-sources.patch** now
+holds four commits on b0a4894e, sha256 `b717406e248dd8a70319ab8ffca6b9a171a6174bd12067fdfac65f83b767a13f`. The
+earlier file (ee7709e5…) is replaced.
+- host: the sources, as before.
+- tools: the gate, as before.
+- tests/host: X's nine `[xsources]` cases, as X wrote them. On the unmended code :56, :59 and :92 fail.
+- **The mend:**
+  - **F1.** A source has one change in a gesture, wherever it was first recorded. A person's set that removes a tool's
+    entry set earlier in the same gesture ends that change, and does not start another whose before is the tool's entry.
+  - **F2. The one spelling is set_fields', without `spec.`** (`"engine.bore"`).
+    - setSource and setSources refuse a path beginning `spec.`.
+    - A file's `spec.` entry is kept as written and named by `sourceNotes()`.
+    - I did not accept both spellings. A `spec.` key would be one more spelling for every tool and reader to know, and
+      a person's edit finds a field's entry by the one spelling.
+  - **The gate** (`tee-validate --sources`) now fails on all of these:
+    - a `"sources"` that is not an object (G1: the load's warning, now read);
+    - a source for no field of this program (G2);
+    - a file that is no JSON (G3), while JSON that is no build, a table's data, is still passed over;
+    - a `spec.` path.
+  - The formats.md paragraph and the manual state the one spelling and X's observations:
+    - an older application drops the object silently at version 1, a choice stated as one;
+    - a duplicate path keeps the last;
+    - the bake's writes leave a table's source as it was.
+
+**B's patch, docs/handoffs/patches/c-sources-shell-mark.patch,** is now on top of the four, sha256
+`d8c1597f8da07fb7117521e4006a9ec49e82c5226023d6dd66caa4124dfea4d7`. Same content as before.
+
+**The tier:** `ctest -LE nightly -j8 --timeout 900`, build-dev, alone on the box, Linux x64, dev preset: "100% tests
+passed, 0 tests failed out of 641".
+- It ran on the chain faf0d6cd, bb1a2e0d, ae992317 (B's), f9c5d19f (X's), 9906787e (the mend).
+- The patch files are that chain with B's commit moved last. Applied in order, the four and then B's give the same
+  tree as 9906787e, checked by tree id.
+- Not in the run: the nightly label, the app-on tree, macOS and Windows.
+
+**Breaks, each once by hand and restored:**
+- F1's rule taken out: XSourcesProbeTest.cpp:56 and :59 fail.
+- F2's refusal taken out: :92 fails.
+- G1's warning not read: ValidateToolTest.cpp:70 fails.
+- G2's field check taken out: :73 fails.
+- G3's broken file passed over: :75 fails.
+
+The shipped content still passes: 306 builds, 2 passed over, 0 carrying, 0 refused.
+
+## Also posted: item 12, the stepped dyno's shaft settle (d-next-window-list.md)
+
+**docs/handoffs/patches/c-dyno-shaft.patch:** my side branch's two commits (99d51cc4, d09cb7b0) by `git
+format-patch`. It applies on the tip (99f667be, `git apply --check`).
+- Its own measures are in its commit message: first.json at 1796 rpm 383.4 N m after 27.1 s held; without a turbine,
+  five CSVs byte-identical; a default case and a nightly one, each failing with the rule off.
+- Not re-run on today's tip: its tier is owed when its window comes.
