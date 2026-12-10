@@ -35,5 +35,6 @@ no page for them, and U1's stand-in (b02ea957) held ambientP at 101325 and said 
   older rule. Without the Scope's map the panel now says "A SKETCH, NOT THE SIMULATOR'S" in its corner. A new mirror
   is NOT attempted: a page of machine.fm's sizing, worth a window of its own.
 - The hidden-keys rule: AIR and EXHAUST hold no text entry and no focus; nothing to change.
-- EXHAUST: card G's per-pipe names were checked live before; item 15 changes the absolutes it does not print. Not
-  read in this window: U2's ENGINE follow-ups, against AIR and EXHAUST.
+- U2's rev limits (u2-rev-limits.md): the live `tel.engine.redline` AIR now reads is that rule. Its fallback without
+  telemetry mirrors only the stated `redlineSpeed`, not TUNE's limiter, piston speed or a diesel's: when U2's
+  `revLimitOf` lands, it is one line in resolveAir to call it. EXHAUST reads no redline.
