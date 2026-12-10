@@ -207,3 +207,22 @@ A bike class with its own bounds:
 
 Plus a joint (runner, inlet closing) move, or a two-field step, in place of one-at-a-time for those two. Plus the rule
 that a fit which reaches a bound reports "out of reach by X kW" and leaves the field at the class centre.
+
+## 4. The V4 redlines as a patch file (lead's GO at 22:49, after the bisect)
+
+**File:** `docs/handoffs/patches/b2-v4-redlines.patch`, one commit, sha256 1c49b94d7634d08e…. It applies with `git am` on
+6ca32328 and gives tree fe4c0c61. Content and docs only: make_builds.py, the two engine files it regenerates,
+docs/models/bike.md's table and docs/manual/builds.md's two rows. The bike builds (superbike, 600, …) use no V4, so
+none of them moves.
+
+| engine | was | now | source | piston speed |
+|---|---|---|---|---|
+| bike-v4-screamer, 81 × 48.4 mm, 998 cc | 14,500 | **16,000** | Ducati's Panigale V4 R / Desmosedici Stradale R engine page: 16,000 rpm in gears 1 to 5, 16,500 in sixth | 25.8 m/s |
+| bike-v4-bigbang, 81 × 53.5 mm, 1103 cc | 13,000 | **14,500** | the first Panigale V4 / V4 S: Fast Bikes (Mar 2019), "25.85 m/s at its 14,500rpm redline". That matches 2 × 53.5 mm × 14,500 / 60 = 25.86. Ducati quotes 15,000 in gears 2 to 5 on later models; I kept the limit that holds in every gear | 25.9 m/s |
+
+**Read:**
+- Before the run I predicted all bike tests pass, since only the two limits move. With the two regenerated engine
+  files in place, `tee-tests-bike` passed 19 of 19 test cases (143,397 assertions).
+- `engine::revLimitOf` will show 16,000 and 14,500, source "own Redline". Both are under the 30 m/s warning, and
+  neither is floored.
+- No UI golden or other test names these files (grep over tests/, ui/, host/).
