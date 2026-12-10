@@ -219,7 +219,15 @@ docs/handoffs/patches/n1-overrun-mends.patch (sha256 c2d7ca5f...), two commits, 
   case's 0.1 %. On this build the toll is near nil (its charges barely dilute), so the toll term is exercised less than
   on the V8 (1579 mg).
 - **Not run:** the default tier on the mended tree (time); N1 ran none either.
-- **Would I let it ride tonight:** **yes**. No shipped build moves (306 of 306), both test binaries pass whole, and the
+- **[air] on the mended tree** (23:23): all tests passed, 1623 assertions in 8 test cases.
+- **The lead's find, confirmed by my read:** Combustion's `fuelMixed`, `fuelBurned` and `fuelToll` ("since the
+  reset", combustion.fm:75-77) are only added to (:424-426), never zeroed. My economy-four sum ran on a fresh player, so
+  it is unaffected. Two further points for N1: they are floats summed over a whole run (a kilogram scale at one sample's
+  milligrams: they lose the small terms over minutes), and the balance case would see a non-zeroed carry-over only if
+  it ran after another case on the kept player.
+- **The ruling (the lead, 23:13):** they ride the next sim window with G's item 17, not tonight's. My verdict below
+  stands for that window.
+- **Would I let it ride (the next window):** **yes**. No shipped build moves (306 of 306), both test binaries pass whole, and the
   balance closes on a second build. Two weaknesses, for a follow-up, not a block: (i) has no case of its own (assert the
   overrun charges' spark, lit after the top as N1 measured 9 to 18 deg, not only the pipe's energy); (ii)'s case cannot
   see the toll counted as burned (a check that the fuel burned matches the heat released would).
