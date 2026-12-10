@@ -1,0 +1,121 @@
+From 267113e41c4faebe1c9bb857ac43463093aa28a5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:06:53 +0000
+Subject: [PATCH] tests/ui: the rows build tests read the inspector's page
+ again after a tick (X's five, X-081)
+
+X's sweep for X-081: five places in build.rows, build.rows.focus.pictures, build.rows.pictures and
+build.rows.launch kept a RowsPage or its FieldInspector across a tick, and a tick can remake the inspector:
+AppFrame::makeInspector frees the old pages, reached from tick's remake, units and inspectorKey paths. Each is safe
+today only because its inputs fire no remake. Each now reads the page shown after the tick. Where the page must be
+there, a missing one fails the case, never a silent skip.
+
+The proof that one bites: in build.rows, typing an accepted value in place of the refused 999999 moves ENGINE's
+sidebar key, and tick(2) remakes the page. Under memcheck the old line's col.refusal() is an invalid read, a block
+freed by AppFrame::makeInspector from remakeInspectorKeepingPage in AppFrame::tick. The mended line reads the new
+page: 0 errors. The 999999 is put back.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQnadEqmEkF3xi2V1S
+---
+ tests/ui/build/RowsLaunchTests.cpp |  3 ++-
+ tests/ui/build/RowsTests.cpp       | 37 +++++++++++++++++++++++++-----
+ 2 files changed, 33 insertions(+), 7 deletions(-)
+
+diff --git a/tests/ui/build/RowsLaunchTests.cpp b/tests/ui/build/RowsLaunchTests.cpp
+index 2023b352..fe04be88 100644
+--- a/tests/ui/build/RowsLaunchTests.cpp
++++ b/tests/ui/build/RowsLaunchTests.cpp
+@@ -31,7 +31,8 @@ namespace
+             return 0;
+         rig.host->click(value.centreX(), value.centreY());
+         rig.host->tick(5);
+-        CHECK_MSG(rows->rows().typing(), "a click on " + rig.doc->info(field).path + "'s value at launch did not start typing");
++        rows = f.inspectorRows();   // as the page is after the tick (a tick may remake the inspector)
++        CHECK_MSG(rows != nullptr && rows->rows().typing(), "a click on " + rig.doc->info(field).path + "'s value at launch did not start typing");
+         std::printf("  %s: a click on %s's value at launch types it\n", f.slot(f.shown()).id.c_str(), rig.doc->info(field).path.c_str());
+         return 0;
+     }
+diff --git a/tests/ui/build/RowsTests.cpp b/tests/ui/build/RowsTests.cpp
+index 4b1a3476..92ad936e 100644
+--- a/tests/ui/build/RowsTests.cpp
++++ b/tests/ui/build/RowsTests.cpp
+@@ -189,7 +189,12 @@ namespace
+         CHECK(col.typing());
+         rig.host->keys("9,9,9,9,9,9,return");
+         rig.host->tick(2);
+-        CHECK_MSG(col.refusal().find("Out of range: ") == 0, col.refusal());
++        // Read from the page shown now, never `col`: a tick may remake the inspector (AppFrame::makeInspector frees the
++        // old pages; a value kept on ENGINE moves its sidebar's key), and X-082 and X-083 were tests that kept one.
++        const tee::ui::RowsPage* after = f.inspectorRows();
++        CHECK(after != nullptr);
++        const std::string refused = after != nullptr ? after->rows().refusal() : std::string();
++        CHECK_MSG(refused.find("Out of range: ") == 0, refused);
+         CHECK(rig.doc->get(field) == was);
+         rig.host->keys("escape");
+         // A table's OPEN, through the filter: the frame shows its page.
+@@ -310,7 +315,11 @@ namespace
+         rig.host->move(10.0f, 690.0f);                   // the pointer away: no hover, the focus alone
+         rig.host->tick(30);
+         picture(rig, "rows.focus");
+-        // The focused row also changed (its dot): the mark must not fight it.
++        // The focused row also changed (its dot): the mark must not fight it. The page again: the ticks may have remade it.
++        rows = rig.frame->inspectorRows();
++        CHECK(rows != nullptr);
++        if (rows == nullptr)
++            return 1;
+         rows->edit(tee::ui::EditCommand::valueUpCoarse, false);
+         rig.host->tick(60);
+         picture(rig, "rows.focus.changed");
+@@ -326,6 +335,11 @@ namespace
+                 rows = r;
+         }
+         rig.host->tick(5);
++        if (rows != nullptr)
++        {
++            rows = rig.frame->inspectorRows();   // the page found, as it is after the tick (the tick may remake it)
++            CHECK_MSG(rows != nullptr, "EXHAUST's page with exhaust.crossD went at a tick");
++        }
+         CHECK_MSG(rows != nullptr && crossD >= 0, "exhaust.crossD is on no Rows page of EXHAUST");
+         if (rows == nullptr || crossD < 0)
+             return 0;
+@@ -379,6 +393,12 @@ namespace
+                 }
+                 if (std::string(p.name) == "engine")
+                 {
++                    // After a tick, the rows of the page shown now, never `col` (a tick may remake the inspector).
++                    const auto shownCol = [&]() -> FieldInspector* {
++                        tee::ui::RowsPage* now = rig.frame->inspectorRows();
++                        CHECK_MSG(now != nullptr, std::string(p.ws) + ": no Rows page after a tick");
++                        return now != nullptr ? &now->rows() : nullptr;
++                    };
+                     funkgui::Rect value;
+                     if (shownNumber(col, *rig.doc, value) >= 0)
+                     {
+@@ -388,14 +408,19 @@ namespace
+                         picture(rig, base + ".refused");
+                         rig.host->keys("escape");
+                     }
+-                    col.setFilter("valve");
++                    if (FieldInspector* c = shownCol())
++                        c->setFilter("valve");
+                     rig.host->tick(20);
+                     picture(rig, "rows.filter." + size);
+-                    col.setFilter({});
+-                    col.setChangedOnly(true);
++                    if (FieldInspector* c = shownCol())
++                    {
++                        c->setFilter({});
++                        c->setChangedOnly(true);
++                    }
+                     rig.host->tick(20);
+                     picture(rig, "rows.changed." + size);
+-                    col.setChangedOnly(false);
++                    if (FieldInspector* c = shownCol())
++                        c->setChangedOnly(false);
+                 }
+             }
+             if (w == 1100)
+-- 
+2.43.0
+
