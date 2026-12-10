@@ -3,6 +3,10 @@
 *Kept by the lead. Times are UTC, 2026-11-24.*
 
 **The owner's standing words on the fleet** (the lead keeps these at the top so they survive a summary):
+- **10 Dec, about 22:23 UTC, for that evening only:** "My weekly usage limit resets in two hours, so we pretty much
+  have unlimited usage for two hours (until 7). With that being said, you have permission to run as much as you want
+  in parallel." The lead's reading: the ceiling of ten was lifted until about 00:00 UTC on 11 Dec and is back in force
+  after it. It is NOT a standing word: it lapsed with its two hours.
 - 25 Nov, about 11:29: "For future note (in the scope of this project), you may use up to 10 concurrent sessions."
   A ceiling, not a target: a session is woken for named work and idles when it has none.
 - 25 Nov, about 10:53: "keep the fleet thin" (given when usage had just run out; the cap above came after it).
@@ -43,6 +47,10 @@
 
 ## Landed
 
+- **10 Dec 22:47 UTC: `main` = 0a62a51e** (fast-forward from 3605efe7; run 48659744241 green on Linux, Windows and
+  macOS; the soak on c7b1aa8e green). It brings: a bake as one undo step with its count (C); the bake's "applying"
+  phase and the inspector's value box under the pinned heading (U1); the Redline's figure and its source in ENGINE
+  (U2); hover help in the accessibility data (U5).
 - **10 Dec 21:30 UTC: `main` = 3605efe7: Claude can start and stop the engine, and what is hidden no longer holds
   the keys.** (1) The owner's "Yes, allow Claude to start and stop the engine": an engine tool for Claude Desktop
   and the in-app chat (the same start key the owner presses; "stopping" is its own state; a press during Claude's
