@@ -3080,6 +3080,33 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 21:34 UTC, lead: three rulings since `main` moved (TUNE's proof, the rarefaction floor's run, X-085's form).**
+
+- **`main` = 3605efe7**; its own run 48652085901 in flight (macOS waiting for a runner, as is 2aa33cfa's). P read
+  `host.sim.bakes` passed by name on c7b1aa8e's Linux job (88 s; 629 of 629): the shipped tables stand there.
+- **U2, TUNE's rows: what is left out, and T1's two halves.** A row is left out only when a choice made ELSEWHERE
+  makes the engine not read it (the ECU model, petrol or diesel, the fuel model); a row behind a switch on its own
+  page stays. T1's first run proved Pops moves nothing under Maps, under the physical burn or on a diesel, and
+  found a diesel under Maps reads only limiter.speed (kind, soft band and retard left out there). T1 whole is 400 s,
+  so: (a) FAST, in ui.build's tier: per state one run with EVERY left-out row moved at once (their own switches on),
+  bit for bit against the baseline; a difference then names the rows one by one; (b) NIGHTLY, its own ctest
+  (tune.rows): each shown row alone must move the engine, its gate open; "not reached by the script" named and
+  counted, the count asserted.
+- **G, the rarefaction floor (`g-rarefaction-floor.md`): X-060's cause is named and the run is ALLOWED on scratch.**
+  The floor (a clamp at 8000 / 1000 Pa in seven places) is where the linear pipes go wrong: -38 kPa handed to a
+  valve where the simple wave gives 21.9. Item 17 returns the clamp's choked root exactly and so amplifies it.
+  Two forms of one `Valve::faceP`: P (the simple wave's law for rarefactions; moves every build; a re-bake) and K
+  (a C1 tail below a knee; a null above it). Predictions before any run: P on item 17 3 to 9 of 51, K 11 to 18, P
+  on the tip 6 or under. Asked before the run: what a count between means, what P's law assumes with the valve
+  open, what P moves (torque, power, the tailpipe's level and spectrum on four builds), its cost a sample. **Not
+  ruled: which form lands, nor P's bake-day; a change every build hears goes to the owner with the figures.**
+- **X-085 (`d2-x085-gate.md`): the form ACCEPTED.** The gate's first factor reads tEq = tTop / (1 - kappa
+  (1.19/4650) tTop ln r), r = outside()/101325: Wolfer's own form, exactly tTop at 101325, ln r kept from
+  configure. kappa = 0.4 for now (judgement, one source; D2 looks for a second for half an hour; Wolfer whole is
+  three times the source's 11 K at 3000 m). D2 builds it on scratch as ONE commit over stage 1 + (c): its own
+  item, after (c), with its null, a case on the gate's own figure, and the twelve cells against the predictions
+  already written. The integrator's view asked.
+
 **10 Dec 21:31 UTC, lead: `main` = 3605efe7 (the engine card, the hidden-keys rule, X-084, the window's tests in CI, U2's followups). Item 15's reads and rulings.**
 
 - **`main` moved 232204df -> 3605efe7 at 21:30:19Z**, fast-forward, never forced. Run 48643376105 on 3605efe7:
