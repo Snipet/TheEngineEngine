@@ -241,3 +241,26 @@ the band even at tEq.
   above 3000 m, failure at 4000 m and -20 °C. It states no sea-level limit, so it gives no margin.
 - **One constant, kGateKappa.** It is revisited the day either paper is read, by whoever reads it, with the twelve cells
   rerun (five draws each: 233.15, 243, 248 and 258 K; 101325 Pa, 70 kPa without (c), 70 kPa with (c)).
+
+## Amended (the lead's ruling of 21:47, the integrator's view): ln r computed a charge, no stored value
+
+- **The change.** `comb.lnAir` and its line in `airToParts()` are gone. chargeDiesel computes
+  `const float lnAir = logf(outside() / 101325.0f)` where it reads it, once a charge (20 to 100 a second). It is exactly
+  0 at 101325, as before, and the same float as the stored value off it.
+- **Why.** A second stored value has to be kept in step with pAmb by hand, and the integrator's schema-walking case
+  does not see it. The comment's three sentences are kept: the boost simplification, the outside and not the plenum,
+  and the end pressure entering the gate twice already, so add it nowhere else.
+- **The file:** `docs/handoffs/patches/d2-x085.patch`, now 165 lines, sha256 starts 7e65e8c82c92384b. It replaces
+  e6953923. It applies after `d-item15-stage1.patch` (793c37ac) and `d2-item15-c.patch` (73416061) on 3605efe7
+  (21:50).
+- **Measured again (21:47-21:50 UTC):**
+  - `[air]`: all five cases pass, 1046 assertions. The same figures as before: the gate 0.610 against 0.276 at the same
+    top, 716.6 against 715.4 K; the 273 K start 0.885 s; (c) 1.008 and 1.000.
+  - The kappa-0 break still **FAILS at AirTest.cpp:133** (0.590 against 0.610).
+  - `[.simhash]` against stage 1 + (c): **167 of 167 IDENTICAL** (21:50:48).
+  - No case or null moved, so the twelve cells' counts are not rerun.
+- **Lint rule 12 on the applied tree now flags four lines:**
+  - combustion.fm:63 and :65: (c)'s guard, its comment and `outside()`;
+  - combustion.fm:233: (c)'s `kStart`;
+  - combustion.fm:292: X-085's `logf(outside() / 101325.0f)`.
+  - engine.fm no longer appears.

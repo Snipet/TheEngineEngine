@@ -1,4 +1,4 @@
-From 0b8554d46bd8dd79519528a9e730bf582c281037 Mon Sep 17 00:00:00 2001
+From dab9dce6d6e56df78277ff32c1f8d8f5a670e965 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:37:03 +0000
 Subject: [PATCH] X-085, card D2: a diesel's light/no-light gate reads the end
@@ -7,7 +7,7 @@ Subject: [PATCH] X-085, card D2: a diesel's light/no-light gate reads the end
 
 chargeDiesel's gate read the top's temperature alone: a charge squeezed to 25 atm at 3000 m lit as one at 36 atm.
 The gate now reads tEq = tTop / (1 - kGateKappa x (1.19 / 4650) x tTop x ln r), r = outside / 101325 (Wolfer's
-own exponents; ln r kept from airToParts as comb.lnAir). Exactly tTop at 101325 (ln r 0, the denominator 1): the
+own exponents; ln r computed a charge from outside(), no stored value). Exactly tTop at 101325 (ln r 0, the denominator 1): the
 float untouched. kGateKappa 0.4, judgement on one source (Qi and Li 2023). tTop, tau, dTop and lateness untouched.
 r is the outside's: it overstates a held boost's deficit, harmless while cranking and while warm.
 AirTest: the gate at 70 kPa against 101325 at the same top (0.276 against 0.610 here; 0.590 at kappa 0, failing),
@@ -19,12 +19,11 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
 ---
  sim/combustion/combustion.fm | 23 +++++++++++++-
  sim/combustion/diesel.fm     |  4 +++
- sim/engine.fm                |  1 +
  tests/sim/core/AirTest.cpp   | 60 ++++++++++++++++++++++++++++++++++++
- 4 files changed, 87 insertions(+), 1 deletion(-)
+ 3 files changed, 86 insertions(+), 1 deletion(-)
 
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
-index a4fbe43a..db730bdd 100644
+index a4fbe43a..12f35467 100644
 --- a/sim/combustion/combustion.fm
 +++ b/sim/combustion/combustion.fm
 @@ -47,6 +47,15 @@ const float kHalfBurn = 8.0f;
@@ -43,15 +42,7 @@ index a4fbe43a..db730bdd 100644
  
  module Combustion
  {
-@@ -54,6 +63,7 @@ module Combustion
-     // the reference's 101325. Read by a diesel's start (chargeDiesel's kStart)
-     float pAmb;
-     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
-+    float lnAir;        // X-085: ln (outside / 1 atm), kept from the hand-off (Engine::airToParts); 0 at the default
-     float rate;
-     Noise* nz;
-     Ecu* ecu;
-@@ -273,7 +283,18 @@ module Combustion
+@@ -273,7 +282,19 @@ module Combustion
          const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
          const float dTop = 0.44f * expf(-1.19f * logf(fmaxf(pTop, 1.0f))) * expf(4650.0f / fmaxf(tTop, 400.0f)) * 0.006f * fmaxf(rpm, 100.0f);
          const float late = delayRaw > soi ? (delayRaw - soi) * dTop / fmaxf(delayRaw, 0.001f) : 0.0f;
@@ -63,6 +54,7 @@ index a4fbe43a..db730bdd 100644
 +        // closing differs from the same build's at 1 atm for reasons other than the air. The end pressure now enters the
 +        // gate twice, here and through lateness (Wolfer's p^-1.19, past 10 degrees, seldom reached while cranking): one
 +        // reason kappa sits under 1; add it nowhere else)
++        const float lnAir = logf(outside() / 101325.0f);   // (ln r, a charge's; 0 at the default, exactly)
 +        const float tEq = tTop / (1.0f - kGateKappa * (1.19f / 4650.0f) * tTop * lnAir);
 +        const float gateT = fminf(fmaxf((tEq - 680.0f) / 60.0f, 0.0f), 1.0f);
 +        const float pIgn = gateT * fminf(fmaxf((20.0f - late) / 10.0f, 0.0f), 1.0f);
@@ -91,18 +83,6 @@ index 8635d550..d79e4519 100644
 +        gateT = 0.0f;
 +        tTopLast = 0.0f;
          socSpread = 0.150f;
-     }
- 
-diff --git a/sim/engine.fm b/sim/engine.fm
-index 1d5cf9bb..97533c90 100644
---- a/sim/engine.fm
-+++ b/sim/engine.fm
-@@ -393,6 +393,7 @@ module Engine
-         ecu.pAmb = pa;
-         hd.pAmb = pa;
-         comb.pAmb = pa;
-+        comb.lnAir = logf(comb.outside() / 101325.0f);   // (X-085: 0 at the default, exactly)
-         air.pAmb = pa;
      }
  
 diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
