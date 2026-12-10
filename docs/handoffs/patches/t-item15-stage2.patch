@@ -1,7 +1,7 @@
 From 970b3986ff1f9bbf2dd24920292f0c09c2fd91af Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:42:04 +0000
-Subject: [PATCH 1/4] two-stroke: the column by the port is a volume of the
+Subject: [PATCH 1/5] two-stroke: the column by the port is a volume of the
  header's gas at the stated air (item 15 stage 2): lastCap scales by the
  outside's ratio
 
@@ -67,7 +67,7 @@ index 9d831bfb..0afe75b5 100644
 From 3e652b34f73ee7bd9dc3e4733ca23c3194d07f42 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:42:33 +0000
-Subject: [PATCH 2/4] two-stroke: the chamber's sections take the outside as
+Subject: [PATCH 2/5] two-stroke: the chamber's sections take the outside as
  their mean (item 15 stage 2, at G's seam: Duct::pAmb before set); a pressure
  written while running retunes them
 
@@ -166,7 +166,7 @@ index 19e96fb2..7b720b2a 100644
 From 4e8e3e74411febef57f54025a3907f059bad5426 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:43:30 +0000
-Subject: [PATCH 3/4] tests/twostroke: item 15 stage 2's cases: the column by
+Subject: [PATCH 3/5] tests/twostroke: item 15 stage 2's cases: the column by
  the port at the stated air; the chamber's sections configured at it and
  written while running
 
@@ -271,7 +271,7 @@ index 00000000..63d7a408
 From bb8c1ab3be36d55f652f42a7213cead4ef9a7fb3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:47:03 +0000
-Subject: [PATCH 4/4] two-stroke: every pipe and section of the two-stroke is
+Subject: [PATCH 4/5] two-stroke: every pipe and section of the two-stroke is
  handed the outside (item 15 stage 2): the walk of pAmb finds none at 0
 
 
@@ -353,6 +353,162 @@ index 7b720b2a..60720ac3 100644
          }
          const float k16 = 1.0f - expf(-d16 / 0.05f);
          for (int c = 0; c < n; ++c)
+-- 
+2.43.0
+
+
+From 1cf92ce7eec4a4fc9b85b19d1df94ce38dd5cbba Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:21:33 +0000
+Subject: [PATCH 5/5] item 15 stage 2, from N3's check: the air box's air
+ (airbox.fm:58, N1's) and a two-stroke's carburettor volume flow
+ (engine.fm:1232) at the stated air; [air] cases for each
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSsS8RRTWd4EdBgNmc
+---
+ scripts/lint-air.allow           |  5 ++++
+ sim/engine.fm                    |  2 +-
+ sim/intake/airbox.fm             |  3 ++-
+ sim/intake/intake.fm             |  1 +
+ tests/sim/core/AirBoxAirTest.cpp | 41 ++++++++++++++++++++++++++++++++
+ tests/sim/twostroke/AirTest.cpp  | 19 +++++++++++++++
+ 6 files changed, 69 insertions(+), 2 deletions(-)
+ create mode 100644 tests/sim/core/AirBoxAirTest.cpp
+
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+index ea0c8132..84ed3c64 100644
+--- a/scripts/lint-air.allow
++++ b/scripts/lint-air.allow
+@@ -88,3 +88,8 @@ sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost)
+ # A judgement's density at the reference, scaled by the outside's ratio (T, item 15 stage 2): the two-stroke's column by
+ # the port is a volume of the header's gas, whose mean is the outside; 1.0 exactly at 101325, so the default's bits stay
+ sim/core/twostroke/cylinder2.fm	lastCap = capVol * 1.18f * (pAir / 101325.0f);  // (the header's mean is the outside: item 15)
++
++# A density at the reference scaled by the outside's ratio, exactly 1 at 101325 (item 15 stage 2, from N3's check): the
++# air box's air (N1's file; 20 C) and a two-stroke's carburettor volume flow over its mass flow
++sim/intake/airbox.fm	const float rho = 1.204f * (pAir > 0.0f ? pAir / 101325.0f : 1.0f);    // (20 C; at the stated air: item 15)
++sim/engine.fm	intk.qThr = two.mIn / (1.18f * (spec.env.pressure / 101325.0f));     // (the carburettors' volume at the stated air: item 15)
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 8f610473..1e52dad0 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1229,7 +1229,7 @@ module Engine
+             work.sample(c, two.angleOf(c, crank.theta), two.cy[c].p, two.cy[c].v);
+         if (ctl.scopeOn != 0)
+             scopeTwo();
+-        intk.qThr = two.mIn / 1.18f;
++        intk.qThr = two.mIn / (1.18f * (spec.env.pressure / 101325.0f));     // (the carburettors' volume at the stated air: item 15)
+         mech.torques(crank.rpm, crank.omega, strokeK, heat.viscK, fuelUse, smCR, vTotal, set.load, ecu.redRpm, heat.tAmb, ecu.starterOn,
+                      two.vd);
+         const float tf = fric.torque(&spec.engine, crank.omega, fmaxf(two.peak, 3.0e6f), oilK);
+diff --git a/sim/intake/airbox.fm b/sim/intake/airbox.fm
+index 9d0dd72d..d779cf33 100644
+--- a/sim/intake/airbox.fm
++++ b/sim/intake/airbox.fm
+@@ -37,6 +37,7 @@ module AirBox
+     float le;           // m: the effective length
+     float res;          // Pa s / m^3
+     float f0;           // Hz, its resonance
++    float pAir;         // the outside's pressure (Pa) its air is at (item 15 stage 2, the intake hands it); 0 the reference's
+     float rate;
+     // the trapezoidal rule's matrices: x' = M x + N (u + u'), x = (p, qn)
+     float m00;
+@@ -55,7 +56,7 @@ module AirBox
+     void setup(float volIn, float lenIn, float boreIn, float displacement, float throttleArea, float rateIn)
+     {
+         rate = rateIn;
+-        const float rho = 1.204f;
++        const float rho = 1.204f * (pAir > 0.0f ? pAir / 101325.0f : 1.0f);    // (20 C; at the stated air: item 15)
+         const float c = 343.0f;
+         vol = volIn > 0.0f ? volIn : fmaxf(2.0f * displacement, 0.002f);
+         const float tb = sqrtf(fmaxf(throttleArea, 1.0e-4f) * 1.2732395f);
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index 1a530a7c..c1a6c5ea 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -195,6 +195,7 @@ module Intake
+                 heatRise += (want - heatRise) * fminf(d16 * 2.0f, 1.0f);
+             tAir += heatRise;
+         }
++        box.pAir = outside();       // (item 15 stage 2: the box's air at the stated pressure; rebuilt every 16 samples)
+         box.setup(spec->boxVolume, spec->snorkelLength, statedBore(spec->snorkelBore, kSnorkelBoreFloor), vTotal, aThrottle, rateNow);
+         since += d16;
+         if (since >= cycle)
+diff --git a/tests/sim/core/AirBoxAirTest.cpp b/tests/sim/core/AirBoxAirTest.cpp
+new file mode 100644
+index 00000000..036cc81b
+--- /dev/null
++++ b/tests/sim/core/AirBoxAirTest.cpp
+@@ -0,0 +1,41 @@
++// tests/sim/core/AirBoxAirTest.cpp: item 15 stage 2 (from N3's check): the air box's air at the stated pressure
++// (sim/intake/airbox.fm, N1's): its neck's inertance and its volume's compliance from the outside's density, so its
++// resistance for Q 2.2, rho c sqrt(Le / (A V)) / 2.2, goes as the pressure; configured at it and written while running
++// (the superbike: a build whose intake model, and so its box, is on)
++#include "Engine.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++
++using tee::test::core::Bench;
++
++namespace
++{
++    double boxWants(Bench& b, double pa)
++    {
++        const double rho = 1.204 * pa / 101325.0;
++        return rho * 343.0 * std::sqrt(b.field("intk.box.le") / (b.field("intk.box.neckArea") * b.field("intk.box.vol"))) / 2.2;
++    }
++} // namespace
++
++TEST_CASE("item 15: the air box's air is the stated air's, configured at it and written while running", "[core][engine][air]")
++{
++    constexpr double kThin = 70000.0;
++    Bench b("bike-superbike");
++    b.write("spec.env.pressure", kThin);
++    b.start(0.5);
++    const double stopped = b.field("intk.box.res") / boxWants(b, kThin);
++    Bench r("bike-superbike");
++    r.start(0.5);
++    const double sea = r.field("intk.box.res") / boxWants(r, 101325.0);
++    r.write("spec.env.pressure", kThin);
++    r.play(2.0 * 512.0 / 48000.0);
++    const double running = r.field("intk.box.res") / boxWants(r, kThin);
++    std::printf("item 15: the air box's resistance over rho c sqrt(Le/(A V))/2.2 at the stated air: configured at 70 kPa %.7f; "
++                "at 101325 %.7f; two blocks after 70 kPa was written %.7f\n", stopped, sea, running);
++    CHECK(std::abs(stopped - 1.0) < 1.0e-5);
++    CHECK(std::abs(sea - 1.0) < 1.0e-5);
++    CHECK(std::abs(running - 1.0) < 1.0e-5);
++}
+diff --git a/tests/sim/twostroke/AirTest.cpp b/tests/sim/twostroke/AirTest.cpp
+index 63d7a408..81028b95 100644
+--- a/tests/sim/twostroke/AirTest.cpp
++++ b/tests/sim/twostroke/AirTest.cpp
+@@ -78,3 +78,22 @@ TEST_CASE("item 15: a two-stroke's chamber holds the stated air, configured at i
+     CHECK(offBefore == 0);
+     CHECK(offRunning == 0);
+ }
++
++// N3's check: the carburettors' volume flow (what the intake's sound and air box read, intk.qThr) is the mass they draw
++// at the stated air's density, not sea level's
++TEST_CASE("item 15: a two-stroke's carburettors draw a volume at the stated air", "[twostroke][engine][air]")
++{
++    Bench b("two-stroke-mx125");
++    if (!b.hooked())
++        SKIP("sim/engine.fm has no two-stroke hook yet (card D)");
++    write(b, "spec.env.pressure", kThin);
++    b.start(0.5);
++    b.ctl().throttle = 0.5f;
++    b.play(0.3);
++    const double m = b.field("two.mIn"), q = b.field("intk.qThr");
++    const double want = m / (1.18 * kThin / 101325.0);
++    std::printf("item 15 at %.0f Pa: the carburettors draw %.4g g/s, %.5g l/s against %.5g l/s at the stated air\n", kThin, m * 1e3,
++                q * 1e3, want * 1e3);
++    REQUIRE(m > 1.0e-6);
++    CHECK(std::abs(q / want - 1.0) < 1.0e-5);
++}
 -- 
 2.43.0
 
