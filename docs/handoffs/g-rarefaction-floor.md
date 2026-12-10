@@ -1,6 +1,6 @@
 # The pipes' rarefaction floor: X-060's cause, and what G would build (10 Dec, G; docs only)
 
-Written 21:30-21:45 UTC by date -u, on the tip 2e17eec6 (sim c9681433) with item 15 stage 1 applied on a scratch
+Written 21:30-21:31 UTC by date -u (pushed 7ffde65a at 21:31), on the tip 2e17eec6 (sim c9681433) with item 15 stage 1 applied on a scratch
 tree. Nothing was built or run for this page. The figures quoted were measured on 27 Nov (docs/plan/x051-valve-solve.md,
 "the real code, as measured"); the predictions at the end were written before any run of what this page proposes.
 
@@ -106,7 +106,7 @@ the law follows the stated air.
 - X-060's 51 nudges, counted on both forms and the tip;
 - for form K, the null on every build the counter shows never under the knee.
 
-## 5. Predictions, written before any run (10 Dec, 21:45 UTC)
+## 5. Predictions, written before any run (10 Dec, before 21:31 UTC by date -u)
 
 My mechanism is that the noise comes from the magnitude of the floored flows (pressures far below the gas's),
 not from the clamp's flatness. If that is right:
