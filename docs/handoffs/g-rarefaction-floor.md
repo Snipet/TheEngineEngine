@@ -131,3 +131,73 @@ first, then the three trees (tip, item 17 + P, item 17 + K) at 51 nudges with th
 (ScratchV8Top.cpp, PROBE_OFF 0 / 0.00625 / 0.0125), then the X-051 cases on whichever form wins. About an hour.
 Item 17's patch file follows the winning form: its five item-15 lines (g-item15-read.md §2) become calls to
 `faceP`.
+
+## 6. Added before the run, on the lead's ruling of 21:33 (written 21:35 UTC by date -u, before any build)
+
+**6.1 The gap: what decides.** The boundary is set between the two measured rates: the tip at 6 of 51 (0.118) and
+item 17 at 16 of 51 (0.314). Their midpoint is 0.216, 11 of 51. One binomial sigma at these rates is 2.3 to 3.3
+of 51.
+- A form's count of **7 or under** at 51 is a cure, and **15 or over** is no cure.
+- A count of **8 to 14** is undecided. Then all three trees (the tip, item 17 + P, item 17 + K) get **102 more
+  nudges each**, the same probe at six more offsets (0.003125, 0.009375, 0.015625, -0.003125, -0.009375,
+  -0.015625; 17 nudges each), for **153 a tree**.
+- At 153 the decision is the midpoint, 33 of 153 (0.216): **33 or under** is a cure, **34 or over** is not. The tip's
+  own count at 153 is reported beside it.
+- No third round: if the 153 count lies within one sigma of 33 (27 to 39), I report it as **not decided** and say so.
+- **"P beats K"** needs P's count under K's by more than two sigma of their difference at the same number of nudges
+  (at 51: 6 or more; at 153: 11 or more). Otherwise the two forms are the same number, and the null-keeping form,
+  K, is the one I would propose.
+
+**6.2 What P's law means with the valve open.** (1 + s/7)^7 is the simple wave reflected at a closed end. With
+the valve open, the face's linear excess is x = 2 b + z g q (out) or 2 b - z g qi (in): the arriving wave, plus
+the valve's own outgoing wave as the linear model sizes it. Applying the law to the sum is Benson's superposition
+in X: the two waves' pressure-amplitude ratios add as (X_in - 1) + (X_out - 1), and each wave's X - 1 is its
+linear excess over 7 p0 to first order. Two approximations come with it:
+- The valve's own wave is sized linearly, with item 17's `g` (a compression gain fitted for an outgoing pulse into
+  a pipe at rest), inside a law fitted for rarefactions.
+- A wave's X - 1 equals its linear excess over 7 p0 only to first order, not to all orders.
+
+Neither changes the solve's shape: the law is monotone increasing in x, x is monotone in q, so F(q) stays
+monotone and the bracket holds from any start.
+**What would show it wrong:**
+- item 17's unfinished counter above 0 on the X-051 cases or the nine builds;
+- a new counter of bracket faults above 0, counting solves whose bracket's ends do not straddle the root (F(lo) > 0
+  or F(hi) < 0 at the start);
+- the chatter counter above 0.
+
+Any one of these, on P, means the law is wrong with the valve open, and I would say so before any other figure.
+
+**6.3 What P (or K) moves, measured with the counts.**
+- **Which builds.** The face law sits behind item 17's gate (exhaust.model on, its switch set), and both forms
+  touch only the exhaust side: vE, exhaust.fm:1136, cylinder.fm's `ppE`. The intake side (vI, `ppI`) waits for
+  N1's switch, as item 17's half does. So of the 306 shipped build files, the **83 with exhaust.model on** (77
+  "Builder", 6 "1") can move. The **223 without** are a null under the gate, the default V8 (content/builds/
+  default.json, the reference's V8, exhaust.model 0) among them: it is checked to the bit, not assumed.
+- **Torque and power at five speeds**, with item 17 against item 17 + P (and + K) and the tip beside them: the
+  default V8 (the null), the economy four (archetypes/economy-four-15) and the turbo six
+  (archetypes/straight-six-twin-turbo-30, the shipped one). The predictor's default curve at 5 points, 17 nudges
+  each, mean and sd.
+- **The two-stroke:** not taken. Its Valve (cylinder2.fm:42) has no converged solve and no `conv` and no face
+  flag, so it stays on the passes and on today's clamp at :424, `fmaxf(pAir + 2 bE + zE qEa, 8000)`, in either
+  form. The integrator's item 15 line before :422 (`vE.pAmb = pAir`) only hands it the outside: its solve's
+  pq becomes `fmaxf(outside() + 2 b, 8000)`. That matches :424 again, and touches neither floor. Whether the
+  two-stroke's floor binds is a count I can read with the same counter if the lead wants it. It is not part of this
+  run.
+- **The tailpipe's sound on the flat-plane V8** (X-060's V8; exhaust.model on), held at 3000 and 7000 rpm at full
+  load on the engine dyno: the level (dBFS, rms over 2 s after 3 s settling) and the octave bands 63 Hz to 16 kHz,
+  for item 17, item 17 + P and item 17 + K. Renders stay in out/, never committed.
+- **Predictions:**
+  - torque and power under P within 2 % of item 17's at every speed on the economy four and the turbo six, with
+    the largest move at the top speed;
+  - the default V8 identical to the bit;
+  - the V8's level within 0.5 dB at 3000 rpm and within 1 dB at 7000 rpm, and no octave band moving more than
+    1.5 dB;
+  - K within 0.3 % and 0.3 dB everywhere.
+
+**6.4 The cost.** The exponent is 7 (gamma 1.4, the same gamma as the pipes' impedance), an integer, so the law
+is four multiplies (y^2, y^4, y^4 y^2 y), not a `powf`. K's tail is one `expf`, only below the knee. Both run only
+on the exhaust side's open valves, inside the solve's evaluations.
+- **Measured:** whole-program cost on the flat-plane V8 and the twin-turbo six (`tee-fuzz --play`, 9 alternated
+  runs, % of a core), item 17 against item 17 + P and + K, stated in R against Q's budget (the card allows 1.6 R;
+  Valve::flow is 24 % of R on Q's profile).
+- **Prediction:** under 1 % of R for either form, within the run-to-run noise.

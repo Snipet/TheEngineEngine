@@ -1,0 +1,479 @@
+diff --git a/scripts/apply-spec.py b/scripts/apply-spec.py
+new file mode 100644
+index 00000000..9e8ec2f1
+--- /dev/null
++++ b/scripts/apply-spec.py
+@@ -0,0 +1,231 @@
++#!/usr/bin/env python3
++"""scripts/apply-spec.py: a published spec sheet mapped onto a starting build (docs/plan/spec-to-build.md, part 1).
++
++A prototype for apply_spec over the build file as it is (docs/manual/build-files.md): reads a spec as the owner's
++report gives it (keys with their unit in the name: bore_mm, mass_lb, wheelbase_in ...), chooses the starting build
++among the shipped archetypes when none is given, sets every field the sheet places, and answers what it placed, what
++it could not, and what it estimated. Nothing leaves the machine.
++
++  scripts/apply-spec.py SPEC.json [--start content/builds/archetypes/X.json] [--out B.json] [--name NAME]
++
++The answer (JSON on stdout): {"start": ..., "why": ..., "placed": [{key, path, value, from}], "unplaced": [{key, why}],
++"estimated": [{path, value, why}], "notes": "..."}.
++"""
++import argparse
++import glob
++import json
++import math
++import os
++import re
++import sys
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++RPM = 2 * math.pi / 60
++IN, LB, BAR = 0.0254, 0.45359237, 100000.0
++
++LAYOUTS = {"I3": "Inline 3", "I4": "Inline 4", "I5": "Inline 5", "I6": "Inline 6", "V6": "V6", "V8": "V8 crossplane",
++           "V8 flat-plane": "V8 flat-plane", "V10": "V10", "V12": "V12", "F4": "Flat 4", "H4": "Flat 4",
++           "F6": "Flat 6", "H6": "Flat 6", "rotary": "Rotary", "single": "Single", "twin": "Twin 360"}
++CYLS = {"Single": 1, "Twin 360": 2, "Inline 3": 3, "Inline 4": 4, "Flat 4": 4, "Inline 5": 5, "V6": 6, "Inline 6": 6,
++        "Flat 6": 6, "V8 crossplane": 8, "V8 flat-plane": 8, "V10": 10, "V12": 12}
++GRADES = {"87": "Regular (87)", "89": "Midgrade (89)", "91": "Premium (91)", "93": "Premium (93)", "95": "Premium (91)",
++          "98": "Premium (93)", "e85": "E85", "diesel": "Diesel"}
++GEARBOX = {"manual": "Manual", "sequential": "Sequential", "dct": "Dual clutch", "dual clutch": "Dual clutch",
++           "automatic": "Automatic", "auto": "Automatic", "cvt": "CVT"}
++DRIVE = {"fwd": "Front", "front": "Front", "rwd": "Rear", "rear": "Rear", "awd": "All", "4wd": "All", "all": "All"}
++
++
++def tyre_radius(s):
++    """'175/65R15' -> the rolling radius in m: the unloaded radius (rim / 2 + width x aspect) times 0.97, the loaded
++    tyre's usual dynamic radius (the ETRTO's 3 % for a car tyre; JUDGEMENT within about 1 %)."""
++    m = re.match(r"\s*(\d{3})\s*/\s*(\d{2})\s*Z?R\s*(\d{2})", s, re.I)
++    if not m:
++        return None
++    w, ar, rim = (float(g) for g in m.groups())
++    return round(0.97 * (rim * IN / 2 + w / 1000 * ar / 100), 4)
++
++
++def put(spec, path, value):
++    d = spec
++    ks = path.split(".")
++    for k in ks[:-1]:
++        d = d.setdefault(k, {})
++    d[ks[-1]] = value
++
++
++def choose_start(sheet):
++    """The shipped archetype nearest the sheet: the same fuel and aspiration first, then the cylinders, then a
++    two-stage cam if the sheet has one, then the displacement nearest."""
++    layout = LAYOUTS.get(sheet.get("layout", ""), sheet.get("layout"))
++    diesel = str(sheet.get("fuel", "")).lower() == "diesel"
++    boosted = bool(sheet.get("boost_bar") or sheet.get("aspiration", "natural").lower() != "natural")
++    stages = "vtec" in sheet or "stages" in sheet
++    disp = None
++    if "bore_mm" in sheet and "stroke_mm" in sheet and layout in CYLS:
++        disp = CYLS[layout] * math.pi / 4 * (sheet["bore_mm"] / 1000) ** 2 * sheet["stroke_mm"] / 1000
++    best = None
++    for f in sorted(glob.glob(os.path.join(ROOT, "content/builds/archetypes/*.json"))):
++        s = json.load(open(f))["spec"]
++        score = 0
++        score += 100 * ((s["fuel"]["kind"] == "Diesel") != diesel)
++        score += 50 * ((s["boost"].get("kind", "Natural") != "Natural") != boosted)
++        score += 20 * (s["engine"].get("cylinders") != CYLS.get(layout))
++        score += 10 * ((s["valve"].get("stages") == "On") != stages)
++        if disp:
++            score += abs(math.log(s["engine"]["displacement"] / disp)) * 10
++        if best is None or score < best[0]:
++            best = (score, f)
++    return best[1], ("same fuel %s, %s, %s cylinders, %s, displacement nearest" % (
++        "diesel" if diesel else "petrol", "boosted" if boosted else "naturally aspirated", CYLS.get(layout, "?"),
++        "two-stage cam" if stages else "one cam profile"))
++
++
++def main():
++    p = argparse.ArgumentParser()
++    p.add_argument("spec")
++    p.add_argument("--start")
++    p.add_argument("--out")
++    p.add_argument("--name")
++    a = p.parse_args()
++    sheet = json.load(open(a.spec))
++    start, why = (a.start, "given") if a.start else choose_start(sheet)
++    doc = json.load(open(start))
++    sp = doc["spec"]
++    placed, unplaced, estimated = [], [], []
++
++    def place(key, path, value, how):
++        put(sp, path, value)
++        placed.append({"key": key, "path": path, "value": value, "from": how})
++
++    done = set()
++    layout = None
++    if "layout" in sheet:
++        layout = LAYOUTS.get(sheet["layout"], sheet["layout"])
++        if layout in CYLS:
++            place("layout", "engine.layout", layout, "the layout's name")
++        else:
++            unplaced.append({"key": "layout", "why": "no layout named %r" % sheet["layout"]})
++        done.add("layout")
++    if "bore_mm" in sheet and "stroke_mm" in sheet:
++        b, s = sheet["bore_mm"] / 1000, sheet["stroke_mm"] / 1000
++        n = CYLS.get(layout or sp["engine"]["layout"], sp["engine"].get("cylinders", 4))
++        place("bore_mm", "engine.bore", b, "mm / 1000")
++        place("stroke_mm", "engine.stroke", s, "mm / 1000")
++        place("bore_mm", "engine.custom", True, "a stated bore and stroke: the custom engine")
++        place("bore_mm", "engine.displacement", round(n * math.pi / 4 * b * b * s, 7), "n pi/4 bore^2 stroke")
++        place("bore_mm", "engine.boreStroke", round(b / s, 4), "bore / stroke")
++        done |= {"bore_mm", "stroke_mm"}
++    for key, path, f, how in (("rod_mm", "engine.rodLength", 0.001, "mm / 1000"),
++                              ("cr", "engine.compression", 1, "a ratio"),
++                              ("mass_kg", "car.mass", 1, "kg"), ("mass_lb", "car.mass", LB, "lb x 0.45359"),
++                              ("wheelbase_mm", "car.wheelbase", 0.001, "mm / 1000"),
++                              ("wheelbase_in", "car.wheelbase", IN, "in x 0.0254"),
++                              ("track_mm", "car.track", 0.001, "mm / 1000"), ("track_in", "car.track", IN, "in x 0.0254"),
++                              ("front_weight_pct", "car.frontWeight", 0.01, "% / 100")):
++        if key in sheet:
++            place(key, path, round(sheet[key] * f, 5), how)
++            done.add(key)
++    if "redline_rpm" in sheet:
++        w = round(sheet["redline_rpm"] * RPM, 3)
++        place("redline_rpm", "engine.redlineSpeed", w, "rpm x 2 pi / 60 (rad/s)")
++        place("redline_rpm", "ecu.limiter.speed", w, "the limiter at the redline unless a limiter is stated")
++        done.add("redline_rpm")
++    if "limiter_rpm" in sheet:
++        place("limiter_rpm", "ecu.limiter.speed", round(sheet["limiter_rpm"] * RPM, 3), "rpm x 2 pi / 60")
++        done.add("limiter_rpm")
++    if "valvetrain" in sheet:
++        v = sheet["valvetrain"].lower()
++        if "roller" in v:
++            place("valvetrain", "engine.frictionValvetrain", "Roller", "'roller'")
++        if "sohc" in v and sp["valve"].get("train") not in ("Rocker", "Finger"):
++            place("valvetrain", "valve.train", "Rocker", "'SOHC': rockers off one cam")
++        if "dohc" in v and sp["valve"].get("train") not in ("Bucket", "Finger"):
++            place("valvetrain", "valve.train", "Bucket", "'DOHC': buckets")
++        unplaced.append({"key": "valvetrain", "why": "the number of camshafts sets no field (the profiles and the "
++                                                     "train do); kept in the notes"})
++        done.add("valvetrain")
++    if "vtec" in sheet:
++        vt = sheet["vtec"]
++        place("vtec", "valve.stages", "On", "a two-stage cam")
++        if "switch_rpm" in vt:
++            place("vtec.switch_rpm", "valve.stageSpeed", round(vt["switch_rpm"] * RPM, 2), "rpm x 2 pi / 60")
++        if vt.get("side") == "intake":
++            for k in ("DurSeat", "Dur1mm", "Lift", "Centre"):
++                place("vtec.side", "valve.ex%sB" % k, sp["valve"]["ex" + k], "an intake-only stage: exhaust B = A")
++        for k in ("inDurSeatB", "inDur1mmB", "inLiftB", "inCentreB"):
++            estimated.append({"path": "valve." + k, "value": sp["valve"].get(k),
++                              "why": "the second stage's profile is rarely published: the starting build's"})
++        done.add("vtec")
++    if "gearbox" in sheet:
++        g = sheet["gearbox"]
++        kind = GEARBOX.get(str(g.get("type", "")).lower())
++        if kind:
++            place("gearbox.type", "car.gearbox", kind, "the gearbox's name")
++        if "ratios" in g:
++            place("gearbox.ratios", "car.ratio", list(g["ratios"]), "first gear first")
++            place("gearbox.ratios", "car.gears", len(g["ratios"]), "their count")
++            place("gearbox.ratios", "car.autoGearing", False, "the ratios as stated")
++        if "reverse" in g:
++            place("gearbox.reverse", "car.reverseRatio", g["reverse"], "a ratio")
++        if "final" in g:
++            place("gearbox.final", "car.finalDrive", g["final"], "a ratio")
++        done.add("gearbox")
++    if "tire" in sheet or "tyre" in sheet:
++        k = "tire" if "tire" in sheet else "tyre"
++        r = tyre_radius(sheet[k])
++        if r:
++            place(k, "car.tyreRadius", r, "(rim / 2 + width x aspect) x 0.97, the loaded rolling radius")
++        else:
++            unplaced.append({"key": k, "why": "not a size of the form 175/65R15"})
++        done.add(k)
++    if "drive" in sheet:
++        d = DRIVE.get(str(sheet["drive"]).lower())
++        (place("drive", "car.drive", d, "the driven wheels") if d else
++         unplaced.append({"key": "drive", "why": "no drive named %r" % sheet["drive"]}))
++        done.add("drive")
++    if "fuel" in sheet:
++        gname = GRADES.get(str(sheet["fuel"]).lower())
++        if gname == "Diesel":
++            place("fuel", "fuel.kind", "Diesel", "diesel")
++        if gname:
++            place("fuel", "fuel.grade", gname, "the octane (AKI; a RON figure maps to its AKI grade)")
++        else:
++            unplaced.append({"key": "fuel", "why": "no grade for %r" % sheet["fuel"]})
++        done.add("fuel")
++    if "boost_bar" in sheet:
++        place("boost_bar", "boost.target", round(sheet["boost_bar"] * BAR, 0), "bar (gauge) x 100000 (Pa)")
++        done.add("boost_bar")
++    for k in ("peak_power_kw", "peak_power_hp", "peak_power_rpm", "peak_torque_nm", "peak_torque_lbft",
++              "peak_torque_rpm"):
++        if k in sheet:
++            unplaced.append({"key": k, "why": "a result, not a field: a target for fit_to_targets"})
++            done.add(k)
++    for k in sheet:
++        if k not in done:
++            unplaced.append({"key": k, "why": "no field takes it"})
++    for path in ("intake.runnerLength", "exhaust.headers", "valve.inLift", "valve.inDurSeat", "valve.dIn",
++                 "car.cdA", "car.cgHeight", "car.tyre", "ecu.idle.speed"):
++        sec, _, rest = path.partition(".")
++        val = sp.get(sec, {})
++        for part in rest.split("."):
++            val = val.get(part) if isinstance(val, dict) else None
++        if not any(pl["path"] == path for pl in placed):
++            estimated.append({"path": path, "value": val, "why": "not on the sheet: the starting build's"})
++    for k in ("ecu.maps.knockLimit", "ecu.maps.knockLimitKey", "ecu.maps.camIn", "ecu.maps.camInKey"):
++        sec, _, rest = k.partition(".")
++        node = sp.get(sec, {}).get("maps", {})
++        node.pop(rest.split(".")[-1], None)
++    sp.get("ecu", {}).get("maps", {})["knockLimitAuto"] = True
++    sp.get("ecu", {}).get("maps", {})["camInAuto"] = True
++    doc["name"] = a.name or sheet.get("name", "From a spec sheet")
++    doc["notes"] = ("Made by scripts/apply-spec.py from a spec sheet on %s (%s). Placed: %s. Estimated (the starting "
++                    "build's): %s." % (os.path.basename(start), why, ", ".join(sorted({x["path"] for x in placed})),
++                                       ", ".join(x["path"] for x in estimated)))
++    if a.out:
++        json.dump(doc, open(a.out, "w"), indent=1)
++    print(json.dumps({"start": os.path.relpath(start, ROOT), "why": why, "placed": placed, "unplaced": unplaced,
++                      "estimated": estimated}, indent=1))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/fit-to-targets.py b/scripts/fit-to-targets.py
+new file mode 100644
+index 00000000..2633e812
+--- /dev/null
++++ b/scripts/fit-to-targets.py
+@@ -0,0 +1,236 @@
++#!/usr/bin/env python3
++"""scripts/fit-to-targets.py: a build's free fields searched until its predicted curve meets four published figures.
++
++A prototype for fit_to_targets (docs/plan/spec-to-build.md, part 2), over the tools as they are: each evaluation
++writes the build with the trial values and runs `tee-dyno --predict` on it (the ribbon's curve, tee::PredictService),
++reading the peak torque and power and their speeds from its table. Nothing leaves the machine.
++
++  scripts/fit-to-targets.py --build B.json --torque 143.7@4800 --power 87.2@6600 \
++      --free intake.runnerLength=0.15:0.6 --free valve.inLiftB=0.008:0.0125 [--method coord|simplex] [--evals N]
++      [--save OUT.json] [--log OUT.csv]
++
++Torque in N m, power in kW, speeds in rpm (the published figures' own units; converted nowhere else). A free field is
++a path under spec (its stored unit, docs/manual/build-files.md) with its bounds: the search never leaves them, and
++when it stops on one it says so. The error is the four figures' relative misses (root mean square), the speeds
++weighted half by default (a curve's peak speed is read on a grid of some 400 rpm; --speed-weight 0 for a plateau).
++"""
++import argparse
++import json
++import math
++import os
++import re
++import subprocess
++import sys
++import tempfile
++import time
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++
++
++def parse_target(s):
++    v, r = s.split("@")
++    return float(v), float(r)
++
++
++def parse_free(s):
++    path, rng = s.split("=")
++    lo, hi = (float(x) for x in rng.split(":"))
++    return path, lo, hi
++
++
++def get(spec, path):
++    d = spec
++    for k in path.split("."):
++        d = d.get(k, {}) if isinstance(d, dict) else {}
++    return d if isinstance(d, (int, float)) else None
++
++
++def put(spec, path, value):
++    d = spec
++    ks = path.split(".")
++    for k in ks[:-1]:
++        d = d.setdefault(k, {})
++    d[ks[-1]] = value
++
++
++class Evaluator:
++    def __init__(self, base, args):
++        self.base, self.args, self.count, self.seconds, self.cache = base, args, 0, 0.0, {}
++        self.dir = tempfile.mkdtemp(prefix="fit-")
++
++    def curve(self, values):
++        key = tuple(round(v, 9) for v in values)
++        if key in self.cache:
++            return self.cache[key]
++        doc = json.loads(json.dumps(self.base))
++        for (path, _, _), v in zip(self.args.free, values):
++            put(doc["spec"], path, v)
++        f = os.path.join(self.dir, "trial.json")
++        with open(f, "w") as fh:
++            json.dump(doc, fh)
++        t0 = time.time()
++        out = subprocess.run([self.args.dyno, "--predict", "--build", f, "--points", str(self.args.points)],
++                             capture_output=True, text=True, cwd=ROOT).stdout
++        self.seconds += time.time() - t0
++        self.count += 1
++        pts = []
++        for line in out.splitlines():
++            m = re.match(r"\s+(\d+)\s+([-\d.]+)\s+([-\d.]+)\s+\d+\s+(yes|no)", line)
++            if m:
++                pts.append((float(m.group(1)), float(m.group(2)), float(m.group(3))))
++        if not pts:
++            raise SystemExit("tee-dyno --predict gave no curve:\n" + out)
++        tq = max(pts, key=lambda p: p[1])
++        pw = max(pts, key=lambda p: p[2])
++        r = dict(torque=tq[1], torqueRpm=tq[0], power=pw[2], powerRpm=pw[0])
++        self.cache[key] = r
++        return r
++
++    def error(self, values):
++        a, c = self.args, self.curve(values)
++        e = [(c["torque"] - a.torque[0]) / a.torque[0], (c["power"] - a.power[0]) / a.power[0],
++             a.speed_weight * (c["torqueRpm"] - a.torque[1]) / a.torque[1],
++             a.speed_weight * (c["powerRpm"] - a.power[1]) / a.power[1]]
++        return math.sqrt(sum(x * x for x in e) / len(e)), c
++
++
++def clip(values, free):
++    return [min(max(v, lo), hi) for v, (_, lo, hi) in zip(values, free)]
++
++
++def coord(ev, x0, free, budget, log):
++    """One field at a time: a step of a quarter of its range, halved when neither side improves."""
++    x, (best, c) = list(x0), ev.error(x0)
++    log(x, best, c)
++    steps = [(hi - lo) / 4 for _, lo, hi in free]
++    while ev.count < budget and max(s / (hi - lo) for s, (_, lo, hi) in zip(steps, free)) > 0.01:
++        moved = False
++        for i in range(len(x)):
++            for sgn in (1, -1):
++                if ev.count >= budget:
++                    break
++                y = list(x)
++                y[i] = y[i] + sgn * steps[i]
++                y = clip(y, free)
++                if y == x:
++                    continue
++                e, cy = ev.error(y)
++                log(y, e, cy)
++                if e < best:
++                    x, best, c, moved = y, e, cy, True
++                    break
++        if not moved:
++            steps = [s / 2 for s in steps]
++    return x, best, c
++
++
++def simplex(ev, x0, free, budget, log):
++    """Nelder and Mead in the fields' ranges scaled to 0..1, every vertex clipped to the bounds."""
++    n = len(x0)
++    sc = lambda u: [lo + ui * (hi - lo) for ui, (_, lo, hi) in zip(u, free)]
++    un = lambda x: [(xi - lo) / (hi - lo) for xi, (_, lo, hi) in zip(x, free)]
++    cl = lambda u: [min(max(ui, 0.0), 1.0) for ui in u]
++
++    def f(u):
++        x = sc(cl(u))
++        e, c = ev.error(x)
++        log(x, e, c)
++        return e
++
++    u0 = un(x0)
++    pts = [u0] + [cl([u0[j] + (0.15 if j == i else 0.0) * (1 if u0[i] < 0.85 else -1) for j in range(n)])
++                  for i in range(n)]
++    vals = [f(p) for p in pts]
++    while ev.count < budget:
++        order = sorted(range(n + 1), key=lambda i: vals[i])
++        pts, vals = [pts[i] for i in order], [vals[i] for i in order]
++        if max(abs(a - b) for p in pts[1:] for a, b in zip(p, pts[0])) < 0.01:
++            break
++        cen = [sum(p[j] for p in pts[:-1]) / n for j in range(n)]
++        r = cl([cen[j] + (cen[j] - pts[-1][j]) for j in range(n)])
++        fr = f(r)
++        if fr < vals[0]:
++            e_ = cl([cen[j] + 2 * (cen[j] - pts[-1][j]) for j in range(n)])
++            fe = f(e_)
++            pts[-1], vals[-1] = (e_, fe) if fe < fr else (r, fr)
++        elif fr < vals[-2]:
++            pts[-1], vals[-1] = r, fr
++        else:
++            k = cl([cen[j] + 0.5 * (pts[-1][j] - cen[j]) for j in range(n)])
++            fk = f(k)
++            if fk < vals[-1]:
++                pts[-1], vals[-1] = k, fk
++            else:
++                for i in range(1, n + 1):
++                    pts[i] = cl([pts[0][j] + 0.5 * (pts[i][j] - pts[0][j]) for j in range(n)])
++                    vals[i] = f(pts[i])
++    i = min(range(len(vals)), key=lambda k: vals[k])
++    x = sc(cl(pts[i]))
++    e, c = ev.error(x)
++    return x, e, c
++
++
++def main():
++    p = argparse.ArgumentParser()
++    p.add_argument("--build", required=True)
++    p.add_argument("--torque", type=parse_target, required=True, help="N m @ rpm")
++    p.add_argument("--power", type=parse_target, required=True, help="kW @ rpm")
++    p.add_argument("--free", type=parse_free, action="append", required=True, help="path=lo:hi")
++    p.add_argument("--method", choices=("coord", "simplex"), default="simplex")
++    p.add_argument("--evals", type=int, default=60)
++    p.add_argument("--points", type=int, default=16)
++    p.add_argument("--speed-weight", type=float, default=0.5,
++                   help="the speeds' weight (0: a plateau's figure, whose speed a sheet gives as a band)")
++    p.add_argument("--good", type=float, default=0.01, help="stop at this error")
++    p.add_argument("--dyno", default=os.path.join(ROOT, "build-dev", "bin", "tee-dyno"))
++    p.add_argument("--save")
++    p.add_argument("--log")
++    a = p.parse_args()
++    a.free = list(a.free)
++    base = json.load(open(a.build))
++    x0 = []
++    for path, lo, hi in a.free:
++        v = get(base["spec"], path)
++        x0.append(min(max(v if v is not None else (lo + hi) / 2, lo), hi))
++    ev = Evaluator(base, a)
++    rows = []
++    t0 = time.time()
++
++    def log(x, e, c):
++        rows.append((ev.count, time.time() - t0, e, c, list(x)))
++        print("%3d %6.0fs err %.4f  %.1f N m @ %.0f, %.1f kW @ %.0f  %s" % (
++            ev.count, time.time() - t0, e, c["torque"], c["torqueRpm"], c["power"], c["powerRpm"],
++            " ".join("%s=%.5g" % (f[0], v) for f, v in zip(a.free, x))), flush=True)
++        if e <= a.good:
++            raise StopIteration
++
++    try:
++        x, e, c = (coord if a.method == "coord" else simplex)(ev, x0, a.free, a.evals, log)
++    except StopIteration:
++        x, e, c = rows[-1][4], rows[-1][2], rows[-1][3]
++    best = min(rows, key=lambda r: r[2])
++    x, e, c = best[4], best[2], best[3]
++    on = [f[0] + (" at its least" if abs(v - f[1]) < 1e-9 else " at its most")
++          for f, v in zip(a.free, x) if abs(v - f[1]) < 1e-9 or abs(v - f[2]) < 1e-9]
++    print("RESULT method %s evals %d wall %.0f s (dyno %.0f s) err %.4f: %.1f N m @ %.0f rpm, %.1f kW @ %.0f rpm "
++          "(targets %.1f @ %.0f, %.1f @ %.0f)" % (a.method, ev.count, time.time() - t0, ev.seconds, e, c["torque"],
++                                                    c["torqueRpm"], c["power"], c["powerRpm"], a.torque[0],
++                                                    a.torque[1], a.power[0], a.power[1]))
++    print("FIELDS " + ", ".join("%s %.5g (from %.5g)" % (f[0], v, v0) for f, v, v0 in zip(a.free, x, x0)))
++    print("BOUNDS " + ("; ".join(on) if on else "none reached"))
++    if a.log:
++        with open(a.log, "w") as fh:
++            fh.write("eval,seconds,error,torque,torqueRpm,power,powerRpm," + ",".join(f[0] for f in a.free) + "\n")
++            for n, s, er, cc, xx in rows:
++                fh.write("%d,%.1f,%.5f,%.2f,%.0f,%.2f,%.0f,%s\n" % (n, s, er, cc["torque"], cc["torqueRpm"],
++                                                                    cc["power"], cc["powerRpm"],
++                                                                    ",".join("%.6g" % v for v in xx)))
++    if a.save:
++        doc = json.loads(json.dumps(base))
++        for f, v in zip(a.free, x):
++            put(doc["spec"], f[0], v)
++        json.dump(doc, open(a.save, "w"), indent=1)
++
++
++if __name__ == "__main__":
++    main()

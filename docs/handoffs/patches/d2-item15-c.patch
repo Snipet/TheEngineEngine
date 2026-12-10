@@ -1,4 +1,4 @@
-From 2aef6e069c43d94c69e1d4163a37bdd92af98646 Mon Sep 17 00:00:00 2001
+From da034b7fe28d1f1d3a860de282307642f773c339 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:19:59 +0000
 Subject: [PATCH 1/2] item 15 (c) A, card D2: a diesel's start fuel is a mass:
@@ -15,14 +15,14 @@ docs/handoffs/d2-item15-large-diesel.md
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
 ---
- sim/combustion/combustion.fm | 14 +++++++++++
+ sim/combustion/combustion.fm | 14 ++++++++++
  sim/combustion/diesel.fm     |  2 ++
  sim/engine.fm                |  1 +
- tests/sim/core/AirTest.cpp   | 49 +++++++++++++++++++++++++++++++++++-
- 4 files changed, 65 insertions(+), 1 deletion(-)
+ tests/sim/core/AirTest.cpp   | 51 +++++++++++++++++++++++++++++++++++-
+ 4 files changed, 67 insertions(+), 1 deletion(-)
 
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
-index f9a579dc..745f365c 100644
+index f9a579dc..688d68e1 100644
 --- a/sim/combustion/combustion.fm
 +++ b/sim/combustion/combustion.fm
 @@ -50,6 +50,10 @@ const float kBurnSpeedRef = 3000.0f;
@@ -41,10 +41,10 @@ index f9a579dc..745f365c 100644
              diesel.overFuel = fuel->overFuel;
          }
 +        // (item 15, card D2: a start's fuel is a pump's stroke, a MASS, not a share of the air the cylinder holds: the
-+        // reference's start fuel and its idle governor's were set at 101325 Pa, and an engine cranked at 3000 m got 0.69
++        // reference's start fuel and its idle governor's were set at 1 atm, and an engine cranked at 3000 m got 0.69
 +        // of the fuel a stroke and started leaner the higher it was. kStart restores the mass while it cranks (the air's
-+        // ratio, the outside's against 101325) and fades over the second after the catch, as the reference's own start
-+        // fuel does. Exactly 1 at 101325. On the reference's lever it scales the fuel's equivalence ratio, its burn
++        // ratio, the outside's against 1 atm) and fades over the second after the catch, as the reference's own start
++        // fuel does. Exactly 1 at 1 atm. On the reference's lever it scales the fuel's equivalence ratio, its burn
 +        // levelling off at 1. docs/handoffs/d2-item15-large-diesel.md)
 +        const float kStart = 1.0f + (101325.0f / outside() - 1.0f) * expf(-ecu->sinceStart / 1.0f);
          float phi = f1 ? diesel.phiAt(lever) : 0.75f * lever;
@@ -89,7 +89,7 @@ index 728edbe5..1d5cf9bb 100644
      }
  
 diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
-index d1fb79a2..e3625426 100644
+index d1fb79a2..014ee95d 100644
 --- a/tests/sim/core/AirTest.cpp
 +++ b/tests/sim/core/AirTest.cpp
 @@ -5,7 +5,9 @@
@@ -111,7 +111,7 @@ index d1fb79a2..e3625426 100644
      {
          INFO(part);
          CHECK(b.field(part) == kThin);
-@@ -42,3 +44,48 @@ TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[
+@@ -42,3 +44,50 @@ TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[
                  b.field("two.pAirSeen"));
      CHECK(b.field("two.pAirSeen") == kThin);
  }
@@ -122,7 +122,8 @@ index d1fb79a2..e3625426 100644
 +TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a stated 70 kPa", "[core][engine][air]")
 +{
 +    using tee::EnginePlayer;
-+    // (each build's window: from 0.1 s, its fuel each 512 samples averaged, all of it cranking at both pressures)
++    // (each build's window: from 0.1 s to its catch (the first block running) or `until`, its fuel each 512 samples
++    // averaged while it cranks; at least five blocks of it at each pressure)
 +    struct Crank
 +    {
 +        const char* build;
@@ -137,20 +138,21 @@ index d1fb79a2..e3625426 100644
 +            Bench b(c.build);
 +            b.write("spec.env.pressure", pa);
 +            b.ctl().ignition = EnginePlayer::kIgnitionStart;
-+            double t = 0.0, sum = 0.0, state = 1.0;
++            double t = 0.0, sum = 0.0;
++            bool caught = false;
 +            int n = 0;
 +            b.play(c.until, [&] {
 +                t += 512.0 / 48000.0;
-+                state = std::max(state, b.field("ecu.state"));
-+                if (t >= 0.1)
++                caught = caught || b.field("ecu.state") != 1.0;
++                if (t >= 0.1 && !caught)
 +                {
 +                    sum += b.field("comb.diesel.fuelLast");
 +                    ++n;
 +                }
 +            });
 +            INFO(c.build << " at " << pa << " Pa");
-+            REQUIRE(state == 1.0);   // (cranking throughout)
-+            fuel[k++] = sum / std::max(n, 1);
++            REQUIRE(n >= 5);   // (enough of the crank read)
++            fuel[k++] = sum / n;
 +        }
 +        std::printf("item 15 (c): %s cranking: %.4g mg a stroke at 101325 Pa, %.4g mg at %.0f Pa (%.3f)\n", c.build, fuel[0] * 1e6,
 +                    fuel[1] * 1e6, kThin, fuel[1] / fuel[0]);
@@ -164,7 +166,7 @@ index d1fb79a2..e3625426 100644
 2.43.0
 
 
-From 4ff0387dc0ff87c458bd38349f3cd116fa584c73 Mon Sep 17 00:00:00 2001
+From 4ed465d26ce778c6c5cbfc4bd1013c5efce230cf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:20:26 +0000
 Subject: [PATCH 2/2] item 15 (c) B, card D2: a metered pump's start quantity
@@ -185,13 +187,13 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
  3 files changed, 7 insertions(+), 5 deletions(-)
 
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
-index 745f365c..cb586e6a 100644
+index 688d68e1..a4fbe43a 100644
 --- a/sim/combustion/combustion.fm
 +++ b/sim/combustion/combustion.fm
 @@ -218,13 +218,15 @@ module Combustion
          // of the fuel a stroke and started leaner the higher it was. kStart restores the mass while it cranks (the air's
-         // ratio, the outside's against 101325) and fades over the second after the catch, as the reference's own start
-         // fuel does. Exactly 1 at 101325. On the reference's lever it scales the fuel's equivalence ratio, its burn
+         // ratio, the outside's against 1 atm) and fades over the second after the catch, as the reference's own start
+         // fuel does. Exactly 1 at 1 atm. On the reference's lever it scales the fuel's equivalence ratio, its burn
 -        // levelling off at 1. docs/handoffs/d2-item15-large-diesel.md)
 +        // levelling off at 1; on the metered pump (whose fuel is a mass already) it lifts the compensator's cap by the
 +        // same ratio: a pump's start quantity is apart from its full-load limit (Bosch, the start quantity; heavy.fm
@@ -227,15 +229,15 @@ index fb1b9107..8635d550 100644
          capShare = raw > 1.0e-6f ? phi / raw : 1.0f;
          const float x = fmaxf(phi - 0.6f, 0.0f) / 0.3f;
 diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
-index e3625426..683cad14 100644
+index 014ee95d..5d96f2e4 100644
 --- a/tests/sim/core/AirTest.cpp
 +++ b/tests/sim/core/AirTest.cpp
-@@ -57,7 +57,7 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
+@@ -58,7 +58,7 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
          const char* build;
          double until;
      };
 -    for (const Crank& c : {Crank{"large-diesel", 1.5}})
-+    for (const Crank& c : {Crank{"large-diesel", 1.5}, Crank{"diesel-v8-truck", 0.28}})
++    for (const Crank& c : {Crank{"large-diesel", 1.5}, Crank{"diesel-v8-truck", 0.5}})
      {
          double fuel[2] = {0.0, 0.0};
          int k = 0;
