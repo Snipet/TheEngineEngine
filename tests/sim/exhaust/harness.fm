@@ -42,6 +42,15 @@ module XTest
     int bgOwn;
     float energy;       // the waves in flight in the builder's pipes, after the last sample (J, up to a constant)
 
+    // The pipe's flame in a slug (slots.fm burnTime) at a burned share xb, lit (own 0) or already burning (own 1): a
+    // stoichiometric 0.5 g slug at 1000 K; -1 when no flame runs
+    float slugBurn(float xb, int own)
+    {
+        if (rate <= 0.0f)
+            init(96000.0f);
+        return b.burnTime(0.0005f, 1000.0f, 1.0f, xb, own);
+    }
+
     void init(float rateIn)
     {
         rate = rateIn;

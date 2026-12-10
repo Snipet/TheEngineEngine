@@ -2309,13 +2309,20 @@ module XBuild
     //   constants (0.2632 m/s, -0.8472 m/s, phi 1.13 at the fastest: ANSYS CFX Theory Guide, Table 7.2, which gives
     //   them; the exponents 2.18 - 0.8 (phi - 1) and -0.16 + 0.22 (phi - 1) and the burned gas's (1 - 2.1 xb), Heywood's
     //   Table 9.3 as recalled, not re-read here), at the slug's temperature as it left and the collector's pressure.
+    //   The burned share's term is a fit to 0 to 0.3 of residual (Rhodes and Keck, SAE 850047: 350 to 550 K); it falls
+    //   to 0 at 0.476 only by extrapolation. A slug lit by the hot gas it meets (own 0) keeps it: no kernel past the
+    //   dilution's limit, which no source here moves. A slug already burning (own 1) is a flame continuing, not one lit:
+    //   its burned share is taken at most at the fit's edge, 0.3 (N1's mend (iii), G's judgement, 10 Dec: a fuelled
+    //   overrun's charges leave at 0.3 to 0.75 burned and every one alight; with the term, 4.1 kJ of first.json's
+    //   overrun clip was swept unburned, with the edge none)
     // - The turbulence: a tenth of the gas's speed through the collector as its blowdowns drive it, and Damkohler's
     //   large-scale S_T = S_L + u'.
     // - The burning velocity is against the unburned gas: the burned gas's expansion moves the front in the pipe but
     //   pushes the unburned gas ahead as fast, so it does not shorten the burn. The flame's area does: the hot gas
     //   folding into the slug along its length (below) is that area.
-    float burnTime(float mass, float t, float phi, float xb, int own)
+    float burnTime(float mass, float t, float phi, float xbIn, int own)
     {
+        const float xb = own != 0 ? fminf(xbIn, 0.3f) : xbIn;   // (the fit's edge for a slug alight: above)
         const int sct = bangSect();
         const float p = bangP();
         const float tu = fminf(fmaxf(t, 300.0f), 1500.0f);
