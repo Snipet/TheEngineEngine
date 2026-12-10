@@ -5,7 +5,7 @@
 2. X-085 over the old ten: identical to the bit on both diesels; no cost measurable (+-2 %).
 3. Item 17 (G's patch on the ten + X-085): +1.4 to +3.0 % in three runs (about +2 %), the V8's free revs +3 to 4.5 %; moves the 40 builder builds of 62, no other.
 4. GARAGE's cards: all engine time; 10 points and 48 kHz take 65 % off with peaks within 0.4 %, but 48 kHz is refused for boost.model 1 by a stale rule (Predict.cpp:925): C's to drop.
-5. Not done: X-085 and item 17 on the eleven (measured on the old ten); X-085 at 7 runs; the card recommendation beyond two builds. Tools: qbench, patch-cost.sh, qpredict.
+5. X-085 as rebuilt (e48796f8) over the eleven on 0a62a51e: identical to the bit on the three diesels under content/builds/*/ (drive-car, truck; one run, both orders; cost unread at one run). Not done: item 17 on the eleven; X-085's cost at 7 runs; the card recommendation beyond two builds. Tools: qbench, patch-cost.sh, qpredict.
 
 *Package Q, 10 Dec 2026, from 22:29 UTC (`date -u` before each stamp). Base: `main` at 3605efe7 in a worktree, built
 fresh in this container (bootstrap, the dev preset, `tee-bench`, `tee-render`, `tee-dyno`, qbench). Each patch applied
@@ -49,6 +49,10 @@ pPlenum / 101325: the claim is "null at 101325".
 - **Cost: nothing measurable.** The whole set, B / A wall (cpu): 5 runs 1.031 (1.030) and 1.017 (1.018); 7 runs
   0.984 (0.988) and 0.999 (1.000). Single pairs ranged 0.955 to 1.088 with spreads to 30 % in the 5-run set; no pair
   moved the same way in all four sets.
+
+**X-085 as rebuilt (`d2-x085.patch`, sha256 e48796f8...), 23:42 UTC:** A = 0a62a51e + the eleven, B = A + X-085.
+diesel-20-common-rail, pickup-diesel-67-inline-six, large-diesel on drive-car and truck, one run of 6 s a side, both
+orders: **12 of 12 identical to the bit.** One run reads no cost (whole set 1.003 and 1.034).
 
 ## 2. X-085 over it (`d2-x085.patch`, sha256 8bff9bc5...)
 
