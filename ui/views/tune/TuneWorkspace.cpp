@@ -1018,7 +1018,9 @@ namespace tee::ui
                 octaneFrom_ = octaneSeen_;
                 knockFrom_ = k.field >= 0 ? ctx_.doc.map(k.field) : Map16{};
                 knockFromBaked_ = k.field >= 0 && k.autoField >= 0 && ctx_.doc.get(k.autoField) < 0.5;
-                if (k.field >= 0 && !compressionLit(g))
+                // (the knock-limit table is the Maps ECU's alone, sim/combustion/combustion.fm under e1: under the
+                // reference ECU there is no table for the change to land in)
+                if (k.field >= 0 && !compressionLit(g) && ecuModel() != 0)
                     showMap(kKnockLimit);
             }
             gradeSeen_ = g;
@@ -1122,6 +1124,15 @@ namespace tee::ui
             if (!t.has(g))
             {
                 w.effect = "The simulator's fuel table was not read: no octane shown." + untestedWords;
+                return w;
+            }
+            // After a change under the reference ECU: no knock-limit table is read (combustion.fm reads it under the Maps
+            // ECU alone): the octane moves the knock model itself, and the line says so in place of a bake.
+            if (ecuModel() == 0 && gradeFrom_ >= 0)
+            {
+                w.effect = fuelLabel(gradeFrom_, octaneFrom_) + " to " + fuelLabel(g, octane()) + ": "
+                           + "the reference ECU reads no knock-limit table; the octane moves the knock itself. Set the ECU model "
+                             "to Maps for the table." + untestedWords;
                 return w;
             }
             // After a change: the bake as the host says it, then the table it baked against the one before.
