@@ -315,9 +315,12 @@ namespace
             { "boost/turbo-four.json", { "engine.layout", "engine.displacement", "engine.boreStroke", "engine.compression" },
               { "engine.bore", "engine.stroke", "engine.cylinders", "engine.pin[0]", "engine.rodLength", "engine.pistonMass",
                 "engine.redlineSpeed", "engine.tsCylinders", "engine.cycle" } },
+            // (first.json runs under ECU model Maps with a limiter speed: TUNE's limiter is its redline, so its own Redline
+            // and the trim are not read: docs/handoffs/u2-rev-limits.md)
             { "first.json", { "engine.layout", "engine.cylinders", "engine.bore", "engine.stroke", "engine.pin[3]", "engine.cycle",
-                              "engine.redlineSpeed", "engine.fricConst" },
-              { "engine.displacement", "engine.boreStroke", "engine.pin[4]", "engine.tsCylinders", "engine.portExOpen" } },
+                              "engine.fricConst" },
+              { "engine.displacement", "engine.boreStroke", "engine.pin[4]", "engine.tsCylinders", "engine.portExOpen",
+                "engine.redlineSpeed", "engine.redlineTrim" } },
             { "engines/ref-12-v8-cross.json", { "engine.displacement", "engine.boreStroke", "engine.cylinders", "engine.pin[7]" },
               { "engine.bore", "engine.stroke" } },
             { "archetypes/rotary-twin-13.json", { "engine.rotors", "engine.pin[1]", "engine.displacement", "engine.portExOpen" },
@@ -541,6 +544,88 @@ namespace
         CHECK_MSG(five.find("One of the 5 listed layouts.") != std::string::npos, five.substr(0, 600));
         CHECK_MSG(none.find("One of the listed layouts.") != std::string::npos, none.substr(0, 600));
         std::printf("  the Spec's Layout list: %zu; the words follow it (5 of them: five; none: no figure)\n", real);
+        return 0;
+    }
+
+    // R1, the redline as the model works it (docs/handoffs/u2-rev-limits.md): revLimitOf(doc).rpm against the model's
+    // own ecu.redRpm on every shipped build, and on edited states: ECU model 0 and 1 with a limiter speed, your own
+    // engine with and without its Redline, a trim that sinks it under the idle floor, a limiter under its floor.
+    // Fails under: the limiter read under ECU model 0; the trim added to the limiter; a diesel's hold dropped (the
+    // diesels among the shipped builds); the idle floor dropped (the edited trim).
+    BUILD_TEST(engineRedlineTest, "build.engine.redline")
+    {
+        tee::ui::FieldDoc& doc = *rig.doc;
+        const auto set = [&](const char* path, double v) {
+            const int i = doc.find(path);
+            CHECK_MSG(i >= 0, path);
+            if (i >= 0)
+                doc.set(i, v);
+        };
+        int checked = 0, diesels = 0, floored = 0;
+        std::set<int> sources;
+        const auto check = [&](const std::string& what) {
+            const Model m(rig);
+            const double model = m.read("ecu.redRpm"), coolant = m.read("heat.tCool");
+            const en::RevLimit r = en::revLimitOf(doc, coolant);   // the model's own coolant: its fast idle
+            CHECK_MSG(!r.floored || std::fabs(en::revLimitOf(doc).rpm - r.rpm) > 1.0 || coolant >= 328.0,
+                      what + ": floored, yet the same warm and cold");
+            CHECK_MSG(r.known() && std::fabs(r.rpm - model) <= 1.0 + 1e-4 * model,
+                      what + ": revLimitOf " + std::to_string(r.rpm) + " rpm, the model " + std::to_string(model));
+            ++checked;
+            diesels += r.source == en::RevSource::diesel;
+            floored += r.floored;
+            sources.insert(static_cast<int>(r.source));
+            return r;
+        };
+        std::vector<std::filesystem::path> files;
+        for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+            if (e.path().extension() == ".json")
+                files.push_back(e.path());
+        std::sort(files.begin(), files.end());
+        int notBuilds = 0;
+        for (const std::filesystem::path& file : files)
+        {
+            std::vector<std::string> warnings;
+            std::string error;
+            if (!rig.build->loadFile(file, tee::BuildPart::Whole, warnings, error))
+            {
+                ++notBuilds;   // a part's file, not a whole build
+                continue;
+            }
+            check(std::filesystem::relative(file, TEE_UI_BUILDS_DIR).string());
+        }
+        const int shipped = checked;
+        // the edited states, on a listed Inline 4 (7000 rpm)
+        if (!load(rig, "boost/turbo-four.json"))
+            return 0;
+        const double rpm = 1.0 / 9.5492966;
+        set("engine.custom", 0.0);
+        set("ecu.model", 0.0);
+        set("ecu.limiter.speed", 6600.0 * rpm);
+        CHECK(check("model 0, limiter 6600").source == en::RevSource::layout);
+        set("ecu.model", 1.0);
+        const en::RevLimit lim = check("model 1, limiter 6600");
+        CHECK(lim.source == en::RevSource::limiter && std::fabs(lim.rpm - 6600.0) < 1.0);
+        set("engine.redlineTrim", 500.0);
+        CHECK(check("model 1, limiter 6600, trim 500").rpm < 6601.0);
+        set("ecu.limiter.speed", 100.0 * rpm);
+        CHECK(check("model 1, limiter 100: the idle + 200").floored);
+        set("ecu.limiter.speed", 0.0);
+        CHECK(check("model 1, no limiter speed, trim 500").source == en::RevSource::layout);
+        set("engine.redlineTrim", 0.0);
+        set("engine.custom", 1.0);
+        set("engine.redlineSpeed", 1000.0 * rpm);
+        CHECK(check("own engine, Redline 1000: the idle + 1500").floored);
+        set("engine.redlineSpeed", 0.0);
+        CHECK(check("own engine, no Redline").source == en::RevSource::ownPistonSpeed);
+        set("engine.redlineSpeed", 6800.0 * rpm);
+        CHECK(check("own engine, Redline 6800").source == en::RevSource::ownRedline);
+        set("ecu.limiter.speed", 6600.0 * rpm);
+        CHECK(check("own engine, Redline 6800, limiter 6600 under Maps").source == en::RevSource::limiter);
+        CHECK_MSG(diesels > 0, "no diesel among the shipped builds: the diesel's hold is not read");
+        std::printf("  %d shipped builds (%d files not whole builds) and %d edited states: revLimitOf is the model's "
+                    "ecu.redRpm; %d diesels, %d floored, %zu sources\n",
+                    shipped, notBuilds, checked - shipped, diesels, floored, sources.size());
         return 0;
     }
 }
