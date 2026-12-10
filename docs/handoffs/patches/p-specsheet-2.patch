@@ -502,6 +502,93 @@ diff -ruN a/specsheet/src/SpecSheet.cpp b/specsheet/src/SpecSheet.cpp
          if (cancelled())
              return a;
          // fuel
+@@ -444,6 +873,56 @@
+ 
+         if (cancelled())
+             return a;
++        // a motorcycle (B2's rows, docs/handoffs/b2-dec10.md section 3): the kind; the primary drive and the sprockets
++        // (the gearbox's ratios alone, no final drive); the rider apart from the bike (a kerb mass is the bike's, the
++        // rider his own field, 80 kg by default); the rear tyre's size for the driven radius
++        const bool bike = x.has("vehicle") && lower(sheet["vehicle"].get<std::string>()) == "motorcycle";
++        if (x.has("vehicle"))
++        {
++            take("vehicle");
++            static const std::map<std::string, std::string> kinds = {{"car", "Car"}, {"truck", "Truck"}, {"motorcycle", "Motorcycle"}};
++            const auto it = kinds.find(lower(sheet["vehicle"].get<std::string>()));
++            if (it == kinds.end())
++                a.unplaced.push_back({"vehicle", "no vehicle kind named " + sheet["vehicle"].dump()});
++            else
++            {
++                x.choice("vehicle", "car.kind", it->second, "the vehicle's kind");
++                if (bike)
++                    x.choice("vehicle", "car.model", "Vehicle", "the vehicle model (a motorcycle needs it)");
++            }
++        }
++        if (x.has("primary_ratio"))
++        {
++            take("primary_ratio");
++            x.num("primary_ratio", "car.primaryRatio", x.d("primary_ratio"), "a ratio");
++        }
++        for (const auto& [k, path] : {std::pair<const char*, const char*>{"front_sprocket", "car.frontSprocket"},
++                                      {"rear_sprocket", "car.rearSprocket"}})
++            if (x.has(k))
++            {
++                take(k);
++                x.num(k, path, x.d(k), "teeth");
++            }
++        if (x.has("rider_kg"))
++        {
++            take("rider_kg");
++            x.num("rider_kg", "car.riderMass", x.d("rider_kg"), "kg, the rider apart from the bike");
++        }
++        if (x.has("tyre_rear"))
++        {
++            take("tyre_rear");
++            double r = 0.0;
++            if (tyreRadius(sheet["tyre_rear"].get<std::string>(), r))
++                x.num("tyre_rear", "car.tyreRadius", r, "the rear (driven) tyre's size x 0.97");
++            else
++                a.unplaced.push_back({"tyre_rear", "not a size of the form 190/55R17"});
++        }
++        if (x.has("tyre_front"))
++        {
++            take("tyre_front");
++            a.unplaced.push_back({"tyre_front", "no field takes the front tyre's size (the driven radius is the rear's)"});
++        }
++
+         // the car
+         const struct { const char* key; const char* path; double k; const char* how; } scaled[] = {
+             {"mass_kg", "car.mass", 1.0, "kg, with driver and fuel"},
+@@ -468,8 +947,16 @@
+             if (x.has(k))
+             {
+                 take(k);
+-                x.num(k, "car.mass", x.d(k) * f + kKerbAdded, "a kerb mass + 75 kg (the driver and the fuel)");
+-                a.massTaken = "kerb, + 75 kg";
++                if (bike)
++                {
++                    x.num(k, "car.mass", x.d(k) * f, "a motorcycle's kerb mass (the rider is car.riderMass, apart)");
++                    a.massTaken = "kerb, the bike alone (the rider apart)";
++                }
++                else
++                {
++                    x.num(k, "car.mass", x.d(k) * f + kKerbAdded, "a kerb mass + 75 kg (the driver and the fuel)");
++                    a.massTaken = "kerb, + 75 kg";
++                }
+             }
+         for (const char* k : {"tire", "tyre"})
+             if (x.has(k))
+@@ -518,7 +1005,9 @@
+                 x.num("gearbox.type", "car.gears", 1.0, "a CVT: one");
+             if (g.contains("reverse"))
+                 x.num("gearbox.reverse", "car.reverseRatio", g["reverse"].get<double>(), "a ratio");
+-            if (g.contains("final"))
++            if (g.contains("final") && bike)
++                a.unplaced.push_back({"gearbox.final", "a motorcycle's final drive is its sprockets (front_sprocket, rear_sprocket)"});
++            else if (g.contains("final"))
+                 x.num("gearbox.final", "car.finalDrive", g["final"].get<double>(), "a ratio");
+         }
+ 
 diff -ruN a/tests/specsheet/SpecSheetTest.cpp b/tests/specsheet/SpecSheetTest.cpp
 --- a/tests/specsheet/SpecSheetTest.cpp
 +++ b/tests/specsheet/SpecSheetTest.cpp
@@ -525,7 +612,7 @@ diff -ruN a/tests/specsheet/SpecSheetTest.cpp b/tests/specsheet/SpecSheetTest.cp
  }
  
  TEST_CASE("a key with no unit in its name is answered unplaced, never guessed", "[sim]")
-@@ -266,3 +270,29 @@
+@@ -266,3 +270,53 @@
      CHECK_FALSE(b.cancelled);
      CHECK_FALSE(b.proposed.empty());
  }
@@ -554,6 +641,30 @@ diff -ruN a/tests/specsheet/SpecSheetTest.cpp b/tests/specsheet/SpecSheetTest.cp
 +        CHECK(out.get("ecu.fuelCurveMg", k) == Catch::Approx(want.get("ecu.fuelCurveMg", k)).epsilon(0.025));
 +    }
 +    CHECK(std::any_of(a.estimated.begin(), a.estimated.end(), [](const Estimated& e) { return e.path == "ecu.fuelCurveMg"; }));
++}
++
++TEST_CASE("a motorcycle's rows: the kind, the sprockets, the rider apart, no final drive (B2's)", "[sim]")
++{
++    const nlohmann::json s = {{"vehicle", "motorcycle"}, {"layout", "I4"}, {"bore_mm", 76}, {"stroke_mm", 55}, {"fuel", "91"},
++                              {"primary_ratio", 1.63}, {"front_sprocket", 16}, {"rear_sprocket", 43}, {"rider_kg", 75},
++                              {"mass_kerb_kg", 200}, {"tyre_rear", "190/55R17"}, {"tyre_front", "120/70R17"},
++                              {"gearbox", {{"type", "sequential"}, {"ratios", {2.6, 2.0, 1.7, 1.45, 1.3, 1.2}}, {"final", 2.69}}}};
++    const auto c = candidates();
++    const Answer a = tee::specsheet::apply(s, c);
++    tee::Build out(sharedSim()->fields());
++    applyTo(a, c, out);
++    CHECK(out.get("car.kind") == 2.0);
++    CHECK(out.get("car.primaryRatio") == Catch::Approx(1.63));
++    CHECK(out.get("car.rearSprocket") == 43.0);
++    CHECK(out.get("car.riderMass") == 75.0);
++    CHECK(out.get("car.mass") == 200.0);   // no +75: the rider is his own field
++    CHECK(a.massTaken == "kerb, the bike alone (the rider apart)");
++    CHECK(out.get("car.tyreRadius") == Catch::Approx(0.97 * (17 * 0.0254 / 2 + 0.190 * 0.55)).margin(1e-4));
++    const auto has = [&](const char* k) {
++        return std::any_of(a.unplaced.begin(), a.unplaced.end(), [&](const Unplaced& u) { return u.key == k; });
++    };
++    CHECK(has("gearbox.final"));
++    CHECK(has("tyre_front"));
 +}
 diff -ruN a/tests/specsheet/make_sheets.py b/tests/specsheet/make_sheets.py
 --- a/tests/specsheet/make_sheets.py
