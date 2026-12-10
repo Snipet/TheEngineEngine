@@ -47,6 +47,10 @@
 
 ## Landed
 
+- **10 Dec 22:47 UTC: `main` = 0a62a51e** (fast-forward from 3605efe7; run 48659744241 green on Linux, Windows and
+  macOS; the soak on c7b1aa8e green). It brings: a bake as one undo step with its count (C); the bake's "applying"
+  phase and the inspector's value box under the pinned heading (U1); the Redline's figure and its source in ENGINE
+  (U2); hover help in the accessibility data (U5).
 - **10 Dec 21:30 UTC: `main` = 3605efe7: Claude can start and stop the engine, and what is hidden no longer holds
   the keys.** (1) The owner's "Yes, allow Claude to start and stop the engine": an engine tool for Claude Desktop
   and the in-app chat (the same start key the owner presses; "stopping" is its own state; a press during Claude's

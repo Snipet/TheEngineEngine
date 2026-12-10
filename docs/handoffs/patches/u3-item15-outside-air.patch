@@ -1,0 +1,828 @@
+From 88de0e50183ebc1d058841522107082e796b0586 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:43:26 +0000
+Subject: [PATCH] air: the outside air, a line of its own under the charge path
+ (item 15: the engine breathes spec.env.pressure)
+
+Item 15 hands spec.env.pressure to every part, so a person who sets it hears and
+measures another engine. AIR gives the setting a place:
+- A line under the row, always: OUTSIDE AIR, the pressure and the temperature as
+  set, and the pressure as a height in the standard atmosphere ("70.0 kPa, 20 C:
+  about 3010 m (9880 ft) in the standard atmosphere"; "sea level"; "below sea
+  level"). isaPressure/isaAltitude (AirModel.h), both ways: ICAO's Standard
+  Atmosphere, Doc 7488/3 (ISO 2533:1975), its troposphere.
+- What the engine loses, only as the app computes it: the dyno source's
+  predicted peak torque, and how it stands to the prediction before ("PREDICTED
+  PEAK 182 Nm, 31 % under the one before"), dropped where it does not fit.
+- A press on the line selects it; its page is env.pressure and env.temperature.
+- U1's stand-in (b02ea957) leaves, as it said it would: ambientP is the stated
+  air again (the absolutes are over it), and the "moves the car's drag only" line
+  is gone.
+The row's parts give the line its 16 px, as for the mismatch lines.
+
+air.outside replaces air.pressure: the standard atmosphere against Doc 7488's
+table (3000 m 701.21 hPa, 5000 m 540.48, -500 m 1074.78) and round trips; the
+line's words at 101325, 70000 and 105000 Pa; the air box's absolute 31325 Pa
+under its sea-level figure at 70 kPa; the hit and its page; no text meets. It
+fails without this change (no line; the absolutes held at 101325). Picture
+out/ui/air.outside.png. Every air.* golden moved (the row's 16 px), each looked
+at. tee-view-tests all 172 of 172, tee-ui-tests all 74 of 74, on the ten
+item-15 commits and X-085.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTSo5cKehJoa4H3k2A
+---
+ tests/ui/views/AirTests.cpp                   | 68 +++++++++-------
+ tests/ui/views/golden/air.absent.txt          |  8 +-
+ tests/ui/views/golden/air.build.cf-v8.txt     |  8 +-
+ tests/ui/views/golden/air.build.cmp6.txt      |  8 +-
+ tests/ui/views/golden/air.build.na4-itb.txt   |  8 +-
+ tests/ui/views/golden/air.build.sc-v8.txt     |  8 +-
+ tests/ui/views/golden/air.build.seq6.txt      |  8 +-
+ tests/ui/views/golden/air.build.tt-v8.txt     |  8 +-
+ .../ui/views/golden/air.build.turbo4.dpi1.txt |  8 +-
+ tests/ui/views/golden/air.build.turbo4.txt    |  8 +-
+ tests/ui/views/golden/air.build.var-v8.txt    |  8 +-
+ .../ui/views/golden/air.frame.large.dpi1.txt  |  8 +-
+ tests/ui/views/golden/air.frame.large.txt     |  8 +-
+ .../ui/views/golden/air.frame.small.dpi1.txt  | 10 +--
+ tests/ui/views/golden/air.frame.small.txt     | 10 +--
+ tests/ui/views/golden/air.large.dpi1.txt      |  8 +-
+ tests/ui/views/golden/air.large.txt           |  8 +-
+ tests/ui/views/golden/air.mismatch.txt        |  8 +-
+ tests/ui/views/golden/air.paper.dpi1.txt      |  8 +-
+ tests/ui/views/golden/air.paper.txt           |  8 +-
+ tests/ui/views/golden/air.ram.var-v8.dpi1.txt |  8 +-
+ .../views/golden/air.scopemap.none.dpi1.txt   | 10 +--
+ tests/ui/views/golden/air.scopemap.txt        | 10 +--
+ tests/ui/views/golden/air.select.txt          |  8 +-
+ tests/ui/views/golden/air.stage.dpi1.txt      |  8 +-
+ tests/ui/views/golden/air.stage.txt           |  8 +-
+ ui/views/air/AirModel.cpp                     | 23 ++++--
+ ui/views/air/AirModel.h                       | 13 +--
+ ui/views/air/AirWorkspace.cpp                 | 79 +++++++++++++++++--
+ ui/views/air/AirWorkspace.h                   |  2 +
+ 30 files changed, 244 insertions(+), 149 deletions(-)
+
+diff --git a/tests/ui/views/AirTests.cpp b/tests/ui/views/AirTests.cpp
+index f19ea7d2..98f75abe 100644
+--- a/tests/ui/views/AirTests.cpp
++++ b/tests/ui/views/AirTests.cpp
+@@ -413,11 +413,19 @@ namespace
+         return 0;
+     }
+ 
+-    // (U1 for U3, 26 Nov; the lead's finding) The engine breathes sea-level air whatever Air pressure says (only the car's
+-    // drag reads env.pressure, until the next window's item 15): set away from 101325 by more than 500 Pa, the row says
+-    // so in a line of its own; and the absolutes it prints stay the engine's, over 101325, at any setting.
+-    VIEW_TEST(testAirPressure, "air.pressure")
++    // The outside air (item 15: the engine breathes spec.env.pressure). Its line under the row: the pressure and the
++    // temperature as set, the pressure as a height in the standard atmosphere (ICAO Doc 7488, both ways), the app's own
++    // prediction where there is one; the absolutes over the stated air; a press on the line opens env's page. Fails
++    // before this change (no line; the absolutes held at sea level with U1's stand-in line about the car's drag).
++    VIEW_TEST(testAirOutside, "air.outside")
+     {
++        // the standard atmosphere, both ways
++        CHECK(std::fabs(air::isaAltitude(101325.0)) < 1e-6);
++        CHECK(std::fabs(air::isaPressure(3000.0) - 70121.0) < 30.0);       // Doc 7488's table: 701.21 hPa at 3000 m
++        CHECK(std::fabs(air::isaPressure(5000.0) - 54048.0) < 30.0);       // 540.48 hPa at 5000 m
++        CHECK(std::fabs(air::isaPressure(-500.0) - 107478.0) < 30.0);      // 1074.78 hPa at -500 m
++        for (const double pa : { 50000.0, 70000.0, 90000.0, 101325.0, 110000.0 })
++            CHECK(std::fabs(air::isaPressure(air::isaAltitude(pa)) - pa) < 1e-6 * pa);
+         AirRig rig("turbo4", 696, 574, 2.0f);
+         auto& doc = rig.doc;
+         const int f = doc.find("env.pressure");
+@@ -428,34 +436,38 @@ namespace
+             doc.set(f, pa);
+             rig.host->tick(3);
+         };
+-        const auto line = [&rig]() {
+-            for (const std::string& l : tee::ui::air::airWarnings(*rig.ws))
+-                if (l.rfind("AIR PRESSURE", 0) == 0)
+-                    return l;
+-            return std::string();
+-        };
+         setTo(101325.0);
+-        const std::vector<double> sea = tee::ui::air::airAbsolutes(*rig.ws);
+-        CHECK(!sea.empty() && line().empty());
+-        setTo(101325.0 + 400.0);
+-        CHECK(line().empty());
+-        setTo(101325.0 - 400.0);
+-        CHECK(line().empty());
+-        setTo(105000.0);
+-        CHECK_MSG(!line().empty(), "no line at 105 kPa");
++        const std::vector<double> sea = air::airAbsolutes(*rig.ws);
++        const std::string atSea = air::airOutside(*rig.ws);
++        CHECK_MSG(atSea.rfind("101.3 kPa, ", 0) == 0 && atSea.find("sea level in the standard atmosphere") != std::string::npos, atSea);
++        setTo(70000.0);
++        const std::string high = air::airOutside(*rig.ws);
++        CHECK_MSG(high.rfind("70.0 kPa, ", 0) == 0 && high.find(": about 3010 m (9880 ft) in the standard atmosphere") != std::string::npos,
++                  high);
++        for (const std::string& l : air::airWarnings(*rig.ws))
++            CHECK_MSG(l.rfind("AIR PRESSURE", 0) != 0, l);   // the stand-in line left with item 15
++        // the absolutes are over the stated air: the air box's 31325 Pa under its sea-level figure (its gauge the same)
++        const std::vector<double> at70 = air::airAbsolutes(*rig.ws);
++        CHECK(!at70.empty() && at70.size() == sea.size());
++        if (!at70.empty() && !sea.empty() && std::isfinite(sea[0]))
++            CHECK_MSG(std::fabs((sea[0] - at70[0]) - 31325.0) < 1.0, std::to_string(sea[0]) + " against " + std::to_string(at70[0]));
++        // below sea level, in words
++        setTo(105000.0);   // the demo document's top (the simulator's field goes to 110 kPa)
++        CHECK_MSG(air::airOutside(*rig.ws).find("about 300 m (990 ft) below sea level") != std::string::npos, air::airOutside(*rig.ws));
+         setTo(70000.0);
+-        const std::string said = line();
+-        CHECK_MSG(said == "AIR PRESSURE moves the car's drag only: this engine breathes sea-level air (101.3 kPa)", said);
+-        // The absolutes at 70 kPa are the engine's, as at sea level (each part's, the same to the pascal).
+-        const std::vector<double> high = tee::ui::air::airAbsolutes(*rig.ws);
+-        CHECK(high.size() == sea.size());
+-        for (std::size_t i = 0; i < high.size() && i < sea.size(); ++i)
+-            CHECK_MSG((std::isnan(high[i]) && std::isnan(sea[i])) || std::fabs(high[i] - sea[i]) < 1.0,
+-                      std::to_string(i) + ": " + std::to_string(high[i]) + " against " + std::to_string(sea[i]));
++        // the line is a part: a press there selects it, and its page is env's two fields
++        bool hit = false;
++        for (const air::AirHit& h : air::airHits(*rig.ws))
++            hit = hit || h.id == "env.outside";
++        CHECK(hit);
++        rig.demo.selection.select("env.outside");
++        CHECK(!rig.ws->inspectorPage().empty());
++        rig.demo.selection.select("");
++        rig.host->tick(2);
+         const std::string hits = tee::test::u3::textCollisions(rig.host->draw());
+         CHECK_MSG(hits.empty(), hits);
+-        picture("air.pressure.line", *rig.host);
+-        std::printf("  %s\n", said.c_str());
++        picture("air.outside", *rig.host);
++        std::printf("  at 101325: %s\n  at 70000: %s\n", atSea.c_str(), high.c_str());
+         return 0;
+     }
+ 
+diff --git a/tests/ui/views/golden/air.absent.txt b/tests/ui/views/golden/air.absent.txt
+index c157b703..15e7a645 100644
+--- a/tests/ui/views/golden/air.absent.txt
++++ b/tests/ui/views/golden/air.absent.txt
+@@ -1,8 +1,8 @@
+-geometry 746075607b87e4f5
+-text 95a08c9273991820
+-statics 1070
++geometry 3a040e93355ef9db
++text 8913fbd641f9949b
++statics 1142
+ live 0
+-texts 450
++texts 522
+ rrects 49
+ segments 571
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.cf-v8.txt b/tests/ui/views/golden/air.build.cf-v8.txt
+index 90f208ff..20dcfe6f 100644
+--- a/tests/ui/views/golden/air.build.cf-v8.txt
++++ b/tests/ui/views/golden/air.build.cf-v8.txt
+@@ -1,8 +1,8 @@
+-geometry 6544c22ebca6fa9b
+-text 096294216b036c25
+-statics 1168
++geometry ac7f475df872f1d9
++text 81a340173ca33598
++statics 1240
+ live 0
+-texts 447
++texts 519
+ rrects 130
+ segments 591
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.cmp6.txt b/tests/ui/views/golden/air.build.cmp6.txt
+index 82d40f87..20c428e2 100644
+--- a/tests/ui/views/golden/air.build.cmp6.txt
++++ b/tests/ui/views/golden/air.build.cmp6.txt
+@@ -1,8 +1,8 @@
+-geometry 109b48a99fb55851
+-text 51a97e3b07036423
+-statics 1228
++geometry 8056bab0d5fdb8a5
++text c2d5d654bdeed575
++statics 1300
+ live 0
+-texts 514
++texts 586
+ rrects 136
+ segments 578
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.na4-itb.txt b/tests/ui/views/golden/air.build.na4-itb.txt
+index bbe147a6..6a0a102b 100644
+--- a/tests/ui/views/golden/air.build.na4-itb.txt
++++ b/tests/ui/views/golden/air.build.na4-itb.txt
+@@ -1,8 +1,8 @@
+-geometry a0336b0fd6af4b21
+-text e5aea9ebdd475a8e
+-statics 269
++geometry 5301ffbfa46039c8
++text b2eb21238be4d5d4
++statics 341
+ live 0
+-texts 211
++texts 283
+ rrects 14
+ segments 44
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.sc-v8.txt b/tests/ui/views/golden/air.build.sc-v8.txt
+index f7b627f1..dabdc278 100644
+--- a/tests/ui/views/golden/air.build.sc-v8.txt
++++ b/tests/ui/views/golden/air.build.sc-v8.txt
+@@ -1,8 +1,8 @@
+-geometry ef582a4d1c71fb2a
+-text c8c1cd5a7172908f
+-statics 638
++geometry 92b94c566d07f970
++text 6492abe388265327
++statics 710
+ live 0
+-texts 358
++texts 430
+ rrects 123
+ segments 157
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.seq6.txt b/tests/ui/views/golden/air.build.seq6.txt
+index 0b78d0a4..d1473bcf 100644
+--- a/tests/ui/views/golden/air.build.seq6.txt
++++ b/tests/ui/views/golden/air.build.seq6.txt
+@@ -1,8 +1,8 @@
+-geometry fcd01fcb00da63eb
+-text b3a6a4147f7d646c
+-statics 1262
++geometry 7e4ef16fbf8c7427
++text c77506bf2f632ec7
++statics 1334
+ live 0
+-texts 498
++texts 570
+ rrects 135
+ segments 629
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.tt-v8.txt b/tests/ui/views/golden/air.build.tt-v8.txt
+index e9193b04..8cf11284 100644
+--- a/tests/ui/views/golden/air.build.tt-v8.txt
++++ b/tests/ui/views/golden/air.build.tt-v8.txt
+@@ -1,8 +1,8 @@
+-geometry baef75c8c263d666
+-text 16e8a942efb8c5d7
+-statics 1265
++geometry dbbb656e0eeb3f58
++text 2d135ba7f51d73bc
++statics 1337
+ live 0
+-texts 482
++texts 554
+ rrects 134
+ segments 649
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.turbo4.dpi1.txt b/tests/ui/views/golden/air.build.turbo4.dpi1.txt
+index 3cf2b178..9b37606d 100644
+--- a/tests/ui/views/golden/air.build.turbo4.dpi1.txt
++++ b/tests/ui/views/golden/air.build.turbo4.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry f5d82f3b33530660
+-text ba5cff5a49360f97
+-statics 1203
++geometry b3c36c0757383251
++text 23a5f9c43cbe0ad5
++statics 1275
+ live 0
+-texts 534
++texts 606
+ rrects 137
+ segments 532
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.turbo4.txt b/tests/ui/views/golden/air.build.turbo4.txt
+index 1d5655d2..f94df5fe 100644
+--- a/tests/ui/views/golden/air.build.turbo4.txt
++++ b/tests/ui/views/golden/air.build.turbo4.txt
+@@ -1,8 +1,8 @@
+-geometry b578be3cba895f05
+-text f3f3818f8b6809bd
+-statics 1211
++geometry c3d2c3543d07a10b
++text 157c207fbed17a87
++statics 1283
+ live 0
+-texts 534
++texts 606
+ rrects 137
+ segments 540
+ areas 0
+diff --git a/tests/ui/views/golden/air.build.var-v8.txt b/tests/ui/views/golden/air.build.var-v8.txt
+index fc38feaa..2d2905be 100644
+--- a/tests/ui/views/golden/air.build.var-v8.txt
++++ b/tests/ui/views/golden/air.build.var-v8.txt
+@@ -1,8 +1,8 @@
+-geometry d01ab00db08c6217
+-text 419cb90b09499ba0
+-statics 471
++geometry 13a04caedc56a2a6
++text bab0253372366259
++statics 543
+ live 0
+-texts 278
++texts 350
+ rrects 13
+ segments 180
+ areas 0
+diff --git a/tests/ui/views/golden/air.frame.large.dpi1.txt b/tests/ui/views/golden/air.frame.large.dpi1.txt
+index 485e9c74..a77dfc4f 100644
+--- a/tests/ui/views/golden/air.frame.large.dpi1.txt
++++ b/tests/ui/views/golden/air.frame.large.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 3772391abe8479cd
+-text abcf5531c150fd47
+-statics 1203
++geometry 07118da4fe0a7ff4
++text f90f3220453c700a
++statics 1275
+ live 0
+-texts 534
++texts 606
+ rrects 137
+ segments 532
+ areas 0
+diff --git a/tests/ui/views/golden/air.frame.large.txt b/tests/ui/views/golden/air.frame.large.txt
+index e5d48c61..eb065901 100644
+--- a/tests/ui/views/golden/air.frame.large.txt
++++ b/tests/ui/views/golden/air.frame.large.txt
+@@ -1,8 +1,8 @@
+-geometry bb004ff0c92f3023
+-text 2495522bdd84e4fb
+-statics 1265
++geometry 118dd0ce527d3303
++text 6df01de2cf349747
++statics 1337
+ live 0
+-texts 482
++texts 554
+ rrects 134
+ segments 649
+ areas 0
+diff --git a/tests/ui/views/golden/air.frame.small.dpi1.txt b/tests/ui/views/golden/air.frame.small.dpi1.txt
+index 0fd8e586..adfc2bcf 100644
+--- a/tests/ui/views/golden/air.frame.small.dpi1.txt
++++ b/tests/ui/views/golden/air.frame.small.dpi1.txt
+@@ -1,9 +1,9 @@
+-geometry 412b5a6e5ab27221
+-text 513c5922fe95d126
+-statics 1048
++geometry ebc39bc28df4cf70
++text 9f776f8c4920029c
++statics 1117
+ live 0
+-texts 505
+-rrects 53
++texts 577
++rrects 50
+ segments 490
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.frame.small.txt b/tests/ui/views/golden/air.frame.small.txt
+index 691dc104..9e042a78 100644
+--- a/tests/ui/views/golden/air.frame.small.txt
++++ b/tests/ui/views/golden/air.frame.small.txt
+@@ -1,9 +1,9 @@
+-geometry 054043cd94e90c20
+-text 3b62d258bae669cd
+-statics 1130
++geometry a0e91d89a7bdac97
++text c9a523fa14e09d17
++statics 1199
+ live 0
+-texts 461
+-rrects 52
++texts 533
++rrects 49
+ segments 617
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.large.dpi1.txt b/tests/ui/views/golden/air.large.dpi1.txt
+index 99b5c232..79c8f431 100644
+--- a/tests/ui/views/golden/air.large.dpi1.txt
++++ b/tests/ui/views/golden/air.large.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 6a00510065b44537
+-text fda5fc5a902ef1eb
+-statics 1203
++geometry 2f147df45390e2a9
++text 65dfb87fa6bc696d
++statics 1275
+ live 0
+-texts 534
++texts 606
+ rrects 137
+ segments 532
+ areas 0
+diff --git a/tests/ui/views/golden/air.large.txt b/tests/ui/views/golden/air.large.txt
+index 0c913944..6252356e 100644
+--- a/tests/ui/views/golden/air.large.txt
++++ b/tests/ui/views/golden/air.large.txt
+@@ -1,8 +1,8 @@
+-geometry 88d33eca75c92bd5
+-text b4304024e2570819
+-statics 1211
++geometry 12a7fe248a283617
++text afb870996598c867
++statics 1283
+ live 0
+-texts 534
++texts 606
+ rrects 137
+ segments 540
+ areas 0
+diff --git a/tests/ui/views/golden/air.mismatch.txt b/tests/ui/views/golden/air.mismatch.txt
+index 09246803..f1618940 100644
+--- a/tests/ui/views/golden/air.mismatch.txt
++++ b/tests/ui/views/golden/air.mismatch.txt
+@@ -1,8 +1,8 @@
+-geometry 9c85a4faa53633e7
+-text 514c026e8a5c43f6
+-statics 1262
++geometry d28c87e70d0e8ecd
++text 16ddb8a72a234021
++statics 1334
+ live 0
+-texts 715
++texts 787
+ rrects 50
+ segments 497
+ areas 0
+diff --git a/tests/ui/views/golden/air.paper.dpi1.txt b/tests/ui/views/golden/air.paper.dpi1.txt
+index a159ee9d..17f95fb2 100644
+--- a/tests/ui/views/golden/air.paper.dpi1.txt
++++ b/tests/ui/views/golden/air.paper.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 68b898a3b02deda8
+-text b94877c87aaf6f9a
+-statics 1249
++geometry 25693077c313c59e
++text dd8ca2967bc586e9
++statics 1321
+ live 0
+-texts 482
++texts 554
+ rrects 134
+ segments 633
+ areas 0
+diff --git a/tests/ui/views/golden/air.paper.txt b/tests/ui/views/golden/air.paper.txt
+index e9193b04..8cf11284 100644
+--- a/tests/ui/views/golden/air.paper.txt
++++ b/tests/ui/views/golden/air.paper.txt
+@@ -1,8 +1,8 @@
+-geometry baef75c8c263d666
+-text 16e8a942efb8c5d7
+-statics 1265
++geometry dbbb656e0eeb3f58
++text 2d135ba7f51d73bc
++statics 1337
+ live 0
+-texts 482
++texts 554
+ rrects 134
+ segments 649
+ areas 0
+diff --git a/tests/ui/views/golden/air.ram.var-v8.dpi1.txt b/tests/ui/views/golden/air.ram.var-v8.dpi1.txt
+index a18bdb5d..60ef9bdd 100644
+--- a/tests/ui/views/golden/air.ram.var-v8.dpi1.txt
++++ b/tests/ui/views/golden/air.ram.var-v8.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 2e755175ff62664f
+-text b26f6de82bd740bf
+-statics 471
++geometry 7edce5769ae44226
++text 5aa8cb8314fb0f73
++statics 543
+ live 0
+-texts 278
++texts 350
+ rrects 13
+ segments 180
+ areas 0
+diff --git a/tests/ui/views/golden/air.scopemap.none.dpi1.txt b/tests/ui/views/golden/air.scopemap.none.dpi1.txt
+index 0fd8e586..adfc2bcf 100644
+--- a/tests/ui/views/golden/air.scopemap.none.dpi1.txt
++++ b/tests/ui/views/golden/air.scopemap.none.dpi1.txt
+@@ -1,9 +1,9 @@
+-geometry 412b5a6e5ab27221
+-text 513c5922fe95d126
+-statics 1048
++geometry ebc39bc28df4cf70
++text 9f776f8c4920029c
++statics 1117
+ live 0
+-texts 505
+-rrects 53
++texts 577
++rrects 50
+ segments 490
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.scopemap.txt b/tests/ui/views/golden/air.scopemap.txt
+index fac88b74..7fbc476d 100644
+--- a/tests/ui/views/golden/air.scopemap.txt
++++ b/tests/ui/views/golden/air.scopemap.txt
+@@ -1,9 +1,9 @@
+-geometry 1d5ef2ed4fe71934
+-text fd97fa8bcef362f2
+-statics 873
++geometry 895e9106082be8fb
++text ae66cb4c38a6322c
++statics 942
+ live 0
+-texts 511
+-rrects 52
++texts 583
++rrects 49
+ segments 310
+ areas 0
+ shaders 0
+diff --git a/tests/ui/views/golden/air.select.txt b/tests/ui/views/golden/air.select.txt
+index ffcb9869..97a0eb13 100644
+--- a/tests/ui/views/golden/air.select.txt
++++ b/tests/ui/views/golden/air.select.txt
+@@ -1,8 +1,8 @@
+-geometry eb65072ea41ea5ef
+-text 650fb3dbc9a4c9cb
+-statics 1226
++geometry 972c45aa35c5f381
++text 27c692af2a58c4a5
++statics 1298
+ live 0
+-texts 547
++texts 619
+ rrects 139
+ segments 540
+ areas 0
+diff --git a/tests/ui/views/golden/air.stage.dpi1.txt b/tests/ui/views/golden/air.stage.dpi1.txt
+index a770eb71..0dae682e 100644
+--- a/tests/ui/views/golden/air.stage.dpi1.txt
++++ b/tests/ui/views/golden/air.stage.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 6f448d2e1b156da9
+-text e613037394fd9880
+-statics 959
++geometry 165144364daac0cb
++text b63e750a78168492
++statics 1031
+ live 0
+-texts 426
++texts 498
+ rrects 50
+ segments 483
+ areas 0
+diff --git a/tests/ui/views/golden/air.stage.txt b/tests/ui/views/golden/air.stage.txt
+index 11cd1082..da17c6f0 100644
+--- a/tests/ui/views/golden/air.stage.txt
++++ b/tests/ui/views/golden/air.stage.txt
+@@ -1,8 +1,8 @@
+-geometry 8801ec073aa6b160
+-text 96cd9cc7a381ce07
+-statics 967
++geometry db5a02a799aa9c49
++text b568c87de2b02ee9
++statics 1039
+ live 0
+-texts 426
++texts 498
+ rrects 50
+ segments 491
+ areas 0
+diff --git a/ui/views/air/AirModel.cpp b/ui/views/air/AirModel.cpp
+index 0112a3d9..943e91fb 100644
+--- a/ui/views/air/AirModel.cpp
++++ b/ui/views/air/AirModel.cpp
+@@ -225,11 +225,9 @@ namespace tee::ui::air
+             b.displacement = vd;
+         }
+         b.redRpm = kRedline[layout] + fieldOr(doc, P::redlineTrim, -1, 0.0);
+-        // (U1 for U3, 26 Nov 2026) The engine breathes sea-level air whatever env.pressure says (sim/engine.fm's literal
+-        // 101325; only the car's drag reads the field), so the absolutes this workspace prints are over 101325 too.
+-        // LEAVES with the next window's item 15 (the engine reads env.pressure): then ambientP = docAmbientP again.
+-        b.docAmbientP = fieldOr(doc, P::ambientP, -1, 101325.0);
+-        b.ambientP = 101325.0;
++        // the outside air: item 15 hands spec.env.pressure to every part, so the absolutes are over the stated air
++        // (U1's sea-level hold, 26 Nov, left with it)
++        b.ambientP = fieldOr(doc, P::ambientP, -1, 101325.0);
+         b.ambientT = fieldOr(doc, P::ambientT, -1, 293.15);
+ 
+         // the aspiration, by label where it is a choice
+@@ -312,4 +310,19 @@ namespace tee::ui::air
+         }
+         return b;
+     }
++
++    namespace
++    {
++        constexpr double kP0 = 101325.0, kT0 = 288.15, kLapse = 0.0065;
++        constexpr double kExp = 9.80665 * 0.0289644 / (8.3144598 * kLapse);   // g M / (R L): 5.2559
++    }
++
++    double isaPressure(double altitude) { return kP0 * std::pow(1.0 - kLapse * altitude / kT0, kExp); }
++
++    double isaAltitude(double pressure)
++    {
++        if (!(pressure > 0.0))
++            return std::nan("");
++        return kT0 / kLapse * (1.0 - std::pow(pressure / kP0, 1.0 / kExp));
++    }
+ }
+diff --git a/ui/views/air/AirModel.h b/ui/views/air/AirModel.h
+index ae40a51d..502225bb 100644
+--- a/ui/views/air/AirModel.h
++++ b/ui/views/air/AirModel.h
+@@ -88,6 +88,13 @@ namespace tee::ui::air
+     };
+     MapLines mapLines(const CompressorMap& m);
+ 
++    // The standard atmosphere, both ways, in its troposphere (to 11 km; env.pressure's 50 to 110 kPa is -760 to 5570
++    // m): p = p0 (1 - L h / T0)^(g M / (R L)), with p0 101325 Pa, T0 288.15 K, L 0.0065 K/m, g 9.80665 m/s^2, M
++    // 0.0289644 kg/mol, R 8.3144598 J/(mol K). The source: ICAO's Manual of the ICAO Standard Atmosphere (Doc 7488/3,
++    // 1993), the same as ISO 2533:1975. Geopotential metres; a pressure altitude, which is what a stated pressure is.
++    double isaPressure(double altitude);   // Pa at a height (m)
++    double isaAltitude(double pressure);   // m at a pressure (Pa); negative below sea level
++
+     struct AirBuild
+     {
+         int layout = 12;
+@@ -106,11 +113,7 @@ namespace tee::ui::air
+         double runner = 0.30, runner2 = 0.0, runnerSwitch = 0.0;   // m, m (0: one length), rad/s
+         double runnerArea = 0.0;        // m^2, as the simulator sizes it (sim/intake/intake.fm runners())
+         double cylinderMean = 0.0;      // m^3: a cylinder's mean volume over the intake stroke (clearance + half swept)
+-        double ambientP = 101325, ambientT = 293.15;
+-        // The document's env.pressure as set (U1 for U3, 26 Nov). The engine does not read it yet (only the car's drag
+-        // does: the lead's finding, sim/engine.fm's literal 101325), so ambientP stays at sea level until the next
+-        // window's item 15 makes the engine breathe it; this is what the owner set, for the warning that says so.
+-        double docAmbientP = 101325;
++        double ambientP = 101325, ambientT = 293.15;   // the outside air (env.pressure, env.temperature): item 15's
+         CompressorMap map;              // turbo 1's (or a centrifugal blower's)
+         double omegaMax = 0;            // the shaft's limit, rad/s
+         bool hasMap() const noexcept { return turbos > 0 || (charger == Charger::supercharger && blower == Blower::centrifugal); }
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 75af07c4..6997022d 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -105,6 +105,7 @@ namespace tee::ui
+             static const std::vector<const char*> kCompressor = { "boost.kind", "boost.layout", "boost.size", "boost.compInducer",
+                                                                  "boost.compExducer", "boost.compAR", "boost.compEta" };
+             static const Group kGroups[] = {
++                { kOutsideId, "Outside air", { "env.pressure", "env.temperature" } },
+                 { "intake.airbox", "Filter and air box", { "intake.boxVolume", "intake.snorkelLength", "intake.snorkelBore", "intake.filter" } },
+                 { "boost.turbo", "Turbo", { "boost.kind", "boost.layout", "boost.size", "boost.compInducer", "boost.compExducer",
+                                             "boost.compAR", "boost.compEta", "boost.turbWheel", "boost.turbAR", "boost.scrolls",
+@@ -151,6 +152,7 @@ namespace tee::ui
+             for (const Warn& w : warns_)
+                 for (const char ch : w.text)
+                     k.mix(static_cast<int>(ch));
++            k.mix(static_cast<float>(peakOf(ctx_.dyno.predicted()))).mix(static_cast<float>(peakOf(ctx_.dyno.before())));
+             if (!scopeTrail_.empty())
+                 k.mix(scopeTrail_.back().x).mix(scopeTrail_.back().y);
+             return k.h;
+@@ -247,6 +249,8 @@ namespace tee::ui
+             }
+             return out;
+         }
++        std::string outsideLine() const { return outsideWords(); }
++        std::string predictedLine() const { return predictedWords(); }
+         std::vector<std::string> warningLines() const
+         {
+             std::vector<std::string> out;
+@@ -277,11 +281,13 @@ namespace tee::ui
+             // (each of card N2's warnings takes a line under the row: the parts give up that height, to 64 at the least,
+             // so the panels below keep theirs)
+             warns_ = warnings();
+-            const float h = std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * static_cast<float>(warns_.size()));
++            // (the outside air's line and each warning's: kWarnLine each)
++            const float lines = 1.0f + static_cast<float>(warns_.size());
++            const float h = std::max(64.0f, std::clamp(s.h * 0.17f, 100.0f, 150.0f) - kWarnLine * lines);
+             yc_ = s.y + 62.0f + 22.0f + 10.0f + h * 0.5f;
+             readY_ = yc_ + h * 0.5f + 12.0f;
+             // a third line: the ram; then a line for each mismatch card N2 reports
+-            row_ = { s.x + 20.0f, s.y + 62.0f, s.w - 40.0f, readY_ + 64.0f + kWarnLine * static_cast<float>(warns_.size()) - (s.y + 62.0f) };
++            row_ = { s.x + 20.0f, s.y + 62.0f, s.w - 40.0f, readY_ + 64.0f + kWarnLine * lines - (s.y + 62.0f) };
+             const AirBuild& b = build_;
+             // the parts and their widths
+             struct W
+@@ -347,6 +353,8 @@ namespace tee::ui
+                 }
+                 hits_.push_back({ part.r, id, name });
+             }
++            // the outside air's line: a press there opens its page (env.pressure, env.temperature)
++            hits_.push_back({ { row_.x, readY_ + 52.0f, row_.w, kWarnLine }, kOutsideId, "OUTSIDE AIR" });
+             rowHits_ = hits_.size();
+             lowerLayout();
+         }
+@@ -639,11 +647,6 @@ namespace tee::ui
+         std::vector<Warn> warnings() const
+         {
+             std::vector<Warn> out;
+-            // (U1 for U3, 26 Nov 2026) Air pressure set away from sea level does not reach the engine yet: it says so.
+-            // LEAVES with the next window's item 15 (the engine reads env.pressure), with AirModel's held ambientP.
+-            if (std::isfinite(build_.docAmbientP) && std::fabs(build_.docAmbientP - 101325.0) > 500.0)
+-                out.push_back({ Kind::box, "AIR PRESSURE moves the car's drag only: this engine breathes sea-level air ("
+-                                               + ctx_.units.format(Quantity::pressure, 101325.0) + ")" });
+             const double bits = ctx_.live.get(N::mismatch);
+             if (!std::isfinite(bits) || bits < 0.5)
+                 return out;
+@@ -677,9 +680,64 @@ namespace tee::ui
+         }
+         // An amber outline on each part concerned, and the words a line each under the row, from the row's left (the
+         // line's right end kept clear for a "match to this engine" button when card C's host gives the action).
++        // The outside air: its pressure and temperature as set, the pressure as a height in the standard atmosphere
++        // (isaAltitude, AirModel.h), and what the app's own prediction says of it: the predicted curve's peak torque,
++        // and how it stands to the prediction before (a change of the air is one such change). Nothing else derived.
++        std::string outsideWords() const
++        {
++            const AirBuild& b = build_;
++            std::string t = ctx_.units.format(Quantity::pressure, b.ambientP) + ", " + ctx_.units.format(Quantity::temperature, b.ambientT, 0)
++                            + ": ";
++            const double hm = isaAltitude(b.ambientP);
++            if (!std::isfinite(hm))
++                return t + "-";
++            const long m10 = std::lround(std::fabs(hm) / 10.0) * 10, ft = std::lround(std::fabs(hm) / 0.3048 / 10.0) * 10;
++            if (m10 < 20)
++                return t + "sea level in the standard atmosphere";
++            return t + "about " + std::to_string(m10) + " m (" + std::to_string(ft) + " ft)" + (hm < 0.0 ? " below sea level" : "")
++                   + " in the standard atmosphere";
++        }
++        // The predicted curve's peak torque (N m; the limiter's points left out), NaN without one.
++        static double peakOf(const DynoTrace& t)
++        {
++            double best = std::nan("");
++            for (std::size_t i = 0; i < t.torque.size(); ++i)
++                if (std::isfinite(t.torque[i]) && !t.limitedAt(i) && !(best >= t.torque[i]))
++                    best = t.torque[i];
++            return best;
++        }
++        std::string predictedWords() const
++        {
++            const double now = peakOf(ctx_.dyno.predicted()), was = peakOf(ctx_.dyno.before());
++            if (!std::isfinite(now))
++                return {};
++            std::string t = "PREDICTED PEAK " + ctx_.units.format(Quantity::torque, now, 0);
++            if (std::isfinite(was) && was > 0.0 && std::fabs(now / was - 1.0) >= 0.005)
++            {
++                char pc[48];
++                std::snprintf(pc, sizeof pc, ", %.0f %% %s the one before", std::fabs(now / was - 1.0) * 100.0, now < was ? "under" : "over");
++                t += pc;
++            }
++            return t;
++        }
++
+         void drawWarnings(Canvas& c, const Palette& p) const
+         {
+             float y = readY_ + 56.0f;
++            {
++                // the outside air's line, then the prediction's words where they fit (with the comparison, or alone)
++                c.text("OUTSIDE AIR", row_.x, y, look::kCaps, p.label);
++                const std::string w = outsideWords();
++                const float x = row_.x + 8.0f + c.textWidth("OUTSIDE AIR", look::kCaps);
++                c.text(w.c_str(), x, y, look::kUnit, p.text);
++                std::string pr = predictedWords();
++                const float px = x + c.textWidth(w.c_str(), look::kUnit) + 18.0f;
++                if (!pr.empty() && px + c.textWidth(pr.c_str(), look::kUnit) > row_.right())
++                    pr = pr.substr(0, pr.find(','));
++                if (!pr.empty() && px + c.textWidth(pr.c_str(), look::kUnit) <= row_.right())
++                    c.text(pr.c_str(), px, y, look::kUnit, p.value);
++                y += kWarnLine;
++            }
+             for (const Warn& w : warns_)
+             {
+                 for (const Part& part : parts_)
+@@ -1334,6 +1392,7 @@ namespace tee::ui
+         std::uint64_t seenDoc_ = 0;
+         std::vector<Warn> warns_;
+         static constexpr float kWarnLine = 16.0f;
++        static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
+         std::vector<Point> trail_;
+         std::vector<Point> history_;   // x: boost (Pa over the air outside), y: shaft speed (rad/s)
+     };
+@@ -1352,6 +1411,12 @@ namespace tee::ui
+         return a != nullptr ? a->absolutes() : std::vector<double>{};
+     }
+ 
++    std::string air::airOutside(const Workspace& w)
++    {
++        const auto* a = dynamic_cast<const AirWorkspace*>(&w);
++        return a != nullptr ? a->outsideLine() + (a->predictedLine().empty() ? "" : " / " + a->predictedLine()) : std::string();
++    }
++
+     std::vector<std::string> air::airWarnings(const Workspace& w)
+     {
+         const auto* a = dynamic_cast<const AirWorkspace*>(&w);
+diff --git a/ui/views/air/AirWorkspace.h b/ui/views/air/AirWorkspace.h
+index de9c03ad..e270fffc 100644
+--- a/ui/views/air/AirWorkspace.h
++++ b/ui/views/air/AirWorkspace.h
+@@ -30,6 +30,8 @@ namespace tee::ui
+         std::vector<std::string> airWarnings(const Workspace& w);
+         // The absolute pressure after each part of the row, Pa, in the row's order (for tests; U1 for U3, 26 Nov).
+         std::vector<double> airAbsolutes(const Workspace& w);
++        // The outside air's line's words, then " / " and the prediction's when there is one (for tests).
++        std::string airOutside(const Workspace& w);
+     }
+ 
+     namespace air
+-- 
+2.43.0
+

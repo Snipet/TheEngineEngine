@@ -65,6 +65,23 @@ bisect if it banged there. Today's tools (host ef1715f6) load every older sim tr
    - a telemetry bit (cc934603). Not bisected further: the lead
    asked for the first zero, and no cause is offered here.
 
+## Corrected by N1 (docs/handoffs/n1-overrun-bangs.md; the lead, 10 Dec 22:41)
+
+- **Why line 105 is silent.** Under the baked spark (`sparkAuto`), each charge's spark is computed again from the
+  formula. Its dilution terms add back about 40 deg for an overrun charge's burned share, undoing the clip's 30 deg of
+  retard. All 123 fuelled overrun charges of first.json's clip are lit before the top: no late fuel, and 0 J to the
+  pipe. The measure was right, and the mechanism had a hole.
+- **The V10 at 0.5 / 35 deg is a sometimes row**, so it must be read as a rate over copies, never one copy. Over 17
+  temperature copies it banged in:
+  - 11 at 823e45cd;
+  - 7 at 98d0dc4d;
+  - 8 at the revert;
+  - 8 today, and 2 with today's V10 (its re-baked knock table).
+  The bisect above, and "the revert still 0", were one copy each. They do not name a commit that stopped it.
+- **A bang that reaches the pipe is small at its mouth** (L's measure): 213 J is -1.0 dB rms against the engine.
+- **Ruled:** the content values wait until N1's mend (i) lands at least. Mend (i) keeps the overrun's spark retarded
+  under `sparkAuto`. The silent class may land as it is. Nothing else in the lists changes.
+
 ## The proposal (its shape stands; its values wait on a bang that sounds)
 
 - **Which builds,** by the generator's car and exhaust classes:
