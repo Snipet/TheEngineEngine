@@ -1,0 +1,358 @@
+From 970b3986ff1f9bbf2dd24920292f0c09c2fd91af Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:42:04 +0000
+Subject: [PATCH 1/4] two-stroke: the column by the port is a volume of the
+ header's gas at the stated air (item 15 stage 2): lastCap scales by the
+ outside's ratio
+
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSsS8RRTWd4EdBgNmc
+---
+ scripts/lint-air.allow          |  4 ++++
+ sim/core/twostroke/cylinder2.fm | 10 +++++++---
+ 2 files changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+index 5721df76..ea0c8132 100644
+--- a/scripts/lint-air.allow
++++ b/scripts/lint-air.allow
+@@ -84,3 +84,7 @@ sim/combustion/combustion.fm	const float lnAir = logf(outside() / 101325.0f);
+ 
+ # A calibration (D2 to confirm): a mechanical pump's full fuel, set at 101325 plus its boost
+ sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
++
++# A judgement's density at the reference, scaled by the outside's ratio (T, item 15 stage 2): the two-stroke's column by
++# the port is a volume of the header's gas, whose mean is the outside; 1.0 exactly at 101325, so the default's bits stay
++sim/core/twostroke/cylinder2.fm	lastCap = capVol * 1.18f * (pAir / 101325.0f);  // (the header's mean is the outside: item 15)
+diff --git a/sim/core/twostroke/cylinder2.fm b/sim/core/twostroke/cylinder2.fm
+index 9d831bfb..0afe75b5 100644
+--- a/sim/core/twostroke/cylinder2.fm
++++ b/sim/core/twostroke/cylinder2.fm
+@@ -69,7 +69,8 @@ module TwoStrokeCylinder
+     float exFresh;
+     float lastMass;     // the gas that left last, by the port (kg, at most `lastCap`), and its fresh share: what the
+     float lastFresh;    // pipe pushes back first (the last out is the first back, as a column of gas in the header is)
+-    float lastCap;
++    float lastCap;      // (kg: the column's volume, capVol, of gas at the stated air's density; item 15)
++    float capVol;       // the column's volume (m^3): a tenth of the swept volume, judgement
+     float freshSpark;   // the fresh charge when the spark lit it
+     // state: the crankcase
+     float pc;
+@@ -259,8 +260,10 @@ module TwoStrokeCylinder
+         hA0 = 260.0f * (2.0f * sc.area + 3.14159265f * boreIn * 0.5f * strokeIn);
+         lhv = 43.0e6f;
+         tWall = 450.0f;
+-        // (the column by the port that goes back first: the gas of a tenth of the swept volume at the air's density)
+-        lastCap = 0.1f * sc.vd * 1.18f;
++        // (the column by the port that goes back first: a tenth of the swept volume of the header's gas, at the air's
++        // density: 1.18 kg/m^3 at the reference's 1 atm (299 K), scaled to the outside in the step)
++        capVol = 0.1f * sc.vd;
++        lastCap = capVol * 1.18f;
+     }
+ 
+     // At rest, everything at the air outside, the cylinder full of fresh air
+@@ -472,6 +475,7 @@ module TwoStrokeCylinder
+             // the column by the port: this sample's gas on top
+             const float f = dmE > 1.0e-15f ? outFresh / dmE : 0.0f;
+             const float mNew = lastMass + dmE;
++            lastCap = capVol * 1.18f * (pAir / 101325.0f);  // (the header's mean is the outside: item 15)
+             lastFresh = (lastFresh * lastMass + f * dmE) / fmaxf(mNew, 1.0e-15f);
+             lastMass = fminf(mNew, lastCap);
+         }
+-- 
+2.43.0
+
+
+From 3e652b34f73ee7bd9dc3e4733ca23c3194d07f42 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:42:33 +0000
+Subject: [PATCH 2/4] two-stroke: the chamber's sections take the outside as
+ their mean (item 15 stage 2, at G's seam: Duct::pAmb before set); a pressure
+ written while running retunes them
+
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSsS8RRTWd4EdBgNmc
+---
+ sim/core/twostroke/chamber.fm   | 6 ++++++
+ sim/core/twostroke/twostroke.fm | 9 ++++++++-
+ 2 files changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/sim/core/twostroke/chamber.fm b/sim/core/twostroke/chamber.fm
+index fb4a661a..10b075b7 100644
+--- a/sim/core/twostroke/chamber.fm
++++ b/sim/core/twostroke/chamber.fm
+@@ -47,6 +47,7 @@ module ExpansionChamber
+     float qPrev;
+     float tuned;        // the length to the baffle cone's middle (m): where the plugging pulse comes back from
+     float c;            // the speed of sound in it (m/s)
++    float pAmb;         // the outside's pressure (Pa), the pipe's mean (item 15): each section's gas at it; 0 the reference's
+     float rate;
+     int anechoic;       // 1: a test's endless pipe: the far end of the last section sends back none of what moves (a
+                         // baseline with no tuning of its own), while its mean pressure stays the air's, as an open end's
+@@ -60,6 +61,7 @@ module ExpansionChamber
+         anechoic = 0;
+         aMean = 0.0f;
+         fullLoss = 0;
++        pAmb = 0.0f;
+         // (no section is longer than 1 m: a wave crosses it in at most 1 m / 300 m/s)
+         const int cap = (int)(1.0f * rate / 300.0f) + 16;
+         for (int i = 0; i < TS_MAX_SEG; ++i)
+@@ -77,6 +79,7 @@ module ExpansionChamber
+ 
+     void section(int i, float len, float d, float cIn)
+     {
++        seg[i].pAmb = pAmb;
+         seg[i].set(fminf(len, 0.98f), d, 0.78539816f * d * d, cIn, rate);
+         seg[i].pack(0.0f, 0.0f, 0.0f, 0.0f, rate);
+         seg[i].extra(0.0f, 1.0f, rate);
+@@ -188,7 +191,10 @@ module ExpansionChamber
+     {
+         c = cIn;
+         for (int i = 0; i < n; ++i)
++        {
++            seg[i].pAmb = pAmb;
+             seg[i].set(seg[i].len, seg[i].diam, seg[i].area, c, rate);
++        }
+         losses();
+     }
+ 
+diff --git a/sim/core/twostroke/twostroke.fm b/sim/core/twostroke/twostroke.fm
+index 19e96fb2..7b720b2a 100644
+--- a/sim/core/twostroke/twostroke.fm
++++ b/sim/core/twostroke/twostroke.fm
+@@ -47,6 +47,7 @@ module TwoStroke
+     float tPipe;        // K, the pipes' gas now
+     float tFixed;       // > 0: held there (a test's)
+     float cSet;         // the sound speed the pipes were last tuned for
++    float pSet;         // and the outside's pressure (item 15: a pressure written while running retunes them)
+     double hEx;         // the gas out of the ports since the last control: its mass and its mass times temperature
+     double mEx;
+     double hSm;         // and both, decaying over some 0.2 s (the port is shut half of every turn: a 16-sample window may
+@@ -128,9 +129,11 @@ module TwoStroke
+         {
+             cy[c].reset(angleOf(c, theta), pAir, tAir);
+             cy[c].exhaustEdge(exDur);
++            ch[c].pAmb = pAir;
+             ch[c].build(s, cSet);
+             pPort[c] = 0.0f;
+         }
++        pSet = pAir;
+         hEx = 0.0;
+         mEx = 0.0;
+         hSm = 0.0;
+@@ -187,11 +190,15 @@ module TwoStroke
+         hEx = 0.0;
+         mEx = 0.0;
+         const float cNow = soundSpeed(tPipe);
+-        if (fabsf(cNow - cSet) > 0.5f)
++        if (fabsf(cNow - cSet) > 0.5f || (pAirSeen > 0.0f && pAirSeen != pSet))
+         {
+             cSet = cNow;
++            pSet = pAirSeen;
+             for (int c = 0; c < n; ++c)
++            {
++                ch[c].pAmb = pSet;
+                 ch[c].retune(cSet);
++            }
+         }
+         const float k16 = 1.0f - expf(-d16 / 0.05f);
+         for (int c = 0; c < n; ++c)
+-- 
+2.43.0
+
+
+From 4e8e3e74411febef57f54025a3907f059bad5426 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:43:30 +0000
+Subject: [PATCH 3/4] tests/twostroke: item 15 stage 2's cases: the column by
+ the port at the stated air; the chamber's sections configured at it and
+ written while running
+
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSsS8RRTWd4EdBgNmc
+---
+ tests/sim/twostroke/AirTest.cpp | 80 +++++++++++++++++++++++++++++++++
+ 1 file changed, 80 insertions(+)
+ create mode 100644 tests/sim/twostroke/AirTest.cpp
+
+diff --git a/tests/sim/twostroke/AirTest.cpp b/tests/sim/twostroke/AirTest.cpp
+new file mode 100644
+index 00000000..63d7a408
+--- /dev/null
++++ b/tests/sim/twostroke/AirTest.cpp
+@@ -0,0 +1,80 @@
++// tests/sim/twostroke/AirTest.cpp: item 15 stage 2 on the two-stroke: the stated air's pressure (spec.env.pressure) in
++// the column by the port (cylinder2.fm's lastCap) and in the chamber's gas (each section's impedance, through card G's
++// Duct::pAmb), configured at it and written while running.
++#include "Bench.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++#include <cstdio>
++#include <string>
++
++using tee::test::twostroke::Bench;
++
++namespace
++{
++    constexpr double kThin = 70000.0;
++
++    void write(Bench& b, const std::string& path, double value)
++    {
++        std::string error;
++        const bool ok = b.player().instance().write(b.player().schema(), path, value, error);
++        INFO(error);
++        REQUIRE(ok);
++    }
++
++    // Each of cylinder 1's chamber's sections in use: its impedance against the linear wave's gamma p / (c a) at pa
++    int sectionsOff(Bench& b, double pa)
++    {
++        const int n = int(b.field("two.ch[0].n"));
++        const double c = b.field("two.ch[0].c");
++        int off = 0;
++        for (int i = 0; i < n; ++i)
++        {
++            const std::string s = "two.ch[0].seg[" + std::to_string(i) + "].";
++            const double want = 1.4 * pa / (c * b.field(s + "area"));
++            if (std::abs(b.field(s + "z") / want - 1.0) > 1.0e-5)
++                off += 1;
++        }
++        return off;
++    }
++} // namespace
++
++TEST_CASE("item 15: a two-stroke's column by the port is a volume of the stated air", "[twostroke][engine][air]")
++{
++    Bench b("two-stroke-mx125");
++    if (!b.hooked())
++        SKIP("sim/engine.fm has no two-stroke hook yet (card D)");
++    write(b, "spec.env.pressure", kThin);
++    b.start(0.5);
++    const double want = 0.1 * b.field("two.vd") * 1.18 * kThin / 101325.0;
++    std::printf("item 15 at %.0f Pa: the column's cap %.4g mg against %.4g mg (a tenth of the swept volume at the stated air)\n",
++                kThin, b.field("two.cy[0].lastCap") * 1e6, want * 1e6);
++    CHECK(std::abs(b.field("two.cy[0].lastCap") / want - 1.0) < 1.0e-5);
++}
++
++TEST_CASE("item 15: a two-stroke's chamber holds the stated air, configured at it and written while running", "[twostroke][engine][air]")
++{
++    Bench b("two-stroke-mx125");
++    if (!b.hooked())
++        SKIP("sim/engine.fm has no two-stroke hook yet (card D)");
++    write(b, "spec.env.pressure", kThin);
++    b.start(0.5);
++    const int n = int(b.field("two.ch[0].n"));
++    const int offStopped = sectionsOff(b, kThin);
++    // running at 101325, then the pressure written: the pipes retuned within two blocks, with no configure (the pipes' gas
++    // held at 700 K, so that nothing but the pressure retunes them)
++    Bench r("two-stroke-mx125");
++    write(r, "two.tFixed", 700.0);
++    r.start(0.5);
++    const int offBefore = sectionsOff(r, 101325.0);
++    write(r, "spec.env.pressure", kThin);
++    r.play(2.0 * Bench::kBlock / Bench::kRate);
++    const int offRunning = sectionsOff(r, kThin);
++    std::printf("item 15 at %.0f Pa: of %d sections, %d off the stated air configured at it; running, %d off at 101325, %d two "
++                "blocks after %.0f Pa was written\n", kThin, n, offStopped, offBefore, offRunning, kThin);
++    CHECK(n > 0);
++    CHECK(offStopped == 0);
++    CHECK(offBefore == 0);
++    CHECK(offRunning == 0);
++}
+-- 
+2.43.0
+
+
+From bb8c1ab3be36d55f652f42a7213cead4ef9a7fb3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:47:03 +0000
+Subject: [PATCH 4/4] two-stroke: every pipe and section of the two-stroke is
+ handed the outside (item 15 stage 2): the walk of pAmb finds none at 0
+
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSsS8RRTWd4EdBgNmc
+---
+ sim/core/twostroke/chamber.fm   | 13 +++++++++----
+ sim/core/twostroke/twostroke.fm |  8 ++++----
+ 2 files changed, 13 insertions(+), 8 deletions(-)
+
+diff --git a/sim/core/twostroke/chamber.fm b/sim/core/twostroke/chamber.fm
+index 10b075b7..bdf26ee9 100644
+--- a/sim/core/twostroke/chamber.fm
++++ b/sim/core/twostroke/chamber.fm
+@@ -69,6 +69,15 @@ module ExpansionChamber
+         ready = 1;
+     }
+ 
++    // The outside's pressure (Pa) to the pipe and every section it may use (item 15): read at their next set (build,
++    // retune)
++    void air(float p)
++    {
++        pAmb = p;
++        for (int i = 0; i < TS_MAX_SEG; ++i)
++            seg[i].pAmb = p;
++    }
++
+     void release()
+     {
+         if (ready != 0)
+@@ -79,7 +88,6 @@ module ExpansionChamber
+ 
+     void section(int i, float len, float d, float cIn)
+     {
+-        seg[i].pAmb = pAmb;
+         seg[i].set(fminf(len, 0.98f), d, 0.78539816f * d * d, cIn, rate);
+         seg[i].pack(0.0f, 0.0f, 0.0f, 0.0f, rate);
+         seg[i].extra(0.0f, 1.0f, rate);
+@@ -191,10 +199,7 @@ module ExpansionChamber
+     {
+         c = cIn;
+         for (int i = 0; i < n; ++i)
+-        {
+-            seg[i].pAmb = pAmb;
+             seg[i].set(seg[i].len, seg[i].diam, seg[i].area, c, rate);
+-        }
+         losses();
+     }
+ 
+diff --git a/sim/core/twostroke/twostroke.fm b/sim/core/twostroke/twostroke.fm
+index 7b720b2a..60720ac3 100644
+--- a/sim/core/twostroke/twostroke.fm
++++ b/sim/core/twostroke/twostroke.fm
+@@ -125,11 +125,12 @@ module TwoStroke
+ 
+     void reset(const EngineSpec* s, float theta, float pAir, float tAir)
+     {
++        for (int c = 0; c < TS_MAX_CYL; ++c)
++            ch[c].air(pAir);       // (item 15: every pipe, the ones this engine leaves unused too)
+         for (int c = 0; c < n; ++c)
+         {
+             cy[c].reset(angleOf(c, theta), pAir, tAir);
+             cy[c].exhaustEdge(exDur);
+-            ch[c].pAmb = pAir;
+             ch[c].build(s, cSet);
+             pPort[c] = 0.0f;
+         }
+@@ -194,11 +195,10 @@ module TwoStroke
+         {
+             cSet = cNow;
+             pSet = pAirSeen;
++            for (int c = 0; c < TS_MAX_CYL; ++c)
++                ch[c].air(pSet);
+             for (int c = 0; c < n; ++c)
+-            {
+-                ch[c].pAmb = pSet;
+                 ch[c].retune(cSet);
+-            }
+         }
+         const float k16 = 1.0f - expf(-d16 / 0.05f);
+         for (int c = 0; c < n; ++c)
+-- 
+2.43.0
+
