@@ -49,7 +49,10 @@ plus this patch, frozen copies `/home/user/n15/all2` and `x45n`, one binary; bot
 
 **Still to do in the window, by the lead's ruling of 21:01:**
 - the ten builds' `[.simhash]` rows named as moved by the ruling;
-- the exhaust package's tier on the line;
+- the exhaust package's tier on the line: **done, 23:03 UTC.** `tee-tests-exhaust` reads the sim from its checkout at
+  run time (Rig.h:32, `TEE_SOURCE_DIR`). In my scratch tree I ran it on the ten + X-045 (x045-ten, 2fd2becf), then on the
+  ten (item15-all2). **Both: all tests passed, 16268 assertions in 43 test cases.** The prediction (written 22:59: both
+  pass with the same counts) held. The tier asserts nothing that the build-at-load moves;
 - one `tee-fuzz` run of each x038 finding, for the 10 mm floor (X's tool).
 
 ## 2. X-058: an automatic put into D at rest (v6-35-twin-turbo-pickup, the start window, 1 of 17)
