@@ -3080,6 +3080,78 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 20:56 UTC, lead: first reports read and ruled; the steward's push is in.**
+
+- **The steward's push** (cc4b0201: the soak's nightly window step, `docs/testing.md`) went in at 20:44 on the
+  owner's word given in the steward's own session (the steward's report). Its Linux job was replaced by U2's push
+  (3605efe7, run 48643376105), which is the run that can take `main` forward; C pushes only once that run's Windows
+  and macOS jobs have started (or at 21:30 whatever they do). Docs pushes replace nothing (paths-ignore).
+- **C's added check** (559958d0): the count on the six's corrections case and the turbo four's; both fail at
+  EngineTest.cpp:896 with the corrections pass not said. Accepted.
+- **U2's rev-limits patch** (a6f2a63c…) read, run and broken by the lead on 3f4738f8: `tee-ui-build-tests all`
+  passes; a custom diesel's piston speed taken as a petrol's fails EngineSidebarTests.cpp:573 on
+  `combo/pack/large-diesel-all.json`. **`tee-view-tests all`: 2 of 168 fail, not the 1 reported**:
+  `ui.frame.keys.text` (U1's helper) and `ui.car.stage`, five goldens (the stand-in's gearing chart reads LIMITER
+  8484 rpm). U2 owes the before and after and the goldens made again with the reason.
+- **Ruled, the report's item 12 (N1's page):** closed for the Fit. Honda's paper on the 2008 Fit's engines gives
+  the 1.5 L high-output VTEC on both intake valves; the report's premise was a secondary source's. Nothing is built.
+  The one-valve stage for the L13A and VTEC-E family is designed (`docs/plan/one-valve-stage.md`: a restriction
+  with its own speed and load switch; the burn left out, no source gives a number) and waits to be asked for.
+- **Ruled, the report's item 11 (U5's page):** FunkGui's named tree is already published by the frame; only the
+  system's mirror is missing in the desktop host. Tools by name over the tree: card A, a proposal first (what Claude
+  may never press). The click while not key: ON (B; U5's patch). The help text's two holes: U5, the kit's files
+  opened by name. **AccessKit (Rust in three CI systems, 155 crates) or Objective-C for the Mac alone: the owner's
+  decision**, asked today.
+- **U2's TUNE proposal** (page being pushed): under the reference ECU the whole Maps ECU is unread; the diesel's
+  twelve rows on a petrol engine; Pops unread under Maps, on a diesel and under the physical burn (82 shipped
+  builds state it there). Proposed: rows left out with one note a reason. The lead rules after reading the page.
+- **The integrator, item 15 stage 1:** the null whole, 167 of 167 shipped builds identical to the bit on frozen
+  copies; one prediction wrong already (the large diesel does not start within 4 s at 70 kPa). The patch and the
+  page follow.
+- **P:** the spec's mapping written (the archetypes' generator already is `apply_spec` for 31 engines; a tyre
+  string to a radius within 1 % of the report's hand figure); one evaluation of the fit costs about 10 s through
+  tee-dyno (8 s of it the compile, which the app would not pay).
+- N1 idles; U5 idles after the help patch. The fleet: A, B, C, U1, U2, X, P, the integrator working.
+
+**10 Dec 20:46 UTC (by `date -u`; the lead's messages of this entry are stamped 20:55 and 20:58, guessed and about ten minutes fast: they were sent between 20:44 and 20:46), lead: C's host window has its GO (one added check first); every other open item that can run was started, at the owner's word ("If there are any other TODOs that can also be run now, run them").**
+
+- **C's patch** (`c-bake-undo.patch`, db5920a6…: `Build::setValuesOutside` for the bake's two writes; each bake phase
+  says its points before it measures them; B's Undo case amended) read, run and broken in the lead's tree on
+  fa0b880d, then discarded. Run here, the programs themselves: `tee-host-tests "[build]"` 12 cases, C's new case
+  (1202 assertions), `"[bake]~[nightly]"` 16 cases, `tee-shell-app-tests "[undo]"` 31 assertions in 38 s: all pass.
+  Break 1 (the set-aside written as a step again): EngineTest.cpp:2362, :2365, :2387 fail. **Break 2 (the spark's
+  corrections pass not said): nothing failed**: no case reads the spark's count through a corrections pass. GO
+  with that check added to the nightly corrections case (EngineTest.cpp:1505) and shown to fail under the break.
+  The push: with `[soak]` on a line of its own, once U2's run (cc4b0201, 48642142360) has its three jobs started.
+  From C's push the tree is FROZEN for host/ until the soak is read (K reads; K's own push is still blocked on the
+  owner's word). P reads the diff for what could move a table (C: byte-identical on three builds).
+- **Runs:** 5a496c2d (card A's Windows mend): Windows green, macOS cancelled by GitHub (no runner in 15 min), Linux
+  running. cc4b0201 (U2's followups on top of it): macOS and Windows running. `main` moves to the first tip green
+  on all three that holds 5a496c2d and no host/ change; otherwise with C's commit after the soak.
+- **Ruled: item 15's deviation is (a).** Every build feels the stated air, the core included; the null promises
+  the default only (101325 Pa: every shipped build identical to the bit). No gate. The integrator brings stage 1
+  onto sim c9681433 as a patch file with the whole null and its predictions; the owners' reads are asked by the
+  lead, two at a time.
+- **Ruled (U2's rev limits): first.json under Maps with its limiter equal to its Redline** shows the Redline and
+  the trim absent with the reason: the sim's truth, left. Whether the launch build should carry a limiter is a
+  content question for a window, noted for the owner. U2's patch waits on U1's helper (`openInspectorValue` takes
+  "in view" from the inspector's rectangle, not the rows' area under the pinned band; U2's find).
+- **Started today** (each a page or a patch file under docs/, nothing under sim/, host/, tools/):
+  - X: X-081, the crash never reproduced: a sweep of every test that keeps something of the frame's across a tick,
+    and each UI and app test program once under valgrind.
+  - P: "build me car X" (the report's `apply_spec` and `fit_to_targets`): the spec's mapping on four cars, the
+    fit measured through the fast dyno on the Fit and two archetypes, field provenance as a proposal
+    (`docs/plan/spec-to-build.md`, a prototype under scripts/).
+  - U5: the report's item 11, names for a screen reader and for screen control, and the click while the window is
+    not key: a proposal with a spike (`docs/plan/accessibility.md`); where it is built is the lead's call after.
+  - The integrator: item 15 stage 1 (above), and X-045's question (which start is right) as a page.
+  - N1: the report's item 12, a cam stage that opens one of two intake valves: a proposal
+    (`docs/plan/one-valve-stage.md`), predictions before code.
+  - U2: TUNE's rows the engine does not read under each ECU model: a proposal now, built after the rev limits.
+  - B's list: the power figures, then bake-clean after C, then the build list's dropped loader warnings (P's find).
+- **The fleet is at its ceiling of ten:** A, B, C, U1, U2, X, P, U5, the integrator, N1. G's item 17 and the rest of
+  the sim list wait for a place.
+
 **10 Dec 19:53 UTC, lead: RESUMED, at the owner's word ("Continue where you left off"). Code pushes on the lead's word, as before.**
 
 - **Nothing moved in the pause:** `main` = 232204df, the branch tip 1703231f, gated trees sim c9681433, host
