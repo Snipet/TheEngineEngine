@@ -64,13 +64,11 @@ sim/boost/machine.fm	telFlow[t] = comp[t].mdot * sqrtf(comp[t].t1 / 293.15f) / (
 sim/boost/machine.fm	c.speed(w, 101325.0f, 293.15f);
 
 # References and calibrations: the reference combustion's load axis (pPlenum over 1 atm), the knock table's index, Wolfer's delay in atmospheres, the ECU model 1's load reference, the flame speed's p0 (Metghalchi and Keck); a diesel's start fuel as a mass, the outside against 1 atm (item 15 (c), kStart)
-sim/combustion/combustion.fm	float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
 sim/combustion/combustion.fm	const float mapB = pPlenum / 101325.0f;
 sim/combustion/combustion.fm	const float adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)
 sim/combustion/combustion.fm	cy->burnDur = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 0.08f * rough * nz->gauss())
 sim/combustion/combustion.fm	const float pc = cy->p * expf(1.35f * lr) / 101325.0f;
 sim/combustion/combustion.fm	const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
-sim/combustion/combustion.fm	const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f);
 sim/combustion/combustion.fm	const float burnBase = (44.0f + 11.0f * fmaxf(0.8f - pPlenum / 101325.0f, 0.0f)) * (1.0f + 2.5f * dx) * burnK * bySpeed
 sim/combustion/combustion.fm	adv -= fmaxf(ecu->spec->maps.knockLimit.at(rpm * 0.10471976f, pPlenum / 101325.0f), 0.0f);
 sim/combustion/combustion.fm	adv = 12.0f + 22.0f * sqrtf(fminf(rpm / ecu->redRpm, 1.2f)) - 8.0f * (pPlenum / 101325.0f - 0.4f)

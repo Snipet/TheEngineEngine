@@ -118,8 +118,10 @@ module Combustion
         const float dil = fminf(cy->mInert / fmaxf(cy->m, 1.0e-9f), 0.95f);
         const float burnable = fmaxf(cy->m - cy->mInert, 0.0f);
         // (of the fuel's heat the gas keeps some 80 % at full load: the rest goes to the walls or out unburned; a
-        // larger share at part load, where the charge is thinner and the walls take more)
-        float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
+        // larger share at part load, where the charge is thinner and the walls take more; the load as the manifold over the
+        // outside, so wide open in a thinner air is still full load: SAE J1349's indicated work per unit of air held,
+        // the lead's ruling of 10 Dec, item 15)
+        float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / outside(), 1.2f));
         const float d50 = (lay->rotary != 0 ? 0.62f : 0.56f) * (1.0f + (0.015f + 0.03f * rough) * nz->gauss());
         const float cb = 1.0f / (1.0f + expf((dil - d50) / 0.035f));
         cy->cBurn = cb;
@@ -327,7 +329,8 @@ module Combustion
         // side's quench). That ratio is published; 0.92 for the burn's efficiency at full load is card D's arithmetic
         // from it against a piston engine's 0.97 (judgement). The unburned part leaves as it is: its burning in the
         // port is the exhaust's to add)
-        const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f);
+        // (the reference walls' share, its load the manifold over the outside, as the line in charge's: item 15)
+        const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / outside(), 1.2f);
         const float d50 = (lay->rotary != 0 ? 0.62f : 0.56f) * (1.0f + (0.015f + 0.03f * rough) * nz->gauss());
         const float cb = 1.0f / (1.0f + expf((dil - d50) / 0.035f));
         cy->cBurn = cb;

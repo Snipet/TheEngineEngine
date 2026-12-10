@@ -168,6 +168,68 @@ TEST_CASE("item 15: a diesel's fuel while it cranks is a mass, the same at a sta
     }
 }
 
+// The reference walls' share of the fuel's heat reads the load as the manifold over the outside (combustion.fm, the q
+// and share lines; the lead's ruling of 10 Dec): wide open at a stated 80 kPa is still full load. SAE J1349 takes the
+// indicated work per unit of air as the same at any pressure, so a build without wallHeat keeps its IMEP per unit of
+// trapped charge within 2 % of its sea-level figure (0.938 with the load read over 101325, B2's balance), and its brake
+// torque falls within 0.02 of the same build's with Woschni's walls
+namespace
+{
+struct WideOpen
+{
+    double imep = 0.0, trapped = 0.0, torque = 0.0;
+};
+
+WideOpen wideOpenAt(double pressure, bool woschni, double rpm)
+{
+    Bench b("default");
+    b.write("spec.env.pressure", pressure);
+    if (woschni)
+    {
+        b.write("spec.engine.wallHeat", 1.0);
+        b.write("spec.engine.rev", b.field("spec.engine.rev") + 1.0);
+    }
+    b.start();
+    b.ctl().mode = 2;
+    b.ctl().throttle = 1.0f;
+    b.ctl().dynoRate = 0.0f;
+    b.ctl().dynoSpeed = float(rpm / 9.5492966);
+    b.play(2.0);
+    WideOpen w;
+    double n = 0.0;
+    b.play(1.0, [&] {
+        w.imep += b.tel("engine.imep");
+        w.trapped += b.tel("engine.trappedMass");
+        w.torque += b.tel("engine.dynoTorque");
+        n += 1.0;
+    });
+    w.imep /= n;
+    w.trapped /= n;
+    w.torque /= n;
+    return w;
+}
+} // namespace
+
+TEST_CASE("item 15: wide open in a thinner air is full load to the reference walls", "[core][engine][air]")
+{
+    constexpr double kAir = 80000.0;
+    constexpr double kRpmAt = 3000.0;
+    const WideOpen sea = wideOpenAt(101325.0, false, kRpmAt);
+    const WideOpen thin = wideOpenAt(kAir, false, kRpmAt);
+    const WideOpen seaW = wideOpenAt(101325.0, true, kRpmAt);
+    const WideOpen thinW = wideOpenAt(kAir, true, kRpmAt);
+    const double perAir = (thin.imep / thin.trapped) / (sea.imep / sea.trapped);
+    const double ratio = thin.torque / sea.torque;
+    const double ratioW = thinW.torque / seaW.torque;
+    std::printf("default, wide open at %.0f rpm, %.0f Pa against 101325: trapped %.4f, IMEP per unit of charge %.4f, brake torque "
+                "%.4f (%.1f against %.1f N m); with Woschni's walls %.4f\n",
+                kRpmAt, kAir, thin.trapped / sea.trapped, perAir, ratio, thin.torque, sea.torque, ratioW);
+    CHECK(perAir > 0.98);
+    CHECK(perAir < 1.02);
+    CHECK(ratio - ratioW < 0.02);
+    CHECK(ratioW - ratio < 0.02);
+}
+
 // A pressure written while the engine is STOPPED reaches the parts and what they hold at rest at once (the lead's ruling
 // of 10 Dec: a stopped engine holds what was written; dialsMoved() counts the outside's pressure, so the stopped engine
 // configures). Every pressure held at rest reads the stated air: the cylinders, the plenum, the air box, the runners'
