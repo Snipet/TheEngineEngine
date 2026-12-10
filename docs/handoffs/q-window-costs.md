@@ -1,11 +1,11 @@
 # Q: the cost figures of record for the next sim window (10 Dec)
 
-**In five lines (23:14 UTC):**
-1. Item 15 stage 1: identical to the bit; no cost measurable (-0.6 % over eight pairs, both orders, each within +-4.5 %).
-2. X-085 over it: identical to the bit on both diesels; no cost measurable (+-2 %).
+**In five lines (23:44 UTC):**
+1. Item 15 as rebuilt (eleven commits on main 0a62a51e, sha256 7f3eeb74...): identical to the bit at 101325 Pa on all 8 pairs and on all 99 build files under content/builds, both orders; no cost measurable (5 runs +1.7/+3.1 %, 7 runs -1.6/-0.1 %).
+2. X-085 over the old ten: identical to the bit on both diesels; no cost measurable (+-2 %).
 3. Item 17 (G's patch on the ten + X-085): +1.4 to +3.0 % in three runs (about +2 %), the V8's free revs +3 to 4.5 %; moves the 40 builder builds of 62, no other.
 4. GARAGE's cards: all engine time; 10 points and 48 kHz take 65 % off with peaks within 0.4 %, but 48 kHz is refused for boost.model 1 by a stale rule (Predict.cpp:925): C's to drop.
-5. Not done: X-085 at 7 runs; the card recommendation beyond two builds. Tools: qbench, patch-cost.sh, qpredict.
+5. Not done: X-085 and item 17 on the eleven (measured on the old ten); X-085 at 7 runs; the card recommendation beyond two builds. Tools: qbench, patch-cost.sh, qpredict.
 
 *Package Q, 10 Dec 2026, from 22:29 UTC (`date -u` before each stamp). Base: `main` at 3605efe7 in a worktree, built
 fresh in this container (bootstrap, the dev preset, `tee-bench`, `tee-render`, `tee-dyno`, qbench). Each patch applied
@@ -37,6 +37,18 @@ the reference V8 by `tee-bench --engine` in the same session: **2240 ns** a 96 k
 ("Item 15's cost, both orders" is the square root of B / A over the swapped ratio, wall.) **Item 15 stage 1 costs
 nothing measurable: -0.6 % over the eight pairs, each pair within +-4.5 %, a pair's own run-to-run spread 3 to 49 %**
 (the two-stroke's drive-car spread was the 49 %). In R: 0.00 within +-0.02 R on the V8, +-0.08 R on the typical build.
+
+## 1b. Item 15 as rebuilt: eleven commits on `main` 0a62a51e (`i15-12.patch`, sha256 7f3eeb74...)
+
+23:21 to 23:42 UTC, quiet host. Applied with `git am` on 0a62a51e (the file's own base; both trees at that base,
+so the host is 0a62a51e's). The eleventh commit makes the reference walls' share read pPlenum / outside() where it read
+pPlenum / 101325: the claim is "null at 101325".
+- **Identity: every pair identical to the bit.** 8 pairs (v8, typical, twin-turbo six, mx125; drive-car, free-revs) at
+  5 and 7 runs, both orders; and a sweep of all 99 build files under content/builds (archetypes, engines and the rest;
+  one run of 6 s on drive-car, both orders): 198 of 198 identical.
+- **Cost: nothing measurable.** The whole set, B / A wall (cpu): 5 runs 1.031 (1.030) and 1.017 (1.018); 7 runs
+  0.984 (0.988) and 0.999 (1.000). Single pairs ranged 0.955 to 1.088 with spreads to 30 % in the 5-run set; no pair
+  moved the same way in all four sets.
 
 ## 2. X-085 over it (`d2-x085.patch`, sha256 8bff9bc5...)
 
