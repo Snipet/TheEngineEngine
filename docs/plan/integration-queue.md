@@ -3080,6 +3080,54 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 21:31 UTC, lead: `main` = 3605efe7 (the engine card, the hidden-keys rule, X-084, the window's tests in CI, U2's followups). Item 15's reads and rulings.**
+
+- **`main` moved 232204df -> 3605efe7 at 21:30:19Z**, fast-forward, never forced. Run 48643376105 on 3605efe7:
+  Linux green 21:03:06, macOS green 21:25:30, Windows green 21:30:04. Gated trees as `main` had them: sim
+  c9681433, host ef1715f6, tools 7c3e4d59 (C's host commits are NOT under it). `main`'s own run: 48652085901, in
+  flight; the lead reads it. What it holds beyond 232204df: Claude's engine tool (start and stop as the owner's
+  key; "stopping" its own state; extension 0.2.5), "what is not shown does not hold the keys" (U1's sweep after
+  the closed chat), `shell.window.twostage` on the builds' own figures (X-084), the engine cases on real time
+  (card A's Windows mend), the window's default tests in the Linux fast job and its nightly ones in the soak (the
+  steward's; the soak step on the owner's word, given in the steward's session), U2's ENGINE followups.
+- **Still on the branch above `main`:** C's host window (c7b1aa8e, `[soak]`; run 48647053042: Linux fast green
+  21:24:26, the soak in flight since 21:03:59, read by the steward about 22:40; **host/ FROZEN until it is
+  read**), U5's help text (75a8567a), U2's rev limits (2aa33cfa; run 48649841697: Linux in flight, Windows and
+  macOS waiting). `main` takes them on a tip green on the three with the soak green on c7b1aa8e and host/
+  unchanged since.
+- **Item 15 stage 1, the owners' reads:** G: all nine of its sites right; N1: the intake and the ECU's barometer
+  right. **A FAULT G found: the two-stroke's Valve (cylinder2.fm:42, called at :422) is never handed pAmb** (its
+  solve takes 101325 + 2 bE while :424 takes pAir). The null holds; it is wrong at a stated pressure. To the
+  integrator (21:29): the one line, a case that fails without it at 70 kPa, and why neither lint rule 12 nor
+  AirTest's hand-off list caught it.
+- **Stage 2's list, RECORDED as G wrote it:** FOLLOW duct.fm :347 z, :348 rho (paired with slots:1229's divisor),
+  :321 nu, :596's denominator (its 50000 floor kept), :691 gk (with z); STAY the steepening pair and slots:2328
+  (the flame correlation's reference); with N1's: the reference combustion's heat share and burn length handed
+  the outside, the spark's load reference absolute. Predictions for N1's case with the ducts handed the outside:
+  G 0.67 to 0.70, N1 0.69 to 0.71; the measure decides, in stage 2.
+- **D2's (c) is a patch file** (`d2-item15-c.patch`, d2aea3da, on the integrator's stage 1): a diesel's cranking
+  fuel as a mass (kStart = 1 + (101325/outside - 1) exp(-sinceStart/1 s) on the reference's lever; B: the metered
+  pump's compensator cap times kStart). Its case: fuel a stroke at both pressures within 0.93 to 1.07 (0.999 and
+  1.000; 0.692 with the fuel back on the air, 0.717 on A alone: both fail). Its null: 167 of 167 identical.
+  Predictions pushed before the measures; two wrong and said (258 K on one draw; -40 °C at 70 kPa starts in 2 of
+  5 where 0 was predicted). **RULED: (c) joins stage 1 as A + B after the integrator's read; the integrator
+  rebuilds ONE stage-1 file (its four commits, the two-stroke line, D2's two, the stopped-air patch after); the
+  lead reads, runs and breaks that file, not the pieces.** Safe to assert: at 70 kPa a start within 15 s at 248 K
+  and above with (c); below 248 K nothing at either pressure.
+- **X-085, a finding with a known cause (D2's): the diesel's light/no-light gate in chargeDiesel reads only the
+  end temperature**; the pressure reaches it only through lateness past 10 degrees. With (c) the altitude penalty
+  is smaller than the source's (Qi and Li: 3000 m about 11 K colder). Its own item, NOT stage 1: D2 writes a
+  design note (the end pressure with the end temperature, referenced to what a build reaches at 1 atm so the null
+  holds), the integrator adds its view; no code until the lead rules on the note.
+- **Item 17 on item 15 is five lines, not one (G):** the converged solve's pq, the floor counter, its gk through
+  a shared gkOf(), a comment, the valveFloored help. **G's order: FIRST the rarefaction design it owes (X-060's
+  cause: 6 of 51 nudges today, 16 of 51 under item 17); item 17 does not land while it doubles that rate
+  unexplained. THEN the patch file on stage 1 as it will stand.** Item 6 waits behind.
+- **Of record:** the lead stamped its 21:29 message to D2 "21:31" without reading the clock (it went at about
+  21:29:25). The clock is read before each batch.
+- **Sessions with work (ten):** A, B, U1, U2, X, P, D2, J2, G, the integrator. Idle: C, U5, N1, the steward until
+  the soak.
+
 **10 Dec 21:15 UTC, lead: C's host window is PUSHED (c7b1aa8e, its soak running); host/ is FROZEN until the soak is read. Rulings since 21:00.**
 
 - **C pushed at 21:03** (c7b1aa8e; host b9dc7d0a, sim c9681433, tools 7c3e4d59), `[soak]` on its own line; run
