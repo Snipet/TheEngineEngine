@@ -1,4 +1,8 @@
-# The host window for Undo after a bake (card C, 30 Nov): where it stopped
+# The host window for Undo after a bake (card C, 30 Nov; resumed 10 Dec)
+
+**Resumed 10 Dec at the owner's word (the lead, 19:55 UTC).** The patch file now holds three commits, the cure tested
+whole: see "Resumed: the patch, the tier and the proofs" at the end. What follows down to there is the page as it
+stood at the stop, kept as written.
 
 The lead opened a host window to C on 30 Nov at 02:18 UTC for one fault. At the owner's request the lead stopped the
 work at 02:22. This page is for whoever resumes it.
@@ -158,8 +162,73 @@ What they showed:
   dropped, the service case fails.
 - Not run: the default tier, the nightly, the byte-identical bakes, and B's app case on the cure.
 
-**The patch (posted on the lead's word, 02:31):** docs/handoffs/patches/c-bake-undo.patch, the two commits (8fca32ce,
-then 041cef51) by `git format-patch`, on becdac27; `git am` it there or on a later tip (it touches host/ and
-tests/host only). sha256 `5dcd66af9da815a28d6d7ba779b6c34096ee3d475a4b289e02b0c5385178bb34`.
+**The patch at the stop (02:31), now replaced:** two commits on becdac27, sha256 `5dcd66af…78bb34`, with tier,
+nightly and byte-identical bakes not run. The file of the same name now holds the three commits below.
 
-tier, nightly and byte-identical bakes NOT run.
+## Resumed: the patch, the tier and the proofs (10 Dec)
+
+**The patch:** docs/handoffs/patches/c-bake-undo.patch, three commits by `git format-patch 1703231f..`, on 1703231f
+(host/ ef1715f6). It also applies on 16ec4bfb (`git apply --check`).
+- sha256 `db5920a6454534a2651c2828889d0fe346b4737e4f89735c269878ff4adf6f83`.
+- 513adb37: the failing case (tests/host), as 8fca32ce.
+- 78e93dfa: the cure, as 041cef51.
+- 68e04fa3: B's app case (tests/shell/app/BakeUndoTest.cpp), from b-bake-undo-case.patch (3a567651), amended by C with
+  two edits B then agreed to (20:29 UTC):
+  - settle() restarts its 3 s stillness while anything is waited on. A bake that has finished waits a tick to be
+    taken in and reads "baked" there, while the hash has been still through the whole bake. Unamended, the case settled
+    in that tick 2 runs in 5 and failed :107 at random, on today's code too. U1's u1-bake-applying.patch closes the same
+    gap from the frame's side.
+  - The clean check after the undo's bake is taken out. It needs B's bake-clean rule, which lands after this and adds
+    it there. Without that rule it failed on every run.
+
+**The tier on exactly those commits:** `ctest -LE nightly -j8 --timeout 900` in build-dev, alone on the box, Linux x64,
+the dev preset (TEE_BUILD_APP OFF). "100% tests passed, 0 tests failed out of 623", 13 min 56 s.
+- Not in the run: the nightly label; the app-on tree; macOS and Windows.
+
+**Fails today, passes on the cure:**
+- **My service case** ("the bake's writes are no undo step …", tests/host/EngineTest.cpp). On today's code, nine
+  checks fail (the stop's run). On the cure it passes, about 16 s.
+- **B's case as amended.** On 1703231f with host/ put back to ef1715f6, it fails at BakeUndoTest.cpp:113 (undoStep),
+  :118 and :121 (compression still 10.5), :122 (no redo), :123 (the key), and :127 (REQUIRE redo: the case ends there).
+  On the cure it passes on 6 runs of 6, 31 assertions each.
+
+**Each count check broken by hand, on the tip (10 Dec):**
+- The half steps' `plan(halfPoints)` dropped: EngineTest.cpp:386 `overs == 0` fails (2 == 0), in the fast cam sweep.
+- The check set's `planCheck` dropped: EngineTest.cpp:2377 and :2402 `overs == 0` fail (215 == 0), in the service case.
+
+**No shipped table or key moves.** The old tee-dyno (host/ ef1715f6) and the new one baked three builds through cams.py's
+bake(): spark, then on a phaser the cam and the spark again. tools/, sim/ (c9681433) and the archetypes were the same.
+The tables and their keys came out byte for byte the same:
+- hot-hatch-16-16v: 757 bytes, spark;
+- economy-four-15: 1178 bytes, spark, cam and spark again, its idle check 750 rpm sd 6.2;
+- rotary-twin-13: 1075 bytes, spark.
+
+P bakes nothing for this.
+
+**The nightly cases that touch the bake:** all seven tagged [bake][nightly], run because they are the bake's own whole
+forms. Each one drives the service, the knock bake or the cam bake through every phase the cure touches: the apply,
+the set-aside, onPlan in the grid, the corrections, the stage rows, the half steps, the acceptance and the check set.
+- the service through an edit in every phase (165 s);
+- the background bake spark-cam-spark (31 s);
+- the verified reuse (88 s);
+- the knock limit's corrections (9 s);
+- the turbo four's knock limit (14 s);
+- the turbo's boost-target loads (9 s);
+- the economy four's cam bake on its table and alone (14 s).
+
+All passed: 68359 assertions, 5 min 31 s.
+
+**The day's lessons, read on every new case:**
+- None of the three files (EngineTest.cpp, BuildTest.cpp, BakeUndoTest.cpp) has a platform guard, so none was needed.
+- No case keeps a pointer to the inspector's page. B's case keeps `Build&` (the document's own build, not a page) and
+  calls frame() afresh each tick.
+- No limit is set on a frame clock against real time. Every wait is a real-time bound: 120 and 60 s in mine, 900 s
+  in settle().
+- The service case's `polls > 10` counts 2 ms sleeps across two bakes of several seconds each. With Windows' 15.6 ms
+  sleep, that is still hundreds of polls.
+
+**The hash (for B's Mark rule):** setValuesOutside changes the stored values, so Build::hash() moves on the apply and
+on the set-aside exactly as it did. Only the undo and redo stacks are left alone.
+
+**Before the push:** the tip moved to 16ec4bfb during the tier, with code in assistant/ and tests/assistant/. So the
+push waits on one more whole tier on the merged state, after the lead has read and broken this patch.
