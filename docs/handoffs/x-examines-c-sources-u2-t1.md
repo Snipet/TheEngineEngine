@@ -205,3 +205,16 @@ It applies with A's a-wait-notes-words.patch. Recipe: `tee-tests-assistant "[xwa
   that accident.
 - For C (host/), with this recipe: a build whose spec.engine has a key "a.b" or "x[2]" loads with no warning, and its
   save has lost the key.
+
+## Where it stands at the stop (10 Dec, 23:2x UTC)
+
+1. Done: C's sources examined. F1 and F2 fail in X's cases (x-c-sources-cases.patch); the gate passes three faulty
+   builds (G1-G3); the null holds on 306 builds. Ruled in whole at 22:49.
+2. Done: U2's T1 (a) examined, with a built counter-example. (b) catches it only through kNotReached, so rows left out
+   today and read only in an unreached state are proved by nothing.
+3. Done: the doubled shifts mended (x-shift-once-x072.patch); 4 shards at nominal show 3 rows moving down and no
+   verdict changing. X-072's record worded with the steward.
+4. Done: card A's warning lines carry a file's instruction-like text to the model (x-a-warn-case.patch). Also the
+   host's loader silently drops an unknown field named with "." or "[".
+5. Not done: the 17-copy re-count of the 20 shift entries under the mend; X-081 read on U2's early tree; the two
+   plain-V8 X-072 entries' cause.
