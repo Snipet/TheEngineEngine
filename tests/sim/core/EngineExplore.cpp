@@ -1155,7 +1155,10 @@ TEST_CASE("Item 15: every shipped build's sound and speed, hashed", "[.simhash]"
         if (!e.is_regular_file() || e.path().extension() != ".json")
             continue;
         const std::string rel = std::filesystem::relative(e.path(), root).replace_extension("").generic_string();
-        if (rel.rfind("parts/", 0) == 0)
+        if (rel.rfind("parts/", 0) == 0 && std::getenv("TEE_SIMHASH_PARTS") == nullptr)
+            continue;   // (TEE_SIMHASH_PARTS: the parts too, each loaded as a whole build, as the UI's builds list offers them)
+        if (std::getenv("TEE_SIMHASH_PARTS") != nullptr && std::string(std::getenv("TEE_SIMHASH_PARTS")) == "only" &&
+            rel.rfind("parts/", 0) != 0)
             continue;
         {
             std::ifstream in(e.path());
@@ -1305,19 +1308,32 @@ TEST_CASE("Item 18: the sequentials' shifts at speed, hashed", "[.seqhash]")
 }
 
 // Item 15 (10 Dec): a cold start given a long window, at 101325 and 70000 Pa: when it first runs, or how far it got
-// (hidden: "[.item15start]"; TEE_START_ONLY: a substring of the build's name)
+// (hidden: "[.item15start]"; TEE_START_ONLY: a substring of the build's name). The large diesel at its preset's stated
+// air (233.15 K, -40 C) does not start at 70 kPa, and should not (the lead's ruling of 21:19, on D2's read:
+// docs/handoffs/d-item15-stage1.md, "The large diesel at 70 kPa"; a real engine as stated needs an aid at 3000 m at
+// -40 C), and its start at 101325 there is a draw of the noise; so it is also read at a stated 258 K and 300 K. A start
+// asserted on a draw is not a case: D2's scatter says which temperatures are safe to assert on.
 TEST_CASE("Item 15: a cold start's time to running, a long window", "[.item15start]")
 {
     using tee::EnginePlayer;
     const double k = 9.5492966;
-    for (const char* build : {"large-diesel", "diesel-v8-truck", "default"})
+    struct S { const char* build; double tK; };   // tK 0: the build's own stated air
+    for (const S& s : {S{"large-diesel", 0.0}, S{"large-diesel", 258.0}, S{"large-diesel", 300.0}, S{"diesel-v8-truck", 0.0},
+                       S{"default", 0.0}})
     {
-        if (const char* only = std::getenv("TEE_START_ONLY"); only != nullptr && std::string(build).find(only) == std::string::npos)
+        if (const char* only = std::getenv("TEE_START_ONLY"); only != nullptr && std::string(s.build).find(only) == std::string::npos)
             continue;
         for (double pa : {101325.0, 70000.0})
         {
-            Bench b(build);
+            Bench b(s.build);
+            if (s.tK > 0.0)
+            {
+                b.write("spec.env.temperature", s.tK);
+                b.write("spec.env.rev", b.field("spec.env.rev") + 1.0);   // (the air's temperature is taken as its section moves)
+            }
             b.write("spec.env.pressure", pa);
+            b.play(0.05);   // stopped: the stated air taken
+            const double tAmb = b.field("heat.tAmb");
             b.ctl().ignition = EnginePlayer::kIgnitionStart;
             double t = 0, at = -1, top = 0;
             b.play(15.0, [&] {
@@ -1326,8 +1342,9 @@ TEST_CASE("Item 15: a cold start's time to running, a long window", "[.item15sta
                 if (at < 0 && b.field("ecu.state") == 2.0)
                     at = t;
             });
-            std::printf("cold start %-20s at %6.0f Pa: running after %.3f s (-1: not in 15 s), state %g, %.0f rpm now, %.0f rpm the most\n",
-                        build, pa, at, b.field("ecu.state"), b.tel("engine.speed") * k, top);
+            std::printf("cold start %-16s air %6.2f K at %6.0f Pa: running after %.3f s (-1: not in 15 s), state %g, %.0f rpm now, "
+                        "%.0f rpm the most%s\n", s.build, tAmb, pa, at, b.field("ecu.state"), b.tel("engine.speed") * k, top,
+                        s.tK == 0.0 && std::string(s.build) == "large-diesel" && pa < 100000.0 ? "  (-40 C at 3000 m: does not start, and should not)" : "");
         }
     }
 }
@@ -1345,5 +1362,50 @@ TEST_CASE("X-045: the exhaust a load leaves before the key", "[.x045load]")
         b.play(0.2);
         std::printf("%-44s before the key: exh.model %g (wanted by the switches: exhaust.model %g, boost.model %g), tel.exhaust.model %g\n",
                     build, b.field("exh.model"), b.field("spec.exhaust.model"), b.field("spec.boost.model"), b.tel("exhaust.model"));
+    }
+}
+
+// Item 15 (10 Dec): a diesel cranking at 101325 and 70000 Pa: its cranking speed, the ignition delay the charge sees
+// (comb.diesel.delayDeg), the cylinder's peak pressure, over the first 3 s of the key (hidden: "[.item15crank]")
+TEST_CASE("Item 15: a diesel cranking at two pressures", "[.item15crank]")
+{
+    using tee::EnginePlayer;
+    const double k = 9.5492966;
+    for (const char* build : {"large-diesel", "diesel-v8-truck"})
+        for (double pa : {101325.0, 70000.0})
+        {
+            Bench b(build);
+            b.write("spec.env.pressure", pa);
+            b.ctl().ignition = EnginePlayer::kIgnitionStart;
+            double n = 0, w = 0, dl = 0, dlMax = 0, pk = 0, t = 0;
+            b.play(3.0, [&] {
+                t += 512.0 / 48000.0;
+                if (b.field("ecu.state") != 1.0 || t < 0.3)
+                    return;
+                ++n;
+                w += b.tel("engine.speed") * k;
+                const double d = b.field("comb.diesel.delayDeg");
+                dl += d;
+                dlMax = std::max(dlMax, d);
+                pk = std::max(pk, b.field("cyl[0].p"));
+            });
+            std::printf("%-16s at %6.0f Pa, cranking (state 1, after 0.3 s, %0.f blocks): %.0f rpm mean; ignition delay %.1f deg mean, %.1f the most; "
+                        "cylinder 1's peak %.2f MPa; state at 3 s %g\n", build, pa, n, n > 0 ? w / n : 0.0, n > 0 ? dl / n : 0.0, dlMax, pk * 1e-6,
+                        b.field("ecu.state"));
+        }
+}
+
+TEST_CASE("Item 15: what a stopped engine holds after a pressure write", "[.item15rest]")
+{
+    for (const char* build : {"default", "large-diesel", "engines/two-stroke-mx125"})
+    {
+        Bench b(build);
+        b.write("spec.env.pressure", 70000.0);
+        b.play(0.2);
+        std::printf("%-26s stopped at 70000: state %g cyl0.p %.1f plenum %.1f box %.1f ends %.1f wall.pr0 %.1f showMap %.5f "
+                    "tel.exhaust.portPressure %.1f tel.engine.tsCrankcase %.1f hd.pPrev %.1f airSeen %.1f exh.prim0 near %.3f far %.3f\n",
+                    build, b.field("ecu.state"), b.field("cyl[0].p"), b.field("intk.pPlenum"), b.field("intk.pBox"), b.field("intk.pEnds"),
+                    b.field("wall.pr[0]"), b.field("showMap"), b.tel("exhaust.portPressure"), b.tel("engine.tsCrankcase"),
+                    b.field("hd.pPrev"), b.field("airSeen"), b.field("exh.prim[0].near"), b.field("exh.prim[0].far"));
     }
 }
