@@ -3080,6 +3080,74 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**10 Dec 22:49 UTC, lead: `main` = 0a62a51e (moved 22:47:22Z); the soak on C's host change is green; item 15's ten + X-085 broken six ways in the lead's tree; U2's TUNE rows GO (and what that GO missed); the burst's rulings.**
+
+- **`main` moved 3605efe7 -> 0a62a51ea5e22c53a8a57c977b9eededfc04fea3 at 22:47:22Z, a fast-forward** (99 commits). Its
+  gate: run 48659744241 on 0a62a51e green on the three (macOS 22:40:35, Windows 22:43:44, Linux 22:44:41); the soak
+  on c7b1aa8e green (run 48647053042, linux-x64-soak 21:03:59 to 22:34:20; the steward's read by name: 228 tests, 0
+  failed, 14 skipped as before; the window's nightly step, its first run, 6 of 6); host/ unchanged since (tree
+  b9dc7d0a at both). Trees on `main` now: sim c9681433, host b9dc7d0a, tools 7c3e4d59. What it brings: C's bake as
+  one undo step with its count, the bake's "applying" phase, the Redline's figure and source in ENGINE, hover help in
+  the accessibility data, the inspector's value box under the pinned heading. Known on it: the "Fields" list node
+  takes the hovered row's help (J2's mend is a patch file; nothing reads the node but tests).
+  **The steward's new soak reference, GO:** 5090 s scaled, the line at 5990 s, as one night on one class (Xeon
+  6975P-C), to be restated after three nights.
+- **Item 15, the ten + X-085, in the lead's second tree** (scratch worktree, `git am` of d-item15-stage1.patch
+  00ec13bc... then d2-x085.patch 8bff9bc5... on bfe3fe4d): it builds whole; lint ok; `tee-tests-core "[air]"` 8 cases,
+  1623 assertions pass. **Broken six ways, one at a time, each caught by one case:** the two-stroke's `vE.pAmb = pAir;`
+  out: AirTest.cpp:80; kStart held at 1: :167; the pressure term out of dialsMoved(): :190 and :201; a literal 101325
+  put back in intake.fm: lint rule 12 exits 1 naming intake.fm:53; kGateKappa 0: :243; airToParts out of control16:
+  :107. The whole tier is running there (and, independently, in N3's container). The window opens for the eleven as
+  ONE push when both are green and Q's cost is in. U3's AIR patch must land with or right after it: AIR on `main`
+  says "AIR PRESSURE moves the car's drag only" (b02ea957), which the ten makes false.
+- **U2's u2-tunerows.patch (894155e8...): GO at 22:44.** On 391cdc6d: tee-view-tests all 0 of 172; tee-ui-tests all
+  0 of 74; tee-ui-build-tests all exit 0, 34 ok (the nightly rows case ran too). The lead's break (the diesel-under-
+  Maps rule widened to the whole limiter block): build.tune.rows alone fails, TuneRowsTests.cpp:194, naming
+  ecu.limiter.speed. **What the GO missed (U4's read of the tune hunks, after it):** (a) the narrow map frame's
+  title says "NOT READ BY THE REFERENCE ECU" on every map, Wastegate duty (boost.duty) included; (b) the list's foot
+  line overlaps the last rows where the list is under about 440 px tall. The lead looked at neither the narrow layout
+  nor a short list. Both are mended in U2's second commit with cases; `main` does not take TUNE's rows without them.
+  **U2's question 1, answered from sim/ecu/maps.fm:131-136** (verified by U2 and by D2): a map is read only with
+  its axes (nx and ny at least 1); a formula switch alone moves nothing. In the app the switch wrote itself alone and
+  the page said "table" with no cells (U2's finding, mended in its second commit: "NO TABLE YET"). Open: whether the
+  switch should make the table (maps.fm's stated intent), if the host's bake can make one map's.
+  **A diesel under Maps (D2's read, d2-diesel-under-maps.md), ruled into the rule:** overrun, knock and the spark
+  and lambda maps are left out too; anti-lag stays shown (read; lights only over 750 K). **X-087:** the over-boost
+  cut is not taken for a diesel. **X-088:** nitrous's oxygen is ignored by chargeDiesel.
+- **Four UI patches stacked in the lead's tree now** (on ed9fa068, in landing order): j2-x081-rows-tick (GO given),
+  j2-listhelp-pinned (05e9f677...), u1-omit-reason (edfe6db9...; J2 accepts its kit commit), u2-tunerows. The three
+  programs run whole on the stack, then each patch's break.
+- **Item 19 and X-059, ruled:** N2's read (n2-x059.md): a capped redline moves no machine; it moves the reference
+  boost's flow scale mRef (engine.fm:988) and other reads of ecu.redRpm (the truck at 1200 rpm, 2 s: +12.1 %).
+  **(B) lands IN item 19's file** (k-item19.patch, the steward's): the ECU keeps the redline before the cap (redRef)
+  and the readers on the integrator's list follow it (d-redrpm-readers.md: engine.fm:988, :990, :1069, :1097, :1521,
+  combustion.fm:239 and :283, heavy.fm:201; the gearing follows, the shift points and launch stay), so item 19 moves
+  the limiter, the shift points and what is shown, nothing else. **(C) is ITEM 20, N2's:** the reference boost's flow
+  scale reads the rated speed for a governed diesel that states one (D2's sources, d2-x059-sources.md: matched at
+  rated; six builds move, +3.6 to +24.9 % at 1200 rpm, within 0.2 % at rated). **ITEM 21, D2's, content:** the three
+  state no full-load fuel curve, so torque at rated is 0.97 of peak against the class's 0.70 to 0.77.
+- **Pops, the cause (N1, n1-overrun-bangs.md):** under the baked spark each charge's spark is computed again from
+  the formula and its dilution terms give back about 40 deg, undoing the overrun's retard: every fuelled overrun
+  charge is lit before the top (123 of 123 on first.json's clip), 0 J to the pipe. A bang that does reach the pipe
+  matches the closed form at the node (49 J -> 3.2 kPa) and is small at the mouth because its fuel is small (L's
+  measure, l-bang-at-listener.md: a 213 J bang -1.0 dB rms against the engine). The V10 at 0.5/35 is a sometimes row
+  (11, 7, 8, 8 and 2 of 17 copies), never one copy. **Ruled:** mend (i) (the overrun's spark stays retarded under
+  sparkAuto) GO as a patch file; (ii) (the dilution toll's fuel leaves by the valve) design first; (iii) the pipe's
+  flame at a high burned share is G's, after item 17. P holds the Pops content values until (i) has landed.
+- **X-072's cause (the steward, k-x072-cause.md):** under car.model with no traction aid the turbo V8 spins its
+  tyres through three gears and sits on the hard cut for six seconds; the upshift's cut lands inside it. Not ruled
+  yet: the integrator answers with the tyre model's own figures whether that is the car's nature.
+- **Card A's 0.2.7 (presses by name), four answers ruled:** DYNO's Start run meets every refusal the engine tool
+  has, the held start key included; the cockpit's Start/Stop is refused with "use engine"; the inspector's rows are
+  refused with "use set_fields"; a press makes no card, the status line names the control and that Claude pressed it,
+  and until the guarded list is written a press is refused for anything not on a stated allow list.
+- **B's power-source revision gains two rulings:** (4) U4's: the source is a property of the run's row, never part of
+  its name (a rename lost "measured"); (5) U5's source-line rule on the card (u5-garage-source-line.patch).
+- **In the review queue, not yet run by the lead:** u4-dyno-limiter.patch (b9b7a00f...; its host half on C's list),
+  u5-listen-pop.patch, p-specsheet.patch (one root CMake line for the steward), a-wait-notes-words.patch (R reads
+  second), c-sources.patch (X examines), k-item19.patch (awaits (B)), the integrator's X-045 file.
+- **Stamps:** the lead's messages stamped 22:42 were sent at about 22:41.
+
 **10 Dec 22:35 UTC, lead: THE OWNER'S WORD AT 22:23 (a burst until about 00:00 UTC); who is woken for what; J2's test mend has GO; B's power-source patch is NOT yet GO; corrections of record.**
 
 - **The owner, 10 Dec about 22:23 UTC, verbatim:** "My weekly usage limit resets in two hours, so we pretty much have

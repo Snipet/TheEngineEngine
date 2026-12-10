@@ -125,3 +125,65 @@ copies, as spread.sh does, never one copy.
   scratchpad's `pops/`).
 - Not measured: the hot hatch's and the twin-turbo six's rates (P's single copies only); mends 1 to 3 themselves (no
   patch, as asked).
+
+## 5. From bangEnergy to the pressure at the mouth (the lead's second end, 22:38; L's page, docs/handoffs/l-bang-at-listener.md)
+
+**The closed form, before measuring.** Heat released at a rate Q/tau in the collector's gas is a volume source
+`q = (gamma - 1) / (gamma p) x Q / tau` (slots.fm `bangStep`, `k = 0.33 / (1.33 bangP())`), and the network adds it at
+the collector's node (exhaust/network.fm:510-516). An open node of branches with total area SA answers with `p' = q /
+sum(1/z)`, and since `rho c^2 = gamma p` that is `p' = (gamma - 1) Q / (c SA tau)`. For the hot hatch (c about 600 m/s
+in the collector, SA about 54 cm^2 from the node's own admittance, 2.3e-5 m^3/(s Pa)): a 49 J bang over 3 ms makes
+about 1.6 kPa on average and twice that at the Wiebe curve's peak. Over 20 ms it would be 0.2 kPa. A closed collector
+(0.5 L) would bound it at 32 kPa, but sound crosses the collector in about half a millisecond, so the open node is the
+right model. My prediction was that the big bangs are slow folded burns (tau 10 to 40 ms) and the small ones fast
+own-flame burns, which would make more energy quieter. **Wrong:** every bang measured carried its own flame.
+
+**Measured** (hot-hatch-16-16v, Overrun 0.5 / 35, today's tree, the scratch-instrumented copy: each bang's heat, burn
+time, flame and the pressure its source alone makes at the node, `popQ / sum(1/z)`, its peak over the burn):
+
+| t (s) | Q (J) | tau (ms) | own flame | slug length (m) | share burned in the pipe | node pressure from the bang (Pa) |
+|---|---|---|---|---|---|---|
+| 3.731 | 49.4 | 3.16 | yes | 0.159 | 1.00 | 3152 |
+| 3.753 | 30.0 | 3.17 | yes | 0.142 | 1.00 | 1915 |
+| 3.774 | 15.7 | 3.35 | yes | 0.124 | 1.00 | 952 |
+| 3.785 | 5.2 | 3.37 | yes | 0.117 | 1.00 | 313 |
+| 6.199 | 58.4 | 2.37 | yes | 0.170 | 1.00 | 4868 |
+| 6.210 | 28.2 | 2.49 | yes | 0.146 | 1.00 | 2248 |
+| 6.231 | 14.1 | 2.57 | yes | 0.123 | 1.00 | 1093 |
+| 6.242 | 0.9 | 2.71 | yes | 0.110 | 1.00 | 69 |
+| 8.699 | 10.9 | 2.25 | yes | 0.116 | 1.00 | 926 |
+
+The placement is the closed form's to a few percent: the 49 J bang's 3.2 kPa peak is twice the 1.6 kPa mean. All the
+heat is placed (share 1), at the node, and **more energy is louder there**, in proportion. Nothing is lost or left
+unplaced in slots.fm `bangIn`, `bangStep` or network.fm. That is why no line goes to G tonight: the duct and the
+placement do what their law says.
+
+**At the mouth** (the render's own audio, the 30 ms after each bang):
+
+| t (s) | Q (J) | with the bangs | the same clip, `ecu.overrun.fuel` 0 (no bangs) | difference: rms / peak |
+|---|---|---|---|---|
+| 3.731 | 49.4 | -32.0 dBFS | -31.1 dBFS | -0.9 / +0.8 dB |
+| 3.753 | 30.0 | -31.4 | -30.6 | -0.7 / +0.5 |
+| 6.199 | 58.4 | -32.4 | -32.7 | +0.3 / +3.1 |
+| 6.210 | 28.2 | -33.0 | -32.9 | -0.1 / +2.0 |
+| 6.242 | 0.9 | -32.3 | -32.0 | -0.3 / +1.7 |
+
+So the bangs are nearly inaudible at the mouth: 1 to 5 kPa at the collector is the size of the engine's own pulses
+there, and the muffler passes both alike.
+
+**Why more energy reads quieter: the measure's reference window, not the bang.** In each lift the bangs come in falling
+energy (49, 30, 16, 5 J; 58, 28, 14, 0.9 J), and the first and largest follows the blip at once. The 0.25 s before it
+holds the blip's tail: -30.0 dBFS before the 49 J bang against -32.2 before the 5 J one, while the 30 ms after each sit
+within 1.2 dB of one another. The excess "after over before" therefore falls as the energy rises. The correlation is
+real in L's numbers but says when the bangs come, not what they are.
+
+**Where it stands.** The second end is not a fault in the duct or the placement. **The bang is small because its fuel
+is small:**
+- 0.1 to 1.3 mg a bang (5 to 58 J), where a real overrun pop is a good part of a charge's fuel (10 to 40 mg, some 0.4
+  to 1.8 kJ). That gives 15 to 60 kPa at this node by the same closed form, well over the engine.
+- That is the first end again: the overrun charge burns in the cylinder (section 1, mends 1 and 2), and so little is
+  left for the pipe.
+
+The first mend, then, serves both ends. Prediction for it: on the hot hatch at 0.5 / 35, late fuel of 2 to 6 mg a
+fuelled charge and node peaks of 10 to 30 kPa, audible at the mouth. The listener's headroom on the spark cut's +13.9
+dB is the owner's, as L says.

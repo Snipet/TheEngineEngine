@@ -1,0 +1,181 @@
+From 1458f00ad3c041382b72057742c32df53a70fb0f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 12:55:27 +0000
+Subject: [PATCH 1/3] sim: ecu: a stated governor caps the redline at its high
+ idle (X-057, item 19)
+
+redlineFor floored every reference ECU's redline at the idle + 1500 and took
+the layout's base over it, so three governed diesels stated redlines their
+governors never let them reach: diesel-v8-truck 2331 rpm against its high idle
+of 2014, diesel-mechanical-classic 2365 against 2268, diesel-marine-v12 2361
+against 1890. By the lead's ruling, a stated governor (ecu.ratedSpeed or
+ecu.highIdle) caps the redline at the governed high idle, as heavy.fm computes
+it. It never raises it, and the floor does not hold it up. Only a stated
+governor counts, since heavy.fm's own fallback reads the redline back.
+
+Every shipped build as built, driven through three upshifts and a downshift:
+those three move to 2014.3, 2267.9 and 1890.0 rpm. The other 45 are
+bit-identical, among them both 15 L trucks (2175, under 2226), the tuned pickup
+and the three ecu.model 1 diesel archetypes (their limiter speeds sit just
+under their high idles).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ sim/ecu/ecu.fm | 17 ++++++++++++-----
+ 1 file changed, 12 insertions(+), 5 deletions(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 6668e9d8..64a73358 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -124,13 +124,20 @@ module Ecu
+     }
+ 
+     // The redline (rpm) from the layout's and the dial's: the reference's, at least the idle + 1500; under ecu.model 1 a
+-    // stated limiter's speed (at least the idle + 200), where a diesel's governor takes its fuel back. One rule for every
+-    // reader: the engine's configure (the car's gearing and launch take it there), sense, and model 1's control
++    // stated limiter's speed (at least the idle + 200), where a diesel's governor takes its fuel back. A stated governor
++    // (a rated speed or a high idle) caps it at the governed high idle, the most the engine can turn, as heavy.fm
++    // computes it: it never raises it, and the floor does not hold the cap up (item 19, the lead's ruling of 27 Nov: "a
++    // stated redline is a speed the engine reaches". The idle + 1500 put three governed diesels' redlines 120 to 470 rpm
++    // past their governors, a band and lights the engine never saw). One rule for every reader: the engine's configure
++    // (the car's gearing and launch take it there), sense, and model 1's control
+     float redlineFor(float base)
+     {
+-        if (model1() && spec->limiter.speed > 0.0f)
+-            return fmaxf(spec->limiter.speed * 9.5492966f, idleRpm + 200.0f);
+-        return fmaxf(base, idleRpm + 1500.0f);
++        const float red = model1() && spec->limiter.speed > 0.0f ? fmaxf(spec->limiter.speed * 9.5492966f, idleRpm + 200.0f)
++                                                                  : fmaxf(base, idleRpm + 1500.0f);
++        // (only from a stated governor: heavy.fm's own fallback, the redline times 1 + droop, would read this rule back)
++        const float high = spec->highIdle > 0.0f ? spec->highIdle
++                                                 : (spec->ratedSpeed > 0.0f ? spec->ratedSpeed * (1.0f + fmaxf(spec->droop, 0.005f)) : 0.0f);
++        return high > 0.0f ? fminf(red, high * 9.5492966f) : red;
+     }
+ 
+     // The speed a key asks for: across the keyboard from idle (C2) to the redline (C6), or (DRIVE PITCH) the speed at
+-- 
+2.43.0
+
+
+From 9be8935eab3442ead51b9706ae7ad85f3f5991e6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 13:05:56 +0000
+Subject: [PATCH 2/3] sim: ecu: item 19's cap gated on a diesel's governor (the
+ integrator's review); held for the next window with X-059
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ sim/ecu/ecu.fm | 22 +++++++++++++---------
+ 1 file changed, 13 insertions(+), 9 deletions(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 64a73358..9e0707cf 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -124,19 +124,23 @@ module Ecu
+     }
+ 
+     // The redline (rpm) from the layout's and the dial's: the reference's, at least the idle + 1500; under ecu.model 1 a
+-    // stated limiter's speed (at least the idle + 200), where a diesel's governor takes its fuel back. A stated governor
+-    // (a rated speed or a high idle) caps it at the governed high idle, the most the engine can turn, as heavy.fm
+-    // computes it: it never raises it, and the floor does not hold the cap up (item 19, the lead's ruling of 27 Nov: "a
+-    // stated redline is a speed the engine reaches". The idle + 1500 put three governed diesels' redlines 120 to 470 rpm
+-    // past their governors, a band and lights the engine never saw). One rule for every reader: the engine's configure
+-    // (the car's gearing and launch take it there), sense, and model 1's control
++    // stated limiter's speed (at least the idle + 200), where a diesel's governor takes its fuel back. A diesel's stated
++    // governor (ecu.governor, with a rated speed or a high idle) caps it at the governed high idle, the most the engine
++    // can turn, as heavy.fm computes it: it never raises it, and the floor does not hold the cap up (item 19, the lead's
++    // ruling of 27 Nov: "a stated redline is a speed the engine reaches". The idle + 1500 put three governed diesels'
++    // redlines 120 to 470 rpm past their governors, a band and lights the engine never saw). One rule for every reader:
++    // the engine's configure (the car's gearing and launch take it there), sense, and model 1's control
+     float redlineFor(float base)
+     {
+         const float red = model1() && spec->limiter.speed > 0.0f ? fmaxf(spec->limiter.speed * 9.5492966f, idleRpm + 200.0f)
+                                                                   : fmaxf(base, idleRpm + 1500.0f);
+-        // (only from a stated governor: heavy.fm's own fallback, the redline times 1 + droop, would read this rule back)
+-        const float high = spec->highIdle > 0.0f ? spec->highIdle
+-                                                 : (spec->ratedSpeed > 0.0f ? spec->ratedSpeed * (1.0f + fmaxf(spec->droop, 0.005f)) : 0.0f);
++        // (a diesel's governor only, the one heavy.fm runs: a spark build that copied a diesel's rated speed has no
++        // governor to hold it. And only from a stated rated speed or high idle: heavy.fm's own fallback, the redline
++        // times 1 + droop, would read this rule back)
++        const bool governed = fuelSpec->kind != 0 && spec->governor != 0;
++        const float high = !governed ? 0.0f
++                           : (spec->highIdle > 0.0f ? spec->highIdle
++                              : (spec->ratedSpeed > 0.0f ? spec->ratedSpeed * (1.0f + fmaxf(spec->droop, 0.005f)) : 0.0f));
+         return high > 0.0f ? fminf(red, high * 9.5492966f) : red;
+     }
+ 
+-- 
+2.43.0
+
+
+From f224608e2ae7f6af15f0a42a810de6bec6b5e99e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:31:28 +0000
+Subject: [PATCH 3/3] tests/core: X-057's case passes with item 19's cap, and
+ its null: a governed diesel under its high idle keeps its redline
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ tests/sim/core/GearsTest.cpp | 28 ++++++++++++++++++++++------
+ 1 file changed, 22 insertions(+), 6 deletions(-)
+
+diff --git a/tests/sim/core/GearsTest.cpp b/tests/sim/core/GearsTest.cpp
+index 967e9d1f..6eba8d41 100644
+--- a/tests/sim/core/GearsTest.cpp
++++ b/tests/sim/core/GearsTest.cpp
+@@ -1,6 +1,6 @@
+ // tests/sim/core/GearsTest.cpp: the gearbox kinds from rest, and the failing cases of record for X-056 (queue item 18)
+ // and X-057 (queue item 19), each marked [!shouldfail] on its finding by name until its cure lands, when the mark comes
+-// off. Every case prints its figures each run. Whole-engine cases ([engine]): one process, the kept player (Engine.h).
++// off (X-057's came off with item 19's cure). Every case prints its figures each run. Whole-engine cases ([engine]): one process, the kept player (Engine.h).
+ #include "Engine.h"
+ 
+ #include <algorithm>
+@@ -130,18 +130,34 @@ TEST_CASE("X-056: a synced 1-2 at about 1500 rpm on the overrun keeps the clutch
+ }
+ 
+ // X-057's rule (queue item 19): a governed engine's redline is its governor's high idle (heavy.fm:203, rated x
+-// (1 + droop) here, none states highIdle). On the reference ECU redlineFor floors it at idle + 1500 (ecu.fm:125-130)
+-// and a table engine's base sits above it, so these three cannot reach it in content. Fails today on all three.
+-TEST_CASE("X-057: the three governed builds' redline is their high idle", "[core][engine][gears][!shouldfail]")
++// (1 + droop) here, none states highIdle). The reference ECU's idle + 1500 floor (ecu.fm redlineFor) put these three's
++// redlines past their governors; item 19's cap holds them at it. The null: a governed diesel whose redline already sits
++// under its high idle (the two 15 L trucks; the tuned pickup, whose stated limiter (ecu.model 1) sits 0.3 rpm under its
++// own) keeps it, since the cap never raises a redline and never binds below it.
++static double governedHigh(Bench& b)
++{
++    return b.field("spec.ecu.highIdle") > 0.0 ? b.field("spec.ecu.highIdle") * kRpm
++                                              : b.field("spec.ecu.ratedSpeed") * kRpm * (1.0 + b.field("spec.ecu.droop"));
++}
++
++TEST_CASE("X-057: the three governed builds' redline is their high idle", "[core][engine][gears]")
+ {
+     for (const char* build : {"diesel-v8-truck", "diesel-mechanical-classic", "diesel-marine-v12"})
+     {
+         Bench b(build);
+         b.start();
+         b.play(0.5);
+-        const double hi = b.field("spec.ecu.highIdle") > 0.0 ? b.field("spec.ecu.highIdle") * kRpm
+-                                                              : b.field("spec.ecu.ratedSpeed") * kRpm * (1.0 + b.field("spec.ecu.droop"));
++        const double hi = governedHigh(b);
+         std::printf("X-057 %s: governed high idle %.1f rpm, ecu.redRpm %.1f (idle %.1f)\n", build, hi, b.field("ecu.redRpm"), b.field("ecu.idleRpm"));
+         CHECK(std::abs(b.field("ecu.redRpm") - hi) < 0.5);
+     }
++    for (const char* build : {"truck-15l-six", "truck-15l-six-bobtail", "diesel-pickup-tuned"})
++    {
++        Bench b(build);
++        b.start();
++        b.play(0.5);
++        const double hi = governedHigh(b);
++        std::printf("X-057 null %s: governed high idle %.1f rpm, ecu.redRpm %.1f (idle %.1f)\n", build, hi, b.field("ecu.redRpm"), b.field("ecu.idleRpm"));
++        CHECK(b.field("ecu.redRpm") < hi);
++    }
+ }
+-- 
+2.43.0
+

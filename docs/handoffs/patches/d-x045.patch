@@ -1,0 +1,128 @@
+From 703880aca8bbb93a68f6eaa08f9a4f60cfcb7ba9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:31:22 +0000
+Subject: [PATCH 1/2] tests/combo: the stopped-switch case sets the model-0
+ exhaust's pipes aside while the builder runs on both routes; X-045's two
+ records out (for X's read)
+
+X-045's restatement (the lead's order of 29 Nov: the restated case first, red on the tip, green with the line). The
+case's exhaust split counted the model-0 pipes (exh.prim[0].di 198 against 4, their coefficients and delay lines), which
+nothing reads while the builder runs: a route that configured them before the switch and one that never did. Each
+route's snapshot now carries what the engine has in use (FieldDiff.h's readInUse), and a field FieldDiff.h's inertKind
+names as the model-0 exhaust's is set aside when both routes run the builder. With X-045's Known.h records out it is red
+on this tree on keyfields-exhaust for boost.model and exhaust.model (tel.exhaust.model 0 against 1 and 1256 more).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ tests/sim/combo/DecisionsTest.cpp | 16 ++++++++++++++++
+ tests/sim/combo/Known.h           |  9 ++-------
+ 2 files changed, 18 insertions(+), 7 deletions(-)
+
+diff --git a/tests/sim/combo/DecisionsTest.cpp b/tests/sim/combo/DecisionsTest.cpp
+index 9a73e24c..a8626598 100644
+--- a/tests/sim/combo/DecisionsTest.cpp
++++ b/tests/sim/combo/DecisionsTest.cpp
+@@ -362,6 +362,7 @@ namespace
+     struct KeySnaps
+     {
+         std::vector<unsigned char> at, later;
++        tee::test::core::InUse use;   // what the engine has in use at `at` (FieldDiff.h's readInUse)
+     };
+ 
+     // The route: the build applied over a reset, the key on, `late` written at 0.1 s, snapshots at 0.2 and 0.3 s
+@@ -398,6 +399,11 @@ namespace
+         const auto* d = static_cast<const unsigned char*>(p.instance().data());
+         KeySnaps s;
+         s.at.assign(d, d + p.instance().size());
++        s.use = tee::test::core::readInUse([&p](const std::string& path) {
++            double v = 0.0;
++            std::string e;
++            return p.instance().read(p.schema(), path, v, e) ? v : 0.0;
++        });
+         keyPlay(p, 0.1);
+         s.later.assign(d, d + p.instance().size());
+         return s;
+@@ -493,6 +499,16 @@ TEST_CASE("decisions: each switch written while stopped reaches the engine initi
+                 ++named;
+                 continue;
+             }
++            // (X-045's restatement, the integrator's for X's read, 10 Dec: the model-0 exhaust's pipes are read by
++            // nothing while the builder runs on both routes, so a route that configured them before the switch and one
++            // that never did are not apart in anything that sounds or reports: set aside, as FieldDiff.h's inertKind
++            // names them)
++            const char* why = over.use.exhModel != 0 && late.use.exhModel != 0 ? tee::test::core::inertKind(d.path, over.use) : nullptr;
++            if (why != nullptr && std::strstr(why, "model-0 exhaust") != nullptr)
++            {
++                ++named;
++                continue;
++            }
+             const int k = exhaustBuilt(d.path) ? 1 : 0;
+             if (++counts[k] <= 8)
+             {
+diff --git a/tests/sim/combo/Known.h b/tests/sim/combo/Known.h
+index fb9a4737..e0447031 100644
+--- a/tests/sim/combo/Known.h
++++ b/tests/sim/combo/Known.h
+@@ -77,13 +77,8 @@ const Known kKnown[] = {
+      "fuel returning whole on the blip's first firings after the overrun cut; 1 phase in 6 without 98d0dc4d (reverted "
+      "for the bake: phase 0 reads 1.75 against 2.85, the triple's phase), 3 in 6 with it (3.48 at phase 0); green with "
+      "every switch on; a sometimes row (the lead, 26 Nov 07:30): 11 of 17 copies over at 293.15 +- 0.15 K on fb32d4fc (lowest 1.53, median 3.35, highest 4.57); the over draws fall at the 11.02 s downshift (10) and one upshift cut (8.63 s); its phase-0 pass (1.75 at 293.15 K) was a draw; in the downshift's own window 14 of 15 over on the steward's nudges; under the nightly bound (twice the reference's lowest of its 5 copies) 2.82: 11 of 17"},
+-    {"X-045", "2026-11-26", "the integrator (engine.fm; the next window, the lead's ruling)", "boost.model", "default",
+-     "keyfields", "keyfields-exhaust",
+-     "boost.model or exhaust.model written while stopped, and the application's own load, keep tel.exhaust.model 0 and "
+-     "the model-0 exhaust configured until the key (the exhaust is built at the key; holdModel() takes the switch with "
+-     "no configure); they agree after it: nothing keys an engine without it, only what a stopped engine reports"},
+-    {"X-045", "2026-11-26", "the integrator (engine.fm; the next window, the lead's ruling)", "exhaust.model", "default",
+-     "keyfields", "keyfields-exhaust", "as boost.model's: the stopped engine reports the last exhaust until the key"},
++    // (X-045's two records, boost.model's and exhaust.model's keyfields-exhaust on the default block, leave with its cure:
++    // a stopped engine whose switches ask for another exhaust builds it at once, engine.fm's dialsMoved())
+     // The nightly bound's newly red rows (the lead's ruling, 26 Nov 09:30): 17 copies at 293.15 +- 0.15 K on 207c1a62's
+     // tree, against the nightly bound (twice the turbo six pull reference's lowest of its 5 copies, 1.34: 2.67) and
+     // today's single draw (3.37); exact combinations, no "+" pattern. With per-event windows (part B) the rows at "its
+-- 
+2.43.0
+
+
+From 2fd2becfdc81f25fa3d391f4b8a792828ea8636e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:31:22 +0000
+Subject: [PATCH 2/2] engine: a stopped engine whose switches ask for another
+ exhaust builds it at once (X-045; built at the load, the lead's ruling)
+
+dialsMoved() also sees the exhaust the switches ask for (Exhaust::wanted(), which holds boost.model's implied builder)
+differ from the one built, so a stopped engine configures at once: what it reports before the key is the exhaust it
+will run, and a build that changes only those switches starts on its own exhaust, as every archetype already does.
+The decisions case goes green: 0 fields apart on every switch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/engine.fm | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 8f610473..fc77e805 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -839,11 +839,15 @@ module Engine
+ 
+     // Whether the dials as read from the Spec want another engine than the one configured: a layout, fuel, aspiration,
+     // geometry, size or ambient moved, or the outside's pressure (item 15: a pressure written while stopped reaches the
+-    // parts and what they hold at rest at once, not at the key)
++    // parts and what they hold at rest at once, not at the key), or the exhaust the switches now ask for (exhaust.model,
++    // or boost.model's implied builder: a switch written while stopped is taken at once with no configure (holdModel),
++    // and the exhaust took it only at its next fade, in a rendered block, so a stopped engine reported the last exhaust
++    // until the key, and a build that changes only those switches started on the last exhaust. X-045, X's finding, 26
++    // Nov; built at the load, the lead's ruling of 10 Dec)
+     bool dialsMoved()
+     {
+         return set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || geoSig != geoUsed || fabsf(set.size - lastSize) > 0.001f
+-               || fabsf(set.ambF - heat.ambSeen) > 0.25f || spec.env.pressure != airSeen;
++               || fabsf(set.ambF - heat.ambSeen) > 0.25f || spec.env.pressure != airSeen || exh.wanted() != exh.model;
+     }
+ 
+     int keyDown(float note, float vel)
+-- 
+2.43.0
+
