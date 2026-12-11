@@ -6,21 +6,22 @@ predicted and what Claude's `predict` returns. GARAGE's card shows the same, and
 The lead opened `ui/views/garage/*`, `ui/views/dyno/*` (labels only) and `ui/app/host/HostSources.*` to B for this
 change by name; U1 was told.
 
-`docs/handoffs/patches/b-power-source.patch`: ten commits on 55959034 (U1's u1-bake-applying already under it), the
-second version after the lead's 22:15 and the views' owners' findings (ruled 22:47). The size and sha256 are at the
-foot.
+`docs/handoffs/patches/b-power-source.patch`: ten commits on 951f2f3b, the third version: the second (after the
+lead's 22:15 and the views' owners' findings, ruled 22:47) rebased by hand on U4's limiter patch. Two adjacent
+additions in ui/views/dyno/Dyno.h and DynoWorkspace.cpp, both sides kept; U1's u1-bake-applying is under it too. The
+size and sha256 are at the foot.
 
-1. 8b72bfa6 app: the card's curves are the predictor's; the current build's is DYNO's own (ServiceDyno::predictedFor);
+1. 693a2348 app: the card's curves are the predictor's; the current build's is DYNO's own (ServiceDyno::predictedFor);
    other builds on one thread; a new program remakes them.
-2. 0f6fd9fc ui: the card's "predicted, to N rpm" ("of the unsaved edits") and "top of the range". Its DYNO run names
+2. ea597198 ui: the card's "predicted, to N rpm" ("of the unsaved edits") and "top of the range". Its DYNO run names
    with "measured" in them are replaced by commit 8.
-3. 89a37061 tests: GarageCurveTest.
-4. adcab932 app: the click-through hint (U5's).
-5. b2993b7a ui: U5's lines (the source line 3 px over the curve), and GarageTests' check that no card's glyph meets its
+3. 429f4712 tests: GarageCurveTest.
+4. 1d1b0078 app: the click-through hint (U5's).
+5. be60bd61 ui: U5's lines (the source line 3 px over the curve), and GarageTests' check that no card's glyph meets its
    curve.
-6. ee48dc7c ui: DYNO's cursor card says short names ("Predicted", "Before", "Engine 1").
-7. 6c6dbe4f app: curves only while GARAGE is shown, the chosen card first, then those in view, then the rest.
-8. 0c6d1904 ui: a curve's source is its row's, never its name (U4's, ruled).
+6. 8ca1f72f ui: DYNO's cursor card says short names ("Predicted", "Before", "Engine 1").
+7. 3244bcbe app: curves only while GARAGE is shown, the chosen card first, then those in view, then the rest.
+8. a8814bbd ui: a curve's source is its row's, never its name (U4's, ruled).
    - DynoTrace::source (ui/app/Workspace.h, with the words beside DynoRequest; U1 told), filled by ServiceDyno and
      the demo: "measured: sweep 600 rpm/s, 1,500 to 7,000 rpm", "predicted: steady, warm, to 6,500 rpm",
      "predicted, before the last edit".
@@ -30,9 +31,9 @@ foot.
    - The header: the source under the name where the header has room beside its title.
    - The CSV: "# source: ..." first.
    - No host/ change: the source is set on the UI's copy of each trace, from the request ServiceDyno already holds.
-9. ab1b5a95 ui: GarageWorkspace::cardFoot, one place for the source and curve boxes, the drawing's and the test's.
+9. 319f92ca ui: GarageWorkspace::cardFoot, one place for the source and curve boxes, the drawing's and the test's.
    garage.stage checks source.bottom + 3 <= curve.top on every card.
-10. 96dcd00e tests: the goldens, regenerated last (the earlier commits fail their own goldens until this one).
+10. c59e4035 tests: the goldens, regenerated last (the earlier commits fail their own goldens until this one).
 
 ## The cases, and the lines each break fails at (each run, then restored)
 
@@ -175,12 +176,12 @@ there), so I expect no conflict; I'll say if there is one.
 
 ## The patch and its tier
 
-`docs/handoffs/patches/b-power-source.patch`: 114242 bytes, sha256
-`db742a2bc151e24533a612892d833bf876088e841a33600580b6ef7eb33552e6`. Ten commits on 55959034.
+`docs/handoffs/patches/b-power-source.patch`: 114326 bytes, sha256 `8100b73f2cf32eb92ba68e42e4fffd6bf0b7f83fa09d52f78327247dbcdf7798`. Ten commits on 951f2f3b:
+693a2348, ea597198, 429f4712, 1d1b0078, be60bd61, 8ca1f72f, 3244bcbe, a8814bbd, 319f92ca, c59e4035.
 
-Tier, first run, on exactly 55959034 + the ten (10 Dec, Linux x64, this container); both trees built whole before
-any test; lint clean (586 sources):
-- Plain tree (dev preset, TEE_BUILD_APP OFF, no libsecret, no libcurl), `ctest -LE nightly -j4`: 628 of 628, the
-  regenerated goldens included.
-- App-on tree (TEE_BUILD_APP ON, no libsecret, no libcurl): `ctest -R '^shell\.' -LE nightly` 12 of 12;
+Tier, first run, on exactly 951f2f3b + the ten (11 Dec, Linux x64, this container); both trees built whole before
+any test; lint clean (587 sources):
+- Plain tree (dev preset, TEE_BUILD_APP OFF, no libsecret, no libcurl), `ctest -LE nightly -j4`: 634 of 634, the
+  regenerated goldens and U4's limiter tests included.
+- App-on tree (TEE_BUILD_APP ON, no libsecret, no libcurl): `ctest -R '^shell\\.' -LE nightly` 12 of 12;
   tee-shell-app-tests whole, 23 cases, 425 assertions.

@@ -1,4 +1,4 @@
-From 8b72bfa6456a92021fdf7f54538930692072b169 Mon Sep 17 00:00:00 2001
+From 693a2348f215cc70b2d171c338f655058f09d87e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:36:58 +0000
 Subject: [PATCH 01/10] app: GARAGE's card curves are the predictor's, the
@@ -383,7 +383,7 @@ index dda79e29..5036ec0a 100644
 2.43.0
 
 
-From 0f6fd9fc7ccdcbbd5033182fdf0f91c102b26b43 Mon Sep 17 00:00:00 2001
+From ea5971987f29c34daea25490e842c7758bcd8538 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:36:58 +0000
 Subject: [PATCH 02/10] ui: every power figure says its source: the card's
@@ -407,10 +407,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
  4 files changed, 93 insertions(+), 11 deletions(-)
 
 diff --git a/tests/ui/views/DynoTests.cpp b/tests/ui/views/DynoTests.cpp
-index 6ce64e15..d5dbd9c4 100644
+index e0521365..c7fa8532 100644
 --- a/tests/ui/views/DynoTests.cpp
 +++ b/tests/ui/views/DynoTests.cpp
-@@ -605,6 +605,15 @@ namespace tee::test::u4
+@@ -607,6 +607,15 @@ namespace tee::test::u4
      // The text check, for the other U4 test files.
      std::vector<std::string> textClashesOf(const funkgui::PrimList& list, float w, float h) { return textClashes(list, w, h); }
  
@@ -426,7 +426,7 @@ index 6ce64e15..d5dbd9c4 100644
      // The fuel (TUNE's control; the demo's fields from TUNE's hook): a change of grade with the curve it moves names the
      // predicted curve and the one before the last edit each with its fuel; a run carries the fuel it ran on in its name,
      // so runs on two fuels stay held side by side.
-@@ -623,23 +632,23 @@ namespace tee::test::u4
+@@ -625,23 +634,23 @@ namespace tee::test::u4
              rig.settle();
          };
          wait();
@@ -454,7 +454,7 @@ index 6ce64e15..d5dbd9c4 100644
          picture("dyno.fuel", *rig.host);
          for (const std::string& clash : tee::test::u4::textClashesOf(rig.host->draw(), 1100.0f, 700.0f))
              CHECK_MSG(false, clash);
-@@ -656,7 +665,7 @@ namespace tee::test::u4
+@@ -658,7 +667,7 @@ namespace tee::test::u4
          wait();
          rig.host->click(start.centreX(), start.centreY());
          wait();
@@ -462,12 +462,12 @@ index 6ce64e15..d5dbd9c4 100644
 +        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 2), "Engine 3, Regular (87) at 95, measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 2));
          return 0;
      }
- }
+ 
 diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
-index 191b214d..63f4011d 100644
+index 4062eddb..75db2338 100644
 --- a/ui/views/dyno/DynoWorkspace.cpp
 +++ b/ui/views/dyno/DynoWorkspace.cpp
-@@ -28,6 +28,25 @@ namespace tee::ui
+@@ -29,6 +29,25 @@ namespace tee::ui
  {
      namespace
      {
@@ -493,7 +493,7 @@ index 191b214d..63f4011d 100644
          using funkgui::Canvas;
          using funkgui::Col;
          using funkgui::Rect;
-@@ -489,7 +508,12 @@ namespace tee::ui
+@@ -530,7 +549,12 @@ namespace tee::ui
              // A change of fuel between the two curves: each named with its own.
              const bool fuels = !beforeFuel_.empty() && !predictedFuel_.empty() && beforeFuel_ != predictedFuel_;
              if (row == -2)
@@ -507,14 +507,14 @@ index 191b214d..63f4011d 100644
              if (row == -1)
                  return fuels ? "Before, " + beforeFuel_ : std::string("Before last edit");
              return row >= 0 && row < static_cast<int>(rows_.size()) ? rows_[static_cast<std::size_t>(row)].name : "-";
-@@ -558,6 +582,7 @@ namespace tee::ui
+@@ -599,6 +623,7 @@ namespace tee::ui
              r.name = std::string(plan_.chassis ? "Chassis " : "Engine ") + std::to_string(rows_.size() + 1);
              if (const std::string f = fuelName(); !f.empty())
                  r.name += ", " + f;   // a run held per fuel: the grade it ran on in its name
 +            r.name += ", " + measuredWords(r);   // what it measured, last: a narrow list clips it before the fuel
              runTime_ = 0.0f;
-             if (ctx_.dyno.startRun(r))
-             {
+             // the limiter the build has now, kept with the run (a later edit does not move a run's marks)
+             const engine::RevLimit lim = engine::revLimitOf(ctx_.doc);
 diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
 index b4303429..a2141359 100644
 --- a/ui/views/garage/GarageWorkspace.cpp
@@ -635,7 +635,7 @@ index b8526c92..3a548ef0 100644
 2.43.0
 
 
-From 89a370619021e29dbc24fce54f7ac2da114e56d3 Mon Sep 17 00:00:00 2001
+From 429f4712205970ef38522627e2fdfec98c29e16a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:37:05 +0000
 Subject: [PATCH 03/10] tests: GARAGE's card of the current build is DYNO's
@@ -925,7 +925,7 @@ index 00000000..a86029c3
 2.43.0
 
 
-From adcab9328f485b90c008443e5542bb2ca51aec8d Mon Sep 17 00:00:00 2001
+From 1d1b0078c81c830b1160222d42efdf12d972a8c9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:37:05 +0000
 Subject: [PATCH 04/10] app: a click on the window from behind both raises it
@@ -985,7 +985,7 @@ index ac513daf..9b602aef 100644
 2.43.0
 
 
-From b2993b7a5b2604ee854fdfef2eed3055aa4db77c Mon Sep 17 00:00:00 2001
+From be60bd61e53f538fd0cea4d769b0067322e9cc90 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:57:10 +0000
 Subject: [PATCH 05/10] ui: GARAGE's source line clear of its curve at every
@@ -1109,7 +1109,7 @@ index a2141359..3af7c05e 100644
 2.43.0
 
 
-From ee48dc7c174c042ad64e9cc5f2479e813332cf44 Mon Sep 17 00:00:00 2001
+From 8ca1f72f7d66592f52ac2245c161f9889362d59b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:57:10 +0000
 Subject: [PATCH 06/10] ui: DYNO's cursor card says each row's short name
@@ -1128,10 +1128,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
  3 files changed, 30 insertions(+), 1 deletion(-)
 
 diff --git a/tests/ui/views/DynoTests.cpp b/tests/ui/views/DynoTests.cpp
-index d5dbd9c4..f04e5199 100644
+index c7fa8532..56583c2b 100644
 --- a/tests/ui/views/DynoTests.cpp
 +++ b/tests/ui/views/DynoTests.cpp
-@@ -102,6 +102,14 @@ namespace
+@@ -104,6 +104,14 @@ namespace
                  const int w = tee::test::u4::stageW(window), h = tee::test::u4::stageH(window);
                  StageRig rig(factoryOf(row), w, h, dpi, row == 1 ? 0.0 : 4.6);
                  prepare(row, rig, w, h);
@@ -1147,13 +1147,13 @@ index d5dbd9c4..f04e5199 100644
              }
          const int w = tee::test::u4::stageW(1100), h = tee::test::u4::stageH(1100);
 diff --git a/ui/views/dyno/Dyno.h b/ui/views/dyno/Dyno.h
-index 5f5d295c..26458e08 100644
+index 5ac2a294..514dae7e 100644
 --- a/ui/views/dyno/Dyno.h
 +++ b/ui/views/dyno/Dyno.h
-@@ -16,6 +16,9 @@ namespace tee::ui
-     funkgui::Rect dynoControl(Workspace& w, const char* which);
-     // A row's name as the runs list says it (-2 predicted, -1 before the last edit, 0.. the runs).
+@@ -18,6 +18,9 @@ namespace tee::ui
      std::string dynoRowName(Workspace& w, int row);
+     // A row's trace as DYNO draws it (a run's points past its limiter marked: DynoTrace::limited); nullptr: no such row.
+     const DynoTrace* dynoRowTrace(Workspace& w, int row);
 +    // Whether the last draw cut a name short in the cursor's card (each row there says its short name: "Predicted",
 +    // "Before", "Engine 1"; the list beside the plot keeps the long one).
 +    bool dynoReadoutClipped(Workspace& w);
@@ -1161,10 +1161,10 @@ index 5f5d295c..26458e08 100644
      // (DynoTrace::distrustText) and its boost's ripple (rippleText), a line each; "" for an ordinary point. And the
      // dashed rings (points the program distrusts) the last draw made on the plot.
 diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
-index 63f4011d..debb03c0 100644
+index 75db2338..eb2a1c4f 100644
 --- a/ui/views/dyno/DynoWorkspace.cpp
 +++ b/ui/views/dyno/DynoWorkspace.cpp
-@@ -315,6 +315,14 @@ namespace tee::ui
+@@ -320,6 +320,14 @@ namespace tee::ui
              return out;
          }
          int unsteadyDrawn() const noexcept { return unsteadyDrawn_; }
@@ -1179,7 +1179,7 @@ index 63f4011d..debb03c0 100644
          float plotX(double si) const { return xScale_.px(ctx_.units.toUser(Quantity::rotation, si)); }
          double cursorSpeed() const noexcept
          {
-@@ -421,6 +429,7 @@ namespace tee::ui
+@@ -431,6 +439,7 @@ namespace tee::ui
  
      private:
          mutable int unsteadyDrawn_ = 0;   // the dashed rings the last draw made (for tests)
@@ -1187,7 +1187,7 @@ index 63f4011d..debb03c0 100644
          struct RowView
          {
              std::string name;
-@@ -877,6 +886,7 @@ namespace tee::ui
+@@ -922,6 +931,7 @@ namespace tee::ui
  
              // The traces: the selected row last, so it is on top.
              unsteadyDrawn_ = 0;
@@ -1195,7 +1195,7 @@ index 63f4011d..debb03c0 100644
              bool any = false;
              std::vector<int> order;
              for (int row : allRows())
-@@ -1201,9 +1211,12 @@ namespace tee::ui
+@@ -1246,9 +1256,12 @@ namespace tee::ui
              {
                  const Stroke s = strokeOf(p, l.row);
                  chart::sample(c, cx + 10.0f, cx + 26.0f, y + 6.0f, 2.0f, s.ink, s.dash);
@@ -1209,9 +1209,9 @@ index 63f4011d..debb03c0 100644
                      nm = nm.substr(0, nm.size() - 2);
                      while (!nm.empty() && nm.back() == ' ')
                          nm.pop_back();
-@@ -1430,4 +1443,9 @@ namespace tee::ui
+@@ -1480,4 +1493,9 @@ namespace tee::ui
          auto* d = dynamic_cast<DynoWorkspace*>(&w);
-         return d != nullptr ? d->nameOfRow(row) : std::string();
+         return d != nullptr ? d->traceOfRow(row) : nullptr;
      }
 +    bool dynoReadoutClipped(Workspace& w)
 +    {
@@ -1223,7 +1223,7 @@ index 63f4011d..debb03c0 100644
 2.43.0
 
 
-From 6c6dbe4f5ff0f4694fa389486d6bfe93b64f346b Mon Sep 17 00:00:00 2001
+From 3244bcbe2b4c8f01fe7a669deb86c30c4ddee75d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:57:10 +0000
 Subject: [PATCH 07/10] app: GARAGE's cards are made only while GARAGE is
@@ -1436,7 +1436,7 @@ index 3a548ef0..7d083791 100644
 2.43.0
 
 
-From 0c6d1904249ac576423652779aa0a4e7953fc521 Mon Sep 17 00:00:00 2001
+From a8814bbd7c20f88b25b98e956529908a37587a11 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:16:31 +0000
 Subject: [PATCH 08/10] ui: what made a curve is its row's, never its name:
@@ -1465,10 +1465,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
  7 files changed, 159 insertions(+), 57 deletions(-)
 
 diff --git a/tests/ui/views/DynoTests.cpp b/tests/ui/views/DynoTests.cpp
-index f04e5199..c455caf1 100644
+index 56583c2b..dc535eff 100644
 --- a/tests/ui/views/DynoTests.cpp
 +++ b/tests/ui/views/DynoTests.cpp
-@@ -173,14 +173,22 @@ namespace
+@@ -175,14 +175,22 @@ namespace
          const funkgui::Rect nameR = tee::ui::dynoControl(*rig.ws, "name"), copyR = tee::ui::dynoControl(*rig.ws, "copy");
          const float nameX = nameR.centreX(), nameY = nameR.centreY();
          rig.host->click(nameX, nameY);
@@ -1493,7 +1493,7 @@ index f04e5199..c455caf1 100644
          // Stop: a second run ended early lands nothing in the demo.
          rig.host->click(sx, sy);
          CHECK(rig.demo.engine.running());
-@@ -480,10 +488,11 @@ namespace
+@@ -482,10 +490,11 @@ namespace
          run();
          CHECK(rig.demo.engine.runCount() == 2);
          CHECK(rig.demo.engine.run(0).settled == 1 && rig.demo.engine.run(1).settled == 0);
@@ -1507,7 +1507,7 @@ index f04e5199..c455caf1 100644
          for (const int window : { 1100, 1600 })
              for (float dpi : { 2.0f, 1.0f })
              {
-@@ -613,9 +622,8 @@ namespace tee::test::u4
+@@ -615,9 +624,8 @@ namespace tee::test::u4
      // The text check, for the other U4 test files.
      std::vector<std::string> textClashesOf(const funkgui::PrimList& list, float w, float h) { return textClashes(list, w, h); }
  
@@ -1519,7 +1519,7 @@ index f04e5199..c455caf1 100644
      bool named(const std::string& name, const std::string& head, const std::string& tail)
      {
          return name.size() >= head.size() + tail.size() && name.compare(0, head.size(), head) == 0
-@@ -640,23 +648,28 @@ namespace tee::test::u4
+@@ -642,23 +650,28 @@ namespace tee::test::u4
              rig.settle();
          };
          wait();
@@ -1552,7 +1552,7 @@ index f04e5199..c455caf1 100644
          picture("dyno.fuel", *rig.host);
          for (const std::string& clash : tee::test::u4::textClashesOf(rig.host->draw(), 1100.0f, 700.0f))
              CHECK_MSG(false, clash);
-@@ -673,7 +686,7 @@ namespace tee::test::u4
+@@ -675,7 +688,7 @@ namespace tee::test::u4
          wait();
          rig.host->click(start.centreX(), start.centreY());
          wait();
@@ -1560,7 +1560,7 @@ index f04e5199..c455caf1 100644
 +        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 2) == "Engine 3, Regular (87) at 95", tee::ui::dynoRowName(*rig.ws, 2));
          return 0;
      }
- }
+ 
 diff --git a/ui/app/Demo.cpp b/ui/app/Demo.cpp
 index 4a986ca5..eeb9d101 100644
 --- a/ui/app/Demo.cpp
@@ -1592,7 +1592,7 @@ index 4a986ca5..eeb9d101 100644
              ++dynoRevision_;
          }
 diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
-index 37e2fbfc..36b40fc0 100644
+index 56511b38..fe34205e 100644
 --- a/ui/app/Workspace.h
 +++ b/ui/app/Workspace.h
 @@ -114,6 +114,10 @@ namespace tee::ui
@@ -1700,13 +1700,13 @@ index 5036ec0a..a73063c7 100644
          std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0, refinedFor_ = 0;
          std::uint64_t requestedHash_ = 0, predictedFor_ = 0;   // the build's hash at the request; predicted()'s
 diff --git a/ui/views/dyno/Dyno.h b/ui/views/dyno/Dyno.h
-index 26458e08..6931e3a4 100644
+index 514dae7e..80c8c5b9 100644
 --- a/ui/views/dyno/Dyno.h
 +++ b/ui/views/dyno/Dyno.h
-@@ -16,6 +16,9 @@ namespace tee::ui
-     funkgui::Rect dynoControl(Workspace& w, const char* which);
-     // A row's name as the runs list says it (-2 predicted, -1 before the last edit, 0.. the runs).
+@@ -18,6 +18,9 @@ namespace tee::ui
      std::string dynoRowName(Workspace& w, int row);
+     // A row's trace as DYNO draws it (a run's points past its limiter marked: DynoTrace::limited); nullptr: no such row.
+     const DynoTrace* dynoRowTrace(Workspace& w, int row);
 +    // What made a row's curve (DynoTrace::source, fixed: renaming the row keeps it): "measured: sweep 600 rpm/s, 1,500
 +    // to 7,000 rpm", "predicted: steady, warm, to 6,500 rpm", "predicted, before the last edit".
 +    std::string dynoRowSource(Workspace& w, int row);
@@ -1714,10 +1714,10 @@ index 26458e08..6931e3a4 100644
      // "Before", "Engine 1"; the list beside the plot keeps the long one).
      bool dynoReadoutClipped(Workspace& w);
 diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
-index debb03c0..297f4ff0 100644
+index eb2a1c4f..e0bc89a0 100644
 --- a/ui/views/dyno/DynoWorkspace.cpp
 +++ b/ui/views/dyno/DynoWorkspace.cpp
-@@ -28,25 +28,6 @@ namespace tee::ui
+@@ -29,25 +29,6 @@ namespace tee::ui
  {
      namespace
      {
@@ -1743,17 +1743,17 @@ index debb03c0..297f4ff0 100644
          using funkgui::Canvas;
          using funkgui::Col;
          using funkgui::Rect;
-@@ -284,6 +265,7 @@ namespace tee::ui
-         // For tests: the rows (-2 predicted, -1 before, 0.. runs), and the cursor's speed (rad/s; NaN: none).
-         int selectedRow() const noexcept { return selected_; }
-         std::string nameOfRow(int row) const { return rowName(row); }
+@@ -289,6 +270,7 @@ namespace tee::ui
+         {
+             return row >= -2 && row < static_cast<int>(rows_.size()) ? &trace(row) : nullptr;
+         }
 +        std::string sourceOfRow(int row) const { return rowSource(row); }
          // The words the cursor says of a curve at a speed (SI): its knock's and the program's doubt, at the point nearest
          // it when within six tenths of a step (else none).
          static void wordsNear(const DynoTrace& t, double si, std::string& knock, std::string& unsteady, std::string& ripple)
-@@ -512,17 +494,33 @@ namespace tee::ui
-         {
-             return row == -2 ? ctx_.dyno.predicted() : row == -1 ? ctx_.dyno.before() : ctx_.dyno.run(row);
+@@ -553,17 +535,33 @@ namespace tee::ui
+             if (!any)
+                 r.marked = DynoTrace{};
          }
 +        // What made a row's curve (DynoTrace::source: fixed, never typed over): "measured: sweep ...", "predicted: ...".
 +        std::string rowSource(int row) const { return trace(row).source; }
@@ -1791,7 +1791,7 @@ index debb03c0..297f4ff0 100644
              if (row == -1)
                  return fuels ? "Before, " + beforeFuel_ : std::string("Before last edit");
              return row >= 0 && row < static_cast<int>(rows_.size()) ? rows_[static_cast<std::size_t>(row)].name : "-";
-@@ -591,7 +589,8 @@ namespace tee::ui
+@@ -632,7 +630,8 @@ namespace tee::ui
              r.name = std::string(plan_.chassis ? "Chassis " : "Engine ") + std::to_string(rows_.size() + 1);
              if (const std::string f = fuelName(); !f.empty())
                  r.name += ", " + f;   // a run held per fuel: the grade it ran on in its name
@@ -1799,9 +1799,9 @@ index debb03c0..297f4ff0 100644
 +            // (what it measured is the trace's source, filled from this request: never in the name, which is the
 +            // person's to rename)
              runTime_ = 0.0f;
-             if (ctx_.dyno.startRun(r))
-             {
-@@ -604,7 +603,9 @@ namespace tee::ui
+             // the limiter the build has now, kept with the run (a later edit does not move a run's marks)
+             const engine::RevLimit lim = engine::revLimitOf(ctx_.doc);
+@@ -649,7 +648,9 @@ namespace tee::ui
          std::string csvOf(const DynoTrace& t) const
          {
              // A run says whether its exhaust walls were settled (docs/formats.md): a line before the header when known.
@@ -1812,7 +1812,7 @@ index debb03c0..297f4ff0 100644
              out += "speed_rad_s,rpm,torque_N_m,power_kW";
              for (const std::string& f : t.fields)
                  out += "," + f;
-@@ -738,9 +739,20 @@ namespace tee::ui
+@@ -783,9 +784,20 @@ namespace tee::ui
              block("PEAK TORQUE", tq.value, Quantity::torque, tq.speed);
              const std::string whose = upper(rowName(lead));
              const Stroke s = strokeOf(p, lead);
@@ -1834,7 +1834,7 @@ index debb03c0..297f4ff0 100644
              // The title and a sentence in what is left at the left (the sentence only where it fits whole).
              const float room = x - ww - 20.0f - header_.x;
              const Canvas::ClipScope clip(c, { header_.x, header_.y - 4.0f, std::max(0.0f, room), header_.h + 8.0f });
-@@ -1291,6 +1303,7 @@ namespace tee::ui
+@@ -1336,6 +1348,7 @@ namespace tee::ui
              look::region(c, p, runsBox_, "CURVES AND RUNS");
              const std::vector<RowHit> hits = rowLayout();
              int listedRuns = 0;
@@ -1842,7 +1842,7 @@ index debb03c0..297f4ff0 100644
              for (const RowHit& h : hits)
              {
                  const int row = h.row;
-@@ -1320,10 +1333,8 @@ namespace tee::ui
+@@ -1365,10 +1378,8 @@ namespace tee::ui
                             !shown ? p.dim : t.settled == 0 ? p.warning : p.label, funkgui::Align::right);
                      nameRoom -= ww + 8.0f;
                  }
@@ -1855,7 +1855,7 @@ index debb03c0..297f4ff0 100644
                  std::string sub;
                  if (t.empty())
                      sub = row == -1 ? "none yet: edit the build" : row == -2 ? "being made" : "no points";
-@@ -1333,11 +1344,53 @@ namespace tee::ui
+@@ -1378,11 +1389,53 @@ namespace tee::ui
                      sub = ctx_.units.format(Quantity::torque, tq.value) + "   " + ctx_.units.format(Quantity::power, pw.value);
                  }
                  c.text(sub.c_str(), r.x + 66.0f, r.y + 14.0f, look::kUnit, shown ? p.label : p.dim);
@@ -1911,9 +1911,9 @@ index debb03c0..297f4ff0 100644
          }
  
          void drawPlan(Canvas& c, const look::Palette& p) const
-@@ -1443,6 +1496,11 @@ namespace tee::ui
+@@ -1493,6 +1546,11 @@ namespace tee::ui
          auto* d = dynamic_cast<DynoWorkspace*>(&w);
-         return d != nullptr ? d->nameOfRow(row) : std::string();
+         return d != nullptr ? d->traceOfRow(row) : nullptr;
      }
 +    std::string dynoRowSource(Workspace& w, int row)
 +    {
@@ -1927,7 +1927,7 @@ index debb03c0..297f4ff0 100644
 2.43.0
 
 
-From ab1b5a951eea50d14a55a397f82c5cedb4de078a Mon Sep 17 00:00:00 2001
+From 319f92ca15c4e583ef5462c04e04c798a1e5eb3f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:16:31 +0000
 Subject: [PATCH 09/10] ui: GARAGE's card foot in one place (the source line's
@@ -2020,7 +2020,7 @@ index 8671149a..bb8bc257 100644
 2.43.0
 
 
-From 96dcd00e83e1477c7530f1cabea9b4364a03dd0d Mon Sep 17 00:00:00 2001
+From c59e4035852285358bb6da82bf53198bfca9369c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:59:39 +0000
 Subject: [PATCH 10/10] tests: the goldens GARAGE's and DYNO's words move,
