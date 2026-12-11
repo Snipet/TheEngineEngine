@@ -3093,6 +3093,11 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**11 Dec, 00:13 UTC (the lead, by `date -u`). `main` = ec02aafe** (fast-forward from 0a62a51e at 00:12:18; run
+48673212842 on ec02aafe: Linux green 23:54:27, macOS 00:04:32, Windows 00:12:06; sim, host, tools and .github trees
+equal 0a62a51e's, checked by `git rev-parse`, so no soak was owed). Step 1 of the stop entry below is done. `main`'s
+own run on ec02aafe is the next session's first read. Nothing is frozen; every session is idle.
+
 **10 Dec, 23:55 UTC (the lead, by `date -u`). THE STOP. The owner at 23:31: "Can we try to wrap things up at a good
 stopping point around 7:30?" (00:30 UTC). NOTHING IS FROZEN; the 23:28 entry's window did NOT open.**
 

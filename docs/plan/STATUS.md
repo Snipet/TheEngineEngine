@@ -47,6 +47,15 @@
 
 ## Landed
 
+- **11 Dec 00:12 UTC: `main` = ec02aafe** (fast-forward from 0a62a51e; run 48673212842 green on Linux 23:54, macOS
+  00:04 and Windows 00:12; ui/ and tests/ui only, so the soak on 0a62a51e's sim, host and tools trees covers it). It
+  brings: TUNE leaves out the rows the engine does not read, with one note a reason, and says "no table yet" for a
+  map never baked (U2); DYNO marks a run's points at the rev limiter (U4); the fuel band under the reference ECU
+  says the octane moves the knock itself (U4); LISTEN shows an overrun pop at the tailpipes (U5; rare until N1's
+  mend lands); an omitted field carries its own reason (U1); the field list's own help and the pinned heading's
+  press (J2). **Not in it, ready as files for the next session:** item 15 (the engine breathes the stated air:
+  twelve commits, verified; its window waits on the owner allowing the integrator's push), C's field sources, and
+  the list in the queue's stop entry of 10 Dec 23:55.
 - **10 Dec 22:47 UTC: `main` = 0a62a51e** (fast-forward from 3605efe7; run 48659744241 green on Linux, Windows and
   macOS; the soak on c7b1aa8e green). It brings: a bake as one undo step with its count (C); the bake's "applying"
   phase and the inspector's value box under the pinned heading (U1); the Redline's figure and its source in ENGINE
