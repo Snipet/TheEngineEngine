@@ -3093,6 +3093,26 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**11 Dec, 22:54 UTC (the lead, by `date -u`). The steward's nightly read; nothing is frozen, the fleet is still
+stopped (not restarted since the owner's wrap-up), nothing was built.**
+
+- **`main`'s own run on ec02aafe (48679469673) is green on all three** (macOS 00:27:47, Linux 00:32:15, Windows
+  00:42:55 on 11 Dec).
+- **The scheduled soak on `main` ec02aafe (48862651845) is RED in the window's nightly step only** (the Test step:
+  ctest 229 run, 0 failed; scaled wall 5221 s under the 5990 line). `shell.window.edits` failed 5 of 34 checks, all
+  after the QUALITY change (valve-edits.txt line 62: `valve.stages` 0 not 1 at 40.11 s; lines 79/80, 82/83 follow;
+  5.6 fps on the runner). The steward's local runs: 5 of 6 pass on ec02aafe (line 46) AND on c7b1aa8e (line 22): the
+  test flaked before tonight's UI commits. **Ruled:** a known record with those three modes; not marked
+  not-nightly (a quarantine); the step stays and is red when it flakes; no re-run. It does not hold `main` back and
+  does not gate a window's soak while the failing lines are these and the Test step is green. **The mend (next
+  session; the steward, B reading):** rule out line 62 as a real fault first (an edit lost across a QUALITY change
+  would be the app's: reproduce at 5 to 6 fps); then each step that sleeps to a clock and asserts is restated to
+  wait, with a bound, for the state it means, with a break shown for each.
+- **`ui.build.reverse` took 1085 s** (7.1 times its reference): `--reverse` runs every case, so TUNE's nightly proof
+  (about 1000 s) runs twice a night. **Ruled:** `--reverse` takes `--except build.tunenightly.` (U2's patch, the
+  steward's read; the reverse reference is restated after its first night).
+- The next session's order is unchanged (the stop entry of 10 Dec 23:55), with these two added after its step 2.
+
 **11 Dec, 00:13 UTC (the lead, by `date -u`). `main` = ec02aafe** (fast-forward from 0a62a51e at 00:12:18; run
 48673212842 on ec02aafe: Linux green 23:54:27, macOS 00:04:32, Windows 00:12:06; sim, host, tools and .github trees
 equal 0a62a51e's, checked by `git rev-parse`, so no soak was owed). Step 1 of the stop entry below is done. `main`'s
