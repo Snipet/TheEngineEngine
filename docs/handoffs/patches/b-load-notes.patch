@@ -1,0 +1,838 @@
+From 48e51b686b7507ce63f2f150ebf97974dab3e8ed Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:18:51 +0000
+Subject: [PATCH 1/2] app: what loading a build says reaches the person, on
+ every road (P's find; the lead's ruling, 10 Dec)
+
+The loader's warnings (a field the program does not know, a value outside its range) were dropped by GARAGE's LOAD
+and Revert, the File menu's library, the launch and the library's scan; Ctrl+O counted them "in the console". Now:
+- files::loadNotes puts them in a person's words, the field as the page names it and both figures ("Compression 19
+  in the file, held to 14"; an unknown field by its name), and BuildFile keeps the last load's;
+- each road's line says at most two, then "and N more" (files::notesLine; app::withLoadNotes, app::openSaying, the
+  launch's app::openLaunchBuild): GARAGE's message, the status line for the File menu, Ctrl+O and the launch file;
+- GARAGE's card counts them from the scan ("2 NOTES"), its accessibility text holds them whole, and the current
+  build's detail lists them (ON LOADING). No question: the load has loaded, and Undo takes it back.
+ui/views/garage opened to B by name for this; Claude's load_build is A's (0.2.6).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/GarageLibrary.cpp               |   6 ++
+ app/GarageLibrary.h                 |   1 +
+ app/Launch.cpp                      |  41 ++++++++-
+ app/Launch.h                        |  19 +++++
+ app/Main.cpp                        |  15 ++--
+ app/WindowCommands.cpp              |  20 +++--
+ shell/files/BuildFiles.cpp          | 124 ++++++++++++++++++++++++++++
+ shell/files/BuildFiles.h            |  14 ++++
+ ui/views/garage/GarageWorkspace.cpp |  48 ++++++++++-
+ ui/views/garage/GarageWorkspace.h   |   1 +
+ ui/views/garage/Library.h           |  14 ++++
+ 11 files changed, 285 insertions(+), 18 deletions(-)
+
+diff --git a/app/GarageLibrary.cpp b/app/GarageLibrary.cpp
+index c6de87c9..3f021a39 100644
+--- a/app/GarageLibrary.cpp
++++ b/app/GarageLibrary.cpp
+@@ -108,6 +108,7 @@ namespace tee::app
+                 std::vector<std::string> warnings;
+                 if (scratch.loadFile(f, BuildPart::Whole, warnings, error))
+                 {
++                    e.notes = files::loadNotes(scratch, f, warnings);
+                     for (const int i : e.contents.fields)
+                         e.values.push_back({ fields.all()[static_cast<std::size_t>(i)].path.substr(5), scratch.values(i) });
+                     if (e.contents.part == BuildPart::Whole)
+@@ -146,6 +147,7 @@ namespace tee::app
+                 // whatever the file named)
+                 b.name = doc.name.empty() ? b.name : doc.name;
+                 b.notes = doc.notes;
++                b.loadNotes = document_.lastLoadNotes();   // what its last load said
+                 for (std::size_t i = 0; i < fields.all().size(); ++i)
+                 {
+                     const FieldInfo& f = fields.all()[i];
+@@ -163,6 +165,7 @@ namespace tee::app
+             else
+             {
+                 b.values = e.values;
++                b.loadNotes = e.notes;
+                 if (const auto it = curves_.find(e.hash); e.hash != 0 && it != curves_.end())
+                     b.curve = it->second;
+             }
+@@ -321,7 +324,10 @@ namespace tee::app
+         {
+             ok = files::applyFields(document_.build(), e->file, e->contents, fromPart(part), warnings, error);
+             if (ok)
++            {
+                 document_.recent().add(e->file);
++                document_.setLastLoadNotes(files::loadNotes(document_.build(), e->file, warnings));
++            }
+         }
+         summarise();
+         return ok;
+diff --git a/app/GarageLibrary.h b/app/GarageLibrary.h
+index f6279d17..fea3fc6f 100644
+--- a/app/GarageLibrary.h
++++ b/app/GarageLibrary.h
+@@ -106,6 +106,7 @@ namespace tee::app
+             files::FileContents contents;
+             bool user = false;
+             std::uint64_t hash = 0;         // the whole build's (curves' key); 0 for a part
++            std::vector<std::string> notes; // what loading it says (files::loadNotes)
+             std::vector<ui::garage::FieldValue> values;
+         };
+         const Entry* find(const std::string& id) const;
+diff --git a/app/Launch.cpp b/app/Launch.cpp
+index 5b90d7c4..01bfb970 100644
+--- a/app/Launch.cpp
++++ b/app/Launch.cpp
+@@ -114,6 +114,44 @@ namespace tee::app
+         return true;
+     }
+ 
++    std::string withLoadNotes(std::string line, const files::BuildFile& document)
++    {
++        if (const std::string said = files::notesLine(document.lastLoadNotes()); !said.empty())
++            line += "; loading it said: " + said;
++        return line;
++    }
++
++    bool openSaying(files::BuildFile& document, const fs::path& path, BuildPart part, const std::string& said,
++                    std::string& line)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        if (!document.open(path, part, warnings, error))
++        {
++            line = error;
++            return false;
++        }
++        for (const std::string& w : warnings)
++            std::fprintf(stderr, "file: %s: %s\n", path.string().c_str(), w.c_str());   // the loader's own words too
++        line = withLoadNotes(said, document);
++        return true;
++    }
++
++    bool openLaunchBuild(const LaunchBuild& launch, files::BuildFile& document, std::string& line)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        if (!document.open(launch.file, BuildPart::Whole, warnings, error))
++        {
++            line = std::string("file: ") + launch.what + " (" + launch.file.string() + ") did not open: " + error;
++            return false;
++        }
++        line = withLoadNotes(std::string("file: ") + launch.what + ", " + launch.file.string() + " ("
++                                 + (document.dirty() ? "with unsaved changes" : "clean") + ")",
++                             document);
++        return true;
++    }
++
+     void openInScript(files::BuildFile* document, const ScriptEvent& e)
+     {
+         if (document == nullptr)
+@@ -124,7 +162,8 @@ namespace tee::app
+         std::vector<std::string> warnings;
+         std::string error;
+         if (document->open(e.name, BuildPart::Whole, warnings, error))
+-            std::printf("file: opened %s (script line %d)\n", e.name.c_str(), e.line);
++            std::printf("%s\n", withLoadNotes("file: opened " + e.name + " (script line " + std::to_string(e.line) + ")",
++                                              *document).c_str());
+         else
+             std::fprintf(stderr, "note: script line %d: %s did not open: %s\n", e.line, e.name.c_str(), error.c_str());
+     }
+diff --git a/app/Launch.h b/app/Launch.h
+index 715726d9..4d98b9c5 100644
+--- a/app/Launch.h
++++ b/app/Launch.h
+@@ -16,6 +16,11 @@
+ #include <filesystem>
+ #include <string>
+ 
++namespace tee
++{
++    enum class BuildPart;   // tee/Build.h
++}
++
+ namespace tee::files
+ {
+     class BuildFile;
+@@ -46,6 +51,20 @@ namespace tee::app
+     //   build: "Economy four" file=.../economy-four-15.json unsaved=no models: valve=1/1 intake=1/1 ...
+     std::string launchReadBack(files::BuildFile& document, player::SimAdapter* sim);
+ 
++    // `line` with what the document's last load said after it ("; loading it said: " and files::notesLine: at most two
++    // notes in words, then "and N more"); `line` alone when it said nothing. Every road that loads says it so: GARAGE
++    // (its own words), the File menu, Ctrl+O, the launch, a script's open.
++    std::string withLoadNotes(std::string line, const files::BuildFile& document);
++    // Ctrl+O's and the File menu's open (WindowCommands::openFile's body): `path` opened over the document as `part`;
++    // true with `line` = `said` and what the load said; false with `line` = why it was not opened.
++    bool openSaying(files::BuildFile& document, const std::filesystem::path& path, BuildPart part, const std::string& said,
++                    std::string& line);
++
++    // Opens the launch's build over the document (BuildFile::open, as GARAGE and Ctrl+O) and says how in `line`:
++    // "file: the last build, .../x.json (clean)", and what loading it said (files::notesLine: at most two notes in
++    // words, then "and N more"); or why it did not open (false).
++    bool openLaunchBuild(const LaunchBuild& launch, files::BuildFile& document, std::string& line);
++
+     // A script's `open FILE`: the whole build opened over the document (BuildFile::open, as GARAGE and Ctrl+O), said
+     // on the console.
+     void openInScript(files::BuildFile* document, const ScriptEvent& e);
+diff --git a/app/Main.cpp b/app/Main.cpp
+index d56fd56f..91ae3dab 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -419,12 +419,14 @@ namespace
+             const app::LaunchBuild launch = app::chooseLaunchBuild(o, machine, remembered.settings.lastBuild);
+             if (!launch.file.empty())
+             {
+-                std::vector<std::string> warnings;
+-                std::string error;
+-                if (shown.document->open(launch.file, BuildPart::Whole, warnings, error))
++                std::string line;
++                if (app::openLaunchBuild(launch, *shown.document, line))
+                 {
+-                    std::printf("file: %s, %s (%s)\n", launch.what, launch.file.string().c_str(),
+-                                shown.document->dirty() ? "with unsaved changes" : "clean");
++                    // on the console, and on the status line when loading it said something (a field unknown, a value
++                    // held to its range: the person reads it there, and whole in GARAGE's detail of the current build)
++                    std::printf("%s\n", line.c_str());
++                    if (!shown.document->lastLoadNotes().empty() && commands.context().say)
++                        commands.context().say(line);
+                     // a first launch's hand-hold: the first build's notes on the frame's TRY FIRST card (U1's), until
+                     // it is closed once (the settings remember that); the console gets their first line
+                     if (launch.first)
+@@ -435,8 +437,7 @@ namespace
+                     }
+                 }
+                 else
+-                    std::fprintf(stderr, "file: %s (%s) did not open: %s\n", launch.what, launch.file.string().c_str(),
+-                                 error.c_str());
++                    std::fprintf(stderr, "%s\n", line.c_str());
+             }
+             else if (launch.what[0] != '\0')
+                 std::printf("file: %s\n", launch.what);
+diff --git a/app/WindowCommands.cpp b/app/WindowCommands.cpp
+index 4fa36a7f..34d4eb56 100644
+--- a/app/WindowCommands.cpp
++++ b/app/WindowCommands.cpp
+@@ -1,6 +1,8 @@
+ // app/WindowCommands.cpp: WindowCommands.h.
+ #include "WindowCommands.h"
+ 
++#include "Launch.h"
++
+ #include "audio/Recorder.h"
+ #include "files/BuildFiles.h"
+ #include "settings/Settings.h"
+@@ -152,17 +154,17 @@ namespace tee::app
+ 
+     void WindowCommands::openFile(const std::string& path, int part)
+     {
+-        std::vector<std::string> warnings;
+-        std::string error;
+-        if (!ctx_.document->open(path, partOf(part), warnings, error))
++        // opened, and what loading it said in words (app::openSaying: at most two notes, then "and N more"; the whole
++        // list in GARAGE's detail of the current build): a field unknown, a value held to its range
++        std::string line;
++        if (!app::openSaying(*ctx_.document, path, partOf(part), std::string("file: ")
++                                 + (part == 0 ? "opened " : std::string("the ") + partWord(part) + " loaded from ") + path,
++                             line))
+         {
+-            say("file: " + path + " was not opened: " + error);
++            say("file: " + path + " was not opened: " + line);
+             return;
+         }
+-        for (const std::string& w : warnings)
+-            std::fprintf(stderr, "file: %s: %s\n", path.c_str(), w.c_str());
+-        say(std::string("file: ") + (part == 0 ? "opened " : std::string("the ") + partWord(part) + " loaded from ") + path
+-            + (warnings.empty() ? "" : " (" + std::to_string(warnings.size()) + " notes in the console)"));
++        say(line);
+         if (ctx_.settings != nullptr && part == 0)
+             ctx_.settings->lastBuild = path;
+     }
+@@ -300,7 +302,7 @@ namespace tee::app
+                 std::string error;
+                 const std::string& name = library[static_cast<std::size_t>(id - kLibrary)];
+                 if (ctx_.library->load(*ctx_.document, name, warnings, error))
+-                    say("file: the build " + name + " opened");
++                    say(app::withLoadNotes("file: the build " + name + " opened", *ctx_.document));
+                 else
+                     say("file: " + name + " was not opened: " + error);
+             }
+diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
+index c098ebe9..4f581766 100644
+--- a/shell/files/BuildFiles.cpp
++++ b/shell/files/BuildFiles.cpp
+@@ -6,6 +6,8 @@
+ #include <nlohmann/json.hpp>
+ 
+ #include <algorithm>
++#include <cstdio>
++#include <cmath>
+ #include <fstream>
+ #include <map>
+ #include <sstream>
+@@ -89,6 +91,7 @@ namespace tee::files
+         build_.name.clear();
+         build_.notes.clear();
+         file_.clear();
++        loadNotes_.clear();
+         markClean();
+     }
+ 
+@@ -96,6 +99,7 @@ namespace tee::files
+     {
+         if (!build_.loadFile(file, part, warnings, error))
+             return false;
++        loadNotes_ = loadNotes(build_, file, warnings);
+         if (part == BuildPart::Whole)
+         {
+             file_ = file;
+@@ -575,4 +579,124 @@ namespace tee::files
+         }
+         return true;
+     }
++
++    // ---- the loader's notes in words -------------------------------------------------------------------------------
++    namespace
++    {
++        std::string figure(double v, const std::string& unit)
++        {
++            char t[48];
++            std::snprintf(t, sizeof t, "%.4g", v);
++            return unit.empty() ? std::string(t) : std::string(t) + " " + unit;
++        }
++
++        std::string trim(std::string s)
++        {
++            while (!s.empty() && s.front() == ' ')
++                s.erase(s.begin());
++            while (!s.empty() && s.back() == ' ')
++                s.pop_back();
++            return s;
++        }
++
++        // "a, b, c" into its parts
++        std::vector<std::string> listOf(const std::string& s)
++        {
++            std::vector<std::string> out;
++            std::size_t at = 0;
++            while (at <= s.size())
++            {
++                const std::size_t comma = s.find(',', at);
++                const std::string one = trim(s.substr(at, comma == std::string::npos ? std::string::npos : comma - at));
++                if (!one.empty())
++                    out.push_back(one);
++                if (comma == std::string::npos)
++                    break;
++                at = comma + 1;
++            }
++            return out;
++        }
++
++        // The value the file wrote at `path` ("spec.engine.compression"), NaN when it has none there.
++        double written(const nlohmann::json& root, const std::string& path)
++        {
++            const nlohmann::json* at = &root;
++            std::size_t from = 0;
++            while (at != nullptr && from <= path.size())
++            {
++                const std::size_t dot = path.find('.', from);
++                const std::string key = path.substr(from, dot == std::string::npos ? std::string::npos : dot - from);
++                at = at->is_object() && at->contains(key) ? &(*at)[key] : nullptr;
++                if (dot == std::string::npos)
++                    break;
++                from = dot + 1;
++            }
++            if (at == nullptr)
++                return std::nan("");
++            if (at->is_number())
++                return at->get<double>();
++            if (at->is_array() && !at->empty() && (*at)[0].is_number())
++                return (*at)[0].get<double>();
++            return std::nan("");
++        }
++
++        std::string labelOf(const tee::Build& build, const std::string& path)
++        {
++            const FieldInfo* f = build.fields().find(path);
++            return f != nullptr && !f->label.empty() ? f->label : path.substr(path.rfind('.') + 1);
++        }
++    }
++
++    std::vector<std::string> loadNotes(const tee::Build& build, const fs::path& file, const std::vector<std::string>& warnings)
++    {
++        std::vector<std::string> out;
++        if (warnings.empty())
++            return out;
++        nlohmann::json root;
++        {
++            std::ifstream in(file, std::ios::binary);
++            root = nlohmann::json::parse(in, nullptr, false);
++            if (root.is_discarded())
++                root = nlohmann::json::object();
++        }
++        static const std::string kClamped = "outside their ranges, clamped: ";
++        static const std::string kUnknown = " this program does not know, kept and written back: ";
++        static const std::string kNotKind = ": not a value of its kind";
++        for (const std::string& w : warnings)
++        {
++            if (w.rfind(kClamped, 0) == 0)
++            {
++                for (const std::string& path : listOf(w.substr(kClamped.size())))
++                {
++                    const FieldInfo* f = build.fields().find(path);
++                    const std::string unit = f != nullptr ? f->unit : std::string();
++                    const double was = written(root, path), now = build.get(path);
++                    out.push_back(labelOf(build, path)
++                                  + (std::isfinite(was) ? " " + figure(was, unit) + " in the file, held to " + figure(now, unit)
++                                                        : " held to its range, " + figure(now, unit)));
++                }
++            }
++            else if (const std::size_t k = w.find(kUnknown); k != std::string::npos)
++            {
++                for (const std::string& path : listOf(w.substr(k + kUnknown.size())))
++                    out.push_back("an unknown field, " + (path.rfind("spec.", 0) == 0 ? path.substr(5) : path)
++                                  + ": kept and written back");
++            }
++            else if (const std::size_t n = w.find(kNotKind); n != std::string::npos && w.rfind("spec.", 0) == 0)
++                out.push_back(labelOf(build, w.substr(0, n)) + ": not a value of its kind in the file, its default used");
++            else
++                out.push_back(w);
++        }
++        return out;
++    }
++
++    std::string notesLine(const std::vector<std::string>& notes)
++    {
++        std::string line;
++        for (std::size_t i = 0; i < notes.size() && i < 2; ++i)
++            line += (i ? "; " : "") + notes[i];
++        if (notes.size() > 2)
++            line += "; and " + std::to_string(notes.size() - 2) + " more";
++        return line;
++    }
+ }
+diff --git a/shell/files/BuildFiles.h b/shell/files/BuildFiles.h
+index c41237e2..68b0c721 100644
+--- a/shell/files/BuildFiles.h
++++ b/shell/files/BuildFiles.h
+@@ -71,6 +71,11 @@ namespace tee::files
+ 
+         RecentFiles& recent() noexcept { return recent_; }
+ 
++        // What the last load said, in a person's words (loadNotes below): a field unknown, a value held to its range.
++        // open() sets them (empty: it said nothing); makeNew() clears them; a part's load elsewhere sets its own.
++        const std::vector<std::string>& lastLoadNotes() const noexcept { return loadNotes_; }
++        void setLastLoadNotes(std::vector<std::string> notes) { loadNotes_ = std::move(notes); }
++
+         // The window's title: "name *" (the star when dirty).
+         std::string title() const;
+ 
+@@ -86,8 +91,17 @@ namespace tee::files
+         fs::path file_;
+         Mark clean_;
+         RecentFiles recent_;
++        std::vector<std::string> loadNotes_;
+     };
+ 
++    // The loader's warnings (Build::loadFile's lines) in a person's words, one a line, the field as the page names it
++    // (its label) and both figures where a value was held to its range ("Compression 14.5 in the file, held to 13.0";
++    // SI, in the field's unit). A field the program does not know: "an unknown field, engine.flux: kept and written
++    // back". Any other line as the loader says it. `file`: the file loaded (its figures as written); `build`: as loaded.
++    std::vector<std::string> loadNotes(const tee::Build& build, const fs::path& file, const std::vector<std::string>& warnings);
++    // A line's worth (the owner's status line, GARAGE's message): at most two notes in words, then "and N more".
++    std::string notesLine(const std::vector<std::string>& notes);
++
+     // A build in the library, read from its file's head without loading it.
+     struct BuildSummary
+     {
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index 9f97c140..5ba74c85 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -174,7 +174,10 @@ namespace tee::ui
+         });
+         revert_ = &make<Button>("REVERT", [this] {
+             std::string e;
+-            act("Reverted to the saved", lib_->revert(e), e);
++            const bool ok = lib_->revert(e);
++            act("Reverted to the saved", ok, e);
++            if (ok)
++                sayLoadNotes();
+         });
+         saveAs_ = &make<TextField>("Save as", [] { return std::string(); },
+                                    [this](const std::string& name) {
+@@ -346,6 +349,19 @@ namespace tee::ui
+         const bool ok = lib_->load(id, part, e);
+         act(part == Part::engine ? "Put the engine in" : part == Part::car ? "Put the engine in the car"
+             : part == Part::tune ? "Tried the tune" : "Loaded", ok, e);
++        if (ok)
++            sayLoadNotes();
++    }
++
++    void GarageWorkspace::sayLoadNotes()
++    {
++        // what the load said (a field unknown, a value held to its range), after what was done: at most two in words
++        // (the whole list in the current build's detail, ON LOADING)
++        const BuildSummary* now = currentBuild();
++        if (now == nullptr || now->loadNotes.empty())
++            return;
++        const std::size_t n = now->loadNotes.size();
++        message_ += ", with " + std::to_string(n) + (n == 1 ? " note: " : " notes: ") + garage::loadNotesLine(now->loadNotes);
+     }
+ 
+     void GarageWorkspace::act(const char* what, bool ok, const std::string& error)
+@@ -761,6 +777,12 @@ namespace tee::ui
+             it.title = b.name;
+             it.description = std::string(garage::partWord(b.part)) + ". " + garage::sentence(b, ctx_.doc)
+                            + (b.current ? ". The current build" : "");
++            if (!b.loadNotes.empty())
++            {
++                it.description += ". Loading it says: ";
++                for (std::size_t n = 0; n < b.loadNotes.size(); ++n)
++                    it.description += (n ? "; " : "") + b.loadNotes[n];
++            }
+             if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
+                 it.description += ". Its power: " + source
+                                   + (garage::peakAtTop(b.curve) ? ", its peak at the top of the range" : "");
+@@ -803,6 +825,12 @@ namespace tee::ui
+         y += 22.0f;
+         const std::string tag = b.current ? (lib_->unsaved() ? "CURRENT  * UNSAVED" : "CURRENT") : b.user ? "YOURS" : "SHIPPED";
+         c.text(tag.c_str(), x, y, look::kCaps, b.current ? p.selected : p.dim);
++        if (!b.loadNotes.empty())
++        {
++            // what loading it says, counted (the notes in the detail and the accessibility text)
++            const std::string said = std::to_string(b.loadNotes.size()) + (b.loadNotes.size() == 1 ? " NOTE" : " NOTES");
++            c.text(said.c_str(), r.right() - look::kPad, y, look::kCaps, p.warning, funkgui::Align::right);
++        }
+         y += 16.0f;
+         // The engine in a sentence, or what a car or a tune sets.
+         std::string line = garage::sentence(b, ctx_.doc);
+@@ -897,6 +925,24 @@ namespace tee::ui
+             }
+         }
+         y += 8.0f;
++        // What loading its file says (a field unknown, a value held to its range), each note in words, in up to half the
++        // room above the actions (the rest for its own notes)
++        if (!b->loadNotes.empty())
++        {
++            c.text("ON LOADING", in.x, y, look::kCaps, p.warning);
++            y += 16.0f;
++            const int most = std::max(1, static_cast<int>((actions_.y - 34.0f - y) * 0.5f / 16.0f));
++            int used = 0;
++            for (const std::string& n : b->loadNotes)
++                for (const std::string& l : wrap(c, n, look::kBody, in.w, std::max(1, most - used)))
++                    if (used < most)
++                    {
++                        c.text(l.c_str(), in.x, y, look::kBody, p.text);
++                        y += 16.0f;
++                        ++used;
++                    }
++            y += 6.0f;
++        }
+         // The notes, as many lines as there is room for above the actions.
+         c.text("NOTES", in.x, y, look::kCaps, p.label);
+         y += 16.0f;
+diff --git a/ui/views/garage/GarageWorkspace.h b/ui/views/garage/GarageWorkspace.h
+index bb8bc257..d0903eaa 100644
+--- a/ui/views/garage/GarageWorkspace.h
++++ b/ui/views/garage/GarageWorkspace.h
+@@ -90,6 +90,7 @@ namespace tee::ui
+         void refilter();
+         void refreshCompare();
+         void act(const char* what, bool ok, const std::string& error);
++        void sayLoadNotes();   // the current build's load notes after the message (a load, a revert)
+         // LOAD BUILD: a whole build over unsaved changes asks first (the frame's question, LOAD or KEEP: the owner's
+         // report, 29 Nov, 4.6), as Claude's load does; a part (its engine, its car, its tune) is one undo step, never
+         // asked. The answer is read in step().
+diff --git a/ui/views/garage/Library.h b/ui/views/garage/Library.h
+index 7d083791..2f36e364 100644
+--- a/ui/views/garage/Library.h
++++ b/ui/views/garage/Library.h
+@@ -47,6 +47,9 @@ namespace tee::ui::garage
+         bool user = false;              // the user's own (it may be saved over and deleted); else shipped
+         bool current = false;           // the build in the document now (at most one)
+         std::vector<FieldValue> values; // every field the file sets, in the Spec's order (a part's: its sections)
++        // What loading its file says, in a person's words (a field unknown, a value held to its range: the shell's
++        // files::loadNotes); the current build's: what its last load said. Empty: nothing.
++        std::vector<std::string> loadNotes;
+         DynoTrace curve;                // its predicted torque and power (the predictor, the one source for a build's
+                                         // power: the current build's is DYNO's own curve); empty until made, and always
+                                         // for a car or a tune alone
+@@ -68,6 +71,17 @@ namespace tee::ui::garage
+                + (b.current && unsaved ? ", of the unsaved edits" : "");
+     }
+ 
++    // A line's worth of load notes (GARAGE's message): at most two in words, then "and N more"; "" for none.
++    inline std::string loadNotesLine(const std::vector<std::string>& notes)
++    {
++        std::string line;
++        for (std::size_t i = 0; i < notes.size() && i < 2; ++i)
++            line += (i ? "; " : "") + notes[i];
++        if (notes.size() > 2)
++            line += "; and " + std::to_string(notes.size() - 2) + " more";
++        return line;
++    }
++
+     // The power's peak is the curve's last point and the curve still rises into it: the range cut it short, so the
+     // card says "top of the range", not a speed (a curve that turns over at its end does not).
+     inline bool peakAtTop(const DynoTrace& t)
+-- 
+2.43.0
+
+
+From 04837904837efc4868e929f1f688f9cbf519eade Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:18:51 +0000
+Subject: [PATCH 2/2] tests: a build with an unknown field and a clamped value,
+ loaded by each road, says both; the card counts them
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/CMakeLists.txt        |   3 +-
+ tests/shell/app/LoadNotesTest.cpp | 217 ++++++++++++++++++++++++++++++
+ 2 files changed, 219 insertions(+), 1 deletion(-)
+ create mode 100644 tests/shell/app/LoadNotesTest.cpp
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 9b602aef..2ebf2379 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -110,7 +110,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   add_executable(tee-shell-app-tests "${CMAKE_CURRENT_SOURCE_DIR}/app/AskChainTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp"
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/LoadNotesTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/app/LoadNotesTest.cpp b/tests/shell/app/LoadNotesTest.cpp
+new file mode 100644
+index 00000000..bd04aa90
+--- /dev/null
++++ b/tests/shell/app/LoadNotesTest.cpp
+@@ -0,0 +1,217 @@
++// tests/shell/app/LoadNotesTest.cpp: what loading a build says reaches the person (P's find; the lead's ruling, 10 Dec):
++// a file with a field the program does not know and a value outside its range, loaded by each road (GARAGE's LOAD, the
++// File menu's open and Ctrl+O, the launch), says both in the line that says what happened: the field as the page names
++// it and both figures ("Compression 19 in the file, held to 14"), at most two notes, then "and N more". GARAGE's card
++// counts them from the scan, and its accessibility text and its detail hold the whole list. Over the application's
++// own frame (app::makePanel over the simulator).
++#include "Engine.h"
++#include "Launch.h"
++#include "Offline.h"
++#include "Options.h"
++
++#include "files/BuildFiles.h"
++#include "input/Controls.h"
++#include "player/SimAdapter.h"
++
++#include "app/AppFrame.h"
++#include "views/garage/GarageWorkspace.h"
++#include "tee/Build.h"
++#include "tee/Fields.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <nlohmann/json.hpp>
++
++#include <cmath>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <memory>
++#include <string>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    namespace fs = std::filesystem;
++
++    struct Rig
++    {
++        app::Options options;
++        app::Engine engine;
++        std::unique_ptr<input::Controls> controls;
++        app::Shown shown;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        ui::GarageWorkspace* garage = nullptr;
++        fs::path file;          // the build with two things to say, in the user's folder
++        double most = 0.0;      // compression's top
++
++        Rig()
++        {
++            options.engine = "sim";
++            options.sim = TEE_SOURCE_SIM_DIR;
++            engine = app::loadEngine(options, 48000.0);
++            REQUIRE(engine.error.empty());
++            REQUIRE(engine.sim != nullptr);
++            REQUIRE(engine.sim->waitReady(120.0));
++            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++            shown = app::makePanel(options, engine, *controls, false);
++            REQUIRE(shown.problem.empty());
++            REQUIRE(shown.document != nullptr);
++
++            // the file goes in the user's folder, which must be a test's (ctest sets TEE_USER_DIR): never a person's own
++            const char* userDir = std::getenv("TEE_USER_DIR");
++            REQUIRE(userDir != nullptr);
++            REQUIRE(userDir[0] != '\0');
++            // the first build, its compression over its range and a field no program knows
++            const FieldInfo* f = shown.document->build().fields().find("spec.engine.compression");
++            REQUIRE(f != nullptr);
++            REQUIRE(f->hasRange());
++            most = *f->maximum;
++            std::ifstream in(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "first.json");
++            nlohmann::json j = nlohmann::json::parse(in);
++            j["name"] = "Notes test build";
++            j["spec"]["engine"]["compression"] = most + 5.0;
++            j["spec"]["engine"]["fluxCapacitor"] = 3;
++            file = Presets::userDirectory() / "notes-test-build.json";
++            fs::create_directories(file.parent_path());
++            std::ofstream(file) << j.dump(2);
++
++            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
++            host->tick(2);
++            const std::vector<std::string> ids = shown.workspaces();
++            for (std::size_t i = 0; i < ids.size(); ++i)
++                if (ids[i] == "garage")
++                {
++                    shown.showWorkspace(static_cast<int>(i));
++                    garage = dynamic_cast<ui::GarageWorkspace*>(&frame()->workspace(static_cast<int>(i)));
++                }
++            REQUIRE(garage != nullptr);
++            for (int i = 0; i < 5; ++i)
++                tick();
++        }
++        ~Rig()
++        {
++            std::error_code ec;
++            fs::remove(file, ec);
++        }
++
++        ui::AppFrame* frame() const { return dynamic_cast<ui::AppFrame*>(shown.panel.get()); }
++        void tick()
++        {
++            engine.frame();
++            if (shown.frame)
++                shown.frame();
++            host->tick(1);
++        }
++        const ui::garage::BuildSummary* card() const
++        {
++            for (const ui::garage::BuildSummary& b : garage->library().builds())
++                if (fs::path(b.id).filename() == file.filename())
++                    return &b;
++            return nullptr;
++        }
++        // Both things said: the clamped value in words with both figures, and the unknown field
++        bool saysBoth(const std::string& s) const
++        {
++            return s.find("Compression") != std::string::npos && s.find("in the file, held to") != std::string::npos
++                   && s.find("fluxCapacitor") != std::string::npos;
++        }
++    };
++}
++
++TEST_CASE("loading a build says what the loader said: in GARAGE, its card's count and its LOAD's message",
++          "[app][garage][notes]")
++{
++    Rig rig;
++    // the scan reads the file anew every few seconds: the card, with what loading it would say
++    for (int i = 0; i < 400 && rig.card() == nullptr; ++i)
++        rig.tick();
++    const ui::garage::BuildSummary* b = rig.card();
++    REQUIRE(b != nullptr);
++    CHECK(b->loadNotes.size() == 2);
++    std::string all;
++    for (const std::string& n : b->loadNotes)
++        all += n + "\n";
++    INFO(all);
++    CHECK(rig.saysBoth(all));
++    bool described = false;
++    for (const funkgui::A11yItem& it : rig.host->accessibility())
++        if (it.title == "Notes test build")
++            described = described || it.description.find("Loading it says:") != std::string::npos;
++    CHECK(described);   // the card's notes, whole, to a screen reader and to Claude
++
++    // LOAD: the message says what was done and what the load said
++    rig.garage->choose(b->id);
++    rig.tick();
++    bool clicked = false;
++    for (const funkgui::A11yItem& it : rig.host->accessibility())
++        if (it.title == "LOAD THIS BUILD" && it.role == funkgui::A11yRole::button && !it.bounds.isEmpty())
++        {
++            rig.host->click(it.bounds.centreX(), it.bounds.centreY());
++            clicked = true;
++            break;
++        }
++    REQUIRE(clicked);
++    rig.tick();
++    INFO(rig.garage->message());
++    CHECK(rig.garage->message().rfind("Loaded", 0) == 0);
++    CHECK(rig.garage->message().find("with 2 notes") != std::string::npos);
++    CHECK(rig.saysBoth(rig.garage->message()));
++    // the current build's card holds the last load's notes (its detail lists them)
++    REQUIRE(rig.card() != nullptr);
++    CHECK(rig.card()->current);
++    CHECK(rig.card()->loadNotes.size() == 2);
++}
++
++TEST_CASE("loading a build says what the loader said: the File menu's open, and the launch", "[app][notes]")
++{
++    Rig rig;
++    // Ctrl+O and the File menu's recent files (WindowCommands::openFile's body, app::openSaying): the status line's words
++    std::string said;
++    REQUIRE(app::openSaying(*rig.shown.document, rig.file, BuildPart::Whole, "file: opened " + rig.file.string(), said));
++    INFO(said);
++    CHECK(said.find("opened") != std::string::npos);
++    CHECK(rig.saysBoth(said));
++    // the File menu's library (WindowCommands' kLibrary item: files::BuildLibrary::load, then app::withLoadNotes)
++    files::BuildLibrary library(fs::path(), Presets::userDirectory());
++    std::vector<std::string> warnings;
++    std::string error;
++    REQUIRE(library.load(*rig.shown.document, rig.file.stem().string(), warnings, error));
++    const std::string menu = app::withLoadNotes("file: the build notes-test-build opened", *rig.shown.document);
++    INFO(menu);
++    CHECK(rig.saysBoth(menu));
++
++    // the launch's build (app::openLaunchBuild, Main's)
++    app::LaunchBuild launch;
++    launch.file = rig.file;
++    launch.what = "the last build";
++    std::string line;
++    REQUIRE(app::openLaunchBuild(launch, *rig.shown.document, line));
++    INFO(line);
++    CHECK(rig.saysBoth(line));
++}
++
++TEST_CASE("the loader's notes in words: the field's label, both figures; at most two, then how many more", "[app][notes]")
++{
++    Rig rig;
++    std::vector<std::string> warnings;
++    std::string error;
++    Build build(rig.shown.document->build().fields());
++    REQUIRE(build.loadFile(rig.file, BuildPart::Whole, warnings, error));
++    const std::vector<std::string> notes = files::loadNotes(build, rig.file, warnings);
++    REQUIRE(notes.size() == 2);
++    char held[64];
++    std::snprintf(held, sizeof held, "%.4g", rig.most);
++    char was[64];
++    std::snprintf(was, sizeof was, "%.4g", rig.most + 5.0);
++    CHECK(notes[0] == std::string("Compression ") + was + " in the file, held to " + held);
++    CHECK(notes[1] == "an unknown field, engine.fluxCapacitor: kept and written back");
++    CHECK(files::notesLine({}).empty());
++    CHECK(files::notesLine({ "a" }) == "a");
++    CHECK(files::notesLine({ "a", "b", "c", "d" }) == "a; b; and 2 more");
++    CHECK(ui::garage::loadNotesLine({ "a", "b", "c" }) == "a; b; and 1 more");
++}
+-- 
+2.43.0
+
