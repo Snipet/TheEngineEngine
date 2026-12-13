@@ -3093,6 +3093,18 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**13 Dec, 22:48 UTC (the lead, by `date -u`). The steward's nightly reads of 12 and 13 Dec; nothing is frozen, the
+fleet is still stopped, nothing was built.**
+
+- **The scheduled soak on `main` ec02aafe is GREEN on 13 Dec (49144157577;** ctest 229 run, 0 failed; the window's
+  step 6 of 6, `shell.window.edits` passing in 70.42 s; 0 unlisted rows). The 11 Dec red was the known flake; its
+  mend is still the next session's.
+- **Scaled job walls with TUNE's nightly inside:** 5221 (11 Dec, EPYC 7763), 5458 (12 Dec, EPYC 9V45), 5424 (13 Dec,
+  Xeon 6973P-C, a new class, gauge 620.57). **Ruled:** the reference stays 5090 s and the line 5990 s (every night is
+  under the line by 530 s or more); it is restated once, after three scheduled nights with the reverse run's
+  `--except build.tunenightly.` in (about 300 s scaled comes back off).
+- The next session's order is unchanged: the stop entry of 10 Dec 23:55, with the two items of 11 Dec.
+
 **11 Dec, 22:54 UTC (the lead, by `date -u`). The steward's nightly read; nothing is frozen, the fleet is still
 stopped (not restarted since the owner's wrap-up), nothing was built.**
 
