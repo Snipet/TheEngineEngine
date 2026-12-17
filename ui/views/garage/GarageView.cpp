@@ -409,30 +409,36 @@ namespace tee::ui
     {
         const Inks ink{ cx.tokens(), look::Palette::of(cx.theme()) };
         Element b = div().id(garage_ids::kBar).flex().flexWrap().itemsCenter().gapX(18).gapY(8).px(look::kPad)
-                        .py((kBarH - kButtonH) * 0.5f).minH(kBarH).shrink0().rounded(look::kRadius).bg(ink.panel())
+                        .py((kBarH - kButtonH) * 0.5f - 1.0f).minH(kBarH)   // (the 1-px edge inside the 44).shrink0().rounded(look::kRadius).bg(ink.panel())
                         .border(1, ink.edge());
         if (comparing_)
         {
             const BuildSummary* a = currentBuild();
             const BuildSummary* o = find(compareId_);
             b.child(pressable(garage_ids::kBack, "BACK TO BUILDS", "Leave the comparison and go back to the list of builds",
-                              [this] { compareWith({}); }));
+                              [this] { compareWith({}); })
+                        .w(garage::wordsWidth("BACK TO BUILDS")));
             b.child(text("COMPARING   " + (a != nullptr ? a->name : std::string("-")) + "   WITH   "
                          + (o != nullptr ? o->name : std::string("-")))
                         .cls(sheet::cls::caps).textColor(ink.text()).whiteSpace(fu::WhiteSpace::pre).ellipsis().flex1().minW(0));
             return b;
         }
-        b.child(leavable(fu::textInput(cx, garage_ids::kSearch, query_, [this](const std::string& s) { setSearch(s); },
-                                       { .placeholder = "Search", .label = "Search" })
-                             .wFull().h(kButtonH)
-                             .tooltip("Show only the builds whose name, description or notes hold this text, as it is typed"))
-                    .w(230).maxW(fu::pct(100)));
+        // Today's caption beside the field (the kit's TextField draws its title at its left), the field after it.
+        b.child(div().flex().itemsCenter().gap(8).w(230).maxW(fu::pct(100))
+                    .child(text("SEARCH").cls(sheet::cls::caps).textColor(ink.label()).shrink0())
+                    .child(leavable(fu::textInput(cx, garage_ids::kSearch, query_, [this](const std::string& s) { setSearch(s); },
+                                                  { .label = "Search" })
+                                        .wFull().h(kButtonH)
+                                        .tooltip("Show only the builds whose name, description or notes hold this text, as "
+                                                 "it is typed"))
+                               .flex1().minW(0)));
         Element sorts = div().id(garage_ids::kSort).flex().itemsCenter().gap(4)
                             .child(text("SORT").cls(sheet::cls::caps).textColor(ink.label()).w(36));
         for (int i = 0; i < 4; ++i)
         {
             const Sort s = static_cast<Sort>(i);
             sorts.child(pressable(garage_ids::sort(s), garage::kSortWords[i], garage::kSortHelp[i], [this, s] { setSort(s); })
+                            .w(garage::wordsWidth(garage::kSortWords[i]))
                             .selected(sort_ == s).checked(sort_ == s));
         }
         b.child(std::move(sorts));
@@ -443,11 +449,10 @@ namespace tee::ui
             const Filter f = static_cast<Filter>(i);
             shows.child(pressable(garage_ids::filter(f), garage::kFilterWords[i], garage::kFilterHelp[i],
                                   [this, f] { setFilter(f); })
+                            .w(garage::wordsWidth(garage::kFilterWords[i]))
                             .selected(filter_ == f).checked(filter_ == f));
         }
         b.child(std::move(shows));
-        if (demo_)   // said plainly: these are not the user's files
-            b.child(text("DEMO LIBRARY").cls(sheet::cls::caps).textColor(ink.warning()).mlAuto());
         return b;
     }
 
@@ -492,8 +497,11 @@ namespace tee::ui
                         .bg(b.current ? ink.raised() : ink.panel()).border(1, ink.edge())
                         .role(funkgui::A11yRole::listItem).label(b.name).checked(chosen).focusable()
                         .onClick([this, id] { choose(id); });
+        // The chosen card's ring, drawn inside its own box: an outline paints over its layer only while its element has
+        // the focus (View.h, "Painting"), else the list's clip cuts it; today's ring (look::selectRing) is never cut.
         if (chosen)
-            e.outline(2, ink.selected(), 2);
+            e.child(div().id(garage_ids::kRing).absolute().inset(0).rounded(look::kRadius).border(2, ink.selected())
+                        .pointerEventsNone());
         // The current build: a bar down its left edge.
         if (b.current)
             e.child(div().absolute().left(1).top(8).bottom(8).w(3).rounded(1.5f).bg(ink.selected()));
@@ -560,8 +568,14 @@ namespace tee::ui
         const BuildSummary* b = find(chosen_);
         Element d = div().id(garage_ids::kDetail).flex().flexCol().minH(0).p(look::kPad).pt(9).rounded(look::kRadius)
                         .bg(ink.panel()).border(1, ink.edge());
-        d.child(text(b != nullptr && b->current ? "THE CURRENT BUILD" : "THE CARD CHOSEN").cls(sheet::cls::caps).textColor(ink.label())
-                    .h(17).shrink0());
+        // The column's head; DEMO LIBRARY at its right, said plainly (these are not the user's files), where today's
+        // GARAGE puts it whenever the bar has no room on its first line (both frame sizes)
+        Element head = div().flex().itemsStart().h(17).shrink0()
+                           .child(text(b != nullptr && b->current ? "THE CURRENT BUILD" : "THE CARD CHOSEN")
+                                      .cls(sheet::cls::caps).textColor(ink.label()).flex1().minW(0));
+        if (demo_)
+            head.child(text("DEMO LIBRARY").cls(sheet::cls::caps).textColor(ink.warning()).shrink0());
+        d.child(std::move(head));
         if (b == nullptr)
         {
             d.child(text("Choose a card.").cls(sheet::cls::body).textColor(ink.label()));
@@ -604,6 +618,7 @@ namespace tee::ui
     Element GarageView::actions(BuildContext& cx, const BuildSummary& b)
     {
         const bool current = b.current, whole = b.part == Part::whole;
+        const Inks ink{ cx.tokens(), look::Palette::of(cx.theme()) };
         Element col = div().flex().flexCol().gap(6);
         const auto row = [&] { return div().flex().flexRow().gap(6); };
         const auto grow = [](Element e) { return std::move(e).flex1().basis(0).minW(0); };
@@ -620,8 +635,9 @@ namespace tee::ui
                 act("Reverted to the saved", lib_->revert(e), e);
             })));
             col.child(std::move(r));
-            col.child(leavable(fu::textInput(cx, garage_ids::kSaveAs, saveAsText_, [this](const std::string& s) { saveAsText_ = s; },
-                                    { .placeholder = "Save as", .onSubmit =
+            col.child(div().flex().itemsCenter().gap(8).child(text("SAVE AS").cls(sheet::cls::caps).textColor(ink.label()).shrink0())
+                          .child(leavable(fu::textInput(cx, garage_ids::kSaveAs, saveAsText_, [this](const std::string& s) { saveAsText_ = s; },
+                                    { .onSubmit =
                                           [this](const std::string& name) {
                                               std::string e;
                                               const bool ok = lib_->saveAs(name, e);
@@ -635,8 +651,9 @@ namespace tee::ui
                                               }
                                           },
                                       .label = "Save as" })
-                          .h(kButtonH)
-                          .tooltip("Type a name and press Enter to save this build as a new file of your own")));
+                          .h(kButtonH).wFull()
+                          .tooltip("Type a name and press Enter to save this build as a new file of your own"))
+                                     .flex1().minW(0)));
             col.child(pressable(garage_ids::kDuplicate, "DUPLICATE",
                                 "Make a copy of the chosen build among your own, to change without touching the original",
                                 [this] { duplicateChosen(); }));

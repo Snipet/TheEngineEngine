@@ -141,9 +141,9 @@ namespace tee::assistant::view
                 }
                 case ChatItem::Kind::Assistant:
                 {
-                    b.text = markdown::proseMarkdown(item.text);   // inline code as code (its marks), the rest as prose
+                    b.text = tee::ui::prose::proseText(item.text);
                     float yy = 0.0f;
-                    markdown::layout(b.layout, metrics_, b.text, item.text, w, yy);
+                    markdown::layout(b.layout, metrics_, item.text, w, yy);   // from the raw text: code pieces as code
                     b.x = kPad;
                     b.h = std::max(yy, tee::ui::style::kBodyLine);
                     break;

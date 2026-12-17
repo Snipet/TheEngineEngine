@@ -65,40 +65,6 @@ namespace tee::assistant::view::markdown
         return p.text;
     }
 
-    std::string proseMarkdown(std::string_view raw)
-    {
-        using tee::ui::prose::Text;
-        std::string out;
-        out.reserve(raw.size());
-        std::size_t lineStart = 0;
-        while (lineStart <= raw.size())
-        {
-            const std::size_t lineEnd = std::min(raw.find('\n', lineStart), raw.size());
-            const std::string_view line = raw.substr(lineStart, lineEnd - lineStart);
-            // inline code as inlinePieces pairs it: a backtick, and the next one not just after it
-            std::size_t from = 0;
-            for (std::size_t i = 0; i < line.size(); ++i)
-            {
-                if (line[i] != '`')
-                    continue;
-                const std::size_t j = line.find('`', i + 1);
-                if (j == std::string_view::npos || j <= i + 1)
-                    continue;
-                out += tee::ui::prose::proseText(line.substr(from, i + 1 - from));
-                out += tee::ui::prose::proseText(line.substr(i + 1, j - i - 1), Text::code);
-                out += '`';
-                from = j + 1;
-                i = j;
-            }
-            out += tee::ui::prose::proseText(line.substr(from));
-            if (lineEnd == raw.size())
-                break;
-            out += '\n';
-            lineStart = lineEnd + 1;
-        }
-        return out;
-    }
-
     std::vector<std::string> splitLines(const std::string& s)
     {
         std::vector<std::string> out;
@@ -348,8 +314,15 @@ namespace tee::assistant::view::markdown
         // a tab in prose is a space (no face draws U+0009; code blocks expand theirs: layoutCode)
         std::string text = paragraph;
         std::replace(text.begin(), text.end(), '\t', ' ');
-        const std::vector<Piece> pieces = markdown ? inlinePieces(text, base, options.links)
-                                                   : std::vector<Piece>{ { text, base, {} } };
+        std::vector<Piece> pieces = markdown ? inlinePieces(text, base, options.links)
+                                             : std::vector<Piece>{ { text, base, {} } };
+        // each piece made drawable after the one pairing: a code piece as code (every invisible or control character
+        // its mark), the rest as prose (proseText again on text already made drawable changes nothing)
+        for (Piece& p : pieces)
+        {
+            p.text = tee::ui::prose::proseText(p.text, isCode(p.role) ? tee::ui::prose::Text::code : tee::ui::prose::Text::prose);
+            std::replace(p.text.begin(), p.text.end(), '\t', ' ');
+        }
         // Words: runs of pieces between spaces.
         struct Word
         {
@@ -532,13 +505,16 @@ namespace tee::assistant::view::markdown
         out.shapes.push_back({ { 0.0f, top, w, y - top }, ShapeKind::codeCard });
     }
 
-    void layout(Layout& out, const Metrics& m, const std::string& text, const std::string& raw, float w, float& y,
-                const Options& options)
+    void layout(Layout& out, const Metrics& m, const std::string& raw, float w, float& y, const Options& options)
     {
-        const std::vector<std::string> lines = splitLines(text);
-        // The entry's own lines, line for line (proseText keeps every line break and makes none): a code block's Copy
-        // copies them, not what is drawn.
+        // The entry's own lines, read as they were written: a code block's Copy copies them; what is drawn is made
+        // drawable piece by piece, after the one pairing of inline code (flow: inlinePieces, then prose::proseText of
+        // each piece, a code piece as code), so that what is shown as code is exactly what is paired as code.
         const std::vector<std::string> rawLines = splitLines(raw);
+        std::vector<std::string> lines = rawLines;
+        for (std::string& l : lines)
+            if (!l.empty() && l.back() == '\r')
+                l.pop_back();                    // a line's CR LF ending: not text
         std::string para;
         bool first = true;
         const auto space = [&](float gap) {
@@ -563,6 +539,7 @@ namespace tee::assistant::view::markdown
                 std::string lang = t.substr(3);
                 while (!lang.empty() && lang.back() == ' ')
                     lang.pop_back();
+                lang = tee::ui::prose::proseText(lang);
                 std::vector<std::string> code;
                 std::string copied;
                 std::size_t j = i + 1;
@@ -570,9 +547,8 @@ namespace tee::assistant::view::markdown
                 {
                     // a code block's line is shown from the raw line, as code (prose::Text::code): every invisible or
                     // control character its Copy gives is shown as its mark, never dropped (Trojan Source)
-                    code.push_back(j < rawLines.size() ? tee::ui::prose::proseText(rawLines[j], tee::ui::prose::Text::code)
-                                                       : lines[j]);
-                    copied += (j < rawLines.size() ? rawLines[j] : lines[j]) + "\n";
+                    code.push_back(tee::ui::prose::proseText(lines[j], tee::ui::prose::Text::code));
+                    copied += rawLines[j] + "\n";
                 }
                 space(10.0f);
                 layoutCode(out, m, lang, code, copied, w, y);

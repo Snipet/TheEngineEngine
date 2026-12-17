@@ -14,9 +14,9 @@
 // FG5: text is set in the prose face (ui/kit/gui/ProseFace.h: Inter, the kit's style::prose of the chat's ChatStyle
 // sizes) and laid out by measure (funkgui::text::width and positions: proportional, kerned, UTF-8 a codepoint at a
 // time), from x 0 and a y the caller gives, so the owner places the layout where it draws it; code (inline and blocks)
-// in the bundled face's glyphs (style::proseCode), its blocks in columns of that face's advance. Callers give the text
-// made drawable by prose::proseText (UTF-8 kept whole; what no face draws marked "[U+XXXX]") and the raw text a code
-// block's Copy copies. With no prose face loaded every style is the bundled face's and the layout is what it was.
+// in the bundled face's glyphs (style::proseCode), its blocks in columns of that face's advance. layout() takes the raw
+// text and makes each piece drawable itself (prose::proseText: UTF-8 kept whole; what no face draws marked "[U+XXXX]");
+// flow() does the same to its pieces. With no prose face loaded every style is the bundled face's and the layout is what it was.
 // Moved out of ChatView.cpp (gui.chat held the chat's pictures to it); the links are the card's.
 #pragma once
 
@@ -99,12 +99,6 @@ namespace tee::assistant::view::markdown
     funkgui::TextStyle styleOf(Role r);          // the prose face's, but code's (the bundled face's glyphs)
     funkgui::Col colourOf(Role r, const tee::ui::style::Palette& p);
 
-    // A message's raw text made drawable for layout(): prose::proseText on its prose, and Text::code on each inline code
-    // span (`...` on one line, the pairing inlinePieces reads), so that a span shows every invisible or control
-    // character it holds as a mark, as a code block does (a code block's lines are taken from the raw text by layout()).
-    // Every line break is kept and none made, so its lines and the raw text's stay aligned.
-    std::string proseMarkdown(std::string_view raw);
-
     std::vector<std::string> splitLines(const std::string& s);
     std::string trimLeft(const std::string& s);
 
@@ -115,9 +109,10 @@ namespace tee::assistant::view::markdown
                float lineH, bool markdown = true, const Options& options = {});
     void layoutCode(Layout& out, const Metrics& m, const std::string& lang, const std::vector<std::string>& lines,
                     const std::string& copied, float w, float& y);
-    // text: as drawn (proseText); raw: the text's own, line for line (what a code block's Copy copies). y moves past it.
-    void layout(Layout& out, const Metrics& m, const std::string& text, const std::string& raw, float w, float& y,
-                const Options& options = {});
+    // raw: the text as written (UTF-8, anything in it): made drawable piece by piece after inline code is paired, a code
+    // piece and a code block's lines as code (prose::Text::code), the rest as prose; a code block's Copy copies its raw
+    // lines. y moves past it.
+    void layout(Layout& out, const Metrics& m, const std::string& raw, float w, float& y, const Options& options = {});
 
     // Drawing, at the owner's offsets (the layout's x 0 at x0, its y 0 at top).
     void drawText(funkgui::Canvas& c, const std::string& s, float x, float lineTop, float lineH, Role r, funkgui::Col col);

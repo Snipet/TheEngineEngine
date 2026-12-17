@@ -26,6 +26,8 @@ namespace tee::ui::garage
         "Show only tunes, to try on this engine",
     };
 
+    float wordsWidth(const std::string& s) noexcept { return 24.0f + 8.0f * static_cast<float>(s.size()); }
+
     std::string lower(std::string s)
     {
         for (char& c : s)
