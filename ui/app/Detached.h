@@ -39,8 +39,10 @@ namespace tee::ui
         static constexpr int kMinW = 640, kMinH = 440;
 
         // `ws` lives on the frame's context; `toFrame` takes a command key the workspace left (may be empty).
+        // `alive`: its frame's count of such Panels (AppFrame::makeDetached), raised while this one lives: the frame
+        // refuses to go first.
         DetachedWorkspace(std::unique_ptr<Workspace> ws, std::function<bool(const funkgui::KeyEvent&)> toFrame = {},
-                          int width = kWidth, int height = kHeight);
+                          std::shared_ptr<int> alive = {}, int width = kWidth, int height = kHeight);
         ~DetachedWorkspace() override;
 
         Workspace& workspace() const noexcept { return *ws_; }
@@ -82,6 +84,7 @@ namespace tee::ui
 
         std::unique_ptr<Workspace> ws_;
         std::function<bool(const funkgui::KeyEvent&)> toFrame_;
+        std::shared_ptr<int> alive_;
         funkgui::HostServices* host_ = nullptr;
         int width_, height_;
         std::string title_, header_;

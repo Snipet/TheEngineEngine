@@ -746,13 +746,10 @@ namespace
         // the window's commands, the audio device, then the driver; no key drives the car while a field has the
         // keyboard (app/WindowEvents.h)
         // (a command's key pressed in the detached window opens its menu or dialog in the main one: raised to be seen)
-        app::WindowEvents windowEvents({ [&commands, &window, &bringForward](const SDL_Event& ev) {
-                                            const bool took = commands.event(ev);
-                                            if (took && window != nullptr
-                                                && app::fromOtherWindow(ev, SDL_GetWindowID(window->sdlWindow())))
-                                                bringForward(window);
-                                            return took;
-                                        },
+        app::WindowEvents windowEvents({ app::commandsRaisingMain(
+                                             [&commands](const SDL_Event& ev) { return commands.event(ev); },
+                                             [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
+                                             [&window, &bringForward] { bringForward(window); }),
                                          [&device](const SDL_Event& ev) { return device.handleEvent(ev); }, &sdlInput,
                                          &controls, shown.keysToText,
                                          // a field of the main frame holds the main window's keys only (REV's finding 3)
@@ -1139,7 +1136,18 @@ namespace
                 window->position(main.x, main.y);
                 SDL_GetWindowSize(window->sdlWindow(), &main.w, &main.h);
             }
-            const app::DetachedPlace at = app::placeDetached(usable, mainDisplay, main, wo.width, wo.height);
+            // The new window's size in the desktop's units, as FunkGui will make it (logical px x scale / pixel density:
+            // HostWindow::windowUnits): by the main window's own ratio of its units to its logical px (2 at 200 % on
+            // Windows and on X11 scaled, 1 on macOS's points). REV's finding 10: the logical size was compared with
+            // pixels, and the window left the display.
+            double unitsPerPx = 1.0;
+            // (the main Panel's logical width: the window's diagnostics have none before its first frame, and --detach
+            // opens before it)
+            if (main.w > 0 && panel != nullptr && panel->width() > 0)
+                unitsPerPx = static_cast<double>(main.w) / static_cast<double>(panel->width());
+            const int unitsW = static_cast<int>(std::lround(wo.width * unitsPerPx));
+            const int unitsH = static_cast<int>(std::lround(wo.height * unitsPerPx));
+            const app::DetachedPlace at = app::placeDetached(usable, mainDisplay, main, unitsW, unitsH);
             wo.display = at.display;
             wo.positioned = at.positioned;
             wo.x = at.x;
@@ -1338,12 +1346,22 @@ namespace
             return m;
         };
         bool detachedClosed = false, detachedShotOk = true;
+        // where it is: wholly inside its display's usable bounds (REV's finding 10), and its rect (desktop units)
+        bool detachedInside = false;
+        SDL_Rect detachedRect{}, detachedUsable{};
         const auto noteDetached = [&] {
             if (!detachedOpen())
                 return;
             const funkgui::desktop::Window::Diagnostics dd = detachedWin->diagnostics();
             detachedTicks = dd.ticks;
             detachedFrames = dd.frames;
+            SDL_Window* sw = detachedWin->sdlWindow();
+            SDL_GetWindowPosition(sw, &detachedRect.x, &detachedRect.y);
+            SDL_GetWindowSize(sw, &detachedRect.w, &detachedRect.h);
+            if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(sw), &detachedUsable))
+                detachedInside = detachedRect.x >= detachedUsable.x && detachedRect.y >= detachedUsable.y
+                                 && detachedRect.x + detachedRect.w <= detachedUsable.x + detachedUsable.w
+                                 && detachedRect.y + detachedRect.h <= detachedUsable.y + detachedUsable.h;
         };
 
         if (o.info)
@@ -1606,10 +1624,14 @@ namespace
             // one line a test can wait on: both windows ticked and drew, the picture (when asked) was made, and after a
             // --detach-close-after the main window ran on
             const std::uint32_t after = detachedClosed ? d.ticks - mainTicksAtClose : 0;
-            const bool ok = detachedTicks > 0 && detachedFrames > 0 && d.frames > 0 && detachedShotOk
+            const bool ok = detachedTicks > 0 && detachedFrames > 0 && d.frames > 0 && detachedShotOk && detachedInside
                             && (o.detachedShot.empty() || detachedShotDone) && (o.detachCloseAfter < 0 || after > 0);
-            std::printf("detached: %s: main ticked %u, drew %u; %s ticked %u, drew %u", ok ? "ok" : "FAILED", d.ticks, d.frames,
-                        detachedId.empty() ? o.detach.c_str() : detachedId.c_str(), detachedTicks, detachedFrames);
+            std::printf("detached: %s: main ticked %u, drew %u; %s ticked %u, drew %u; at %d,%d %dx%d %s its display's %d,%d "
+                        "%dx%d",
+                        ok ? "ok" : "FAILED", d.ticks, d.frames, detachedId.empty() ? o.detach.c_str() : detachedId.c_str(),
+                        detachedTicks, detachedFrames, detachedRect.x, detachedRect.y, detachedRect.w, detachedRect.h,
+                        detachedInside ? "inside" : "NOT INSIDE", detachedUsable.x, detachedUsable.y, detachedUsable.w,
+                        detachedUsable.h);
             if (detachedClosed)
                 std::printf("; the main window ticked %u after the other closed", after);
             std::printf("\n");
