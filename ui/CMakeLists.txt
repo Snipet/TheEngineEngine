@@ -154,12 +154,13 @@ add_custom_command(OUTPUT "${_tee_prose_dir}/TeeProseFont.h" "${_tee_prose_dir}/
   VERBATIM)
 target_sources(tee_ui_kit PRIVATE "${_tee_prose_dir}/TeeProseFont.cpp" "${_tee_prose_dir}/TeeProseFont.h")
 target_include_directories(tee_ui_kit PRIVATE "${_tee_prose_dir}")
-# ProseFace.cpp loads the bundled face's bytes as the prose face's fallback (funkgui/text/BundledFont.h), and that
-# header includes <FunkGuiFonts.h>, which FunkGui's target FunkGuiFonts GENERATES at build time. Its directory is on the
-# kit's include path already (FunkGuiCore's interface, through tee_ui_funkgui_headers), but nothing ordered the
-# generation before the kit's compile: a fresh tree failed (CI, 17 Dec). An order dependency only, not a link: the kit
-# takes FunkGui's headers alone and the executable that is finally linked links FunkGui, once (above).
-add_dependencies(tee_ui_kit FunkGuiFonts)
+# kit/gui/ProseFace.cpp includes FunkGui's text/BundledFont.h, which includes FunkGuiFonts.h: a header FunkGui's
+# FunkGuiFonts target GENERATES at build time. The kit takes FunkGui's headers only (tee_ui_funkgui_headers: include
+# directories, no targets), so nothing ordered that generation before the kit's compile, and a fresh tree failed with
+# "'FunkGuiFonts.h' file not found" (CI runs 50070000821 and 50072837386, 17 Dec). The kit therefore waits for it.
+if(TARGET FunkGuiFonts)
+  add_dependencies(tee_ui_kit FunkGuiFonts)
+endif()
 target_link_libraries(tee_ui_kit PUBLIC tee_ui_funkgui_headers tee_ui_sources_header)
 target_compile_definitions(tee_ui_kit PUBLIC TEE_UI_GPU=$<BOOL:${TEE_UI_GPU}>)
 tee_ui_warnings(tee_ui_kit)
