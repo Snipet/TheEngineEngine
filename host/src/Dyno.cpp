@@ -262,11 +262,15 @@ namespace tee
         };
         std::vector<Window> windows;
         double end = start;
-        // a build with a turbine: its steps held until the shaft settles, each a timeline of its own (below); the
-        // timeline here is then the warm-up alone
+        // a build with a turbine on the boost machine (boost.model 1, the model whose shaft turns): its steps held until
+        // the shaft settles, each a timeline of its own (below); the timeline here is then the warm-up alone. A turbine
+        // on the reference model (0) has no shaft (its tel.boost.shaftSpeed reads 0 always, boost.fm): a zero shaft
+        // would read steady and the step be held on nothing, so it takes the planned steps' path as before (VER's
+        // finding, 17 Dec: twelve shipped turbo builds are model 0)
         const FieldInfo* shaft = fields.find("tel.boost.shaftSpeed");
         const double kind = build.fieldOf("boost.kind") >= 0 ? build.get("boost.kind") : 0.0;
-        const bool heldShaft = !plan.steps.empty() && shaft != nullptr && kind >= 1.0 && kind <= 3.0;
+        const bool machine = build.fieldOf("boost.model") >= 0 && build.get("boost.model") != 0.0;
+        const bool heldShaft = !plan.steps.empty() && shaft != nullptr && machine && kind >= 1.0 && kind <= 3.0;
         if (heldShaft)
             end = warmup;
         else if (plan.steps.empty())
@@ -542,6 +546,9 @@ namespace tee
                             sum.retardMin = std::min(sum.retardMin, r);
                             sum.retardMax = std::max(sum.retardMax, r);
                         }
+                        // the rev limiter held it in its measure (FLAG_LIMITER), as the planned steps' and the sweep's
+                        if (flags != nullptr && (static_cast<long>(frame.get(*flags)) & 1) != 0)
+                            sum.limited = true;
                         ++sum.n;
                         if (now >= measureFrom + plan.measure)
                             measured = true;

@@ -690,7 +690,8 @@ TEST_CASE("a predicted point lands where a 90 s hold without a settle lands: the
 // after 31.6 s; N1's long holds 224.0 / 225.4 (20 s / 40 s) and 384.2 (20 s).
 namespace
 {
-    DynoPoint heldTurboStep(double rpm)
+    // limiterRpm above 0: the Maps ECU with its rev limiter there (U4's setup, 10 Dec)
+    DynoPoint heldTurboStep(double rpm, double limiterRpm = 0.0)
     {
         std::string error;
         const auto sim = compiled(simDir(), {}, error);
@@ -700,6 +701,13 @@ namespace
         REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/first.json", BuildPart::Whole,
                                warnings, error));
         REQUIRE(build.get("boost.kind") >= 1.0);
+        if (limiterRpm > 0.0)
+        {
+            REQUIRE(build.fieldOf("ecu.model") >= 0);
+            REQUIRE(build.fieldOf("ecu.limiter.speed") >= 0);
+            build.set("ecu.model", 1.0);   // Maps
+            build.set("ecu.limiter.speed", limiterRpm * 3.14159265358979 / 30.0);
+        }
         DynoPlan plan;   // the defaults: a 0.6 s settle, a 0.25 s measure
         plan.steps = {rpm * 3.14159265358979 / 30.0};
         DynoCurve curve;
@@ -720,10 +728,53 @@ TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.
         SKIP("sim/engine.fm is not there yet");
     const DynoPoint p = heldTurboStep(1503.0);
     CHECK_FALSE(p.spooling);
+    CHECK_FALSE(p.limited);   // far under the limiter: no cut in its measure
     CHECK(p.heldSeconds >= 2.0);    // two seconds of the shaft at least, where a planned step holds 0.6
     CHECK(p.heldSeconds < 20.0);    // and no more than its rounds need: a step already steady is not held to the most
     // N1's 20 s and 40 s holds, 224.0 and 225.4: within 2 % of their mean
     CHECK(std::fabs(p.torque - 224.7) <= 0.02 * 224.7);
+}
+
+// A held turbo step the rev limiter holds is marked limited, as a planned step's and a sweep's (DynoPoint::limited,
+// U4's host half; VER, 17 Dec: the held loop fills its own sums): first.json on Maps with its limiter at 5,000 rpm, a step
+// held at 5,300.
+// A turbine on the reference boost model (0) has no shaft (tel.boost.shaftSpeed reads 0): its steps take the planned
+// steps' path, not held on a shaft that is not there (VER's finding, 17 Dec: combo/turbo-six at 3000 rpm was "held
+// 4.0 s", 555.87 N m against the planned path's 555.29, 12.3 s simulated against 8.8). Bit for bit the planned path: the
+// same step run with the build's boost kind reported Turbo and again with its turbine taken out of the rule's sight
+// cannot be had in one program, so the step's own marks say it: no hold, no spool, and the planned path's simulated time.
+TEST_CASE("the stepped dyno holds no step of a turbine on the reference boost model, which has no shaft",
+          "[engine][sim][dyno]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    Build build(sim->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/combo/turbo-six.json",
+                           BuildPart::Whole, warnings, error));
+    REQUIRE(build.get("boost.kind") >= 1.0);
+    REQUIRE(build.get("boost.model") == 0.0);   // the reference model: no shaft
+    DynoPlan plan;
+    plan.steps = {3000.0 * 3.14159265358979 / 30.0};
+    DynoCurve curve;
+    REQUIRE(runDyno(sim, build, plan, curve, error));
+    INFO(error);
+    REQUIRE(curve.points.size() == 1);
+    CAPTURE(curve.points[0].torque, curve.points[0].heldSeconds, curve.simulatedSeconds);
+    CHECK(curve.points[0].heldSeconds == 0.0);   // the planned path: no rounds
+    CHECK_FALSE(curve.points[0].spooling);
+    CHECK(curve.simulatedSeconds < 10.0);       // the planned path's some 8.8 s, not the held path's 12.3
+}
+
+TEST_CASE("the stepped dyno's held turbo step past the rev limiter is marked limited", "[engine][sim][dyno]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    const DynoPoint p = heldTurboStep(5300.0, 5000.0);
+    CHECK(p.limited);
 }
 
 TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1796 rpm, inside the boost's "
