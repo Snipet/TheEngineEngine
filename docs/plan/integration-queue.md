@@ -3093,6 +3093,22 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 23:27 UTC (the lead, by `date -u`). X's LINE IS PUSHED: f50f8573 (23:20). ITS RUN, 50182036489, MOVES `main`.
+NO OTHER CODE PUSH UNTIL IT HAS.**
+
+- **What went before the word "push" (23:20):** the lead's whole default tier on the tip 11a025fa with the line
+  applied, every target rebuilt with no warning: **646 of 646**, 663.6 s, 23:06:12 to 23:17:16 (Linux, 4 cores);
+  X's exact words compiled (tee-tests-combo, no warning), lint ok (588 sources); test 182 with the entry, 22:53:
+  passed, 202 s.
+- **What the push names (the lead's read of 4bc28121..f50f8573):** `tests/sim/combo/Known.h` (one entry, +9) and
+  `docs/handoffs/x-combo.md`; nothing else.
+- **J2's press is green on all three** (run 50174039599 on 188ca097): linux-x64 646 of 646, windows-x64 636 of 636
+  (a slow runner), macos-arm64 success, 22:58:52 to 23:25:19.
+- **Run 50182036489 at 23:27:** linux-x64 and windows-x64 running since 23:20:36; macos-arm64 waiting for a runner
+  since 23:20:34 (cancelled unacquired at fifteen minutes if none comes: the lead then starts it again).
+- **When it is green on the three:** the lead fast-forwards `main` to its commit (or to the tip, if only docs have
+  landed on it), writes it here, and says "push" to U2; A after X's twentieth run; FLK when it reports.
+
 **17 Dec, 23:08 UTC (the lead, by `date -u`). X's LINE IS A COMMIT (4cc2c050, not pushed); THE WHOLE TIER ON IT IS THE
 LEAD's, RUNNING; NOTHING ELSE DIFFERS BETWEEN THE TIP AND `main` IN 800 FUZZ RUNS. `main` at ec02aafe.**
 
