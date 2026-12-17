@@ -255,10 +255,19 @@ namespace tee::ui
 
     void GarageView::refilter()
     {
+        // What a search looks in, made again only when the builds or the document moved (not at each key typed).
+        if (hay_.size() != lib_->builds().size() || lib_->revision() != hayLib_ || ctx_.doc.revision() != hayDoc_
+            || lib_ != hayOf_)
+        {
+            hay_ = garage::haystacks(lib_->builds(), ctx_.doc);
+            hayLib_ = lib_->revision();
+            hayDoc_ = ctx_.doc.revision();
+            hayOf_ = lib_;
+        }
         libSeen_ = lib_->revision();
         docSeen_ = ctx_.doc.revision();
         unitsSeen_ = ctx_.units.revision();
-        shown_ = garage::listing(lib_->builds(), ctx_.doc, query_, filter_, sort_);
+        shown_ = garage::listing(lib_->builds(), ctx_.doc, query_, filter_, sort_, &hay_);
         if (find(chosen_) == nullptr)
             chosen_ = currentBuild() != nullptr ? currentBuild()->id : std::string();
         mostPower_ = 1.0;
@@ -411,7 +420,7 @@ namespace tee::ui
                               [this] { compareWith({}); }));
             b.child(text("COMPARING   " + (a != nullptr ? a->name : std::string("-")) + "   WITH   "
                          + (o != nullptr ? o->name : std::string("-")))
-                        .cls(sheet::cls::caps).textColor(ink.text()).whiteSpace(fu::WhiteSpace::pre).nowrap().ellipsis().flex1().minW(0));
+                        .cls(sheet::cls::caps).textColor(ink.text()).whiteSpace(fu::WhiteSpace::pre).ellipsis().flex1().minW(0));
             return b;
         }
         b.child(leavable(fu::textInput(cx, garage_ids::kSearch, query_, [this](const std::string& s) { setSearch(s); },
@@ -466,7 +475,10 @@ namespace tee::ui
                                            row.child(div().flex1().basis(0));
                                    }
                                    return row;
-                               })
+                               },
+                               1)   // one row of overscan each way: a row is 174 px, a wheel's notch 48 (FunkGui's 4
+                                    // rows of five cards built 40 cards more than a frame shows: 1.0 to 1.5 ms a build
+                                    // at 1600 x 1000)
             .flex1().minW(0).lineHeightPx(kCardsWheelRow);
     }
 
@@ -564,7 +576,10 @@ namespace tee::ui
             d.child(text(sent).cls(sheet::cls::body).textColor(ink.text()).maxH(32).overflowHidden().mt(4).shrink0());
         d.child(text("NOTES").cls(sheet::cls::caps).textColor(ink.label()).mt(8).shrink0());
         // The notes: the current build's to edit (a textArea: UTF-8 kept whole), another's to read, in the prose face.
-        const uint16_t prose = prose::face();
+        // At today's notes' size: kBody's 11 px set solid in the prose face (style::prose), through the sheet's
+        // proseScale (a ui size in a loaded face is its em); the bundled face's 11 px when no prose face loads.
+        const uint16_t prose = static_cast<uint16_t>(cx.tokens().number(sheet::tok::proseFont, prose::face()));
+        const float proseSize = look::kBody.px * cx.tokens().number(sheet::tok::proseScale, 1.0f);
         if (b->current)
         {
             Element notes = fu::textArea(cx, garage_ids::kNotes, lib_->notes(),
@@ -572,6 +587,7 @@ namespace tee::ui
                                          { .placeholder = "None.", .label = "Notes", .maxLength = 400, .rows = 3 })
                                 .tooltip("Your notes on this build, kept with it when it is saved")
                                 .flex1().minH(0);
+            notes.textSize(proseSize).tracking(0.0f).fontWeight(look::kBody.weight).lineHeightPx(16);
             if (prose != 0)
                 notes.font(prose);
             d.child(leavable(std::move(notes)).flex().flexCol().flex1().minH(40).mt(4));
@@ -581,6 +597,7 @@ namespace tee::ui
             Element notes = text(b->notes.empty() ? std::string("None.") : b->notes).cls(sheet::cls::body)
                                 .textColor(b->notes.empty() ? ink.dim() : ink.text()).flex1().minH(0).overflowHidden()
                                 .mt(4);
+            notes.textSize(proseSize).tracking(0.0f).fontWeight(look::kBody.weight).lineHeightPx(16);
             if (prose != 0)
                 notes.font(prose);
             d.child(std::move(notes));

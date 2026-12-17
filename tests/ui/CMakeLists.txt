@@ -56,7 +56,7 @@ set(TEE_UI_TESTS
   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
   frame.rejected
   # FG4: keys
-  pointer.key.release pointer.key.ends pointer.key.timer keys.repeat.once keys.f1.help ref.strip.keys inspect.f1 keys.f1.pinned keys.repeat.field inspect.repeat pointer.key.net ref.strip.net)
+  pointer.key.release pointer.key.ends pointer.key.timer keys.repeat.once keys.f1.help ref.strip.keys inspect.f1 keys.f1.pinned keys.repeat.field inspect.repeat pointer.key.net ref.strip.net pointer.key.owner ref.strip.owner key.net.walltime)
 foreach(_t IN LISTS TEE_UI_TESTS)
   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
 endforeach()
@@ -109,6 +109,14 @@ target_include_directories(tee-pilot PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(tee-pilot PRIVATE tee_ui_app tee_ui_kit tee_ui_test_funkgui)
 tee_ui_warnings(tee-pilot)
 target_compile_definitions(tee-pilot PRIVATE "TEE_PILOT_OUT_DIR=\"${TEE_UI_REPO}/out/pilot\"")
+# (zlib, when the system has it, deflates the pictures: 2.4 GB of stored PNGs become tens of MB; optional)
+find_package(ZLIB QUIET)
+if(ZLIB_FOUND)
+  target_link_libraries(tee-pilot PRIVATE ZLIB::ZLIB)
+  target_compile_definitions(tee-pilot PRIVATE TEE_PILOT_ZLIB=1)
+else()
+  target_compile_definitions(tee-pilot PRIVATE TEE_PILOT_ZLIB=0)
+endif()
 add_test(NAME ui.pilot.smoke COMMAND tee-pilot smoke)
 
 if(TARGET tee_ui_build)

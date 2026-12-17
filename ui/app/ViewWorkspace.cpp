@@ -1,6 +1,8 @@
 // ui/app/ViewWorkspace.cpp: see ViewWorkspace.h.
 #include "app/ViewWorkspace.h"
 
+#include "app/Sheet.h"
+
 #include <algorithm>
 
 namespace tee::ui
@@ -67,8 +69,19 @@ namespace tee::ui
 
     void ViewWorkspace::attached()
     {
+        if (host() == nullptr)
+            return;
+        sheet::follow(host()->themeIndex());   // the shared sheet (UI-P1c, contract B) before the View's first build
+        view_->attach(*host());
+    }
+
+    void ViewWorkspace::tick(float dt)
+    {
+        // The theme can move between any two ticks (the window's preference): the sheet follows it before the View's
+        // tick, which sees the theme and the tokens move together and rebuilds once. Two compares when nothing moved.
         if (host() != nullptr)
-            view_->attach(*host());
+            sheet::follow(host()->themeIndex());
+        Workspace::tick(dt);
     }
 
     void ViewWorkspace::remap() const

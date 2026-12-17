@@ -100,7 +100,8 @@ namespace tee::ui
         // workspace, or a placeholder. While FrameServices::detached(id) says it is open, that workspace's stage here is
         // a card (SHOW raises the window, BRING BACK closes it) and the frame's own instance is neither ticked nor drawn:
         // one live instance at a time.
-        std::unique_ptr<funkgui::Panel> makeDetached(const std::string& id);
+        // `beforeTick`: DetachedWorkspace::setBeforeTick's, for a shell that hands the Panel on as a funkgui::Panel.
+        std::unique_ptr<funkgui::Panel> makeDetached(const std::string& id, std::function<void()> beforeTick = {});
         bool detachedShown() const;                          // the shown workspace is in its own window now
         funkgui::Rect detachedShowRect() const;              // the card's SHOW and BRING BACK (empty: no card)
         funkgui::Rect detachedBackRect() const;
@@ -284,13 +285,13 @@ namespace tee::ui
         void tick(float dt) override;
         void draw(funkgui::Canvas& c, const funkgui::Theme& th) override;
         bool needsDraw() const override;
-        bool key(const funkgui::KeyEvent& e) override;
-        void setKeyReleases(bool on) override;   // FG4: the frame and its field pages
-        void keysLost() override;                // FG4: the frame, its field pages and its panes
         // An id the frame's Panes listed (a pane's number in bits 28 to 31: the stage, the inspector) goes to Panes;
         // the rest are the Board's (its items from kIdBase). Board alone sent only ids below kIdBase to its inner Panel,
         // so a press through the frame reached no pane (card UI-P1, found with ViewWorkspace's ids).
         void a11yAction(uint32_t id, funkgui::A11yAction a, double value) override;
+        bool key(const funkgui::KeyEvent& e) override;
+        void setKeyReleases(bool on) override;   // FG4: the frame and its field pages
+        void keysLost() override;                // FG4: the frame, its field pages and its panes
         void pointerDown(const funkgui::PointerEvent& e) override;
         void pointerDrag(const funkgui::PointerEvent& e) override;
         void pointerUp(const funkgui::PointerEvent& e) override;
@@ -416,6 +417,7 @@ namespace tee::ui
         Label* detachedLine_ = nullptr;
         Button *detachedShow_ = nullptr, *detachedBack_ = nullptr;
         bool detachedSeen_ = false;      // detachedShown() as last laid out
+        std::shared_ptr<int> detachedAlive_ = std::make_shared<int>(0);   // makeDetached's Panels alive (the destructor's check)
         // the top bar and the rail
         std::vector<Button*> rail_;
         Widget* railMarks_ = nullptr;

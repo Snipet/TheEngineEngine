@@ -59,12 +59,17 @@ namespace tee::ui::sheet
             fu::RuleGroup g = s.group(kGroup);
             g.clear();
             // Figures stay in the bundled face whatever the labels' (a figure, a gauge, a table: FG5's rule).
+            // Line heights: FunkGui sets the bundled face solid (a line as tall as its px); today's GARAGE steps its lines
+            // 24 px for an 18-px number, 16 for a label in capitals, a sentence and the notes (GarageWorkspace.cpp's
+            // drawDetail and drawCard: y += 24, 16; the notes' 16), so .num-m, .caps, .body and .prose say so. The
+            // others keep FunkGui's (today's places for them are not one pitch).
             g.rule(".num-l", [](fu::Style& st, T t) { textStyle(st, funkgui::type::kValueP); st.font(0).textColor(c(t, tok::value)); });
-            g.rule(".num-m", [](fu::Style& st, T t) { textStyle(st, funkgui::type::kValueS); st.font(0).textColor(c(t, tok::value)); });
+            g.rule(".num-m", [](fu::Style& st, T t)
+                   { textStyle(st, funkgui::type::kValueS); st.font(0).lineHeightPx(24.0f).textColor(c(t, tok::value)); });
             g.rule(".num-s", [](fu::Style& st, T t)
                    { textStyle(st, funkgui::TextStyle{ 13.0f, 0.0f, 0.0f, true }); st.font(0).textColor(c(t, tok::value)); });
             g.rule(".unit", [](fu::Style& st, T t) { textStyle(st, funkgui::type::kMicro); st.font(0).textColor(c(t, tok::label)); });
-            g.rule(".caps", [](fu::Style& st, T t) { labelText(st, t); st.textColor(c(t, tok::label)); });
+            g.rule(".caps", [](fu::Style& st, T t) { labelText(st, t); st.lineHeightPx(16.0f).textColor(c(t, tok::label)); });
             g.rule(".title", [](fu::Style& st, T t)
                    {
                        textStyle(st, funkgui::type::kLatch, n(t, tok::labelScale, 1.0f));
@@ -73,7 +78,14 @@ namespace tee::ui::sheet
             g.rule(".body", [](fu::Style& st, T t)
                    {
                        st.textSize(n(t, tok::bodySize, 11.0f)).tracking(n(t, tok::bodyTracking)).fontWeight(n(t, tok::bodyWeight))
-                           .tabular(false).font(0).textColor(c(t, tok::text));
+                           .tabular(false).font(0).lineHeightPx(16.0f).textColor(c(t, tok::text));
+                   });
+            // After .body, so that an element of both is prose (a later rule wins at equal specificity).
+            g.rule(".prose", [](fu::Style& st, T t)
+                   {
+                       st.textSize(n(t, tok::bodySize, 11.0f) * n(t, tok::proseScale, 1.0f)).tracking(0.0f)
+                           .fontWeight(n(t, tok::bodyWeight)).tabular(false).font(face(t, tok::proseFont)).lineHeightPx(16.0f)
+                           .textColor(c(t, tok::text));
                    });
         }
 

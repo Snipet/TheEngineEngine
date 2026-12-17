@@ -360,9 +360,12 @@ namespace tee::ui
     // pointer press, when hidden, at closeGestures, when its element loses the focus or the Panel the keyboard
     // (keysLost), and as a net kKeyNet seconds of the host's clock (wall time, not frames: it runs on while the window is
     // minimised, and the first tick after ends the hold) after the last press or repeat with no release: longer than any
-    // system's first-repeat delay (macOS's longest about 1.8 s, GNOME's 2 s). A repeat after the net has let go presses
-    // nothing again: the key must be pressed afresh (a system with key repeat off, or repeating later than kKeyNet,
-    // holds kKeyNet at most). REV's finding 12. A screen
+    // system's first-repeat delay (macOS's longest about 1.8 s, GNOME's 2 s): with 2.5 s of wall time no stock system's
+    // first repeat reaches it. A key held past the net (a lost release, or a stall longer than the net) lets go and needs
+    // pressing again: a repeat after the net restarts the net's clock only and presses nothing, writes no down, and its
+    // release is taken quietly (the lead's (B); a system with key repeat off holds kKeyNet at most). A hold belongs to
+    // the key that began it until THAT key's release: a second key pressed meanwhile does not take it over (REV's 17).
+    // REV's finding 12. A screen
     // reader's press is always kKeyHold.
     // hover=, a panel dial, is written straight (a panel dial has no gesture) as the pointer comes and goes.
     class PointerSink

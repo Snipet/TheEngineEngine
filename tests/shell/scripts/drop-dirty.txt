@@ -1,0 +1,9 @@
+# A drop over unsaved changes (REV finding 5): an edit makes the first build dirty, then one drop of two files (a
+# build and a text file, at one time: one drop). The drop must wait for the question New asks, not replace the
+# changes, and the build is named once. shell.window.drop.dirty reads the end.
+0.10  set valve.stages 0
+0.50  expect param valve.stages == 0
+1.00  drop content/builds/archetypes/economy-four-15.json
+1.00  drop README.md
+3.00  expect param valve.stages == 0
+3.50  end

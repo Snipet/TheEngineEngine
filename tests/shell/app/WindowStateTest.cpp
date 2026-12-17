@@ -241,20 +241,67 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
     ctx.library = rig.shown.library;
     ctx.say = [&said](const std::string& line) { said.push_back(line); };
     app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());    // the menus are the host's (HeadlessHost answers them)
 
     const fs::path build = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "first.json";
+    const fs::path other = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "archetypes" / "economy-four-15.json";
+    const std::string readme = (fs::path(TEE_SOURCE_DIR) / "README.md").string();
     REQUIRE(fs::exists(build));
-    commands.openDropped({ (fs::path(TEE_SOURCE_DIR) / "README.md").string(), build.string() });
+    REQUIRE(fs::exists(other));
+
+    // one drop of two files, as SDL delivers them (a file an event, then the completion): the build opens, the other
+    // file is named as not opened (REV's finding 5: before, each file was a drop of its own)
+    doc.markClean();
+    commands.dropFile(readme);
+    commands.dropFile(build.string());
+    CHECK(doc.file() != build);         // nothing until the drop is complete
+    commands.dropComplete();
     CHECK(doc.file() == build);
     CHECK_FALSE(doc.dirty());
-    REQUIRE_FALSE(said.empty());
-    CHECK(said.back().rfind("file: opened ", 0) == 0);
-
+    REQUIRE(said.size() >= 2);
+    CHECK(said[said.size() - 2].rfind("file: opened ", 0) == 0);
+    CHECK(said.back() == "file: one build opens at a time: not opened: README.md");
+    // two builds in one drop: the first opens, the second is named
     said.clear();
-    commands.openDropped({ (fs::path(TEE_SOURCE_DIR) / "README.md").string() });
-    CHECK(doc.file() == build);
+    commands.openDropped({ other.string(), build.string() });
+    CHECK(doc.file() == other);
+    CHECK(said.back() == "file: one build opens at a time: not opened: first.json");
+
+    // no build in it: said, nothing opens
+    said.clear();
+    commands.openDropped({ readme });
+    CHECK(doc.file() == other);
     REQUIRE(said.size() == 1);
     CHECK(said.front().find("is not a build") != std::string::npos);
+
+    // over unsaved changes: New's question first (REV's finding 5: before, the drop replaced them, no question)
+    tee::Build& b = doc.build();
+    REQUIRE(b.set("engine.compression", b.get("engine.compression") + 0.5));
+    REQUIRE(doc.dirty());
+    const std::uint64_t dirtyHash = b.hash();
+    commands.openDropped({ build.string() });
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    CHECK(doc.file() == other);
+    CHECK(b.hash() == dirtyHash);
+    // dismissed: nothing opens, the changes stay
+    CHECK(rig.host->cancelMenu());
+    CHECK(doc.file() == other);
+    CHECK(doc.dirty());
+    CHECK(said.back() == "file: first.json not opened (the changes kept)");
+    // asked again, DISCARD: the dropped build opens
+    commands.openDropped({ build.string() });
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    CHECK(rig.host->chooseMenuItem("Discard them and open first.json"));
+    CHECK(doc.file() == build);
+    CHECK_FALSE(doc.dirty());
+
+    // refused while the window's close question is open: nothing opens, and that is said
+    said.clear();
+    commands.dropFile(other.string());
+    commands.dropComplete("the window's close question is open");
+    CHECK(doc.file() == build);
+    REQUIRE(said.size() == 1);
+    CHECK(said.front() == "file: economy-four-15.json not opened: the window's close question is open");
 }
 #endif
 

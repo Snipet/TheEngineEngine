@@ -64,6 +64,8 @@ namespace tee::ui
         else if (keyHeld_ > 0.0f)
         {
             keyHeld_ -= std::max(dt, 0.0f);
+            if (keyHeld_ <= 0.0f)
+                byKey_ = false;
             if (keyHeld_ <= 0.0f && !down_)
                 release();
         }
@@ -124,8 +126,10 @@ namespace tee::ui
             press();
         if (what_ == What::start)
         {
+            if (keyHeld_ <= 0.0f || !byKey_)
+                heldBy_ = e.key;                         // REV's 17: the hold is the key's that began it
             keyHeld_ = kKeyHold;
-            heldBy_ = e.key;
+            byKey_ = true;
             clock_ = keyReleases_ ? &g.host() : nullptr;
             keyAt_ = clock_ != nullptr ? clock_->nowSeconds() : 0.0;
         }
@@ -134,7 +138,7 @@ namespace tee::ui
 
     void StripButton::keyUp(const funkgui::KeyEvent& e, funkgui::GestureController&)
     {
-        if (e.key == heldBy_)
+        if (byKey_ && e.key == heldBy_)                  // a screen reader's press ends by its own time alone
             keyLost();
     }
 
@@ -144,6 +148,7 @@ namespace tee::ui
             return;
         keyHeld_ = 0.0f;
         clock_ = nullptr;
+        byKey_ = false;
         if (!down_)
             release();
     }
@@ -168,8 +173,12 @@ namespace tee::ui
         if (id != id_ || a != funkgui::A11yAction::press)
             return false;
         press();
-        if (what_ == What::start)
-            keyHeld_ = kKeyHold;
+        if (what_ == What::start && !(keyHeld_ > 0.0f && byKey_))
+        {
+            keyHeld_ = kKeyHold;                         // a screen reader's press: its own time, no key's release
+            byKey_ = false;
+            clock_ = nullptr;
+        }
         return true;
     }
 

@@ -21,6 +21,7 @@
 #include <funkgui/ui/Components.h>
 #include <funkgui/ui/Ui.h>
 
+#include <cmath>
 #include <cstdio>
 #include <string>
 
@@ -150,11 +151,13 @@ namespace
                 .child(text("POWER").id("caps").cls(sheet::cls::caps))
                 .child(text("BUILDS").id("title").cls(sheet::cls::title))
                 .child(text("A sentence.").id("body").cls(sheet::cls::body))
+                .child(text("A note, in prose.").id("prose").cls(sheet::cls::body).cls(sheet::cls::prose))
+                .child(textArea(cx, "notes", notes, [this](const std::string& v) { notes = v; }).id("notes").cls(sheet::cls::prose))
                 .child(button("LOAD BUILD").id("load").tooltip("Load this build in place of the one you have."))
                 .child(textInput(cx, "search", query, [this](const std::string& v) { query = v; }))
                 .child(div().id("panel").h(10).bg(cx.tokens().color(sheet::tok::panel)));
         }
-        std::string query;
+        std::string query, notes = "Long-tube headers.";
     };
 
     const fu::Style& styleOf(Probe& v, const char* id)
@@ -195,6 +198,21 @@ namespace
             CHECK(ts("title").fontSize == 13.0f && ts("title").letterSpacing == 2.0f && ts("title").fontWeight == 0.05f);
             CHECK(ts("body").fontSize == 11.0f && ts("body").letterSpacing == 0.4f && ts("body").fontWeight == 0.03f
                   && same(ts("body").color, p.text));
+            // today's line pitches (GarageWorkspace.cpp: an 18-px number's line 24, a label's, a sentence's, the notes' 16)
+            CHECK_MSG(v.bounds("numm").h == 24.0f && v.bounds("caps").h == 16.0f && v.bounds("body").h == 16.0f
+                          && v.bounds("prose").h == 16.0f,
+                      std::to_string(v.bounds("caps").h) + " " + std::to_string(v.bounds("body").h) + " "
+                          + std::to_string(v.bounds("prose").h));
+            // prose: drawn as GARAGE's notes are today (GarageWorkspace.cpp: style::prose of the body, set solid)
+            const funkgui::TextStyle notesToday = tee::ui::style::prose({ 11.0f, 0.0f, 0.03f, false });
+            for (const char* id : { "prose", "notes" })
+            {
+                const funkgui::TextStyle drawn = styleOf(v, id).textStyle();
+                CHECK_MSG(drawn.font == notesToday.font && std::fabs(drawn.px - notesToday.px) < 0.01f && drawn.tracking == 0.0f
+                              && drawn.weight == 0.03f,
+                          std::string(id) + ": px " + std::to_string(drawn.px) + " font " + std::to_string(drawn.font) + ", today px "
+                              + std::to_string(notesToday.px) + " font " + std::to_string(notesToday.font));
+            }
             // the components dressed as the kit's: the button's height, face, edge, title in spaced capitals
             const fu::Style& b = styleOf(v, "load");
             CHECK_MSG(v.bounds("load").h == 26.0f, std::to_string(v.bounds("load").h));
@@ -203,13 +221,13 @@ namespace
             CHECK(same(styleOf(v, "search").visual.background, w.face));
             CHECK(frame.rejected == 0);
             // the hover help (FunkGui's tooltip()) dressed as Tooltip.cpp's: its sentence in the prose face, at 12 px
-            CHECK(frame.textRuns.empty());   // nothing before it is in a loaded face
+            const std::size_t runsBefore = frame.textRuns.size();   // the prose elements' runs
             const funkgui::Rect lb = v.bounds("load");
             host.moveTo(lb.centreX(), lb.centreY(), 2);
             host.tick(60);
             const funkgui::PrimList& helped = TEE_DRAW(host);
             const uint16_t prose = tee::ui::prose::face();
-            CHECK(prose != 0 && !helped.textRuns.empty() && helped.textRuns.front().font == prose);
+            CHECK(prose != 0 && helped.textRuns.size() == runsBefore + 1 && helped.textRuns.back().font == prose);
         }
 
         // Switch 1: FunkGui's default component look (the sheet's component rules off; the class rules stay).
