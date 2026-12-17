@@ -160,3 +160,17 @@ Run on 8362784 (the seven on 5537263): the assistant set 34 of 34 ctest entries;
 run: the whole default tier**, which waits for the content bake (host.sim.bakes is red until it, by construction).
 X-086: the seventh touches list_builds' path (its notes pass through the wider character filter; the page check runs
 before the job), not save_build_as; ASCII notes, which the notes case writes, come out byte for byte as before.
+
+### 0.2.6: the eighth commit, one filter for every file's text (17 Dec, the lead's ruling of 20:35)
+
+`patches/a-wait-notes-words.patch` now holds **eight** commits; `git am --3way` clean on 56a2d56. sha256
+a2c2e8e6f1a946dc701c7cff94ac38431b3aa1e11c6643f31461000fc621bb2b.
+
+The eighth: `fileText()` (assistant/include/tee/assistant/FileText.h), an allow list by General_Category from Unicode
+15.1.0 (Python's unicodedata, by assistant/gen/file_text_table.py) minus every Default_Ignorable_Code_Point (Unicode
+15.1.0's DerivedCoreProperties.txt). Every place a file's text, a file's name or a folder's name enters a tool's result
+goes through it; the commit message lists them. A name it changes is listed with a `nameNote`, and load_build takes
+the name as shown; two files that read the same are both noted, and load_build refuses that name.
+Breaks shown: the filter open (ToolsTest.cpp:1602), a mark with no base (:1758/:1759), the list's name raw (:1713),
+no load by the shown name (:1717), no twins' note (:1743), get_status' build name raw (:1600/:1602), notes raw (:1706).
+Run on ef655cf (the eight on 5537263): the assistant set 35 of 35; lint ok. The whole default tier: after the bake.
