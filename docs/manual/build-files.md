@@ -21,9 +21,21 @@ list is opened. A shipped build of the same name is listed as `name (shipped)`. 
 folder and never over a shipped file. To try a file without copying it anywhere, run
 `tee-headless --preset path/to/file.json`, which prints what the loader said (see "What loading does" below).
 
-In the window, a build file can also be dropped on the window (or, on macOS, opened with the application from the
-Finder): it opens as File, Open opens it. A file that is not a `.json` is not opened, and the status line says so. The
-window's title is the build's name, with ` *` after it while the build has unsaved changes.
+In the window, a build file can also be dropped on the window, or given to the application from outside, and it opens
+as File, Open opens one:
+
+- **macOS**: the Finder's **Open With** lists the application for `.json` files, and its Dock icon takes a dropped
+  one. The application declares `.json` (`public.json`) at the rank *Alternate*: it is offered, never made the
+  default for `.json` files.
+- **Windows and Linux**: **Open With** (choose the application's executable the first time: nothing is registered for
+  you), or from a terminal, `TheEngineEngine path/to/file.json`. The window starts on the build it would have opened
+  and opens the file over it. One file at a time: given two, the application says so and does not start; with
+  `--preset` or `--reference` beside it, likewise.
+
+A file that is not a `.json` is not opened, and the status line says so; a `.json` the loader refuses is not opened
+either, and the status line gives its reason. A path with letters outside ASCII (`José`, `Μηχανή`) opens on every
+system (on Windows, version 10 1903 or later). The window's title is the build's name, with ` *` after it while the
+build has unsaved changes.
 
 Closing the window while the build has unsaved changes asks nothing: the changes are kept in your folder as the
 build "Unsaved changes", which opens at the next start. Only if they cannot be kept (the folder cannot be written) does

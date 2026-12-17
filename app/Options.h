@@ -67,12 +67,16 @@ namespace tee::app
         bool reference = false;         // --reference: the window opens no build: the simulator's defaults, every model
                                         // switch at Reference (for comparisons); without it, the first build
         std::string firstBuild;         // --first-build FILE (a test's): the first build in place of content/builds/first.json
+        std::string open;               // a bare path (one): the build file the window opens over its launch build, as
+                                        // File, Open opens one ("Open With" on Windows and Linux gives the file so)
         bool background = false;        // not an option: the window compiles the engine in the background
         // not from the command line: the units the settings file remembers, for the frame ("quantity=unit" lines)
         std::string unitChoices;
     };
 
-    // Reads argv. False, and why, for an option it does not know or a value that is none.
+    // Reads argv. False, and why, for an option it does not know, a value that is none, a second bare path, or an
+    // option that would do nothing beside the others (--detached-shot without --detach, --info with --screenshot,
+    // --resize-quick without --resize-sweep; a bare path with --preset, --reference or --seconds).
     bool parseOptions(int argc, char** argv, Options& out, std::string& why);
 
     // The options, a line each, for --help.

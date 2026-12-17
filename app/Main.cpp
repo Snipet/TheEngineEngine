@@ -607,6 +607,9 @@ namespace
             }
             else if (launch.what[0] != '\0')
                 std::printf("file: %s\n", launch.what);
+            // a build file given as a bare path ("Open With" on Windows and Linux): over the launch's, as a drop opens one
+            if (!o.open.empty())
+                commands.openDropped({ o.open });
         }
         funkgui::Panel* const panel = shown.panel.get();
         const std::uint32_t frames = static_cast<std::uint32_t>(o.frames >= 0 ? o.frames : 120);
@@ -868,6 +871,17 @@ namespace
                 {
                     if (engine.sim != nullptr)
                         engine.sim->requestQuality(static_cast<int>(e.a));
+                }
+                else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
+                {
+                    // a file dropped as SDL delivers one: on the window (rawEvent's route), or with no window (`drop app`:
+                    // the system's "Open With" and the Dock icon, FunkGui's App::openFiles route). The path is the
+                    // script's own, alive for the run (SDL frees only what it allocated).
+                    SDL_Event d{};
+                    d.type = SDL_EVENT_DROP_FILE;
+                    d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
+                    d.drop.data = e.name.c_str();
+                    SDL_PushEvent(&d);
                 }
                 else if (e.kind == app::ScriptEvent::Kind::windowKey && window != nullptr)
                 {
