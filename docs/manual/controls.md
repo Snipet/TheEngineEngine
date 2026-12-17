@@ -43,11 +43,14 @@ A build with unsaved changes when the window closes is kept as "Unsaved changes"
 
 | Key | What it does |
 |---|---|
-| F1 | The help of the control that has the focus (Tab moves the focus), shown at once, as the hover help shows it after a pause. On the inspector, the help of the focused row |
+| F1 | The help of the control that has the focus (Tab moves the focus), shown at once, as the hover help shows it after a pause. On the inspector, the help of the focused row. It stays until you press a key, click, or move the pointer |
 | F11 | Full screen, and back |
 
 Space or Return on a button, a switch or a dialog's button that has the focus presses it once, however long the key
-is held: a held key does not press it again and again.
+is held: a held key does not press it again and again. On a control that stays pressed while the key is held (the
+reference panel's START, for one), the hold ends when you let the key go, when the window loses the keyboard, is
+minimised or is hidden, or, if no release comes, 2.5 s after the key last repeated. The same holds in SCOPE's own
+window.
 
 On a Mac keyboard whose top row is set to its special features (the system's default), hold Fn with F1 or F11. On
 macOS F11 is also the system's Show Desktop by default (System Settings, Keyboard, Keyboard Shortcuts, Mission

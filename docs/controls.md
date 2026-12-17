@@ -122,7 +122,7 @@ and the named one is taken back when it returns.
 
 | Key | What it does |
 |---|---|
-| F1 | The help of the control that has the focus (Tab moves the focus), shown at once with its focus ring, as the hover help shows after its pause (`ui/kit/gui/GuiPanel.cpp`, `ui/kit/widgets/Board.cpp`). On the inspector, the focused row's help. Nothing focused: nothing. |
+| F1 | The help of the control that has the focus (Tab moves the focus), shown at once with its focus ring, as the hover help shows after its pause (`ui/kit/gui/GuiPanel.cpp`, `ui/kit/widgets/Board.cpp`). On the inspector, the focused row's help. The help stays on the focused control while the pointer rests elsewhere; a key, a press or the pointer moving lets it go. Nothing focused: nothing. |
 | F11 | The window full screen (the display's desktop mode), and back (`ui/app/AppFrame.cpp`, served by `app/Main.cpp` through FunkGui's `Window::setFullscreen`). Taken before any control or workspace sees it; a held F11 toggles once. |
 
 F1 and F11 act with no modifier held. On a Mac keyboard whose top row is set to its special features (the system's
@@ -132,6 +132,13 @@ Keyboard Shortcuts, Mission Control): while that shortcut is on, the window may 
 **A held key presses once.** Space or Return on a focused button, toggle, switch, or a dialog's button acts at the
 press; the key's repeats while it is held do nothing more. The keys that are meant to repeat still do: the arrows,
 Page Up and Down, Home, End, a stepper's steps, characters typed, Backspace, Ctrl+Z.
+
+**How long a held key holds.** Space or Return on a control that stays pressed while the key is held (a `down=`
+control of a `.gui` interface, the reference panel's START: `ui/kit/gui/GuiItems.h` `PointerSink`, `ui/ref/Strip.h`)
+holds until that key's release; a second key pressed meanwhile does not take the hold over. With no release, the
+hold ends 2.5 s of real time after the key's last press or repeat (`kKeyNet`); a repeat after that presses nothing.
+It also ends when the window loses the keyboard, is minimised or is hidden (`keysLost`, from `app/Main.cpp`'s
+window events: the main window, and SCOPE's own window), and when the window closes.
 
 ## Mouse
 
