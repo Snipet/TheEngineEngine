@@ -39,6 +39,9 @@ namespace tee::ui
         void show(const std::string& title, const std::string& body, const std::string& facts, const funkgui::Rect& anchor,
                   float w, float h);
         void hide();
+        // FG4 (F1): `key`'s help is asked for now, as if it had rested its dwell (a help sent away from it by a key
+        // included); the owner then calls show(). track() keeps it while `key` stays.
+        void now(int key) noexcept;
         // U1 (29 Nov, the owner's report 4.4): a place the help never lies over, as well as what it describes (the frame's
         // inspector header); empty: none. A place just past it is tried too, so a help from above it lands below it.
         void setAvoid(const funkgui::Rect& r) noexcept { avoid_ = r; }

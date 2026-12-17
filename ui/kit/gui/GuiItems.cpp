@@ -722,6 +722,8 @@ namespace tee::ui
             case funkgui::Key::space:
                 if (!clicks())
                     return false;
+                if (e.repeat)
+                    return true;                 // FG4: a held key acts once (a switch does not flicker)
                 if (!openMenuFromHost(g))    // a menu opens as on a click (Dropdown.h); else the next value
                     g.tap(value_.port(), value_.normOfIndex((value_.index() + 1) % std::max(1, value_.count())));
                 return true;
@@ -1345,6 +1347,7 @@ namespace tee::ui
         if (keyHeld_ > 0.0f)
         {
             keyHeld_ = 0.0f;                             // a key's press ends: this one is the pointer's
+            byRelease_ = false;
             end();
         }
         move({ e.x, e.y });
@@ -1421,6 +1424,7 @@ namespace tee::ui
     {
         pressed_ = false;
         keyHeld_ = 0.0f;
+        byRelease_ = false;
         end();
     }
 
@@ -1490,22 +1494,18 @@ namespace tee::ui
             case funkgui::Key::enter:
             case funkgui::Key::space:
             {
-                funkgui::ParamPort* pt = port(kDown);
-                if (pt == nullptr)
+                if (port(kDown) == nullptr)
                     return false;
                 if (pressed_)
                     return true;                         // the pointer holds it already
-                if (keyHeld_ <= 0.0f)
+                if (e.repeat && keyReleases_)
                 {
-                    // down alone, one gesture until the press runs out (FunkGui sends no key's release).
-                    if (g.wheelParam() == pt || g.dragParam() == pt)
-                        g.closeAll();
-                    host_ = &g.host();
-                    pt->beginGesture();
-                    open_.push_back(pt);
-                    write(kDown, 1.0f);
+                    if (keyHeld_ > 0.0f && byRelease_)
+                        keyHeld_ = kKeyNet;              // held until the release: a repeat only renews the net
+                    return true;
                 }
-                keyHeld_ = kKeyHold;                     // a key's repeat keeps it pressed
+                keyPress(g, e.key, keyReleases_ ? kKeyNet : kKeyHold);
+                byRelease_ = keyReleases_;
                 return true;
             }
             case funkgui::Key::character: case funkgui::Key::tab: case funkgui::Key::pageUp: case funkgui::Key::pageDown:
@@ -1514,6 +1514,43 @@ namespace tee::ui
             default: return false;   // a key this control does not use (FunkGui appends keys: F1 to F12, Insert)
         }
         return false;
+    }
+
+    // Space or Return presses down: one gesture of down alone, for `hold` seconds from now (renewed by the next press
+    // or repeat), ended sooner by its key's release when the host sends releases (setKeyReleases).
+    void PointerSink::keyPress(funkgui::GestureController& g, funkgui::Key k, float hold)
+    {
+        funkgui::ParamPort* pt = port(kDown);
+        if (pt == nullptr || pressed_)
+            return;
+        if (keyHeld_ <= 0.0f)
+        {
+            if (g.wheelParam() == pt || g.dragParam() == pt)
+                g.closeAll();
+            host_ = &g.host();
+            pt->beginGesture();
+            open_.push_back(pt);
+            write(kDown, 1.0f);
+        }
+        heldBy_ = k;
+        keyHeld_ = std::max(keyHeld_, hold);
+    }
+
+    void PointerSink::keyUp(const funkgui::KeyEvent& e)
+    {
+        if (!keyReleases_ || !byRelease_ || keyHeld_ <= 0.0f || e.key != heldBy_)
+            return;                                      // no releases: the timer alone, as before 0.29.0
+        keyLost();
+    }
+
+    void PointerSink::keyLost()
+    {
+        if (keyHeld_ <= 0.0f)
+            return;
+        keyHeld_ = 0.0f;
+        byRelease_ = false;
+        if (!pressed_)
+            end();
     }
 
     void PointerSink::writeHover(bool on)
@@ -1625,9 +1662,8 @@ namespace tee::ui
             case funkgui::A11yAction::toggle:
                 if (k == kDown)
                 {
-                    funkgui::KeyEvent space;
-                    space.key = funkgui::Key::space;
-                    key(space, g);                       // as Space: a press of kKeyHold
+                    keyPress(g, funkgui::Key::space, kKeyHold);   // as Space on a host with no release
+                    byRelease_ = false;
                 }
                 break;
             case funkgui::A11yAction::showMenu:
@@ -2104,6 +2140,15 @@ namespace tee::ui
             const funkgui::TextStyle t = guiTextStyle(static_cast<GuiText>(st.titleSize));
             return { t.px, std::max(t.tracking, 2.0f), 0.10f, false };
         }
+    }
+
+    PointerSink* pointerSinkOf(Item& item) noexcept
+    {
+        if (auto* p = dynamic_cast<GuiPointerItem*>(&item))
+            return &p->sink();
+        if (auto* s = dynamic_cast<GuiShaderItem*>(&item))
+            return &s->sink();
+        return nullptr;
     }
 
     void drawGuiPanel(funkgui::Canvas& c, const funkgui::Theme& th, const PanelSpec& spec, const GuiLayout& layout)

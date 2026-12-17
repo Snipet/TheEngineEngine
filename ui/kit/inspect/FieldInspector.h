@@ -121,6 +121,12 @@ namespace tee::ui
         bool goToSection(const std::string& heading);   // false: no such heading
         int focusedField() const noexcept;
         int focusedRow() const noexcept { return focus_; }   // a row of rows(): a field's, a heading's or a table's
+        // FG4 (F1): the help asked for is the focused row's: what the pointer rests on is set aside until it moves.
+        void helpOfFocus() noexcept
+        {
+            hoverRow_ = hoverPart_ = -1;
+            hoverDot_ = hoverSections_ = false;
+        }
         bool typing() const noexcept { return editing_ >= 0; }
         const std::string& typed() const noexcept { return edit_.buffer; }
         int typedField() const noexcept { return editing_; }   // the field being typed, -1: none

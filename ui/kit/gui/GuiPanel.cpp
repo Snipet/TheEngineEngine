@@ -713,6 +713,19 @@ namespace tee::ui
             ring_ = moveFocus(e.mods.shift ? -1 : 1);
             return ring_;
         }
+        // FG4: F1 shows the help of the control with the focus at once (the hover help, without its dwell), and the
+        // focus ring with it, so that the help stays while the focus does. Nothing focused, or no control: not taken.
+        if (e.key == funkgui::Key::f1 && !e.mods.shift && !e.mods.cmd && !e.mods.alt && !e.mods.ctrl)
+        {
+            if (focus_ < 0 || !items_[static_cast<std::size_t>(focus_)]->shown() || view_.slotOfItem(focus_) < 0)
+                return false;
+            if (e.repeat && tip_.shown())
+                return true;
+            ring_ = true;
+            tip_.now(focus_);
+            showHelp(focus_);
+            return tip_.shown();
+        }
         if (e.key == funkgui::Key::escape && ring_)
         {
             ring_ = false;
@@ -720,7 +733,18 @@ namespace tee::ui
         }
         if (focus_ < 0 || !gestures_ || !items_[static_cast<std::size_t>(focus_)]->shown())
             return false;
-        return items_[static_cast<std::size_t>(focus_)]->key(e, *gestures_);
+        Item& it = *items_[static_cast<std::size_t>(focus_)];
+        if (PointerSink* sink = pointerSinkOf(it))
+            sink->setKeyReleases(options_.keyReleases);
+        return it.key(e, *gestures_);
+    }
+
+    void GuiPanel::keyUp(const funkgui::KeyEvent& e)
+    {
+        if (!gestures_ || !options_.keyReleases)
+            return;                                      // off: no release is trusted (the timer alone)
+        for (const auto& it : items_)
+            it->keyUp(e, *gestures_);
     }
 
     funkgui::Cursor GuiPanel::cursor() const

@@ -67,6 +67,11 @@ namespace tee::ui
         void doubleClick(const funkgui::PointerEvent& e) override;
         bool wheel(const funkgui::WheelEvent& e) override;
         bool key(const funkgui::KeyEvent& e) override;
+        void keyUp(const funkgui::KeyEvent& e) override;   // FG4: to every item (Item::keyUp), then the inner Panel
+        // FG4: the host sends key releases (GuiPanel::Options::keyReleases; the application turns it on for its window).
+        // Off (the default): keyUp passes nothing on. A board that holds panels of its own passes it to them.
+        virtual void setKeyReleases(bool on) { keyReleases_ = on; }
+        bool keyReleases() const noexcept { return keyReleases_; }
         funkgui::Cursor cursor() const override;
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         uint32_t a11yRevision() const override;
@@ -115,7 +120,7 @@ namespace tee::ui
         funkgui::HostServices* host_ = nullptr;
         std::unique_ptr<funkgui::GestureController> gestures_;
         funkgui::Point pointer_{};
-        bool hasPointer_ = false, innerPress_ = false, ring_ = false, tabWraps_ = true;
+        bool hasPointer_ = false, innerPress_ = false, ring_ = false, tabWraps_ = true, keyReleases_ = false;
         int pressed_ = -1, focus_ = -1;
         uint32_t revision_ = 1;
         Tooltip tip_;

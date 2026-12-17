@@ -16,6 +16,7 @@
 #include "MockSpec.h"
 #include "Png.h"
 
+#include "app/AskDialog.h"
 #include "kit/gui/DisplayItem.h"
 #include "kit/gui/GuiItems.h"
 #include "kit/gui/GuiPanel.h"
@@ -979,6 +980,7 @@ namespace
 #include "BindTests.inc"
 #include "AppTests.inc"
 #include "InspectTests.inc"
+#include "KeyTests.inc"
 
     // Frames.h's check bites: a widget that hands the Canvas a NaN has that call counted in PrimList::rejected and
     // recorded nothing (FunkGui 0.29.0), and TEE_DRAW fails the case that drew it. The same widget with a finite value
