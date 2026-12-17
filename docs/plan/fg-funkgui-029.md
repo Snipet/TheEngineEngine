@@ -302,3 +302,35 @@ sheet) and 8 (FunkGui's limits that bear on it). In steps that each land green:
 names the line; the frames a test draws go through `TEE_DRAW` (`tests/ui/Frames.h`) and keys through
 `tests/ui/HostKeys.h`. A finding about FunkGui is a message to the lead at once, with its kind (the common rules
 above); the pin is `4195214` and may move again: the lead moves it.
+
+### UI-P1 is three sessions (the lead, 17 Dec 19:48 UTC)
+
+The owner, at 19:46 UTC: "I have pretty much unlimited usage until 7PM when my usage resets, so feel free (I
+encourage it) to use as many agents as you need." So the card above is worked by three sessions at once, each with
+files of its own, meeting at three contracts. Each pushes the HEADER of its contract first (within its first half
+hour, compiled and used by one small test), tells the lead, and the lead tells the others.
+
+- **UI-P1a, the host** (step 1 above). OWNS: the adapter (`ui/app/ViewWorkspace.*`: a `Workspace` whose `inner()`
+  is a `ui::View`, the stage given to the View, `drawKey()` from `needsDraw()`, the 28-bit id table), the clause in
+  `keysToTextIn`, the pilot's switch (a registry of pilot factories by workspace id; `--pilot ID` on the application's
+  command line, off by default; a test's rig sets the slot's `make`), and their tests with a small stand-in View
+  (`tests/ui/views/ViewHostTests.cpp`). **Contract A:** the adapter's header: how a View is handed to the frame and
+  told its stage, and how a factory is registered as the pilot of an id.
+- **UI-P1b, the view** (step 2). OWNS: `ui/views/garage/GarageView.*` and `tests/ui/views/GarageViewTests.cpp` (and
+  the pilot-on runs of the shell's garage tests). It starts alone on a `HeadlessHost` (no frame needed), takes
+  contract A when it lands, and uses contract B's names from its first line (a class with no rule yet draws by
+  FunkGui's default, which is fine until the sheet lands). **Contract C:** `makeGarageViewWorkspace(ctx, slot)`,
+  registered as the pilot of `garage`, and the ids of its elements that a test or the tool finds by
+  (`search`, `sort`, `card:<build id>`, ...: listed in its header).
+- **UI-P1c, the sheet and the comparison** (steps 3 and 4). OWNS: the shared sheet (`ui/app/Sheet.*`: the group
+  `tee` in `StyleSheet::global()`, installed once by the frame; 6.1's tokens by exactly those names, the class rules
+  `.num-l .num-m .num-s .unit .caps .title .body`, FunkGui's component tokens set from ours; two switches for the
+  owner's questions: ours or FunkGui's default look, labels in the bundled face or in Inter) with a test that each
+  token equals today's constant in both themes, and the tool that makes the contact sheet and the timings
+  (`tests/ui/pilot/` or `tools/`: built only with the tests; old beside new by contract A's switch; files under
+  `out/pilot/`, never committed). **Contract B:** the sheet's header: the token and class names. Installing the sheet
+  changes NO present frame: the kit's palettes stay as they are (the proposal's 6.2, Boards reading the tokens, is
+  not this card), and every present golden holds.
+
+The view session (b) does the last join: the tool run on both GARAGEs, the figures and the handoff
+`docs/handoffs/ui-p1-garage.md`, with a and c each adding their part (at most 40 lines in all).

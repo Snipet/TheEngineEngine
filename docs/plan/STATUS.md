@@ -58,6 +58,13 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 19:48 UTC: THE OWNER, 19:46: "I have pretty much unlimited usage until 7PM when my usage resets, so feel
+free (I encourage it) to use as many agents as you need."** (7 PM there is 00:00 UTC.) The lead's reading: UI-P1 is
+split into three sessions with files of their own (a: the host adapter, the keys, the ids, the switch; b: the view;
+c: the shared sheet and the comparison tool; the card says where they meet), and ONE engine-side item starts,
+because it now bears on this work's soak: the mend of `shell.window.edits`, as ruled on 11 Dec (session FLK, on the
+integration branch). The rest of the engine-side work stays stopped until the owner says restart: asked again.
+
 **17 Dec 19:46 UTC: PHASE 2 STARTS, BY THE OWNER'S WORD: "Start GARAGE pilot"** (read at 19:44 UTC, in answer to
 "Start phase 2 with the GARAGE pilot as the proposal recommends?"). It answers the first half of the proposal's
 question 4 and nothing else. One package, **UI-P1** (card in `docs/plan/fg-funkgui-029.md`): a `GarageView` on

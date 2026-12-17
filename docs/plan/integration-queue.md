@@ -3093,6 +3093,16 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 19:48 UTC (the lead, by `date -u`). THE FLAKE'S MEND STARTS: one session, FLK, on this branch.** The
+owner at 19:46: "I have pretty much unlimited usage until 7PM when my usage resets, so feel free (I encourage it)
+to use as many agents as you need." This one item of the stopped work starts because the flake made the FunkGui
+trial's soak red (19:22, below) and `main`'s of 16 Dec; the rest of the stop entry of 10 Dec 23:55 stays stopped
+until the owner says restart. FLK does what was ruled on 11 Dec, in that order: line 62 ruled out as a real fault
+or shown to be one (an edit lost across a QUALITY change would be the application's: reproduced at 5 to 6 frames a
+second); then each step that sleeps to a clock and asserts is restated to wait, with a bound, for the state it
+means, with a break shown for each. It pushes here only when the lead says so; the trial branch takes it by merge.
+Nothing here is frozen.
+
 **17 Dec, 19:22 UTC (the lead, by `date -u`). The known flake made the trial branch's soak red too** (run
 50103871271 on `dbe9169` of `claude/funkgui-029`, FunkGui `b9690f4`, `desktop::App`): `shell.window.edits`, script
 line 28 (`valve.inPhase < 0.5`, read 2.33333 at 8.11 s); the nightly tier's 229 and the other seven nightly window
