@@ -413,11 +413,19 @@ namespace
         return 0;
     }
 
-    // (U1 for U3, 26 Nov; the lead's finding) The engine breathes sea-level air whatever Air pressure says (only the car's
-    // drag reads env.pressure, until the next window's item 15): set away from 101325 by more than 500 Pa, the row says
-    // so in a line of its own; and the absolutes it prints stay the engine's, over 101325, at any setting.
-    VIEW_TEST(testAirPressure, "air.pressure")
+    // The outside air (item 15: the engine breathes spec.env.pressure). Its line under the row: the pressure and the
+    // temperature as set, the pressure as a height in the standard atmosphere (ICAO Doc 7488, both ways), the app's own
+    // prediction where there is one; the absolutes over the stated air; a press on the line opens env's page. Fails
+    // before this change (no line; the absolutes held at sea level with U1's stand-in line about the car's drag).
+    VIEW_TEST(testAirOutside, "air.outside")
     {
+        // the standard atmosphere, both ways
+        CHECK(std::fabs(air::isaAltitude(101325.0)) < 1e-6);
+        CHECK(std::fabs(air::isaPressure(3000.0) - 70121.0) < 30.0);       // Doc 7488's table: 701.21 hPa at 3000 m
+        CHECK(std::fabs(air::isaPressure(5000.0) - 54048.0) < 30.0);       // 540.48 hPa at 5000 m
+        CHECK(std::fabs(air::isaPressure(-500.0) - 107478.0) < 30.0);      // 1074.78 hPa at -500 m
+        for (const double pa : { 50000.0, 70000.0, 90000.0, 101325.0, 110000.0 })
+            CHECK(std::fabs(air::isaPressure(air::isaAltitude(pa)) - pa) < 1e-6 * pa);
         AirRig rig("turbo4", 696, 574, 2.0f);
         auto& doc = rig.doc;
         const int f = doc.find("env.pressure");
@@ -428,34 +436,54 @@ namespace
             doc.set(f, pa);
             rig.host->tick(3);
         };
-        const auto line = [&rig]() {
-            for (const std::string& l : tee::ui::air::airWarnings(*rig.ws))
-                if (l.rfind("AIR PRESSURE", 0) == 0)
-                    return l;
-            return std::string();
-        };
         setTo(101325.0);
-        const std::vector<double> sea = tee::ui::air::airAbsolutes(*rig.ws);
-        CHECK(!sea.empty() && line().empty());
-        setTo(101325.0 + 400.0);
-        CHECK(line().empty());
-        setTo(101325.0 - 400.0);
-        CHECK(line().empty());
-        setTo(105000.0);
-        CHECK_MSG(!line().empty(), "no line at 105 kPa");
+        const std::vector<double> sea = air::airAbsolutes(*rig.ws);
+        const std::string atSea = air::airOutside(*rig.ws);
+        CHECK_MSG(atSea.rfind("101.3 kPa, ", 0) == 0 && atSea.find("sea level in the standard atmosphere") != std::string::npos, atSea);
         setTo(70000.0);
-        const std::string said = line();
-        CHECK_MSG(said == "AIR PRESSURE moves the car's drag only: this engine breathes sea-level air (101.3 kPa)", said);
-        // The absolutes at 70 kPa are the engine's, as at sea level (each part's, the same to the pascal).
-        const std::vector<double> high = tee::ui::air::airAbsolutes(*rig.ws);
-        CHECK(high.size() == sea.size());
-        for (std::size_t i = 0; i < high.size() && i < sea.size(); ++i)
-            CHECK_MSG((std::isnan(high[i]) && std::isnan(sea[i])) || std::fabs(high[i] - sea[i]) < 1.0,
-                      std::to_string(i) + ": " + std::to_string(high[i]) + " against " + std::to_string(sea[i]));
+        const std::string high = air::airOutside(*rig.ws);
+        CHECK_MSG(high.rfind("70.0 kPa, ", 0) == 0 && high.find(": about 3010 m (9880 ft) in the standard atmosphere") != std::string::npos,
+                  high);
+        for (const std::string& l : air::airWarnings(*rig.ws))
+            CHECK_MSG(l.rfind("AIR PRESSURE", 0) != 0, l);   // the stand-in line left with item 15
+        // the absolutes are over the stated air: the air box's 31325 Pa under its sea-level figure (its gauge the same)
+        const std::vector<double> at70 = air::airAbsolutes(*rig.ws);
+        CHECK(!at70.empty() && at70.size() == sea.size());
+        if (!at70.empty() && !sea.empty() && std::isfinite(sea[0]))
+            CHECK_MSG(std::fabs((sea[0] - at70[0]) - 31325.0) < 1.0, std::to_string(sea[0]) + " against " + std::to_string(at70[0]));
+        // below sea level, in words
+        setTo(105000.0);   // the demo document's top (the simulator's field goes to 110 kPa)
+        CHECK_MSG(air::airOutside(*rig.ws).find("about 300 m (990 ft) below sea level") != std::string::npos, air::airOutside(*rig.ws));
+        setTo(70000.0);
+        // the line is a part: a press there selects it, and its page is env's two fields
+        bool hit = false;
+        for (const air::AirHit& h : air::airHits(*rig.ws))
+            hit = hit || h.id == "env.outside";
+        CHECK(hit);
+        rig.demo.selection.select("env.outside");
+        CHECK(!rig.ws->inspectorPage().empty());
+        rig.demo.selection.select("");
+        rig.host->tick(2);
         const std::string hits = tee::test::u3::textCollisions(rig.host->draw());
         CHECK_MSG(hits.empty(), hits);
-        picture("air.pressure.line", *rig.host);
-        std::printf("  %s\n", said.c_str());
+        picture("air.outside", *rig.host);
+        std::printf("  at 101325: %s\n  at 70000: %s\n", atSea.c_str(), high.c_str());
+        return 0;
+    }
+
+    // The redline AIR sizes its mirror by: the simulator's own (tel.engine.redline) when there is one, else engine.fm's
+    // rule (the layout's with the trim). Fails without the live redline read (the mirror stays at the layout's).
+    VIEW_TEST(testAirRedline, "air.redline")
+    {
+        AirRig rig("turbo4", 696, 574, 1.0f);
+        const air::AirBuild own = air::resolveAir(rig.doc);
+        const air::AirBuild told = air::resolveAir(rig.doc, 9000.0);
+        CHECK(std::fabs(told.redRpm - 9000.0) < 1e-9 && std::fabs(own.redRpm - 9000.0) > 1.0);
+        CHECK(told.map.rTip != own.map.rTip);   // the mirror's wheel follows the redline it is sized at
+        const std::uint64_t k = rig.ws->drawKey();
+        rig.demo.engine.set("engine.redline", 9000.0 / 9.5492966);
+        rig.host->tick(2);
+        CHECK(rig.ws->drawKey() != k);
         return 0;
     }
 

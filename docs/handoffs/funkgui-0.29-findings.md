@@ -113,6 +113,24 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   `tests/ui/views/GarageViewTests.cpp`, case `garage.view.unicode`, sets `host.setCommandKeyIsMeta(true)` before
   `cmd+a` (a comment there).
 
+- **D-8 (`desktop::App`; from REV's review, CONFIRMED BY A RUN at 20:39 UTC on 17 Dec; FunkGui `4195214`, Linux
+  x64, Xvfb with software Vulkan; the lead read the lines):** `AppOptions::beforeTick` is documented as "Called once
+  in every turn that draws a window, before any Panel is ticked" (`include/funkgui/desktop/App.h` lines 151 to 152),
+  but a frame FunkGui draws from its EVENT WATCH (EXPOSED, RESIZED, PIXEL_SIZE_CHANGED: `HostWindow.cpp` line 237,
+  `frameAlone` -> `frame`) ticks the Panel after calling only `spec.beforeTick` (`HostWindow.cpp` lines 1097 to
+  1098), which `DesktopHost` sets (`DesktopHost.cpp` line 38) and `App` never does (`HostWindow.h` line 81: "App
+  calls its own", and it does so only from `Group::turn`, `App.cpp` lines 313 to 317). So under `App` those frames
+  tick the Panel with NO `beforeTick`. **Seen:** this application's quick resize sweep (`shell.window.resize`'s own
+  command) reports `resizeFrames 16`: sixteen frames of 143 drawn and submitted from the watch, each without our
+  per-frame work (the engine's frame, the driver's input, the title, the close's answer). On Windows the system's
+  modal size loop draws ONLY such frames, so for a whole drag of the window's edge the dials stand still and the
+  driver's keys are not read; the first turn after it gets one large dt. Under `DesktopHost` the same frames ran
+  `beforeTick`: for a consumer that moves from `DesktopHost` to `App` this is a regression of behaviour, and the
+  opposite face of D-3 (there `beforeTick` runs when nothing ticks; here a Panel ticks and it does not run).
+  **Expected:** `App` hands its `beforeTick` to the frames its windows draw alone (once a drawn frame, whichever
+  path drew it). **Here:** being worked round by FG2 (one place that does a frame's work for every turn in which a
+  Panel of ours ticks; its file and line go here when it lands).
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
@@ -157,6 +175,10 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   would take:** the adapter remaps a View's ids into 28 bits with a table rebuilt on `a11yRevision()` (about twenty
   lines in `ui/app`). Nothing built yet.
 
+  **Added 20:37 UTC (UI-P1a, building the adapter):** remapping the ids was needed and was NOT enough: our own
+  `AppFrame::a11yAction` reached no pane at all (`Board::a11yAction` drops any id at or over 2^24 that is not one
+  of its own items; `Panes` tags its ids at bit 28 and up), the inspector's panes too. That half is OURS and older
+  than this work; mended on the trial branch in `4a99dc4` (`ViewHostTests.cpp:270`), owed to the integration branch.
 - **M-7 (no virtualised grid; measured by FG6, 17 Dec, not re-measured by the lead; the README's "no grid layout"
   read by an independent check):** `virtualList` (`include/funkgui/ui/Components.h`) is vertical only, full-width
   rows of one fixed height; a `flexWrap` grid in an `overflowYScroll` container builds every child. FG6's scratch
@@ -220,6 +242,19 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   `.label(...)` so the accessibility tree does not shout (said in `ui/app/Sheet.h`'s header; UI-P1b's `GarageView`).
   **Wanted:** `Style::textTransform(upper)`, applied at paint, the element's text and its accessibility name
   unchanged.
+
+- **M-13 (the UI layer, small; from UI-P1b, 17 Dec 20:37 UTC; FunkGui `4195214`, Linux, `HeadlessHost`; the lead
+  read the sentences):** any element handler that runs rebuilds the whole View (`README.md` line 292: "any handler
+  that runs makes the View build again"; `include/funkgui/ui/View.h` lines 20 to 21: build() runs on "any element
+  handler that ran"), and a handler cannot ask for a repaint only. A live drawing
+  that follows the pointer (GARAGE's compare plot, the present `ScopePlot` in a `canvas()`, its cursor under the
+  pointer) therefore costs a build a move: ten pointer moves over the plot are ten builds (`ViewStats::builds` +10).
+  Smallest program: a View with one `canvas()` whose `onMouseMove` only stores the position in a member the paint
+  callback reads; `host.moveTo()` ten times. **Expected:** a handler can say "repaint only" (a flag on the event, or
+  `requestFrame()` inside a handler suppressing the rebuild). **Here:** no workaround needed yet: in compare mode
+  the View builds no cards, so a build is the bar, the plot's panel and the list of differences
+  (`ui/views/garage/GarageView.cpp`, `compareBody()`); it would matter for DYNO's chart or any stage that is mostly
+  a live drawing.
 
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of

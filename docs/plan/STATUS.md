@@ -58,6 +58,31 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 20:37 UTC: THE HOUR'S STATE.**
+- **Item 15's window is open** (`sim/` frozen since 20:12:59). On the integration branch: J2's, U5's and U2's UI
+  patches, the twelve, U3's two (dc20b569, abe0da16; 20:30). The whole default tier on that tip is green but for
+  `host.sim.bakes` (five cases at `EngineTest.cpp:1089`), seen alike by U2, U3, C and VER: the red P's bake ends. P
+  has been baking since 20:15 and pushes last with `[soak]`. C and B have the sources window prepared on that tip.
+- **The pilot, all on the trial branch and each verified by the lead in its own tree** (no warning; `tee-view-tests
+  all` 0 of 193, `tee-ui-tests all` 0 of 84; no golden changed): contract B, the sheet (`6230b0e`; a token's value
+  changed fails two cases); the comparison tool (`5f86136`; it writes 72 pictures and the timings; the pictures are
+  2.4 GB uncompressed: being shrunk); contract A, the host adapter and `--pilot` (`4a99dc4`; the accessibility fix
+  taken out fails `ViewHostTests.cpp:270` and `:282`). The View passes 13 cases alone in its session, not pushed.
+- **Ours, older than the pilot, found by UI-P1a:** the frame took undo before a View's field, and a press through
+  `AppFrame::a11yAction` reached no pane at all (the inspector's too). Both mended on the trial branch; the second
+  is owed to the integration branch as a patch of its own (it is on `main`).
+- **The flake:** FLK's answer: the script runner's own race (a check read after the frame, the script's next edit
+  applied first) for lines 22, 28, 37 and 62; line 46 is the application's (the start key's hold counted in the
+  pedals' clamped time step: ruled to be counted in real time, a commit of its own with cases). No edit is lost
+  across a QUALITY change. The restated script passes at 4 frames a second; the before and after columns are being
+  measured.
+- **The review of phase 1 is done:** nineteen findings (`docs/handoffs/rev-phase1-review.md`), six made to happen
+  (1, 5, 8, 9, 10, 11), every one with an owner; finding 1 mended and checked. The manual is in step on the trial
+  branch for what is settled (session DOC, six commits).
+- **Card A's 0.2.6:** R read the sixth and the seventh commits; an eighth is ruled (one allow-list filter for every
+  string from a file or a file's name).
+- **FunkGui's findings today:** D-7, M-11, M-12; D-1 mended at the pinned head.
+
 **17 Dec 20:11 UTC: THE OWNER: "I allowed it" (the integrator's push, in its own session). ITEM 15's WINDOW GOES
 FIRST TONIGHT**, as soon as the three UI patches are on the tip; the sources window follows after `main` has moved
 (the queue's entry of 20:11). The pilot at this hour: contract B (the sheet) is on the trial branch and verified by

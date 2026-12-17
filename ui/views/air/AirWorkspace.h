@@ -30,6 +30,8 @@ namespace tee::ui
         std::vector<std::string> airWarnings(const Workspace& w);
         // The absolute pressure after each part of the row, Pa, in the row's order (for tests; U1 for U3, 26 Nov).
         std::vector<double> airAbsolutes(const Workspace& w);
+        // The outside air's line's words, then " / " and the prediction's when there is one (for tests).
+        std::string airOutside(const Workspace& w);
     }
 
     namespace air

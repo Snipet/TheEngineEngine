@@ -88,6 +88,13 @@ namespace tee::ui::air
     };
     MapLines mapLines(const CompressorMap& m);
 
+    // The standard atmosphere, both ways, in its troposphere (to 11 km; env.pressure's 50 to 110 kPa is -760 to 5570
+    // m): p = p0 (1 - L h / T0)^(g M / (R L)), with p0 101325 Pa, T0 288.15 K, L 0.0065 K/m, g 9.80665 m/s^2, M
+    // 0.0289644 kg/mol, R 8.3144598 J/(mol K). The source: ICAO's Manual of the ICAO Standard Atmosphere (Doc 7488/3,
+    // 1993), the same as ISO 2533:1975. Geopotential metres; a pressure altitude, which is what a stated pressure is.
+    double isaPressure(double altitude);   // Pa at a height (m)
+    double isaAltitude(double pressure);   // m at a pressure (Pa); negative below sea level
+
     struct AirBuild
     {
         int layout = 12;
@@ -106,18 +113,16 @@ namespace tee::ui::air
         double runner = 0.30, runner2 = 0.0, runnerSwitch = 0.0;   // m, m (0: one length), rad/s
         double runnerArea = 0.0;        // m^2, as the simulator sizes it (sim/intake/intake.fm runners())
         double cylinderMean = 0.0;      // m^3: a cylinder's mean volume over the intake stroke (clearance + half swept)
-        double ambientP = 101325, ambientT = 293.15;
-        // The document's env.pressure as set (U1 for U3, 26 Nov). The engine does not read it yet (only the car's drag
-        // does: the lead's finding, sim/engine.fm's literal 101325), so ambientP stays at sea level until the next
-        // window's item 15 makes the engine breathe it; this is what the owner set, for the warning that says so.
-        double docAmbientP = 101325;
+        double ambientP = 101325, ambientT = 293.15;   // the outside air (env.pressure, env.temperature): item 15's
         CompressorMap map;              // turbo 1's (or a centrifugal blower's)
         double omegaMax = 0;            // the shaft's limit, rad/s
         bool hasMap() const noexcept { return turbos > 0 || (charger == Charger::supercharger && blower == Blower::centrifugal); }
         std::string sentence() const;
     };
 
-    AirBuild resolveAir(const FieldDoc& doc);
+    // redline: the simulator's own (tel.engine.redline, rpm) when the caller has it; 0: worked out here as engine.fm
+    // does for the layout's and a custom engine's stated redlineSpeed (a diesel's piston-speed limit is not mirrored)
+    AirBuild resolveAir(const FieldDoc& doc, double redline = 0.0);
 
     // Where a runner of `length` (m) is tuned, derived (card E's relation, tests/sim/valvetrain/IntegratedTest.cpp test
     // 12's ring(): with the intake valve open the runner rings as a pipe loaded by the cylinder's volume, x tan x =
