@@ -45,9 +45,11 @@ independently (44 line counts exact; eleven small discrepancies corrected); the 
 
 | FG package | Session | Started | State |
 |---|---|---|---|
-| FG0 (the pin move), then FG1 (the tests) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running |
+| FG0 (the pin move: items 1, 3, 4, 5, 8 of its card) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running; the pin itself pushed by the lead (cbda3525) |
+| FG0b (the application tree's measurements at both pins: FG0's items 6 and 7) | `session_01LFAGgRg8xe8yp1E6nFryFQ` | 17 Dec 12:53 | running; docs only |
+| FG1 (the tests press keys and type through the host) | `session_01LFAGgRDTbeb4jNF3HSD63u` | 17 Dec 12:53 | reading; a page to the lead first; pushes after FG0's and FG4's rig commits |
 | FG2 (the application on `desktop::App` and `Window`) | `session_01LFAGgNq39yYshDT5LBJXmg` | 17 Dec 11:48 | reading; builds on FG0's first commit |
-| FG3 (a detached SCOPE window) | not started | | after FG2's step (a) |
+| FG3 (a detached SCOPE window) | `session_01LFAGgNygJshTintje3mKXL` | 17 Dec 12:53 | the design page first; builds after FG2's step (a) |
 | FG4 (key releases, repeat, F-keys) | `session_01LFAGgPqXSw422jWsxxZdKH` | 17 Dec 11:48 | reading; a page to the lead before building |
 | FG5 (a proportional face and UTF-8 for prose) | `session_01LFAGgRF9HkJW1wnXmcBJSp` | 17 Dec 11:48 | reading; a page to the lead before building |
 | FG6 (the phase 2 proposal, a study) | `session_01LFAGgSGQyVb8Ncdj96uUXb` | 17 Dec 11:48 | reading |
