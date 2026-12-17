@@ -1,4 +1,4 @@
-From 9325cc4e655baa32413c8b425e24061ef96d90d4 Mon Sep 17 00:00:00 2001
+From 93a57f5cb6b3158be5a6285953cb24194dc17836 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:22:04 +0000
 Subject: [PATCH 1/8] assistant: get_status waits for the app to settle when
@@ -179,7 +179,7 @@ index 232d110..e9e242f 100644
 -- 
 2.43.0
 
-From 9f3218da54e9e06d01e23174a2810f5cd2791d48 Mon Sep 17 00:00:00 2001
+From 179f7e215adf16764d2cb458a5e132af92ef1762 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:22:42 +0000
 Subject: [PATCH 2/8] assistant: save_build_as takes notes; list_builds gives
@@ -339,7 +339,7 @@ index e9e242f..f002e09 100644
 -- 
 2.43.0
 
-From 00a4ff1e0bbef73c43800f24c05ba31f225f56e9 Mon Sep 17 00:00:00 2001
+From 9b5e1218d5487d42df075aebcf1d8db25b723eef Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:27:12 +0000
 Subject: [PATCH 3/8] assistant: set_fields says where the engine's own figures
@@ -565,7 +565,7 @@ index f002e09..a36afe3 100644
 -- 
 2.43.0
 
-From 365a0cd35ae45139f5cb8f477ff0e02ddac49f8d Mon Sep 17 00:00:00 2001
+From f83c5fa3da10d0c1d17d2ef497725b98e82b2864 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:42:24 +0000
 Subject: [PATCH 4/8] assistant: list_builds gives every build's first line of
@@ -661,7 +661,7 @@ index a36afe3..e1c78a5 100644
 -- 
 2.43.0
 
-From 6a9b64a8aeff4b678441d313102176857335e7ed Mon Sep 17 00:00:00 2001
+From e4c2faa608a499ad042ecb59873db3813d4c72ff Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:09:45 +0000
 Subject: [PATCH 5/8] assistant: load_build gives the loader's own warning
@@ -826,7 +826,7 @@ index e1c78a5..ba7b0a6 100644
 -- 
 2.43.0
 
-From 1df6059a5d4a5c209d5951e10d6bcd9dbc898c2b Mon Sep 17 00:00:00 2001
+From 0282dfa7f9623b1f9baba43e74aa60fa72ad0e83 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:26:19 +0000
 Subject: [PATCH 6/8] assistant: 0.2.6 mended on R's second review: long
@@ -1469,7 +1469,7 @@ index ba7b0a6..4f2c29e 100644
 -- 
 2.43.0
 
-From 83627841413920412afd855f30cb74c42f03bdd6 Mon Sep 17 00:00:00 2001
+From 16ceff4e8a6d72adc0b3512d856b267ca06b8f4f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 17 Dec 2026 20:26:52 +0000
 Subject: [PATCH 7/8] assistant: 0.2.6's seventh, on R's read of the sixth:
@@ -1652,7 +1652,7 @@ index 4f2c29e..65e5bd4 100644
 -- 
 2.43.0
 
-From ef655cf6112fbb1e0effd9b5ac686e125fea9028 Mon Sep 17 00:00:00 2001
+From 88cfe4c3c80c5e44cb6d77c56467b0abf0af79c8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 17 Dec 2026 20:45:07 +0000
 Subject: [PATCH 8/8] assistant: 0.2.6's eighth: one filter for every file's
@@ -1678,7 +1678,12 @@ shown (matching it to the one file whose filtered name it is). Two files whose n
 filtered (or in case) are both listed with a note saying so, and load_build refuses that name, asking for
 one to be renamed: never silently one of them. A name with bytes that are not text keeps its refusal.
 
-Cases: a hostile build (notes, title, the build's name, unknown keys) and a hostile file name, one code
+Beside the table (FileText.cpp, each with its reason): kept code points that draw as nothing are out by
+name: U+2800, U+303F, U+FFFC, U+13441, U+13442, U+16FE4, U+1D159 (found by scanning every kept code
+point's name for BLANK, NULL, FILLER, INVISIBLE, OBJECT REPLACEMENT, SPACE, EMPTY). At most three marks
+after one base.
+
+Cases: a hostile build (notes, title, the build's name, engine.layout, boost.kind, unknown keys) and a hostile file name, one code
 point of every refused class, through every tool: no refused code point in any string of any result; R's
 two probes (U+F0041 in notes; tags and U+202E in a file's name); twins; the filter's own case.
 
@@ -1687,14 +1692,14 @@ Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
 ---
  assistant/CMakeLists.txt                   |    1 +
  assistant/gen/file_text_table.py           |   55 +
- assistant/include/tee/assistant/FileText.h |   36 +
- assistant/src/FileText.cpp                 |  126 +++
+ assistant/include/tee/assistant/FileText.h |   37 +
+ assistant/src/FileText.cpp                 |  149 +++
  assistant/src/FileTextTable.inc            | 1085 ++++++++++++++++++++
  assistant/src/Tools.cpp                    |   87 +-
  tests/assistant/ChatTest.cpp               |    3 +-
  tests/assistant/McpTest.cpp                |    4 +-
- tests/assistant/ToolsTest.cpp              |  222 ++++
- 9 files changed, 1563 insertions(+), 56 deletions(-)
+ tests/assistant/ToolsTest.cpp              |  233 +++++
+ 9 files changed, 1598 insertions(+), 56 deletions(-)
  create mode 100644 assistant/gen/file_text_table.py
  create mode 100644 assistant/include/tee/assistant/FileText.h
  create mode 100644 assistant/src/FileText.cpp
@@ -1775,19 +1780,20 @@ index 0000000..aca8158
 +print("};")
 diff --git a/assistant/include/tee/assistant/FileText.h b/assistant/include/tee/assistant/FileText.h
 new file mode 100644
-index 0000000..3614ef1
+index 0000000..0690627
 --- /dev/null
 +++ b/assistant/include/tee/assistant/FileText.h
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,37 @@
 +// A file's text on its way to Claude: the one filter every string from a build file, a file's name or a folder's name
 +// passes before it enters a tool's result (the lead's ruling, 17 Dec 20:35, on R's reads).
 +//
 +// It allows rather than refuses: a code point is kept only if it is a letter, a number, punctuation, a symbol, the
-+// plain space (U+0020), a mark that follows one of those, or (where the text may hold lines) a newline. Everything
++// plain space (U+0020), a mark that follows one of those (at most three after one), or (where the text may hold lines) a newline. Everything
 +// else goes: controls, format characters (the bidirectional ones among them), surrogates, private use, unassigned
 +// code points, the other spaces and separators, and every default-ignorable code point (the variation selectors, the
 +// Hangul fillers, the tag block). The categories are Unicode 15.1's (assistant/gen/file_text_table.py writes the
-+// table). Each byte that is not part of a whole, shortest, valid UTF-8 sequence becomes U+FFFD, which is shown.
++// table), less a short list beside it of kept code points that draw as nothing (U+2800 BRAILLE PATTERN BLANK, U+FFFC
++// and others: FileText.cpp, each with its reason). Each byte that is not part of a whole, shortest, valid UTF-8 sequence becomes U+FFFD, which is shown.
 +#pragma once
 +
 +#include <cstdint>
@@ -1817,10 +1823,10 @@ index 0000000..3614ef1
 +}
 diff --git a/assistant/src/FileText.cpp b/assistant/src/FileText.cpp
 new file mode 100644
-index 0000000..879bd4d
+index 0000000..3c3786c
 --- /dev/null
 +++ b/assistant/src/FileText.cpp
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,149 @@
 +#include "tee/assistant/FileText.h"
 +
 +#include <algorithm>
@@ -1832,8 +1838,25 @@ index 0000000..879bd4d
 +    {
 +#include "FileTextTable.inc"
 +
++        // Code points of a kept category that draw as nothing (or as a bare blank) in the faces a person reads them in,
++        // so that a name holding one reads like another to a person while Claude sees a different one (R, 17 Dec).
++        // Found by scanning every kept code point's name for BLANK, NULL, FILLER, INVISIBLE, OBJECT REPLACEMENT, SPACE
++        // and EMPTY, and keeping those whose glyph is blank by design.
++        constexpr char32_t kDrawnAsNothing[] = {
++            0x2800,    // BRAILLE PATTERN BLANK (So): the empty cell, reads as a space
++            0x303F,    // IDEOGRAPHIC HALF FILL SPACE (So): a space by name, blank in most faces
++            0xFFFC,    // OBJECT REPLACEMENT CHARACTER (So): stands for an object that is not there; often drawn as nothing
++            0x13441,   // EGYPTIAN HIEROGLYPH FULL BLANK (Lo): a blank square by design
++            0x13442,   // EGYPTIAN HIEROGLYPH HALF BLANK (Lo): a blank half square by design
++            0x16FE4,   // KHITAN SMALL SCRIPT FILLER (Mn): a filler with no glyph
++            0x1D159,   // MUSICAL SYMBOL NULL NOTEHEAD (So): a notehead drawn as nothing
++        };
++
 +        int kindOf(char32_t c)
 +        {
++            for (const char32_t n : kDrawnAsNothing)
++                if (c == n)
++                    return 0;
 +            const auto* end = std::end(kFileTextRanges);
 +            const auto* at = std::upper_bound(std::begin(kFileTextRanges), end, c,
 +                                              [](char32_t v, const FileTextRange& r) { return v < r.first; });
@@ -1921,6 +1944,8 @@ index 0000000..879bd4d
 +        std::string out;
 +        out.reserve(s.size());
 +        bool base = false;   // the last code point kept is one a mark may follow
++        int marks = 0;       // marks kept after it: at most kMarksAfterBase (R, 17 Dec: unlimited marks stack into a smear)
++        constexpr int kMarksAfterBase = 3;
 +        for (std::size_t i = 0; i < s.size();)
 +        {
 +            const char32_t c = next(s, i);
@@ -1935,9 +1960,13 @@ index 0000000..879bd4d
 +            {
 +                put(out, c);
 +                base = c != ' ';
++                marks = 0;
 +            }
-+            else if (k == 2 && base)
++            else if (k == 2 && base && marks < kMarksAfterBase)
++            {
 +                put(out, c);
++                ++marks;
++            }
 +        }
 +        return out;
 +    }
@@ -3260,7 +3289,7 @@ index a691cdf..ac9b2bc 100644
      // Claude can only send the name back as it read it (U+FFFD), which is not the file's name: refused in words
      const Result load = rig.call("load_build", {{"name", "v8\xEF\xBF\xBD"}});
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 65e5bd4..827aceb 100644
+index 65e5bd4..c559b5b 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
 @@ -4,6 +4,7 @@
@@ -3271,7 +3300,7 @@ index 65e5bd4..827aceb 100644
  #include "tee/Predict.h"
  #include "tee/assistant/McpWire.h"
  
-@@ -1547,3 +1548,224 @@ TEST_CASE("assistant: notes lose the invisible characters outside Cf too, and a
+@@ -1547,3 +1548,235 @@ TEST_CASE("assistant: notes lose the invisible characters outside Cf too, and a
      CHECK(rig.call("list_builds", {{"page", 0}}).isError);
      CHECK(rig.call("list_builds", {{"page", -3}}).isError);
  }
@@ -3309,6 +3338,7 @@ index 65e5bd4..827aceb 100644
 +        "\xEF\xB8\x8F",     // U+FE0F variation selector
 +        "\xE3\x85\xA4",     // U+3164 Hangul filler
 +        "\xF3\xA0\x81\x81", // U+E0041 tag
++        "\xE2\xA0\x80",     // U+2800 BRAILLE PATTERN BLANK (So, drawn as nothing)
 +    };
 +
 +    std::string allRefused()
@@ -3354,6 +3384,8 @@ index 65e5bd4..827aceb 100644
 +    root["spec"]["engine"]["key" + bad] = 1;
 +    root["spec"]["engine"]["plain, spec.engine.x" + bad] = 2;
 +    root["name"] = "named " + bad;   // the build's own name, which get_status and get_build give
++    root["spec"]["engine"]["layout"] = "V8 " + bad;   // the summary's layout and boost, raw strings in the file
++    root["spec"]["boost"]["kind"] = "turbo " + bad;
 +    std::ofstream(rig.user / "hostile.json", std::ios::binary) << root.dump(2);
 +    // and a file whose name carries them, where the file system allows it (the library may refuse to open such a
 +    // name: its rule; what it answers is checked all the same)
@@ -3495,6 +3527,14 @@ index 65e5bd4..827aceb 100644
 +        INFO(json(r).dump());
 +        CHECK(fileText("a" + r + "b", true) == "ab");
 +    }
++    // kept categories that draw as nothing: out by name (R, 17 Dec)
++    CHECK(fileText("v8\xE2\xA0\x80") == "v8");   // U+2800 BRAILLE PATTERN BLANK
++    CHECK(fileText("v8\xEF\xBF\xBC") == "v8");   // U+FFFC OBJECT REPLACEMENT CHARACTER
++    // at most three marks after one base
++    const std::string acute = "\xCC\x81";
++    CHECK(fileText("e" + acute + acute + acute) == "e" + acute + acute + acute);
++    CHECK(fileText("e" + acute + acute + acute + acute + acute + "x") == "e" + acute + acute + acute + "x");
++    CHECK(fileText("e" + acute + acute + acute + acute + "o" + acute) == "e" + acute + acute + acute + "o" + acute);
 +}
 -- 
 2.43.0

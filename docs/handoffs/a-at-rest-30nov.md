@@ -174,3 +174,15 @@ the name as shown; two files that read the same are both noted, and load_build r
 Breaks shown: the filter open (ToolsTest.cpp:1602), a mark with no base (:1758/:1759), the list's name raw (:1713),
 no load by the shown name (:1717), no twins' note (:1743), get_status' build name raw (:1600/:1602), notes raw (:1706).
 Run on ef655cf (the eight on 5537263): the assistant set 35 of 35; lint ok. The whole default tier: after the bake.
+
+### 0.2.6: the eighth amended, on R's read of it (17 Dec, 21:09 ruling)
+
+`patches/a-wait-notes-words.patch`: eight commits, the eighth amended; `git am --3way` clean on 4e96e5c. sha256 4e908835ac6d637b7904e9adadcbc0c1d49b742fa9aa0227c6ca435977083502.
+(1) The property case's hostile build now sets engine.layout and boost.kind (raw strings in the file's summary): with
+their fileText() removed it fails (ToolsTest.cpp:1601/:1603). (2) Kept code points that draw as nothing, out by name
+beside the table (FileText.cpp, each with its reason): U+2800, U+303F, U+FFFC, U+13441, U+13442, U+16FE4, U+1D159,
+found by scanning every kept code point's name for BLANK, NULL, FILLER, INVISIBLE, OBJECT REPLACEMENT, SPACE, EMPTY
+(break :1772/:1775/:1776). (3) At most three marks after one base (break :1780/:1781).
+**Not the assistant's, noted:** right-to-left letters are text and stay. The owner's LOAD/KEEP question shows the raw
+file name on the owner's own screen, so a right-to-left override in a file's name can reorder it there: that is the
+frame's (the dialog's) to mend, not a tool result.
