@@ -689,7 +689,8 @@ namespace
         };
         // --screenshot FILE: the window's last frame as FunkGui writes it (Window::writePng: read back from the GPU, an
         // RGBA PNG at the window's device size), once, before the window closes. False: asked and not written.
-        bool screenshotDone = false;
+        bool screenshotDone = false;       // tried (once only)
+        bool screenshotWritten = false;    // and written: a --screenshot never written fails the run (REV's finding 8)
         const auto writeScreenshot = [&] {
             if (o.screenshot.empty() || screenshotDone || window == nullptr || !window->isOpen())
                 return true;
@@ -707,6 +708,7 @@ namespace
             const funkgui::desktop::Window::Diagnostics d = window->diagnostics();
             std::printf("screenshot: %s (%d x %d, %s, Window::writePng)\n", o.screenshot.c_str(), d.physW, d.physH,
                         d.renderer.c_str());
+            screenshotWritten = true;
             return true;
         };
         std::uint32_t ticksSeen = 0;
@@ -883,6 +885,14 @@ namespace
                     d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
                     d.drop.data = e.name.c_str();
                     SDL_PushEvent(&d);
+                }
+                else if (e.kind == app::ScriptEvent::Kind::windowClose && window != nullptr)
+                {
+                    // the close button's request, as SDL delivers it (Window::onCloseRequested answers it)
+                    SDL_Event c{};
+                    c.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+                    c.window.windowID = SDL_GetWindowID(window->sdlWindow());
+                    SDL_PushEvent(&c);
                 }
                 else if (e.kind == app::ScriptEvent::Kind::windowKey && window != nullptr)
                 {
@@ -1085,6 +1095,8 @@ namespace
         appSeen = &app;
         // A workspace in a window of its own (FG3): opened beside the main window (app/DetachedWindow.h's place), or
         // raised when it is open already. Its close button is BRING BACK: it closes with no question (it holds nothing).
+        app::ScreenRect detachedMainAt{};   // the main window when the detached one was placed (desktop units)
+        bool detachedPlacedBeside = false;
         const auto openDetached = [&](const std::string& id) {
             if (detachedOpen())
             {
@@ -1138,6 +1150,8 @@ namespace
             const int unitsW = static_cast<int>(std::lround(wo.width * unitsPerPx));
             const int unitsH = static_cast<int>(std::lround(wo.height * unitsPerPx));
             const app::DetachedPlace at = app::placeDetached(usable, mainDisplay, main, unitsW, unitsH);
+            detachedMainAt = main;
+            detachedPlacedBeside = at.positioned;
             wo.display = at.display;
             wo.positioned = at.positioned;
             wo.x = at.x;
@@ -1336,6 +1350,7 @@ namespace
             return m;
         };
         bool detachedClosed = false, detachedShotOk = true;
+        // --detach-expect beside: where it was placed, against where the main window was then (desktop units)
         // where it is: wholly inside its display's usable bounds (REV's finding 10), and its rect (desktop units)
         bool detachedInside = false;
         SDL_Rect detachedRect{}, detachedUsable{};
@@ -1570,6 +1585,14 @@ namespace
             code = 1;
 
         const funkgui::desktop::Window::Diagnostics d = window->diagnostics();   // (a closed Window is kept by the App)
+        // --screenshot asked and never written (the write failed, or the window went before one was taken): the run
+        // fails, whichever way it ended, so that no machine's step passes on a picture that is not there.
+        if (!o.screenshot.empty() && !screenshotWritten)
+        {
+            std::fprintf(stderr, "error: no screenshot was written to %s%s\n", o.screenshot.c_str(),
+                         screenshotDone ? " (the write failed: above)" : " (the window closed before one was taken)");
+            code = 1;
+        }
         // A sweep's run checks that every frame the main Panel ticked had the frame's work (app/TickHook.h, D-6): the
         // watch frames of a resize included. (With no second window: the work then counts the main window's frames.)
         if (!o.resizeSweep.empty() && !detachedOpen() && ticksSeen != d.ticks)
@@ -1606,7 +1629,16 @@ namespace
             // one line a test can wait on: both windows ticked and drew, the picture (when asked) was made, and after a
             // --detach-close-after the main window ran on
             const std::uint32_t after = detachedClosed ? d.ticks - mainTicksAtClose : 0;
-            const bool ok = detachedTicks > 0 && detachedFrames > 0 && d.frames > 0 && detachedShotOk && detachedInside
+            // --detach-expect beside (REV, after finding 10): placed beside the main window, its left edge at the main
+            // window's right edge plus the gap and its top at the main window's, in SDL's units (at a scale of 2 too)
+            const bool besideOk = o.detachExpect != "beside"
+                                  || (detachedPlacedBeside && detachedRect.x == detachedMainAt.x + detachedMainAt.w + app::kDetachedGap
+                                      && detachedRect.y == detachedMainAt.y);
+            if (o.detachExpect == "beside")
+                std::printf("detached: expected beside the main window at %d,%d %dx%d: %s (at %d,%d)\n", detachedMainAt.x,
+                            detachedMainAt.y, detachedMainAt.w, detachedMainAt.h, besideOk ? "it is" : "IT IS NOT",
+                            detachedRect.x, detachedRect.y);
+            const bool ok = detachedTicks > 0 && detachedFrames > 0 && d.frames > 0 && detachedShotOk && detachedInside && besideOk
                             && (o.detachedShot.empty() || detachedShotDone) && (o.detachCloseAfter < 0 || after > 0);
             std::printf("detached: %s: main ticked %u, drew %u; %s ticked %u, drew %u; at %d,%d %dx%d %s its display's %d,%d "
                         "%dx%d",

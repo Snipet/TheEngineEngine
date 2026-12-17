@@ -24,6 +24,9 @@ namespace tee::app
         int x = 0, y = 0, w = 0, h = 0;
     };
 
+    // The gap between the main window's right edge and a detached window placed beside it (desktop units).
+    inline constexpr int kDetachedGap = 8;
+
     struct DetachedPlace
     {
         int display = -1;          // WindowOptions::display: centred on it (-1: the one SDL chooses)
@@ -46,7 +49,7 @@ namespace tee::app
         if (usable.size() == 1)
         {
             const ScreenRect& d = usable[0];
-            const int gap = 8, x = main.x + main.w + gap;
+            const int gap = kDetachedGap, x = main.x + main.w + gap;
             if (main.w > 0 && x + w <= d.x + d.w && main.y >= d.y && main.y + h <= d.y + d.h)
             {
                 p.positioned = true;
