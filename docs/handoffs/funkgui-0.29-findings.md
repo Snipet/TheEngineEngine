@@ -45,6 +45,15 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   with the `windowTicking` hook, makes our `beforeTick` return at once unless the window ticks by `DesktopHost`'s
   own rule; it names this finding and goes when the hook does.
 
+- **D-4 (the desktop host's key releases; read in the source by FG4 and by the lead, 17 Dec; a test is owed by
+  FG4):** a key pressed before the host's menu shows, or before a modal child window opens, gets no release:
+  `src/desktop/HostWindow.cpp` sends `panel.keyUp(ev)` only `if (!menu.showing())`, and a window with a modal child
+  returns before any input. A Panel that holds state on a key (a momentary press, a crank held by Space) then never
+  learns that the key was let go. **Expected:** the release delivered, or a notice that the keys were let go (as SDL
+  turns a focus loss into key-ups). **Workaround here (card FG4):** a held key's press also ends at a pointer press,
+  a loss of focus, hide, and when neither a repeat nor a release has come for 1.5 s (`ui/kit/gui/GuiItems.cpp`,
+  `PointerSink`); the net goes when the release is guaranteed.
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
@@ -65,6 +74,17 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   marked in `ui/CMakeLists.txt`). And `funkgui_add_font` seems to have no licence-only form: an application that
   embeds Inter wants its OFL file in the package without a `.ttf` nothing reads, so `app/Window.cmake` copies the
   licence itself. **Wanted:** the embedder offered as a function, and a way to ship a face's licence alone.
+
+- **M-4 (testing, from FG4, 17 Dec; checked in the source by the lead):** `HeadlessHost` cannot send what 0.29.0
+  added for keys: no key release (nothing calls `Panel::keyUp`), no repeat (`KeyEvent::repeat`), and no F1 to F12 or
+  Insert (`keys("f1")` is counted in `log.keysIgnored`: `src/panel/HeadlessHost.cpp`'s name table stops at
+  `pagedown`). So a consumer's tests cannot drive those through the host. **Here:** a rig helper under `tests/ui`
+  calls `panel.keyUp(...)` and `panel.key(...)` with `repeat` or an F-key by hand. **Wanted:** `keys()` names for
+  the new keys, and a way to say "release" and "repeat" in its grammar.
+- **M-5 (from FG4, 17 Dec):** a Panel cannot ask whether its host sends key releases (nothing in `HostServices`):
+  `HeadlessHost` and the browser host never do, the desktop hosts and `EditorHost` do. **Here:** an explicit option
+  on our `GuiPanel` and `Board`, default off, which the application turns on for its window. **Wanted:** the
+  question answered by the host.
 
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
