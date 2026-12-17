@@ -338,3 +338,13 @@ the chat has no selection and no copy of a message; `Layout::copies` holds code 
 Copy button for them yet either (the payload is ready for when one is drawn). The accessibility value
 (`shownText()`) is what is shown. Breaks: `Markdown.cpp`, the code line from `lines[j]` again (the case fails at its
 five marks); `ProseFace.cpp`, `code` forced false (the same five).
+
+**The review's last two (22:09).** (1) Inline code took the prose path (ChatView gave layout() `proseText(item.text)`),
+so a span's invisible and control characters were dropped. Now `markdown::proseMarkdown(raw)` runs each inline code
+span (a backtick pair on one line, as inlinePieces pairs them) through `Text::code` and the rest as prose, keeping every
+line break; ChatView gives it the answer. A span that crosses a line break is read as prose on both lines, as before.
+Case: `assistant: inline code shows its invisible and control characters as marks, as a code block does`. (2) A
+message's accessible value (`shownText()`) walked spans only, so a code block's lines were missing from it (older than
+FG5); now it appends each code line with its marks. Case: `assistant: a message's accessible value holds its code
+blocks' lines, with their marks`. Both failed first (CodeMarksTest.cpp:325; 335 and 336). Breaks: ChatView's
+`proseMarkdown` back to `proseText` (fails 325); the code lines left out of `shownText` (fails 335, 336).

@@ -141,7 +141,7 @@ namespace tee::assistant::view
                 }
                 case ChatItem::Kind::Assistant:
                 {
-                    b.text = tee::ui::prose::proseText(item.text);
+                    b.text = markdown::proseMarkdown(item.text);   // inline code as code (its marks), the rest as prose
                     float yy = 0.0f;
                     markdown::layout(b.layout, metrics_, b.text, item.text, w, yy);
                     b.x = kPad;
@@ -537,6 +537,8 @@ namespace tee::assistant::view
             s += label(b.kind) + (b.error ? " (error)" : "") + ":";
             for (const auto& sp : b.layout.spans)
                 s += " " + sp.text;
+            for (const auto& cl : b.layout.code)   // a code block's lines, with their marks (they are not spans)
+                s += " " + cl.text;
             s += "\n";
         }
         if (asking_)
