@@ -93,7 +93,8 @@ namespace
     // sweep of logical sizes, each followed by turns of the loop until the window has drawn a size that no longer
     // changes; each such frame written to DIR/resize-<nnn>-<w>x<h>.png (Window::writePng), and a line a step: the size
     // asked, the Panel's and the drawable's sizes, the scale, and the live-resize counts (Diagnostics::resizeFrames,
-    // resizeSkipped). TEE_RESIZE_TRACE=1 has FunkGui trace every resize event (src/desktop/HostWindow.cpp).
+    // resizeSkipped, resizeCoalesced, pendingFrames). TEE_RESIZE_TRACE=1 has FunkGui trace every resize event
+    // (src/desktop/HostWindow.cpp).
     //
     // The sweep must really resize wherever it runs (the lead, 17 Dec: on CI's macOS runner the window opens at the
     // frame's smallest, and a sweep down from there asked 52 sizes under it and changed nothing). So: four one px steps,
@@ -229,9 +230,10 @@ namespace
             const bool reached = (d.logicalW == sw || sw < d.logicalW) && (d.logicalH == sh || sh < d.logicalH);
             reachedCount += reached ? 1 : 0;
             std::printf("resize: step %03d asked %dx%d  panel %dx%d  drawable %dx%d  scale %.4f  resizeFrames %u  "
-                        "resizeSkipped %u  %s%s%s\n",
+                        "resizeSkipped %u  resizeCoalesced %u  pendingFrames %u  %s%s%s\n",
                         n, sw, sh, d.logicalW, d.logicalH, d.physW, d.physH, d.scale, d.resizeFrames, d.resizeSkipped,
-                        written ? file : why.c_str(), reached ? "" : "  (NOT REACHED)", moved ? "" : "  (unchanged)");
+                        d.resizeCoalesced, d.pendingFrames, written ? file : why.c_str(), reached ? "" : "  (NOT REACHED)",
+                        moved ? "" : "  (unchanged)");
             if (!written || !reached)
                 code = 1;
         }
