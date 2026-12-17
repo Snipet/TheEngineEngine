@@ -112,7 +112,7 @@ namespace
     // line follows, so no test that wants a sweep passes; CI warns with that line). TEE_RESIZE_USABLE=WxH and
     // TEE_RESIZE_NO_GROW=1 are a test's: the display's usable area, and a system that will not let the window grow. `quick`: 6 steps each way (16
     // sizes in all), else 24 (52).
-    int resizeSweep(funkgui::desktop::App& app, funkgui::desktop::Window& w, const std::string& folder, bool quick)
+    int resizeSweep(const std::function<bool()>& pump, funkgui::desktop::Window& w, const std::string& folder, bool quick)
     {
         std::error_code ec;
         const std::filesystem::path dir(folder);
@@ -144,9 +144,9 @@ namespace
         }
         // Turns of the loop until the window has drawn a size that no longer changes (the limits may clamp the one
         // asked); the Panel's logical size then.
-        const auto settle = [&app, &w] {
+        const auto settle = [&pump, &w] {
             int lastW = -1, lastH = -1, still = 0;
-            for (int turn = 0; turn < 120 && still < 3 && app.pump(); ++turn)
+            for (int turn = 0; turn < 120 && still < 3 && pump(); ++turn)
             {
                 w.nudgeFullRate();
                 const auto d = w.diagnostics();
@@ -673,9 +673,6 @@ namespace
             const std::vector<funkgui::desktop::Window*> open = appSeen->windows();
             return std::find(open.begin(), open.end(), detachedWin) != open.end() && detachedWin->isOpen();
         };
-        // The engine's frame, the input and the rest of beforeTick run while ANY of our windows ticks (SCOPE on the second
-        // monitor with the main window minimised), the frame's own work (shown.frame) only while the main one does.
-        const auto anyWindowTicks = [&] { return windowTicks() || (detachedOpen() && ticksOf(detachedWin)); };
         // One of our windows brought into view: restored first when minimised (FunkGui's Window::raise is SDL_RaiseWindow
         // alone, which leaves a minimised window down on macOS, SDL_cocoawindow.m, and on Windows unless forced; X11
         // de-iconifies on activation, so Linux hides it: REV's finding 2), then raised. Not restored otherwise (restore
@@ -711,7 +708,8 @@ namespace
             screenshotWritten = true;
             return true;
         };
-        std::uint32_t ticksSeen = 0;
+        std::uint32_t ticksSeen = 0;      // the frame's work, run (the tee-app line's before-tick)
+        bool minimiseNow = false;         // --minimise-after reached: the window minimised by the next turn
         struct Minimise
         {
             Uint32 type = 0;
@@ -816,27 +814,15 @@ namespace
         std::uint64_t began = last;
         std::uint32_t readyTicks = 0;
         bool scriptStarted = !machine || engine.ready();
-        // A frame's work, before the Panel ticks. Where it runs (app/TickHook.h): in App's beforeTick for a turn's
-        // frames, and from the main Panel's own tick for the frames FunkGui draws from its event watch during a resize,
-        // which call no beforeTick of App's (FunkGui finding D-6); never twice for one frame.
+        // A frame's work, just before a Panel of ours ticks, ONE mechanism (app/TickHook.h has the why): it runs from
+        // the top Panels' own tick (the main window's through TickHook, SCOPE's window's through
+        // DetachedWorkspace::setBeforeTick), never from AppOptions::beforeTick, so it runs exactly when a Panel of ours
+        // ticks, whichever of FunkGui's paths drew the frame (a turn's, or its event watch's during a resize: FunkGui
+        // findings D-8 and D-3). Once a moment: once in a turn's frames however many windows tick in it, and once for
+        // each frame drawn outside a turn (the watch's). What must not happen inside a frame (a window closed, a
+        // picture read back, a window minimised) is set aside here and done by the next turn's beforeTick, outside any
+        // frame (`deferred`, below).
         const auto frameWork = [&] {
-            // FunkGui finding D-3 (docs/handoffs/funkgui-0.29-findings.md): App calls beforeTick in every turn in which
-            // a window is due, also when that window is minimised or hidden and its Panel will not tick (DesktopHost
-            // called it only for a frame that ticks). A window that does not tick runs none of this: no input, no engine frame,
-            // no count (scripts/run-wake.sh counts the ticks across a minimise). Remove when App gives a window's
-            // beforeTick only to a frame that ticks. With a workspace in a window of its own (FG3) the gate is any of our
-            // windows (anyWindowTicks); the frame's own work below (shown.frame) still waits for the main window's.
-            if (!anyWindowTicks())
-                return;
-            // the owner answered CLOSE ANYWAY to the failed keep's question: the window closes (the loop ends after this turn)
-            if (closeGuard.closeAnswered())
-            {
-                writeScreenshot();
-                if (detachedOpen())
-                    detachedWin->close();
-                window->close();
-                return;
-            }
             commands.dropComplete(dropRefused());   // a drop's files that came with no completion (a script's)
             if (std::string title = app::windowTitle(shown.document != nullptr,
                                                      shown.document != nullptr ? shown.document->title() : std::string());
@@ -856,7 +842,7 @@ namespace
                 minimise.type = SDL_RegisterEvents(1);
                 minimise.since = SDL_GetTicks();
                 std::printf("minimise: asked after %u frames\n", ticksSeen);
-                window->minimise();
+                minimiseNow = true;             // (done by the next turn's beforeTick, outside the frame: deferred)
                 minimise.timer = SDL_AddTimer(500, [](void* type, SDL_TimerID, Uint32 interval) -> Uint32 {
                     SDL_Event e{};
                     e.type = static_cast<Uint32>(reinterpret_cast<std::uintptr_t>(type));
@@ -1097,24 +1083,57 @@ namespace
                 showStatus();
         };
 
-        // A turn's frames: beforeTick does the work and counts the turn. A watch frame (D-6) is a second tick of the
-        // main Panel in the same turn: the hook does the work then. (FG3's detached window is not hooked: its watch frames
-        // still tick SCOPE's Panel without this work; said to the lead.)
-        std::uint64_t turns = 0, mainTickedIn = ~std::uint64_t{ 0 };
-        options.beforeTick = [&] {
-            ++turns;
+        // Once a moment (frameWork, above). beforeTick opens a turn's frames and the loop closes them when App::pump()
+        // returns (pumpOnce, below): within them the work runs at the first Panel of ours that ticks and not again for a
+        // second window; any tick outside them is a frame of FunkGui's event watch (a resize, an expose), a moment of its
+        // own. The counts are the run's last line's and its check (every Panel tick came through a hook).
+        bool inTurnFrames = false, turnWorkDone = false;
+        std::uint32_t mainHooks = 0, detachedHooks = 0, sharedSkips = 0, watchWorks = 0;
+        const auto tickHook = [&](std::uint32_t& calls) {
+            ++calls;
+            if (inTurnFrames)
+            {
+                if (turnWorkDone)
+                {
+                    ++sharedSkips;          // a second window in the same turn: the work is done for this moment
+                    return;
+                }
+                turnWorkDone = true;
+            }
+            else
+                ++watchWorks;               // a frame outside a turn: the event watch's (D-8)
             frameWork();
         };
-        app::TickHook hooked(*panel, [&] {
-            if (mainTickedIn == turns)
-                frameWork();                // a frame of FunkGui's event watch: no beforeTick came before it
-            else
-                mainTickedIn = turns;       // the turn's own frame: beforeTick did the work
-        });
+        // What frameWork set aside, done here: a turn's start, outside any frame (the close-anyway answered: the
+        // screenshot's read-back and the windows' close; --minimise-after's minimise).
+        options.beforeTick = [&] {
+            inTurnFrames = true;
+            turnWorkDone = false;
+            if (closeGuard.closeAnswered())
+            {
+                writeScreenshot();
+                if (detachedOpen())
+                    detachedWin->close();
+                window->close();
+                return;
+            }
+            if (minimiseNow && window != nullptr)
+            {
+                minimiseNow = false;
+                window->minimise();
+            }
+        };
+        app::TickHook hooked(*panel, [&] { tickHook(mainHooks); });
 
         // (declared after the Panel and everything the hooks above hold: the App, and with it the window, goes first)
         funkgui::desktop::App app(std::move(options));
         appSeen = &app;
+        // A turn of the App's loop, and the end of that turn's frames seen (the once-a-moment rule: tickHook)
+        const std::function<bool()> pumpOnce = [&app, &inTurnFrames] {
+            const bool going = app.pump();
+            inTurnFrames = false;
+            return going;
+        };
         // A workspace in a window of its own (FG3): opened beside the main window (app/DetachedWindow.h's place), or
         // raised when it is open already. Its close button is BRING BACK: it closes with no question (it holds nothing).
         app::ScreenRect detachedMainAt{};   // the main window when the detached one was placed (desktop units)
@@ -1127,7 +1146,9 @@ namespace
                 bringForward(detachedWin);
                 return true;
             }
-            std::unique_ptr<funkgui::Panel> p = shown.makeDetached ? shown.makeDetached(id) : nullptr;
+            // its Panel's tick runs the frame's work first, as the main window's (tickHook: once a moment)
+            std::unique_ptr<funkgui::Panel> p =
+                shown.makeDetached ? shown.makeDetached(id, [&] { tickHook(detachedHooks); }) : nullptr;
             if (p == nullptr)
             {
                 std::fprintf(stderr, "detach: no workspace '%s' can have a window of its own\n", id.c_str());
@@ -1393,7 +1414,7 @@ namespace
 
         if (o.info)
         {
-            for (int i = 0; i < 3 && app.pump(); ++i)       // a frame or two, so the sizes are the drawn ones
+            for (int i = 0; i < 3 && pumpOnce(); ++i)       // a frame or two, so the sizes are the drawn ones
                 window->nudgeFullRate();
             const funkgui::desktop::Window::Diagnostics d = window->diagnostics();
             app::printVersions();
@@ -1464,7 +1485,7 @@ namespace
                 return o.detachMinimise > 0 && minPhase < 6 && detachedOpen()
                        && (minStarted == 0 || SDL_GetTicks() - minStarted < 30000);
             };
-            while ((waiting() || ticksSeen - readyTicks < frames || scriptRuns() || marking()) && app.pump())
+            while ((waiting() || ticksSeen - readyTicks < frames || scriptRuns() || marking()) && pumpOnce())
             {
                 // --detach-minimise past its 30 s unfinished (a window that never came back: neither may tick, and no
                 // frame count would move again): the run ends here and its line says FAILED
@@ -1592,11 +1613,17 @@ namespace
             }
             if (!writeScreenshot())
                 code = 1;
-            if (!o.resizeSweep.empty() && window->isOpen() && resizeSweep(app, *window, o.resizeSweep, o.resizeQuick) != 0)
+            if (!o.resizeSweep.empty() && window->isOpen() && resizeSweep(pumpOnce, *window, o.resizeSweep, o.resizeQuick) != 0)
                 code = 1;
         }
         else
-            code = app.run();
+            // App::run()'s loop, by turns of our own so that each turn's end is seen (pumpOnce), and as it ends: every
+            // window closed while every Panel is certainly alive
+            while (pumpOnce())
+            {
+            }
+            for (funkgui::desktop::Window* w : app.windows())
+                w->close();
         if (minimise.timer != 0)
             SDL_RemoveTimer(minimise.timer);
         if (shown.assistant != nullptr)
@@ -1615,13 +1642,23 @@ namespace
                          screenshotDone ? " (the write failed: above)" : " (the window closed before one was taken)");
             code = 1;
         }
-        // A sweep's run checks that every frame the main Panel ticked had the frame's work (app/TickHook.h, D-6): the
-        // watch frames of a resize included. (With no second window: the work then counts the main window's frames.)
-        if (!o.resizeSweep.empty() && !detachedOpen() && ticksSeen != d.ticks)
+        // Every run checks the frame's work against the Panels' ticks (the lead's ruling, 17 Dec: so that a frame with no
+        // work, D-8's kind, fails wherever it happens): every tick of the main window's Panel came through its hook, and
+        // the work ran once for each moment (the hooks' calls, less a second window's in the same turn). SCOPE's window
+        // is counted while it is open at the end (its Window's ticks are gone with it once closed).
         {
-            std::fprintf(stderr, "error: the frame's work ran %u times for %u ticks of the window's Panel\n", ticksSeen,
-                         static_cast<unsigned>(d.ticks));
-            code = 1;
+            const std::uint32_t detachedNow = detachedOpen() ? detachedWin->diagnostics().ticks : detachedHooks;
+            const bool mainOk = mainHooks == d.ticks;
+            const bool detachedOk = detachedHooks == detachedNow;
+            const bool workOk = ticksSeen == mainHooks + detachedHooks - sharedSkips;
+            if (!mainOk || !detachedOk || !workOk)
+            {
+                std::fprintf(stderr, "error: the frame's work: the main Panel ticked %u times and its hook ran %u; SCOPE's "
+                                     "%u and %u; the work ran %u times for %u moments\n",
+                             static_cast<unsigned>(d.ticks), mainHooks, detachedNow, detachedHooks, ticksSeen,
+                             mainHooks + detachedHooks - sharedSkips);
+                code = 1;
+            }
         }
         if (o.detachMinimise > 0 && machine)
         {
@@ -1731,11 +1768,12 @@ namespace
             std::printf("title: %s\n", titleSaid.c_str());
         }
         std::printf("tee-app: %s renderer=%s frames=%u ticks=%u fps=%.1f audio-callbacks=%llu audio-frames=%llu "
-                    "largest-request=%d engine-state=%.0f rpm=%.0f faults=%u before-tick=%u\n",
+                    "largest-request=%d engine-state=%.0f rpm=%.0f faults=%u before-tick=%u hooks=%u+%u shared=%u watch=%u\n",
                     code == 0 ? "ok" : "FAILED", d.renderer.c_str(), static_cast<unsigned>(d.frames),
                     static_cast<unsigned>(d.ticks), static_cast<double>(d.fps), static_cast<unsigned long long>(callbacks),
                     static_cast<unsigned long long>(audioFrames), largest, state, rpm,
-                    engine.sim != nullptr ? engine.sim->hostStats().engineFaults : 0u, ticksSeen);
+                    engine.sim != nullptr ? engine.sim->hostStats().engineFaults : 0u, ticksSeen, mainHooks, detachedHooks,
+                    sharedSkips, watchWorks);
         return code;
     }
 }

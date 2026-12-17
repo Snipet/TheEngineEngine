@@ -7,7 +7,8 @@
 //   window's idle cadence (12 frames a second: 83 ms between turns with nothing else to wake it).
 // - The order of a turn: the drain comes before beforeTick and the Panel's tick of the same turn.
 // - Posts draw nothing: a resting window's frames over a second of posts are those of a second with none, and a
-//   minimised window ticks nothing while posts drain (beforeTick returns at once there: app/Main.cpp, finding D-3).
+//   minimised window ticks nothing while posts drain (app/Main.cpp's frame's work rides on the Panel's tick:
+//   app/TickHook.h, findings D-3 and D-8; this test's own beforeTick keeps the same rule by a gate).
 //   (App::post would not keep the first of these: FunkGui's wake nudges every window to full rate, one frame a post,
 //   finding D-5 of docs/handoffs/funkgui-0.29-findings.md; so the wake stays our own event.)
 #include "AssistantWake.h"
@@ -192,7 +193,7 @@ TEST_CASE("the wake over App: posts draw nothing, and a minimised window ticks n
     options.prefsFile = false;
     funkgui::desktop::Window* window = nullptr;
     int beforeTicks = 0;
-    // app/Main.cpp's gate (finding D-3): beforeTick's work only for a window that ticks
+    // the rule app/Main.cpp keeps by riding on the Panel's tick (findings D-3, D-8), here by a gate on beforeTick
     options.beforeTick = [&] {
         if (window != nullptr && minimised(*window))
             return;

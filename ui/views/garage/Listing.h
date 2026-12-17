@@ -23,6 +23,8 @@ namespace tee::ui::garage
     extern const char* const kFilterHelp[5];
 
     std::string lower(std::string s);
+    // A bar button's width for its words (10-px spaced capitals, about 8 px a letter): 24 + 8 a character.
+    float wordsWidth(const std::string& s) noexcept;
 
     // The builds a search (case-blind, in the name, the sentence and the notes), a part filter and a sort leave:
     // indexes into `all`, in order. Sorted by name A to Z, else by peak power or displacement (the most first) or by
