@@ -32,6 +32,23 @@ as File, Open opens one:
   and opens the file over it. One file at a time: given two, the application says so and does not start; with
   `--preset` or `--reference` beside it, likewise.
 
+Several files dropped at once are taken as one drop: the first `.json` among them opens, and the status line names
+the others as not opened (one build opens at a time).
+
+If the build open has unsaved changes, a drop or an Open With asks first, as New does ("The build has unsaved
+changes"):
+
+- **Discard them and open** *name*: the changes are dropped and the file opens.
+- **Save it first...**: the save dialog, to keep the changes in a file of your own. The dropped file is not opened
+  after the save: drop it again.
+- Dismissing the question opens nothing and keeps the changes; the status line
+  does not say so.
+
+While the window's own close question is showing, a drop is refused and the status line says so.
+
+Not yet tried by a person: the Finder's or Explorer's Open With, and a file dropped on the Dock icon. The test
+machines give the application files the way those do, not through them.
+
 A file that is not a `.json` is not opened, and the status line says so; a `.json` the loader refuses is not opened
 either, and the status line gives its reason. A path with letters outside ASCII (`José`, `Μηχανή`) opens on every
 system (on Windows, version 10 1903 or later). The window's title is the build's name, with ` *` after it while the
