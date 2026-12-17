@@ -94,9 +94,9 @@ namespace
                 if (!frame->wantsFullRate() && (panel == nullptr || !panel->wantsFullRate()))
                     break;
             }
-            host->draw();
+            TEE_DRAW(*host);
             if (second != nullptr)
-                second->draw();
+                TEE_DRAW(*second);
         }
         static tee::ui::Button* button(tee::ui::Workspace& ws, const std::string& title)
         {
@@ -140,7 +140,7 @@ VIEW_TEST(testDetachedOpenBack, "detached.open")
         CHECK(!r.isEmpty());
     tee::ui::Button* ownThere = TwoWindows::button(t.detachedScope(), "OWN WINDOW");
     CHECK(ownThere != nullptr && !ownThere->shown());
-    CHECK(t.second->draw().prims.size() > 1000);
+    CHECK(TEE_DRAW(*t.second).prims.size() > 1000);
     // its title: the workspace, the build and its unsaved mark, the application
     CHECK_MSG(t.second->log.lastTitle == "SCOPE - Demo V8* - TheEngineEngine", t.second->log.lastTitle);
     t.unsaved = false;
