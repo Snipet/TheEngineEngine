@@ -765,7 +765,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
-          [ "$ran" -eq 6 ] || { echo "::error::the window's nightly tests: $ran ran, not 6"; exit 1; }
+          [ "$ran" -eq 8 ] || { echo "::error::the window's nightly tests: $ran ran, not 8 (ref, plain, last, edits, stage.cold, twostage, resize.full, detached.minimised)"; exit 1; }
           exit $rc
 
       # what was built, as someone would unpack and run it: the build's bin/ without its tests, sim/ and content/

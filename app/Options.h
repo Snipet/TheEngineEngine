@@ -31,6 +31,8 @@ namespace tee::app
         std::string detach;             // --detach ID: that workspace in a window of its own at launch (card FG3: "scope")
         std::string detachedShot;       // --detached-shot FILE.png: that window's last frame (Window::writePng), at a
                                         // machine's end
+        int detachMinimise = -1;        // --detach-minimise A,B (a test's): the main window minimised after A frames of the
+        int detachRestore = -1;         // engine's clock and restored after B, the detached one ticking on; each phase said
         int detachCloseAfter = -1;      // --detach-close-after N: that window closed (BRING BACK) after N frames of the
                                         // engine's clock, the main window running on
         double seconds = -1.0;          // --seconds S: render S seconds with no device and exit
