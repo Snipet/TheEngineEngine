@@ -342,9 +342,18 @@ five marks); `ProseFace.cpp`, `code` forced false (the same five).
 **The review's last two (22:09).** (1) Inline code took the prose path (ChatView gave layout() `proseText(item.text)`),
 so a span's invisible and control characters were dropped. Now `markdown::proseMarkdown(raw)` runs each inline code
 span (a backtick pair on one line, as inlinePieces pairs them) through `Text::code` and the rest as prose, keeping every
-line break; ChatView gives it the answer. A span that crosses a line break is read as prose on both lines, as before.
+line break; ChatView gives it the answer. (Superseded the same evening: see the next paragraph.)
 Case: `assistant: inline code shows its invisible and control characters as marks, as a code block does`. (2) A
 message's accessible value (`shownText()`) walked spans only, so a code block's lines were missing from it (older than
 FG5); now it appends each code line with its marks. Case: `assistant: a message's accessible value holds its code
 blocks' lines, with their marks`. Both failed first (CodeMarksTest.cpp:325; 335 and 336). Breaks: ChatView's
 `proseMarkdown` back to `proseText` (fails 325); the code lines left out of `shownText` (fails 335, 336).
+
+**One pairing (22:28).** REV found the per-line pairing of `proseMarkdown` wider than said: a span that crossed a line
+shifted the pairing of every later span in its paragraph (its example, `use \`a` / `b\` then \`rm<U+202E>x\``, lost the
+mark of a span wholly on one line). Mend: `proseMarkdown` is gone; `layout()` reads the raw text (a line's CR LF
+ending removed) and `flow()` makes each piece drawable AFTER `inlinePieces` has paired it, a code piece as
+`Text::code`, the rest as prose: one pairing, the same for what is shown as code and what is paired as code. Lines and
+raw lines are the same lines now. Case: `assistant: inline code is paired once: a span across a line break does not
+shift the next span's marks` (failed first at CodeMarksTest.cpp:347). Break: a code piece made drawable as prose
+(fails 325 and 347).

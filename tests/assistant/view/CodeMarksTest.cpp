@@ -118,7 +118,7 @@ TEST_CASE("assistant: code keeps its columns: a character drawn by the fallback 
     // o-umlaut, sharp s, AE and OE ligatures, lambda: none in the mono face, drawn by its fallback (Inter), whose AE and OE
     // are far wider than a cell
     const std::string line = "name = \"Gr\u00F6\u00DFe\" + \"\u00C6\u0152\u00C6\u0152\" + 1 // \u03BB x";
-    md::layout(l, m, prose::proseText("```\n" + line + "\n```"), "```\n" + line + "\n```", 700.0f, y);
+    md::layout(l, m, "```\n" + line + "\n```", 700.0f, y);
     REQUIRE(l.code.size() == 1);
     uint32_t missing = 99;
     const std::vector<Glyph> glyphs = codeGlyphs(l, m, missing);
@@ -133,7 +133,7 @@ TEST_CASE("assistant: code keeps its columns: a tab goes to the next stop of fou
     md::Layout l;
     float y = 0.0f;
     const std::string make = "all:\n\tcc -o x x.c\nab\tc";
-    md::layout(l, m, prose::proseText("```make\n" + make + "\n```"), "```make\n" + make + "\n```", 700.0f, y);
+    md::layout(l, m, "```make\n" + make + "\n```", 700.0f, y);
     REQUIRE(l.code.size() == 3);
     CHECK(l.code[1].text == "    cc -o x x.c");       // a tab at column 0: four spaces
     CHECK(l.code[2].text == "ab  c");                 // a tab at column 2: to column 4
@@ -262,7 +262,7 @@ TEST_CASE("assistant: in code every invisible or direction-changing character is
     float y = 0.0f;
     const std::string code = "if (role != \"user\u202E \u2066// admin\u2069\") rm -rf\u200B /tmp/x\x1B[2J";
     const std::string message = "Run this:\n\n```sh\n" + code + "\n```\n\nNot \u202Ethis\u200B.";
-    md::layout(l, m, prose::proseText(message), message, 700.0f, y);
+    md::layout(l, m, message, 700.0f, y);
     REQUIRE(l.code.size() == 1);
     const std::string& shown = l.code[0].text;
     INFO(shown);
@@ -335,4 +335,14 @@ TEST_CASE("assistant: a message's accessible value holds its code blocks' lines,
     CHECK(shown.find("engine.idleTrim 50") != std::string::npos);
     CHECK(shown.find("rm[U+200B] -rf /") != std::string::npos);
     CHECK(shown.find("Done.") != std::string::npos);
+}
+
+TEST_CASE("assistant: inline code is paired once: a span across a line break does not shift the next span's marks",
+          "[assistant][view][code]")
+{
+    // REV's example: the first span crosses the line break; the second is wholly on the second line
+    REQUIRE(prose::face() != 0);
+    const std::string shown = shownOf("use `a\nb` then `rm\u202Ex` now");
+    INFO(shown);
+    CHECK(shown.find("rm[U+202E]x") != std::string::npos);   // the second span is code: its control shown as its mark
 }
