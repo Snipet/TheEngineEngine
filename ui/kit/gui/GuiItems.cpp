@@ -728,6 +728,7 @@ namespace tee::ui
             case funkgui::Key::character: case funkgui::Key::tab: case funkgui::Key::escape:
             case funkgui::Key::backspace: case funkgui::Key::del:
                 return false;
+            default: return false;   // a key this control does not use (FunkGui appends keys: F1 to F12, Insert)
         }
         return false;
     }
@@ -866,6 +867,7 @@ namespace tee::ui
             case funkgui::Key::home: case funkgui::Key::end: case funkgui::Key::escape: case funkgui::Key::enter:
             case funkgui::Key::backspace: case funkgui::Key::del: case funkgui::Key::space:
                 return false;
+            default: return false;   // a key this control does not use (FunkGui appends keys: F1 to F12, Insert)
         }
         return false;
     }
@@ -1509,6 +1511,7 @@ namespace tee::ui
             case funkgui::Key::character: case funkgui::Key::tab: case funkgui::Key::pageUp: case funkgui::Key::pageDown:
             case funkgui::Key::end: case funkgui::Key::escape: case funkgui::Key::backspace: case funkgui::Key::del:
                 return false;
+            default: return false;   // a key this control does not use (FunkGui appends keys: F1 to F12, Insert)
         }
         return false;
     }
