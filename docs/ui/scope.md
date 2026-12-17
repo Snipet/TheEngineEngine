@@ -28,14 +28,17 @@ that all six plots show. It is shown only where the shell can open a window (`Fr
 the frame's own context (the document, the telemetry, the Scope source, the units); its FREEZE, LOG P-V, plots and
 speed map are its own. Under a header (SCOPE and the status line's first line) it fills the window; its title is
 `SCOPE - <build>* - TheEngineEngine` (the star while the build is unsaved). One SCOPE is live at a time: while the
-window is open, the main window's SCOPE stage is a card, "SCOPE is open in its own window.", with **Show** and
-**Bring back**, and the frame's own SCOPE is told it is not shown (`shownChanged(false)`), so it reads nothing.
-**Bring back**, or the window's own close button, closes the window and SCOPE is on the main stage again; closing
-the main window closes it too. The driving keys reach the car whichever of the two windows has the focus (the
-shell's raw route, `app/WindowEvents.h`); Cmd or Ctrl with Z, Y and F are handed to the frame (undo, redo, the
-search, which raises the main window); F2, F9 and Cmd or Ctrl with N, O or S open their menu or dialog in the main
-window, raised to be seen. `--detach scope` opens it at launch. Tests: `detached.open`, `.rest`, `.keys`, `.build`;
-`shell.window.detached`.
+window is open, the main window's SCOPE stage is a card, "SCOPE is open in its own window.", with **Show** (the
+window restored if it is minimised, then raised: `bringForward` in `app/Main.cpp`) and **Bring back**, and the
+frame's own SCOPE is told it is not shown (`shownChanged(false)`), so it reads nothing. **Bring back**, or the
+window's own close button, closes the window and SCOPE is on the main stage again; closing the main window closes it
+too. The driving keys reach the car whichever of the two windows has the focus (the shell's raw route,
+`app/WindowEvents.h`): a text field of the main frame holds back only the main window's keys, and only while the
+main window has the system's focus; Cmd or Ctrl with Z, Y and F are handed to the frame (undo, redo, the search,
+which raises the main window); F2, F9 and Cmd or Ctrl with N, O or S open their menu or dialog in the main window,
+raised to be seen. A key hold begun in it ends when it loses the keyboard, is minimised or is hidden, as in the main
+window. `--detach scope` opens it at launch. Tests: `detached.open`, `.rest`, `.keys`, `.keys.field`, `.build`,
+`.keyslost`; `shell.window.detached`.
 
 **At rest** (frozen, or the output unchanged) `moving()` is false and `drawKey()` stands (`scope.rest`, `scope.freeze`).
 

@@ -40,10 +40,12 @@ display if there is one, so you can drive on one screen and watch the plots on t
 the status line, so it says why the plots stopped if the engine stops.
 
 While it is open, the main window's SCOPE shows a card, "SCOPE is open in its own window.", with **Show** and
-**Bring back**. Only one SCOPE runs at a time. **Bring back**, or closing SCOPE's window, puts SCOPE back on the
+**Bring back**. **Show** brings SCOPE's window to the front, restoring it first if it was minimised. Only one SCOPE
+runs at a time. **Bring back**, or closing SCOPE's window, puts SCOPE back on the
 main stage. Closing the main window closes SCOPE's window too.
 
-The driving keys work with either window in front: you can hold the throttle with SCOPE's window active. Undo,
+The driving keys work with either window in front: you can hold the throttle with SCOPE's window active, even
+while a text field in the main window is being typed in (the field keeps its text for when you come back). Undo,
 redo and the search (Cmd or Ctrl with Z, Y, F) act from it too, and F2, F9 and the file keys open their menu or
 dialog in the main window, which comes to the front.
 
