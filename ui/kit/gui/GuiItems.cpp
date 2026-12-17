@@ -1534,7 +1534,8 @@ namespace tee::ui
             open_.push_back(pt);
             write(kDown, 1.0f);
         }
-        heldBy_ = k;
+        if (keyHeld_ <= 0.0f)
+            heldBy_ = k;                                 // REV's 17: the hold is the key's that began it, till ITS release
         keyHeld_ = std::max(keyHeld_, hold);
     }
 

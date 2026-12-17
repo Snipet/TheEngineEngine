@@ -1117,6 +1117,8 @@ namespace
         appSeen = &app;
         // A workspace in a window of its own (FG3): opened beside the main window (app/DetachedWindow.h's place), or
         // raised when it is open already. Its close button is BRING BACK: it closes with no question (it holds nothing).
+        app::ScreenRect detachedMainAt{};   // the main window when the detached one was placed (desktop units)
+        bool detachedPlacedBeside = false;
         const auto openDetached = [&](const std::string& id) {
             if (detachedOpen())
             {
@@ -1170,6 +1172,8 @@ namespace
             const int unitsW = static_cast<int>(std::lround(wo.width * unitsPerPx));
             const int unitsH = static_cast<int>(std::lround(wo.height * unitsPerPx));
             const app::DetachedPlace at = app::placeDetached(usable, mainDisplay, main, unitsW, unitsH);
+            detachedMainAt = main;
+            detachedPlacedBeside = at.positioned;
             wo.display = at.display;
             wo.positioned = at.positioned;
             wo.x = at.x;
@@ -1368,6 +1372,7 @@ namespace
             return m;
         };
         bool detachedClosed = false, detachedShotOk = true;
+        // --detach-expect beside: where it was placed, against where the main window was then (desktop units)
         // where it is: wholly inside its display's usable bounds (REV's finding 10), and its rect (desktop units)
         bool detachedInside = false;
         SDL_Rect detachedRect{}, detachedUsable{};
@@ -1646,7 +1651,16 @@ namespace
             // one line a test can wait on: both windows ticked and drew, the picture (when asked) was made, and after a
             // --detach-close-after the main window ran on
             const std::uint32_t after = detachedClosed ? d.ticks - mainTicksAtClose : 0;
-            const bool ok = detachedTicks > 0 && detachedFrames > 0 && d.frames > 0 && detachedShotOk && detachedInside
+            // --detach-expect beside (REV, after finding 10): placed beside the main window, its left edge at the main
+            // window's right edge plus the gap and its top at the main window's, in SDL's units (at a scale of 2 too)
+            const bool besideOk = o.detachExpect != "beside"
+                                  || (detachedPlacedBeside && detachedRect.x == detachedMainAt.x + detachedMainAt.w + app::kDetachedGap
+                                      && detachedRect.y == detachedMainAt.y);
+            if (o.detachExpect == "beside")
+                std::printf("detached: expected beside the main window at %d,%d %dx%d: %s (at %d,%d)\n", detachedMainAt.x,
+                            detachedMainAt.y, detachedMainAt.w, detachedMainAt.h, besideOk ? "it is" : "IT IS NOT",
+                            detachedRect.x, detachedRect.y);
+            const bool ok = detachedTicks > 0 && detachedFrames > 0 && d.frames > 0 && detachedShotOk && detachedInside && besideOk
                             && (o.detachedShot.empty() || detachedShotDone) && (o.detachCloseAfter < 0 || after > 0);
             std::printf("detached: %s: main ticked %u, drew %u; %s ticked %u, drew %u; at %d,%d %dx%d %s its display's %d,%d "
                         "%dx%d",

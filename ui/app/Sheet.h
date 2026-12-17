@@ -135,6 +135,10 @@ namespace tee::ui::sheet
         inline constexpr const char* caps = "caps";      // 10 px spaced capitals (type::kCaption), `label`, labelFont
         inline constexpr const char* title = "title";    // 13 px spaced (type::kLatch), `label`, labelFont
         inline constexpr const char* body = "body";      // bodySize / bodyTracking / bodyWeight, `text`
+        // A sentence of prose (a build's notes, help): the prose face (Inter: proseFont) at the px style::prose gives
+        // the body (bodySize at Inter's x-height), set solid (tracking 0), weight bodyWeight, `text`; on a textArea or
+        // a textInput too. Not `.body` with font(): a ui fontSize in a loaded face is its em (about 1.2 x the px).
+        inline constexpr const char* prose = "prose";
     }
 
     // ---- the switches ---------------------------------------------------------------------------------------------------
