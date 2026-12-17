@@ -8,7 +8,7 @@ fails when its line is broken. Started 19:51 UTC; this page as of 20:20 UTC. The
 
 | # | What | Where | Kind | Owner | State |
 |---|---|---|---|---|---|
-| 1 | `shell.window.detached` and `.detached.minimised` can pass with a crash at close: "ok" is printed before the two windows close, and a PASS expression makes ctest ignore the exit code | `tests/shell/CMakeLists.txt`, `app/Main.cpp` about 1482 | CONFIRMED (a stand-in) | FG3 | MENDED `ae32cce` (20:13): no PASS expression, the exit code judged; an abort in the workspace's destructor and a SIGSEGV after the device closes each fail both; REV checks it |
+| 1 | `shell.window.detached` and `.detached.minimised` can pass with a crash at close: "ok" is printed before the two windows close, and a PASS expression makes ctest ignore the exit code | `tests/shell/CMakeLists.txt`, `app/Main.cpp` about 1482 | CONFIRMED (a stand-in) | FG3 | MENDED `ae32cce` (20:13): no PASS expression, the exit code judged; an abort in the workspace's destructor and a SIGSEGV after the device closes each fail both. **REV's check (20:22): the mend holds** (a SIGSEGV delivered inside the App's destruction fails the test; no way found to pass while something dies at close). **REV corrects its finding:** in the real application a crash at close loses stdout's block-buffered tail, so the old PASS expression was NOT found and the test went red: red by buffering, not by design |
 | 2 | `raise()` never restores a minimised window on macOS or Windows: SHOW does nothing for a minimised SCOPE window; a command key from SCOPE opens a dialog in a minimised main window | `app/Main.cpp` about 733, 1046, 1154 | PLAUSIBLE (SDL's and FunkGui's source) | FG3 | sent 19:59 |
 | 3 | "a field has the keyboard" is the main frame's focus applied to keys from SCOPE's window: the car cannot be driven from SCOPE while a field in the main window is focused; undo there goes to the hidden field | `app/WindowEvents.h` about 54, 116; `app/Main.cpp` about 740 | PLAUSIBLE | FG3 | sent 19:59 |
 | 4 | frames FunkGui draws from its event watch (a live resize) run without our `beforeTick` under `App`: during a drag on Windows the dials stand still and the driver's keys are not read. `DesktopHost` ran it there | `app/Main.cpp` about 778; FunkGui `HostWindow.cpp` 225 to 237, 1097; `App.cpp` 315 | PLAUSIBLE; FunkGui's if so (kind D) | FG2 | sent 20:00, after its measurement |
@@ -36,6 +36,9 @@ every other window test with a PASS expression (`shell.window.gpu`, `ref`, `plai
 and the frame are destroyed. The older ten are on `main`: FLK closes them on the integration branch in its patch
 (the runner prints the exit status after the program has ended; every PASS expression ends on it). Today's six are
 FG2's on the trial branch, after its measurement.
+**Corrected at 20:22 by REV's own trial:** those tests are red on a crash at close today, because the unflushed
+tail of stdout is lost with the process; they would turn green the day anything flushes after the last good line.
+Judging the exit status is still the right form; the urgency is LOW, and both sessions do it last.
 
 **Found on the way, by the pilot's host session (UI-P1a), ours and older than phase 1:** a press through
 `AppFrame::a11yAction` never reaches a stage or the inspector: `Panes` tags its panes' ids at bit 28 and up, and
