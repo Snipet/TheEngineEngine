@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 22:36 UTC (the lead, by `date -u`). THE SOAK ON dd23083b IS RED BY A NEW SIMULATOR FAULT, NOT BY THE FLAKE.
+`main` DOES NOT MOVE. `sim/` STAYS FROZEN but for its mend, on the lead's word.**
+
+- **The run:** 50156787604, job `linux-x64-soak`, ended 22:33:10 (Xeon 6975P-C; the nightly tier 5,118 s). The
+  nightly tier: 228 of 229. The window's nightly tests: 6 of 6 (the flake did not show). **The one red: test 182,
+  `combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each`, at `corners 200`:** "the
+  engine diverged and was restarted (728 times since load)", "the engine's guard put it at rest at 5.73 s
+  (FLAG_FAULT)", "tel-finite: exhaust.portPressure from 5.73 s, ecu.pressureHf from 5.74 s"
+  (`tests/sim/combo/Report.cpp:144`). `corners 205` beside it is the known X-039 and stayed a warning.
+- **The lead's second measurement, its own machine (Xeon 2.3 GHz, Linux), `tee-fuzz --seeds 200-200 --corners
+  --seconds 10`:** on the simulator as `main` has it (sim tree c9681433; the trial branch's tree): **"seed 200
+  (corners): ok, 0.69 R"**. On the tip (sim tree 1ff0fce0, the twelve): **FAILED, the same three lines, the same
+  728 restarts and 5.73 s.** So it is deterministic, it is not the runner, and it came in with this window's
+  simulator commits (b7616e7b, 4ceeffd6, 23769230, af4e5fb2, 5d86c3ba, f96e6d5a, 3d7bf573). The guard held: the
+  engine is put at rest, nothing crashes. The lead is reducing the seed to the fewest fields (`--reduce`); the
+  result goes to the integrator.
+- **RULED:** nothing is re-run; the finding is NOT made a known one to get green (it is new with this window, and
+  what it is must be known first). The integrator diagnoses and proposes the mend with its prediction; X reads it
+  as the fuzz's owner; the mend is one commit (or two) in `sim/` on the lead's word, then the bake's check (P: do
+  the tables move?), then a push with `[soak]`, and `main` follows that run. If the mend is not small, the lead
+  decides between it and taking the twelve back out, with the owner told.
+- **The run on 6e140aee (the tests-only fix) still counts for what it shows** (Linux 643 of 643, Windows 633 of
+  633, macOS running since 22:30:37 on its second start); it cannot move `main` by itself now.
+- **THE GAP IS OPENED NOW for what does not touch `sim/`, `host/`, `tools/` or the baked tables, since `main` waits
+  on the simulator and the next `[soak]` run will judge the lot:** in this order, each on the lead's word "push"
+  to its session, one at a time: (1) card A's nine (after R's read of the ninth); (2) J2's accessibility press with
+  its third case; (3) U2's reverse exception; (4) FLK's mend when its measure is done. The sources window (C's
+  four, B's mark) WAITS: it is a `[soak]` push of its own and is not mixed with the simulator's mend.
+
 **17 Dec, 22:31 UTC (the lead, by `date -u`). THE FIX-FORWARD's RUN: LINUX AND WINDOWS GREEN; macOS STARTED AGAIN
 (it had been given no runner). STILL FROZEN FOR CODE.**
 
