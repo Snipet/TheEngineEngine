@@ -5,8 +5,12 @@ page is `docs/handoffs/fg0-pin.md`, `fg0b-app-tree.md`, `fg1-keys.md`, `fg2-app-
 `fg4-keys.md`, `fg5-fonts.md`; FunkGui's faults and gaps are `docs/handoffs/funkgui-0.29-findings.md`; the proposal
 for phase 2 is `docs/plan/fg-phase2-proposal.md`.*
 
-**Where it lives.** Branch `claude/funkgui-029` only. Its FunkGui pin names `b9690f4`, the head of FunkGui's draft
+**Where it lives.** Branch `claude/funkgui-029` only. Its FunkGui pin names `4195214`, the head of FunkGui's draft
 pull request 39, which is not on FunkGui's `main`: so nothing here is merged into the integration branch or `main`.
+(The pin first named `b9690f4`; the pull request's head moved at 12:26 UTC, the lead saw it at 16:59 and re-pinned
+at 17:23, `5ab5274d`: five commits, fixes to the live resize and to transitions. Every test named below passes
+again at the new head, in the lead's trees and on CI's three platforms; each package was broken once, at the first
+head, and phase 0's figures of cost were measured there.)
 When that pull request is merged: re-pin to the commit of FunkGui's `main` (both pins: `cmake/TeePins.cmake` and
 `ui/CMakeLists.txt`), run the tiers, then merge. The integration branch and `main` are untouched but for documents.
 
@@ -24,8 +28,8 @@ FunkGui's sources 11 s -> 26 s; the application 240 s -> 257 s; the binary 85.3 
 - **The application on `desktop::App` and `Window`** (FG2): the same window tests as before; the window's title
   ("<build name> * - TheEngineEngine"); a close that stays silent and asks only when keeping the unsaved changes
   fails; a build dropped on the window or given by "Open With"; `--screenshot` (what the GPU drew) and a resize
-  sweep, both also run by CI on macOS and Windows; F11 full screen; key releases on for the window; a key's release
-  goes where its press went (a fault of ours, found by FG4, mended).
+  sweep, both also run by CI on macOS and Windows (the sweep fails if it resizes nothing); F11 full screen; key
+  releases on for the window; a key's release goes where its press went (a fault of ours, found by FG4, mended).
 - **Keys in the kit** (FG4): a held Space or Enter lasts until its release (an explicit option; a press can never
   stick); a held key acts once on buttons, toggles, switches and dialogs; F1 shows the help of what has the focus,
   inspector rows included.
@@ -44,31 +48,47 @@ number. UTF-8 ENTRY in our text fields: FunkGui's line editor keeps ASCII (findi
 takes it.
 
 **Proved by.** The lead ran every package in its own tree and broke each once; the list by test name is in
-`docs/plan/STATUS.md`. The final tip `78c776e`: built the way CI builds in a fresh directory (992 steps, no
-warning), the ten window tests pass; `ctest --preset dev` 663 of 663; CI run 50093132652 green on Linux (16:36),
-macOS (16:28) and Windows (16:20 UTC). A soak for the nightly tests (eight window tests among them) rides FG3's
-last push: its result is added below when it ends.
+`docs/plan/STATUS.md`. The tip `78c776e` (FunkGui `b9690f4`): CI run 50093132652 green on Linux, macOS and
+Windows. **The final tip `9d04273` (FunkGui `4195214`):** in the lead's trees, the re-pin alone passes `ctest
+--preset dev` 663 of 663 with no golden changed and, built fresh the way CI builds (992 steps, no warning), the
+default and the eight nightly window tests; the tip passes the twelve default window tests. CI run 50118125679 is
+green on Linux (18:16; 663 of 663), macOS (18:33; 662) and Windows (18:56 UTC; 653), each built from the new head.
+The resize sweep on the runners: Windows, down from 1280x800 to the smallest and back, 52 of 52 sizes
+drawn; macOS, whose display (1024 points wide) is smaller than our smallest window, the WIDTH from 1100 to 1988 and
+back past the display's edge, 52 of 52 drawn on Metal. A soak for the nightly tests rides FG3's push `dbe9169`
+(FunkGui `b9690f4`): its result is the last paragraph of this page.
 
 **What went wrong, and what it taught.** Twice CI went red on work that passed everywhere here: a build-order
 dependency missing (the kit compiled before FunkGui's generated font header existed: only a FRESH tree shows it),
 and a window test that ran a program CI's application step does not build (only building the way CI builds shows
-it). Both were ours. "It builds" now means a fresh directory built with CI's own lines. And messages reach a
-package only between its commands: a hold the lead believed lifted cost FG0 two and a half hours.
+it). Both were ours. "It builds" now means a fresh directory built with CI's own lines. Messages reach a package
+only between its commands: a hold the lead believed lifted cost FG0 two and a half hours. The resize sweep on the
+macOS runner "reached" 52 sizes while resizing nothing, and was reported so before anyone read its numbers: a check
+now counts what changed. And the lead looked at the pull request's head once, at 11:06, and found its move five
+hours late.
 
 **Not run, by anyone:** a real GPU (the runners' Metal is a virtual machine's, their Direct3D is WARP; Linux is
-Mesa's software Vulkan); a real display's vsync with two windows; a screen reader; a person's hands. The resize
-sweep on the macOS runner resized nothing (its window already stands at the frame's smallest): being mended.
+Mesa's software Vulkan); a real display's vsync with two windows; a screen reader; a person's hands; a resize by
+dragging (the sweep resizes by program, one size at a time: it shows each size drawn, not how a drag looks); the
+window's HEIGHT changing on macOS (the runner's display has no room for it).
 
 **What a person should look at** (the owner, on a Mac, from the trial branch's macOS package):
 1. `TheEngineEngine --screenshot ~/Desktop/tee.png`, then close the window: the first frame from a real GPU.
-2. Drag the window's edge slowly, then fast. FunkGui's own Notes example shook while resized on a real Mac; if ours
+2. Drag the window's edge slowly, then fast. FunkGui's own Notes example shook while resized on its owner's Mac;
+   the head now pinned carries FunkGui's fix, which its changelog says "has not yet been seen on a Mac". If ours
    shakes, stretches or lags, run once with `TEE_RESIZE_TRACE=1` from a terminal and keep what it prints.
 3. SCOPE's OWN WINDOW on a second display while driving; the chat's text; F1 on a control; F11.
 
-**FunkGui's findings: no regression against 0.28.0; six defects (D-1 to D-6), ten missing pieces (M-1 to M-10).**
+**FunkGui's findings: no regression against 0.28.0; six defects (D-1 to D-6; D-1 is mended at the new head),
+eleven missing pieces (M-1 to M-11).**
 The ones that changed what we did: D-3 (`App`'s `beforeTick` runs for a window that does not tick), D-5 (`post()`
 draws a frame), D-6 (a frame's fingerprint follows the order faces were loaded in), M-9 (ASCII-only line editor).
 
 **Ours, older than this work, seen on the way:** `ui/` configured alone has not linked since 0.28.0; a gcc-only
 `-Wshadow` in `ui/views/drive/DriveWorkspace.cpp`; the reference panel's header shader is refused on Windows
 ("reads the uniform ORANGE"), at 0.28.0 too; the known flake `shell.window.edits` (same rate at either FunkGui).
+
+**The soak.** Run 50103871271 on `dbe9169` (FunkGui `b9690f4`; the nightly tier and the eight nightly window
+tests): STILL RUNNING at 18:58 UTC on 17 Dec, its test step past 135 minutes (16 December's took 113; hosted runners
+differ by up to 1.9 times; the job's limit is 240). Its fast-tier jobs on Linux and Windows are green; GitHub never
+started its macOS job (no runner acquired). The result replaces this paragraph when it ends.
