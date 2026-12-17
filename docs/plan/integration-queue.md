@@ -3120,7 +3120,14 @@ THE STANDARD ONE; J2's PRESS LANDED EARLY AND STAYS; A IS NEXT. `main` at ec02aa
   `:1184`; `:1498`; the words true on every path; 2 + 50 = 52 s under the bridge's 55). A re-runs its whole tier on
   its nine merged over J2's two and says "ready"; the lead answers "push". R's nit (predict_curve's description
   still says "Takes some seconds", `ToolTable.cpp:102`) heads the next stack's list.
-- **The gap's order now:** J2 (in) -> A -> U2 -> FLK. The sources window waits.
+- **The gap's order, corrected at 22:42:** J2 (in) -> U2 (when it says ready) -> A (after X's twentieth X-086 run,
+  about 00:20 to 00:25 UTC: the lead's own rule of this morning, "owed before its code push", which the 22:36 entry
+  had let slip; X stands at 12 run, 12 passed) -> FLK (when measured). The sources window waits.
+- **The fault has its number: X-089** (X, 22:39): "corners 200: an ungated turbo on a 50 cc diesel single diverges
+  on the exhaust side at 5.73 s on sim tree 1ff0fce0 (passes on c9681433)". By its Spec: displacement 5e-05,
+  `fuel.kind` 1, a turbo of size 0.5 with no wastegate (`gateDiameter` 0) and blow-off on, primaries 3 m, the outside
+  at 110000 Pa and 322 K. In X-039's family (a 50 cc single with forced induction) and not a copy of it (X-039: a
+  supercharger, the inlet node, 0.27 s). No known-finding line is added.
 
 **17 Dec, 22:36 UTC (the lead, by `date -u`). THE SOAK ON dd23083b IS RED BY A NEW SIMULATOR FAULT, NOT BY THE FLAKE.
 `main` DOES NOT MOVE. `sim/` STAYS FROZEN but for its mend, on the lead's word.**
