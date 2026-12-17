@@ -118,6 +118,21 @@ NAME` opens that build instead of either. The device, the rate, the buffer and t
 settings file (`shell/settings/Settings.h`). A device that is unplugged: the system's default plays in its place,
 and the named one is taken back when it returns.
 
+## The window's own keys
+
+| Key | What it does |
+|---|---|
+| F1 | The help of the control that has the focus (Tab moves the focus), shown at once with its focus ring, as the hover help shows after its pause (`ui/kit/gui/GuiPanel.cpp`, `ui/kit/widgets/Board.cpp`). On the inspector, the focused row's help. Nothing focused: nothing. |
+| F11 | The window full screen (the display's desktop mode), and back (`ui/app/AppFrame.cpp`, served by `app/Main.cpp` through FunkGui's `Window::setFullscreen`). Taken before any control or workspace sees it; a held F11 toggles once. |
+
+F1 and F11 act with no modifier held. On a Mac keyboard whose top row is set to its special features (the system's
+default), hold Fn with them. On macOS F11 is also the system's Show Desktop by default (System Settings, Keyboard,
+Keyboard Shortcuts, Mission Control): while that shortcut is on, the window may not receive F11.
+
+**A held key presses once.** Space or Return on a focused button, toggle, switch, or a dialog's button acts at the
+press; the key's repeats while it is held do nothing more. The keys that are meant to repeat still do: the arrows,
+Page Up and Down, Home, End, a stepper's steps, characters typed, Backspace, Ctrl+Z.
+
 ## Mouse
 
 In the frame, the cockpit's **START**, its mode (bench, dyno, drive) and its three pedal bars (throttle, brake,
