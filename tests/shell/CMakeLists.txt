@@ -110,17 +110,22 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   add_executable(tee-shell-app-tests "${CMAKE_CURRENT_SOURCE_DIR}/app/AskChainTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp")
   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
   tee_app_gui(tee-shell-app-tests)
   if(TEE_BUILD_APP)
     target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::gpu FunkGui::desktop)
     funkgui_compile_shaders(tee-shell-app-tests)
+    # the wake over a real App's window ([window]: run under Xvfb as shell.window.post, below; not in shell.app.cases)
+    target_sources(tee-shell-app-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowPostTest.cpp")
+    # the window's commands (app/WindowCommands.cpp, the application's own: its drop route, WindowStateTest.cpp)
+    target_sources(tee-shell-app-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/WindowCommands.cpp")
+    target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
   endif()
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests "~[window]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   set_tests_properties(shell.app.cases PROPERTIES TIMEOUT 600 LABELS "shell;app"
     ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user")
 endif()
@@ -209,7 +214,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       TIMEOUT 600 LABELS "shell;window" RUN_SERIAL TRUE)
     set_tests_properties(shell.window.first PROPERTIES
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/launch-no-settings"
-      PASS_REGULAR_EXPRESSION "file: the first build, [^ ]*first\\.json \\(clean\\)\nnote: Try first.*checks: [0-9]+, 0 failed\nbuild: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes models: [a-z]+=[1-9].*\ntry-first: the card is wanted\ntee-app: ok"
+      PASS_REGULAR_EXPRESSION "file: the first build, [^ ]*first\\.json \\(clean\\)\nnote: Try first.*checks: [0-9]+, 0 failed\nbuild: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes models: [a-z]+=[1-9].*\ntry-first: the card is wanted\ntitle: [^\n]+ \\* - TheEngineEngine\ntee-app: ok"
       FAIL_REGULAR_EXPRESSION "models:[^\n]* [a-z]+=0/|models:[^\n]* [a-z]+=[0-9]+/0[ \n]|models:[^\n]* [a-z]+=[0-9]+[ \n]")
     # (the remembered build over the first: the soak tier's; the choice itself is LaunchTest.cpp's)
     set_tests_properties(shell.window.last PROPERTIES LABELS "shell;window;nightly"
@@ -276,6 +281,29 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # The input probe (TheEngineEngine --probe-input, app/InputProbe.h): with no device it says "none seen"; with
     # SDL's own virtual joystick described as a wheel (TEE_PROBE_VIRTUAL, a test's stand-in) it reports the wheel's
     # type, axes and buttons and the changes made to it. No real device is opened by a test.
+    # What the GPU drew (FG2 step d): the window's last frame by FunkGui's Window::writePng (--screenshot), and a resize
+    # sweep as FunkGui's examples have it (--resize-sweep: 52 sizes, four one px at a time, down to the frame's smallest
+    # and up again, each drawn and written), with FunkGui's resize trace on (TEE_RESIZE_TRACE: our ENV_PREFIX). Every
+    # size must be reached and written; the pictures are lavapipe's (software Vulkan), in out/shell/resize/.
+    add_test(NAME shell.window.resize
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30
+              --screenshot "${_out}/window-screenshot.png" --resize-sweep "${_out}/resize"
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    # (nightly until the lead moves build.yml's count of default window tests from 6 to 8: then default, as post)
+    set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
+      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: 52 steps, 52 reached.*tee-app: ok"
+      FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
+    # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
+    # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
+    if(TARGET tee-shell-app-tests)
+      add_test(NAME shell.window.post
+        COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:tee-shell-app-tests> "[window]"
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+      # (nightly until the lead moves build.yml's count of default window tests from 6 to 8)
+      set_tests_properties(shell.window.post PROPERTIES TIMEOUT 120 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+        ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+    endif()
     add_test(NAME shell.probe.none COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-seconds 0.5
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.probe.virtual COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-seconds 0.6
@@ -293,6 +321,8 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # (a test with a pattern passes by the pattern alone: each of these lines is printed only when all went well)
     set_tests_properties(shell.window.gpu shell.window.ref shell.window.plain PROPERTIES
       PASS_REGULAR_EXPRESSION "tee-app: ok")
-    set_tests_properties(shell.window.info PROPERTIES PASS_REGULAR_EXPRESSION "renderer: Vulkan")
+    # (and FunkGui's preferences file named beside ours: app/Main.cpp's --info, FG2 step c)
+    set_tests_properties(shell.window.info PROPERTIES
+      PASS_REGULAR_EXPRESSION "renderer: Vulkan.*\nsettings: [^\n]+\npreferences: [^\n]+preferences\\.txt\n")
   endif()
 endif()

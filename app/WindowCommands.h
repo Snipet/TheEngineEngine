@@ -19,6 +19,7 @@
 #include <filesystem>
 #include <functional>
 #include <string>
+#include <vector>
 
 union SDL_Event;
 
@@ -89,6 +90,9 @@ namespace tee::app
 
         void newBuild();
         void open();
+        // Files dropped on the window, or given by the system to open (macOS: "Open With", a drop on the Dock icon):
+        // the first build file (.json) opens as File, Open opens one; anything else is said on the status line.
+        void openDropped(const std::vector<std::string>& paths);
         void save();
         void saveAs();
         void fileMenu();

@@ -10,6 +10,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <ctime>
@@ -180,6 +182,23 @@ namespace tee::app
                     openFile(paths.front(), 0);
             }))
             say("file: this window has no file chooser");
+    }
+
+    void WindowCommands::openDropped(const std::vector<std::string>& paths)
+    {
+        if (ctx_.document == nullptr || paths.empty())
+            return;
+        for (const std::string& p : paths)
+        {
+            std::string ext = std::filesystem::path(p).extension().string();
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (ext == ".json")
+            {
+                openFile(p, 0);
+                return;
+            }
+        }
+        say("file: " + paths.front() + (paths.size() > 1 ? " (and the rest)" : "") + " is not a build (a .json file): not opened");
     }
 
     bool WindowCommands::shipped(const std::filesystem::path& file) const

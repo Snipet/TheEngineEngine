@@ -347,6 +347,16 @@ namespace tee::app
                 const std::lock_guard<std::mutex> lock(kept->askMutex);
                 kept->asker = nullptr;
             };
+            shown.ask = [kept](std::string question, std::string yes, std::string no) {
+                const std::lock_guard<std::mutex> lock(kept->askMutex);
+                if (kept->asker == nullptr)
+                {
+                    std::promise<bool> none;
+                    none.set_value(false);
+                    return none.get_future();
+                }
+                return kept->asker->ask(std::move(question), std::move(yes), std::move(no));
+            };
             // the wheel's edit buttons (input/g29/G29Input.h) into the frame's edit(), on this thread, the frame's; by
             // name into the interface's commands (WheelEdit.h); nothing once the frame has gone (its asker cleared)
             shown.wheelEdit = [kept](input::g29::EditCommand c, bool fine) {

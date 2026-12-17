@@ -21,6 +21,7 @@
 #include "Script.h"
 #include "WindowCommands.h"
 #include "WindowEvents.h"
+#include "WindowState.h"
 
 #include "audio/AudioDevice.h"
 #include "audio/Recorder.h"
@@ -69,6 +70,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -83,6 +85,62 @@ namespace
         if (!stopped.empty())
             return "error: the program was stopped\n" + stopped;
         return engine.name + "   " + audio;
+    }
+
+    // --resize-sweep DIR (as FunkGui's examples/common/ExampleApp.h does it): the window resized by the program through
+    // a sweep of logical sizes (four one px at a time, down in uneven steps to its smallest, and up again), each followed
+    // by turns of the loop until the window has drawn a size that no longer changes; each such frame written to
+    // DIR/resize-<nnn>-<w>x<h>.png (Window::writePng), and a line a step: the size asked, the Panel's and the drawable's
+    // sizes, the scale, and the live-resize counts (Diagnostics::resizeFrames, resizeSkipped). TEE_RESIZE_TRACE=1 has
+    // FunkGui trace every resize event too (src/desktop/HostWindow.cpp, "Live resize"). 0, or 1 when a step never
+    // reached its size (a size under the smallest counts as reached at the smallest) or a frame was not written.
+    int resizeSweep(funkgui::desktop::App& app, funkgui::desktop::Window& w, const std::string& folder)
+    {
+        std::error_code ec;
+        const std::filesystem::path dir(folder);
+        std::filesystem::create_directories(dir, ec);
+        const int w0 = w.diagnostics().logicalW, h0 = w.diagnostics().logicalH;
+        std::vector<std::pair<int, int>> sizes;
+        for (int i = 1; i <= 4; ++i)
+            sizes.emplace_back(w0 - i, h0 - i);
+        for (int i = 1; i <= 24; ++i)
+            sizes.emplace_back(w0 - 4 - 37 * i, h0 - 4 - 19 * i);
+        for (int i = 1; i <= 24; ++i)
+            sizes.emplace_back(w0 - 4 - 37 * 24 + 37 * i, h0 - 4 - 19 * 24 + 19 * i);
+        int code = 0, n = 0, reachedCount = 0;
+        for (const auto& [sw, sh] : sizes)
+        {
+            ++n;
+            if (!w.isOpen() || !w.setSize(std::max(1, sw), std::max(1, sh)))
+            {
+                std::fprintf(stderr, "resize: the window cannot be resized (a fixed Panel)\n");
+                return 1;
+            }
+            int lastW = -1, lastH = -1, still = 0;
+            for (int turn = 0; turn < 120 && still < 3 && app.pump(); ++turn)
+            {
+                w.nudgeFullRate();
+                const auto d = w.diagnostics();
+                still = d.physW == lastW && d.physH == lastH ? still + 1 : 0;
+                lastW = d.physW;
+                lastH = d.physH;
+            }
+            const auto d = w.diagnostics();
+            char file[64];
+            std::snprintf(file, sizeof file, "resize-%03d-%dx%d.png", n, d.logicalW, d.logicalH);
+            std::string why;
+            const bool written = w.writePng((dir / file).string(), &why);
+            const bool reached = (d.logicalW == sw || sw < d.logicalW) && (d.logicalH == sh || sh < d.logicalH);
+            reachedCount += reached ? 1 : 0;
+            std::printf("resize: step %03d asked %dx%d  panel %dx%d  drawable %dx%d  scale %.4f  resizeFrames %u  "
+                        "resizeSkipped %u  %s%s\n",
+                        n, sw, sh, d.logicalW, d.logicalH, d.physW, d.physH, d.scale, d.resizeFrames, d.resizeSkipped,
+                        written ? file : why.c_str(), reached ? "" : "  (NOT REACHED)");
+            if (!written || !reached)
+                code = 1;
+        }
+        std::printf("resize: %d steps, %d reached, written to %s\n", n, reachedCount, folder.c_str());
+        return code;
     }
 
     int run(const app::Options& given)
@@ -243,7 +301,7 @@ namespace
             return 2;
         }
 
-        const bool machine = o.frames >= 0 || !o.shot.empty();
+        const bool machine = o.frames >= 0 || !o.shot.empty() || !o.resizeSweep.empty();
 
         // ---- Claude Desktop's link (card A): only when the owner turned it on (the settings' allowClaudeDesktop; the
         // frame's switch is U1's to draw), never in a machine's run ----------------------------------------------------
@@ -452,6 +510,11 @@ namespace
         windowOptions.themeIndex = o.themeGiven ? o.theme : -1;
         windowOptions.hidden = o.info;
         windowOptions.runHidden = o.info;
+        // The window's title names the build and marks unsaved changes (app/WindowState.h), said when it changes; a
+        // close over unsaved changes asks first, through the frame's dialog (CloseGuard: Window::onCloseRequested).
+        std::string titleShown;
+        app::CloseGuard closeGuard(
+            [&shown] { return shown.document != nullptr && shown.document->dirty(); }, shown.ask);
         // the assistant's wake (app/AssistantWake.h): made once SDL runs (the host's), served first of every event
         std::unique_ptr<app::AssistantWake> assistantWake;
         // --minimise-after N (scripts/run-wake.sh): after N frames the window is minimised (hidden where that is not
@@ -467,6 +530,28 @@ namespace
                 return true;
             const SDL_WindowFlags f = SDL_GetWindowFlags(w);
             return (f & SDL_WINDOW_MINIMIZED) == 0 && ((f & SDL_WINDOW_HIDDEN) == 0 || hiddenAsked);
+        };
+        // --screenshot FILE: the window's last frame as FunkGui writes it (Window::writePng: read back from the GPU, an
+        // RGBA PNG at the window's device size), once, before the window closes. False: asked and not written.
+        bool screenshotDone = false;
+        const auto writeScreenshot = [&] {
+            if (o.screenshot.empty() || screenshotDone || window == nullptr || !window->isOpen())
+                return true;
+            screenshotDone = true;
+            std::error_code ec;
+            const std::filesystem::path parent = std::filesystem::path(o.screenshot).parent_path();
+            if (!parent.empty())
+                std::filesystem::create_directories(parent, ec);
+            std::string why;
+            if (!window->writePng(o.screenshot, &why))
+            {
+                std::fprintf(stderr, "error: no screenshot: %s\n", why.c_str());
+                return false;
+            }
+            const funkgui::desktop::Window::Diagnostics d = window->diagnostics();
+            std::printf("screenshot: %s (%d x %d, %s, Window::writePng)\n", o.screenshot.c_str(), d.physW, d.physH,
+                        d.renderer.c_str());
+            return true;
         };
         std::uint32_t ticksSeen = 0;
         struct Minimise
@@ -525,8 +610,17 @@ namespace
                     assistantWake->again();
                 return true;
             }
+            // a file dropped on the window: a build opens as File, Open opens one (WindowCommands::openDropped)
+            if (e.type == SDL_EVENT_DROP_FILE && e.drop.windowID != 0)
+            {
+                if (e.drop.data != nullptr)
+                    commands.openDropped({ std::string(e.drop.data) });
+                return true;
+            }
             return windowEvents.handle(e);
         };
+        // files the system asks the application to open (macOS: "Open With", a drop on the Dock icon): the same
+        options.openFiles = [&commands](const std::vector<std::string>& files) { commands.openDropped(files); };
         std::uint64_t last = SDL_GetTicksNS();
         // A machine's script (--script, --frames) runs on the engine's clock: it starts when the engine is ready to play,
         // so its keys find an engine whatever the compile took; the frames it asks for are counted from then too.
@@ -541,6 +635,20 @@ namespace
             // beforeTick only to a frame that ticks.
             if (!windowTicks())
                 return;
+            // the owner answered CLOSE to the close's question: the window closes (the loop ends after this turn)
+            if (closeGuard.closeAnswered())
+            {
+                writeScreenshot();
+                window->close();
+                return;
+            }
+            if (std::string title = app::windowTitle(shown.document != nullptr,
+                                                     shown.document != nullptr ? shown.document->title() : std::string());
+                title != titleShown && window != nullptr)
+            {
+                titleShown = std::move(title);
+                window->setWindowTitle(titleShown);
+            }
             const std::uint64_t now = SDL_GetTicksNS();
             const float dt = static_cast<float>(static_cast<double>(now - last) * 1e-9);
             last = now;
@@ -798,7 +906,17 @@ namespace
         if (window == nullptr)
             why = app.lastError();
         else
+        {
             commands.attach(window);        // the menus and the file choosers are the window's
+            // a person's close (the button, Cmd-Q, the system's quit) over unsaved changes asks first; a machine's run
+            // and a window nobody can see close at once, as before (app/WindowState.h)
+            window->onCloseRequested = [&closeGuard, &windowTicks, &writeScreenshot, machine] {
+                const bool closing = closeGuard.requested(!machine && windowTicks());
+                if (closing)
+                    writeScreenshot();      // --screenshot in a person's run: the last frame before it goes
+                return closing;
+            };
+        }
         if (window == nullptr)
         {
             std::fprintf(stderr, "error: the window did not open: %s\n", why.c_str());
@@ -882,6 +1000,10 @@ namespace
             std::printf("gamepad: %s\n", pad.empty() ? "none" : pad.c_str());
             std::printf("settings: %s (%s)\n", settings::file().string().c_str(),
                         remembered.found ? "read" : "not there: the defaults");
+            // FunkGui's own file (the theme, the zoom: funkgui::UiPreferences), where App keeps it; never moved
+            const std::string prefs = funkgui::desktop::App::preferencesPath();
+            std::printf("preferences: %s\n", prefs.empty() ? "none (the system names no folder)"
+                                                            : (prefs + "preferences.txt").c_str());
             window->close();
             return 0;
         }
@@ -928,6 +1050,10 @@ namespace
                 else
                     std::printf("picture: %s (%d x %d, read back from the GPU)\n", o.shot.c_str(), w, h);
             }
+            if (!writeScreenshot())
+                code = 1;
+            if (!o.resizeSweep.empty() && window->isOpen() && resizeSweep(app, *window, o.resizeSweep) != 0)
+                code = 1;
         }
         else
             code = app.run();
@@ -941,6 +1067,7 @@ namespace
             code = 1;
 
         const funkgui::desktop::Window::Diagnostics d = window->diagnostics();   // (a closed Window is kept by the App)
+        const std::string titleSaid = window->title();
         // what the engine said last, for a machine's log (a person sees it in the window)
         const TelemetrySource& telemetry = player;
         const int hState = telemetry.findValue(telemetry::kState), hSpeed = telemetry.findValue(telemetry::kSpeed);
@@ -998,6 +1125,7 @@ namespace
             std::printf("%s\n", app::launchReadBack(*shown.document, engine.sim).c_str());
             const bool card = !now.tryFirstSeen && !tryFirstFile.empty() && shown.document->file() == tryFirstFile;
             std::printf("try-first: %s\n", card ? "the card is wanted" : "no card");
+            std::printf("title: %s\n", titleSaid.c_str());
         }
         std::printf("tee-app: %s renderer=%s frames=%u ticks=%u fps=%.1f audio-callbacks=%llu audio-frames=%llu "
                     "largest-request=%d engine-state=%.0f rpm=%.0f faults=%u\n",

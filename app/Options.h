@@ -23,6 +23,10 @@ namespace tee::app
         int minimiseAfter = -1;         // --minimise-after N: the window minimised after N frames (hidden where that
                                         // is not honoured), its state and ticks said twice a second, closed 20 s on
         std::string shot;               // --shot FILE.png: the last frame's picture
+        std::string screenshot;         // --screenshot FILE.png: the window's last frame, as FunkGui writes it
+                                        // (Window::writePng): at a machine's end, or when a person closes the window
+        std::string resizeSweep;        // --resize-sweep DIR: after the frames, the window resized through a sweep of
+                                        // sizes, each size's frame written to DIR (as FunkGui's examples do)
         double seconds = -1.0;          // --seconds S: render S seconds with no device and exit
         std::string wav;                // --wav FILE.wav: what was rendered
         std::string record;             // --record FILE.wav: the window's output, written while it plays
