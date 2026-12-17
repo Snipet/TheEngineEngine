@@ -2204,6 +2204,15 @@ namespace tee::ui
             return askDialog_->type(e);
         if (keyDialogOpen())
             return keyDialog_->type(e);
+        // FG4: F11 (no modifier) is the window's full screen, before any item or workspace sees it; a held F11's
+        // repeats do nothing. Not served (no window): not taken.
+        if (e.key == funkgui::Key::f11 && !e.mods.shift && !e.mods.cmd && !e.mods.alt && !e.mods.ctrl
+            && services_.toggleFullScreen)
+        {
+            if (!e.repeat)
+                services_.toggleFullScreen();
+            return true;
+        }
         if (focus() >= 0 && item(focus()).takesAllKeys() && Board::key(e))
             return true;
         if (e.key == funkgui::Key::escape && card_->isOpen())

@@ -405,6 +405,11 @@ namespace tee::ui
         // cancelled goes on the status line); false, with `error`, when no dialog can open. None: no saving here (a
         // workspace then copies the text: HostServices::copyText).
         std::function<bool(const std::string& suggestedName, const std::string& text, std::string& error)> saveText;
+        // FG4: the window full screen or back (F11 in the frame: AppFrame::key), and whether it is now. The shell wires
+        // them to its Window (funkgui::desktop: setFullscreen); empty: F11 is not the frame's (a headless frame has no
+        // window).
+        std::function<void()> toggleFullScreen;
+        std::function<bool()> fullScreen;
     };
 
     // The bake's state as a FrameServices serves it: bakeStatus when served, else sparkMap's string parsed; none when
