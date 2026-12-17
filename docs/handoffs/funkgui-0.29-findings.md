@@ -103,6 +103,16 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   `prose::loadedFirst()` says so, a case in the assistant's tests requires it, and the golden path of the view tests
   is to require it too. It goes when the hash names the face.
 
+- **D-7 (the UI layer's text fields, small; from UI-P1b, 17 Dec 20:07 UTC; FunkGui `4195214`, Linux x86-64,
+  `HeadlessHost` with `commandKeyIsMeta` false, the Linux default; the lead read both lines):** the two fields
+  disagree on which modifier makes a shortcut. `ui::textInput` takes Cmd on any host
+  (`src/ui/ComponentText.cpp` line 434: `chord = m.cmd || (!meta && m.ctrl)`); `ui::textArea` takes Cmd only on a
+  Meta host and Ctrl elsewhere (`src/ui/TextArea.cpp` line 1269: `chord = meta ? m.cmd : m.ctrl`). Smallest
+  program: a View with a `textArea` holding "abc", a click in it, `host.keys("cmd+a")`, then "x" typed: the text
+  is "abcx" (nothing was selected); the same in a `textInput` gives "x". **Expected:** one rule for both. **Here:**
+  `tests/ui/views/GarageViewTests.cpp`, case `garage.view.unicode`, sets `host.setCommandKeyIsMeta(true)` before
+  `cmd+a` (a comment there).
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
@@ -200,6 +210,16 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   nothing new: FunkGui's sources have compiled without `-Werror` in our targets since 0.28.0 (`/WX-` per source,
   `app/CMakeLists.txt` line 42), so they are four lines in the log. **Wanted:** the definition on the interface, or
   a sentence saying a consumer adds it.
+
+- **M-12 (the UI layer's styles; from UI-P1c, 17 Dec 20:03 UTC; FunkGui `4195214`, Linux x86-64; the lead looked
+  for it in `include/funkgui/ui/` and the README and found none):** `funkgui::ui::Style` has no text transform
+  (CSS's `text-transform: uppercase`). Our kit draws every label and button title in capitals at draw time
+  (`ui/kit/widgets/Basic.cpp` line 80, `upper(title_)`), which is the application's look; a style sheet cannot say
+  it, so `sheet.rule("button")` cannot make `button("Load build")` read LOAD BUILD. Smallest case: that rule and
+  that button. **Here:** each View gives its labels in capitals itself and names each control in natural case with
+  `.label(...)` so the accessibility tree does not shout (said in `ui/app/Sheet.h`'s header; UI-P1b's `GarageView`).
+  **Wanted:** `Style::textTransform(upper)`, applied at paint, the element's text and its accessibility name
+  unchanged.
 
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of

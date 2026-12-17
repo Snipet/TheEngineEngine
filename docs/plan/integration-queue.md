@@ -3093,6 +3093,25 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 20:11 UTC (the lead, by `date -u`). THE OWNER HAS ALLOWED THE INTEGRATOR'S PUSH ("I allowed it", read
+at 20:10): ITEM 15's WINDOW GOES FIRST, the sources window after `main` has moved. NOTHING IS FROZEN YET.**
+
+- The window opens when J2's, U5's and U2's three UI patches are on the tip (none is yet, at 20:11): the lead
+  writes "THE WINDOW IS OPEN" to the integrator, who first confirms that the owner's word reached its own session.
+- **In the window, in this order and nothing else:** the integrator's twelve (re-applied on the tip; every file and
+  subtree they touch equal to a8a64c0a's, shown again; `[air]` and `tee-tests-exhaust`). **From that push `sim/` is
+  FROZEN.** Then U3's two (`u3-item15-outside-air.patch` 9e12b026, `u3-redline-sketch.patch` 077ab900). Then P's
+  bake with `[soak]` (every key moves, no value moves). **From P's push the branch takes NO code push until `main`
+  has moved** (docs-only pushes are fine). Then the three platforms and the soak; `main` moves; the flake at a known
+  line does not gate it.
+- If the integrator's push is refused again: it stops and reports the refusal's words; nobody carries the commits.
+- Prepared and waiting (their own reports, 20:07 to 20:10): the integrator (the twelve clean on 074ed174; all 19
+  files and the subtrees equal a8a64c0a's; `[air]` 9 cases, `tee-tests-exhaust` 43; the null at 101325 on 167
+  builds and 139 parts: 0 differ); U3 (its two apply on the twelve); B (both trees warm; its power-source patch's
+  third version is `b-power-source.patch` 8100b73f, ten commits, on the branch as a file since 11 Dec).
+- After `main` has moved: the sources window (C's four, B's mark with `[soak]`), re-applied on item 15's tip
+  first. Card A's 0.2.6 and FLK's mend push in the gap between the two windows, each on the lead's word.
+
 **17 Dec, 19:54 UTC (the lead, by `date -u`). THE RESTART. The owner at about 19:52: "Restart engine work" (in
 answer to "Restart the engine-side work stopped on 10 December as well?"). NOTHING IS FROZEN YET. The order is the
 stop entry's of 10 Dec 23:55, restated on today's facts:**

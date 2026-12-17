@@ -47,9 +47,22 @@ const float kHalfBurn = 8.0f;
 // 600 rpm (cranking) the angle holds at 600's.
 const float kBurnSpeedExp = 0.333f;
 const float kBurnSpeedRef = 3000.0f;
+// X-085 (card D2): a diesel's light/no-light gate reads the charge's temperature at the top at the delay it would have at
+// the end pressure this build reaches at 1 atm: tEq = tTop / (1 - kGateKappa x (1.19 / 4650) x tTop x ln r), r the
+// outside's pressure over 1 atm's (Wolfer's delay's own exponents, 0.44 p^-1.19 exp(4650 / T)). Wolfer whole (kappa 1)
+// moves a large diesel's 70 kPa start some 30 K of outside air colder; the band of 680 to 740 K lumps the walls' and
+// the crank's losses with the delay, which a bomb's correlation does not hold. kGateKappa is a share of it, judgement,
+// aimed at a real engine's margin from ONE source: Qi and Li, E3S Web of Conferences 441, 02001 (2023), a review: 4000 m at
+// -25 C as hard to start as -40 C at sea level, some 11 K at 3000 m by a straight line; 0.4 puts the large diesel's 70
+// kPa edge some 15 K colder. A second figure was looked for and not read (docs/handoffs/d2-x085-gate.md)
+const float kGateKappa = 0.4f;
 
 module Combustion
 {
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed, reads as
+    // the reference's 101325. Read by a diesel's start (chargeDiesel's kStart)
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float rate;
     Noise* nz;
     Ecu* ecu;
@@ -114,8 +127,10 @@ module Combustion
         const float dil = fminf(cy->mInert / fmaxf(cy->m, 1.0e-9f), 0.95f);
         const float burnable = fmaxf(cy->m - cy->mInert, 0.0f);
         // (of the fuel's heat the gas keeps some 80 % at full load: the rest goes to the walls or out unburned; a
-        // larger share at part load, where the charge is thinner and the walls take more)
-        float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f));
+        // larger share at part load, where the charge is thinner and the walls take more; the load as the manifold over the
+        // outside, so wide open in a thinner air is still full load: SAE J1349's indicated work per unit of air held,
+        // the lead's ruling of 10 Dec, item 15)
+        float q = burnable / 14.0f * 44.0e6f * (walls != 0 ? 0.97f : 0.60f + 0.20f * fminf(pPlenum / outside(), 1.2f));
         const float d50 = (lay->rotary != 0 ? 0.62f : 0.56f) * (1.0f + (0.015f + 0.03f * rough) * nz->gauss());
         const float cb = 1.0f / (1.0f + expf((dil - d50) / 0.035f));
         cy->cBurn = cb;
@@ -209,9 +224,21 @@ module Combustion
             diesel.rail = fuel->rail;
             diesel.overFuel = fuel->overFuel;
         }
+        // (item 15, card D2: a start's fuel is a pump's stroke, a MASS, not a share of the air the cylinder holds: the
+        // reference's start fuel and its idle governor's were set at 1 atm, and an engine cranked at 3000 m got 0.69
+        // of the fuel a stroke and started leaner the higher it was. kStart restores the mass while it cranks (the air's
+        // ratio, the outside's against 1 atm) and fades over the second after the catch, as the reference's own start
+        // fuel does. Exactly 1 at 1 atm. On the reference's lever it scales the fuel's equivalence ratio, its burn
+        // levelling off at 1; on the metered pump (whose fuel is a mass already) it lifts the compensator's cap by the
+        // same ratio: a pump's start quantity is apart from its full-load limit (Bosch, the start quantity; heavy.fm
+        // :210). docs/handoffs/d2-item15-large-diesel.md)
+        const float kStart = 1.0f + (101325.0f / outside() - 1.0f) * expf(-ecu->sinceStart / 1.0f);
         float phi = f1 ? diesel.phiAt(lever) : 0.75f * lever;
+        const float phiIn = phi * kStart;
+        phi = fminf(phiIn, fmaxf(phi, 1.0f));
         if (diesel.metered != 0)
-            phi = diesel.phiMetered(air, lever);     // (card D2: the fuel by the rack, capped by the compensator)
+            phi = diesel.phiMetered(air, lever, kStart);     // (card D2: the fuel by the rack, capped by the compensator)
+        diesel.fuelLast = air * (diesel.metered != 0 ? diesel.phiAsked : phiIn) / 14.5f;   // (what was injected, kg)
         const float sigma = 0.015f + 0.06f * rough;
         // (the share of the fuel's heat the gas keeps: with Woschni's walls (comb.walls, the engine's one decision) the
         // burn's own completeness, 0.98: a diesel burns lean and all but completely short of its smoke limit (Heywood,
@@ -257,7 +284,19 @@ module Combustion
         const float pTop = cy->p * expf(1.35f * lrT) / 101325.0f;
         const float dTop = 0.44f * expf(-1.19f * logf(fmaxf(pTop, 1.0f))) * expf(4650.0f / fmaxf(tTop, 400.0f)) * 0.006f * fmaxf(rpm, 100.0f);
         const float late = delayRaw > soi ? (delayRaw - soi) * dTop / fmaxf(delayRaw, 0.001f) : 0.0f;
-        const float pIgn = fminf(fmaxf((tTop - 680.0f) / 60.0f, 0.0f), 1.0f) * fminf(fmaxf((20.0f - late) / 10.0f, 0.0f), 1.0f);
+        // (X-085: the gate reads the top's temperature at the delay it would have at the end pressure this build reaches
+        // at 1 atm (kGateKappa). Exactly tTop at 1 atm: lnAir 0, the denominator 1. r is the outside's, which overstates
+        // the deficit of a turbo holding its boost at altitude; harmless while cranking (no boost there) and while warm
+        // and running, where the top is far above the band. Read r from the outside, not the plenum: the plenum at intake
+        // closing differs from the same build's at 1 atm for reasons other than the air. The end pressure now enters the
+        // gate twice, here and through lateness (Wolfer's p^-1.19, past 10 degrees, seldom reached while cranking): one
+        // reason kappa sits under 1; add it nowhere else)
+        const float lnAir = logf(outside() / 101325.0f);   // (ln r, a charge's; 0 at the default, exactly)
+        const float tEq = tTop / (1.0f - kGateKappa * (1.19f / 4650.0f) * tTop * lnAir);
+        const float gateT = fminf(fmaxf((tEq - 680.0f) / 60.0f, 0.0f), 1.0f);
+        const float pIgn = gateT * fminf(fmaxf((20.0f - late) / 10.0f, 0.0f), 1.0f);
+        diesel.gateT = gateT;
+        diesel.tTopLast = tTop;
         if (pIgn < 1.0f && 0.5f + 0.5f * nz->rnd() >= pIgn)
             q = 0.0f;
         // (past some 18, a higher compression's tighter chamber gives its walls more of the burn: 1.5 % a point)
@@ -311,7 +350,8 @@ module Combustion
         // side's quench). That ratio is published; 0.92 for the burn's efficiency at full load is card D's arithmetic
         // from it against a piston engine's 0.97 (judgement). The unburned part leaves as it is: its burning in the
         // port is the exhaust's to add)
-        const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / 101325.0f, 1.2f);
+        // (the reference walls' share, its load the manifold over the outside, as the line in charge's: item 15)
+        const float share = walls != 0 ? (lay->rotary != 0 ? 0.92f : 0.97f) : 0.60f + 0.20f * fminf(pPlenum / outside(), 1.2f);
         const float d50 = (lay->rotary != 0 ? 0.62f : 0.56f) * (1.0f + (0.015f + 0.03f * rough) * nz->gauss());
         const float cb = 1.0f / (1.0f + expf((dil - d50) / 0.035f));
         cy->cBurn = cb;

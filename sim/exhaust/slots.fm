@@ -84,6 +84,10 @@ enum
 
 module XBuild
 {
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+    // builds this part alone), reads as the reference's 101325
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     XNet net;
     ExhaustSpec* sp;    // the description as built and shaped: gs (follow() sets it)
     ExhaustSpec* src;   // the owner's description (spec.exhaust's builder fields)
@@ -1219,8 +1223,8 @@ module XBuild
                     const float f = 1.0f - (1.0f - sp->flapOrifice) * sh;
                     const float cd = 1.0f - 0.3f * sh;
                     const float kO = (1.0f / cd - f) * (1.0f / cd - f) + 0.2f * (1.0f - sh);
-                    const float pB = 101325.0f + fmaxf(pFl[s], 0.0f);
-                    const float r = fminf(fmaxf((101325.0f + pFa[s]) / pB, 0.0f), 1.0f);
+                    const float pB = outside() + fmaxf(pFl[s], 0.0f);
+                    const float r = fminf(fmaxf((outside() + pFa[s]) / pB, 0.0f), 1.0f);
                     const float t = vLaw.tOf(r, 1);
                     kap = lossKap(kO, mp->rho * pB / 101325.0f, f * aPipe) * (2.0f / (t * t));
                 }
@@ -2296,7 +2300,7 @@ module XBuild
 
     float bangP()
     {
-        return 101325.0f + pTurb;
+        return outside() + pTurb;
     }
 
     // How long a premixed slug takes to burn (s), lit by a hot gas at one end (own 0) or burning already within (own
