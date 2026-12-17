@@ -40,7 +40,7 @@ if(TEE_UI_ALONE)
   # FunkGui's main; on claude/funkgui-029 only). The root's pin is the one the application is built with; this one is
   # only for building ui/ alone and must be moved with it.
   set(TEE_UI_FUNKGUI_REPOSITORY "https://github.com/Snipet/FunkGui" CACHE STRING "FunkGui's repository (ui/ alone)")
-  set(TEE_UI_FUNKGUI_COMMIT "b9690f44d192bc17934d5cf3368b8760b49552a1" CACHE STRING "FunkGui's commit (ui/ alone)")
+  set(TEE_UI_FUNKGUI_COMMIT "4195214fdea23a00636704f474797ace1d3a8481" CACHE STRING "FunkGui's commit (ui/ alone)")
   set(TEE_FUNKGUI_DIR "" CACHE PATH "A FunkGui checkout to use in place of fetching one (ui/ alone)")
   set(FUNKGUI_WITH_JUCE OFF CACHE BOOL "" FORCE)
   set(FUNKGUI_BUILD_TOOLS OFF CACHE BOOL "" FORCE)

@@ -48,11 +48,13 @@ tee_pin(fminus
 # that pull request squashed, the commit would stop being reachable. When it is merged, re-pin to the commit of
 # FunkGui's main and say so here, as the pin before this one did (19d06ab, main, 2026-11-24: version 0.28.0, pull
 # request 38: FunkGui::desktop, a Panel in an SDL3 window on bgfx with no JUCE). The version names the clone's folder
-# in the dependency cache, so 0.28.0's stays beside it.
+# in the dependency cache, so 0.28.0's stays beside it. The pull request's head moved once that day and the pin
+# followed it (b9690f4, 11:06 UTC, to 4195214, 12:26 UTC: five commits, the resize and motion review's fixes in the
+# desktop host, the Metal layer's background, a transition an element loses, two fields more in Window::Diagnostics).
 tee_pin(funkgui
   REPOSITORY "https://github.com/Snipet/FunkGui.git"
-  COMMIT b9690f44d192bc17934d5cf3368b8760b49552a1      # pull request 39's head, 2026-12-17: version 0.29.0 (not on main)
-  VERSION 0.29.0-b9690f4
+  COMMIT 4195214fdea23a00636704f474797ace1d3a8481      # pull request 39's head, 2026-12-17: version 0.29.0 (not on main)
+  VERSION 0.29.0-4195214
   LICENSE GPL-3.0-only)
 
 # Inter: the face prose is set in (FG5: ui/kit/gui/ProseFace.h; the chat, the hover help's sentence, a build's notes),
