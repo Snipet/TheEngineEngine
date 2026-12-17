@@ -86,3 +86,34 @@ TEST_CASE("assistant: prose text keeps UTF-8 whole and marks what no face draws"
     CHECK(pl.rejected == 0);
     CHECK_FALSE(pl.textRuns.empty());
 }
+
+#include "kit/gui/Tooltip.h"
+
+TEST_CASE("assistant: the hover help sets its sentence in the prose face, UTF-8 whole", "[assistant][view][prose]")
+{
+    REQUIRE(prose::face() != 0);
+    tee::ui::Tooltip tip;
+    tip.show("Coolant", "Its temperature at the head, in \u00B0C \u2014 \u2264 120 is safe; \u03BB and \u6F22 are marked.",
+             "C, 20 to 130", { 100.0f, 100.0f, 40.0f, 20.0f }, 800.0f, 600.0f);
+    REQUIRE(tip.shown());
+    const std::string t = tip.text();
+    INFO(t);
+    CHECK(t.find("\u00B0C \u2014 \u2264 120") != std::string::npos);
+    CHECK(t.find("[U+03BB]") != std::string::npos);
+    CHECK(t.find("[U+6F22]") != std::string::npos);
+    CHECK(tip.box().w <= tee::ui::Tooltip::kMaxWidth + 0.5f);
+    // drawn: the sentence in the prose face, the title and the facts in the bundled one, nothing missing
+    funkgui::Canvas c(funkgui::FontService::get().atlas());
+    funkgui::FrameInfo info;
+    info.logicalW = 800;
+    info.logicalH = 600;
+    c.begin(info);
+    tip.draw(c, funkgui::Theme::graphite());
+    const funkgui::PrimList& pl = c.end();
+    CHECK(pl.missingGlyphs == 0);
+    CHECK(pl.rejected == 0);
+    REQUIRE_FALSE(pl.textRuns.empty());
+    for (const funkgui::TextRun& r : pl.textRuns)
+        CHECK(r.font == prose::face());
+    CHECK(pl.textRuns.front().bounds.right() <= tip.box().right());
+}
