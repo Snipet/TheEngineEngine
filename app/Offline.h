@@ -13,6 +13,7 @@
 #include <funkgui/panel/Panel.h>
 
 #include <functional>
+#include <future>
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -68,6 +69,9 @@ namespace tee::app
         // A text field of the frame has the keyboard (AppFrame::keysToText, U1's: one rule down the focus chain, every
         // item that takes all keys while editing): no key drives the car meanwhile (app/WindowEvents.h). Empty: never.
         std::function<bool()> keysToText;
+        // A question of the application's own to the owner, through the frame's dialog (AppFrame::ask: the words for
+        // yes and no, the future true for yes); a frame gone or none: answered no at once. Empty function: no frame.
+        std::function<std::future<bool>(std::string question, std::string yes, std::string no)> ask;
         // Waits up to `seconds` for the dyno's first predicted curve (a picture that should show it); false: none
         // came (`error`: the dyno's own words), or there is no dyno. Empty function: no frame.
         std::function<bool(double, std::string& error)> waitForDyno;

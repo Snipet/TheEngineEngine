@@ -110,7 +110,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   add_executable(tee-shell-app-tests "${CMAKE_CURRENT_SOURCE_DIR}/app/AskChainTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp")
   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
   tee_app_gui(tee-shell-app-tests)
@@ -119,6 +119,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
     funkgui_compile_shaders(tee-shell-app-tests)
     # the wake over a real App's window ([window]: run under Xvfb as shell.window.post, below; not in shell.app.cases)
     target_sources(tee-shell-app-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowPostTest.cpp")
+    # the window's commands (app/WindowCommands.cpp, the application's own: its drop route, WindowStateTest.cpp)
+    target_sources(tee-shell-app-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/WindowCommands.cpp")
+    target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
   endif()
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
@@ -211,7 +214,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       TIMEOUT 600 LABELS "shell;window" RUN_SERIAL TRUE)
     set_tests_properties(shell.window.first PROPERTIES
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/launch-no-settings"
-      PASS_REGULAR_EXPRESSION "file: the first build, [^ ]*first\\.json \\(clean\\)\nnote: Try first.*checks: [0-9]+, 0 failed\nbuild: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes models: [a-z]+=[1-9].*\ntry-first: the card is wanted\ntee-app: ok"
+      PASS_REGULAR_EXPRESSION "file: the first build, [^ ]*first\\.json \\(clean\\)\nnote: Try first.*checks: [0-9]+, 0 failed\nbuild: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes models: [a-z]+=[1-9].*\ntry-first: the card is wanted\ntitle: [^\n]+ \\* - TheEngineEngine\ntee-app: ok"
       FAIL_REGULAR_EXPRESSION "models:[^\n]* [a-z]+=0/|models:[^\n]* [a-z]+=[0-9]+/0[ \n]|models:[^\n]* [a-z]+=[0-9]+[ \n]")
     # (the remembered build over the first: the soak tier's; the choice itself is LaunchTest.cpp's)
     set_tests_properties(shell.window.last PROPERTIES LABELS "shell;window;nightly"
@@ -304,6 +307,8 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # (a test with a pattern passes by the pattern alone: each of these lines is printed only when all went well)
     set_tests_properties(shell.window.gpu shell.window.ref shell.window.plain PROPERTIES
       PASS_REGULAR_EXPRESSION "tee-app: ok")
-    set_tests_properties(shell.window.info PROPERTIES PASS_REGULAR_EXPRESSION "renderer: Vulkan")
+    # (and FunkGui's preferences file named beside ours: app/Main.cpp's --info, FG2 step c)
+    set_tests_properties(shell.window.info PROPERTIES
+      PASS_REGULAR_EXPRESSION "renderer: Vulkan.*\nsettings: [^\n]+\npreferences: [^\n]+preferences\\.txt\n")
   endif()
 endif()

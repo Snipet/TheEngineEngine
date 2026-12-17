@@ -21,6 +21,7 @@
 #include "Script.h"
 #include "WindowCommands.h"
 #include "WindowEvents.h"
+#include "WindowState.h"
 
 #include "audio/AudioDevice.h"
 #include "audio/Recorder.h"
@@ -452,6 +453,11 @@ namespace
         windowOptions.themeIndex = o.themeGiven ? o.theme : -1;
         windowOptions.hidden = o.info;
         windowOptions.runHidden = o.info;
+        // The window's title names the build and marks unsaved changes (app/WindowState.h), said when it changes; a
+        // close over unsaved changes asks first, through the frame's dialog (CloseGuard: Window::onCloseRequested).
+        std::string titleShown;
+        app::CloseGuard closeGuard(
+            [&shown] { return shown.document != nullptr && shown.document->dirty(); }, shown.ask);
         // the assistant's wake (app/AssistantWake.h): made once SDL runs (the host's), served first of every event
         std::unique_ptr<app::AssistantWake> assistantWake;
         // --minimise-after N (scripts/run-wake.sh): after N frames the window is minimised (hidden where that is not
@@ -525,8 +531,17 @@ namespace
                     assistantWake->again();
                 return true;
             }
+            // a file dropped on the window: a build opens as File, Open opens one (WindowCommands::openDropped)
+            if (e.type == SDL_EVENT_DROP_FILE && e.drop.windowID != 0)
+            {
+                if (e.drop.data != nullptr)
+                    commands.openDropped({ std::string(e.drop.data) });
+                return true;
+            }
             return windowEvents.handle(e);
         };
+        // files the system asks the application to open (macOS: "Open With", a drop on the Dock icon): the same
+        options.openFiles = [&commands](const std::vector<std::string>& files) { commands.openDropped(files); };
         std::uint64_t last = SDL_GetTicksNS();
         // A machine's script (--script, --frames) runs on the engine's clock: it starts when the engine is ready to play,
         // so its keys find an engine whatever the compile took; the frames it asks for are counted from then too.
@@ -541,6 +556,19 @@ namespace
             // beforeTick only to a frame that ticks.
             if (!windowTicks())
                 return;
+            // the owner answered CLOSE to the close's question: the window closes (the loop ends after this turn)
+            if (closeGuard.closeAnswered())
+            {
+                window->close();
+                return;
+            }
+            if (std::string title = app::windowTitle(shown.document != nullptr,
+                                                     shown.document != nullptr ? shown.document->title() : std::string());
+                title != titleShown && window != nullptr)
+            {
+                titleShown = std::move(title);
+                window->setWindowTitle(titleShown);
+            }
             const std::uint64_t now = SDL_GetTicksNS();
             const float dt = static_cast<float>(static_cast<double>(now - last) * 1e-9);
             last = now;
@@ -798,7 +826,14 @@ namespace
         if (window == nullptr)
             why = app.lastError();
         else
+        {
             commands.attach(window);        // the menus and the file choosers are the window's
+            // a person's close (the button, Cmd-Q, the system's quit) over unsaved changes asks first; a machine's run
+            // and a window nobody can see close at once, as before (app/WindowState.h)
+            window->onCloseRequested = [&closeGuard, &windowTicks, machine] {
+                return closeGuard.requested(!machine && windowTicks());
+            };
+        }
         if (window == nullptr)
         {
             std::fprintf(stderr, "error: the window did not open: %s\n", why.c_str());
@@ -882,6 +917,10 @@ namespace
             std::printf("gamepad: %s\n", pad.empty() ? "none" : pad.c_str());
             std::printf("settings: %s (%s)\n", settings::file().string().c_str(),
                         remembered.found ? "read" : "not there: the defaults");
+            // FunkGui's own file (the theme, the zoom: funkgui::UiPreferences), where App keeps it; never moved
+            const std::string prefs = funkgui::desktop::App::preferencesPath();
+            std::printf("preferences: %s\n", prefs.empty() ? "none (the system names no folder)"
+                                                            : (prefs + "preferences.txt").c_str());
             window->close();
             return 0;
         }
@@ -941,6 +980,7 @@ namespace
             code = 1;
 
         const funkgui::desktop::Window::Diagnostics d = window->diagnostics();   // (a closed Window is kept by the App)
+        const std::string titleSaid = window->title();
         // what the engine said last, for a machine's log (a person sees it in the window)
         const TelemetrySource& telemetry = player;
         const int hState = telemetry.findValue(telemetry::kState), hSpeed = telemetry.findValue(telemetry::kSpeed);
@@ -998,6 +1038,7 @@ namespace
             std::printf("%s\n", app::launchReadBack(*shown.document, engine.sim).c_str());
             const bool card = !now.tryFirstSeen && !tryFirstFile.empty() && shown.document->file() == tryFirstFile;
             std::printf("try-first: %s\n", card ? "the card is wanted" : "no card");
+            std::printf("title: %s\n", titleSaid.c_str());
         }
         std::printf("tee-app: %s renderer=%s frames=%u ticks=%u fps=%.1f audio-callbacks=%llu audio-frames=%llu "
                     "largest-request=%d engine-state=%.0f rpm=%.0f faults=%u\n",
