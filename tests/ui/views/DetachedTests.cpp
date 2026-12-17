@@ -210,8 +210,18 @@ VIEW_TEST(testDetachedKeys, "detached.keys")
     CHECK(t.undos == 2);
     PRESS_KEYS(*t.second, "ctrl+shift+z, ctrl+y");
     CHECK(t.redos == 2);
+    // Ctrl F: the main window raised AND its inspector's search given the keys, typing (REV's finding 19b: not only the
+    // raise). The frame on a workspace with an inspector (SCOPE's own stage is the card while detached).
+    t.frame->show(t.frame->find("engine"));
+    t.turn(2);
+    CHECK(!t.frame->keysToText());
     PRESS_KEYS(*t.second, "ctrl+f");
     CHECK(t.mains == 1);
+    t.turn(1);
+    CHECK(t.frame->keysToText());
+    CHECK(t.frame->inspectorHasKeys());
+    PRESS_KEYS(*t.host, "escape");
+    t.turn(1);
     PRESS_KEYS(*t.second, "z, y");     // no command: not the frame's
     CHECK(t.undos == 2 && t.redos == 2);
     CHECK(t.second->log.keysIgnored == 0);

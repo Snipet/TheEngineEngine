@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 namespace tee::app
@@ -68,5 +69,21 @@ namespace tee::app
     {
         const std::uint32_t w = eventWindow(e);
         return w != 0 && mainId != 0 && w != mainId;
+    }
+
+    // The window's commands as app/WindowEvents.h's order takes them (app/Main.cpp makes its Parts::commands with this,
+    // and tests/shell/app/DetachedKeysTest.cpp the same, so the rule is tested where it lives: REV's finding 19a): a
+    // command's key from another of our windows brings the main one forward, where its menu or dialog is drawn.
+    inline std::function<bool(const SDL_Event&)> commandsRaisingMain(std::function<bool(const SDL_Event&)> commands,
+                                                                     std::function<std::uint32_t()> mainId,
+                                                                     std::function<void()> bringMainForward)
+    {
+        return [commands = std::move(commands), mainId = std::move(mainId),
+                bring = std::move(bringMainForward)](const SDL_Event& e) {
+            const bool took = commands && commands(e);
+            if (took && bring && fromOtherWindow(e, mainId ? mainId() : 0u))
+                bring();
+            return took;
+        };
     }
 }
