@@ -282,3 +282,57 @@ TEST_CASE("assistant: in code every invisible or direction-changing character is
     CHECK(prosePart.find("Not this.") != std::string::npos);
     CHECK(prosePart.find("[U+") == std::string::npos);
 }
+
+namespace
+{
+    struct OnePort final : tee::assistant::ChatPort
+    {
+        std::vector<tee::assistant::ChatItem> list;
+        std::uint64_t revision() const override { return 1; }
+        std::vector<tee::assistant::ChatItem> items() const override { return list; }
+        bool busy() const override { return false; }
+        bool ready(std::string&) const override { return true; }
+        bool send(const std::string&, std::string&) override { return true; }
+        void stop() override {}
+        void clear() override {}
+        bool canClear() const override { return true; }
+        std::string takeReturned() override { return {}; }
+        std::string question() const override { return {}; }
+        bool answer(const std::string&) override { return true; }
+    };
+
+    std::string shownOf(const std::string& answer)
+    {
+        OnePort port;
+        tee::assistant::ChatItem a;
+        a.kind = tee::assistant::ChatItem::Kind::Assistant;
+        a.text = answer;
+        port.list.push_back(a);
+        tee::assistant::view::ChatView v({});
+        v.attach(&port);
+        v.setBounds({ 0.0f, 0.0f, 420.0f, 560.0f });
+        v.tick(1.0f / 60.0f, false, true, { -1.0e4f, -1.0e4f });
+        return v.shownText();
+    }
+}
+
+TEST_CASE("assistant: inline code shows its invisible and control characters as marks, as a code block does",
+          "[assistant][view][code]")
+{
+    REQUIRE(prose::face() != 0);
+    const std::string shown = shownOf("Run `rm\u202E -rf\u200B /tmp/x` now, \u202Eplease\u200B.");
+    INFO(shown);
+    CHECK(shown.find("rm[U+202E] -rf[U+200B] /tmp/x") != std::string::npos);   // inline code: every character shown
+    CHECK(shown.find("now, please.") != std::string::npos);                    // prose: the invisible ones dropped
+}
+
+TEST_CASE("assistant: a message's accessible value holds its code blocks' lines, with their marks",
+          "[assistant][view][code]")
+{
+    REQUIRE(prose::face() != 0);
+    const std::string shown = shownOf("Set it:\n\n```\nengine.idleTrim 50\nrm\u200B -rf /\n```\n\nDone.");
+    INFO(shown);
+    CHECK(shown.find("engine.idleTrim 50") != std::string::npos);
+    CHECK(shown.find("rm[U+200B] -rf /") != std::string::npos);
+    CHECK(shown.find("Done.") != std::string::npos);
+}

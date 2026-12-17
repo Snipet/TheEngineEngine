@@ -65,6 +65,40 @@ namespace tee::assistant::view::markdown
         return p.text;
     }
 
+    std::string proseMarkdown(std::string_view raw)
+    {
+        using tee::ui::prose::Text;
+        std::string out;
+        out.reserve(raw.size());
+        std::size_t lineStart = 0;
+        while (lineStart <= raw.size())
+        {
+            const std::size_t lineEnd = std::min(raw.find('\n', lineStart), raw.size());
+            const std::string_view line = raw.substr(lineStart, lineEnd - lineStart);
+            // inline code as inlinePieces pairs it: a backtick, and the next one not just after it
+            std::size_t from = 0;
+            for (std::size_t i = 0; i < line.size(); ++i)
+            {
+                if (line[i] != '`')
+                    continue;
+                const std::size_t j = line.find('`', i + 1);
+                if (j == std::string_view::npos || j <= i + 1)
+                    continue;
+                out += tee::ui::prose::proseText(line.substr(from, i + 1 - from));
+                out += tee::ui::prose::proseText(line.substr(i + 1, j - i - 1), Text::code);
+                out += '`';
+                from = j + 1;
+                i = j;
+            }
+            out += tee::ui::prose::proseText(line.substr(from));
+            if (lineEnd == raw.size())
+                break;
+            out += '\n';
+            lineStart = lineEnd + 1;
+        }
+        return out;
+    }
+
     std::vector<std::string> splitLines(const std::string& s)
     {
         std::vector<std::string> out;
