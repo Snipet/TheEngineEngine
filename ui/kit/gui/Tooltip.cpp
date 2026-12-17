@@ -132,7 +132,9 @@ namespace tee::ui
         {
             if (!title.empty())
                 y += 2.0f;
-            add(prose::proseText(body), 1);   // UTF-8 kept; what no face draws marked, never dropped
+            std::string sentence = prose::proseText(body);   // UTF-8 kept; what no face draws marked, never dropped
+            std::replace(sentence.begin(), sentence.end(), '\t', ' ');   // no face draws a tab
+            add(sentence, 1);
         }
         if (!facts.empty())
         {

@@ -22,6 +22,9 @@
 // Threads: any (FunkGui's registry locks; the first call loads, once).
 #pragma once
 
+#include <funkgui/text/TextStyle.h>
+
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -52,5 +55,15 @@ namespace tee::ui::prose
 
     // utf8 made safe to draw in the prose face: each codepoint it draws kept as is, each other one replaced by
     // "[U+XXXX]" (4 to 6 upper-case hex digits), a malformed sequence by "[?]", controls but '\n' and '\t' dropped.
+    // Characters Unicode makes invisible (Default_Ignorable_Code_Point: variation selectors, zero-width joiners and
+    // spaces, the soft hyphen, direction marks, tags...) are dropped, not marked.
     std::string proseText(std::string_view utf8);
+
+    // Where text made by proseText may be cut: the largest place <= at (cutBefore) or the smallest >= at (cutAfter)
+    // that is a codepoint's start and not inside a mark, so that no cut leaves "[U+6F" on one side and "22]" on the other.
+    std::size_t cutBefore(std::string_view s, std::size_t at);
+    std::size_t cutAfter(std::string_view s, std::size_t at);
+
+    // s cut to fit w in st with an ellipsis (funkgui::text::fitEllipsis), the cut never inside a mark.
+    std::string fitEllipsis(const std::string& s, const funkgui::TextStyle& st, float w);
 }

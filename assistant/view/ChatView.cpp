@@ -165,11 +165,8 @@ namespace tee::assistant::view
                     std::string t = tee::ui::prose::proseText(item.text);
                     if (t.size() > kThinkingShown)
                     {
-                        // the last bytes, from a codepoint's start (never inside a UTF-8 sequence)
-                        std::size_t from = t.size() - kThinkingShown;
-                        while (from < t.size() && (static_cast<unsigned char>(t[from]) & 0xC0u) == 0x80u)
-                            ++from;
-                        t = "..." + t.substr(from);
+                        // the last bytes, from a codepoint's start and never inside a mark "[U+XXXX]"
+                        t = "..." + t.substr(tee::ui::prose::cutAfter(t, t.size() - kThinkingShown));
                     }
                     b.text = t.empty() ? std::string(item.streaming ? "Thinking..." : "Thought") : "Thinking: " + t;
                     if (t.empty() && !item.streaming)
