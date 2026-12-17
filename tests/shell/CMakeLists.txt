@@ -118,17 +118,49 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   if(TEE_BUILD_APP)
     target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::gpu FunkGui::desktop)
     funkgui_compile_shaders(tee-shell-app-tests)
-    # the wake over a real App's window ([window]: run under Xvfb as shell.window.post, below; not in shell.app.cases)
-    target_sources(tee-shell-app-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowPostTest.cpp")
     # the window's commands (app/WindowCommands.cpp, the application's own: its drop route, WindowStateTest.cpp)
     target_sources(tee-shell-app-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/WindowCommands.cpp")
     target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
   endif()
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests "~[window]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   set_tests_properties(shell.app.cases PROPERTIES TIMEOUT 600 LABELS "shell;app"
     ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user")
+endif()
+
+# The assistant's wake over a real App window (tests/shell/app/WindowPostTest.cpp, shell.window.post below): a program
+# of its own with FunkGui's desktop host and app/AssistantWake.h, and nothing of the application's frame, so that CI's
+# "Build the application" (named targets only) builds it at little cost beside TheEngineEngine. FunkGui's sources
+# compile in it (INTERFACE libraries) with their warnings not errors, as tee_app_gui has it (app/CMakeLists.txt).
+if(TEE_BUILD_APP AND TARGET FunkGui::desktop)
+  add_executable(tee-shell-window-tests "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowPostTest.cpp")
+  target_include_directories(tee-shell-window-tests PRIVATE "${PROJECT_SOURCE_DIR}/app")
+  target_link_libraries(tee-shell-window-tests PRIVATE FunkGui::core FunkGui::gpu FunkGui::desktop SDL3::SDL3
+                                                       Catch2::Catch2WithMain)
+  funkgui_configure_product(tee-shell-window-tests PRODUCT TheEngineEngine OBJC_PREFIX Tee ENV_PREFIX TEE_
+                            PREFS_FOLDER TheEngineEngine)
+  tee_target_defaults(tee-shell-window-tests)
+  funkgui_compile_shaders(tee-shell-window-tests)
+  set(_tee_window_funkgui "")
+  foreach(_library FunkGuiCore FunkGuiGpu FunkGuiDesktop)
+    if(TARGET ${_library})
+      get_target_property(_sources ${_library} INTERFACE_SOURCES)
+      if(_sources)
+        list(APPEND _tee_window_funkgui ${_sources})
+      endif()
+    endif()
+  endforeach()
+  list(FILTER _tee_window_funkgui EXCLUDE REGEX "\\$<")
+  if(_tee_window_funkgui)
+    if(TEE_MSVC_FRONTEND)
+      set(_tee_no_werror "/WX-")
+    else()
+      set(_tee_no_werror "-Wno-error")
+    endif()
+    set_property(SOURCE ${_tee_window_funkgui} TARGET_DIRECTORY tee-shell-window-tests APPEND PROPERTY COMPILE_OPTIONS
+                 "${_tee_no_werror}")
+  endif()
 endif()
 
 # Each workspace of the frame, opened by the application over the simulator (tee-headless --workspace): it opens,
@@ -313,9 +345,11 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok")
     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
-    if(TARGET tee-shell-app-tests)
+    # Its own small program (tee-shell-window-tests: FunkGui's desktop host and app/AssistantWake.h, nothing of the
+    # frame), which CI's "Build the application" step names on Linux: that step builds named targets only.
+    if(TARGET tee-shell-window-tests)
       add_test(NAME shell.window.post
-        COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:tee-shell-app-tests> "[window]"
+        COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:tee-shell-window-tests>
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
       set_tests_properties(shell.window.post PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
         ENVIRONMENT "SDL_AUDIODRIVER=dummy")

@@ -1,7 +1,7 @@
 // tests/shell/app/WindowPostTest.cpp: the assistant's wake (app/AssistantWake.h) over a real funkgui::desktop::App, as
 // app/Main.cpp serves it (its SDL event taken in AppOptions::rawEvent, the drain run there), in a window on a desktop
-// (scripts/xvfb-run.sh: Xvfb, Mesa's software Vulkan). Built only with the application (TEE_BUILD_APP) and run as
-// shell.window.post.
+// (scripts/xvfb-run.sh: Xvfb, Mesa's software Vulkan). Built only with the application (TEE_BUILD_APP), as a program
+// of its own (tee-shell-window-tests: CI's application step builds it by name), and run as shell.window.post.
 //
 // - A post from a worker reaches a resting window at once: the drain runs in the turn the post wakes, not at the
 //   window's idle cadence (12 frames a second: 83 ms between turns with nothing else to wake it).

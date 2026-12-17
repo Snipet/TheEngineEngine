@@ -408,6 +408,8 @@ jobs:
           # (and on macOS and Linux the Claude Desktop extension, assistant/CMakeLists.txt's tee-mcpb)
           targets=(TheEngineEngine tee-headless)
           [ "$RUNNER_OS" = Windows ] || targets+=(tee-mcpb)
+          # (Linux, where the tree has its tests: the window's own test program, which shell.window.post runs)
+          if [ "$RUNNER_OS" = Linux ]; then targets+=(tee-shell-window-tests); fi
           build() { cmake --build build-app --target "${targets[@]}" --parallel ${{ matrix.jobs }}; }
           rc=0
           build || rc=$?
