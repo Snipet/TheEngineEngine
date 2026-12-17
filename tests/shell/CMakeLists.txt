@@ -332,6 +332,27 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
       PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: from 1100x700 up to [0-9]+x[0-9]+.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
+    # The two answers a display with no room gives (CI's macOS runner: usable 1024x613 points, the window at the frame's
+    # smallest 1100x700), reproduced with the sweep's test-only variables: TEE_RESIZE_USABLE stands in for the display's
+    # usable area, TEE_RESIZE_NO_GROW=1 for a system that will not let the window grow. .edge: the probe grows the window,
+    # and the sweep is of the width only, past the display's edge. .notrun: it does not, and the run says NOT RUN without
+    # failing (and without a steps line).
+    add_test(NAME shell.window.resize.edge
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30 --size 1100x700
+              --resize-sweep "${_out}/resize-edge" --resize-quick
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    add_test(NAME shell.window.resize.notrun
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30 --size 1100x700
+              --resize-sweep "${_out}/resize-notrun" --resize-quick
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.resize.edge PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_USABLE=1024x613"
+      PASS_REGULAR_EXPRESSION "resize: from 1100x700 up to [0-9]+x700, WIDTH ONLY, past the display's edge.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok"
+      FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
+    set_tests_properties(shell.window.resize.notrun PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_USABLE=1024x613;TEE_RESIZE_NO_GROW=1"
+      PASS_REGULAR_EXPRESSION "resize: NOT RUN: the display's usable 1024x613 cannot hold a window larger than 1100x700.*tee-app: ok"
+      FAIL_REGULAR_EXPRESSION "resize: [0-9]+ steps|error: ")
     set_tests_properties(shell.window.resize.full PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
       PASS_REGULAR_EXPRESSION "resize: from [0-9]+x[0-9]+ down to 1100x700.*resize: 52 steps, 52 reached, 5[0-2] changed the drawable.*tee-app: ok"
