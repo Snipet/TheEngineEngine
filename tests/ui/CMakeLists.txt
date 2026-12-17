@@ -143,7 +143,9 @@ if(TARGET tee_ui_build)
     endif()
   endforeach()
   add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse)
+  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own:
+  # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
+  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly.)
   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
   foreach(_t IN LISTS TEE_BUILD_TESTS)
