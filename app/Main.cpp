@@ -689,7 +689,8 @@ namespace
         };
         // --screenshot FILE: the window's last frame as FunkGui writes it (Window::writePng: read back from the GPU, an
         // RGBA PNG at the window's device size), once, before the window closes. False: asked and not written.
-        bool screenshotDone = false;
+        bool screenshotDone = false;       // tried (once only)
+        bool screenshotWritten = false;    // and written: a --screenshot never written fails the run (REV's finding 8)
         const auto writeScreenshot = [&] {
             if (o.screenshot.empty() || screenshotDone || window == nullptr || !window->isOpen())
                 return true;
@@ -707,6 +708,7 @@ namespace
             const funkgui::desktop::Window::Diagnostics d = window->diagnostics();
             std::printf("screenshot: %s (%d x %d, %s, Window::writePng)\n", o.screenshot.c_str(), d.physW, d.physH,
                         d.renderer.c_str());
+            screenshotWritten = true;
             return true;
         };
         std::uint32_t ticksSeen = 0;
@@ -886,6 +888,14 @@ namespace
                     d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
                     d.drop.data = e.name.c_str();
                     SDL_PushEvent(&d);
+                }
+                else if (e.kind == app::ScriptEvent::Kind::windowClose && window != nullptr)
+                {
+                    // the close button's request, as SDL delivers it (Window::onCloseRequested answers it)
+                    SDL_Event c{};
+                    c.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+                    c.window.windowID = SDL_GetWindowID(window->sdlWindow());
+                    SDL_PushEvent(&c);
                 }
                 else if (e.kind == app::ScriptEvent::Kind::windowKey && window != nullptr)
                 {
@@ -1552,6 +1562,14 @@ namespace
             code = 1;
 
         const funkgui::desktop::Window::Diagnostics d = window->diagnostics();   // (a closed Window is kept by the App)
+        // --screenshot asked and never written (the write failed, or the window went before one was taken): the run
+        // fails, whichever way it ended, so that no machine's step passes on a picture that is not there.
+        if (!o.screenshot.empty() && !screenshotWritten)
+        {
+            std::fprintf(stderr, "error: no screenshot was written to %s%s\n", o.screenshot.c_str(),
+                         screenshotDone ? " (the write failed: above)" : " (the window closed before one was taken)");
+            code = 1;
+        }
         // A sweep's run checks that every frame the main Panel ticked had the frame's work (app/TickHook.h, D-6): the
         // watch frames of a resize included. (With no second window: the work then counts the main window's frames.)
         if (!o.resizeSweep.empty() && !detachedOpen() && ticksSeen != d.ticks)
