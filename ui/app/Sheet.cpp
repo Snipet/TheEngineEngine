@@ -75,6 +75,13 @@ namespace tee::ui::sheet
                        st.textSize(n(t, tok::bodySize, 11.0f)).tracking(n(t, tok::bodyTracking)).fontWeight(n(t, tok::bodyWeight))
                            .tabular(false).font(0).textColor(c(t, tok::text));
                    });
+            // After .body, so that an element of both is prose (a later rule wins at equal specificity).
+            g.rule(".prose", [](fu::Style& st, T t)
+                   {
+                       st.textSize(n(t, tok::bodySize, 11.0f) * n(t, tok::proseScale, 1.0f)).tracking(0.0f)
+                           .fontWeight(n(t, tok::bodyWeight)).tabular(false).font(face(t, tok::proseFont))
+                           .textColor(c(t, tok::text));
+                   });
         }
 
         // ---- FunkGui's components dressed as today's kit widgets (group "tee-components") ---------------------------
