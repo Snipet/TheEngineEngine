@@ -1,0 +1,239 @@
+// tests/ui/views/DetachedTests.cpp: a workspace in a window of its own (card FG3; ui/app/Detached.h,
+// docs/handoffs/fg3-detached.md). The frame and the detached SCOPE each on a HeadlessHost of their own, over one demo, as
+// the application's two windows are over one engine: the frame's OWN WINDOW opens it through FrameServices::detach (a
+// small stand-in of the shell's), the frame's SCOPE becomes a card while it is open, the detached one is live off the
+// frame's context, rests when nothing moves, follows the units and the build, carries the frame's command keys, and
+// goes back by BRING BACK.
+#include "ViewKit.h"
+
+#include "app/AppFrame.h"
+#include "app/Detached.h"
+#include "views/scope/ScopeWorkspace.h"
+
+#include <funkgui/panel/HeadlessHost.h>
+
+#include <functional>
+#include <memory>
+#include <string>
+
+namespace
+{
+    using tee::ui::AppFrame;
+    using tee::ui::DetachedWorkspace;
+    using tee::ui::ScopeWorkspace;
+
+    // The frame on its host, and what the shell does for a detached window: one Panel and its host, made by detach and
+    // dropped by bringBack (the App's window closed).
+    struct TwoWindows
+    {
+        tee::ui::DemoRig demo;
+        std::string name = "Demo V8";
+        bool unsaved = true;
+        int undos = 0, redos = 0, mains = 0, detaches = 0;
+        std::function<bool(const std::string&)> detach;   // the shell's FrameServices::detach
+        std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<funkgui::HeadlessHost> host;
+        // the second window (declared after the frame: it goes first)
+        std::unique_ptr<funkgui::Panel> panel;
+        std::unique_ptr<funkgui::HeadlessHost> second;
+
+        explicit TwoWindows(int w = 1280, int h = 800)
+        {
+            tee::ui::FrameServices s;
+            s.app = demo.app;
+            s.buildName = [this] { return name; };
+            s.unsaved = [this] { return unsaved; };
+            s.undo = [this] { ++undos; };
+            s.redo = [this] { ++redos; };
+            detach = [this](const std::string& id) {
+                ++detaches;
+                if (panel != nullptr)
+                    return true;    // open already: raised
+                panel = frame->makeDetached(id);
+                if (panel == nullptr)
+                    return false;
+                second = std::make_unique<funkgui::HeadlessHost>(*panel, 0, 1.0f);
+                second->resize(DetachedWorkspace::kWidth, DetachedWorkspace::kHeight);
+                return true;
+            };
+            s.detach = detach;
+            s.detached = [this](const std::string& id) { return panel != nullptr && id == "scope"; };
+            s.bringBack = [this](const std::string&) { close(); };
+            s.showMain = [this] { ++mains; };
+            frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(s), &demo.engine, &demo.engine,
+                                               tee::ui::defaultSlots(), w, h);
+            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 1.0f);
+            host->resize(w, h);
+            host->tick(2);
+        }
+        ~TwoWindows() { close(); }
+        void close()
+        {
+            second.reset();
+            panel.reset();
+        }
+        DetachedWorkspace* detached() const { return static_cast<DetachedWorkspace*>(panel.get()); }
+        ScopeWorkspace& detachedScope() const { return static_cast<ScopeWorkspace&>(detached()->workspace()); }
+        ScopeWorkspace& frameScope() const { return static_cast<ScopeWorkspace&>(frame->workspace(frame->find("scope"))); }
+        // One turn of the application: the main window, then the second (App ticks the windows in the order they opened).
+        void turn(int n = 1)
+        {
+            for (int i = 0; i < n; ++i)
+            {
+                host->tick(1);
+                if (second != nullptr)
+                    second->tick(1);
+            }
+        }
+        // Both windows ticked until neither wants full rate, then both drawn (an application at rest).
+        void settle()
+        {
+            for (int i = 0; i < 600; ++i)
+            {
+                turn(1);
+                if (!frame->wantsFullRate() && (panel == nullptr || !panel->wantsFullRate()))
+                    break;
+            }
+            host->draw();
+            if (second != nullptr)
+                second->draw();
+        }
+        static tee::ui::Button* button(tee::ui::Workspace& ws, const std::string& title)
+        {
+            for (int i = 0; i < ws.count(); ++i)
+                if (auto* b = dynamic_cast<tee::ui::Button*>(&ws.item(i)); b != nullptr && b->title() == title)
+                    return b;
+            return nullptr;
+        }
+    };
+
+    funkgui::Point mid(const funkgui::Rect& r) { return { r.x + r.w * 0.5f, r.y + r.h * 0.5f }; }
+}
+
+// OWN WINDOW on the frame's SCOPE opens the second window; the frame's SCOPE is then a card and no longer reads; the
+// detached SCOPE is live off the frame's demo, all six plots at its size, with no OWN WINDOW of its own; BRING BACK
+// closes it and the frame's SCOPE reads again.
+VIEW_TEST(testDetachedOpenBack, "detached.open")
+{
+    TwoWindows t;
+    t.frame->show(t.frame->find("scope"));
+    t.turn(4);
+    tee::ui::Button* own = TwoWindows::button(t.frameScope(), "OWN WINDOW");
+    CHECK(own != nullptr && own->shown());
+    if (own == nullptr)
+        return 1;
+    const funkgui::Point p = mid(own->bounds());
+    t.host->click(p.x, p.y);
+    t.turn(2);
+    CHECK(t.detached() != nullptr && t.detaches == 1);
+    if (t.detached() == nullptr)
+        return 1;
+    CHECK(t.frame->detachedShown());
+    CHECK(!t.frame->detachedShowRect().isEmpty() && !t.frame->detachedBackRect().isEmpty());
+    // the frame's own SCOPE stands still; the detached one reads
+    const int frameReads = t.frameScope().scopeReads(), oneReads = t.detachedScope().scopeReads();
+    t.turn(30);
+    CHECK(t.frameScope().scopeReads() == frameReads);
+    CHECK(t.detachedScope().scopeReads() > oneReads);
+    CHECK(!t.detachedScope().compact());
+    for (const funkgui::Rect& r : t.detachedScope().panels())
+        CHECK(!r.isEmpty());
+    tee::ui::Button* ownThere = TwoWindows::button(t.detachedScope(), "OWN WINDOW");
+    CHECK(ownThere != nullptr && !ownThere->shown());
+    CHECK(t.second->draw().prims.size() > 1000);
+    // its title: the workspace, the build and its unsaved mark, the application
+    CHECK_MSG(t.second->log.lastTitle == "SCOPE - Demo V8* - TheEngineEngine", t.second->log.lastTitle);
+    t.unsaved = false;
+    t.name = "Hot cam";
+    t.turn(1);
+    CHECK_MSG(t.second->log.lastTitle == "SCOPE - Hot cam - TheEngineEngine", t.second->log.lastTitle);
+    const int titles = t.second->log.titles;
+    t.turn(10);
+    CHECK(t.second->log.titles == titles);   // written on a change only
+    // SHOW asks the shell to raise it (detach again: no second window)
+    const funkgui::Point s = mid(t.frame->detachedShowRect());
+    t.host->click(s.x, s.y);
+    CHECK(t.detaches == 2 && t.detached() != nullptr);
+    // BRING BACK: closed; the frame's SCOPE is live again, its OWN WINDOW back
+    const funkgui::Point b = mid(t.frame->detachedBackRect());
+    t.host->click(b.x, b.y);
+    t.turn(2);
+    CHECK(t.detached() == nullptr);
+    CHECK(!t.frame->detachedShown() && t.frame->detachedBackRect().isEmpty());
+    const int again = t.frameScope().scopeReads();
+    t.turn(30);
+    CHECK(t.frameScope().scopeReads() > again);
+    CHECK(own->shown());
+    return 0;
+}
+
+// At rest (the engine off, the pointer away), the detached window wants nothing and draws nothing, as the frame; a
+// change of units, or the engine starting, wants a frame again.
+VIEW_TEST(testDetachedRest, "detached.rest")
+{
+    TwoWindows t;
+    CHECK(t.detach("scope"));
+    DetachedWorkspace& d = *t.detached();
+    t.demo.engine.set("engine.state", 0.0);
+    t.host->move(5000.0f, 5000.0f);
+    t.second->move(5000.0f, 5000.0f);
+    t.settle();
+    t.turn(3);
+    CHECK(!d.wantsFullRate());
+    CHECK(!d.needsDraw());
+    t.turn(60);
+    CHECK(!d.needsDraw());
+    // the units, in the frame's settings
+    t.demo.units.choose(tee::ui::Quantity::pressure, t.demo.units.chosen(tee::ui::Quantity::pressure) == 0 ? 1 : 0);
+    t.turn(1);
+    CHECK(d.needsDraw());
+    t.settle();
+    t.turn(1);
+    CHECK(!d.needsDraw());
+    // the engine running: full rate
+    t.demo.engine.set("engine.state", 2.0);
+    t.turn(1);
+    CHECK(d.wantsFullRate());
+    return 0;
+}
+
+// The frame's command keys pressed in the detached window: Ctrl (or Cmd) Z undoes, Shift Z and Y redo, F raises the main
+// window first; the same letters with no Ctrl or Cmd are not the frame's.
+VIEW_TEST(testDetachedKeys, "detached.keys")
+{
+    TwoWindows t;
+    CHECK(t.detach("scope"));
+    t.turn(2);
+    t.second->keys("ctrl+z");
+    CHECK(t.undos == 1);
+    t.second->keys("cmd+z");
+    CHECK(t.undos == 2);
+    t.second->keys("ctrl+shift+z, ctrl+y");
+    CHECK(t.redos == 2);
+    t.second->keys("ctrl+f");
+    CHECK(t.mains == 1);
+    t.second->keys("z, y");     // no command: not the frame's
+    CHECK(t.undos == 2 && t.redos == 2);
+    CHECK(t.second->log.keysIgnored == 0);
+    return 0;
+}
+
+// The build changes in the frame (eight cylinders to six): the detached SCOPE follows (its cylinders and the firing
+// order it marks).
+VIEW_TEST(testDetachedBuild, "detached.build")
+{
+    TwoWindows t;
+    CHECK(t.detach("scope"));
+    t.turn(4);
+    CHECK(t.detachedScope().facts().cylinders == 8);
+    const int f = t.demo.doc.find("engine.cylinders");
+    CHECK(f >= 0);
+    if (f < 0)
+        return 1;
+    t.demo.doc.beginGesture();
+    t.demo.doc.set(f, 6.0);
+    t.demo.doc.endGesture();
+    t.turn(4);
+    CHECK_MSG(t.detachedScope().facts().cylinders == 6, std::to_string(t.detachedScope().facts().cylinders));
+    return 0;
+}
