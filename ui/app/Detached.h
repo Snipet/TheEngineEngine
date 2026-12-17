@@ -46,6 +46,10 @@ namespace tee::ui
         ~DetachedWorkspace() override;
 
         Workspace& workspace() const noexcept { return *ws_; }
+        // Called at the top of every tick(), before the workspace's own (empty: nothing). The shell's: the frame's work
+        // this window's frames need when they come from somewhere its turn does not run it (FunkGui's D-8, FG2's: a
+        // live resize draws from the event watch). Whether it runs that work once a turn is the shell's rule, not this.
+        void setBeforeTick(std::function<void()> f) { beforeTick_ = std::move(f); }
         // "SCOPE - <build name>* - TheEngineEngine" (the build's name and its unsaved mark from FrameServices).
         std::string windowTitle() const;
         // The header's line: the status line's first line ("" when none).
@@ -85,6 +89,7 @@ namespace tee::ui
         std::unique_ptr<Workspace> ws_;
         std::function<bool(const funkgui::KeyEvent&)> toFrame_;
         std::shared_ptr<int> alive_;
+        std::function<void()> beforeTick_;
         funkgui::HostServices* host_ = nullptr;
         int width_, height_;
         std::string title_, header_;

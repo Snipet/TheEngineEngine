@@ -252,6 +252,33 @@ VIEW_TEST(testDetachedKeysField, "detached.keys.field")
     return 0;
 }
 
+// The shell's hook at the top of the detached Panel's tick (FG2's, for FunkGui's D-8): called once a tick, and BEFORE the
+// workspace's own tick. Shown by its order: the hook moves the demo's Scope (a newer copy), and SCOPE reads that copy in
+// the same tick, which it could not if the hook came after. Unset: nothing (the other cases).
+VIEW_TEST(testDetachedBeforeTick, "detached.beforetick")
+{
+    TwoWindows t;
+    CHECK(t.detach("scope"));
+    t.turn(2);
+    int calls = 0, readsAtHook = -1;
+    t.detached()->setBeforeTick([&] {
+        ++calls;
+        readsAtHook = t.detachedScope().scopeReads();
+        t.demo.engine.tick(1.0f / 60.0f);   // a newer Scope copy, for the workspace's tick to read
+    });
+    for (int i = 1; i <= 5; ++i)
+    {
+        t.second->tick(1);                  // the detached window alone (the frame not ticked)
+        CHECK(calls == i);
+        CHECK_MSG(t.detachedScope().scopeReads() > readsAtHook,
+                  std::to_string(t.detachedScope().scopeReads()) + " reads, " + std::to_string(readsAtHook) + " at the hook");
+    }
+    t.detached()->setBeforeTick({});
+    t.second->tick(3);
+    CHECK(calls == 5);
+    return 0;
+}
+
 // The build changes in the frame (eight cylinders to six): the detached SCOPE follows (its cylinders and the firing
 // order it marks).
 VIEW_TEST(testDetachedBuild, "detached.build")

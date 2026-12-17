@@ -739,7 +739,7 @@ namespace tee::ui
     bool AppFrame::placeholder(int i) const { return placeholders_[static_cast<std::size_t>(i)]; }
 
     // ---- a workspace in its own window (FG3) -------------------------------------------------------------------------
-    std::unique_ptr<funkgui::Panel> AppFrame::makeDetached(const std::string& id)
+    std::unique_ptr<funkgui::Panel> AppFrame::makeDetached(const std::string& id, std::function<void()> beforeTick)
     {
         const int i = find(id);
         if (i < 0 || placeholder(i))
@@ -761,7 +761,9 @@ namespace tee::ui
                 services_.showMain();
             return key(e);
         };
-        return std::make_unique<DetachedWorkspace>(std::move(ws), std::move(toFrame), detachedAlive_);
+        auto panel = std::make_unique<DetachedWorkspace>(std::move(ws), std::move(toFrame), detachedAlive_);
+        panel->setBeforeTick(std::move(beforeTick));
+        return panel;
     }
 
     bool AppFrame::detachedShown() const

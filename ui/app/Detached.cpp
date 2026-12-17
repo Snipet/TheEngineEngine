@@ -76,6 +76,8 @@ namespace tee::ui
 
     void DetachedWorkspace::tick(float dt)
     {
+        if (beforeTick_)
+            beforeTick_();
         ws_->tick(dt);
         header_ = headerLine();
         // The window's title follows the build's name and its unsaved mark; written only when it changes.
