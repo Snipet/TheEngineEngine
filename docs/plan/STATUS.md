@@ -58,6 +58,21 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 22:21 UTC: THE TESTS-ONLY FIX IS ON THE BRANCH (bc497c5, tip 6e140aee, pushed 22:05 on the lead's word);
+`main` STILL AT ec02aafe.** The Windows red was a test that passed only if the runner did 20 s of work in 20 s: the
+two end-to-end cases now run with a patient bound, and a new case holds the product's own 20 s where it was. The
+lead read the commit before it went (one file, `tests/assistant/ToolsTest.cpp`). `main` moves when three things are
+true: run 50168900841 green on the three platforms (macOS had no runner yet at 22:20), the soak on dd23083b green or
+red only by the known flaky test, and the verifier's read of the commit. **Ready for the gap after that, each on
+the lead's word:** card A's assistant stack (nine commits now; the ninth raises the prediction's bound to 50 s and
+says what to do when it is met); the accessibility press through the frame (the verifier's GO at 22:12, with a
+third case asked of J2 for the frame's own buttons); U2's reverse exception; FLK's mend of the flaky window test.
+**On the trial branch** (tip `5844166a`): the lead's tree, Linux: `tee-ui-tests` 0 of 92, `tee-view-tests` 0 of 214.
+Since 21:19: FG2's screenshot and dropped-file mends, FG3's placing of SCOPE's window at a scaled display, FG4's
+key holds, FG5's marks in code blocks, the sheet's line pitches and smaller comparison pictures. Still coming
+there: the chosen card's ring and the button widths in the new GARAGE (UI-P1b), then the contact sheet for the
+owner. The review's table is current in `docs/handoffs/rev-phase1-review.md`.
+
 **17 Dec 21:48 UTC: ITEM 15's RUN IS RED ON WINDOWS BY ONE TEST; `main` DOES NOT MOVE YET.** Run 50156787604 on
 `dd23083b`: Linux 643 of 643 and macOS green; Windows 632 of 633: `assistant.sim` at `ToolsTest.cpp:950`, the
 assistant's `predict_curve` stopped at its 20 s of real time on a runner that ran every long test a median 1.53

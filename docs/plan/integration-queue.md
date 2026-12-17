@@ -3093,6 +3093,92 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 22:36 UTC (the lead, by `date -u`). THE SOAK ON dd23083b IS RED BY A NEW SIMULATOR FAULT, NOT BY THE FLAKE.
+`main` DOES NOT MOVE. `sim/` STAYS FROZEN but for its mend, on the lead's word.**
+
+- **The run:** 50156787604, job `linux-x64-soak`, ended 22:33:10 (Xeon 6975P-C; the nightly tier 5,118 s). The
+  nightly tier: 228 of 229. The window's nightly tests: 6 of 6 (the flake did not show). **The one red: test 182,
+  `combo.nightly fuzz: seeds 200 to 249 random and at the corners for ten seconds each`, at `corners 200`:** "the
+  engine diverged and was restarted (728 times since load)", "the engine's guard put it at rest at 5.73 s
+  (FLAG_FAULT)", "tel-finite: exhaust.portPressure from 5.73 s, ecu.pressureHf from 5.74 s"
+  (`tests/sim/combo/Report.cpp:144`). `corners 205` beside it is the known X-039 and stayed a warning.
+- **The lead's second measurement, its own machine (Xeon 2.3 GHz, Linux), `tee-fuzz --seeds 200-200 --corners
+  --seconds 10`:** on the simulator as `main` has it (sim tree c9681433; the trial branch's tree): **"seed 200
+  (corners): ok, 0.69 R"**. On the tip (sim tree 1ff0fce0, the twelve): **FAILED, the same three lines, the same
+  728 restarts and 5.73 s.** So it is deterministic, it is not the runner, and it came in with this window's
+  simulator commits (b7616e7b, 4ceeffd6, 23769230, af4e5fb2, 5d86c3ba, f96e6d5a, 3d7bf573). The guard held: the
+  engine is put at rest, nothing crashes. The lead is reducing the seed to the fewest fields (`--reduce`); the
+  result goes to the integrator.
+- **RULED:** nothing is re-run; the finding is NOT made a known one to get green (it is new with this window, and
+  what it is must be known first). The integrator diagnoses and proposes the mend with its prediction; X reads it
+  as the fuzz's owner; the mend is one commit (or two) in `sim/` on the lead's word, then the bake's check (P: do
+  the tables move?), then a push with `[soak]`, and `main` follows that run. If the mend is not small, the lead
+  decides between it and taking the twelve back out, with the owner told.
+- **The run on 6e140aee (the tests-only fix) still counts for what it shows** (Linux 643 of 643, Windows 633 of
+  633, macOS running since 22:30:37 on its second start); it cannot move `main` by itself now.
+- **THE GAP IS OPENED NOW for what does not touch `sim/`, `host/`, `tools/` or the baked tables, since `main` waits
+  on the simulator and the next `[soak]` run will judge the lot:** in this order, each on the lead's word "push"
+  to its session, one at a time: (1) card A's nine (after R's read of the ninth); (2) J2's accessibility press with
+  its third case; (3) U2's reverse exception; (4) FLK's mend when its measure is done. The sources window (C's
+  four, B's mark) WAITS: it is a `[soak]` push of its own and is not mixed with the simulator's mend.
+
+**17 Dec, 22:31 UTC (the lead, by `date -u`). THE FIX-FORWARD's RUN: LINUX AND WINDOWS GREEN; macOS STARTED AGAIN
+(it had been given no runner). STILL FROZEN FOR CODE.**
+
+- **Run 50168900841 on 6e140aee, the lead's read of both logs:** linux-x64 643 of 643 (the window step 6 of 6;
+  `assistant.sim` 107.9 s), ended 22:27:21; windows-x64 **633 of 633** (`assistant.sim` 99.0 s, the test that was
+  red on dd23083b), ended 22:29:45.
+- **macos-arm64, first attempt:** queued 22:05:36, cancelled by GitHub at 22:20:37, "The job was not acquired by
+  Runner of type hosted even after multiple attempts": no runner, no step run. **Started again by the lead at
+  22:30:31** (the rule: one cancelled unacquired with no step run may be started again and is recorded; one that ran
+  and failed never is); the only job in the second attempt that runs. It was given a runner at 22:30:37.
+- **Card A's patch file is refreshed** (11177a1, docs only): nine commits, sha256 f6ecfc38...; A's whole default
+  tier on the nine: 644 of 644. The lead read the ninth (four files: `predictSeconds` 20 to 50 with a check that a
+  job's wait plus it stays under the bridge's 55 s; the words; the manual's line; the tests). R reads it.
+- **The frame's accessibility press:** J2 has it applied on 6e140aee with the third case (36e0249a, f67ae20a,
+  local): every id sent to the panes fails `FrameA11yTests.cpp:148` and `:153`; the fix out fails `:86` and `:116`.
+  Its counts are owed.
+- **Still to come before `main` moves:** macOS on this run; the soak on 50156787604.
+- **22:31: THE VERIFIER's READ OF bc497c5: GO** (Linux, the tip as pushed: 0 warnings; the assistant's suite 34 of 34;
+  `ctest --preset dev` 643 of 643; its break, the bound ignored in the tool at `Tools.cpp:1012`, fails
+  `ToolsTest.cpp:1181`; with the Fit's rig back at the default 20 s everything passes on its machine, the Fit in
+  3.47 s, so the 60 s guards slow runners only). Without a failing test: that 60 s is enough on a slow Windows runner.
+  **The steward's caution, kept:** tonight's Windows runner was an ordinary one (about 1.1 times 9b6a4557's, against
+  dd23083b's 1.5), so this green shows the case passes on an ordinary runner; that it holds on a slow one rests on
+  the bound's design (three times the product's), not on a run.
+- **Noted for the next sim window, D2's (the verifier's read of U4's governor question, from the code, no run):** the
+  limiter flag on a diesel follows the REFERENCE governor's window (`engine.fm:1965`, `comb.droop < 0.95`, from
+  `ecu.redRpm` - 187.5 rpm, `combustion.fm:212`) even where heavy.fm's governor replaces the lever
+  (`combustion.fm:217-218`), so on diesel-v8-truck the flag sets at about 2,152 rpm, past its high idle of 2,014: it
+  misses heavy.fm's own droop band. U4's finding stands and is the sim's; the mend is one sim line (the flag from
+  heavy.fm's cap under 0.95 when `diesel.lever >= 0`). Not the host's and not U4's.
+
+**17 Dec, 22:17 UTC (the lead, by `date -u`). THE FIX-FORWARD IS PUSHED (bc497c5; tip 6e140aee at 22:05:29); ITS RUN
+IS 50168900841. STILL FROZEN FOR CODE. `main` moves when three things are true, and not before.**
+
+- **The commit, read by the lead before the word was given:** `tests/assistant/ToolsTest.cpp` only since dd23083b.
+  The two end-to-end cases ("fit", "yield") run with a patient bound (`Limits patient; patient.predictSeconds =
+  60.0`), so a slow runner no longer decides them; a new case holds the product's bound where it was
+  (`Limits{}.predictSeconds == 20.0`) and shows a 0.05 s bound stopping the curve, which no machine's speed changes.
+- **The three things:** (1) run 50168900841 green on linux-x64, windows-x64 and macos-arm64 (at 22:16 the first
+  two were running and macOS was still waiting for a runner; one cancelled unacquired with no step run is started
+  again by the lead and recorded); (2) the soak of run 50156787604 on dd23083b green, or red only by
+  `shell.window.edits` at a known line (22, 28, 37, 46, 62, 79/80); it stands for the sim, host and tools trees,
+  which bc497c5 does not touch; (3) the verifier's read of bc497c5 (asked 22:07, ahead of its queue).
+- **The gap after `main` moves, each on the lead's word "push", in this order:**
+  1. card A's 0.2.6 stack, now NINE commits on 6e140ae (the ninth, c822725, local at A: `predictSeconds` 50 and
+     the words; the lead accepted A's one change of wording, "run_dyno over a narrower range", since
+     `predict_curve` takes no range). A refreshes the patch file; R reads the ninth.
+  2. the frame's accessibility press (`docs/handoffs/patches/p1a-frame-a11y-press.patch`, 6640cdf1): **the
+     verifier's GO at 22:12** on f9d7a5b (0 of 180 view cases, 645 of 645; the fix out, or the pane tag stripped:
+     `FrameA11yTests.cpp:74` and `:104` fail). Its one gap: nothing guards the frame's OWN items (a variant sending
+     every frame item to the panes passes both cases while the top bar's Undo and the rail go dead). J2 applies it
+     with a third case for those and breaks it both ways; asked 22:15.
+  3. U2's reverse exception (the steward's GO, the verifier's GO).
+  4. FLK's mend of the script runner (`await ... within`), then the Driver's hold in real time as its own commit
+     (B reads it), then the exit-code commit last.
+- **Then the sources window** (C's four, then B's shell mark, `[soak]`), as written below.
+
 **17 Dec, 21:48 UTC (the lead, by `date -u`). ITEM 15's RUN: LINUX AND macOS GREEN, WINDOWS RED BY ONE TEST;
 `main` DOES NOT MOVE ON IT. STILL FROZEN, but for ONE fix-forward commit by A, on the lead's word.**
 

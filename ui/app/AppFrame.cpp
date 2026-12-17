@@ -2109,6 +2109,13 @@ namespace tee::ui
 
     bool AppFrame::needsDraw() const { return dirty_ || frameKey() != drawnKey_; }
 
+    void AppFrame::a11yAction(uint32_t id, funkgui::A11yAction a, double value)
+    {
+        if ((id >> Panes::kShift) != 0u)
+            return panes_->a11yAction(id, a, value);
+        Board::a11yAction(id, a, value);
+    }
+
     void AppFrame::draw(funkgui::Canvas& c, const funkgui::Theme& th)
     {
         Board::draw(c, th);
