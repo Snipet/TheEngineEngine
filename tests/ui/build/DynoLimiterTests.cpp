@@ -68,11 +68,12 @@ namespace
         const double cut = lim.rpm * tee::ui::chart::kRpm;
         CHECK_MSG(!t->speed.empty() && t->speed.back() > cut + 100.0 * tee::ui::chart::kRpm,
                   std::to_string(t->speed.empty() ? 0.0 : t->speed.back() / tee::ui::chart::kRpm));
-        // Every point at or over the cut is marked; none further under it than the crank speed's ripple reaches is. The
-        // limiter reads the instantaneous speed (ecu1.fm speed.rpm), so its peaks cut some 60 to 160 rpm under the
-        // point's mean: a mark within 150 rpm under the cut is the runner's to make (first.json: 4,935 rpm, its torque
-        // already falling), one further under is wrong (4,844 rpm, 156 under, is unmarked).
-        int past = 0;
+        // Every point at or over the cut is marked; under it, at most one point is, and only the nearest to the cut. The
+        // limiter reads the instantaneous speed (ecu1.fm speed.rpm), so the ripple's peaks cut early, within one bin of
+        // the sweep: first.json's 4,935 rpm (its torque already falling) is the runner's to mark; 4,844 never is, wherever
+        // the bins fall.
+        int past = 0, under = 0;
+        std::size_t nearest = t->speed.size();
         for (std::size_t i = 0; i < t->speed.size(); ++i)
         {
             const std::string at = std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm";
@@ -82,9 +83,16 @@ namespace
                 ++past;
                 CHECK_MSG(t->limitedAt(i), "unmarked at or over the cut: " + at);
             }
-            if (t->speed[i] < cut - 150.0 * tee::ui::chart::kRpm)
-                CHECK_MSG(!t->limitedAt(i), "marked under the ripple's reach: " + at);
+            else
+            {
+                nearest = i;   // (the sweep rises: the last under the cut is the nearest)
+                under += t->limitedAt(i) ? 1 : 0;
+            }
         }
+        CHECK_MSG(under <= 1, std::to_string(under) + " points marked under the cut");
+        for (std::size_t i = 0; i < t->speed.size(); ++i)
+            if (t->speed[i] < cut && i != nearest)
+                CHECK_MSG(!t->limitedAt(i), "marked under the cut, not the nearest: " + std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm");
         CHECK(past > 0);
         CHECK(t->peakTorque().speed < cut && t->peakPower().speed < cut);
         // What the runner measured there, printed: the cut's torque against the last measured point's.
