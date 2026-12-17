@@ -395,7 +395,10 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       PASS_REGULAR_EXPRESSION "tee-app: ok")
     # SCOPE in a window of its own beside the frame (card FG3, docs/handoffs/fg3-detached.md): two windows of one App
     # over one engine, the script driving it; the detached window's frame read back (not of one colour), then closed
-    # (BRING BACK) after 30 of the engine's frames while the main window runs on to its 60; one line says all held.
+    # (BRING BACK) after 30 of the engine's frames while the main window runs on to its 60. Judged by the EXIT CODE, with
+    # no PASS expression (which would make ctest ignore it): the application exits 1 when a check of the two windows
+    # failed ("detached: FAILED"), and a crash in the close (the windows, the App's Panels, the frame, the device, the
+    # settings: all after "tee-app: ok" is printed) is a signal, exit 139 through xvfb-run.sh. REV's finding, 17 Dec.
     add_test(NAME shell.window.detached
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
               --script "${_scripts}/window.txt" --frames 60 --detach scope --detach-close-after 30
@@ -403,18 +406,17 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.detached PROPERTIES TIMEOUT 600 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "detached: ok: [^\n]*after the other closed"
       FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED")
     # The same two windows with the main one minimised for a while (FG3, the lead's ask): the detached window ticks and
     # draws on and the engine's frame runs (beforeTick's gate is any of our windows, finding D-3), the main window and
-    # the frame's own work (the bake, the assistant: shown.frame) rest until it is restored, then resume. Nightly.
+    # the frame's own work (the bake, the assistant: shown.frame) rest until it is restored, then resume. Nightly; judged
+    # by the exit code, as shell.window.detached.
     add_test(NAME shell.window.detached.minimised
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
               --script "${_scripts}/window.txt" --frames 220 --detach scope --detach-minimise 40,140
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.detached.minimised PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "detach-minimise: ok: "
       FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED|detach-minimise: FAILED")
     # (and FunkGui's preferences file named beside ours: app/Main.cpp's --info, FG2 step c)
     set_tests_properties(shell.window.info PROPERTIES
