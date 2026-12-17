@@ -3093,6 +3093,21 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 11:55 UTC (the lead, by `date -u`). A NEW LINE OF WORK on a branch of its own; this branch and `main` are
+unchanged by it; nothing is frozen.**
+
+- **The owner, 17 Dec:** adopt FunkGui 0.29.0 (FunkGui's draft pull request 39, head `b9690f4`), in phases, with
+  "as many parallel agents as you need". The cards are `docs/plan/fg-funkgui-029.md` (FG0 to FG6).
+- **The trial branch is `claude/funkgui-029`**, cut from this branch's tip. The FG packages push there and nowhere
+  else. **It is not merged here, and `main` never takes it, until FunkGui's pull request is merged and the pin names
+  a commit of FunkGui's `main`** (the owner's rule: a squashed pull request would leave the trial commit
+  unreachable). This branch's pin stays 0.28.0 (`19d06ab`).
+- Everything in the stop entry of 10 Dec 23:55 (item 15's window, the sources window, the UI patches with a GO)
+  still waits as it was, on this branch, for the owner's word to restart it. The FG work touches none of sim/, host/
+  or tools/.
+- The lead keeps its docs here (cards, STATUS, the findings file) and merges this branch into the trial branch when
+  they need to reach the packages.
+
 **13 Dec, 22:48 UTC (the lead, by `date -u`). The steward's nightly reads of 12 and 13 Dec; nothing is frozen, the
 fleet is still stopped, nothing was built.**
 

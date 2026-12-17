@@ -1,0 +1,45 @@
+# FunkGui 0.29.0 as its first real consumer found it
+
+*Kept by the lead; a package reports, the lead writes. Each finding: FunkGui's commit, the platform, the smallest
+program or test that shows it, what was expected, the workaround taken here and where it sits so that it can be
+removed. Nothing here edits FunkGui (rule 1 of `docs/plan/01-rules.md`).*
+
+FunkGui under trial: pull request 39 of `Snipet/FunkGui`, head `b9690f44d192bc17934d5cf3368b8760b49552a1` (17 Dec
+2026), against `19d06ab` (version 0.28.0). The pin lives on `claude/funkgui-029` only.
+
+## R: regressions against 0.28.0 (a golden that moved, a signature that no longer compiles)
+
+None found so far. Seen holding (the lead's scratch tree, Linux x86-64, clang, `--preset dev`, 17 Dec): the 76 cases
+of `tee-ui-tests` and the 176 of `tee-view-tests` pass on `b9690f4` with no golden touched (211 fingerprint files).
+
+- **R-0 (expected, announced by FunkGui, not a regression of behaviour):** `funkgui::Key` gained thirteen
+  enumerators, and a switch over it with no `default:` is an error under `-Wswitch -Werror`. Here: three switches,
+  all in `ui/kit/gui/GuiItems.cpp` (lines 711, 859, 1472 at `cb2cfc5f`), written exhaustive on purpose. Remedy
+  here: `default: return false;` in each (card FG0). FunkGui's changelog says so under "Changes for a consumer".
+
+## D: defects in something new
+
+- **D-1 (documentation, small):** `README.md` line 1605 at `b9690f4` says each existing target gains "20 (22 with
+  bgfx) new library sources", measured on `3c34b41`. At `b9690f4` the count is 22 new `.cpp` files in the core
+  modules (canvas 2, media 4, text 2, ui 14: `git diff --diff-filter=A --name-only 19d06ab b9690f4 -- src/<module>`)
+  and 2 more with bgfx (`GradientGpu.cpp`, `TextGpu.cpp`), besides `MetalLayerSetup.mm` in the desktop target on
+  Apple's platforms. No workaround needed.
+- **D-2 (documentation, small):** `CHANGELOG.md` line 116 says `ShaderLibrary` "reserves the `u_grad*` uniform
+  names". The code (`src/gpu/ShaderLibrary.cpp`, `kFunkGuiUniforms`) refuses seven exact names as a sampler's
+  (`u_gradRect`, `u_gradRadii`, `u_gradGeom`, `u_gradParams`, `u_gradRange`, `u_gradPos`, `u_gradCol`); another name
+  that begins `u_grad` is accepted. No shader here uses any. No workaround needed.
+
+## M: missing pieces that made us keep or write code of our own
+
+- **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
+  `cmake/TeeShaders.cmake` builds a table of each platform's binary with a generated loader (`tee-shadergen`) and an
+  optional route when no shaderc is at hand, so it stays on its own copy of FunkGui's rules. Those rules are
+  unchanged between the two pins (to be shown by FG0, item 3), so nothing had to be brought in step.
+
+## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
+
+- The desktop host waits up to 100 ms on X11 (`SDL_SyncWindow`) after a resize it asked for; it now delivers dropped
+  files, key releases and `KeyEvent::repeat`; frames are recorded again after a glyph-atlas rebuild.
+- `funkgui_add_font()` now copies licence files without bgfx too (it did nothing before), and refuses an unknown
+  argument.
+- Inter is not embedded in the library: it ships only when a target asks (`funkgui_add_font(<target> INTER)`).
