@@ -132,6 +132,22 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   Panel directly. **Here:** three such places stay hand-built (`tests/ui/views/FrameTests.cpp`, two;
   `tests/ui/InspectTests.inc`, one). **Wanted:** the answers kept in the host's log, or returned.
 
+- **M-9 (text entry outside the UI layer; from FG1, 17 Dec; the source read by the lead):** 0.29.0 draws UTF-8
+  (loadable faces) and its hosts deliver typed text a code point at a time, but the Canvas-level editor
+  `funkgui::text::LineEdit` still keeps printable ASCII only (`include/funkgui/text/LineEdit.h`, "buffer holds
+  printable ASCII (32..126...)"; `src/text/LineEdit.cpp`, `typed()`): any other code point is refused, `key()`
+  answers false, and nothing counts it (`keysIgnored` stays 0, since the key was sent). UTF-8 entry exists only in
+  the UI layer (`ui::textInput`, `ui::textArea`). It is documented, not a defect; it is a missing piece for a
+  consumer whose fields are not `funkgui::ui` elements. **Here:** every field built on `LineEdit` drops the
+  character silently: the kit's `TextField` (`ui/kit/widgets/Basic.h`: GARAGE's Save as, Notes and Search) and the
+  inspector's value box (`ui/kit/inspect/FieldInspector.h`). The chat's composer keeps it (its own encoder,
+  `assistant/view/ChatView.cpp`). **Smallest test:** `frame.keys.unicode` (FG1, `tests/ui/views/FrameTests.cpp`):
+  "1é°→λ2" typed through `HeadlessHost::type()` into those fields leaves "12" in each; into the chat's line it is
+  kept whole. **Expected:** a Canvas-level line editor that keeps the code points a face can draw, or a documented
+  way to use `ui::textInput` from a hand-laid-out Panel. **Workaround here:** none in phase 1 (the case pins the
+  loss as it stands); a build's name or notes with an accent cannot be typed until those fields are `ui` elements or
+  the editor changes.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits
