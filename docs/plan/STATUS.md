@@ -58,6 +58,15 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 19:51 UTC: FIVE SESSIONS STARTED AT 19:50 (all Opus 5.5).** On `claude/funkgui-029`: **UI-P1a** the host
+(`session_01LFAGgQzGMCnwzTMCxnpaMY`), **UI-P1b** the view (`session_01LFAGgSJ9eVhkjgcWuKMauz`), **UI-P1c** the sheet
+and the comparison tool (`session_01LFAGgPnGFAoJL1VNsz4uiW`), and **REV**, a read-only correctness review of all of
+phase 1 before the owner runs it on a Mac (`session_01LFAGgQqRXsamjpAKSrfhti`; it pushes nothing; its confirmed
+findings go to the package that wrote the code). On the integration branch: **FLK**, the flake's mend
+(`session_01LFAGgPPtbBhdrpqQyR5xij`; it pushes only when the lead says so). Still running: FG2's measurement of the
+flake's rate on each host (40 runs each, from 19:32; about 21:15). Contracts A (the adapter's header) and B (the
+sheet's names) are due about 20:30; the lead passes each on.
+
 **17 Dec 19:48 UTC: THE OWNER, 19:46: "I have pretty much unlimited usage until 7PM when my usage resets, so feel
 free (I encourage it) to use as many agents as you need."** (7 PM there is 00:00 UTC.) The lead's reading: UI-P1 is
 split into three sessions with files of their own (a: the host adapter, the keys, the ids, the switch; b: the view;
