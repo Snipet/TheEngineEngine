@@ -58,6 +58,21 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 15:10 UTC: verified by the lead since 14:20 (Linux; its own tree).**
+- **FG2 (b), (c), (d)** at b31f10f, in a FRESH application tree (release, as `build.yml` configures it; 1,304
+  steps, no warning): the eight window tests pass (`shell.window.post` and `.resize` are the new two; the count line
+  of `build.yml` is 8), `shell.app.cases` and `shell.window.resize.full` pass. Breaks: the close guard's keep forced
+  to pass fails `[window-state]` (WindowStateTest.cpp:162...); `reached` forced false fails `shell.window.resize`;
+  the wake refused fails `shell.window.post` ("0 drains"). The close is silent as today and asks only when keeping the
+  unsaved changes fails; the title is "<build name>* - TheEngineEngine"; a dropped build opens as File, Open does.
+- **FG1**, 47394c5 (`tests/ui/HostKeys.h`: every key a test presses or types goes through the host and requires
+  `keysIgnored == 0`; 212 lines and 14 hand-built sends moved; none of the 212 was mis-named): 0 of 84, 0 of 183;
+  its break at GarageTests.cpp:274 fails naming the ignored key.
+- **FG5's fresh application tree** builds whole at the mended tip (its container, 1,564 steps).
+**Done:** FG0, FG0b, FG1, FG4, FG5, FG6 (the page). **Still to land:** FG2's last step (key releases on for the
+window, a release to where its press went, F11 wired) and FG3's window half. **CI:** run 50080462541 on the mend:
+Linux and Windows in progress at 15:10; its macOS job was replaced while waiting, so macOS is judged by a later run.
+
 **17 Dec 14:57 UTC: the red CI's mend is on the branch: b70bf23e**, pushed by the lead at 14:50
 (`add_dependencies(tee_ui_kit FunkGuiFonts)`; a fresh directory's `--target tee_ui_kit` fails without it and builds
 with it). FG5 had the same line in proof and merged over it; its fresh APPLICATION tree builds whole at the mended
