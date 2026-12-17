@@ -3093,6 +3093,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 21:48 UTC (the lead, by `date -u`). ITEM 15's RUN: LINUX AND macOS GREEN, WINDOWS RED BY ONE TEST;
+`main` DOES NOT MOVE ON IT. STILL FROZEN, but for ONE fix-forward commit by A, on the lead's word.**
+
+- **Run 50156787604 on dd23083b, the fast jobs (the steward's read, 21:46):** linux-x64 643 of 643, `host.sim.bakes`
+  passed (81 s); macos-arm64 green, `host.sim.bakes` passed (90 s), given a runner at once; **windows-x64 632 of
+  633: `assistant.sim` FAILED at `tests/assistant/ToolsTest.cpp:950`** ("the owner's 2010 Fit, made end to end
+  through the tools"): `predict_curve` answered "the prediction took too long and was stopped"
+  (`assistant/src/Tools.cpp:1018`; the bound is `limits.predictSeconds`, 20 s of real time, `Tools.h:62`). Every
+  step before it had succeeded. The soak job is still running.
+- **The lead's measure, from the four logs (tonight's run on 9b6a4557, before item 15, against this one):** on
+  Windows the 43 tests of 5 s or more ran a median 1.53 times as long (1.10 to 1.77: `host.sim.cases` 73.1 to 114.6 s,
+  `ui.build` 44.1 to 70.1, `host.sim.bakes` 113.9 to 179.6); on Linux the same pair of runs is 0.90
+  (`assistant.sim` 87.2 to 85.6 s, `host.sim.cases` 60.8 to 55.0). So item 15 did not slow the simulation: a slow
+  Windows runner met a test whose pass rests on 20 s of wall time. The steward times that case at ec02aafe against
+  dd23083b to confirm.
+- **RULED:** nothing is re-run to get green. `main` stays at ec02aafe. A fixes forward: ONE tests-only commit on
+  the tip (that case's own bound made independent of the runner's speed; the product's 20 s untouched and tested by
+  a case that does not depend on speed; the same shape looked for in its other cases), pushed on the lead's word.
+  That push's three platforms decide; the soak on dd23083b stands for the sim, host and tools trees, which the
+  commit does not touch. Whether 20 s of real time is the right bound for a person on a slower machine is a
+  separate question, A's numbers first.
+
 **17 Dec, 21:12 UTC (the lead, by `date -u`). The flake `shell.window.edits`, measured and explained; still
 FROZEN (the entry below stands).** FG2's 80 runs, alternating, one machine: `main`'s tip (`DesktopHost`) 3 of 40
 (lines 22, 28, 62); the trial tip (`desktop::App`) 3 of 40 (lines 28, 37, 62); Fisher's exact p = 1.000: the same
