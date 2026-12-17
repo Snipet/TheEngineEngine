@@ -58,6 +58,16 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 19:46 UTC: PHASE 2 STARTS, BY THE OWNER'S WORD: "Start GARAGE pilot"** (read at 19:44 UTC, in answer to
+"Start phase 2 with the GARAGE pilot as the proposal recommends?"). It answers the first half of the proposal's
+question 4 and nothing else. One package, **UI-P1** (card in `docs/plan/fg-funkgui-029.md`): a `GarageView` on
+`funkgui::ui` beside the present GARAGE, which stays the default and keeps its fifteen goldens untouched; the
+adapter, the two gaps of ours, cards in virtual rows, the first shared sheet, and the comparison of the proposal's
+section 4.2 with a contact sheet for the owner's eye. Still the owner's, and kept open by the card: `.gui` and
+`INSP-1` (not started), the components' look, one face or two, whether GARAGE's goldens may move, the duplicates.
+A new session does it (Opus 5.5), not FG6: FG6's context is half full and its scratch programs went with its
+container; the proposal's appendix says how each was made.
+
 **17 Dec 19:22 UTC: THE SOAK IS RED BY THE KNOWN FLAKE ALONE (run 50103871271 on `dbe9169`, ended 19:21).** The
 nightly tier 229 of 229 (9,176 s on an EPYC 7763; `main`'s of 16 Dec 6,776 s on an EPYC 9V74; gauges 1.43 s and
 1.08 s: within about 2% once scaled). The window's nightly step: 8 ran, 7 passed, both new tests among them;
