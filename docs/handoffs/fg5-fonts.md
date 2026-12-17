@@ -278,4 +278,10 @@ face, and no golden of theirs moved. UTF-8 is kept whole; what no face draws sho
   `tee-ui-tests` 0 of 83, `tee-view-tests` 0 of 180, the assistant's view 15 cases.
 - D-6 (the lead's number): FunkGui's fingerprint mixes a face's id, its load order (`src/canvas/Fingerprint.cpp:259`,
   `:269` at `b9690f4`): the same bytes loaded twice (ids 1 and 2) fingerprint one drawing as `293a9db1c004129e` and
-  `343990fed63aa68d`. The same guard in tee-view-tests' one process (its rig, not mine) is the lead's to place.
+  `343990fed63aa68d`. The guard in the golden paths (the lead's exception to my paths, 14:01): one line after
+  `TEE_DRAW` in `golden()` of `tests/ui/views/Main.cpp` and of `tests/ui/Tests.cpp` (and the include of
+  `kit/gui/ProseFace.h` in each), over FG0's rigs commit `4e866be`. Shown failing once: a face loaded at the top of
+  tee-view-tests' `main()` gives `FAIL Main.cpp:94: prose faces not ids 1 and 2: goldens move (D-6)` in `frame.help`
+  and `garage.stage`, and their goldens then differ too (D-6 in our own tree: load order alone moves a golden).
+- Verified by the lead in its own tree at `340a10b` (14:13): 659 of 659, both lines broken as said.
+- Done, unless the lead's run finds something.
