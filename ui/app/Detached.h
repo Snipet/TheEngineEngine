@@ -81,6 +81,9 @@ namespace tee::ui
         uint32_t a11yRevision() const override;
         void a11yAction(uint32_t id, funkgui::A11yAction a, double value) override;
         void closeGestures() override;
+        // The window lost the keyboard (its focus lost, minimised, hidden: the shell's rawEvent, FG2): every hold a key
+        // began in the workspace's items ends now (Board::keysLost).
+        void keysLost() { ws_->keysLost(); }
 
     private:
         std::uint64_t key() const;

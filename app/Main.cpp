@@ -40,6 +40,7 @@
 #include "tee/Build.h"
 #include "tee/Telemetry.h"
 #if defined(TEE_HAS_UI_FRAME)
+ #include "app/Detached.h"   // DetachedWorkspace::keysLost: SCOPE's window losing the keyboard
  #include "tee/assistant/Session.h"   // card A: the assistant the frame holds (Shown::assistant)
 #endif
 
@@ -710,7 +711,9 @@ namespace
         };
         std::uint32_t ticksSeen = 0;      // the frame's work, run (the tee-app line's before-tick)
         bool minimiseNow = false;         // --minimise-after reached: the window minimised by the next turn
-        std::uint32_t keysLostCalls = 0;  // the main window lost the keyboard (the tee-app line's keys-lost)
+        std::uint32_t keysLostCalls = 0;  // the main window lost the keyboard (the tee-app line's keys-lost, its first)
+        std::uint32_t detachedKeysLost = 0;  // the detached window lost it (keys-lost, its second)
+        std::function<void()> detachedLosesKeys;  // its Panel's keysLost while it is open (App owns the Panel)
         struct Minimise
         {
             Uint32 type = 0;
@@ -793,6 +796,13 @@ namespace
             {
                 shown.keysLost();
                 ++keysLostCalls;
+            }
+            // the same for SCOPE's window of its own: its workspace's holds end
+            if (detachedLosesKeys && detachedOpen()
+                && app::WindowEvents::losesKeys(e, SDL_GetWindowID(detachedWin->sdlWindow())))
+            {
+                detachedLosesKeys();
+                ++detachedKeysLost;
             }
             if (e.type == SDL_EVENT_DROP_BEGIN)
                 return true;
@@ -1208,7 +1218,15 @@ namespace
             wo.positioned = at.positioned;
             wo.x = at.x;
             wo.y = at.y;
+            funkgui::Panel* const opening = p.get();
             detachedWin = app.open(std::move(p), std::move(wo));
+            detachedLosesKeys = {};
+#if defined(TEE_HAS_UI_FRAME)
+            if (auto* dw = dynamic_cast<tee::ui::DetachedWorkspace*>(opening); dw != nullptr && detachedWin != nullptr)
+                detachedLosesKeys = [dw] { dw->keysLost(); };
+#else
+            (void)opening;
+#endif
             if (detachedWin == nullptr)
             {
                 std::fprintf(stderr, "detach: the window did not open: %s\n", app.lastError().c_str());
@@ -1781,12 +1799,12 @@ namespace
         }
         std::printf("tee-app: %s renderer=%s frames=%u ticks=%u fps=%.1f audio-callbacks=%llu audio-frames=%llu "
                     "largest-request=%d engine-state=%.0f rpm=%.0f faults=%u before-tick=%u hooks=%u+%u shared=%u watch=%u "
-                    "keys-lost=%u\n",
+                    "keys-lost=%u+%u\n",
                     code == 0 ? "ok" : "FAILED", d.renderer.c_str(), static_cast<unsigned>(d.frames),
                     static_cast<unsigned>(d.ticks), static_cast<double>(d.fps), static_cast<unsigned long long>(callbacks),
                     static_cast<unsigned long long>(audioFrames), largest, state, rpm,
                     engine.sim != nullptr ? engine.sim->hostStats().engineFaults : 0u, ticksSeen, mainHooks, detachedHooks,
-                    sharedSkips, watchWorks, keysLostCalls);
+                    sharedSkips, watchWorks, keysLostCalls, detachedKeysLost);
         return code;
     }
 }

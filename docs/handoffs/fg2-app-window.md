@@ -52,3 +52,15 @@ send what it printed.
 - `--detached-shot` without `--detach`, `--info` with `--screenshot`, `--resize-quick` without `--resize-sweep`: refused.
 - Script verb `drop FILE` / `drop app FILE` pushes SDL's drop event (window / no window). Test `shell.window.open`
   (default; the window step counts 13); CI's "Run the application" prints `open:`, `plist:` and `manifest:` lines.
+
+## Keys lost, and what is open (17 Dec, end of the night)
+
+- Each window losing the keyboard (its FOCUS_LOST, MINIMIZED or HIDDEN, `WindowEvents::losesKeys`, in rawEvent) ends
+  the holds its keys began: the main window through `Shown::keysLost`, SCOPE's window through
+  `DetachedWorkspace::keysLost` (its workspace's items). The tee-app line counts them per window: `keys-lost=M+S`.
+  Tests: KeysTyping's losesKeys case, `ui.detached.keyslost`.
+- OPEN: a close-anyway answered inside a watch frame (during a resize sweep): deferred to the next beforeTick by the
+  code, with no case that drives it.
+- OPEN: the seven pattern tests are judged by their output (ending on `tee-app: ended, exit N`), not by ctest's exit
+  code alone as FG3's are.
+- OPEN: no real-window run minimises SCOPE's window: the detached wiring is proved headless only.

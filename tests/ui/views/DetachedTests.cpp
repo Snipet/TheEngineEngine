@@ -8,6 +8,7 @@
 
 #include "app/AppFrame.h"
 #include "app/Detached.h"
+#include "kit/widgets/Widget.h"
 #include "views/scope/ScopeWorkspace.h"
 
 #include <funkgui/panel/HeadlessHost.h>
@@ -296,5 +297,50 @@ VIEW_TEST(testDetachedBuild, "detached.build")
     t.demo.doc.endGesture();
     t.turn(4);
     CHECK_MSG(t.detachedScope().facts().cylinders == 6, std::to_string(t.detachedScope().facts().cylinders));
+    return 0;
+}
+
+namespace
+{
+    // An item that holds while a key is down, as a pedal or a strip does (SCOPE has none of its own yet): the hold ends
+    // only by keysLost here (HeadlessHost sends no releases).
+    struct HoldProbe final : tee::ui::Widget
+    {
+        bool held = false;
+        int lost = 0;
+        HoldProbe() : tee::ui::Widget(0) {}
+        void keysLost() override
+        {
+            held = false;
+            ++lost;
+        }
+        void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
+        void accessibility(std::vector<funkgui::A11yItem>&) const override {}
+        bool a11yAction(uint32_t, funkgui::A11yAction, double, funkgui::GestureController&) override { return false; }
+        const char* kind() const override { return "probe"; }
+    };
+}
+
+// FG2 (the lead's C, 17 Dec): SCOPE's window losing the keyboard (the shell's rawEvent on that window's FOCUS_LOST,
+// MINIMIZED or HIDDEN) ends the holds its workspace's items began; turns do not, nor the main window's keysLost.
+// Fails under: DetachedWorkspace::keysLost not forwarding to its workspace.
+VIEW_TEST(testDetachedKeysLost, "detached.keyslost")
+{
+    TwoWindows t;
+    CHECK(t.detach("scope"));
+    if (t.detached() == nullptr)
+        return 1;
+    t.turn(2);
+    auto owned = std::make_unique<HoldProbe>();
+    HoldProbe& probe = *owned;
+    t.detachedScope().add(std::move(owned));
+    probe.held = true;                 // a key held in SCOPE's window
+    t.turn(4);
+    CHECK(probe.held && probe.lost == 0);
+    t.frame->keysLost();               // the main window's loss is not this window's
+    CHECK(probe.held && probe.lost == 0);
+    t.detached()->keysLost();          // SCOPE's window minimised
+    CHECK(!probe.held);
+    CHECK(probe.lost == 1);
     return 0;
 }
