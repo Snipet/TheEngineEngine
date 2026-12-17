@@ -259,6 +259,7 @@ the adapter, chosen by the slot), so every figure is taken on one tree.
 | Tests | the 10 `garage.*` view tests and `frame.garage` keep their meaning, re-aimed from `cardRect(k)` to `view.bounds(id)`; the shell's four pass unchanged; every rig: `keysIgnored == 0`, `PrimList::rejected == 0` (FG0's), `unnamedControls(host)` empty | all green; lines of test changed, counted |
 | Behaviour | a list from today's: search, sort, filter, choose, load (and its question), its engine/car/tune, compare and back, duplicate, delete with its confirmation, save, revert, notes, Tab order, the wheel and a trackpad (`garage.trackpad`), hover help | each a case |
 | Keys | a letter typed in the View's field reaches the field and never the driver (`keysToText()` true) | a case |
+| Typed text | FG1's `frame.keys.unicode` aimed at the View's fields (search, Save as, notes): `"é°→"` typed reads back whole. Today's kit `TextField` drops it (finding M-9: FunkGui's `text::LineEdit` keeps ASCII 32..126 only, `include/funkgui/text/LineEdit.h:9, 34`, `src/text/LineEdit.cpp:18, 57`); `ui::textInput` keeps UTF-8 | the View's fields keep it |
 | Accessibility | every control named; a press through the frame (`AppFrame::a11yAction`) acts | a case |
 | The look | goldens regenerated (all 15 `garage*` files move: the primitives differ by construction), one line of reason per group; a contact sheet of old and new side by side at 1100 x 700 and 1600 x 1000, densities 1 and 2, graphite and paper, and narrow (the smallest frame's 696-px stage, where today's bar wraps to two lines) | the owner looks |
 
@@ -292,12 +293,15 @@ as it is:
 - **A hand-laid `Workspace` as a View**: gains flexbox (the wrapping bars, the column built from the bottom), scrolling
   with bars, focus and Tab, text wrapping and ellipsis (GARAGE's `fit` and `wrap`), hit-testing, hover and pressed
   states, transitions of paint and of entry (`appear()`; there are no exit transitions, and layout properties are
-  tweened, not transitioned), dialogs and popovers, accessibility for free; keeps its drawing unchanged inside
-  `canvas()`. Loses: the kit's widgets as they are (FunkGui's components look and size differently until the sheet says
-  otherwise; there is no stepper, no gauge, no map or curve editor: those stay kit widgets drawn in a `canvas()`, or are
-  rebuilt); hover help as the Board gives it (`Element::tooltip(text)` is FunkGui's, a different box); the exactness of
-  placing every pixel by hand (edges snap to whole px; a test that pressed `x, y` computed from our constants presses
-  `bounds(id)` instead).
+  tweened, not transitioned), dialogs and popovers, accessibility for free, and **text entry in any language**:
+  `ui::textInput` and `textArea` keep UTF-8, while every text field of ours is built on FunkGui's `text::LineEdit`,
+  which keeps printable ASCII only and drops a typed "é" or "λ" (FG1's finding M-9; the kit's `TextField` in GARAGE's
+  Save as, notes and search, and the inspector's value box), which today's screens cannot mend without an editor of our
+  own; keeps its drawing unchanged inside `canvas()`. Loses: the kit's widgets as they are (FunkGui's components look
+  and size differently until the sheet says otherwise; there is no stepper, no gauge, no map or curve editor: those stay
+  kit widgets drawn in a `canvas()`, or are rebuilt); hover help as the Board gives it (`Element::tooltip(text)` is
+  FunkGui's, a different box); the exactness of placing every pixel by hand (edges snap to whole px; a test that pressed
+  `x, y` computed from our constants presses `bounds(id)` instead).
 
 ### (b) the `.gui` reader stays as this application's data format, and builds `funkgui::ui` elements
 
@@ -540,8 +544,10 @@ One line each: does it bear on GARAGE, and what the pilot does.
 2. **The look of FunkGui's components**: should `button`, `textInput`, `tabs`, `dialog` be dressed exactly as today's
    kit widgets (spaced capitals, our faces and heights), or is FunkGui's default component look acceptable where it
    differs? The pilot's contact sheet shows both.
-3. **One face or two**: the bundled monospaced face everywhere (sizes carry over exactly), or Inter for prose (FG5's
-   question) in `ui` screens too?
+3. **One face or two**: after phase 1, prose is already Inter (FG5 puts the chat, the help texts and GARAGE's notes in
+   the upstream's variable face, pinned, Greek drawn); the bundled monospaced face keeps every figure, gauge and table.
+   The question left is whether a `ui` screen's labels and buttons follow the prose into Inter or stay in the bundled
+   face (whose sizes carry over exactly, section 6.1).
 4. **The pilot**: GARAGE, as recommended, or another of section 4.1? And may its goldens be regenerated (all 15 move)
    once you have looked at the sheet?
 5. **The settled duplicates**: one error red (`error` or `signal`), one control face (`panel` 0.35 or `face` 0.55), one

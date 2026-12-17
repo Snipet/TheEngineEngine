@@ -85,6 +85,7 @@ namespace tee::ui
     {
         if (e.popup)
             return;
+        keyHeld_ = 0.0f;                                 // FG4: a key's hold ends: this press is the pointer's
         down_ = true;
         press();
     }
@@ -101,12 +102,32 @@ namespace tee::ui
     {
         if (e.key != funkgui::Key::space && e.key != funkgui::Key::enter)
             return false;
-        // A key's repeat keeps the starter held; the other buttons act once a press.
+        // A key's repeat keeps the starter held; the other buttons act once a press (FG4: a repeat shifts nothing).
+        if (e.repeat && what_ != What::start)
+            return true;
         if (what_ != What::start || !model_.out.startHeld)
             press();
         if (what_ == What::start)
+        {
             keyHeld_ = kKeyHold;
+            heldBy_ = e.key;
+        }
         return true;
+    }
+
+    void StripButton::keyUp(const funkgui::KeyEvent& e, funkgui::GestureController&)
+    {
+        if (e.key == heldBy_)
+            keyLost();
+    }
+
+    void StripButton::keyLost()
+    {
+        if (keyHeld_ <= 0.0f)
+            return;
+        keyHeld_ = 0.0f;
+        if (!down_)
+            release();
     }
 
     void StripButton::accessibility(std::vector<funkgui::A11yItem>& out) const

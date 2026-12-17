@@ -28,7 +28,7 @@ endif()
 target_link_libraries(tee_ui_test_funkgui PUBLIC tee_ui_funkgui_headers
                       $<TARGET_PROPERTY:FunkGuiCore,INTERFACE_LINK_LIBRARIES>)
 
-add_executable(tee-ui-tests Tests.cpp MockPlayer.h MockSpec.h RefTests.inc WidgetTests.inc BindTests.inc AppTests.inc InspectTests.inc)
+add_executable(tee-ui-tests Tests.cpp MockPlayer.h MockSpec.h RefTests.inc WidgetTests.inc BindTests.inc AppTests.inc InspectTests.inc KeyTests.inc)
 target_link_libraries(tee-ui-tests PRIVATE tee_ui_app tee_ui_ref tee_ui_kit tee_ui_test_funkgui)
 tee_ui_warnings(tee-ui-tests)
 target_compile_definitions(tee-ui-tests PRIVATE
@@ -52,7 +52,9 @@ set(TEE_UI_TESTS
   display.tail
   gui.element page.array
   table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
-  textfield.draft look.error page.array.narrow)
+  textfield.draft look.error page.array.narrow
+  # FG4: keys
+  pointer.key.release pointer.key.ends pointer.key.timer keys.repeat.once keys.f1.help ref.strip.keys inspect.f1)
 foreach(_t IN LISTS TEE_UI_TESTS)
   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
 endforeach()

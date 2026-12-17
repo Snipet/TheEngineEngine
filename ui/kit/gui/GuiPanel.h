@@ -64,6 +64,10 @@ namespace tee::ui
             int width = 0, height = 0;           // the size it opens at; 0: the interface's natural size
             int minWidth = 320, minHeight = 200; // the least a window may make it (it scrolls when smaller than natural)
             std::string name = "panel";          // the name its shaders were built under (cmake/TeeShaders.cmake's)
+            // FG4: the host sends key releases (Panel::keyUp: FunkGui 0.29.0's desktop window; the application turns
+            // it on for its window). Off (HeadlessHost, a browser): a key's press of a down= lasts PointerSink::kKeyHold,
+            // as before. On: until the key's release (PointerSink says how it never sticks).
+            bool keyReleases = false;
             // The output's last n samples, oldest first, for a scope or a spectrum of `out`; none: the source's own
             // (TelemetrySource::outputTail).
             std::function<void(float* out, int n)> scope;
@@ -148,6 +152,9 @@ namespace tee::ui
         void doubleClick(const funkgui::PointerEvent& e) override;
         bool wheel(const funkgui::WheelEvent& e) override;
         bool key(const funkgui::KeyEvent& e) override;
+        void keyUp(const funkgui::KeyEvent& e) override;   // FG4: to every item (Item::keyUp)
+        void setKeyReleases(bool on) noexcept { options_.keyReleases = on; }   // Options::keyReleases, later
+        bool keyReleases() const noexcept { return options_.keyReleases; }
         funkgui::Cursor cursor() const override;
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         uint32_t a11yRevision() const override { return revision_; }
