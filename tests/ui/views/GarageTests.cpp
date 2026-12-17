@@ -115,11 +115,11 @@ namespace
         for (const funkgui::A11yItem& it : rig.host->accessibility())
             if (it.title == "Search")
                 rig.host->click(it.bounds.centreX(), it.bounds.centreY());
-        typeKeys(*rig.host, "s i x");
+        TYPE_TEXT(*rig.host, "six");
         rig.settle();
         CHECK(indexOf(g, "Hot Six") >= 0 && indexOf(g, "Tow Diesel") >= 0);   // "straight six" in its sentence
         CHECK(indexOf(g, "Street V8") < 0);
-        typeKeys(*rig.host, "escape");
+        PRESS_KEYS(*rig.host, "escape");
         g.setSearch("");
         rig.settle();
         CHECK(g.shown().size() == 10);
@@ -271,7 +271,7 @@ namespace
         for (const funkgui::A11yItem& it : rig.host->accessibility())
             if (it.title == "Save as")
                 rig.host->click(it.bounds.centreX(), it.bounds.centreY());
-        typeKeys(*rig.host, "M i n e enter");
+        TYPE_TEXT(*rig.host, "Mine\n");
         rig.settle();
         CHECK(named(g, "Mine") != nullptr && named(g, "Mine")->current && !g.library().unsaved());
         CHECK(!named(g, "Street V8")->current);
@@ -345,7 +345,7 @@ namespace
             for (const funkgui::A11yItem& it : rig.host->accessibility())
                 if (it.title == "Search")
                     rig.host->click(it.bounds.centreX(), it.bounds.centreY());
-            typeKeys(*rig.host, "s i x");
+            TYPE_TEXT(*rig.host, "six");
             rig.settle();
             picture("garage.search", *rig.host);
         }

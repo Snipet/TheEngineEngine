@@ -63,17 +63,17 @@ namespace
         int c0 = 0, r0 = 0, c1 = 0, r1 = 0;
         CHECK(m->block(c0, r0, c1, r1) && c0 == 2 && r0 == 3 && c1 == 5 && r1 == 6);
         // Page Up: every cell of the block up half a degree, the rest as it was.
-        rig.host->keys("pageup");
+        PRESS_KEYS(*rig.host, "pageup");
         tee::ui::Map16 now = doc.map(f);
         CHECK(doc.steps() == steps0 + 1);
         CHECK_NEAR(now.z[4][3], before.z[4][3] + 0.5, 1e-9);
         CHECK_NEAR(now.z[2][3], before.z[2][3], 1e-12);
         CHECK_NEAR(now.z[4][6], before.z[4][6], 1e-12);
         // Shift-arrow grows the block by a column.
-        rig.host->keys("shift+right");
+        PRESS_KEYS(*rig.host, "shift+right");
         CHECK(m->block(c0, r0, c1, r1) && c1 == 6);
         // Fill between corners: the inside is the corners' bilinear blend in the axes' values.
-        rig.host->keys("i");
+        PRESS_KEYS(*rig.host, "i");
         now = doc.map(f);
         CHECK(doc.steps() == steps0 + 2);
         const double tx = (now.x[4] - now.x[2]) / (now.x[6] - now.x[2]), ty = (now.y[5] - now.y[3]) / (now.y[6] - now.y[3]);
@@ -81,20 +81,20 @@ namespace
         CHECK_NEAR(now.z[5][4], want, 1e-9);
         // Smooth: each cell of the block halfway to the mean of its four neighbours.
         const tee::ui::Map16 rough = doc.map(f);
-        rig.host->keys("s");
+        PRESS_KEYS(*rig.host, "s");
         const double mean = (rough.z[5][3] + rough.z[5][5] + rough.z[4][4] + rough.z[6][4]) / 4.0;
         CHECK_NEAR(doc.map(f).z[5][4], 0.5 * rough.z[5][4] + 0.5 * mean, 1e-9);
         CHECK(doc.steps() == steps0 + 3);
         // Typed: a digit starts the cell's value, Enter keeps it.
         rig.host->click(a.x, a.y);
-        typeKeys(*rig.host, "1 2 . 5 enter");
+        TYPE_TEXT(*rig.host, "12.5\n");
         CHECK_NEAR(doc.map(f).z[3][2], 12.5, 1e-9);
         // Undo, four times: the map as it was.
         for (int i = 0; i < 4; ++i)
             doc.undo();
         CHECK(doc.map(f) == before);
         // The dyno answers the edit (a new prediction is asked once the document moves).
-        rig.host->keys("pageup");
+        PRESS_KEYS(*rig.host, "pageup");
         bool asked = false;
         for (int i = 0; i < 40 && !asked; ++i)
         {
@@ -452,7 +452,7 @@ namespace
         // 95: RON 95 + (96 - 86) / 2 = 100, inside the fit; one gesture.
         const int steps = doc.steps();
         rig.host->click(field.centreX(), field.centreY());
-        typeKeys(*rig.host, "9 5 enter");
+        TYPE_TEXT(*rig.host, "95\n");
         state = "baking spark map 1 of 9";
         rig.settle();
         CHECK_NEAR(doc.get(octane), 95.0, 1e-9);
@@ -463,7 +463,7 @@ namespace
         CHECK_MSG(!has(t, "EXTRAPOLATED"), t);
         // 97: RON 102, past the fit: marked in words.
         rig.host->click(field.centreX(), field.centreY());
-        typeKeys(*rig.host, "9 7 enter");
+        TYPE_TEXT(*rig.host, "97\n");
         rig.settle();
         t = tee::ui::tuneFuelText(*rig.ws);
         CHECK_MSG(has(t, "AKI 97   RON 102   MON 92 | EXTRAPOLATED: the knock fit is RON 80 to 100 | Premium (91) at 95 to Premium (91) at 97"), t);
@@ -473,8 +473,8 @@ namespace
         // Not a number, or out of the field's range: refused, nothing moves.
         const int before = doc.steps();
         rig.host->click(field.centreX(), field.centreY());
-        typeKeys(*rig.host, "x enter");
-        typeKeys(*rig.host, "escape");
+        TYPE_TEXT(*rig.host, "x\n");
+        PRESS_KEYS(*rig.host, "escape");
         rig.settle();
         CHECK_NEAR(doc.get(octane), 97.0, 1e-9);
         CHECK(doc.steps() == before);

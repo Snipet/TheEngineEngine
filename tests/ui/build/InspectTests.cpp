@@ -321,7 +321,7 @@ namespace
                                 if (col.fieldRect(r.field, row, value))
                                 {
                                     s.host->click(value.centreX(), value.centreY());   // a click types it
-                                    s.host->keys("9,9,9,9,9,return");
+                                    PRESS_KEYS(*s.host, "9,9,9,9,9,return");
                                     s.host->tick(5);
                                     s.picture(base + ".refused");
                                     break;

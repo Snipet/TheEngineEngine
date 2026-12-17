@@ -46,28 +46,28 @@
         const int steps = rig.doc.steps();
         rig.host.click(b.centreX(), b.centreY());
         CHECK_MSG(rig.col->typing() && rig.col->typed() == "80", rig.col->typed());   // the stored figure, not "80.0"
-        typeKeys(rig.host, "1 2 5 enter");
+        TYPE_TEXT(rig.host, "125\n");
         CHECK_NEAR(rig.value("boost.level"), 125e3, 1e-6);
         CHECK(!rig.col->typing() && rig.doc.steps() == steps + 1);
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "1 space b a r enter");      // another unit of the quantity, named
+        TYPE_TEXT(rig.host, "1 bar\n");                 // another unit of the quantity, named
         CHECK_NEAR(rig.value("boost.level"), 100e3, 1e-6);
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "9 0 0 enter");               // past 200 kPa: refused, not clamped
+        TYPE_TEXT(rig.host, "900\n");                    // past 200 kPa: refused, not clamped
         CHECK(rig.col->typing());
         CHECK_MSG(rig.col->refusal() == "Out of range: 0.0 to 200.0 kPa", rig.col->refusal());
         CHECK_NEAR(rig.value("boost.level"), 100e3, 1e-6);
-        typeKeys(rig.host, "escape");
+        PRESS_KEYS(rig.host, "escape");
         CHECK(!rig.col->typing() && rig.col->refusal().empty());
         // An integer refuses a fraction; a choice takes its name.
         const funkgui::Rect cyl = rig.valueBox("engine.cylinders");
         rig.host.click(cyl.centreX(), cyl.centreY());
-        typeKeys(rig.host, "6 . 5 enter");
+        TYPE_TEXT(rig.host, "6.5\n");
         CHECK(rig.col->refusal().find("A whole number") == 0 && rig.value("engine.cylinders") == 8.0);
-        typeKeys(rig.host, "backspace backspace enter");
+        PRESS_KEYS(rig.host, "backspace,backspace,return");
         CHECK(rig.value("engine.cylinders") == 6.0);
         CHECK(rig.col->beginTyping(rig.f("engine.layout")));
-        typeKeys(rig.host, "v 1 2 enter");
+        TYPE_TEXT(rig.host, "v12\n");
         CHECK(rig.value("engine.layout") == 5.0);
         rig.doc.undo();
         CHECK(rig.value("engine.layout") == 3.0);
@@ -111,11 +111,11 @@
             CHECK(col.fieldRect(boost, r, v));
             const double was = doc.get(boost);
             host.click(v.centreX(), v.centreY());
-            typeKeys(host, "backspace backspace backspace backspace backspace 1 5 0 enter");
+            PRESS_KEYS(host, "backspace,backspace,backspace,backspace,backspace,1,5,0,return");
             CHECK(col.typing() && col.typed() == "150");
             CHECK_MSG(col.refusal() == "Out of range: not 150 kPa, for the test", col.refusal());
             CHECK(doc.get(boost) == was);
-            typeKeys(host, "backspace 1 enter");
+            PRESS_KEYS(host, "backspace,1,return");
             CHECK(!col.typing() && col.refusal().empty());
             CHECK_NEAR(doc.get(boost), 151e3, 1e-6);
         }
@@ -141,7 +141,7 @@
         const double before = rig.value("boost.level");
         rig.host.doubleClick(b.centreX(), b.centreY());
         CHECK(rig.value("boost.level") == before && rig.col->typing() && rig.doc.steps() == steps + 1);
-        typeKeys(rig.host, "escape");
+        PRESS_KEYS(rig.host, "escape");
         // A switch flips on a click.
         const funkgui::Rect sw = rig.valueBox("boost.blowOff");
         rig.host.click(sw.centreX(), sw.centreY());
@@ -156,11 +156,11 @@
         const int all = rig.col->shownFields();
         CHECK(all == static_cast<int>(tee::ui::sectionFields(rig.doc, "engine").size() + tee::ui::sectionFields(rig.doc, "boost").size()));
         rig.host.click(rig.col->filterRect().centreX(), rig.col->filterRect().centreY());
-        typeKeys(rig.host, "t e m p");
+        TYPE_TEXT(rig.host, "temp");
         CHECK(rig.col->filter() == "temp" && rig.col->shownFields() == 1);   // env.temperature: not on this page
         funkgui::Rect row, value;
         CHECK(rig.col->fieldRect(rig.f("env.temperature"), row, value));
-        typeKeys(rig.host, "escape");
+        PRESS_KEYS(rig.host, "escape");
         CHECK(rig.col->filter().empty() && rig.col->shownFields() == all);
         rig.doc.set(rig.f("engine.compression"), 12.0);
         rig.doc.set(rig.f("boost.size"), 0.7);
@@ -183,13 +183,13 @@
     TEST(testInspectKeys, "inspect.keys")
     {
         InspectRig rig(tee::ui::FieldInspector::Style::rows);
-        typeKeys(rig.host, "tab down down down");        // the heading ENGINE, engine.layout, engine.cylinders
+        PRESS_KEYS(rig.host, "tab,down,down,down");      // the heading ENGINE, engine.layout, engine.cylinders
         CHECK(rig.col->focusedField() == rig.f("engine.cylinders"));
-        typeKeys(rig.host, "4 enter");
+        TYPE_TEXT(rig.host, "4\n");
         CHECK(rig.value("engine.cylinders") == 4.0);
-        typeKeys(rig.host, "right right");
+        PRESS_KEYS(rig.host, "right,right");
         CHECK(rig.value("engine.cylinders") == 6.0);
-        typeKeys(rig.host, "delete");
+        PRESS_KEYS(rig.host, "delete");
         CHECK(rig.value("engine.cylinders") == 8.0);
         // hover help: the row's field, its help and its range; another row, another tip
         funkgui::Rect row, value;
@@ -288,13 +288,13 @@
         CHECK(card.fieldRect(rig.f("boost.size"), row, value));
         rig.host.click(value.centreX(), value.centreY());
         CHECK(card.typing());
-        typeKeys(rig.host, "4 0 enter");                 // a fraction typed in percent
+        TYPE_TEXT(rig.host, "40\n");                     // a fraction typed in percent
         CHECK_NEAR(rig.value("boost.size"), 0.40, 1e-9);
         rig.host.click(value.centreX(), value.centreY());
-        typeKeys(rig.host, "1 4 0 enter");
+        TYPE_TEXT(rig.host, "140\n");
         CHECK(card.typing() && card.refusal().find("Out of range") == 0);
         CHECK_NEAR(rig.value("boost.size"), 0.40, 1e-9);
-        typeKeys(rig.host, "escape /");                  // the card has no filter
+        PRESS_KEYS(rig.host, "escape,/");                // the card has no filter
         CHECK(card.filter().empty());
         return 0;
     }
@@ -325,51 +325,51 @@
         tee::ui::FieldInspector& col = rows->rows();
         CHECK(col.bounds().x == 760.0f && col.bounds().w == 340.0f && col.shown());
         // The keyboard: Tab to the rows, Down through a heading, its fields and the table; Enter on the table opens it.
-        typeKeys(host, "tab");
+        PRESS_KEYS(host, "tab");
         CHECK(rows->focus() == 0);
         using Kind = tee::ui::FieldInspector::Row::Kind;
         const auto kindAt = [&] { return col.rows()[static_cast<std::size_t>(col.focusedRow())].kind; };
         int fieldsSeen = 0;
         for (int i = 0; i < 40 && (col.focusedRow() < 0 || kindAt() != Kind::table); ++i)
         {
-            typeKeys(host, "down");
+            PRESS_KEYS(host, "down");
             fieldsSeen += col.focusedField() >= 0 ? 1 : 0;
         }
         CHECK(col.focusedRow() >= 0 && kindAt() == Kind::table && fieldsSeen >= 3);
-        typeKeys(host, "return");
+        PRESS_KEYS(host, "return");
         CHECK_MSG(opened.size() == 1 && opened[0] == "Duty", std::to_string(opened.size()));
         // Back from the table's page: the focus on its row again (by the table's first field); none for another field.
-        typeKeys(host, "up up");
+        PRESS_KEYS(host, "up,up");
         CHECK(rows->focusTable(rig.doc.find("boost.duty")) && kindAt() == Kind::table && rows->focus() == 0);
         CHECK(!rows->focusTable(rig.doc.find("boost.level")));
         // A heading folds on Enter, and opens again.
         const std::size_t before = col.rows().size();
         for (int i = 0; i < 40 && kindAt() != Kind::heading; ++i)
-            typeKeys(host, "up");
+            PRESS_KEYS(host, "up");
         CHECK(kindAt() == Kind::heading);
-        typeKeys(host, "return");
+        PRESS_KEYS(host, "return");
         CHECK(col.rows().size() < before);
-        typeKeys(host, "return");
+        PRESS_KEYS(host, "return");
         CHECK(col.rows().size() == before);
         // The filter: '/' and a word finds a field of another page (another section); Down goes to it.
-        typeKeys(host, "/ s p a r k");
+        TYPE_TEXT(host, "/spark");
         CHECK(col.filter() == "spark");
         bool spark = false;
         for (const auto& r : col.rows())
             spark = spark || r.kind == tee::ui::FieldInspector::Row::Kind::table;
         CHECK(spark);                                    // ecu.spark: a table, on no page of this one's
-        typeKeys(host, "return return");
+        PRESS_KEYS(host, "return,return");
         CHECK(opened.size() == 2 && opened[1] == "Spark advance");
-        typeKeys(host, "escape");
+        PRESS_KEYS(host, "escape");
         CHECK(col.filter().empty() && col.rows().size() == before);
         // A value typed is refused out of range, the range said; the draw key moves with it.
         const std::uint64_t key = rows->drawKey();
         funkgui::Rect row, value;
         CHECK(col.fieldRect(rig.doc.find("boost.level"), row, value));
         host.click(value.centreX(), value.centreY());
-        typeKeys(host, "9 0 0 return");
+        TYPE_TEXT(host, "900\n");
         CHECK(col.refusal() == "Out of range: 0.0 to 200.0 kPa" && rows->drawKey() != key);
-        typeKeys(host, "escape");
+        PRESS_KEYS(host, "escape");
         // Tab past the rows leaves the board (a pane: the frame's turn).
         funkgui::KeyEvent tab;
         tab.key = funkgui::Key::tab;
@@ -623,7 +623,7 @@
         funkgui::Rect row, value;
         CHECK(col.fieldRect(f, row, value));
         host.click(value.centreX(), value.centreY());   // a click types it (and gives the column the keys)
-        typeKeys(host, "backspace backspace backspace backspace backspace backspace 1 5 0 return");
+        PRESS_KEYS(host, "backspace,backspace,backspace,backspace,backspace,backspace,1,5,0,return");
         host.tick(2);
         CHECK(col.typing() && col.refusal() == "Out of range: not over 100 kPa, for the test");
         const std::vector<std::string> lines = col.refusalShown();
@@ -634,7 +634,7 @@
         const funkgui::Rect grown = rowOf(f);
         CHECK_NEAR(grown.h - before.h, 12.0f * static_cast<float>(lines.size() - 1), 0.01f);
         CHECK_NEAR(rowOf(next).y - nextY, grown.h - before.h, 0.01f);
-        typeKeys(host, "escape");
+        PRESS_KEYS(host, "escape");
         host.tick(2);
         CHECK(col.refusal().empty() && rowOf(f).h == before.h && rowOf(next).y == nextY);
         (void)C::back;
@@ -838,12 +838,12 @@
             pressed.clear();
             CHECK(rows->focusFirst());
             CHECK_MSG(col.focusedRow() == pair && col.focusedAction() == "toList", col.focusedAction());
-            typeKeys(host, "right");
+            PRESS_KEYS(host, "right");
             CHECK(col.focusedAction() == "toCustom");
-            typeKeys(host, "right");                     // at the row's end it stays
+            PRESS_KEYS(host, "right");                   // at the row's end it stays
             CHECK(col.focusedAction() == "toCustom");
-            typeKeys(host, "return");
-            typeKeys(host, "left space");
+            PRESS_KEYS(host, "return");
+            PRESS_KEYS(host, "left,space");
             CHECK_MSG((pressed == std::vector<std::string>{ "toCustom", "toList" }), std::to_string(pressed.size()));
             // A controller: activate presses it; value* move between the row's actions.
             CHECK(col.edit(tee::ui::EditCommand::valueUp, false) && col.focusedAction() == "toCustom");
@@ -977,7 +977,7 @@
         away();
         CHECK(!col.typing() && rig.doc.get(bs) == 0.893 && rig.doc.steps() == steps);
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "enter");
+        PRESS_KEYS(rig.host, "return");
         CHECK(!col.typing() && rig.doc.get(bs) == 0.893 && rig.doc.steps() == steps);
         // Hover help says the stored figure.
         rig.host.move(b.centreX(), b.centreY());
@@ -998,11 +998,11 @@
         away();
         CHECK_MSG(rig.doc.get(pipe) == si && rig.doc.steps() == steps, std::to_string(rig.doc.get(pipe) - si));
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "enter");
+        PRESS_KEYS(rig.host, "return");
         CHECK_MSG(rig.doc.get(pipe) == si && rig.doc.steps() == steps, std::to_string(rig.doc.get(pipe) - si));
         // A changed text still writes, one undo step.
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "3 enter");
+        TYPE_TEXT(rig.host, "3\n");
         CHECK_NEAR(rig.doc.get(pipe), 3.0 * 0.0254, 1e-12);
         CHECK(rig.doc.steps() == steps + 1);
         return 0;
@@ -1027,7 +1027,7 @@
         rig.host.doubleClick(b.centreX(), b.centreY());
         CHECK_MSG(rig.doc.get(bs) == 0.893 && col.typing() && col.typed() == "0.893" && rig.doc.steps() == steps,
                   col.typed());
-        typeKeys(rig.host, "1 enter");
+        TYPE_TEXT(rig.host, "1\n");
         CHECK(rig.doc.get(bs) == 1.0 && rig.doc.steps() == steps + 1);
         rig.doc.set(bs, 0.893);
         rig.host.tick(2);
@@ -1057,7 +1057,7 @@
         rig.doc.set(bs, 0.893);
         rig.host.tick(2);
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "escape delete");
+        PRESS_KEYS(rig.host, "escape,delete");
         CHECK(rig.doc.get(bs) == 1.0);
         return 0;
     }
@@ -1080,29 +1080,29 @@
         const funkgui::Rect p = rig.valueBox("exhaust.pipe");
         CHECK(p.w > 0.0f);
         rig.host.click(p.centreX(), p.centreY());
-        typeKeys(rig.host, "7 3 space m m enter");
+        TYPE_TEXT(rig.host, "73 mm\n");
         CHECK_NEAR(rig.doc.get(pipe), 0.073, 1e-12);
         CHECK(!col.typing() && rig.doc.steps() == steps + 1);
         rig.host.click(p.centreX(), p.centreY());
-        typeKeys(rig.host, "6 5 m m enter");             // no space
+        TYPE_TEXT(rig.host, "65mm\n");                   // no space
         CHECK_NEAR(rig.doc.get(pipe), 0.065, 1e-12);
         CHECK(rig.doc.steps() == steps + 2);
         // Litres into a volume shown in cc.
         const funkgui::Rect d = rig.valueBox("engine.displacement");
         CHECK(d.w > 0.0f);
         rig.host.click(d.centreX(), d.centreY());
-        typeKeys(rig.host, "6 . 2 space L enter");
+        TYPE_TEXT(rig.host, "6.2 L\n");
         CHECK_NEAR(rig.doc.get(disp), 0.0062, 1e-12);
         CHECK(rig.doc.steps() == steps + 3);
         // A unit of another quantity: refused in words, nothing written, the typing kept.
         steps = rig.doc.steps();
         rig.host.click(p.centreX(), p.centreY());
-        typeKeys(rig.host, "7 3 space p s i enter");
+        TYPE_TEXT(rig.host, "73 psi\n");
         CHECK(col.typing() && col.typed() == "73 psi");
         CHECK_MSG(col.refusal().find("Not a number of in") == 0, col.refusal());
         CHECK_NEAR(rig.doc.get(pipe), 0.065, 1e-12);
         CHECK(rig.doc.steps() == steps);
-        typeKeys(rig.host, "escape");
+        PRESS_KEYS(rig.host, "escape");
         // The hint in the value's help.
         rig.host.move(p.centreX(), p.centreY());
         rig.host.tick(1);
@@ -1127,19 +1127,19 @@
         tee::ui::FieldInspector& col = *rig.col;
         const funkgui::Rect b = rig.valueBox("boost.level");
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "1 2");                        // the click selected "80": "1" replaced it
+        TYPE_TEXT(rig.host, "12");                        // the click selected "80": "1" replaced it
         CHECK_MSG(col.typed() == "12", col.typed());
-        typeKeys(rig.host, "cmd+a 9");
+        PRESS_KEYS(rig.host, "cmd+a,9");
         CHECK_MSG(col.typing() && col.typed() == "9", col.typed());
-        typeKeys(rig.host, "5 ctrl+a 7 0 enter");
+        PRESS_KEYS(rig.host, "5,ctrl+a,7,0,return");
         CHECK_NEAR(rig.value("boost.level"), 70e3, 1e-6);
         // In the search.
         rig.host.click(col.filterRect().centreX(), col.filterRect().centreY());
-        typeKeys(rig.host, "t e m p cmd+a b o");
+        PRESS_KEYS(rig.host, "t,e,m,p,cmd+a,b,o");
         CHECK_MSG(col.filter() == "bo", col.filter());
-        typeKeys(rig.host, "ctrl+a l");
+        PRESS_KEYS(rig.host, "ctrl+a,l");
         CHECK_MSG(col.filter() == "l", col.filter());
-        typeKeys(rig.host, "escape");
+        PRESS_KEYS(rig.host, "escape");
         CHECK(col.filter().empty());
         return 0;
     }
@@ -1154,23 +1154,23 @@
         tee::ui::FieldInspector& col = *rig.col;
         const funkgui::Rect b = rig.valueBox("engine.boreStroke");
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "1 . 1 tab");
+        PRESS_KEYS(rig.host, "1,.,1,tab");
         CHECK(rig.value("engine.boreStroke") == 1.1);
         CHECK_MSG(col.typing() && col.typedField() == rig.f("engine.compression"), std::to_string(col.typedField()));
-        typeKeys(rig.host, "9 9 tab");                   // out of range: refused, stays
+        PRESS_KEYS(rig.host, "9,9,tab");                 // out of range: refused, stays
         CHECK(col.typing() && col.typedField() == rig.f("engine.compression") && !col.refusal().empty());
-        typeKeys(rig.host, "escape");
+        PRESS_KEYS(rig.host, "escape");
         CHECK(rig.value("engine.compression") == 10.5);
         col.beginTyping(rig.f("engine.compression"));
         const int steps = rig.doc.steps();
-        typeKeys(rig.host, "shift+tab");                 // untouched: nothing written, the one before typed
+        PRESS_KEYS(rig.host, "shift+tab");               // untouched: nothing written, the one before typed
         CHECK(col.typedField() == rig.f("engine.boreStroke") && rig.doc.steps() == steps);
-        typeKeys(rig.host, "tab tab");                    // forward through two untouched: still nothing written
+        PRESS_KEYS(rig.host, "tab,tab");                  // forward through two untouched: still nothing written
         CHECK_MSG(col.typing() && rig.doc.steps() == steps && rig.value("engine.boreStroke") == 1.1
                       && rig.value("engine.compression") == 10.5, std::to_string(rig.doc.steps() - steps));
         // Past a toggle.
         col.beginTyping(rig.f("boost.size"));
-        typeKeys(rig.host, "tab");
+        PRESS_KEYS(rig.host, "tab");
         CHECK_MSG(col.typedField() == rig.f("boost.wastegateSpring"), std::to_string(col.typedField()));
         // After the last value typed, out of the rows.
         int last = -1;
@@ -1179,7 +1179,7 @@
                 && rig.doc.info(r.field).kind != tee::ui::FieldKind::toggle && !rig.doc.info(r.field).table())
                 last = r.field;
         CHECK(last >= 0 && col.beginTyping(last));
-        typeKeys(rig.host, "tab");
+        PRESS_KEYS(rig.host, "tab");
         CHECK(!col.typing());
         return 0;
     }
@@ -1195,29 +1195,29 @@
         tee::ui::FieldInspector& col = *rig.col;
         const funkgui::Rect b = rig.valueBox("engine.boreStroke");
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "escape cmd+f");
+        PRESS_KEYS(rig.host, "escape,cmd+f");
         CHECK(col.takesAllKeys() && !col.typing());
-        typeKeys(rig.host, "t e m p");
+        TYPE_TEXT(rig.host, "temp");
         CHECK_MSG(col.filter() == "temp", col.filter());
-        typeKeys(rig.host, "enter ctrl+f b o");          // the text there selected: replaced
+        PRESS_KEYS(rig.host, "return,ctrl+f,b,o");       // the text there selected: replaced
         CHECK_MSG(col.filter() == "bo", col.filter());
-        typeKeys(rig.host, "escape escape");
+        PRESS_KEYS(rig.host, "escape,escape");
         CHECK(col.filter().empty() && !col.takesAllKeys());
         // From typing a value: the value kept first.
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "1 . 2 cmd+f");
+        PRESS_KEYS(rig.host, "1,.,2,cmd+f");
         CHECK(rig.value("engine.boreStroke") == 1.2 && !col.typing() && col.takesAllKeys());
-        typeKeys(rig.host, "escape");
+        PRESS_KEYS(rig.host, "escape");
         // Home and End at rest.
         rig.host.click(b.centreX(), b.centreY());
-        typeKeys(rig.host, "escape end");
+        PRESS_KEYS(rig.host, "escape,end");
         const auto& rows = col.rows();
         int lastStop = -1;
         for (std::size_t i = 0; i < rows.size(); ++i)
             if (rows[i].kind != tee::ui::FieldInspector::Row::Kind::note && rows[i].kind != tee::ui::FieldInspector::Row::Kind::result)
                 lastStop = static_cast<int>(i);
         CHECK_MSG(col.focusedRow() == lastStop && lastStop > 0, std::to_string(col.focusedRow()) + " / " + std::to_string(lastStop));
-        typeKeys(rig.host, "home");
+        PRESS_KEYS(rig.host, "home");
         CHECK_MSG(col.focusedRow() == 0, std::to_string(col.focusedRow()));
         // A heading of the page's own, named in no field: the search finds the fields under it.
         tee::ui::Outline o;

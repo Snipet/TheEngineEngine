@@ -24,6 +24,8 @@
 
 #include <funkgui/panel/HeadlessHost.h>
 
+#include "../../ui/HostKeys.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <chrono>
@@ -99,12 +101,10 @@ TEST_CASE("the engine card (k): the chat's line holds the keyboard and Claude st
     host->click(line->bounds.centreX(), line->bounds.centreY());
     tick();
     REQUIRE(shown.keysToText());
-    for (const char c : std::string("start the engine"))
     {
-        funkgui::KeyEvent ev;
-        ev.key = c == ' ' ? funkgui::Key::space : funkgui::Key::character;
-        ev.ch = static_cast<char32_t>(c);
-        shown.panel->key(ev);
+        const std::string why = tee::test::typeText(*host, "start the engine");
+        INFO(why);
+        CHECK(why.empty());
     }
     tick();
     line = chatLine(*host, items);
@@ -155,9 +155,10 @@ TEST_CASE("the engine card (k): the chat's line holds the keyboard and Claude st
         return f.get();
     };
     {
-        funkgui::KeyEvent esc;   // the line let go, as the owner's Escape does: the keyboard the driver's again
-        esc.key = funkgui::Key::escape;
-        shown.panel->key(esc);
+        // the line let go, as the owner's Escape does: the keyboard the driver's again
+        const std::string why = tee::test::pressKeys(*host, "escape");
+        INFO(why);
+        CHECK(why.empty());
     }
     for (int i = 0; i < 30; ++i)   // and Claude's start tap well up
         tick();
@@ -192,4 +193,26 @@ TEST_CASE("the engine card (k): the chat's line holds the keyboard and Claude st
     CHECK(controls->engineState() == "stopped");
     tick();
     CHECK(controls->status().find("Claude stopped the engine") != std::string::npos);
+
+    // Non-ASCII typed into the chat's line (card FG1; FG5 asked where such text is lost): e acute, the degree sign, a
+    // right arrow and a Greek lambda through HeadlessHost::type(), one Key::character a code point as a desktop window
+    // delivers typed text, read back whole from the line's accessibility value. In this case and not one of its own:
+    // one compile of the simulator a process (docs/plan/01-rules.md, section 3).
+    {
+        const std::string typed = "\xC3\xA9\xC2\xB0\xE2\x86\x92\xCE\xBB";
+        line = chatLine(*host, items);
+        REQUIRE(line != nullptr);
+        host->click(line->bounds.centreX(), line->bounds.centreY());
+        tick();
+        line = chatLine(*host, items);
+        REQUIRE(line != nullptr);
+        const std::string before = line->value;
+        const std::string why = tee::test::typeText(*host, typed);
+        INFO(why);
+        CHECK(why.empty());
+        tick();
+        line = chatLine(*host, items);
+        REQUIRE(line != nullptr);
+        CHECK(line->value == before + typed);
+    }
 }

@@ -9,6 +9,7 @@
 // rasteriser's (no GPU here).
 #pragma once
 
+#include "HostKeys.h"
 #include "Png.h"
 
 #include "app/AppFrame.h"
@@ -47,8 +48,8 @@ namespace tee::test::views
     void golden(const std::string& name, funkgui::HeadlessHost& host);
     // Only the picture (no golden): out/ui/<name>.png.
     void picture(const std::string& name, funkgui::HeadlessHost& host);
-    // Keys as words between spaces ("H o t space V 8 enter").
-    void typeKeys(funkgui::HeadlessHost& host, std::string_view spec);
+    // Keys and text: PRESS_KEYS(host, "cmd+a,x") and TYPE_TEXT(host, "Hot V8\n") (HostKeys.h), each requiring
+    // log.keysIgnored == 0 after it.
     // out/ui/ (made if needed).
     std::filesystem::path outDir();
     // What the .gui reader says of a workspace's inspectorPage() as it is now, over the demo's document ("" : it reads

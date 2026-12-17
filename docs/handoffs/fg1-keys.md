@@ -88,3 +88,45 @@ std::string typeText(funkgui::HeadlessHost&, std::string_view utf8);
 Collisions: FG0 adds a `rejected == 0` check where rigs record a frame (the `golden`/`picture` helpers);
 FG4 adds `tests/ui/KeyTests.inc`. I touch neither those helpers nor that file; my edits are the key lines above,
 the two `typeKeys` definitions and one new header. The merge over theirs is expected to be clean or line-local.
+
+## 2. What was built (17 Dec; not pushed until FG0 and FG4 are on the branch and the lead says so)
+
+- **`tests/ui/HostKeys.h`**: `tee::test::pressKeys(host, spec)` and `typeText(host, utf8)` return "" when every key
+  was sent and `log.keysIgnored` is 0, else the spec and the count; `PRESS_KEYS` / `TYPE_TEXT` check that at the
+  caller's line in the three UI programs. Included by `Tests.cpp`, `views/ViewKit.h`, `build/BuildKit.h`, and by
+  `tests/shell/app/EngineChatTest.cpp` (Catch: `INFO` + `CHECK`).
+- **Moved:** all 212 `keys()` lines (the two `typeKeys` copies deleted: `WidgetTests.inc`, `views/Main.cpp` and its
+  declaration in `ViewKit.h`); runs of characters became `TYPE_TEXT` (identical events), the rest `PRESS_KEYS` in
+  FunkGui's comma grammar. Twelve hand-built sends in `FrameTests.cpp` (key dialog, ask, part card) and two in
+  `EngineChatTest.cpp`; the unused `keyOf` helper went.
+- **Left by hand** (each says why in a comment or above): `FrameTests.cpp:2554` and `:2620` and
+  `InspectTests.inc:376` require the Panel's answer, which `keys()` does not return; `assistant/view/ChatViewTest.cpp`
+  drives a `ChatView` with no host; `shell/app/KeysTypingTest.cpp` is the SDL route. None sends a release, a repeat or
+  an F-key (M-4: FG4's `KeyTests.inc`).
+- **Mis-named keys found in the existing 212:** none (every one of the 640 base tests passes with the check).
+- **New cases:** `ui.keys.misnamed` (`tests/ui/views/HostKeysTests.cpp`: good specs report nothing; `enter`, `Milk`,
+  `a,,b`, `f1`, `F12`, `insert`, `shift+enter`, and `type()` of `\r`, `\x01`, a malformed byte are each reported;
+  the report stands for the host's life); `ui.frame.keys.unicode` (`FrameTests.cpp:1630`); and a last paragraph in
+  the shell's engine card (k) case (`EngineChatTest.cpp:197`; there, not a case of its own: one simulator compile a
+  process).
+
+### Non-ASCII typed ("1é°→λ2", every code point sent: keysIgnored 0)
+
+| field | kept | where it is lost |
+|---|---|---|
+| inspector's value box (`openInspectorValue`) | "12" | `ui/kit/inspect/FieldInspector.h:246` `edit_` is `funkgui::text::LineEdit`: ASCII 32..126 only (`LineEdit.h` lines 8-20) |
+| GARAGE Save as, Notes, Search (`openTextEntry`) | "12"; accessibility value the same | `ui/kit/widgets/Basic.h:171` `TextField::edit_`, the same `LineEdit` |
+| the chat's line (`Message to Claude`) | whole | not lost: `ChatView` encodes UTF-8 itself (`assistant/view/ChatView.cpp:418`) |
+| the key dialog | not tried | ASCII 33..126 by our own choice (`ui/app/KeyDialog.cpp:170`: an API key) |
+
+The case pins "12" and says "now whole, change `kept`" the day a field keeps them. Reported to the lead as an M.
+
+### Shown failing once (by hand, the change reverted)
+
+- `GarageTests.cpp:274` given `PRESS_KEYS(*rig.host, "M,i,n,e,enter")`: `ui.garage.files`
+  `FAIL ../tests/ui/views/GarageTests.cpp:274: hostKeysWhy_.empty(): keys("M,i,n,e,enter"): log.keysIgnored is 1 (1 of
+  these keys sent nothing; ...)`, then the two failures it causes (lines 276, 277: "Mine" not saved).
+- `EngineChatTest.cpp`, the four code points sent as one `keys()` token: `keys("é°→λ"): log.keysIgnored is 1`, and
+  the line's value check failed: 42 of 44 assertions passed.
+- `frame.keys.unicode` first written to require the text whole: it failed at all four fields
+  (`the inspector's value box holds '10'`, `Save as holds ''`, ...), which is how the loss was found.

@@ -120,7 +120,7 @@ namespace
             CHECK(field >= 0);
             rig.host->click(value.centreX(), value.centreY());
             CHECK_MSG(first->rows().typing(), "a press on the launch workspace's rows does nothing");
-            rig.host->keys("escape");
+            PRESS_KEYS(*rig.host, "escape");
         }
         else
             CHECK_MSG(false, "the launch workspace shows no rows");
@@ -187,7 +187,7 @@ namespace
         const double was = rig.doc->get(field);
         rig.host->click(value.centreX(), value.centreY());
         CHECK(col.typing());
-        rig.host->keys("9,9,9,9,9,9,return");
+        PRESS_KEYS(*rig.host, "9,9,9,9,9,9,return");
         rig.host->tick(2);
         // Read from the page shown now, never `col`: a tick may remake the inspector (AppFrame::makeInspector frees the
         // old pages; a value kept on ENGINE moves its sidebar's key), and X-082 and X-083 were tests that kept one.
@@ -196,7 +196,7 @@ namespace
         const std::string refused = after != nullptr ? after->rows().refusal() : std::string();
         CHECK_MSG(refused.find("Out of range: ") == 0, refused);
         CHECK(rig.doc->get(field) == was);
-        rig.host->keys("escape");
+        PRESS_KEYS(*rig.host, "escape");
         // A table's OPEN, through the filter: the frame shows its page.
         bool table = false;
         for (int p = 0; p < f.inspectorPageCount() && !table; ++p)
@@ -234,7 +234,7 @@ namespace
             CHECK(card.x >= stage.x && card.right() <= stage.right() && card.y >= stage.y && card.bottom() <= stage.bottom());
             CHECK(!card.contains(at));
             CHECK(f.partCardItem().shownFields() > 0 && f.partCardItem().shownFields() <= tee::ui::PartCard::kFields);
-            rig.host->keys("escape");
+            PRESS_KEYS(*rig.host, "escape");
             rig.host->tick(2);
             CHECK(!f.partCard().isOpen());
         }
@@ -266,14 +266,14 @@ namespace
         host.tick(2);
         const funkgui::Rect cell = table->cellRect(0, 0);
         host.click(cell.centreX(), cell.centreY());
-        host.keys("3,return");
+        PRESS_KEYS(host, "3,return");
         host.tick(2);
         CHECK(table->editing() && std::fabs(doc.get(first) - 0.040) < 1e-9);
         CHECK_MSG(table->refusal().rfind("Out of range: under the least stated bore", 0) == 0, table->refusal());
         std::printf("  exhaust.primD[0], 3 mm typed in its table: \"%s\"\n", table->refusal().c_str());
-        host.keys("backspace");
+        PRESS_KEYS(host, "backspace");
         CHECK(table->refusal().empty());   // a key: a new try
-        host.keys("x,return");
+        PRESS_KEYS(host, "x,return");
         host.tick(2);
         CHECK_MSG(table->refusal().rfind("Not a number of mm: ", 0) == 0, table->refusal());
         // The caret in this tall row: a text line high, not the cell's height, and clear of the typed text.
@@ -284,7 +284,7 @@ namespace
             CHECK_MSG(caret.h <= text.h + 0.01f && caret.h < c0.h * 0.5f, std::to_string(caret.h) + " in " + std::to_string(c0.h));
             CHECK(caret.x >= text.right() + caret.w && std::fabs(caret.centreY() - c0.centreY()) < 0.5f);
         }
-        host.keys("escape");
+        PRESS_KEYS(host, "escape");
         CHECK(!table->editing() && table->refusal().empty());
         // From a controller (EditCommand): nudged down from 12 mm, the cell stops at the least stated bore and says why.
         doc.set(first, 0.012);
@@ -403,10 +403,10 @@ namespace
                     if (shownNumber(col, *rig.doc, value) >= 0)
                     {
                         rig.host->click(value.centreX(), value.centreY());
-                        rig.host->keys("9,9,9,9,9,return");
+                        PRESS_KEYS(*rig.host, "9,9,9,9,9,return");
                         rig.host->tick(5);
                         picture(rig, base + ".refused");
-                        rig.host->keys("escape");
+                        PRESS_KEYS(*rig.host, "escape");
                     }
                     if (FieldInspector* c = shownCol())
                         c->setFilter("valve");
@@ -441,7 +441,7 @@ namespace
                     host.tick(2);
                     const funkgui::Rect cell = table->cellRect(0, 0);
                     host.click(cell.centreX(), cell.centreY());
-                    host.keys("3,return");
+                    PRESS_KEYS(host, "3,return");
                     host.tick(5);
                     const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "rows";
                     std::error_code ec;

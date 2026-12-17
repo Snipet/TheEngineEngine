@@ -273,9 +273,9 @@ namespace
         rig.host->tick(2);
         CHECK(rig.dragField("boost.level", 80.0f));
         CHECK(rig.value("boost.level") > 80e3);
-        typeKeys(*rig.host, "cmd+z");
+        PRESS_KEYS(*rig.host, "cmd+z");
         CHECK_NEAR(rig.value("boost.level"), 80e3, 1e-6);
-        typeKeys(*rig.host, "cmd+shift+z");
+        PRESS_KEYS(*rig.host, "cmd+shift+z");
         CHECK(rig.value("boost.level") > 80e3);
         const funkgui::Rect m = f.inspectorValueRect("boost.kind");
         rig.host->click(m.centreX(), m.centreY());
@@ -846,10 +846,10 @@ namespace
             bool shown = false;
             for (int k = 0; k < 60 && !shown; ++k)
             {
-                typeKeys(*rig.host, "tab");
+                PRESS_KEYS(*rig.host, "tab");
                 // Rows take the focus as one widget: Down picks its first row (J2's FieldInspector)
                 if (f.inspectorRows() != nullptr && f.inspectorRows()->focus() >= 0 && f.inspectorRows()->rows().focusedField() < 0)
-                    typeKeys(*rig.host, "down");
+                    PRESS_KEYS(*rig.host, "down");
                 rig.host->tick(30);
                 shown = f.inspectorRows() != nullptr ? f.inspectorRows()->tooltip().shown()
                                                      : f.inspector() != nullptr && f.inspector()->tooltip().shown();
@@ -880,7 +880,7 @@ namespace
         CHECK(rig.loaded == "Twin turbo");
         const funkgui::Rect name = find("Name");
         rig.host->click(name.right() - 20.0f, name.centreY());
-        typeKeys(*rig.host, "M y space b u i l d enter");
+        TYPE_TEXT(*rig.host, "My build\n");
         CHECK(rig.name == "My build");
         const funkgui::Rect save = find("Save as");
         rig.host->click(save.centreX(), save.centreY());
@@ -1159,7 +1159,7 @@ namespace
         bool rail = false, inspector = false;
         for (int k = 0; k < 120 && !(rail && inspector); ++k)
         {
-            typeKeys(*rig.host, "tab");
+            PRESS_KEYS(*rig.host, "tab");
             rail = rail || f.railFocus() >= 0;
             inspector = inspector || (f.inspectorRows() != nullptr ? f.inspectorRows()->focus() >= 0
                                                                    : f.inspector() != nullptr && f.inspector()->focus() >= 0);
@@ -1168,9 +1168,9 @@ namespace
         // Enter on a rail button shows its workspace.
         FrameRig again;
         for (int k = 0; k < 120 && again.frame->railFocus() != 3; ++k)
-            typeKeys(*again.host, "tab");
+            PRESS_KEYS(*again.host, "tab");
         CHECK(again.frame->railFocus() == 3);
-        typeKeys(*again.host, "enter");
+        PRESS_KEYS(*again.host, "return");
         again.host->tick(5);
         CHECK(again.frame->shown() == 3);
         return 0;
@@ -1435,7 +1435,7 @@ namespace
                 bool reached = false;
                 for (int k = 0; k < 60 && !reached; ++k)
                 {
-                    rig.host->keys("tab");
+                    PRESS_KEYS(*rig.host, "tab");
                     rig.host->tick(1);
                     if (f.focus() >= 0)
                     {
@@ -1509,7 +1509,7 @@ namespace
         CHECK(f.settingsScroll() == 0.0f && !last->shown());
         CHECK_MSG(f.focus() >= 0 && &f.item(f.focus()) == static_cast<tee::ui::Item*>(last), "the focus left the stop");
         const std::string before = rig.demo.units.save();
-        rig.host->keys("up");
+        PRESS_KEYS(*rig.host, "up");
         rig.host->tick(2);
         CHECK_MSG(last->shown() && last->bounds().y >= room.y - 0.5f && last->bounds().bottom() <= room.bottom() + 0.5f,
                   "the key changed a unit out of sight");
@@ -1558,21 +1558,21 @@ namespace
         rig.host->tick(2);
         CHECK(f.inspectorRows() != nullptr && f.inspectorRows()->rows().typing());
         CHECK_MSG(f.keysToText(), "a value typed and keysToText() false");
-        rig.host->keys("escape");
+        PRESS_KEYS(*rig.host, "escape");
         rig.host->tick(2);
         CHECK(!f.inspectorRows()->rows().typing() && !f.keysToText());
         // The rows' search.
         CHECK(f.openInspectorSearch() == AppFrame::Opened::typing);
         rig.host->tick(2);
         CHECK_MSG(f.keysToText(), "the search typed and keysToText() false");
-        rig.host->keys("escape");
+        PRESS_KEYS(*rig.host, "escape");
         rig.host->tick(2);
         CHECK(!f.keysToText());
         // The assistant's question, and the key dialog.
         std::future<bool> q = f.ask("Claude asks to save this build. Save it?");
         rig.host->tick(2);
         CHECK(f.askOpen() && f.keysToText());
-        rig.host->keys("escape");
+        PRESS_KEYS(*rig.host, "escape");
         rig.host->tick(2);
         CHECK(!f.askOpen() && !f.keysToText());
         f.openKeyDialog();
@@ -1580,7 +1580,7 @@ namespace
         CHECK(f.keyDialogOpen() == f.keysToText());
         if (f.keyDialogOpen())
         {
-            rig.host->keys("escape");
+            PRESS_KEYS(*rig.host, "escape");
             rig.host->tick(2);
         }
         CHECK(!f.keysToText());
@@ -1590,17 +1590,17 @@ namespace
         CHECK_MSG(f.openTextEntry("Save as") == AppFrame::Opened::typing, "Save as typed and keysToText() false");
         rig.host->tick(2);
         const auto typed = [&] { return f.textEntryText("Save as"); };
-        rig.host->keys("a,b,c");
+        PRESS_KEYS(*rig.host, "a,b,c");
         CHECK_MSG(typed() == "abc", typed());
-        rig.host->keys("ctrl+a");
-        rig.host->keys("x");
+        PRESS_KEYS(*rig.host, "ctrl+a");
+        PRESS_KEYS(*rig.host, "x");
         CHECK_MSG(typed() == "x", "after Ctrl+A and x: '" + typed() + "'");
-        rig.host->keys("cmd+a");
-        rig.host->keys("y");
+        PRESS_KEYS(*rig.host, "cmd+a");
+        PRESS_KEYS(*rig.host, "y");
         CHECK_MSG(typed() == "y", "after Cmd+A and y: '" + typed() + "'");
-        rig.host->keys("home,z,space,end,w");
+        PRESS_KEYS(*rig.host, "home,z,space,end,w");
         CHECK_MSG(typed() == "z yw", "after Home z space End w: '" + typed() + "'");
-        rig.host->keys("escape");
+        PRESS_KEYS(*rig.host, "escape");
         rig.host->tick(2);
         CHECK(!f.keysToText());
         // GARAGE's Notes and Search: the same rule.
@@ -1608,11 +1608,81 @@ namespace
         {
             const AppFrame::Opened o = f.openTextEntry(title);
             CHECK_MSG(o == AppFrame::Opened::typing, std::string(title) + ": " + AppFrame::openedWords(o));
-            rig.host->keys("escape");
+            PRESS_KEYS(*rig.host, "escape");
             rig.host->tick(2);
             CHECK_MSG(!f.keysToText(), std::string(title) + ": keysToText() still true after Escape");
         }
         CHECK(f.openTextEntry("No such field") == AppFrame::Opened::none);
+        return 0;
+    }
+
+    // Non-ASCII typed into the frame's text fields (card FG1; FG5 asked where such text is lost): e acute, the degree
+    // sign, a right arrow and a Greek lambda between "1" and "2", through HeadlessHost::type() (one Key::character a
+    // code point, as a desktop window delivers typed text; every one sent: TYPE_TEXT requires log.keysIgnored 0), into
+    // the inspector's value box and GARAGE's Save As, Notes and Search, each read from the field and from its
+    // accessibility value. (The chat's line keeps them whole: tests/shell/app/EngineChatTest.cpp.)
+    //
+    // WHERE THEY ARE LOST (17 Dec, FunkGui b9690f4): all four fields edit through funkgui::text::LineEdit
+    // (ui/kit/widgets/Basic.h TextField::edit_, ui/kit/inspect/FieldInspector.h edit_), which keeps printable ASCII
+    // 32..126 only (include/funkgui/text/LineEdit.h, lines 8 to 20): LineEdit::key() refuses each other code point
+    // and returns false, so the field holds "12". UTF-8 entry in 0.29.0 is the UI layer's (ui::textInput, textArea).
+    // The day a field keeps them, its check below fails saying so: change `kept` to `sent` for it.
+    VIEW_TEST(testFrameTypedUnicode, "frame.keys.unicode")
+    {
+        FrameRig rig(1280, 800, 2.0f, 4.6, false, true);   // the real rail (GARAGE), the assistant's rows
+        AppFrame& f = *rig.frame;
+        const std::string sent = "1\xC3\xA9\xC2\xB0\xE2\x86\x92\xCE\xBB" "2";   // 1 e-acute degree arrow lambda 2
+        const std::string kept = "12";                                                  // LineEdit: ASCII only
+        const auto hex = [](const std::string& t) {
+            std::string out;
+            char b[4];
+            for (const unsigned char c : t)
+                out += (std::snprintf(b, sizeof b, "%02X ", c), b);
+            return "'" + t + "' (" + out + ")";
+        };
+        const auto spoken = [&](const std::string& title) {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title == title && it.role == funkgui::a11yrole::editableText)
+                    return it.value;
+            return std::string("(no editable text titled ") + title + ")";
+        };
+        // The inspector's value box, engine.compression's (scrolled into the column as frame.keys.text does).
+        const funkgui::Rect room = f.inspectorRect();
+        for (int k = 0; k < 60; ++k)
+            rig.host->wheel(room.centreX(), room.centreY(), -1.0f);
+        rig.host->tick(30);
+        const AppFrame::Opened o = f.openInspectorValue("engine.compression");
+        CHECK_MSG(o == AppFrame::Opened::typing, std::string("engine.compression: ") + AppFrame::openedWords(o));
+        rig.host->tick(2);
+        if (f.inspectorRows() != nullptr && f.inspectorRows()->rows().typing())
+        {
+            PRESS_KEYS(*rig.host, "ctrl+a,backspace");
+            TYPE_TEXT(*rig.host, sent);
+            rig.host->tick(2);
+            const std::string got = f.inspectorRows()->rows().typed();
+            CHECK_MSG(got == kept, "the inspector's value box holds " + hex(got) + " of " + hex(sent)
+                                   + (got == sent ? ": now whole, change `kept`" : ""));
+            PRESS_KEYS(*rig.host, "escape");
+            rig.host->tick(2);
+        }
+        // GARAGE's three text fields.
+        rig.showWorkspace("garage");
+        for (const char* title : { "Save as", "Notes", "Search" })
+        {
+            const AppFrame::Opened g = f.openTextEntry(title);
+            CHECK_MSG(g == AppFrame::Opened::typing, std::string(title) + ": " + AppFrame::openedWords(g));
+            rig.host->tick(2);
+            PRESS_KEYS(*rig.host, "ctrl+a,backspace");
+            TYPE_TEXT(*rig.host, sent);
+            rig.host->tick(2);
+            const std::string got = f.textEntryText(title);
+            CHECK_MSG(got == kept, std::string(title) + " holds " + hex(got) + " of " + hex(sent)
+                                   + (got == sent ? ": now whole, change `kept`" : ""));
+            const std::string said = spoken(title);
+            CHECK_MSG(said == got, std::string(title) + "'s accessibility value is " + hex(said) + ", the field's " + hex(got));
+            PRESS_KEYS(*rig.host, "escape");
+            rig.host->tick(2);
+        }
         return 0;
     }
 
@@ -1659,7 +1729,7 @@ namespace
         rig.host->click(c.bounds().centreX(), c.bounds().centreY());
         rig.host->tick(2);
         CHECK_MSG(f.keysToText(), "the chat holds the keys and keysToText() is false");
-        rig.host->keys("h,i,space,e");
+        PRESS_KEYS(*rig.host, "h,i,space,e");
         CHECK_MSG(c.line == "hi e", "the chat's line: '" + c.line + "'");
         const funkgui::Rect stage = f.stageRect();
         rig.host->click(stage.centreX(), stage.centreY());
@@ -1672,7 +1742,7 @@ namespace
         f.openChat(false);
         rig.host->tick(3);
         CHECK_MSG(!f.keysToText(), "the chat closed and its hidden line still has the keyboard");
-        rig.host->keys("x");
+        PRESS_KEYS(*rig.host, "x");
         CHECK_MSG(c.line == "hi e", "a key after the chat closed went to its line: '" + c.line + "'");
         return 0;
     }
@@ -1718,7 +1788,7 @@ namespace
         CHECK_MSG(f.inspectorValueRect(under).isEmpty(), under + ": a rectangle given for a value box under the band");
         const AppFrame::Opened o = f.openInspectorValue(under);
         CHECK_MSG(o == AppFrame::Opened::typing, under + ": " + AppFrame::openedWords(o));
-        rig.host->keys("escape");
+        PRESS_KEYS(*rig.host, "escape");
         return 0;
     }
 
@@ -1738,12 +1808,12 @@ namespace
         // GARAGE's Save As typing; ENGINE shown by show(i).
         rig.showWorkspace("garage");
         CHECK(f.openTextEntry("Save as") == AppFrame::Opened::typing);
-        rig.host->keys("ctrl+a");
-        rig.host->keys("a,b");
+        PRESS_KEYS(*rig.host, "ctrl+a");
+        PRESS_KEYS(*rig.host, "a,b");
         f.show(engine);
         rig.host->tick(3);
         CHECK_MSG(!f.keysToText(), "ENGINE shown by show(i) and GARAGE's hidden Save As still has the keyboard");
-        rig.host->keys("c");
+        PRESS_KEYS(*rig.host, "c");
         f.show(garage);
         rig.host->tick(3);
         CHECK_MSG(f.textEntryText("Save as") != "abc", "a key after GARAGE was hidden typed into its Save As");
@@ -1757,7 +1827,7 @@ namespace
         bool onStop = false;
         for (int k = 0; k < 80 && !onStop; ++k)
         {
-            rig.host->keys("tab");
+            PRESS_KEYS(*rig.host, "tab");
             for (const tee::ui::Stepper* st : f.unitSteppers())
                 onStop = onStop || (f.focus() >= 0 && &f.item(f.focus()) == static_cast<const tee::ui::Item*>(st));
         }
@@ -1767,11 +1837,11 @@ namespace
         f.show(engine);
         rig.host->tick(3);
         const std::string units = rig.demo.units.save();
-        rig.host->keys("up");
+        PRESS_KEYS(*rig.host, "up");
         rig.host->tick(2);
         CHECK_MSG(rig.demo.units.save() == units, "a key after the settings were left changed a unit unseen");
         // A value typing in the rows, then the inspector made again (a units change).
-        rig.host->keys("escape");
+        PRESS_KEYS(*rig.host, "escape");
         const tee::ui::FieldInfo* typed = nullptr;
         for (int i = 0; i < rig.demo.doc.count() && typed == nullptr; ++i)
             if (rig.demo.doc.info(i).kind == tee::ui::FieldKind::number
@@ -1785,7 +1855,7 @@ namespace
         CHECK_MSG(!f.keysToText(), "the inspector made again and keysToText() still true");
         // The search typing, then the inspector made again.
         CHECK(f.openInspectorSearch() == AppFrame::Opened::typing);
-        rig.host->keys("b,o");
+        PRESS_KEYS(*rig.host, "b,o");
         const int made2 = f.inspectorMade();
         rig.demo.units.choose(tee::ui::Quantity::pressure, "kPa");
         rig.host->tick(3);
@@ -1856,7 +1926,7 @@ namespace
                 && f.openInspectorValue(rig.demo.doc.info(i).path) == AppFrame::Opened::typing)
                 typedInfo = &rig.demo.doc.info(i);
         CHECK_MSG(typedInfo != nullptr, "no number to type on TUNE's page");
-        rig.host->keys("tab");
+        PRESS_KEYS(*rig.host, "tab");
         rig.host->tick(2);
         // (Once J2's step is in, Tab in a typed value goes on to the next value, typing; out of the rows only past the last.)
         if (!f.inspectorRows()->rows().typing())
@@ -1869,14 +1939,14 @@ namespace
                       "Tab out of the inspector landed on SETTINGS");
         }
         // SETTINGS focused by Tab: its help clear of the inspector's header.
-        rig.host->keys("escape");
+        PRESS_KEYS(*rig.host, "escape");
         rig.host->click(s.centreX(), s.centreY());   // the keys back to the frame
         rig.host->tick(2);
         const funkgui::Rect settings = boundsOf(*rig.host, "Settings", funkgui::A11yRole::button);
         bool onSettings = false;
         for (int k = 0; k < 80 && !onSettings; ++k)
         {
-            rig.host->keys("tab");
+            PRESS_KEYS(*rig.host, "tab");
             onSettings = f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() });
         }
         CHECK_MSG(onSettings, "Tab never reached SETTINGS");
@@ -1885,7 +1955,7 @@ namespace
         CHECK(f.tooltip().shown());
         CHECK_MSG(!over(f.tooltip().box(), header), "SETTINGS' help lies over the inspector's header");
         // A key sends the focus's help away, and it stays away while the focus stays on SETTINGS.
-        rig.host->keys("right");
+        PRESS_KEYS(*rig.host, "right");
         rig.host->tick(40);
         CHECK_MSG(!f.tooltip().shown(), "the focus's help still up after a key");
         CHECK(f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() }));
@@ -1912,12 +1982,12 @@ namespace
         // From where the workspace's press left the focus (a rail button: focused).
         const int at = f.focus();
         CHECK(at >= 0);
-        rig.host->keys("ctrl+f");
-        rig.host->keys("b,o");
+        PRESS_KEYS(*rig.host, "ctrl+f");
+        PRESS_KEYS(*rig.host, "b,o");
         rig.host->tick(2);
         CHECK_MSG(f.inspectorHasKeys() && f.keysToText() && search() == "bo", "focus was " + std::to_string(at) + ", search '" + search() + "'");
         CHECK_MSG(f.focus() < 0, "the rail's focus kept: " + std::to_string(f.focus()));
-        rig.host->keys("escape,escape");
+        PRESS_KEYS(*rig.host, "escape,escape");
         rig.host->tick(2);
         CHECK_MSG(search().empty() && !f.keysToText(), "search '" + search() + "'");
         // From the top bar's SETTINGS, focused by Tab.
@@ -1929,26 +1999,26 @@ namespace
         bool onSettings = false;
         for (int k = 0; k < 80 && !onSettings; ++k)
         {
-            rig.host->keys("tab");
+            PRESS_KEYS(*rig.host, "tab");
             onSettings = f.focus() >= 0 && f.item(f.focus()).contains({ settings.centreX(), settings.centreY() });
         }
         CHECK_MSG(onSettings, "Tab never reached SETTINGS");
-        rig.host->keys("cmd+f");
-        rig.host->keys("t,e");
+        PRESS_KEYS(*rig.host, "cmd+f");
+        PRESS_KEYS(*rig.host, "t,e");
         rig.host->tick(2);
         CHECK_MSG(f.focus() < 0 && f.inspectorHasKeys() && search() == "te", "focus " + std::to_string(f.focus()) + ", search '" + search() + "'");
         CHECK(!f.settingsShown());
         // A second chord in the search: its text selected, the next key replaces it.
-        rig.host->keys("ctrl+f,m");
+        PRESS_KEYS(*rig.host, "ctrl+f,m");
         rig.host->tick(2);
         CHECK_MSG(search() == "m", "search '" + search() + "'");
-        rig.host->keys("escape,escape");
+        PRESS_KEYS(*rig.host, "escape,escape");
         rig.host->tick(2);
         // On the settings page: nothing.
         rig.host->click(settings.centreX(), settings.centreY());
         rig.host->tick(2);
         CHECK(f.settingsShown());
-        rig.host->keys("ctrl+f");
+        PRESS_KEYS(*rig.host, "ctrl+f");
         rig.host->tick(2);
         CHECK(f.settingsShown() && !f.inspectorHasKeys() && !f.keysToText());
         // A text field of another place has the keyboard (TUNE's octane, on its stage; TUNE's inspector is Rows): the chord
@@ -1958,15 +2028,15 @@ namespace
         rig.host->tick(2);
         CHECK_MSG(f.inspectorRows() != nullptr, "TUNE's inspector is not Rows: the case tests nothing");
         CHECK_MSG(f.openTextEntry("") == AppFrame::Opened::typing, "TUNE's octane not typed");
-        rig.host->keys("ctrl+a");
-        rig.host->keys("9,1");
-        rig.host->keys("ctrl+f");
-        rig.host->keys("2");
+        PRESS_KEYS(*rig.host, "ctrl+a");
+        PRESS_KEYS(*rig.host, "9,1");
+        PRESS_KEYS(*rig.host, "ctrl+f");
+        PRESS_KEYS(*rig.host, "2");
         rig.host->tick(2);
         CHECK_MSG(f.keysToText() && !f.inspectorHasKeys() && f.textEntryText("") == "912"
                       && (f.inspectorRows() == nullptr || f.inspectorRows()->rows().filter().empty()),
                   "the octane lost the keyboard to Cmd/Ctrl+F: '" + f.textEntryText("") + "'");
-        rig.host->keys("escape");
+        PRESS_KEYS(*rig.host, "escape");
         return 0;
     }
 
@@ -2266,16 +2336,16 @@ namespace
         CHECK(rows != nullptr && rows->focusAction("toList"));
         CHECK(f.giveInspectorKeys());
         const int made = f.inspectorMade();   // a remake is told by this count, never by the old page's address (X-082)
-        rig.host->keys("return");
+        PRESS_KEYS(*rig.host, "return");
         rig.host->tick(2);
         CHECK_MSG(rig.value("engine.layout") == 0.0 && doc.steps() == s0 + 2, std::to_string(rig.value("engine.layout")));
         CHECK(f.inspectorRows() != nullptr && f.inspectorMade() > made);   // made again
         CHECK_MSG(f.inspectorRows()->rows().focusedAction() == "toList", "focus on '" + f.inspectorRows()->rows().focusedAction() + "'");
         // A second Enter reaches the same row with no Tab: the keys are the page's.
-        rig.host->keys("right");
+        PRESS_KEYS(*rig.host, "right");
         CHECK_MSG(f.inspectorHasKeys() && f.inspectorRows()->rows().focusedAction() == "toOwn",
                   "Right went to '" + f.inspectorRows()->rows().focusedAction() + "'");
-        rig.host->keys("return");   // MY OWN, pressed
+        PRESS_KEYS(*rig.host, "return");   // MY OWN, pressed
         rig.host->tick(2);
         CHECK_MSG(rig.value("engine.layout") == 3.0 && doc.steps() == s0 + 3, std::to_string(rig.value("engine.layout")));
         return 0;
@@ -2437,12 +2507,6 @@ namespace
         e.mods.ctrl = command;
         return e;
     }
-    funkgui::KeyEvent keyOf(funkgui::Key k)
-    {
-        funkgui::KeyEvent e;
-        e.key = k;
-        return e;
-    }
 
     // The chat's place (the lead's ask, 25 Nov): no CHAT until a chat is mounted; CHAT opens it in the inspector's
     // column (the tabs and the ribbon give it room) and closes it; SETTINGS takes the column back. Its key dialog
@@ -2480,13 +2544,14 @@ namespace
         tee::ui::KeyDialog& d = *f.keyDialog();
         CHECK(d.mask() == "none saved");
         const std::string secret = "sk-ant-api03-TESTKEYabcdefghijklmnopqrstuvwxyz0123456789-wxyz";
-        for (const char c : std::string("sk-ant-"))
-            f.key(ch(c));
+        TYPE_TEXT(*rig.host, "sk-ant-");
         rig.host->setClipboard(secret.substr(7) + "\n");
-        f.key(ch('v', true));                          // pasted: its line break dropped
+        PRESS_KEYS(*rig.host, "ctrl+v");               // pasted: its line break dropped
         rig.host->tick(10);
         CHECK_MSG(d.typed() == secret.size(), std::to_string(d.typed()));
-        CHECK(f.key(ch('z', true)) && rig.demo.doc.canUndo() == false);   // Ctrl-Z is the dialog's (typed nothing), not the build's undo
+        // Ctrl-Z is the dialog's (typed nothing), not the build's undo. By hand: the Panel's answer is the requirement,
+        // and HeadlessHost::keys() does not return it.
+        CHECK(f.key(ch('z', true)) && rig.demo.doc.canUndo() == false);
         CHECK(d.typed() == secret.size());
         // Never the key: not in accessibility, not in the words drawn (the field says how many characters).
         const std::string said = allText(*rig.host);
@@ -2494,20 +2559,19 @@ namespace
         golden("frame.chat.key", *rig.host);
         // A refusal in words; the typed key forgotten all the same.
         rig.refuseKey = "the key was refused: 401, not a valid key";
-        f.key(keyOf(funkgui::Key::enter));
+        PRESS_KEYS(*rig.host, "return");
         rig.host->tick(5);
         CHECK(rig.saves == 1 && d.typed() == 0 && d.messageIsError() && d.message() == rig.refuseKey && f.keyDialogOpen());
         picture("frame.chat.key.refused", *rig.host);
         // Saved: the mask's last four, the key forgotten here.
         rig.refuseKey.clear();
         rig.host->setClipboard(secret);
-        f.key(ch('v', true));
-        f.key(keyOf(funkgui::Key::enter));
+        PRESS_KEYS(*rig.host, "ctrl+v,return");
         rig.host->tick(5);
         CHECK(rig.savedKey == secret && d.typed() == 0 && !d.messageIsError());
         CHECK_MSG(d.mask() == "saved, ending ...wxyz", d.mask());
         // Escape closes it; KEY in the chat's header opens it again, REMOVE removes the key.
-        f.key(keyOf(funkgui::Key::escape));
+        PRESS_KEYS(*rig.host, "escape");
         rig.host->tick(5);
         CHECK(!f.keyDialogOpen() && f.chatOpen());
         CHECK(clickOn(*rig.host, "Key") && f.keyDialogOpen());
@@ -2547,16 +2611,15 @@ namespace
             rig.host->tick(5);
             CHECK(f.askOpen() && f.askDialog()->question() == load && !f.askDialog()->focusOnYes());
             golden("frame.ask", *rig.host);
-            // Every key is the dialog's: Ctrl-Z does not undo the build behind it.
+            // Every key is the dialog's: Ctrl-Z does not undo the build behind it. By hand: the Panel's answer is the
+            // requirement, and HeadlessHost::keys() does not return it.
             funkgui::KeyEvent z;
             z.key = funkgui::Key::character;
             z.ch = U'z';
             z.mods.ctrl = true;
             CHECK(f.key(z) && f.askOpen() && !ready(first));
             // Enter presses KEEP (the focus): no. Nothing answers yes by itself.
-            funkgui::KeyEvent enter;
-            enter.key = funkgui::Key::enter;
-            f.key(enter);
+            PRESS_KEYS(*rig.host, "return");
             CHECK(ready(first) && first.get() == false);
             rig.host->tick(5);
             CHECK(f.askOpen() && f.askDialog()->question().find("save this build") != std::string::npos);
@@ -2565,17 +2628,13 @@ namespace
             // Escape is no; Tab then Enter is yes.
             third = f.ask(load, "Load", "Keep");
             rig.host->tick(5);
-            funkgui::KeyEvent esc;
-            esc.key = funkgui::Key::escape;
-            f.key(esc);
+            PRESS_KEYS(*rig.host, "escape");
             CHECK(ready(third) && third.get() == false);
             std::future<bool> fourth = f.ask(load, "Load", "Keep");
             rig.host->tick(5);
-            funkgui::KeyEvent tab;
-            tab.key = funkgui::Key::tab;
-            f.key(tab);
+            PRESS_KEYS(*rig.host, "tab");
             CHECK(f.askDialog()->focusOnYes());
-            f.key(enter);
+            PRESS_KEYS(*rig.host, "return");
             CHECK(ready(fourth) && fourth.get() == true);
             // Two left when the frame goes: both answered no.
             first = f.ask(load, "Load", "Keep");
@@ -2672,9 +2731,7 @@ namespace
         CHECK(f.partCardItem().shown() && st.contains({ f.partCardItem().bounds().x, f.partCardItem().bounds().y }));
         CHECK_MSG(f.partCard().path() == f.selection().path(), f.partCard().path());
         picture("frame.card", *rig.host);   // ENGINE is U2's stage: a picture, not a golden of mine
-        funkgui::KeyEvent esc;
-        esc.key = funkgui::Key::escape;
-        f.key(esc);
+        PRESS_KEYS(*rig.host, "escape");
         rig.host->tick(5);
         CHECK(!f.partCard().isOpen() && !f.partCardItem().shown());
         return 0;

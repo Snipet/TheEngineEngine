@@ -1,24 +1,7 @@
 // tests/ui/WidgetTests.inc: J2's widgets (card J, item 6) and units (item 7), driven through FunkGui's HeadlessHost on a
 // Board, with scripted input; and the widgets' gallery, three goldens. Included by Tests.cpp, inside its namespace.
 
-    // Keys as words between spaces ("H o t space V 8 enter"), each a key HeadlessHost::keys knows (its grammar is
-    // comma-separated, Return for Enter).
-    void typeKeys(funkgui::HeadlessHost& host, std::string_view spec)
-    {
-        std::string out;
-        std::size_t i = 0;
-        while (i < spec.size())
-        {
-            const std::size_t sp = std::min(spec.find(' ', i), spec.size());
-            std::string word(spec.substr(i, sp - i));
-            if (word == "enter")
-                word = "return";
-            if (!word.empty())
-                out += (out.empty() ? "" : ",") + word;
-            i = sp + 1;
-        }
-        host.keys(out.c_str());
-    }
+    // Keys and text through HeadlessHost: PRESS_KEYS and TYPE_TEXT (tests/ui/HostKeys.h).
 
     // A Board of widgets over a made-up document, in a headless host.
     struct BoardRig
@@ -106,8 +89,8 @@
         CHECK(held.size() == 2 && held[0] && !held[1]);
         rig.host.drag(80, 35, 300, 300);
         CHECK(pressed == 1);                             // let go elsewhere: no press
-        typeKeys(rig.host, "tab");
-        typeKeys(rig.host, "enter");
+        PRESS_KEYS(rig.host, "tab");
+        PRESS_KEYS(rig.host, "return");
         CHECK(pressed == 2);
         const auto items = rig.host.accessibility();
         CHECK(items.size() == 1 && items[0].role == funkgui::A11yRole::button && items[0].title == "Start");
@@ -129,8 +112,8 @@
         CHECK(!t.settled() || true);
         rig.settle();
         CHECK(t.settled());
-        typeKeys(rig.host, "tab");
-        typeKeys(rig.host, "space");
+        PRESS_KEYS(rig.host, "tab");
+        PRESS_KEYS(rig.host, "space");
         CHECK(rig.value("boost.blowOff") == 1.0);
         rig.doc.undo();
         CHECK(rig.value("boost.blowOff") == 0.0);
@@ -161,9 +144,9 @@
         rig.host.wheel(b.bounds().centreX(), b.bounds().centreY(), -1.0f);
         CHECK_NEAR(rig.value("boost.level"), 80e3, 1.0);
         rig.host.click(30, 74);                          // the focus, then the keys
-        typeKeys(rig.host, "up up");
+        PRESS_KEYS(rig.host, "up,up");
         CHECK_NEAR(rig.value("boost.level"), 100e3, 1.0);
-        typeKeys(rig.host, "home");
+        PRESS_KEYS(rig.host, "home");
         CHECK(rig.value("boost.level") == 0.0);
         const funkgui::Rect m = b.minusRect(), p = b.plusRect();
         rig.host.doubleClick((m.right() + p.x) * 0.5f, m.centreY());
@@ -186,14 +169,14 @@
                                                  });
         rig.host.click(200, 34);
         CHECK(f.editing() && f.buffer() == "Stock V8");
-        typeKeys(rig.host, "H o t space V 8");
+        TYPE_TEXT(rig.host, "Hot V8");
         CHECK(f.buffer() == "Hot V8");
-        typeKeys(rig.host, "enter");
+        PRESS_KEYS(rig.host, "return");
         CHECK(!f.editing() && name == "Hot V8");
         rig.host.click(200, 34);
-        typeKeys(rig.host, "backspace enter");               // empty: refused, still open
+        PRESS_KEYS(rig.host, "backspace,return");            // empty: refused, still open
         CHECK(f.editing() && name == "Hot V8");
-        typeKeys(rig.host, "escape");
+        PRESS_KEYS(rig.host, "escape");
         CHECK(!f.editing() && name == "Hot V8");
         const auto items = rig.host.accessibility();
         CHECK(items.size() == 1 && items[0].role == funkgui::a11yrole::editableText && items[0].value == "Hot V8");
@@ -215,15 +198,15 @@
                                                      return true;
                                                  });
         rig.host.click(200, 34);
-        typeKeys(rig.host, "end x");
+        PRESS_KEYS(rig.host, "end,x");
         CHECK_MSG(f.editing() && f.buffer() == "Stock V8x", f.buffer());
-        typeKeys(rig.host, "cmd+a H");
+        PRESS_KEYS(rig.host, "cmd+a,H");
         CHECK_MSG(f.buffer() == "H", f.buffer());
-        typeKeys(rig.host, "o t ctrl+a W");
+        PRESS_KEYS(rig.host, "o,t,ctrl+a,W");
         CHECK_MSG(f.buffer() == "W", f.buffer());
-        typeKeys(rig.host, "backspace cmd+a ctrl+a");     // empty: nothing to select, nothing typed
+        PRESS_KEYS(rig.host, "backspace,cmd+a,ctrl+a");   // empty: nothing to select, nothing typed
         CHECK_MSG(f.editing() && f.buffer().empty(), f.buffer());
-        typeKeys(rig.host, "V 8 cmd+a N e w tab");
+        PRESS_KEYS(rig.host, "V,8,cmd+a,N,e,w,tab");
         CHECK_MSG(!f.editing() && name == "New", name);
         return 0;
     }
@@ -240,18 +223,18 @@
         const float top = 20.0f + 18.0f;
         rig.host.click(100, top + tee::ui::List::kRowH * 2.5f);
         CHECK(chosen == 2 && l.selected() == 2);
-        typeKeys(rig.host, "down down");
+        PRESS_KEYS(rig.host, "down,down");
         CHECK(chosen == 4);
-        typeKeys(rig.host, "end");
+        PRESS_KEYS(rig.host, "end");
         CHECK(chosen == 29 && l.scroll() > 0.0f);
-        typeKeys(rig.host, "home");
+        PRESS_KEYS(rig.host, "home");
         CHECK(chosen == 0 && l.scroll() == 0.0f);
         rig.host.wheel(100, 100, -2.0f);
         CHECK(l.scroll() > 0.0f);
         rig.settle();
         CHECK(l.settled());
         // A trackpad's smooth delta is in JUCE's units, 1 / 512 of one a px (funkgui::scroll): ten px of it scroll ten.
-        typeKeys(rig.host, "home");
+        PRESS_KEYS(rig.host, "home");
         rig.host.wheel(100, 100, -10.0f / funkgui::scroll::kWheelPxPerUnit, true);
         CHECK_MSG(std::fabs(l.scroll() - 10.0f) < 0.01f, std::to_string(l.scroll()));
         rig.settle();
@@ -353,9 +336,9 @@
         CHECK(after.x[3] <= before.x[4] && after.x[3] > before.x[3]);   // not past its neighbour
         CHECK(rig.doc.steps() == steps + 1 && rig.doc.depth() == 0);
         CHECK(c.selected() == 3);
-        typeKeys(rig.host, "down");
+        PRESS_KEYS(rig.host, "down");
         CHECK(rig.doc.curve(f).y[3] < after.y[3]);
-        typeKeys(rig.host, "left");
+        PRESS_KEYS(rig.host, "left");
         CHECK(c.selected() == 2);
         rig.doc.undo();
         rig.doc.undo();
@@ -401,16 +384,16 @@
         const funkgui::Rect c21 = m.cellRect(2, 1);
         rig.host.click(c21.centreX(), c21.centreY());
         CHECK(m.selectedColumn() == 2 && m.selectedRow() == 1);
-        typeKeys(rig.host, "3 2 . 5");
+        TYPE_TEXT(rig.host, "32.5");
         CHECK(m.editing());
-        typeKeys(rig.host, "enter");
+        PRESS_KEYS(rig.host, "return");
         CHECK(!m.editing());
         CHECK_NEAR(rig.doc.map(f).z[1][2], 32.5, 1e-9);
         CHECK(m.selectedRow() == 2);                     // Enter moves down a row
         // A refusal: not a number.
-        typeKeys(rig.host, "- - enter");
+        TYPE_TEXT(rig.host, "--\n");
         CHECK(m.editing());
-        typeKeys(rig.host, "escape");
+        PRESS_KEYS(rig.host, "escape");
         CHECK(!m.editing());
         // A drag up on cell (0, 0) raises it: 200 px the whole range of 60 degrees.
         const funkgui::Rect c00 = m.cellRect(0, 0);
@@ -422,7 +405,7 @@
         const funkgui::Rect h3 = m.cellRect(3, -1);
         rig.host.click(h3.centreX(), h3.centreY());
         CHECK(m.selectedRow() == -1 && m.selectedColumn() == 3);
-        typeKeys(rig.host, "9 9 9 9 enter");
+        TYPE_TEXT(rig.host, "9999\n");
         CHECK_NEAR(rig.doc.map(f).x[3], start.x[4], 1e-9);
         // The live cell: none while stopped, the nearest while running.
         int lx = -1, ly = -1;
@@ -504,7 +487,7 @@
                 r.host.click(500, 100);                  // a row hovered and nothing else
                 r.host.move(990, 690);
                 r.host.click(100, 254);                  // the text field, being edited
-                typeKeys(r.host, "H o t");
+                TYPE_TEXT(r.host, "Hot");
             }
             else if (page == 1)
             {
@@ -615,20 +598,20 @@
         chat.setOptions({ true, true });
         rig.host.click(200, 60);
         CHECK(chat.editing());
-        typeKeys(rig.host, "h i shift+return t h e r e");
+        PRESS_KEYS(rig.host, "h,i,shift+return,t,h,e,r,e");
         CHECK(chat.buffer() == "hi\nthere");
         rig.host.click(600, 400);                        // a press elsewhere: left, the draft kept, nothing sent
         CHECK(!chat.editing() && chat.hasDraft() && chat.buffer() == "hi\nthere" && sent.empty());
         rig.host.click(200, 60);                         // taken up again where it was
         CHECK(chat.editing() && chat.buffer() == "hi\nthere");
-        typeKeys(rig.host, "escape");                    // Escape leaves too, and keeps it
+        PRESS_KEYS(rig.host, "escape");                  // Escape leaves too, and keeps it
         CHECK(!chat.editing() && chat.hasDraft());
         rig.host.click(200, 60);
-        typeKeys(rig.host, "!");
-        typeKeys(rig.host, "return");                    // Enter sends: the field empties and stays open
+        TYPE_TEXT(rig.host, "!");
+        PRESS_KEYS(rig.host, "return");                  // Enter sends: the field empties and stays open
         CHECK(sent.size() == 1 && sent[0] == "hi\nthere!");
         CHECK(chat.editing() && chat.buffer().empty() && !chat.hasDraft());
-        typeKeys(rig.host, "n o return");                // refused: kept, marked
+        TYPE_TEXT(rig.host, "no\n");                     // refused: kept, marked
         CHECK(chat.editing() && chat.buffer() == "no" && chat.refused() && sent.size() == 1);
         const auto items = rig.host.accessibility();
         CHECK(!items.empty() && items[0].value == "no");
@@ -638,10 +621,10 @@
                                                      [&](const std::string& s) { name = s; return true; });
         CHECK(!plain.options().enterOnly && !plain.options().multiline);
         rig.host.click(250, 214);
-        typeKeys(rig.host, "H o t");
+        TYPE_TEXT(rig.host, "Hot");
         rig.host.click(600, 400);
         CHECK(name == "Hot" && !plain.editing() && !plain.hasDraft());
-        typeKeys(rig.host, "shift+return");              // no lines in a plain field
+        PRESS_KEYS(rig.host, "shift+return");            // no lines in a plain field
         CHECK(name == "Hot");
         return 0;
     }

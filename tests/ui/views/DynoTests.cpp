@@ -167,7 +167,7 @@ namespace
         const funkgui::Rect nameR = tee::ui::dynoControl(*rig.ws, "name"), copyR = tee::ui::dynoControl(*rig.ws, "copy");
         const float nameX = nameR.centreX(), nameY = nameR.centreY();
         rig.host->click(nameX, nameY);
-        typeKeys(*rig.host, "B a s e space p u l l enter");
+        TYPE_TEXT(*rig.host, "Base pull\n");
         rig.settle();
         picture("dyno.renamed", *rig.host);
         // Copy CSV.
