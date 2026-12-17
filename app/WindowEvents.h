@@ -25,6 +25,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <cstdint>
 #include <functional>
 #include <unordered_map>
 #include <utility>
@@ -41,6 +42,10 @@ namespace tee::app
             input::SdlInput* input = nullptr;                 // the driver's keys and gamepad
             input::Controls* controls = nullptr;
             std::function<bool()> keysToText;                 // a text field has the keyboard; empty: never
+            // (FG3, REV's finding 3) keysToText is the MAIN frame's: the main window's SDL id, and the window with the
+            // system's keyboard focus (0: none known). Either empty: every window is the main one, as before.
+            std::function<std::uint32_t()> mainWindow{};
+            std::function<std::uint32_t()> focusedWindow{};
         };
 
         explicit WindowEvents(Parts parts) : p_(std::move(parts)) {}
@@ -51,7 +56,7 @@ namespace tee::app
             const bool key = e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP;
             if (!key)
                 return route(e);
-            typing();
+            typing(e.key.windowID);
             const int code = static_cast<int>(e.key.scancode);
             const auto it = owner_.find(code);
             if (it != owner_.end() && (e.type == SDL_EVENT_KEY_UP || e.key.repeat))
@@ -70,7 +75,7 @@ namespace tee::app
         }
 
         // Once a frame.
-        void frame() { typing(); }
+        void frame() { typing(p_.focusedWindow ? p_.focusedWindow() : 0u); }
 
     private:
         enum class Owner { host, commands, device, input };
@@ -112,10 +117,17 @@ namespace tee::app
             return false;
         }
 
-        void typing()
+        // A field of the main frame holds the keys of the main window only: a key from another of our windows (the
+        // detached SCOPE: FG3, REV's finding 3), or a frame while another window has the system's focus, drives the
+        // car whatever the main frame's focus is (the field keeps it, for when the person comes back). `window` 0: not
+        // known (a synthetic event, no focus reported): the main one, as before.
+        void typing(std::uint32_t window)
         {
-            if (p_.controls != nullptr)
-                p_.controls->setTyping(p_.keysToText && p_.keysToText());
+            if (p_.controls == nullptr)
+                return;
+            const std::uint32_t main = p_.mainWindow ? p_.mainWindow() : 0u;
+            const bool mainsKeys = main == 0 || window == 0 || window == main;
+            p_.controls->setTyping(mainsKeys && p_.keysToText && p_.keysToText());
         }
 
         Parts p_;
