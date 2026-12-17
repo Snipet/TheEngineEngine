@@ -58,6 +58,23 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 14:20 UTC: CI IS RED on the combined tip, on all three platforms, by a fault of OURS (FG5's, and the
+lead's check missed it).** Runs 50070000821 (340a10b) and 50072837386 (c9eb10c), step "Build the application":
+`ui/kit/gui/ProseFace.cpp` includes FunkGui's `BundledFont.h`, which includes `<FunkGuiFonts.h>`, a header FunkGui's
+fonts target generates at build time; `tee_ui_kit` has no build dependency on that generation, so in a FRESH tree its
+compile runs first: "fatal error: 'FunkGuiFonts.h' file not found". FG5's tree and the lead's were not fresh (the
+header was already there), so both passed, the lead's 659 of 659 among them. Reproduced by the lead in a fresh
+directory (`cmake --preset dev -B <fresh>`, `--target tee_ui_kit`: the same error). FG5 mends it forward (the
+dependency in `ui/CMakeLists.txt`), proved by that fresh build in both kinds of tree. **From now on "the tree
+builds" in any report, the lead's too, means a fresh directory.** Green on CI and unaffected: the pin alone
+(cbda3525) and the pin with FG2's step (a) (f47b47f), each on the three platforms.
+Also at 14:19: FG0's rigs commit is on the branch (c9eb10c) and verified by the lead (`ctest -R '^ui\.|assistant|^shell\.'`
+308 of 308; the rejected check neutralised fails `ui.frame.rejected`; a bare draw added fails `ui.frames.checked`).
+FG0 found `ui/` configured alone dead since 0.28.0 by a fault of ours (`ui/CMakeLists.txt`: `TEE_UI_GPU` goes on when
+a top-level FunkGui defines `FunkGui::desktop`, and the tests then link no GPU layer): older than this work, not
+mended. FG0b is done (`docs/handoffs/fg0b-app-tree.md`): the package gains `stb-LICENSE.txt` and
+`nanosvg-LICENSE.txt` with no change of ours.
+
 **17 Dec 14:13 UTC: phase 1 on `claude/funkgui-029`, what the lead has run itself (Linux, clang, its own tree) and
 broken once.** The tip 340a10b builds with no warning and passes `ctest --preset dev` 659 of 659. On it:
 - **FG2 step (a)**, 499d86f (the window on `desktop::App`): six window tests on Xvfb; the D-3 gate out fails
