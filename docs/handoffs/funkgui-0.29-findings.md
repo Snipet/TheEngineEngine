@@ -113,6 +113,12 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   cards alike; its cost is rows keyed by index (so `appear()` replays, a stated limit) and the columns recomputed on
   a resize. Nothing built in the repository.
 
+- **M-8 (testing, small; from FG1, 17 Dec):** `HeadlessHost::keys()` and `type()` do not say whether the Panel
+  took a key (they return nothing of `Panel::key`'s answer; `type` returns a count sent). A test that must assert
+  "the frame took this key" or "the row did not take Tab" therefore builds the `KeyEvent` by hand and calls the
+  Panel directly. **Here:** three such places stay hand-built (`tests/ui/views/FrameTests.cpp`, two;
+  `tests/ui/InspectTests.inc`, one). **Wanted:** the answers kept in the host's log, or returned.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits
