@@ -119,7 +119,7 @@ the two `typeKeys` definitions and one new header. The merge over theirs is expe
 | the chat's line (`Message to Claude`) | whole | not lost: `ChatView` encodes UTF-8 itself (`assistant/view/ChatView.cpp:418`) |
 | the key dialog | not tried | ASCII 33..126 by our own choice (`ui/app/KeyDialog.cpp:170`: an API key) |
 
-The case pins "12" and says "now whole, change `kept`" the day a field keeps them. Reported to the lead as an M.
+The case pins "12" and says "now whole, change `kept`" the day a field keeps them. Reported to the lead: finding M-9.
 
 ### Shown failing once (by hand, the change reverted)
 
@@ -130,3 +130,10 @@ The case pins "12" and says "now whole, change `kept`" the day a field keeps the
   the line's value check failed: 42 of 44 assertions passed.
 - `frame.keys.unicode` first written to require the text whole: it failed at all four fields
   (`the inspector's value box holds '10'`, `Save as holds ''`, ...), which is how the loss was found.
+
+## 3. Over FG4 and FG2 (a) (merged locally from the branch's tip `8430bcc`; FG0's `rejected` commit not there yet)
+
+The merge was clean as text, but FG4's new `tests/ui/KeyTests.inc` called the `typeKeys` helper this card removed:
+its seven `keys()` lines moved onto `PRESS_KEYS` / `TYPE_TEXT` (commit `2dbba45`); its releases, repeats and F-keys
+stay by hand, as M-4 says. tee-ui-tests 0 of 83 failed (FG4's seven cases in), tee-view-tests 0 of 178,
+tee-ui-build-tests 37 ok, lint clean.
