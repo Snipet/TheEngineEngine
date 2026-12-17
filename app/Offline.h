@@ -80,7 +80,9 @@ namespace tee::app
         std::function<void(int)> showWorkspace;
         // The Panel of a workspace in a window of its own (ui::AppFrame::makeDetached: a second instance over the frame's
         // context; it must go before the frame). nullptr: no such workspace. Empty function: no frame.
-        std::function<std::unique_ptr<funkgui::Panel>(const std::string& id)> makeDetached;
+        // `beforeTick`: run at the top of that Panel's every tick (DetachedWorkspace::setBeforeTick: the shell's frame's
+        // work, app/Main.cpp's tickHook).
+        std::function<std::unique_ptr<funkgui::Panel>(const std::string& id, std::function<void()> beforeTick)> makeDetached;
         // Not empty: what the options asked for could not be shown (a --workspace that is none, or with no frame);
         // the run stops with it.
         std::string problem;

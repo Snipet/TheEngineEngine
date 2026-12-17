@@ -421,7 +421,9 @@ namespace tee::app
                 return ids;
             };
             shown.showWorkspace = [f](int i) { f->show(i); };
-            shown.makeDetached = [f](const std::string& id) { return f->makeDetached(id); };
+            shown.makeDetached = [f](const std::string& id, std::function<void()> beforeTick) {
+                return f->makeDetached(id, std::move(beforeTick));
+            };
             // a text field of the frame has the keyboard (U1's one rule): no key drives the car (app/WindowEvents.h)
             shown.keysToText = [f] { return f->keysToText(); };
             // --workspace ID[:PAGE]: the frame opens there (a name that is none is said, and the first one shown);

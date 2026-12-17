@@ -17,6 +17,12 @@ target_compile_definitions(tee-shell-tests PRIVATE
   "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
 # The cases tagged [sharedsim] need the simulator compiled (seconds): they run as one test, one process, sharing one
 # compile (support/SharedSim.h); ctest would run each discovered case in a process of its own, a compile each.
+# app/TickHook.h forwards every virtual of FunkGui's Panel at the pin; one FunkGui adds would not be forwarded and
+# nothing would say so: this fails, naming it (tests/shell/TickHookGuard.cmake).
+add_test(NAME shell.tickhook.guard
+  COMMAND "${CMAKE_COMMAND}" "-DPANEL=${FunkGui_SOURCE_DIR}/include/funkgui/panel/Panel.h"
+          "-DHOOK=${PROJECT_SOURCE_DIR}/app/TickHook.h" -P "${CMAKE_CURRENT_SOURCE_DIR}/TickHookGuard.cmake")
+set_tests_properties(shell.tickhook.guard PROPERTIES LABELS shell TIMEOUT 30)
 add_test(NAME shell.sim.cases COMMAND tee-shell-tests "[sharedsim]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(shell.sim.cases PROPERTIES TIMEOUT 600 LABELS shell ENVIRONMENT "SDL_AUDIODRIVER=dummy")
 # (the cases that compile the program again, a QUALITY change's two: the soak tier's, one process of their own; the
