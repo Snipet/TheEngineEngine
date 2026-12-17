@@ -58,6 +58,19 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   a loss of focus, hide, and when neither a repeat nor a release has come for 1.5 s (`ui/kit/gui/GuiItems.cpp`,
   `PointerSink`); the net goes when the release is guaranteed.
 
+- **D-5 (`desktop::App::post`; measured by FG2 on Linux x64, Xvfb with software Vulkan, 17 Dec; the source read by
+  the lead):** every `post()` draws a frame. `App.h` says of `post`: "`fn` runs on the main thread at the next
+  turn", and gives the full-rate nudge to `requestFrame()` alone. In `src/desktop/App.cpp` `post()` ends in
+  `detail::pushWake()`, and in `src/desktop/HostWindow.cpp` the wake event calls `woke()` on every open window,
+  which begins with `nudge()`: the cadence goes to full rate, so each post ticks a frame and, on Linux, draws one.
+  **Smallest test:** an `App` with one resting Panel (`wantsFullRate` false, `needsDraw` false);
+  `Window::diagnostics().ticks` over 1 s with nothing posted, then over 1 s with a worker calling `app.post` every
+  25 ms: 13 frames against 41. **Expected:** a post that wakes the loop and runs `fn`, with no frame of its own.
+  **Why it matters here:** "an idle window draws nothing" is a rule of this application, and the assistant posts
+  from a worker on every tool call. **Here:** `post()` is not adopted; the assistant's wake stays our own SDL user
+  event taken in `rawEvent` (`app/AssistantWake.h`), which over the same `App` gives 13 frames against 12 or 13.
+  The `post()` form is written and kept aside by FG2: a two-file switch when this is mended.
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
