@@ -24,6 +24,34 @@ does not start before the owner has answered it. The lead's scratch trial (17 De
 file fails at the pin (`ui/kit/gui/GuiItems.cpp`, three switches over `Key`); with a `default:` in each the tree
 builds and all 252 frame cases pass with no golden touched.
 
+**The owner, 17 Dec about 11:58 UTC, on the phase 2 proposal: "Estimate only"** (the pilot screen is NOT built for
+the proposal; FG6 names it and estimates from what it measures; the pilot is phase 2's first step, after the owner's
+answer to the page). **The lead's own measurements on FunkGui `b9690f4`, scratch tree, Linux, 17 Dec, with only the
+pin and the three switches changed:** the tests-only tree builds; `ctest --preset dev` 640 of 640; the application
+tree (`-DTEE_BUILD_APP=ON`, release) builds, 1,295 steps, no warning in the log; the six window tests pass on Xvfb
+with software Vulkan (`shell.window.gpu`, `.info`, `.wake`, `.first`, `shell.probe.none`, `.virtual`); `bin/licences`
+holds `stb-LICENSE.txt` and `nanosvg-LICENSE.txt` beside the five it held. Not run by the lead: macOS, Windows.
+
+**17 Dec 12:50 UTC: the pin is on `claude/funkgui-029`: `cbda3525`**, pushed by the lead (the root pin at `b9690f4`
+with its trial comment, and `default: return false;` in the three switches of `ui/kit/gui/GuiItems.cpp`): FG0 was
+deep in its 0.28.0 baseline, three packages waited on that commit, and the lead had verified exactly that change in
+its own tree. CI run 50056791470 judges it alone on Linux, macOS and Windows: no package pushes code until it has its
+three verdicts. FG0 keeps the rest of phase 0's proof. Built and green on their own machines, waiting to push: FG5's
+step 1 (the chat in Inter; 644 of 644), FG4's keys, FG2's step (a) (the application on `App`; the six window tests).
+**Ruled for FG5:** prose must draw Greek and the common mathematics (lambda is the simulator's own subject), so the
+face becomes Inter 4.0 Regular whole or a subset with them, brought in by a pin (rule 4); FG5 finds a git source
+first. FG6's proposal page is up (`docs/plan/fg-phase2-proposal.md` on the trial branch, 8cb4bdb), checked
+independently (44 line counts exact; eleven small discrepancies corrected); the lead's final read is owed.
+
+| FG package | Session | Started | State |
+|---|---|---|---|
+| FG0 (the pin move), then FG1 (the tests) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running |
+| FG2 (the application on `desktop::App` and `Window`) | `session_01LFAGgNq39yYshDT5LBJXmg` | 17 Dec 11:48 | reading; builds on FG0's first commit |
+| FG3 (a detached SCOPE window) | not started | | after FG2's step (a) |
+| FG4 (key releases, repeat, F-keys) | `session_01LFAGgPqXSw422jWsxxZdKH` | 17 Dec 11:48 | reading; a page to the lead before building |
+| FG5 (a proportional face and UTF-8 for prose) | `session_01LFAGgRF9HkJW1wnXmcBJSp` | 17 Dec 11:48 | reading; a page to the lead before building |
+| FG6 (the phase 2 proposal, a study) | `session_01LFAGgSGQyVb8Ncdj96uUXb` | 17 Dec 11:48 | reading |
+
 | Package | State | Where it runs | Since | Notes |
 |---|---|---|---|---|
 | A: FunkGui desktop | **landed and merged 13:19** | local agent (finished) | 11:22 | Snipet/FunkGui pull request 38 merged to main at `19d06ab` (version 0.28.0): `DesktopHost` on SDL3, the menu overlay, file dialogs, clipboard, preferences, `FunkGui::gpu` without JUCE; CI green on Windows (44 tests, Direct3D 11), macOS (70, Metal), Linux (70, Vulkan on lavapipe). Tagged `v0.28.0` by the owner at 13:28. 40 new golden rows of `fg.desktop.menu` are candidates the lead has not adopted yet. Handoff: `docs/handoffs/a-funkgui-desktop.md` |

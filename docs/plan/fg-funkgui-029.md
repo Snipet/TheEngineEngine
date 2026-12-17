@@ -92,7 +92,31 @@ pass with no golden touched. Start from there; do not take the lead's word for i
    commit with `[soak]` on a line of its own (the handoff page will do) for the nightly window tests, and read it.
 9. **Then FG1**, in the same session.
 
-## FG1 (phase 1): the tests use what the new host gives
+## FG0b (phase 0, split from FG0 on 17 Dec so that the proof finishes sooner): the application tree's measurements
+
+**OWNS:** `docs/handoffs/fg0b-app-tree.md` only. It changes no code. (FG0's items 6 and 7 are this card's; FG0
+keeps items 1, 3, 4, 5 and 8.)
+
+On the trial branch's tip (the pin is `cbda3525`) and on the commit before the pin (`2fb44b2f`'s code, FunkGui
+0.28.0), each in its own build tree:
+
+1. **The application tree** (`-DTEE_BUILD_APP=ON`, as `.github/workflows/build.yml`'s "Configure the application"
+   does): it builds at both; at the new pin list every warning by file and count and say whether any is in our code
+   (the lead's scratch build log had none at all: say whether warnings are simply not shown for those sources, and
+   by which flag); check that every source FunkGui's three libraries carry is in `tee_app_gui`'s "not an error" list
+   (`app/CMakeLists.txt`) and that none is a generator expression.
+2. **The window on Xvfb:** `ctest -R '^shell\.(window|probe)\.' -LE nightly` (six) and the nightly window tests
+   (six) at both pins; then `shell.window.edits` six times at the old pin and six at the new, with every failing
+   line (the known flake: `docs/plan/integration-queue.md`, 11 Dec; FG2 saw 1 of 6 at the new pin, line 28).
+3. **Build time and size**, compiler cache off (`CCACHE_DISABLE=1`), `-j3`, nothing else running: a clean build of
+   `tee_ui_test_funkgui` (the dev tree) and of `TheEngineEngine` (the application tree) at each pin: wall and CPU
+   seconds, the number of compile steps, and the size of the `TheEngineEngine` binary (and stripped) at each.
+4. **The package's licences:** build the package as CI's pack step does and list `licences/` at both pins (expected
+   at the new one: `stb-LICENSE.txt` and `nanosvg-LICENSE.txt` added, nothing else changed).
+
+Message the lead as each item is done, with the commands; the handoff page at the end.
+
+## FG1 (phase 1; its own session since 17 Dec 13:00): the tests use what the new host gives
 
 **OWNS:** the test rigs and cases under `tests/ui/**`, `tests/shell/**`, `tests/assistant/**`.
 
@@ -138,9 +162,14 @@ assistant waking the main thread with an SDL user event (`app/AssistantWake.h`).
 **OWNS:** `ui/app/**` (the action), `ui/views/scope/**`, `app/**` for the second window; cases under `tests/`.
 
 SCOPE in a window of its own beside the main one, over the same engine and document (the second monitor while
-driving). A short design to the lead first: what Panel hosts one workspace outside the frame, what it shares
-(the live telemetry, the selection, units) and what happens to it when the build changes or the main window
-closes. The lead starts this card when FG2 (a) has landed.
+driving). A short design to the lead first (`docs/handoffs/fg3-detached.md`): what Panel hosts one workspace outside
+the frame, what it shares (the live telemetry, the selection, units, the theme and zoom) and what happens to it when
+the build changes, when the engine is recompiled, and when the main window closes; how it is opened and closed (an
+action in the frame, a key); what a test of two windows looks like on Xvfb and headless; and what it costs a frame
+when both windows show. **Started 17 Dec 13:00 for the design alone: nothing is built before FG2's step (a) is on
+the branch and the lead has answered the page.** Read FG2's messages in its handoff (`docs/handoffs/fg2-*.md` when
+it exists) for what `App` and `Window` turned out to be: findings D-3 and M-2 of
+`docs/handoffs/funkgui-0.29-findings.md` are from it.
 
 ## FG4 (phase 1): keys
 
@@ -184,6 +213,13 @@ the brief's first reading got partly wrong: there are three `.gui` files here (`
 with the kit's widgets (`ui/kit/widgets`, 3,751 lines) and `look::`; `ui/kit/gui` (11,785 lines, 36 files seeded
 from TestingPlayground) serves the reference panel, and lends `Items.h`, `Style.h`, `Tooltip`, `Scroll` to the
 frame, the widgets and the assistant's view. Check those figures, then answer:
+
+**Corrected by FG6 the same day (the lead checked it):** `.gui` is not only those three files. It is the
+inspector's run-time data format: seven workspaces' `inspectorPage()` return `.gui` text, `pageGui`
+(`ui/kit/bind/Binding.cpp`) generates it for every other page, and the frame parses each into a `FieldPage` (a
+`GuiPanel`) whose outline `RowsPage` and `FieldInspector` (`ui/kit/inspect`, 3,077 lines) show. `ui/kit/gui` is 34
+files; `SEED.tsv`'s 36 rows are 29 there and 7 under `ui/kit/shaders`. So each option below also says what becomes of
+that run-time use.
 
 1. **The pilot**: which screen (mostly layout and controls, not a shader panel), with the candidates ranked and the
    reason; what would be compared with the present one and how (lines, a frame's cost, the tests, the look at the

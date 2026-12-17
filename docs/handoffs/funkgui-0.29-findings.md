@@ -10,7 +10,8 @@ FunkGui under trial: pull request 39 of `Snipet/FunkGui`, head `b9690f44d192bc17
 ## R: regressions against 0.28.0 (a golden that moved, a signature that no longer compiles)
 
 None found so far. Seen holding (the lead's scratch tree, Linux x86-64, clang, `--preset dev`, 17 Dec): the 76 cases
-of `tee-ui-tests` and the 176 of `tee-view-tests` pass on `b9690f4` with no golden touched (211 fingerprint files).
+of `tee-ui-tests` and the 176 of `tee-view-tests` pass on `b9690f4` with no golden touched (211 fingerprint files),
+and the whole default tier passes, 640 of 640, with nothing changed but the three switches of R-0.
 
 - **R-0 (expected, announced by FunkGui, not a regression of behaviour):** `funkgui::Key` gained thirteen
   enumerators, and a switch over it with no `default:` is an error under `-Wswitch -Werror`. Here: three switches,
@@ -29,6 +30,34 @@ of `tee-ui-tests` and the 176 of `tee-view-tests` pass on `b9690f4` with no gold
   (`u_gradRect`, `u_gradRadii`, `u_gradGeom`, `u_gradParams`, `u_gradRange`, `u_gradPos`, `u_gradCol`); another name
   that begins `u_grad` is accepted. No shader here uses any. No workaround needed.
 
+- **D-3 (`desktop::App`; read in the source by FG2 and by the lead, 17 Dec; CONFIRMED BY A RUN, FG2, 12:24 UTC:
+  Linux x64, Xvfb with software Vulkan):**
+  `AppOptions::beforeTick` runs in turns in which nothing is ticked or drawn. `App.h` line 151 says "Called once in
+  every turn that draws a window, before any Panel is ticked". In `src/desktop/HostWindow.cpp` the turn calls
+  `beforeFrames()` whenever any window is `due()`, and `due()` is `open_ && (pinned() || cadence.due(now, false))`:
+  it does not look at a minimised window or a hidden one without `runHidden`, which `frame()` then declines to tick.
+  So a minimised window keeps `beforeTick` running at the idle cadence (about 12 a second). `DesktopHost` passes its
+  `Options::beforeTick` per window, after that return, so the same hook there does not run. All platforms.
+  **Why it matters here:** the application's `beforeTick` runs the engine's frame and counts ticks, and "a minimised
+  window is not ticked" is tested (`run-wake`). **Smallest test:** an `App` with one window and a counting
+  `beforeTick`; `SDL_MinimizeWindow`; `pump()` for 2 s; the count rises while `diagnostics().ticks` stands still.
+  **Expected:** the hook not called for a window that will not tick, or a per-window form
+  (`WindowOptions::beforeTick`). **Workaround here (card FG2, step (a)):** one predicate in `app/Main.cpp`, shared
+  with the `windowTicking` hook, makes our `beforeTick` return at once unless the window ticks by `DesktopHost`'s
+  own rule; it names this finding and goes when the hook does.
+  **The run:** the application on `App` with that gate taken out,
+  `ctest --test-dir build-app -R '^shell\.window\.wake$' -V`: "run-wake: FAILED: the window ticked between the call
+  and the answer (49, then 55)"; with the gate: "ticks 30 before the call, 30 after the answer", passed.
+
+- **D-4 (the desktop host's key releases; read in the source by FG4 and by the lead, 17 Dec; a test is owed by
+  FG4):** a key pressed before the host's menu shows, or before a modal child window opens, gets no release:
+  `src/desktop/HostWindow.cpp` sends `panel.keyUp(ev)` only `if (!menu.showing())`, and a window with a modal child
+  returns before any input. A Panel that holds state on a key (a momentary press, a crank held by Space) then never
+  learns that the key was let go. **Expected:** the release delivered, or a notice that the keys were let go (as SDL
+  turns a focus loss into key-ups). **Workaround here (card FG4):** a held key's press also ends at a pointer press,
+  a loss of focus, hide, and when neither a repeat nor a release has come for 1.5 s (`ui/kit/gui/GuiItems.cpp`,
+  `PointerSink`); the net goes when the release is guaranteed.
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
@@ -36,7 +65,61 @@ of `tee-ui-tests` and the 176 of `tee-view-tests` pass on `b9690f4` with no gold
   optional route when no shaderc is at hand, so it stays on its own copy of FunkGui's rules. Those rules are
   unchanged between the two pins (to be shown by FG0, item 3), so nothing had to be brought in step.
 
+- **M-2 (`desktop::App`, small):** a `Window` opens centred on a display, or at a stated position
+  (`WindowOptions::positioned`, `display`); there is no "let the system place it", which is what `DesktopHost` does.
+  Moving the application onto `App` therefore changes where its window opens. Accepted here for FG2's step (a) and
+  said to the owner as a visible change; no code of ours kept for it.
+
+- **M-3 (fonts, from FG5's plan, 17 Dec; the second half to be confirmed by FG5):** there is no public way for a
+  consumer to embed a face in its binary. `funkgui_add_font(<target> [INTER] [FONTS ...])` copies files beside an
+  executable, which a headless test or a second executable then has to find at run time. Here the prose face is
+  embedded in the kit so that the application, the headless tool and the tests read the same bytes, using
+  `cmake/FunkGuiEmbed.cmake` by the command line its own header documents (FunkGui's internal script; the place is
+  marked in `ui/CMakeLists.txt`). And `funkgui_add_font` seems to have no licence-only form: an application that
+  embeds Inter wants its OFL file in the package without a `.ttf` nothing reads, so `app/Window.cmake` copies the
+  licence itself. **Wanted:** the embedder offered as a function, and a way to ship a face's licence alone.
+
+- **M-4 (testing, from FG4, 17 Dec; checked in the source by the lead):** `HeadlessHost` cannot send what 0.29.0
+  added for keys: no key release (nothing calls `Panel::keyUp`), no repeat (`KeyEvent::repeat`), and no F1 to F12 or
+  Insert (`keys("f1")` is counted in `log.keysIgnored`: `src/panel/HeadlessHost.cpp`'s name table stops at
+  `pagedown`). So a consumer's tests cannot drive those through the host. **Here:** a rig helper under `tests/ui`
+  calls `panel.keyUp(...)` and `panel.key(...)` with `repeat` or an F-key by hand. **Wanted:** `keys()` names for
+  the new keys, and a way to say "release" and "repeat" in its grammar.
+- **M-5 (from FG4, 17 Dec):** a Panel cannot ask whether its host sends key releases (nothing in `HostServices`):
+  `HeadlessHost` and the browser host never do, the desktop hosts and `EditorHost` do. **Here:** an explicit option
+  on our `GuiPanel` and `Board`, default off, which the application turns on for its window. **Wanted:** the
+  question answered by the host.
+
+- **M-6 (accessibility ids, from FG6's spike, 17 Dec; the id's width checked in the source by the lead):** a
+  `ui::View`'s accessibility ids are 31-bit hashes (`src/ui/View.cpp`, `a11yId`: `(ident ^ ident >> 32) &
+  0x7FFFFFFF`), and nothing states a width a Panel that hosts other Panels may rely on. Our frame composes panes by
+  tagging each pane's ids in bits 28 to 31 (`ui/app/Panes.h`, `kShift = 28`), which the kit's small ids allowed. A
+  View hosted as a workspace therefore has ids the tag collides with: in FG6's scratch program (a View of ten cards
+  in the frame, Linux, clang, `HeadlessHost`) 15 of 18 items had an id of 2^28 or more, and
+  `frame.a11yAction(0x548a3a21, press)` went to a pane that does not exist while the same call on the View selected
+  the card. Clicks, typing and titles reached the View through the frame unchanged. **Expected:** a documented id
+  width for a hosted Panel, or a way for a host Panel to give a child its own id space. **Workaround a phase 2 pilot
+  would take:** the adapter remaps a View's ids into 28 bits with a table rebuilt on `a11yRevision()` (about twenty
+  lines in `ui/app`). Nothing built yet.
+
+- **M-7 (no virtualised grid; measured by FG6, 17 Dec, not re-measured by the lead; the README's "no grid layout"
+  read by an independent check):** `virtualList` (`include/funkgui/ui/Components.h`) is vertical only, full-width
+  rows of one fixed height; a `flexWrap` grid in an `overflowYScroll` container builds every child. FG6's scratch
+  View (Linux x86-64, clang 18, `HeadlessHost` at density 2, 696 x 574; N cards of 16 elements each with one
+  `canvas()`), medians: 170 cards (2,725 elements) a full rebuild 3.42 ms, a card's click 3.48 ms, a key in the
+  search field 2.87 ms; 400 cards (6,405 elements) 9.84, 9.28 and 7.71 ms. **Expected:** a grid that builds only what
+  is in view, as `virtualList` does for rows. **Workaround a GARAGE pilot would take:** a `virtualList` whose rows
+  are a `flex()` of N cards, N computed from the width: 271 elements, 0.18 to 0.31 ms a rebuild at 170 and at 400
+  cards alike; its cost is rows keyed by index (so `appear()` replays, a stated limit) and the columns recomputed on
+  a resize. Nothing built in the repository.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
+- FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
+  `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits
+  and SDL's tag untouched); (b) the shader rules `cmake/TeeShaders.cmake` repeats are unchanged
+  (`shaders/fs_custom_prelude.sc` and `varying_custom.def.sc` byte for byte; the same shaderc arguments and
+  profiles; `shaders/` gained four files and lost none); (c) nothing of ours names a reserved `u_grad...` sampler.
+- An `App` window delivers F1 to F12 and Insert to its Panel as keys; `DesktopHost` does not.
 
 - The desktop host waits up to 100 ms on X11 (`SDL_SyncWindow`) after a resize it asked for; it now delivers dropped
   files, key releases and `KeyEvent::repeat`; frames are recorded again after a glyph-atlas rebuild.
