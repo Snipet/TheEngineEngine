@@ -58,6 +58,27 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 21:19 UTC: THE NEW GARAGE IS ON THE TRIAL BRANCH AND IN THE FRAME (`bdfb818`, UI-P1b), BEHIND `--pilot
+garage`, OFF BY DEFAULT; the lead has built it and looked at it beside the old one.** Its session: 690 of 690,
+the 15 goldens and `frame.garage` unchanged, a fresh tree the CI way, 19 lines broken once. **The lead's tree at
+`bdfb818`:** no warning; `tee-view-tests all` 0 of 210 (16 `garage.view` cases), `tee-ui-tests all` 0 of 89; no
+golden changed since the pilot began (`git diff fa3fffa3..` over the golden folders: empty). Lines: `GarageView.cpp`
+772 and its header 176; the shared `Listing.*` 176 (moved out of `GarageWorkspace.cpp`, now 907); the adapter 326;
+the sheet 463. **The lead's timings (`tee-pilot timings`, AppFrame, density 2, ms, median; new / old):** at rest
+0.039 / 0.073 (1100 x 700, 170 builds) and 0.082 / 0.325 (1600 x 1000, 400); hover 0.047 / 0.075; a card chosen
+0.216 / 0.066 and 0.741 / 0.316; a key in search 0.390 / 0.214, 0.953 / 0.343 (1600 x 1000, 170) and 1.181 / 0.720
+(1600 x 1000, 400: over the proposal's 1 ms on that row); a full rebuild 0.20 and 0.70 to 0.76; idle 0 frames in
+300 ticks for both, and 10 for the new one with the search field focused (FunkGui's caret blinks; the old field's
+does not). So: less at rest and under the pointer (the old one's cost grows with the library; virtual rows do not),
+more a click and a key (a rebuild), everything far under a frame. **What the lead saw in the pairs (1100 x 700,
+density 1, graphite; rest, chosen, compare, ask), sent back to be mended or listed as deliberate:** a chosen card
+shows only the top of its ring once it has lost the focus (a fault); the notes set larger than today's; one text
+area where today has a paragraph and a one-line field; placeholders where today has the captions SEARCH and SAVE
+AS; the DEMO LIBRARY tag in the bar, not in the detail's head; buttons about 10 px narrower (the sheet's padding);
+3 px of offset. Two of the pairs were sent to the owner at 21:19 as a first look. **Seen on the way, ours and older
+(on `main`):** the question dialog's title is always "CLAUDE ASKS" (`ui/app/AskDialog.cpp` line 176), also when
+GARAGE itself asks before loading over unsaved changes: the frame's, for the gap.
+
 **17 Dec 21:12 UTC: THE FLAKE IS NO MORE FREQUENT ON `desktop::App`: FG2's 80 runs.** Alternating, one machine,
 nothing else running, both trees built the way CI builds: the trial tip (`9d04273`, `desktop::App`, FunkGui
 `4195214`) failed 3 of 40 (line 28 read 2.33 at 8.20 s; line 37 read 1 at 10.62 s; line 62 read 0 at 40.18 s);
