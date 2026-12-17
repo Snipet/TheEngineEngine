@@ -384,6 +384,17 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
       PASS_REGULAR_EXPRESSION "detached: ok: [^\n]*after the other closed"
       FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED")
+    # The same two windows with the main one minimised for a while (FG3, the lead's ask): the detached window ticks and
+    # draws on and the engine's frame runs (beforeTick's gate is any of our windows, finding D-3), the main window and
+    # the frame's own work (the bake, the assistant: shown.frame) rest until it is restored, then resume. Nightly.
+    add_test(NAME shell.window.detached.minimised
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --script "${_scripts}/window.txt" --frames 220 --detach scope --detach-minimise 40,140
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.detached.minimised PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+      PASS_REGULAR_EXPRESSION "detach-minimise: ok: "
+      FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED|detach-minimise: FAILED")
     # (and FunkGui's preferences file named beside ours: app/Main.cpp's --info, FG2 step c)
     set_tests_properties(shell.window.info PROPERTIES
       PASS_REGULAR_EXPRESSION "renderer: Vulkan.*\nsettings: [^\n]+\npreferences: [^\n]+preferences\\.txt\n")

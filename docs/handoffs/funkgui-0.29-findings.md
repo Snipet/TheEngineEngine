@@ -12,6 +12,11 @@ FunkGui under trial: pull request 39 of `Snipet/FunkGui`, head `b9690f44d192bc17
 None found so far. Seen holding (the lead's scratch tree, Linux x86-64, clang, `--preset dev`, 17 Dec): the 76 cases
 of `tee-ui-tests` and the 176 of `tee-view-tests` pass on `b9690f4` with no golden touched (211 fingerprint files),
 and the whole default tier passes, 640 of 640, with nothing changed but the three switches of R-0.
+**On the three platforms (CI run 50056791470 on `cbda3525`, the pin and R-0's three lines alone, 17 Dec):** Linux,
+macOS and Windows build, pass the fast tier and run the packed application ("FunkGui 0.29.0"; Metal on macOS,
+Direct3D 11 on Windows; `tee-app: ok`, `faults=0` on both). The runners' Metal is a virtual machine's and their
+Direct3D is WARP. One message on Windows ("ref/header.sc: the shader reads the uniform ORANGE, which FunkGui never
+sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
 
 - **R-0 (expected, announced by FunkGui, not a regression of behaviour):** `funkgui::Key` gained thirteen
   enumerators, and a switch over it with no `default:` is an error under `-Wswitch -Werror`. Here: three switches,
@@ -57,6 +62,34 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   turns a focus loss into key-ups). **Workaround here (card FG4):** a held key's press also ends at a pointer press,
   a loss of focus, hide, and when neither a repeat nor a release has come for 1.5 s (`ui/kit/gui/GuiItems.cpp`,
   `PointerSink`); the net goes when the release is guaranteed.
+
+- **D-5 (`desktop::App::post`; measured by FG2 on Linux x64, Xvfb with software Vulkan, 17 Dec; the source read by
+  the lead):** every `post()` draws a frame. `App.h` says of `post`: "`fn` runs on the main thread at the next
+  turn", and gives the full-rate nudge to `requestFrame()` alone. In `src/desktop/App.cpp` `post()` ends in
+  `detail::pushWake()`, and in `src/desktop/HostWindow.cpp` the wake event calls `woke()` on every open window,
+  which begins with `nudge()`: the cadence goes to full rate, so each post ticks a frame and, on Linux, draws one.
+  **Smallest test:** an `App` with one resting Panel (`wantsFullRate` false, `needsDraw` false);
+  `Window::diagnostics().ticks` over 1 s with nothing posted, then over 1 s with a worker calling `app.post` every
+  25 ms: 13 frames against 41. **Expected:** a post that wakes the loop and runs `fn`, with no frame of its own.
+  **Why it matters here:** "an idle window draws nothing" is a rule of this application, and the assistant posts
+  from a worker on every tool call. **Here:** `post()` is not adopted; the assistant's wake stays our own SDL user
+  event taken in `rawEvent` (`app/AssistantWake.h`), which over the same `App` gives 13 frames against 12 or 13.
+  The `post()` form is written and kept aside by FG2: a two-file switch when this is mended.
+
+- **D-6 (the frame fingerprint and loaded faces; found and run by FG5 on Linux x86-64, 17 Dec; the source read by
+  the lead):** a frame's text hash depends on the ORDER in which faces were loaded in the process. For a text run
+  `src/canvas/Fingerprint.cpp` mixes the run's `font` and each glyph's `font` (lines 259 and 269 at `b9690f4`), which
+  are face ids, and a face id is the count of loads so far. `Fingerprint.h` says "per glyph its face and glyph
+  index", and takes care to leave out the atlas texels "(they depend on what the process drew before)"; the face id
+  depends on what the process loaded before in the same way. **Smallest test:** load the same bytes twice
+  (`fonts::load(bytes, "first")`, `fonts::load(bytes, "second")`: ids 1 and 2); record one frame of the same text
+  with each face; the two `fingerprint(...).text` values differ (FG5: `293a9db1c004129e` and `343990fed63aa68d`).
+  Two processes that load two faces in the two orders differ the same way. **Expected:** the face's identity in
+  the hash (its registered name or its bytes' hash), not its id. **Why it matters here:** this repository's goldens
+  are fingerprints, and eleven of them now hold prose in a loaded face. **Workaround here (card FG5):**
+  `ui/kit/gui/ProseFace` is the only loader, so the prose and code faces are ids 1 and 2 in every process;
+  `prose::loadedFirst()` says so, a case in the assistant's tests requires it, and the golden path of the view tests
+  is to require it too. It goes when the hash names the face.
 
 ## M: missing pieces that made us keep or write code of our own
 
@@ -112,6 +145,38 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   are a `flex()` of N cards, N computed from the width: 271 elements, 0.18 to 0.31 ms a rebuild at 170 and at 400
   cards alike; its cost is rows keyed by index (so `appear()` replays, a stated limit) and the columns recomputed on
   a resize. Nothing built in the repository.
+
+- **M-8 (testing, small; from FG1, 17 Dec):** `HeadlessHost::keys()` and `type()` do not say whether the Panel
+  took a key (they return nothing of `Panel::key`'s answer; `type` returns a count sent). A test that must assert
+  "the frame took this key" or "the row did not take Tab" therefore builds the `KeyEvent` by hand and calls the
+  Panel directly. **Here:** three such places stay hand-built (`tests/ui/views/FrameTests.cpp`, two;
+  `tests/ui/InspectTests.inc`, one). **Wanted:** the answers kept in the host's log, or returned.
+
+- **M-9 (text entry outside the UI layer; from FG1, 17 Dec; the source read by the lead):** 0.29.0 draws UTF-8
+  (loadable faces) and its hosts deliver typed text a code point at a time, but the Canvas-level editor
+  `funkgui::text::LineEdit` still keeps printable ASCII only (`include/funkgui/text/LineEdit.h`, "buffer holds
+  printable ASCII (32..126...)"; `src/text/LineEdit.cpp`, `typed()`): any other code point is refused, `key()`
+  answers false, and nothing counts it (`keysIgnored` stays 0, since the key was sent). UTF-8 entry exists only in
+  the UI layer (`ui::textInput`, `ui::textArea`). It is documented, not a defect; it is a missing piece for a
+  consumer whose fields are not `funkgui::ui` elements. **Here:** every field built on `LineEdit` drops the
+  character silently: the kit's `TextField` (`ui/kit/widgets/Basic.h`: GARAGE's Save as, Notes and Search) and the
+  inspector's value box (`ui/kit/inspect/FieldInspector.h`). The chat's composer keeps it (its own encoder,
+  `assistant/view/ChatView.cpp`). **Smallest test:** `frame.keys.unicode` (FG1, `tests/ui/views/FrameTests.cpp`):
+  "1é°→λ2" typed through `HeadlessHost::type()` into those fields leaves "12" in each; into the chat's line it is
+  kept whole. **Expected:** a Canvas-level line editor that keeps the code points a face can draw, or a documented
+  way to use `ui::textInput` from a hand-laid-out Panel. **Workaround here:** none in phase 1 (the case pins the
+  loss as it stands); a build's name or notes with an accent cannot be typed until those fields are `ui` elements or
+  the editor changes.
+
+- **M-10 (documentation, small; from FG5 and the lead, 17 Dec, after a red CI of our own making):**
+  `include/funkgui/text/BundledFont.h` includes `<FunkGuiFonts.h>`, a header that exists only once the
+  `FunkGuiFonts` target has been built (it is generated), and neither the header nor the README tells a consumer
+  that takes FunkGui's headers without linking its targets to depend on that target. This repository's libraries do
+  exactly that (they see FunkGui through include directories; the executable links it once), so a fresh tree
+  compiled `ui/kit/gui/ProseFace.cpp` before the header existed: "'FunkGuiFonts.h' file not found" on all three
+  platforms. A tree that is not fresh hides it. **Here:** `add_dependencies(tee_ui_kit FunkGuiFonts)` in
+  `ui/CMakeLists.txt` (b70bf23e). The fault was ours; **wanted** is one sentence in `BundledFont.h` or the README's
+  CMake section.
 
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of

@@ -606,6 +606,7 @@ namespace
         // A workspace in a window of its own (card FG3, app/DetachedWindow.h): the App's second window, its Panel the
         // App's (ui::AppFrame::makeDetached: a second instance over the frame's context). Open while the App lists it.
         funkgui::desktop::App* appSeen = nullptr;
+        std::uint32_t frameWorkRuns = 0;   // shown.frame's runs (the bake, the assistant): the main window's alone
         funkgui::desktop::Window* detachedWin = nullptr;
         std::string detachedId;
         const auto detachedOpen = [&] {
@@ -881,7 +882,10 @@ namespace
             }
             engine.frame();
             if (shown.frame && windowTicks())
+            {
                 shown.frame();
+                ++frameWorkRuns;
+            }
             // the script's checks and prints (as tee-headless's: app/Script.h), of this frame's telemetry and document
             for (const app::ScriptEvent* e : scriptChecks)
                 checkScript(*e, seconds);
@@ -1199,6 +1203,26 @@ namespace
         };
         // what the detached window did, said at the end (a closed Window is not asked: its counts are kept here)
         std::uint32_t detachedTicks = 0, detachedFrames = 0, mainTicksAtClose = 0;
+        // --detach-minimise A,B: the phases (0 before, 1 minimised, 2 settled minimised, 3 restored, 4 settled restored)
+        // and what each window, beforeTick and the frame's own work had done at each mark
+        struct Mark
+        {
+            std::uint32_t main = 0, detached = 0, detachedDrawn = 0, before = 0, work = 0;
+            bool minimised = false;
+        };
+        int minPhase = 0;
+        std::uint32_t minFrom = 0;   // the detached window's ticks when the phase began
+        Mark minMarks[3];
+        const auto markNow = [&] {
+            Mark m;
+            m.main = window->diagnostics().ticks;
+            m.detached = detachedTicks;
+            m.detachedDrawn = detachedFrames;
+            m.before = ticksSeen;
+            m.work = frameWorkRuns;
+            m.minimised = (SDL_GetWindowFlags(window->sdlWindow()) & SDL_WINDOW_MINIMIZED) != 0;
+            return m;
+        };
         bool detachedClosed = false, detachedShotOk = true;
         const auto noteDetached = [&] {
             if (!detachedOpen())
@@ -1275,7 +1299,9 @@ namespace
                 const bool stuck = std::chrono::steady_clock::now() - launched > std::chrono::minutes(2);
                 return engine.sim != nullptr && !engine.ready() && engine.sim->compileError().empty() && !stuck;
             };
-            while ((waiting() || ticksSeen - readyTicks < frames || scriptRuns()) && app.pump())
+            // (--detach-minimise: and until its last mark is taken)
+            const auto marking = [&] { return o.detachMinimise > 0 && minPhase < 4 && detachedOpen(); };
+            while ((waiting() || ticksSeen - readyTicks < frames || scriptRuns() || marking()) && app.pump())
             {
                 if (!scriptStarted && !waiting() && !engine.ready())
                 {
@@ -1289,6 +1315,41 @@ namespace
                 {
                     detachedWin->nudgeFullRate();
                     noteDetached();
+                    // --detach-minimise A,B: the main window down at A frames of the engine's clock; from then on the clock is
+                    // the DETACHED window's ticks (beforeTick's count stands still if the gate is the main window's alone,
+                    // and a run timed by it would never end): marked 20 of them on, up after B - A, marked 40 after that
+                    if (o.detachMinimise > 0 && scriptStarted)
+                    {
+                        const std::uint32_t f = ticksSeen - readyTicks;
+                        const auto since = [&] { return detachedTicks - minFrom; };
+                        const auto at = [](int n) { return static_cast<std::uint32_t>(n); };
+                        if (minPhase == 0 && f >= at(o.detachMinimise))
+                        {
+                            window->minimise();
+                            minFrom = detachedTicks;
+                            std::printf("detach-minimise: the main window minimised after %u frames\n", f);
+                            minPhase = 1;
+                        }
+                        else if (minPhase == 1 && since() >= 20)
+                        {
+                            minMarks[0] = markNow();
+                            minPhase = 2;
+                        }
+                        else if (minPhase == 2 && since() >= at(o.detachRestore - o.detachMinimise))
+                        {
+                            minMarks[1] = markNow();
+                            window->restore();
+                            minFrom = detachedTicks;
+                            std::printf("detach-minimise: the main window restored, %u of the detached window's ticks on\n",
+                                        static_cast<unsigned>(o.detachRestore - o.detachMinimise));
+                            minPhase = 3;
+                        }
+                        else if (minPhase == 3 && since() >= 40)
+                        {
+                            minMarks[2] = markNow();
+                            minPhase = 4;
+                        }
+                    }
                     // --detach-close-after N: BRING BACK after N frames of the engine's clock, the main window running on
                     if (o.detachCloseAfter > 0 && scriptStarted
                         && ticksSeen - readyTicks >= static_cast<std::uint32_t>(o.detachCloseAfter))
@@ -1338,6 +1399,25 @@ namespace
             code = 1;
 
         const funkgui::desktop::Window::Diagnostics d = window->diagnostics();   // (a closed Window is kept by the App)
+        if (o.detachMinimise > 0 && machine)
+        {
+            // while the main window was down: it did not tick, nor did the frame's own work; the detached window ticked
+            // and drew, and so beforeTick ran (the engine's frame); once restored, the main window and its work resumed
+            const Mark& a = minMarks[0];
+            const Mark& b = minMarks[1];
+            const Mark& c = minMarks[2];
+            const bool ok = minPhase == 4 && a.minimised && b.minimised && !c.minimised && b.main - a.main <= 1
+                            && b.work == a.work && b.detached > a.detached && b.detachedDrawn > a.detachedDrawn
+                            && b.before > a.before && c.main > b.main && c.work > b.work;
+            std::printf("detach-minimise: %s: minimised %d/%d, restored %d; while down (%u beforeTicks): main ticked +%u, "
+                        "the frame's work +%u, %s ticked +%u, drew +%u; once up (%u beforeTicks): main ticked +%u, the frame's "
+                        "work +%u\n",
+                        ok ? "ok" : "FAILED", a.minimised ? 1 : 0, b.minimised ? 1 : 0, c.minimised ? 0 : 1, b.before - a.before,
+                        b.main - a.main, b.work - a.work, detachedId.c_str(), b.detached - a.detached,
+                        b.detachedDrawn - a.detachedDrawn, c.before - b.before, c.main - b.main, c.work - b.work);
+            if (!ok)
+                code = 1;
+        }
         if (!o.detach.empty() && !o.info && machine)
         {
             // one line a test can wait on: both windows ticked and drew, the picture (when asked) was made, and after a

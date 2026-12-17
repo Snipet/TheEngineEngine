@@ -755,12 +755,12 @@ jobs:
           fi
 
       # The window's nightly tests (Linux soak): shell.window.* labelled nightly (ref, plain, last, edits, stage.cold,
-      # twostage, resize.full), from the application's tree, under scripts/xvfb-run.sh, after the bench so they never delay the
+      # twostage, resize.full, detached.minimised), from the application's tree, under scripts/xvfb-run.sh, after the bench so they never delay the
       # gauge or a failure's report. About 175 s on a 4-core container. Their log is kept beside the preset's
       # (build-app/Testing/Temporary). The soak's wall is read with this step timed on its own (docs/testing.md).
       - name: The window's nightly tests (Linux soak, the application's tree)
         if: ${{ matrix.tier == 'soak' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
-        # (as the fast job's: --no-tests=error and the count make a run with fewer than the seven red)
+        # (as the fast job's: --no-tests=error and the count make a run with fewer than the eight red)
         run: |
           log="$RUNNER_TEMP/ctest-window-soak.log"
           set +e
@@ -769,7 +769,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
-          [ "$ran" -eq 7 ] || { echo "::error::the window's nightly tests: $ran ran, not 7 (ref, plain, last, edits, stage.cold, twostage, resize.full)"; exit 1; }
+          [ "$ran" -eq 8 ] || { echo "::error::the window's nightly tests: $ran ran, not 8 (ref, plain, last, edits, stage.cold, twostage, resize.full, detached.minimised)"; exit 1; }
           exit $rc
 
       # what was built, as someone would unpack and run it: the build's bin/ without its tests, sim/ and content/

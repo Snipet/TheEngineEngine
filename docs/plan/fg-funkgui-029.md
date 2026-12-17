@@ -120,8 +120,10 @@ Message the lead as each item is done, with the commands; the handoff page at th
 
 **OWNS:** the test rigs and cases under `tests/ui/**`, `tests/shell/**`, `tests/assistant/**`.
 
-No test here calls `HeadlessHost::keys()` today: rigs build `KeyEvent`s by hand, so a key a rig mis-names is caught
-by nothing. Give the rigs one way to press keys from a string (`keys()`, with FunkGui's documented grammar) and one
+**Corrected by FG1 on 17 Dec (the lead checked it):** the tests already press keys through the host: about 212 lines
+call `HeadlessHost::keys()`, 80 directly and the rest through two copies of a helper `typeKeys`; 16 lines build
+`KeyEvent`s by hand. What is true is that nothing reads `log.keysIgnored`, so a key a test mis-names is caught by
+nothing. Give the rigs one way to press keys from a string (`keys()`, with FunkGui's documented grammar) and one
 to type text (`type(utf8)`), each requiring `log.keysIgnored == 0` after it, and move the hand-built key sequences
 onto them where the meaning is the same (leave a case that needs a field `keys()` cannot set). Add one case that
 types non-ASCII text (`"é°→"`) into the frame's text fields and reads it back whole, or names where it is lost (FG5

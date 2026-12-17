@@ -1,6 +1,7 @@
 // app/Options.cpp: Options.h.
 #include "Options.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <string_view>
 
@@ -144,6 +145,16 @@ namespace tee::app
             {
                 if (!value(o.detachedShot))
                     return false;
+            }
+            else if (arg == "--detach-minimise")
+            {
+                std::string v;
+                if (!value(v) || std::sscanf(v.c_str(), "%d,%d", &o.detachMinimise, &o.detachRestore) != 2
+                    || o.detachMinimise < 1 || o.detachRestore <= o.detachMinimise + 20)
+                {
+                    std::fprintf(stderr, "--detach-minimise A,B: two frame counts, B at least 21 past A\n");
+                    return false;
+                }
             }
             else if (arg == "--detach-close-after")
             {
@@ -310,6 +321,8 @@ namespace tee::app
              "  --detach ID            that workspace (scope) in a window of its own beside the main one, at launch\n"
              "  --detached-shot FILE.png  that window's last frame (Window::writePng), at the end of a machine's run\n"
              "  --detach-close-after N that window closed after N frames of the engine's clock (a test's)\n"
+             "  --detach-minimise A,B  the main window minimised after A frames and restored after B, the detached\n"
+             "                         one ticking on; what each window and the frame's own work did, said (a test's)\n"
              "  --resize-sweep DIR     the window: after the frames, resized through a sweep of sizes, each size's\n"
              "                         frame written to DIR (TEE_RESIZE_TRACE=1: FunkGui traces each resize event)\n"
              "  --resize-quick         the sweep's 16 sizes (the one px steps, then six large ones down and up)\n"
