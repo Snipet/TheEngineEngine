@@ -3093,6 +3093,32 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 22:17 UTC (the lead, by `date -u`). THE FIX-FORWARD IS PUSHED (bc497c5; tip 6e140aee at 22:05:29); ITS RUN
+IS 50168900841. STILL FROZEN FOR CODE. `main` moves when three things are true, and not before.**
+
+- **The commit, read by the lead before the word was given:** `tests/assistant/ToolsTest.cpp` only since dd23083b.
+  The two end-to-end cases ("fit", "yield") run with a patient bound (`Limits patient; patient.predictSeconds =
+  60.0`), so a slow runner no longer decides them; a new case holds the product's bound where it was
+  (`Limits{}.predictSeconds == 20.0`) and shows a 0.05 s bound stopping the curve, which no machine's speed changes.
+- **The three things:** (1) run 50168900841 green on linux-x64, windows-x64 and macos-arm64 (at 22:16 the first
+  two were running and macOS was still waiting for a runner; one cancelled unacquired with no step run is started
+  again by the lead and recorded); (2) the soak of run 50156787604 on dd23083b green, or red only by
+  `shell.window.edits` at a known line (22, 28, 37, 46, 62, 79/80); it stands for the sim, host and tools trees,
+  which bc497c5 does not touch; (3) the verifier's read of bc497c5 (asked 22:07, ahead of its queue).
+- **The gap after `main` moves, each on the lead's word "push", in this order:**
+  1. card A's 0.2.6 stack, now NINE commits on 6e140ae (the ninth, c822725, local at A: `predictSeconds` 50 and
+     the words; the lead accepted A's one change of wording, "run_dyno over a narrower range", since
+     `predict_curve` takes no range). A refreshes the patch file; R reads the ninth.
+  2. the frame's accessibility press (`docs/handoffs/patches/p1a-frame-a11y-press.patch`, 6640cdf1): **the
+     verifier's GO at 22:12** on f9d7a5b (0 of 180 view cases, 645 of 645; the fix out, or the pane tag stripped:
+     `FrameA11yTests.cpp:74` and `:104` fail). Its one gap: nothing guards the frame's OWN items (a variant sending
+     every frame item to the panes passes both cases while the top bar's Undo and the rail go dead). J2 applies it
+     with a third case for those and breaks it both ways; asked 22:15.
+  3. U2's reverse exception (the steward's GO, the verifier's GO).
+  4. FLK's mend of the script runner (`await ... within`), then the Driver's hold in real time as its own commit
+     (B reads it), then the exit-code commit last.
+- **Then the sources window** (C's four, then B's shell mark, `[soak]`), as written below.
+
 **17 Dec, 21:48 UTC (the lead, by `date -u`). ITEM 15's RUN: LINUX AND macOS GREEN, WINDOWS RED BY ONE TEST;
 `main` DOES NOT MOVE ON IT. STILL FROZEN, but for ONE fix-forward commit by A, on the lead's word.**
 
