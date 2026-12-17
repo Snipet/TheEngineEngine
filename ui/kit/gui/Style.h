@@ -3,6 +3,8 @@
 // Cut down from the plugin's chat column's look to the palette, the text styles and the icons a panel draws.
 #pragma once
 
+#include "kit/gui/ProseFace.h"
+
 #include <funkgui/canvas/Canvas.h>
 #include <funkgui/core/Col.h>
 #include <funkgui/core/Theme.h>
@@ -68,6 +70,28 @@ namespace tee::ui::style
     inline constexpr float kBodyLine = 19.0f;      // px between lines of a paragraph
     inline constexpr float kSmallLine = 15.0f;
     inline constexpr float kCodeLine = 16.0f;
+
+    // FG5: `mono` (one of the styles above) in the prose face (ProseFace.h: Inter): the same weight and tracking, its
+    // px scaled by prose::kXHeightRatio so that the two faces' x-heights match. `mono` unchanged when no prose face is
+    // loaded. The styles above stay the bundled face's: prose is chosen at the call, never by default.
+    inline funkgui::TextStyle prose(const funkgui::TextStyle& mono)
+    {
+        const uint16_t f = prose::face();
+        if (f == 0)
+            return mono;
+        funkgui::TextStyle st = mono;
+        st.px = mono.px * prose::kXHeightRatio;
+        st.font = f;
+        return st;
+    }
+    // `mono` for code among prose: the bundled face's glyphs, at mono's px, drawn as a loaded face (prose::codeFace) so
+    // that what prose draws draws in code too. `mono` unchanged when no prose face is loaded.
+    inline funkgui::TextStyle proseCode(const funkgui::TextStyle& mono)
+    {
+        funkgui::TextStyle st = mono;
+        st.font = prose::codeFace();
+        return st;
+    }
 
     // Line icons, drawn in a box of `size` px centred on (cx, cy).
     enum class Icon : uint8_t

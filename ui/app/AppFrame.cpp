@@ -1,6 +1,8 @@
 // ui/app/AppFrame.cpp: see AppFrame.h.
 #include "app/AppFrame.h"
 
+#include "app/Detached.h"
+
 #include "app/Look.h"
 #include "app/Placeholders.h"
 #include "kit/inspect/FieldInspector.h"
@@ -370,6 +372,11 @@ namespace tee::ui
         // The first launch's card, made last: over the stage, and the first to take a press there.
         tryFirst_ = &make<TryFirstCard>();
         tryFirstClose_ = &make<Button>("Close", [this] { closeTryFirst(); });
+        // A workspace in its own window (FG3): its stage here is a line and two buttons.
+        detachedLine_ = &make<Label>([this] { return std::string(current().title()) + " is open in its own window."; },
+                                     funkgui::TextStyle{ 15.0f, 0.6f, 0.06f, false }, Label::Ink::text, funkgui::Align::centre);
+        detachedShow_ = &make<Button>("Show", [this] { if (services_.detach) services_.detach(current().id()); });
+        detachedBack_ = &make<Button>("Bring back", [this] { if (services_.bringBack) services_.bringBack(current().id()); });
         keyButton_ = &make<Button>("Key", [this] { openKeyDialog(); });   // the chat's header: its key dialog
         keyButton_->setPlace({}, false);
         // The card on the picture (over the stage), then the chat's place (mountChat fills it), then the key dialog
@@ -457,6 +464,8 @@ namespace tee::ui
                          "the build before the last edit.");
         fold_->setHelp("Folds the dyno strip to its title row and gives the inspector its room.");
         tryFirstClose_->setHelp("Closes this card for good.");
+        detachedShow_->setHelp("Brings that window to the front.");
+        detachedBack_->setHelp("Closes that window and shows the workspace here again.");
         for (std::size_t i = 0; i < rail_.size() && i < slots_.size(); ++i)
             rail_[i]->setHelp("Opens " + slots_[i].title + ".");
         static const char* const kPedalHelp[] = {
@@ -716,6 +725,40 @@ namespace tee::ui
 
     bool AppFrame::placeholder(int i) const { return placeholders_[static_cast<std::size_t>(i)]; }
 
+    // ---- a workspace in its own window (FG3) -------------------------------------------------------------------------
+    std::unique_ptr<funkgui::Panel> AppFrame::makeDetached(const std::string& id)
+    {
+        const int i = find(id);
+        if (i < 0 || placeholder(i))
+            return nullptr;
+        const WorkspaceSlot& s = slot(i);
+        std::unique_ptr<Workspace> ws;
+        if (s.make != nullptr)
+            ws = s.make(*ctx_);
+        else
+            for (const WorkspaceEntry& e : registeredWorkspaces())
+                if (s.id == e.id)
+                    ws = e.make(*ctx_);
+        if (ws == nullptr)
+            return nullptr;
+        // the frame's own command keys (undo, redo, the search) pressed in that window: the frame does them; the
+        // search is in this window, so it is raised first
+        auto toFrame = [this](const funkgui::KeyEvent& e) {
+            if ((e.ch == 'f' || e.ch == 'F') && services_.showMain)
+                services_.showMain();
+            return key(e);
+        };
+        return std::make_unique<DetachedWorkspace>(std::move(ws), std::move(toFrame));
+    }
+
+    bool AppFrame::detachedShown() const
+    {
+        return services_.detached && shown_ >= 0 && shown_ < workspaceCount() && services_.detached(current().id());
+    }
+
+    funkgui::Rect AppFrame::detachedShowRect() const { return detachedShow_->shown() ? detachedShow_->bounds() : funkgui::Rect{}; }
+    funkgui::Rect AppFrame::detachedBackRect() const { return detachedBack_->shown() ? detachedBack_->bounds() : funkgui::Rect{}; }
+
     void AppFrame::show(int i)
     {
         if (i < 0 || i >= workspaceCount())
@@ -729,9 +772,11 @@ namespace tee::ui
             selection_.clear();
         }
         shown_ = i;
+        detachedSeen_ = detachedShown();
         if (changed)
         {
-            workspace(i).shownChanged(true);
+            if (!detachedSeen_)
+                workspace(i).shownChanged(true);
             unitsPage_ = false;
             makeInspector();
         }
@@ -1391,7 +1436,10 @@ namespace tee::ui
 
     void AppFrame::setPanes()
     {
-        std::vector<Panes::Pane> panes{ { &current(), current().stage().isEmpty() ? stageRect() : current().stage() } };
+        // (a workspace in its own window is not a pane here: its card is the frame's own items)
+        std::vector<Panes::Pane> panes;
+        if (!detachedShown())
+            panes.push_back({ &current(), current().stage().isEmpty() ? stageRect() : current().stage() });
         if (funkgui::Panel* pane = inspectorPane(); pane != nullptr && !chatOpen_)
             panes.push_back({ pane, inspectorRect() });
         panes_->set(std::move(panes));
@@ -1578,6 +1626,13 @@ namespace tee::ui
             tryFirstClose_->setPlace({}, false);
         }
         current().place(wsStage);
+        {
+            const bool d = detachedShown();
+            const float cy = wsStage.y + wsStage.h * 0.45f;
+            detachedLine_->setPlace({ wsStage.x + 24.0f, cy - 40.0f, std::max(0.0f, wsStage.w - 48.0f), 24.0f }, d);
+            detachedShow_->setPlace({ wsStage.x + wsStage.w * 0.5f - 128.0f, cy, 120.0f, 30.0f }, d);
+            detachedBack_->setPlace({ wsStage.x + wsStage.w * 0.5f + 8.0f, cy, 120.0f, 30.0f }, d);
+        }
         // The inspector: its header's ALL, the tabs, the page or the units, the ribbon.
         const funkgui::Rect insp{ stage.right(), stage.y, w - stage.right(), stage.h };
         clear_->setPlace({ insp.right() - 58.0f, insp.y + 6.0f, 48.0f, 22.0f }, !selection_.empty() && !unitsPage_ && !chatOpen_);
@@ -1998,6 +2053,15 @@ namespace tee::ui
             actionFocus_.clear();
         }
         dyno_->tick(dt);
+        // The shown workspace went to its own window, or came back (FG3): the card or the workspace, and the
+        // workspace told whether it is shown here.
+        if (const bool d = detachedShown(); d != detachedSeen_)
+        {
+            detachedSeen_ = d;
+            current().shownChanged(!d);
+            arrange();
+            dirty_ = true;
+        }
         // The prediction's own revision of the document (settled): asked when it begins, of it when it ends.
         if (dyno_->busy() && !curveWasBusy_)
             curveAskedRev_ = doc_.revision();
@@ -2068,7 +2132,7 @@ namespace tee::ui
 
     bool AppFrame::wantsFullRate() const
     {
-        if (Board::wantsFullRate() || current().moving() || dyno_->busy())
+        if (Board::wantsFullRate() || (!detachedShown() && current().moving()) || dyno_->busy())
             return true;
         const double s = ctx_->live.get(telemetry::kState);
         return std::isfinite(s) && s >= 0.5 && s < 2.5;   // cranking or running: the live values move
@@ -2092,10 +2156,14 @@ namespace tee::ui
                 k.mix(it.drawKey()).mix(it.settled() ? 1 : 0);
         }
         Workspace& ws = current();
-        k.mix(ws.drawKey());
-        for (int i = 0; i < ws.count(); ++i)
-            if (ws.item(i).shown())
-                k.mix(ws.item(i).drawKey());
+        k.mix(detachedShown() ? 1 : 0);
+        if (!detachedShown())
+        {
+            k.mix(ws.drawKey());
+            for (int i = 0; i < ws.count(); ++i)
+                if (ws.item(i).shown())
+                    k.mix(ws.item(i).drawKey());
+        }
         if (const FieldPage* page = inspector())
             k.mix(page->tooltip().drawKey());   // hover help shown or gone
         if (const RowsPage* rows = inspectorRows())
@@ -2204,6 +2272,15 @@ namespace tee::ui
             return askDialog_->type(e);
         if (keyDialogOpen())
             return keyDialog_->type(e);
+        // FG4: F11 (no modifier) is the window's full screen, before any item or workspace sees it; a held F11's
+        // repeats do nothing. Not served (no window): not taken.
+        if (e.key == funkgui::Key::f11 && !e.mods.shift && !e.mods.cmd && !e.mods.alt && !e.mods.ctrl
+            && services_.toggleFullScreen)
+        {
+            if (!e.repeat)
+                services_.toggleFullScreen();
+            return true;
+        }
         if (focus() >= 0 && item(focus()).takesAllKeys() && Board::key(e))
             return true;
         if (e.key == funkgui::Key::escape && card_->isOpen())

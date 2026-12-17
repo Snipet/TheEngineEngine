@@ -9,6 +9,8 @@
 #include <funkgui/core/Theme.h>
 #include <funkgui/text/FontService.h>
 
+#include "kit/gui/ProseFace.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -413,4 +415,113 @@ TEST_CASE("assistant: the chat panel is honest about the wait: thinking, and wor
     CHECK(title == "Chat with Claude");
     CHECK(body.find("Undo") != std::string::npos);
     CHECK(picture(v, "chat-thinking", 420, 560) > 1000);
+}
+
+namespace
+{
+    // The view's frame as recorded (what a sink would draw), for its counts.
+    struct Recorded
+    {
+        uint32_t missing = 0, rejected = 0;
+        std::size_t proseRuns = 0, codeRuns = 0, otherRuns = 0;
+    };
+
+    Recorded record(const ChatView& v, int w, int h)
+    {
+        const funkgui::Theme th = funkgui::Theme::graphite();
+        funkgui::Canvas c(funkgui::FontService::get().atlas());
+        funkgui::FrameInfo info;
+        info.logicalW = w;
+        info.logicalH = h;
+        info.clear = th.ground;
+        c.begin(info);
+        v.draw(c, th, false);
+        const funkgui::PrimList& pl = c.end();
+        Recorded r;
+        r.missing = pl.missingGlyphs;
+        r.rejected = pl.rejected;
+        for (const funkgui::TextRun& run : pl.textRuns)
+            (run.font == tee::ui::prose::face() ? r.proseRuns : run.font == tee::ui::prose::codeFace() ? r.codeRuns : r.otherRuns)++;
+        return r;
+    }
+}
+
+TEST_CASE("assistant: the chat keeps UTF-8 whole, and marks what no face draws, never dropping it", "[assistant][view]")
+{
+    REQUIRE(tee::ui::prose::face() != 0);
+    FakePort port;
+    port.add(ChatItem::Kind::User, "Caf\u00E9 at 85 \u00B0C \u2014 \u201Cwarm\u201D?");
+    port.add(ChatItem::Kind::Assistant,
+             "The idle **rises** \u2192 850 rpm (\u2264 900, \u2248 3 %). Ratio \u03B3 \u2248 1.35, torque \u221D p. \u6F22 \U0001F642\n\n"
+             "```\nidle = 850 // caf\u00E9 \u2014 ok\n```");
+    port.add(ChatItem::Kind::Notice, "bad \xFF byte");
+    ChatView v({});
+    v.attach(&port);
+    v.setBounds({0.0f, 0.0f, 420.0f, 560.0f});
+    tick(v);
+    typeText(v, "x");
+    for (const char32_t ch : { U'\u00E9', U'\u00B0', U'\u2192' })
+    {
+        funkgui::KeyEvent e;
+        e.key = funkgui::Key::character;
+        e.ch = ch;
+        v.type(e);
+    }
+    CHECK(v.draft() == "x\u00E9\u00B0\u2192");
+    const std::string s = v.shownText();
+    INFO(s);
+    // kept as themselves (Inter, or the bundled face for the signs Inter lacks)
+    CHECK(s.find("Caf\u00E9 at 85 \u00B0C \u2014 \u201Cwarm\u201D?") != std::string::npos);
+    CHECK(s.find("\u2192 850 rpm (\u2264 900, \u2248 3 %)") != std::string::npos);
+    // Greek and the signs drawn (the step 3 ruling); marked, never dropped: what no face draws, and a malformed byte
+    CHECK(s.find("Ratio \u03B3 \u2248 1.35") != std::string::npos);
+    CHECK(s.find("torque [U+221D] p") != std::string::npos);
+    CHECK(s.find("[U+6F22] [U+1F642]") != std::string::npos);
+    CHECK(s.find("bad [?] byte") != std::string::npos);
+    // drawn: nothing missing, nothing refused, prose in the prose face and code in the code face
+    const Recorded r = record(v, 420, 560);
+    CHECK(r.missing == 0);
+    CHECK(r.rejected == 0);
+    CHECK(r.proseRuns > 0);
+    CHECK(r.codeRuns > 0);
+    CHECK(r.otherRuns == 0);
+    CHECK(picture(v, "chat-unicode", 420, 560) > 5000);
+}
+
+TEST_CASE("assistant: the chat wraps prose by measure, not by counting characters", "[assistant][view]")
+{
+    REQUIRE(tee::ui::prose::face() != 0);
+    namespace md = tee::assistant::view::markdown;
+    const md::Metrics m;
+    // forty narrow words and forty wide ones, each word the same number of characters: in a proportional face the
+    // narrow ones take fewer lines (in columns they took the same)
+    std::string narrow, wide;
+    for (int i = 0; i < 40; ++i)
+    {
+        narrow += "iiil ";
+        wide += "MMWW ";
+    }
+    md::Layout a, b;
+    const float ya = md::flow(a, m, narrow, md::Role::body, 0.0f, 300.0f, 0.0f, 19.0f, false);
+    const float yb = md::flow(b, m, wide, md::Role::body, 0.0f, 300.0f, 0.0f, 19.0f, false);
+    CHECK(ya < 0.5f * yb);
+    // and no line is wider than the column
+    for (const md::Layout* l : { &a, &b })
+        for (const md::Span& sp : l->spans)
+            CHECK(sp.x + m.width(sp.text, sp.role) <= 300.0f + 0.01f);
+    // a word longer than the line is broken at a codepoint, never inside a UTF-8 sequence
+    md::Layout c;
+    std::string longWord;
+    for (int i = 0; i < 60; ++i)
+        longWord += "\u00E9";
+    md::flow(c, m, longWord, md::Role::body, 0.0f, 100.0f, 0.0f, 19.0f, false);
+    REQUIRE(c.spans.size() > 1);
+    std::string joined;
+    for (const md::Span& sp : c.spans)
+    {
+        CHECK(sp.x + m.width(sp.text, sp.role) <= 100.0f + 0.01f);
+        CHECK(tee::ui::prose::proseText(sp.text) == sp.text);   // each piece whole UTF-8
+        joined += sp.text;
+    }
+    CHECK(joined == longWord);
 }
