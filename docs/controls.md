@@ -332,3 +332,41 @@ the simulator's defaults, as `--reference`, so its pictures and timings do not c
 format (`expect sent PATH` reads a Spec field as the host was sent it, `quality full|economy` changes the
 QUALITY; the window checks a script's `expect`s as tee-headless does); `tests/shell/scripts/` has scripts that start,
 rev, drive and stop the engine.
+
+The other options (`app/Options.cpp`; `TheEngineEngine --help` prints the same list):
+
+| Option | What it does |
+|---|---|
+| `--info` | Prints the versions, the renderer and the audio device, and exits. |
+| `--version`, `--help` | The version; the list of options. |
+| `--sim DIR` | The folder that holds `engine.fm` and `ref/` (default: `sim/` beside the executable). |
+| `--set ID=VALUE` | A parameter, set after the preset; may be given many times (`--set size=6.2`). |
+| `--checks` | Compiles the engine with the loop budget and the bounds checks. |
+| `--quality full\|economy` | The simulator inside at 96 kHz (full, the default) or 48 kHz (economy: about half the CPU, the top octave lost); the settings file's when not given. |
+| `--cold` | The engine starts cold (the oil and water at the air's temperature), not warm. |
+| `--theme 0\|1` | The theme: 0 graphite, 1 paper. |
+| `--dpi S` | The same as `--scale S`. |
+| `--seconds S` | Renders S seconds with no audio device, then exits. |
+| `--wav FILE.wav` | Writes what was rendered (with `--seconds`, or `--frames` in tee-headless). |
+| `--record FILE.wav` | The window's output written to a file while it plays. |
+| `--rate N`, `--block N` | The rate and block size of a render with no device (48000, 256). |
+| `--buffer N` | The buffer asked of the audio device, in frames (the settings file's; 256). |
+| `--no-audio` | Opens no audio device. |
+| `--keep-going` | With `--seconds` or `--frames`: goes on when the program does not compile. |
+| `--expect-fault` | An offline run in which the engine diverges and is restarted still exits 0. |
+| `--hold-value PATH=V` | A test's: a value of the simulator's held before every call (`crank.omega=1e7`). |
+| `--hold-compile S` | A test's (tee-headless): the engine's compile is held back for S seconds of the run, its frames drawn meanwhile, then waited for. |
+| `--minimise-after N` | The window minimised after N frames (hidden if the system does not honour it); what SDL says of it and the ticks are printed twice a second, and the window closes 20 s on (`scripts/run-wake.sh`). |
+| `--screenshot FILE.png` | The window's last frame as FunkGui reads it back from the GPU (`Window::writePng`, at the window's device size), written at the end of a machine's run, or when a person closes the window. |
+| `--resize-sweep DIR` | After the frames, the window is resized by the program through a sweep of sizes (52; 16 with `--resize-quick`), each size's frame written to DIR as `resize-<nnn>-<w>x<h>.png`, with a line a step. The run fails when the sweep resized nothing. Where the display has no room for a larger window, it sweeps the width only, past the display's edge, or says `resize: NOT RUN` and why. |
+| `--resize-quick` | The sweep's 16 sizes: four one px steps, then six large steps down and six back. |
+| `--detach ID` | That workspace (`scope`) in a window of its own beside the main one, from the start ([docs/ui/scope.md](ui/scope.md)). |
+| `--detached-shot FILE.png` | That window's last frame, written at the end of a machine's run. |
+| `--detach-close-after N` | A test's: that window closed after N frames of the engine's clock. |
+| `--detach-minimise A,B` | A test's: the main window minimised after A frames and restored after B (B at least 21 past A), the detached window ticking on; what each window and the frame's own work did is printed. |
+
+`TEE_RESIZE_TRACE=1` in the environment has FunkGui trace every resize event the window receives: when the window
+shakes, stretches or lags while its edge is dragged, run the application once with it from a terminal and keep what it
+prints.
+`TEE_RESIZE_USABLE=WxH` and `TEE_RESIZE_NO_GROW=1` are a test's: they stand in for the display's usable area and for
+a system that will not let the window grow, for `--resize-sweep`.
