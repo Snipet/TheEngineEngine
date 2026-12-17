@@ -33,8 +33,9 @@ all checks read at a fixed time after an edit, the 11 Dec class.
   are read but unused.
 - M (new): HeadlessHost::keys() has no names for F1..F12 or Insert; the inert case calls Panel::key.
 
-**Next (the lead's 13:35):** setKeyReleases(true) on the frame and RefPanel; a release goes where its press went
-(FG4's case); F11 wired to Window::setFullscreen.
+**Keys (after FG4):** the window's frame and RefPanel take key releases; a release goes where its press went
+(app/WindowEvents.h; FG4's case and mirror); F11 full screen through Window::setFullscreen (shell.window.fullscreen;
+the window step counts 9).
 
 **What a person should look at.** The first frame from a real GPU is yours to make: run `TheEngineEngine --screenshot
 ~/Desktop/tee.png`, then close the window and send us the picture. Drag the window's edge slowly and then fast, and
