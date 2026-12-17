@@ -1,5 +1,8 @@
 // tests/ui/Frames.h: every frame a test draws is checked for Canvas calls FunkGui refused.
 //
+// EVERY PACKAGE: a new case draws a host's frame with TEE_DRAW(host), never host.draw(); ui.frames.checked fails
+// otherwise. tee-headless --shot (app/Offline.cpp) makes the same check on every picture it writes.
+//
 // Since FunkGui 0.29.0 the Canvas refuses a call with a non-finite number (a NaN or an infinity in a rect, a point, a
 // radius, a width) or text at 0 px: the call records nothing and is counted in PrimList::rejected. 0.28.0 drew such a
 // call as garbage, or not at all, without a word. A frame of ours with rejected > 0 is a fault of ours (a widget fed a

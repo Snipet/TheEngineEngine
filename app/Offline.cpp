@@ -529,6 +529,13 @@ namespace tee::app
 
         const auto shoot = [&](const std::string& file) {
             const funkgui::PrimList& list = host.draw();
+            // FunkGui 0.29.0 refuses a Canvas call with a non-finite number or text at 0 px and counts it: a fault of
+            // the widget that made it (tests/ui/Frames.h), so the shot fails; its picture is still written to look at.
+            if (list.rejected != 0)
+            {
+                std::fprintf(stderr, "error: %s: %u draw calls rejected\n", file.c_str(), list.rejected);
+                wroteAll = false;
+            }
             const funkgui::Image image = funkgui::rasterise(list, funkgui::FontService::get().atlas(), 2);
             makeFolderOf(file);
             std::string reason;
