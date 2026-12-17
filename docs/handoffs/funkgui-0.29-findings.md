@@ -113,6 +113,24 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   `tests/ui/views/GarageViewTests.cpp`, case `garage.view.unicode`, sets `host.setCommandKeyIsMeta(true)` before
   `cmd+a` (a comment there).
 
+- **D-8 (`desktop::App`; from REV's review, CONFIRMED BY A RUN at 20:39 UTC on 17 Dec; FunkGui `4195214`, Linux
+  x64, Xvfb with software Vulkan; the lead read the lines):** `AppOptions::beforeTick` is documented as "Called once
+  in every turn that draws a window, before any Panel is ticked" (`include/funkgui/desktop/App.h` lines 151 to 152),
+  but a frame FunkGui draws from its EVENT WATCH (EXPOSED, RESIZED, PIXEL_SIZE_CHANGED: `HostWindow.cpp` line 237,
+  `frameAlone` -> `frame`) ticks the Panel after calling only `spec.beforeTick` (`HostWindow.cpp` lines 1097 to
+  1098), which `DesktopHost` sets (`DesktopHost.cpp` line 38) and `App` never does (`HostWindow.h` line 81: "App
+  calls its own", and it does so only from `Group::turn`, `App.cpp` lines 313 to 317). So under `App` those frames
+  tick the Panel with NO `beforeTick`. **Seen:** this application's quick resize sweep (`shell.window.resize`'s own
+  command) reports `resizeFrames 16`: sixteen frames of 143 drawn and submitted from the watch, each without our
+  per-frame work (the engine's frame, the driver's input, the title, the close's answer). On Windows the system's
+  modal size loop draws ONLY such frames, so for a whole drag of the window's edge the dials stand still and the
+  driver's keys are not read; the first turn after it gets one large dt. Under `DesktopHost` the same frames ran
+  `beforeTick`: for a consumer that moves from `DesktopHost` to `App` this is a regression of behaviour, and the
+  opposite face of D-3 (there `beforeTick` runs when nothing ticks; here a Panel ticks and it does not run).
+  **Expected:** `App` hands its `beforeTick` to the frames its windows draw alone (once a drawn frame, whichever
+  path drew it). **Here:** being worked round by FG2 (one place that does a frame's work for every turn in which a
+  Panel of ours ticks; its file and line go here when it lands).
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
