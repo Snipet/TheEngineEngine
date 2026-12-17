@@ -58,6 +58,14 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 20:11 UTC: THE OWNER: "I allowed it" (the integrator's push, in its own session). ITEM 15's WINDOW GOES
+FIRST TONIGHT**, as soon as the three UI patches are on the tip; the sources window follows after `main` has moved
+(the queue's entry of 20:11). The pilot at this hour: contract B (the sheet) is on the trial branch and verified by
+the lead (`6230b0e`); contract A (the host) is accepted as previewed, its push pending; the View alone passes 13
+cases in its session, unpushed; the comparison tool writes the old GARAGE's contact sheet, unpushed. REV has sent
+eight findings (`docs/handoffs/rev-phase1-review.md`), each with an owner. New FunkGui findings today: D-7, M-11,
+M-12.
+
 **17 Dec 19:56 UTC: THE RESTART'S SESSIONS ARE AWAKE (messages sent 19:55 to 19:57).** Step 2: J2, U5, U2 (apply
 their own patch from `docs/handoffs/patches/`, tier, push). The sources window: C prepares its four, B its shell
 mark with `[soak]`; each pushes on the lead's word. Card A's 0.2.6: A (the whole tier), R (the sixth commit), X (the
