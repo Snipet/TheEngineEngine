@@ -1,0 +1,174 @@
+From a6809de747dc5bed0470e6011feca26449c0e29a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 20:57:35 +0000
+Subject: [PATCH] ui/app: a press through the frame reaches the pane it names
+ (AppFrame::a11yAction)
+
+The frame lists each pane's accessibility items with the pane's number in bits 28 to 31 (ui/app/Panes.h), but
+Board::a11yAction sends its inner Panel (the frame's Panes) only ids below kIdBase (2^24): every id of the stage or
+the inspector fell into Board's own-items branch and was dropped, so no press, step or focus through the frame
+reached a workspace or the inspector. AppFrame::a11yAction now sends an id with a pane's number to Panes, and the
+rest to Board as before. Found by card UI-P1 on claude/funkgui-029 (its View's ids), older than it; nothing tested it.
+
+tests/ui/views/FrameA11yTests.cpp: frame.a11y.stage (GARAGE as it is: ENGINES pressed through the frame leaves only
+the engines' cards) and frame.a11y.inspector (an inspector row stepped through the frame moves its field); each
+fails without the line to Panes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQzGMCnwzTMCxnpaMY
+---
+ tests/ui/views/FrameA11yTests.cpp | 107 ++++++++++++++++++++++++++++++
+ ui/app/AppFrame.cpp               |   7 ++
+ ui/app/AppFrame.h                 |   4 ++
+ 3 files changed, 118 insertions(+)
+ create mode 100644 tests/ui/views/FrameA11yTests.cpp
+
+diff --git a/tests/ui/views/FrameA11yTests.cpp b/tests/ui/views/FrameA11yTests.cpp
+new file mode 100644
+index 0000000..8a29333
+--- /dev/null
++++ b/tests/ui/views/FrameA11yTests.cpp
+@@ -0,0 +1,107 @@
++// tests/ui/views/FrameA11yTests.cpp: an accessibility action through the frame reaches the pane it names
++// (AppFrame::a11yAction). The frame lists each pane's items with the pane's number in bits 28 to 31 (ui/app/Panes.h);
++// Board alone sent only ids below its kIdBase (2^24) to its inner Panel, so a press through the frame on anything of
++// the stage or the inspector was dropped (found by card UI-P1, 17 Dec; nothing tested it). Behaviour only: no frame is
++// drawn here.
++#include "ViewKit.h"
++
++#include "app/AppFrame.h"
++#include "app/Panes.h"
++
++namespace
++{
++    using namespace tee::test::views;
++    using tee::ui::AppFrame;
++
++    // The frame over the demo with every registered workspace (GARAGE as it is), at rest.
++    struct A11yRig
++    {
++        tee::ui::DemoRig demo{ 4.6, false };
++        std::unique_ptr<AppFrame> frame;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        A11yRig()
++        {
++            demo.engine.hold(true);
++            tee::ui::FrameServices s;
++            s.app = demo.app;
++            s.undo = [this] { demo.doc.undo(); };
++            s.redo = [this] { demo.doc.redo(); };
++            frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(s), &demo.engine, &demo.engine,
++                                               tee::ui::defaultSlots(), 1280, 800);
++            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
++            host->tick(10);
++        }
++        void show(const char* id)
++        {
++            frame->show(frame->find(id));
++            host->tick(10);
++        }
++        // The items of pane `pane` (1: the stage, 2: the inspector) as the frame lists them.
++        std::vector<funkgui::A11yItem> ofPane(uint32_t pane) const
++        {
++            std::vector<funkgui::A11yItem> out;
++            for (const funkgui::A11yItem& it : host->accessibility())
++                if ((it.id >> tee::ui::Panes::kShift) == pane)
++                    out.push_back(it);
++            return out;
++        }
++    };
++
++    // A control of a present Board workspace on the stage: GARAGE's filter ENGINES, pressed through the frame, leaves
++    // only the engines' cards in the list. Fails without AppFrame::a11yAction's line to Panes: nothing changes.
++    VIEW_TEST(testFrameA11yStage, "frame.a11y.stage")
++    {
++        A11yRig rig;
++        rig.show("garage");
++        const auto cards = [&rig] {
++            int n = 0;
++            for (const funkgui::A11yItem& it : rig.ofPane(1))
++                if (it.role == funkgui::A11yRole::listItem)
++                    ++n;
++            return n;
++        };
++        const int before = cards();
++        uint32_t engines = 0;
++        for (const funkgui::A11yItem& it : rig.ofPane(1))
++            if (it.title == "ENGINES" && it.role == funkgui::A11yRole::button)
++                engines = it.id;
++        CHECK_MSG(engines != 0, "GARAGE's filter ENGINES is not listed on the stage's pane");
++        CHECK(before > 0);
++        rig.frame->a11yAction(engines, funkgui::A11yAction::press, 0.0);
++        rig.host->tick(10);
++        const int after = cards();
++        CHECK_MSG(after > 0 && after < before, "a press through the frame on ENGINES: " + std::to_string(before) + " cards, then "
++                                                   + std::to_string(after));
++        return 0;
++    }
++
++    // An inspector row (pane 2), stepped through the frame: its field's value moves. Fails without the fix: it stays.
++    VIEW_TEST(testFrameA11yInspector, "frame.a11y.inspector")
++    {
++        A11yRig rig;
++        rig.show("engine");
++        const tee::ui::FieldDoc& doc = rig.demo.doc;
++        std::vector<double> was(static_cast<std::size_t>(doc.count()));
++        for (int i = 0; i < doc.count(); ++i)
++            was[static_cast<std::size_t>(i)] = doc.get(i);
++        uint32_t row = 0;
++        std::string title;
++        for (const funkgui::A11yItem& it : rig.ofPane(2))
++            if (it.role == funkgui::A11yRole::slider && it.visible)
++            {
++                row = it.id;
++                title = it.title;
++                break;
++            }
++        CHECK_MSG(row != 0, "no slider row listed on the inspector's pane");
++        if (row == 0)
++            return 0;
++        rig.frame->a11yAction(row, funkgui::A11yAction::increment, 0.0);
++        rig.host->tick(5);
++        bool moved = false;
++        for (int i = 0; i < doc.count(); ++i)
++            moved = moved || doc.get(i) != was[static_cast<std::size_t>(i)];
++        CHECK_MSG(moved, "an increment through the frame on the inspector's row '" + title + "' changed no field");
++        return 0;
++    }
++}
+diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
+index 2aabcc8..05d1ac0 100644
+--- a/ui/app/AppFrame.cpp
++++ b/ui/app/AppFrame.cpp
+@@ -2109,6 +2109,13 @@ namespace tee::ui
+ 
+     bool AppFrame::needsDraw() const { return dirty_ || frameKey() != drawnKey_; }
+ 
++    void AppFrame::a11yAction(uint32_t id, funkgui::A11yAction a, double value)
++    {
++        if ((id >> Panes::kShift) != 0u)
++            return panes_->a11yAction(id, a, value);
++        Board::a11yAction(id, a, value);
++    }
++
+     void AppFrame::draw(funkgui::Canvas& c, const funkgui::Theme& th)
+     {
+         Board::draw(c, th);
+diff --git a/ui/app/AppFrame.h b/ui/app/AppFrame.h
+index 76af1e2..57e87f2 100644
+--- a/ui/app/AppFrame.h
++++ b/ui/app/AppFrame.h
+@@ -275,6 +275,10 @@ namespace tee::ui
+         void tick(float dt) override;
+         void draw(funkgui::Canvas& c, const funkgui::Theme& th) override;
+         bool needsDraw() const override;
++        // An id the frame's Panes listed (a pane's number in bits 28 to 31: the stage, the inspector) goes to Panes;
++        // the rest are the Board's (its items from kIdBase). Board alone sent only ids below kIdBase to its inner Panel,
++        // so a press through the frame reached no pane (card UI-P1, found with ViewWorkspace's ids).
++        void a11yAction(uint32_t id, funkgui::A11yAction a, double value) override;
+         bool key(const funkgui::KeyEvent& e) override;
+         void pointerDown(const funkgui::PointerEvent& e) override;
+         void pointerDrag(const funkgui::PointerEvent& e) override;
+-- 
+2.43.0
+
