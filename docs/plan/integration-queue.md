@@ -3093,6 +3093,32 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 23:08 UTC (the lead, by `date -u`). X's LINE IS A COMMIT (4cc2c050, not pushed); THE WHOLE TIER ON IT IS THE
+LEAD's, RUNNING; NOTHING ELSE DIFFERS BETWEEN THE TIP AND `main` IN 800 FUZZ RUNS. `main` at ec02aafe.**
+
+- **X's commit:** `tests/sim/combo/Known.h` (the lead's diff, with the reduced build's path added to the words) and
+  its ledger `docs/handoffs/x-combo.md` (X-089, X-090). X's rule is a green whole default tier on the merged state
+  before any push, and its machine is in run 15 of the twenty; so **the lead runs that tier** (its tree: the tip
+  11a025fa with the diff applied, every target rebuilt with no warning, `ctest --preset dev` whole; started 23:04).
+  On green, and X's exact words compiled, the lead says "push"; X rebases on the tip (docs only since), checks the
+  names, lints, pushes. That push's three platforms move `main`.
+- **The integrator's before and after, the nightly's own range (23:08):** seeds 100 to 299 at ten seconds, corners
+  and random, the tip's tree against `main`'s, 800 runs: NO seed but `corners 200` fails on one and passes on the
+  other. `corners 205` (X-039) and `random 104` (the cost, 4.6 and 4.2 R) fail on both, as known.
+- **X-090, answered by a run (the integrator, 23:01):** after one fault the engine stays at rest with the fault flag
+  up every block, and a change to the build does NOT bring it back (`env.temperature`, `env.pressure`,
+  `exhaust.model`, `intake.model` written at 8 s: still faulted at 12 s). Only a reload, as far as measured. What
+  survives `recover()`: the port's running mean (`exh.pPortMean`, `pPortSum`, `pPortN`, zeroed only at setup, and
+  they feed the port's density), the high-frequency pressure's state, and a third state that feeds the crank, not
+  found tonight. On `main` today. The design page: `docs/handoffs/x089-air-box-loop.md` (11a025fa).
+- **Run 50174039599 on 188ca097 (J2's press), the steward's read:** linux-x64 646 of 646; windows-x64 636 of 636 on a
+  SLOWER runner than ordinary (`host.sim.bakes` 150 s, `assistant.sim` 131 s), so the patient bound of bc497c5 has
+  now held on a slow one; macos-arm64 running.
+- **The verifier:** `c-dyno-shaft` (8861f492) GO, landing after `c-dyno-limited` with U4's restated checks (658 of
+  659 without U4's, the two reds being the ones U4's restates; 660 of 660 with; its break at `Dyno.cpp:551` fails
+  `EngineTest.cpp:777`; the gate on `boost.model` shown bit for bit on two builds by `tee-dyno`).
+- **U2: READY** (5aef6a1d on a4c73605; `ui.build*` 11 of 11 by name; the reverse run 37 cases, 59 s). After `main`.
+
 **17 Dec, 22:55 UTC (the lead, by `date -u`). X-089 IS A FAULT `main` ALREADY HAS: THE LEAD's RULING OF 22:36 IS
 CHANGED BY THREE MEASUREMENTS. NO SIMULATOR COMMIT TONIGHT, NO BAKE. X-089 GOES INTO THE KNOWN TABLE TODAY, AS THE
 TABLE's OWN RULE HAS IT; `main` MOVES ON THAT PUSH's THREE PLATFORMS.**
