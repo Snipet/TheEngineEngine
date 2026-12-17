@@ -56,7 +56,12 @@ namespace tee::ui
     void StripButton::tick(float dt, bool hovered, bool, funkgui::Point)
     {
         hovered_ = hovered;
-        if (keyHeld_ > 0.0f)
+        if (keyHeld_ > 0.0f && clock_ != nullptr)
+        {
+            if (clock_->nowSeconds() - keyAt_ >= kKeyNet)
+                keyLost();                               // the net, on the host's clock
+        }
+        else if (keyHeld_ > 0.0f)
         {
             keyHeld_ -= std::max(dt, 0.0f);
             if (keyHeld_ <= 0.0f && !down_)
@@ -98,19 +103,31 @@ namespace tee::ui
             release();
     }
 
-    bool StripButton::key(const funkgui::KeyEvent& e, funkgui::GestureController&)
+    bool StripButton::key(const funkgui::KeyEvent& e, funkgui::GestureController& g)
     {
         if (e.key != funkgui::Key::space && e.key != funkgui::Key::enter)
             return false;
-        // A key's repeat keeps the starter held; the other buttons act once a press (FG4: a repeat shifts nothing).
-        if (e.repeat && what_ != What::start)
+        // A key's repeat keeps the starter held, and never engages it again once let go (REV's finding 12); the other
+        // buttons act once a press (FG4: a repeat shifts nothing).
+        if (e.repeat)
+        {
+            if (what_ == What::start && keyHeld_ > 0.0f)
+            {
+                if (clock_ != nullptr)
+                    keyAt_ = clock_->nowSeconds();
+                else
+                    keyHeld_ = kKeyHold;
+            }
             return true;
+        }
         if (what_ != What::start || !model_.out.startHeld)
             press();
         if (what_ == What::start)
         {
             keyHeld_ = kKeyHold;
             heldBy_ = e.key;
+            clock_ = keyReleases_ ? &g.host() : nullptr;
+            keyAt_ = clock_ != nullptr ? clock_->nowSeconds() : 0.0;
         }
         return true;
     }
@@ -126,6 +143,7 @@ namespace tee::ui
         if (keyHeld_ <= 0.0f)
             return;
         keyHeld_ = 0.0f;
+        clock_ = nullptr;
         if (!down_)
             release();
     }

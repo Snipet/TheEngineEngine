@@ -286,6 +286,7 @@ namespace tee::ui
         bool needsDraw() const override;
         bool key(const funkgui::KeyEvent& e) override;
         void setKeyReleases(bool on) override;   // FG4: the frame and its field pages
+        void keysLost() override;                // FG4: the frame, its field pages and its panes
         // An id the frame's Panes listed (a pane's number in bits 28 to 31: the stage, the inspector) goes to Panes;
         // the rest are the Board's (its items from kIdBase). Board alone sent only ids below kIdBase to its inner Panel,
         // so a press through the frame reached no pane (card UI-P1, found with ViewWorkspace's ids).

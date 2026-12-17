@@ -353,6 +353,7 @@ namespace tee::ui
 
     void TextField::beginEdit()
     {
+        openedBy_ = -1;                                  // opened by a click (a key's opening sets it after)
         if (options_.enterOnly && draft_)
         {
             editing_ = true;                             // the draft taken up again, where it was
@@ -473,10 +474,21 @@ namespace tee::ui
             if (e.key == funkgui::Key::enter || e.key == funkgui::Key::space)
             {
                 if (!e.repeat)
-                    beginEdit();                         // FG4: the held key that opened it does not commit it
+                {
+                    beginEdit();
+                    openedBy_ = static_cast<int>(e.key);
+                }
                 return true;
             }
             return false;
+        }
+        // FG4 (REV's finding 15): the held key that opened it neither commits it (Return) nor types over its selected
+        // text (Space); a space bar pressed again in the open field types as ever.
+        if (openedBy_ >= 0)
+        {
+            if (e.repeat && static_cast<int>(e.key) == openedBy_)
+                return true;
+            openedBy_ = -1;
         }
         if (e.key == funkgui::Key::enter && options_.multiline && e.mods.shift)
         {

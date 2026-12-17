@@ -154,6 +154,9 @@ namespace tee::ui
         bool key(const funkgui::KeyEvent& e) override;
         void keyUp(const funkgui::KeyEvent& e) override;   // FG4: to every item (Item::keyUp)
         void setKeyReleases(bool on) noexcept { options_.keyReleases = on; }   // Options::keyReleases, later
+        // FG4 (REV's finding 12): the window lost the keyboard (its focus lost, minimised, hidden): every hold a key
+        // made ends now. The application calls it from its window's events (FG2's).
+        void keysLost();
         bool keyReleases() const noexcept { return options_.keyReleases; }
         funkgui::Cursor cursor() const override;
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
@@ -231,5 +234,6 @@ namespace tee::ui
         bool dirty_ = true;
         uint32_t revision_ = 1;
         Tooltip tip_;                                    // U1: hover help
+        bool helpPinned_ = false;                        // FG4: F1's help kept on the focus (Board's rule)
     };
 }

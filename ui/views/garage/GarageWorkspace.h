@@ -22,6 +22,7 @@
 #include "kit/widgets/Basic.h"
 #include "views/garage/Describe.h"
 #include "views/garage/Library.h"
+#include "views/garage/Listing.h"
 #include "views/scope/ScopePlot.h"
 
 #include <array>
@@ -35,8 +36,8 @@ namespace tee::ui
     class GarageWorkspace final : public Workspace
     {
     public:
-        enum class Sort : std::uint8_t { name, power, displacement, layout };
-        enum class Filter : std::uint8_t { all, whole, engine, car, tune };
+        using Sort = garage::Sort;       // (views/garage/Listing.h: shared with the pilot GarageView)
+        using Filter = garage::Filter;
 
         // `library` nullptr: the context's (WorkspaceContext::library), else its own, over the frame's services when they list builds (ServicesLibrary), else a
         // DemoLibrary of made-up builds over the document.
