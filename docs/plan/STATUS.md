@@ -32,6 +32,17 @@ tree (`-DTEE_BUILD_APP=ON`, release) builds, 1,295 steps, no warning in the log;
 with software Vulkan (`shell.window.gpu`, `.info`, `.wake`, `.first`, `shell.probe.none`, `.virtual`); `bin/licences`
 holds `stb-LICENSE.txt` and `nanosvg-LICENSE.txt` beside the five it held. Not run by the lead: macOS, Windows.
 
+**17 Dec 12:50 UTC: the pin is on `claude/funkgui-029`: `cbda3525`**, pushed by the lead (the root pin at `b9690f4`
+with its trial comment, and `default: return false;` in the three switches of `ui/kit/gui/GuiItems.cpp`): FG0 was
+deep in its 0.28.0 baseline, three packages waited on that commit, and the lead had verified exactly that change in
+its own tree. CI run 50056791470 judges it alone on Linux, macOS and Windows: no package pushes code until it has its
+three verdicts. FG0 keeps the rest of phase 0's proof. Built and green on their own machines, waiting to push: FG5's
+step 1 (the chat in Inter; 644 of 644), FG4's keys, FG2's step (a) (the application on `App`; the six window tests).
+**Ruled for FG5:** prose must draw Greek and the common mathematics (lambda is the simulator's own subject), so the
+face becomes Inter 4.0 Regular whole or a subset with them, brought in by a pin (rule 4); FG5 finds a git source
+first. FG6's proposal page is up (`docs/plan/fg-phase2-proposal.md` on the trial branch, 8cb4bdb), checked
+independently (44 line counts exact; eleven small discrepancies corrected); the lead's final read is owed.
+
 | FG package | Session | Started | State |
 |---|---|---|---|
 | FG0 (the pin move), then FG1 (the tests) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running |
