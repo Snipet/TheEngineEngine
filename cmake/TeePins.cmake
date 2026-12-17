@@ -42,13 +42,17 @@ tee_pin(fminus
   VERSION 0.1.0-5b665d7
   LICENSE GPL-3.0-only)
 
-# FunkGui: the interface library, at the commit of its main that is version 0.28.0: FunkGui::desktop, a Panel in an
-# SDL3 window on bgfx with no JUCE, with menus drawn by the Canvas, file choosers, the clipboard and a preferences
-# file (pull request 38, merged 2026-11-24). Pinned by commit: the tag v0.28.0 is to name this commit once it exists.
+# FunkGui: the interface library. A TRIAL pin, on the branch claude/funkgui-029 only: the head of FunkGui's draft pull
+# request 39 on 2026-12-17 (its branch claude/cool-galileo-k5bkqe; version 0.29.0: the UI layer, desktop::App and
+# Window, media, loadable fonts), which is NOT on FunkGui's main. This pin must never reach this repository's main: were
+# that pull request squashed, the commit would stop being reachable. When it is merged, re-pin to the commit of
+# FunkGui's main and say so here, as the pin before this one did (19d06ab, main, 2026-11-24: version 0.28.0, pull
+# request 38: FunkGui::desktop, a Panel in an SDL3 window on bgfx with no JUCE). The version names the clone's folder
+# in the dependency cache, so 0.28.0's stays beside it.
 tee_pin(funkgui
   REPOSITORY "https://github.com/Snipet/FunkGui.git"
-  COMMIT 19d06ab7e610894ccd9342d8dfbc3ac116fc2d7b      # main, 2026-11-24: version 0.28.0
-  VERSION 0.28.0
+  COMMIT b9690f44d192bc17934d5cf3368b8760b49552a1      # pull request 39's head, 2026-12-17: version 0.29.0 (not on main)
+  VERSION 0.29.0-b9690f4
   LICENSE GPL-3.0-only)
 
 # bgfx, under FunkGui's GPU layer (TEE_BUILD_APP only): bgfx.cmake and the three repositories it holds as submodules,
