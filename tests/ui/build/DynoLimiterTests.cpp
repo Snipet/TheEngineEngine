@@ -1,8 +1,8 @@
 // tests/ui/build/DynoLimiterTests.cpp: DYNO's runs at the rev limiter (U4; B's finding of 10 Dec) on the real Spec and
-// the host's runner (ServiceDyno over card C's): the engine dyno's sweep obeys the limiter and the runner marks none of
-// a run's points (DynoPoint has no `limited`; the predictor's PredictPoint has), so a run swept past the limiter reads
-// the cut's torque at its top as if measured. DYNO marks the points at or past the limiter the build had when the run
-// started (engine::revLimitOf), as the predictor's are: out of the curve and of the peaks, a dim ring.
+// the host's runner (ServiceDyno over card C's): the engine dyno's sweep obeys the limiter, so a run swept past it reads
+// the cut's torque at its top. The runner marks the points the limiter held (C's DynoPoint::limited, FLAG_LIMITER), and
+// DYNO draws them as the predictor's are: out of the curve and of the peaks, a dim ring. (DYNO's own speed rule, from
+// the limiter the build had at the run's start, stands only for a runner that marks nothing: ui.dyno.limiter's demo.)
 #include "build/BuildKit.h"
 
 #include "app/host/HostSources.h"
@@ -57,9 +57,10 @@ namespace
         CHECK(dyno.runCount() == 1);
         if (dyno.runCount() != 1)
             return 0;
-        // The runner's own: no point marked (B's finding).
+        // The runner marks (C's DynoPoint::limited, from FLAG_LIMITER over each point's span): an entry a point, and DYNO
+        // shows exactly its marks (DYNO's own speed rule yields to them).
         const tee::ui::DynoTrace& raw = dyno.run(0);
-        CHECK(raw.limited.empty());
+        CHECK(raw.limited.size() == raw.speed.size());
         const tee::ui::DynoTrace* t = tee::ui::dynoRowTrace(ws, 0);
         CHECK(t != nullptr);
         if (t == nullptr)
@@ -67,12 +68,22 @@ namespace
         const double cut = lim.rpm * tee::ui::chart::kRpm;
         CHECK_MSG(!t->speed.empty() && t->speed.back() > cut + 100.0 * tee::ui::chart::kRpm,
                   std::to_string(t->speed.empty() ? 0.0 : t->speed.back() / tee::ui::chart::kRpm));
+        // Every point at or over the cut is marked; none further under it than the crank speed's ripple reaches is. The
+        // limiter reads the instantaneous speed (ecu1.fm speed.rpm), so its peaks cut some 60 to 160 rpm under the
+        // point's mean: a mark within 150 rpm under the cut is the runner's to make (first.json: 4,935 rpm, its torque
+        // already falling), one further under is wrong (4,844 rpm, 156 under, is unmarked).
         int past = 0;
         for (std::size_t i = 0; i < t->speed.size(); ++i)
         {
-            const bool beyond = t->speed[i] >= cut - tee::ui::chart::kRpm;
-            past += beyond ? 1 : 0;
-            CHECK_MSG(t->limitedAt(i) == beyond, std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm");
+            const std::string at = std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm";
+            CHECK_MSG(t->limitedAt(i) == raw.limitedAt(i), at);
+            if (t->speed[i] >= cut)
+            {
+                ++past;
+                CHECK_MSG(t->limitedAt(i), "unmarked at or over the cut: " + at);
+            }
+            if (t->speed[i] < cut - 150.0 * tee::ui::chart::kRpm)
+                CHECK_MSG(!t->limitedAt(i), "marked under the ripple's reach: " + at);
         }
         CHECK(past > 0);
         CHECK(t->peakTorque().speed < cut && t->peakPower().speed < cut);
@@ -80,7 +91,7 @@ namespace
         for (std::size_t i = 0; i < raw.speed.size(); ++i)
             if (raw.speed[i] > cut - 600.0 * tee::ui::chart::kRpm)
                 std::printf("  %5.0f rpm  %6.1f N m  %s\n", raw.speed[i] / tee::ui::chart::kRpm, raw.torque[i],
-                            t->limitedAt(i) ? "limited (marked by DYNO)" : "");
+                            t->limitedAt(i) ? "limited (the runner's mark)" : "");
         const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.dyno.limiter.png";
         TEE_DRAW(host);
         if (!host.writePng(shot.c_str(), 1))
