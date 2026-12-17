@@ -106,6 +106,8 @@ namespace tee::ui
         Button* freeze_ = nullptr;
         Button* log_ = nullptr;
         Button* clear_ = nullptr;
+        Button* own_ = nullptr;   // OWN WINDOW (FG3): SCOPE in a window of its own, where the shell serves one
+        bool ownOffered() const;
         std::array<funkgui::Rect, 6> cells_{};
         funkgui::Rect bar_{}, tools_{}, knock_{};
         std::array<Button*, 6> selectors_{};

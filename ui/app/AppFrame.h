@@ -95,6 +95,15 @@ namespace tee::ui
         Workspace& current() const { return workspace(shown_); }
         void show(int i);
         bool placeholder(int i) const;                       // the stand-in of a package not here yet
+        // A workspace in a window of its own (card FG3; FrameServices::detach): its Panel, a second instance of the
+        // workspace `id` over this frame's context (app/Detached.h), so it must go before this frame. nullptr: no such
+        // workspace, or a placeholder. While FrameServices::detached(id) says it is open, that workspace's stage here is
+        // a card (SHOW raises the window, BRING BACK closes it) and the frame's own instance is neither ticked nor drawn:
+        // one live instance at a time.
+        std::unique_ptr<funkgui::Panel> makeDetached(const std::string& id);
+        bool detachedShown() const;                          // the shown workspace is in its own window now
+        funkgui::Rect detachedShowRect() const;              // the card's SHOW and BRING BACK (empty: no card)
+        funkgui::Rect detachedBackRect() const;
 
         // J2's names, kept for the shell's --workspace (app/Offline.cpp): a "screen" is a workspace, named by its id;
         // its "page" an inspector page. show(s, page) shows the workspace, then the page (kept in range).
@@ -398,6 +407,10 @@ namespace tee::ui
         std::vector<Stepper*> unitSteppers_;
         std::vector<std::unique_ptr<funkgui::ParamPort>> unitPorts_;
         DynoRibbon* ribbon_ = nullptr;
+        // the card of a workspace in its own window (FG3)
+        Label* detachedLine_ = nullptr;
+        Button *detachedShow_ = nullptr, *detachedBack_ = nullptr;
+        bool detachedSeen_ = false;      // detachedShown() as last laid out
         // the top bar and the rail
         std::vector<Button*> rail_;
         Widget* railMarks_ = nullptr;

@@ -5,6 +5,10 @@
 #include "views/garage/ServicesLibrary.h"
 #include "views/scope/Layout.h"
 
+#include "kit/gui/Style.h"                // FG5: the notes in the prose face (style::prose, prose::proseText)
+
+#include <funkgui/text/FontService.h>
+#include <funkgui/text/TextFit.h>
 #include <funkgui/widgets/Scroll.h>
 
 #include <algorithm>
@@ -864,10 +868,27 @@ namespace tee::ui
         const float room = actions_.y - 34.0f - y;
         const int lines = std::max(1, static_cast<int>(room / 16.0f));
         const std::string notes = b->current ? lib_->notes() : b->notes;
-        for (const std::string& l : wrap(c, notes.empty() ? std::string("None.") : notes, look::kBody, in.w, lines))
         {
-            c.text(l.c_str(), in.x, y, look::kBody, notes.empty() ? p.dim : p.text);
-            y += 16.0f;
+            // FG5: the owner's notes are prose: the prose face (ui/kit/gui/ProseFace.h; set solid, the 0.4 px of
+            // tracking was the monospaced face's), UTF-8 kept whole (what no face draws marked), wrapped by measure;
+            // the last line that fits is cut at a codepoint with an ellipsis (fitEllipsis), never inside a character
+            const funkgui::TextStyle notesStyle = style::prose({ look::kBody.px, 0.0f, look::kBody.weight, false });
+            std::vector<std::string> all = wrap(c, notes.empty() ? std::string("None.") : prose::proseText(notes), notesStyle,
+                                                in.w, 0);
+            if (static_cast<int>(all.size()) > lines)
+            {
+                std::string rest = all[static_cast<std::size_t>(lines) - 1] + " " + all[static_cast<std::size_t>(lines)];
+                all.resize(static_cast<std::size_t>(lines));
+                std::vector<char> cut(rest.size() + 8);
+                funkgui::text::fitEllipsis(funkgui::FontService::get().atlas(), rest.c_str(), notesStyle, in.w, cut.data(),
+                                           cut.size());
+                all.back() = cut.data();
+            }
+            for (const std::string& l : all)
+            {
+                c.text(l.c_str(), in.x, y, notesStyle, notes.empty() ? p.dim : p.text);
+                y += 16.0f;
+            }
         }
         // What the last action did, over the actions.
         if (!message_.empty())
