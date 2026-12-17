@@ -135,6 +135,21 @@ namespace tee::app
                 if (!value(o.screenshot))
                     return false;
             }
+            else if (arg == "--detach")
+            {
+                if (!value(o.detach))
+                    return false;
+            }
+            else if (arg == "--detached-shot")
+            {
+                if (!value(o.detachedShot))
+                    return false;
+            }
+            else if (arg == "--detach-close-after")
+            {
+                if (!whole(o.detachCloseAfter, 1, 10000000))
+                    return false;
+            }
             else if (arg == "--resize-sweep")
             {
                 if (!value(o.resizeSweep))
@@ -292,6 +307,9 @@ namespace tee::app
              "  --shot FILE.png        write the last frame's picture\n"
              "  --screenshot FILE.png  the window: its last frame as FunkGui writes it (Window::writePng), at the\n"
              "                         end of a machine's run, or when the window is closed\n"
+             "  --detach ID            that workspace (scope) in a window of its own beside the main one, at launch\n"
+             "  --detached-shot FILE.png  that window's last frame (Window::writePng), at the end of a machine's run\n"
+             "  --detach-close-after N that window closed after N frames of the engine's clock (a test's)\n"
              "  --resize-sweep DIR     the window: after the frames, resized through a sweep of sizes, each size's\n"
              "                         frame written to DIR (TEE_RESIZE_TRACE=1: FunkGui traces each resize event)\n"
              "  --resize-quick         the sweep's 16 sizes (the one px steps, then six large ones down and up)\n"

@@ -13,6 +13,7 @@
 // It is a console program on Windows for now: what it prints (the compile's time, the audio device, an error) is
 // what a person testing it is asked for (docs/checkpoints/M1.md).
 #include "AssistantWake.h"
+#include "DetachedWindow.h"
 #include "Engine.h"
 #include "InputProbe.h"
 #include "Launch.h"
@@ -60,6 +61,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <algorithm>
+#include <set>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -543,13 +545,28 @@ namespace
         // Whether the window's frames run, by FunkGui's own rule (HostWindow::frame, step 2): a minimised window is not
         // ticked, nor a hidden one unless the run asked for it hidden (--info: runHidden, which ticks). An occluded one
         // (wholly covered, on another desktop) is ticked and not drawn: it ticks. Unopened: ticking.
-        const auto windowTicks = [&window, hiddenAsked = o.info] {
-            SDL_Window* w = window != nullptr ? window->sdlWindow() : nullptr;
+        const auto ticksOf = [hiddenAsked = o.info](funkgui::desktop::Window* win) {
+            SDL_Window* w = win != nullptr ? win->sdlWindow() : nullptr;
             if (w == nullptr)
                 return true;
             const SDL_WindowFlags f = SDL_GetWindowFlags(w);
             return (f & SDL_WINDOW_MINIMIZED) == 0 && ((f & SDL_WINDOW_HIDDEN) == 0 || hiddenAsked);
         };
+        const auto windowTicks = [&window, &ticksOf] { return ticksOf(window); };
+        // A workspace in a window of its own (card FG3, app/DetachedWindow.h): the App's second window, its Panel the
+        // App's (ui::AppFrame::makeDetached: a second instance over the frame's context). Open while the App lists it.
+        funkgui::desktop::App* appSeen = nullptr;
+        funkgui::desktop::Window* detachedWin = nullptr;
+        std::string detachedId;
+        const auto detachedOpen = [&] {
+            if (detachedWin == nullptr || appSeen == nullptr)
+                return false;
+            const std::vector<funkgui::desktop::Window*> open = appSeen->windows();
+            return std::find(open.begin(), open.end(), detachedWin) != open.end() && detachedWin->isOpen();
+        };
+        // The engine's frame, the input and the rest of beforeTick run while ANY of our windows ticks (SCOPE on the second
+        // monitor with the main window minimised), the frame's own work (shown.frame) only while the main one does.
+        const auto anyWindowTicks = [&] { return windowTicks() || (detachedOpen() && ticksOf(detachedWin)); };
         // --screenshot FILE: the window's last frame as FunkGui writes it (Window::writePng: read back from the GPU, an
         // RGBA PNG at the window's device size), once, before the window closes. False: asked and not written.
         bool screenshotDone = false;
@@ -606,7 +623,14 @@ namespace
         };
         // the window's commands, the audio device, then the driver; no key drives the car while a field has the
         // keyboard (app/WindowEvents.h)
-        app::WindowEvents windowEvents({ [&commands](const SDL_Event& ev) { return commands.event(ev); },
+        // (a command's key pressed in the detached window opens its menu or dialog in the main one: raised to be seen)
+        app::WindowEvents windowEvents({ [&commands, &window](const SDL_Event& ev) {
+                                            const bool took = commands.event(ev);
+                                            if (took && window != nullptr
+                                                && app::fromOtherWindow(ev, SDL_GetWindowID(window->sdlWindow())))
+                                                window->raise();
+                                            return took;
+                                        },
                                          [&device](const SDL_Event& ev) { return device.handleEvent(ev); }, &sdlInput,
                                          &controls, shown.keysToText });
         options.rawEvent = [&](const SDL_Event& e) {
@@ -651,13 +675,16 @@ namespace
             // a window is due, also when that window is minimised or hidden and its Panel will not tick (DesktopHost
             // called it only for a frame that ticks). A window that does not tick runs none of this: no input, no engine frame,
             // no count (scripts/run-wake.sh counts the ticks across a minimise). Remove when App gives a window's
-            // beforeTick only to a frame that ticks.
-            if (!windowTicks())
+            // beforeTick only to a frame that ticks. With a workspace in a window of its own (FG3) the gate is any of our
+            // windows (anyWindowTicks); the frame's own work below (shown.frame) still waits for the main window's.
+            if (!anyWindowTicks())
                 return;
             // the owner answered CLOSE ANYWAY to the failed keep's question: the window closes (the loop ends after this turn)
             if (closeGuard.closeAnswered())
             {
                 writeScreenshot();
+                if (detachedOpen())
+                    detachedWin->close();
                 window->close();
                 return;
             }
@@ -784,7 +811,7 @@ namespace
                 }
             }
             engine.frame();
-            if (shown.frame)
+            if (shown.frame && windowTicks())
                 shown.frame();
             // the script's checks and prints (as tee-headless's: app/Script.h), of this frame's telemetry and document
             for (const app::ScriptEvent* e : scriptChecks)
@@ -881,6 +908,68 @@ namespace
 
         // (declared after the Panel and everything the hooks above hold: the App, and with it the window, goes first)
         funkgui::desktop::App app(std::move(options));
+        appSeen = &app;
+        // A workspace in a window of its own (FG3): opened beside the main window (app/DetachedWindow.h's place), or
+        // raised when it is open already. Its close button is BRING BACK: it closes with no question (it holds nothing).
+        const auto openDetached = [&](const std::string& id) {
+            if (detachedOpen())
+            {
+                if (id != detachedId)
+                    return false;
+                detachedWin->raise();
+                return true;
+            }
+            std::unique_ptr<funkgui::Panel> p = shown.makeDetached ? shown.makeDetached(id) : nullptr;
+            if (p == nullptr)
+            {
+                std::fprintf(stderr, "detach: no workspace '%s' can have a window of its own\n", id.c_str());
+                return false;
+            }
+            funkgui::desktop::WindowOptions wo;
+            wo.title = "TheEngineEngine";       // the Panel names it at its first tick ("SCOPE - <build> - TheEngineEngine")
+            wo.themeIndex = o.themeGiven ? o.theme : -1;
+            wo.width = p->width();
+            wo.height = p->height();
+            std::vector<app::ScreenRect> usable;
+            int mainDisplay = -1;
+            int count = 0;
+            const SDL_DisplayID mainId = window != nullptr ? SDL_GetDisplayForWindow(window->sdlWindow()) : 0;
+            if (SDL_DisplayID* ids = SDL_GetDisplays(&count))
+            {
+                for (int i = 0; i < count; ++i)
+                {
+                    SDL_Rect r{};
+                    SDL_GetDisplayUsableBounds(ids[i], &r);
+                    usable.push_back({ r.x, r.y, r.w, r.h });
+                    if (ids[i] == mainId)
+                        mainDisplay = i;
+                }
+                SDL_free(ids);
+            }
+            app::ScreenRect main{};
+            if (window != nullptr)
+            {
+                window->position(main.x, main.y);
+                SDL_GetWindowSize(window->sdlWindow(), &main.w, &main.h);
+            }
+            const app::DetachedPlace at = app::placeDetached(usable, mainDisplay, main, wo.width, wo.height);
+            wo.display = at.display;
+            wo.positioned = at.positioned;
+            wo.x = at.x;
+            wo.y = at.y;
+            detachedWin = app.open(std::move(p), std::move(wo));
+            if (detachedWin == nullptr)
+            {
+                std::fprintf(stderr, "detach: the window did not open: %s\n", app.lastError().c_str());
+                return false;
+            }
+            detachedId = id;
+            detachedWin->onCloseRequested = [] { return true; };
+            std::printf("detached: %s in a window of its own (%zu display%s; %s)\n", id.c_str(), usable.size(),
+                        usable.size() == 1 ? "" : "s",
+                        at.positioned ? "beside the main window" : usable.size() >= 2 ? "centred on another display" : "centred");
+            return true;
+        };
         if (shown.assistant != nullptr && shown.drainAssistant)
         {
             assistantWake = std::make_unique<app::AssistantWake>();
@@ -919,6 +1008,16 @@ namespace
             shown.window->setClutchMode = setClutchMode;
             shown.window->autoClutchSays = [&controls] { return controls.clutchLine(); };
             shown.window->desktopChosen = [&now](bool on) { now.allowClaudeDesktop = on; };
+            shown.window->detach = openDetached;
+            shown.window->detached = [&](const std::string& id) { return detachedOpen() && id == detachedId; };
+            shown.window->bringBack = [&](const std::string& id) {
+                if (detachedOpen() && id == detachedId)
+                    detachedWin->close();
+            };
+            shown.window->showMain = [&window] {
+                if (window != nullptr)
+                    window->raise();
+            };
         }
         std::string why;
         window = app.open(*panel, std::move(windowOptions));
@@ -929,10 +1028,14 @@ namespace
             commands.attach(window);        // the menus and the file choosers are the window's
             // a person's close (the button, Cmd-Q, the system's quit) keeps unsaved changes now and asks only when that
             // fails; a machine's run and a window nobody can see close at once (app/WindowState.h)
-            window->onCloseRequested = [&closeGuard, &windowTicks, &writeScreenshot, machine] {
+            window->onCloseRequested = [&closeGuard, &windowTicks, &writeScreenshot, &detachedOpen, &detachedWin, machine] {
                 const bool closing = closeGuard.requested(!machine && windowTicks());
                 if (closing)
+                {
                     writeScreenshot();      // --screenshot in a person's run: the last frame before it goes
+                    if (detachedOpen())     // a workspace in a window of its own goes with it (FG3)
+                        detachedWin->close();
+                }
                 return closing;
             };
         }
@@ -978,6 +1081,50 @@ namespace
         std::string padWhy;
         if (!sdlInput.openGamepads(padWhy))
             std::fprintf(stderr, "gamepads: none will be read: %s\n", padWhy.c_str());
+        // --detach ID: that workspace in a window of its own from the start (FG3); a machine's run that asked for one
+        // and did not get it fails
+        if (!o.detach.empty() && !o.info && !openDetached(o.detach) && machine)
+            return 1;
+        // --detached-shot: that window's last frame, once, before it closes (FunkGui's Window::writePng)
+        bool detachedShotDone = false;
+        const auto writeDetachedShot = [&] {
+            if (o.detachedShot.empty() || detachedShotDone || !detachedOpen())
+                return true;
+            detachedShotDone = true;
+            std::error_code ec;
+            if (const std::filesystem::path parent = std::filesystem::path(o.detachedShot).parent_path(); !parent.empty())
+                std::filesystem::create_directories(parent, ec);
+            // read back from the GPU (Window::capture), its colours counted (a frame of one or two is not a picture), written
+            std::string shotWhy;
+            std::vector<std::uint8_t> rgba;
+            int w = 0, h = 0;
+            if (!detachedWin->capture(rgba, w, h, shotWhy) || !files::writePng(o.detachedShot, rgba.data(), w, h, shotWhy))
+            {
+                std::fprintf(stderr, "error: no picture of the detached window: %s\n", shotWhy.c_str());
+                return false;
+            }
+            std::set<std::uint32_t> colours;
+            for (std::size_t i = 0; i + 3 < rgba.size() && colours.size() < 64; i += 4 * 7)
+                colours.insert(static_cast<std::uint32_t>(rgba[i]) << 16 | static_cast<std::uint32_t>(rgba[i + 1]) << 8 | rgba[i + 2]);
+            std::printf("detached picture: %s (%d x %d, %zu%s colours)\n", o.detachedShot.c_str(), w, h, colours.size(),
+                        colours.size() >= 64 ? " or more" : "");
+            if (colours.size() < 16)
+            {
+                std::fprintf(stderr, "error: the detached window's picture is nearly one colour\n");
+                return false;
+            }
+            return true;
+        };
+        // what the detached window did, said at the end (a closed Window is not asked: its counts are kept here)
+        std::uint32_t detachedTicks = 0, detachedFrames = 0, mainTicksAtClose = 0;
+        bool detachedClosed = false, detachedShotOk = true;
+        const auto noteDetached = [&] {
+            if (!detachedOpen())
+                return;
+            const funkgui::desktop::Window::Diagnostics dd = detachedWin->diagnostics();
+            detachedTicks = dd.ticks;
+            detachedFrames = dd.frames;
+        };
 
         if (o.info)
         {
@@ -1056,7 +1203,26 @@ namespace
                     readyTicks = ticksSeen;
                 }
                 window->nudgeFullRate();
+                if (detachedOpen())
+                {
+                    detachedWin->nudgeFullRate();
+                    noteDetached();
+                    // --detach-close-after N: BRING BACK after N frames of the engine's clock, the main window running on
+                    if (o.detachCloseAfter > 0 && scriptStarted
+                        && ticksSeen - readyTicks >= static_cast<std::uint32_t>(o.detachCloseAfter))
+                    {
+                        detachedShotOk = writeDetachedShot() && detachedShotOk;
+                        mainTicksAtClose = window->diagnostics().ticks;
+                        detachedClosed = true;
+                        std::printf("detached: closed after %d frames (it ticked %u, drew %u)\n", o.detachCloseAfter,
+                                    detachedTicks, detachedFrames);
+                        detachedWin->close();
+                    }
+                }
             }
+            if (!writeDetachedShot() || !detachedShotOk)
+                code = 1;
+            noteDetached();
             if (!o.shot.empty() && window->isOpen())
             {
                 std::vector<std::uint8_t> rgba;
@@ -1090,6 +1256,23 @@ namespace
             code = 1;
 
         const funkgui::desktop::Window::Diagnostics d = window->diagnostics();   // (a closed Window is kept by the App)
+        if (!o.detach.empty() && !o.info && machine)
+        {
+            // one line a test can wait on: both windows ticked and drew, the picture (when asked) was made, and after a
+            // --detach-close-after the main window ran on
+            const std::uint32_t after = detachedClosed ? d.ticks - mainTicksAtClose : 0;
+            const bool ok = detachedTicks > 0 && detachedFrames > 0 && d.frames > 0 && detachedShotOk
+                            && (o.detachedShot.empty() || detachedShotDone) && (o.detachCloseAfter < 0 || after > 0);
+            std::printf("detached: %s: main ticked %u, drew %u; %s ticked %u, drew %u", ok ? "ok" : "FAILED", d.ticks, d.frames,
+                        detachedId.empty() ? o.detach.c_str() : detachedId.c_str(), detachedTicks, detachedFrames);
+            if (detachedClosed)
+                std::printf("; the main window ticked %u after the other closed", after);
+            std::printf("\n");
+            if (!ok)
+                code = 1;
+        }
+        if (detachedOpen())
+            detachedWin->close();
         const std::string titleSaid = window->title();
         // what the engine said last, for a machine's log (a person sees it in the window)
         const TelemetrySource& telemetry = player;

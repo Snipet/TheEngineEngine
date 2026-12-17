@@ -328,6 +328,17 @@ namespace tee::app
                         hooks->audioMenu();
                 };
                 // The switch: a change that took is the settings' allowClaudeDesktop (a refusal leaves it as it was).
+                // A workspace in a window of its own (FG3): the window's, once it exists.
+                frameServices.detach = [hooks](const std::string& id) { return hooks->detach && hooks->detach(id); };
+                frameServices.detached = [hooks](const std::string& id) { return hooks->detached && hooks->detached(id); };
+                frameServices.bringBack = [hooks](const std::string& id) {
+                    if (hooks->bringBack)
+                        hooks->bringBack(id);
+                };
+                frameServices.showMain = [hooks] {
+                    if (hooks->showMain)
+                        hooks->showMain();
+                };
                 frameServices.allowDesktop = [kept, hooks](bool on, std::string& why) {
                     if (!kept->assistant.allowDesktop(on, why))
                         return false;
@@ -391,6 +402,7 @@ namespace tee::app
                 return ids;
             };
             shown.showWorkspace = [f](int i) { f->show(i); };
+            shown.makeDetached = [f](const std::string& id) { return f->makeDetached(id); };
             // a text field of the frame has the keyboard (U1's one rule): no key drives the car (app/WindowEvents.h)
             shown.keysToText = [f] { return f->keysToText(); };
             // --workspace ID[:PAGE]: the frame opens there (a name that is none is said, and the first one shown);

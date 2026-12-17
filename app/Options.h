@@ -28,6 +28,11 @@ namespace tee::app
         std::string resizeSweep;        // --resize-sweep DIR: after the frames, the window resized through a sweep of
                                         // sizes, each size's frame written to DIR (as FunkGui's examples do)
         bool resizeQuick = false;       // --resize-quick: the sweep's 16 sizes, not its 52
+        std::string detach;             // --detach ID: that workspace in a window of its own at launch (card FG3: "scope")
+        std::string detachedShot;       // --detached-shot FILE.png: that window's last frame (Window::writePng), at a
+                                        // machine's end
+        int detachCloseAfter = -1;      // --detach-close-after N: that window closed (BRING BACK) after N frames of the
+                                        // engine's clock, the main window running on
         double seconds = -1.0;          // --seconds S: render S seconds with no device and exit
         std::string wav;                // --wav FILE.wav: what was rendered
         std::string record;             // --record FILE.wav: the window's output, written while it plays

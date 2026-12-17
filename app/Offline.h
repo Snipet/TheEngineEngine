@@ -78,6 +78,9 @@ namespace tee::app
         // The frame's workspaces by id, and one shown (--workspace all: each pictured in turn). Empty: no frame.
         std::function<std::vector<std::string>()> workspaces;
         std::function<void(int)> showWorkspace;
+        // The Panel of a workspace in a window of its own (ui::AppFrame::makeDetached: a second instance over the frame's
+        // context; it must go before the frame). nullptr: no such workspace. Empty function: no frame.
+        std::function<std::unique_ptr<funkgui::Panel>(const std::string& id)> makeDetached;
         // Not empty: what the options asked for could not be shown (a --workspace that is none, or with no frame);
         // the run stops with it.
         std::string problem;
@@ -106,6 +109,12 @@ namespace tee::app
             std::function<void(int)> setClutchMode;     // for the frame's SETTINGS row (U1's, to come)
             std::function<std::string()> autoClutchSays;    // what it means for the gearbox loaded (Controls::clutchLine)
             std::function<void(bool)> desktopChosen;     // the CLAUDE DESKTOP switch took: the settings' allowClaudeDesktop
+            // A workspace in a window of its own (card FG3; ui::FrameServices::detach and the three after it): opened
+            // beside the main window, or raised when open; open now; closed; the main window raised.
+            std::function<bool(const std::string&)> detach;
+            std::function<bool(const std::string&)> detached;
+            std::function<void(const std::string&)> bringBack;
+            std::function<void()> showMain;
         };
         std::shared_ptr<WindowHooks> window;
         files::BuildFile* document = nullptr;
