@@ -82,6 +82,13 @@ namespace tee::app
                 if (!value(o.workspace))
                     return false;
             }
+            else if (arg == "--pilot")
+            {
+                std::string id;
+                if (!value(id))
+                    return false;
+                o.pilots.push_back(id);
+            }
             else if (arg == "--panel")
             {
                 if (!value(o.panel))
@@ -307,6 +314,8 @@ namespace tee::app
              "                         reference (sim/ref) in its own panel, or a plain tone that needs no compiler\n"
              "  --ref-panel            the reference engine in its own panel (as --engine ref)\n"
              "  --workspace ID[:PAGE]  the frame opens on that workspace, by its name on the rail (and its page, from 1)\n"
+             "  --pilot ID             that workspace's pilot (phase 2: garage) in its place on the rail; may be\n"
+             "                         given many times; without it, the workspaces as they are\n"
              "  --sim DIR              the folder that holds engine.fm and ref/ (default: sim/ beside the executable)\n"
              "  --preset NAME|FILE     a preset of content/ref/presets (the simulator: a build of content/builds),\n"
              "                         by its file's name, or a file\n"

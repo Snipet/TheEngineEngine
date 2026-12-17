@@ -264,4 +264,12 @@ TEST_CASE("shell: the command line", "[shell][app]")
     CHECK_FALSE(parse({ "--loud" }, bad, why));
     CHECK(why.find("--loud") != std::string::npos);
     CHECK_FALSE(app::usage("tee").empty());
+
+    // UI-P1's switch: --pilot ID, repeatable, none by default (the frame as it was); a --pilot with no id is refused
+    CHECK(o.pilots.empty());
+    app::Options pilots;
+    REQUIRE(parse({ "--pilot", "garage", "--pilot", "engine" }, pilots, why));
+    CHECK(pilots.pilots == std::vector<std::string>{ "garage", "engine" });
+    CHECK_FALSE(parse({ "--pilot" }, bad, why));
+    CHECK(app::usage("tee").find("--pilot ID") != std::string::npos);
 }
