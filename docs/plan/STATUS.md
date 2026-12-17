@@ -24,6 +24,14 @@ does not start before the owner has answered it. The lead's scratch trial (17 De
 file fails at the pin (`ui/kit/gui/GuiItems.cpp`, three switches over `Key`); with a `default:` in each the tree
 builds and all 252 frame cases pass with no golden touched.
 
+**The owner, 17 Dec about 11:58 UTC, on the phase 2 proposal: "Estimate only"** (the pilot screen is NOT built for
+the proposal; FG6 names it and estimates from what it measures; the pilot is phase 2's first step, after the owner's
+answer to the page). **The lead's own measurements on FunkGui `b9690f4`, scratch tree, Linux, 17 Dec, with only the
+pin and the three switches changed:** the tests-only tree builds; `ctest --preset dev` 640 of 640; the application
+tree (`-DTEE_BUILD_APP=ON`, release) builds, 1,295 steps, no warning in the log; the six window tests pass on Xvfb
+with software Vulkan (`shell.window.gpu`, `.info`, `.wake`, `.first`, `shell.probe.none`, `.virtual`); `bin/licences`
+holds `stb-LICENSE.txt` and `nanosvg-LICENSE.txt` beside the five it held. Not run by the lead: macOS, Windows.
+
 | FG package | Session | Started | State |
 |---|---|---|---|
 | FG0 (the pin move), then FG1 (the tests) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running |
