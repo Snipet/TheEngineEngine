@@ -25,6 +25,7 @@
  #include "GarageLibrary.h"
  #include "WheelEdit.h"
  #include "app/AppFrame.h"
+ #include "app/ViewWorkspace.h"      // UI-P1: --pilot (slotsWithPilots)
  #include "app/host/HostSources.h"     // U1's: the Scope and the dyno over card C's host
                   // the interface package's (ui/): the frame, its document over a tee::Build
  #include "kit/bind/Units.h"
@@ -356,8 +357,13 @@ namespace tee::app
                     return true;
                 };
             }
-            std::unique_ptr<ui::AppFrame> frame =
-                ui::makeAppFrame(kept->doc, kept->units, player, std::move(frameServices), &kept->dyno, &kept->scope);
+            // --pilot ID (card UI-P1): that workspace's pilot in its slot; none: ui::defaultSlots() as it was
+            std::string pilotsWhy;
+            std::vector<ui::WorkspaceSlot> slots = ui::slotsWithPilots(o.pilots, pilotsWhy);
+            std::unique_ptr<ui::AppFrame> frame = ui::makeAppFrame(kept->doc, kept->units, player, std::move(frameServices),
+                                                                   &kept->dyno, &kept->scope, std::move(slots));
+            if (!pilotsWhy.empty())
+                shown.problem = "--pilot: " + pilotsWhy;
             frame->setLibrary(&kept->garage);
             // A window sends key releases (FunkGui 0.29.0's App: Panel::keyUp), so a held key's press lasts until its
             // release, not FG4's timer; headless and the tests keep the timer (FunkGui gives a Panel no way to ask its
@@ -446,6 +452,9 @@ namespace tee::app
             return shown;
         }
        #endif
+        if (!o.pilots.empty())
+            shown.problem = "--pilot: a pilot is a workspace of the frame's, which shows the simulator (--engine sim) in "
+                            "a build with the interface package";
         if (!o.workspace.empty())
             shown.problem = "--workspace: the workspaces are the frame's, which shows the simulator (--engine sim) in a "
                             "build with the interface package";

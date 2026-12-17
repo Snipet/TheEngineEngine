@@ -181,6 +181,13 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL)
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   set_tests_properties(shell.workspace.none PROPERTIES WILL_FAIL TRUE)
   list(APPEND _tee_workspace_tests shell.workspace.none)
+  # UI-P1's switch (ui/app/ViewWorkspace.h): a --pilot for an id that has none is refused (exit 2), not ignored
+  add_test(NAME shell.pilot.none
+    COMMAND tee-headless --engine sim --sim "${PROJECT_SOURCE_DIR}/sim" --pilot nowhere --frames 2
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  # (the refusal's words, not merely a failed run: with a pass expression ctest ignores the exit code)
+  set_tests_properties(shell.pilot.none PROPERTIES PASS_REGULAR_EXPRESSION "--pilot: no pilot for 'nowhere'")
+  list(APPEND _tee_workspace_tests shell.pilot.none)
   # (each workspace alone is the full form: [nightly]; the default run pictures them all in one process below)
   set_tests_properties(${_tee_workspace_tests} PROPERTIES TIMEOUT 600 LABELS "shell;workspace;nightly")
   # (it runs the simulator's start, rev and stop with its checks too, so one compile serves shell.headless.sim's

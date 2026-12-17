@@ -51,6 +51,8 @@ namespace tee::app
         std::string panel;              // --panel plain: the shell's own plain Panel, not the interface package's
         bool refPanel = false;          // --ref-panel: the reference engine in its own panel (as --engine ref)
         std::string workspace;          // --workspace ID[:PAGE]: the frame opens on that workspace (its name on the rail)
+        std::vector<std::string> pilots;   // --pilot ID (repeatable; card UI-P1): that workspace's pilot in its slot
+                                           // (ui/app/ViewWorkspace.h); none (the default): the frame as it was
         bool noAudio = false;           // --no-audio: the window with no device (nothing plays)
         bool keepGoing = false;         // --keep-going: a program that does not compile is no reason to stop a render
         std::string quality;            // --quality full|economy: the simulator's inner rate (empty: the settings')
