@@ -101,7 +101,14 @@ namespace
     // when the window starts at or near its smallest, the start plus 888 x 456 bounded by the display's usable area
     // (sweeping up). Every step lands on a size of its own, between the limits, so each should change the drawable.
     // The last line counts the steps that did; the run fails when fewer than all but two did (a vacuous sweep never
-    // prints success), or a step never reached its size, or a frame was not written. `quick`: 6 steps each way (16
+    // prints success), or a step never reached its size, or a frame was not written.
+    //
+    // When the display holds nothing larger than the window (CI's macOS runner: usable 1024x613 points, the window at
+    // the frame's smallest, 1100x700), a probe asks 64 px wider: if the drawable grew, the system lets the window pass
+    // the display's edge, and the sweep is of the WIDTH only (the height fixed), up 888 px and back, under the same
+    // rules; if it did not, one line "resize: NOT RUN: ..." says why, and the run does not fail for it (no "N steps"
+    // line follows, so no test that wants a sweep passes; CI warns with that line). TEE_RESIZE_USABLE=WxH and
+    // TEE_RESIZE_NO_GROW=1 are a test's: the display's usable area, and a system that will not let the window grow. `quick`: 6 steps each way (16
     // sizes in all), else 24 (52).
     int resizeSweep(funkgui::desktop::App& app, funkgui::desktop::Window& w, const std::string& folder, bool quick)
     {
@@ -110,37 +117,90 @@ namespace
         std::filesystem::create_directories(dir, ec);
         const int w0 = w.diagnostics().logicalW, h0 = w.diagnostics().logicalH;
         const int minW = std::max(1, w.panel().minWidth()), minH = std::max(1, w.panel().minHeight());
-        // the display's usable area in logical px (SDL gives points on macOS, pixels elsewhere); a title bar's room off
-        int maxW = 1 << 14, maxH = 1 << 14;
+        // the display's usable area in logical px (SDL gives points on macOS, pixels elsewhere); a title bar's room off.
+        // TEE_RESIZE_USABLE=WxH stands in for it (a test's: the macOS runner's 1024x613 reproduced on Linux)
+        int maxW = 1 << 14, maxH = 1 << 14, usableW = 0, usableH = 0;
         SDL_Rect usable{};
-        if (const SDL_DisplayID display = SDL_GetDisplayForWindow(w.sdlWindow());
-            display != 0 && SDL_GetDisplayUsableBounds(display, &usable) && usable.w > 0 && usable.h > 0)
+        if (const char* given = std::getenv("TEE_RESIZE_USABLE");
+            given != nullptr && std::sscanf(given, "%dx%d", &usableW, &usableH) == 2 && usableW > 0 && usableH > 0)
+        {
+            maxW = usableW;
+            maxH = usableH - 64;
+        }
+        else if (const SDL_DisplayID display = SDL_GetDisplayForWindow(w.sdlWindow());
+                 display != 0 && SDL_GetDisplayUsableBounds(display, &usable) && usable.w > 0 && usable.h > 0)
         {
 #if defined(__APPLE__)
             const double toLogical = 1.0;
 #else
             const double toLogical = 1.0 / std::max(1.0, w.displayScale());
 #endif
-            maxW = static_cast<int>(usable.w * toLogical);
-            maxH = static_cast<int>(usable.h * toLogical) - 64;
+            usableW = static_cast<int>(usable.w * toLogical);
+            usableH = static_cast<int>(usable.h * toLogical);
+            maxW = usableW;
+            maxH = usableH - 64;
         }
-        const bool up = (w0 - minW) + (h0 - minH) < 100;   // at or near the smallest: room above only
-        const int sign = up ? 1 : -1;
-        const int aW = w0 + 4 * sign, aH = h0 + 4 * sign;      // where the one px steps end
+        // Turns of the loop until the window has drawn a size that no longer changes (the limits may clamp the one
+        // asked); the Panel's logical size then.
+        const auto settle = [&app, &w] {
+            int lastW = -1, lastH = -1, still = 0;
+            for (int turn = 0; turn < 120 && still < 3 && app.pump(); ++turn)
+            {
+                w.nudgeFullRate();
+                const auto d = w.diagnostics();
+                still = d.physW == lastW && d.physH == lastH ? still + 1 : 0;
+                lastW = d.physW;
+                lastH = d.physH;
+            }
+        };
+        bool up = (w0 - minW) + (h0 - minH) < 100;   // at or near the smallest: room above only
         // (up: never under the start, where a small display leaves no room: that side then stays)
-        const int farW = up ? std::max(w0, std::min(w0 + 888, maxW)) : std::max(minW, w0 - 888);
-        const int farH = up ? std::max(h0, std::min(h0 + 456, maxH)) : std::max(minH, h0 - 456);
-        std::printf("resize: from %dx%d %s to %dx%d (the frame's smallest %dx%d, the display's usable %dx%d)\n", w0, h0,
-                    up ? "up" : "down", farW, farH, minW, minH, maxW, maxH);
+        int farW = up ? std::max(w0, std::min(w0 + 888, maxW)) : std::max(minW, w0 - 888);
+        int farH = up ? std::max(h0, std::min(h0 + 456, maxH)) : std::max(minH, h0 - 456);
+        bool widthOnly = false;
         if (std::abs(farW - w0) < 16 && std::abs(farH - h0) < 16)
         {
-            std::fprintf(stderr, "error: resize: no room to sweep: the window stands at %dx%d, its far size %dx%d\n", w0, h0,
-                         farW, farH);
-            return 1;
+            // The display leaves no room (CI's macOS runner: usable 1024x613 points, the window 1100x700, its smallest).
+            // A window may still grow past the display's edge (AppKit keeps a titled window's top on the screen and its
+            // width free): probe 64 px wider, the height as it is. TEE_RESIZE_NO_GROW=1 (a test's) asks nothing, as a
+            // system that refuses would answer.
+            const auto before = w.diagnostics();
+            const int probeW = w0 + 64, probeH = h0;
+            const char* noGrow = std::getenv("TEE_RESIZE_NO_GROW");
+            if (noGrow == nullptr || std::string(noGrow) != "1")
+            {
+                if (!w.isOpen() || !w.setSize(probeW, probeH))
+                {
+                    std::fprintf(stderr, "resize: the window cannot be resized (a fixed Panel)\n");
+                    return 1;
+                }
+                settle();
+            }
+            const auto probed = w.diagnostics();
+            if (probed.physW <= before.physW)
+            {
+                std::printf("resize: NOT RUN: the display's usable %dx%d cannot hold a window larger than %dx%d, and the "
+                            "system would not let it grow (probe asked %dx%d, got %dx%d)\n",
+                            usableW, usableH, w0, h0, probeW, probeH, probed.logicalW, probed.logicalH);
+                return 0;
+            }
+            widthOnly = true;
+            up = true;
+            farW = w0 + 888;
+            farH = h0;
+            std::printf("resize: from %dx%d up to %dx%d, WIDTH ONLY, past the display's edge: the display's usable %dx%d "
+                        "holds nothing larger than the frame's smallest %dx%d, and a probe 64 px wider grew the drawable "
+                        "(%d to %d px)\n",
+                        w0, h0, farW, farH, usableW, usableH, minW, minH, before.physW, probed.physW);
         }
+        else
+            std::printf("resize: from %dx%d %s to %dx%d (the frame's smallest %dx%d, the display's usable %dx%d)\n", w0,
+                        h0, up ? "up" : "down", farW, farH, minW, minH, usableW, usableH);
+        const int sign = up ? 1 : -1;
+        const int aW = w0 + 4 * sign, aH = widthOnly ? h0 : h0 + 4 * sign;   // where the one px steps end
         std::vector<std::pair<int, int>> sizes;
         for (int i = 1; i <= 4; ++i)
-            sizes.emplace_back(w0 + sign * i, h0 + sign * i);
+            sizes.emplace_back(w0 + sign * i, widthOnly ? h0 : h0 + sign * i);
         const int steps = quick ? 6 : 24;
         for (int i = 1; i <= steps; ++i)
             sizes.emplace_back(aW + (farW - aW) * i / steps, aH + (farH - aH) * i / steps);
@@ -156,15 +216,7 @@ namespace
                 std::fprintf(stderr, "resize: the window cannot be resized (a fixed Panel)\n");
                 return 1;
             }
-            int lastW = -1, lastH = -1, still = 0;
-            for (int turn = 0; turn < 120 && still < 3 && app.pump(); ++turn)
-            {
-                w.nudgeFullRate();
-                const auto d = w.diagnostics();
-                still = d.physW == lastW && d.physH == lastH ? still + 1 : 0;
-                lastW = d.physW;
-                lastH = d.physH;
-            }
+            settle();
             const auto d = w.diagnostics();
             const bool moved = d.physW != lastPhysW || d.physH != lastPhysH;
             changed += moved ? 1 : 0;

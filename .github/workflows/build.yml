@@ -605,16 +605,21 @@ jobs:
           # far end, the last on the way back; all 52 are about 166 MB). These runners' Metal is a virtual machine's
           # and their Direct3D 11 is WARP, Microsoft's software adapter: not pictures from a real device. They say whether
           # every size was reached and drawn; how a live drag looks on real hardware is a person's to see. The macOS
-          # runner's display does not hold the frame's 1280 x 800: its window opens at the frame's smallest, 1100 x 700,
-          # so the sweep there goes UP from it, as far as the display's usable area allows (the sweep's first line prints
-          # that area), and fails if fewer than all but two of its steps changed the drawable (a sweep that resizes
-          # nothing never passes, as it did before).
+          # runner's display is smaller than the frame's smallest (usable 1024 x 613 points, the window 1100 x 700, run
+          # 50108187812), so there is no room either way: the sweep probes 64 px wider, sweeps the WIDTH only past the
+          # display's edge when the window grew, and otherwise prints "resize: NOT RUN: ..." and does not fail (a warning
+          # below). A sweep that runs fails if fewer than all but two of its steps changed the drawable.
           if [ "$RUNNER_OS" = macOS ] || [ "$RUNNER_OS" = Windows ]; then
             echo "---- the window: a resize sweep, FunkGui's resize trace kept (the trace and four of its 52 frames)"
             sweep="$out/resize-$TEE_PLATFORM"
             export TEE_RESIZE_TRACE=1
-            limited "$app" --frames 30 --resize-sweep "$sweep" 2> "$out/resize-trace-$TEE_PLATFORM.txt" || rc=$?
+            said="$out/resize-lines-$TEE_PLATFORM.txt"
+            limited "$app" --frames 30 --resize-sweep "$sweep" > "$said" 2> "$out/resize-trace-$TEE_PLATFORM.txt" || rc=$?
             unset TEE_RESIZE_TRACE
+            cat "$said"
+            # a display that holds nothing larger and a system that will not let the window grow: the sweep is not run
+            # (not a failure: the step's colour stays the rest's), said on the run's page
+            if notRun=$(grep -m1 '^resize: NOT RUN' "$said"); then echo "::warning::$notRun"; fi
             find "$sweep" -name 'resize-*.png' | grep -vE 'resize-(001|005|028|052)-' | xargs rm -f || true
           fi
           echo "---- the same with the reference in its own panel (its three shaders)"

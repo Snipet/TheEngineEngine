@@ -331,11 +331,11 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
       PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: from 1100x700 up to [0-9]+x[0-9]+.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok"
-      FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
+      FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
     set_tests_properties(shell.window.resize.full PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
       PASS_REGULAR_EXPRESSION "resize: from [0-9]+x[0-9]+ down to 1100x700.*resize: 52 steps, 52 reached, 5[0-2] changed the drawable.*tee-app: ok"
-      FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
+      FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
     # F11 in the window (FG4 binds it in the frame, app/Main.cpp wires it to Window::setFullscreen): pressed as SDL
     # delivers it to the window (the script's windowkey), the window is full screen by SDL's flag; pressed again, back.
     add_test(NAME shell.window.fullscreen
