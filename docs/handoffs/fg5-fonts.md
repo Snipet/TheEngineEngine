@@ -266,10 +266,16 @@ face, and no golden of theirs moved. UTF-8 is kept whole; what no face draws sho
   the sha256 in `ui/CMakeLists.txt`.
 - Measured: the chat's relayout 0.72 ms against 0.148 ms (40 messages; once a streamed delta), its recording 0.039
   against 0.021 ms; the face loads in 0.8 ms, 135 glyphs prewarm once; +827 kB in the app.
-- Findings: M-3 (no public way to embed a face; `funkgui_add_font` has no licence-only form): workarounds at
-  `ui/CMakeLists.txt` (the embed block) and `app/Window.cmake:17-32`. No R, no D.
+- Findings: D-6 (above); M-3 (no public way to embed a face; `funkgui_add_font` has no licence-only form): workarounds at
+  `ui/CMakeLists.txt` (the embed block) and `app/Window.cmake:17-32`. No R.
 - Not done: italic (no Italic face), a mark in a style of its own, `∝` (in no face).
 - Outside my paths, done with the lead's word: `cmake/TeePins.cmake` (the pin), `ui/CMakeLists.txt` (the embed),
   three includes in `GarageWorkspace.cpp`.
 - Look at: `out/assistant/chat-unicode.png`, `out/ui/frame.help.dial.png`, `out/ui/garage.stage.png`.
-- Pushed: docs. Held at the lead's word (the pin's CI run): `1104015` (step 1), `d0f674c` (step 2), `b163265` (step 3).
+- Pushed (the lead's word, 13:33): `8430bcc..d57ac74` steps 1 to 3 (`1104015`, `d0f674c`, `b163265`); `aabd4a1..51c5c18`
+  the D-6 guard (`prose::loadedFirst`, case `assistant: the prose faces are the first this process loads (the
+  fingerprint hashes a face's id: D-6)`, shown failing once with a face loaded first). On the pushed trees:
+  `tee-ui-tests` 0 of 83, `tee-view-tests` 0 of 180, the assistant's view 15 cases.
+- D-6 (the lead's number): FunkGui's fingerprint mixes a face's id, its load order (`src/canvas/Fingerprint.cpp:259`,
+  `:269` at `b9690f4`): the same bytes loaded twice (ids 1 and 2) fingerprint one drawing as `293a9db1c004129e` and
+  `343990fed63aa68d`. The same guard in tee-view-tests' one process (its rig, not mine) is the lead's to place.
