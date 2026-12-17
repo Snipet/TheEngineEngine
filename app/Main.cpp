@@ -89,30 +89,65 @@ namespace
         return engine.name + "   " + audio;
     }
 
-    // --resize-sweep DIR (as FunkGui's examples/common/ExampleApp.h does it): the window resized by the program through
-    // a sweep of logical sizes (four one px at a time, down in uneven steps to its smallest, and up again), each followed
-    // by turns of the loop until the window has drawn a size that no longer changes; each such frame written to
-    // DIR/resize-<nnn>-<w>x<h>.png (Window::writePng), and a line a step: the size asked, the Panel's and the drawable's
-    // sizes, the scale, and the live-resize counts (Diagnostics::resizeFrames, resizeSkipped). TEE_RESIZE_TRACE=1 has
-    // FunkGui trace every resize event too (src/desktop/HostWindow.cpp, "Live resize"). 0, or 1 when a step never
-    // reached its size (a size under the smallest counts as reached at the smallest) or a frame was not written.
-    // `quick` (--resize-quick): 16 sizes, the four one px steps, then down and up in six large steps each (the default
-    // run's form; the 52 are the nightly's).
+    // --resize-sweep DIR (after FunkGui's examples/common/ExampleApp.h): the window resized by the program through a
+    // sweep of logical sizes, each followed by turns of the loop until the window has drawn a size that no longer
+    // changes; each such frame written to DIR/resize-<nnn>-<w>x<h>.png (Window::writePng), and a line a step: the size
+    // asked, the Panel's and the drawable's sizes, the scale, and the live-resize counts (Diagnostics::resizeFrames,
+    // resizeSkipped). TEE_RESIZE_TRACE=1 has FunkGui trace every resize event (src/desktop/HostWindow.cpp).
+    //
+    // The sweep must really resize wherever it runs (the lead, 17 Dec: on CI's macOS runner the window opens at the
+    // frame's smallest, and a sweep down from there asked 52 sizes under it and changed nothing). So: four one px steps,
+    // then `steps` steps to the far size and `steps` back, the far size being the frame's smallest (sweeping down) or,
+    // when the window starts at or near its smallest, the start plus 888 x 456 bounded by the display's usable area
+    // (sweeping up). Every step lands on a size of its own, between the limits, so each should change the drawable.
+    // The last line counts the steps that did; the run fails when fewer than all but two did (a vacuous sweep never
+    // prints success), or a step never reached its size, or a frame was not written. `quick`: 6 steps each way (16
+    // sizes in all), else 24 (52).
     int resizeSweep(funkgui::desktop::App& app, funkgui::desktop::Window& w, const std::string& folder, bool quick)
     {
         std::error_code ec;
         const std::filesystem::path dir(folder);
         std::filesystem::create_directories(dir, ec);
         const int w0 = w.diagnostics().logicalW, h0 = w.diagnostics().logicalH;
+        const int minW = std::max(1, w.panel().minWidth()), minH = std::max(1, w.panel().minHeight());
+        // the display's usable area in logical px (SDL gives points on macOS, pixels elsewhere); a title bar's room off
+        int maxW = 1 << 14, maxH = 1 << 14;
+        SDL_Rect usable{};
+        if (const SDL_DisplayID display = SDL_GetDisplayForWindow(w.sdlWindow());
+            display != 0 && SDL_GetDisplayUsableBounds(display, &usable) && usable.w > 0 && usable.h > 0)
+        {
+#if defined(__APPLE__)
+            const double toLogical = 1.0;
+#else
+            const double toLogical = 1.0 / std::max(1.0, w.displayScale());
+#endif
+            maxW = static_cast<int>(usable.w * toLogical);
+            maxH = static_cast<int>(usable.h * toLogical) - 64;
+        }
+        const bool up = (w0 - minW) + (h0 - minH) < 100;   // at or near the smallest: room above only
+        const int sign = up ? 1 : -1;
+        const int aW = w0 + 4 * sign, aH = h0 + 4 * sign;      // where the one px steps end
+        // (up: never under the start, where a small display leaves no room: that side then stays)
+        const int farW = up ? std::max(w0, std::min(w0 + 888, maxW)) : std::max(minW, w0 - 888);
+        const int farH = up ? std::max(h0, std::min(h0 + 456, maxH)) : std::max(minH, h0 - 456);
+        std::printf("resize: from %dx%d %s to %dx%d (the frame's smallest %dx%d, the display's usable %dx%d)\n", w0, h0,
+                    up ? "up" : "down", farW, farH, minW, minH, maxW, maxH);
+        if (std::abs(farW - w0) < 16 && std::abs(farH - h0) < 16)
+        {
+            std::fprintf(stderr, "error: resize: no room to sweep: the window stands at %dx%d, its far size %dx%d\n", w0, h0,
+                         farW, farH);
+            return 1;
+        }
         std::vector<std::pair<int, int>> sizes;
         for (int i = 1; i <= 4; ++i)
-            sizes.emplace_back(w0 - i, h0 - i);
-        const int steps = quick ? 6 : 24, by = quick ? 4 : 1;   // the same span, in larger steps when quick
+            sizes.emplace_back(w0 + sign * i, h0 + sign * i);
+        const int steps = quick ? 6 : 24;
         for (int i = 1; i <= steps; ++i)
-            sizes.emplace_back(w0 - 4 - 37 * by * i, h0 - 4 - 19 * by * i);
+            sizes.emplace_back(aW + (farW - aW) * i / steps, aH + (farH - aH) * i / steps);
         for (int i = 1; i <= steps; ++i)
-            sizes.emplace_back(w0 - 4 - 37 * 24 + 37 * by * i, h0 - 4 - 19 * 24 + 19 * by * i);
-        int code = 0, n = 0, reachedCount = 0;
+            sizes.emplace_back(farW + (aW - farW) * i / steps, farH + (aH - farH) * i / steps);
+        int code = 0, n = 0, reachedCount = 0, changed = 0;
+        int lastPhysW = w.diagnostics().physW, lastPhysH = w.diagnostics().physH;
         for (const auto& [sw, sh] : sizes)
         {
             ++n;
@@ -131,6 +166,10 @@ namespace
                 lastH = d.physH;
             }
             const auto d = w.diagnostics();
+            const bool moved = d.physW != lastPhysW || d.physH != lastPhysH;
+            changed += moved ? 1 : 0;
+            lastPhysW = d.physW;
+            lastPhysH = d.physH;
             char file[64];
             std::snprintf(file, sizeof file, "resize-%03d-%dx%d.png", n, d.logicalW, d.logicalH);
             std::string why;
@@ -138,13 +177,21 @@ namespace
             const bool reached = (d.logicalW == sw || sw < d.logicalW) && (d.logicalH == sh || sh < d.logicalH);
             reachedCount += reached ? 1 : 0;
             std::printf("resize: step %03d asked %dx%d  panel %dx%d  drawable %dx%d  scale %.4f  resizeFrames %u  "
-                        "resizeSkipped %u  %s%s\n",
+                        "resizeSkipped %u  %s%s%s\n",
                         n, sw, sh, d.logicalW, d.logicalH, d.physW, d.physH, d.scale, d.resizeFrames, d.resizeSkipped,
-                        written ? file : why.c_str(), reached ? "" : "  (NOT REACHED)");
+                        written ? file : why.c_str(), reached ? "" : "  (NOT REACHED)", moved ? "" : "  (unchanged)");
             if (!written || !reached)
                 code = 1;
         }
-        std::printf("resize: %d steps, %d reached, written to %s\n", n, reachedCount, folder.c_str());
+        const int need = n - 2;
+        std::printf("resize: %d steps, %d reached, %d changed the drawable (at least %d wanted), written to %s\n", n,
+                    reachedCount, changed, need, folder.c_str());
+        if (changed < need)
+        {
+            std::fprintf(stderr, "error: resize: only %d of %d steps changed the drawable: the sweep resized nothing much\n",
+                         changed, n);
+            code = 1;
+        }
         return code;
     }
 

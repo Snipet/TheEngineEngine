@@ -316,12 +316,13 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # type, axes and buttons and the changes made to it. No real device is opened by a test.
     # What the GPU drew (FG2 step d): the window's last frame by FunkGui's Window::writePng (--screenshot), and a resize
     # sweep as FunkGui's examples have it, with FunkGui's resize trace on (TEE_RESIZE_TRACE: our ENV_PREFIX); every size
-    # must be reached and written (lavapipe's pictures: software Vulkan, in out/shell/). The default run's sweep is the
-    # quick one (16 sizes: the four one px steps, then six large steps down to the frame's smallest and six up), under the
-    # 30-second rule; the full 52 is the nightly's (shell.window.resize.full).
+    # must be reached and written, and all but two must change the drawable (lavapipe's pictures: software Vulkan, in
+    # out/shell/). The default run's sweep is the quick one (16 sizes), under the 30-second rule, from the frame's
+    # smallest (--size 1100x700, as CI's macOS runner opens it), so UP and back; the full 52 is the nightly's, from the
+    # default size, DOWN to the smallest and back (shell.window.resize.full).
     add_test(NAME shell.window.resize
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30
-              --screenshot "${_out}/window-screenshot.png" --resize-sweep "${_out}/resize" --resize-quick
+              --size 1100x700 --screenshot "${_out}/window-screenshot.png" --resize-sweep "${_out}/resize" --resize-quick
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.window.resize.full
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30
@@ -329,11 +330,11 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
-      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: 16 steps, 16 reached.*tee-app: ok"
+      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: from 1100x700 up to [0-9]+x[0-9]+.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
     set_tests_properties(shell.window.resize.full PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
-      PASS_REGULAR_EXPRESSION "resize: 52 steps, 52 reached.*tee-app: ok"
+      PASS_REGULAR_EXPRESSION "resize: from [0-9]+x[0-9]+ down to 1100x700.*resize: 52 steps, 52 reached, 5[0-2] changed the drawable.*tee-app: ok"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
     # F11 in the window (FG4 binds it in the frame, app/Main.cpp wires it to Window::setFullscreen): pressed as SDL
     # delivers it to the window (the script's windowkey), the window is full screen by SDL's flag; pressed again, back.
