@@ -117,6 +117,23 @@ if(NOT TEE_UI_GPU)
   target_sources(tee_ui_kit PRIVATE "${TEE_UI_DIR}/kit/shaders/ShaderLibraryNone.cpp")
 endif()
 target_include_directories(tee_ui_kit PUBLIC "${TEE_UI_DIR}")
+# FG5: the prose face (kit/gui/ProseFace.h), FunkGui's Latin subset of Inter (SIL OFL 1.1), embedded so that the app,
+# tee-headless and every test draw the same face with no file to find. cmake/FunkGuiEmbed.cmake is FunkGui's INTERNAL
+# script (it embeds FunkGui's own bundled face; no consumer function offers it): used here by the command line its
+# header documents (finding M-3, docs/handoffs/funkgui-0.29-findings.md). The licence ships with the app
+# (app/Window.cmake: licences/Inter-LICENSE.txt).
+get_property(_tee_fg_src GLOBAL PROPERTY FUNKGUI_SOURCE_DIR)
+set(_tee_prose_ttf "${_tee_fg_src}/fonts/Inter/Inter-Regular-Latin.ttf")
+set(_tee_prose_dir "${CMAKE_CURRENT_BINARY_DIR}/prose-font")
+add_custom_command(OUTPUT "${_tee_prose_dir}/TeeProseFont.h" "${_tee_prose_dir}/TeeProseFont.cpp"
+  COMMAND ${CMAKE_COMMAND} "-DFUNKGUI_EMBED_OUT=${_tee_prose_dir}" -DFUNKGUI_EMBED_NAME=TeeProseFont
+          -DFUNKGUI_EMBED_NAMESPACE=teeprosefont "-DFUNKGUI_EMBED_FILES=InterRegularLatin_ttf=${_tee_prose_ttf}"
+          -P "${_tee_fg_src}/cmake/FunkGuiEmbed.cmake"
+  DEPENDS "${_tee_prose_ttf}" "${_tee_fg_src}/cmake/FunkGuiEmbed.cmake"
+  COMMENT "Embedding the prose face (Inter)"
+  VERBATIM)
+target_sources(tee_ui_kit PRIVATE "${_tee_prose_dir}/TeeProseFont.cpp" "${_tee_prose_dir}/TeeProseFont.h")
+target_include_directories(tee_ui_kit PRIVATE "${_tee_prose_dir}")
 target_link_libraries(tee_ui_kit PUBLIC tee_ui_funkgui_headers tee_ui_sources_header)
 target_compile_definitions(tee_ui_kit PUBLIC TEE_UI_GPU=$<BOOL:${TEE_UI_GPU}>)
 tee_ui_warnings(tee_ui_kit)

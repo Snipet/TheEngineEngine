@@ -14,6 +14,23 @@ target_link_libraries(TheEngineEngine PRIVATE FunkGui::core FunkGui::gpu FunkGui
 tee_app_gui(TheEngineEngine)
 funkgui_compile_shaders(TheEngineEngine)
 funkgui_add_font(TheEngineEngine)
+# FG5: the prose face (Inter, embedded in tee_ui_kit: ui/kit/gui/ProseFace.h) ships its licence, the OFL file alone,
+# as licences/Inter-LICENSE.txt beside FunkGui's (Resources/licences in the macOS bundle), where the pack step of
+# .github/workflows/build.yml takes them. Not funkgui_add_font(... INTER): that would also ship a .ttf nothing reads,
+# and it has no form for the licence alone (finding M-3). The same placement as funkgui_add_font's own.
+get_property(_tee_fg_src GLOBAL PROPERTY FUNKGUI_SOURCE_DIR)
+set(_tee_inter_licence "${CMAKE_CURRENT_BINARY_DIR}/prose-licence/Inter-LICENSE.txt")
+configure_file("${_tee_fg_src}/fonts/Inter/LICENSE.txt" "${_tee_inter_licence}" COPYONLY)
+if(APPLE)
+  target_sources(TheEngineEngine PRIVATE "${_tee_inter_licence}")
+  set_source_files_properties("${_tee_inter_licence}" TARGET_DIRECTORY TheEngineEngine
+                              PROPERTIES MACOSX_PACKAGE_LOCATION Resources/licences)
+else()
+  add_custom_command(TARGET TheEngineEngine PRE_LINK
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:TheEngineEngine>/licences"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${_tee_inter_licence}" "$<TARGET_FILE_DIR:TheEngineEngine>/licences"
+    VERBATIM)
+endif()
 add_dependencies(TheEngineEngine tee_app_data)
 
 if(APPLE)

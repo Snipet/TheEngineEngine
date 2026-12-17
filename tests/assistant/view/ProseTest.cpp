@@ -1,0 +1,88 @@
+// tests/assistant/view/ProseTest.cpp: the prose face the chat is set in (ui/kit/gui/ProseFace.h, style::prose in
+// Style.h): Inter loads from the embedded bytes with the bundled face as its fallback, draws proportionally and kerned
+// at the bundled face's x-height, keeps UTF-8 whole, and marks what no face draws instead of dropping it.
+#include "kit/gui/ProseFace.h"
+#include "kit/gui/Style.h"
+
+#include <funkgui/canvas/Canvas.h>
+#include <funkgui/core/Theme.h>
+#include <funkgui/text/FontService.h>
+#include <funkgui/text/Fonts.h>
+#include <funkgui/text/TextFit.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cmath>
+#include <string>
+
+namespace prose = tee::ui::prose;
+
+TEST_CASE("assistant: the prose face loads: Inter, kerned, the bundled face its fallback", "[assistant][view][prose]")
+{
+    INFO(prose::why());
+    const uint16_t f = prose::face();
+    REQUIRE(f != 0);
+    REQUIRE(prose::face() == f);                                    // once a process
+    funkgui::fonts::FontInfo fi;
+    REQUIRE(funkgui::fonts::info(f, fi));
+    CHECK(fi.family == "Inter");
+    CHECK_FALSE(fi.kerningOff);
+
+    const auto& atlas = funkgui::FontService::get().atlas();
+    const funkgui::TextStyle mono{ 12.0f, 0.0f, 0.0f, false };
+    const funkgui::TextStyle st = tee::ui::style::prose(mono);
+    CHECK(st.font == f);
+    CHECK(st.weight == mono.weight);
+    // the same x-height as the bundled face's at that px: kXHeightRatio holds to the faces within 0.5 %
+    const float xm = funkgui::text::metrics(mono).xHeight;
+    funkgui::TextStyle unscaled = mono;
+    unscaled.font = f;
+    CHECK(std::abs(prose::kXHeightRatio - xm / funkgui::text::metrics(unscaled).xHeight) < 0.005f * prose::kXHeightRatio);
+    CHECK(std::abs(funkgui::text::metrics(st).xHeight - xm) < 0.025f);
+    CHECK(st.px == mono.px * prose::kXHeightRatio);
+    // proportional: "iiii" narrower than "MMMM" (in the bundled face they are equal)
+    CHECK(funkgui::text::width(atlas, "iiii", st) < 0.5f * funkgui::text::width(atlas, "MMMM", st));
+    CHECK(funkgui::text::width(atlas, "iiii", mono) == funkgui::text::width(atlas, "MMMM", mono));
+    // kerned
+    float kerned[6], plain[6];
+    funkgui::text::positions(atlas, "AVATAR", st, kerned, 6, true);
+    funkgui::text::positions(atlas, "AVATAR", st, plain, 6, false);
+    CHECK(kerned[5] < plain[5] - 1.0f);
+    // the five signs Inter's subset lacks come from the bundled face
+    for (const uint32_t cp : { 0x221Eu, 0x2264u, 0x2265u, 0x2248u, 0x0394u })
+    {
+        CHECK_FALSE(funkgui::fonts::hasGlyph(f, cp, false));
+        CHECK(prose::draws(cp));
+    }
+}
+
+TEST_CASE("assistant: prose text keeps UTF-8 whole and marks what no face draws", "[assistant][view][prose]")
+{
+    REQUIRE(prose::face() != 0);
+    // kept as itself: accents, typographic punctuation, the signs of the fallback
+    const std::string kept = "Caf\u00E9 \u2018a\u2019 \u201Cb\u201D \u2014 1\u2026 \u2022 85\u00B0C \u2192 \u2264 \u221E";
+    CHECK(prose::proseText(kept) == kept);
+    // marked: what neither face has (a check mark Inter lacks, CJK, an emoji)
+    CHECK(prose::proseText("ok \u2714 \u6F22 \U0001F642!") == "ok [U+2714] [U+6F22] [U+1F642]!");
+    // malformed: a stray continuation, a short sequence, an overlong slash, a surrogate
+    CHECK(prose::proseText("a\x80z") == "a[?]z");
+    CHECK(prose::proseText("a\xE2\x82") == "a[?][?]");
+    CHECK(prose::proseText("\xC0\xAF") == "[?][?]");
+    CHECK(prose::proseText("\xED\xA0\x80") == "[?][?][?]");
+    // controls: line breaks and tabs kept, the rest dropped
+    CHECK(prose::proseText("a\nb\tc\x01\x7F\u0085d") == "a\nb\tcd");
+
+    // drawn, nothing is missing: every codepoint of what proseText gives has a glyph
+    const auto& atlas = funkgui::FontService::get().atlas();
+    funkgui::Canvas c(atlas);
+    funkgui::FrameInfo info;
+    info.logicalW = 600;
+    info.logicalH = 40;
+    c.begin(info);
+    const std::string shown = prose::proseText(kept + " ok \u2714 \u6F22 \U0001F642 \xFF");
+    c.text(shown.c_str(), 4.0f, 4.0f, tee::ui::style::prose({ 12.0f, 0.0f, 0.0f, false }), funkgui::Theme::graphite().ink100);
+    const funkgui::PrimList& pl = c.end();
+    CHECK(pl.missingGlyphs == 0);
+    CHECK(pl.rejected == 0);
+    CHECK_FALSE(pl.textRuns.empty());
+}
