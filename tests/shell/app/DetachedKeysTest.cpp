@@ -17,6 +17,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdint>
 #include <memory>
 
 using namespace tee;
@@ -44,6 +45,8 @@ namespace
         std::unique_ptr<input::SdlInput> sdl;
         std::unique_ptr<app::WindowEvents> events;
         int commands = 0, raised = 0;
+        bool typing = false;                   // a text field of the MAIN frame has the keyboard (Shown::keysToText)
+        std::uint32_t focused = kMain;         // the window with the system's keyboard focus
 
         Rig()
         {
@@ -62,17 +65,25 @@ namespace
                         ++raised;
                     return took;
                 },
-                {}, sdl.get(), controls.get(), {} });
+                {}, sdl.get(), controls.get(), [this] { return typing; }, [] { return kMain; },
+                [this] { return focused; } });
         }
+        // the frame's loop too: WindowEvents::frame() once a frame, as Main's beforeTick does
         float throttleAfter(std::uint32_t window)
         {
             events->handle(keyEvent(true, input::key::kUp, SDLK_UP, window));
             for (int i = 0; i < 30; ++i)
+            {
+                events->frame();
                 controls->tick(1.0f / 60.0f);
+            }
             const float t = controls->frame().throttle;
             events->handle(keyEvent(false, input::key::kUp, SDLK_UP, window));
             for (int i = 0; i < 60; ++i)
+            {
+                events->frame();
                 controls->tick(1.0f / 60.0f);
+            }
             return t;
         }
     };
@@ -86,6 +97,21 @@ TEST_CASE("a detached window: the driving keys act whichever of our windows has 
     CHECK(rig.controls->frame().throttle < 0.05f);   // let go: back up
     const float fromScope = rig.throttleAfter(kScope);
     CHECK(fromScope == fromMain);
+}
+
+// REV's finding 3 (17 Dec): "a text field has the keyboard" is the MAIN frame's state. A field focused there (an
+// inspector value, the search) holds no key pressed in the detached window, which has the system's focus then: the car
+// drives from SCOPE. In the main window the field still takes them (no throttle).
+TEST_CASE("a detached window: a field focused in the main frame does not hold the keys of the other window",
+          "[app][keys][detached]")
+{
+    Rig rig;
+    rig.typing = true;
+    rig.focused = kMain;
+    CHECK(rig.throttleAfter(kMain) == 0.0f);   // typing in the main window: no throttle
+    rig.focused = kScope;                      // the person clicked SCOPE's window and holds Up there
+    const float fromScope = rig.throttleAfter(kScope);
+    CHECK(fromScope > 0.2f);
 }
 
 TEST_CASE("a detached window: a command's key from it is the main window's, which is raised to show it",
