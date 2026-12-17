@@ -1,4 +1,4 @@
-From f235b1fb889fbb7b513d7f11a1fe54c4e042e6cd Mon Sep 17 00:00:00 2001
+From fb146cbecfed9df32e9ffb2dc8e616ca0dec1d6a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:34:33 +0000
 Subject: [PATCH] host: the engine dyno's runner marks a point the rev limiter

@@ -58,6 +58,13 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 21:48 UTC: ITEM 15's RUN IS RED ON WINDOWS BY ONE TEST; `main` DOES NOT MOVE YET.** Run 50156787604 on
+`dd23083b`: Linux 643 of 643 and macOS green; Windows 632 of 633: `assistant.sim` at `ToolsTest.cpp:950`, the
+assistant's `predict_curve` stopped at its 20 s of real time on a runner that ran every long test a median 1.53
+times slower than tonight's earlier run (Linux, the same pair of runs: 0.90). Not a cost of item 15: a wall-time
+bound in a test. Nothing is re-run; A fixes it forward with one tests-only commit; its three platforms decide, and
+the soak in flight stands for the trees it does not touch (the queue's entry of 21:48).
+
 **17 Dec 21:19 UTC: THE NEW GARAGE IS ON THE TRIAL BRANCH AND IN THE FRAME (`bdfb818`, UI-P1b), BEHIND `--pilot
 garage`, OFF BY DEFAULT; the lead has built it and looked at it beside the old one.** Its session: 690 of 690,
 the 15 goldens and `frame.garage` unchanged, a fresh tree the CI way, 19 lines broken once. **The lead's tree at
