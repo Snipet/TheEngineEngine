@@ -359,7 +359,7 @@ The other options (`app/Options.cpp`; `TheEngineEngine --help` prints the same l
 | `--minimise-after N` | The window minimised after N frames (hidden if the system does not honour it); what SDL says of it and the ticks are printed twice a second, and the window closes 20 s on (`scripts/run-wake.sh`). |
 | `--screenshot FILE.png` | The window's last frame as FunkGui reads it back from the GPU (`Window::writePng`, at the window's device size), written at the end of a machine's run, or when a person closes the window. |
 | `--resize-sweep DIR` | After the frames, the window is resized by the program through a sweep of sizes (52; 16 with `--resize-quick`), each size's frame written to DIR as `resize-<nnn>-<w>x<h>.png`, with a line a step. The run fails when the sweep resized nothing. Where the display has no room for a larger window, it sweeps the width only, past the display's edge, or says `resize: NOT RUN` and why. |
-| `--resize-quick` | The sweep's 16 sizes: four one px steps, then six large steps down and six back. |
+| `--resize-quick` | The sweep's 16 sizes: four one px steps, then six large steps one way and six back. |
 | `--detach ID` | That workspace (`scope`) in a window of its own beside the main one, from the start ([docs/ui/scope.md](ui/scope.md)). |
 | `--detached-shot FILE.png` | That window's last frame, written at the end of a machine's run. |
 | `--detach-close-after N` | A test's: that window closed after N frames of the engine's clock. |
