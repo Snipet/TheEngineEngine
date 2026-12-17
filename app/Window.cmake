@@ -41,7 +41,10 @@ if(APPLE)
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_INFO_STRING "TheEngineEngine ${PROJECT_VERSION}"
-    MACOSX_BUNDLE_COPYRIGHT "GPL-3.0-only")
+    MACOSX_BUNDLE_COPYRIGHT "GPL-3.0-only"
+    # CMake's own template with one document type, build files (.json) at the rank Alternate: the Finder's "Open With"
+    # and a drop on the Dock icon reach the application (FunkGui's App::openFiles), which never becomes .json's default
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_LIST_DIR}/macos/Info.plist.in")
   # The simulator's source and the content into the bundle, then the signature over all of it (a file added after
   # the signature would break its seal). A POST_BUILD step runs only when the executable is linked, so the link
   # depends on every file of sim/ and content/: an edited .fm or build file links again, and the copy and the

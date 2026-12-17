@@ -101,6 +101,16 @@ foreach(_t IN LISTS TEE_VIEW_TESTS)
 endforeach()
 
 # J2: the binding over card C's tee::Build with the real Spec (sim/), where the host is (the root's build).
+# UI-P1c: tee-pilot, the GARAGE pilot's comparison tool (tests/ui/pilot/Pilot.cpp): the contact sheet, old beside new,
+# and a frame's cost, written under out/pilot/ by hand (`tee-pilot all`), never committed. Its smoke (one pair, a few
+# timings) keeps it running.
+add_executable(tee-pilot pilot/Pilot.cpp pilot/Pilot.h pilot/PilotHook.cpp)
+target_include_directories(tee-pilot PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(tee-pilot PRIVATE tee_ui_app tee_ui_kit tee_ui_test_funkgui)
+tee_ui_warnings(tee-pilot)
+target_compile_definitions(tee-pilot PRIVATE "TEE_PILOT_OUT_DIR=\"${TEE_UI_REPO}/out/pilot\"")
+add_test(NAME ui.pilot.smoke COMMAND tee-pilot smoke)
+
 if(TARGET tee_ui_build)
   # Every tests/ui/build/*.cpp is compiled in beside BuildTests.cpp, and the names of their BUILD_TEST(ident, "name")
   # lines are CTest tests "ui.<name>" (tests/ui/build/BuildKit.h): a package adds a file and nothing else.

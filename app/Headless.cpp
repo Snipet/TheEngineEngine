@@ -23,6 +23,11 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "tee-headless: %s\n", why.c_str());
         return 2;
     }
+    if (!options.open.empty())
+    {
+        std::fprintf(stderr, "tee-headless: '%s': a build file is given here with --preset FILE\n", options.open.c_str());
+        return 2;
+    }
     if (options.help)
     {
         std::printf("%s", tee::app::usage("tee-headless").c_str());

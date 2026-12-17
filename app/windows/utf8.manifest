@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- app/windows/utf8.manifest: the application's programs on Windows take UTF-8 as their narrow ("ANSI") code page
+     (Windows 10 1903 and later), so that a path given as a char string is read as UTF-8 everywhere: argv (the runtime
+     converts the command line with that code page), std::filesystem::path(std::string), fopen, getenv. SDL and FunkGui
+     hand over every path as UTF-8 (a drop, a file chooser's answer, "Open With"), and the settings keep them so; without
+     this a name such as "Μηχανή" or "José" was read in the system's code page and "was not opened". Merged with the
+     linker's own manifest (CMake: a .manifest source, app/CMakeLists.txt's tee_app_gui). -->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>

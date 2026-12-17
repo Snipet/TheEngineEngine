@@ -6,10 +6,12 @@
 #include "kit/gui/ProseFace.h"
 
 #include <funkgui/core/TypeScale.h>
+#include <funkgui/text/TextFit.h>
 #include <funkgui/ui/Color.h>
 #include <funkgui/ui/Style.h>
 
 #include <algorithm>
+#include <cmath>
 
 namespace tee::ui::sheet
 {
@@ -213,10 +215,18 @@ namespace tee::ui::sheet
         t.set(tok::diagramWall, 2.0f).set(tok::diagramPipe, 10.0f).set(tok::diagramJoint, 3.0f).set(tok::diagramRing, 2.0f);
         t.set(tok::bodySize, 11.0f).set(tok::bodyTracking, 0.4f).set(tok::bodyWeight, 0.03f);
         // The faces. The prose face is FG5's (prose::face(): the one loader, so faces load in one order: D-6).
+        // A ui fontSize in a loaded face is its em, not TextStyle's px (Style::textStyle(): px = size * size / em), so the
+        // scale carries the face's em per px too: a bundled-face size times it draws at style::prose's px exactly.
         const uint16_t prose = prose::face();
-        t.set(tok::proseFont, static_cast<float>(prose)).set(tok::proseScale, prose != 0 ? prose::kXHeightRatio : 1.0f);
+        float proseScale = 1.0f;
+        if (prose != 0)
+        {
+            const float em = funkgui::text::metrics(funkgui::TextStyle{ 100.0f, 0.0f, 0.0f, false, prose }).em / 100.0f;
+            proseScale = prose::kXHeightRatio * (em > 0.0f && std::isfinite(em) ? em : 1.0f);
+        }
+        t.set(tok::proseFont, static_cast<float>(prose)).set(tok::proseScale, proseScale);
         const bool inter = o.labels == LabelFace::inter && prose != 0;
-        t.set(tok::labelFont, inter ? static_cast<float>(prose) : 0.0f).set(tok::labelScale, inter ? prose::kXHeightRatio : 1.0f);
+        t.set(tok::labelFont, inter ? static_cast<float>(prose) : 0.0f).set(tok::labelScale, inter ? proseScale : 1.0f);
         // FunkGui's component tokens, from ours (only with our look: else FunkGui derives its own, and a View reads
         // FunkGui's controlHeight, 28, through View::tokens()).
         if (o.look == ComponentLook::ours)

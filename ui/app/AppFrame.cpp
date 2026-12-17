@@ -14,6 +14,7 @@
 #include <funkgui/prefs/UiPreferences.h>
 #include <funkgui/text/FontService.h>
 #include <funkgui/text/TextFit.h>
+#include <funkgui/ui/View.h>
 #include <funkgui/widgets/Scroll.h>
 
 #include <algorithm>
@@ -979,8 +980,9 @@ namespace tee::ui
     namespace
     {
         // The keyboard's focus followed down from a Panel: the item holding it takes every key (a text field typing, a
-        // dialog open), or the Panel the keys go on to does. The frame's one rule (keysToText).
-        bool keysToTextIn(const funkgui::Panel* p, int depth = 0)
+        // dialog open), or the Panel the keys go on to does. The frame's one rule (keysToText). `viewsOnly`: true only
+        // where the chain ends in a funkgui::ui::View's text field (AppFrame::key: its own undo).
+        bool keysToTextIn(const funkgui::Panel* p, int depth = 0, bool viewsOnly = false)
         {
             if (p == nullptr || depth > 16)
                 return false;
@@ -989,14 +991,18 @@ namespace tee::ui
                 // A text entry that is not shown does not hold the keys (the lead's sweep, 30 Nov): the closed chat's
                 // line was the first case; AppFrame::key lets go of it before any key.
                 if (board->focus() >= 0 && board->item(board->focus()).takesAllKeys() && board->item(board->focus()).shown())
-                    return true;
-                return keysToTextIn(board->innerPanel(), depth + 1);
+                    return !viewsOnly;
+                return keysToTextIn(board->innerPanel(), depth + 1, viewsOnly);
             }
             if (const auto* page = dynamic_cast<const GuiPanel*>(p))
-                return page->focus() >= 0 && page->focus() < static_cast<int>(page->items().size())
+                return !viewsOnly && page->focus() >= 0 && page->focus() < static_cast<int>(page->items().size())
                        && page->items()[static_cast<std::size_t>(page->focus())]->takesAllKeys();
             if (const auto* panes = dynamic_cast<const Panes*>(p))
-                return keysToTextIn(panes->keysPane(), depth + 1);
+                return keysToTextIn(panes->keysPane(), depth + 1, viewsOnly);
+            // UI-P1: a View hosted as a workspace (ui/app/ViewWorkspace.h) while its focused element is a text field
+            // (funkgui::ui::textInput, textArea): the driver's keys leave the letters alone (proposal 3.3, gap 1).
+            if (const auto* view = dynamic_cast<const funkgui::ui::View*>(p))
+                return view->wantsTextInput();
             return false;
         }
     }
@@ -2240,6 +2246,13 @@ namespace tee::ui
         return Board::wheel(e);
     }
 
+    void AppFrame::a11yAction(uint32_t id, funkgui::A11yAction a, double value)
+    {
+        if ((id >> Panes::kShift) != 0u)
+            return panes_->a11yAction(id, a, value);
+        Board::a11yAction(id, a, value);
+    }
+
     void AppFrame::setKeyReleases(bool on)
     {
         Board::setKeyReleases(on);
@@ -2303,6 +2316,11 @@ namespace tee::ui
             return taken;
         }
         const bool command = e.mods.cmd || e.mods.ctrl;
+        // UI-P1: a hosted View's text field with the keys does its own undo and redo (funkgui::ui::textInput: Cmd or Ctrl
+        // Z, Shift Z, Y): the field's, not the build's (proposal 3.3, gap 3). A key it leaves goes on to the frame's.
+        if (command && e.key == funkgui::Key::character && (e.ch == 'z' || e.ch == 'Z' || e.ch == 'y' || e.ch == 'Y')
+            && focus() < 0 && keysToTextIn(this, 0, true) && Board::key(e))
+            return true;
         if (command && e.key == funkgui::Key::character && (e.ch == 'z' || e.ch == 'Z'))
         {
             if (e.mods.shift ? static_cast<bool>(services_.redo) : static_cast<bool>(services_.undo))
@@ -2544,8 +2562,8 @@ namespace tee::ui
     }
 
     std::unique_ptr<AppFrame> makeAppFrame(FieldDoc& doc, Units& units, TelemetrySource& telemetry, FrameServices services,
-                                           DynoSource* dyno, ScopeSource* scope)
+                                           DynoSource* dyno, ScopeSource* scope, std::vector<WorkspaceSlot> slots)
     {
-        return std::make_unique<AppFrame>(doc, units, telemetry, std::move(services), dyno, scope);
+        return std::make_unique<AppFrame>(doc, units, telemetry, std::move(services), dyno, scope, std::move(slots));
     }
 }
