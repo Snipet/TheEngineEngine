@@ -198,6 +198,14 @@ namespace
         CHECK(g.shown().size() == 1 && rig.indexOf("Track Tune") == 0);
         CHECK(rig.press("ALL"));
         CHECK(g.shown().size() == 10);
+        // What a search looks in follows the builds: notes written now are found.
+        g.library().setNotes("zebra stripes on the bonnet");
+        rig.settle();
+        g.setSearch("zebra");
+        rig.settle();
+        CHECK(g.shown().size() == 1 && rig.indexOf("Street V8") == 0);
+        g.setSearch("");
+        rig.settle();
         return 0;
     }
 

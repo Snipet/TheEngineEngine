@@ -27,8 +27,12 @@ namespace tee::ui::garage
     // The builds a search (case-blind, in the name, the sentence and the notes), a part filter and a sort leave:
     // indexes into `all`, in order. Sorted by name A to Z, else by peak power or displacement (the most first) or by
     // the layout's cylinders (the fewest first), what has no number last, ties by name.
+    // `hay`, when given, is haystacks(all, doc) made since `all` or the document last changed (a caller that filters
+    // at every key keeps it, as the pilot GarageView does); else each build's words are made here.
     std::vector<int> listing(const std::vector<BuildSummary>& all, const FieldDoc& doc, const std::string& query,
-                             Filter filter, Sort sort);
+                             Filter filter, Sort sort, const std::vector<std::string>* hay = nullptr);
+    // What a search looks in, a build each: its name, its sentence and its notes, in lower case.
+    std::vector<std::string> haystacks(const std::vector<BuildSummary>& all, const FieldDoc& doc);
 
     // A card's line: the engine in a sentence, else the first two quantities a car or a tune sets ("mass 1480 kg,
     // ..."); "" when neither.

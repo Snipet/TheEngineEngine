@@ -162,6 +162,9 @@ namespace tee::ui
         Filter filter_ = Filter::all;
         bool comparing_ = false, demo_ = false;
         std::vector<int> shown_;
+        std::vector<std::string> hay_;   // garage::haystacks of the builds, made when they or the document moved
+        std::uint64_t hayLib_ = 0, hayDoc_ = 0;
+        const garage::Library* hayOf_ = nullptr;
         std::vector<garage::Difference> diffs_;
         int columns_ = 1;
         double mostPower_ = 1.0;
