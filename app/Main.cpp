@@ -607,6 +607,9 @@ namespace
             }
             else if (launch.what[0] != '\0')
                 std::printf("file: %s\n", launch.what);
+            // a build file given as a bare path ("Open With" on Windows and Linux): over the launch's, as a drop opens one
+            if (!o.open.empty())
+                commands.openDropped({ o.open });
         }
         funkgui::Panel* const panel = shown.panel.get();
         const std::uint32_t frames = static_cast<std::uint32_t>(o.frames >= 0 ? o.frames : 120);
@@ -672,6 +675,17 @@ namespace
         // The engine's frame, the input and the rest of beforeTick run while ANY of our windows ticks (SCOPE on the second
         // monitor with the main window minimised), the frame's own work (shown.frame) only while the main one does.
         const auto anyWindowTicks = [&] { return windowTicks() || (detachedOpen() && ticksOf(detachedWin)); };
+        // One of our windows brought into view: restored first when minimised (FunkGui's Window::raise is SDL_RaiseWindow
+        // alone, which leaves a minimised window down on macOS, SDL_cocoawindow.m, and on Windows unless forced; X11
+        // de-iconifies on activation, so Linux hides it: REV's finding 2), then raised. Not restored otherwise (restore
+        // also takes a window out of maximised).
+        const auto bringForward = [](funkgui::desktop::Window* w) {
+            if (w == nullptr)
+                return;
+            if ((SDL_GetWindowFlags(w->sdlWindow()) & SDL_WINDOW_MINIMIZED) != 0)
+                w->restore();
+            w->raise();
+        };
         // --screenshot FILE: the window's last frame as FunkGui writes it (Window::writePng: read back from the GPU, an
         // RGBA PNG at the window's device size), once, before the window closes. False: asked and not written.
         bool screenshotDone = false;
@@ -729,15 +743,21 @@ namespace
         // the window's commands, the audio device, then the driver; no key drives the car while a field has the
         // keyboard (app/WindowEvents.h)
         // (a command's key pressed in the detached window opens its menu or dialog in the main one: raised to be seen)
-        app::WindowEvents windowEvents({ [&commands, &window](const SDL_Event& ev) {
+        app::WindowEvents windowEvents({ [&commands, &window, &bringForward](const SDL_Event& ev) {
                                             const bool took = commands.event(ev);
                                             if (took && window != nullptr
                                                 && app::fromOtherWindow(ev, SDL_GetWindowID(window->sdlWindow())))
-                                                window->raise();
+                                                bringForward(window);
                                             return took;
                                         },
                                          [&device](const SDL_Event& ev) { return device.handleEvent(ev); }, &sdlInput,
-                                         &controls, shown.keysToText });
+                                         &controls, shown.keysToText,
+                                         // a field of the main frame holds the main window's keys only (REV's finding 3)
+                                         [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
+                                         [] {
+                                             SDL_Window* f = SDL_GetKeyboardFocus();
+                                             return f != nullptr ? SDL_GetWindowID(f) : 0u;
+                                         } });
         options.rawEvent = [&](const SDL_Event& e) {
             if (minimise.type != 0 && e.type == minimise.type)
             {
@@ -851,6 +871,17 @@ namespace
                 {
                     if (engine.sim != nullptr)
                         engine.sim->requestQuality(static_cast<int>(e.a));
+                }
+                else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
+                {
+                    // a file dropped as SDL delivers one: on the window (rawEvent's route), or with no window (`drop app`:
+                    // the system's "Open With" and the Dock icon, FunkGui's App::openFiles route). The path is the
+                    // script's own, alive for the run (SDL frees only what it allocated).
+                    SDL_Event d{};
+                    d.type = SDL_EVENT_DROP_FILE;
+                    d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
+                    d.drop.data = e.name.c_str();
+                    SDL_PushEvent(&d);
                 }
                 else if (e.kind == app::ScriptEvent::Kind::windowKey && window != nullptr)
                 {
@@ -1043,7 +1074,7 @@ namespace
             {
                 if (id != detachedId)
                     return false;
-                detachedWin->raise();
+                bringForward(detachedWin);
                 return true;
             }
             std::unique_ptr<funkgui::Panel> p = shown.makeDetached ? shown.makeDetached(id) : nullptr;
@@ -1152,10 +1183,7 @@ namespace
                 if (detachedOpen() && id == detachedId)
                     detachedWin->close();
             };
-            shown.window->showMain = [&window] {
-                if (window != nullptr)
-                    window->raise();
-            };
+            shown.window->showMain = [&window, &bringForward] { bringForward(window); };
         }
         std::string why;
         window = app.open(*panel, std::move(windowOptions));
@@ -1265,6 +1293,9 @@ namespace
             bool minimised = false;
         };
         int minPhase = 0;
+        std::uint64_t showFrom = 0, minStarted = 0;   // the SHOW phase's start, the minimise's (SDL_GetTicks, ms)
+        std::uint32_t showTicksBefore = 0, showTicksAfter = 0;   // the detached window's ticks, and its flag, at SHOW
+        bool showDownBefore = false, showDownAfter = true;
         std::uint32_t minFrom = 0;   // the detached window's ticks when the phase began
         Mark minMarks[3];
         const auto markNow = [&] {
@@ -1354,9 +1385,24 @@ namespace
                 return engine.sim != nullptr && !engine.ready() && engine.sim->compileError().empty() && !stuck;
             };
             // (--detach-minimise: and until its last mark is taken)
-            const auto marking = [&] { return o.detachMinimise > 0 && minPhase < 4 && detachedOpen(); };
+            const auto marking = [&] {
+                // (at most 30 s from the minimise: a phase that never ends fails the run, it does not hold it)
+                return o.detachMinimise > 0 && minPhase < 6 && detachedOpen()
+                       && (minStarted == 0 || SDL_GetTicks() - minStarted < 30000);
+            };
             while ((waiting() || ticksSeen - readyTicks < frames || scriptRuns() || marking()) && app.pump())
             {
+                // --detach-minimise past its 30 s unfinished (a window that never came back: neither may tick, and no
+                // frame count would move again): the run ends here and its line says FAILED
+                // ... and once its last mark is taken the run has what it needs: it ends (with a window still down,
+                // nothing would tick again to finish the frames asked for)
+                if (o.detachMinimise > 0 && minPhase >= 6)
+                    break;
+                if (o.detachMinimise > 0 && minStarted != 0 && minPhase < 6 && SDL_GetTicks() - minStarted >= 30000)
+                {
+                    std::printf("detach-minimise: phase %d not finished 30 s after the minimise: stopped\n", minPhase);
+                    break;
+                }
                 if (!scriptStarted && !waiting() && !engine.ready())
                 {
                     // a compile that failed (or took past two minutes): the script runs on what there is, from now
@@ -1381,6 +1427,7 @@ namespace
                         {
                             window->minimise();
                             minFrom = detachedTicks;
+                            minStarted = SDL_GetTicks();
                             std::printf("detach-minimise: the main window minimised after %u frames\n", f);
                             minPhase = 1;
                         }
@@ -1392,16 +1439,49 @@ namespace
                         else if (minPhase == 2 && since() >= at(o.detachRestore - o.detachMinimise))
                         {
                             minMarks[1] = markNow();
-                            window->restore();
+                            // brought back as a person would: a command's key (F2, the File menu) pressed in the detached
+                            // window, through the window's own order (rawEvent, WindowEvents, bringForward)
+                            for (const bool down : { true, false })
+                            {
+                                SDL_Event k{};
+                                k.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+                                k.key.key = SDLK_F2;
+                                k.key.scancode = SDL_SCANCODE_F2;
+                                k.key.down = down;
+                                k.key.windowID = SDL_GetWindowID(detachedWin->sdlWindow());
+                                SDL_PushEvent(&k);
+                            }
                             minFrom = detachedTicks;
-                            std::printf("detach-minimise: the main window restored, %u of the detached window's ticks on\n",
+                            std::printf("detach-minimise: F2 pressed in the detached window, %u of its ticks on\n",
                                         static_cast<unsigned>(o.detachRestore - o.detachMinimise));
                             minPhase = 3;
                         }
                         else if (minPhase == 3 && since() >= 40)
                         {
                             minMarks[2] = markNow();
+                            // then the detached window down, and SHOW (the frame's card: FrameServices::detach) brings it back
+                            detachedWin->minimise();
+                            showFrom = SDL_GetTicks();
                             minPhase = 4;
+                        }
+                        // (on the wall's clock: neither window need tick for the run to go on, so a window that never
+                        // comes back fails the run rather than holding it)
+                        else if (minPhase == 4 && SDL_GetTicks() >= showFrom + 500)
+                        {
+                            showDownBefore = (SDL_GetWindowFlags(detachedWin->sdlWindow()) & SDL_WINDOW_MINIMIZED) != 0;
+                            showTicksBefore = detachedTicks;
+                            if (shown.window && shown.window->detach)
+                                shown.window->detach(detachedId);
+                            std::printf("detach-minimise: SHOW pressed with the detached window %s\n",
+                                        showDownBefore ? "minimised" : "NOT minimised");
+                            showFrom = SDL_GetTicks();
+                            minPhase = 5;
+                        }
+                        else if (minPhase == 5 && SDL_GetTicks() >= showFrom + 1000)
+                        {
+                            showDownAfter = (SDL_GetWindowFlags(detachedWin->sdlWindow()) & SDL_WINDOW_MINIMIZED) != 0;
+                            showTicksAfter = detachedTicks;
+                            minPhase = 6;
                         }
                     }
                     // --detach-close-after N: BRING BACK after N frames of the engine's clock, the main window running on
@@ -1460,15 +1540,19 @@ namespace
             const Mark& a = minMarks[0];
             const Mark& b = minMarks[1];
             const Mark& c = minMarks[2];
-            const bool ok = minPhase == 4 && a.minimised && b.minimised && !c.minimised && b.main - a.main <= 1
+            // and: F2 pressed in the detached window brought the main one back up (c), SHOW the detached one; on X11 a
+            // raise alone de-iconifies too, so the restore itself (REV's finding 2) is shown on macOS and Windows only
+            const bool ok = minPhase == 6 && a.minimised && b.minimised && !c.minimised && b.main - a.main <= 1
                             && b.work == a.work && b.detached > a.detached && b.detachedDrawn > a.detachedDrawn
-                            && b.before > a.before && c.main > b.main && c.work > b.work;
+                            && b.before > a.before && c.main > b.main && c.work > b.work && showDownBefore && !showDownAfter
+                            && showTicksAfter > showTicksBefore;
             std::printf("detach-minimise: %s: minimised %d/%d, restored %d; while down (%u beforeTicks): main ticked +%u, "
                         "the frame's work +%u, %s ticked +%u, drew +%u; once up (%u beforeTicks): main ticked +%u, the frame's "
-                        "work +%u\n",
+                        "work +%u; SHOW: the detached window minimised %d, after %d, ticked +%u\n",
                         ok ? "ok" : "FAILED", a.minimised ? 1 : 0, b.minimised ? 1 : 0, c.minimised ? 0 : 1, b.before - a.before,
                         b.main - a.main, b.work - a.work, detachedId.c_str(), b.detached - a.detached,
-                        b.detachedDrawn - a.detachedDrawn, c.before - b.before, c.main - b.main, c.work - b.work);
+                        b.detachedDrawn - a.detachedDrawn, c.before - b.before, c.main - b.main, c.work - b.work,
+                        showDownBefore ? 1 : 0, showDownAfter ? 1 : 0, showTicksAfter - showTicksBefore);
             if (!ok)
                 code = 1;
         }

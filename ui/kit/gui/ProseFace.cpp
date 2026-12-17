@@ -6,8 +6,12 @@
 #include <funkgui/text/BundledFont.h>
 #include <funkgui/text/FontService.h>
 #include <funkgui/text/Fonts.h>
+#include <funkgui/text/TextFit.h>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
+#include <vector>
 #include <span>
 
 namespace tee::ui::prose
@@ -79,6 +83,54 @@ namespace tee::ui::prose
 #define FUNKGUI_GLYPH(c, name) if (cp == (c)) return true;
 #include <funkgui/text/Glyphs.def>
 #undef FUNKGUI_GLYPH
+            return false;
+        }
+
+        // Unicode's Default_Ignorable_Code_Point (DerivedCoreProperties.txt, Unicode 15.1): characters a renderer that
+        // does not support them shows as nothing: variation selectors (an emoji's U+FE0F), zero-width joiners and
+        // spaces, the soft hyphen, word joiners, direction marks and isolates (this app sets no right-to-left text),
+        // the byte order mark, Hangul fillers, Mongolian free variation selectors, musical formatting, tags (a flag's).
+        // Dropped, not marked: a mark says "a character was here that no face draws", and these are not meant to be seen.
+        bool ignorable(uint32_t cp)
+        {
+            return cp == 0x00AD || cp == 0x034F || cp == 0x061C || cp == 0x115F || cp == 0x1160 || cp == 0x17B4
+                || cp == 0x17B5 || (cp >= 0x180B && cp <= 0x180F) || (cp >= 0x200B && cp <= 0x200F)
+                || (cp >= 0x202A && cp <= 0x202E) || (cp >= 0x2060 && cp <= 0x206F) || cp == 0x3164
+                || (cp >= 0xFE00 && cp <= 0xFE0F) || cp == 0xFEFF || cp == 0xFFA0 || (cp >= 0xFFF0 && cp <= 0xFFF8)
+                || (cp >= 0x1BCA0 && cp <= 0x1BCA3) || (cp >= 0x1D173 && cp <= 0x1D17A) || (cp >= 0xE0000 && cp <= 0xE0FFF);
+        }
+
+        // Where the mark that holds byte `at` of s starts and ends ("[U+" 4 to 6 hex digits "]", or "[?]"), when one does.
+        bool markAround(std::string_view s, std::size_t at, std::size_t& from, std::size_t& to)
+        {
+            const std::size_t lo = at >= 10 ? at - 10 : 0;
+            for (std::size_t j = std::min(at, s.size()); j-- > lo;)
+            {
+                if (s[j] != '[')
+                    continue;
+                std::size_t k = j + 1;
+                if (k + 1 < s.size() && s[k] == '?' && s[k + 1] == ']')
+                    k += 2;
+                else if (k + 1 < s.size() && s[k] == 'U' && s[k + 1] == '+')
+                {
+                    k += 2;
+                    std::size_t hex = 0;
+                    while (k < s.size() && hex < 7 && std::isxdigit(static_cast<unsigned char>(s[k])) != 0)
+                        ++k, ++hex;
+                    if (hex < 4 || hex > 6 || k >= s.size() || s[k] != ']')
+                        return false;
+                    ++k;
+                }
+                else
+                    return false;
+                if (at > j && at < k)
+                {
+                    from = j;
+                    to = k;
+                    return true;
+                }
+                return false;
+            }
             return false;
         }
 
@@ -155,8 +207,8 @@ namespace tee::ui::prose
             }
             if (cp == '\n' || cp == '\t')
                 out += static_cast<char>(cp);
-            else if (cp < 32 || cp == 127 || (cp >= 0x80 && cp < 0xA0))
-                ;                                // a control: dropped, as asciiText did
+            else if (cp < 32 || cp == 127 || (cp >= 0x80 && cp < 0xA0) || ignorable(cp))
+                ;                                // a control (dropped, as asciiText did), or invisible by Unicode's rule
             else if (draws(cp))
                 out.append(s.substr(i, len));
             else
@@ -168,5 +220,36 @@ namespace tee::ui::prose
             i += len;
         }
         return out;
+    }
+
+    std::size_t cutBefore(std::string_view s, std::size_t at)
+    {
+        at = std::min(at, s.size());
+        while (at > 0 && at < s.size() && (static_cast<unsigned char>(s[at]) & 0xC0u) == 0x80u)
+            --at;                                // a codepoint's start
+        std::size_t from = 0, to = 0;
+        return markAround(s, at, from, to) ? from : at;
+    }
+
+    std::size_t cutAfter(std::string_view s, std::size_t at)
+    {
+        at = std::min(at, s.size());
+        while (at < s.size() && (static_cast<unsigned char>(s[at]) & 0xC0u) == 0x80u)
+            ++at;                                // a codepoint's start
+        std::size_t from = 0, to = 0;
+        return markAround(s, at, from, to) ? to : at;
+    }
+
+    std::string fitEllipsis(const std::string& s, const funkgui::TextStyle& st, float w)
+    {
+        std::vector<char> buf(s.size() + 8);
+        const int kept = funkgui::text::fitEllipsis(funkgui::FontService::get().atlas(), s.c_str(), st, w, buf.data(), buf.size());
+        if (kept < 0 || static_cast<std::size_t>(kept) >= s.size())
+            return s;
+        // FunkGui cuts at a codepoint; a mark is cut whole or not at all
+        std::size_t cut = cutBefore(s, static_cast<std::size_t>(kept));
+        while (cut > 0 && s[cut - 1] == ' ')
+            --cut;
+        return cut == 0 ? std::string() : s.substr(0, cut) + "\u2026";
     }
 }

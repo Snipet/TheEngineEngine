@@ -54,8 +54,12 @@ namespace tee::ui
         if (gestures_ && host_ != nullptr)
             gestures_->poll(host_->nowSeconds());
         // U1: hover help: the item under the pointer (none while a press holds), else the one the keyboard holds.
-        const bool byKey = !(hasPointer_ && hovered >= 0) && ring_ && focus_ >= 0;
-        const int item = pressed_ >= 0 ? -1 : (hasPointer_ && hovered >= 0 && !innerPress_) ? hovered : byKey ? focus_ : -1;
+        // FG4: F1's help stays on the focus while the pointer only rests (helpPinned_; REV's finding 9).
+        if (helpPinned_ && (focus_ < 0 || !items_[static_cast<std::size_t>(focus_)]->shown()))
+            helpPinned_ = false;
+        const bool byKey = helpPinned_ || (!(hasPointer_ && hovered >= 0) && ring_ && focus_ >= 0);
+        const int item = helpPinned_ ? focus_
+                       : pressed_ >= 0 ? -1 : (hasPointer_ && hovered >= 0 && !innerPress_) ? hovered : byKey ? focus_ : -1;
         // J2: an item's part (a row of a list) is part of the key: another row is another thing to describe.
         const int key = item < 0 ? -1 : item * 4096 + (items_[static_cast<std::size_t>(item)]->helpPart() & 4095);
         if (tip_.track(dt, key, byKey ? Tooltip::kFocusDwell : Tooltip::kDwell))
@@ -138,6 +142,8 @@ namespace tee::ui
 
     void Board::pointerMove(const funkgui::PointerEvent& e)
     {
+        if (!hasPointer_ || e.x != pointer_.x || e.y != pointer_.y)
+            helpPinned_ = false;                         // the pointer moved (resting does not let F1's help go)
         const int before = hasPointer_ ? itemAt(pointer_) : -1;
         pointer_ = { e.x, e.y };
         hasPointer_ = true;
@@ -167,6 +173,7 @@ namespace tee::ui
 
     void Board::pointerDown(const funkgui::PointerEvent& e)
     {
+        helpPinned_ = false;
         pointer_ = { e.x, e.y };
         hasPointer_ = true;
         ring_ = false;
@@ -265,11 +272,13 @@ namespace tee::ui
                 if (e.repeat && tip_.shown() && tip_.key() == key)
                     return true;
                 ring_ = true;
+                helpPinned_ = true;
                 tip_.now(key);
                 tip_.show(title, body, {}, anchor, static_cast<float>(width_), static_cast<float>(height_));
                 return true;
             }
         }
+        helpPinned_ = false;                             // FG4: any other key lets F1's help go
         // U1 (29 Nov, the owner's report 4.4: a help left up over the panel for several steps): a key sends a shown help
         // away, and it stays away while the same thing keeps the focus (Tooltip::pressed); it comes again for the next.
         if (tip_.shown())
@@ -308,6 +317,14 @@ namespace tee::ui
             return items_[static_cast<std::size_t>(focus_)]->key(e, *gestures_);
         funkgui::Panel* in = inner();
         return in != nullptr && in->key(e);
+    }
+
+    void Board::keysLost()
+    {
+        for (const auto& it : items_)
+            it->keysLost();
+        if (auto* in = dynamic_cast<Board*>(inner()))
+            in->keysLost();
     }
 
     void Board::keyUp(const funkgui::KeyEvent& e)

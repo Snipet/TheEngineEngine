@@ -56,7 +56,7 @@ set(TEE_UI_TESTS
   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
   frame.rejected
   # FG4: keys
-  pointer.key.release pointer.key.ends pointer.key.timer keys.repeat.once keys.f1.help ref.strip.keys inspect.f1)
+  pointer.key.release pointer.key.ends pointer.key.timer keys.repeat.once keys.f1.help ref.strip.keys inspect.f1 keys.f1.pinned keys.repeat.field inspect.repeat pointer.key.net ref.strip.net)
 foreach(_t IN LISTS TEE_UI_TESTS)
   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
 endforeach()

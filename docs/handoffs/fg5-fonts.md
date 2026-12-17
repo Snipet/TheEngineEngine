@@ -293,3 +293,34 @@ face, and no golden of theirs moved. UTF-8 is kept whole; what no face draws sho
   bytes, not FunkGui's generated header: embedding FunkGui's `fonts/JetBrainsMono-Regular-subset.ttf` (11,004 bytes)
   beside Inter by the same embed command would drop the dependency (not done).
 - Done, unless the lead's run finds something.
+
+## 5. The review's findings 13 and 14 (REV, 17 Dec evening)
+
+**13, code columns.** A code block's line is laid out one column a codepoint, but the code face falls back on Inter
+for what the bundled face lacks (`ö ß Æ Œ λ`...), at Inter's width, and a tab was kept and counted as a column but
+drawn as nothing (no face maps U+0009). Shown first: `assistant: code keeps its columns: a character drawn by the
+fallback face, and after it` (the closing quote after `ÆŒÆŒ` drawn 10 px right of its cell, over the Œ) and `...: a
+tab goes to the next stop of four, drawn as spaces` (a missing glyph, every run after the tab a column right).
+Mend, the grid kept: `drawCode` draws a run of the code face's own glyphs (all one advance) as one text at its first
+column, and each codepoint it lacks alone, centred in its cell (`Markdown.cpp`); chosen over placing runs by measured
+width because code is read in columns (indentation, aligned comments), and a measured line would leave every later
+glyph of the line off the grid the lines above and below keep. `layoutCode` expands a tab to the next stop of four
+columns before it highlights and wraps (Copy still copies the tab); a tab in prose, the hover help and the notes is a
+space.
+
+**14, marks.** `proseText` marked every codepoint no face draws, the invisible ones included (an emoji's U+FE0F, the
+zero-width joiners of a family, a soft hyphen pasted from the web), and three cuts could split a mark (the thinking
+summary's tail, a word broken at the line's end, the notes' ellipsis: "[U+6F..."). Shown first: `assistant: what
+Unicode makes invisible is dropped, not marked`, `assistant: no cut lands inside a mark: the thinking summary's tail, a
+word broken at the line's end`; with the mend, `assistant: a line cut with an ellipsis (the garage's notes) is never
+cut inside a mark` (its contrast check shows FunkGui's own `fitEllipsis` cutting inside one). Mend (`ProseFace.cpp`):
+Unicode's whole Default_Ignorable_Code_Point list dropped, wider than the review's list (U+00AD, U+034F, U+061C,
+U+115F-1160, U+17B4-17B5, U+180B-180F, U+200B-200F, U+202A-202E, U+2060-206F, U+3164, U+FE00-FE0F, U+FEFF, U+FFA0,
+U+FFF0-FFF8, U+1BCA0-1BCA3, U+1D173-1D17A, U+E0000-E0FFF) because Unicode defines exactly these as shown as nothing when
+not supported; `prose::cutBefore` / `cutAfter` (a codepoint's start, never inside a mark) used by Markdown's in-word
+break, the code wrap and the thinking tail; `prose::fitEllipsis` for the notes.
+
+**Lines to break** (each shown failing, then restored): `Markdown.cpp` `(!mine && n == 1)` (a fallback glyph drawn
+with its neighbours: the fallback case); the tab expansion's `if (written[i] == '\t')` (the tab case);
+`|| ignorable(cp)` in `ProseFace.cpp` (the invisible case); `cutBefore` in Markdown's `fitting` (the cut case and the
+thinking case); `cutAfter` in ChatView's thinking tail (the cut case's thinking half). No golden moved.

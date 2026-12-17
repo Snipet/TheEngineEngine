@@ -1,6 +1,9 @@
 // ui/app/Panes.cpp: see Panes.h.
 #include "app/Panes.h"
 
+#include "kit/gui/GuiPanel.h"
+#include "kit/widgets/Board.h"
+
 #include <algorithm>
 
 namespace tee::ui
@@ -146,6 +149,18 @@ namespace tee::ui
         if (!used && e.key == funkgui::Key::tab)
             keys_ = -1;   // Tab went past the pane's last control: the next Tab starts again from the panes' turn
         return used;
+    }
+
+    void Panes::keysLost()
+    {
+        for (std::size_t i = 0; i < panes_.size(); ++i)
+        {
+            funkgui::Panel* p = pane(static_cast<int>(i));
+            if (auto* b = dynamic_cast<Board*>(p))
+                b->keysLost();
+            else if (auto* g = dynamic_cast<GuiPanel*>(p))
+                g->keysLost();
+        }
     }
 
     void Panes::keyUp(const funkgui::KeyEvent& e)

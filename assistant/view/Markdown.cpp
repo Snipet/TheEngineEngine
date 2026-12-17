@@ -7,6 +7,7 @@
 #include "kit/gui/ProseFace.h"
 
 #include <funkgui/text/FontService.h>
+#include <funkgui/text/Fonts.h>
 #include <funkgui/text/TextFit.h>
 #include <funkgui/widgets/TextEditor.h>
 
@@ -302,7 +303,7 @@ namespace tee::assistant::view::markdown
             std::size_t k = 0;
             while (k < n && xs[k] - st.tracking <= room)   // the first k + 1 codepoints' width (TextFit.h)
                 ++k;
-            return bytesOf(s, 0, k);
+            return tee::ui::prose::cutBefore(s, bytesOf(s, 0, k));   // never inside a mark "[U+XXXX]"
         }
     }
 
@@ -310,8 +311,11 @@ namespace tee::assistant::view::markdown
     float flow(Layout& out, const Metrics& m, const std::string& paragraph, Role base, float x0, float w, float y,
                float lineH, bool markdown, const Options& options)
     {
-        const std::vector<Piece> pieces = markdown ? inlinePieces(paragraph, base, options.links)
-                                                   : std::vector<Piece>{ { paragraph, base, {} } };
+        // a tab in prose is a space (no face draws U+0009; code blocks expand theirs: layoutCode)
+        std::string text = paragraph;
+        std::replace(text.begin(), text.end(), '\t', ' ');
+        const std::vector<Piece> pieces = markdown ? inlinePieces(text, base, options.links)
+                                                   : std::vector<Piece>{ { text, base, {} } };
         // Words: runs of pieces between spaces.
         struct Word
         {
@@ -424,7 +428,8 @@ namespace tee::assistant::view::markdown
                             newLine();
                             continue;
                         }
-                        take = bytesOf(rest, 0, 1);  // not even one codepoint fits an empty line: it goes alone
+                        // not even one codepoint fits an empty line: it goes alone (a mark whole)
+                        take = tee::ui::prose::cutAfter(rest, bytesOf(rest, 0, 1));
                     }
                     const std::string chunk = rest.substr(0, take);
                     rest.erase(0, take);
@@ -450,14 +455,32 @@ namespace tee::assistant::view::markdown
         const funkgui::text::KeywordHighlighter hl(funkgui::text::KeywordRules{});   // (this app's code blocks are plain: no FMinus rules)
         uint32_t state = 0;
         const auto cols = static_cast<std::size_t>(std::max(8.0f, std::floor((w - 2.0f * kCodePad) / a)));
-        for (const std::string& line : lines)
+        for (const std::string& written : lines)
         {
+            // a tab to the next stop of four columns (one column a codepoint: drawCode keeps the grid); no face draws one
+            std::string line;
+            std::size_t col = 0;
+            for (std::size_t i = 0; i < written.size(); i += seqLen(static_cast<unsigned char>(written[i])))
+            {
+                if (written[i] == '\t')
+                {
+                    const std::size_t to = (col / 4 + 1) * 4;
+                    line.append(to - col, ' ');
+                    col = to;
+                    continue;
+                }
+                line.append(written, i, seqLen(static_cast<unsigned char>(written[i])));
+                ++col;
+            }
             std::vector<funkgui::text::Span> spans;
             state = hl.line(line, state, spans);
             std::size_t from = 0;
             do
             {
-                const std::size_t len = bytesOf(line, from, cols);   // cols codepoints
+                // cols codepoints, the cut never inside a mark (a mark longer than the line goes whole)
+                std::size_t len = tee::ui::prose::cutBefore(line, from + bytesOf(line, from, cols)) - from;
+                if (len == 0 || len > line.size() - from)
+                    len = tee::ui::prose::cutAfter(line, from + bytesOf(line, from, 1)) - from;
                 CodeLine cl{ kCodePad, y, line.substr(from, len), {} };
                 for (const funkgui::text::Span& s : spans)
                 {
@@ -630,14 +653,42 @@ namespace tee::assistant::view::markdown
         const funkgui::TextStyle code = tee::ui::style::proseCode(tee::ui::style::kCodeText);
         const float tt = c.capCentreTop(ly + tee::ui::style::kCodeLine * 0.5f, code);
         int at = 0;
+        // One column a codepoint, as the layout wrapped them: a run of the code face's own glyphs (all one advance) is
+        // drawn as one text at its first column; a codepoint it lacks (drawn by its fallback, the prose face, at that
+        // face's width) is drawn alone, centred in its cell, so that nothing after it leaves its column.
+        const uint16_t mono = tee::ui::prose::codeFace();
+        const auto own = [&](uint32_t cp) { return mono == 0 || funkgui::fonts::hasGlyph(mono, cp, false); };
         const auto run = [&](int from, int to, funkgui::Col col, float weight) {
             if (to <= from)
                 return;
             funkgui::TextStyle st = code;
             st.weight = weight;
-            const std::string piece = cl.text.substr(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from));
-            const std::size_t before = codepoints(cl.text.substr(0, static_cast<std::size_t>(from)));
-            c.text(piece.c_str(), x0 + cl.x + static_cast<float>(before) * ca, tt, st, col);
+            std::size_t column = codepoints(cl.text.substr(0, static_cast<std::size_t>(from)));
+            std::size_t i = static_cast<std::size_t>(from);
+            const auto end = static_cast<std::size_t>(to);
+            while (i < end)
+            {
+                std::size_t j = i, n = 0;
+                const char* p = cl.text.c_str() + i;
+                const uint32_t first = funkgui::text::decodeUtf8(p);
+                const bool mine = own(first);
+                while (j < end)
+                {
+                    const char* q = cl.text.c_str() + j;
+                    const uint32_t cp = funkgui::text::decodeUtf8(q);
+                    if (own(cp) != mine || (!mine && n == 1))
+                        break;
+                    j += seqLen(static_cast<unsigned char>(cl.text[j]));
+                    ++n;
+                }
+                const std::string piece = cl.text.substr(i, j - i);
+                float x = x0 + cl.x + static_cast<float>(column) * ca;
+                if (!mine)                         // centred in its cell
+                    x += 0.5f * (ca - funkgui::text::width(funkgui::FontService::get().atlas(), piece.c_str(), st));
+                c.text(piece.c_str(), x, tt, st, col);
+                column += n;
+                i = j;
+            }
         };
         for (const funkgui::text::Span& sp : cl.spans)
         {

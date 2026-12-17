@@ -38,3 +38,17 @@ the window step counts 9).
 ~/Desktop/tee.png`, then close the window and send us the picture. Drag the window's edge slowly and then fast, and
 look for a picture that shakes, stretches or lags; if it does, run once with TEE_RESIZE_TRACE=1 from a terminal and
 send what it printed.
+
+## FG2b: a build file from outside (review findings 6 and 7, and the silent options)
+
+- macOS: `app/macos/Info.plist.in` (CMake's template plus one CFBundleDocumentTypes entry: public.json, Editor, rank
+  Alternate: offered under Open With and on the Dock icon, never .json's default). Windows and Linux: one bare path
+  opens that build over the launch's (`Options::open`, app/Main.cpp after the launch build, through openDropped); a
+  second is refused (exit 2), as is one beside --preset, --reference or --seconds; tee-headless refuses any. A path not
+  `.json`: "is not a build" on the status line; a `.json` the loader refuses: "was not opened: <why>".
+- Windows' code page: `app/windows/utf8.manifest` (activeCodePage UTF-8, a .manifest source in tee_app_gui), not a
+  helper: argv itself comes through the ANSI code page (lossy: Greek becomes '?'), so no conversion after main() can
+  mend it, and the settings' lastBuild, --preset FILE and path::string() are all mended by the one switch.
+- `--detached-shot` without `--detach`, `--info` with `--screenshot`, `--resize-quick` without `--resize-sweep`: refused.
+- Script verb `drop FILE` / `drop app FILE` pushes SDL's drop event (window / no window). Test `shell.window.open`
+  (default; the window step counts 13); CI's "Run the application" prints `open:`, `plist:` and `manifest:` lines.

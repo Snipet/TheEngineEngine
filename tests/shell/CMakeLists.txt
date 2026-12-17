@@ -380,6 +380,28 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok")
+    # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
+    # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
+    # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
+    # macOS "Open With" route, FunkGui's App::openFiles). The files sit in a folder whose name is not ASCII (on Linux a
+    # name is bytes: this proves the routes; Windows' code page is proved on CI's runner, build.yml's "Run the
+    # application"). The run ends on the last one.
+    set(_open_dir "${CMAKE_CURRENT_BINARY_DIR}/open-José-Μηχανή")
+    file(MAKE_DIRECTORY "${_open_dir}")
+    configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/economy-four-15.json" "${_open_dir}/economy-four-15.json" COPYONLY)
+    configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/flat-plane-v8-45.json" "${_open_dir}/flat-plane-v8-45.json" COPYONLY)
+    configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/diesel-20-common-rail.json" "${_open_dir}/diesel-20-common-rail.json" COPYONLY)
+    file(WRITE "${_open_dir}/notes.txt" "not a build\n")
+    file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json\n0.40  drop ${_open_dir}/notes.txt\n"
+                                        "0.60  drop app ${_open_dir}/diesel-20-common-rail.json\n1.00  end\n")
+    add_test(NAME shell.window.open
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> "${_open_dir}/economy-four-15.json"
+              --script "${_open_dir}/drops.txt" --frames 10
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.open PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/open-settings;TEE_USER_DIR=${_out}/open-user"
+      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok"
+      FAIL_REGULAR_EXPRESSION "was not opened|tee-app: FAILED")
     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
     # Its own small program (tee-shell-window-tests: FunkGui's desktop host and app/AssistantWake.h, nothing of the
