@@ -286,6 +286,10 @@ namespace tee::ui
         bool needsDraw() const override;
         bool key(const funkgui::KeyEvent& e) override;
         void setKeyReleases(bool on) override;   // FG4: the frame and its field pages
+        // An id the frame's Panes listed (a pane's number in bits 28 to 31: the stage, the inspector) goes to Panes;
+        // the rest are the Board's (its items from kIdBase). Board alone sent only ids below kIdBase to its inner Panel,
+        // so a press through the frame reached no pane (card UI-P1, found with ViewWorkspace's ids).
+        void a11yAction(uint32_t id, funkgui::A11yAction a, double value) override;
         void pointerDown(const funkgui::PointerEvent& e) override;
         void pointerDrag(const funkgui::PointerEvent& e) override;
         void pointerUp(const funkgui::PointerEvent& e) override;
@@ -460,6 +464,8 @@ namespace tee::ui
     };
 
     // The frame over a document: what the shell shows once it has a Build (docs/handoffs/u1-frame.md).
+    // `slots`: the rail (UI-P1's pilots: slotsWithPilots, ui/app/ViewWorkspace.h).
     std::unique_ptr<AppFrame> makeAppFrame(FieldDoc& doc, Units& units, TelemetrySource& telemetry, FrameServices services,
-                                           DynoSource* dyno = nullptr, ScopeSource* scope = nullptr);
+                                           DynoSource* dyno = nullptr, ScopeSource* scope = nullptr,
+                                           std::vector<WorkspaceSlot> slots = defaultSlots());
 }
