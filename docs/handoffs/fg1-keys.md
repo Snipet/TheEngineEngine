@@ -2,6 +2,36 @@
 
 *Card FG1 of `docs/plan/fg-funkgui-029.md`, branch `claude/funkgui-029`, on the pin `cbda3525` (FunkGui `b9690f4`).*
 
+## Handoff (rule 6: the message sent to the lead)
+
+FG1, branch `claude/funkgui-029`, on the pin `cbda3525`; merged over FG0 (`4e866be`, `cb40539`), FG2 (a), FG3, FG4,
+FG5 as of origin `cb40539`; not pushed until the lead says so.
+**Done:**
+- `tests/ui/HostKeys.h`: `pressKeys`/`typeText` and `PRESS_KEYS`/`TYPE_TEXT` (HeadlessHost `keys()` in FunkGui's
+  grammar, `type(utf8)`; then `log.keysIgnored == 0`, the host's whole log, checked at the caller's line).
+- Moved onto them: all 212 `keys()` lines of the base (the two `typeKeys` copies deleted), 14 hand-built sends
+  (FrameTests' key dialog, ask, part card; EngineChatTest's typing and Escape), FG4's 7 (`KeyTests.inc`) and FG3's 5
+  (`DetachedTests.cpp`) after their merges. None of the base's 212 was mis-named.
+- Left by hand, each with its reason: three sends whose Panel's answer is the requirement (FrameTests 2554, 2620;
+  InspectTests.inc 376); ChatViewTest (a ChatView with no host); KeysTypingTest (SDL route); FG4's releases, repeats,
+  F-keys (M-4).
+- New cases: `ui.keys.misnamed` (enter, Milk, an empty key, f1, F12, insert, shift+enter, `\r`, a control
+  character, a malformed byte each reported; the report stands for the host's life); `ui.frame.keys.unicode`; the
+  chat-line paragraph of the shell's engine card (k) case.
+- Non-ASCII ("1é°→λ2", every code point sent): the chat's line keeps it whole; the inspector's value box and GARAGE's
+  Save as, Notes and Search keep "12": lost in `funkgui::text::LineEdit` (ASCII 32..126), finding **M-9**, pinned
+  and named in the case (it says "now whole, change `kept`" the day that changes). Still so after FG5's `d0f674c`
+  (which draws the notes in the prose face; typing into Notes still loses it).
+- Shown failing once by hand: `GarageTests.cpp:274` given "M,i,n,e,enter" (the line you can break); the chat check
+  given one 4-code-point token; `frame.keys.unicode` first written to want the text whole (section 2).
+**Counts:** tee-ui-tests 0 of 84 failed; tee-view-tests 0 of 183; tee-ui-build-tests 37 ok; whole default tier 663 of
+663 (`ctest --preset dev`, 708 s wall, -j3); `scripts/lint.sh` ok (596). Linux x64, clang, headless only.
+**Not done:** nothing of the card. Not run: macOS, Windows (CI's).
+**Findings:** M-9 (LineEdit ASCII-only; UTF-8 entry is the UI layer's), and a small M: `keys()`/`type()` do not
+return whether the Panel took a key (three cases stay hand-built for it).
+**Outside my paths:** none wanted. Budget: shell's row reads 245 of 80 "over" from `shell.app.cases` (~140 s
+before this card; it adds four ticks).
+
 ## 1. The page before any rig changes (17 Dec)
 
 ### The card's premise, corrected
