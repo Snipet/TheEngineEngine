@@ -186,3 +186,13 @@ found by scanning every kept code point's name for BLANK, NULL, FILLER, INVISIBL
 **Not the assistant's, noted:** right-to-left letters are text and stay. The owner's LOAD/KEEP question shows the raw
 file name on the owner's own screen, so a right-to-left override in a file's name can reorder it there: that is the
 frame's (the dialog's) to mend, not a tool result.
+
+### 0.2.6: nine commits, on 6e140ae (17 Dec, 22:2x UTC)
+
+`patches/a-wait-notes-words.patch`: **nine** commits, re-based on 6e140ae (which carries the fix-forward bc497c5);
+`git am --3way` clean on 3827477. sha256 f6ecfc3845ee16a8f07078d591ed9351a7cf947e2db65c73c0f3c047f2fa08e0.
+The ninth (the lead's ruling, 21:55; its wording change accepted at 22:15): Limits::predictSeconds 50 (a job's 2 + 50 <
+the bridge's 55), run_dyno stays 40; the words "the machine took more than 50 s for this curve (the app may be busy, or
+the machine slow): try again, or run_dyno over a narrower range"; get_status' limit case asks 10 s and allows the limit
++ a job's wait + 2 s. Breaks: :1173 (the bound back to 20), :1184 (the old words), :1498 (the wait unclamped).
+Whole default tier on c822725 (the nine on 6e140ae), first run: 644 of 644, 22:12:09-22:23:39 UTC; lint ok (590).

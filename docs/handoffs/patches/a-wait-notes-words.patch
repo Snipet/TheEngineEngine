@@ -1,7 +1,7 @@
-From 93a57f5cb6b3158be5a6285953cb24194dc17836 Mon Sep 17 00:00:00 2001
+From a651224b5378e5e9c12da8131febebbd9e2a4917 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:22:04 +0000
-Subject: [PATCH 1/8] assistant: get_status waits for the app to settle when
+Subject: [PATCH 1/9] assistant: get_status waits for the app to settle when
  asked (wait_seconds, at most 20 s)
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -113,7 +113,7 @@ index 50c88a9..29e4238 100644
  
      Result Tools::describe(const json& a, const std::atomic<bool>* cancel)
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 232d110..e9e242f 100644
+index 4e48629..97ce507 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
 @@ -334,6 +334,8 @@ TEST_CASE("assistant: every tool ends inside the MCP client's 60 s, and the brid
@@ -125,9 +125,9 @@ index 232d110..e9e242f 100644
  }
  
  TEST_CASE("assistant: save-as refuses a name that is already a build's, and overwrites nothing", "[assistant][sharedsim]")
-@@ -1157,3 +1159,50 @@ TEST_CASE("assistant: get_status says whether the app has settled after a change
-     Rig none("settled-none");
-     CHECK_FALSE(none.call("get_status").value.contains("settled"));
+@@ -1183,3 +1185,50 @@ TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says
+     CHECK(took < 30.0);                       // stopped, not run to its end (a point at most past the bound)
+     CHECK_FALSE(rig.tools->curveRunning());
  }
 +
 +TEST_CASE("assistant: get_status waits for the app to settle when asked, at most its seconds, and not while minimised",
@@ -179,10 +179,10 @@ index 232d110..e9e242f 100644
 -- 
 2.43.0
 
-From 179f7e215adf16764d2cb458a5e132af92ef1762 Mon Sep 17 00:00:00 2001
+From 70843a7943e4dba1c2de7c7b95e82bf43c386392 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:22:42 +0000
-Subject: [PATCH 2/8] assistant: save_build_as takes notes; list_builds gives
+Subject: [PATCH 2/9] assistant: save_build_as takes notes; list_builds gives
  the first line of the owner's builds'
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -289,10 +289,10 @@ index 29e4238..e756e75 100644
              cancel);
      }
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index e9e242f..f002e09 100644
+index 97ce507..0de26fe 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -1206,3 +1206,43 @@ TEST_CASE("assistant: get_status waits for the app to settle when asked, at most
+@@ -1232,3 +1232,43 @@ TEST_CASE("assistant: get_status waits for the app to settle when asked, at most
          CHECK(rig.call("get_status", {{"wait_seconds", "soon"}}).isError);   // a number, or nothing
      }
  }
@@ -339,10 +339,10 @@ index e9e242f..f002e09 100644
 -- 
 2.43.0
 
-From 9b5e1218d5487d42df075aebcf1d8db25b723eef Mon Sep 17 00:00:00 2001
+From b47898f39e3cd12e79ff885b2812098cadf922ff Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:27:12 +0000
-Subject: [PATCH 3/8] assistant: set_fields says where the engine's own figures
+Subject: [PATCH 3/9] assistant: set_fields says where the engine's own figures
  appear; when to wait, said once; tee-mcp 0.2.6
 
 The lead's ruling (a) of 30 Nov: no Spec field follows another (Build::set
@@ -531,10 +531,10 @@ index 97df101..f6a30e3 100644
          const auto letter = [](char ch) { return std::isalpha(static_cast<unsigned char>(ch)) != 0; };
          std::string lower = said;
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index f002e09..a36afe3 100644
+index 0de26fe..eda7057 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -1246,3 +1246,27 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
+@@ -1272,3 +1272,27 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
      CHECK(rig.call("save_build_as", {{"name", "bell notes"}, {"notes", std::string("ring\x07")}}).isError);
      CHECK_FALSE(rig.library->summary("bell notes", s));
  }
@@ -565,10 +565,10 @@ index f002e09..a36afe3 100644
 -- 
 2.43.0
 
-From f83c5fa3da10d0c1d17d2ef497725b98e82b2864 Mon Sep 17 00:00:00 2001
+From 5046f0cc38705d47035ef27933efcd3366e56959 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:42:24 +0000
-Subject: [PATCH 4/8] assistant: list_builds gives every build's first line of
+Subject: [PATCH 4/9] assistant: list_builds gives every build's first line of
  notes, as the lead ruled; my measure was wrong
 
 9749fc2 gave the notes of the owner's own builds only, on my estimate that
@@ -634,10 +634,10 @@ index 1a45f82..cbbee8f 100644
    at most 20 seconds. While the window is minimised that work waits too, and Claude is told so at once;
  - predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched);
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index a36afe3..e1c78a5 100644
+index eda7057..21c7463 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -1224,15 +1224,17 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
+@@ -1250,15 +1250,17 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
      bool listed = false;
      const Result all = rig.call("list_builds");
      INFO(all.text());
@@ -661,10 +661,10 @@ index a36afe3..e1c78a5 100644
 -- 
 2.43.0
 
-From e4c2faa608a499ad042ecb59873db3813d4c72ff Mon Sep 17 00:00:00 2001
+From 9d7193d3a05d5f6006f1780f037fc89bd11cb5f9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:09:45 +0000
-Subject: [PATCH 5/8] assistant: load_build gives the loader's own warning
+Subject: [PATCH 5/9] assistant: load_build gives the loader's own warning
  lines
 
 At most ten, then "and N more"; a line naming a path (a slash or a
@@ -747,10 +747,10 @@ index b276660..1d0896a 100644
          };
          Result first = job(
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index e1c78a5..ba7b0a6 100644
+index 21c7463..d9ab617 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -1272,3 +1272,72 @@ TEST_CASE("assistant: set_fields says where the engine's own figures appear afte
+@@ -1298,3 +1298,72 @@ TEST_CASE("assistant: set_fields says where the engine's own figures appear afte
      }
  }
  
@@ -826,10 +826,10 @@ index e1c78a5..ba7b0a6 100644
 -- 
 2.43.0
 
-From 0282dfa7f9623b1f9baba43e74aa60fa72ad0e83 Mon Sep 17 00:00:00 2001
+From 12cf1db47a83d6f21aa818c7455906d901130f91 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:26:19 +0000
-Subject: [PATCH 6/8] assistant: 0.2.6 mended on R's second review: long
+Subject: [PATCH 6/9] assistant: 0.2.6 mended on R's second review: long
  libraries in pages, a file's text as data, bounds kept
 
 1. list_builds answers in pages that each fit three quarters of a result (a page argument; the
@@ -1217,7 +1217,7 @@ index a56f63f..e3a96c3 100644
  
          // The first few Spec number fields a tool may set, with a range, at a value inside it that differs from the
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index ba7b0a6..4f2c29e 100644
+index d9ab617..dbac529 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
 @@ -585,7 +585,7 @@ TEST_CASE("assistant: a turn's limits hold, and one driver at a time", "[assista
@@ -1229,7 +1229,7 @@ index ba7b0a6..4f2c29e 100644
          CHECK(big.isError);
          CHECK(big.value["error"].get<std::string>().find("too large") != std::string::npos);
          CHECK(turn.bytes() > 0);
-@@ -702,12 +702,10 @@ TEST_CASE("assistant: the builds are GARAGE's whole builds, archetypes included,
+@@ -706,12 +706,10 @@ TEST_CASE("assistant: the builds are GARAGE's whole builds, archetypes included,
      Rig rig("whole");
      const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds";
      const auto t0 = std::chrono::steady_clock::now();
@@ -1244,7 +1244,7 @@ index ba7b0a6..4f2c29e 100644
          names.insert(b["name"].get<std::string>());
      // what the library calls whole, one for one (its rule is GARAGE's: the shell's test holds the two together)
      const std::vector<files::WholeBuild> whole = rig.library->wholeBuilds(rig.build().fields());
-@@ -738,8 +736,7 @@ TEST_CASE("assistant: the builds are GARAGE's whole builds, archetypes included,
+@@ -742,8 +740,7 @@ TEST_CASE("assistant: the builds are GARAGE's whole builds, archetypes included,
          CHECK(n.rfind("exhausts/", 0) != 0);
          CHECK(n.find(".json") == std::string::npos);
      }
@@ -1254,7 +1254,7 @@ index ba7b0a6..4f2c29e 100644
      CHECK(listSeconds < 5.0);
      // every archetype loads by its name, in any letter case
      std::size_t loaded = 0;
-@@ -1220,21 +1217,20 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
+@@ -1246,21 +1243,20 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
      files::BuildSummary s;
      REQUIRE(rig.library->summary("fit notes", s));
      CHECK(s.notes == given);
@@ -1282,7 +1282,7 @@ index ba7b0a6..4f2c29e 100644
  
      // none given: the open build's notes are what is saved
      rig.build().notes = "kept as they were";
-@@ -1261,6 +1257,12 @@ TEST_CASE("assistant: set_fields says where the engine's own figures appear afte
+@@ -1287,6 +1283,12 @@ TEST_CASE("assistant: set_fields says where the engine's own figures appear afte
      const std::string figures = r.value.value("figures", std::string());
      CHECK(figures.find("get_status") != std::string::npos);
      CHECK(figures.find("wait_seconds") != std::string::npos);
@@ -1295,7 +1295,7 @@ index ba7b0a6..4f2c29e 100644
      CHECK(r.value["changed"].size() == 1);   // no field moves another: exactly the one given
      for (const ToolInfo& t : rig.tools->list())
      {
-@@ -1316,7 +1318,7 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
+@@ -1342,7 +1344,7 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
          CHECK(r.value["warnings"][0].get<std::string>().find("not a value of its kind") != std::string::npos);
          CHECK(r.value["warnings"][10] == "and 3 more");
      }
@@ -1304,7 +1304,7 @@ index ba7b0a6..4f2c29e 100644
      {
          json root = saved;
          root["spec"]["engine"]["home/owner"] = 1;
-@@ -1324,7 +1326,8 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
+@@ -1350,7 +1352,8 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
          const Result r = load("slashed");
          INFO(r.text());
          CHECK(r.text().find("home/owner") == std::string::npos);
@@ -1314,7 +1314,7 @@ index ba7b0a6..4f2c29e 100644
      }
      // forty unknown fields: one line, cut
      {
-@@ -1341,3 +1344,151 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
+@@ -1367,3 +1370,151 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
          CHECK(line.substr(400) == "...");
      }
  }
@@ -1469,10 +1469,10 @@ index ba7b0a6..4f2c29e 100644
 -- 
 2.43.0
 
-From 16ceff4e8a6d72adc0b3512d856b267ca06b8f4f Mon Sep 17 00:00:00 2001
+From a08271a6735d6ed7f68d62d0e20688539bb0a244 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 17 Dec 2026 20:26:52 +0000
-Subject: [PATCH 7/8] assistant: 0.2.6's seventh, on R's read of the sixth:
+Subject: [PATCH 7/9] assistant: 0.2.6's seventh, on R's read of the sixth:
  unknown names only without doubt, more invisible characters out
 
 3. load_build names the fields the loader does not know only when its line splits into exactly as many
@@ -1558,10 +1558,10 @@ index 78ac18e..366eb0c 100644
  
          // the loader's own lines, at most kShown of them, then "and N more". A line is data from the build's file (a
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 4f2c29e..65e5bd4 100644
+index dbac529..ec21183 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -1318,7 +1318,7 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
+@@ -1344,7 +1344,7 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
          CHECK(r.value["warnings"][0].get<std::string>().find("not a value of its kind") != std::string::npos);
          CHECK(r.value["warnings"][10] == "and 3 more");
      }
@@ -1570,7 +1570,7 @@ index 4f2c29e..65e5bd4 100644
      {
          json root = saved;
          root["spec"]["engine"]["home/owner"] = 1;
-@@ -1327,7 +1327,7 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
+@@ -1353,7 +1353,7 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
          INFO(r.text());
          CHECK(r.text().find("home/owner") == std::string::npos);
          REQUIRE(r.value["warnings"].size() == 1);
@@ -1579,7 +1579,7 @@ index 4f2c29e..65e5bd4 100644
      }
      // forty unknown fields: one line, cut
      {
-@@ -1407,8 +1407,8 @@ TEST_CASE("assistant: a build file's text reaches Claude as data: unusual field
+@@ -1433,8 +1433,8 @@ TEST_CASE("assistant: a build file's text reaches Claude as data: unusual field
          for (const json& w : r.value["warnings"])
              if (w.get<std::string>().find("does not know") != std::string::npos)
              {
@@ -1590,7 +1590,7 @@ index 4f2c29e..65e5bd4 100644
              }
          CHECK(counted);
      }
-@@ -1492,3 +1492,58 @@ TEST_CASE("assistant: a save that fails keeps the open build's notes as they wer
+@@ -1518,3 +1518,58 @@ TEST_CASE("assistant: a save that fails keeps the open build's notes as they wer
      REQUIRE(r.isError);
      CHECK(rig.build().notes == "the open build's own");
  }
@@ -1652,10 +1652,10 @@ index 4f2c29e..65e5bd4 100644
 -- 
 2.43.0
 
-From 88cfe4c3c80c5e44cb6d77c56467b0abf0af79c8 Mon Sep 17 00:00:00 2001
+From b45cde02126ec2bbb92a8ee06f083073484539da Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 17 Dec 2026 20:45:07 +0000
-Subject: [PATCH 8/8] assistant: 0.2.6's eighth: one filter for every file's
+Subject: [PATCH 8/9] assistant: 0.2.6's eighth: one filter for every file's
  text, allowing rather than refusing (the lead's ruling, 17 Dec)
 
 FileText.h, fileText(): a code point is kept only if it is a letter, a number, punctuation, a symbol,
@@ -3289,7 +3289,7 @@ index a691cdf..ac9b2bc 100644
      // Claude can only send the name back as it read it (U+FFFD), which is not the file's name: refused in words
      const Result load = rig.call("load_build", {{"name", "v8\xEF\xBF\xBD"}});
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 65e5bd4..c559b5b 100644
+index ec21183..d058eb8 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
 @@ -4,6 +4,7 @@
@@ -3300,7 +3300,7 @@ index 65e5bd4..c559b5b 100644
  #include "tee/Predict.h"
  #include "tee/assistant/McpWire.h"
  
-@@ -1547,3 +1548,235 @@ TEST_CASE("assistant: notes lose the invisible characters outside Cf too, and a
+@@ -1573,3 +1574,235 @@ TEST_CASE("assistant: notes lose the invisible characters outside Cf too, and a
      CHECK(rig.call("list_builds", {{"page", 0}}).isError);
      CHECK(rig.call("list_builds", {{"page", -3}}).isError);
  }
@@ -3536,6 +3536,143 @@ index 65e5bd4..c559b5b 100644
 +    CHECK(fileText("e" + acute + acute + acute + acute + acute + "x") == "e" + acute + acute + acute + "x");
 +    CHECK(fileText("e" + acute + acute + acute + acute + "o" + acute) == "e" + acute + acute + acute + "o" + acute);
 +}
+-- 
+2.43.0
+
+From c822725bb79b2744e1e1619d5c8f4574ccd7baaf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 22:12:04 +0000
+Subject: [PATCH 9/9] assistant: 0.2.6's ninth: the prediction's bound is the
+ client's limit, 50 s, and its words say what happened
+
+As the lead ruled (17 Dec, 21:55): Limits::predictSeconds 20 -> 50 (a job's 2 + 50 < the bridge's 55, the
+client's request limit; not a judgement on a curve); run_dyno stays 40 until measured on Windows. When it runs
+out: "the machine took more than 50 s for this curve (the app may be busy, or the machine slow): try again, or
+run_dyno over a narrower range" (predict_curve takes no range: run_dyno is the one that does). The case of its
+own checks the default, that it stays inside the client's limit, and the words (breaks: the bound back to 20,
+:1173; the old words, :1184). get_status' wait at the app's own limit: asked 10 s (was 5), answered within the
+limit + a job's wait + 2 s (was 2.5 s): still fails with the wait unclamped (:1498). The manual says it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/include/tee/assistant/Tools.h |  3 ++-
+ assistant/src/Tools.cpp                 | 10 +++++++++-
+ docs/manual/claude.md                   |  3 ++-
+ tests/assistant/ToolsTest.cpp           | 16 +++++++++-------
+ 4 files changed, 22 insertions(+), 10 deletions(-)
+
+diff --git a/assistant/include/tee/assistant/Tools.h b/assistant/include/tee/assistant/Tools.h
+index bf741aa..5f9a087 100644
+--- a/assistant/include/tee/assistant/Tools.h
++++ b/assistant/include/tee/assistant/Tools.h
+@@ -62,7 +62,8 @@ namespace tee::assistant
+         double jobSeconds = 2.0;          // a job's wait for the frame (real time)
+         double gestureSeconds = 5.0;      // a batch's wait for an open gesture to end (real time: Host::now)
+         double askSeconds = 40.0;         // the owner's answer to a question (real time)
+-        double predictSeconds = 20.0;     // a predicted curve (real time)
++        double predictSeconds = 50.0;     // a predicted curve (real time): the client's limit, not a judgement on a curve
++                                          // (the lead, 17 Dec: job 2 + 50 < the bridge's 55)
+         double dynoSeconds = 40.0;        // a dyno run (real time)
+         // (Every tool ends inside the MCP client's request timeout, 60 s by default in the MCP SDK (protocol.ts,
+         // DEFAULT_REQUEST_TIMEOUT_MSEC), whatever it waits on: the bridge answers by wire::kCallSeconds, 55 s, and a
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index d87c8c8..a534a71 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -17,6 +17,7 @@
+ #include <chrono>
+ #include <cctype>
+ #include <cmath>
++#include <cstdio>
+ #include <map>
+ #include <optional>
+ #include <set>
+@@ -1189,7 +1190,14 @@ namespace tee::assistant
+         if (!yielded)
+             return error("the app is busy with its own curve or calibration; try again in a while");
+         if (timedOut)
+-            return error("the prediction took too long and was stopped");
++        {
++            char words[200];
++            std::snprintf(words, sizeof words,
++                          "the machine took more than %g s for this curve (the app may be busy, or the machine slow): "
++                          "try again, or run_dyno over a narrower range",
++                          host_.limits.predictSeconds);
++            return error(words);
++        }
+         if (!okRun)
+             return error("this build cannot be put on the predictor");
+         json points = json::array();
+diff --git a/docs/manual/claude.md b/docs/manual/claude.md
+index cbbee8f..0902613 100644
+--- a/docs/manual/claude.md
++++ b/docs/manual/claude.md
+@@ -73,7 +73,8 @@ It can:
+   notes;
+ - wait, after a change, until the app has finished with it (its bake, its predicted curve) before reading the gauges,
+   at most 20 seconds. While the window is minimised that work waits too, and Claude is told so at once;
+-- predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched);
++- predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched); a curve the
++  machine takes more than 50 seconds over is stopped, and Claude is told so and what to try;
+ - start or stop the engine you hear, as your start key does, when you ask it to. It answers within 10 seconds with
+   what the engine is doing. It never presses while you hold the key, and if you press it while Claude's press is
+   down, Claude's is let go. The status line says "Claude started the engine". A curve or a dyno run needs no running
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index d058eb8..5ba43ac 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -883,7 +883,7 @@ TEST_CASE("assistant: the owner's 2010 Fit, made end to end through the tools as
+     constexpr double in = 0.0254, lb = 0.45359237, rpm = 3.14159265358979323846 / 30.0;
+     // the prediction's real-time bound, for this case only, wide enough for a runner three times slower than a loaded
+     // ordinary one: the curve takes 3.3 s alone and 6.6 s beside the rest of the tier on a 4-core 2.3 GHz Xeon (17 Dec),
+-    // and Windows' run of 17 Dec ran the tier about 1.5 times slower again; the 20 s default has a case of its own
++    // and Windows' run of 17 Dec ran the tier about 1.5 times slower again; the 50 s default has a case of its own
+     Limits patient;
+     patient.predictSeconds = 60.0;
+     Rig rig("fit", patient);
+@@ -1167,10 +1167,11 @@ TEST_CASE("assistant: get_status says whether the app has settled after a change
+     CHECK_FALSE(none.call("get_status").value.contains("settled"));
+ }
+ 
+-TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says so (the 20 s, on no runner's speed)",
++TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says so (the 50 s, on no runner's speed)",
+           "[assistant][sharedsim]")
+ {
+-    CHECK(Limits{}.predictSeconds == 20.0);   // the product's bound
++    CHECK(Limits{}.predictSeconds == 50.0);   // the product's bound: the client's limit (job 2 + 50 < the bridge's 55)
++    CHECK(Limits{}.jobSeconds + Limits{}.predictSeconds < wire::kCallSeconds);
+     Limits tiny;
+     tiny.predictSeconds = 0.05;               // far under any curve's seconds, on any runner
+     Rig rig("predict-bound", tiny);
+@@ -1179,7 +1180,8 @@ TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says
+     const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+     INFO(r.text());
+     REQUIRE(r.isError);
+-    CHECK(r.value["error"] == "the prediction took too long and was stopped");
++    CHECK(r.value["error"] == "the machine took more than 0.05 s for this curve (the app may be busy, or the machine slow): "
++                              "try again, or run_dyno over a narrower range");   // what happened and what to do, not a cause
+     CHECK(took < 30.0);                       // stopped, not run to its end (a point at most past the bound)
+     CHECK_FALSE(rig.tools->curveRunning());
+ }
+@@ -1486,14 +1488,14 @@ TEST_CASE("assistant: get_status' wait ends at the app's own limit, and counts f
+     limits.settleSeconds = 1.0;
+     Rig rig("settle-limit", limits, [] { return realSeconds(); }, {}, [] { return std::string("the bake (Baking)"); });
+     {
+-        // asked for 5 s, the app's limit is 1 s: answered at about 1 s, still waiting
++        // asked for 10 s, the app's limit is 1 s: answered at about 1 s, still waiting
+         const auto t0 = std::chrono::steady_clock::now();
+-        const Result r = rig.call("get_status", {{"wait_seconds", 5}});
++        const Result r = rig.call("get_status", {{"wait_seconds", 10}});
+         const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+         INFO(r.text());
+         REQUIRE_FALSE(r.isError);
+         CHECK(r.value["settled"] == false);
+-        CHECK(took < 2.5);
++        CHECK(took < 1.0 + Limits{}.jobSeconds + 2.0);   // its 1 s, a job's wait, and room for a slow runner
+     }
+     {
+         // the frame takes the job 2.5 s late (over a job's 2 s): the wait has run from the call, and it answers
 -- 
 2.43.0
 
