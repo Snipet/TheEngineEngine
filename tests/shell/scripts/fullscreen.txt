@@ -1,0 +1,7 @@
+# F11 in the window: full screen, and back (FG4 binds it in the frame; app/Main.cpp wires it to the Window)
+0.50 expect fullscreen == 0
+1.00 windowkey f11
+3.00 expect fullscreen == 1
+3.50 windowkey f11
+5.50 expect fullscreen == 0
+6.00 end

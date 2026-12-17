@@ -10,6 +10,13 @@
 // owner's report, 29 Nov, 4.2). Once a frame the same is said again (frame()), so that a field given the keyboard by a
 // click lets go of a held key at once, not at the next key.
 //
+// A key's release goes where its press went (FG4's rule, 17 Dec): whoever took a key's down (the commands, the device,
+// the driver, or none of them: the host, so the frame) gets its repeats and its up, whether a field began or stopped
+// typing meanwhile. Before, the release went by the typing state at the time of the release: a press the frame took
+// while a field typed, released after the field let go, reached the driver as a lone up, and a press the driver took,
+// released while a field typed, reached the frame as one. A key whose press this order never saw (held when the window
+// opened) goes by the order as before.
+//
 // The window's loop and tests/shell/app/KeysTypingTest.cpp go through this one order.
 #pragma once
 
@@ -19,6 +26,7 @@
 #include <SDL3/SDL.h>
 
 #include <functional>
+#include <unordered_map>
 #include <utility>
 
 namespace tee::app
@@ -40,19 +48,70 @@ namespace tee::app
         // Each event, in the order above: true when taken (the host does not see it).
         bool handle(const SDL_Event& e)
         {
-            if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)
-                typing();
-            if (p_.commands && p_.commands(e))
-                return true;
-            if (p_.device && p_.device(e))
-                return true;
-            return p_.input != nullptr && p_.input->handle(e);
+            const bool key = e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP;
+            if (!key)
+                return route(e);
+            typing();
+            const int code = static_cast<int>(e.key.scancode);
+            const auto it = owner_.find(code);
+            if (it != owner_.end() && (e.type == SDL_EVENT_KEY_UP || e.key.repeat))
+            {
+                // the press's taker gets its repeats and its release (taken, whatever it does with it)
+                const Owner o = it->second;
+                if (e.type == SDL_EVENT_KEY_UP)
+                    owner_.erase(it);
+                return deliverTo(o, e);
+            }
+            Owner o = Owner::host;
+            const bool taken = route(e, &o);
+            if (e.type == SDL_EVENT_KEY_DOWN)
+                owner_[code] = o;
+            return taken;
         }
 
         // Once a frame.
         void frame() { typing(); }
 
     private:
+        enum class Owner { host, commands, device, input };
+
+        // The order; `taker`, when given, says who took it (host: none).
+        bool route(const SDL_Event& e, Owner* taker = nullptr)
+        {
+            Owner o = Owner::host;
+            bool taken = false;
+            if (p_.commands && p_.commands(e))
+            {
+                o = Owner::commands;
+                taken = true;
+            }
+            else if (p_.device && p_.device(e))
+            {
+                o = Owner::device;
+                taken = true;
+            }
+            else if (p_.input != nullptr && p_.input->handle(e))
+            {
+                o = Owner::input;
+                taken = true;
+            }
+            if (taker != nullptr)
+                *taker = o;
+            return taken;
+        }
+
+        bool deliverTo(Owner o, const SDL_Event& e)
+        {
+            switch (o)
+            {
+                case Owner::host: return false;
+                case Owner::commands: if (p_.commands) p_.commands(e); return true;
+                case Owner::device: if (p_.device) p_.device(e); return true;
+                case Owner::input: if (p_.input != nullptr) p_.input->handle(e); return true;
+            }
+            return false;
+        }
+
         void typing()
         {
             if (p_.controls != nullptr)
@@ -60,5 +119,6 @@ namespace tee::app
         }
 
         Parts p_;
+        std::unordered_map<int, Owner> owner_;   // each key down, by scancode: who took it (until its up)
     };
 }

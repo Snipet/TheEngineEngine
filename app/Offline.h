@@ -95,6 +95,10 @@ namespace tee::app
             // an occluded window ticks); unset: they do. The frame's FrameServices::windowTicking reads it (the bake
             // does not advance while the window does not tick).
             std::function<bool()> windowTicking;
+            // The window full screen or back, and whether it is (FrameServices::toggleFullScreen and fullScreen: F11
+            // in the frame); app/Main.cpp wires them to funkgui::desktop::Window::setFullscreen.
+            std::function<void()> toggleFullScreen;
+            std::function<bool()> fullScreen;
             std::function<std::string()> audioInfo;
             std::function<void()> audioMenu;
             std::function<void(int)> qualityChosen;     // the QUALITY row's choice, for the settings file

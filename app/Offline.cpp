@@ -17,6 +17,9 @@
 #include "tee/app/MainPanel.h"
 
 #include "files/BuildFiles.h"
+#if defined(TEE_HAS_UI)
+ #include "kit/gui/GuiPanel.h"         // the reference's panel is one: its key releases (FG4's option)
+#endif
 #if defined(TEE_HAS_UI_FRAME)
  #include "FrameSources.h"
  #include "GarageLibrary.h"
@@ -280,6 +283,12 @@ namespace tee::app
                 const auto hooks = std::make_shared<Shown::WindowHooks>();
                 shown.window = hooks;
                 frameServices.windowTicking = [hooks] { return !hooks->windowTicking || hooks->windowTicking(); };
+                // F11 (FG4's, in the frame): the window full screen and back, through the Window's own call
+                frameServices.toggleFullScreen = [hooks] {
+                    if (hooks->toggleFullScreen)
+                        hooks->toggleFullScreen();
+                };
+                frameServices.fullScreen = [hooks] { return hooks->fullScreen && hooks->fullScreen(); };
                 frameServices.saveText = [hooks](const std::string& name, const std::string& text, std::string& error) {
                     if (!hooks->saveText)
                     {
@@ -350,6 +359,10 @@ namespace tee::app
             std::unique_ptr<ui::AppFrame> frame =
                 ui::makeAppFrame(kept->doc, kept->units, player, std::move(frameServices), &kept->dyno, &kept->scope);
             frame->setLibrary(&kept->garage);
+            // A window sends key releases (FunkGui 0.29.0's App: Panel::keyUp), so a held key's press lasts until its
+            // release, not FG4's timer; headless and the tests keep the timer (FunkGui gives a Panel no way to ask its
+            // host: finding M-5)
+            frame->setKeyReleases(window);
             {
                 const std::lock_guard<std::mutex> lock(kept->askMutex);
                 kept->asker = frame.get();
@@ -438,7 +451,13 @@ namespace tee::app
                             "build with the interface package";
         // the reference's own panel reads the reference's dials and its raw fields: for the reference alone
         if (engine.ref != nullptr)
+        {
             shown.panel = ui::makeMainPanel(player, services);
+           #if defined(TEE_HAS_UI)
+            if (auto* gui = dynamic_cast<ui::GuiPanel*>(shown.panel.get()); gui != nullptr)
+                gui->setKeyReleases(window);    // as the frame's, above
+           #endif
+        }
         else
             shown.panel = ui::makePlaceholderPanel(player, services);
         return shown;
@@ -635,6 +654,9 @@ namespace tee::app
                         break;
                     case ScriptEvent::Kind::end:
                         ended = true;
+                        break;
+                    case ScriptEvent::Kind::windowKey:
+                        std::fprintf(stderr, "note: script line %d: windowkey is the window's (no window here)\n", e.line);
                         break;
                     default:
                         after.push_back(&e);

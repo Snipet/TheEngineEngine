@@ -255,6 +255,7 @@ namespace
         int scriptFailures = 0, scriptCheckCount = 0;
         // A check of the script's, in the window: a telemetry value by name, `rpm`, `ready`, `param ID` (the document),
         // `sent PATH` (the host's Spec as it was sent); a print: a line of the engine's state.
+        std::function<bool()> windowFullScreen;   // the window is full screen (set once there is one)
         const auto checkScript = [&](const app::ScriptEvent& e, double at) {
             TelemetrySource& values = player;
             const auto telemetry = [&values](const char* name) {
@@ -274,6 +275,8 @@ namespace
                 x = telemetry("engine.speed") * 60.0 / (2.0 * 3.14159265358979);
             else if (e.name == "ready")
                 x = engine.ready() ? 1.0 : 0.0;
+            else if (e.name == "fullscreen")
+                x = windowFullScreen && windowFullScreen() ? 1.0 : 0.0;
             else if (e.name.rfind("sent ", 0) == 0)
                 known = engine.sim != nullptr && app::readSent(*engine.sim, e.name.substr(5), x);
             else if (e.name.rfind("param ", 0) == 0)
@@ -747,6 +750,25 @@ namespace
                     if (engine.sim != nullptr)
                         engine.sim->requestQuality(static_cast<int>(e.a));
                 }
+                else if (e.kind == app::ScriptEvent::Kind::windowKey && window != nullptr)
+                {
+                    // a key pressed and let go as SDL delivers it to the window: the whole order, then the frame
+                    const int n = e.name.size() >= 2 && (e.name[0] == 'f' || e.name[0] == 'F')
+                                      ? std::atoi(e.name.c_str() + 1) : 0;
+                    if (n >= 1 && n <= 12)
+                        for (const bool down : { true, false })
+                        {
+                            SDL_Event k{};
+                            k.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+                            k.key.windowID = SDL_GetWindowID(window->sdlWindow());
+                            k.key.scancode = static_cast<SDL_Scancode>(SDL_SCANCODE_F1 + n - 1);
+                            k.key.key = SDLK_F1 + static_cast<SDL_Keycode>(n - 1);
+                            k.key.down = down;
+                            SDL_PushEvent(&k);
+                        }
+                    else
+                        std::fprintf(stderr, "note: script line %d: windowkey %s is not f1 to f12\n", e.line, e.name.c_str());
+                }
                 else if (e.kind == app::ScriptEvent::Kind::expect || e.kind == app::ScriptEvent::Kind::print)
                     scriptChecks.push_back(&e);         // read after this frame's engine.frame(), below
             }
@@ -993,6 +1015,17 @@ namespace
             shown.window->tryFirstDone = [&now] { now.tryFirstSeen = true; };
             // the window's frames run now (the frame's settled state and the bake read it): windowTicks, above
             shown.window->windowTicking = windowTicks;
+            // F11 in the frame (FG4): the window full screen and back (the display's desktop mode, SDL's), and whether
+            // it is now, by SDL's own flag
+            shown.window->fullScreen = [&window] {
+                SDL_Window* w = window != nullptr ? window->sdlWindow() : nullptr;
+                return w != nullptr && (SDL_GetWindowFlags(w) & SDL_WINDOW_FULLSCREEN) != 0;
+            };
+            windowFullScreen = shown.window->fullScreen;
+            shown.window->toggleFullScreen = [&window, fullScreen = shown.window->fullScreen] {
+                if (window != nullptr && window->isOpen())
+                    window->setFullscreen(!fullScreen());
+            };
             shown.window->wheelOn = [&wheel] { return wheel.on(); };
             shown.window->setWheelOn = [&wheel, &now](bool on) {
                 wheel.setOn(on);
