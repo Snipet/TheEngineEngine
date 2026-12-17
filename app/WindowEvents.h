@@ -77,6 +77,15 @@ namespace tee::app
         // Once a frame.
         void frame() { typing(p_.focusedWindow ? p_.focusedWindow() : 0u); }
 
+        // The window `window` lost the keyboard with this event: its focus lost, or it was minimised or hidden. The holds
+        // its keys began then end at once (the Panel's keysLost: FG4's), and their late releases are taken quietly.
+        static bool losesKeys(const SDL_Event& e, SDL_WindowID window)
+        {
+            return window != 0 && e.window.windowID == window
+                   && (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WINDOW_MINIMIZED
+                       || e.type == SDL_EVENT_WINDOW_HIDDEN);
+        }
+
     private:
         enum class Owner { host, commands, device, input };
 

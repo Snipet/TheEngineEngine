@@ -72,6 +72,12 @@ namespace tee::app
         // A question of the application's own to the owner, through the frame's dialog (AppFrame::ask: the words for
         // yes and no, the future true for yes); a frame gone or none: answered no at once. Empty function: no frame.
         std::function<std::future<bool>(std::string question, std::string yes, std::string no)> ask;
+        // The frame's dialog is busy now (its own question or the key dialog open): a question asked now would wait
+        // behind it, unseen (AppFrame::ask queues). Empty function: no frame.
+        std::function<bool()> askBusy;
+        // The window lost the keyboard (focus lost, minimised, hidden): the Panel ends the holds its keys began (FG4's
+        // keysLost: the frame, its pages and panes; the reference's panel). Empty: a Panel with no holds.
+        std::function<void()> keysLost;
         // Waits up to `seconds` for the dyno's first predicted curve (a picture that should show it); false: none
         // came (`error`: the dyno's own words), or there is no dyno. Empty function: no frame.
         std::function<bool(double, std::string& error)> waitForDyno;

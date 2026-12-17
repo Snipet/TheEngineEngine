@@ -209,6 +209,46 @@ TEST_CASE("app: a close keeps unsaved changes at once; only a keep that fails as
     CHECK(guard.requested(true));
 }
 
+// REV's finding 16: the keep fails while the frame's dialog is taken by another question (the assistant's) or the key
+// dialog: AppFrame::ask would queue the close's question behind it, unseen, and the close button would seem dead. Now
+// the close asks nothing and closes, and says why; the other question stays as it was, nothing queued behind it.
+TEST_CASE("app: a close while the frame's dialog is taken asks nothing and closes", "[shell][app][window-state]")
+{
+    Rig rig;
+    ui::AppFrame* f = rig.frame();
+    REQUIRE(f != nullptr);
+    REQUIRE(rig.shown.askBusy);
+    const auto fails = [](std::string& why) {
+        why = "no folder";
+        return false;
+    };
+    app::CloseGuard guard([&rig] { return rig.shown.document->dirty(); }, fails, rig.shown.ask, rig.shown.askBusy);
+    rig.dirty();
+    // the assistant's question open
+    std::future<bool> other = rig.shown.ask("Claude asks something else", "Fine", "Later");
+    REQUIRE(rig.tickUntil([f] { return f->askOpen(); }));
+    const std::string otherQuestion = f->askDialog()->question();
+    CHECK(rig.shown.askBusy());
+    CHECK(guard.requested(true));                    // closes: asking now would wait unseen
+    CHECK_FALSE(guard.asking());
+    CHECK_FALSE(guard.skipped().empty());
+    CHECK(guard.lastWhy() == "no folder");
+    for (int i = 0; i < 5; ++i)
+        rig.tick();
+    CHECK(f->askDialog()->question() == otherQuestion);   // the other question unchanged, nothing queued behind it
+    REQUIRE(clickOn(*rig.host, "Later"));
+    REQUIRE(rig.tickUntil([f] { return !f->askOpen(); }));
+    for (int i = 0; i < 5; ++i)
+        rig.tick();
+    CHECK_FALSE(f->askOpen());                       // no close question surfaced after it
+    // the dialog free again: the close asks, as 's case above has it
+    CHECK_FALSE(rig.shown.askBusy());
+    CHECK_FALSE(guard.requested(true));
+    REQUIRE(rig.tickUntil([f] { return f->askOpen(); }));
+    CHECK(f->askDialog()->question().rfind(app::CloseGuard::kQuestion, 0) == 0);
+    CHECK(guard.skipped().empty());
+}
+
 TEST_CASE("app: a close with no dialog to ask closes at once", "[shell][app][window-state]")
 {
     bool unsaved = true;
@@ -277,6 +317,7 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
     // over unsaved changes: New's question first (REV's finding 5: before, the drop replaced them, no question)
     tee::Build& b = doc.build();
     REQUIRE(b.set("engine.compression", b.get("engine.compression") + 0.5));
+    b.notes = "my notes, typed for an hour";
     REQUIRE(doc.dirty());
     const std::uint64_t dirtyHash = b.hash();
     commands.openDropped({ build.string() });
@@ -287,6 +328,7 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
     CHECK(rig.host->cancelMenu());
     CHECK(doc.file() == other);
     CHECK(doc.dirty());
+    CHECK(doc.build().notes == "my notes, typed for an hour");   // REV: notes are outside undo; kept by the question
     CHECK(said.back() == "file: first.json not opened (the changes kept)");
     // asked again, DISCARD: the dropped build opens
     commands.openDropped({ build.string() });

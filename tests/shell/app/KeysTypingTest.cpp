@@ -341,3 +341,30 @@ TEST_CASE("the pilot (GARAGE as a View): keys: a key the driver took is released
 {
     case4(true);
 }
+
+// The window losing the keyboard (FG4's keysLost, wired by app/Main.cpp's rawEvent): the main window's focus lost,
+// minimised or hidden ends the holds its keys began; another window's events, and the rest of this window's, do not.
+TEST_CASE("keys: the window's focus lost, minimise and hide end its holds; nothing else does", "[app][keys]")
+{
+    const auto ev = [](Uint32 type, SDL_WindowID id) {
+        SDL_Event e{};
+        e.type = type;
+        e.window.windowID = id;
+        return e;
+    };
+    for (const Uint32 t : { SDL_EVENT_WINDOW_FOCUS_LOST, SDL_EVENT_WINDOW_MINIMIZED, SDL_EVENT_WINDOW_HIDDEN })
+    {
+        CHECK(app::WindowEvents::losesKeys(ev(t, 7), 7));
+        CHECK_FALSE(app::WindowEvents::losesKeys(ev(t, 8), 7));   // SCOPE's window's, not the main one's
+        CHECK_FALSE(app::WindowEvents::losesKeys(ev(t, 7), 0));   // no window yet
+    }
+    for (const Uint32 t : { SDL_EVENT_WINDOW_FOCUS_GAINED, SDL_EVENT_WINDOW_RESTORED, SDL_EVENT_WINDOW_SHOWN,
+                            SDL_EVENT_WINDOW_RESIZED, SDL_EVENT_KEY_UP })
+        CHECK_FALSE(app::WindowEvents::losesKeys(ev(t, 7), 7));
+
+    // and the frame's holds end through Shown::keysLost (the frame's keysLost: FG4's, tested in tests/ui)
+    Rig rig;
+    REQUIRE(rig.shown.keysLost);
+    rig.shown.keysLost();                 // safe with nothing held
+    rig.frames(2);
+}

@@ -643,7 +643,7 @@ namespace
             return true;
         };
         app::CloseGuard closeGuard([&shown] { return shown.document != nullptr && shown.document->dirty(); },
-                                   keepUnsaved, shown.ask);
+                                   keepUnsaved, shown.ask, shown.askBusy);
         // the assistant's wake (app/AssistantWake.h): made once SDL runs (the host's), served first of every event
         std::unique_ptr<app::AssistantWake> assistantWake;
         // --minimise-after N (scripts/run-wake.sh): after N frames the window is minimised (hidden where that is not
@@ -710,6 +710,7 @@ namespace
         };
         std::uint32_t ticksSeen = 0;      // the frame's work, run (the tee-app line's before-tick)
         bool minimiseNow = false;         // --minimise-after reached: the window minimised by the next turn
+        std::uint32_t keysLostCalls = 0;  // the main window lost the keyboard (the tee-app line's keys-lost)
         struct Minimise
         {
             Uint32 type = 0;
@@ -785,6 +786,14 @@ namespace
             // (WindowCommands::openDropped: the first build, the question over unsaved changes, the rest named), and
             // refused while the window's close question is open. Taken here, so FunkGui hands neither the Panel nor
             // AppOptions::openFiles the same files again. A drop with no completion opens at the next frame.
+            // the main window lost the keyboard (focus lost, minimised, hidden): the holds its keys began end now (FG4's
+            // keysLost); the event goes on to FunkGui and the order as before
+            if (window != nullptr && shown.keysLost
+                && app::WindowEvents::losesKeys(e, SDL_GetWindowID(window->sdlWindow())))
+            {
+                shown.keysLost();
+                ++keysLostCalls;
+            }
             if (e.type == SDL_EVENT_DROP_BEGIN)
                 return true;
             if (e.type == SDL_EVENT_DROP_FILE)
@@ -1282,6 +1291,9 @@ namespace
                 const bool closing = closeGuard.requested(!machine && windowTicks());
                 if (closing)
                 {
+                    if (!closeGuard.skipped().empty())
+                        std::fprintf(stderr, "file: the build's unsaved changes could not be kept (%s), and %s\n",
+                                     closeGuard.lastWhy().c_str(), closeGuard.skipped().c_str());
                     writeScreenshot();      // --screenshot in a person's run: the last frame before it goes
                     if (detachedOpen())     // a workspace in a window of its own goes with it (FG3)
                         detachedWin->close();
@@ -1768,12 +1780,13 @@ namespace
             std::printf("title: %s\n", titleSaid.c_str());
         }
         std::printf("tee-app: %s renderer=%s frames=%u ticks=%u fps=%.1f audio-callbacks=%llu audio-frames=%llu "
-                    "largest-request=%d engine-state=%.0f rpm=%.0f faults=%u before-tick=%u hooks=%u+%u shared=%u watch=%u\n",
+                    "largest-request=%d engine-state=%.0f rpm=%.0f faults=%u before-tick=%u hooks=%u+%u shared=%u watch=%u "
+                    "keys-lost=%u\n",
                     code == 0 ? "ok" : "FAILED", d.renderer.c_str(), static_cast<unsigned>(d.frames),
                     static_cast<unsigned>(d.ticks), static_cast<double>(d.fps), static_cast<unsigned long long>(callbacks),
                     static_cast<unsigned long long>(audioFrames), largest, state, rpm,
                     engine.sim != nullptr ? engine.sim->hostStats().engineFaults : 0u, ticksSeen, mainHooks, detachedHooks,
-                    sharedSkips, watchWorks);
+                    sharedSkips, watchWorks, keysLostCalls);
         return code;
     }
 }
@@ -1808,5 +1821,10 @@ int main(int argc, char** argv)
     // judge the exit code (tests/shell/CMakeLists.txt): a crash anywhere in that close is a failure, not a green.
     if (!options.detach.empty() && (options.frames >= 0 || !options.shot.empty()))
         std::printf("detached: closed: both windows, the App and the frame gone; exit %d\n", code);
+    // Every run's own last line, once run() has returned: the App, the windows, the Panels, the device and the
+    // settings all gone. A window test's pattern ends on it, so that a crash at the close or in a destructor after the
+    // tee-app line is a failure, not a green (ctest judges a test with a pattern by its text alone).
+    std::printf("tee-app: ended, exit %d\n", code);
+    std::fflush(stdout);
     return code;
 }

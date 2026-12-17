@@ -351,7 +351,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
-      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: from 1100x700 up to [0-9]+x[0-9]+.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok"
+      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: from 1100x700 up to [0-9]+x[0-9]+.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0\n"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
     # A drop over unsaved changes (REV's finding 5; tests/shell/scripts/drop-dirty.txt): an edit, then one drop of a
     # build and a text file. The drop waits for New's question (WindowCommands::openDropped): the build open stays,
@@ -364,7 +364,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.drop.dirty PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/drop-no-settings"
-      PASS_REGULAR_EXPRESSION "file: economy-four-15\\.json waits: the build has unsaved changes.*checks: [0-9]+, 0 failed.*build: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes.*tee-app: ok"
+      PASS_REGULAR_EXPRESSION "file: economy-four-15\\.json waits: the build has unsaved changes.*checks: [0-9]+, 0 failed.*build: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes.*tee-app: ok.*\ntee-app: ended, exit 0\n"
       FAIL_REGULAR_EXPRESSION "file: opened [^\n]*economy-four|is not a build")
     # A --screenshot that is never written fails the run (REV's finding 8). The window is closed by its close request
     # (the script's windowclose, as the close button), where the screenshot is written, into a folder that cannot be
@@ -378,7 +378,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.screenshot.unwritten PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED"
+      PASS_REGULAR_EXPRESSION "error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED.*\ntee-app: ended, exit 1\n"
       FAIL_REGULAR_EXPRESSION "tee-app: ok")
     # The two answers a display with no room gives (CI's macOS runner: usable 1024x613 points, the window at the frame's
     # smallest 1100x700), reproduced with the sweep's test-only variables: TEE_RESIZE_USABLE stands in for the display's
@@ -395,15 +395,15 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.resize.edge PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_USABLE=1024x613"
-      PASS_REGULAR_EXPRESSION "resize: from 1100x700 up to [0-9]+x700, WIDTH ONLY, past the display's edge.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok"
+      PASS_REGULAR_EXPRESSION "resize: from 1100x700 up to [0-9]+x700, WIDTH ONLY, past the display's edge.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0\n"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
     set_tests_properties(shell.window.resize.notrun PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_USABLE=1024x613;TEE_RESIZE_NO_GROW=1"
-      PASS_REGULAR_EXPRESSION "resize: NOT RUN: the display's usable 1024x613 cannot hold a window larger than 1100x700.*tee-app: ok"
+      PASS_REGULAR_EXPRESSION "resize: NOT RUN: the display's usable 1024x613 cannot hold a window larger than 1100x700.*tee-app: ok.*\ntee-app: ended, exit 0\n"
       FAIL_REGULAR_EXPRESSION "resize: [0-9]+ steps|error: ")
     set_tests_properties(shell.window.resize.full PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
-      PASS_REGULAR_EXPRESSION "resize: from [0-9]+x[0-9]+ down to 1100x700.*resize: 52 steps, 52 reached, 5[0-2] changed the drawable.*tee-app: ok"
+      PASS_REGULAR_EXPRESSION "resize: from [0-9]+x[0-9]+ down to 1100x700.*resize: 52 steps, 52 reached, 5[0-2] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0\n"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
     # F11 in the window (FG4 binds it in the frame, app/Main.cpp wires it to Window::setFullscreen): pressed as SDL
     # delivers it to the window (the script's windowkey), the window is full screen by SDL's flag; pressed again, back.
@@ -412,7 +412,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
               --script "${_scripts}/fullscreen.txt" --frames 10
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
-      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok")
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0\n")
     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the

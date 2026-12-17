@@ -370,12 +370,20 @@ namespace tee::app
             // host: finding M-5)
             frame->setKeyReleases(window);
             {
+                ui::AppFrame* const held = frame.get();
+                shown.keysLost = [held] { held->keysLost(); };
+            }
+            {
                 const std::lock_guard<std::mutex> lock(kept->askMutex);
                 kept->asker = frame.get();
             }
             shown.panelGoing = [kept] {
                 const std::lock_guard<std::mutex> lock(kept->askMutex);
                 kept->asker = nullptr;
+            };
+            shown.askBusy = [kept] {
+                const std::lock_guard<std::mutex> lock(kept->askMutex);
+                return kept->asker != nullptr && (kept->asker->askOpen() || kept->asker->keyDialogOpen());
             };
             shown.ask = [kept](std::string question, std::string yes, std::string no) {
                 const std::lock_guard<std::mutex> lock(kept->askMutex);
@@ -466,7 +474,10 @@ namespace tee::app
             shown.panel = ui::makeMainPanel(player, services);
            #if defined(TEE_HAS_UI)
             if (auto* gui = dynamic_cast<ui::GuiPanel*>(shown.panel.get()); gui != nullptr)
+            {
                 gui->setKeyReleases(window);    // as the frame's, above
+                shown.keysLost = [gui] { gui->keysLost(); };
+            }
            #endif
         }
         else

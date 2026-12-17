@@ -11,7 +11,8 @@
 // is new is that the keep is written at the close request, while the window is still there, and not after it has gone.
 // Only when that keep FAILS does a person's window that can be seen refuse to close and ask in the frame's own dialog
 // (AppFrame::ask): "The build's unsaved changes could not be kept: <why>", CLOSE ANYWAY or CANCEL. A second close while
-// that question is open closes. A machine's run, a minimised or hidden window, or no dialog to ask with: it closes.
+// that question is open closes. A machine's run, a minimised or hidden window, no dialog to ask with, or a dialog taken
+// by another question (the assistant's, the key dialog: the close's would wait unseen behind it): it closes, and says so.
 #pragma once
 
 #include "files/BuildFiles.h"
@@ -54,8 +55,11 @@ namespace tee::app
 
         static constexpr const char* kQuestion = "The build's unsaved changes could not be kept: ";
 
-        CloseGuard(std::function<bool()> unsaved, Keep keep, Ask ask)
-            : unsaved_(std::move(unsaved)), keep_(std::move(keep)), ask_(std::move(ask))
+        // `busy`: the frame's dialog is taken now (another question, the key dialog: Shown::askBusy), so a question
+        // asked now would wait behind it, unseen (REV's finding 16). Then the close asks nothing and closes, as before
+        // FG2, and says why (skipped()).
+        CloseGuard(std::function<bool()> unsaved, Keep keep, Ask ask, std::function<bool()> busy = {})
+            : unsaved_(std::move(unsaved)), keep_(std::move(keep)), ask_(std::move(ask)), busy_(std::move(busy))
         {
         }
 
@@ -70,8 +74,14 @@ namespace tee::app
             if (!keep_ || keep_(why))
                 return true;                    // kept: nothing is lost
             lastWhy_ = why;
+            skipped_.clear();
             if (!canAsk || !ask_)
                 return true;
+            if (busy_ && busy_())
+            {
+                skipped_ = "the window's dialog is taken by another question: the close asked nothing";
+                return true;
+            }
             question_ = ask_(kQuestion + why, "Close anyway", "Cancel");
             if (!question_.valid())
                 return true;
@@ -98,6 +108,8 @@ namespace tee::app
         }
 
         const std::string& lastWhy() const noexcept { return lastWhy_; }
+        // Why the last close that could not keep the changes asked nothing (empty: it asked, or had no need to).
+        const std::string& skipped() const noexcept { return skipped_; }
 
     private:
         std::function<bool()> unsaved_;
@@ -105,5 +117,7 @@ namespace tee::app
         Ask ask_;
         std::future<bool> question_;
         std::string lastWhy_;
+        std::function<bool()> busy_;
+        std::string skipped_;
     };
 }
