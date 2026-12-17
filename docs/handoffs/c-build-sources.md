@@ -361,3 +361,46 @@ applies on the tip.
   - :75 expects 4,935 rpm (270.3 N m) unmarked. The runner marks it, because the ripple's early cut acted there, the
     very point U4's page says only the runner can see.
   - Both lines are U4's to restate when this lands, in the same window. U4 is told.
+
+## The three patches after the sources window, refreshed on VER's reads (17 Dec, 22:30 UTC)
+
+All three are now made on the tip that carries P's bake (738d5f70, the bake for item 15), with
+c-sources.patch's four under them (13450467). Each applies on today's tip (f9d7a5b6) over the sources patch
+(`git apply --check`).
+
+**docs/handoffs/patches/c-dyno-limited.patch**, sha256
+`7e2e8617766f33e7b01098d31f899407c72d648c869d1b128d40b5c9100cc547`. One commit, fb146cbe, with the code unchanged.
+It is refreshed only for its new base. U4's u4-dyno-limiter-restated.patch lands with it.
+
+**docs/handoffs/patches/c-dyno-shaft.patch**, sha256
+`8861f492ddafd119aca390a103915e27e72cb93d5703e8c04670b2d82b21b86d`. Three commits, stacked on c-dyno-limited:
+e5466965 and 184904c3 are the two before, and bdc9d236 holds VER's two findings.
+- **(i) The held loop carries the limiter's mark.** Case: first.json on Maps with its limiter at 5,000 rpm, a step held
+  at 5,300 rpm (-73.8 N m after 6.6 s held), is marked limited, and the 1503 rpm step is not. Without the mark,
+  EngineTest.cpp:777 fails.
+- **(ii) The rule is gated on boost.model 1, as ruled.** A model-0 turbine's steps take the planned path. Case:
+  combo/turbo-six at 3000 rpm: no hold, no spool, under 10 s simulated. Without the gate, :767 (held 4.008 s) and :769
+  fail.
+- **Tier**, on sources, limited, the three and U4's restated checks: "100% tests passed, 0 tests failed out of 653".
+
+**docs/handoffs/patches/c-predict-top.patch**, sha256
+`1f807737e805484d78dcf0676b6a04bf34b72ab099886f9803521b3b137deb5f`. Three commits on the sources: the two before, and
+the hunt-window mend in the same patch, as ruled.
+- **The mend:** on a boosted build, the curve's top point is not called settled before boostHuntSeconds.
+- **The figure restated:** the turbo four at 6700 rpm reads 277.9 N m, 195.0 kW, boost hunting, 257.3 to 301.0 N m,
+  swing 19.4 kPa. Before, it read 282.6 N m and 198.3 kW, settled. That is 2 % under the dyno's 199 kW at 6663.
+- **Top point only, chosen.** Applied to every point, the rule moved no grid row and cost no engine time on three
+  turbo builds' ribbons:
+  - the turbo four: 119.16 s of engine time both ways;
+  - the twin-turbo V6 pickup: 96.28 s both ways;
+  - the turbo triple: 101.02 s both ways;
+  - every row the same digits.
+
+  But the bakes measure single explicit points under the same rule, so a shipped table could move, and the top point
+  has no bake.
+- **Case:** the hunting case also runs the ribbon's own curve (20 s the case) and requires the top point kept, not
+  limited, hunting, with a swing over 5 kPa. With the top point not waiting, EngineTest.cpp:632 and :633 fail.
+  - A two-point grid's top settles late either way, so the case would not bite there. That is why it runs the full
+    curve.
+- **Tier**, on the sources and its three: "100% tests passed, 0 tests failed out of 652".
+- Not in either run: the nightly label, the app-on tree, macOS and Windows.
