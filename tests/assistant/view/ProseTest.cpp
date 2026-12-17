@@ -143,3 +143,15 @@ TEST_CASE("assistant: the hover help sets its sentence in the prose face, UTF-8 
         CHECK(r.font == prose::face());
     CHECK(pl.textRuns.front().bounds.right() <= tip.box().right());
 }
+
+TEST_CASE("assistant: the prose faces are the first this process loads (the fingerprint hashes a face's id: D-6)",
+          "[assistant][view][prose]")
+{
+    // FunkGui's fingerprint mixes a loaded face's id (its load order in the process) into the text hash
+    // (src/canvas/Fingerprint.cpp:259 and 269 at b9690f4), so the goldens of prose hold only while the prose face and
+    // the code face are ids 1 and 2. Anything that loads a face before ProseFace in this process fails here.
+    INFO(prose::why());
+    CHECK(prose::loadedFirst());
+    CHECK(prose::face() == 1);
+    CHECK(prose::codeFace() == 2);
+}

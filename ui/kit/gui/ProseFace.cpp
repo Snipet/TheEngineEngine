@@ -118,6 +118,11 @@ namespace tee::ui::prose
         return state().face;
     }
 
+    bool loadedFirst()
+    {
+        return state().face == 1 && state().mono == 2;
+    }
+
     uint16_t codeFace()
     {
         return state().mono;
