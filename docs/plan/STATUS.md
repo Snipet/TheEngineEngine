@@ -58,6 +58,32 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 14:13 UTC: phase 1 on `claude/funkgui-029`, what the lead has run itself (Linux, clang, its own tree) and
+broken once.** The tip 340a10b builds with no warning and passes `ctest --preset dev` 659 of 659. On it:
+- **FG2 step (a)**, 499d86f (the window on `desktop::App`): six window tests on Xvfb; the D-3 gate out fails
+  `shell.window.wake`. CI run 50061420943 (the pin + (a)): green on Linux, Windows and macOS (13:56).
+- **FG4**, f0a9ee6 and 7d0317b (key releases behind an explicit option with a 1.5 s net, repeat acting once, F1 help
+  also on an inspector row, the Strip's hold, F11 through `FrameServices`): 0 of 83, 0 of 176; the repeat guard out
+  fails `ui.keys.repeat.once`; the release out fails `ui.pointer.key.release` and `ui.pointer.key.ends`.
+- **FG5**, 1104015, d0f674c, b163265, c982471 (the chat, the help texts and GARAGE's notes in Inter; the pin `inter`
+  4.0, the upstream's variable face at its default instance, sha256 checked at configure; eleven goldens regenerated
+  with reasons; the prose faces first in a process, for D-6): the mark out fails two assistant cases; the x-height
+  ratio out fails `ui.garage.stage`, `.large`, `.framestage`, `ui.frame.help` and two assistant cases.
+- **FG3 headless**, 4ec4841 (SCOPE in a window of its own, the Panel and its cases): `needsDraw` always true fails
+  `ui.detached.rest`.
+**Not yet on the branch:** FG0's rigs commit (TEE_DRAW, the guard, the `--shot` check, `ui/`'s pin; built, green on
+its machine: 642 of 642); FG2's (b), (c), (d) and its follow-ons (key releases on, a release to where its press
+went, F11 wired); FG1's key helpers; FG3's window half; FG5's one-line guard in the golden paths.
+**FG0b's figures (compiler cache off, -j3):** the test library that carries FunkGui's sources 11.0 s -> 26.0 s
+(27 -> 75 CPU-s, 41 -> 63 compiles); the application with a prebuilt shaderc 240 s -> 257 s (711 -> 763 CPU-s);
+the binary 85.28 MB -> 86.50 MB; 76 FunkGui sources in the application against 50, each with "not an error"; the
+window tests 6 of 6 and the nightly ones 6 of 6 at both pins; `shell.window.edits` 0 of 7 at each pin on its
+machine (FG2's: 2 of 12 and 3 of 12): the flake's rate follows the machine, not the pin.
+**Findings so far** (`docs/handoffs/funkgui-0.29-findings.md`): no regression against 0.28.0 (R-0 is the announced
+`-Wswitch`); D-1 to D-6 (two of documentation; `App`'s `beforeTick` in turns that tick nothing; no key release once
+a menu or a modal child is open; `App::post` draws a frame; the fingerprint follows the order faces were loaded);
+M-1 to M-9.
+
 | FG package | Session | Started | State |
 |---|---|---|---|
 | FG0 (the pin move: items 1, 3, 4, 5, 8 of its card) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running; the pin itself pushed by the lead (cbda3525) |
