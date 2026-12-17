@@ -405,6 +405,21 @@ namespace tee::ui
         // cancelled goes on the status line); false, with `error`, when no dialog can open. None: no saving here (a
         // workspace then copies the text: HostServices::copyText).
         std::function<bool(const std::string& suggestedName, const std::string& text, std::string& error)> saveText;
+        // A workspace in a window of its own (card FG3, docs/handoffs/fg3-detached.md; the shell's, over FunkGui's App):
+        // detach opens one for the workspace `id` beside the main window (AppFrame::makeDetached makes its Panel), or
+        // raises it when it is open already (false: it could not open); detached says whether it is open now (the frame
+        // then shows a card on that workspace's stage and does not tick it); bringBack closes it (the workspace is live
+        // in the frame again); showMain raises the main window (a command key pressed in the detached one). Empty
+        // detach: no such window here (headless, the tests' rigs): no button offers one.
+        std::function<bool(const std::string& id)> detach;
+        std::function<bool(const std::string& id)> detached;
+        std::function<void(const std::string& id)> bringBack;
+        std::function<void()> showMain;
+        // FG4: the window full screen or back (F11 in the frame: AppFrame::key), and whether it is now. The shell wires
+        // them to its Window (funkgui::desktop: setFullscreen); empty: F11 is not the frame's (a headless frame has no
+        // window).
+        std::function<void()> toggleFullScreen;
+        std::function<bool()> fullScreen;
     };
 
     // The bake's state as a FrameServices serves it: bakeStatus when served, else sparkMap's string parsed; none when
