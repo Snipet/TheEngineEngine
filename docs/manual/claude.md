@@ -63,6 +63,10 @@ character that no face in the app has (Chinese or Japanese, an emoji, a few rare
 as a mark naming it, such as `[U+1F642]`, so you can see that something was there and what it was. A malformed byte
 shows as `[?]`.
 
+In code, inline or in a block, every invisible or direction-changing character (a zero-width space, a right-to-left
+override, a control character other than a tab) is shown as its mark too, such as `[U+202E]`, so code cannot read one
+way and say another. A code block's **Copy** gives the text exactly as Claude sent it, those characters included.
+
 ## What Claude can do, and what it cannot
 
 It can:
