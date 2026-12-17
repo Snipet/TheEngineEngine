@@ -3093,6 +3093,24 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 22:31 UTC (the lead, by `date -u`). THE FIX-FORWARD's RUN: LINUX AND WINDOWS GREEN; macOS STARTED AGAIN
+(it had been given no runner). STILL FROZEN FOR CODE.**
+
+- **Run 50168900841 on 6e140aee, the lead's read of both logs:** linux-x64 643 of 643 (the window step 6 of 6;
+  `assistant.sim` 107.9 s), ended 22:27:21; windows-x64 **633 of 633** (`assistant.sim` 99.0 s, the test that was
+  red on dd23083b), ended 22:29:45.
+- **macos-arm64, first attempt:** queued 22:05:36, cancelled by GitHub at 22:20:37, "The job was not acquired by
+  Runner of type hosted even after multiple attempts": no runner, no step run. **Started again by the lead at
+  22:30:31** (the rule: one cancelled unacquired with no step run may be started again and is recorded; one that ran
+  and failed never is); the only job in the second attempt that runs. It was given a runner at 22:30:37.
+- **Card A's patch file is refreshed** (11177a1, docs only): nine commits, sha256 f6ecfc38...; A's whole default
+  tier on the nine: 644 of 644. The lead read the ninth (four files: `predictSeconds` 20 to 50 with a check that a
+  job's wait plus it stays under the bridge's 55 s; the words; the manual's line; the tests). R reads it.
+- **The frame's accessibility press:** J2 has it applied on 6e140aee with the third case (36e0249a, f67ae20a,
+  local): every id sent to the panes fails `FrameA11yTests.cpp:148` and `:153`; the fix out fails `:86` and `:116`.
+  Its counts are owed.
+- **Still to come before `main` moves:** macOS on this run; the soak on 50156787604; the verifier on bc497c5.
+
 **17 Dec, 22:17 UTC (the lead, by `date -u`). THE FIX-FORWARD IS PUSHED (bc497c5; tip 6e140aee at 22:05:29); ITS RUN
 IS 50168900841. STILL FROZEN FOR CODE. `main` moves when three things are true, and not before.**
 
