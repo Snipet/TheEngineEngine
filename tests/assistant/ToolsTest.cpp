@@ -635,7 +635,11 @@ TEST_CASE("assistant: the curves run on a private copy, and the document and the
 TEST_CASE("assistant: the curves yield to the app's own: never with the ribbon's or the bake's, never deadlocked",
           "[assistant][sharedsim]")
 {
-    Rig rig("yield");
+    // (a whole curve and the ribbon's before it, on real time: 6.3 s under load on 17 Dec; the bound is made wide, as the
+    // Fit's, so that a slow runner meets it; "yield-late" below keeps a tiny one)
+    Limits patient;
+    patient.predictSeconds = 60.0;
+    Rig rig("yield", patient);
     // the ribbon's predictor, a real one, asked first: the assistant's curve waits for it
     PredictService ribbon(rig.sim->host().sim());
     rig.busyToo = [&] { return ribbon.busy(); };
@@ -877,7 +881,12 @@ TEST_CASE("assistant: the owner's 2010 Fit, made end to end through the tools as
     // here in five calls. Every number in the fields' stored units (kUnitsConvention): the appendix's inches, pounds
     // and rpm converted here, as an agent would from the words. (The appendix's "pops 0%" names no field.)
     constexpr double in = 0.0254, lb = 0.45359237, rpm = 3.14159265358979323846 / 30.0;
-    Rig rig("fit");
+    // the prediction's real-time bound, for this case only, wide enough for a runner three times slower than a loaded
+    // ordinary one: the curve takes 3.3 s alone and 6.6 s beside the rest of the tier on a 4-core 2.3 GHz Xeon (17 Dec),
+    // and Windows' run of 17 Dec ran the tier about 1.5 times slower again; the 20 s default has a case of its own
+    Limits patient;
+    patient.predictSeconds = 60.0;
+    Rig rig("fit", patient);
     const Result loaded = rig.call("load_build", {{"name", "archetypes/economy-four-15"}});
     INFO(loaded.text());
     REQUIRE_FALSE(loaded.isError);
@@ -1156,4 +1165,21 @@ TEST_CASE("assistant: get_status says whether the app has settled after a change
     // with no frame to ask, nothing is said of it
     Rig none("settled-none");
     CHECK_FALSE(none.call("get_status").value.contains("settled"));
+}
+
+TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says so (the 20 s, on no runner's speed)",
+          "[assistant][sharedsim]")
+{
+    CHECK(Limits{}.predictSeconds == 20.0);   // the product's bound
+    Limits tiny;
+    tiny.predictSeconds = 0.05;               // far under any curve's seconds, on any runner
+    Rig rig("predict-bound", tiny);
+    const auto t0 = std::chrono::steady_clock::now();
+    const Result r = rig.call("predict_curve");
+    const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    INFO(r.text());
+    REQUIRE(r.isError);
+    CHECK(r.value["error"] == "the prediction took too long and was stopped");
+    CHECK(took < 30.0);                       // stopped, not run to its end (a point at most past the bound)
+    CHECK_FALSE(rig.tools->curveRunning());
 }
