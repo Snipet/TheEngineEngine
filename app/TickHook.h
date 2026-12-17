@@ -1,11 +1,21 @@
-// app/TickHook.h: the application's Panel with the frame's own work run at the start of every tick, wherever FunkGui
-// ticks it. funkgui::desktop::App gives an application two places for that work and neither is every tick (FunkGui
-// findings D-3 and D-6 in docs/handoffs/funkgui-0.29-findings.md): AppOptions::beforeTick runs in every turn in which
-// a window is due, also when it will not tick (minimised, hidden), and never for the frames FunkGui draws from its event
-// watch during a resize (HostWindow::frameAlone -> frame: those call only the per-window hook DesktopHost fills, which
-// App's windows leave empty). So the work rides on Panel::tick instead: it runs exactly where DesktopHost's beforeTick
-// ran (just before Panel::tick, only for a frame that ticks), turn or watch alike. Everything else is forwarded as is.
-// It can go when App's beforeTick is called for every frame that ticks and for no other.
+// app/TickHook.h: the application's main Panel with the frame's own work run at the start of every tick, wherever
+// FunkGui ticks it. The frame's work runs from the top Panels' own tick and from nowhere else (ONE mechanism, the lead's
+// ruling of 17 Dec): this forwarder for the main window, DetachedWorkspace::setBeforeTick for SCOPE's window. Why not
+// funkgui::desktop::App's AppOptions::beforeTick: it runs in every turn in which a window is due, also when that window
+// is minimised or hidden and ticks nothing (FunkGui finding D-3), and never for the frames FunkGui draws from its event
+// watch during a resize or an expose (HostWindow::frameAlone -> frame, which call only the per-window hook DesktopHost
+// fills: finding D-8, docs/handoffs/funkgui-0.29-findings.md). So the work rides on Panel::tick: it runs exactly where
+// DesktopHost's beforeTick ran, just before the Panel ticks, turn or watch alike. app/Main.cpp's tickHook keeps it to
+// once a moment, and sets aside for the next turn what must not happen inside a frame (a window closed, a picture read
+// back, a window minimised). It can go when App's beforeTick runs for every frame that ticks and for no other.
+//
+// What it forwards, against include/funkgui/panel/Panel.h at the pin (FunkGui 4195214): all 35 virtuals: attach, width,
+// height, tick (after the hook), idle, draw, wantsFullRate, pointerMove, pointerExit, pointerDown, pointerDrag,
+// pointerUp, doubleClick, wheel, magnify, key, cursor, accessibility, a11yRevision, a11yAction, closeGestures,
+// filesInterest, filesDropped, filesDragEnter, filesDragMove, filesDragExit, resizable, minWidth, minHeight, resize,
+// needsDraw, keyUp, wantsTextInput, textInputRect, textComposition. attach hands the inner Panel the window itself as its
+// HostServices (setWindowTitle and the rest go straight through). A virtual FunkGui adds later would not be forwarded:
+// shell.tickhook.guard (tests/shell/TickHookGuard.cmake) fails then, naming it.
 #pragma once
 
 #include <funkgui/panel/Panel.h>
