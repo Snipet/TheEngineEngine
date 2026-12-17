@@ -30,7 +30,8 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   (`u_gradRect`, `u_gradRadii`, `u_gradGeom`, `u_gradParams`, `u_gradRange`, `u_gradPos`, `u_gradCol`); another name
   that begins `u_grad` is accepted. No shader here uses any. No workaround needed.
 
-- **D-3 (`desktop::App`; read in the source by FG2 and by the lead, 17 Dec; a run to confirm is owed by FG2):**
+- **D-3 (`desktop::App`; read in the source by FG2 and by the lead, 17 Dec; CONFIRMED BY A RUN, FG2, 12:24 UTC:
+  Linux x64, Xvfb with software Vulkan):**
   `AppOptions::beforeTick` runs in turns in which nothing is ticked or drawn. `App.h` line 151 says "Called once in
   every turn that draws a window, before any Panel is ticked". In `src/desktop/HostWindow.cpp` the turn calls
   `beforeFrames()` whenever any window is `due()`, and `due()` is `open_ && (pinned() || cadence.due(now, false))`:
@@ -44,6 +45,9 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   (`WindowOptions::beforeTick`). **Workaround here (card FG2, step (a)):** one predicate in `app/Main.cpp`, shared
   with the `windowTicking` hook, makes our `beforeTick` return at once unless the window ticks by `DesktopHost`'s
   own rule; it names this finding and goes when the hook does.
+  **The run:** the application on `App` with that gate taken out,
+  `ctest --test-dir build-app -R '^shell\.window\.wake$' -V`: "run-wake: FAILED: the window ticked between the call
+  and the answer (49, then 55)"; with the gate: "ticks 30 before the call, 30 after the answer", passed.
 
 - **D-4 (the desktop host's key releases; read in the source by FG4 and by the lead, 17 Dec; a test is owed by
   FG4):** a key pressed before the host's menu shows, or before a modal child window opens, gets no release:
