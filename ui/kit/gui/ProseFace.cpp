@@ -191,8 +191,9 @@ namespace tee::ui::prose
         return f != 0 ? funkgui::fonts::hasGlyph(f, cp, true) : bundledHas(cp);
     }
 
-    std::string proseText(std::string_view s)
+    std::string proseText(std::string_view s, Text kind)
     {
+        const bool code = kind == Text::code;
         std::string out;
         out.reserve(s.size());
         for (std::size_t i = 0; i < s.size();)
@@ -205,11 +206,12 @@ namespace tee::ui::prose
                 ++i;
                 continue;
             }
+            const bool hidden = cp < 32 || cp == 127 || (cp >= 0x80 && cp < 0xA0) || ignorable(cp);
             if (cp == '\n' || cp == '\t')
                 out += static_cast<char>(cp);
-            else if (cp < 32 || cp == 127 || (cp >= 0x80 && cp < 0xA0) || ignorable(cp))
-                ;                                // a control (dropped, as asciiText did), or invisible by Unicode's rule
-            else if (draws(cp))
+            else if (hidden && !code)
+                ;                                // prose: a control (dropped, as asciiText did), or invisible by Unicode
+            else if (!hidden && draws(cp))
                 out.append(s.substr(i, len));
             else
             {

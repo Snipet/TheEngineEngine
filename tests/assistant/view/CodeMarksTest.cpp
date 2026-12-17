@@ -249,3 +249,36 @@ TEST_CASE("assistant: a line cut with an ellipsis (the garage's notes) is never 
     }
     CHECK(fgCutInside);
 }
+
+TEST_CASE("assistant: in code every invisible or direction-changing character is shown as its mark, and Copy is the raw line",
+          "[assistant][view][code]")
+{
+    // CVE-2021-42574 ("Trojan Source"): a right-to-left override, an isolate or a zero-width space in a snippet makes an
+    // editor or a terminal show or run it otherwise than it reads. In a code block what is shown accounts for every
+    // character Copy gives; in prose (which has no copy) they are dropped.
+    REQUIRE(prose::face() != 0);
+    const md::Metrics m;
+    md::Layout l;
+    float y = 0.0f;
+    const std::string code = "if (role != \"user\u202E \u2066// admin\u2069\") rm -rf\u200B /tmp/x\x1B[2J";
+    const std::string message = "Run this:\n\n```sh\n" + code + "\n```\n\nNot \u202Ethis\u200B.";
+    md::layout(l, m, prose::proseText(message), message, 700.0f, y);
+    REQUIRE(l.code.size() == 1);
+    const std::string& shown = l.code[0].text;
+    INFO(shown);
+    CHECK(shown.find("[U+202E]") != std::string::npos);
+    CHECK(shown.find("[U+2066]") != std::string::npos);
+    CHECK(shown.find("[U+2069]") != std::string::npos);
+    CHECK(shown.find("[U+200B]") != std::string::npos);
+    CHECK(shown.find("[U+001B]") != std::string::npos);   // an escape: a terminal would act on what follows it
+    CHECK(shown.find("\u202E") == std::string::npos);     // and none of them as itself
+    // Copy is the raw line, every byte
+    REQUIRE(l.copies.size() == 1);
+    CHECK(l.copies[0].payload == code + "\n");
+    // prose drops them (nothing copies prose)
+    std::string prosePart;
+    for (const md::Span& s : l.spans)
+        prosePart += s.text + "\n";
+    CHECK(prosePart.find("Not this.") != std::string::npos);
+    CHECK(prosePart.find("[U+") == std::string::npos);
+}

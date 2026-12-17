@@ -534,7 +534,10 @@ namespace tee::assistant::view::markdown
                 std::size_t j = i + 1;
                 for (; j < lines.size() && trimLeft(lines[j]).rfind("```", 0) != 0; ++j)
                 {
-                    code.push_back(lines[j]);
+                    // a code block's line is shown from the raw line, as code (prose::Text::code): every invisible or
+                    // control character its Copy gives is shown as its mark, never dropped (Trojan Source)
+                    code.push_back(j < rawLines.size() ? tee::ui::prose::proseText(rawLines[j], tee::ui::prose::Text::code)
+                                                       : lines[j]);
                     copied += (j < rawLines.size() ? rawLines[j] : lines[j]) + "\n";
                 }
                 space(10.0f);
