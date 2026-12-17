@@ -201,6 +201,16 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   `app/CMakeLists.txt` line 42), so they are four lines in the log. **Wanted:** the definition on the interface, or
   a sentence saying a consumer adds it.
 
+- **M-12 (the UI layer's styles; from UI-P1c, 17 Dec 20:03 UTC; FunkGui `4195214`, Linux x86-64; the lead looked
+  for it in `include/funkgui/ui/` and the README and found none):** `funkgui::ui::Style` has no text transform
+  (CSS's `text-transform: uppercase`). Our kit draws every label and button title in capitals at draw time
+  (`ui/kit/widgets/Basic.cpp` line 80, `upper(title_)`), which is the application's look; a style sheet cannot say
+  it, so `sheet.rule("button")` cannot make `button("Load build")` read LOAD BUILD. Smallest case: that rule and
+  that button. **Here:** each View gives its labels in capitals itself and names each control in natural case with
+  `.label(...)` so the accessibility tree does not shout (said in `ui/app/Sheet.h`'s header; UI-P1b's `GarageView`).
+  **Wanted:** `Style::textTransform(upper)`, applied at paint, the element's text and its accessibility name
+  unchanged.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits
