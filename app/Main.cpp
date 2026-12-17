@@ -1103,8 +1103,10 @@ namespace
                 std::fprintf(stderr, "error: no picture of the detached window: %s\n", shotWhy.c_str());
                 return false;
             }
+            // (counted under the header, the lower four fifths: the workspace's own drawing, not the header's line)
             std::set<std::uint32_t> colours;
-            for (std::size_t i = 0; i + 3 < rgba.size() && colours.size() < 64; i += 4 * 7)
+            for (std::size_t i = static_cast<std::size_t>(w) * static_cast<std::size_t>(h / 5) * 4;
+                 i + 3 < rgba.size() && colours.size() < 64; i += 4 * 7)
                 colours.insert(static_cast<std::uint32_t>(rgba[i]) << 16 | static_cast<std::uint32_t>(rgba[i + 1]) << 8 | rgba[i + 2]);
             std::printf("detached picture: %s (%d x %d, %zu%s colours)\n", o.detachedShot.c_str(), w, h, colours.size(),
                         colours.size() >= 64 ? " or more" : "");
