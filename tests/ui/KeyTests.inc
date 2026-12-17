@@ -607,3 +607,55 @@
         CHECK(!app.asked.startHeld);
         return 0;
     }
+
+    // A host parameter for an item built alone (REV's method below): its value and whether a gesture is open.
+    struct LonePort final : funkgui::ParamPort
+    {
+        float v = 0.0f;
+        int open = 0;
+        float value01() const override { return v; }
+        float default01() const override { return 0.0f; }
+        int numSteps() const override { return 1; }
+        void beginGesture() override { ++open; }
+        void setValue01(float x) override { v = x; }
+        void endGesture() override { --open; }
+        const char* id() const override { return "lone"; }
+        void* native() const override { return nullptr; }
+    };
+
+    // REV's method for finding 12's WALL TIME (the lead, 21:24): the item driven OUTSIDE the host's Panel. HeadlessHost::
+    // tick moves the host's clock and ticks only its own Panel (an empty Board here); a PointerSink and a StripButton
+    // built alone hold Space with releases on; the host's clock runs 3 s with the item NOT ticked (a minimised window);
+    // then ONE tick of 16 ms: a net on the host's clock lets go there, a net counting tick dt would not.
+    // Fails under: the net counting dt again (PointerSink::tick, StripButton::tick).
+    TEST(testKeyNetWallTime, "key.net.walltime")
+    {
+        tee::ui::Board empty(200, 100);
+        funkgui::HeadlessHost host(empty, 0, 1.0f);
+        funkgui::GestureController g(host);
+        host.tick(2);
+        // a down= held by Space
+        LonePort port;
+        GuiValue value(port);
+        PointerSink sink;
+        PanelPointer pointer;
+        pointer.down = 0;
+        sink.bind(pointer, { nullptr, nullptr, &value, nullptr, nullptr }, {});
+        sink.setKeyReleases(true);
+        CHECK(sink.key(keyOf(funkgui::Key::space), g));
+        CHECK(port.v == 1.0f && sink.pressed());
+        // START held by Space
+        StripModel model;
+        StripButton start(1, StripButton::What::start, model);
+        start.place({ 0, 0, 80, 30 }, true);
+        start.setKeyReleases(true);
+        CHECK(start.key(keyOf(funkgui::Key::space), g));
+        CHECK(model.out.startHeld);
+        host.tick(180);                                  // 3 s of the host's clock; neither item ticked
+        CHECK(port.v == 1.0f && model.out.startHeld);
+        sink.tick(0.016f, false);                        // one frame after the window comes back
+        start.tick(0.016f, false, false, {});
+        CHECK(port.v == 0.0f && !sink.pressed() && port.open == 0);
+        CHECK(!model.out.startHeld);
+        return 0;
+    }
