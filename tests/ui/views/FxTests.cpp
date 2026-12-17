@@ -98,4 +98,43 @@ namespace
             CHECK(list.find(std::string("\"") + fx::fileOf(e) + "\"") != std::string::npos);
         return 0;
     }
+
+    // Tyre smoke in DRIVE (docs/ui/fx.md; U1's view, U5's use): while a wheel spins (its slip over 15 %: the wheel's
+    // SPIN, on every renderer) smoke drifts behind it on a GPU, nothing on the software rasteriser; the stage moves
+    // while the smoke is shown and is at rest 0.15 s after the spin ends.
+    VIEW_TEST(testFxDriveSmoke, "fx.drive.smoke")
+    {
+        tee::ui::WorkspaceFactory drive = nullptr;
+        for (const tee::ui::WorkspaceEntry& e : tee::ui::registeredWorkspaces())
+            if (std::string(e.id) == "drive")
+                drive = e.make;
+        CHECK(drive != nullptr);
+        if (drive == nullptr)
+            return 0;
+        tee::test::views::StageRig rig(drive, 900, 640, 2.0f, 4.6, false);
+        rig.demo.engine.hold(true);
+        const auto slips = [&rig](double rear, double front) {
+            rig.demo.engine.set("car.wheelSlip[0]", front);
+            rig.demo.engine.set("car.wheelSlip[1]", front);
+            rig.demo.engine.set("car.wheelSlip[2]", rear);
+            rig.demo.engine.set("car.wheelSlip[3]", rear);
+        };
+        slips(0.05, 0.0);
+        rig.host->tick(30);
+        const bool restMoving = rig.ws->moving();
+        CHECK(!restMoving);   // gripping: nothing of the smoke
+        slips(0.6, 0.0);      // the rear wheels spin
+        rig.host->tick(1);
+        CHECK(rig.ws->moving());
+        CHECK(rig.host->draw().shaders.empty());   // the software rasteriser: no smoke recorded
+        rig.host->tick(20);
+        CHECK(rig.ws->moving());                   // still spinning: still smoking
+        slips(0.05, 0.0);                          // grip again: eased out within 0.15 s
+        rig.host->tick(15);
+        CHECK(!rig.ws->moving());
+        slips(0.13, 0.0);                          // under the SPIN line (and over tyreSmoke's own 0.12): no smoke
+        rig.host->tick(1);
+        CHECK(!rig.ws->moving());
+        return 0;
+    }
 }
