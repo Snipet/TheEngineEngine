@@ -8,7 +8,40 @@ cited are at `753c742` and, for FunkGui, at `b9690f4`. What I **measured** is ma
 (at the end) and three additions (section 8). Building starts when the lead writes that FG2's steps (a) and (b) are
 on the branch.
 
-## The short of it
+## Handoff (rule 6): FG3 on `claude/funkgui-029`, 17 Dec
+
+**Done** (SCOPE in a window of its own beside the main one, over the same engine and document):
+- `ui/app/Detached.{h,cpp}`: `DetachedWorkspace`, a second SCOPE over the frame's own context, a header with the
+  status line, its own `needsDraw` key, the frame's Cmd/Ctrl Z, Y, F handed back, titled `SCOPE - <build>* -
+  TheEngineEngine`. `AppFrame::makeDetached`; while detached, the frame's SCOPE is a card (Show, Bring back) and its own
+  instance is not ticked. `FrameServices` gains `detach`, `detached`, `bringBack`, `showMain` (appended). SCOPE's OWN
+  WINDOW shows only where `detach` is served (the application's window; no rig, no golden moved).
+- `app/`: `Main.cpp` opens it with `App::open` (placed by `app/DetachedWindow.h`: another display, else beside the
+  main window, else centred: M-2), raises it, closes it with the main window, its close button is BRING BACK; the
+  `beforeTick` gate (D-3) is "any of our windows ticks", `shown.frame` still gated on the main window's ticking; a
+  command key pressed in it raises the main window where its menu is drawn. `--detach ID`, `--detached-shot FILE`,
+  `--detach-close-after N`. `build.yml`'s window-test count to 9 (that line only).
+- Cases: `ui.detached.open`, `.rest`, `.keys`, `.build` (headless, two HeadlessHosts over one demo); `shell.app.cases`'
+  `[detached]` (the raw route with a second window's id; the placement); `shell.window.detached` (Xvfb, 11.8 s, the
+  default run: two windows tick and draw, the detached frame read back and judged under its header, closed after 30
+  engine frames, the main window ticking on).
+- Shown failing once each: `needsDraw` left at Panel's default (`.rest`); a window-id filter in `WindowEvents` (both
+  key cases); the workspace's draw taken out of `DetachedWorkspace::draw` (`shell.window.detached`: "1 colours").
+
+**Green, on the tree merged at `e3dae40`**: a fresh application tree (`-DTEE_BUILD_APP=ON`) built with no warning in
+our code; `ctest --preset dev` 663 of 663; the window tests 9 of 9 (`-LE nightly`); `shell.app.cases` passed;
+`scripts/lint.sh` clean. Measured (headless): a detached SCOPE costs what SCOPE costs in the frame (0.80 against
+0.79 ms of recording a frame, 1280 x 800); the GPU and a real display's vsync not measured.
+
+**Not done, not run:** the nightly window tests were not run with this change; no case minimises the main window
+while the detached one ticks (the gate's new half: a `--minimise-after` run with `--detach` would show it, about 25 s,
+nightly; say if wanted); placement on two real displays, macOS and Windows are the owner's and CI's to see. Seen and
+left (the lead's answer 5): SCOPE's speed map is kept across a build load. FunkGui: no finding of my own.
+
+**To look at** (the owner): SCOPE on the second monitor while driving; the main window's smoothness with both open
+(FunkGui's several-window vsync is unrun on real hardware); where the window opens with one display and with two.
+
+
 
 A small new Panel, `DetachedWorkspace` (`ui/app/Detached.h`, about 150 lines), owns a second `ScopeWorkspace` made
 by SCOPE's registered factory over **the frame's own `WorkspaceContext`, by reference**. `app/Main.cpp` opens it with
