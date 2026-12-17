@@ -226,8 +226,9 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   unchanged.
 
 - **M-13 (the UI layer, small; from UI-P1b, 17 Dec 20:37 UTC; FunkGui `4195214`, Linux, `HeadlessHost`; the lead
-  read the header's sentence):** any element handler that runs rebuilds the whole View (`include/funkgui/ui/View.h`:
-  "any handler that runs makes the View build again"), and a handler cannot ask for a repaint only. A live drawing
+  read the sentences):** any element handler that runs rebuilds the whole View (`README.md` line 292: "any handler
+  that runs makes the View build again"; `include/funkgui/ui/View.h` lines 20 to 21: build() runs on "any element
+  handler that ran"), and a handler cannot ask for a repaint only. A live drawing
   that follows the pointer (GARAGE's compare plot, the present `ScopePlot` in a `canvas()`, its cursor under the
   pointer) therefore costs a build a move: ten pointer moves over the plot are ten builds (`ViewStats::builds` +10).
   Smallest program: a View with one `canvas()` whose `onMouseMove` only stores the position in a member the paint
