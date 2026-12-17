@@ -18,8 +18,7 @@ expression. (`-Wno-error` shows twice per command: `tee_app_gui` runs for two ta
 **2. The window on Xvfb** (openbox, Mesa's lavapipe; tee-app says renderer=Vulkan). `ctest --test-dir build-app -R
 '^shell\.(window|probe)\.' -LE '^nightly$'`: 6/6 at both (35.9 s new, 34.8 s old). With `-L '^nightly$'`: 6/6 at
 both (176.9 s, 172.8 s). `shell.window.edits` alone, six runs a pin, alternated: 0 of 6 failed at each (70.8 to
-72.1 s; "checks: 34, 0 failed"); 0 of 7 with the nightly batch's run. No failing line to give; the flake did not show
-at either pin, so this sample shows no difference.
+72.1 s; "checks: 34, 0 failed"), 0 of 7 with the nightly run: no failing line; this sample shows no difference.
 
 **3. Build time and size** (`CCACHE_DISABLE=1`, `-j3`, fresh trees, one at a time, `/usr/bin/time -v`):
 
@@ -31,14 +30,11 @@ at either pin, so this sample shows no difference.
 
 shaderc is about 986 steps and 2,000 CPU-s at both pins; without it the pin costs +17 s wall and +51 CPU-s (+7 %).
 The whole tree with a prebuilt shaderc is 1,293 steps new (the lead's 1,295), 1,183 old. `bin/TheEngineEngine`:
-86,500,056 bytes new, 85,280,064 old (+1.4 %); stripped 72,095,384 and 71,104,816 (+990,568, +1.4 %); the same
-with either shaderc.
+86,500,056 bytes new, 85,280,064 old (+1.4 %); stripped 72,095,384 and 71,104,816 (+990,568); either shaderc.
 
-**4. The package's licences** (build.yml's "Pack the application" body run as a script, RUNNER_OS=Linux): exit 0 at
-both. `bin/licences` gains `nanosvg-LICENSE.txt` and `stb-LICENSE.txt` at the new pin; the other five (JetBrainsMono,
-bgfx, bgfx.cmake, bimg, bx) are byte-identical. The packed `licences/` differs by those two only. No change of ours.
+**4. Licences** (build.yml's "Pack the application" run as a script, RUNNER_OS=Linux; exit 0 at both): `bin/licences`
+and the packed `licences/` gain `nanosvg-LICENSE.txt` and `stb-LICENSE.txt`; the other five (JetBrainsMono, bgfx,
+bgfx.cmake, bimg, bx) byte-identical. No change of ours.
 
-**Findings:** none of kind R, D or M. **Notes:** (a) the pack step copies a LICENSE for every folder in
-`$TEE_DEPS_DIR/src`, so a cache holding both clones ships `funkgui-0.28.0-LICENSE` beside `funkgui-0.29.0-...`
-(identical texts), at either pin: cosmetic, the pack step's owner's. (b) The "about 2,000 CPU-seconds" of
-`shell/cmake/TeeGpu.cmake` for an in-tree shaderc matches what was measured here.
+**Findings:** none (R, D or M). **Note:** the pack step copies a LICENSE for every folder in `$TEE_DEPS_DIR/src`,
+so a cache holding both clones ships both `funkgui-*-LICENSE` (identical texts) at either pin: cosmetic.
