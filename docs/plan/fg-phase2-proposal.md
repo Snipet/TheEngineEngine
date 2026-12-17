@@ -157,11 +157,17 @@ sheet a `ui` screen does not look like the rest of the application (section 6).
 ### 3.4 Notes with its desktop preset
 
 Configured from the deps source into a scratch folder (FunkGui at top level, desktop and bgfx on, bgfx.cmake and SDL
-from `~/.tee-deps/src/` by `FETCHCONTENT_SOURCE_DIR_BGFX` and `_SDL3`, `FUNKGUI_DEPS_DIR` a scratch folder):
-configure passed (25 s); there is no prebuilt shaderc in this deps cache, so the build compiles bgfx's shader tool
-chain (1,253 steps) before the example. **At this page's first push the build was at step 627 of 1,253** (about
-50 minutes of `-j3`); its outcome, and a hidden-window run of Notes on Xvfb, are added here when it finishes. Nothing
-above depends on it: every figure of sections 3.1 to 3.3 comes from the headless builds.
+from `~/.tee-deps/src/` by `FETCHCONTENT_SOURCE_DIR_BGFX` and `_SDL3`, `FUNKGUI_DEPS_DIR` a scratch folder): configure
+passed (25 s). There is no prebuilt shaderc in this deps cache, so
+`cmake --build <scratch> -j3 --target funkgui_example_app` compiled bgfx's shader tool chain, bgfx, SDL and FunkGui
+before the example: 1,253 steps, **11 min 2 s of wall, 31 min 20 s of CPU** (`time`), clang 18, no warning stopped it.
+Run hidden on Xvfb as FunkGui's own `fg.examples.run.app` runs it:
+`scripts/xvfb-run.sh ./funkgui_example_app --hidden --frames 30 --shot notes-gpu.png` printed
+`wrote notes-gpu.png (1120 x 720, Vulkan)` and exited 0; the picture (Vulkan drawn by Mesa's software lavapipe, not a
+GPU) shows the same window as the CPU rasteriser's, Inter and all. The example's `licences/` holds bgfx's, bx's, bimg's,
+bgfx.cmake's, SDL's, stb's, nanosvg's and the bundled face's. The deps cache's folders were only read (`git status` in
+each shows the bootstrap's own files and nothing else). Nothing in sections 3.1 to 3.3 depends on this build: it shows
+that the example a pilot is measured against builds and runs on the real window path here.
 
 ## 4. The pilot
 
