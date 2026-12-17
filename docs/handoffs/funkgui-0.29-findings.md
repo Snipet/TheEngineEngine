@@ -57,6 +57,15 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   Moving the application onto `App` therefore changes where its window opens. Accepted here for FG2's step (a) and
   said to the owner as a visible change; no code of ours kept for it.
 
+- **M-3 (fonts, from FG5's plan, 17 Dec; the second half to be confirmed by FG5):** there is no public way for a
+  consumer to embed a face in its binary. `funkgui_add_font(<target> [INTER] [FONTS ...])` copies files beside an
+  executable, which a headless test or a second executable then has to find at run time. Here the prose face is
+  embedded in the kit so that the application, the headless tool and the tests read the same bytes, using
+  `cmake/FunkGuiEmbed.cmake` by the command line its own header documents (FunkGui's internal script; the place is
+  marked in `ui/CMakeLists.txt`). And `funkgui_add_font` seems to have no licence-only form: an application that
+  embeds Inter wants its OFL file in the package without a `.ttf` nothing reads, so `app/Window.cmake` copies the
+  licence itself. **Wanted:** the embedder offered as a function, and a way to ship a face's licence alone.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits

@@ -185,6 +185,13 @@ with the kit's widgets (`ui/kit/widgets`, 3,751 lines) and `look::`; `ui/kit/gui
 from TestingPlayground) serves the reference panel, and lends `Items.h`, `Style.h`, `Tooltip`, `Scroll` to the
 frame, the widgets and the assistant's view. Check those figures, then answer:
 
+**Corrected by FG6 the same day (the lead checked it):** `.gui` is not only those three files. It is the
+inspector's run-time data format: seven workspaces' `inspectorPage()` return `.gui` text, `pageGui`
+(`ui/kit/bind/Binding.cpp`) generates it for every other page, and the frame parses each into a `FieldPage` (a
+`GuiPanel`) whose outline `RowsPage` and `FieldInspector` (`ui/kit/inspect`, 3,077 lines) show. `ui/kit/gui` is 34
+files; `SEED.tsv`'s 36 rows are 29 there and 7 under `ui/kit/shaders`. So each option below also says what becomes of
+that run-time use.
+
 1. **The pilot**: which screen (mostly layout and controls, not a shader panel), with the candidates ranked and the
    reason; what would be compared with the present one and how (lines, a frame's cost, the tests, the look at the
    same size and narrow). Do NOT write the pilot: the owner said phase 2 does not start before the answer. Base the
