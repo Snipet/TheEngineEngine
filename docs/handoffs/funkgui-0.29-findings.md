@@ -168,6 +168,16 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   loss as it stands); a build's name or notes with an accent cannot be typed until those fields are `ui` elements or
   the editor changes.
 
+- **M-10 (documentation, small; from FG5 and the lead, 17 Dec, after a red CI of our own making):**
+  `include/funkgui/text/BundledFont.h` includes `<FunkGuiFonts.h>`, a header that exists only once the
+  `FunkGuiFonts` target has been built (it is generated), and neither the header nor the README tells a consumer
+  that takes FunkGui's headers without linking its targets to depend on that target. This repository's libraries do
+  exactly that (they see FunkGui through include directories; the executable links it once), so a fresh tree
+  compiled `ui/kit/gui/ProseFace.cpp` before the header existed: "'FunkGuiFonts.h' file not found" on all three
+  platforms. A tree that is not fresh hides it. **Here:** `add_dependencies(tee_ui_kit FunkGuiFonts)` in
+  `ui/CMakeLists.txt` (b70bf23e). The fault was ours; **wanted** is one sentence in `BundledFont.h` or the README's
+  CMake section.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits

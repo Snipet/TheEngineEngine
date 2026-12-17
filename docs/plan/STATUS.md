@@ -58,6 +58,13 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 14:57 UTC: the red CI's mend is on the branch: b70bf23e**, pushed by the lead at 14:50
+(`add_dependencies(tee_ui_kit FunkGuiFonts)`; a fresh directory's `--target tee_ui_kit` fails without it and builds
+with it). FG5 had the same line in proof and merged over it; its fresh APPLICATION tree builds whole at the mended
+tip (1,564 steps). CI run 50080462541 judges it on the three platforms. Messages reach a session only between its
+commands (FG0 received two and a half hours of the lead's at once; FG5 and FG1 waited on words already sent): the
+lead sends what is urgent with priority `next`.
+
 **17 Dec 14:20 UTC: CI IS RED on the combined tip, on all three platforms, by a fault of OURS (FG5's, and the
 lead's check missed it).** Runs 50070000821 (340a10b) and 50072837386 (c9eb10c), step "Build the application":
 `ui/kit/gui/ProseFace.cpp` includes FunkGui's `BundledFont.h`, which includes `<FunkGuiFonts.h>`, a header FunkGui's
