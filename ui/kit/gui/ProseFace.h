@@ -42,6 +42,11 @@ namespace tee::ui::prose
     // the bundled face's; it is a text run, not the bundled atlas. 0 with no prose face.
     uint16_t codeFace();
 
+    // Whether the prose face and the code face were the first two faces this process loaded (ids 1 and 2). FunkGui's
+    // fingerprint hashes a loaded face's id, which is its load order (finding D-6), so the goldens of prose hold only
+    // while nothing loads a face before these: a test process checks this (ProseTest).
+    bool loadedFirst();
+
     // Whether the face (with its fallback) draws the codepoint; with no face, whether the bundled atlas holds it.
     bool draws(uint32_t codepoint);
 
