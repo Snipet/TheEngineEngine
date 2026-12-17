@@ -11,11 +11,13 @@
 #include "views/garage/DemoLibrary.h"
 #include "views/garage/Describe.h"
 #include "views/garage/GarageView.h"
+#include "views/garage/GarageWorkspace.h"
 #include "views/scope/ScopePlot.h"
 
 #include <funkgui/ui/TextArea.h>
 #include <funkgui/widgets/Scroll.h>
 
+#include <algorithm>
 #include <cmath>
 #include <future>
 #include <memory>
@@ -771,6 +773,90 @@ namespace
             }
         }
         CHECK_MSG(drawn == 0, std::to_string(drawn) + " of 300 idle ticks drew a frame");
+        return 0;
+    }
+
+    // The chosen card's ring holds whatever has the focus: inside the card's own box (an outline is cut by the list's
+    // clip once its element loses the focus), with the focus on the search field, on LOAD, and the question open.
+    VIEW_TEST(testGarageViewRing, "garage.view.ring")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        std::promise<bool> answer;
+        rig.demo.ctx.ask = [&](std::string, std::string, std::string) { return answer.get_future(); };
+        const auto holds = [&](const char* when) {
+            const funkgui::Rect ring = rig.at(ids::kRing), card = rig.at(ids::card(g.chosen()));
+            // (an absolute box's insets are to the padding box: the ring lies on the card's 1-px edge, inside it)
+            CHECK_MSG(!ring.isEmpty() && std::fabs(ring.x - card.x) <= 1.5f && std::fabs(ring.y - card.y) <= 1.5f
+                          && std::fabs(ring.right() - card.right()) <= 1.5f && std::fabs(ring.bottom() - card.bottom()) <= 1.5f,
+                      std::string(when) + ": ring " + std::to_string(ring.x) + "," + std::to_string(ring.y) + " "
+                          + std::to_string(ring.w) + "x" + std::to_string(ring.h) + ", card " + std::to_string(card.x) + ","
+                          + std::to_string(card.y) + " " + std::to_string(card.w) + "x" + std::to_string(card.h));
+            CHECK(rig.frame().rejected == 0);
+        };
+        CHECK(rig.click(rig.cardOf("Hot Six")));
+        holds("the card focused");
+        CHECK(rig.click(ids::kSearch));
+        holds("the search focused");
+        const int f = rig.demo.doc.find("engine.compression");
+        rig.demo.doc.beginGesture();
+        rig.demo.doc.set(f, 11.5);
+        rig.demo.doc.endGesture();
+        rig.settle();
+        CHECK(rig.click(ids::kLoad) && g.loadAsking());
+        holds("LOAD pressed, the question open");
+        answer.set_value(false);
+        rig.settle();
+        rig.demo.ctx.ask = {};
+        return 0;
+    }
+
+    // The two GARAGEs name the same controls in the same states (the tool and the assistant find them by name): the
+    // titles of the buttons, the fields and the cards of the present GARAGE equal the View's, at rest, a card chosen,
+    // in compare.
+    VIEW_TEST(testGarageViewSameNames, "garage.view.samenames")
+    {
+        const auto names = [](funkgui::HeadlessHost& host) {
+            std::vector<std::string> out;
+            for (const funkgui::A11yItem& it : host.accessibility())
+                if (it.visible && !it.bounds.isEmpty()
+                    && (it.role == funkgui::A11yRole::button || it.role == funkgui::A11yRole::listItem
+                        || it.role == funkgui::a11yrole::editableText))
+                    out.push_back(it.title);
+            std::sort(out.begin(), out.end());
+            out.erase(std::unique(out.begin(), out.end()), out.end());
+            return out;
+        };
+        const auto diff = [](const std::vector<std::string>& a, const std::vector<std::string>& b) {
+            std::string why;
+            for (const std::string& n : a)
+                if (!std::binary_search(b.begin(), b.end(), n))
+                    why += " old only: '" + n + "'";
+            for (const std::string& n : b)
+                if (!std::binary_search(a.begin(), a.end(), n))
+                    why += " new only: '" + n + "'";
+            return why;
+        };
+        StageRig old(tee::ui::makeGarageWorkspace, 1100, 700);
+        ViewRig rig;
+        auto& og = dynamic_cast<tee::ui::GarageWorkspace&>(*old.ws);
+        std::string why = diff(names(*old.host), names(*rig.host));
+        CHECK_MSG(why.empty(), "at rest:" + why);
+        for (const char* name : { "Hot Six", "My V10", "Track Tune" })
+        {
+            og.choose(rig.named(name)->id);
+            old.settle();
+            rig.view->choose(rig.named(name)->id);
+            rig.settle();
+            why = diff(names(*old.host), names(*rig.host));
+            CHECK_MSG(why.empty(), std::string(name) + " chosen:" + why);
+        }
+        og.compareWith(rig.named("Hot Six")->id);
+        old.settle();
+        rig.view->compareWith(rig.named("Hot Six")->id);
+        rig.settle();
+        why = diff(names(*old.host), names(*rig.host));
+        CHECK_MSG(why.empty(), "compare:" + why);
         return 0;
     }
 }

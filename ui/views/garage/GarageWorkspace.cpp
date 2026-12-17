@@ -35,8 +35,6 @@ namespace tee::ui
         constexpr uint32_t kCardA11y = 0x00F00000u;   // the cards' accessibility ids (below the Board's items')
         constexpr funkgui::TextStyle kName{ 14.0f, 0.2f, 0.0f, false };
 
-        // A button's width for its words (10 px spaced capitals, about 8 px a letter).
-        float wordsWidth(const std::string& s) { return 24.0f + 8.0f * static_cast<float>(s.size()); }
 
         // Text cut to a width, with "..." when cut.
         std::string fit(Canvas& c, const std::string& s, const funkgui::TextStyle& st, float w)
@@ -499,7 +497,7 @@ namespace tee::ui
         const auto groupWidth = [&](auto& buttons, float lead) {
             float w = lead;
             for (Button* bt : buttons)
-                w += wordsWidth(bt->title()) + 4.0f;
+                w += garage::wordsWidth(bt->title()) + 4.0f;
             return w;
         };
         const float searchW = std::min(230.0f, s.w - 2 * kGap - 2 * look::kPad);
@@ -525,18 +523,18 @@ namespace tee::ui
         x = ox + 40.0f;                // "SORT" is drawn before them
         for (Button* bt : sorts_)
         {
-            const float w = wordsWidth(bt->title());
+            const float w = garage::wordsWidth(bt->title());
             bt->setPlace({ x, by + ol * step, w, kButtonH }, !comparing_);
             x += w + 4.0f;
         }
         x = fx + 42.0f;                // "SHOW"
         for (Button* bt : filters_)
         {
-            const float w = wordsWidth(bt->title());
+            const float w = garage::wordsWidth(bt->title());
             bt->setPlace({ x, by + fl * step, w, kButtonH }, !comparing_);
             x += w + 4.0f;
         }
-        back_->setPlace({ bar_.x + look::kPad, by, wordsWidth(back_->title()), kButtonH }, comparing_);
+        back_->setPlace({ bar_.x + look::kPad, by, garage::wordsWidth(back_->title()), kButtonH }, comparing_);
 
         const float top = bar_.bottom() + kGap;
         const float dw = comparing_ ? 0.0f : std::clamp(s.w * 0.28f, 280.0f, 360.0f);
