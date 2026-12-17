@@ -9,6 +9,7 @@
 // rasteriser's (no GPU here).
 #pragma once
 
+#include "Frames.h"
 #include "Png.h"
 
 #include "app/AppFrame.h"

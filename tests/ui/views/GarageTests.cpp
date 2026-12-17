@@ -226,12 +226,12 @@ namespace
                     const funkgui::Rect r = g.cardRect(k);
                     CHECK(r.x >= 0.0f && r.right() <= st.w);
                 }
-                std::string why = tee::test::u5::textFaults(rig.host->draw(), { 0.0f, 0.0f, st.w, st.h }, {});
+                std::string why = tee::test::u5::textFaults(TEE_DRAW(*rig.host), { 0.0f, 0.0f, st.w, st.h }, {});
                 CHECK_MSG(why.empty(), tag + " cards: " + why);
                 golden("garage.frame." + tag + (dpi == 1.0f ? ".dpi1" : ""), *rig.host);
                 g.compareWith(named(g, "Hot Six")->id);
                 rig.settle();
-                why = tee::test::u5::textFaults(rig.host->draw(), { 0.0f, 0.0f, st.w, st.h }, {});
+                why = tee::test::u5::textFaults(TEE_DRAW(*rig.host), { 0.0f, 0.0f, st.w, st.h }, {});
                 CHECK_MSG(why.empty(), tag + " compare: " + why);
                 golden("garage.frame." + tag + ".compare" + (dpi == 1.0f ? ".dpi1" : ""), *rig.host);
             }

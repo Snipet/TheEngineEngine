@@ -270,7 +270,7 @@ namespace
         for (std::size_t i = 0; i < out.rgba.size(); i += 4)
             out.rgba[i] = out.rgba[i + 1] = out.rgba[i + 2] = 8;
         const auto tile = [&](funkgui::HeadlessHost& host, const Size& col, int ox, int oy) {
-            const funkgui::Image img = funkgui::rasterise(host.draw(), funkgui::FontService::get().atlas(), 1);
+            const funkgui::Image img = funkgui::rasterise(TEE_DRAW(host), funkgui::FontService::get().atlas(), 1);
             const int tw = col.w / 2, th = col.h / 2;
             const double sc = static_cast<double>(img.w) / tw;
             for (int y = 0; y < th; ++y)
@@ -333,7 +333,7 @@ namespace
             {
                 StageRig rig(tee::ui::makeValvesWorkspace, size, dpi);
                 const funkgui::Rect st = rig.ws->stage();
-                const std::string why = tee::test::u2::textFaults(rig.host->draw(), st, tee::ui::valvesPanels(*rig.ws));
+                const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), st, tee::ui::valvesPanels(*rig.ws));
                 CHECK_MSG(why.empty(), tag + ": " + why);
                 golden("valves.frame." + tag + (dpi == 1.0f ? ".dpi1" : ""), *rig.host);
             }
@@ -344,7 +344,7 @@ namespace
             CHECK(panels.size() == 5);
             if (size == FrameSize::large)
                 CHECK(panels[3].h < 40.0f && panels[4].h < 40.0f);
-            const std::string why = tee::test::u2::textFaults(bare.host->draw(), { 0, 0, st.w, st.h }, panels);
+            const std::string why = tee::test::u2::textFaults(TEE_DRAW(*bare.host), { 0, 0, st.w, st.h }, panels);
             CHECK_MSG(why.empty(), tag + ", bare: " + why);
             picture("valves.frame." + tag + ".bare", *bare.host);
         }
@@ -442,7 +442,7 @@ namespace
                 ws->place({ 0, 0, st.w, st.h });
                 host.tick(60);
                 const auto faults = [&](const std::string& when) {
-                    const std::string why = tee::test::u2::textFaults(host.draw(), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*ws));
+                    const std::string why = tee::test::u2::textFaults(TEE_DRAW(host), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*ws));
                     CHECK_MSG(why.empty(), tag + ", " + when + ": " + why);
                 };
                 faults("at rest");
@@ -505,7 +505,7 @@ namespace
             host.resize(1128, 874);
             ws->place({ 0, 0, 1128, 874 });
             host.tick(30);
-            const funkgui::PrimList& prims = host.draw();
+            const funkgui::PrimList& prims = TEE_DRAW(host);
             *why = tee::test::u2::textFaults(prims, { 0, 0, 1128, 874 }, tee::ui::valvesPanels(*ws));
             std::uint64_t h = 1469598103934665603ull;
             for (const funkgui::Prim& p : prims.prims)
@@ -556,7 +556,7 @@ namespace
             const std::string words = tee::ui::valvesOilWords(*rig.ws);
             CHECK_MSG(words.find("PARKED: NO OIL PRESSURE") != std::string::npos && words.find("B WAITS: COOLANT 5") != std::string::npos
                           && words.find("NEEDS 10") != std::string::npos, words);
-            const std::string why = tee::test::u2::textFaults(rig.host->draw(), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*rig.ws));
+            const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*rig.ws));
             CHECK_MSG(why.empty(), tag + ": " + why);
             picture("valves.oil." + tag, *rig.host);
             // warm enough for the phasers, not for B; then warm
@@ -592,12 +592,12 @@ namespace
             CHECK(rig.ws->drawKey() != k);
             rig.host->tick(5);
             CHECK_MSG(tee::ui::valvesOverlapWords(*rig.ws) == "-63.0 kPa BACK-FILLS", tee::ui::valvesOverlapWords(*rig.ws));
-            std::string why = tee::test::u2::textFaults(rig.host->draw(), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*rig.ws));
+            std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*rig.ws));
             CHECK_MSG(why.empty(), tag + ": " + why);
             picture("valves.overlap." + tag, *rig.host);
             rig.engine.set(vv::kTelDpOverlap, 12000.0);            // an NA engine near its top
             CHECK_MSG(tee::ui::valvesOverlapWords(*rig.ws) == "+12.0 kPa SCAVENGES", tee::ui::valvesOverlapWords(*rig.ws));
-            why = tee::test::u2::textFaults(rig.host->draw(), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*rig.ws));
+            why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*rig.ws));
             CHECK_MSG(why.empty(), tag + ": " + why);
             rig.engine.set(vv::kTelDpOverlap, 0.0);                // no reading
             CHECK(tee::ui::valvesOverlapWords(*rig.ws).empty());
@@ -627,7 +627,7 @@ namespace
             rig.engine.set("valve.exPhaseTarget", 20.0);
             rig.ctx.live.reset();
             rig.host->tick(5);
-            const std::string why = tee::test::u2::textFaults(rig.host->draw(), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*rig.ws));
+            const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), { 0, 0, st.w, st.h }, tee::ui::valvesPanels(*rig.ws));
             CHECK_MSG(why.empty(), tag + ": " + why);
             picture("valves.twophasers." + tag, *rig.host);
         }

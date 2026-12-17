@@ -82,7 +82,7 @@ namespace
                 std::printf("  %5.0f rpm  %6.1f N m  %s\n", raw.speed[i] / tee::ui::chart::kRpm, raw.torque[i],
                             t->limitedAt(i) ? "limited (marked by DYNO)" : "");
         const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.dyno.limiter.png";
-        host.draw();
+        TEE_DRAW(host);
         if (!host.writePng(shot.c_str(), 1))
             std::printf("  (no picture %s)\n", shot.c_str());
         return 0;

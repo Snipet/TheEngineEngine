@@ -8,6 +8,7 @@
 #include "ViewKit.h"
 
 #include "kit/bind/Binding.h"
+#include "kit/gui/ProseFace.h"
 
 #include <funkgui/panel/HeadlessGuiScope.h>
 #include <funkgui/text/FontService.h>
@@ -83,11 +84,12 @@ namespace tee::test::views
         return kOutDir;
     }
 
-    void picture(const std::string& name, funkgui::HeadlessHost& host) { writePicture(name, host.draw()); }
+    void picture(const std::string& name, funkgui::HeadlessHost& host) { writePicture(name, TEE_DRAW(host)); }
 
     void golden(const std::string& name, funkgui::HeadlessHost& host)
     {
-        const funkgui::PrimList& frame = host.draw();
+        const funkgui::PrimList& frame = TEE_DRAW(host);
+        if (!tee::ui::prose::loadedFirst()) failAt(__FILE__, __LINE__, "prose faces not ids 1 and 2: goldens move (D-6)");
         const std::string now = fingerprintText(frame);
         const std::string png = writePicture(name, frame);
         const std::filesystem::path path = kGoldenDir / (name + ".txt");
@@ -193,6 +195,12 @@ namespace tee::test::views
             return 2;
         }
     }
+}
+
+// Frames.h: a frame a case draws with rejected Canvas calls fails that case.
+void tee::test::frameFailed(const char* file, int line, const std::string& what)
+{
+    tee::test::views::failAt(file, line, what);
 }
 
 int main(int argc, char** argv)

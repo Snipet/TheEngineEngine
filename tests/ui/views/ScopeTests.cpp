@@ -229,7 +229,7 @@ namespace
                 CHECK(rig.ws->compact() == (win.first == 1100));
                 std::vector<funkgui::Rect> panels(rig.ws->panels().begin(), rig.ws->panels().end());
                 panels.push_back(rig.ws->bar());
-                const std::string why = tee::test::u5::textFaults(rig.host->draw(), { 0.0f, 0.0f, st.w, st.h }, panels);
+                const std::string why = tee::test::u5::textFaults(TEE_DRAW(*rig.host), { 0.0f, 0.0f, st.w, st.h }, panels);
                 CHECK_MSG(why.empty(), tag + ": " + why);
                 golden("scope.frame." + tag + (dpi == 1.0f ? ".dpi1" : ""), *rig.host);
             }
@@ -244,7 +244,7 @@ namespace
                     CHECK(rig.ws->chosenPlots().size() <= 3);
                     std::vector<funkgui::Rect> panels(rig.ws->panels().begin(), rig.ws->panels().end());
                     panels.push_back(rig.ws->bar());
-                    const std::string why = tee::test::u5::textFaults(rig.host->draw(), { 0.0f, 0.0f, st.w, st.h }, panels);
+                    const std::string why = tee::test::u5::textFaults(TEE_DRAW(*rig.host), { 0.0f, 0.0f, st.w, st.h }, panels);
                     CHECK_MSG(why.empty(), "with plot " + std::to_string(i) + ": " + why);
                 }
             }

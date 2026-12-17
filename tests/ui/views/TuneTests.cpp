@@ -265,7 +265,7 @@ namespace
             rig.settle();
             const std::uint64_t before = rig.ws->drawKey();
             picture("tune.knocklimit.still", *rig.host);
-            for (const std::string& clash : tee::test::u4::textClashesOf(rig.host->draw(), 1100.0f, 700.0f))
+            for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
                 CHECK_MSG(false, clash);
             svc.stillKnocking = [] { return std::vector<std::vector<bool>>{}; };
             rig.settle();
@@ -322,7 +322,7 @@ namespace
         t = tee::ui::tuneFuelText(*rig.ws);
         CHECK_MSG(has(t, "Premium (91) | AKI 91   RON 96   MON 86 | Against Regular (87), the end gas waits 1.20 times"), t);
         picture("tune.fuel", *rig.host);
-        for (const std::string& clash : tee::test::u4::textClashesOf(rig.host->draw(), 1100.0f, 700.0f))
+        for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
             CHECK_MSG(false, clash);
         // Next: by octane, Premium (93) (one gesture), the knock-limit table shown, its bake said.
         const int steps = doc.steps();
@@ -366,7 +366,7 @@ namespace
         t = tee::ui::tuneFuelText(*rig.ws);
         CHECK_MSG(has(t, "Premium (91) to Premium (93): 1.0 deg more advance off boost, 3.0 deg more advance on boost"), t);
         picture("tune.fuel.baked", *rig.host);
-        for (const std::string& clash : tee::test::u4::textClashesOf(rig.host->draw(), 1100.0f, 700.0f))
+        for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
             CHECK_MSG(false, clash);
         // Up the octanes (E85, Methanol, Race, then the untested grades): marked; past the end, nothing moves.
         for (int i = 0; i < 6; ++i)
@@ -468,7 +468,7 @@ namespace
         t = tee::ui::tuneFuelText(*rig.ws);
         CHECK_MSG(has(t, "AKI 97   RON 102   MON 92 | EXTRAPOLATED: the knock fit is RON 80 to 100 | Premium (91) at 95 to Premium (91) at 97"), t);
         picture("tune.octane", *rig.host);
-        for (const std::string& clash : tee::test::u4::textClashesOf(rig.host->draw(), 1100.0f, 700.0f))
+        for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
             CHECK_MSG(false, clash);
         // Not a number, or out of the field's range: refused, nothing moves.
         const int before = doc.steps();
@@ -504,7 +504,7 @@ namespace
             d.endGesture();
             small.settle();
             picture("tune.octane.small", *small.host);
-            for (const std::string& clash : tee::test::u4::textClashesOf(small.host->draw(), 1100.0f, 700.0f))
+            for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*small.host), 1100.0f, 700.0f))
                 CHECK_MSG(false, clash);
         }
         // The fit's limits, read from the simulator's text.
@@ -554,7 +554,7 @@ namespace
         CHECK_MSG(has(t, "Premium (91) to Premium (93): the reference ECU reads no knock-limit table; the octane moves the knock itself."), t);
         CHECK_MSG(!has(t, "re-bakes"), t);
         picture("tune.fuel.reference", host);
-        for (const std::string& clash : tee::test::u4::textClashesOf(host.draw(), 1100.0f, 700.0f))
+        for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(host), 1100.0f, 700.0f))
             CHECK_MSG(false, clash);
         // Maps: the same change shows the table and its bake.
         doc.beginGesture();

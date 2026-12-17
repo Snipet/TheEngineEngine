@@ -58,7 +58,7 @@ namespace
         }
         std::string faults()
         {
-            const funkgui::PrimList& prims = host->draw();
+            const funkgui::PrimList& prims = TEE_DRAW(*host);
             std::string why = tee::test::u5::textFaults(prims, { 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h) },
                                                         { ws->plan(), ws->column(), ws->bar() });
             if (!why.empty())
@@ -278,7 +278,7 @@ namespace
         rig.host->tick(30);
         const auto glyphs = [&rig] {
             int n = 0;
-            for (const funkgui::Prim& p : rig.host->draw().prims)
+            for (const funkgui::Prim& p : TEE_DRAW(*rig.host).prims)
                 if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text))
                     ++n;
             return n;
@@ -292,7 +292,7 @@ namespace
         const int popping = glyphs();
         CHECK_MSG(popping - rest == 6, "glyphs at rest " + std::to_string(rest) + ", popping " + std::to_string(popping)
                                            + " (POP in both tails' labels: 6)");
-        CHECK(rig.host->draw().shaders.empty());   // the software rasteriser: the glow records nothing
+        CHECK(TEE_DRAW(*rig.host).shaders.empty());   // the software rasteriser: the glow records nothing
         CHECK_MSG(rig.faults().empty(), rig.faults());
         const std::uint64_t k0 = rig.ws->drawKey();
         rig.host->tick(1);
