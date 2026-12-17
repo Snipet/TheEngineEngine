@@ -415,6 +415,11 @@ namespace tee::ui
         std::function<bool(const std::string& id)> detached;
         std::function<void(const std::string& id)> bringBack;
         std::function<void()> showMain;
+        // FG4: the window full screen or back (F11 in the frame: AppFrame::key), and whether it is now. The shell wires
+        // them to its Window (funkgui::desktop: setFullscreen); empty: F11 is not the frame's (a headless frame has no
+        // window).
+        std::function<void()> toggleFullScreen;
+        std::function<bool()> fullScreen;
     };
 
     // The bake's state as a FrameServices serves it: bakeStatus when served, else sparkMap's string parsed; none when
