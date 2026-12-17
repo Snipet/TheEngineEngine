@@ -3109,7 +3109,20 @@ between about noon and 14:00 UTC, not on 03:23.
 - **The frame's accessibility press:** J2 has it applied on 6e140aee with the third case (36e0249a, f67ae20a,
   local): every id sent to the panes fails `FrameA11yTests.cpp:148` and `:153`; the fix out fails `:86` and `:116`.
   Its counts are owed.
-- **Still to come before `main` moves:** macOS on this run; the soak on 50156787604; the verifier on bc497c5.
+- **Still to come before `main` moves:** macOS on this run; the soak on 50156787604.
+- **22:31: THE VERIFIER's READ OF bc497c5: GO** (Linux, the tip as pushed: 0 warnings; the assistant's suite 34 of 34;
+  `ctest --preset dev` 643 of 643; its break, the bound ignored in the tool at `Tools.cpp:1012`, fails
+  `ToolsTest.cpp:1181`; with the Fit's rig back at the default 20 s everything passes on its machine, the Fit in
+  3.47 s, so the 60 s guards slow runners only). Without a failing test: that 60 s is enough on a slow Windows runner.
+  **The steward's caution, kept:** tonight's Windows runner was an ordinary one (about 1.1 times 9b6a4557's, against
+  dd23083b's 1.5), so this green shows the case passes on an ordinary runner; that it holds on a slow one rests on
+  the bound's design (three times the product's), not on a run.
+- **Noted for the next sim window, D2's (the verifier's read of U4's governor question, from the code, no run):** the
+  limiter flag on a diesel follows the REFERENCE governor's window (`engine.fm:1965`, `comb.droop < 0.95`, from
+  `ecu.redRpm` - 187.5 rpm, `combustion.fm:212`) even where heavy.fm's governor replaces the lever
+  (`combustion.fm:217-218`), so on diesel-v8-truck the flag sets at about 2,152 rpm, past its high idle of 2,014: it
+  misses heavy.fm's own droop band. U4's finding stands and is the sim's; the mend is one sim line (the flag from
+  heavy.fm's cap under 0.95 when `diesel.lever >= 0`). Not the host's and not U4's.
 
 **17 Dec, 22:17 UTC (the lead, by `date -u`). THE FIX-FORWARD IS PUSHED (bc497c5; tip 6e140aee at 22:05:29); ITS RUN
 IS 50168900841. STILL FROZEN FOR CODE. `main` moves when three things are true, and not before.**
