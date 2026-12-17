@@ -4,7 +4,7 @@
 on `claude/funkgui-029` (17 Dec), for faults with a concrete scenario, before the owner runs it on a Mac and on
 Windows. CONFIRMED: REV made it happen. PLAUSIBLE: the path was read end to end and not made to happen (most need
 macOS or Windows). A mend is its owner's push; REV then checks that the scenario is gone and that the new test
-fails when its line is broken. Started 19:51 UTC; this page as of 20:01 UTC.*
+fails when its line is broken. Started 19:51 UTC; this page as of 20:19 UTC.*
 
 | # | What | Where | Kind | Owner | State |
 |---|---|---|---|---|---|
@@ -16,6 +16,13 @@ fails when its line is broken. Started 19:51 UTC; this page as of 20:01 UTC.*
 | 6 | "Open With" cannot reach the application: no document type in the macOS bundle's plist; on Windows and Linux the path arrives as an argument and is refused as an unknown option | `app/Window.cmake` about 39 to 44; `app/Options.cpp` about 289 | PLAUSIBLE (macOS); the argument to be confirmed | FG2b | started 20:00 |
 | 7 | Windows: a non-ASCII path from a drop or "Open With" is read in the ANSI code page and not opened (the file chooser's route too, older than this branch) | the path's conversion at `BuildDocument::open` | PLAUSIBLE (needs Windows) | FG2b | started 20:00 |
 | 8 | `--screenshot` can exit 0 having written nothing (the window closed first, or the write failed) | `app/Main.cpp` about 678 to 680, 1169 to 1176 | PLAUSIBLE | FG2 | sent 20:00, after its measurement |
+| 9 | F1's help is gone on the next frame whenever the pointer rests on another control (it nearly always does): F1 "flashes" | `ui/kit/gui/GuiPanel.cpp` 716 to 728, 405 to 413; `ui/kit/widgets/Board.cpp` 255 to 271, 56 to 61 | CONFIRMED (the shipped case rebuilt with a second button under the pointer) | FG4 | sent 20:18 |
+| 10 | SCOPE's own window is placed off the display at a display scale of 150 to 200 % on Windows and X11: the fit compares a logical size with window units that are pixels there | `app/Main.cpp` 1057 to 1082; `app/DetachedWindow.h` 48 | CONFIRMED (Xvfb 6000x2160, scaling factor 2: 848 px off the right edge) | FG3 | sent 20:18 |
+| 11 | (6's second half) a bare path argument is refused: "no option ...", exit 2 | `app/Options.cpp` about 289 | CONFIRMED | FG2b | in hand |
+| 12 | the 1.5 s net ends a legitimate hold when the system's first key repeat comes later than 1.5 s (macOS's longest delay, GNOME's): `down` goes dead for the rest of the hold; START re-engages the starter; and the net counts clamped tick time, which stops when minimised | `ui/kit/gui/GuiItems.cpp` 1501 to 1505; `ui/ref/Strip.cpp` 108 to 117 | PLAUSIBLE. The net was the lead's ruling: restated (2.5 s in wall time; a late repeat re-arms and never presses; a held key released when the Panel loses the keyboard) | FG4 | sent 20:18 |
+| 13 | code blocks in the chat: text past the mono face's set (an umlaut) or a tab shifts every later highlighted run off its text | `assistant/view/Markdown.cpp` 633 to 640, 452; `ui/kit/gui/ProseFace.cpp` 157 | PLAUSIBLE | FG5 | sent 20:18 |
+| 14 | invisible code points are drawn as marks ("[U+FE0F]" after an emoji, "[U+00AD]" inside a word pasted from the web), and a mark can be cut in half | `ui/kit/gui/ProseFace.cpp` 159 to 164; `ChatView.cpp` 166 to 172 | PLAUSIBLE (Inter's table checked) | FG5 | sent 20:18 |
+| 15 | holding Space on a closed text field (Save as, Notes, Search) opens it and the first repeat types a space over the whole selected name; inspector rows act on every repeat (older) | `ui/kit/widgets/Basic.cpp` 473 to 477; `ui/kit/inspect/FieldInspector.cpp` 1437 to 1488 | PLAUSIBLE | FG4 | sent 20:18 |
 | - | options that do nothing silently (`--detached-shot` without `--detach`, `--info --screenshot`, `--resize-quick` without `--resize-sweep`) | `app/Options.cpp` | small | FG2b | started 20:00 |
 
 **Found on the way, by FG3 while mending 1, ours and mostly older than phase 1 (20:15 UTC):** the same shape in
