@@ -43,11 +43,115 @@ face becomes Inter 4.0 Regular whole or a subset with them, brought in by a pin 
 first. FG6's proposal page is up (`docs/plan/fg-phase2-proposal.md` on the trial branch, 8cb4bdb), checked
 independently (44 line counts exact; eleven small discrepancies corrected); the lead's final read is owed.
 
+**17 Dec 13:25 UTC: PHASE 0 IS GREEN ON THE THREE PLATFORMS: CI run 50056791470 on the pin commit `cbda3525` alone:**
+Windows 13:13:31, Linux 13:16:26, macOS 13:24:56, all success. What "Run the application" printed there (the lead
+read both logs; that step may fail without failing the job): macOS: "FunkGui 0.29.0", "renderer: Metal", the first
+frame 1.70 s after launch, `tee-app: ok renderer=Metal frames=191 ticks=420 ... faults=0`, the reference panel and
+the plain Panel ok, the wake "ticks 30 before the call, 30 after the answer". Windows: "FunkGui 0.29.0", "renderer:
+Direct3D 11", `tee-app: ok renderer=Direct3D 11 frames=99 ticks=542 fps=17.0 ... faults=0` (WARP), the plain Panel ok;
+the reference panel prints "ref/header.sc: the shader reads the uniform ORANGE, which FunkGui never sets", which
+`main`'s run on FunkGui 0.28.0 (48679469673, ec02aafe) prints word for word: older than this work, not a regression.
+Also: I had held every package's push for that run; needlessly (a platform's job in flight always finishes, a newer
+push replaces only a waiting one: `build.yml`'s own comment). The hold was lifted at 13:16. On the branch since:
+FG2's step (a), `f47b47f` (the application's window on `desktop::App`; the lead's own tree: six window tests pass,
+the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's independent run: 640 of 640 at 0.28.0,
+642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
+lead once, at the end of phase 1, on the combined tip.
+
+**17 Dec 16:40 UTC: PHASES 0 AND 1 ARE ON `claude/funkgui-029` AND GREEN ON THE THREE PLATFORMS: run 50093132652 on
+the tip `78c776e`** (every package in it): Windows 16:20:00, macOS 16:28:04, Linux 16:36:25. The lead's own runs
+on that tip: built the way CI builds in a fresh directory (`--target TheEngineEngine tee-headless tee-mcpb
+tee-shell-window-tests`; 992 steps, no warning), the window step's ctest: 10 ran, 10 passed; `ctest --preset dev`
+663 of 663, no golden changed. Since 15:10, verified and broken once by the lead: FG2's keys step (dd6a649: nine
+window tests; `setFullscreen` out fails `shell.window.fullscreen`; key releases off fails WindowStateTest.cpp:313; the
+press-owner rule off fails KeysTypingTest.cpp:259, :278) and FG3's window half (the workspace's draw out fails
+`shell.window.detached`, "1 colours"). A second red on the way, ours: `shell.window.post` ran a test program CI's
+application step does not build; FG2 gave it a small program of its own (`tee-shell-window-tests`) which that step
+builds by name (2fa4924), proved with CI's own lines in a fresh directory.
+**What the application printed on that run** (the lead read both logs): macOS: Metal, `tee-app: ok`, the screenshot
+written by `Window::writePng` (1100 x 700), the wake's ticks 30 and 30; its resize sweep resized NOTHING (the
+window there already stands at the frame's smallest, so all 52 sizes asked were under it: resizeFrames 1, a trace
+of 402 bytes): FG2 is mending the sweep so that it really resizes everywhere and fails when it does not. Windows:
+Direct3D 11, `tee-app: ok`, the screenshot (1280 x 800), the sweep 16 real size changes with a frame each
+(resizeFrames 16), the old "ORANGE" message of the reference panel as at 0.28.0.
+**Still to come:** FG3's last push (dbe9169: the nightly case of the main window minimised while SCOPE's ticks;
+`build.yml`'s nightly window count 6 -> 8; `[soak]`), released at 16:38: its soak is the one soak of this work. FG2's
+sweep mend after it. Then the owner has the handoff (`docs/handoffs/fg-lead-handoff.md`), the findings file and
+the proposal (`docs/plan/fg-phase2-proposal.md`, read to the end by the lead). Nothing reaches the integration
+branch or `main` before FunkGui's pull request 39 is merged and the pins re-made.
+
+**17 Dec 15:10 UTC: verified by the lead since 14:20 (Linux; its own tree).**
+- **FG2 (b), (c), (d)** at b31f10f, in a FRESH application tree (release, as `build.yml` configures it; 1,304
+  steps, no warning): the eight window tests pass (`shell.window.post` and `.resize` are the new two; the count line
+  of `build.yml` is 8), `shell.app.cases` and `shell.window.resize.full` pass. Breaks: the close guard's keep forced
+  to pass fails `[window-state]` (WindowStateTest.cpp:162...); `reached` forced false fails `shell.window.resize`;
+  the wake refused fails `shell.window.post` ("0 drains"). The close is silent as today and asks only when keeping the
+  unsaved changes fails; the title is "<build name>* - TheEngineEngine"; a dropped build opens as File, Open does.
+- **FG1**, 47394c5 (`tests/ui/HostKeys.h`: every key a test presses or types goes through the host and requires
+  `keysIgnored == 0`; 212 lines and 14 hand-built sends moved; none of the 212 was mis-named): 0 of 84, 0 of 183;
+  its break at GarageTests.cpp:274 fails naming the ignored key.
+- **FG5's fresh application tree** builds whole at the mended tip (its container, 1,564 steps).
+**Done:** FG0, FG0b, FG1, FG4, FG5, FG6 (the page). **Still to land:** FG2's last step (key releases on for the
+window, a release to where its press went, F11 wired) and FG3's window half. **CI:** run 50080462541 on the mend:
+Linux and Windows in progress at 15:10; its macOS job was replaced while waiting, so macOS is judged by a later run.
+
+**17 Dec 14:57 UTC: the red CI's mend is on the branch: b70bf23e**, pushed by the lead at 14:50
+(`add_dependencies(tee_ui_kit FunkGuiFonts)`; a fresh directory's `--target tee_ui_kit` fails without it and builds
+with it). FG5 had the same line in proof and merged over it; its fresh APPLICATION tree builds whole at the mended
+tip (1,564 steps). CI run 50080462541 judges it on the three platforms. Messages reach a session only between its
+commands (FG0 received two and a half hours of the lead's at once; FG5 and FG1 waited on words already sent): the
+lead sends what is urgent with priority `next`.
+
+**17 Dec 14:20 UTC: CI IS RED on the combined tip, on all three platforms, by a fault of OURS (FG5's, and the
+lead's check missed it).** Runs 50070000821 (340a10b) and 50072837386 (c9eb10c), step "Build the application":
+`ui/kit/gui/ProseFace.cpp` includes FunkGui's `BundledFont.h`, which includes `<FunkGuiFonts.h>`, a header FunkGui's
+fonts target generates at build time; `tee_ui_kit` has no build dependency on that generation, so in a FRESH tree its
+compile runs first: "fatal error: 'FunkGuiFonts.h' file not found". FG5's tree and the lead's were not fresh (the
+header was already there), so both passed, the lead's 659 of 659 among them. Reproduced by the lead in a fresh
+directory (`cmake --preset dev -B <fresh>`, `--target tee_ui_kit`: the same error). FG5 mends it forward (the
+dependency in `ui/CMakeLists.txt`), proved by that fresh build in both kinds of tree. **From now on "the tree
+builds" in any report, the lead's too, means a fresh directory.** Green on CI and unaffected: the pin alone
+(cbda3525) and the pin with FG2's step (a) (f47b47f), each on the three platforms.
+Also at 14:19: FG0's rigs commit is on the branch (c9eb10c) and verified by the lead (`ctest -R '^ui\.|assistant|^shell\.'`
+308 of 308; the rejected check neutralised fails `ui.frame.rejected`; a bare draw added fails `ui.frames.checked`).
+FG0 found `ui/` configured alone dead since 0.28.0 by a fault of ours (`ui/CMakeLists.txt`: `TEE_UI_GPU` goes on when
+a top-level FunkGui defines `FunkGui::desktop`, and the tests then link no GPU layer): older than this work, not
+mended. FG0b is done (`docs/handoffs/fg0b-app-tree.md`): the package gains `stb-LICENSE.txt` and
+`nanosvg-LICENSE.txt` with no change of ours.
+
+**17 Dec 14:13 UTC: phase 1 on `claude/funkgui-029`, what the lead has run itself (Linux, clang, its own tree) and
+broken once.** The tip 340a10b builds with no warning and passes `ctest --preset dev` 659 of 659. On it:
+- **FG2 step (a)**, 499d86f (the window on `desktop::App`): six window tests on Xvfb; the D-3 gate out fails
+  `shell.window.wake`. CI run 50061420943 (the pin + (a)): green on Linux, Windows and macOS (13:56).
+- **FG4**, f0a9ee6 and 7d0317b (key releases behind an explicit option with a 1.5 s net, repeat acting once, F1 help
+  also on an inspector row, the Strip's hold, F11 through `FrameServices`): 0 of 83, 0 of 176; the repeat guard out
+  fails `ui.keys.repeat.once`; the release out fails `ui.pointer.key.release` and `ui.pointer.key.ends`.
+- **FG5**, 1104015, d0f674c, b163265, c982471 (the chat, the help texts and GARAGE's notes in Inter; the pin `inter`
+  4.0, the upstream's variable face at its default instance, sha256 checked at configure; eleven goldens regenerated
+  with reasons; the prose faces first in a process, for D-6): the mark out fails two assistant cases; the x-height
+  ratio out fails `ui.garage.stage`, `.large`, `.framestage`, `ui.frame.help` and two assistant cases.
+- **FG3 headless**, 4ec4841 (SCOPE in a window of its own, the Panel and its cases): `needsDraw` always true fails
+  `ui.detached.rest`.
+**Not yet on the branch:** FG0's rigs commit (TEE_DRAW, the guard, the `--shot` check, `ui/`'s pin; built, green on
+its machine: 642 of 642); FG2's (b), (c), (d) and its follow-ons (key releases on, a release to where its press
+went, F11 wired); FG1's key helpers; FG3's window half; FG5's one-line guard in the golden paths.
+**FG0b's figures (compiler cache off, -j3):** the test library that carries FunkGui's sources 11.0 s -> 26.0 s
+(27 -> 75 CPU-s, 41 -> 63 compiles); the application with a prebuilt shaderc 240 s -> 257 s (711 -> 763 CPU-s);
+the binary 85.28 MB -> 86.50 MB; 76 FunkGui sources in the application against 50, each with "not an error"; the
+window tests 6 of 6 and the nightly ones 6 of 6 at both pins; `shell.window.edits` 0 of 7 at each pin on its
+machine (FG2's: 2 of 12 and 3 of 12): the flake's rate follows the machine, not the pin.
+**Findings so far** (`docs/handoffs/funkgui-0.29-findings.md`): no regression against 0.28.0 (R-0 is the announced
+`-Wswitch`); D-1 to D-6 (two of documentation; `App`'s `beforeTick` in turns that tick nothing; no key release once
+a menu or a modal child is open; `App::post` draws a frame; the fingerprint follows the order faces were loaded);
+M-1 to M-9.
+
 | FG package | Session | Started | State |
 |---|---|---|---|
-| FG0 (the pin move), then FG1 (the tests) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running |
+| FG0 (the pin move: items 1, 3, 4, 5, 8 of its card) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running; the pin itself pushed by the lead (cbda3525) |
+| FG0b (the application tree's measurements at both pins: FG0's items 6 and 7) | `session_01LFAGgRg8xe8yp1E6nFryFQ` | 17 Dec 12:53 | running; docs only |
+| FG1 (the tests press keys and type through the host) | `session_01LFAGgRDTbeb4jNF3HSD63u` | 17 Dec 12:53 | reading; a page to the lead first; pushes after FG0's and FG4's rig commits |
 | FG2 (the application on `desktop::App` and `Window`) | `session_01LFAGgNq39yYshDT5LBJXmg` | 17 Dec 11:48 | reading; builds on FG0's first commit |
-| FG3 (a detached SCOPE window) | not started | | after FG2's step (a) |
+| FG3 (a detached SCOPE window) | `session_01LFAGgNygJshTintje3mKXL` | 17 Dec 12:53 | the design page first; builds after FG2's step (a) |
 | FG4 (key releases, repeat, F-keys) | `session_01LFAGgPqXSw422jWsxxZdKH` | 17 Dec 11:48 | reading; a page to the lead before building |
 | FG5 (a proportional face and UTF-8 for prose) | `session_01LFAGgRF9HkJW1wnXmcBJSp` | 17 Dec 11:48 | reading; a page to the lead before building |
 | FG6 (the phase 2 proposal, a study) | `session_01LFAGgSGQyVb8Ncdj96uUXb` | 17 Dec 11:48 | reading |

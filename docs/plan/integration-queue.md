@@ -3093,6 +3093,14 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 13:03 UTC (the lead, by `date -u`). The known flake `shell.window.edits`, two more lines** (from FG2's
+runs on the trial branch, the application tree at FunkGui `b9690f4`, twelve runs on each binary): on `DesktopHost`
+2 of 12 failed (script line 28, `valve.inPhase < 0.5` read 1.17 at 8.21 s; line 62), on `desktop::App` 3 of 12
+(line 62; line 22; line 37, `valve.stage == 0` read 1 at 10.72 s). With the three of 11 Dec (22, 46, 62) that is five
+lines, every one a check read at a fixed time after an edit; the rate is about one run in five or six at either
+FunkGui and on either host. The mend ruled on 11 Dec stands and is still owed (the steward, B reading). Nothing here
+is frozen; the FunkGui work lives on `claude/funkgui-029`.
+
 **17 Dec, 11:46 UTC (the lead; first stamped 11:55, a guess nine minutes ahead of the clock: corrected). A NEW LINE OF WORK on a branch of its own; this branch and `main` are
 unchanged by it; nothing is frozen.**
 
