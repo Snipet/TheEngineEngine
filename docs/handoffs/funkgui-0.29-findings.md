@@ -131,6 +131,21 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   path drew it). **Here:** being worked round by FG2 (one place that does a frame's work for every turn in which a
   Panel of ours ticks; its file and line go here when it lands).
 
+- **D-9 (`desktop::Window`, documentation, with a missing piece behind it; from FG3 mending REV's finding 2, 17
+  Dec 20:54 UTC; FunkGui `4195214`, SDL 3.4.20; the lead read FunkGui's two places):** `Window::raise()` does not
+  bring back a minimised window, and its header does not say so. `include/funkgui/desktop/App.h` line 192:
+  `void raise(); // above the others, with the focus where the system allows it`; `src/desktop/HostWindow.cpp`
+  lines 2061 to 2065: `SDL_RaiseWindow(window)` alone. SDL leaves a minimised window down: on macOS
+  `Cocoa_RaiseWindow` acts only on a window that is not miniaturised (`SDL_cocoawindow.m` line 2854); on Windows
+  `WIN_RaiseWindow` restores only under `SDL_HINT_FORCE_RAISEWINDOW`, off by default; on X11 it activates the
+  window, and FG3 MEASURED on Xvfb with openbox that both of our windows stayed minimised after a raise. Smallest
+  program: an `App` with one window; `w->minimise()`; pump; `w->raise()`; pump: SDL's minimised flag is still set.
+  **Expected:** `raise()` brings the window into view, or its comment says it does not and that `restore()` comes
+  first. **The missing piece:** `Window` has no `isMinimised()`, so a consumer reads SDL's flags through
+  `sdlWindow()`. **Here:** `bringForward()` in `app/Main.cpp` (beside `ticksOf`): `restore()` when SDL's flag says
+  minimised (only then: SDL's restore also takes a window out of maximised), then `raise()`. It goes when `raise()`
+  restores.
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
