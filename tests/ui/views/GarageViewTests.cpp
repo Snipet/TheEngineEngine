@@ -859,4 +859,31 @@ namespace
         CHECK_MSG(why.empty(), "compare:" + why);
         return 0;
     }
+
+    // The bar's buttons are today's widths (GarageWorkspace's rule, Listing.h wordsWidth: 24 + 8 a character): the
+    // View's NAME, DISPLACEMENT, ENGINES and BACK TO BUILDS as wide as the present GARAGE's.
+    VIEW_TEST(testGarageViewWidths, "garage.view.widths")
+    {
+        StageRig old(tee::ui::makeGarageWorkspace, 1100, 700);
+        ViewRig rig;
+        const auto oldWidth = [&](const std::string& title) {
+            for (const funkgui::A11yItem& it : old.host->accessibility())
+                if (it.title == title && it.visible)
+                    return it.bounds.w;
+            return -1.0f;
+        };
+        const std::pair<std::string, std::string> buttons[] = { { "NAME", ids::sort(GarageView::Sort::name) },
+                                                                 { "DISPLACEMENT", ids::sort(GarageView::Sort::displacement) },
+                                                                 { "ENGINES", ids::filter(GarageView::Filter::engine) } };
+        for (const auto& [title, id] : buttons)
+            CHECK_MSG(std::fabs(rig.at(id).w - oldWidth(title)) < 0.5f && rig.at(id).w == garage::wordsWidth(title),
+                      title + ": " + std::to_string(rig.at(id).w) + " against " + std::to_string(oldWidth(title)));
+        auto& og = dynamic_cast<tee::ui::GarageWorkspace&>(*old.ws);
+        og.compareWith(rig.named("Hot Six")->id);
+        old.settle();
+        rig.view->compareWith(rig.named("Hot Six")->id);
+        rig.settle();
+        CHECK_MSG(std::fabs(rig.at(ids::kBack).w - oldWidth("BACK TO BUILDS")) < 0.5f, std::to_string(rig.at(ids::kBack).w));
+        return 0;
+    }
 }

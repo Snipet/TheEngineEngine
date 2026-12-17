@@ -416,7 +416,8 @@ namespace tee::ui
             const BuildSummary* a = currentBuild();
             const BuildSummary* o = find(compareId_);
             b.child(pressable(garage_ids::kBack, "BACK TO BUILDS", "Leave the comparison and go back to the list of builds",
-                              [this] { compareWith({}); }));
+                              [this] { compareWith({}); })
+                        .w(garage::wordsWidth("BACK TO BUILDS")));
             b.child(text("COMPARING   " + (a != nullptr ? a->name : std::string("-")) + "   WITH   "
                          + (o != nullptr ? o->name : std::string("-")))
                         .cls(sheet::cls::caps).textColor(ink.text()).whiteSpace(fu::WhiteSpace::pre).ellipsis().flex1().minW(0));
