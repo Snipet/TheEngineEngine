@@ -90,6 +90,10 @@ namespace tee::ui
 
     bool RowsPage::key(const funkgui::KeyEvent& e)
     {
+        // FG4: F1 on the rows shows the focused row's help (the field's ui::help, its range and default) at once, through
+        // the board's F1 (Board::key), whatever row the pointer rests on.
+        if (e.key == funkgui::Key::f1 && focus() >= 0)
+            rows_->helpOfFocus();
         if (e.key == funkgui::Key::escape && focus() >= 0 && gestures() != nullptr && rows_->key(e, *gestures()))
             return true;
         return Board::key(e);

@@ -148,6 +148,13 @@ namespace tee::ui
         return used;
     }
 
+    void Panes::keyUp(const funkgui::KeyEvent& e)
+    {
+        for (std::size_t i = 0; i < panes_.size(); ++i)
+            if (funkgui::Panel* p = pane(static_cast<int>(i)))
+                p->keyUp(e);
+    }
+
     funkgui::Cursor Panes::cursor() const
     {
         const funkgui::Panel* p = pane(pressed_ >= 0 ? pressed_ : hover_);

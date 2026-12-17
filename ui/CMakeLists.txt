@@ -117,6 +117,42 @@ if(NOT TEE_UI_GPU)
   target_sources(tee_ui_kit PRIVATE "${TEE_UI_DIR}/kit/shaders/ShaderLibraryNone.cpp")
 endif()
 target_include_directories(tee_ui_kit PUBLIC "${TEE_UI_DIR}")
+# FG5: the prose face (kit/gui/ProseFace.h): Inter 4.0 (cmake/TeePins.cmake's pin `inter`: InterVariable.ttf, drawn at
+# its default instance, Regular), embedded so that the app, tee-headless and every test draw the same face with no file
+# to find. Its sha256 is checked here: a moved tag or a changed file stops the configure. Configured alone (no pins),
+# ui/ embeds FunkGui's own Latin subset instead (it lacks Greek). cmake/FunkGuiEmbed.cmake is FunkGui's INTERNAL script
+# (it embeds FunkGui's own bundled face; no consumer function offers it): used by the command line its header documents
+# (finding M-3, docs/handoffs/funkgui-0.29-findings.md). The app ships the face's licence (app/Window.cmake).
+get_property(_tee_fg_src GLOBAL PROPERTY FUNKGUI_SOURCE_DIR)
+if(COMMAND tee_source)
+  tee_source(inter _tee_inter_dir)
+  set(_tee_prose_ttf "${_tee_inter_dir}/docs/font-files/InterVariable.ttf")
+  set(_tee_prose_licence "${_tee_inter_dir}/LICENSE.txt")
+  set(_tee_prose_sha256 "746431e950fd28d29b0189d708d4a5852a8458edb3184387eadcee9e5e34676c")
+  if(NOT EXISTS "${_tee_prose_ttf}")
+    message(FATAL_ERROR "TheEngineEngine: the prose face ${_tee_prose_ttf} is not in the pin of inter")
+  endif()
+  file(SHA256 "${_tee_prose_ttf}" _tee_prose_have)
+  if(NOT _tee_prose_have STREQUAL _tee_prose_sha256)
+    message(FATAL_ERROR "TheEngineEngine: the prose face ${_tee_prose_ttf} has sha256 ${_tee_prose_have}, "
+                        "not the pinned ${_tee_prose_sha256}")
+  endif()
+else()
+  set(_tee_prose_ttf "${_tee_fg_src}/fonts/Inter/Inter-Regular-Latin.ttf")
+  set(_tee_prose_licence "${_tee_fg_src}/fonts/Inter/LICENSE.txt")
+  message(STATUS "ui/ alone: the prose face is FunkGui's Latin subset of Inter (no Greek)")
+endif()
+set_property(GLOBAL PROPERTY TEE_PROSE_FACE_LICENCE "${_tee_prose_licence}")   # app/Window.cmake ships it
+set(_tee_prose_dir "${CMAKE_CURRENT_BINARY_DIR}/prose-font")
+add_custom_command(OUTPUT "${_tee_prose_dir}/TeeProseFont.h" "${_tee_prose_dir}/TeeProseFont.cpp"
+  COMMAND ${CMAKE_COMMAND} "-DFUNKGUI_EMBED_OUT=${_tee_prose_dir}" -DFUNKGUI_EMBED_NAME=TeeProseFont
+          -DFUNKGUI_EMBED_NAMESPACE=teeprosefont "-DFUNKGUI_EMBED_FILES=ProseFace_ttf=${_tee_prose_ttf}"
+          -P "${_tee_fg_src}/cmake/FunkGuiEmbed.cmake"
+  DEPENDS "${_tee_prose_ttf}" "${_tee_fg_src}/cmake/FunkGuiEmbed.cmake"
+  COMMENT "Embedding the prose face (Inter)"
+  VERBATIM)
+target_sources(tee_ui_kit PRIVATE "${_tee_prose_dir}/TeeProseFont.cpp" "${_tee_prose_dir}/TeeProseFont.h")
+target_include_directories(tee_ui_kit PRIVATE "${_tee_prose_dir}")
 target_link_libraries(tee_ui_kit PUBLIC tee_ui_funkgui_headers tee_ui_sources_header)
 target_compile_definitions(tee_ui_kit PUBLIC TEE_UI_GPU=$<BOOL:${TEE_UI_GPU}>)
 tee_ui_warnings(tee_ui_kit)

@@ -906,6 +906,7 @@ namespace tee::ui
             o.name = "app";
             o.dimAtDefault = false;   // a value is what a person reads, at its default or not
             o.tabWraps = false;       // Tab goes on from the page's last control to the frame's
+            o.keyReleases = keyReleases();   // FG4: the window's host sends key releases
             o.insetLeft = static_cast<int>(room.x) + 4;
             o.insetTop = static_cast<int>(room.y) + 2;
             o.insetRight = std::max(0, width() - static_cast<int>(room.right()) + 4);
@@ -2237,6 +2238,14 @@ namespace tee::ui
             return true;
         }
         return Board::wheel(e);
+    }
+
+    void AppFrame::setKeyReleases(bool on)
+    {
+        Board::setKeyReleases(on);
+        for (Page& page : pages_)
+            if (page.panel)
+                page.panel->setKeyReleases(on);
     }
 
     bool AppFrame::key(const funkgui::KeyEvent& e)
