@@ -58,6 +58,23 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 22:37 UTC: THE LONG RUN IS RED BY A REAL SIMULATOR FAULT FROM TONIGHT'S ENGINE CHANGES; `main` STAYS AT
+ec02aafe.** The soak on the bake (run 50156787604) passed 228 of its 229 long tests and all six long window tests
+(the known flaky one did not show). The one failure is a stress test that builds an engine from the extreme ends of
+every setting's allowed range and drives it at random for ten seconds: for one such engine (`corners 200`) the
+simulation blows up after 5.7 seconds (the exhaust port's pressure stops being a number), the guard catches it and
+puts the engine at rest, and it happens again and again (728 restarts). Nothing crashes. **The lead ran that one
+case on its own machine:** it passes on the simulator as `main` has it and fails, identically, on tonight's branch,
+so it is not the runner and not chance: it came in with item 15 (the engine breathes the stated outside air). The
+tests-only fix for Windows is unaffected (Linux 643 of 643, Windows 633 of 633; macOS running), and the verifier
+said GO on it at 22:31, but that run cannot move `main` by itself now. **What happens next:** the integrator finds
+which of the seven simulator commits brings it and proposes a mend with its prediction; the mend, the bake's check
+and a new long run follow; `main` moves on that. If the mend is not small, the choice is between it and taking the
+twelve commits back out, and the owner is told first. **Meanwhile** the work that does not touch the simulator
+goes onto the branch now, one push at a time (the assistant's nine commits, the accessibility press through the
+frame, the reverse-gear exception, then the flaky window test's mend), so the next long run judges all of it. The
+sources window (C, B) waits.
+
 **17 Dec 22:21 UTC: THE TESTS-ONLY FIX IS ON THE BRANCH (bc497c5, tip 6e140aee, pushed 22:05 on the lead's word);
 `main` STILL AT ec02aafe.** The Windows red was a test that passed only if the runner did 20 s of work in 20 s: the
 two end-to-end cases now run with a patient bound, and a new case holds the product's own 20 s where it was. The
