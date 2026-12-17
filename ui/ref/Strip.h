@@ -104,6 +104,7 @@ namespace tee::ui
         float keyHeld_ = 0.0f;
         funkgui::Key heldBy_ = funkgui::Key::space;          // the key whose press holds START
         bool keyReleases_ = false;                           // the host sends key releases (the Panel's option)
+        bool byKey_ = false;                                 // START is held by heldBy_'s press (not a screen reader's)
         funkgui::HostServices* clock_ = nullptr;             // the net's clock, while a key holds with releases on
         double keyAt_ = 0.0;                                 // its time at the last press or repeat
     };
