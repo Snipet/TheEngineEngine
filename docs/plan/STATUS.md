@@ -58,6 +58,27 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 22:56 UTC: THE SOAK's FAULT IS ONE `main` ALREADY HAS; THE ENTRY BELOW IS CORRECTED; `main` MOVES ON ONE
+SMALL TESTS-ONLY PUSH.** The entry below said the fault "came in with item 15". Three further measurements by the
+lead say otherwise. (1) Reduced to the fewest settings that still break it, the engine needs neither the outside
+pressure nor a turbo: a 50 cc cylinder with individual throttle plates, an 80 mm intake runner and an 80 mm intake
+valve; that small build blows up identically on `main`'s simulator and on tonight's. (2) The whole stress-test
+engine, at standard pressure, blows up under 3 of 16 other random drives on `main`'s simulator, and under the same 3
+on tonight's. (3) The engine changes' author read the telemetry on both: one mechanism (the air box feeding the
+throttle plates runs away when the plates are shut). So it is an old instability of one intake model on an engine
+no one could build (a valve twice as wide as the cylinder). Tonight's change made the outside pressure real, and at
+the 110 kPa that this test engine uses, the nightly's one drive of it now reaches the edge. It is the same family
+as a finding known since 25 November (X-039), and it now has its own number, X-089, an owner and a proposed cure for
+the next simulator window. **What changes:** no simulator fix tonight and no re-bake; the finding is entered in the
+stress tests' table of known findings, as that table's rule requires on the day a finding is reported to its owner
+(the lead tried the entry: the failing nightly test passes with it); `main` moves when that one-file push is green
+on the three platforms. The run on the tests-only fix is now green on all three (macOS finished 22:53 on its second
+start). **A second, older defect found on the way (X-090):** after such a blow-up the engine does not recover by
+itself: it is put at rest and trips again at once, hundreds of times. Whether changing the build brings it back is
+being checked. **Still to come tonight, after `main` moves:** the reverse-gear exception, the assistant's nine
+commits (after the last of their twenty confidence runs, about 00:25 UTC), the flaky window test's mend (its
+author's count: 4 of 40 failing before, 0 of 40 after; 14 of 20 before and 0 of 20 after under load).
+
 **17 Dec 22:37 UTC: THE LONG RUN IS RED BY A REAL SIMULATOR FAULT FROM TONIGHT'S ENGINE CHANGES; `main` STAYS AT
 ec02aafe.** The soak on the bake (run 50156787604) passed 228 of its 229 long tests and all six long window tests
 (the known flaky one did not show). The one failure is a stress test that builds an engine from the extreme ends of
