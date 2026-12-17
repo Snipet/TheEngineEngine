@@ -135,7 +135,7 @@ namespace
             const std::string d = dpi == 1.0f ? ".dpi1" : "";
             const auto shot = [&](const std::string& name) {
                 const std::string path = std::string(TEE_UI_OUT_DIR) + "/" + name + d + ".png";
-                host.draw();   // (the picture is the last frame drawn)
+                TEE_DRAW(host);   // (the picture is the last frame drawn)
                 CHECK_MSG(host.writePng(path.c_str(), 1), path);
             };
 

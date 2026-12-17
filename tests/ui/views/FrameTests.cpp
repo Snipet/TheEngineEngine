@@ -1025,7 +1025,7 @@ namespace
         rig.demo.engine.set("engine.state", 0.0);
         rig.host->move(5000.0f, 5000.0f);
         rig.host->settle();
-        rig.host->draw();
+        TEE_DRAW(*rig.host);
         rig.host->tick(3);
         CHECK(!f.wantsFullRate());
         CHECK(!f.needsDraw());
@@ -1033,7 +1033,7 @@ namespace
         rig.host->tick(1);
         CHECK(f.needsDraw());
         rig.host->settle();
-        rig.host->draw();
+        TEE_DRAW(*rig.host);
         rig.host->tick(1);
         CHECK(!f.needsDraw());
         const int fld = rig.demo.doc.find("exhaust.muffler");
@@ -1043,7 +1043,7 @@ namespace
         rig.host->tick(1);
         CHECK(f.needsDraw());
         rig.host->settle();
-        rig.host->draw();
+        TEE_DRAW(*rig.host);
         rig.host->tick(1);
         CHECK(!f.needsDraw());
         rig.host->click(f.railRect(2).centreX(), f.railRect(2).centreY());
@@ -1203,7 +1203,7 @@ namespace
             for (int s = 0; s < kCount; ++s)
             {
                 rig.showWorkspace(kIds[s]);
-                const funkgui::Image img = funkgui::rasterise(rig.host->draw(), funkgui::FontService::get().atlas(), 1);
+                const funkgui::Image img = funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 1);
                 const int col = s % kPerRow, row = s / kPerRow;
                 const int ox = kGap * 2 + col * (2 * kTileW + kGap + kGap * 2) + static_cast<int>(z) * (kTileW + kGap);
                 const int oy = kGap * 2 + row * (kTileH + kGap * 2);

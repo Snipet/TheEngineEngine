@@ -36,10 +36,11 @@ if(TEE_UI_ALONE)
   endif()
   option(TEE_UI_BUILD_TESTS "The interface kit's tests (tests/ui)" ON)
 
-  # FunkGui v0.27.0. The root's pin (cmake/TeePins.cmake) is the one the application is built with; this one is only
-  # for building ui/ alone and must be moved with it.
+  # FunkGui v0.29.0, the same commit as the root's TRIAL pin (cmake/TeePins.cmake: pull request 39's head, not on
+  # FunkGui's main; on claude/funkgui-029 only). The root's pin is the one the application is built with; this one is
+  # only for building ui/ alone and must be moved with it.
   set(TEE_UI_FUNKGUI_REPOSITORY "https://github.com/Snipet/FunkGui" CACHE STRING "FunkGui's repository (ui/ alone)")
-  set(TEE_UI_FUNKGUI_COMMIT "b7bc1cd" CACHE STRING "FunkGui's commit (ui/ alone)")
+  set(TEE_UI_FUNKGUI_COMMIT "b9690f44d192bc17934d5cf3368b8760b49552a1" CACHE STRING "FunkGui's commit (ui/ alone)")
   set(TEE_FUNKGUI_DIR "" CACHE PATH "A FunkGui checkout to use in place of fetching one (ui/ alone)")
   set(FUNKGUI_WITH_JUCE OFF CACHE BOOL "" FORCE)
   set(FUNKGUI_BUILD_TOOLS OFF CACHE BOOL "" FORCE)

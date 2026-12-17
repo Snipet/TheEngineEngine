@@ -228,7 +228,7 @@ namespace
             {
                 StageRig rig(factoryOf(row), col.w, col.h, col.dpi, row == 1 ? 0.0 : 4.6);
                 prepare(row, rig, col.w, col.h);
-                const funkgui::Image img = funkgui::rasterise(rig.host->draw(), funkgui::FontService::get().atlas(), 1);
+                const funkgui::Image img = funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 1);
                 const int tw = col.w / 2, th = col.h / 2, oy = kGap + row * rowH;
                 const double sc = static_cast<double>(img.w) / tw;
                 for (int y = 0; y < th; ++y)
@@ -425,7 +425,7 @@ namespace
                 prepare(row, rig, w, h);
                 rig.host->move(-10.0f, -10.0f);          // no cursor card: it covers what is under it, by design
                 rig.settle();
-                for (const std::string& clash : textClashes(rig.host->draw(), static_cast<float>(w), static_cast<float>(h)))
+                for (const std::string& clash : textClashes(TEE_DRAW(*rig.host), static_cast<float>(w), static_cast<float>(h)))
                     CHECK_MSG(false, std::string(names[row]) + " at " + std::to_string(w) + " x " + std::to_string(h) + " d" +
                                          std::to_string(static_cast<int>(dpi)) + ": " + clash);
             }
@@ -486,7 +486,7 @@ namespace
                 rig.host->resize(w, h);
                 rig.ws->place({ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h) });
                 rig.settle();
-                for (const std::string& clash : textClashes(rig.host->draw(), static_cast<float>(w), static_cast<float>(h)))
+                for (const std::string& clash : textClashes(TEE_DRAW(*rig.host), static_cast<float>(w), static_cast<float>(h)))
                     CHECK_MSG(false, std::to_string(w) + ": " + clash);
                 picture(std::string("dyno.walls") + (window == 1100 ? "" : ".large") + (dpi > 1.5f ? "" : ".dpi1"), *rig.host);
             }
@@ -505,7 +505,7 @@ namespace
         constexpr double kRpm = 3.14159265358979 / 30.0;
         StageRig rig(tee::ui::makeDynoWorkspace, w, h, 2.0f);
         rig.settle();
-        (void)rig.host->draw();
+        (void)TEE_DRAW(*rig.host);
         CHECK_MSG(tee::ui::dynoUnsteadyDrawn(*rig.ws) == 0, std::to_string(tee::ui::dynoUnsteadyDrawn(*rig.ws)));
         CHECK(tee::ui::dynoWordsAt(*rig.ws, -2, 2000.0 * kRpm).empty());
         editBoost(rig, 190e3);
@@ -516,7 +516,7 @@ namespace
             distrusted += t.distrustAt(i) ? 1 : 0;
         CHECK_MSG(distrusted == 1, std::to_string(distrusted));
         // Drawn: one dashed ring, the unsettled point's (the rippling one has none; "before" is the 80 kPa curve).
-        (void)rig.host->draw();
+        (void)TEE_DRAW(*rig.host);
         CHECK_MSG(tee::ui::dynoUnsteadyDrawn(*rig.ws) == 1, std::to_string(tee::ui::dynoUnsteadyDrawn(*rig.ws)));
         // Named by the cursor: the settled rippling point says its ripple only; the unsettled one its doubt.
         const std::string ripple = tee::ui::dynoWordsAt(*rig.ws, -2, 2000.0 * kRpm);
@@ -525,7 +525,7 @@ namespace
         CHECK_MSG(late.find("not settled within its cycles") != std::string::npos, late);
         CHECK(tee::ui::dynoWordsAt(*rig.ws, -2, 3000.0 * kRpm).empty());
         CHECK(tee::ui::dynoWordsAt(*rig.ws, -1, 2000.0 * kRpm).empty());
-        for (const std::string& clash : textClashes(rig.host->draw(), static_cast<float>(w), static_cast<float>(h)))
+        for (const std::string& clash : textClashes(TEE_DRAW(*rig.host), static_cast<float>(w), static_cast<float>(h)))
             CHECK_MSG(false, clash);
         return 0;
     }
@@ -581,7 +581,7 @@ namespace
             // The cursor among the knock-limited points, high in the speed range.
             rig.host->move(static_cast<float>(w) * 0.52f, static_cast<float>(h) * 0.3f);
             rig.settle();
-            for (const std::string& clash : textClashes(rig.host->draw(), static_cast<float>(w), static_cast<float>(h)))
+            for (const std::string& clash : textClashes(TEE_DRAW(*rig.host), static_cast<float>(w), static_cast<float>(h)))
                 CHECK_MSG(false, clash);
             picture(dpi > 1.5f ? "dyno.knock" : "dyno.knock.dpi1", *rig.host);
             if (dpi < 1.5f)
@@ -643,7 +643,7 @@ namespace tee::test::u4
         wait();
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 1) == "Engine 2, Regular (87)", tee::ui::dynoRowName(*rig.ws, 1));
         picture("dyno.fuel", *rig.host);
-        for (const std::string& clash : tee::test::u4::textClashesOf(rig.host->draw(), 1100.0f, 700.0f))
+        for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
             CHECK_MSG(false, clash);
         // An edit that is not the fuel: the plain words again.
         doc.beginGesture();

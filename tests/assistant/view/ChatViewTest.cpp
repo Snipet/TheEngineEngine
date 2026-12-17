@@ -132,7 +132,9 @@ namespace
         info.clear = th.ground;
         c.begin(info);
         v.draw(c, th, false);
-        return funkgui::rasterise(c.end(), atlas);
+        const funkgui::PrimList& frame = c.end();
+        REQUIRE(frame.rejected == 0);                        // no Canvas call refused (tests/ui/Frames.h says why)
+        return funkgui::rasterise(frame, atlas);
     }
 
     // The pixels inside `r` that differ between two pictures of the same size.
@@ -164,7 +166,9 @@ namespace
         info.clear = th.ground;
         c.begin(info);
         v.draw(c, th, false);
-        const funkgui::Image img = funkgui::rasterise(c.end(), atlas);
+        const funkgui::PrimList& frame = c.end();
+        REQUIRE(frame.rejected == 0);                        // no Canvas call refused (tests/ui/Frames.h says why)
+        const funkgui::Image img = funkgui::rasterise(frame, atlas);
         const std::filesystem::path dir = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "assistant";
         std::filesystem::create_directories(dir);
         funkgui::writePng(img, (dir / (name + ".png")).string().c_str());

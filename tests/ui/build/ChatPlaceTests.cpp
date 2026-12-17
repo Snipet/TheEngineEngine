@@ -49,7 +49,7 @@ namespace
     void shot(Rig& rig, const char* name)
     {
         rig.host->tick(30);
-        rig.host->draw();
+        TEE_DRAW(*rig.host);
         rig.host->writePng((std::string(TEE_UI_OUT_DIR) + "/" + name + ".png").c_str(), 1);
     }
 #endif

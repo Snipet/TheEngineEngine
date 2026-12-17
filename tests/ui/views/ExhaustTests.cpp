@@ -403,7 +403,7 @@ namespace
         rig.demo.engine.set("exhaust.nodes", 4.0);
         rig.host->tick(1);
         CHECK(rig.ws->drawKey() != k);
-        CHECK(tee::test::u3::textCollisions(rig.host->draw()).empty());
+        CHECK(tee::test::u3::textCollisions(TEE_DRAW(*rig.host)).empty());
         // with the host's load: the exhaust's share of it, a share of a core (typical: 2201 / (1962 - 765 + 2201) of 0.4)
         CHECK(typical.line(0.4) == "32 pipes, 9 junctions, 8 joints, 2 open ends: about 26 % of a core, of the 40 % the simulator takes");
         CHECK(typical.line(0.0) == typical.line());
@@ -419,17 +419,17 @@ namespace
             ExRig narrow("tt-v8-x", static_cast<int>(st.w), static_cast<int>(st.h), 1.0f);
             narrow.ctx.services = &services;
             narrow.host->tick(1);
-            const std::string hits = tee::test::u3::textCollisions(narrow.host->draw());
+            const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*narrow.host));
             CHECK_MSG(hits.empty(), hits);
             picture("exhaust.cost.load", *narrow.host);
             narrow.ctx.services = nullptr;
         }
         services.simLoad = [] { return 0.0f; };   // compiling: absent, back to the reference
-        CHECK(!rig.host->draw().prims.empty());
+        CHECK(!TEE_DRAW(*rig.host).prims.empty());
         rig.ctx.services = nullptr;
         rig.demo.engine.set("exhaust.pipes", std::nan(""));
         rig.host->tick(1);
-        CHECK(!rig.host->draw().prims.empty());
+        CHECK(!TEE_DRAW(*rig.host).prims.empty());
         return 0;
     }
 
@@ -440,8 +440,8 @@ namespace
         ExRig with("tt-v8-x", 1100, 700, 1.0f);
         ExRig without("tt-v8-x", 1100, 700, 1.0f, 4.6, 0, false);
         CHECK(with.ws->drawKey() != without.ws->drawKey());
-        const funkgui::PrimList a = with.host->draw();
-        const funkgui::PrimList b = without.host->draw();
+        const funkgui::PrimList a = TEE_DRAW(*with.host);
+        const funkgui::PrimList b = TEE_DRAW(*without.host);
         CHECK(!a.prims.empty() && !b.prims.empty());
         CHECK(tee::test::u3::textCollisions(a).empty());
         return 0;
@@ -580,7 +580,7 @@ namespace
                     ex = std::make_unique<ExRig>(row == 1 ? "tt-v8-x" : "sc-v8-180", w, h, dpi);
                     shown = ex->host.get();
                 }
-                const funkgui::Image img = funkgui::rasterise(shown->draw(), funkgui::FontService::get().atlas(), 1);
+                const funkgui::Image img = funkgui::rasterise(TEE_DRAW(*shown), funkgui::FontService::get().atlas(), 1);
                 const int ox = kGap + col * (kTileW + kGap), oy = kGap + row * (kTileH + kGap);
                 const double sc = std::max(static_cast<double>(img.w) / kTileW, static_cast<double>(img.h) / kTileH);
                 for (int y = 0; y < kTileH; ++y)
@@ -657,12 +657,12 @@ namespace
             for (const char* b : { "na4-421", "tt-v8-x", "sc-v8-180", "single-stack", "v12-log", "flat4", "ts-125", "ts-twin" })
             {
                 ExRig rig(b, static_cast<int>(st.w), static_cast<int>(st.h), 1.0f);
-                const std::string hits = tee::test::u3::textCollisions(rig.host->draw());
+                const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
                 CHECK_MSG(hits.empty(), std::string(b) + " at " + std::to_string(win.first) + ":\n" + hits);
                 // the two-stroke's port plot: its OPENS and CLOSES stand clear of the trace
                 if (b[0] == 't' && b[1] == 's')
                 {
-                    const std::string lines = tee::test::u3::linesThroughText(rig.host->draw());
+                    const std::string lines = tee::test::u3::linesThroughText(TEE_DRAW(*rig.host));
                     CHECK_MSG(lines.empty(), std::string(b) + " at " + std::to_string(win.first) + ":\n" + lines);
                 }
             }
@@ -682,11 +682,11 @@ namespace
         rig.demo.engine.set("engine.throttle", 0.0);
         rig.host->tick(2);
         tee::ui::fx::setEnabled(true);
-        const funkgui::PrimList& a = rig.host->draw();
+        const funkgui::PrimList& a = TEE_DRAW(*rig.host);
         const std::vector<funkgui::Prim> on = a.prims;
         const std::size_t onShaders = a.shaders.size();
         tee::ui::fx::setEnabled(false);
-        const funkgui::PrimList& b = rig.host->draw();
+        const funkgui::PrimList& b = TEE_DRAW(*rig.host);
         tee::ui::fx::setEnabled(true);
         CHECK(on.size() == b.prims.size() && onShaders == b.shaders.size() && b.shaders.empty());
         CHECK(on.size() == b.prims.size() && std::memcmp(on.data(), b.prims.data(), on.size() * sizeof(funkgui::Prim)) == 0);

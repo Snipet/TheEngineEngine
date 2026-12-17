@@ -107,7 +107,7 @@ namespace
                     if (newStage && shots < 12)
                     {
                         const std::string path = std::string(TEE_UI_OUT_DIR) + "/bake.watch." + std::to_string(shots++) + ".png";
-                        host.draw();
+                        TEE_DRAW(host);
                         if (!host.writePng(path.c_str(), 1))
                             std::printf("  (no picture %s)\n", path.c_str());
                     }

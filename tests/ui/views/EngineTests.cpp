@@ -329,7 +329,7 @@ namespace
                 CHECK(tee::ui::engineCompact(*rig.ws) == (size == FrameSize::smallest));
                 const funkgui::Rect st = rig.ws->stage();
                 const auto faults = [&](const std::string& when) {
-                    const std::string why = tee::test::u2::textFaults(rig.host->draw(), st, tee::ui::enginePanels(*rig.ws));
+                    const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), st, tee::ui::enginePanels(*rig.ws));
                     CHECK_MSG(why.empty(), tag + ", " + when + ": " + why);
                 };
                 faults("at rest");
@@ -372,7 +372,7 @@ namespace
         rig.demo.selection.select("engine.bore");
         const auto frameHash = [&] {
             std::uint64_t h = 1469598103934665603ull;
-            for (const funkgui::Prim& p : rig.host->draw().prims)
+            for (const funkgui::Prim& p : TEE_DRAW(*rig.host).prims)
                 h = (h ^ static_cast<std::uint64_t>(std::lround(p.y0 * 4.0f) + 7919 * std::lround(p.x0 * 4.0f))) * 1099511628211ull;
             return h;
         };
@@ -566,7 +566,7 @@ namespace
             for (const float dpi : { 2.0f, 1.0f })
             {
                 TwoStrokeRig rig(tee::ui::makeEngineWorkspace, 2, static_cast<int>(st.w), static_cast<int>(st.h), dpi, 150.0);
-                const std::string why = tee::test::u2::textFaults(rig.host->draw(), { 0, 0, st.w, st.h }, tee::ui::enginePanels(*rig.ws));
+                const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), { 0, 0, st.w, st.h }, tee::ui::enginePanels(*rig.ws));
                 CHECK_MSG(why.empty(), tag + ": " + why);
                 golden("engine.twostroke." + tag + (dpi == 1.0f ? ".dpi1" : ""), *rig.host);
             }
@@ -578,7 +578,7 @@ namespace
             TwoStrokeRig rig(tee::ui::makeEngineWorkspace, 1, 696, 574, 1.0f, 300.0);
             rig.demo.doc.set(rig.demo.doc.find("engine.tsInletKind"), k);
             rig.host->tick(5);
-            const std::string why = tee::test::u2::textFaults(rig.host->draw(), { 0, 0, 696, 574 }, tee::ui::enginePanels(*rig.ws));
+            const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), { 0, 0, 696, 574 }, tee::ui::enginePanels(*rig.ws));
             CHECK_MSG(why.empty(), std::string(kinds[k]) + ": " + why);
             picture(std::string("engine.twostroke.") + kinds[k], *rig.host);
         }
@@ -682,7 +682,7 @@ namespace
         CHECK(ws->drawKey() != calm);
         const std::string dial = en::dialLayoutOf(doc).name;
         CHECK_MSG(!dial.empty() && tee::ui::engineRunningLayout(*ws) == dial, tee::ui::engineRunningLayout(*ws));
-        const std::string why = tee::test::u2::textFaults(host.draw(), { 0, 0, 696, 574 }, tee::ui::enginePanels(*ws));
+        const std::string why = tee::test::u2::textFaults(TEE_DRAW(host), { 0, 0, 696, 574 }, tee::ui::enginePanels(*ws));
         CHECK_MSG(why.empty(), why);
         picture("engine.refused", host);
         {
@@ -716,7 +716,7 @@ namespace
         CHECK(ws->inspectorPage().find("HAS NO TWO-STROKE") != std::string::npos);   // (the page's lines wrap)
         CHECK_MSG(tee::ui::engineRunningLayout(*ws) == "Custom", tee::ui::engineRunningLayout(*ws));
         {
-            const std::string bad = tee::test::u2::textFaults(host.draw(), { 0, 0, 696, 574 }, tee::ui::enginePanels(*ws));
+            const std::string bad = tee::test::u2::textFaults(TEE_DRAW(host), { 0, 0, 696, 574 }, tee::ui::enginePanels(*ws));
             CHECK_MSG(bad.empty(), bad);
             picture("engine.refused.rotary", host);
         }
@@ -748,7 +748,7 @@ namespace
             return 1;
         const auto text = [&] {
             rig.host->tick(2);
-            return funkgui::fingerprint(rig.host->draw()).text;
+            return funkgui::fingerprint(TEE_DRAW(*rig.host)).text;
         };
         const std::uint64_t at6600 = text();
         doc.set(lim, 7000.0 / 9.5492966);

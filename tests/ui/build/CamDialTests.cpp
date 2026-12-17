@@ -47,7 +47,7 @@ namespace
         std::filesystem::create_directories(dir, ec);
         const auto shot = [&](const char* name) {
             const std::string path = (dir / name).string();
-            tee::test::writePng(funkgui::rasterise(rig.host->draw(), funkgui::FontService::get().atlas(), 2), path);
+            tee::test::writePng(funkgui::rasterise(TEE_DRAW(*rig.host), funkgui::FontService::get().atlas(), 2), path);
             std::printf("  %s\n", path.c_str());
         };
 
