@@ -29,7 +29,7 @@ namespace tee::app
         // The menus' ids: a range a kind.
         enum : int
         {
-            kNew = 1, kOpen, kSave, kSaveAs, kDiscardAndNew,
+            kNew = 1, kOpen, kSave, kSaveAs, kDiscardAndNew, kDiscardAndOpen,
             kRecent = 100,          // + index
             kLibrary = 200,         // + index
             kLoadPart = 400,        // + part (1 engine, 2 car, 3 tune)
@@ -184,21 +184,59 @@ namespace tee::app
             say("file: this window has no file chooser");
     }
 
-    void WindowCommands::openDropped(const std::vector<std::string>& paths)
+    void WindowCommands::openDropped(const std::vector<std::string>& paths, const std::string& refused)
     {
         if (ctx_.document == nullptr || paths.empty())
             return;
-        for (const std::string& p : paths)
+        const auto nameOf = [](const std::string& p) { return std::filesystem::path(p).filename().string(); };
+        if (!refused.empty())
         {
-            std::string ext = std::filesystem::path(p).extension().string();
+            say("file: " + nameOf(paths.front()) + (paths.size() > 1 ? " and the rest" : "") + " not opened: " + refused);
+            return;
+        }
+        std::size_t build = paths.size();
+        for (std::size_t i = 0; i < paths.size() && build == paths.size(); ++i)
+        {
+            std::string ext = std::filesystem::path(paths[i]).extension().string();
             std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             if (ext == ".json")
-            {
-                openFile(p, 0);
-                return;
-            }
+                build = i;
         }
-        say("file: " + paths.front() + (paths.size() > 1 ? " (and the rest)" : "") + " is not a build (a .json file): not opened");
+        if (build == paths.size())
+        {
+            say("file: " + paths.front() + (paths.size() > 1 ? " (and the rest)" : "")
+                + " is not a build (a .json file): not opened");
+            return;
+        }
+        std::string rest;
+        for (std::size_t i = 0; i < paths.size(); ++i)
+            if (i != build)
+                rest += (rest.empty() ? "" : ", ") + nameOf(paths[i]);
+        const std::string path = paths[build];
+        const auto open = [this, path, rest] {
+            openFile(path, 0);
+            if (!rest.empty())
+                say("file: one build opens at a time: not opened: " + rest);
+        };
+        if (!ctx_.document->dirty() || host_ == nullptr)
+        {
+            open();
+            return;
+        }
+        // over unsaved changes: New's question (newBuild), the dropped build's name in it
+        std::vector<funkgui::MenuItem> items;
+        items.push_back({ .label = "The build has unsaved changes", .header = true });
+        items.push_back({ kDiscardAndOpen, "Discard them and open " + nameOf(path) });
+        items.push_back({ kSaveAs, "Save it first..." });
+        say("file: " + nameOf(path) + " waits: the build has unsaved changes");
+        host_->showMenu(request(*host_, std::move(items)), [this, open, path](int id) {
+            if (id == kDiscardAndOpen)
+                open();
+            else if (id == kSaveAs)
+                saveAs();
+            else
+                say("file: " + std::filesystem::path(path).filename().string() + " not opened (the changes kept)");
+        });
     }
 
     bool WindowCommands::shipped(const std::filesystem::path& file) const

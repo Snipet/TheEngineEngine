@@ -758,6 +758,10 @@ namespace
                                              SDL_Window* f = SDL_GetKeyboardFocus();
                                              return f != nullptr ? SDL_GetWindowID(f) : 0u;
                                          } });
+        // A drop is refused while the window's close question is open (the build it asks about must not change under it)
+        const auto dropRefused = [&closeGuard] {
+            return closeGuard.asking() ? std::string("the window's close question is open") : std::string();
+        };
         options.rawEvent = [&](const SDL_Event& e) {
             if (minimise.type != 0 && e.type == minimise.type)
             {
@@ -778,17 +782,34 @@ namespace
                     assistantWake->again();
                 return true;
             }
-            // a file dropped on the window: a build opens as File, Open opens one (WindowCommands::openDropped)
-            if (e.type == SDL_EVENT_DROP_FILE && e.drop.windowID != 0)
+            // Files dropped, on the window or on the application (macOS: "Open With", the Dock icon, window id 0): one
+            // drop's files are collected until SDL_EVENT_DROP_COMPLETE, then opened as one drop
+            // (WindowCommands::openDropped: the first build, the question over unsaved changes, the rest named), and
+            // refused while the window's close question is open. Taken here, so FunkGui hands neither the Panel nor
+            // AppOptions::openFiles the same files again. A drop with no completion opens at the next frame.
+            if (e.type == SDL_EVENT_DROP_BEGIN)
+                return true;
+            if (e.type == SDL_EVENT_DROP_FILE)
             {
                 if (e.drop.data != nullptr)
-                    commands.openDropped({ std::string(e.drop.data) });
+                    commands.dropFile(std::string(e.drop.data));
                 return true;
             }
+            if (e.type == SDL_EVENT_DROP_COMPLETE)
+            {
+                commands.dropComplete(dropRefused());
+                return true;
+            }
+            if (e.type == SDL_EVENT_DROP_TEXT || e.type == SDL_EVENT_DROP_POSITION)
+                return e.type == SDL_EVENT_DROP_TEXT;   // (text is not a build; a position is FunkGui's to see)
             return windowEvents.handle(e);
         };
-        // files the system asks the application to open (macOS: "Open With", a drop on the Dock icon): the same
-        options.openFiles = [&commands](const std::vector<std::string>& files) { commands.openDropped(files); };
+        // files the system asks the application to open, should FunkGui still hand any over: the same route
+        options.openFiles = [&commands, &dropRefused](const std::vector<std::string>& files) {
+            for (const std::string& f : files)
+                commands.dropFile(f);
+            commands.dropComplete(dropRefused());
+        };
         std::uint64_t last = SDL_GetTicksNS();
         // A machine's script (--script, --frames) runs on the engine's clock: it starts when the engine is ready to play,
         // so its keys find an engine whatever the compile took; the frames it asks for are counted from then too.
@@ -816,6 +837,7 @@ namespace
                 window->close();
                 return;
             }
+            commands.dropComplete(dropRefused());   // a drop's files that came with no completion (a script's)
             if (std::string title = app::windowTitle(shown.document != nullptr,
                                                      shown.document != nullptr ? shown.document->title() : std::string());
                 title != titleShown && window != nullptr)

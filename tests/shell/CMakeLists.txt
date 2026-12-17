@@ -347,6 +347,19 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
       PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: from 1100x700 up to [0-9]+x[0-9]+.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
+    # A drop over unsaved changes (REV's finding 5; tests/shell/scripts/drop-dirty.txt): an edit, then one drop of a
+    # build and a text file. The drop waits for New's question (WindowCommands::openDropped): the build open stays,
+    # unsaved; nothing else is opened or said for the text file meanwhile. Before, the dropped build replaced the changes
+    # and the text file was a drop of its own.
+    add_test(NAME shell.window.drop.dirty
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --first-build "${PROJECT_SOURCE_DIR}/content/builds/first.json" --frames 10
+              --script "${_scripts}/drop-dirty.txt"
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.drop.dirty PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/drop-no-settings"
+      PASS_REGULAR_EXPRESSION "file: economy-four-15\\.json waits: the build has unsaved changes.*checks: [0-9]+, 0 failed.*build: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes.*tee-app: ok"
+      FAIL_REGULAR_EXPRESSION "file: opened [^\n]*economy-four|is not a build")
     # A --screenshot that is never written fails the run (REV's finding 8). The window is closed by its close request
     # (the script's windowclose, as the close button), where the screenshot is written, into a folder that cannot be
     # made (its parent is a plain file); before, that failure was dropped there and the run ended ok. The tone's plain
