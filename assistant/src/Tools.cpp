@@ -1,6 +1,7 @@
 // assistant/src/Tools.cpp: the tool table (Tools.h). Every touch of the document is a job on the frame's thread (Inbox.h);
 // the curves run on the calling worker, on a private copy of the build.
 #include "tee/assistant/Tools.h"
+#include "tee/assistant/FileText.h"
 #include "tee/assistant/Json.h"
 
 #include "files/BuildFiles.h"
@@ -16,6 +17,7 @@
 #include <chrono>
 #include <cctype>
 #include <cmath>
+#include <map>
 #include <optional>
 #include <set>
 #include <thread>
@@ -88,43 +90,6 @@ namespace tee::assistant
             while (n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80)
                 --n;
             return s.substr(0, n);
-        }
-
-        // Unicode's format characters (category Cf: the bidirectional controls, zero-width ones, the tags U+E0000..),
-        // which hide or reorder text a person reads, taken out of a build file's text before Claude is given it.
-        bool formatChar(char32_t c)
-        {
-            // and the invisible ones outside Cf used to hide text (R, 17 Dec): the variation selectors, the Hangul
-            // fillers
-            if ((c >= 0xFE00 && c <= 0xFE0F) || (c >= 0xE0100 && c <= 0xE01EF) || c == 0x115F || c == 0x1160 || c == 0x3164
-                || c == 0xFFA0 || c == 0x034F || (c >= 0x180B && c <= 0x180D) || c == 0x180F)
-                return true;
-            return c == 0xAD || (c >= 0x600 && c <= 0x605) || c == 0x61C || c == 0x6DD || c == 0x70F || c == 0x890
-                   || c == 0x891 || c == 0x8E2 || c == 0x180E || (c >= 0x200B && c <= 0x200F)
-                   || (c >= 0x202A && c <= 0x202E) || (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x206F)
-                   || c == 0xFEFF || (c >= 0xFFF9 && c <= 0xFFFB) || c == 0x110BD || c == 0x110CD
-                   || (c >= 0x13430 && c <= 0x1343F) || (c >= 0x1BCA0 && c <= 0x1BCA3) || (c >= 0x1D173 && c <= 0x1D17A)
-                   || c == 0xE0001 || (c >= 0xE0020 && c <= 0xE007F);
-        }
-
-        std::string withoutFormatChars(const std::string& s)
-        {
-            std::string out;
-            out.reserve(s.size());
-            for (std::size_t i = 0; i < s.size();)
-            {
-                const unsigned char b = static_cast<unsigned char>(s[i]);
-                std::size_t n = b < 0x80 ? 1 : (b >> 5) == 0x6 ? 2 : (b >> 4) == 0xE ? 3 : (b >> 3) == 0x1E ? 4 : 1;
-                if (i + n > s.size())
-                    n = 1;
-                char32_t c = n == 1 ? b : n == 2 ? (b & 0x1F) : n == 3 ? (b & 0x0F) : (b & 0x07);
-                for (std::size_t k = 1; k < n; ++k)
-                    c = (c << 6) | (static_cast<unsigned char>(s[i + k]) & 0x3F);
-                if (n == 1 || !formatChar(c))
-                    out.append(s, i, n);
-                i += n;
-            }
-            return out;
         }
 
         bool conforms(const json& v, const json& schema, const std::string& where, std::string& why)
@@ -386,8 +351,12 @@ namespace tee::assistant
                           std::string& found, std::string& why)
         {
             std::vector<std::string> matches;
+            // by the file's own name, or by the name as list_builds shows it (fileText): one whose name lost
+            // characters there is loaded by what Claude was shown. A name with bytes that are not text keeps its
+            // refusal below (U+FFFD can never be typed back to the file).
             for (const files::WholeBuild& b : library.wholeBuilds(fields))
-                if (lower(b.name) == lower(asked))
+                if (lower(b.name) == lower(asked)
+                    || (asked.find("\xEF\xBF\xBD") == std::string::npos && lower(fileText(b.name)) == lower(asked)))
                     matches.push_back(b.name);
             if (matches.empty())
             {
@@ -397,13 +366,13 @@ namespace tee::assistant
                     why = "a build whose file name is not valid text cannot be loaded by name: ask the owner to rename its "
                           "file (it shows here with a replacement mark where the bad bytes are)";
                 else
-                    why = "the library has no build named \"" + asked + "\"";
+                    why = "the library has no build named \"" + fileText(asked) + "\"";
                 return false;
             }
             if (matches.size() > 1)
             {
-                why = "two builds' names differ only in case (\"" + matches[0] + "\", \"" + matches[1]
-                      + "\"): ask the owner to rename one in the app";
+                why = "two builds' names read the same here, in case or once characters that cannot be shown are removed (\""
+                      + fileText(matches[0]) + "\", \"" + fileText(matches[1]) + "\"): ask the owner to rename one in the app";
                 return false;
             }
             found = matches[0];
@@ -519,7 +488,7 @@ namespace tee::assistant
         return job(
             [this, wait, since]() -> std::optional<Reply> {
                 const Build& build = host_.document.build();
-                json s = {{"build", build.name}, {"unsavedChanges", host_.document.dirty()}};
+                json s = {{"build", fileText(build.name)}, {"unsavedChanges", host_.document.dirty()}};
                 if (host_.waitingOn)
                 {
                     // whether the app has caught up with the last change (its bake, its predicted curve), and if not what
@@ -591,7 +560,7 @@ namespace tee::assistant
             [this, section]() -> std::optional<Reply> {
                 const Build& build = host_.document.build();
                 const Fields& fields = build.fields();
-                json out = {{"build", build.name}, {"unsavedChanges", host_.document.dirty()}};
+                json out = {{"build", fileText(build.name)}, {"unsavedChanges", host_.document.dirty()}};
                 if (section.empty())
                 {
                     json sections = json::object();
@@ -638,23 +607,35 @@ namespace tee::assistant
         return job(
             [this, page]() -> std::optional<Reply> {
                 json list = json::array();
-                for (const files::WholeBuild& w : host_.library.wholeBuilds(host_.document.build().fields()))
+                const std::vector<files::WholeBuild> whole = host_.library.wholeBuilds(host_.document.build().fields());
+                // each name as shown (fileText), and how many builds show as each, in any case
+                std::map<std::string, int> shownAs;
+                for (const files::WholeBuild& w : whole)
+                    ++shownAs[lower(fileText(w.name))];
+                for (const files::WholeBuild& w : whole)
                 {
                     files::BuildSummary s;
                     if (!files::readSummary(w.file, s))
                         continue;
-                    json e = {{"name", w.name}, {"own", w.user}};
+                    const std::string shown = fileText(w.name);
+                    json e = {{"name", shown}, {"own", w.user}};
+                    if (shown != w.name)
+                        e["nameNote"] = "characters that cannot be shown here were removed from this file's name; "
+                                        "load_build takes the name as shown";
+                    if (shownAs[lower(shown)] > 1)
+                        e["nameNote"] = "another build's name reads the same as this one here: load_build cannot tell "
+                                        "them apart; ask the owner to rename one in the app";
                     if (!s.title.empty() && s.title != s.name && s.title != w.name)
-                        e["title"] = withoutFormatChars(cutUtf8(s.title, 120));
+                        e["title"] = fileText(cutUtf8(s.title, 120));
                     if (!s.layout.empty())
-                        e["layout"] = s.layout;
+                        e["layout"] = fileText(s.layout);
                     if (s.displacement > 0.0)
                         e["displacement"] = s.displacement;
                     if (!s.boost.empty())
-                        e["boost"] = s.boost;
+                        e["boost"] = fileText(s.boost);
                     // each build's notes, their first line, as the file's text (R, 10 Dec: a stranger's file may write
                     // anything there): never the owner's words to Claude
-                    if (const std::string first = withoutFormatChars(s.notes.substr(0, s.notes.find('\n'))); !first.empty())
+                    if (const std::string first = fileText(s.notes.substr(0, s.notes.find('\n'))); !first.empty())
                         e["notes"] = {{"text", first.size() > 120 ? cutUtf8(first, 117) + "..." : first},
                                       {"source", "the build file's text"}};
                     list.push_back(std::move(e));
@@ -918,7 +899,7 @@ namespace tee::assistant
             json out = json::array();
             for (std::size_t i = 0; i < lines.size() && i < kShown; ++i)
             {
-                const std::string l = withoutFormatChars(unknownFieldsLine(lines[i]));
+                const std::string l = fileText(unknownFieldsLine(lines[i]));
                 if (l.find_first_of("/\\") != std::string::npos)
                     out.push_back("a warning that names a path, not shown");
                 else if (l.size() > kLongest)
@@ -960,7 +941,7 @@ namespace tee::assistant
             std::string err;
             if (!host_.library.load(host_.document, name, warnings, err))
                 return Reply::failed("the build \"" + name + "\" could not be read; nothing was loaded");   // (err may name a file: never shown)
-            json out = {{"loaded", name}, {"undoStep", host_.document.build().undoStep()}};
+            json out = {{"loaded", fileText(name)}, {"undoStep", host_.document.build().undoStep()}};
             if (!warnings.empty())
                 out["warnings"] = loaderWarnings(warnings);
             return Reply::of(out);
@@ -973,9 +954,9 @@ namespace tee::assistant
                 *chosen = found;
                 files::BuildSummary s;
                 if (!host_.library.summary(found, s))
-                    return Reply::failed("the library has no build named \"" + name + "\"");
+                    return Reply::failed("the library has no build named \"" + fileText(name) + "\"");
                 if (!s.part.empty())
-                    return Reply::failed("\"" + found + "\" is a part (" + s.part + "), not a whole build");
+                    return Reply::failed("\"" + fileText(found) + "\" is a part (" + fileText(s.part) + "), not a whole build");
                 if (!host_.document.dirty())
                     return load();
                 if (!host_.ask)

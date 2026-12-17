@@ -1049,8 +1049,8 @@ TEST_CASE("assistant: a whole build whose file name is not UTF-8 is listed repla
     const std::vector<json> listed = rig.allBuilds();
     bool seen = false;
     for (const json& b : listed)
-        seen = seen || b["name"].get<std::string>() == stem;
-    CHECK(seen);   // in the result as the app holds it; written out with U+FFFD
+        seen = seen || (b["name"].get<std::string>() == "v8\xEF\xBF\xBD" && b.contains("nameNote"));
+    CHECK(seen);   // listed with U+FFFD where the bad byte is, and a note that the name changed
     CHECK(dumpText(json(listed)).find("v8\xEF\xBF\xBD") != std::string::npos);
     // Claude can only send the name back as it read it (U+FFFD), which is not the file's name: refused in words
     const Result load = rig.call("load_build", {{"name", "v8\xEF\xBF\xBD"}});

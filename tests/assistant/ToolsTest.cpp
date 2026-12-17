@@ -4,6 +4,7 @@
 // call them. Properties, not examples: docs/plan/w3-a-detailed.md, "Proof".
 #define TEE_REGISTER_SHARED_SIM
 #include "Rig.h"
+#include "tee/assistant/FileText.h"
 #include "tee/Predict.h"
 #include "tee/assistant/McpWire.h"
 
@@ -1572,4 +1573,236 @@ TEST_CASE("assistant: notes lose the invisible characters outside Cf too, and a 
     // the handler's own check, beside the schema's
     CHECK(rig.call("list_builds", {{"page", 0}}).isError);
     CHECK(rig.call("list_builds", {{"page", -3}}).isError);
+}
+
+namespace
+{
+    // A UTF-8 name as a path, and back (C++20's u8string), so the bytes are the file's on every system.
+    fs::path utf8Path(const std::string& s)
+    {
+        return fs::path(std::u8string(s.begin(), s.end()));
+    }
+
+    std::string utf8Name(const fs::path& p)
+    {
+        const std::u8string u = p.filename().u8string();
+        return std::string(u.begin(), u.end());
+    }
+}
+
+namespace
+{
+    // One code point of every class the filter refuses (FileText.h), as UTF-8: a control, a format character (a
+    // bidirectional override and isolate), private use (BMP and plane 15), an unassigned code point, the line and
+    // paragraph separators, a space other than U+0020, a variation selector, a Hangul filler, a tag character.
+    const std::vector<std::string> kRefused = {
+        "\x07",             // U+0007 Cc
+        "\xE2\x80\xAE",     // U+202E Cf, bidi override
+        "\xE2\x81\xA6",     // U+2066 Cf, bidi isolate
+        "\xEE\x80\x80",     // U+E000 Co
+        "\xF3\xB0\x81\x81", // U+F0041 Co, plane 15
+        "\xCD\xB8",         // U+0378 Cn
+        "\xE2\x80\xA8",     // U+2028 Zl
+        "\xE2\x80\xA9",     // U+2029 Zp
+        "\xC2\xA0",         // U+00A0 Zs, not U+0020
+        "\xEF\xB8\x8F",     // U+FE0F variation selector
+        "\xE3\x85\xA4",     // U+3164 Hangul filler
+        "\xF3\xA0\x81\x81", // U+E0041 tag
+        "\xE2\xA0\x80",     // U+2800 BRAILLE PATTERN BLANK (So, drawn as nothing)
+    };
+
+    std::string allRefused()
+    {
+        std::string s;
+        for (const std::string& r : kRefused)
+            s += r;
+        return s;
+    }
+
+    // Every string in a result, keys too, is as the filter leaves it (lines allowed), and holds none of kRefused.
+    void onlyShown(const json& v, const std::string& where)
+    {
+        const auto check = [&](const std::string& s) {
+            INFO(where << ": " << s.substr(0, 200));
+            CHECK(fileText(s, true) == s);
+            for (const std::string& r : kRefused)
+                CHECK(s.find(r) == std::string::npos);
+        };
+        if (v.is_string())
+            check(v.get<std::string>());
+        else if (v.is_object())
+            for (auto it = v.begin(); it != v.end(); ++it)
+            {
+                check(it.key());
+                onlyShown(it.value(), where);
+            }
+        else if (v.is_array())
+            for (const json& e : v)
+                onlyShown(e, where);
+    }
+}
+
+TEST_CASE("assistant: no refused code point from a hostile build or file name reaches any tool's result (the lead, 17 Dec)",
+          "[assistant][sharedsim]")
+{
+    Rig rig("hostile-text");
+    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "plain"}}).isError);
+    json root = json::parse(readAll(rig.user / "plain.json"));
+    const std::string bad = allRefused();
+    root["notes"] = "notes " + bad + " end\nsecond " + bad;
+    root["title"] = "title " + bad;
+    root["spec"]["engine"]["key" + bad] = 1;
+    root["spec"]["engine"]["plain, spec.engine.x" + bad] = 2;
+    root["name"] = "named " + bad;   // the build's own name, which get_status and get_build give
+    root["spec"]["engine"]["layout"] = "V8 " + bad;   // the summary's layout and boost, raw strings in the file
+    root["spec"]["boost"]["kind"] = "turbo " + bad;
+    std::ofstream(rig.user / "hostile.json", std::ios::binary) << root.dump(2);
+    // and a file whose name carries them, where the file system allows it (the library may refuse to open such a
+    // name: its rule; what it answers is checked all the same)
+    const std::string stem = "hostname" + bad;
+    std::ofstream(rig.user / utf8Path(stem + ".json"), std::ios::binary) << root.dump(2);
+    bool made = false;
+    {
+        std::error_code ec;
+        for (const fs::directory_entry& e : fs::directory_iterator(rig.user, ec))
+            made = made || utf8Name(e.path()) == stem + ".json";
+    }
+    std::string shownName;
+    for (const json& b : rig.allBuilds())
+    {
+        onlyShown(b, "list_builds");
+        if (b["name"].get<std::string>().rfind("hostname", 0) == 0)
+            shownName = b["name"].get<std::string>();
+    }
+    if (made)
+    {
+        CHECK(shownName == fileText(stem));
+        onlyShown(rig.call("load_build", {{"name", shownName}}).value, "load_build by the hostile file name");
+    }
+    else
+        WARN("this file system refuses the hostile file name: the build's text alone is tried");
+    const Result loaded = rig.call("load_build", {{"name", "hostile"}});
+    INFO(loaded.text());
+    REQUIRE_FALSE(loaded.isError);
+    onlyShown(loaded.value, "load_build");
+    // every tool that returns text, with the hostile build open
+    const auto fields = rig.settable(1);
+    REQUIRE(fields.size() == 1);
+    const std::vector<std::pair<std::string, json>> calls = {
+        {"get_status", json::object()},
+        {"get_status", {{"wait_seconds", 0.1}}},
+        {"get_build", json::object()},
+        {"get_build", {{"section", "engine"}}},
+        {"describe_field", {{"path", shortPath(*fields[0].first)}}},
+        {"set_fields", {{"changes", {{{"path", shortPath(*fields[0].first)}, {"value", fields[0].second}}}}}},
+        {"save_build_as", {{"name", "saved hostile"}}},
+        {"load_build", {{"name", "no such build" + bad}}},
+        {"predict_curve", json::object()},
+        {"run_dyno", {{"from_rpm", 2000}, {"to_rpm", 2400}}},
+        {"engine", {{"action", "start"}}},
+        {"list_builds", {{"page", 99}}},
+    };
+    REQUIRE(rig.tools->list().size() == 10);   // every tool is called above
+    for (const auto& [name, args] : calls)
+    {
+        const Result r = rig.call(name, args);
+        onlyShown(r.value, name);
+    }
+}
+
+TEST_CASE("assistant: R's two probes: a private-use character in notes, and tags and an override in a file's name",
+          "[assistant][sharedsim]")
+{
+    Rig rig("r-probes");
+    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "plain"}}).isError);
+    json root = json::parse(readAll(rig.user / "plain.json"));
+    root["notes"] = "ok\xF3\xB0\x81\x81 visible";   // U+F0041
+    std::ofstream(rig.user / "private.json", std::ios::binary) << root.dump(2);
+    const std::string stem = "v8\xF3\xA0\x81\x89\xF3\xA0\x81\x87\xE2\x80\xAEx";   // U+E0049 U+E0047 U+202E
+    std::ofstream(rig.user / utf8Path(stem + ".json"), std::ios::binary) << root.dump(2);
+    bool nameMade = false;
+    std::error_code ec;
+    for (const fs::directory_entry& e : fs::directory_iterator(rig.user, ec))
+        nameMade = nameMade || utf8Name(e.path()) == stem + ".json";
+    json privateNotes, tagged;
+    for (const json& b : rig.allBuilds())
+    {
+        if (b["name"] == "private")
+            privateNotes = b["notes"];
+        if (b["name"] == "v8x")
+            tagged = b;
+    }
+    CHECK(privateNotes["text"] == "ok visible");
+    if (!nameMade)
+    {
+        WARN("this file system refuses the tagged name");
+        return;
+    }
+    INFO(tagged.dump());
+    REQUIRE(tagged.is_object());
+    CHECK(tagged["nameNote"].get<std::string>().find("were removed") != std::string::npos);
+    const Result r = rig.call("load_build", {{"name", "v8x"}});
+    INFO(r.text());
+    REQUIRE_FALSE(r.isError);
+    CHECK(r.value["loaded"] == "v8x");
+    onlyShown(rig.call("get_status").value, "get_status");
+}
+
+TEST_CASE("assistant: two files whose names read the same once filtered are both listed with a note, and neither loads by it",
+          "[assistant][sharedsim]")
+{
+    Rig rig("twins");
+    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "twin"}}).isError);
+    const std::string text = readAll(rig.user / "twin.json");
+    std::ofstream(rig.user / utf8Path("twin\xE2\x80\x8B.json"), std::ios::binary) << text;   // + U+200B
+    bool made = false;
+    std::error_code ec;
+    for (const fs::directory_entry& e : fs::directory_iterator(rig.user, ec))
+        made = made || utf8Name(e.path()) == "twin\xE2\x80\x8B.json";
+    if (!made)
+    {
+        WARN("this file system refuses the name");
+        return;
+    }
+    int twins = 0;
+    for (const json& b : rig.allBuilds())
+        if (b["name"] == "twin")
+        {
+            ++twins;
+            CHECK(b["nameNote"].get<std::string>().find("reads the same") != std::string::npos);
+        }
+    CHECK(twins == 2);
+    const Result r = rig.call("load_build", {{"name", "twin"}});
+    INFO(r.text());
+    CHECK(r.isError);
+    CHECK(r.value["error"].get<std::string>().find("rename one") != std::string::npos);
+}
+
+TEST_CASE("assistant: the file-text filter keeps what is shown and nothing else", "[assistant]")
+{
+    CHECK(std::string(fileTextUnicode()) == "15.1.0");
+    CHECK(fileText("V8 4.0 L, 300 kW (Mk II) \xE2\x82\xAC caf\xC3\xA9 \xE6\x97\xA5\xE6\x9C\xAC") ==
+          "V8 4.0 L, 300 kW (Mk II) \xE2\x82\xAC caf\xC3\xA9 \xE6\x97\xA5\xE6\x9C\xAC");   // letters, numbers, signs
+    CHECK(fileText("e\xCC\x81") == "e\xCC\x81");      // a mark after its base: kept
+    CHECK(fileText("\xCC\x81" "e") == "e");           // a mark with no base: out
+    CHECK(fileText(" \xCC\x81" "e") == " e");         // nor after a space
+    CHECK(fileText("a\nb") == "ab");
+    CHECK(fileText("a\nb", true) == "a\nb");
+    CHECK(fileText("a\tb\rc") == "abc");
+    CHECK(fileText("v8\xFF") == "v8\xEF\xBF\xBD");    // a byte that is not text: shown as U+FFFD
+    CHECK(fileText("\xED\xA0\x80") == "\xEF\xBF\xBD\xEF\xBF\xBD\xEF\xBF\xBD");   // an encoded surrogate: not text, a mark per byte
+    CHECK(fileText("\xC0\xAF") == "\xEF\xBF\xBD\xEF\xBF\xBD");   // an overlong '/': not text, never a slash
+    for (const std::string& r : kRefused)
+    {
+        INFO(json(r).dump());
+        CHECK(fileText("a" + r + "b", true) == "ab");
+    }
+    // kept categories that draw as nothing: out by name (R, 17 Dec)
+    CHECK(fileText("v8\xE2\xA0\x80") == "v8");   // U+2800 BRAILLE PATTERN BLANK
+    CHECK(fileText("v8\xEF\xBF\xBC") == "v8");   // U+FFFC OBJECT REPLACEMENT CHARACTER
+    // at most three marks after one base
+    const std::string acute = "\xCC\x81";
+    CHECK(fileText("e" + acute + acute + acute) == "e" + acute + acute + acute);
+    CHECK(fileText("e" + acute + acute + acute + acute + acute + "x") == "e" + acute + acute + acute + "x");
+    CHECK(fileText("e" + acute + acute + acute + acute + "o" + acute) == "e" + acute + acute + acute + "o" + acute);
 }

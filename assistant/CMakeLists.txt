@@ -12,6 +12,7 @@ add_library(tee_assistant STATIC
   src/Inbox.cpp
   src/ToolTable.cpp
   src/Tools.cpp
+  src/FileText.cpp
   src/Cards.cpp
   src/McpLink.cpp
   src/Session.cpp
