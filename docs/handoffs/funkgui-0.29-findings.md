@@ -86,6 +86,18 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   on our `GuiPanel` and `Board`, default off, which the application turns on for its window. **Wanted:** the
   question answered by the host.
 
+- **M-6 (accessibility ids, from FG6's spike, 17 Dec; the id's width checked in the source by the lead):** a
+  `ui::View`'s accessibility ids are 31-bit hashes (`src/ui/View.cpp`, `a11yId`: `(ident ^ ident >> 32) &
+  0x7FFFFFFF`), and nothing states a width a Panel that hosts other Panels may rely on. Our frame composes panes by
+  tagging each pane's ids in bits 28 to 31 (`ui/app/Panes.h`, `kShift = 28`), which the kit's small ids allowed. A
+  View hosted as a workspace therefore has ids the tag collides with: in FG6's scratch program (a View of ten cards
+  in the frame, Linux, clang, `HeadlessHost`) 15 of 18 items had an id of 2^28 or more, and
+  `frame.a11yAction(0x548a3a21, press)` went to a pane that does not exist while the same call on the View selected
+  the card. Clicks, typing and titles reached the View through the frame unchanged. **Expected:** a documented id
+  width for a hosted Panel, or a way for a host Panel to give a child its own id space. **Workaround a phase 2 pilot
+  would take:** the adapter remaps a View's ids into 28 bits with a table rebuilt on `a11yRevision()` (about twenty
+  lines in `ui/app`). Nothing built yet.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits
