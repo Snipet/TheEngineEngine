@@ -19,6 +19,7 @@
 #include "player/SimAdapter.h"
 
 #include "app/AppFrame.h"
+#include "kit/gui/GuiPanel.h"
 
 #include <funkgui/panel/HeadlessHost.h>
 
@@ -59,19 +60,22 @@ namespace
         app::Shown shown;
         std::unique_ptr<funkgui::HeadlessHost> host;
 
-        Rig()
+        explicit Rig(bool window = false, const char* engineName = "sim")
         {
-            options.engine = "sim";
+            options.engine = engineName;
             options.sim = TEE_SOURCE_SIM_DIR;
             engine = app::loadEngine(options, 48000.0);
             REQUIRE(engine.error.empty());
-            REQUIRE(engine.sim != nullptr);
-            REQUIRE(engine.sim->waitReady(120.0));
+            if (engine.sim != nullptr)
+                REQUIRE(engine.sim->waitReady(120.0));
             controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
-            shown = app::makePanel(options, engine, *controls, false);
+            shown = app::makePanel(options, engine, *controls, window);
             REQUIRE(shown.problem.empty());
-            REQUIRE(shown.document != nullptr);
-            REQUIRE(shown.ask);
+            if (engine.sim != nullptr)
+            {
+                REQUIRE(shown.document != nullptr);
+                REQUIRE(shown.ask);
+            }
             host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
             host->tick(2);
         }
@@ -296,5 +300,26 @@ TEST_CASE("app: F2..F10, F12 and Insert reaching the frame from an App window ar
         CHECK_FALSE(rig.frame()->keysToText());
         CHECK(logLine() == log);
         CHECK(snapshot() == tree);
+    }
+}
+
+// A window sends key releases (FunkGui 0.29.0's App: Panel::keyUp), so the application's window turns FG4's option on:
+// the frame (and its field pages) and the reference's panel; headless (no releases) keeps the kit's timer.
+TEST_CASE("app: the window's panels take key releases; a headless one keeps the timer", "[shell][app][window-state]")
+{
+    {
+        Rig window(true);
+        REQUIRE(window.frame() != nullptr);
+        CHECK(window.frame()->keyReleases());
+    }
+    {
+        Rig headless(false);
+        CHECK_FALSE(headless.frame()->keyReleases());
+    }
+    {
+        Rig reference(true, "ref");
+        auto* gui = dynamic_cast<ui::GuiPanel*>(reference.shown.panel.get());
+        REQUIRE(gui != nullptr);
+        CHECK(gui->keyReleases());
     }
 }

@@ -13,9 +13,12 @@
 //   4.00  expect engine.state == 2 what must hold then (>, <, >=, <=, ==, !=), of a telemetry value by its name
 //                                  (Sources.h), of `rpm` (engine.speed in turns a minute), of a parameter (`param
 //                                  size`), or of the output since the last such check: `peak` (0 to 1) and `rms`
+//                                  (the window: `fullscreen`, 1 while the window is full screen)
 //   4.00  expect sent valve.stages == 1   a Spec field as the host was sent it (SimHost::readSpec), by its path
 //   5.00  open content/builds/v8.json   a whole build opened over the document, as GARAGE's LOAD and Ctrl+O do
 //   5.00  quality economy          the simulator's QUALITY (full, economy), as the Audio menu changes it
+//   6.00  windowkey f11            the window only: a key pressed and let go as SDL delivers it to the window
+//                                  (f1 to f12), through the whole order (app/WindowEvents.h, then the frame)
 //   9.00  print                    a line of telemetry on the standard output
 //  10.00  end                      the run ends here
 //
@@ -29,7 +32,7 @@ namespace tee::app
 {
     struct ScriptEvent
     {
-        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end };
+        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end, windowKey };
         double time = 0.0;
         Kind kind = Kind::print;
         int line = 0;               // in the file, for a message

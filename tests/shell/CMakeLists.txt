@@ -302,6 +302,14 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
       PASS_REGULAR_EXPRESSION "resize: 52 steps, 52 reached.*tee-app: ok"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
+    # F11 in the window (FG4 binds it in the frame, app/Main.cpp wires it to Window::setFullscreen): pressed as SDL
+    # delivers it to the window (the script's windowkey), the window is full screen by SDL's flag; pressed again, back.
+    add_test(NAME shell.window.fullscreen
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --script "${_scripts}/fullscreen.txt" --frames 10
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok")
     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
     if(TARGET tee-shell-app-tests)

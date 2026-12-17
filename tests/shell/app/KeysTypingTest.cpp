@@ -212,7 +212,7 @@ TEST_CASE("keys while typing: Return held as a field opens lets the starter go",
     REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
     rig.frames(static_cast<int>(60.0f * (input::DriverSettings{}.crankMax + 0.5f)));
     CHECK(rig.driver().ignition != 2);               // the crank over, the held key not counted
-    rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);     // its key up: the host's, which ignores it
+    rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);     // its key up: the driver's (it took the press), already let go
     rig.frames(2);
     CHECK(rig.driver().ignition != 2);
     CHECK(rig.frame()->keysToText());                // a lone key up did not commit or close the field
@@ -240,4 +240,44 @@ TEST_CASE("keys while typing: a driving key still down when the field closes doe
     rig.frames(10);
     CHECK(rig.driver().throttle > 0.0f);
     rig.keyUp(SDL_SCANCODE_W, SDLK_W);
+}
+
+// FG4's case for FG2 (17 Dec): a key's release goes where its press went (app/WindowEvents.h). A press the frame took
+// while a field typed, released after the field let go, is the frame's release, not a lone up for the driver.
+TEST_CASE("keys: a key's release goes where its press went (FG4 for FG2)", "[app][keys]")
+{
+    Rig rig;
+    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+    rig.frames(2);
+    const bool downTaken = rig.events->handle(Rig::keyEvent(true, SDL_SCANCODE_SPACE, SDLK_SPACE));
+    CHECK_FALSE(downTaken);                          // the press: the host's (the field types)
+    rig.text(" ");
+    rig.press(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, nullptr);   // the field let go, Space still down
+    rig.frames(2);
+    REQUIRE_FALSE(rig.frame()->keysToText());
+    const bool upTaken = rig.events->handle(Rig::keyEvent(false, SDL_SCANCODE_SPACE, SDLK_SPACE));
+    CHECK(upTaken == downTaken);                     // the release: the host's too
+    rig.frames(2);
+    CHECK(rig.driver().handbrake == 0.0f);
+}
+
+// Its mirror: a press the driver took, released after a field began typing, is still the driver's release (the host's
+// frame never sees a lone up), and the driver is let go.
+TEST_CASE("keys: a key the driver took is released to the driver though a field types by then (FG4 for FG2)",
+          "[app][keys]")
+{
+    Rig rig;
+    const bool downTaken = rig.events->handle(Rig::keyEvent(true, SDL_SCANCODE_SPACE, SDLK_SPACE));
+    CHECK(downTaken);                                // the press: the driver's (the handbrake)
+    rig.frames(3);
+    CHECK(rig.driver().handbrake > 0.0f);
+    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+    rig.frames(2);
+    REQUIRE(rig.frame()->keysToText());
+    const bool upTaken = rig.events->handle(Rig::keyEvent(false, SDL_SCANCODE_SPACE, SDLK_SPACE));
+    CHECK(upTaken == downTaken);                     // the release: the driver's
+    rig.frames(12);                                  // (the handbrake eases off over 0.1 s)
+    CHECK(rig.driver().handbrake == 0.0f);
+    CHECK(rig.frame()->keysToText());                // the field untouched by it
+    CHECK(rig.frame()->textEntryText("Save as").find(' ') == std::string::npos);
 }
