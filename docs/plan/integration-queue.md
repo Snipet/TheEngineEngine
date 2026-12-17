@@ -3093,6 +3093,59 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 22:55 UTC (the lead, by `date -u`). X-089 IS A FAULT `main` ALREADY HAS: THE LEAD's RULING OF 22:36 IS
+CHANGED BY THREE MEASUREMENTS. NO SIMULATOR COMMIT TONIGHT, NO BAKE. X-089 GOES INTO THE KNOWN TABLE TODAY, AS THE
+TABLE's OWN RULE HAS IT; `main` MOVES ON THAT PUSH's THREE PLATFORMS.**
+
+- **What the 22:36 entry said, and why it no longer stands:** "the finding is NOT made a known one to get green (it
+  is new with this window, and what it is must be known first)". It is now known, and it is NOT new with this window.
+- **The measurements (the lead's machine, `tee-fuzz`; sim trees c9681433, `main`'s, and 1ff0fce0, the tip's):**
+  1. `--seed 200 --corners --reduce` ends at EIGHT fields, and the outside pressure is not one, nor the turbo:
+     `engine.displacement` 5e-05, `engine.wallHeat` 1, `valve.model` 1, `valve.dIn` 0.08, `valve.inLift` 0.02,
+     `intake.model` 1, `intake.throttleKind` 1, `intake.runnerBore` 0.08, the rest at its default
+     (`docs/handoffs/patches/x-089-reduced-build.json`). Under seed 200's drive it FAILS ON BOTH TREES, identically:
+     1085 restarts, at rest at 2.64 s, `exhaust.portPressure` non-finite from 2.64 s.
+  2. The WHOLE corner-200 build at 101325 Pa under sixteen other drives (`--build <file> --seed 201..216`): on
+     `main`'s tree 13 ok and 3 FAILED (203, 204, 215: at rest at 11.44 s, `ecu.pressureHf` from 11.45 s); on the
+     tip's tree the same 13 and the same 3 at the same 11.44 s.
+  3. Only seed 200's own drive passes at 101325 and fails at 105000 (7.05 s) and 110000 (5.73 s); the integrator's
+     finer steps: ok to 102000, failing from 105000.
+- **The integrator's telemetry (22:52), which agrees:** on `main`'s tree under drive 203 the trumpets' air box
+  (`intake.box`, gauge) goes +3.8, -2.3, -12.9, -84.9, -1617 at 11.375 s, -48531; then the manifold and the port;
+  non-finite at 11.43 s. On the tip under drive 200 at 110 kPa: the box +20 to -2364 at 5.657 s, then the same
+  sequence. THE SAME MECHANISM: `intake.model` 1 with individual throttle plates draws the air box explicitly and the
+  plates read the box back; with an 80 mm runner and an 80 mm valve on a 50 cc cylinder and the plates nearly shut
+  (where the orifice's slope is steepest) the loop's gain passes 1. What item 15 did: it made the corner's 110 kPa
+  real for the cylinder and its valve (stage 1) while the runners still take 101325 (stage 2, queued), about 8.6 %
+  apart, and that moved the nightly's one drive of this engine over an edge it already stood on. The integrator's
+  prototype (stage 2's pipes) cures drive 200 only by moving it back; at 101325 it is bit-identical and cannot touch
+  drive 203. It is withdrawn as the mend, by the integrator.
+- **RULED:** (1) X-089 goes into `tests/sim/combo/Known.h` today ("a finding goes here the day it is reported to its
+  owner"), beside X-039, its family (a 50 cc single, known since 25 Nov). The line is prepared and tried by the
+  lead: `docs/handoffs/patches/x-089-known.diff` (sha256 133faa6c1f9e9ff9...); with it test 182 (`nightly fuzz: seeds 200 to
+  249`) passes in the lead's tree, 202 s; lint ok. X applies it as the fuzz's owner (its wording to change if it
+  wants), adds its ledger's entry, and pushes on this word: one file under `tests/`, nothing else. (2) The cures are
+  the NEXT sim window's, each its owner's: **N1**, the box and its plates solved in one step, or the orifice's slope
+  near zero made a real plate's leak (the integrator's (1) and (2); the null at the default; X-039's corner 205
+  re-run with it); **G's stage 2** as queued; **the integrator**, `recover()` leaves the port and the manifold
+  non-finite after a fault, so the guard trips again every block (the 728 and 1085 restarts): its own number,
+  **X-090**; **the ranges**, a valve or a runner wider than the bore it serves is geometry no engine has: a ruling
+  for the lead with X and C, not tonight. (3) `sim/` stays as it is; P bakes nothing. (4) **`main` moves** when the
+  Known line's push is green on linux-x64, windows-x64 and macos-arm64. The soak of 50156787604 stands for the
+  simulator as baked: 228 of 229 and 6 of 6, its one red this row. Tonight's scheduled soak on `main` reads the lot.
+- **The gap, re-ordered so `main`'s commit stays small:** X's line -> its run -> `main` -> THEN U2, A (after X's
+  twentieth run, about 00:25 UTC), FLK. J2's press is in already and is judged by the same run. Nobody else pushes
+  code before `main` has moved.
+- **Card A's twenty, RULED:** X's runs are on the SIX commits (43aacc4d on 074ed174), A's stack is NINE. They stand
+  as X-086's gate all the same: the question they answer is whether "listed false" comes back under a whole tier's
+  load, and what decides whether a saved build is in the list (save_build_as, the folder's read, `readSummary`) is
+  the same in the six and the nine; the nine's own cases have run whole twice at A (644 of 644, 647 of 647) and
+  under R. Twenty more on the nine (four and a half hours) are not asked.
+- **Also in:** the verifier's GO for `c-dyno-limited` (7e2e8617) with U4's restated checks (202c06e4), together:
+  660 of 660; its break at `DynoWorkspace.cpp:529` fails `DynoLimiterTests.cpp:80` (a blank line at the file's end
+  for U4 to take out). FLK's counts for `shell.window.edits`: before 4 of 40 failed unloaded and 14 of 20 loaded;
+  after 0 of 40 and 0 of 20; its breaks are running.
+
 **17 Dec, 22:41 UTC (the lead, by `date -u`). `corners 200` COMES IN WITH b7616e7b AND WITH AN OUTSIDE PRESSURE ABOVE
 THE STANDARD ONE; J2's PRESS LANDED EARLY AND STAYS; A IS NEXT. `main` at ec02aafe; `sim/` frozen but for the mend.**
 

@@ -1,0 +1,20 @@
+diff --git a/tests/sim/combo/Known.h b/tests/sim/combo/Known.h
+index fb9a4737..43fc8ad6 100644
+--- a/tests/sim/combo/Known.h
++++ b/tests/sim/combo/Known.h
+@@ -31,6 +31,15 @@ const Known kKnown[] = {
+      "mechanism not shown (findings/x036-random103.json)"},
+     {"X-039", "2026-11-25", "N2 (the supercharger)", "corners 205", "fuzz", "corners", "*",
+      "a supercharged 50 cc single, blow-off kind 2, diverges at 0.27 s (findings/x039-single-blower-blowoff.json)"},
++    {"X-089", "2026-12-17", "N1 (intake.model 1: the trumpets' air box and its plates, an explicit loop; the next sim window)",
++     "corners 200", "fuzz", "corners", "*",
++     "X-039's family, on main already: a 50 cc single with individual throttle plates, an 80 mm runner and an 80 mm intake "
++     "valve, coasting with the plates shut: the air box runs away (+20 to -2364 Pa in a block), then the manifold and the "
++     "port; non-finite at 5.73 s. Under the nightly's drive only since item 15 made the corner's 110 kPa outside real "
++     "(b7616e7b; 102 kPa ok, 105 kPa 7.05 s). On sim c9681433 as on 1ff0fce0: its eight-field reduction (displacement "
++     "5e-05, wallHeat 1, valve.model 1 with dIn 0.08 and inLift 0.02, intake.model 1 with throttleKind 1 and runnerBore "
++     "0.08) diverges at 2.64 s under the seed's drive, and the whole build at 101325 Pa under drives 203, 204 and 215 at "
++     "11.44 s (the integrator's telemetry: the same sequence)"},
+     {"X-036", "2026-11-25", "the steward and the integrator (the steward's word, 25 Nov)", "all", "large-diesel", "dyno",
+      "dc", "the large diesel on the engine dyno with every switch on: the running mean 0.0051 against 0.005 (the bake's "
+      "soak, 223f4301); X-036's kind by the steward"},
