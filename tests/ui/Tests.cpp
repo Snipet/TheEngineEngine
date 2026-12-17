@@ -15,6 +15,7 @@
 #include "MockSpec.h"
 #include "Png.h"
 
+#include "app/AskDialog.h"
 #include "kit/gui/DisplayItem.h"
 #include "kit/gui/GuiItems.h"
 #include "kit/gui/GuiPanel.h"
@@ -970,6 +971,7 @@ namespace
 #include "BindTests.inc"
 #include "AppTests.inc"
 #include "InspectTests.inc"
+#include "KeyTests.inc"
 
     int run(const std::string& name)
     {

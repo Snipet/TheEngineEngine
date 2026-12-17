@@ -57,6 +57,10 @@ namespace tee::ui
         // F1). The right button is a popup press and goes everywhere, as before.
         virtual bool takesButtons(funkgui::Point) const { return false; }
         virtual bool key(const funkgui::KeyEvent&, funkgui::GestureController&) { return false; }
+        // FG4: a key let go (Panel::keyUp, FunkGui 0.29.0: the desktop hosts and EditorHost send it; HeadlessHost and
+        // WebHost never do). The Panel hands each release to every item, focused or not, so that what a key's press
+        // holds is let go even when the focus has moved since.
+        virtual void keyUp(const funkgui::KeyEvent&, funkgui::GestureController&) {}
         virtual void accessibility(std::vector<funkgui::A11yItem>&) const = 0;
         virtual bool a11yAction(uint32_t id, funkgui::A11yAction, double value, funkgui::GestureController&) = 0;
         virtual void specLine(char* out, std::size_t n) const = 0;
