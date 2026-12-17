@@ -8,6 +8,7 @@
 #include "ViewKit.h"
 
 #include "kit/bind/Binding.h"
+#include "kit/gui/ProseFace.h"
 
 #include <funkgui/panel/HeadlessGuiScope.h>
 #include <funkgui/text/FontService.h>
@@ -88,6 +89,7 @@ namespace tee::test::views
     void golden(const std::string& name, funkgui::HeadlessHost& host)
     {
         const funkgui::PrimList& frame = TEE_DRAW(host);
+        if (!tee::ui::prose::loadedFirst()) failAt(__FILE__, __LINE__, "prose faces not ids 1 and 2: goldens move (D-6)");
         const std::string now = fingerprintText(frame);
         const std::string png = writePicture(name, frame);
         const std::filesystem::path path = kGoldenDir / (name + ".txt");

@@ -21,6 +21,15 @@ list is opened. A shipped build of the same name is listed as `name (shipped)`. 
 folder and never over a shipped file. To try a file without copying it anywhere, run
 `tee-headless --preset path/to/file.json`, which prints what the loader said (see "What loading does" below).
 
+In the window, a build file can also be dropped on the window (or, on macOS, opened with the application from the
+Finder): it opens as File, Open opens it. A file that is not a `.json` is not opened, and the status line says so. The
+window's title is the build's name, with ` *` after it while the build has unsaved changes.
+
+Closing the window while the build has unsaved changes asks first: **Close** closes, and the changes are kept in your
+folder as the build "Unsaved changes", which opens at the next start (as the window has always done, without asking);
+**Cancel** keeps the window open. A minimised window, or one run by a script, closes without asking and keeps the
+changes the same way.
+
 ## One whole small example
 
 A 1.6 L naturally aspirated four in a light front-drive car with five gears, on a standard day (15 C, 101.3 kPa):

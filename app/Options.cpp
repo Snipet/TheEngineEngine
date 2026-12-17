@@ -130,6 +130,16 @@ namespace tee::app
                 if (!value(o.shot))
                     return false;
             }
+            else if (arg == "--screenshot")
+            {
+                if (!value(o.screenshot))
+                    return false;
+            }
+            else if (arg == "--resize-sweep")
+            {
+                if (!value(o.resizeSweep))
+                    return false;
+            }
             else if (arg == "--seconds")
             {
                 if (!real(o.seconds, 0.0, 86400.0))
@@ -278,6 +288,10 @@ namespace tee::app
              "  --minimise-after N     the window minimised after N frames (hidden if not honoured), what SDL\n"
              "                         says of it and the ticks twice a second, closed 20 s on (scripts/run-wake.sh)\n"
              "  --shot FILE.png        write the last frame's picture\n"
+             "  --screenshot FILE.png  the window: its last frame as FunkGui writes it (Window::writePng), at the\n"
+             "                         end of a machine's run, or when the window is closed\n"
+             "  --resize-sweep DIR     the window: after the frames, resized through a sweep of sizes, each size's\n"
+             "                         frame written to DIR (TEE_RESIZE_TRACE=1: FunkGui traces each resize event)\n"
              "  --seconds S            render S seconds with no audio device, then exit\n"
              "  --wav FILE.wav         write what was rendered (with --seconds, or --frames in tee-headless)\n"
              "  --record FILE.wav      the window's output written to a file while it plays\n"

@@ -23,6 +23,7 @@
 #include "kit/gui/GuiPanel.h"
 #include "kit/gui/GuiSpec.h"
 #include "kit/gui/Ports.h"
+#include "kit/gui/ProseFace.h"
 #include "kit/shaders/ShaderText.h"
 #include <tee/app/MainPanel.h>
 #include "kit/bind/Binding.h"
@@ -170,6 +171,7 @@ namespace
     void golden(const std::string& name, funkgui::HeadlessHost& host)
     {
         const funkgui::PrimList& frame = TEE_DRAW(host);
+        if (!tee::ui::prose::loadedFirst()) failAt(__FILE__, __LINE__, "prose faces not ids 1 and 2: goldens move (D-6)");
         const std::string now = fingerprintText(frame);
         std::error_code ec;
         std::filesystem::create_directories(kOutDir, ec);
