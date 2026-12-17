@@ -24,6 +24,10 @@ function(tee_app_gui target)
   funkgui_configure_product(${target} PRODUCT TheEngineEngine OBJC_PREFIX Tee ENV_PREFIX TEE_
                             PREFS_FOLDER TheEngineEngine)
   tee_target_defaults(${target})
+  # Windows: UTF-8 as the program's narrow code page (app/windows/utf8.manifest says why), merged into its manifest
+  if(WIN32)
+    target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/app/windows/utf8.manifest")
+  endif()
   # FunkGui's own sources compile in this target (its libraries are INTERFACE ones that carry their sources), and so
   # under this target's flags. They are a dependency's: warnings there are not errors (docs/plan/01-rules.md,
   # section 4), whatever TEE_WERROR says of ours.

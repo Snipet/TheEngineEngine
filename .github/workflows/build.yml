@@ -597,6 +597,46 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then run=(scripts/xvfb-run.sh); export SDL_AUDIODRIVER=dummy; fi
           echo "---- the window: --info"
           limited "${run[@]}" "$app" --info || rc=$?
+          # A build file from outside (FG2b): three builds copied into a folder whose name is not ASCII; the first given
+          # as a bare argument (Windows' and Linux's "Open With"), the second dropped on the window and the third with no
+          # window (the script's `drop` and `drop app`: SDL's drop event as a person's drop and macOS's "Open With" send
+          # it). Each must say "file: opened <its path>" (Windows: the UTF-8 code page of app/windows/utf8.manifest). On
+          # macOS the bundle's Info.plist must declare the document type; on Windows the manifest must be in the program.
+          echo "---- a build file from outside: a bare argument, a drop on the window and one with no window, in a folder named open-José-Μηχανή"
+          uni="$RUNNER_TEMP/open-José-Μηχανή"
+          rm -rf "$uni"; mkdir -p "$uni"
+          cp content/builds/archetypes/economy-four-15.json content/builds/archetypes/flat-plane-v8-45.json \
+             content/builds/archetypes/diesel-20-common-rail.json "$uni/"
+          native() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+          printf '0.20  drop %s\n0.60  drop app %s\n1.00  end\n' "$(native "$uni/flat-plane-v8-45.json")" \
+              "$(native "$uni/diesel-20-common-rail.json")" > "$uni/drops.txt"
+          said="$out/open-lines-$TEE_PLATFORM.txt"
+          limited "${run[@]}" "$app" "$(native "$uni/economy-four-15.json")" --script "$(native "$uni/drops.txt")" \
+              --frames 10 > "$said" 2>&1 || rc=$?
+          grep -E '^(file|build|tee-app): ' "$said" || true
+          for f in economy-four-15 flat-plane-v8-45 diesel-20-common-rail; do
+            if grep -q "^file: opened .*open-José-Μηχανή/$f\.json" "$said"; then
+              echo "open: $f.json opened from the folder open-José-Μηχανή"
+            else
+              echo "open: FAILED: $f.json was not opened from the folder open-José-Μηχανή"; rc=1
+            fi
+          done
+          case "$RUNNER_OS" in
+            macOS)
+              plist="$dir/TheEngineEngine.app/Contents/Info.plist"
+              plutil -lint "$plist" || rc=1
+              /usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes' "$plist" || true
+              types=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:LSItemContentTypes:0' "$plist" 2>/dev/null || true)
+              rank=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:LSHandlerRank' "$plist" 2>/dev/null || true)
+              if [ "$types" = public.json ] && [ "$rank" = Alternate ]; then
+                echo "plist: the document type is declared: public.json at the rank Alternate"
+              else
+                echo "plist: FAILED: no document type for build files (content type '$types', rank '$rank')"; rc=1
+              fi ;;
+            Windows)
+              if grep -aq '<activeCodePage' "$app"; then echo "manifest: TheEngineEngine.exe carries the UTF-8 code page"
+              else echo "manifest: FAILED: TheEngineEngine.exe carries no activeCodePage"; rc=1; fi ;;
+          esac
           echo "---- the window: five seconds, the simulator started and revved in the frame, the last frame read back from the GPU"
           limited "${run[@]}" "$app" --script tests/shell/scripts/window.txt --frames 60 \
               --shot "$out/window-$TEE_PLATFORM.png" --screenshot "$out/window-screenshot-$TEE_PLATFORM.png" || rc=$?
@@ -658,8 +698,8 @@ jobs:
       - name: The window's tests (Linux, the application's tree)
         if: ${{ matrix.tier == 'fast' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
         # (the tests exist only where the configure found Xvfb: --no-tests=error and the count make a run with fewer
-        # than the twelve red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
-        # resize.notrun, fullscreen, detached, probe.none, probe.virtual)
+        # than the thirteen red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
+        # resize.notrun, fullscreen, open, detached, probe.none, probe.virtual)
         run: |
           log="$RUNNER_TEMP/ctest-window.log"
           set +e
@@ -668,7 +708,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
-          [ "$ran" -eq 12 ] || { echo "::error::the window's tests: $ran ran, not 12 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, fullscreen, detached, probe.none, probe.virtual)"; exit 1; }
+          [ "$ran" -eq 13 ] || { echo "::error::the window's tests: $ran ran, not 13 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, fullscreen, open, detached, probe.none, probe.virtual)"; exit 1; }
           exit $rc
 
       # the compiler cache's statistics zeroed before and printed after, whatever the build's outcome: the run's hit

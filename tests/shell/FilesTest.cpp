@@ -218,6 +218,13 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
     CHECK(s.events[8].op == ">=");
     CHECK(s.events.back().kind == app::ScriptEvent::Kind::end);
 
+    // a drop on the window, and with no window (`drop app`)
+    REQUIRE(app::parseScript("0.5 drop out/a.json\n0.6 drop app out/b.json\n", s, why));
+    REQUIRE(s.events.size() == 2);
+    CHECK((s.events[0].kind == app::ScriptEvent::Kind::drop && s.events[0].name == "out/a.json" && s.events[0].a == 0.0));
+    CHECK((s.events[1].kind == app::ScriptEvent::Kind::drop && s.events[1].name == "out/b.json" && s.events[1].a == 1.0));
+    CHECK_FALSE(app::parseScript("0.5 drop\n", s, why));
+    CHECK_FALSE(app::parseScript("0.5 drop window out/a.json\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 key w down\n1.0 dance\n", s, why));
     CHECK(why.find("line 2") != std::string::npos);
     CHECK_FALSE(app::parseScript("soon key w down\n", s, why));
@@ -264,4 +271,58 @@ TEST_CASE("shell: the command line", "[shell][app]")
     CHECK_FALSE(parse({ "--loud" }, bad, why));
     CHECK(why.find("--loud") != std::string::npos);
     CHECK_FALSE(app::usage("tee").empty());
+
+    // UI-P1's switch: --pilot ID, repeatable, none by default (the frame as it was); a --pilot with no id is refused
+    CHECK(o.pilots.empty());
+    app::Options pilots;
+    REQUIRE(parse({ "--pilot", "garage", "--pilot", "engine" }, pilots, why));
+    CHECK(pilots.pilots == std::vector<std::string>{ "garage", "engine" });
+    CHECK_FALSE(parse({ "--pilot" }, bad, why));
+    CHECK(app::usage("tee").find("--pilot ID") != std::string::npos);
+}
+
+TEST_CASE("shell: a bare path is the build to open, and options that would do nothing are refused", "[shell][app]")
+{
+    const auto parse = [](std::vector<std::string> words, std::string& why) {
+        std::vector<char*> argv;
+        static std::string program = "tee";
+        argv.push_back(program.data());
+        for (std::string& w : words)
+            argv.push_back(w.data());
+        app::Options o;
+        const bool ok = app::parseOptions(static_cast<int>(argv.size()), argv.data(), o, why);
+        return std::make_pair(ok, o);
+    };
+    std::string why;
+    // one bare path ("Open With" gives one), among the options, as given (UTF-8 bytes kept)
+    auto [ok, o] = parse({ "--frames", "10", "C:/Users/Jos\xc3\xa9/v8.json", "--no-audio" }, why);
+    REQUIRE(ok);
+    CHECK(o.open == "C:/Users/Jos\xc3\xa9/v8.json");
+    CHECK(o.frames == 10);
+    CHECK(parse({}, why).second.open.empty());
+    // a second is refused, naming both
+    CHECK_FALSE(parse({ "a.json", "b.json" }, why).first);
+    CHECK(why == "one build file at a time: 'a.json' and 'b.json' were given");
+    // a bare path beside an option that names the build, or with no window
+    CHECK_FALSE(parse({ "a.json", "--preset", "v8" }, why).first);
+    CHECK(why.find("--preset both name the build") != std::string::npos);
+    CHECK_FALSE(parse({ "--reference", "a.json" }, why).first);
+    CHECK(why.find("--reference both name the build") != std::string::npos);
+    CHECK_FALSE(parse({ "a.json", "--seconds", "2" }, why).first);
+    CHECK(why.find("--seconds renders with no window") != std::string::npos);
+    // an option alone still reads as one
+    CHECK_FALSE(parse({ "-x" }, why).first);
+    CHECK(why.find("no option '-x'") != std::string::npos);
+
+    // options that do nothing without another, refused
+    CHECK_FALSE(parse({ "--detached-shot", "d.png" }, why).first);
+    CHECK(why.find("--detached-shot") != std::string::npos);
+    CHECK(parse({ "--detach", "scope", "--detached-shot", "d.png" }, why).first);
+    CHECK_FALSE(parse({ "--info", "--screenshot", "s.png" }, why).first);
+    CHECK(why.find("--screenshot would write nothing") != std::string::npos);
+    CHECK(parse({ "--info" }, why).first);
+    CHECK(parse({ "--screenshot", "s.png" }, why).first);
+    CHECK_FALSE(parse({ "--resize-quick" }, why).first);
+    CHECK(why.find("--resize-quick") != std::string::npos);
+    CHECK(parse({ "--resize-sweep", "out/r", "--resize-quick" }, why).first);
 }

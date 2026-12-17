@@ -54,6 +54,15 @@ on your screen, and only what is sent to Claude is shortened. If the summary fai
 and goes on with the whole conversation. Once a conversation is longer than Claude can read, the chat says so, and
 your last message goes back into the box.
 
+### How the text is shown
+
+The chat's words are set in Inter, a proportional face, and so are the hover help's sentences and the notes of a
+build in GARAGE. Figures, labels, tables and code keep the app's monospaced face. Text that is not plain ASCII is
+shown as written: accented letters, Greek, the common mathematical signs, super- and subscripts and arrows. A
+character that no face in the app has (Chinese or Japanese, an emoji, a few rare signs) is not dropped: it is shown
+as a mark naming it, such as `[U+1F642]`, so you can see that something was there and what it was. A malformed byte
+shows as `[?]`.
+
 ## What Claude can do, and what it cannot
 
 It can:

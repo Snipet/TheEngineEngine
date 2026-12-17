@@ -118,10 +118,11 @@ namespace tee::ui::sheet
         inline constexpr const char* bodyWeight = "bodyWeight";   // 0.03
         // The face of labels and buttons (a face id: 0 the bundled face; Options::labels), and its px scale
         inline constexpr const char* labelFont = "labelFont";
-        inline constexpr const char* labelScale = "labelScale";   // 1, or prose::kXHeightRatio with Inter
+        inline constexpr const char* labelScale = "labelScale";   // a ui fontSize per bundled-face px: 1, or with Inter
+                                                                  // what draws at prose::kXHeightRatio px (its em)
         // The face of prose (hover help's sentences: FG5's Inter, as Tooltip.cpp sets them; 0 when it cannot load)
         inline constexpr const char* proseFont = "proseFont";
-        inline constexpr const char* proseScale = "proseScale";   // prose::kXHeightRatio, or 1 with no prose face
+        inline constexpr const char* proseScale = "proseScale";   // as labelScale, for the prose face (1 with none)
     }
 
     // ---- class names (proposal 6.1: today's text styles, size, tracking, weight, tabular; with their ink) -----------

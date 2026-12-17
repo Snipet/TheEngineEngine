@@ -82,6 +82,13 @@ namespace tee::app
                 if (!value(o.workspace))
                     return false;
             }
+            else if (arg == "--pilot")
+            {
+                std::string id;
+                if (!value(id))
+                    return false;
+                o.pilots.push_back(id);
+            }
             else if (arg == "--panel")
             {
                 if (!value(o.panel))
@@ -286,11 +293,48 @@ namespace tee::app
                 if (!real(o.dynoWait, 0.0, 3600.0))
                     return false;
             }
+            else if (!arg.empty() && arg.front() != '-')
+            {
+                // a bare path: the build file to open (one: "Open With" gives one a process)
+                if (!o.open.empty())
+                {
+                    why = "one build file at a time: '" + o.open + "' and '" + std::string(arg) + "' were given";
+                    return false;
+                }
+                o.open = arg;
+            }
             else
             {
                 why = "no option '" + std::string(arg) + "' (--help lists them)";
                 return false;
             }
+        }
+        // options that would do nothing beside the others: refused, not ignored
+        if (!o.detachedShot.empty() && o.detach.empty())
+        {
+            why = "--detached-shot pictures the window --detach ID opens, and no --detach was given";
+            return false;
+        }
+        if (o.info && !o.screenshot.empty())
+        {
+            why = "--info prints and exits before a frame is kept: --screenshot would write nothing (give one or the other)";
+            return false;
+        }
+        if (o.resizeQuick && o.resizeSweep.empty())
+        {
+            why = "--resize-quick shortens --resize-sweep DIR, and no --resize-sweep was given";
+            return false;
+        }
+        if (!o.open.empty() && (!o.preset.empty() || o.reference))
+        {
+            why = "the build file '" + o.open + "' and " + (o.reference ? "--reference" : "--preset")
+                  + " both name the build to open: give one";
+            return false;
+        }
+        if (!o.open.empty() && o.seconds >= 0.0)
+        {
+            why = "the build file '" + o.open + "': --seconds renders with no window, which opens no file (--preset FILE does)";
+            return false;
         }
         if (o.refPanel)
             o.engine = "ref";       // the reference's panel shows the reference
@@ -301,12 +345,16 @@ namespace tee::app
     {
         std::string u = "usage: ";
         u += program;
-        u += " [options]\n"
+        u += " [options] [BUILD.json]\n"
+             "  BUILD.json             the window: that build file opened over the launch's, as File, Open opens one\n"
+             "                         (as \"Open With\" gives it; one file; not with --preset, --reference, --seconds)\n"
              "  --info                 print the versions, the renderer and the audio device, and exit\n"
              "  --engine sim|ref|tone  the simulator (sim/engine.fm: the default) in the application's frame, the\n"
              "                         reference (sim/ref) in its own panel, or a plain tone that needs no compiler\n"
              "  --ref-panel            the reference engine in its own panel (as --engine ref)\n"
              "  --workspace ID[:PAGE]  the frame opens on that workspace, by its name on the rail (and its page, from 1)\n"
+             "  --pilot ID             that workspace's pilot (phase 2: garage) in its place on the rail; may be\n"
+             "                         given many times; without it, the workspaces as they are\n"
              "  --sim DIR              the folder that holds engine.fm and ref/ (default: sim/ beside the executable)\n"
              "  --preset NAME|FILE     a preset of content/ref/presets (the simulator: a build of content/builds),\n"
              "                         by its file's name, or a file\n"
