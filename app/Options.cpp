@@ -398,6 +398,8 @@ namespace tee::app
              "  --first-build FILE     the build a first launch opens, in place of content/builds/first.json (a test's)\n"
              "  --expect-fault         an offline run in which the engine diverges and is restarted still exits 0\n"
              "  --hold-value PATH=V    (tests) a value of the simulator's held before every call: crank.omega=1e7\n"
+             "  --hold-compile S       (tests; tee-headless) the engine's compile held back for S seconds of the run, its\n"
+             "                         frames drawn meanwhile, then waited for\n"
              "  --version, --help\n";
         return u;
     }
