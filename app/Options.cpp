@@ -140,6 +140,8 @@ namespace tee::app
                 if (!value(o.resizeSweep))
                     return false;
             }
+            else if (arg == "--resize-quick")
+                o.resizeQuick = true;
             else if (arg == "--seconds")
             {
                 if (!real(o.seconds, 0.0, 86400.0))
@@ -292,6 +294,7 @@ namespace tee::app
              "                         end of a machine's run, or when the window is closed\n"
              "  --resize-sweep DIR     the window: after the frames, resized through a sweep of sizes, each size's\n"
              "                         frame written to DIR (TEE_RESIZE_TRACE=1: FunkGui traces each resize event)\n"
+             "  --resize-quick         the sweep's 16 sizes (the one px steps, then six large ones down and up)\n"
              "  --seconds S            render S seconds with no audio device, then exit\n"
              "  --wav FILE.wav         write what was rendered (with --seconds, or --frames in tee-headless)\n"
              "  --record FILE.wav      the window's output written to a file while it plays\n"

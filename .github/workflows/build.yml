@@ -597,7 +597,20 @@ jobs:
           limited "${run[@]}" "$app" --info || rc=$?
           echo "---- the window: five seconds, the simulator started and revved in the frame, the last frame read back from the GPU"
           limited "${run[@]}" "$app" --script tests/shell/scripts/window.txt --frames 60 \
-              --shot "$out/window-$TEE_PLATFORM.png" || rc=$?
+              --shot "$out/window-$TEE_PLATFORM.png" --screenshot "$out/window-screenshot-$TEE_PLATFORM.png" || rc=$?
+          # A resize sweep (FG2 step d, --resize-sweep: 52 sizes, each drawn and written) with FunkGui's resize trace,
+          # macOS and Windows: the trace and four of the frames kept (the first one px step, the first large one, the
+          # smallest, the last on the way back up; all 52 are about 166 MB). These runners' Metal is a virtual machine's
+          # and their Direct3D 11 is WARP, Microsoft's software adapter: not pictures from a real device. They say whether
+          # every size was reached and drawn; how a live drag looks on real hardware is a person's to see.
+          if [ "$RUNNER_OS" = macOS ] || [ "$RUNNER_OS" = Windows ]; then
+            echo "---- the window: a resize sweep, FunkGui's resize trace kept (the trace and four of its 52 frames)"
+            sweep="$out/resize-$TEE_PLATFORM"
+            export TEE_RESIZE_TRACE=1
+            limited "$app" --frames 30 --resize-sweep "$sweep" 2> "$out/resize-trace-$TEE_PLATFORM.txt" || rc=$?
+            unset TEE_RESIZE_TRACE
+            find "$sweep" -name 'resize-*.png' | grep -vE 'resize-(001|005|028|052)-' | xargs rm -f || true
+          fi
           echo "---- the same with the reference in its own panel (its three shaders)"
           limited "${run[@]}" "$app" --ref-panel --script tests/shell/scripts/window.txt --frames 60 \
               --shot "$out/window-ref-panel-$TEE_PLATFORM.png" || rc=$?
@@ -634,7 +647,7 @@ jobs:
       - name: The window's tests (Linux, the application's tree)
         if: ${{ matrix.tier == 'fast' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
         # (the tests exist only where the configure found Xvfb: --no-tests=error and the count make a run with fewer
-        # than the six red, never green with nothing run)
+        # than the eight red, never green with nothing run: gpu, info, wake, first, post, resize, probe.none, probe.virtual)
         run: |
           log="$RUNNER_TEMP/ctest-window.log"
           set +e
@@ -643,7 +656,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
-          [ "$ran" -eq 6 ] || { echo "::error::the window's tests: $ran ran, not 6"; exit 1; }
+          [ "$ran" -eq 8 ] || { echo "::error::the window's tests: $ran ran, not 8 (gpu, info, wake, first, post, resize, probe.none, probe.virtual)"; exit 1; }
           exit $rc
 
       # the compiler cache's statistics zeroed before and printed after, whatever the build's outcome: the run's hit
