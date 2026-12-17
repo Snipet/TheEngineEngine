@@ -1,8 +1,8 @@
 # SCOPE
 
 The instrument bench: six live plots of what happens inside the engine and what comes out of it. They update only
-while SCOPE is shown (on the stage, or in its own window), and **FREEZE** holds all of them. Hover over any plot for a cursor line with each trace's value
-in its title line.
+while SCOPE is shown (on the stage, or in its own window), and **FREEZE** holds all of them. Hover over any plot for
+a cursor line with each trace's value in its title line.
 
 ## What you see
 
