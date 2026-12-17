@@ -58,6 +58,12 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 19:54 UTC: THE ENGINE-SIDE WORK RESTARTS, BY THE OWNER'S WORD: "Restart engine work".** The order is in the
+queue's FREEZE STATE (today's entry "THE RESTART"): the three UI patches with GO now (J2, U5, U2); then the sources
+window (C, B; `[soak]`) and `main`; item 15's window when the owner has allowed the integrator's push in its own
+session; card A's 0.2.6 beside them; a verifier session for the three C patches that follow. The trial branch takes
+this branch's code only at a checkpoint.
+
 **17 Dec 19:51 UTC: FIVE SESSIONS STARTED AT 19:50 (all Opus 5.5).** On `claude/funkgui-029`: **UI-P1a** the host
 (`session_01LFAGgQzGMCnwzTMCxnpaMY`), **UI-P1b** the view (`session_01LFAGgSJ9eVhkjgcWuKMauz`), **UI-P1c** the sheet
 and the comparison tool (`session_01LFAGgPnGFAoJL1VNsz4uiW`), and **REV**, a read-only correctness review of all of

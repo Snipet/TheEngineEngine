@@ -3093,6 +3093,40 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 19:54 UTC (the lead, by `date -u`). THE RESTART. The owner at about 19:52: "Restart engine work" (in
+answer to "Restart the engine-side work stopped on 10 December as well?"). NOTHING IS FROZEN YET. The order is the
+stop entry's of 10 Dec 23:55, restated on today's facts:**
+
+- **State.** `main` = ec02aafe (step 1 of the stop entry: done on 11 Dec). This branch's code is `main`'s; only
+  documents since. Every waiting patch is in `docs/handoffs/patches/` with the checksum the queue recorded (checked
+  today: d-item15-stage1 7f3eeb74, d2-x085 e48796f8, j2-absent-a11y 4de56a6a, u5-drive-smoke 1fcd41b4, u2-tunebake
+  6a4bac89, c-sources b717406e, c-sources-shell-mark d8c1597f, c-dyno-limited c368fa5a, c-predict-top ba02d4e7,
+  c-dyno-shaft 6b799f57, a-wait-notes-words 43aacc4d). A session's container is new: it applies its patch from that
+  file, not from anything local.
+- **Step 2, NOW: the three UI patches with the lead's GO, each its owner's push** (J2 absent answers; U5 DRIVE's
+  smoke; U2 the third TUNE commit): `git am` on the tip, the owner's tier and `ctest --preset dev` whole, push. They
+  touch `ui/` and `tests/ui` only: no soak owed. U2 also writes the ruled `--reverse ... --except build.tunenightly.`
+  as a patch of its own for the steward's read; it rides the sources window.
+- **THE SOURCES WINDOW, next, as soon as step 2's Linux job is green** (it does not wait for the owner): C's
+  `c-sources.patch` (four commits) then B's `c-sources-shell-mark.patch`, the last push carrying `[soak]` on a line
+  of its own. From that push the branch takes NO code push until `main` has moved. FLK's mend rides it only if the
+  lead has verified it before C pushes; otherwise it waits for the next gap. After the three platforms and the soak:
+  `main` moves (the flake at a known line does not gate it, as ruled on 11 Dec).
+- **ITEM 15's WINDOW, after `main` has moved, and ONLY when the owner has allowed the integrator's push in the
+  integrator's own session** (session I, "TEE I: the vehicle in a straight line"): the twelve, U3's two, P's bake
+  with `[soak]`, three platforms and the soak, `main`. If the owner allows it before the sources window opens, item
+  15 goes first, as the stop entry had it. One window at a time; two soaks, as leaned on 10 Dec.
+- **Beside the windows, now:** card A's 0.2.6 (the whole default tier on the six commits; R's read of the sixth; X's
+  nineteen remaining X-086 runs): its push in a gap between windows, on the lead's word. A verifier session (VER)
+  makes the second measurement the stop entry calls "the lead's run" for `c-dyno-limited`, `c-predict-top` and
+  `c-dyno-shaft` on the sources' tree, with one break each: the lead reads its numbers and rules; the lead's own
+  container is given to the FunkGui pilot's pushes.
+- **Then, as the stop entry's step 6:** the next sim window (item 17, stage 2, N1's mends, item 19, item 20, the DI
+  fuel-cut; content beside it), each re-read on item 15's tree first.
+- **The trial branch `claude/funkgui-029` takes this branch's CODE only at a checkpoint**, by a merge the lead makes
+  and proves there; from now the lead's routine docs merges into it stop (they would carry code).
+- **Ceiling:** the owner's free window ends at 00:00 UTC; from then no more than ten sessions at once.
+
 **17 Dec, 19:48 UTC (the lead, by `date -u`). THE FLAKE'S MEND STARTS: one session, FLK, on this branch.** The
 owner at 19:46: "I have pretty much unlimited usage until 7PM when my usage resets, so feel free (I encourage it)
 to use as many agents as you need." This one item of the stopped work starts because the flake made the FunkGui
