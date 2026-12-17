@@ -3093,6 +3093,22 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 20:14 UTC (the lead, by `date -u`). ITEM 15's WINDOW IS OPEN. `sim/` IS FROZEN since 20:12:59 (the
+twelve at 3d7bf573; sim tree 1ff0fce0, host b9dc7d0a, tools 7c3e4d59). ONLY U3's TWO AND P's BAKE MAY BE PUSHED
+NOW; from P's push (`[soak]`) NO code push until `main` has moved. Docs-only pushes are fine.**
+
+- **What is on the tip 6d6fccb9, in the order it landed:** J2's absent answers (f7bf60fb, merged 9b6a4557 at
+  20:11:35); the twelve (b7616e7b to 3d7bf573, 20:12:59); U5's DRIVE smoke (9d9846df, merged 637fb53c at 20:13:09);
+  U2's third TUNE commit (f35a6ad9, merged 6d6fccb9 at 20:13:22). Step 2 is done.
+- **The integrator pushed before the lead's word** ("THE WINDOW IS OPEN" had not been written; U5's and U2's patches
+  were not yet in), on the owner's word in its own session at about 20:10: "You have permission to push the
+  twelve". It said so at once. Nothing was undone: the two UI patches landed seconds later, and the runs between
+  are replaced. The rule restated to it: the owner's permission says a session MAY push; the lead's word says WHEN.
+- **Now:** U3 applies its two on the tip and pushes; P bakes on sim 1ff0fce0 (about 40 minutes) and pushes last,
+  after seeing U3's two on the tip. Until the bake the tip's runs are red on `host.sim.bakes` by construction.
+- **Then:** the three platforms and the soak on P's push; `main` moves; then the gap (card A's 0.2.6, FLK's mend,
+  the frame's accessibility press from the trial branch), then the sources window.
+
 **17 Dec, 20:11 UTC (the lead, by `date -u`). THE OWNER HAS ALLOWED THE INTEGRATOR'S PUSH ("I allowed it", read
 at 20:10): ITEM 15's WINDOW GOES FIRST, the sources window after `main` has moved. NOTHING IS FROZEN YET.**
 

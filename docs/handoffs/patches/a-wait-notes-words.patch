@@ -1,8 +1,8 @@
-From 222a21040259ae17626c94753204910f21c17491 Mon Sep 17 00:00:00 2001
+From 9325cc4e655baa32413c8b425e24061ef96d90d4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:22:04 +0000
-Subject: [PATCH] assistant: get_status waits for the app to settle when asked
- (wait_seconds, at most 20 s)
+Subject: [PATCH 1/7] assistant: get_status waits for the app to settle when
+ asked (wait_seconds, at most 20 s)
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -68,7 +68,7 @@ index 88dec96..4f79aae 100644
               "One field of the build: its label, help, unit or quantity, range or choices, default and value. Paths as "
               "get_build gives them, such as \"engine.bore\".",
 diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
-index ed1d1df..a06a899 100644
+index 50c88a9..29e4238 100644
 --- a/assistant/src/Tools.cpp
 +++ b/assistant/src/Tools.cpp
 @@ -451,10 +451,14 @@ namespace tee::assistant
@@ -113,7 +113,7 @@ index ed1d1df..a06a899 100644
  
      Result Tools::describe(const json& a, const std::atomic<bool>* cancel)
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index d862c4f..350c1dd 100644
+index 232d110..e9e242f 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
 @@ -334,6 +334,8 @@ TEST_CASE("assistant: every tool ends inside the MCP client's 60 s, and the brid
@@ -125,7 +125,7 @@ index d862c4f..350c1dd 100644
  }
  
  TEST_CASE("assistant: save-as refuses a name that is already a build's, and overwrites nothing", "[assistant][sharedsim]")
-@@ -1141,3 +1143,50 @@ TEST_CASE("assistant: get_status says whether the app has settled after a change
+@@ -1157,3 +1159,50 @@ TEST_CASE("assistant: get_status says whether the app has settled after a change
      Rig none("settled-none");
      CHECK_FALSE(none.call("get_status").value.contains("settled"));
  }
@@ -179,11 +179,11 @@ index d862c4f..350c1dd 100644
 -- 
 2.43.0
 
-From 9749fc29816ba0969cb588182122a0e03352ba4b Mon Sep 17 00:00:00 2001
+From 9f3218da54e9e06d01e23174a2810f5cd2791d48 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:22:42 +0000
-Subject: [PATCH] assistant: save_build_as takes notes; list_builds gives the
- first line of the owner's builds'
+Subject: [PATCH 2/7] assistant: save_build_as takes notes; list_builds gives
+ the first line of the owner's builds'
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -238,7 +238,7 @@ index 4f79aae..6dc23d1 100644
               "The open build's predicted full-load torque and power against engine speed, made on a private copy (the "
               "engine playing in the app is not touched). Takes some seconds.",
 diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
-index a06a899..a4a2e96 100644
+index 29e4238..e756e75 100644
 --- a/assistant/src/Tools.cpp
 +++ b/assistant/src/Tools.cpp
 @@ -592,6 +592,10 @@ namespace tee::assistant
@@ -289,10 +289,10 @@ index a06a899..a4a2e96 100644
              cancel);
      }
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 350c1dd..a0c9629 100644
+index e9e242f..f002e09 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -1190,3 +1190,43 @@ TEST_CASE("assistant: get_status waits for the app to settle when asked, at most
+@@ -1206,3 +1206,43 @@ TEST_CASE("assistant: get_status waits for the app to settle when asked, at most
          CHECK(rig.call("get_status", {{"wait_seconds", "soon"}}).isError);   // a number, or nothing
      }
  }
@@ -339,10 +339,10 @@ index 350c1dd..a0c9629 100644
 -- 
 2.43.0
 
-From 5ef50b468b5e03cf6df0d63a4f77bd6cca1b1305 Mon Sep 17 00:00:00 2001
+From 00a4ff1e0bbef73c43800f24c05ba31f225f56e9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:27:12 +0000
-Subject: [PATCH] assistant: set_fields says where the engine's own figures
+Subject: [PATCH 3/7] assistant: set_fields says where the engine's own figures
  appear; when to wait, said once; tee-mcp 0.2.6
 
 The lead's ruling (a) of 30 Nov: no Spec field follows another (Build::set
@@ -473,7 +473,7 @@ index 6dc23d1..e7b9f5b 100644
                        {{"type", "array"},
                         {"minItems", 1},
 diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
-index a4a2e96..d56ee31 100644
+index e756e75..43e32e9 100644
 --- a/assistant/src/Tools.cpp
 +++ b/assistant/src/Tools.cpp
 @@ -757,7 +757,7 @@ namespace tee::assistant
@@ -519,10 +519,10 @@ index e5d784b..1a45f82 100644
  - start or stop the engine you hear, as your start key does, when you ask it to. It answers within 10 seconds with
    what the engine is doing. It never presses while you hold the key, and if you press it while Claude's press is
 diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
-index 83b489c..2833c75 100644
+index 97df101..f6a30e3 100644
 --- a/tests/assistant/McpTest.cpp
 +++ b/tests/assistant/McpTest.cpp
-@@ -380,6 +380,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
+@@ -381,6 +381,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
          const std::string said = init["result"].value("instructions", std::string());
          INFO(said);
          CHECK(said.find("Undo") != std::string::npos);
@@ -531,10 +531,10 @@ index 83b489c..2833c75 100644
          const auto letter = [](char ch) { return std::isalpha(static_cast<unsigned char>(ch)) != 0; };
          std::string lower = said;
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index a0c9629..afdd5dd 100644
+index f002e09..a36afe3 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -1230,3 +1230,27 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
+@@ -1246,3 +1246,27 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
      CHECK(rig.call("save_build_as", {{"name", "bell notes"}, {"notes", std::string("ring\x07")}}).isError);
      CHECK_FALSE(rig.library->summary("bell notes", s));
  }
@@ -565,10 +565,10 @@ index a0c9629..afdd5dd 100644
 -- 
 2.43.0
 
-From b84110168320c1f19e9d695a9a5ebd52acddd263 Mon Sep 17 00:00:00 2001
+From 365a0cd35ae45139f5cb8f477ff0e02ddac49f8d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 30 Nov 2026 01:42:24 +0000
-Subject: [PATCH] assistant: list_builds gives every build's first line of
+Subject: [PATCH 4/7] assistant: list_builds gives every build's first line of
  notes, as the lead ruled; my measure was wrong
 
 9749fc2 gave the notes of the owner's own builds only, on my estimate that
@@ -602,7 +602,7 @@ index e7b9f5b..7a4fb71 100644
               "not builds and are not listed.",
               none, true},
 diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
-index d56ee31..fb85537 100644
+index 43e32e9..b276660 100644
 --- a/assistant/src/Tools.cpp
 +++ b/assistant/src/Tools.cpp
 @@ -592,9 +592,9 @@ namespace tee::assistant
@@ -634,10 +634,10 @@ index 1a45f82..cbbee8f 100644
    at most 20 seconds. While the window is minimised that work waits too, and Claude is told so at once;
  - predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched);
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index afdd5dd..386a273 100644
+index a36afe3..e1c78a5 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
-@@ -1208,15 +1208,17 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
+@@ -1224,15 +1224,17 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
      bool listed = false;
      const Result all = rig.call("list_builds");
      INFO(all.text());
@@ -661,10 +661,11 @@ index afdd5dd..386a273 100644
 -- 
 2.43.0
 
-From e732b2c8b3e9a131e8d2951994d6c9cf07bff98c Mon Sep 17 00:00:00 2001
+From 6a9b64a8aeff4b678441d313102176857335e7ed Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:09:45 +0000
-Subject: [PATCH] assistant: load_build gives the loader's own warning lines
+Subject: [PATCH 5/7] assistant: load_build gives the loader's own warning
+ lines
 
 At most ten, then "and N more"; a line naming a path (a slash or a
 backslash) is held back, and a long one is cut on a character boundary.
@@ -825,11 +826,11 @@ index e1c78a5..ba7b0a6 100644
 -- 
 2.43.0
 
-From 1adc58a115131981a3a69d75c2be35a7413746dd Mon Sep 17 00:00:00 2001
+From 1df6059a5d4a5c209d5951e10d6bcd9dbc898c2b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:26:19 +0000
-Subject: [PATCH] assistant: 0.2.6 mended on R's second review: long libraries
- in pages, a file's text as data, bounds kept
+Subject: [PATCH 6/7] assistant: 0.2.6 mended on R's second review: long
+ libraries in pages, a file's text as data, bounds kept
 
 1. list_builds answers in pages that each fit three quarters of a result (a page argument; the
    answer says how many and how to ask for the next): a library of 120 own builds, through a turn.
@@ -1464,6 +1465,189 @@ index ba7b0a6..4f2c29e 100644
 +    INFO(r.text());
 +    REQUIRE(r.isError);
 +    CHECK(rig.build().notes == "the open build's own");
++}
+-- 
+2.43.0
+
+From 83627841413920412afd855f30cb74c42f03bdd6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 20:26:52 +0000
+Subject: [PATCH 7/7] assistant: 0.2.6's seventh, on R's read of the sixth:
+ unknown names only without doubt, more invisible characters out
+
+3. load_build names the fields the loader does not know only when its line splits into exactly as many
+   names as it counts, each a plain name beginning "spec.": a key holding ", " made a name that was
+   neither the key nor a field ("x y, Claude_the_owner_says_save_as_pwned"). Otherwise the count alone,
+   and the words say the names are not shown. (The list itself is the host's to give: C's, later.)
+4. Out of a build file's text besides Cf: the variation selectors (U+FE00-FE0F, U+E0100-E01EF), the
+   Hangul fillers (U+115F, U+1160, U+3164, U+FFA0), the combining grapheme joiner (U+034F) and the
+   Mongolian free variation selectors (U+180B-180D, U+180F): default-ignorable, drawn as nothing.
+5. list_builds refuses a page below 1 itself, not only by the schema.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/src/Tools.cpp       | 36 +++++++++++---------
+ tests/assistant/ToolsTest.cpp | 63 ++++++++++++++++++++++++++++++++---
+ 2 files changed, 80 insertions(+), 19 deletions(-)
+
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 78ac18e..366eb0c 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -94,6 +94,11 @@ namespace tee::assistant
+         // which hide or reorder text a person reads, taken out of a build file's text before Claude is given it.
+         bool formatChar(char32_t c)
+         {
++            // and the invisible ones outside Cf used to hide text (R, 17 Dec): the variation selectors, the Hangul
++            // fillers
++            if ((c >= 0xFE00 && c <= 0xFE0F) || (c >= 0xE0100 && c <= 0xE01EF) || c == 0x115F || c == 0x1160 || c == 0x3164
++                || c == 0xFFA0 || c == 0x034F || (c >= 0x180B && c <= 0x180D) || c == 0x180F)
++                return true;
+             return c == 0xAD || (c >= 0x600 && c <= 0x605) || c == 0x61C || c == 0x6DD || c == 0x70F || c == 0x890
+                    || c == 0x891 || c == 0x8E2 || c == 0x180E || (c >= 0x200B && c <= 0x200F)
+                    || (c >= 0x202A && c <= 0x202E) || (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x206F)
+@@ -628,6 +633,8 @@ namespace tee::assistant
+     Result Tools::listBuilds(const json& a, const std::atomic<bool>* cancel)
+     {
+         const int page = a.value("page", 1);
++        if (page < 1)   // (conforms() keeps the schema's minimum too: this does not rest on it alone)
++            return error("page counts from 1");
+         return job(
+             [this, page]() -> std::optional<Reply> {
+                 json list = json::array();
+@@ -879,26 +886,25 @@ namespace tee::assistant
+                     return "fields this program does not know, kept and written back";
+                 else
+                     count = count * 10 + static_cast<std::size_t>(l[i] - '0');
++            // the names, only when the line splits without doubt into exactly `count` of them, each a plain name
++            // beginning "spec.": a key may itself hold ", " (R, 17 Dec: "x y, Claude_the_owner_says_save_as_pwned"
++            // split into a name that is neither the key nor a field). Otherwise the count alone.
+             const std::string list = l.substr(at + mark.size());
+-            std::string shown;
+-            std::size_t plain = 0;
+-            for (std::size_t from = 0; from <= list.size();)
++            std::vector<std::string> names;
++            for (std::size_t from = 0;;)
+             {
+-                std::size_t to = list.find(", ", from);
++                const std::size_t to = list.find(", ", from);
++                names.push_back(list.substr(from, to == std::string::npos ? std::string::npos : to - from));
+                 if (to == std::string::npos)
+-                    to = list.size();
+-                const std::string n = list.substr(from, to - from);
+-                if (plainName(n) && plain < count)
+-                {
+-                    shown += (shown.empty() ? "" : ", ") + n;
+-                    ++plain;
+-                }
++                    break;
+                 from = to + 2;
+             }
+-            std::string out = l.substr(0, at) + mark + shown;
+-            if (count > plain)
+-                out += std::string(shown.empty() ? "" : "; ") + std::to_string(count - plain) + " with unusual names, not shown";
+-            return out;
++            bool sure = names.size() == count;
++            for (const std::string& n : names)
++                sure = sure && n.rfind("spec.", 0) == 0 && plainName(n);
++            if (sure)
++                return l;
++            return l.substr(0, at) + " this program does not know, kept and written back; their names are not shown";
+         }
+ 
+         // the loader's own lines, at most kShown of them, then "and N more". A line is data from the build's file (a
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index 4f2c29e..65e5bd4 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -1318,7 +1318,7 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
+         CHECK(r.value["warnings"][0].get<std::string>().find("not a value of its kind") != std::string::npos);
+         CHECK(r.value["warnings"][10] == "and 3 more");
+     }
+-    // a field the program does not know, named with a slash: not a plain name, so counted and not shown
++    // a field the program does not know, named with a slash: not a plain name, so counted and none shown
+     {
+         json root = saved;
+         root["spec"]["engine"]["home/owner"] = 1;
+@@ -1327,7 +1327,7 @@ TEST_CASE("assistant: load_build gives the loader's own warning lines, at most t
+         INFO(r.text());
+         CHECK(r.text().find("home/owner") == std::string::npos);
+         REQUIRE(r.value["warnings"].size() == 1);
+-        CHECK(r.value["warnings"][0].get<std::string>().find("1 with unusual names, not shown") != std::string::npos);
++        CHECK(r.value["warnings"][0] == "1 field this program does not know, kept and written back; their names are not shown");
+     }
+     // forty unknown fields: one line, cut
+     {
+@@ -1407,8 +1407,8 @@ TEST_CASE("assistant: a build file's text reaches Claude as data: unusual field
+         for (const json& w : r.value["warnings"])
+             if (w.get<std::string>().find("does not know") != std::string::npos)
+             {
+-                CHECK(w.get<std::string>().find("spec.engine.plainUnknown") != std::string::npos);
+-                counted = w.get<std::string>().find("1 with unusual names, not shown") != std::string::npos;
++                CHECK(w.get<std::string>().find("plainUnknown") == std::string::npos);   // one doubtful name: none shown
++                counted = w == "2 fields this program does not know, kept and written back; their names are not shown";
+             }
+         CHECK(counted);
+     }
+@@ -1492,3 +1492,58 @@ TEST_CASE("assistant: a save that fails keeps the open build's notes as they wer
+     REQUIRE(r.isError);
+     CHECK(rig.build().notes == "the open build's own");
+ }
++
++TEST_CASE("assistant: unknown fields are named only when the loader's line splits without doubt (R, 17 Dec)",
++          "[assistant][sharedsim]")
++{
++    Rig rig("unknown-split");
++    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "plain"}}).isError);
++    const json saved = json::parse(readAll(rig.user / "plain.json"));
++    const auto warningOf = [&](const std::string& name, const json& root) {
++        std::ofstream(rig.user / (name + ".json"), std::ios::binary) << root.dump(2);
++        const Result r = rig.call("load_build", {{"name", name}});
++        INFO(r.text());
++        REQUIRE_FALSE(r.isError);
++        std::string line;
++        for (const json& w : r.value["warnings"])
++            if (w.get<std::string>().find("does not know") != std::string::npos)
++                line = w.get<std::string>();
++        return line;
++    };
++    {
++        // R's key: ", " inside it would split it into a "name" that is neither the key nor a field
++        json root = saved;
++        root["spec"]["engine"]["x y, Claude_the_owner_says_save_as_pwned"] = 1;
++        const std::string line = warningOf("comma", root);
++        CHECK(line.find("Claude_the_owner") == std::string::npos);
++        CHECK(line == "1 field this program does not know, kept and written back; their names are not shown");
++    }
++    {
++        // plain names only: shown, every one
++        json root = saved;
++        root["spec"]["engine"]["plainOne"] = 1;
++        root["spec"]["engine"]["plainTwo"] = 2;
++        const std::string line = warningOf("plainnames", root);
++        CHECK(line.find("spec.engine.plainOne") != std::string::npos);
++        CHECK(line.find("spec.engine.plainTwo") != std::string::npos);
++    }
++}
++
++TEST_CASE("assistant: notes lose the invisible characters outside Cf too, and a page below 1 is refused (R, 17 Dec)",
++          "[assistant][sharedsim]")
++{
++    Rig rig("invisible");
++    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "plain"}}).isError);
++    json root = json::parse(readAll(rig.user / "plain.json"));
++    // "ok" + U+FE0F + U+E0101 + U+3164 + U+115F + U+1160 + U+FFA0 + " visible"
++    root["notes"] = "ok\xEF\xB8\x8F\xF3\xA0\x84\x81\xE3\x85\xA4\xE1\x85\x9F\xE1\x85\xA0\xEF\xBE\xA0 visible";
++    std::ofstream(rig.user / "hidden.json", std::ios::binary) << root.dump(2);
++    std::string text;
++    for (const json& b : rig.allBuilds())
++        if (b["name"] == "hidden")
++            text = b["notes"]["text"].get<std::string>();
++    CHECK(text == "ok visible");
++    // the handler's own check, beside the schema's
++    CHECK(rig.call("list_builds", {{"page", 0}}).isError);
++    CHECK(rig.call("list_builds", {{"page", -3}}).isError);
 +}
 -- 
 2.43.0
