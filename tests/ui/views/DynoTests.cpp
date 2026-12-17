@@ -728,5 +728,146 @@ namespace tee::test::u4
         picture("dyno.limiter", host);
         return 0;
     }
+
+    // DYNO's own rule for a runner that marks nothing (the host's runner marks since C's DynoPoint::limited, and the
+    // demo's always did, so neither reaches it): a stand-in runner with no marks, on a document the rule can answer
+    // (the demo's, the Spec's ECU on Maps, its limiter stated at 6,000 rpm). DYNO marks the run's points at or past the
+    // limiter the build had at the run's start; a later edit does not move them. And the legend's words: a petrol's
+    // "LIMITER, NOT MEASURED", a diesel's "GOVERNOR, FUEL HELD BACK" (fuel.kind).
+    struct SilentRunner final : tee::ui::DynoSource
+    {
+        void tick(float dt) override
+        {
+            if (left_ <= 0.0f)
+                return;
+            left_ -= dt;
+            if (left_ > 0.0f)
+                return;
+            tee::ui::DynoTrace t;
+            t.name = req_.name;
+            for (double w = req_.from; w <= req_.to + 1e-6; w += 100.0 * tee::ui::chart::kRpm)
+            {
+                const double rpm = w / tee::ui::chart::kRpm;
+                const double tq = 400.0 - 0.00002 * (rpm - 4000.0) * (rpm - 4000.0);
+                t.speed.push_back(w);
+                t.torque.push_back(tq);
+                t.power.push_back(tq * w);
+            }
+            runs_.push_back(std::move(t));   // no `limited`: this runner marks nothing
+            ++revision_;
+        }
+        const tee::ui::DynoTrace& predicted() const override { return none_; }
+        const tee::ui::DynoTrace& before() const override { return none_; }
+        bool busy() const override { return false; }
+        double progress() const override { return 0.0; }
+        std::uint64_t revision() const override { return revision_; }
+        int runCount() const override { return static_cast<int>(runs_.size()); }
+        const tee::ui::DynoTrace& run(int i) const override { return runs_[static_cast<std::size_t>(i)]; }
+        bool startRun(const tee::ui::DynoRequest& r) override
+        {
+            req_ = r;
+            left_ = 0.5f;
+            ++revision_;
+            return true;
+        }
+        bool running() const override { return left_ > 0.0f; }
+
+        tee::ui::DynoRequest req_;
+        float left_ = 0.0f;
+        std::uint64_t revision_ = 1;
+        std::vector<tee::ui::DynoTrace> runs_;
+        tee::ui::DynoTrace none_;
+    };
+
+    VIEW_TEST(testDynoLimiterOwn, "dyno.limiter.own")
+    {
+        std::vector<tee::ui::FieldInfo> fields = tee::ui::demoFields(tee::ui::DemoHooks::none());
+        const auto add = [&fields](const char* path, tee::ui::FieldKind kind, double lo, double hi, double def,
+                                   std::vector<std::string> choices = {}) {
+            tee::ui::FieldInfo f;
+            f.path = path;
+            f.kind = kind;
+            f.min = lo;
+            f.max = hi;
+            f.def = def;
+            f.label = path;
+            f.choices = std::move(choices);
+            fields.push_back(f);
+        };
+        for (tee::ui::FieldInfo& f : fields)
+            if (f.path == "engine.layout")   // the demo's short names, as the Spec's (sim/core/layouts.fm)
+            {
+                f.choices = { "V8 crossplane" };
+                f.min = f.max = f.def = 0.0;
+            }
+        add("engine.custom", tee::ui::FieldKind::toggle, 0.0, 1.0, 0.0);
+        add("engine.displacement", tee::ui::FieldKind::number, 0.0005, 0.01, 0.005);
+        add("ecu.model", tee::ui::FieldKind::choice, 0.0, 1.0, 1.0, { "Reference", "Maps" });
+        add("ecu.limiter.speed", tee::ui::FieldKind::number, 0.0, 12000.0 * tee::ui::chart::kRpm, 6000.0 * tee::ui::chart::kRpm);
+        tee::ui::MemoryDoc doc(fields);
+        tee::ui::DemoEngine engine(&doc, tee::ui::DemoHooks::none());
+        SilentRunner runner;
+        tee::ui::Units units;
+        tee::ui::Selection selection;
+        tee::AppServices app{ [](const tee::PanelControls&) {}, [] { return tee::ControlsFrame{}; },
+                              [] { return std::string("no audio"); } };
+        tee::ui::WorkspaceContext ctx{ doc, engine, engine, runner, units, selection, app };
+        const tee::ui::engine::RevLimit lim = tee::ui::engine::revLimitOf(doc);
+        CHECK_MSG(lim.known() && std::fabs(lim.rpm - 6000.0) < 1.0, std::to_string(lim.rpm));
+        std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeDynoWorkspace(ctx);
+        funkgui::HeadlessHost host(*ws, 0, 1.0f);
+        host.resize(1100, 700);
+        ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
+        const auto wait = [&] {
+            for (int i = 0; i < 60; ++i)
+            {
+                runner.tick(1.0f / 60.0f);
+                host.tick(1);
+            }
+        };
+        wait();
+        CHECK(tee::ui::dynoLimitedWords(*ws) == "LIMITER, NOT MEASURED");
+        const funkgui::Rect start = tee::ui::dynoControl(*ws, "start");
+        host.click(start.centreX(), start.centreY());
+        wait();
+        CHECK(runner.runCount() == 1);
+        const tee::ui::DynoTrace* t = tee::ui::dynoRowTrace(*ws, 0);
+        CHECK(t != nullptr && runner.runCount() == 1 && runner.run(0).limited.empty());
+        if (t == nullptr || runner.runCount() != 1)
+            return 0;
+        const double cut = lim.rpm * tee::ui::chart::kRpm;
+        CHECK(t->speed.back() > cut);
+        int past = 0;
+        for (std::size_t i = 0; i < t->speed.size(); ++i)
+        {
+            const bool beyond = t->speed[i] >= cut - tee::ui::chart::kRpm;
+            past += beyond ? 1 : 0;
+            CHECK_MSG(t->limitedAt(i) == beyond, std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm");
+        }
+        CHECK(past > 0);
+        CHECK(t->peakTorque().speed < cut && t->peakPower().speed < cut);
+        picture("dyno.limiter.own", host);
+        // A later edit of the limiter does not move the run's marks.
+        doc.beginGesture();
+        doc.set(doc.find("ecu.limiter.speed"), 5000.0 * tee::ui::chart::kRpm);
+        doc.endGesture();
+        wait();
+        int after = 0;
+        for (std::size_t i = 0; i < t->speed.size(); ++i)
+            after += tee::ui::dynoRowTrace(*ws, 0)->limitedAt(i) ? 1 : 0;
+        CHECK(after == past);
+        // The legend's words on a diesel (the demo's fuel.kind: Petrol, E85, Methanol, Diesel).
+        const int kind = doc.find("fuel.kind");
+        CHECK(kind >= 0 && doc.info(kind).choices.size() == 4 && doc.info(kind).choices[3] == "Diesel");
+        doc.beginGesture();
+        doc.set(kind, 3.0);
+        doc.endGesture();
+        wait();
+        CHECK_MSG(tee::ui::dynoLimitedWords(*ws) == "GOVERNOR, FUEL HELD BACK", tee::ui::dynoLimitedWords(*ws));
+        picture("dyno.limiter.diesel", host);
+        for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(host), 1100.0f, 700.0f))
+            CHECK_MSG(false, clash);
+        return 0;
+    }
 }
 

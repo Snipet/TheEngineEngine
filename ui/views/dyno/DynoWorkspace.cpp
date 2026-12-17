@@ -266,6 +266,22 @@ namespace tee::ui
         // For tests: the rows (-2 predicted, -1 before, 0.. runs), and the cursor's speed (rad/s; NaN: none).
         int selectedRow() const noexcept { return selected_; }
         std::string nameOfRow(int row) const { return rowName(row); }
+        // The words for a marked (limited) point: the petrol's rev limiter cut it, no measure of the engine; a diesel's
+        // governor held its fuel back there (FLAG_LIMITER is the governor's droop too, engine.fm), which is the engine's
+        // own top end, so not "not measured". The mark and what DYNO does with it (out of the curve and the peaks) are
+        // the same for both.
+        std::string limitedWords() const
+        {
+            const int k = ctx_.doc.find("fuel.kind");
+            if (k >= 0)
+            {
+                const FieldInfo& f = ctx_.doc.info(k);
+                const long v = std::lround(ctx_.doc.get(k));
+                if (v >= 0 && v < static_cast<long>(f.choices.size()) && f.choices[static_cast<std::size_t>(v)].rfind("Diesel", 0) == 0)
+                    return "GOVERNOR, FUEL HELD BACK";
+            }
+            return "LIMITER, NOT MEASURED";
+        }
         const DynoTrace* traceOfRow(int row) const
         {
             return row >= -2 && row < static_cast<int>(rows_.size()) ? &trace(row) : nullptr;
@@ -835,14 +851,15 @@ namespace tee::ui
                     c.text("NOT SETTLED", lx + 2.0f * kUnsteadyR + 6.0f, ly - 5.0f, look::kCaps, p.text);
                     lx += 2.0f * kUnsteadyR + 6.0f + c.textWidth("NOT SETTLED", look::kCaps) + 18.0f;
                 }
-                // The dim rings: points the rev limiter cut (no measure of the engine).
+                // The dim rings: points the rev limiter cut (no measure of the engine), or a diesel's governor held back.
                 bool cut = false;
                 for (int row : allRows())
                     if (isShown(row))
                         for (const char l : trace(row).limited)
                             cut = cut || l != 0;
                 // On the legend's line where it fits, else on the axis titles' line between them (centred there).
-                const char* cutWord = "LIMITER, NOT MEASURED";
+                const std::string cutWords = limitedWords();
+                const char* cutWord = cutWords.c_str();
                 const float cw = 14.0f + c.textWidth(cutWord, look::kCaps);
                 if (cut && lx + cw < plotBox_.right() - look::kPad)
                 {
@@ -1444,6 +1461,11 @@ namespace tee::ui
     {
         auto* d = dynamic_cast<DynoWorkspace*>(&w);
         return d != nullptr ? d->unsteadyDrawn() : 0;
+    }
+    std::string dynoLimitedWords(Workspace& w)
+    {
+        auto* d = dynamic_cast<DynoWorkspace*>(&w);
+        return d != nullptr ? d->limitedWords() : std::string();
     }
     std::string dynoRowName(Workspace& w, int row)
     {

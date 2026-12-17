@@ -98,4 +98,78 @@ namespace
             std::printf("  (no picture %s)\n", shot.c_str());
         return 0;
     }
+
+    // A governed diesel's sweep (diesel-v8-truck: an electronic governor, rated 1,900 rpm, 6 % droop): FLAG_LIMITER is
+    // the governor's droop too (engine.fm), so the runner marks the top of the sweep where the governor holds the fuel
+    // back. DYNO leaves those points out of the curve and its peaks as for a petrol's cut, and says so in a diesel's
+    // words: "GOVERNOR, FUEL HELD BACK", not "LIMITER, NOT MEASURED" (that top end is the engine's own).
+    BUILD_TEST(dynoGovernor, "build.dyno.governor")
+    {
+        std::vector<std::string> warnings;
+        std::string error;
+        CHECK_MSG(rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / "diesel-v8-truck.json", tee::BuildPart::Whole, warnings, error), error);
+        const int kind = rig.doc->find("fuel.kind");
+        CHECK(kind >= 0 && rig.doc->info(kind).choices.at(static_cast<std::size_t>(std::lround(rig.doc->get(kind)))) == "Diesel");
+        tee::ui::ServiceDyno dyno(rig.sim, *rig.build);
+        tee::ui::FrameServices services = tee::ui::buildServices(*rig.build, TEE_UI_BUILDS_DIR, rig.user, {});
+        tee::ui::AppFrame frame(*rig.doc, rig.units, rig.telemetry, services, &dyno, nullptr, tee::ui::defaultSlots(), 1280, 800);
+        funkgui::HeadlessHost host(frame, 0, 1.0f);
+        host.tick(5);
+        const int d = frame.find("dyno");
+        CHECK(d >= 0);
+        if (d < 0)
+            return 0;
+        frame.show(d);
+        host.tick(5);
+        tee::ui::Workspace& ws = frame.workspace(d);
+        CHECK_MSG(tee::ui::dynoLimitedWords(ws) == "GOVERNOR, FUEL HELD BACK", tee::ui::dynoLimitedWords(ws));
+        // A sweep through the governor's droop: 1,000 to 2,600 rpm at 300 rpm/s, full pedal.
+        tee::ui::DynoRequest r;
+        r.from = 1000.0 * tee::ui::chart::kRpm;
+        r.to = 2600.0 * tee::ui::chart::kRpm;
+        r.rate = 300.0 * tee::ui::chart::kRpm;
+        r.name = "Governor sweep";
+        CHECK(dyno.startRun(r));
+        const auto t0 = std::chrono::steady_clock::now();
+        while (dyno.runCount() == 0 && std::chrono::steady_clock::now() - t0 < std::chrono::seconds(240))
+        {
+            host.tick(1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+        host.tick(5);
+        std::printf("  the run in after %.1f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+        CHECK(dyno.runCount() == 1);
+        if (dyno.runCount() != 1)
+            return 0;
+        const tee::ui::DynoTrace& raw = dyno.run(0);
+        const tee::ui::DynoTrace* t = tee::ui::dynoRowTrace(ws, 0);
+        CHECK(t != nullptr && raw.limited.size() == raw.speed.size());
+        if (t == nullptr)
+            return 0;
+        // The governor marks the sweep's top, not its bottom; DYNO shows exactly the runner's marks; the peaks are of
+        // the unmarked points.
+        int marked = 0;
+        double firstMarked = 0.0;
+        for (std::size_t i = 0; i < t->speed.size(); ++i)
+        {
+            CHECK(t->limitedAt(i) == raw.limitedAt(i));
+            if (t->limitedAt(i))
+            {
+                if (marked++ == 0)
+                    firstMarked = t->speed[i];
+            }
+            std::printf("  %5.0f rpm  %6.1f N m  %s\n", t->speed[i] / tee::ui::chart::kRpm, t->torque[i],
+                        t->limitedAt(i) ? "governor" : "");
+        }
+        CHECK(marked > 0);
+        CHECK_MSG(firstMarked > 1500.0 * tee::ui::chart::kRpm, std::to_string(firstMarked / tee::ui::chart::kRpm));
+        CHECK(!t->limitedAt(0));
+        CHECK(t->peakTorque().speed < firstMarked && t->peakPower().speed < firstMarked);
+        const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.dyno.governor.png";
+        TEE_DRAW(host);
+        if (!host.writePng(shot.c_str(), 1))
+            std::printf("  (no picture %s)\n", shot.c_str());
+        return 0;
+    }
 }
+

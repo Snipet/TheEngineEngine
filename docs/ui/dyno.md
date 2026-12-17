@@ -37,7 +37,11 @@
 - **Rev-limited points.** A point the rev limiter acted on (`DynoTrace::limited`, card C's `PredictPoint::limited`) is
   the cut's torque, no measure of the engine: the curve breaks there and the point is a dim ring alone, "LIMITER, NOT
   MEASURED" in the legend (or between the axis titles when the legend's line is full); the peaks leave it out; the CSV
-  adds `rev_limited`.
+  adds `rev_limited`. The runner marks a run's points itself (C's `DynoPoint::limited`, from FLAG_LIMITER over each
+  point's span); for a runner that marks nothing, DYNO marks the points at or past the limiter the build had when the
+  run started (`engine::revLimitOf`). On a diesel (`fuel.kind`) FLAG_LIMITER is the governor's too: the legend reads
+  "GOVERNOR, FUEL HELD BACK" (that top end is the engine's own), the mark does the same, and the CSV's `rev_limited`
+  column marks the governor's points (one column for every build; its name for all builds is C's and U4's to propose).
 
 ## What is clickable
 

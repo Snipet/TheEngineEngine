@@ -16,6 +16,9 @@ namespace tee::ui
     funkgui::Rect dynoControl(Workspace& w, const char* which);
     // A row's name as the runs list says it (-2 predicted, -1 before the last edit, 0.. the runs).
     std::string dynoRowName(Workspace& w, int row);
+    // The legend's words for a marked (limited) point: "LIMITER, NOT MEASURED", or on a diesel (fuel.kind) "GOVERNOR,
+    // FUEL HELD BACK".
+    std::string dynoLimitedWords(Workspace& w);
     // A row's trace as DYNO draws it (a run's points past its limiter marked: DynoTrace::limited); nullptr: no such row.
     const DynoTrace* dynoRowTrace(Workspace& w, int row);
     // (U1 for U4, 26 Nov) The words the cursor says of a row's curve at a speed (SI): its knock's, the program's doubt
