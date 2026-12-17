@@ -1,0 +1,574 @@
+// tests/ui/views/GarageViewTests.cpp: the GARAGE pilot (ui/views/garage/GarageView.h, card UI-P1): each case of
+// GarageTests.cpp (garage.*) and of frame.garage again on the View, the cards found by view.bounds("card:<id>") where
+// those find them by cardRect(k); and what only the View does: typed text kept whole (UTF-8) in its three fields, every
+// control named, Tab's order, hover help, nothing drawn at rest, a repaint without a rebuild. No fingerprint golden:
+// the View's look is the owner's to judge from the contact sheet (pictures under out/ui/ only). Every frame through
+// TEE_DRAW, every key through HostKeys.h. Pictures by FunkGui's software rasteriser.
+#include "ViewKit.h"
+
+#include "app/Sheet.h"
+#include "views/garage/DemoLibrary.h"
+#include "views/garage/Describe.h"
+#include "views/garage/GarageView.h"
+#include "views/scope/ScopePlot.h"
+
+#include <funkgui/ui/TextArea.h>
+#include <funkgui/widgets/Scroll.h>
+
+#include <cmath>
+#include <future>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace tee::test::u5
+{
+    funkgui::Rect frameStage(int w, int h);   // ScopeTests.cpp
+    std::string textFaults(const funkgui::PrimList& prims, const funkgui::Rect& stage, const std::vector<funkgui::Rect>& panels);
+}
+
+namespace
+{
+    using namespace tee::test::views;
+    using tee::ui::GarageView;
+    namespace garage = tee::ui::garage;
+    namespace ids = tee::ui::garage_ids;
+
+    // The View alone on its own host over the demo (the garage's hook only), the whole window its stage unless given.
+    struct ViewRig
+    {
+        tee::ui::DemoRig demo;
+        std::unique_ptr<GarageView> view;
+        std::unique_ptr<funkgui::HeadlessHost> host;
+
+        explicit ViewRig(int w = 1100, int h = 700, float dpi = 2.0f, funkgui::Rect stage = {}, int theme = 0)
+            : demo(4.6, tee::ui::DemoHooks::of({ "garage" }))
+        {
+            tee::ui::sheet::follow(theme);   // the shared sheet, as the frame installs it
+            view = std::make_unique<GarageView>(demo.ctx);
+            host = std::make_unique<funkgui::HeadlessHost>(*view, theme, dpi);
+            host->resize(w, h);
+            if (!stage.isEmpty())
+                view->setStage(stage);
+            settle();
+        }
+        void settle() { host->tick(90); }
+        funkgui::Rect at(const std::string& id) const { return view->bounds(id); }
+        // A click on the element `id`'s centre; false when it is not laid out.
+        bool click(const std::string& id)
+        {
+            const funkgui::Rect r = at(id);
+            if (r.isEmpty())
+                return false;
+            host->click(r.centreX(), r.centreY());
+            settle();
+            return true;
+        }
+        // Presses the control whose accessible title is `title`; false when none is shown (GarageTests.cpp's press).
+        bool press(const std::string& title)
+        {
+            for (const funkgui::A11yItem& it : host->accessibility())
+                if (it.title == title && it.visible && !it.bounds.isEmpty())
+                {
+                    host->click(it.bounds.centreX(), it.bounds.centreY());
+                    settle();
+                    return true;
+                }
+            return false;
+        }
+        double field(const char* path) { return demo.doc.get(demo.doc.find(path)); }
+        const garage::BuildSummary* named(const std::string& name) const
+        {
+            for (const auto& b : view->library().builds())
+                if (b.name == name)
+                    return &b;
+            return nullptr;
+        }
+        int indexOf(const std::string& name) const
+        {
+            const auto& all = view->library().builds();
+            for (int k = 0; k < static_cast<int>(view->shown().size()); ++k)
+                if (all[static_cast<std::size_t>(view->shown()[static_cast<std::size_t>(k)])].name == name)
+                    return k;
+            return -1;
+        }
+        std::string cardOf(const std::string& name) const { return ids::card(named(name)->id); }
+        const funkgui::PrimList& frame() { return TEE_DRAW(*host); }
+    };
+
+    // ---- the twins of GarageTests.cpp --------------------------------------------------------------------------------
+
+    // garage.stage: the cards over the demo library, the current one chosen, a card pressed is chosen; every card listed.
+    VIEW_TEST(testGarageViewStage, "garage.view.stage")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        CHECK(g.demo());
+        CHECK(g.shown().size() == 10);
+        const garage::BuildSummary* cur = rig.named("Street V8");
+        CHECK(cur != nullptr && cur->current && g.chosen() == cur->id);
+        CHECK(!g.library().unsaved());
+        CHECK(garage::sentence(*rig.named("Hot Six"), rig.demo.doc) == "3.0 L straight six, twin turbo, E85");
+        CHECK(rig.indexOf("Big Block") == 0);
+        CHECK(g.cardId(0) == rig.cardOf("Big Block"));
+        // A card pressed is chosen.
+        CHECK(rig.click(rig.cardOf("Big Block")));
+        CHECK(g.chosen() == rig.named("Big Block")->id);
+        CHECK(rig.frame().rejected == 0);
+        picture("garage.view.stage", *rig.host);
+        ViewRig one(1100, 700, 1.0f);
+        one.frame();
+        picture("garage.view.stage.dpi1", *one.host);
+        // Every card is listed for a screen reader, the chosen one checked.
+        int cards = 0, checked = 0;
+        for (const funkgui::A11yItem& it : rig.host->accessibility())
+            if (it.role == funkgui::A11yRole::listItem)
+            {
+                ++cards;
+                checked += it.checked ? 1 : 0;
+                CHECK(it.checkable);
+            }
+        CHECK(cards == 10 && checked == 1);
+        return 0;
+    }
+
+    // garage.large: the large window and the paper theme; the cards N a row from the width.
+    VIEW_TEST(testGarageViewLarge, "garage.view.large")
+    {
+        ViewRig big(1600, 1000);
+        CHECK(big.view->columns() == 5);
+        CHECK(big.frame().rejected == 0);
+        picture("garage.view.large", *big.host);
+        ViewRig one(1600, 1000, 1.0f);
+        one.frame();
+        picture("garage.view.large.dpi1", *one.host);
+        ViewRig paper(1100, 700, 2.0f, {}, 1);
+        CHECK(paper.frame().rejected == 0);
+        picture("garage.view.paper", *paper.host);
+        // A row holds `columns` cards side by side, all inside the list.
+        ViewRig rig;
+        const funkgui::Rect list = rig.at(ids::kCards);
+        CHECK(rig.view->columns() == 3);
+        const funkgui::Rect a = rig.at(rig.view->cardId(0)), b = rig.at(rig.view->cardId(1)), c = rig.at(rig.view->cardId(3));
+        CHECK(a.y == b.y && b.x > a.right() && c.y > a.bottom() && c.x == a.x);
+        CHECK(a.x >= list.x && rig.at(rig.view->cardId(2)).right() <= list.right() + 0.5f);
+        return 0;
+    }
+
+    // garage.search: search as it is typed; sorting; the part filter.
+    VIEW_TEST(testGarageViewSearch, "garage.view.search")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        CHECK(rig.click(ids::kSearch));
+        CHECK(g.focusedId() == ids::kSearch || g.focusedId() == std::string(ids::kSearch) + "/field");
+        TYPE_TEXT(*rig.host, "six");
+        rig.settle();
+        CHECK(g.search() == "six");
+        CHECK(rig.indexOf("Hot Six") >= 0 && rig.indexOf("Tow Diesel") >= 0);   // "straight six" in its sentence
+        CHECK(rig.indexOf("Street V8") < 0);
+        CHECK(rig.at(rig.cardOf("Street V8")).isEmpty());                       // its card is gone from the tree
+        PRESS_KEYS(*rig.host, "escape");
+        g.setSearch("");
+        rig.settle();
+        CHECK(g.shown().size() == 10);
+        g.setSort(GarageView::Sort::power);
+        rig.settle();
+        double last = 1e30;
+        bool tail = false;
+        for (int i : g.shown())
+        {
+            const double pw = g.library().builds()[static_cast<std::size_t>(i)].curve.peakPower().value;
+            if (!std::isfinite(pw))
+                tail = true;
+            else
+            {
+                CHECK(!tail && pw <= last);
+                last = pw;
+            }
+        }
+        CHECK(rig.click(ids::sort(GarageView::Sort::displacement)));
+        CHECK(g.library().builds()[static_cast<std::size_t>(g.shown()[0])].name == "Big Block");
+        CHECK(rig.press("ENGINES"));
+        CHECK(g.shown().size() == 1 && rig.indexOf("Supercharged V6") == 0);
+        CHECK(rig.press("TUNES"));
+        CHECK(g.shown().size() == 1 && rig.indexOf("Track Tune") == 0);
+        CHECK(rig.press("ALL"));
+        CHECK(g.shown().size() == 10);
+        return 0;
+    }
+
+    // garage.parts: the three parts load apart; the whole build replaces all, one step of undo.
+    VIEW_TEST(testGarageViewParts, "garage.view.parts")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        const double mass = rig.field("car.mass");
+        CHECK(rig.click(rig.cardOf("Hot Six")));
+        CHECK(rig.press("ITS ENGINE"));
+        CHECK(rig.field("engine.layout") == 1.0 && rig.field("fuel.kind") == 1.0);
+        CHECK(rig.field("car.mass") == mass);
+        CHECK(rig.named("Street V8")->current && g.library().unsaved());
+        CHECK(g.message().find("engine") != std::string::npos);
+        g.choose(rig.named("Track Tune")->id);
+        rig.settle();
+        CHECK(rig.press("TRY THIS TUNE"));
+        CHECK(rig.field("ecu.pops") == 1.0 && rig.field("engine.layout") == 1.0);
+        g.choose(rig.named("Hot Six")->id);
+        rig.settle();
+        CHECK(rig.press("LOAD THIS BUILD"));
+        CHECK(rig.named("Hot Six")->current && !rig.named("Street V8")->current && !g.library().unsaved());
+        CHECK(rig.field("car.mass") == 1480.0);
+        rig.demo.doc.undo();
+        CHECK(rig.field("car.mass") == mass);
+        return 0;
+    }
+
+    // garage.compare: the curves overlaid (the ScopePlot in a canvas), the differences by section; back.
+    VIEW_TEST(testGarageViewCompare, "garage.view.compare")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        g.choose(rig.named("Hot Six")->id);
+        rig.settle();
+        CHECK(rig.press("COMPARE"));
+        CHECK(g.comparing());
+        bool layout = false, mass = false;
+        for (const garage::Difference& d : g.differences())
+        {
+            if (d.path == "engine.layout")
+                layout = d.a == "V8" && d.b == "I6";
+            if (d.path == "car.mass")
+                mass = d.a != d.b && d.a.find("kg") != std::string::npos;
+        }
+        CHECK(layout && mass);
+        CHECK(!rig.at(ids::kCurves).isEmpty() && !rig.at(ids::kDiffs).isEmpty());
+        CHECK(rig.at(ids::kCards).isEmpty() && rig.at(ids::kDetail).isEmpty());
+        const funkgui::PrimList& f = rig.frame();
+        CHECK(f.rejected == 0 && !f.prims.empty());
+        picture("garage.view.compare", *rig.host);
+        CHECK(rig.press("BACK TO BUILDS"));
+        CHECK(!g.comparing() && !rig.at(ids::kCards).isEmpty());
+        return 0;
+    }
+
+    // garage.framestage: at the frame's own stages, the cards inside the stage, no text faults; the comparison too.
+    VIEW_TEST(testGarageViewFrameStage, "garage.view.framestage")
+    {
+        for (const auto& win : { std::pair<int, int>{ 1100, 700 }, std::pair<int, int>{ 1600, 1000 } })
+        {
+            const funkgui::Rect st = tee::test::u5::frameStage(win.first, win.second);
+            const int w = static_cast<int>(st.w), h = static_cast<int>(st.h);
+            const std::string tag = win.first == 1100 ? "small" : "large";
+            for (const float dpi : { 2.0f, 1.0f })
+            {
+                ViewRig rig(w, h, dpi);
+                GarageView& g = *rig.view;
+                for (int k = 0; k < static_cast<int>(g.shown().size()); ++k)
+                {
+                    const funkgui::Rect r = rig.at(g.cardId(k));
+                    if (!r.isEmpty())
+                        CHECK_MSG(r.x >= 0.0f && r.right() <= st.w, tag + " card " + std::to_string(k));
+                }
+                std::string why = tee::test::u5::textFaults(rig.frame(), { 0.0f, 0.0f, st.w, st.h }, {});
+                CHECK_MSG(why.empty(), tag + " cards: " + why);
+                picture("garage.view.frame." + tag + (dpi == 1.0f ? ".dpi1" : ""), *rig.host);
+                g.compareWith(rig.named("Hot Six")->id);
+                rig.settle();
+                why = tee::test::u5::textFaults(rig.frame(), { 0.0f, 0.0f, st.w, st.h }, {});
+                CHECK_MSG(why.empty(), tag + " compare: " + why);
+                picture("garage.view.frame." + tag + ".compare" + (dpi == 1.0f ? ".dpi1" : ""), *rig.host);
+            }
+        }
+        // The narrow stage: the bar wraps to more lines, nothing of it leaves the stage.
+        ViewRig narrow(696, 574);
+        const funkgui::Rect bar = narrow.at(ids::kBar);
+        CHECK_MSG(bar.h > 44.0f, std::to_string(bar.h));
+        CHECK(narrow.at(ids::filter(GarageView::Filter::tune)).right() <= bar.right());
+        return 0;
+    }
+
+    // garage.files: delete asks first; a shipped build has no delete; duplicate; save as a typed name.
+    VIEW_TEST(testGarageViewFiles, "garage.view.files")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        g.choose(rig.named("Big Block")->id);
+        rig.settle();
+        CHECK(!rig.press("DELETE"));
+        g.choose(rig.named("My V10")->id);
+        rig.settle();
+        CHECK(rig.press("DELETE"));
+        CHECK(rig.named("My V10") != nullptr);
+        CHECK(rig.press("KEEP IT"));
+        CHECK(rig.press("DELETE") && rig.press("CONFIRM DELETE"));
+        CHECK(rig.named("My V10") == nullptr && g.shown().size() == 9);
+        g.choose(rig.named("Big Block")->id);
+        rig.settle();
+        CHECK(rig.press("DUPLICATE"));
+        CHECK(rig.named("Big Block copy") != nullptr && rig.named("Big Block copy")->user);
+        CHECK(g.chosen() == rig.named("Big Block copy")->id);
+        g.choose(rig.named("Street V8")->id);
+        rig.settle();
+        const int f = rig.demo.doc.find("engine.compression");
+        rig.demo.doc.beginGesture();
+        rig.demo.doc.set(f, 11.0);
+        rig.demo.doc.endGesture();
+        rig.settle();
+        CHECK(g.library().unsaved());
+        CHECK(rig.click(ids::kSaveAs));
+        TYPE_TEXT(*rig.host, "Mine\n");
+        rig.settle();
+        CHECK(rig.named("Mine") != nullptr && rig.named("Mine")->current && !g.library().unsaved());
+        CHECK(!rig.named("Street V8")->current);
+        CHECK(g.chosen() == rig.named("Mine")->id && g.message().empty());   // as today: the new build chosen, afresh
+        // Save over one's own, revert.
+        rig.demo.doc.beginGesture();
+        rig.demo.doc.set(f, 12.0);
+        rig.demo.doc.endGesture();
+        rig.settle();
+        CHECK(g.library().unsaved() && rig.press("REVERT"));
+        CHECK(!g.library().unsaved() && rig.field("engine.compression") == 11.0);
+        rig.demo.doc.beginGesture();
+        rig.demo.doc.set(f, 12.5);
+        rig.demo.doc.endGesture();
+        rig.settle();
+        CHECK(rig.press("SAVE"));
+        CHECK(!g.library().unsaved() && g.message() == "Saved Mine");
+        return 0;
+    }
+
+    // garage.rest: at rest nothing is built or drawn; the wheel scrolls the cards and rests again; a library given
+    // later takes over.
+    VIEW_TEST(testGarageViewRest, "garage.view.rest")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        rig.frame();
+        const std::uint64_t builds = g.stats().builds;
+        for (int i = 0; i < 30; ++i)
+        {
+            rig.host->tick(1);
+            CHECK(!g.needsDraw() && !g.wantsFullRate());
+        }
+        CHECK(g.stats().builds == builds);
+        const funkgui::Rect r = rig.at(g.cardId(0));
+        rig.host->wheel(r.centreX(), r.centreY(), -3.0f);
+        rig.settle();
+        rig.frame();
+        CHECK(rig.at(g.cardId(0)).y < r.y);
+        rig.host->tick(1);
+        CHECK(!g.needsDraw());
+        garage::DemoLibrary given(rig.demo.doc);
+        rig.demo.ctx.library = &given;
+        rig.host->tick(2);
+        CHECK(&g.library() == &given && !g.demo());
+        rig.demo.ctx.library = nullptr;
+        return 0;
+    }
+
+    // garage.trackpad: a trackpad a px a point; a notch 48 px.
+    VIEW_TEST(testGarageViewTrackpad, "garage.view.trackpad")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        const std::string first = g.cardId(0);
+        const funkgui::Rect r = rig.at(first);
+        constexpr float kFivePoints = -5.0f * 0.5f / 256.0f;
+        for (int i = 0; i < 6; ++i)
+            rig.host->wheel(r.centreX(), r.centreY(), kFivePoints, true);
+        rig.settle();
+        CHECK_MSG(std::fabs(rig.at(first).y - (r.y - 30.0f)) < 0.5f, std::to_string(r.y - rig.at(first).y) + " px");
+        rig.host->wheel(r.centreX(), r.centreY(), 2.0f * funkgui::scroll::kWheelNotch);
+        rig.settle();
+        CHECK(rig.at(first).y == r.y);
+        rig.host->wheel(r.centreX(), r.centreY(), -funkgui::scroll::kWheelNotch);
+        rig.settle();
+        CHECK_MSG(std::fabs(rig.at(first).y - (r.y - 48.0f)) < 0.5f, std::to_string(r.y - rig.at(first).y) + " px");
+        return 0;
+    }
+
+    // garage.pictures: pictures, no checks (".pictures": nightly).
+    VIEW_TEST(testGarageViewPictures, "garage.view.pictures")
+    {
+        {
+            ViewRig rig;
+            rig.click(ids::kSearch);
+            TYPE_TEXT(*rig.host, "six");
+            rig.settle();
+            rig.frame();
+            picture("garage.view.search", *rig.host);
+        }
+        {
+            ViewRig rig;
+            rig.view->choose(rig.named("My V10")->id);
+            rig.settle();
+            rig.press("DELETE");
+            rig.frame();
+            picture("garage.view.confirm", *rig.host);
+        }
+        return 0;
+    }
+
+    // ---- what only the View does --------------------------------------------------------------------------------------
+
+    // FG1's "é°→" (the kit's TextField drops it: M-9) typed into the search, Save as and the notes: kept whole.
+    VIEW_TEST(testGarageViewUnicode, "garage.view.unicode")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        CHECK(rig.click(ids::kSearch));
+        TYPE_TEXT(*rig.host, "1é°→2");
+        rig.settle();
+        CHECK_MSG(g.search() == "1é°→2", g.search());
+        CHECK(g.shown().empty());
+        PRESS_KEYS(*rig.host, "cmd+a, backspace");
+        rig.settle();
+        CHECK(g.search().empty() && g.shown().size() == 10);
+        CHECK(rig.click(ids::kSaveAs));
+        TYPE_TEXT(*rig.host, "Été°→");
+        rig.settle();
+        CHECK_MSG(g.saveAsText() == "Été°→", g.saveAsText());
+        TYPE_TEXT(*rig.host, "\n");
+        rig.settle();
+        CHECK(rig.named("Été°→") != nullptr && rig.named("Été°→")->current);
+        CHECK(rig.click(ids::kNotes));
+        // (a Meta host: textArea's shortcuts take Cmd there and only Ctrl elsewhere, while textInput's take Cmd
+        // anywhere: reported to the lead, ComponentText.cpp:434 against TextArea.cpp:1269 at 4195214)
+        rig.host->setCommandKeyIsMeta(true);
+        PRESS_KEYS(*rig.host, "cmd+a");
+        TYPE_TEXT(*rig.host, "é°→");
+        rig.settle();
+        CHECK_MSG(g.library().notes() == "é°→", g.library().notes());
+        CHECK(rig.frame().rejected == 0);
+        return 0;
+    }
+
+    // Every control named; the cards, the fields and the buttons in Tab's order; hover help on each.
+    VIEW_TEST(testGarageViewNames, "garage.view.names")
+    {
+        ViewRig rig;
+        CHECK_MSG(unnamedControls(*rig.host).empty(), unnamedControls(*rig.host));
+        rig.view->choose(rig.named("Hot Six")->id);
+        rig.settle();
+        CHECK_MSG(unnamedControls(*rig.host).empty(), unnamedControls(*rig.host));
+        rig.view->compareWith(rig.named("Hot Six")->id);
+        rig.settle();
+        CHECK_MSG(unnamedControls(*rig.host).empty(), unnamedControls(*rig.host));
+        rig.view->compareWith({});
+        rig.settle();
+        // Tab from the search: the sort buttons, the filters, the cards, then the column's.
+        CHECK(rig.click(ids::kSearch));
+        std::vector<std::string> order;
+        for (int i = 0; i < 24; ++i)
+        {
+            PRESS_KEYS(*rig.host, "tab");
+            rig.host->tick(1);
+            order.emplace_back(rig.view->focusedId());
+        }
+        const auto pos = [&](const std::string& id) {
+            for (std::size_t i = 0; i < order.size(); ++i)
+                if (order[i] == id)
+                    return static_cast<int>(i);
+            return -1;
+        };
+        const int sortName = pos(ids::sort(GarageView::Sort::name)), filterAll = pos(ids::filter(GarageView::Filter::all));
+        const int card0 = pos(rig.view->cardId(0)), compare = pos(ids::kCompare);
+        CHECK_MSG(sortName == 0 && filterAll > sortName && card0 > filterAll && compare > card0,
+                  std::to_string(sortName) + " " + std::to_string(filterAll) + " " + std::to_string(card0) + " "
+                      + std::to_string(compare));
+        // Enter on a focused card chooses it.
+        rig.view->focus(rig.view->cardId(1));
+        rig.host->tick(1);
+        PRESS_KEYS(*rig.host, "return");
+        rig.settle();
+        CHECK(ids::card(rig.view->chosen()) == rig.view->cardId(1));
+        // Hover help: the pointer rests on POWER, its words are shown.
+        const funkgui::Rect power = rig.at(ids::sort(GarageView::Sort::power));
+        rig.host->moveTo(power.centreX(), power.centreY());
+        rig.host->tick(60);
+        bool shown = false;
+        for (const funkgui::A11yItem& it : rig.host->accessibility())
+            shown = shown || it.title == garage::kSortHelp[1];
+        CHECK(shown);
+        return 0;
+    }
+
+    // LOAD BUILD over unsaved changes asks the frame's question; KEEP keeps them, LOAD loads.
+    VIEW_TEST(testGarageViewAsk, "garage.view.ask")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        std::promise<bool> answer;
+        std::string asked;
+        rig.demo.ctx.ask = [&](std::string q, std::string, std::string) {
+            asked = q;
+            answer = std::promise<bool>();
+            return answer.get_future();
+        };
+        const int f = rig.demo.doc.find("engine.compression");
+        rig.demo.doc.beginGesture();
+        rig.demo.doc.set(f, 11.5);
+        rig.demo.doc.endGesture();
+        rig.settle();
+        g.choose(rig.named("Hot Six")->id);
+        rig.settle();
+        CHECK(rig.press("LOAD THIS BUILD"));
+        CHECK(g.loadAsking() && asked.find("Hot Six") != std::string::npos);
+        CHECK(rig.named("Street V8")->current);
+        answer.set_value(false);
+        rig.host->tick(1);
+        CHECK(!g.loadAsking() && rig.named("Street V8")->current && g.library().unsaved());
+        CHECK(g.message() == "Kept this build: nothing was loaded.");
+        CHECK(rig.press("LOAD THIS BUILD"));
+        answer.set_value(true);
+        rig.host->tick(1);
+        CHECK(!g.loadAsking() && rig.named("Hot Six")->current && !g.library().unsaved());
+        // Nothing unsaved: no question.
+        asked.clear();
+        g.choose(rig.named("Big Block")->id);
+        rig.settle();
+        CHECK(rig.press("LOAD THIS BUILD"));
+        CHECK(asked.empty() && rig.named("Big Block")->current);
+        rig.demo.ctx.ask = {};
+        return 0;
+    }
+
+    // At rest for 300 ticks: nothing built, nothing to draw. The comparison's plot repaints when only it moved
+    // (requestFrame), without a rebuild; the model moved rebuilds.
+    VIEW_TEST(testGarageViewIdle, "garage.view.idle")
+    {
+        ViewRig rig;
+        GarageView& g = *rig.view;
+        rig.frame();
+        const std::uint64_t builds = g.stats().builds;
+        int wanted = 0;
+        for (int i = 0; i < 300; ++i)
+        {
+            rig.host->tick(1);
+            wanted += g.needsDraw() ? 1 : 0;
+        }
+        CHECK_MSG(wanted == 0 && g.stats().builds == builds, std::to_string(wanted));
+        g.compareWith(rig.named("Hot Six")->id);
+        rig.settle();
+        rig.frame();
+        const std::uint64_t compared = g.stats().builds;
+        rig.host->tick(1);
+        CHECK(!g.needsDraw());
+        // A new view of the plot (what the plot alone reads, as a zoom would make): a repaint, no build.
+        CHECK(!rig.at(ids::kCurves).isEmpty());
+        g.curves().zoomX(0.5, 3000.0);
+        rig.host->tick(1);
+        CHECK(g.needsDraw() && g.stats().builds == compared);
+        rig.frame();
+        rig.host->tick(1);
+        CHECK(!g.needsDraw());
+        // The model moved: the units (the cards' numbers and the plot's axis read them): a build.
+        const std::uint64_t before = g.stats().builds;
+        rig.demo.units.choose(tee::ui::Quantity::power, "hp");
+        rig.host->tick(1);
+        CHECK(g.stats().builds > before);
+        CHECK(g.curves().yAxis().label.find("hp") != std::string::npos);
+        return 0;
+    }
+}
