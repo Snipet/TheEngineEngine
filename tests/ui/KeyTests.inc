@@ -106,7 +106,7 @@
         // the focus lost (Tab to the next stop)
         focusBox();
         hold();
-        rig.host.keys("tab");
+        PRESS_KEYS(rig.host, "tab");
         CHECK(rig.host.log.keysIgnored == 0);
         CHECK_NEAR(down(), 0.0, 0.0);
         // hidden (another page)
@@ -132,7 +132,7 @@
         CHECK(rig.page("DISPLAYS"));
         const funkgui::Rect b = holdBox(rig);
         rig.host.click(b.centreX(), b.centreY());
-        rig.host.keys("space");
+        PRESS_KEYS(rig.host, "space");
         CHECK(rig.host.log.keysIgnored == 0);
         CHECK_NEAR(rig.player.plain("hold"), 1.0, 0.0);
         rig.panel.keyUp(keyOf(funkgui::Key::space));     // off: not trusted
@@ -169,17 +169,17 @@
             std::string name = "Stock V8";
             auto& f = rig.place<tee::ui::TextField>({ 20, 100, 360, 28 }, std::string("Name"), [&] { return name; },
                                                      [&](const std::string& s) { name = s; return true; });
-            typeKeys(rig.host, "tab");
+            PRESS_KEYS(rig.host, "tab");
             pressKey(rig.host, rig.board, funkgui::Key::enter, 5);
             CHECK(pressed == 1);
-            typeKeys(rig.host, "tab");
+            PRESS_KEYS(rig.host, "tab");
             const double before = rig.value("boost.blowOff");
             pressKey(rig.host, rig.board, funkgui::Key::space, 5);
             CHECK(rig.value("boost.blowOff") == 1.0 - before);
-            typeKeys(rig.host, "tab");
+            PRESS_KEYS(rig.host, "tab");
             pressKey(rig.host, rig.board, funkgui::Key::enter, 5);   // the press that opens the field, held
             CHECK(f.editing());
-            typeKeys(rig.host, "x");
+            TYPE_TEXT(rig.host, "x");
             pressKey(rig.host, rig.board, funkgui::Key::enter);
             CHECK(!f.editing() && name == "x");
         }
@@ -198,7 +198,7 @@
             tee::ui::FieldPort& level = rig.port("boost.level");
             rig.place<tee::ui::Stepper>({ 20, 20, 320, 28 }, level, std::string("Boost"),
                                         [&](float v) { return level.text(v); }, 0.05f);
-            typeKeys(rig.host, "tab");
+            PRESS_KEYS(rig.host, "tab");
             pressKey(rig.host, rig.board, funkgui::Key::up, 2);
             CHECK_NEAR(rig.value("boost.level"), 110e3, 1.0);   // 80 kPa and three steps of 10
         }
