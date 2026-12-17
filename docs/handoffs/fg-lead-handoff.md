@@ -95,7 +95,13 @@ nightly step: 8 ran, 7 passed, the two new ones among them (`shell.window.resize
 `shell.window.detached.minimised` 29.3 s); `shell.window.edits` failed at script line 28 (`valve.inPhase < 0.5`,
 read 2.33 at 8.11 s), one of its five known lines, as it failed `main`'s scheduled soak of 16 Dec at line 62 on
 FunkGui 0.28.0. Nothing was re-run. Its fast-tier jobs on Linux and Windows are green; GitHub never started its
-macOS job (no runner acquired). **What cannot be said yet:** that the flake is as rare on `desktop::App` as it was
-on `DesktopHost`. The day's tally is 5 failures in 16 runs on `App` against 3 in 31 on `DesktopHost`: too few to
-tell. FG2 measures it (40 runs each, alternating, one machine); the result goes in `docs/plan/STATUS.md`. The mend
-of that test, ruled on 11 Dec, is still owed and waits with the engine-side work.
+macOS job (no runner acquired). **Measured since (21:12 UTC, FG2: 40 runs of each, alternating, one machine,
+nothing else running, both trees built the way CI builds):** the trial tip on `desktop::App` failed 3 of 40 (lines
+28, 37, 62); `main`'s tip on `DesktopHost` failed 3 of 40 (lines 22, 28, 62); Fisher's exact p = 1.000. The same
+lines, the same rate, like frame counts (medians 1190 and 1211 frames, 10.1 and 10.8 a second). So the move to
+`App` did NOT make the flake more frequent; the day's earlier tally (5 in 16 against 3 in 31) was chance. The
+pooled rate is 6 in 80: a soak that runs the test once goes red about one night in thirteen. **Its cause is now
+known (FLK, 20:17 and 20:26):** the script runner's own race (a check is read after the frame, and the script's
+next edit, falling in the same frame, is applied first) for lines 22, 28, 37 and 62; line 46 is the application's
+(the start key's hold counted in the pedals' clamped time step); no edit is lost. The mend is written and being
+measured; it lands on the integration branch after `main` has moved.

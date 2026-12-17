@@ -3093,6 +3093,18 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 21:12 UTC (the lead, by `date -u`). The flake `shell.window.edits`, measured and explained; still
+FROZEN (the entry below stands).** FG2's 80 runs, alternating, one machine: `main`'s tip (`DesktopHost`) 3 of 40
+(lines 22, 28, 62); the trial tip (`desktop::App`) 3 of 40 (lines 28, 37, 62); Fisher's exact p = 1.000: the same
+rate on either host, 6 in 80, about one red soak in thirteen nights. FLK's cause (20:17, 20:26): the script
+runner's own race for lines 22, 28, 37 and 62 (an `expect` is read after the frame; the script's next `set`,
+falling in the same frame, is applied first: shown by moving line 64's set to 40.001 s, which fails line 62 two
+runs of two; ruled out as a lost edit by extra checks at 3.8 to 10.4 frames a second, none failing in seven runs);
+line 46 is the application's (the start key's hold is summed from the pedals' clamped dt: a 1.4 s hold across an
+0.82 s stall counted 0.91 s): RULED, the hold is counted in real time, a commit of its own in `shell/input/Driver.cpp`
+with cases, B reading; lines 79/80 are a set made before the recompile ended. The mend (`await ... within`, a
+barrier; a check stops the pump; `quality` readable) lands in the gap after `main` has moved, on the lead's word.
+
 **17 Dec, 21:03 UTC (the lead, by `date -u`). THE BRANCH IS FROZEN FOR CODE: P's BAKE IS PUSHED (738d5f70,
 `[soak]`; tip dd23083b at 21:01:33). NO CODE PUSH UNTIL `main` HAS MOVED. Docs-only pushes are fine.**
 

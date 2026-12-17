@@ -58,6 +58,21 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 21:12 UTC: THE FLAKE IS NO MORE FREQUENT ON `desktop::App`: FG2's 80 runs.** Alternating, one machine,
+nothing else running, both trees built the way CI builds: the trial tip (`9d04273`, `desktop::App`, FunkGui
+`4195214`) failed 3 of 40 (line 28 read 2.33 at 8.20 s; line 37 read 1 at 10.62 s; line 62 read 0 at 40.18 s);
+`main`'s tip (`ec02aafe`, `DesktopHost`, FunkGui 0.28.0) failed 3 of 40 (line 22 read 0 at 6.67 s; line 28 read
+1.17 at 8.14 s; line 62 read 0 at 40.20 s). Fisher's exact, two-sided: p = 1.000. Medians: 1190 and 1211 frames,
+10.1 and 10.8 a second, 73.4 and 73.1 s a test. The withdrawn claim stands again, now on a measure: the same rate
+on either host, 6 in 80 pooled, about one red soak in thirteen nights. The cause is FLK's (the script runner's own
+race; the Driver's clamped hold for line 46); its mend follows `main`'s move.
+**21:02: P's bake is pushed (`738d5f70`, `[soak]`): the integration branch is frozen for code** until `main` has
+moved; the run that counts is 50156787604. **On the trial branch since 20:37:** FG2b's "Open With" and paths
+(`ef55552`; the window step counts 13), FG3's restore-before-raise and the keys of SCOPE's window (`4d2f201`),
+FG4's F1, the net and the held Space (`6ebfb24`), each with REV for its check. FunkGui's findings added: D-8
+(`App` runs no `beforeTick` for the frames drawn from the event watch: confirmed by a run), D-9 (`raise()` does not
+restore), M-13 (a handler cannot ask for a repaint only).
+
 **17 Dec 20:37 UTC: THE HOUR'S STATE.**
 - **Item 15's window is open** (`sim/` frozen since 20:12:59). On the integration branch: J2's, U5's and U2's UI
   patches, the twelve, U3's two (dc20b569, abe0da16; 20:30). The whole default tier on that tip is green but for
