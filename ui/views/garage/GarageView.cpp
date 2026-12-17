@@ -452,8 +452,6 @@ namespace tee::ui
                             .selected(filter_ == f).checked(filter_ == f));
         }
         b.child(std::move(shows));
-        if (demo_)   // said plainly: these are not the user's files
-            b.child(text("DEMO LIBRARY").cls(sheet::cls::caps).textColor(ink.warning()).mlAuto());
         return b;
     }
 
@@ -569,8 +567,14 @@ namespace tee::ui
         const BuildSummary* b = find(chosen_);
         Element d = div().id(garage_ids::kDetail).flex().flexCol().minH(0).p(look::kPad).pt(9).rounded(look::kRadius)
                         .bg(ink.panel()).border(1, ink.edge());
-        d.child(text(b != nullptr && b->current ? "THE CURRENT BUILD" : "THE CARD CHOSEN").cls(sheet::cls::caps).textColor(ink.label())
-                    .h(17).shrink0());
+        // The column's head; DEMO LIBRARY at its right, said plainly (these are not the user's files), where today's
+        // GARAGE puts it whenever the bar has no room on its first line (both frame sizes)
+        Element head = div().flex().itemsStart().h(17).shrink0()
+                           .child(text(b != nullptr && b->current ? "THE CURRENT BUILD" : "THE CARD CHOSEN")
+                                      .cls(sheet::cls::caps).textColor(ink.label()).flex1().minW(0));
+        if (demo_)
+            head.child(text("DEMO LIBRARY").cls(sheet::cls::caps).textColor(ink.warning()).shrink0());
+        d.child(std::move(head));
         if (b == nullptr)
         {
             d.child(text("Choose a card.").cls(sheet::cls::body).textColor(ink.label()));
