@@ -3093,6 +3093,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 21:03 UTC (the lead, by `date -u`). THE BRANCH IS FROZEN FOR CODE: P's BAKE IS PUSHED (738d5f70,
+`[soak]`; tip dd23083b at 21:01:33). NO CODE PUSH UNTIL `main` HAS MOVED. Docs-only pushes are fine.**
+
+- **The window's content, complete:** J2's, U5's and U2's UI patches; the twelve; U3's two (dc20b569, abe0da16);
+  the bake. Trees at the tip: sim 1ff0fce0, host b9dc7d0a, tools 7c3e4d59 (unchanged since the twelve).
+- **The bake: every key moved, no value moved.** P's count: 29 knock-limit tables and 15 intake cam maps, 44 keys
+  moved, 0 values, each z grid bit-identical on the same axes. **The lead's own look at 738d5f70:** 58 files, 128
+  lines out and 128 in, and every changed line is a `knockLimitKey` or `camInKey` line: none is anything else. P's
+  whole default tier on the merged state: 637 of 637, `host.sim.bakes` among them (the window's known red is gone).
+- **The run that counts: 50156787604** (three platforms and `linux-x64-soak`, started 21:02; macOS was given a
+  runner at 21:02:26). The steward reads it; the soak ends about 23:00 to 23:30. The flake at a known line does not
+  gate `main` (ruled 11 Dec). A macOS job cancelled unacquired, with no step run, is started again by the lead and
+  recorded; one that ran and failed is never re-run.
+- **Then:** `main` moves to this tip (fast-forward); the gap: card A's 0.2.6 (eight commits; R reading the eighth),
+  FLK's mend and the Driver's hold, U2's reverse exception (the steward's GO), the frame's accessibility press;
+  then the sources window (C's four, B's mark), prepared on this tip by both.
+
 **17 Dec, 20:14 UTC (the lead, by `date -u`). ITEM 15's WINDOW IS OPEN. `sim/` IS FROZEN since 20:12:59 (the
 twelve at 3d7bf573; sim tree 1ff0fce0, host b9dc7d0a, tools 7c3e4d59). ONLY U3's TWO AND P's BAKE MAY BE PUSHED
 NOW; from P's push (`[soak]`) NO code push until `main` has moved. Docs-only pushes are fine.**
