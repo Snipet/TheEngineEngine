@@ -1,7 +1,7 @@
 // ui/kit/gui/ProseFace.cpp: the prose face and its text (ProseFace.h).
 #include "kit/gui/ProseFace.h"
 
-#include "TeeProseFont.h"                        // Inter's bytes, embedded at build time (ui/CMakeLists.txt)
+#include "TeeProseFont.h"                        // the face's bytes, embedded at build time (ui/CMakeLists.txt)
 
 #include <funkgui/text/BundledFont.h>
 #include <funkgui/text/FontService.h>
@@ -40,12 +40,12 @@ namespace tee::ui::prose
         {
             State st;
             std::string why;
-            const auto* bytes = reinterpret_cast<const uint8_t*>(teeprosefont::InterRegularLatin_ttf);
-            st.face = funkgui::fonts::load({ bytes, static_cast<std::size_t>(teeprosefont::InterRegularLatin_ttfSize) },
+            const auto* bytes = reinterpret_cast<const uint8_t*>(teeprosefont::ProseFace_ttf);
+            st.face = funkgui::fonts::load({ bytes, static_cast<std::size_t>(teeprosefont::ProseFace_ttfSize) },
                                            "TeeProse", &why);   // (FontInfo::family stays "Inter")
             if (st.face == 0)
             {
-                st.why = "the chat's face (Inter) could not be loaded: " + why;
+                st.why = "the prose face (Inter) could not be loaded: " + why;
                 return st;
             }
             // the bundled face as Inter's fallback: FunkGui cannot fall back on font 0, so its bytes are loaded as a face

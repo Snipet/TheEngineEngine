@@ -448,7 +448,7 @@ TEST_CASE("assistant: the chat keeps UTF-8 whole, and marks what no face draws, 
     FakePort port;
     port.add(ChatItem::Kind::User, "Caf\u00E9 at 85 \u00B0C \u2014 \u201Cwarm\u201D?");
     port.add(ChatItem::Kind::Assistant,
-             "The idle **rises** \u2192 850 rpm (\u2264 900, \u2248 3 %). Ratio \u03B3 \u2248 1.35. \u6F22 \U0001F642\n\n"
+             "The idle **rises** \u2192 850 rpm (\u2264 900, \u2248 3 %). Ratio \u03B3 \u2248 1.35, torque \u221D p. \u6F22 \U0001F642\n\n"
              "```\nidle = 850 // caf\u00E9 \u2014 ok\n```");
     port.add(ChatItem::Kind::Notice, "bad \xFF byte");
     ChatView v({});
@@ -469,8 +469,9 @@ TEST_CASE("assistant: the chat keeps UTF-8 whole, and marks what no face draws, 
     // kept as themselves (Inter, or the bundled face for the signs Inter lacks)
     CHECK(s.find("Caf\u00E9 at 85 \u00B0C \u2014 \u201Cwarm\u201D?") != std::string::npos);
     CHECK(s.find("\u2192 850 rpm (\u2264 900, \u2248 3 %)") != std::string::npos);
-    // marked, never dropped: what neither face draws (Greek is outside Inter's Latin subset), and a malformed byte
-    CHECK(s.find("Ratio [U+03B3]") != std::string::npos);
+    // Greek and the signs drawn (the step 3 ruling); marked, never dropped: what no face draws, and a malformed byte
+    CHECK(s.find("Ratio \u03B3 \u2248 1.35") != std::string::npos);
+    CHECK(s.find("torque [U+221D] p") != std::string::npos);
     CHECK(s.find("[U+6F22] [U+1F642]") != std::string::npos);
     CHECK(s.find("bad [?] byte") != std::string::npos);
     // drawn: nothing missing, nothing refused, prose in the prose face and code in the code face

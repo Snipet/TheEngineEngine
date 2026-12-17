@@ -1,12 +1,14 @@
 // ui/kit/gui/ProseFace.h: the face prose is set in, and how its text is made safe to draw (FG5,
 // docs/handoffs/fg5-fonts.md).
 //
-// Prose (the chat's words, the hover help's sentences, a build's notes) is set in a proportional face, Inter (FunkGui's
-// Latin subset, SIL OFL 1.1, embedded in this library at build time: ui/CMakeLists.txt), registered once a process in
-// FunkGui's font registry (funkgui/text/Fonts.h) under "TeeProse", with the bundled monospaced face's bytes loaded as
-// its fallback ("TeeProseMono": they hold the five signs Inter's subset lacks, infinity, less or equal, greater or
-// equal, almost equal and delta). Figures, labels, readouts, tables and code stay in the bundled face (font 0): a
-// style is prose only through style::prose (Style.h), never by default.
+// Prose (the chat's words, the hover help's sentences, a build's notes) is set in a proportional face, Inter 4.0 (the
+// pin `inter` of cmake/TeePins.cmake: InterVariable.ttf drawn at its default instance, Regular; SIL OFL 1.1; embedded
+// in this library at build time: ui/CMakeLists.txt; configured alone, ui/ embeds FunkGui's Latin subset instead),
+// registered once a process in FunkGui's font registry (funkgui/text/Fonts.h) under "TeeProse", with the bundled
+// monospaced face's bytes loaded as its fallback ("TeeProseMono": with Inter whole it adds nothing today; it keeps the
+// bundled face's signs drawn should the face ever be a subset again). Latin, Greek, the common mathematical signs,
+// super- and subscripts and arrows draw. Figures, labels, readouts, tables and code stay in the bundled face (font 0):
+// a style is prose only through style::prose (Style.h), never by default.
 //
 // Text stays UTF-8, whole. A codepoint that neither face draws is never dropped silently: proseText() replaces it with
 // a named mark, "[U+1F642]", so the owner sees that something was there and what. A malformed sequence is "[?]"; a

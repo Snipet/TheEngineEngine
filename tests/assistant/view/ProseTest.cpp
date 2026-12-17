@@ -17,7 +17,8 @@
 
 namespace prose = tee::ui::prose;
 
-TEST_CASE("assistant: the prose face loads: Inter, kerned, the bundled face its fallback", "[assistant][view][prose]")
+TEST_CASE("assistant: the prose face loads: Inter 4.0, kerned, Greek and the signs, the bundled face its fallback",
+          "[assistant][view][prose]")
 {
     INFO(prose::why());
     const uint16_t f = prose::face();
@@ -25,7 +26,7 @@ TEST_CASE("assistant: the prose face loads: Inter, kerned, the bundled face its 
     REQUIRE(prose::face() == f);                                    // once a process
     funkgui::fonts::FontInfo fi;
     REQUIRE(funkgui::fonts::info(f, fi));
-    CHECK(fi.family == "Inter");
+    CHECK(fi.family == "Inter Variable");                      // the pin's InterVariable.ttf (cmake/TeePins.cmake)
     CHECK_FALSE(fi.kerningOff);
 
     const auto& atlas = funkgui::FontService::get().atlas();
@@ -48,22 +49,46 @@ TEST_CASE("assistant: the prose face loads: Inter, kerned, the bundled face its 
     funkgui::text::positions(atlas, "AVATAR", st, kerned, 6, true);
     funkgui::text::positions(atlas, "AVATAR", st, plain, 6, false);
     CHECK(kerned[5] < plain[5] - 1.0f);
-    // the five signs Inter's subset lacks come from the bundled face
-    for (const uint32_t cp : { 0x221Eu, 0x2264u, 0x2265u, 0x2248u, 0x0394u })
-    {
-        CHECK_FALSE(funkgui::fonts::hasGlyph(f, cp, false));
-        CHECK(prose::draws(cp));
-    }
+    // what an answer about an engine is written with, in the face itself: Greek, the common signs, sub- and superscripts
+    for (const uint32_t cp : { 0x03BBu, 0x03B3u, 0x03B7u, 0x03B8u, 0x03C1u, 0x03BCu, 0x03C9u, 0x03C6u, 0x0394u, 0x03A3u,
+                               0x221Au, 0x222Bu, 0x2248u, 0x2264u, 0x2265u, 0x221Eu, 0x00B2u, 0x2082u, 0x2192u, 0x2022u })
+        CHECK(funkgui::fonts::hasGlyph(f, cp, false));
+    // every sign the bundled face draws past ASCII draws in prose too (the fallback keeps it so)
+#define FUNKGUI_GLYPH(c, name) CHECK(prose::draws(c));
+#include <funkgui/text/Glyphs.def>
+#undef FUNKGUI_GLYPH
+}
+
+TEST_CASE("assistant: the prose face is the variable face's default instance, Regular, as measured", "[assistant][view][prose]")
+{
+    // The pin is a variable face (InterVariable.ttf) and FunkGui draws its default instance (funkgui/text/Fonts.h). These
+    // are that instance's numbers at 12 px as measured on FunkGui b9690f4 (docs/handoffs/fg5-fonts.md, section 3): the
+    // same as the static Inter 4.0 Regular and FunkGui's own Latin subset of it. A FunkGui that read the face's
+    // variations otherwise (another instance, another weight) fails here.
+    const uint16_t f = prose::face();
+    REQUIRE(f != 0);
+    const auto& atlas = funkgui::FontService::get().atlas();
+    funkgui::TextStyle st{ 12.0f, 0.0f, 0.0f, false };
+    st.font = f;
+    CHECK(std::abs(funkgui::text::metrics(st).xHeight - 5.414f) < 0.002f);
+    CHECK(std::abs(funkgui::text::width(atlas, "The idle is set by the throttle stop; raise it a little and the engine holds 850 rpm.",
+                                        st) - 369.60f) < 0.01f);
+    float kerned[6], plain[6];
+    funkgui::text::positions(atlas, "AVATAR", st, kerned, 6, true);
+    funkgui::text::positions(atlas, "AVATAR", st, plain, 6, false);
+    CHECK(std::abs(kerned[5] - 37.11f) < 0.01f);
+    CHECK(std::abs(plain[5] - 40.15f) < 0.01f);
 }
 
 TEST_CASE("assistant: prose text keeps UTF-8 whole and marks what no face draws", "[assistant][view][prose]")
 {
     REQUIRE(prose::face() != 0);
     // kept as itself: accents, typographic punctuation, the signs of the fallback
-    const std::string kept = "Caf\u00E9 \u2018a\u2019 \u201Cb\u201D \u2014 1\u2026 \u2022 85\u00B0C \u2192 \u2264 \u221E";
+    const std::string kept = "Caf\u00E9 \u2018a\u2019 \u201Cb\u201D \u2014 1\u2026 \u2022 85\u00B0C \u2192 \u2264 \u221E "
+                             "\u03BB \u03B3 \u03B7 \u221A\u222B x\u2082 m\u00B2";
     CHECK(prose::proseText(kept) == kept);
-    // marked: what neither face has (a check mark Inter lacks, CJK, an emoji)
-    CHECK(prose::proseText("ok \u2714 \u6F22 \U0001F642!") == "ok [U+2714] [U+6F22] [U+1F642]!");
+    // marked: what neither face has (a heavy check mark, the proportional-to sign, CJK, an emoji)
+    CHECK(prose::proseText("ok \u2714 \u221D \u6F22 \U0001F642!") == "ok [U+2714] [U+221D] [U+6F22] [U+1F642]!");
     // malformed: a stray continuation, a short sequence, an overlong slash, a surrogate
     CHECK(prose::proseText("a\x80z") == "a[?]z");
     CHECK(prose::proseText("a\xE2\x82") == "a[?][?]");
@@ -93,13 +118,14 @@ TEST_CASE("assistant: the hover help sets its sentence in the prose face, UTF-8 
 {
     REQUIRE(prose::face() != 0);
     tee::ui::Tooltip tip;
-    tip.show("Coolant", "Its temperature at the head, in \u00B0C \u2014 \u2264 120 is safe; \u03BB and \u6F22 are marked.",
+    tip.show("Coolant", "Its temperature at the head, in \u00B0C \u2014 \u2264 120 is safe; \u03BB is drawn, \u221D and \u6F22 are marked.",
              "C, 20 to 130", { 100.0f, 100.0f, 40.0f, 20.0f }, 800.0f, 600.0f);
     REQUIRE(tip.shown());
     const std::string t = tip.text();
     INFO(t);
     CHECK(t.find("\u00B0C \u2014 \u2264 120") != std::string::npos);
-    CHECK(t.find("[U+03BB]") != std::string::npos);
+    CHECK(t.find("\u03BB is drawn") != std::string::npos);
+    CHECK(t.find("[U+221D]") != std::string::npos);
     CHECK(t.find("[U+6F22]") != std::string::npos);
     CHECK(tip.box().w <= tee::ui::Tooltip::kMaxWidth + 0.5f);
     // drawn: the sentence in the prose face, the title and the facts in the bundled one, nothing missing
