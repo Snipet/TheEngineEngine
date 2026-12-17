@@ -8,6 +8,8 @@
 #include "views/garage/ServicesLibrary.h"
 #include "views/scope/ScopePlot.h"
 
+#include <funkgui/params/GestureController.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -361,7 +363,7 @@ namespace tee::ui
         }
     }
 
-    void GarageView::onLayout() {}
+    void GarageView::onAttach() { gestures_ = std::make_unique<funkgui::GestureController>(*host()); }
 
     // ---- the tree -------------------------------------------------------------------------------------------------------
     Element GarageView::pressable(const std::string& id, const std::string& words, const std::string& help,
@@ -686,6 +688,21 @@ namespace tee::ui
                                            plot->draw(c, *info.theme, false);
                                        })
                                            .id(garage_ids::kCurves).flex1().hFull()
+                                           // the plot's own gestures, as the Board gives them today: the cursor and
+                                           // its readout under the pointer, the wheel's zoom (Shift: the y axis)
+                                           .onMouseMove([plot](const fu::MouseEvent& e) { plot->tick(1.0f, true, false, e.view); })
+                                           .onMouseLeave([plot] { plot->tick(1.0f, false, false, {}); })
+                                           .onWheel([this, plot](const fu::MouseWheelEvent& w) {
+                                               funkgui::WheelEvent we;
+                                               we.x = w.view.x;
+                                               we.y = w.view.y;
+                                               we.dx = w.dx;
+                                               we.dy = w.dy;
+                                               we.smooth = w.smooth;
+                                               we.mods = w.mods;
+                                               if (gestures_ != nullptr && plot->wheel(we, *gestures_, 0.0))
+                                                   w.preventDefault();
+                                           })
                                            .role(funkgui::A11yRole::image).label("Torque and power")
                                            .tooltip("Torque and power against engine speed: this build's solid, the "
                                                     "compared build's dashed"));

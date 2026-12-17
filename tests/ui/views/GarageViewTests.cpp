@@ -247,6 +247,18 @@ namespace
         const funkgui::PrimList& f = rig.frame();
         CHECK(f.rejected == 0 && !f.prims.empty());
         picture("garage.view.compare", *rig.host);
+        // The plot's own gestures: its cursor under the pointer; the wheel zooms it (the view moves, the list not).
+        const funkgui::Rect plot = rig.at(ids::kCurves);
+        rig.host->moveTo(plot.centreX(), plot.centreY());
+        rig.host->tick(2);
+        CHECK(g.curves().cursorOn());
+        const std::uint64_t key = g.curves().drawKey();
+        rig.host->wheel(plot.centreX(), plot.centreY(), 1.0f);
+        rig.host->tick(1);
+        CHECK(g.curves().drawKey() != key);
+        rig.host->moveTo(plot.x - 4.0f, plot.y - 4.0f);
+        rig.host->tick(2);
+        CHECK(!g.curves().cursorOn());
         CHECK(rig.press("BACK TO BUILDS"));
         CHECK(!g.comparing() && !rig.at(ids::kCards).isEmpty());
         return 0;

@@ -32,6 +32,11 @@
 #include <string>
 #include <vector>
 
+namespace funkgui
+{
+    class GestureController;
+}
+
 namespace tee::ui
 {
     class ScopePlot;
@@ -112,7 +117,7 @@ namespace tee::ui
         // ---- funkgui::ui::View --------------------------------------------------------------------------------------
         funkgui::ui::Element build(funkgui::ui::BuildContext& cx) override;
         void update(float dt) override;
-        void onLayout() override;
+        void onAttach() override;
 
     private:
         using Element = funkgui::ui::Element;
@@ -145,6 +150,7 @@ namespace tee::ui
         std::unique_ptr<garage::Library> own_;
         garage::Library* lib_;
         std::unique_ptr<ScopePlot> curves_;
+        std::unique_ptr<funkgui::GestureController> gestures_;   // the plot's wheel takes one (it uses none of it)
 
         std::future<bool> loadAsked_;
         std::string loadAskedId_;
