@@ -22,16 +22,13 @@
   `shell.window.resize.full` (52, 13 s) nightly; a sweep alone does not wait for the compile. build.yml: the window
   step counts 8; "Run the application" adds --screenshot, and sweeps on macOS and Windows (trace, 4 frames kept).
 
-**Flake, shell.window.edits, 12 runs each at b9690f4:** DesktopHost 2 failed (lines 28, 62), App 3 (62, 22, 37):
-all checks read at a fixed time after an edit, the 11 Dec class.
+**Flake, shell.window.edits, 12 runs each:** DesktopHost 2 failed (lines 28, 62), App 3 (62, 22, 37): the 11 Dec class.
 
 **FunkGui findings** (docs/handoffs/funkgui-0.29-findings.md):
 - D-3: App's beforeTick runs while a minimised window does not tick. Gate: `windowTicks()` at the top of
   options.beforeTick in app/Main.cpp. Without it shell.window.wake fails ("(49, then 55)").
-- D-5: App::post nudges every window, one frame a post; our own wake kept.
-- M-2: a Window opens centred, which owners see. The app remembers no window place: settings' window width and height
-  are read but unused.
-- M (new): HeadlessHost::keys() has no names for F1..F12 or Insert; the inert case calls Panel::key.
+- D-5: App::post nudges every window, one frame a post; our own wake kept. M: HeadlessHost::keys() names no F-keys.
+- M-2: a Window opens centred (owners see it); the app remembers no window place (settings' size is unused).
 
 **Keys (after FG4):** the window's frame and RefPanel take key releases; a release goes where its press went
 (app/WindowEvents.h; FG4's case and mirror); F11 full screen through Window::setFullscreen (shell.window.fullscreen;
