@@ -122,7 +122,10 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   calls its own", and it does so only from `Group::turn`, `App.cpp` lines 313 to 317). So under `App` those frames
   tick the Panel with NO `beforeTick`. **Seen:** this application's quick resize sweep (`shell.window.resize`'s own
   command) reports `resizeFrames 16`: sixteen frames of 143 drawn and submitted from the watch, each without our
-  per-frame work (the engine's frame, the driver's input, the title, the close's answer). On Windows the system's
+  per-frame work (the engine's frame, the driver's input, the title, the close's answer). **Counted by FG2
+  (21:14 UTC, the same sweep, our own count of `beforeTick` printed beside FunkGui's ticks): "frames=143 ticks=143
+  ... before-tick=111": 32 Panel ticks without the frame's work, two a resize step; a run with no resize reads
+  332, 332, 332.** On Windows the system's
   modal size loop draws ONLY such frames, so for a whole drag of the window's edge the dials stand still and the
   driver's keys are not read; the first turn after it gets one large dt. Under `DesktopHost` the same frames ran
   `beforeTick`: for a consumer that moves from `DesktopHost` to `App` this is a regression of behaviour, and the
