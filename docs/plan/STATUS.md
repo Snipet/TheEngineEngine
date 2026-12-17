@@ -58,6 +58,66 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 18:58 UTC: THE TRIAL TIP `9d04273` IS GREEN ON THE THREE PLATFORMS AT FUNKGUI `4195214`: run 50118125679:
+Linux 18:16:45, macOS 18:33:12, Windows 18:56:29.** Windows' log: built from `funkgui-0.29.0-4195214`; 653 of 653;
+the screenshot (1280 x 800, Direct3D 11); the sweep "from 1280x800 down to 1100x700 ... 52 steps, 52 reached, 52
+changed the drawable" with the two new counters at 0; the old "ORANGE" message as at 0.28.0. Three warnings there
+name the OLD clone's folder (`funkgui-0.29.0-b9690f4`, and one `funkgui-0.28.0`): the compiler cache replaying what
+it stored for files that are byte for byte the same; the build lines above each name the new folder. Reading them
+gave one small finding, M-11 (FunkGui's sources warn under clang-cl in a consumer's target; three of the four
+already at 0.28.0). **The soak (run 50103871271 on `dbe9169`) is still in its test step after 135 minutes**
+(yesterday's took 113; the runners differ by up to 1.9 times; the job's limit is 240): its result follows.
+
+**17 Dec 18:34 UTC: THE RE-PIN IS GREEN ON LINUX AND macOS (run 50113018771 on `5ab5274d`): Linux 17:53:04, macOS
+18:08:49.** The macOS log names the clone `funkgui-0.29.0-4195214` and nothing of `b9690f4`; 662 of 662 there; the
+wake holds (ticks 30 before the call, 30 after). Its Windows job was replaced while waiting by FG2's next push, as
+the workflow does: Windows at the new pin is read on the tip's run (50118125679 on `9d04273`, started 18:21).
+
+**17 Dec 18:34 UTC: THE RESIZE SWEEP NOW REALLY RESIZES ON ALL THREE RUNNERS (FG2; tip `9d04273`).** What the
+macOS runner said, in order: on `c3d4c3d` (the first mend) "from 1100x700 up to 1100x700 (the frame's smallest
+1100x700, the display's usable 1024x613)" and FAILED: its display is SMALLER than our smallest window, so there was
+no room either way; honest, but it made that step red on every run. So one follow-up (`75191e9`, `5e713eb`,
+`9d04273`): where the display holds nothing larger, a probe asks 64 px wider; if the drawable grew, the sweep is of
+the WIDTH only, past the display's edge; if not, one line "resize: NOT RUN: ..." and CI warns with it, the step's
+colour staying true for the rest. Two window tests stand in for that display on Linux (`shell.window.resize.edge`,
+`.notrun`; the fast window step counts 12). **Run by the lead** (CI-way tree, FunkGui `4195214`): 12 of 12; with
+the probe's answer forced, `.edge` fails. **On the runners:** macOS (`9d04273`, Metal, a virtual machine's): "from
+1100x700 up to 1988x700, WIDTH ONLY ... a probe 64 px wider grew the drawable (1100 to 1164 px)", then "52 steps,
+52 reached, 52 changed the drawable", every step drawn (resizeFrames 3 to 54), `tee-app: ok`; Windows (`c3d4c3d`,
+Direct3D 11, WARP): "from 1280x800 down to 1100x700", 52 steps, 52 reached, 52 changed; Linux (`9d04273`): the 12
+window tests and 663 of 663. The tip's run 50118125679: Linux 18:16:45 and macOS 18:33:12 green, Windows in flight.
+Each step's line now carries FunkGui `4195214`'s two new counters (resizeCoalesced, pendingFrames: 0 everywhere so
+far). One slip: `75191e9`'s session trailer names the lead's session and is FG2's commit; left as pushed.
+
+**17 Dec 17:24 UTC: FUNKGUI'S PULL REQUEST MOVED ITS HEAD; THE TRIAL PIN FOLLOWS IT: `5ab5274d`** (the lead's
+push, 17:23). Pull request 39's head went from `b9690f4` to `4195214` at 12:26 UTC (five commits: the frames bgfx
+owes a resized secondary window, the Metal layer's background, a transition an element loses stops at once,
+`RESIZE_COALESCE` and `RESIZE_QUEUED_MS`, two fields more in `Window::Diagnostics`; FunkGui's changelog says its
+owner saw the picture shake during a live resize on a Mac and that the fix "has not yet been seen on a Mac"). The
+lead saw the move at 16:59, late: it had looked at 11:06 and not again. Both pins moved and nothing else. **Run by
+the lead before the push (Linux, clang, its own trees):** the development tree builds with no warning; `tee-ui-tests
+all` 0 of 84, `tee-view-tests all` 0 of 183, `ctest --preset dev` 663 of 663, no golden changed; a FRESH tree
+built as CI builds the application (992 steps, no warning): the window step's line ran 10, 10 passed, and the
+nightly line ran 8, 8 passed (`shell.window.edits` among them, 70.8 s). The findings were read again at the new
+head: D-1 is mended there, the rest stand (the findings file's head says how each was checked). CI on `5ab5274d`:
+below when it ends.
+
+**17 Dec 17:24 UTC: FG2's sweep mend is on the branch (`c3d4c3d`, pushed 17:00) and verified by the lead** at the
+new pin: the sweep goes UP when the window stands at the frame's smallest ("from 1100x700 up to 1920x1016 ... 16
+steps, 16 reached, 16 changed the drawable (at least 14 wanted)") and fails when it resizes nothing. Broken twice:
+the direction forced down gives "error: resize: no room to sweep"; with that guard off as well, "only 0 of 16 steps
+changed the drawable"; `shell.window.resize` fails both times. What the macOS runner prints is read on run
+50108187812.
+
+**17 Dec 17:24 UTC: two things about CI that are not ours.** (1) The soak's run (50103871271 on `dbe9169`) lost
+its macOS job: GitHub cancelled it at 16:55 after fifteen minutes with "The job was not acquired by Runner of type
+hosted even after multiple attempts" (its notice: capacity constraints on macOS arm64 runners). It never started;
+nothing was re-run; the next push's run built macOS. Its Linux (17:00:02) and Windows (17:15:24) jobs are green; the
+soak job runs on. (2) `main`'s scheduled soak of 16 Dec (run 49821693826 on `ec02aafe`) was RED by the known flake
+alone: `shell.window.edits`, script line 62 (`valve.stages == 1`, read 0 at 40.10 s); the other five nightly
+window tests passed and every other step of that job succeeded. The scheduled soaks of 13, 14, 15 and 17 Dec on the
+same commit are green. The mend of that test is still owed (the queue's FREEZE STATE).
+
 **17 Dec 16:40 UTC: PHASES 0 AND 1 ARE ON `claude/funkgui-029` AND GREEN ON THE THREE PLATFORMS: run 50093132652 on
 the tip `78c776e`** (every package in it): Windows 16:20:00, macOS 16:28:04, Linux 16:36:25. The lead's own runs
 on that tip: built the way CI builds in a fresh directory (`--target TheEngineEngine tee-headless tee-mcpb

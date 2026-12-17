@@ -140,6 +140,10 @@ nightly near the bound", which were both refused.
   | the window's nightly step (six shell.window.* tests) | 176.9 s | 174 s |
   | the application's configure and build | 19 + 38 s | 56 s |
 
+  (On `claude/funkgui-029` the window's nightly step has eight tests since 17 Dec: `shell.window.resize.full` and
+  `shell.window.detached.minimised` joined the six, about 29 s more on the lead's 4-core container, 12.5 s and
+  16.3 s. The row above is the measure of the six and has not been taken again.)
+
   So 4860 + 174 + 56 = 5090 s. This is ONE NIGHT ON ONE CLASS: C's [soak] 48647053042 on c7b1aa8e, a Xeon 6975P-C at
   gauge 630.34 s, scaled wall 5337 s. Restate it after three nights, and name the classes seen then.
 - **The line is 15 minutes:** a scaled wall more than 900 s over the reference is read at once: 5990 s (5090 + 900)

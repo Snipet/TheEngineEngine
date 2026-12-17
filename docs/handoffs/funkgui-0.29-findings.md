@@ -7,6 +7,17 @@ removed. Nothing here edits FunkGui (rule 1 of `docs/plan/01-rules.md`).*
 FunkGui under trial: pull request 39 of `Snipet/FunkGui`, head `b9690f44d192bc17934d5cf3368b8760b49552a1` (17 Dec
 2026), against `19d06ab` (version 0.28.0). The pin lives on `claude/funkgui-029` only.
 
+**The head moved the same day, and the pin followed.** At 12:26 UTC pull request 39's head became
+`4195214fdea23a00636704f474797ace1d3a8481` (five commits: the resize and motion review's fixes in the desktop host,
+the Metal layer's background, a transition an element loses, `RESIZE_COALESCE` and `RESIZE_QUEUED_MS`, two fields
+more in `Window::Diagnostics`); the lead saw it at 16:59 UTC and re-pinned at 17:23 UTC (`5ab5274d`). Every finding
+below was found at `b9690f4` and **read again at `4195214` by the lead (17 Dec, 17:10 UTC):** D-1 is mended there;
+D-2 to D-6 and M-1 to M-10 stand, each because the file it sits in is byte for byte the same (`src/desktop/App.cpp`,
+`src/canvas/Fingerprint.cpp`, everything under `cmake/`, every header under `include/` but `desktop/DesktopHost.h`
+and `ui/Transition.h`, every source under `src/` but `desktop/HostWindow.*`, `gpu/BgfxContext.cpp`,
+`gpu/MetalLayerSetup.*` and `ui/ViewMotion.cpp`) or because the lines it names are (the `keyUp` lines of
+`HostWindow.cpp`, D-4; `CHANGELOG.md`'s `u_grad*` sentence, now line 117, D-2). No new finding came with the move.
+
 ## R: regressions against 0.28.0 (a golden that moved, a signature that no longer compiles)
 
 None found so far. Seen holding (the lead's scratch tree, Linux x86-64, clang, `--preset dev`, 17 Dec): the 76 cases
@@ -25,9 +36,10 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
 
 ## D: defects in something new
 
-- **D-1 (documentation, small):** `README.md` line 1605 at `b9690f4` says each existing target gains "20 (22 with
-  bgfx) new library sources", measured on `3c34b41`. At `b9690f4` the count is 22 new `.cpp` files in the core
-  modules (canvas 2, media 4, text 2, ui 14: `git diff --diff-filter=A --name-only 19d06ab b9690f4 -- src/<module>`)
+- **D-1 (documentation, small; MENDED at `4195214`: `README.md` line 1615 there says "the 22 (24 with bgfx) new
+  library sources", which is the count below):** `README.md` line 1605 at `b9690f4` says each existing target
+  gains "20 (22 with bgfx) new library sources", measured on `3c34b41`. At `b9690f4` the count is 22 new `.cpp`
+  files in the core modules (canvas 2, media 4, text 2, ui 14: `git diff --diff-filter=A --name-only 19d06ab b9690f4 -- src/<module>`)
   and 2 more with bgfx (`GradientGpu.cpp`, `TextGpu.cpp`), besides `MetalLayerSetup.mm` in the desktop target on
   Apple's platforms. No workaround needed.
 - **D-2 (documentation, small):** `CHANGELOG.md` line 116 says `ShaderLibrary` "reserves the `u_grad*` uniform
@@ -177,6 +189,17 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   platforms. A tree that is not fresh hides it. **Here:** `add_dependencies(tee_ui_kit FunkGuiFonts)` in
   `ui/CMakeLists.txt` (b70bf23e). The fault was ours; **wanted** is one sentence in `BundledFont.h` or the README's
   CMake section.
+
+- **M-11 (build, small; from the lead reading CI's Windows log, 17 Dec; run 50118125679 on `9d04273`, FunkGui
+  `4195214`, clang-cl):** FunkGui's own targets compile its sources with `_CRT_SECURE_NO_WARNINGS`
+  (`cmake/FunkGuiTargets.cmake` line 366, PRIVATE to them); `FunkGui::core` hands the same sources to a consumer's
+  target without it. So in our targets clang-cl warns `-Wdeprecated-declarations` in four of FunkGui's files:
+  `src/core/Env.cpp` (40, `getenv`), `src/nojuce/WritePng.cpp` (163, `fopen`) and `src/panel/HeadlessHost.cpp`
+  (513, `fopen`), all three already at 0.28.0 (`main`'s run 48679469673 prints them), and one new with 0.29.0,
+  `src/media/Decode.cpp` (502, `_wfopen`). A consumer that builds with warnings as errors fails on them. **Here:**
+  nothing new: FunkGui's sources have compiled without `-Werror` in our targets since 0.28.0 (`/WX-` per source,
+  `app/CMakeLists.txt` line 42), so they are four lines in the log. **Wanted:** the definition on the interface, or
+  a sentence saying a consumer adds it.
 
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
