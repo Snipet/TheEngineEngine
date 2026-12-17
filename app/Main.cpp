@@ -190,8 +190,42 @@ namespace
         std::size_t nextEvent = 0;
         std::vector<const app::ScriptEvent*> scriptChecks;
         int scriptFailures = 0, scriptCheckCount = 0;
-        // A check of the script's, in the window: a telemetry value by name, `rpm`, `ready`, `param ID` (the document),
-        // `sent PATH` (the host's Spec as it was sent); a print: a line of the engine's state.
+        // A check of the script's, in the window: a telemetry value by name, `rpm`, `ready`, `quality` (the one made; -1
+        // while one is made), `param ID` (the document), `sent PATH` (the host's Spec as it was sent); a print: a line of
+        // the engine's state. An await reads the same (app/Script.h).
+        app::ScriptClock scriptClock;
+        const auto readScript = [&](const std::string& name, bool& known) {
+            TelemetrySource& values = player;
+            known = true;
+            if (name == "rpm")
+            {
+                const int h = values.findValue("engine.speed");
+                return h >= 0 ? values.value(h) * 60.0 / (2.0 * 3.14159265358979) : 0.0;
+            }
+            if (name == "ready")
+                return engine.ready() ? 1.0 : 0.0;
+            if (name == "quality")
+                return engine.sim == nullptr || engine.sim->qualitySwitching() || !engine.sim->qualityError().empty()
+                           ? -1.0
+                           : static_cast<double>(engine.sim->quality());
+            double x = 0.0;
+            if (name.rfind("sent ", 0) == 0)
+                known = engine.sim != nullptr && app::readSent(*engine.sim, name.substr(5), x);
+            else if (name.rfind("param ", 0) == 0)
+            {
+                ParamSource& params = player;
+                const int i = params.findParam(name.substr(6));
+                known = i >= 0;
+                x = known ? params.get(i) : 0.0;
+            }
+            else
+            {
+                const int h = values.findValue(name);
+                known = h >= 0;
+                x = known ? values.value(h) : 0.0;
+            }
+            return x;
+        };
         const auto checkScript = [&](const app::ScriptEvent& e, double at) {
             TelemetrySource& values = player;
             const auto telemetry = [&values](const char* name) {
@@ -205,33 +239,36 @@ namespace
                             telemetry("valve.inPhase"), telemetry("engine.oilTemperature"));
                 return;
             }
-            double x = 0.0;
             bool known = true;
-            if (e.name == "rpm")
-                x = telemetry("engine.speed") * 60.0 / (2.0 * 3.14159265358979);
-            else if (e.name == "ready")
-                x = engine.ready() ? 1.0 : 0.0;
-            else if (e.name.rfind("sent ", 0) == 0)
-                known = engine.sim != nullptr && app::readSent(*engine.sim, e.name.substr(5), x);
-            else if (e.name.rfind("param ", 0) == 0)
-            {
-                ParamSource& params = player;
-                const int i = params.findParam(e.name.substr(6));
-                known = i >= 0;
-                x = known ? params.get(i) : 0.0;
-            }
-            else
-            {
-                const int h = values.findValue(e.name);
-                known = h >= 0;
-                x = known ? values.value(h) : 0.0;
-            }
+            const double x = readScript(e.name, known);
             ++scriptCheckCount;
             if (!known || !app::compareScript(x, e.op, e.a))
             {
                 ++scriptFailures;
                 std::fprintf(stderr, "FAILED: script line %d at %.2f s: %s %s %g, and it is %s%g\n", e.line, at,
                              e.name.c_str(), e.op.c_str(), e.a, known ? "" : "unknown: ", x);
+            }
+        };
+        // The await the clock stands for, read after the frame: held or past its bound, the clock runs again.
+        const auto awaitScript = [&](double run) {
+            const app::ScriptEvent* e = scriptClock.awaiting;
+            if (e == nullptr)
+                return;
+            bool known = true;
+            const double x = readScript(e->name, known);
+            const double at = scriptClock.time(run), waited = run - scriptClock.since;
+            const app::ScriptClock::Read r = scriptClock.read(run, known, x);
+            if (r == app::ScriptClock::Read::waiting)
+                return;
+            ++scriptCheckCount;
+            if (r == app::ScriptClock::Read::held)
+                std::printf("await: script line %d at %.2f s: %s %s %g held after %.2f s\n", e->line, at, e->name.c_str(),
+                            e->op.c_str(), e->a, waited);
+            else
+            {
+                ++scriptFailures;
+                std::fprintf(stderr, "FAILED: script line %d at %.2f s: %s %s %g within %g s, and it is %s%g after %.2f s\n",
+                             e->line, at, e->name.c_str(), e->op.c_str(), e->a, e->b, known ? "" : "unknown: ", x, waited);
             }
         };
 
@@ -548,8 +585,11 @@ namespace
                 began = now;
                 readyTicks = ticksSeen;
             }
-            const double seconds = scriptStarted ? static_cast<double>(now - began) * 1e-9 : -1.0;
-            while (nextEvent < script.events.size() && script.events[nextEvent].time <= seconds)
+            // the run's seconds since the script began, and the script's own (standing while an await waits)
+            const double run = scriptStarted ? static_cast<double>(now - began) * 1e-9 : -1.0;
+            const double seconds = scriptStarted ? scriptClock.time(run) : -1.0;
+            while (scriptClock.awaiting == nullptr && nextEvent < script.events.size()
+                   && script.events[nextEvent].time <= seconds)
             {
                 const app::ScriptEvent& e = script.events[nextEvent++];
                 if (e.kind == app::ScriptEvent::Kind::key)
@@ -572,8 +612,15 @@ namespace
                     if (engine.sim != nullptr)
                         engine.sim->requestQuality(static_cast<int>(e.a));
                 }
+                else if (e.kind == app::ScriptEvent::Kind::await)
+                    scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
                 else if (e.kind == app::ScriptEvent::Kind::expect || e.kind == app::ScriptEvent::Kind::print)
+                {
                     scriptChecks.push_back(&e);         // read after this frame's engine.frame(), below
+                    // a check reads the state at its time: a later line waits for the next frame
+                    if (nextEvent < script.events.size() && script.events[nextEvent].time > e.time)
+                        break;
+                }
             }
             // the racing wheel: its sources serviced, its state into the driver (before the frame reads the driver)
             wheel.pump();
@@ -642,6 +689,7 @@ namespace
             for (const app::ScriptEvent* e : scriptChecks)
                 checkScript(*e, seconds);
             scriptChecks.clear();
+            awaitScript(run);
             // the engine's compile: START does nothing and the status line counts the seconds until it is ready
             bool compileChanged = false;
             if (engine.sim != nullptr)
@@ -877,8 +925,9 @@ namespace
             // the frames asked for, and until the script's end when there is one: a machine that draws slowly (a
             // software GPU) and one that draws fast both get the script's whole story into the last picture.
             const auto scriptRuns = [&] {
-                return !scriptStarted
-                       || (script.end >= 0.0 && static_cast<double>(SDL_GetTicksNS() - began) * 1e-9 < script.end);
+                return !scriptStarted || scriptClock.awaiting != nullptr
+                       || (script.end >= 0.0
+                           && scriptClock.time(static_cast<double>(SDL_GetTicksNS() - began) * 1e-9) < script.end);
             };
             const auto waiting = [&] {
                 // the engine's compile, for at most two minutes (one that fails or hangs ends the run all the same)

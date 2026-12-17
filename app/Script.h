@@ -14,12 +14,17 @@
 //                                  (Sources.h), of `rpm` (engine.speed in turns a minute), of a parameter (`param
 //                                  size`), or of the output since the last such check: `peak` (0 to 1) and `rms`
 //   4.00  expect sent valve.stages == 1   a Spec field as the host was sent it (SimHost::readSpec), by its path
+//                                  (the window: `quality`, the QUALITY made, 0 full or 1 economy; -1 while one is made)
+//   4.00  await valve.stage == 1 within 3   the window only: waits for what an `expect` names to hold, at most 3 s
+//                                  of real time; the script's clock stands still meanwhile, so no later line acts
+//                                  before it ends. Past its bound it fails, with the value last read and when.
 //   5.00  open content/builds/v8.json   a whole build opened over the document, as GARAGE's LOAD and Ctrl+O do
 //   5.00  quality economy          the simulator's QUALITY (full, economy), as the Audio menu changes it
 //   9.00  print                    a line of telemetry on the standard output
 //  10.00  end                      the run ends here
 //
-// A check that fails is counted and said, and the run goes on; the program's exit code says whether any did.
+// A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
+// reads the state at its time: no later line acts in the same frame before it is read.
 #pragma once
 
 #include <string>
@@ -29,7 +34,7 @@ namespace tee::app
 {
     struct ScriptEvent
     {
-        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end };
+        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end, await };
         double time = 0.0;
         Kind kind = Kind::print;
         int line = 0;               // in the file, for a message
@@ -37,7 +42,7 @@ namespace tee::app
                                     // expect: what is checked
         std::string op;             // expect: the comparison
         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
-                                            // the point, c dy; expect: a the number
+                                            // the point, c dy; expect: a the number; await: a the number, b its bound
     };
 
     struct Script
@@ -48,6 +53,24 @@ namespace tee::app
 
     // An `expect`'s comparison: x op y (>, <, >=, <=, ==, !=).
     bool compareScript(double x, const std::string& op, double y);
+
+    // The window's script clock: the run's seconds since the script began, standing still while an `await` waits.
+    struct ScriptClock
+    {
+        const ScriptEvent* awaiting = nullptr;  // the await the clock stands for, or none
+        double since = 0.0;                     // the run's seconds when it began
+        double stood = 0.0;                     // the seconds the clock stood for the awaits that ended
+
+        double time(double run) const { return (awaiting != nullptr ? since : run) - stood; }
+        void wait(const ScriptEvent& e, double run)
+        {
+            awaiting = &e;
+            since = run;
+        }
+        // This frame's value of what is awaited: held or missed (its bound passed) end the wait; else still waiting.
+        enum class Read { waiting, held, missed };
+        Read read(double run, bool known, double x);
+    };
 
     // Reads a script's text. False, and why (with the line), for a line it cannot read.
     bool parseScript(const std::string& text, Script& out, std::string& why);

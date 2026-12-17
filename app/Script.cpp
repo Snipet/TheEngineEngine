@@ -112,6 +112,14 @@ namespace tee::app
                 e.name = "sent " + w[3];
                 e.op = w[4];
             }
+            else if (verb == "await" && (w.size() == 7 || (w.size() == 8 && (w[2] == "param" || w[2] == "sent")))
+                     && comparison(w[w.size() - 4]) && arg(w.size() - 3, e.a) && w[w.size() - 2] == "within"
+                     && arg(w.size() - 1, e.b) && e.b > 0.0)
+            {
+                e.kind = ScriptEvent::Kind::await;
+                e.name = w.size() == 8 ? w[2] + " " + w[3] : w[2];
+                e.op = w[w.size() - 4];
+            }
             else if (verb == "open" && w.size() == 3)
             {
                 e.kind = ScriptEvent::Kind::open;
@@ -175,6 +183,18 @@ namespace tee::app
         parseScript(text, s, why);
         s.end = seconds;
         return s;
+    }
+
+    ScriptClock::Read ScriptClock::read(double run, bool known, double x)
+    {
+        if (awaiting == nullptr)
+            return Read::held;
+        const bool held = known && compareScript(x, awaiting->op, awaiting->a);
+        if (!held && run - since <= awaiting->b)
+            return Read::waiting;
+        stood += run - since;
+        awaiting = nullptr;
+        return held ? Read::held : Read::missed;
     }
 
     bool compareScript(double x, const std::string& op, double y)
