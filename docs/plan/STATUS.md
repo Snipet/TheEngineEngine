@@ -43,6 +43,21 @@ face becomes Inter 4.0 Regular whole or a subset with them, brought in by a pin 
 first. FG6's proposal page is up (`docs/plan/fg-phase2-proposal.md` on the trial branch, 8cb4bdb), checked
 independently (44 line counts exact; eleven small discrepancies corrected); the lead's final read is owed.
 
+**17 Dec 13:25 UTC: PHASE 0 IS GREEN ON THE THREE PLATFORMS: CI run 50056791470 on the pin commit `cbda3525` alone:**
+Windows 13:13:31, Linux 13:16:26, macOS 13:24:56, all success. What "Run the application" printed there (the lead
+read both logs; that step may fail without failing the job): macOS: "FunkGui 0.29.0", "renderer: Metal", the first
+frame 1.70 s after launch, `tee-app: ok renderer=Metal frames=191 ticks=420 ... faults=0`, the reference panel and
+the plain Panel ok, the wake "ticks 30 before the call, 30 after the answer". Windows: "FunkGui 0.29.0", "renderer:
+Direct3D 11", `tee-app: ok renderer=Direct3D 11 frames=99 ticks=542 fps=17.0 ... faults=0` (WARP), the plain Panel ok;
+the reference panel prints "ref/header.sc: the shader reads the uniform ORANGE, which FunkGui never sets", which
+`main`'s run on FunkGui 0.28.0 (48679469673, ec02aafe) prints word for word: older than this work, not a regression.
+Also: I had held every package's push for that run; needlessly (a platform's job in flight always finishes, a newer
+push replaces only a waiting one: `build.yml`'s own comment). The hold was lifted at 13:16. On the branch since:
+FG2's step (a), `f47b47f` (the application's window on `desktop::App`; the lead's own tree: six window tests pass,
+the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's independent run: 640 of 640 at 0.28.0,
+642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
+lead once, at the end of phase 1, on the combined tip.
+
 | FG package | Session | Started | State |
 |---|---|---|---|
 | FG0 (the pin move: items 1, 3, 4, 5, 8 of its card) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running; the pin itself pushed by the lead (cbda3525) |

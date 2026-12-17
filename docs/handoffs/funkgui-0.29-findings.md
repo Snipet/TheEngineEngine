@@ -12,6 +12,11 @@ FunkGui under trial: pull request 39 of `Snipet/FunkGui`, head `b9690f44d192bc17
 None found so far. Seen holding (the lead's scratch tree, Linux x86-64, clang, `--preset dev`, 17 Dec): the 76 cases
 of `tee-ui-tests` and the 176 of `tee-view-tests` pass on `b9690f4` with no golden touched (211 fingerprint files),
 and the whole default tier passes, 640 of 640, with nothing changed but the three switches of R-0.
+**On the three platforms (CI run 50056791470 on `cbda3525`, the pin and R-0's three lines alone, 17 Dec):** Linux,
+macOS and Windows build, pass the fast tier and run the packed application ("FunkGui 0.29.0"; Metal on macOS,
+Direct3D 11 on Windows; `tee-app: ok`, `faults=0` on both). The runners' Metal is a virtual machine's and their
+Direct3D is WARP. One message on Windows ("ref/header.sc: the shader reads the uniform ORANGE, which FunkGui never
+sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
 
 - **R-0 (expected, announced by FunkGui, not a regression of behaviour):** `funkgui::Key` gained thirteen
   enumerators, and a switch over it with no `default:` is an error under `-Wswitch -Werror`. Here: three switches,
