@@ -18,21 +18,22 @@
   `FieldInspector::helpOfFocus`). Insert: nothing. dpi(): nothing reads it.
 - Cases (tests/ui/KeyTests.inc): pointer.key.release, pointer.key.ends, pointer.key.timer, keys.repeat.once,
   keys.f1.help, ref.strip.keys, inspect.f1. Each seen failing without its change (the timer case guards what is kept).
-- Proof: tee-ui-tests all 0 of 83 failed, tee-view-tests all 0 of 176, tee-ui-build-tests all 37 ok 0 FAIL,
-  `ctest --preset dev` whole (see the message), lint ok, no golden changed.
+- Proof (merged tree): tee-ui-tests all 0 of 83 failed, tee-view-tests all 0 of 177, tee-ui-build-tests 37 ok 0 FAIL,
+  `ctest --preset dev` 648 of 648, lint ok, no golden changed.
 
-**Not done**: the application turning `keyReleases` on for its window (app/, FG2's: `frame->setKeyReleases(true)`
-and the reference panel's `setKeyReleases(true)` where the window is made). F11 waits for the lead's word. FG2 (a)
-is on the branch (499d86f: the window is an App's), so F1 now reaches the real window; not run there by me.
-
+**Not done** (app/, FG2's): `setKeyReleases(true)` on the frame and the reference panel where the window is made;
+F11's hook wired to the Window. F1 reaches the real window since FG2 (a) (499d86f); not run there by me.
+**F11** (the lead's word, 13:35): `FrameServices::toggleFullScreen` and `fullScreen` appended (ui/app/Workspace.h),
+empty by default; AppFrame::key calls the first on F11 with no modifier, after the two dialogs and before any item or
+workspace, once a press (repeats taken, nothing done); not served: not taken. app/ (FG2) wires them to the Window's
+`setFullscreen` (funkgui desktop/App.h:188). Case: tee-view-tests `frame.f11` (fails without the binding or the
+repeat guard at FrameTests.cpp:2713).
 **Ours, for FG2**: a release does not go where its press went (app/WindowEvents.h): Space pressed while a field types
 is the host's; the field closed with Space down, its up goes to the driver. The case (red today, not committed: it is
 in tests/shell, FG2's) was sent to the lead.
-
 **FunkGui findings** (b9690f4, Linux): M-4 HeadlessHost sends no release, no repeat, no F1-F12/Insert
 (`keys("f1,insert,f11")` -> keysIgnored 3; stand-in: `pressKey`/`keyOf` in KeyTests.inc). M-5 a Panel cannot ask
 whether its host sends releases (stand-in: the option). D-4 no release for a key pressed before the desktop menu shows
 or a modal child opens (HostWindow.cpp:1279, 1289-1294; from source; stand-in: the 1.5 s net).
-
 **Break it once**: delete the two lines `if (e.repeat) return true;` at ui/app/AskDialog.cpp:146 ->
 `tee-ui-tests keys.repeat.once` fails at KeyTests.inc:191-193.

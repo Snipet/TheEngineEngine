@@ -1,8 +1,10 @@
 // assistant/view/Markdown.cpp: from TestingPlayground, Source/editor/Markdown.cpp at 47bac40327ed9e8e59928500de9f3beb63fe8636 (assistant/view/SEED.tsv); what was changed: as Markdown.h says, code blocks drawn plain (no FMinus highlighting rules), and draw() in the owner's palette.
-// Source/editor/Markdown.cpp: see Markdown.h. Moved out of ChatView.cpp as it was (the links aside).
+// Source/editor/Markdown.cpp: see Markdown.h. Moved out of ChatView.cpp as it was (the links aside); FG5: set in the
+// prose face and laid out by measure (Markdown.h).
 #include "Markdown.h"
 
 #include "kit/gui/Items.h"
+#include "kit/gui/ProseFace.h"
 
 #include <funkgui/text/FontService.h>
 #include <funkgui/text/TextFit.h>
@@ -15,27 +17,28 @@
 
 namespace tee::assistant::view::markdown
 {
-    const funkgui::TextStyle& styleOf(Role r)
+    funkgui::TextStyle styleOf(Role r)
     {
         using R = Role;
+        namespace st = tee::ui::style;
         switch (r)
         {
-            case R::strong: return tee::ui::style::kStrong;
-            case R::h1: return tee::ui::style::kH1;
-            case R::h2: return tee::ui::style::kH2;
-            case R::h3: return tee::ui::style::kH3;
+            case R::strong: return st::prose(st::kStrong);
+            case R::h1: return st::prose(st::kH1);
+            case R::h2: return st::prose(st::kH2);
+            case R::h3: return st::prose(st::kH3);
+            case R::smallCode: return st::proseCode(st::kSmall);
+            case R::code: return st::proseCode(st::kBody);
             case R::small:
             case R::faint:
-            case R::quote:
-            case R::smallCode: return tee::ui::style::kSmall;
+            case R::quote: return st::prose(st::kSmall);
             case R::smallStrong:
-            case R::accent: return tee::ui::style::kSmallStrong;
+            case R::accent: return st::prose(st::kSmallStrong);
             case R::body:
-            case R::code:
             case R::dim:
             case R::danger: break;
         }
-        return tee::ui::style::kBody;
+        return st::prose(st::kBody);
     }
 
     funkgui::Col colourOf(Role r, const tee::ui::style::Palette& p)
@@ -248,47 +251,59 @@ namespace tee::assistant::view::markdown
         }
     }
 
-    float Metrics::adv(Role r) const
+    float Metrics::width(std::string_view utf8, Role r) const
     {
-        const auto measure = [](const funkgui::TextStyle& st) {
-            return funkgui::text::width(funkgui::FontService::get().atlas(), "0000000000", st) / 10.0f;
-        };
-        switch (r)
-        {
-            case Role::small:
-            case Role::smallStrong:
-            case Role::faint:
-            case Role::quote:
-            case Role::accent:
-            case Role::smallCode:
-                if (small_ <= 0.0f)
-                    small_ = measure(tee::ui::style::kSmall);
-                return small_;
-            case Role::h1:
-                if (h1_ <= 0.0f)
-                    h1_ = measure(tee::ui::style::kH1);
-                return h1_;
-            case Role::h2:
-                if (h2_ <= 0.0f)
-                    h2_ = measure(tee::ui::style::kH2);
-                return h2_;
-            case Role::body:
-            case Role::strong:
-            case Role::code:
-            case Role::h3:
-            case Role::dim:
-            case Role::danger: break;
-        }
-        if (body_ <= 0.0f)
-            body_ = measure(tee::ui::style::kBody);
-        return body_;
+        const std::string z(utf8);                // (text::width takes a C string)
+        return funkgui::text::width(funkgui::FontService::get().atlas(), z.c_str(), styleOf(r));
     }
 
     float Metrics::codeAdv() const
     {
         if (code_ <= 0.0f)
-            code_ = funkgui::text::width(funkgui::FontService::get().atlas(), "0000000000", tee::ui::style::kCodeText) / 10.0f;
+            code_ = funkgui::text::width(funkgui::FontService::get().atlas(), "0000000000",
+                                         tee::ui::style::proseCode(tee::ui::style::kCodeText)) / 10.0f;
         return code_;
+    }
+
+    namespace
+    {
+        constexpr float kInlineCodePad = 3.0f;    // inline code's box past its text, either side
+
+        // The byte length of the UTF-8 sequence that starts with c (1 for a stray byte: proseText leaves none).
+        std::size_t seqLen(unsigned char c)
+        {
+            return c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1;
+        }
+
+        // The bytes of s's first `n` codepoints.
+        std::size_t bytesOf(const std::string& s, std::size_t from, std::size_t n)
+        {
+            std::size_t i = from;
+            for (std::size_t k = 0; k < n && i < s.size(); ++k)
+                i += seqLen(static_cast<unsigned char>(s[i]));
+            return std::min(i, s.size()) - from;
+        }
+
+        std::size_t codepoints(const std::string& s)
+        {
+            std::size_t n = 0;
+            for (std::size_t i = 0; i < s.size(); i += seqLen(static_cast<unsigned char>(s[i])))
+                ++n;
+            return n;
+        }
+
+        // The longest prefix of whole codepoints of s whose width in r's style is at most room (its bytes).
+        std::size_t fitting(const std::string& s, Role r, float room)
+        {
+            const funkgui::TextStyle st = styleOf(r);
+            const std::size_t n = codepoints(s);
+            std::vector<float> xs(n);
+            funkgui::text::positions(funkgui::FontService::get().atlas(), s.c_str(), st, xs.data(), n);
+            std::size_t k = 0;
+            while (k < n && xs[k] - st.tracking <= room)   // the first k + 1 codepoints' width (TextFit.h)
+                ++k;
+            return bytesOf(s, 0, k);
+        }
     }
 
     // ---- layout ---------------------------------------------------------------------------------------------------
@@ -301,7 +316,6 @@ namespace tee::assistant::view::markdown
         struct Word
         {
             std::vector<Piece> parts;
-            std::size_t chars = 0;
         };
         std::vector<Word> words;
         Word cur;
@@ -315,7 +329,6 @@ namespace tee::assistant::view::markdown
                     if (!run.empty())
                     {
                         cur.parts.push_back({ run, p.role, p.url });
-                        cur.chars += run.size();
                         run.clear();
                     }
                     if (!cur.parts.empty())
@@ -330,7 +343,6 @@ namespace tee::assistant::view::markdown
             if (!run.empty())
             {
                 cur.parts.push_back({ run, p.role, p.url });
-                cur.chars += run.size();
             }
         }
         if (!cur.parts.empty())
@@ -338,53 +350,64 @@ namespace tee::assistant::view::markdown
         if (words.empty())
             return y;
 
-        const float a = m.adv(base);
-        const auto cols = static_cast<std::size_t>(std::max(1.0f, std::floor(w / a)));
-        std::size_t col = 0;                         // characters on the current line
+        const float sp = m.width(" ", base);      // a space between words, in the paragraph's style
+        float x = 0.0f;                           // the pen on the current line, from x0
         bool lineHasText = false;
+        const auto newLine = [&] {
+            y += lineH;
+            x = 0.0f;
+            lineHasText = false;
+        };
         const auto place = [&](const std::string& text, Role role, bool spaceBefore, const std::string& url) {
-            const float x = x0 + static_cast<float>(col) * a;
             const bool link = !url.empty();
+            const bool codeRun = isCode(role);
+            // where the text starts, from x0: inline code's own run inset by its box's pad (a prose space is narrower
+            // than the box's edge)
             const bool merge = spaceBefore && !out.spans.empty() && out.spans.back().y == y && out.spans.back().role == role
                             && out.spans.back().link == link
                             && (!link || (!out.links.empty() && out.links.back().url == url && out.links.back().r.y == y));
+            const float from = (spaceBefore ? x + sp : x) + (codeRun && !merge ? kInlineCodePad : 0.0f);
+            float to = 0.0f;
             if (merge)
-                out.spans.back().text += " " + text;   // one span for a run of one role on a line
+            {
+                Span& last = out.spans.back();     // one span for a run of one role on a line, measured whole
+                last.text += " " + text;
+                to = last.x + m.width(last.text, role) - x0;
+            }
             else
-                out.spans.push_back({ spaceBefore ? x + a : x, y, lineH, text, role, link });
+            {
+                out.spans.push_back({ x0 + from, y, lineH, text, role, link });
+                to = from + m.width(text, role);
+            }
             if (link)
             {
                 // Its place on this line, for the owner's hit: one rect a link a line.
-                const float from = spaceBefore ? x + a : x, to = from + static_cast<float>(text.size()) * a;
                 if (merge)
-                    out.links.back().r.w = to - out.links.back().r.x;
+                    out.links.back().r.w = x0 + to - out.links.back().r.x;
                 else
-                    out.links.push_back({ { from, y, to - from, lineH }, url });
+                    out.links.push_back({ { x0 + from, y, to - from, lineH }, url });
             }
-            if (isCode(role))
+            if (codeRun)
             {
-                // Inline code's ground: one rounded box over the run, spaces included.
+                // Inline code's ground: one rounded box over the run, spaces included, its pad either side.
                 if (merge && !out.shapes.empty() && out.shapes.back().kind == ShapeKind::inlineCode)
-                    out.shapes.back().r.w += static_cast<float>(text.size() + 1) * a;
+                    out.shapes.back().r.w = x0 + to + kInlineCodePad - out.shapes.back().r.x;
                 else
-                {
-                    const float cx = (spaceBefore ? x + a : x) - 2.0f;
-                    out.shapes.push_back({ { cx, y + 2.0f, static_cast<float>(text.size()) * a + 4.0f, lineH - 4.0f },
-                                         ShapeKind::inlineCode });
-                }
+                    out.shapes.push_back({ { x0 + from - kInlineCodePad, y + 2.0f, to - from + 2.0f * kInlineCodePad,
+                                             lineH - 4.0f }, ShapeKind::inlineCode });
+                to += kInlineCodePad;              // what follows starts past the box
             }
-            col += text.size() + (spaceBefore ? 1 : 0);
+            x = to;
             lineHasText = true;
         };
         for (const Word& word : words)
         {
             const bool needSpace = lineHasText;
-            if (lineHasText && col + 1 + word.chars > cols)
-            {
-                y += lineH;
-                col = 0;
-                lineHasText = false;
-            }
+            float ww = 0.0f;
+            for (const Piece& part : word.parts)
+                ww += m.width(part.text, part.role) + (isCode(part.role) ? 2.0f * kInlineCodePad : 0.0f);
+            if (lineHasText && x + sp + ww > w)
+                newLine();
             bool first = true;
             for (const Piece& part : word.parts)
             {
@@ -392,26 +415,24 @@ namespace tee::assistant::view::markdown
                 while (!rest.empty())
                 {
                     const bool space = first && needSpace && lineHasText;
-                    const std::size_t used = col + (space ? 1 : 0);
-                    const std::size_t room = cols > used ? cols - used : 0;
-                    if (room == 0)
+                    const float room = w - (space ? x + sp : x);
+                    std::size_t take = room > 0.0f ? fitting(rest, part.role, room) : 0;
+                    if (take == 0)
                     {
-                        y += lineH;
-                        col = 0;
-                        lineHasText = false;
-                        continue;
+                        if (lineHasText)
+                        {
+                            newLine();
+                            continue;
+                        }
+                        take = bytesOf(rest, 0, 1);  // not even one codepoint fits an empty line: it goes alone
                     }
-                    const std::string chunk = rest.substr(0, room);
-                    rest.erase(0, chunk.size());
+                    const std::string chunk = rest.substr(0, take);
+                    rest.erase(0, take);
                     // A space goes before the word's first part when the line has text already.
                     place(chunk, part.role, space, part.url);
                     first = false;
                     if (!rest.empty())
-                    {
-                        y += lineH;
-                        col = 0;
-                        lineHasText = false;
-                    }
+                        newLine();
                 }
             }
         }
@@ -436,7 +457,7 @@ namespace tee::assistant::view::markdown
             std::size_t from = 0;
             do
             {
-                const std::size_t len = std::min(cols, line.size() - from);
+                const std::size_t len = bytesOf(line, from, cols);   // cols codepoints
                 CodeLine cl{ kCodePad, y, line.substr(from, len), {} };
                 for (const funkgui::text::Span& s : spans)
                 {
@@ -458,7 +479,7 @@ namespace tee::assistant::view::markdown
                 const Options& options)
     {
         const std::vector<std::string> lines = splitLines(text);
-        // The entry's own lines, line for line (asciiText keeps every line break and makes none): a code block's Copy
+        // The entry's own lines, line for line (proseText keeps every line break and makes none): a code block's Copy
         // copies them, not what is drawn.
         const std::vector<std::string> rawLines = splitLines(raw);
         std::string para;
@@ -542,7 +563,7 @@ namespace tee::assistant::view::markdown
                     out.shapes.push_back({ { indent + 4.0f, y + tee::ui::style::kBodyLine * 0.5f - 2.0f, 4.0f, 4.0f }, ShapeKind::bullet });
                 else
                     out.spans.push_back({ indent, y, tee::ui::style::kBodyLine, numbered->first, Role::dim });
-                const float textX = indent + (bullet ? 16.0f : m.adv(Role::body) * static_cast<float>(numbered->first.size() + 1));
+                const float textX = indent + (bullet ? 16.0f : m.width(numbered->first + " ", Role::body));
                 y = flow(out, m, item, Role::body, textX, w - textX, y, tee::ui::style::kBodyLine, true, options);
                 continue;
             }
@@ -573,7 +594,7 @@ namespace tee::assistant::view::markdown
 
     void drawText(funkgui::Canvas& c, const std::string& s, float x, float lineTop, float lineH, Role r, funkgui::Col col)
     {
-        const funkgui::TextStyle& st = styleOf(r);
+        const funkgui::TextStyle st = styleOf(r);
         c.text(s.c_str(), x, c.capCentreTop(lineTop + lineH * 0.5f, st), st, col);
     }
 
@@ -606,15 +627,17 @@ namespace tee::assistant::view::markdown
     {
         const float ly = top + cl.y;
         const float ca = codeAdv;
-        const float tt = c.capCentreTop(ly + tee::ui::style::kCodeLine * 0.5f, tee::ui::style::kCodeText);
+        const funkgui::TextStyle code = tee::ui::style::proseCode(tee::ui::style::kCodeText);
+        const float tt = c.capCentreTop(ly + tee::ui::style::kCodeLine * 0.5f, code);
         int at = 0;
         const auto run = [&](int from, int to, funkgui::Col col, float weight) {
             if (to <= from)
                 return;
-            funkgui::TextStyle st = tee::ui::style::kCodeText;
+            funkgui::TextStyle st = code;
             st.weight = weight;
             const std::string piece = cl.text.substr(static_cast<std::size_t>(from), static_cast<std::size_t>(to - from));
-            c.text(piece.c_str(), x0 + cl.x + static_cast<float>(from) * ca, tt, st, col);
+            const std::size_t before = codepoints(cl.text.substr(0, static_cast<std::size_t>(from)));
+            c.text(piece.c_str(), x0 + cl.x + static_cast<float>(before) * ca, tt, st, col);
         };
         for (const funkgui::text::Span& sp : cl.spans)
         {

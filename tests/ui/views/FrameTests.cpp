@@ -54,6 +54,8 @@ namespace
                                                   "Manual: everything shifts for you, the shifter too; no clutch to work.",
                                                   "Manual: the shifter and the keys move the lever; the clutch is yours." };
         int saves = 0;
+        int fullScreens = 0;    // FrameServices::toggleFullScreen's calls (FG4: F11)
+        bool full = false;
         std::unique_ptr<AppFrame> frame;
         std::unique_ptr<funkgui::HeadlessHost> host;
 
@@ -72,6 +74,11 @@ namespace
             s.app = demo.app;
             s.buildName = [this] { return name; };
             s.rename = [this](const std::string& n) { name = n; return true; };
+            s.toggleFullScreen = [this] {
+                ++fullScreens;
+                full = !full;
+            };
+            s.fullScreen = [this] { return full; };
             s.undo = [this] { demo.doc.undo(); };
             s.redo = [this] { demo.doc.redo(); };
             s.builds = [this] { return saved; };
@@ -2734,6 +2741,45 @@ namespace
         PRESS_KEYS(*rig.host, "escape");
         rig.host->tick(5);
         CHECK(!f.partCard().isOpen() && !f.partCardItem().shown());
+        return 0;
+    }
+
+    // F11 (FG4; the lead's word, 17 Dec, after FG2's step (a)): the frame's full screen through FrameServices'
+    // toggleFullScreen, once a press: a held F11's repeats do not call it again, a modifier makes it not F11, and nothing
+    // else of the frame changes (the workspace, the focus, the document, the accessibility tree). Not served: not
+    // taken. Fails under: F11 not bound in AppFrame::key, or KeyEvent::repeat not read there.
+    VIEW_TEST(testFrameF11, "frame.f11")
+    {
+        FrameRig rig;
+        AppFrame& f = *rig.frame;
+        rig.showWorkspace("engine");
+        rig.host->tick(5);
+        const int shown = f.shown(), focus = f.focus(), steps = rig.demo.doc.steps();
+        const uint32_t a11y = f.a11yRevision();
+        funkgui::KeyEvent k;
+        k.key = funkgui::Key::f11;
+        CHECK(f.key(k));
+        CHECK(rig.fullScreens == 1 && rig.full);
+        k.repeat = true;
+        for (int i = 0; i < 5; ++i)
+            CHECK(f.key(k));                             // held: taken, nothing more
+        CHECK(rig.fullScreens == 1);
+        k.repeat = false;
+        k.mods.ctrl = true;
+        f.key(k);
+        CHECK(rig.fullScreens == 1);                     // Ctrl+F11 is not F11
+        k.mods.ctrl = false;
+        CHECK(f.key(k));
+        CHECK(rig.fullScreens == 2 && !rig.full);
+        rig.host->tick(5);
+        CHECK(f.shown() == shown && f.focus() == focus && rig.demo.doc.steps() == steps && f.a11yRevision() == a11y);
+        // not served: F11 is not the frame's
+        tee::ui::DemoRig demo;
+        AppFrame bare(demo.doc, demo.units, demo.engine, tee::ui::FrameServices{}, &demo.engine, &demo.engine,
+                      tee::ui::defaultSlots(), 1280, 800);
+        funkgui::HeadlessHost host(bare, 0, 2.0f);
+        host.tick(5);
+        CHECK(!bare.key(k));
         return 0;
     }
 }
