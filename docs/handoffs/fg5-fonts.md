@@ -193,3 +193,29 @@ FunkGui offers a `funkgui_embed_font()` (or a licence-only argument). No R, no D
 
 **Not done:** step 2 (help texts, the garage's notes), the lead's ruling on a fuller Inter (Greek is marked until
 then), italic (no face).
+
+## 3. The fuller face: where Inter 4.0 Regular can be pinned from (17 Dec, for the lead's word before any pin)
+
+The lead ruled (12:50 UTC) that prose must draw Greek and the common mathematics; the face becomes Inter 4.0 Regular
+whole or a subset holding Latin, Greek, the operators, super- and subscripts and arrows; it comes in only by a pin
+(rule 4). The 605,092-byte file measured in section 1 was Ubuntu's `fonts-inter 4.0+ds-1`
+(`/usr/share/fonts/opentype/inter/Inter-Regular.otf`), already in this container's image (no apt history; the
+bootstrap does not install it). Two git repositories hold the face at a commit (each fetched here as our pins fetch,
+`git fetch --depth 1 origin <commit>`, and the file loaded in FunkGui `b9690f4` by a scratch probe):
+
+| | A: Debian's packaging, `https://salsa.debian.org/fonts-team/fonts-inter.git` | B: upstream, `https://github.com/rsms/inter.git` |
+| --- | --- | --- |
+| commit | `ee6beb4f4086024e3319c1c0afed7e437c922c0d` (tag `debian/4.0+ds-1`, "Import Debian changes 4.0+ds-1") | `2ce9119398be143fa289c3e180824db1b7ed803e` (tag `v4.0`) |
+| file | `docs/font-files/Inter-Regular.otf` (static Regular, CFF) | `docs/font-files/InterVariable.ttf` (variable, TrueType; v4.0 has the static faces only as `.woff2`, which FunkGui cannot read) |
+| size, sha256 | 605,092 B, `be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b` (the Ubuntu file, byte for byte) | 862,936 B, `746431e950fd28d29b0189d708d4a5852a8458edb3184387eadcee9e5e34676c` |
+| shallow clone | 14 MB of `.git`, 68 MB checked out | 9.9 MB of `.git`, 49 MB checked out |
+| licence | `LICENSE.txt`, SIL OFL 1.1 (and `debian/copyright`: upstream rsms/inter, only `*.woff*` and docs excluded) | `LICENSE.txt`, SIL OFL 1.1 |
+| in FunkGui | family "Inter", 2,926 glyphs, kerning on, loads in 0.8 ms | family "Inter Variable", 2,926 glyphs, kerning on, 0.8 ms; drawn at its default instance |
+
+Both draw 56 of Greek's 56 letters (U+0391 to U+03C9), 42 super- and subscripts (U+2070 to U+209F), 28 arrows, √ ∫ ≈
+≤ ≥ ∞ Δ × •, and 18 of the 256 mathematical operators; ∝ is in neither (nor in the bundled face): it stays a mark.
+With Latin text both are the subset exactly: x-height 5.414 px at 12 px, a test sentence 369.60 px wide, "AVATAR"
+37.11 kerned and 40.15 not (so `kXHeightRatio` and step 1's layout do not change). **Recommendation: A**, the static
+Regular the lead asked for, 605 kB in each binary that links the kit (B's 863 kB carries variation data never drawn),
+with a sha256 check of the file at configure time so that a moved tag or a changed repository fails the build. B is
+the upstream itself if a packaging repository is not acceptable as a source. No pin added, no font committed.
