@@ -348,7 +348,10 @@ namespace tee
             }
 
             // One point: held at `speed`, cycle after cycle until two agree or the most are run.
-            PredictPoint point(double speed, const std::atomic<bool>* cancel)
+            // `waitHunt`: on a boosted build the point is not called settled before boostHuntSeconds, so a boost that
+            // hunts there is seen (the curve's top point: VER's finding, 17 Dec, the turbo four's top point settled in
+            // 29 cycles, 0.5 s, and held longer hunted 254 to 304 N m, 21 kPa)
+            PredictPoint point(double speed, const std::atomic<bool>* cancel, bool waitHunt = false)
             {
                 const bool released = approach(speed);
                 PredictPoint p;
@@ -538,7 +541,9 @@ namespace tee
                                        / 3.0
                                    <= scale;
                         const bool steady = k + 1 >= options_.minCycles && held >= options_.holdSeconds
-                                            && held >= options_.minHoldSeconds && retardSteady
+                                            && held >= options_.minHoldSeconds
+                                            && (!waitHunt || !hasBoost_ || held >= options_.boostHuntSeconds)
+                                            && retardSteady
                                             && boostSteady && noTrend && std::fabs(t - previous) <= scale;
                         if (steady && heatSettle_ && !resettled)
                         {
@@ -1060,7 +1065,8 @@ namespace tee
                             rig.warmup(speeds);
                             started[r] = true;
                         }
-                        const PredictPoint p = rig.point(w, cancel);
+                        // the top point waits out the hunt's window on a boosted build (PredictOptions::topPointRpm)
+                        const PredictPoint p = rig.point(w, cancel, top && i == n - 1);
                         if (options.onPoint)
                             options.onPoint();
                         if (!p.valid)

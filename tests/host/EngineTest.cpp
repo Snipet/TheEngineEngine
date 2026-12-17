@@ -617,6 +617,22 @@ TEST_CASE("a boost-hunting point carries its size: the cycles' least and most to
     CHECK(p.torqueMax < 1.25 * p.torque);
     CHECK(p.boostSpread > 0.0);
 
+    // the curve's top point (the redline less 100 rpm) waits out the hunt's window before it may settle (VER, 17 Dec: it
+    // settled in 29 cycles, 0.5 s, and held longer it was the curve's worst hunter): on the turbo four it is kept and
+    // said hunting, its size beside its mean (tee-dyno --predict: 6700 rpm 277.9 N m, 257.3 to 301.0, 19.4 kPa)
+    {
+        PredictOptions t;   // the ribbon's own curve: on it the top point, coming after its share's grid points,
+                            // settled early (with two points it starts its share and settles late either way)
+        PredictCurve tc;
+        REQUIRE(predictCurve(sim, build, t, tc, error));
+        REQUIRE(tc.points.size() == static_cast<std::size_t>(t.points) + 1);
+        const PredictPoint& top = tc.points.back();
+        CAPTURE(top.speed * 30.0 / 3.14159265358979, top.torque, top.torqueMin, top.torqueMax, top.boostSpread);
+        CHECK_FALSE(top.limited);
+        CHECK(top.boostHunting);
+        CHECK(top.boostSpread > 5000.0);   // a swing worth the word: its neighbours 2 to 5 kPa, it some 20
+    }
+
     // the grid's points as without the top point, to the bit, on an engine whose points carry their history (three
     // shares over four points: a point's share runs the one before it): the top point measured last of all, the coarse
     // speeds the grid's own

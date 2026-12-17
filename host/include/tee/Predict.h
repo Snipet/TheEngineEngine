@@ -63,8 +63,9 @@ namespace tee
         // One more point at the redline less this when the speeds are the program's own (to 0): after the grid, measured
         // last, and kept only when the limiter did not act in it (PredictPoint::limited) and it is valid. A peak inside
         // the margin above is then on the curve (P's fit runs, 10 Dec: the turbo four's last point 6500 rpm, 190.8 kW,
-        // under its dyno's 199 kW at 6663: the peak read 4 % low, "at the curve's last point"). 0: none (the bakes:
-        // their grids are their own).
+        // under its dyno's 199 kW at 6663: the peak read 4 % low, "at the curve's last point"). On a boosted build it
+        // is not called settled before boostHuntSeconds, so a hunting boost there is seen and said (VER, 17 Dec: it
+        // settled in 29 cycles and, held longer, swung 254 to 304 N m). 0: none (the bakes: their grids are their own).
         double topPointRpm = 100.0;
         std::vector<double> speeds;   // rad/s, ascending: these speeds instead of from, to and points (a bake's own)
         double pedal = 1.0;           // the throttle, 0 to 1
