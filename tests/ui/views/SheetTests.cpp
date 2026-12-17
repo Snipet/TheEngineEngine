@@ -150,7 +150,7 @@ namespace
                 .child(text("POWER").id("caps").cls(sheet::cls::caps))
                 .child(text("BUILDS").id("title").cls(sheet::cls::title))
                 .child(text("A sentence.").id("body").cls(sheet::cls::body))
-                .child(button("LOAD BUILD").id("load"))
+                .child(button("LOAD BUILD").id("load").tooltip("Load this build in place of the one you have."))
                 .child(textInput(cx, "search", query, [this](const std::string& v) { query = v; }))
                 .child(div().id("panel").h(10).bg(cx.tokens().color(sheet::tok::panel)));
         }
@@ -202,6 +202,14 @@ namespace
             CHECK(b.text.fontSize == 10.0f && b.text.letterSpacing == 2.0f && same(b.text.color, w.text));
             CHECK(same(styleOf(v, "search").visual.background, w.face));
             CHECK(frame.rejected == 0);
+            // the hover help (FunkGui's tooltip()) dressed as Tooltip.cpp's: its sentence in the prose face, at 12 px
+            CHECK(frame.textRuns.empty());   // nothing before it is in a loaded face
+            const funkgui::Rect lb = v.bounds("load");
+            host.moveTo(lb.centreX(), lb.centreY(), 2);
+            host.tick(60);
+            const funkgui::PrimList& helped = TEE_DRAW(host);
+            const uint16_t prose = tee::ui::prose::face();
+            CHECK(prose != 0 && !helped.textRuns.empty() && helped.textRuns.front().font == prose);
         }
 
         // Switch 1: FunkGui's default component look (the sheet's component rules off; the class rules stay).
@@ -228,7 +236,9 @@ namespace
             const uint16_t inter = tee::ui::prose::face();
             CHECK(inter != 0);
             CHECK(styleOf(v, "caps").text.fontId == inter && styleOf(v, "load").text.fontId == inter);
-            CHECK(styleOf(v, "caps").text.fontSize == 10.0f * tee::ui::prose::kXHeightRatio);
+            // drawn at style::prose's px (the bundled px at Inter's x-height), as the hover help's sentences are
+            CHECK_NEAR(styleOf(v, "caps").textStyle().px, tee::ui::style::prose(funkgui::type::kCaption).px, 0.01);
+            CHECK_NEAR(styleOf(v, "load").textStyle().px, tee::ui::style::prose(funkgui::type::kCaption).px, 0.01);
             CHECK(styleOf(v, "numl").text.fontId == 0 && styleOf(v, "body").text.fontId == 0);
         }
         sheet::setOptions({});
