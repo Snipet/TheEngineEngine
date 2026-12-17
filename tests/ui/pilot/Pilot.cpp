@@ -195,7 +195,8 @@ namespace
         funkgui::ui::View* view() const { return dynamic_cast<funkgui::ui::View*>(ws().innerPanel()); }
         void settle() { host->tick(90); }
 
-        // The accessible item titled `title` (case ignored), shown; an empty rect when none.
+        // The accessible item titled `title` (case ignored), shown, a control before a static text (a field's caption
+        // "SEARCH" beside the field "Search"); an empty rect when none.
         funkgui::Rect find(const std::string& title) const
         {
             const auto lower = [](std::string s) {
@@ -204,10 +205,27 @@ namespace
                 return s;
             };
             const std::string want = lower(title);
+            funkgui::Rect text{};
             for (const funkgui::A11yItem& it : host->accessibility())
                 if (lower(it.title) == want && it.visible && !it.bounds.isEmpty())
-                    return it.bounds;
-            return {};
+                {
+                    if (it.role != funkgui::A11yRole::staticText)
+                        return it.bounds;
+                    if (text.isEmpty())
+                        text = it.bounds;
+                }
+            return text;
+        }
+        // The value of the accessible item titled `title` (a field's text); "(none)" when there is none.
+        std::string valueOf(const std::string& title) const
+        {
+            for (const funkgui::A11yItem& it : host->accessibility())
+                if (it.role != funkgui::A11yRole::staticText && (it.title == title || (it.title.size() == title.size()
+                                          && std::equal(it.title.begin(), it.title.end(), title.begin(), [](char a, char b) {
+                                                 return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+                                             }))))
+                    return it.value;
+            return "(none)";
         }
         bool press(const std::string& title)
         {
@@ -279,7 +297,10 @@ namespace
             r.host->click(s.centreX(), s.centreY());
             const std::string why = tee::test::typeText(*r.host, "V8");
             r.settle();
-            return why;
+            if (!why.empty())
+                return why;
+            const std::string now = r.valueOf("Search");
+            return now == "V8" ? std::string() : "typed V8, the field reads \"" + now + "\"";
         }
         if (state == "ask")
         {
@@ -487,8 +508,28 @@ namespace
         std::string what;
         Stat rest, hover, chosen, key, rebuild;
         std::string stats;   // ViewStats, or the old one's note
-        int idleDrawn = -1;  // frames drawn in 300 idle ticks (inside the frame)
+        int idleDrawn = -1;  // frames drawn in 300 idle ticks (inside the frame), at rest
+        int idleFocused = -1;  // the same with the search field focused
     };
+
+    // Frames the frame asks to draw (needsDraw) in 300 idle ticks, the pointer away.
+    int idleFrames(FrameRig& r)
+    {
+        r.host->move(5000.0f, 5000.0f);
+        r.settle();
+        TEE_DRAW(*r.host);
+        int drawn = 0;
+        for (int i = 0; i < 300; ++i)
+        {
+            r.host->tick(1);
+            if (r.frame->needsDraw())
+            {
+                ++drawn;
+                TEE_DRAW(*r.host);
+            }
+        }
+        return drawn;
+    }
 
     Row measure(const Variant& v, int w, int h, bool inFrame, int builds, int n)
     {
@@ -504,6 +545,8 @@ namespace
             TEE_DRAW(host);
         };
         frame();
+        if (inFrame)
+            row.idleDrawn = idleFrames(r);   // at rest, nothing focused
         row.rest = timed(n * 2, [&](int) { frame(); });
         const std::vector<std::string> cards = r.cards();
         if (cards.size() >= 2)
@@ -530,6 +573,13 @@ namespace
         {
             host.click(s.centreX(), s.centreY());
             r.settle();
+            const std::string before = r.valueOf("Search");
+            host.type("v");
+            r.settle();
+            if (r.valueOf("Search") != before + "v")
+                fault(row.what + ": a letter typed in search did not reach the field (it reads \"" + r.valueOf("Search") + "\")");
+            host.keys("backspace");
+            r.settle();
             row.key = timed(n, [&](int i) {
                 if (i % 2 == 0)
                     host.type("v");
@@ -537,6 +587,8 @@ namespace
                     host.keys("backspace");
                 frame();
             });
+            if (inFrame)
+                row.idleFocused = idleFrames(r);   // the search field focused (a caret may blink)
             host.keys("escape");
             r.settle();
         }
@@ -568,23 +620,6 @@ namespace
         }
         else
             row.stats = "(a Board: no ViewStats)";
-        if (inFrame)
-        {
-            host.move(5000.0f, 5000.0f);
-            r.settle();
-            TEE_DRAW(host);
-            int drawn = 0;
-            for (int i = 0; i < 300; ++i)
-            {
-                host.tick(1);
-                if (r.frame->needsDraw())
-                {
-                    ++drawn;
-                    TEE_DRAW(host);
-                }
-            }
-            row.idleDrawn = drawn;
-        }
         if (host.log.keysIgnored != 0)
             fault(row.what + ": keys ignored");
         return row;
@@ -618,12 +653,12 @@ namespace
              "backspace; rebuild: `View::invalidate()` (the old one has no build: `place(stage)`, a relayout). "
              "The library: the demo's builds repeated to the count. ";
         o << (factoryOf(Kind::now) == nullptr ? "**NEW: no pilot registered in this build; OLD only.**\n\n" : "\n\n");
-        o << "| variant | placement | window | library | at rest | hover | chosen | key | rebuild | idle: drawn in 300 ticks | ViewStats |\n"
-          << "|---|---|---|---|---|---|---|---|---|---|---|\n";
+        o << "| variant | placement | window | library | at rest | hover | chosen | key | rebuild | idle: drawn in 300 ticks | idle, search focused | ViewStats |\n"
+          << "|---|---|---|---|---|---|---|---|---|---|---|---|\n";
         for (const Row& r : rows)
             o << "| " << r.what << " | " << cell(r.rest) << " | " << cell(r.hover) << " | " << cell(r.chosen) << " | "
               << cell(r.key) << " | " << cell(r.rebuild) << " | " << (r.idleDrawn < 0 ? std::string("-") : std::to_string(r.idleDrawn))
-              << " | " << r.stats << " |\n";
+              << " | " << (r.idleFocused < 0 ? std::string("-") : std::to_string(r.idleFocused)) << " | " << r.stats << " |\n";
         std::printf("timings: %s\n", (dir / "timings.md").string().c_str());
         for (const Row& r : rows)
             if (r.idleDrawn > 0)
