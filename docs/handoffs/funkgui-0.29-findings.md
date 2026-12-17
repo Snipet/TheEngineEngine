@@ -98,6 +98,17 @@ and the whole default tier passes, 640 of 640, with nothing changed but the thre
   would take:** the adapter remaps a View's ids into 28 bits with a table rebuilt on `a11yRevision()` (about twenty
   lines in `ui/app`). Nothing built yet.
 
+- **M-7 (no virtualised grid; measured by FG6, 17 Dec, not re-measured by the lead; the README's "no grid layout"
+  read by an independent check):** `virtualList` (`include/funkgui/ui/Components.h`) is vertical only, full-width
+  rows of one fixed height; a `flexWrap` grid in an `overflowYScroll` container builds every child. FG6's scratch
+  View (Linux x86-64, clang 18, `HeadlessHost` at density 2, 696 x 574; N cards of 16 elements each with one
+  `canvas()`), medians: 170 cards (2,725 elements) a full rebuild 3.42 ms, a card's click 3.48 ms, a key in the
+  search field 2.87 ms; 400 cards (6,405 elements) 9.84, 9.28 and 7.71 ms. **Expected:** a grid that builds only what
+  is in view, as `virtualList` does for rows. **Workaround a GARAGE pilot would take:** a `virtualList` whose rows
+  are a `flex()` of N cards, N computed from the width: 271 elements, 0.18 to 0.31 ms a rebuild at 170 and at 400
+  cards alike; its cost is rows keyed by index (so `appear()` replays, a stated limit) and the columns recomputed on
+  a resize. Nothing built in the repository.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits
