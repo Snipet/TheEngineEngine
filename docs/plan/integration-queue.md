@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 22:41 UTC (the lead, by `date -u`). `corners 200` COMES IN WITH b7616e7b AND WITH AN OUTSIDE PRESSURE ABOVE
+THE STANDARD ONE; J2's PRESS LANDED EARLY AND STAYS; A IS NEXT. `main` at ec02aafe; `sim/` frozen but for the mend.**
+
+- **The integrator's bisect (22:39), one binary, frozen sim trees:** ok at ec02aafe (c9681433); FAILED with the same
+  three lines from **b7616e7b** (item 15 stage 1, the outside air's pressure to every site), identical at 5d86c3ba
+  and 3d7bf573. **The steward's row from today's scheduled soak on `main`** (50027720782): `corners 200 ... ok`.
+- **The lead's narrowing (22:38), the tip's sim, that build with ONLY `env.pressure` changed** (`tee-fuzz --build
+  <file> --seed 200 --seconds 10`; the corner has 110000 Pa, 322.04 K, a grade of -0.3): 110000 FAILED (728
+  restarts, at rest at 5.73 s); 105000 FAILED (571, 7.05 s, `ecu.pressureHf` alone); 101325 ok; 70000 ok. So it is
+  an outside pressure above 101325 Pa, sooner the higher: somewhere a site still takes the standard pressure for the
+  most the outside can be. Sent to the integrator; the telemetry and the mend are its.
+- **P's point, for the order of the mend:** any change under `sim/` moves every bake key (`Sim::sourceHash`), so
+  `host.sim.bakes` is red on the mend's own push and a bake follows it in any case (keys alone, or values too: P
+  says which). So: the mend proved on a scratch tree (the integrator, X's four nightly fuzz tests, the lead's own
+  run) -> pushed on the lead's word -> P's bake on it at once, `[soak]` -> that run moves `main`.
+- **A SEQUENCING ERROR, J2's, reported by it within the minute:** at 22:33:39 a docs push (d6f4b19a..188ca097)
+  carried two CODE commits, 7b6284f3 (the frame's accessibility press, the verifier's GO'd patch unchanged) and
+  a58c554b (`frame.a11y.own`, the third case). Cause: a scratch worktree where `git reset --hard FETCH_HEAD` failed
+  after `git am`, and the parents were not read before the push. **RULED: it stays** (the lead read what landed:
+  `ui/app/AppFrame.cpp` +7, `AppFrame.h` +4, `tests/ui/views/FrameA11yTests.cpp` +156; the tree is the one J2
+  tested, 640 of 640 and view 181 of 181; the gap was opened for it three minutes later in any case; a revert is one
+  more code push). Its run: 50174039599. The rule, for every session: before ANY push, `git log -3` and
+  `git diff --name-only <remote tip>..HEAD`; a docs push that names a file outside `docs/` is stopped.
+- **Card A's ninth: R's CLOSED (22:38)** (breaks at `ToolsTest.cpp:1173`; `:335` and `:1174` with the bound at 54;
+  `:1184`; `:1498`; the words true on every path; 2 + 50 = 52 s under the bridge's 55). A re-runs its whole tier on
+  its nine merged over J2's two and says "ready"; the lead answers "push". R's nit (predict_curve's description
+  still says "Takes some seconds", `ToolTable.cpp:102`) heads the next stack's list.
+- **The gap's order now:** J2 (in) -> A -> U2 -> FLK. The sources window waits.
+
 **17 Dec, 22:36 UTC (the lead, by `date -u`). THE SOAK ON dd23083b IS RED BY A NEW SIMULATOR FAULT, NOT BY THE FLAKE.
 `main` DOES NOT MOVE. `sim/` STAYS FROZEN but for its mend, on the lead's word.**
 
