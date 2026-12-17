@@ -3093,6 +3093,15 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 17:24 UTC (the lead, by `date -u`). The known flake made `main`'s scheduled soak of 16 Dec red** (run
+49821693826 on `ec02aafe`, the application tree at FunkGui 0.28.0): `shell.window.edits`, script line 62
+(`valve.stages == 1`, read 0 at 40.10 s); every other step of that job succeeded. The scheduled soaks of 13, 14, 15
+and 17 Dec on the same commit are green: one red in five nights, on a commit that did not change. Line 62 is now the
+line seen most (11 Dec, 16 Dec, and three of FG2's runs on 17 Dec). The mend ruled on 11 Dec is still owed (the
+steward, B reading) and waits with the rest of the engine-side work for the owner's word to restart it. Nothing
+here is frozen. The trial branch's FunkGui pin moved with pull request 39's head today (`b9690f4` to `4195214`;
+STATUS has it).
+
 **17 Dec, 13:03 UTC (the lead, by `date -u`). The known flake `shell.window.edits`, two more lines** (from FG2's
 runs on the trial branch, the application tree at FunkGui `b9690f4`, twelve runs on each binary): on `DesktopHost`
 2 of 12 failed (script line 28, `valve.inPhase < 0.5` read 1.17 at 8.21 s; line 62), on `desktop::App` 3 of 12
