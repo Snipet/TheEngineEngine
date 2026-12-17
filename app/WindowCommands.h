@@ -90,9 +90,24 @@ namespace tee::app
 
         void newBuild();
         void open();
-        // Files dropped on the window, or given by the system to open (macOS: "Open With", a drop on the Dock icon):
-        // the first build file (.json) opens as File, Open opens one; anything else is said on the status line.
-        void openDropped(const std::vector<std::string>& paths);
+        // Files dropped on the window, or given by the system to open (macOS: "Open With", a drop on the Dock icon),
+        // one drop's files at once: the first build file (.json) opens as File, Open opens one, and the rest are named
+        // as not opened; with none, that is said. Over a build with unsaved changes it asks first, as New does
+        // (discard them and open, or save first); `refused` not empty: nothing opens, and that is said (the window's
+        // close question is open).
+        void openDropped(const std::vector<std::string>& paths, const std::string& refused = {});
+        // A drop as SDL delivers it: one file an event (SDL_EVENT_DROP_FILE), the drop over at SDL_EVENT_DROP_COMPLETE.
+        // dropFile collects; dropComplete opens what was collected (openDropped). A drop whose files came with no
+        // completion (a platform's, a script's) is opened by the next dropComplete the window's frame makes.
+        void dropFile(std::string path) { dropping_.push_back(std::move(path)); }
+        void dropComplete(const std::string& refused = {})
+        {
+            if (dropping_.empty())
+                return;
+            std::vector<std::string> paths;
+            paths.swap(dropping_);
+            openDropped(paths, refused);
+        }
         void save();
         void saveAs();
         void fileMenu();
@@ -113,5 +128,6 @@ namespace tee::app
 
         Context ctx_;
         funkgui::HostServices* host_ = nullptr;
+        std::vector<std::string> dropping_;   // the files of a drop in progress (dropFile), until dropComplete
     };
 }
