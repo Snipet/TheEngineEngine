@@ -27,6 +27,7 @@ namespace tee::app
                                         // (Window::writePng): at a machine's end, or when a person closes the window
         std::string resizeSweep;        // --resize-sweep DIR: after the frames, the window resized through a sweep of
                                         // sizes, each size's frame written to DIR (as FunkGui's examples do)
+        bool resizeQuick = false;       // --resize-quick: the sweep's 16 sizes, not its 52
         double seconds = -1.0;          // --seconds S: render S seconds with no device and exit
         std::string wav;                // --wav FILE.wav: what was rendered
         std::string record;             // --record FILE.wav: the window's output, written while it plays

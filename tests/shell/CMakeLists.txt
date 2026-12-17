@@ -282,17 +282,25 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # SDL's own virtual joystick described as a wheel (TEE_PROBE_VIRTUAL, a test's stand-in) it reports the wheel's
     # type, axes and buttons and the changes made to it. No real device is opened by a test.
     # What the GPU drew (FG2 step d): the window's last frame by FunkGui's Window::writePng (--screenshot), and a resize
-    # sweep as FunkGui's examples have it (--resize-sweep: 52 sizes, four one px at a time, down to the frame's smallest
-    # and up again, each drawn and written), with FunkGui's resize trace on (TEE_RESIZE_TRACE: our ENV_PREFIX). Every
-    # size must be reached and written; the pictures are lavapipe's (software Vulkan), in out/shell/resize/.
+    # sweep as FunkGui's examples have it, with FunkGui's resize trace on (TEE_RESIZE_TRACE: our ENV_PREFIX); every size
+    # must be reached and written (lavapipe's pictures: software Vulkan, in out/shell/). The default run's sweep is the
+    # quick one (16 sizes: the four one px steps, then six large steps down to the frame's smallest and six up), under the
+    # 30-second rule; the full 52 is the nightly's (shell.window.resize.full).
     add_test(NAME shell.window.resize
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30
-              --screenshot "${_out}/window-screenshot.png" --resize-sweep "${_out}/resize"
+              --screenshot "${_out}/window-screenshot.png" --resize-sweep "${_out}/resize" --resize-quick
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-    # (nightly until the lead moves build.yml's count of default window tests from 6 to 8: then default, as post)
-    set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+    add_test(NAME shell.window.resize.full
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30
+              --resize-sweep "${_out}/resize-full"
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
-      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: 52 steps, 52 reached.*tee-app: ok"
+      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: 16 steps, 16 reached.*tee-app: ok"
+      FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
+    set_tests_properties(shell.window.resize.full PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
+      PASS_REGULAR_EXPRESSION "resize: 52 steps, 52 reached.*tee-app: ok"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
@@ -300,8 +308,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       add_test(NAME shell.window.post
         COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:tee-shell-app-tests> "[window]"
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-      # (nightly until the lead moves build.yml's count of default window tests from 6 to 8)
-      set_tests_properties(shell.window.post PROPERTIES TIMEOUT 120 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+      set_tests_properties(shell.window.post PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
         ENVIRONMENT "SDL_AUDIODRIVER=dummy")
     endif()
     add_test(NAME shell.probe.none COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-seconds 0.5

@@ -284,4 +284,12 @@ face, and no golden of theirs moved. UTF-8 is kept whole; what no face draws sho
   tee-view-tests' `main()` gives `FAIL Main.cpp:94: prose faces not ids 1 and 2: goldens move (D-6)` in `frame.help`
   and `garage.stage`, and their goldens then differ too (D-6 in our own tree: load order alone moves a golden).
 - Verified by the lead in its own tree at `340a10b` (14:13): 659 of 659, both lines broken as said.
+- What went wrong: "the application tree builds" (sections 2 and 4) was said of `build-app`, a tree that was NOT
+  fresh: FunkGui's generated `FunkGuiFonts.h` was already there, so nothing showed that `ProseFace.cpp` (through
+  `BundledFont.h`) compiled before it was generated, and CI went red on all three platforms (runs 50070000821,
+  50072837386). Mended by the lead (`b70bf23`: `add_dependencies(tee_ui_kit FunkGuiFonts)`); proven here in fresh
+  directories: the dev preset's and the application tree's `--target tee_ui_kit` (failing before, passing after), and
+  a whole fresh application tree's `TheEngineEngine tee-headless tee-mcpb`. ProseFace needs only the bundled face's
+  bytes, not FunkGui's generated header: embedding FunkGui's `fonts/JetBrainsMono-Regular-subset.ttf` (11,004 bytes)
+  beside Inter by the same embed command would drop the dependency (not done).
 - Done, unless the lead's run finds something.

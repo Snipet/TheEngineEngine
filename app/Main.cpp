@@ -94,7 +94,9 @@ namespace
     // sizes, the scale, and the live-resize counts (Diagnostics::resizeFrames, resizeSkipped). TEE_RESIZE_TRACE=1 has
     // FunkGui trace every resize event too (src/desktop/HostWindow.cpp, "Live resize"). 0, or 1 when a step never
     // reached its size (a size under the smallest counts as reached at the smallest) or a frame was not written.
-    int resizeSweep(funkgui::desktop::App& app, funkgui::desktop::Window& w, const std::string& folder)
+    // `quick` (--resize-quick): 16 sizes, the four one px steps, then down and up in six large steps each (the default
+    // run's form; the 52 are the nightly's).
+    int resizeSweep(funkgui::desktop::App& app, funkgui::desktop::Window& w, const std::string& folder, bool quick)
     {
         std::error_code ec;
         const std::filesystem::path dir(folder);
@@ -103,10 +105,11 @@ namespace
         std::vector<std::pair<int, int>> sizes;
         for (int i = 1; i <= 4; ++i)
             sizes.emplace_back(w0 - i, h0 - i);
-        for (int i = 1; i <= 24; ++i)
-            sizes.emplace_back(w0 - 4 - 37 * i, h0 - 4 - 19 * i);
-        for (int i = 1; i <= 24; ++i)
-            sizes.emplace_back(w0 - 4 - 37 * 24 + 37 * i, h0 - 4 - 19 * 24 + 19 * i);
+        const int steps = quick ? 6 : 24, by = quick ? 4 : 1;   // the same span, in larger steps when quick
+        for (int i = 1; i <= steps; ++i)
+            sizes.emplace_back(w0 - 4 - 37 * by * i, h0 - 4 - 19 * by * i);
+        for (int i = 1; i <= steps; ++i)
+            sizes.emplace_back(w0 - 4 - 37 * 24 + 37 * by * i, h0 - 4 - 19 * 24 + 19 * by * i);
         int code = 0, n = 0, reachedCount = 0;
         for (const auto& [sw, sh] : sizes)
         {
@@ -510,11 +513,27 @@ namespace
         windowOptions.themeIndex = o.themeGiven ? o.theme : -1;
         windowOptions.hidden = o.info;
         windowOptions.runHidden = o.info;
-        // The window's title names the build and marks unsaved changes (app/WindowState.h), said when it changes; a
-        // close over unsaved changes asks first, through the frame's dialog (CloseGuard: Window::onCloseRequested).
+        // The window's title names the build and marks unsaved changes (app/WindowState.h), said when it changes. A
+        // person's close keeps unsaved changes as "Unsaved changes" at the request, and asks (the frame's dialog) only
+        // when that keep fails (CloseGuard: Window::onCloseRequested); the end of the run keeps them if nothing did.
         std::string titleShown;
-        app::CloseGuard closeGuard(
-            [&shown] { return shown.document != nullptr && shown.document->dirty(); }, shown.ask);
+        bool unsavedKept = false;
+        const auto keepUnsaved = [&](std::string& why) {
+            if (machine || unsavedKept || shown.document == nullptr || shown.library == nullptr || !shown.document->dirty())
+                return true;
+            std::filesystem::path keptIn;
+            if (!app::keepUnsaved(*shown.document, *shown.library, why, keptIn))
+            {
+                std::fprintf(stderr, "file: the build's unsaved changes could not be kept: %s\n", why.c_str());
+                return false;
+            }
+            unsavedKept = true;
+            now.lastBuild = keptIn.string();
+            std::printf("file: the build's unsaved changes are kept in %s\n", keptIn.string().c_str());
+            return true;
+        };
+        app::CloseGuard closeGuard([&shown] { return shown.document != nullptr && shown.document->dirty(); },
+                                   keepUnsaved, shown.ask);
         // the assistant's wake (app/AssistantWake.h): made once SDL runs (the host's), served first of every event
         std::unique_ptr<app::AssistantWake> assistantWake;
         // --minimise-after N (scripts/run-wake.sh): after N frames the window is minimised (hidden where that is not
@@ -628,14 +647,14 @@ namespace
         std::uint32_t readyTicks = 0;
         bool scriptStarted = !machine || engine.ready();
         options.beforeTick = [&] {
-            // FunkGui finding D1 (docs/handoffs/fg2-app-window.md): App calls beforeTick in every turn in which a window
-            // is due, also when that window is minimised or hidden and its Panel will not tick (DesktopHost called it
-            // only for a frame that ticks). A window that does not tick runs none of this: no input, no engine frame,
+            // FunkGui finding D-3 (docs/handoffs/funkgui-0.29-findings.md): App calls beforeTick in every turn in which
+            // a window is due, also when that window is minimised or hidden and its Panel will not tick (DesktopHost
+            // called it only for a frame that ticks). A window that does not tick runs none of this: no input, no engine frame,
             // no count (scripts/run-wake.sh counts the ticks across a minimise). Remove when App gives a window's
             // beforeTick only to a frame that ticks.
             if (!windowTicks())
                 return;
-            // the owner answered CLOSE to the close's question: the window closes (the loop ends after this turn)
+            // the owner answered CLOSE ANYWAY to the failed keep's question: the window closes (the loop ends after this turn)
             if (closeGuard.closeAnswered())
             {
                 writeScreenshot();
@@ -908,8 +927,8 @@ namespace
         else
         {
             commands.attach(window);        // the menus and the file choosers are the window's
-            // a person's close (the button, Cmd-Q, the system's quit) over unsaved changes asks first; a machine's run
-            // and a window nobody can see close at once, as before (app/WindowState.h)
+            // a person's close (the button, Cmd-Q, the system's quit) keeps unsaved changes now and asks only when that
+            // fails; a machine's run and a window nobody can see close at once (app/WindowState.h)
             window->onCloseRequested = [&closeGuard, &windowTicks, &writeScreenshot, machine] {
                 const bool closing = closeGuard.requested(!machine && windowTicks());
                 if (closing)
@@ -1018,8 +1037,12 @@ namespace
                 return !scriptStarted
                        || (script.end >= 0.0 && static_cast<double>(SDL_GetTicksNS() - began) * 1e-9 < script.end);
             };
+            // A resize sweep with no script and no --shot is about the window, not the engine: it waits for no compile
+            const bool windowOnly = !o.resizeSweep.empty() && o.script.empty() && o.shot.empty();
             const auto waiting = [&] {
                 // the engine's compile, for at most two minutes (one that fails or hangs ends the run all the same)
+                if (windowOnly)
+                    return false;
                 const bool stuck = std::chrono::steady_clock::now() - launched > std::chrono::minutes(2);
                 return engine.sim != nullptr && !engine.ready() && engine.sim->compileError().empty() && !stuck;
             };
@@ -1052,7 +1075,7 @@ namespace
             }
             if (!writeScreenshot())
                 code = 1;
-            if (!o.resizeSweep.empty() && window->isOpen() && resizeSweep(app, *window, o.resizeSweep) != 0)
+            if (!o.resizeSweep.empty() && window->isOpen() && resizeSweep(app, *window, o.resizeSweep, o.resizeQuick) != 0)
                 code = 1;
         }
         else
@@ -1088,21 +1111,15 @@ namespace
                         whole ? "" : " (the file is not whole: a write failed)");
         }
         // A build with unsaved changes when the window closed is kept: written to the user's folder as "Unsaved
-        // changes", which opens at the next start (and is listed with the builds). Nothing is asked: the window is gone.
-        if (!machine && shown.document != nullptr && shown.document->dirty() && shown.library != nullptr)
+        // changes", which opens at the next start (and is listed with the builds). Usually done at the close request
+        // already (keepUnsaved above); here for a close that did not ask (the loop ended another way), and said if lost.
+        if (!machine && !unsavedKept && shown.document != nullptr && shown.document->dirty() && shown.library != nullptr)
         {
             std::string notKept;
-            const std::string name = shown.document->build().name;
-            if (shown.library->save(*shown.document, "Unsaved changes", notKept))
-            {
-                std::printf("file: the build's unsaved changes are kept in %s\n", shown.document->file().string().c_str());
-                now.lastBuild = shown.document->file().string();
-            }
-            else
+            if (!keepUnsaved(notKept))
                 std::fprintf(stderr, "file: the build's unsaved changes were lost: %s\n", notKept.c_str());
-            shown.document->build().name = name;
         }
-        else if (shown.document != nullptr && !shown.document->file().empty())
+        else if (!unsavedKept && shown.document != nullptr && !shown.document->file().empty())
             now.lastBuild = shown.document->file().string();
         if (shown.document != nullptr)
             now.recentBuilds = shown.document->recent().save();
