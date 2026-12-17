@@ -39,6 +39,20 @@ On a Mac, Cmd in place of Ctrl.
 
 A build with unsaved changes when the window closes is kept as "Unsaved changes" and opens next time.
 
+## The window
+
+| Key | What it does |
+|---|---|
+| F1 | The help of the control that has the focus (Tab moves the focus), shown at once, as the hover help shows it after a pause. On the inspector, the help of the focused row |
+| F11 | Full screen, and back |
+
+Space or Return on a button, a switch or a dialog's button that has the focus presses it once, however long the key
+is held: a held key does not press it again and again.
+
+On a Mac keyboard whose top row is set to its special features (the system's default), hold Fn with F1 or F11. On
+macOS F11 is also the system's Show Desktop by default (System Settings, Keyboard, Keyboard Shortcuts, Mission
+Control); while that shortcut is on, the window may not receive F11.
+
 ## Mouse
 
 The cockpit's START, its mode (bench, dyno, drive) and its three pedal bars (press and drag) work as the keys do. A
