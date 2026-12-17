@@ -2065,7 +2065,9 @@ namespace tee::ui
         for (std::size_t ri = 0; ri < rows_.size(); ++ri)
         {
             const Row& r = rows_[ri];
-            if ((r.kind != Row::Kind::field && r.kind != Row::Kind::result && r.kind != Row::Kind::action) || k >= kIds)
+            if ((r.kind != Row::Kind::field && r.kind != Row::Kind::result && r.kind != Row::Kind::action
+                 && r.kind != Row::Kind::absent)
+                || k >= kIds)
                 continue;
             const Rect at = onScreen(r.rect);
             if (at.bottom() <= content.y || at.y >= content.bottom())
@@ -2082,6 +2084,21 @@ namespace tee::ui
                 it.value = e.value;
                 for (int more = 1; more < r.count; ++more)   // a paragraph's lines, read as one text
                     it.value += " " + filtered_[static_cast<std::size_t>(r.entry + more)].value;
+                out.push_back(std::move(it));
+                continue;
+            }
+            if (r.kind == Row::Kind::absent)   // the search's answer for a field left out here: what the screen says
+            {
+                const OutlineEntry& e = filtered_[static_cast<std::size_t>(r.entry)];
+                funkgui::A11yItem it;
+                it.id = id_ + 1 + static_cast<uint32_t>(k++);
+                it.parent = id_;
+                it.bounds = at;
+                it.role = funkgui::A11yRole::staticText;
+                it.title = e.field >= 0 ? (doc_.info(e.field).label.empty() ? doc_.info(e.field).path : doc_.info(e.field).label)
+                                        : e.value;
+                it.value = "Not shown here: " + e.text;
+                it.description = e.value;
                 out.push_back(std::move(it));
                 continue;
             }

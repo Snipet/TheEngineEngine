@@ -138,6 +138,7 @@ module Engine
     // what the layout and the dials made
     int lastLayout;
     float lastSize;
+    float airSeen;      // the outside's pressure last handed to the parts (item 15: a stopped engine takes a new one at once)
     // the dials that shape the pipes and the cams, smoothed (80 ms): a pipe's length or bore, the muffler's chambers or
     // the cams' timing that jumped would jolt the flow the system holds, a loud click
     float kDial;
@@ -298,7 +299,7 @@ module Engine
         cutWant = 0;
         vUse = 0;
         kDial = 1.0f - expf(-16.0f / (0.08f * rate));
-        intk.pBox = 101325.0f;
+        intk.pBox = spec.env.pressure;
         set.layout = 12;
         set.size = 5.76f;
         set.idle = 0.0f;
@@ -374,8 +375,32 @@ module Engine
     }
 
     // The engine for the layout and the size dial: its cylinders, valves and pipes. Everything starts at rest.
+    // The outside air's pressure to every part that reads it (item 15: spec.env.pressure, the reference's 101325 at its
+    // default, the same float); the reference's own (sim/ref/) and boost model 0's absolute boost keep the literal
+    void airToParts()
+    {
+        const float pa = spec.env.pressure;
+        airSeen = pa;
+        for (int i = 0; i < MAX_CYL; ++i)
+        {
+            cyl[i].pAmb = pa;
+            cyl[i].vE.pAmb = pa;
+            cyl[i].vI.pAmb = pa;
+        }
+        wall.pAmb = pa;
+        intk.pAmb = pa;
+        exh.pAmb = pa;
+        exh.b.pAmb = pa;
+        exh.b.vLaw.pAmb = pa;
+        ecu.pAmb = pa;
+        hd.pAmb = pa;
+        comb.pAmb = pa;
+        air.pAmb = pa;
+    }
+
     void configure()
     {
+        airToParts();
         applyModels();
         lay.load(set.layout);
         customUse = spec.engine.custom ? 1 : 0;
@@ -474,7 +499,7 @@ module Engine
                 float e = cy->ang - cy->evo;
                 if (e < 0.0f)
                     e += cy->cyc;
-                cy->p = e < cy->edur ? 101325.0f : intk.pPlenum;
+                cy->p = e < cy->edur ? spec.env.pressure : intk.pPlenum;
                 cy->m = cy->p * cy->v / (287.0f * cy->t);
             }
         }
@@ -499,7 +524,8 @@ module Engine
         // they were
         if (ecu.state == 0)
         {
-            intk.pPlenum = 101325.0f;
+            intk.pPlenum = spec.env.pressure;
+            intk.pBox = spec.env.pressure;      // (item 15: the air box at rest is the outside, as the plenum is)
             intk.tAir = heat.tAmb + 5.0f * heat.warm;
             exh.tPort = heat.tAmb + 20.0f * heat.warm;
             ecu.throttle = 0.0f;
@@ -525,7 +551,7 @@ module Engine
         // rotary's faces fire once a shaft turn and a two-stroke's cylinders once a turn, twice vTotal; nothing in model 0)
         boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRpm) : -1.0f);   // (N2: a governed diesel's rated speed; -1 spark ignition)
         boost.peakSpeed(&spec.ecu, spec.engine.compression);   // (N2, (b): the torque peak the compressor is sized from)
-        boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, 101325.0f, heat.tAmb);
+        boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, spec.env.pressure, heat.tAmb);
         ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
         // (card T: a two-stroke, on a custom engine's geometry and mechanics: its cylinders and pipes at rest where the
         // crank stands; the four-stroke's cylinders, valves and pipes above stay configured, unused)
@@ -537,7 +563,7 @@ module Engine
         tsSig = two.signature(&spec.engine);
         if (cycleUse != 0)
         {
-            two.configure(&spec.engine, bore, strokeUse, 0.5f * rodRatio * strokeUse, smCR, crank.theta, 101325.0f, heat.tAmb);
+            two.configure(&spec.engine, bore, strokeUse, 0.5f * rodRatio * strokeUse, smCR, crank.theta, spec.env.pressure, heat.tAmb);
             // (a 360-degree engine for the mechanics, the Scope and the telemetry: its cylinders as TwoStroke fires them)
             lay.n = two.n;
             lay.cyc = 360.0f;
@@ -704,6 +730,7 @@ module Engine
     // reference's sizes for the reports), the friction, the shaking, the work integral, the dyno's inertia
     void mechanicsSetup()
     {
+        airToParts();
         const float rodLen = rodRatio * 0.5f * strokeUse;
         jFly = customUse != 0 && spec.engine.flywheelInertia > 0.0f ? spec.engine.flywheelInertia
                                                                     : mech.jBase * expf(1.6094379f * (set.inertia - 0.5f));
@@ -811,11 +838,12 @@ module Engine
     // ---- the keys ----
 
     // Whether the dials as read from the Spec want another engine than the one configured: a layout, fuel, aspiration,
-    // geometry, size or ambient moved
+    // geometry, size or ambient moved, or the outside's pressure (item 15: a pressure written while stopped reaches the
+    // parts and what they hold at rest at once, not at the key)
     bool dialsMoved()
     {
         return set.layout != lastLayout || set.fuel != fuelUse || set.asp != aspUse || geoSig != geoUsed || fabsf(set.size - lastSize) > 0.001f
-               || fabsf(set.ambF - heat.ambSeen) > 0.25f;
+               || fabsf(set.ambF - heat.ambSeen) > 0.25f || spec.env.pressure != airSeen;
     }
 
     int keyDown(float note, float vel)
@@ -897,6 +925,7 @@ module Engine
 
     void control16()
     {
+        airToParts();
         const float d16 = 16.0f * dt;
         crank.sense();
         // the radiator's fan, its switch and clutch Heat's (package M's FanVoice reads them); its air cools the radiator
@@ -1004,7 +1033,7 @@ module Engine
         else
         {
             intk.fedByMachine = 0;
-            intk.pBox = 101325.0f + 100000.0f * boost.boost;
+            intk.pBox = spec.env.pressure + 100000.0f * boost.boost;
             intk.tAir = heat.tAmb + 5.0f * heat.warm + 25.0f * boost.boost;
         }
         intk.tCoolant = heat.tCool;                     // (N1, for card E's charge heating at intake.model 1)
@@ -1160,13 +1189,13 @@ module Engine
             scope.degrees = n;
             scope.cycles += 1;
             scope.pipePoints = 8;
-            scope.pipePressure[0] = 101325.0f + exh.prim[0].near + exh.prim[0].far;
-            scope.pipePressure[1] = 101325.0f + exh.sec[0].near + exh.sec[0].far;
-            scope.pipePressure[2] = 101325.0f + exh.pipe[0].near + exh.pipe[0].far;
-            scope.pipePressure[3] = 101325.0f + exh.ch1[0].near + exh.ch1[0].far;
-            scope.pipePressure[4] = 101325.0f + exh.mid[0].near + exh.mid[0].far;
-            scope.pipePressure[5] = 101325.0f + exh.ch2[0].near + exh.ch2[0].far;
-            scope.pipePressure[6] = 101325.0f + exh.tail[0].near + exh.tail[0].far;
+            scope.pipePressure[0] = spec.env.pressure + exh.prim[0].near + exh.prim[0].far;
+            scope.pipePressure[1] = spec.env.pressure + exh.sec[0].near + exh.sec[0].far;
+            scope.pipePressure[2] = spec.env.pressure + exh.pipe[0].near + exh.pipe[0].far;
+            scope.pipePressure[3] = spec.env.pressure + exh.ch1[0].near + exh.ch1[0].far;
+            scope.pipePressure[4] = spec.env.pressure + exh.mid[0].near + exh.mid[0].far;
+            scope.pipePressure[5] = spec.env.pressure + exh.ch2[0].near + exh.ch2[0].far;
+            scope.pipePressure[6] = spec.env.pressure + exh.tail[0].near + exh.tail[0].far;
             scope.pipePressure[7] = intk.pPlenum;
         }
         scAng = a;
@@ -1180,8 +1209,8 @@ module Engine
             scI[d] = vt.liftIn(0, a);
             // (the pressure at each port: the wave arriving and the one leaving, over the air's)
             const int pt = lay.port[0];
-            scPi[d] = 101325.0f + 2.0f * intk.run[pt].near + intk.run[pt].z * c1->qIa;
-            scPe[d] = 101325.0f + 2.0f * exh.prim[pt].near + exh.prim[pt].z * c1->qEa;
+            scPi[d] = spec.env.pressure + 2.0f * intk.run[pt].near + intk.run[pt].z * c1->qIa;
+            scPe[d] = spec.env.pressure + 2.0f * exh.prim[pt].near + exh.prim[pt].z * c1->qEa;
         }
     }
 
@@ -1194,7 +1223,7 @@ module Engine
         // the carburettors' slides: the throttle, with the idle valve as a slide carburettor's idle stop (at most 12 % of
         // the bore, judgement; the reference's plenum gives its idle valve 4.5 %, too little for a two-stroke to idle)
         const float thr = fminf(ecu.throttle + 0.12f * ecu.bypass, 1.0f);
-        const float torque = two.step(&spec.engine, crank.theta, dDeg, dt, crank.omega, thr, ecu.fuelCut ? 0 : 1, 101325.0f, heat.tAmb);
+        const float torque = two.step(&spec.engine, crank.theta, dDeg, dt, crank.omega, thr, ecu.fuelCut ? 0 : 1, spec.env.pressure, heat.tAmb);
         // (each cylinder's p dV: IMEP, BMEP, the cycle's peak; core/work.fm, its cycle 360 degrees from top dead centre)
         for (int c = 0; c < two.n; ++c)
             work.sample(c, two.angleOf(c, crank.theta), two.cy[c].p, two.cy[c].v);
@@ -1242,7 +1271,7 @@ module Engine
             for (int k = 0; k < 6; ++k)
             {
                 const int i = (k * last) / 5;
-                scope.pipePressure[k] = 101325.0f + pc->seg[i].near + pc->seg[i].far;
+                scope.pipePressure[k] = spec.env.pressure + pc->seg[i].near + pc->seg[i].far;
             }
             scope.pipePressure[6] = two.cy[0].pc;
         }
@@ -1256,7 +1285,7 @@ module Engine
             scE[d] = two.openExhaust(0);
             scI[d] = two.openTransfer(0);
             scPi[d] = two.cy[0].pc;                              // (the crankcase: what feeds the transfers)
-            scPe[d] = 101325.0f + two.pPort[0];
+            scPe[d] = spec.env.pressure + two.pPort[0];
             scIo[d] = two.cy[0].inletOpen;
         }
     }
@@ -1386,7 +1415,7 @@ module Engine
             }
             if (cy->ivcNow)
             {
-                work.trapped(c, fmaxf(cy->m - cy->mInert, 0.0f), cy->t, intk.pPlenum, intk.tAir, 101325.0f, heat.tAmb);
+                work.trapped(c, fmaxf(cy->m - cy->mInert, 0.0f), cy->t, intk.pPlenum, intk.tAir, spec.env.pressure, heat.tAmb);
                 airTrapped += (double)fmaxf(cy->m - cy->mInert, 0.0f);
                 wall.ivc(c, cy->p, cy->v, cy->t);
                 if (vt.active(c))
@@ -1410,7 +1439,7 @@ module Engine
             if (cy->knockNow)
                 ex.knockClick(cy->knock);
             if (cy->slapNow)
-                ex.slapClick(slapAmp * sqrtf(fmaxf(cy->p - 101325.0f, 0.0f) / 5.0e6f));
+                ex.slapClick(slapAmp * sqrtf(fmaxf(cy->p - spec.env.pressure, 0.0f) / 5.0e6f));
             if (cy->burnAt >= 0.0f && cy->dpdt > 0.0f)
                 dps += cy->dpdt;
         }
@@ -1567,7 +1596,7 @@ module Engine
         showGear = set.drive != 0 ? (float)car.gear : -2.0f;
         showKmh = set.drive != 0 ? car.kmh() : 0.0f;
         showThr = ecu.throttle;
-        showMap = (intk.pPlenum - 101325.0f) * 0.00001f;
+        showMap = (intk.pPlenum - spec.env.pressure) * 0.00001f;
         showLamps = (float)ecu.state + (ecu.limiting || comb.droop < 0.95f ? 4.0f : 0.0f) + (ecu.fuelCut && ecu.state == 2 ? 8.0f : 0.0f) + (set.drive != 0 ? 16.0f : 0.0f)
                     + 32.0f * floorf(fminf(fmaxf((heat.tCool - 273.15f) * 1.8f + 92.0f, 0.0f), 511.0f) + 0.5f)
                     + 16384.0f * floorf(fminf(heat.pOil / 6894.76f, 127.0f) + 0.5f) + (set.drive == 2 ? 2097152.0f : 0.0f);
@@ -1691,7 +1720,7 @@ module Engine
             s->bov = spec.boost.blowOff;
             boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRpm) : -1.0f);   // (N2: a governed diesel's rated speed; -1 spark ignition)
             boost.peakSpeed(&spec.ecu, spec.engine.compression);   // (N2, (b): the torque peak the compressor is sized from)
-            boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, 101325.0f, heat.tAmb);
+            boost.applyMachine(&spec.boost, vTotal * (lay.rotary != 0 || (spec.engine.cycle != 0 && customUse != 0) ? 2.0f : 1.0f), ecu.redRpm, spec.env.pressure, heat.tAmb);
             ecu.overBoostRef = boost.overBoostLevel();     // (N2: the machine's own over-boost level for ecu.model 1's cut)
         }
         if (moved(4, spec.exhaust.rev))
@@ -1995,7 +2024,7 @@ module Engine
         e->tsTrapping = cycleUse != 0 ? two.trapping : 0.0f;
         e->tsPowerValve = cycleUse != 0 ? two.valve : 0.0f;
         e->tsPipeTemperature = cycleUse != 0 ? two.tPipe : heat.tAmb;      // (no two-stroke pipe: the air's)
-        e->tsCrankcase = cycleUse != 0 ? two.cy[0].pc : 101325.0f;          // (no two-stroke crankcase: the air's)
+        e->tsCrankcase = cycleUse != 0 ? two.cy[0].pc : spec.env.pressure;          // (no two-stroke crankcase: the air's)
         e->tsReed = cycleUse != 0 ? two.cy[0].reed : 0.0f;
         if (cycleUse != 0)
             e->peakPressure = two.peak;

@@ -38,6 +38,10 @@ module Cylinder
     float aI;
     Valve vE;           // the valves' flows, each solved with its pipe (pipes.fm)
     Valve vI;
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+    // builds this part alone), reads as the reference's 101325
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     // (a rotary's faces that share a port: the solve exhaustFlowAt / intakeFlowAt made this sample, its inputs and its
     // results, which stepAreas takes when its own inputs are the same to the bit: a valve's solve keeps no memory, so
     // the same inputs give the same flow; 0: none waiting)
@@ -262,7 +266,7 @@ module Cylinder
     {
         ang = a;
         v = volumeAt(a);
-        p = 101325.0f;
+        p = outside();
         t = 330.0f;
         m = p * v / (287.0f * t);
         mRes = 0.0f;
@@ -411,8 +415,8 @@ module Cylinder
         qEa = le > 0.0f ? qE * vE.g : 0.0f;
         qIa = li > 0.0f ? qI * vI.g : 0.0f;
         // their mass flows (out of the cylinder positive) at the pipes' pressures, and the heat they carry
-        const float ppE = fmaxf(101325.0f + 2.0f * bE + zE * qEa, 8000.0f);
-        const float ppI = fmaxf(101325.0f + 2.0f * bI + zI * qIa, 8000.0f);
+        const float ppE = fmaxf(outside() + 2.0f * bE + zE * qEa, 8000.0f);
+        const float ppI = fmaxf(outside() + 2.0f * bI + zI * qIa, 8000.0f);
         float mOutE = qE >= 0.0f ? qE * ppE / (287.0f * t) : qE * ppE / (287.0f * tPipe);
         // (conserve 1: what flows back from the header is this event's own gas first, at the temperature it left at, and
         // only then the header's at its own: as the intake's below)
@@ -468,10 +472,10 @@ module Cylinder
         // the seals' leakage (a rotary's, fuel.model 1): out to the faces beside it, choked or not, with its heat; the
         // fuel in what leaks before it burns leaves with it
         float mLk = 0.0f;
-        if (leakA > 0.0f && p > 101325.0f)
+        if (leakA > 0.0f && p > outside())
         {
             const float rho = p / (287.0f * t);
-            mLk = leakA * fminf(sqrtf(2.0f * rho * (p - 101325.0f)), 0.6847f * p / sqrtf(287.0f * t));
+            mLk = leakA * fminf(sqrtf(2.0f * rho * (p - outside())), 0.6847f * p / sqrtf(287.0f * t));
             hOut += cpC * t * mLk;
             mLeak += mLk * dt;
             const float share = fminf(mLk * dt / fmaxf(m, 1.0e-9f), 1.0f);
@@ -578,7 +582,7 @@ module Cylinder
         t = fminf(fmaxf(p * v / (m * 287.0f), 250.0f), 3200.0f);
         p = m * 287.0f * t / v;
         dpdt = p - pOld;
-        tq = (p - 101325.0f) * slopeNow;
+        tq = (p - outside()) * slopeNow;
     }
 
     // The flows a shared port's faces would pass with their areas given (m^2): exhaustFlowAt's and intakeFlowAt's

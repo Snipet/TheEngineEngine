@@ -26,6 +26,7 @@
 #include "kit/widgets/Basic.h"
 #include "kit/widgets/Gauge.h"
 #include "views/drive/Dash.h"
+#include "views/fx/Fx.h"
 
 #include <algorithm>
 #include <array>
@@ -144,6 +145,8 @@ namespace tee::ui
         }
 
         const char* id() const override { return "drive"; }
+        // U5: the smoke eases out after a spin, so the stage moves until it has gone.
+        bool moving() const override { return smoke_[0] > 0.0f || smoke_[1] > 0.0f || Workspace::moving(); }
         const char* title() const override { return "DRIVE"; }
         std::vector<std::string> sections() const override { return { "env" }; }
         bool ribbon() const override { return false; }
@@ -165,6 +168,8 @@ namespace tee::ui
             const EngineBrakeState eb = engineBrakeState(ctx_);
             k.mix(eb.shown ? 1 : 0).mix(eb.stage).mix(eb.armed).mix(eb.exhaustOn ? 1 : 0).mix(eb.exhaust ? 1 : 0);
             k.mix(roll_).mix(squat_).mix(ctx_.selection.revision()).mix(ctx_.units.revision());
+            if (smoke_[0] > 0.0f || smoke_[1] > 0.0f)   // U5: the smoke's drift
+                k.mix(smoke_[0]).mix(smoke_[1]).mix(smokePhase_);
             if (const int st = style(); st != dash::kStandard)
             {
                 k.mix(st);
@@ -362,6 +367,29 @@ namespace tee::ui
             blipFlash_ = std::isfinite(bl) && bl != lastBlips_ && std::isfinite(lastBlips_) ? 0.3f : std::max(0.0f, blipFlash_ - dt);
             lastQs_ = qs;
             lastBlips_ = bl;
+            // U5: tyre smoke behind a spinning wheel (docs/ui/fx.md): while its SPIN shows (the slip over 15 %), the
+            // amount fx::tyreSmokeAmount gives for its slip, at once; eased out over 0.15 s after; its drift moves only
+            // while there is smoke, so the stage rests without it.
+            {
+                const bool oneTrack = bike();   // a bike: its own two wheels, as drawBike draws them
+                const double rear = oneTrack ? std::fabs(ctx_.live.get(idx("car.wheelSlip", 2)))
+                                         : std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 2))),
+                                                    std::fabs(ctx_.live.get(idx("car.wheelSlip", 3))));
+                const double front = oneTrack ? std::fabs(ctx_.live.get(idx("car.wheelSlip", 0)))
+                                          : std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 0))),
+                                                     std::fabs(ctx_.live.get(idx("car.wheelSlip", 1))));
+                const double slips[2] = { rear, front };
+                bool any = false;
+                for (int a = 0; a < 2; ++a)
+                {
+                    const double sl = slips[a];
+                    const float want = std::isfinite(sl) && sl > 0.15 ? fx::tyreSmokeAmount(sl) : 0.0f;
+                    float& shown = smoke_[static_cast<std::size_t>(a)];
+                    shown = want >= shown ? want : std::max(want, shown - dt / 0.15f);
+                    any = any || shown > 0.0f;
+                }
+                smokePhase_ = any ? std::fmod(smokePhase_ + dt * 0.4f, 1.0f) : 0.0f;
+            }
             // The tachometer's span follows the redline.
             const double red = ctx_.live.get(telemetry::kRedline) * kToRpm;
             if (std::isfinite(red) && red > 1000.0)
@@ -504,6 +532,14 @@ namespace tee::ui
             return k < ctx_.doc.info(f).choices.size() && ctx_.doc.info(f).choices[k] == "Motorcycle";
         }
 
+        // U5: tyre smoke from a wheel's contact with the road, drifting back (left) and up: a GPU's (fx::smoke, the
+        // palette's label ink); nothing on the software rasteriser, where the wheel's SPIN says it.
+        void drawSmoke(funkgui::Canvas& c, const look::Palette& p, float x, float y, float r, float amount) const
+        {
+            if (amount > 0.0f)
+                fx::smoke(c, { x - 3.4f * r, y - 1.8f * r, 4.0f * r, 2.8f * r }, amount, p.label, smokePhase_);
+        }
+
         // A wheel: a tyre ring (amber while it spins), a rim, five spokes turned by the wheel's angle.
         void drawWheel(funkgui::Canvas& c, const look::Palette& p, float x, float y, float r, double slip) const
         {
@@ -554,6 +590,8 @@ namespace tee::ui
             c.segment(wx0, wy0, wx1, wy1, 1.25f, p.label);
             const double slipR = std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 2))), std::fabs(ctx_.live.get(idx("car.wheelSlip", 3))));
             const double slipF = std::max(std::fabs(ctx_.live.get(idx("car.wheelSlip", 0))), std::fabs(ctx_.live.get(idx("car.wheelSlip", 1))));
+            drawSmoke(c, p, rx, wy, r, smoke_[0]);   // U5: behind the wheels (the front at the right: smoke to the left)
+            drawSmoke(c, p, fx, wy, r, smoke_[1]);
             drawWheel(c, p, rx, wy, r, slipR);
             drawWheel(c, p, fx, wy, r, slipF);
             drawSlips(c, p, s, { 0, 1, 2, 3 }, kWheels);
@@ -594,6 +632,8 @@ namespace tee::ui
             const funkgui::Point rear = lines[0][0], front = lines.back()[0], head = lines.back()[1];
             c.disc(head.x, head.y, static_cast<float>(0.13 * k), look::kClear, 2.0f, p.text);
             const float r = static_cast<float>(rM) * k;
+            drawSmoke(c, p, rear.x, rear.y, r, smoke_[0]);   // U5
+            drawSmoke(c, p, front.x, front.y, r, smoke_[1]);
             drawWheel(c, p, rear.x, rear.y, r, ctx_.live.get(idx("car.wheelSlip", 2)));
             drawWheel(c, p, front.x, front.y, r, ctx_.live.get(idx("car.wheelSlip", 0)));
             // A wheelie (or the control holding one) and a stoppie say so in words: car.bikeFlags 4 and 64, car.flags 2.
@@ -667,6 +707,8 @@ namespace tee::ui
         funkgui::Rect instruments_{}, scene_{}, strip_{};
         funkgui::Rect carHit_{}, tree_{};
         float spin_ = 0.0f, roll_ = 0.0f, squat_ = 0.0f, qsFlash_ = 0.0f, blipFlash_ = 0.0f;
+        std::array<float, 2> smoke_{};   // U5: the smoke shown, rear and front, 0..1 (eased in step)
+        float smokePhase_ = 0.0f;        // its drift, cycles
         double lastQs_ = std::nan(""), lastBlips_ = std::nan("");
         double lastSpeed_ = 0.0;
         double tachDivisor_ = 1000.0;   // the tachometer's numerals: thousands, or hundreds under a 4000 rpm redline
