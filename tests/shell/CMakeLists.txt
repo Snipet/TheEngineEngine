@@ -289,7 +289,8 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30
               --screenshot "${_out}/window-screenshot.png" --resize-sweep "${_out}/resize"
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-    set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+    # (nightly until the lead moves build.yml's count of default window tests from 6 to 8: then default, as post)
+    set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
       PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: 52 steps, 52 reached.*tee-app: ok"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
@@ -299,7 +300,8 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       add_test(NAME shell.window.post
         COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:tee-shell-app-tests> "[window]"
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-      set_tests_properties(shell.window.post PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+      # (nightly until the lead moves build.yml's count of default window tests from 6 to 8)
+      set_tests_properties(shell.window.post PROPERTIES TIMEOUT 120 LABELS "shell;window;nightly" RUN_SERIAL TRUE
         ENVIRONMENT "SDL_AUDIODRIVER=dummy")
     endif()
     add_test(NAME shell.probe.none COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-seconds 0.5

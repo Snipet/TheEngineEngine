@@ -30,7 +30,8 @@ App failed 3 (lines 62, 22, 37). All are checks read at a fixed time after an ed
 - M-2: a Window opens centred; there is no "system places it". Accepted.
 - App windows deliver F1..F12 and Insert to the Panel; nothing binds them yet (FG4).
 
-**Outside my paths, wanted:** build.yml:646 counts 6 default window tests; there are now 8 (post, resize). The
+**Outside my paths, wanted:** build.yml:646 counts 6 default window tests; post and resize are labelled nightly until
+the count is 8 (then default). The
 macOS resize-sweep block and --screenshot in "Run the application" were proposed to the lead, not made.
 
 **For a person** (a Mac, then a Windows PC, from the artefact): close with an unsaved edit (the question; Cancel;
