@@ -3093,7 +3093,7 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
-**17 Dec, 11:55 UTC (the lead, by `date -u`). A NEW LINE OF WORK on a branch of its own; this branch and `main` are
+**17 Dec, 11:46 UTC (the lead; first stamped 11:55, a guess nine minutes ahead of the clock: corrected). A NEW LINE OF WORK on a branch of its own; this branch and `main` are
 unchanged by it; nothing is frozen.**
 
 - **The owner, 17 Dec:** adopt FunkGui 0.29.0 (FunkGui's draft pull request 39, head `b9690f4`), in phases, with
