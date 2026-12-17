@@ -83,6 +83,16 @@ namespace tee::ui
         return true;
     }
 
+    void Tooltip::now(int key) noexcept
+    {
+        quiet_ = -1;
+        if (key != key_)
+            hide();
+        key_ = key;
+        rest_ = 0.0f;
+        asked_ = true;
+    }
+
     void Tooltip::hide()
     {
         if (shown_)

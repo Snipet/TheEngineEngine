@@ -113,7 +113,8 @@ namespace tee::ui
     {
         if (e.key == funkgui::Key::enter || e.key == funkgui::Key::space)
         {
-            fire();
+            if (!e.repeat)
+                fire();                                  // FG4: a held key presses it once
             return true;
         }
         return false;
@@ -176,7 +177,8 @@ namespace tee::ui
     {
         if (e.key != funkgui::Key::enter && e.key != funkgui::Key::space)
             return false;
-        flip(g);
+        if (!e.repeat)
+            flip(g);                                     // FG4: a held key flips it once
         return true;
     }
 
@@ -470,7 +472,8 @@ namespace tee::ui
         {
             if (e.key == funkgui::Key::enter || e.key == funkgui::Key::space)
             {
-                beginEdit();
+                if (!e.repeat)
+                    beginEdit();                         // FG4: the held key that opened it does not commit it
                 return true;
             }
             return false;
@@ -495,7 +498,8 @@ namespace tee::ui
         }
         if (e.key == funkgui::Key::enter)
         {
-            commit();
+            if (!e.repeat)
+                commit();
             return true;
         }
         if (e.key == funkgui::Key::escape)
