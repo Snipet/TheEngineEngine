@@ -124,9 +124,17 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   endif()
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests "~[pilot]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   set_tests_properties(shell.app.cases PROPERTIES TIMEOUT 600 LABELS "shell;app"
     ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user")
+  # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
+  # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
+  add_test(NAME shell.app.pilot COMMAND tee-shell-app-tests "[pilot]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  add_test(NAME shell.app.pilot.bake COMMAND tee-shell-app-tests "[pilot][nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  set_tests_properties(shell.app.pilot shell.app.pilot.bake PROPERTIES TIMEOUT 600
+    ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-pilot-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-pilot-user")
+  set_tests_properties(shell.app.pilot PROPERTIES LABELS "shell;app")
+  set_tests_properties(shell.app.pilot.bake PROPERTIES LABELS "shell;app;nightly")
 endif()
 
 # The assistant's wake over a real App window (tests/shell/app/WindowPostTest.cpp, shell.window.post below): a program

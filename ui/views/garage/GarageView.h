@@ -1,7 +1,8 @@
 // ui/views/garage/GarageView.h: GARAGE as a funkgui::ui::View (card UI-P1, the phase 2 pilot): the whole of
 // GarageWorkspace's behaviour (GarageWorkspace.h says what GARAGE is) built from elements instead of laid out and drawn
-// by hand, BESIDE the present GARAGE, which stays whole and the default. The pilot is chosen by the frame's pilot
-// switch (ui/app/ViewWorkspace.h, `--pilot garage`); off, nothing here runs.
+// by hand, BESIDE the present GARAGE, which stays whole and the default. It is a StageView hosted by a ViewWorkspace
+// (contract A, ui/app/ViewWorkspace.h), registered as the pilot of "garage" (pilot.h): chosen by `--pilot garage` or a
+// test's slot; off, nothing here runs.
 //
 // What is the View's and what is shared. The library, the builds' words and the comparison are the same objects the
 // present screen uses (Library.h, Describe.h, Listing.h: one copy each). What `ui` does here and the hand-laid screen
@@ -19,6 +20,7 @@
 // question answered) and repaints without a rebuild (requestFrame) when only what its canvases read moved.
 #pragma once
 
+#include "app/ViewWorkspace.h"
 #include "app/Workspace.h"
 #include "views/garage/Describe.h"
 #include "views/garage/Library.h"
@@ -45,7 +47,7 @@ namespace tee::ui
     // bounds): stable, one each.
     namespace garage_ids
     {
-        inline constexpr const char* kStage = "garage";           // the stage's box (inside the View's window)
+        inline constexpr const char* kStage = "garage";           // the stage's content (inside StageView's "stage")
         inline constexpr const char* kBar = "bar";
         inline constexpr const char* kSearch = "search";          // the search field (its text area: "search/field")
         inline constexpr const char* kSort = "sort";              // the sort group; its buttons "sort/name" ...
@@ -76,7 +78,7 @@ namespace tee::ui
         std::string filter(garage::Filter f);
     }
 
-    class GarageView final : public funkgui::ui::View
+    class GarageView final : public StageView
     {
     public:
         using Sort = garage::Sort;
@@ -86,10 +88,6 @@ namespace tee::ui
         // builds, else a DemoLibrary over the document (the stage then says DEMO).
         explicit GarageView(WorkspaceContext& c, garage::Library* library = nullptr);
         ~GarageView() override;
-
-        // Where the stage is inside the View (view px). Until it is given, the whole View.
-        void setStage(const funkgui::Rect& stage);
-        const funkgui::Rect& stage() const noexcept { return stage_; }
 
         // ---- for tests (GarageWorkspace's, the same meanings) -----------------------------------------------------------
         garage::Library& library() const noexcept { return *lib_; }
@@ -115,9 +113,11 @@ namespace tee::ui
         std::string cardId(int k) const;
 
         // ---- funkgui::ui::View --------------------------------------------------------------------------------------
-        funkgui::ui::Element build(funkgui::ui::BuildContext& cx) override;
         void update(float dt) override;
         void onAttach() override;
+
+    protected:
+        funkgui::ui::Element buildStage(funkgui::ui::BuildContext& cx) override;
 
     private:
         using Element = funkgui::ui::Element;
@@ -140,6 +140,7 @@ namespace tee::ui
         Element detail(BuildContext& cx);
         Element actions(BuildContext& cx, const garage::BuildSummary& b);
         Element compareBody(BuildContext& cx);
+        Element leavable(Element field);
         Element pressable(const std::string& id, const std::string& words, const std::string& help,
                           std::function<void()> press);
 
@@ -155,7 +156,6 @@ namespace tee::ui
         std::future<bool> loadAsked_;
         std::string loadAskedId_;
 
-        funkgui::Rect stage_{};
         std::string query_, chosen_, compareId_, armed_, message_, saveAsText_;
         bool messageBad_ = false;
         Sort sort_ = Sort::name;
@@ -168,6 +168,9 @@ namespace tee::ui
         std::uint64_t libSeen_ = 0, docSeen_ = 0, unitsSeen_ = 0, paintSeen_ = 0;
     };
 
-    // Contract C (card UI-P1): GARAGE as a View hosted as a workspace, for the frame's pilot switch.
+    // Contract C (card UI-P1): GARAGE as a View hosted as a workspace (a ViewWorkspace over a GarageView, the slot's
+    // names), registered as the pilot of "garage" (ui/views/garage/pilot.h).
     std::unique_ptr<Workspace> makeGarageViewWorkspace(WorkspaceContext& c);
+    // The GarageView inside a workspace that makeGarageViewWorkspace made (nullptr for any other): for tests.
+    GarageView* garageViewOf(Workspace& ws);
 }

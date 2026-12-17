@@ -69,7 +69,7 @@ namespace tee::ui
     }
 
     GarageView::GarageView(WorkspaceContext& c, garage::Library* library)
-        : funkgui::ui::View(funkgui::ui::ViewOptions().size(1100, 700)), ctx_(c), lib_(library)
+        : StageView(funkgui::ui::ViewOptions().size(1100, 700)), ctx_(c), lib_(library)
     {
         if (lib_ == nullptr)
             lib_ = ctx_.library;
@@ -116,14 +116,6 @@ namespace tee::ui
     }
 
     GarageView::~GarageView() = default;
-
-    void GarageView::setStage(const Rect& stage)
-    {
-        if (stage.x == stage_.x && stage.y == stage_.y && stage.w == stage_.w && stage.h == stage_.h)
-            return;
-        stage_ = stage;
-        invalidate();
-    }
 
     // ---- state (GarageWorkspace's, the same words) ---------------------------------------------------------------------
     const BuildSummary* GarageView::find(const std::string& id) const
@@ -366,6 +358,20 @@ namespace tee::ui
     void GarageView::onAttach() { gestures_ = std::make_unique<funkgui::GestureController>(*host()); }
 
     // ---- the tree -------------------------------------------------------------------------------------------------------
+    // A text field that Escape leaves, as the kit's TextField's editing ends on Escape (the caret then stops blinking:
+    // at rest the View draws nothing).
+    Element GarageView::leavable(Element field)
+    {
+        return div().onKeyDown([this](const fu::KeyboardEvent& e) {
+                   if (e.key == funkgui::Key::escape)
+                   {
+                       blur();
+                       e.preventDefault();
+                   }
+               })
+            .child(std::move(field));
+    }
+
     Element GarageView::pressable(const std::string& id, const std::string& words, const std::string& help,
                                   std::function<void()> press)
     {
@@ -374,10 +380,9 @@ namespace tee::ui
             [p = std::move(press)] { p(); });
     }
 
-    Element GarageView::build(BuildContext& cx)
+    Element GarageView::buildStage(BuildContext& cx)
     {
-        const funkgui::ui::Size vs = viewSize();
-        const Rect st = stage_.isEmpty() ? Rect{ 0.0f, 0.0f, static_cast<float>(vs.w), static_cast<float>(vs.h) } : stage_;
+        const Rect st = stage();
         // Cards a row, from the list's width: the stage less its gaps and the column (GarageWorkspace::layout's rule).
         const float dw = comparing_ ? 0.0f : std::clamp(st.w * 0.28f, 280.0f, 360.0f);
         const float listW = st.w - 2 * kGap - (comparing_ ? 0.0f : dw + kGap);
@@ -387,10 +392,9 @@ namespace tee::ui
                                   : div().flex().flexRow().gap(kGap).flex1().minH(0)
                                         .child(cards(cx))
                                         .child(detail(cx).w(dw).shrink0());
-        return div().sizeFull().relative().child(
-            div().id(garage_ids::kStage).absolute().left(st.x).top(st.y).w(st.w).h(st.h).p(kGap).flex().flexCol().gap(kGap)
-                .child(bar(cx))
-                .child(std::move(body)));
+        return div().id(garage_ids::kStage).sizeFull().p(kGap).flex().flexCol().gap(kGap)
+            .child(bar(cx))
+            .child(std::move(body));
     }
 
     Element GarageView::bar(BuildContext& cx)
@@ -410,10 +414,11 @@ namespace tee::ui
                         .cls(sheet::cls::caps).textColor(ink.text()).whiteSpace(fu::WhiteSpace::pre).nowrap().ellipsis().flex1().minW(0));
             return b;
         }
-        b.child(fu::textInput(cx, garage_ids::kSearch, query_, [this](const std::string& s) { setSearch(s); },
-                              { .placeholder = "Search", .label = "Search" })
-                    .w(230).maxW(fu::pct(100)).h(kButtonH)
-                    .tooltip("Show only the builds whose name, description or notes hold this text, as it is typed"));
+        b.child(leavable(fu::textInput(cx, garage_ids::kSearch, query_, [this](const std::string& s) { setSearch(s); },
+                                       { .placeholder = "Search", .label = "Search" })
+                             .wFull().h(kButtonH)
+                             .tooltip("Show only the builds whose name, description or notes hold this text, as it is typed"))
+                    .w(230).maxW(fu::pct(100)));
         Element sorts = div().id(garage_ids::kSort).flex().itemsCenter().gap(4)
                             .child(text("SORT").cls(sheet::cls::caps).textColor(ink.label()).w(36));
         for (int i = 0; i < 4; ++i)
@@ -566,10 +571,10 @@ namespace tee::ui
                                          [this](const std::string& s) { lib_->setNotes(s); },
                                          { .placeholder = "None.", .label = "Notes", .maxLength = 400, .rows = 3 })
                                 .tooltip("Your notes on this build, kept with it when it is saved")
-                                .flex1().minH(40).mt(4);
+                                .flex1().minH(0);
             if (prose != 0)
                 notes.font(prose);
-            d.child(std::move(notes));
+            d.child(leavable(std::move(notes)).flex().flexCol().flex1().minH(40).mt(4));
         }
         else
         {
@@ -613,7 +618,7 @@ namespace tee::ui
                 act("Reverted to the saved", lib_->revert(e), e);
             })));
             col.child(std::move(r));
-            col.child(fu::textInput(cx, garage_ids::kSaveAs, saveAsText_, [this](const std::string& s) { saveAsText_ = s; },
+            col.child(leavable(fu::textInput(cx, garage_ids::kSaveAs, saveAsText_, [this](const std::string& s) { saveAsText_ = s; },
                                     { .placeholder = "Save as", .onSubmit =
                                           [this](const std::string& name) {
                                               std::string e;
@@ -621,6 +626,7 @@ namespace tee::ui
                                               act("Saved as", ok, e);
                                               if (ok)
                                               {
+                                                  blur();   // the field closes, as the kit's does on Enter
                                                   saveAsText_.clear();
                                                   if (currentBuild() != nullptr)
                                                       choose(currentBuild()->id);
@@ -628,7 +634,7 @@ namespace tee::ui
                                           },
                                       .label = "Save as" })
                           .h(kButtonH)
-                          .tooltip("Type a name and press Enter to save this build as a new file of your own"));
+                          .tooltip("Type a name and press Enter to save this build as a new file of your own")));
             col.child(pressable(garage_ids::kDuplicate, "DUPLICATE",
                                 "Make a copy of the chosen build among your own, to change without touching the original",
                                 [this] { duplicateChosen(); }));
@@ -748,5 +754,19 @@ namespace tee::ui
                                 .child(std::move(heads))
                                 .child(std::move(list));
         return div().flex().flexRow().gap(kGap).flex1().minH(0).child(std::move(plotPanel)).child(std::move(diffPanel));
+    }
+
+    // ---- contract C -----------------------------------------------------------------------------------------------------
+    std::unique_ptr<Workspace> makeGarageViewWorkspace(WorkspaceContext& c)
+    {
+        // the slot's names; ribbon() as GarageWorkspace's (the Workspace's default)
+        return std::make_unique<ViewWorkspace>(c, ViewWorkspace::Names{ "garage", "GARAGE", {}, true },
+                                               std::make_unique<GarageView>(c));
+    }
+
+    GarageView* garageViewOf(Workspace& ws)
+    {
+        auto* host = dynamic_cast<ViewWorkspace*>(&ws);
+        return host != nullptr ? dynamic_cast<GarageView*>(&host->view()) : nullptr;
     }
 }

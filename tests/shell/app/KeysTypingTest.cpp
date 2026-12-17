@@ -16,6 +16,7 @@
 #include "player/SimAdapter.h"
 
 #include "app/AppFrame.h"
+#include "views/garage/GarageView.h"
 #include "views/garage/GarageWorkspace.h"
 
 #include <funkgui/desktop/DesktopInput.h>
@@ -42,10 +43,14 @@ namespace
         std::unique_ptr<funkgui::HeadlessHost> host;
         std::unique_ptr<input::SdlInput> sdl;
         std::unique_ptr<app::WindowEvents> events;
+        // GARAGE as the frame shows it: the present workspace, or with `pilot` the pilot (UI-P1: --pilot garage)
         ui::GarageWorkspace* garage = nullptr;
+        ui::GarageView* view = nullptr;
 
-        Rig()
+        explicit Rig(bool pilot = false)
         {
+            if (pilot)
+                options.pilots = { "garage" };
             options.engine = "sim";
             options.sim = TEE_SOURCE_SIM_DIR;
             engine = app::loadEngine(options, 48000.0);
@@ -67,12 +72,13 @@ namespace
                 {
                     shown.showWorkspace(static_cast<int>(i));
                     garage = dynamic_cast<ui::GarageWorkspace*>(&frame()->workspace(static_cast<int>(i)));
+                    view = ui::garageViewOf(frame()->workspace(static_cast<int>(i)));
                 }
-            REQUIRE(garage != nullptr);
+            REQUIRE((pilot ? view != nullptr && garage == nullptr : garage != nullptr && view == nullptr));
             frames(5);
             // Save As shows on the current build's card: a shipped whole build opened, and chosen
             std::string id;
-            for (const ui::garage::BuildSummary& b : garage->library().builds())
+            for (const ui::garage::BuildSummary& b : library().builds())
                 if (b.part == ui::garage::Part::whole && !b.user)
                 {
                     id = b.id;
@@ -80,13 +86,16 @@ namespace
                 }
             REQUIRE_FALSE(id.empty());
             std::string why;
-            REQUIRE(garage->library().load(id, ui::garage::Part::whole, why));
+            REQUIRE(library().load(id, ui::garage::Part::whole, why));
             frames(3);
-            garage->choose(id);
+            choose(id);
             frames(3);
         }
 
         ui::AppFrame* frame() const { return dynamic_cast<ui::AppFrame*>(shown.panel.get()); }
+        // The garage's own, whichever it is.
+        ui::garage::Library& library() const { return garage != nullptr ? garage->library() : view->library(); }
+        void choose(const std::string& id) const { garage != nullptr ? garage->choose(id) : view->choose(id); }
 
         // The window's frames: the order's once-a-frame, the controls, the engine, the panel.
         void frames(int n)
@@ -164,120 +173,171 @@ namespace
     };
 }
 
+namespace
+{
+    void case0(bool pilot)
+    {
+        Rig rig(pilot);
+        REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+        rig.frames(2);
+        const int shiftsBefore = rig.driver().shiftUp;
+
+        // "V8 e": a letter the driver binds (E: shift up), a space (the handbrake), as SDL sends them
+        rig.press(SDL_SCANCODE_V, SDLK_V, "V");
+        rig.press(SDL_SCANCODE_8, SDLK_8, "8");
+        rig.keyDown(SDL_SCANCODE_SPACE, SDLK_SPACE);
+        rig.text(" ");
+        rig.frames(2);
+        CHECK(rig.driver().handbrake == 0.0f);   // the space held: no handbrake
+        rig.keyUp(SDL_SCANCODE_SPACE, SDLK_SPACE);
+        rig.press(SDL_SCANCODE_E, SDLK_E, "e");
+        CHECK(rig.frame()->textEntryText("Save as") == "V8 e");
+        CHECK(rig.driver().shiftUp == shiftsBefore);   // E typed, not a shift
+
+        // Return: Save As saves (the field closes), the engine is not started
+        rig.keyDown(SDL_SCANCODE_RETURN, SDLK_RETURN);
+        rig.frames(2);
+        CHECK(rig.driver().ignition != 2);
+        rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);
+        rig.frames(3);
+        CHECK_FALSE(rig.frame()->keysToText());
+        bool saved = false;
+        for (const ui::garage::BuildSummary& b : rig.library().builds())
+            saved = saved || (b.user && b.name == "V8 e");
+        CHECK(saved);
+        CHECK(rig.driver().ignition != 2);
+    }
+
+    // Return held (the starter; "hold: stop" on a running engine) when a click gives a field the keyboard: the key is let go
+    // for the driver at that moment. A press that already cranks a stopped engine finishes its crank (input/Driver.h: a tap
+    // is enough, at most crankMax), but the key still held no longer counts: the start ends while Return is still down, so
+    // it cannot become a hold. Its key up, later, is the host's, and does not commit the field. On today's order the key
+    // held keeps the start on for as long as it is down.
+    void case1(bool pilot)
+    {
+        Rig rig(pilot);
+        rig.keyDown(SDL_SCANCODE_RETURN, SDLK_RETURN);   // the starter held, no field
+        rig.frames(3);
+        REQUIRE(rig.driver().ignition == 2);
+        // a click into Save As meanwhile; Return still down
+        REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+        rig.frames(static_cast<int>(60.0f * (input::DriverSettings{}.crankMax + 0.5f)));
+        CHECK(rig.driver().ignition != 2);               // the crank over, the held key not counted
+        rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);     // its key up: the driver's (it took the press), already let go
+        rig.frames(2);
+        CHECK(rig.driver().ignition != 2);
+        CHECK(rig.frame()->keysToText());                // a lone key up did not commit or close the field
+    }
+
+    void case2(bool pilot)
+    {
+        Rig rig(pilot);
+        REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+        rig.frames(2);
+        rig.keyDown(SDL_SCANCODE_W, SDLK_W);   // the throttle's key, held while typing
+        rig.text("w");
+        rig.frames(5);
+        CHECK(rig.driver().throttle == 0.0f);
+        rig.press(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, nullptr);   // the field let go, W still down
+        rig.frames(2);
+        CHECK_FALSE(rig.frame()->keysToText());
+        rig.frames(10);
+        CHECK(rig.driver().throttle == 0.0f);   // the driver never saw W go down
+        rig.keyUp(SDL_SCANCODE_W, SDLK_W);
+        rig.frames(2);
+        CHECK(rig.driver().throttle == 0.0f);
+        rig.keyDown(SDL_SCANCODE_W, SDLK_W);    // pressed again: it drives
+        rig.frames(10);
+        CHECK(rig.driver().throttle > 0.0f);
+        rig.keyUp(SDL_SCANCODE_W, SDLK_W);
+    }
+
+    // FG4's case for FG2 (17 Dec): a key's release goes where its press went (app/WindowEvents.h). A press the frame took
+    // while a field typed, released after the field let go, is the frame's release, not a lone up for the driver.
+    void case3(bool pilot)
+    {
+        Rig rig(pilot);
+        REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+        rig.frames(2);
+        const bool downTaken = rig.events->handle(Rig::keyEvent(true, SDL_SCANCODE_SPACE, SDLK_SPACE));
+        CHECK_FALSE(downTaken);                          // the press: the host's (the field types)
+        rig.text(" ");
+        rig.press(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, nullptr);   // the field let go, Space still down
+        rig.frames(2);
+        REQUIRE_FALSE(rig.frame()->keysToText());
+        const bool upTaken = rig.events->handle(Rig::keyEvent(false, SDL_SCANCODE_SPACE, SDLK_SPACE));
+        CHECK(upTaken == downTaken);                     // the release: the host's too
+        rig.frames(2);
+        CHECK(rig.driver().handbrake == 0.0f);
+    }
+
+    // Its mirror: a press the driver took, released after a field began typing, is still the driver's release (the host's
+    // frame never sees a lone up), and the driver is let go.
+    void case4(bool pilot)
+    {
+        Rig rig(pilot);
+        const bool downTaken = rig.events->handle(Rig::keyEvent(true, SDL_SCANCODE_SPACE, SDLK_SPACE));
+        CHECK(downTaken);                                // the press: the driver's (the handbrake)
+        rig.frames(3);
+        CHECK(rig.driver().handbrake > 0.0f);
+        REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
+        rig.frames(2);
+        REQUIRE(rig.frame()->keysToText());
+        const bool upTaken = rig.events->handle(Rig::keyEvent(false, SDL_SCANCODE_SPACE, SDLK_SPACE));
+        CHECK(upTaken == downTaken);                     // the release: the driver's
+        rig.frames(12);                                  // (the handbrake eases off over 0.1 s)
+        CHECK(rig.driver().handbrake == 0.0f);
+        CHECK(rig.frame()->keysToText());                // the field untouched by it
+        CHECK(rig.frame()->textEntryText("Save as").find(' ') == std::string::npos);
+    }
+}
+
 TEST_CASE("keys while typing: Return, a space and a letter are Save As's; none drives the car", "[app][keys]")
 {
-    Rig rig;
-    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
-    rig.frames(2);
-    const int shiftsBefore = rig.driver().shiftUp;
-
-    // "V8 e": a letter the driver binds (E: shift up), a space (the handbrake), as SDL sends them
-    rig.press(SDL_SCANCODE_V, SDLK_V, "V");
-    rig.press(SDL_SCANCODE_8, SDLK_8, "8");
-    rig.keyDown(SDL_SCANCODE_SPACE, SDLK_SPACE);
-    rig.text(" ");
-    rig.frames(2);
-    CHECK(rig.driver().handbrake == 0.0f);   // the space held: no handbrake
-    rig.keyUp(SDL_SCANCODE_SPACE, SDLK_SPACE);
-    rig.press(SDL_SCANCODE_E, SDLK_E, "e");
-    CHECK(rig.frame()->textEntryText("Save as") == "V8 e");
-    CHECK(rig.driver().shiftUp == shiftsBefore);   // E typed, not a shift
-
-    // Return: Save As saves (the field closes), the engine is not started
-    rig.keyDown(SDL_SCANCODE_RETURN, SDLK_RETURN);
-    rig.frames(2);
-    CHECK(rig.driver().ignition != 2);
-    rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);
-    rig.frames(3);
-    CHECK_FALSE(rig.frame()->keysToText());
-    bool saved = false;
-    for (const ui::garage::BuildSummary& b : rig.garage->library().builds())
-        saved = saved || (b.user && b.name == "V8 e");
-    CHECK(saved);
-    CHECK(rig.driver().ignition != 2);
+    case0(false);
 }
 
-// Return held (the starter; "hold: stop" on a running engine) when a click gives a field the keyboard: the key is let go
-// for the driver at that moment. A press that already cranks a stopped engine finishes its crank (input/Driver.h: a tap
-// is enough, at most crankMax), but the key still held no longer counts: the start ends while Return is still down, so
-// it cannot become a hold. Its key up, later, is the host's, and does not commit the field. On today's order the key
-// held keeps the start on for as long as it is down.
+TEST_CASE("the pilot (GARAGE as a View): keys while typing: Return, a space and a letter are Save As's; none drives the car", "[app][keys][pilot]")
+{
+    case0(true);
+}
+
 TEST_CASE("keys while typing: Return held as a field opens lets the starter go", "[app][keys]")
 {
-    Rig rig;
-    rig.keyDown(SDL_SCANCODE_RETURN, SDLK_RETURN);   // the starter held, no field
-    rig.frames(3);
-    REQUIRE(rig.driver().ignition == 2);
-    // a click into Save As meanwhile; Return still down
-    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
-    rig.frames(static_cast<int>(60.0f * (input::DriverSettings{}.crankMax + 0.5f)));
-    CHECK(rig.driver().ignition != 2);               // the crank over, the held key not counted
-    rig.keyUp(SDL_SCANCODE_RETURN, SDLK_RETURN);     // its key up: the driver's (it took the press), already let go
-    rig.frames(2);
-    CHECK(rig.driver().ignition != 2);
-    CHECK(rig.frame()->keysToText());                // a lone key up did not commit or close the field
+    case1(false);
 }
 
-TEST_CASE("keys while typing: a driving key still down when the field closes does not drive until pressed again",
-          "[app][keys]")
+TEST_CASE("the pilot (GARAGE as a View): keys while typing: Return held as a field opens lets the starter go", "[app][keys][pilot]")
 {
-    Rig rig;
-    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
-    rig.frames(2);
-    rig.keyDown(SDL_SCANCODE_W, SDLK_W);   // the throttle's key, held while typing
-    rig.text("w");
-    rig.frames(5);
-    CHECK(rig.driver().throttle == 0.0f);
-    rig.press(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, nullptr);   // the field let go, W still down
-    rig.frames(2);
-    CHECK_FALSE(rig.frame()->keysToText());
-    rig.frames(10);
-    CHECK(rig.driver().throttle == 0.0f);   // the driver never saw W go down
-    rig.keyUp(SDL_SCANCODE_W, SDLK_W);
-    rig.frames(2);
-    CHECK(rig.driver().throttle == 0.0f);
-    rig.keyDown(SDL_SCANCODE_W, SDLK_W);    // pressed again: it drives
-    rig.frames(10);
-    CHECK(rig.driver().throttle > 0.0f);
-    rig.keyUp(SDL_SCANCODE_W, SDLK_W);
+    case1(true);
 }
 
-// FG4's case for FG2 (17 Dec): a key's release goes where its press went (app/WindowEvents.h). A press the frame took
-// while a field typed, released after the field let go, is the frame's release, not a lone up for the driver.
+TEST_CASE("keys while typing: a driving key still down when the field closes does not drive until pressed again", "[app][keys]")
+{
+    case2(false);
+}
+
+TEST_CASE("the pilot (GARAGE as a View): keys while typing: a driving key still down when the field closes does not drive until pressed again", "[app][keys][pilot]")
+{
+    case2(true);
+}
+
 TEST_CASE("keys: a key's release goes where its press went (FG4 for FG2)", "[app][keys]")
 {
-    Rig rig;
-    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
-    rig.frames(2);
-    const bool downTaken = rig.events->handle(Rig::keyEvent(true, SDL_SCANCODE_SPACE, SDLK_SPACE));
-    CHECK_FALSE(downTaken);                          // the press: the host's (the field types)
-    rig.text(" ");
-    rig.press(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, nullptr);   // the field let go, Space still down
-    rig.frames(2);
-    REQUIRE_FALSE(rig.frame()->keysToText());
-    const bool upTaken = rig.events->handle(Rig::keyEvent(false, SDL_SCANCODE_SPACE, SDLK_SPACE));
-    CHECK(upTaken == downTaken);                     // the release: the host's too
-    rig.frames(2);
-    CHECK(rig.driver().handbrake == 0.0f);
+    case3(false);
 }
 
-// Its mirror: a press the driver took, released after a field began typing, is still the driver's release (the host's
-// frame never sees a lone up), and the driver is let go.
-TEST_CASE("keys: a key the driver took is released to the driver though a field types by then (FG4 for FG2)",
-          "[app][keys]")
+TEST_CASE("the pilot (GARAGE as a View): keys: a key's release goes where its press went (FG4 for FG2)", "[app][keys][pilot]")
 {
-    Rig rig;
-    const bool downTaken = rig.events->handle(Rig::keyEvent(true, SDL_SCANCODE_SPACE, SDLK_SPACE));
-    CHECK(downTaken);                                // the press: the driver's (the handbrake)
-    rig.frames(3);
-    CHECK(rig.driver().handbrake > 0.0f);
-    REQUIRE(rig.frame()->openTextEntry("Save as") == ui::AppFrame::Opened::typing);
-    rig.frames(2);
-    REQUIRE(rig.frame()->keysToText());
-    const bool upTaken = rig.events->handle(Rig::keyEvent(false, SDL_SCANCODE_SPACE, SDLK_SPACE));
-    CHECK(upTaken == downTaken);                     // the release: the driver's
-    rig.frames(12);                                  // (the handbrake eases off over 0.1 s)
-    CHECK(rig.driver().handbrake == 0.0f);
-    CHECK(rig.frame()->keysToText());                // the field untouched by it
-    CHECK(rig.frame()->textEntryText("Save as").find(' ') == std::string::npos);
+    case3(true);
+}
+
+TEST_CASE("keys: a key the driver took is released to the driver though a field types by then (FG4 for FG2)", "[app][keys]")
+{
+    case4(false);
+}
+
+TEST_CASE("the pilot (GARAGE as a View): keys: a key the driver took is released to the driver though a field types by then (FG4 for FG2)", "[app][keys][pilot]")
+{
+    case4(true);
 }

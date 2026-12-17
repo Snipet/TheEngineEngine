@@ -7,6 +7,7 @@
 #include "ViewKit.h"
 
 #include "app/Sheet.h"
+#include "app/ViewWorkspace.h"
 #include "views/garage/DemoLibrary.h"
 #include "views/garage/Describe.h"
 #include "views/garage/GarageView.h"
@@ -169,6 +170,8 @@ namespace
         CHECK(rig.indexOf("Street V8") < 0);
         CHECK(rig.at(rig.cardOf("Street V8")).isEmpty());                       // its card is gone from the tree
         PRESS_KEYS(*rig.host, "escape");
+        rig.host->tick(1);
+        CHECK(g.focusedId().empty());   // Escape leaves the field, as the kit's TextField's editing ends
         g.setSearch("");
         rig.settle();
         CHECK(g.shown().size() == 10);
@@ -332,6 +335,7 @@ namespace
         TYPE_TEXT(*rig.host, "Mine\n");
         rig.settle();
         CHECK(rig.named("Mine") != nullptr && rig.named("Mine")->current && !g.library().unsaved());
+        CHECK(g.focusedId().empty());   // saved: the field closes (Enter), as the kit's TextField does
         CHECK(!rig.named("Street V8")->current);
         CHECK(g.chosen() == rig.named("Mine")->id && g.message().empty());   // as today: the new build chosen, afresh
         // Save over one's own, revert.
@@ -581,6 +585,184 @@ namespace
         rig.host->tick(1);
         CHECK(g.stats().builds > before);
         CHECK(g.curves().yAxis().label.find("hp") != std::string::npos);
+        return 0;
+    }
+
+    // ---- in the frame (contract A: the pilot of "garage" in the real AppFrame) ----------------------------------------
+
+    // The frame over the demo with GARAGE's slot made by the pilot (contract C through the registered pilots, as
+    // `--pilot garage` does), with frame.garage's services: three builds by name, load, save, the build's name.
+    struct FramePilotRig
+    {
+        tee::ui::DemoRig demo{ 4.6, false };
+        std::string name = "Demo V8";
+        std::vector<std::string> saved = { "Hot cam", "Demo V8", "Twin turbo" };
+        std::string loaded;
+        std::unique_ptr<tee::ui::AppFrame> frame;
+        std::unique_ptr<funkgui::HeadlessHost> host;
+        GarageView* view = nullptr;
+
+        explicit FramePilotRig(int w = 1280, int h = 800, float dpi = 2.0f)
+        {
+            demo.engine.hold(true);
+            demo.engine.set("engine.state", 0.0);   // at rest: nothing live moves the frame
+            tee::ui::FrameServices s;
+            s.app = demo.app;
+            s.buildName = [this] { return name; };
+            s.rename = [this](const std::string& n) { name = n; return true; };
+            s.undo = [this] { demo.doc.undo(); };
+            s.redo = [this] { demo.doc.redo(); };
+            s.builds = [this] { return saved; };
+            s.load = [this](const std::string& n, std::string&) { loaded = n; name = n; return true; };
+            s.save = [this](const std::string& n, std::string& error) {
+                if (n.empty())
+                    return error = "no name", false;
+                if (std::find(saved.begin(), saved.end(), n) == saved.end())
+                    saved.push_back(n);
+                name = n;
+                return true;
+            };
+            s.unsaved = [this] { return demo.doc.canUndo(); };
+            std::string why;
+            std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::slotsWithPilots({ "garage" }, why);
+            CHECK_MSG(why.empty(), why);
+            frame = std::make_unique<tee::ui::AppFrame>(demo.doc, demo.units, demo.engine, std::move(s), &demo.engine,
+                                                        &demo.engine, std::move(slots), w, h);
+            const int g = frame->find("garage");
+            if (g >= 0)
+                view = tee::ui::garageViewOf(frame->workspace(g));
+            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, dpi);
+            frame->show(g);
+            host->tick(10);
+            host->settle();
+        }
+        bool ok() const { return view != nullptr && frame->shown() == frame->find("garage"); }
+        funkgui::Rect at(const std::string& id) const { return view->bounds(id); }
+        bool click(const std::string& id)
+        {
+            const funkgui::Rect r = at(id);
+            if (r.isEmpty())
+                return false;
+            host->click(r.centreX(), r.centreY());
+            host->tick(5);
+            return true;
+        }
+        bool press(const std::string& title)
+        {
+            for (const funkgui::A11yItem& it : host->accessibility())
+                if (it.title == title && it.visible && !it.bounds.isEmpty())
+                {
+                    host->click(it.bounds.centreX(), it.bounds.centreY());
+                    host->tick(5);
+                    return true;
+                }
+            return false;
+        }
+        std::string cardOf(const std::string& buildName) const
+        {
+            for (const auto& b : view->library().builds())
+                if (b.name == buildName)
+                    return ids::card(b.id);
+            return {};
+        }
+    };
+
+    // frame.garage's twin: the pilot is the frame's GARAGE; the column says GARAGE has no Spec section; a build loaded
+    // by its card and LOAD THIS BUILD through the frame's services; the build saved as a typed name (the services' save);
+    // the View on the frame's stage, nothing refused.
+    VIEW_TEST(testGarageViewFrame, "garage.view.frame")
+    {
+        FramePilotRig rig;
+        CHECK(rig.ok());
+        if (!rig.ok())
+            return 0;
+        tee::ui::AppFrame& f = *rig.frame;
+        CHECK(!f.unitsShown() && f.inspectorPageCount() == 0 && !f.nothingLine().empty());
+        CHECK(!rig.view->demo() && rig.view->library().builds().size() == 3);   // the frame's services' builds
+        // The View's stage is the frame's.
+        const funkgui::Rect st = f.stageRect(), box = rig.at(ids::kStage);
+        CHECK_MSG(std::fabs(box.x - st.x) < 0.5f && std::fabs(box.right() - st.right()) < 0.5f, "the stage moved");
+        CHECK(rig.click(rig.cardOf("Twin turbo")));
+        CHECK(rig.press("LOAD THIS BUILD"));
+        CHECK(rig.loaded == "Twin turbo" && !f.askOpen());
+        // The current build (now Twin turbo) chosen; Save as typed, Enter saves it through the services.
+        for (const auto& b : rig.view->library().builds())
+            if (b.current)
+                rig.view->choose(b.id);
+        rig.host->tick(5);
+        CHECK(rig.click(ids::kSaveAs));
+        CHECK(f.keysToText());
+        TYPE_TEXT(*rig.host, "My build\n");
+        rig.host->tick(5);
+        CHECK_MSG(rig.saved.size() == 4 && rig.saved.back() == "My build", std::to_string(rig.saved.size()));
+        CHECK(rig.name == "My build");
+        CHECK(TEE_DRAW(*rig.host).rejected == 0);
+        CHECK_MSG(unnamedControls(*rig.host).empty(), unnamedControls(*rig.host));
+        return 0;
+    }
+
+    // In the frame: a letter typed in the View's search reaches the field and never the driver (keysToText);
+    // "é°→" kept whole; a press through the frame (AppFrame::a11yAction, the ids remapped: M-6) chooses a card; 300
+    // idle ticks draw nothing.
+    VIEW_TEST(testGarageViewFrameKeys, "garage.view.frame.keys")
+    {
+        FramePilotRig rig;
+        CHECK(rig.ok());
+        if (!rig.ok())
+            return 0;
+        tee::ui::AppFrame& f = *rig.frame;
+        CHECK(!f.keysToText());
+        CHECK(rig.click(ids::kSearch));
+        CHECK(f.keysToText());
+        TYPE_TEXT(*rig.host, "twé°→");
+        rig.host->tick(3);
+        CHECK_MSG(rig.view->search() == "twé°→", rig.view->search());
+        PRESS_KEYS(*rig.host, "backspace, backspace, backspace");
+        rig.host->tick(3);
+        CHECK(rig.view->search() == "tw" && rig.view->shown().size() == 1);
+        // Focused, the field's caret blinks (a repaint at its rate, no build); Escape leaves the field, as today's.
+        const std::uint64_t builds = rig.view->stats().builds;
+        int blinks = 0;
+        for (int k = 0; k < 120; ++k)
+        {
+            rig.host->tick(1);
+            if (f.needsDraw())
+            {
+                ++blinks;
+                TEE_DRAW(*rig.host);
+            }
+        }
+        CHECK_MSG(blinks > 0 && blinks <= 6 && rig.view->stats().builds == builds, std::to_string(blinks));
+        PRESS_KEYS(*rig.host, "escape");
+        rig.host->tick(1);
+        CHECK(rig.view->focusedId().empty() && !f.keysToText());
+        rig.view->setSearch("");
+        rig.host->tick(3);
+        // A press through the frame on "Hot cam"'s card chooses it.
+        const std::string hot = rig.cardOf("Hot cam");
+        uint32_t id = 0;
+        for (const funkgui::A11yItem& it : rig.host->accessibility())
+            if (it.title == "Hot cam" && it.role == funkgui::A11yRole::listItem)
+                id = it.id;
+        CHECK(id != 0);
+        f.a11yAction(id, funkgui::A11yAction::press, 0.0);
+        rig.host->tick(3);
+        CHECK(ids::card(rig.view->chosen()) == hot);
+        // At rest in the frame: nothing drawn in 300 ticks.
+        rig.host->move(5000.0f, 5000.0f);
+        rig.host->settle();
+        TEE_DRAW(*rig.host);
+        int drawn = 0;
+        for (int k = 0; k < 300; ++k)
+        {
+            rig.host->tick(1);
+            if (f.needsDraw())
+            {
+                ++drawn;
+                TEE_DRAW(*rig.host);
+            }
+        }
+        CHECK_MSG(drawn == 0, std::to_string(drawn) + " of 300 idle ticks drew a frame");
         return 0;
     }
 }
