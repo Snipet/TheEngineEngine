@@ -3,7 +3,6 @@
 
 #include "app/Look.h"
 #include "app/Sheet.h"
-#include "kit/gui/ProseFace.h"            // FG5: the notes in the prose face
 #include "views/garage/DemoLibrary.h"
 #include "views/garage/ServicesLibrary.h"
 #include "views/scope/ScopePlot.h"
@@ -575,33 +574,19 @@ namespace tee::ui
         if (!sent.empty())
             d.child(text(sent).cls(sheet::cls::body).textColor(ink.text()).maxH(32).overflowHidden().mt(4).shrink0());
         d.child(text("NOTES").cls(sheet::cls::caps).textColor(ink.label()).mt(8).shrink0());
-        // The notes: the current build's to edit (a textArea: UTF-8 kept whole), another's to read, in the prose face.
-        // At today's notes' size: kBody's 11 px set solid in the prose face (style::prose), through the sheet's
-        // proseScale (a ui size in a loaded face is its em); the bundled face's 11 px when no prose face loads.
-        const uint16_t prose = static_cast<uint16_t>(cx.tokens().number(sheet::tok::proseFont, prose::face()));
-        const float proseSize = look::kBody.px * cx.tokens().number(sheet::tok::proseScale, 1.0f);
+        // The notes: the current build's to edit (a textArea: UTF-8 kept whole), another's to read; in the prose face
+        // at today's notes' size (the sheet's .prose: style::prose of the body, set solid).
         if (b->current)
-        {
-            Element notes = fu::textArea(cx, garage_ids::kNotes, lib_->notes(),
-                                         [this](const std::string& s) { lib_->setNotes(s); },
-                                         { .placeholder = "None.", .label = "Notes", .maxLength = 400, .rows = 3 })
-                                .tooltip("Your notes on this build, kept with it when it is saved")
-                                .flex1().minH(0);
-            notes.textSize(proseSize).tracking(0.0f).fontWeight(look::kBody.weight).lineHeightPx(16);
-            if (prose != 0)
-                notes.font(prose);
-            d.child(leavable(std::move(notes)).flex().flexCol().flex1().minH(40).mt(4));
-        }
+            d.child(leavable(fu::textArea(cx, garage_ids::kNotes, lib_->notes(),
+                                          [this](const std::string& s) { lib_->setNotes(s); },
+                                          { .placeholder = "None.", .label = "Notes", .maxLength = 400, .rows = 3 })
+                                 .cls(sheet::cls::prose)
+                                 .tooltip("Your notes on this build, kept with it when it is saved")
+                                 .flex1().minH(0))
+                        .flex().flexCol().flex1().minH(40).mt(4));
         else
-        {
-            Element notes = text(b->notes.empty() ? std::string("None.") : b->notes).cls(sheet::cls::body)
-                                .textColor(b->notes.empty() ? ink.dim() : ink.text()).flex1().minH(0).overflowHidden()
-                                .mt(4);
-            notes.textSize(proseSize).tracking(0.0f).fontWeight(look::kBody.weight).lineHeightPx(16);
-            if (prose != 0)
-                notes.font(prose);
-            d.child(std::move(notes));
-        }
+            d.child(text(b->notes.empty() ? std::string("None.") : b->notes).cls(sheet::cls::prose)
+                        .textColor(b->notes.empty() ? ink.dim() : ink.text()).flex1().minH(0).overflowHidden().mt(4));
         // What the last action did, over the actions.
         if (!message_.empty())
         {

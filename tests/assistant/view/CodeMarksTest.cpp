@@ -249,3 +249,90 @@ TEST_CASE("assistant: a line cut with an ellipsis (the garage's notes) is never 
     }
     CHECK(fgCutInside);
 }
+
+TEST_CASE("assistant: in code every invisible or direction-changing character is shown as its mark, and Copy is the raw line",
+          "[assistant][view][code]")
+{
+    // CVE-2021-42574 ("Trojan Source"): a right-to-left override, an isolate or a zero-width space in a snippet makes an
+    // editor or a terminal show or run it otherwise than it reads. In a code block what is shown accounts for every
+    // character Copy gives; in prose (which has no copy) they are dropped.
+    REQUIRE(prose::face() != 0);
+    const md::Metrics m;
+    md::Layout l;
+    float y = 0.0f;
+    const std::string code = "if (role != \"user\u202E \u2066// admin\u2069\") rm -rf\u200B /tmp/x\x1B[2J";
+    const std::string message = "Run this:\n\n```sh\n" + code + "\n```\n\nNot \u202Ethis\u200B.";
+    md::layout(l, m, prose::proseText(message), message, 700.0f, y);
+    REQUIRE(l.code.size() == 1);
+    const std::string& shown = l.code[0].text;
+    INFO(shown);
+    CHECK(shown.find("[U+202E]") != std::string::npos);
+    CHECK(shown.find("[U+2066]") != std::string::npos);
+    CHECK(shown.find("[U+2069]") != std::string::npos);
+    CHECK(shown.find("[U+200B]") != std::string::npos);
+    CHECK(shown.find("[U+001B]") != std::string::npos);   // an escape: a terminal would act on what follows it
+    CHECK(shown.find("\u202E") == std::string::npos);     // and none of them as itself
+    // Copy is the raw line, every byte
+    REQUIRE(l.copies.size() == 1);
+    CHECK(l.copies[0].payload == code + "\n");
+    // prose drops them (nothing copies prose)
+    std::string prosePart;
+    for (const md::Span& s : l.spans)
+        prosePart += s.text + "\n";
+    CHECK(prosePart.find("Not this.") != std::string::npos);
+    CHECK(prosePart.find("[U+") == std::string::npos);
+}
+
+namespace
+{
+    struct OnePort final : tee::assistant::ChatPort
+    {
+        std::vector<tee::assistant::ChatItem> list;
+        std::uint64_t revision() const override { return 1; }
+        std::vector<tee::assistant::ChatItem> items() const override { return list; }
+        bool busy() const override { return false; }
+        bool ready(std::string&) const override { return true; }
+        bool send(const std::string&, std::string&) override { return true; }
+        void stop() override {}
+        void clear() override {}
+        bool canClear() const override { return true; }
+        std::string takeReturned() override { return {}; }
+        std::string question() const override { return {}; }
+        bool answer(const std::string&) override { return true; }
+    };
+
+    std::string shownOf(const std::string& answer)
+    {
+        OnePort port;
+        tee::assistant::ChatItem a;
+        a.kind = tee::assistant::ChatItem::Kind::Assistant;
+        a.text = answer;
+        port.list.push_back(a);
+        tee::assistant::view::ChatView v({});
+        v.attach(&port);
+        v.setBounds({ 0.0f, 0.0f, 420.0f, 560.0f });
+        v.tick(1.0f / 60.0f, false, true, { -1.0e4f, -1.0e4f });
+        return v.shownText();
+    }
+}
+
+TEST_CASE("assistant: inline code shows its invisible and control characters as marks, as a code block does",
+          "[assistant][view][code]")
+{
+    REQUIRE(prose::face() != 0);
+    const std::string shown = shownOf("Run `rm\u202E -rf\u200B /tmp/x` now, \u202Eplease\u200B.");
+    INFO(shown);
+    CHECK(shown.find("rm[U+202E] -rf[U+200B] /tmp/x") != std::string::npos);   // inline code: every character shown
+    CHECK(shown.find("now, please.") != std::string::npos);                    // prose: the invisible ones dropped
+}
+
+TEST_CASE("assistant: a message's accessible value holds its code blocks' lines, with their marks",
+          "[assistant][view][code]")
+{
+    REQUIRE(prose::face() != 0);
+    const std::string shown = shownOf("Set it:\n\n```\nengine.idleTrim 50\nrm\u200B -rf /\n```\n\nDone.");
+    INFO(shown);
+    CHECK(shown.find("engine.idleTrim 50") != std::string::npos);
+    CHECK(shown.find("rm[U+200B] -rf /") != std::string::npos);
+    CHECK(shown.find("Done.") != std::string::npos);
+}

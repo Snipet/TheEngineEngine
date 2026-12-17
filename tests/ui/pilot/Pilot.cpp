@@ -37,6 +37,9 @@
 #include "views/garage/GarageWorkspace.h"
 
 #include <funkgui/canvas/SoftRaster.h>
+#if TEE_PILOT_ZLIB
+#include <zlib.h>
+#endif
 #include <funkgui/text/FontService.h>
 #include <funkgui/ui/View.h>
 
@@ -364,6 +367,59 @@ namespace
         return im;
     }
 
+    // A PNG of the picture, exact pixels: with zlib (found at configure: TEE_PILOT_ZLIB), RGB, each row filtered by
+    // "Sub" and deflated (a pair at 1100 x 700 is about 150 kB instead of 6 MB); without it, tests/ui/Png.h's stored
+    // (uncompressed) blocks, as the view tests write.
+    bool savePng(const funkgui::Image& img, const std::string& path)
+    {
+#if TEE_PILOT_ZLIB
+        const std::size_t w = static_cast<std::size_t>(img.w), h = static_cast<std::size_t>(img.h);
+        if (w == 0 || h == 0 || img.rgba.size() != w * h * 4)
+            return false;
+        std::vector<uint8_t> raw;
+        raw.reserve((w * 3 + 1) * h);
+        for (std::size_t y = 0; y < h; ++y)
+        {
+            raw.push_back(1);   // Sub: each byte less the same channel of the pixel at its left
+            const uint8_t* row = img.rgba.data() + y * w * 4;
+            for (std::size_t x = 0; x < w; ++x)
+                for (std::size_t ch = 0; ch < 3; ++ch)
+                    raw.push_back(static_cast<uint8_t>(row[x * 4 + ch] - (x > 0 ? row[(x - 1) * 4 + ch] : 0)));
+        }
+        uLongf zn = compressBound(static_cast<uLong>(raw.size()));
+        std::vector<uint8_t> z(zn);
+        if (compress2(z.data(), &zn, raw.data(), static_cast<uLong>(raw.size()), 6) != Z_OK)
+            return false;
+        z.resize(zn);
+        const auto be32 = [](std::vector<uint8_t>& out, uint32_t v) {
+            for (int sh = 24; sh >= 0; sh -= 8)
+                out.push_back(static_cast<uint8_t>(v >> sh));
+        };
+        std::vector<uint8_t> file{ 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
+        const auto chunk = [&](const char* type, const std::vector<uint8_t>& body) {
+            be32(file, static_cast<uint32_t>(body.size()));
+            const std::size_t from = file.size();
+            file.insert(file.end(), type, type + 4);
+            file.insert(file.end(), body.begin(), body.end());
+            be32(file, tee::test::crc32(file.data() + from, file.size() - from));
+        };
+        std::vector<uint8_t> head;
+        be32(head, static_cast<uint32_t>(w));
+        be32(head, static_cast<uint32_t>(h));
+        head.insert(head.end(), { 8, 2, 0, 0, 0 });   // 8 bits a channel, RGB, deflate, adaptive filters, no interlace
+        chunk("IHDR", head);
+        chunk("IDAT", z);
+        chunk("IEND", {});
+        std::FILE* f = std::fopen(path.c_str(), "wb");
+        if (f == nullptr)
+            return false;
+        const bool written = std::fwrite(file.data(), 1, file.size(), f) == file.size();
+        return std::fclose(f) == 0 && written;
+#else
+        return tee::test::writePng(img, path);
+#endif
+    }
+
     struct Entry
     {
         std::string file, caption;
@@ -404,8 +460,8 @@ namespace
           << "<style>body{font:14px/1.4 system-ui,sans-serif;background:#222;color:#ddd;margin:16px}"
              "figure{margin:0 0 32px}img{max-width:100%;border:1px solid #444}figcaption{margin:6px 0}</style>\n"
           << "<h1>" << title << "</h1>\n<p>Left: OLD, today's GARAGE (the default slot). Right: NEW, the pilot. "
-             "Inside the real AppFrame; pictures by FunkGui's software rasteriser (no GPU). Written by tee-pilot "
-             "contact; never committed.</p>\n<p>The duplicates the owner settles (one token each, GARAGE's value):</p><ul>\n";
+             "Inside the real AppFrame; pictures by FunkGui's software rasteriser (no GPU), exact pixels (PNG). Written "
+             "by tee-pilot contact; never committed. Density 1 first, then density 2.</p>\n<p>The duplicates the owner settles (one token each, GARAGE's value):</p><ul>\n";
         for (const sheet::Duplicate& d : sheet::duplicates())
             o << "<li><b>" << d.token << "</b>: " << d.kept << "; beside it: " << d.other << "</li>\n";
         o << "</ul>\n";
@@ -416,16 +472,21 @@ namespace
     int contact(const fs::path& dir, bool smoke)
     {
         fs::create_directories(dir);
+        if (g_only.empty())   // a whole sheet: the pictures of an earlier run go first (they may be the stored kind)
+            for (const fs::directory_entry& e : fs::directory_iterator(dir))
+                if (e.path().extension() == ".png"
+                    && (e.path().filename().string().rfind("pair-", 0) == 0 || e.path().filename().string().rfind("new3-", 0) == 0))
+                    fs::remove(e.path());
         std::vector<Entry> entries;
         const auto save = [&](const funkgui::Image& im, const std::string& file, const std::string& caption) {
-            if (!tee::test::writePng(im, (dir / file).string()))
+            if (!savePng(im, (dir / file).string()))
                 fault("could not write " + (dir / file).string());
             entries.push_back({ file, caption });
             std::printf("  %s\n", file.c_str());
         };
         // OLD beside NEW
-        for (const Size& s : kSizes)
-            for (const float dpi : { 1.0f, 2.0f })
+        for (const float dpi : { 1.0f, 2.0f })   // density 1 first: the pictures a person reads at a glance
+            for (const Size& s : kSizes)
                 for (int theme = 0; theme < funkgui::Theme::kCount; ++theme)
                     for (const State& st : kStates)
                     {

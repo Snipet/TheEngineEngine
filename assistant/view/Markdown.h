@@ -99,6 +99,12 @@ namespace tee::assistant::view::markdown
     funkgui::TextStyle styleOf(Role r);          // the prose face's, but code's (the bundled face's glyphs)
     funkgui::Col colourOf(Role r, const tee::ui::style::Palette& p);
 
+    // A message's raw text made drawable for layout(): prose::proseText on its prose, and Text::code on each inline code
+    // span (`...` on one line, the pairing inlinePieces reads), so that a span shows every invisible or control
+    // character it holds as a mark, as a code block does (a code block's lines are taken from the raw text by layout()).
+    // Every line break is kept and none made, so its lines and the raw text's stay aligned.
+    std::string proseMarkdown(std::string_view raw);
+
     std::vector<std::string> splitLines(const std::string& s);
     std::string trimLeft(const std::string& s);
 

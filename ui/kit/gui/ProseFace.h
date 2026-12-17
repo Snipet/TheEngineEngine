@@ -56,8 +56,16 @@ namespace tee::ui::prose
     // utf8 made safe to draw in the prose face: each codepoint it draws kept as is, each other one replaced by
     // "[U+XXXX]" (4 to 6 upper-case hex digits), a malformed sequence by "[?]", controls but '\n' and '\t' dropped.
     // Characters Unicode makes invisible (Default_Ignorable_Code_Point: variation selectors, zero-width joiners and
-    // spaces, the soft hyphen, direction marks, tags...) are dropped, not marked.
-    std::string proseText(std::string_view utf8);
+    // spaces, the soft hyphen, direction marks, tags...) are dropped from prose, not marked.
+    //
+    // Code (Text::code: a code block's line) is shown otherwise, because what a person sees there must account for
+    // every character a Copy gives (CVE-2021-42574, "Trojan Source": a right-to-left override, an isolate or a
+    // zero-width space makes an editor or a terminal show or run a snippet otherwise than it reads): every invisible
+    // character, and every control but the tab (C0, DEL and C1: an escape makes a terminal act on what follows it), is
+    // shown as its mark, whether a face draws it or not. Nothing is dropped from code but a malformed sequence's bytes,
+    // shown as "[?]".
+    enum class Text : uint8_t { prose, code };
+    std::string proseText(std::string_view utf8, Text kind = Text::prose);
 
     // Where text made by proseText may be cut: the largest place <= at (cutBefore) or the smallest >= at (cutAfter)
     // that is a codepoint's start and not inside a mark, so that no cut leaves "[U+6F" on one side and "22]" on the other.

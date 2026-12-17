@@ -324,3 +324,27 @@ break, the code wrap and the thinking tail; `prose::fitEllipsis` for the notes.
 with its neighbours: the fallback case); the tab expansion's `if (written[i] == '\t')` (the tab case);
 `|| ignorable(cp)` in `ProseFace.cpp` (the invisible case); `cutBefore` in Markdown's `fitting` (the cut case and the
 thinking case); `cutAfter` in ChatView's thinking tail (the cut case's thinking half). No golden moved.
+
+**The review's check of the mend (21:25): one new fault, in code (CVE-2021-42574, "Trojan Source").** Dropping the
+direction controls and the zero-width characters from what a code block shows, while its Copy is the raw line, made
+a snippet read one way and copy another. Ruled: in code what is seen accounts for every character copied. Shown first:
+`assistant: in code every invisible or direction-changing character is shown as its mark, and Copy is the raw line`
+(U+202E, U+2066, U+2069, U+200B and an ESC: five marks missing). Mend: `prose::proseText(s, Text::code)` drops
+NOTHING but a malformed sequence's bytes (shown "[?]"): every Default_Ignorable character and every control but the
+tab (C0, DEL, C1: an escape makes a terminal act on what follows it, and it was dropped silently even before FG5) is
+its mark, on the grid like any character; a code block's lines are taken from the raw lines in that mode
+(`Markdown.cpp`), its Copy the raw line as before. In prose the drop stands. **What Copy gives for prose: nothing**:
+the chat has no selection and no copy of a message; `Layout::copies` holds code blocks only, and `ChatView` draws no
+Copy button for them yet either (the payload is ready for when one is drawn). The accessibility value
+(`shownText()`) is what is shown. Breaks: `Markdown.cpp`, the code line from `lines[j]` again (the case fails at its
+five marks); `ProseFace.cpp`, `code` forced false (the same five).
+
+**The review's last two (22:09).** (1) Inline code took the prose path (ChatView gave layout() `proseText(item.text)`),
+so a span's invisible and control characters were dropped. Now `markdown::proseMarkdown(raw)` runs each inline code
+span (a backtick pair on one line, as inlinePieces pairs them) through `Text::code` and the rest as prose, keeping every
+line break; ChatView gives it the answer. A span that crosses a line break is read as prose on both lines, as before.
+Case: `assistant: inline code shows its invisible and control characters as marks, as a code block does`. (2) A
+message's accessible value (`shownText()`) walked spans only, so a code block's lines were missing from it (older than
+FG5); now it appends each code line with its marks. Case: `assistant: a message's accessible value holds its code
+blocks' lines, with their marks`. Both failed first (CodeMarksTest.cpp:325; 335 and 336). Breaks: ChatView's
+`proseMarkdown` back to `proseText` (fails 325); the code lines left out of `shownText` (fails 335, 336).
