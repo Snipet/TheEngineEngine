@@ -24,6 +24,15 @@ does not start before the owner has answered it. The lead's scratch trial (17 De
 file fails at the pin (`ui/kit/gui/GuiItems.cpp`, three switches over `Key`); with a `default:` in each the tree
 builds and all 252 frame cases pass with no golden touched.
 
+| FG package | Session | Started | State |
+|---|---|---|---|
+| FG0 (the pin move), then FG1 (the tests) | `session_01LFAGgScF5oAgJ9CVqBqh8r` | 17 Dec 11:47 | running |
+| FG2 (the application on `desktop::App` and `Window`) | `session_01LFAGgNq39yYshDT5LBJXmg` | 17 Dec 11:48 | reading; builds on FG0's first commit |
+| FG3 (a detached SCOPE window) | not started | | after FG2's step (a) |
+| FG4 (key releases, repeat, F-keys) | `session_01LFAGgPqXSw422jWsxxZdKH` | 17 Dec 11:48 | reading; a page to the lead before building |
+| FG5 (a proportional face and UTF-8 for prose) | `session_01LFAGgRF9HkJW1wnXmcBJSp` | 17 Dec 11:48 | reading; a page to the lead before building |
+| FG6 (the phase 2 proposal, a study) | `session_01LFAGgSGQyVb8Ncdj96uUXb` | 17 Dec 11:48 | reading |
+
 | Package | State | Where it runs | Since | Notes |
 |---|---|---|---|---|
 | A: FunkGui desktop | **landed and merged 13:19** | local agent (finished) | 11:22 | Snipet/FunkGui pull request 38 merged to main at `19d06ab` (version 0.28.0): `DesktopHost` on SDL3, the menu overlay, file dialogs, clipboard, preferences, `FunkGui::gpu` without JUCE; CI green on Windows (44 tests, Direct3D 11), macOS (70, Metal), Linux (70, Vulkan on lavapipe). Tagged `v0.28.0` by the owner at 13:28. 40 new golden rows of `fg.desktop.menu` are candidates the lead has not adopted yet. Handoff: `docs/handoffs/a-funkgui-desktop.md` |
