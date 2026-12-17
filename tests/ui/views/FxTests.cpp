@@ -59,7 +59,7 @@ namespace
         host.resize(400, 300);
         stage.place({ 0.0f, 0.0f, 400.0f, 300.0f });
         host.tick(2);
-        const funkgui::PrimList& prims = host.draw();
+        const funkgui::PrimList& prims = TEE_DRAW(host);
         CHECK(stage.asked >= 4 && stage.drawn == 0);
         CHECK(prims.shaders.empty());                    // nothing recorded: no placeholder box
         for (const fx::Effect e : { fx::Effect::glow, fx::Effect::flame, fx::Effect::smoke, fx::Effect::shimmer })

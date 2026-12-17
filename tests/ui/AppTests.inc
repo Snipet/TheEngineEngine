@@ -11,7 +11,7 @@
             rig.player.tone = hz;
             rig.page("DISPLAYS");
             rig.host.tick(60);
-            return funkgui::fingerprint(rig.host.draw()).geometry;
+            return funkgui::fingerprint(TEE_DRAW(rig.host)).geometry;
         };
         const uint64_t silent = frameWith(0.0), low = frameWith(440.0), high = frameWith(3000.0);
         CHECK(frameWith(0.0) == silent);                 // deterministic
@@ -23,7 +23,7 @@
             std::unique_ptr<funkgui::Panel> main = tee::ui::makeMainPanel(player, tee::AppServices{});
             funkgui::HeadlessHost host(*main, 0, 2.0f);
             host.tick(60);
-            return funkgui::fingerprint(host.draw()).geometry;
+            return funkgui::fingerprint(TEE_DRAW(host)).geometry;
         };
         CHECK(mainWith(440.0) != mainWith(0.0));
         return 0;

@@ -11,6 +11,7 @@
 // as a text file. Each golden test also writes its frame as a PNG under out/ui/, drawn by FunkGui's software
 // rasteriser, which is what a person looks at before blessing. The rasteriser draws no shader: a shader element is its
 // placeholder in every picture here.
+#include "Frames.h"
 #include "HostKeys.h"
 #include "MockPlayer.h"
 #include "MockSpec.h"
@@ -51,6 +52,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <set>
 #include <sstream>
@@ -71,6 +73,13 @@ namespace
         ++g_fails;
         std::printf("  FAIL %s:%d: %s\n", file, line, what.c_str());
     }
+}
+
+// Frames.h: a frame a case draws with rejected Canvas calls fails that case.
+void tee::test::frameFailed(const char* file, int line, const std::string& what) { failAt(file, line, what); }
+
+namespace
+{
 #define CHECK(cond) do { if (!(cond)) failAt(__FILE__, __LINE__, #cond); } while (false)
 #define CHECK_MSG(cond, msg) do { if (!(cond)) failAt(__FILE__, __LINE__, std::string(#cond) + ": " + (msg)); } while (false)
 #define CHECK_NEAR(a, b, tol)                                                                                          \
@@ -160,7 +169,7 @@ namespace
     // The host's frame against tests/ui/golden/<name>.txt (written instead with --bless), its picture to out/ui/.
     void golden(const std::string& name, funkgui::HeadlessHost& host)
     {
-        const funkgui::PrimList& frame = host.draw();
+        const funkgui::PrimList& frame = TEE_DRAW(host);
         const std::string now = fingerprintText(frame);
         std::error_code ec;
         std::filesystem::create_directories(kOutDir, ec);
@@ -301,7 +310,7 @@ namespace
         // No .gui file at all: a note, an empty panel, no crash.
         Rig none(0, 0, Sources{});
         CHECK(none.panel.notes().find("no .gui file") != std::string::npos);
-        none.host.draw();
+        TEE_DRAW(none.host);
         return 0;
     }
 
@@ -956,7 +965,7 @@ namespace
         RefPanel empty(Sources{}, none, tee::AppServices{}, {});
         funkgui::HeadlessHost host3(empty, 0, 2.0f);
         host3.tick(2);
-        host3.draw();
+        TEE_DRAW(host3);
         CHECK(empty.notes().find("no .gui file") != std::string::npos);
         host3.click(empty.startRect().centreX(), empty.startRect().centreY());
         host3.drag(empty.throttleRect().x + 5.0f, empty.throttleRect().centreY(), empty.throttleRect().right(), empty.throttleRect().centreY());
@@ -973,6 +982,48 @@ namespace
 #include "AppTests.inc"
 #include "InspectTests.inc"
 #include "KeyTests.inc"
+
+    // Frames.h's check bites: a widget that hands the Canvas a NaN has that call counted in PrimList::rejected and
+    // recorded nothing (FunkGui 0.29.0), and TEE_DRAW fails the case that drew it. The same widget with a finite value
+    // passes, and its bar is recorded.
+    struct NanBar final : public funkgui::Panel
+    {
+        float value = 0.5f;                                  // the bar's fill, 0 to 1; a NaN is the fault
+        void attach(funkgui::HostServices&) override {}
+        void tick(float) override {}
+        bool wantsFullRate() const override { return false; }
+        void accessibility(std::vector<funkgui::A11yItem>&) const override {}
+        uint32_t a11yRevision() const override { return 0; }
+        void a11yAction(uint32_t, funkgui::A11yAction, double) override {}
+        void closeGestures() override {}
+        int width() const override { return 200; }
+        int height() const override { return 40; }
+        void draw(funkgui::Canvas& c, const funkgui::Theme& th) override
+        {
+            c.rrect(10.0f, 10.0f, 180.0f, 20.0f, 3.0f, th.ink70);              // the track
+            c.rrect(10.0f, 10.0f, 180.0f * value, 20.0f, 3.0f, th.accent);     // the fill: NaN wide when value is
+        }
+    };
+    TEST(testFrameRejected, "frame.rejected")
+    {
+        NanBar bar;
+        funkgui::HeadlessHost host(bar, 0, 1.0f);
+        const funkgui::PrimList& fine = TEE_DRAW(host);
+        CHECK(fine.rejected == 0);
+        const std::size_t prims = fine.prims.size();
+
+        bar.value = std::numeric_limits<float>::quiet_NaN();
+        tee::test::frameFaultsExpected() = 1;
+        tee::test::frameFaultsCaught() = 0;
+        const funkgui::PrimList& bad = TEE_DRAW(host);
+        CHECK(bad.rejected == 1);                            // counted
+        CHECK(bad.prims.size() + 1 == prims);                // the fill recorded nothing; the track still drew
+        CHECK(tee::test::frameFaultsCaught() == 1);          // the rig's check fired: in any other case it fails it
+        CHECK(!tee::test::rejectedFault(bad).empty());
+        tee::test::frameFaultsExpected() = 0;
+        tee::test::frameFaultsCaught() = 0;
+        return 0;
+    }
 
     int run(const std::string& name)
     {

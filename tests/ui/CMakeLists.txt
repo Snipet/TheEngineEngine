@@ -53,11 +53,16 @@ set(TEE_UI_TESTS
   gui.element page.array
   table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
   textfield.draft look.error page.array.narrow
+  # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
+  frame.rejected
   # FG4: keys
   pointer.key.release pointer.key.ends pointer.key.timer keys.repeat.once keys.f1.help ref.strip.keys inspect.f1)
 foreach(_t IN LISTS TEE_UI_TESTS)
   add_test(NAME ui.${_t} COMMAND tee-ui-tests ${_t})
 endforeach()
+# Every host's draw() in a test goes through TEE_DRAW (Frames.h: PrimList::rejected == 0 on every frame).
+add_test(NAME ui.frames.checked
+  COMMAND "${CMAKE_COMMAND}" "-DROOT=${TEE_UI_REPO}" -P "${CMAKE_CURRENT_SOURCE_DIR}/FramesChecked.cmake")
 string(REPLACE ";" "," _tee_ui_names "${TEE_UI_TESTS}")
 target_compile_definitions(tee-ui-tests PRIVATE "TEE_UI_TEST_NAMES=\"${_tee_ui_names}\"")
 set_tests_properties(ui.ref.panel PROPERTIES SKIP_RETURN_CODE 77)

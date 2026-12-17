@@ -705,7 +705,7 @@
         const std::filesystem::path dir = std::filesystem::path(TEE_UI_OUT_DIR) / "inspect";
         std::error_code ec;
         std::filesystem::create_directories(dir, ec);
-        host.draw();
+        TEE_DRAW(host);
         host.writePng((dir / (name + ".png")).string().c_str(), 1);
     }
 
@@ -729,7 +729,7 @@
             rows->place(rc.w, rc.h, rc.room);
             host.tick(2);
             tee::ui::FieldInspector& col = rows->rows();
-            const funkgui::PrimList& drawn = host.draw();
+            const funkgui::PrimList& drawn = TEE_DRAW(host);
             int results = 0, wrapped = 0, crossing = 0;
             for (std::size_t ri = 0; ri < col.rows().size(); ++ri)
             {

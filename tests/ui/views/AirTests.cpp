@@ -297,7 +297,7 @@ namespace
             for (const char* b : { "na4-itb", "turbo4", "tt-v8", "sc-v8", "seq6", "cmp6", "cf-v8", "var-v8" })
             {
                 AirRig rig(b, static_cast<int>(st.w), static_cast<int>(st.h), 1.0f);
-                const std::string hits = tee::test::u3::textCollisions(rig.host->draw());
+                const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
                 CHECK_MSG(hits.empty(), std::string(b) + " at " + std::to_string(win.first) + ":\n" + hits);
             }
         }
@@ -330,9 +330,9 @@ namespace
     {
         TwoTexts t;
         funkgui::HeadlessHost host(t, 0, 1.0f);
-        CHECK(!tee::test::u3::textCollisions(host.draw()).empty());
+        CHECK(!tee::test::u3::textCollisions(TEE_DRAW(host)).empty());
         t.dx = 120.0f;
-        CHECK(tee::test::u3::textCollisions(host.draw()).empty());
+        CHECK(tee::test::u3::textCollisions(TEE_DRAW(host)).empty());
         AirRig seq("seq6", 700, 574, 1.0f);
         picture("air.text.seq6", *seq.host);
         return 0;
@@ -362,7 +362,7 @@ namespace
         rig.demo.engine.set("boost.volumeWants", 0.037);
         rig.host->tick(2);
         CHECK(rig.ws->drawKey() != k);
-        const std::string hits = tee::test::u3::textCollisions(rig.host->draw());
+        const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
         CHECK_MSG(hits.empty(), hits);
         golden("air.mismatch", *rig.host);
         // the bits cleared: the row as it was
@@ -405,7 +405,7 @@ namespace
         rig.demo.engine.set("boost.mismatch", 144.0);
         rig.host->tick(2);
         CHECK(tee::ui::air::airWarnings(*rig.ws).size() == 2);
-        const std::string hits = tee::test::u3::textCollisions(rig.host->draw());
+        const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
         CHECK_MSG(hits.empty(), hits);
         rig.demo.engine.set("boost.mismatch", 0.0);
         rig.host->tick(2);
@@ -452,7 +452,7 @@ namespace
         for (std::size_t i = 0; i < high.size() && i < sea.size(); ++i)
             CHECK_MSG((std::isnan(high[i]) && std::isnan(sea[i])) || std::fabs(high[i] - sea[i]) < 1.0,
                       std::to_string(i) + ": " + std::to_string(high[i]) + " against " + std::to_string(sea[i]));
-        const std::string hits = tee::test::u3::textCollisions(rig.host->draw());
+        const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
         CHECK_MSG(hits.empty(), hits);
         picture("air.pressure.line", *rig.host);
         std::printf("  %s\n", said.c_str());
@@ -462,7 +462,7 @@ namespace
     VIEW_TEST(testAirScopeMap, "air.scopemap")
     {
         AirRig rig("turbo4", 696, 574, 2.0f);
-        const std::vector<funkgui::Prim> mirror = rig.host->draw().prims;
+        const std::vector<funkgui::Prim> mirror = TEE_DRAW(*rig.host).prims;
         air::CompressorMap other;
         other.size(0.056f, 0.076f, 0.7f, 0.78f);
         const air::MapLines m = air::mapLines(other);
@@ -518,7 +518,7 @@ namespace
             return std::min(max, 256);
         });
         rig.host->tick(4);
-        const funkgui::PrimList& fromScope = rig.host->draw();
+        const funkgui::PrimList& fromScope = TEE_DRAW(*rig.host);
         CHECK(fromScope.prims.size() != mirror.size()
               || std::memcmp(fromScope.prims.data(), mirror.data(), mirror.size() * sizeof(funkgui::Prim)) != 0);
         golden("air.scopemap", *rig.host);

@@ -455,7 +455,7 @@ namespace
     // stage's), hashed: what the stage says, not how the inspector looks.
     std::uint64_t stageText(Rig& rig)
     {
-        const funkgui::PrimList& frame = rig.host->draw();
+        const funkgui::PrimList& frame = TEE_DRAW(*rig.host);
         const funkgui::Rect st = rig.frame->stageRect();
         std::uint64_t h = 1469598103934665603ull;
         for (const funkgui::Prim& p : frame.prims)

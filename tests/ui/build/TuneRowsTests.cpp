@@ -507,7 +507,7 @@ namespace
     // the text drawn inside the stage, hashed (the sidebar's state left out)
     std::uint64_t stageText(Rig& rig)
     {
-        const funkgui::PrimList& frame = rig.host->draw();
+        const funkgui::PrimList& frame = TEE_DRAW(*rig.host);
         const funkgui::Rect st = rig.frame->stageRect();
         std::uint64_t h = 1469598103934665603ull;
         for (const funkgui::Prim& p : frame.prims)
@@ -644,7 +644,7 @@ namespace
             f.show(f.find("tune"));
             f.selection().clear();
             rig.host->tick(5);
-            const std::string hit = textCollisions(rig.host->draw(), f.stageRect());
+            const std::string hit = textCollisions(TEE_DRAW(*rig.host), f.stageRect());
             CHECK_MSG(hit.empty(), "TUNE's stage at 1600 x " + std::to_string(h) + ": text meets text: " + hit);
             ++heights;
         }

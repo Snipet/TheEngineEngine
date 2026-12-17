@@ -60,7 +60,7 @@ namespace
                 if (f.slot(w).id == "tune" && ww == 1100)
                 {
                     rig.host->tick(2);
-                    rig.host->draw();
+                    TEE_DRAW(*rig.host);
                     rig.host->writePng((std::string(TEE_UI_OUT_DIR) + "/build.frame.tune.png").c_str(), 1);
                 }
             }
@@ -506,6 +506,12 @@ namespace tee::test::build
         static std::vector<std::pair<std::string, Test>> all;
         return all;
     }
+}
+
+// Frames.h: a frame a case draws with rejected Canvas calls fails that case.
+void tee::test::frameFailed(const char* file, int line, const std::string& what)
+{
+    tee::test::build::failAt(file, line, what);
 }
 
 int main(int argc, char** argv)

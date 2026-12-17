@@ -236,7 +236,7 @@ namespace
             std::error_code ec;
             std::filesystem::create_directories(dir, ec);
             const std::string path = (dir / (name + ".png")).string();
-            tee::test::writePng(funkgui::rasterise(host->draw(), funkgui::FontService::get().atlas(), 1), path);
+            tee::test::writePng(funkgui::rasterise(TEE_DRAW(*host), funkgui::FontService::get().atlas(), 1), path);
             std::printf("  %s\n", path.c_str());
         }
     };

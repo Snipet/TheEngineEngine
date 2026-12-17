@@ -9,7 +9,9 @@
 // ui.build.reverse runs them all in reverse order, so a case that leans on another's leftovers shows.
 #pragma once
 
+#include "Frames.h"
 #include "HostKeys.h"
+
 #include "app/AppFrame.h"
 #include "kit/bind/Binding.h"
 #include "kit/bind/host/BuildDoc.h"

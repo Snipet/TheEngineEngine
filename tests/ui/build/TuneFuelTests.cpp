@@ -53,7 +53,7 @@ namespace
         t = tee::ui::tuneFuelText(ws);
         CHECK_MSG(t.rfind("Premium (93) | AKI 93   RON 98   MON 88 | Premium (91) to Premium (93): the knock-limit table re-bakes", 0) == 0, t);
         const std::string shot = std::string(TEE_UI_OUT_DIR) + "/build.tune.fuel.png";
-        host.draw();
+        TEE_DRAW(host);
         if (!host.writePng(shot.c_str(), 1))
             std::printf("  (no picture %s)\n", shot.c_str());
         // Undone: Premium again, under the same key.
