@@ -274,6 +274,15 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   (`ui/views/garage/GarageView.cpp`, `compareBody()`); it would matter for DYNO's chart or any stage that is mostly
   a live drawing.
 
+- **M-14 (the UI layer's hover help, small; from UI-P1c, 17 Dec 22:01 UTC; FunkGui `4195214`, Linux; the lead
+  read the function):** `Element::tooltip` takes one string, and the element FunkGui makes for it is one text in a
+  box (`src/ui/ComponentStyles.cpp` lines 288 to 293: `div().type("tooltip")...child(ui::text(text))`), so a
+  style sheet can dress the box and that one text and nothing more. This application's hover help is two lines in
+  two styles: a title in spaced capitals ("POWER") over a sentence in the prose face. No rule can make that from
+  one string. **Wanted:** a tooltip given an `Element` (or a title and a body). **Here:** GARAGE's pilot shows the
+  sentence alone tonight, listed as a difference in `docs/handoffs/ui-p1-garage.md`; the other way is the View's
+  own help on its overlay (about 40 lines a View), not taken.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits
