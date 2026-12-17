@@ -1577,5 +1577,11 @@ int main(int argc, char** argv)
     }
     if (options.seconds >= 0.0)
         return tee::app::runOffline(options);       // no window, no device
-    return run(options);
+    const int code = run(options);
+    // A workspace in a window of its own (FG3): said once run() has returned, so after both windows closed, the App
+    // (and the detached Panel it owned) and the frame destroyed, the device closed and the settings written. Its tests
+    // judge the exit code (tests/shell/CMakeLists.txt): a crash anywhere in that close is a failure, not a green.
+    if (!options.detach.empty() && (options.frames >= 0 || !options.shot.empty()))
+        std::printf("detached: closed: both windows, the App and the frame gone; exit %d\n", code);
+    return code;
 }
