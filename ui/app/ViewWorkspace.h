@@ -25,6 +25,8 @@
 // - drawKey() moves while the View's needsDraw() is true (so the frame draws when the View has something new, and an
 //   idle View costs the frame nothing); moving() is the View's wantsFullRate();
 // - no ground of its own (the View's root is transparent; the frame's stage shows through outside the View's boxes);
+// - the shared sheet (ui/app/Sheet.h, UI-P1c's contract B) installed and kept to the host's theme: sheet::follow() in
+//   attached() and at each tick() before the View's (nothing but a ui::View reads StyleSheet::global());
 // - accessibility: the View's ids are 31-bit hashes, and the frame's Panes keeps bits 28 to 31 for the pane's number
 //   (finding M-6), while Board sends an id to its inner Panel only below Board::kIdBase (2^24). So each View id is
 //   given a small id of its own, 1, 2, 3, ... in the order first seen (stable while the View keeps the element), from a
@@ -113,6 +115,8 @@ namespace tee::ui
         std::vector<std::string> sections() const override { return names_.sections; }
         bool ribbon() const override { return names_.ribbon; }
         bool moving() const override;
+        // funkgui::Panel: the shared sheet (ui/app/Sheet.h: sheet::follow) kept to the host's theme, then the View
+        void tick(float dt) override;
         std::uint64_t drawKey() const override;
 
         // funkgui::Panel (Board's, with the View's ids remapped below 2^24: see the top)

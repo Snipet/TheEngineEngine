@@ -285,13 +285,13 @@ namespace tee::ui
         void tick(float dt) override;
         void draw(funkgui::Canvas& c, const funkgui::Theme& th) override;
         bool needsDraw() const override;
-        bool key(const funkgui::KeyEvent& e) override;
-        void setKeyReleases(bool on) override;   // FG4: the frame and its field pages
-        void keysLost() override;                // FG4: the frame, its field pages and its panes
         // An id the frame's Panes listed (a pane's number in bits 28 to 31: the stage, the inspector) goes to Panes;
         // the rest are the Board's (its items from kIdBase). Board alone sent only ids below kIdBase to its inner Panel,
         // so a press through the frame reached no pane (card UI-P1, found with ViewWorkspace's ids).
         void a11yAction(uint32_t id, funkgui::A11yAction a, double value) override;
+        bool key(const funkgui::KeyEvent& e) override;
+        void setKeyReleases(bool on) override;   // FG4: the frame and its field pages
+        void keysLost() override;                // FG4: the frame, its field pages and its panes
         void pointerDown(const funkgui::PointerEvent& e) override;
         void pointerDrag(const funkgui::PointerEvent& e) override;
         void pointerUp(const funkgui::PointerEvent& e) override;
