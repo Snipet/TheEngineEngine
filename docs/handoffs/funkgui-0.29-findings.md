@@ -190,6 +190,17 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   `ui/CMakeLists.txt` (b70bf23e). The fault was ours; **wanted** is one sentence in `BundledFont.h` or the README's
   CMake section.
 
+- **M-11 (build, small; from the lead reading CI's Windows log, 17 Dec; run 50118125679 on `9d04273`, FunkGui
+  `4195214`, clang-cl):** FunkGui's own targets compile its sources with `_CRT_SECURE_NO_WARNINGS`
+  (`cmake/FunkGuiTargets.cmake` line 366, PRIVATE to them); `FunkGui::core` hands the same sources to a consumer's
+  target without it. So in our targets clang-cl warns `-Wdeprecated-declarations` in four of FunkGui's files:
+  `src/core/Env.cpp` (40, `getenv`), `src/nojuce/WritePng.cpp` (163, `fopen`) and `src/panel/HeadlessHost.cpp`
+  (513, `fopen`), all three already at 0.28.0 (`main`'s run 48679469673 prints them), and one new with 0.29.0,
+  `src/media/Decode.cpp` (502, `_wfopen`). A consumer that builds with warnings as errors fails on them. **Here:**
+  nothing new: FunkGui's sources have compiled without `-Werror` in our targets since 0.28.0 (`/WX-` per source,
+  `app/CMakeLists.txt` line 42), so they are four lines in the log. **Wanted:** the definition on the interface, or
+  a sentence saying a consumer adds it.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits

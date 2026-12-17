@@ -58,12 +58,22 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
-**17 Dec 18:35 UTC: THE RE-PIN IS GREEN ON LINUX AND macOS (run 50113018771 on `5ab5274d`): Linux 17:53:04, macOS
+**17 Dec 18:58 UTC: THE TRIAL TIP `9d04273` IS GREEN ON THE THREE PLATFORMS AT FUNKGUI `4195214`: run 50118125679:
+Linux 18:16:45, macOS 18:33:12, Windows 18:56:29.** Windows' log: built from `funkgui-0.29.0-4195214`; 653 of 653;
+the screenshot (1280 x 800, Direct3D 11); the sweep "from 1280x800 down to 1100x700 ... 52 steps, 52 reached, 52
+changed the drawable" with the two new counters at 0; the old "ORANGE" message as at 0.28.0. Three warnings there
+name the OLD clone's folder (`funkgui-0.29.0-b9690f4`, and one `funkgui-0.28.0`): the compiler cache replaying what
+it stored for files that are byte for byte the same; the build lines above each name the new folder. Reading them
+gave one small finding, M-11 (FunkGui's sources warn under clang-cl in a consumer's target; three of the four
+already at 0.28.0). **The soak (run 50103871271 on `dbe9169`) is still in its test step after 135 minutes**
+(yesterday's took 113; the runners differ by up to 1.9 times; the job's limit is 240): its result follows.
+
+**17 Dec 18:34 UTC: THE RE-PIN IS GREEN ON LINUX AND macOS (run 50113018771 on `5ab5274d`): Linux 17:53:04, macOS
 18:08:49.** The macOS log names the clone `funkgui-0.29.0-4195214` and nothing of `b9690f4`; 662 of 662 there; the
 wake holds (ticks 30 before the call, 30 after). Its Windows job was replaced while waiting by FG2's next push, as
 the workflow does: Windows at the new pin is read on the tip's run (50118125679 on `9d04273`, started 18:21).
 
-**17 Dec 18:35 UTC: THE RESIZE SWEEP NOW REALLY RESIZES ON ALL THREE RUNNERS (FG2; tip `9d04273`).** What the
+**17 Dec 18:34 UTC: THE RESIZE SWEEP NOW REALLY RESIZES ON ALL THREE RUNNERS (FG2; tip `9d04273`).** What the
 macOS runner said, in order: on `c3d4c3d` (the first mend) "from 1100x700 up to 1100x700 (the frame's smallest
 1100x700, the display's usable 1024x613)" and FAILED: its display is SMALLER than our smallest window, so there was
 no room either way; honest, but it made that step red on every run. So one follow-up (`75191e9`, `5e713eb`,
