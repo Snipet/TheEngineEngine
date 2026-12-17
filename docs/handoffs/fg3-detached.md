@@ -4,6 +4,10 @@
 (FunkGui at the pin `b9690f4`). No code here: it waits for FG2's step (a) on the branch and the lead's answer. Lines
 cited are at `753c742` and, for FunkGui, at `b9690f4`. What I **measured** is marked so; the rest I **read**.*
 
+**Status (13:04 UTC): ACCEPTED by the lead** as the short below gives it, with the answers to the five questions
+(at the end) and three additions (section 8). Building starts when the lead writes that FG2's steps (a) and (b) are
+on the branch.
+
 ## The short of it
 
 A small new Panel, `DetachedWorkspace` (`ui/app/Detached.h`, about 150 lines), owns a second `ScopeWorkspace` made
@@ -170,7 +174,55 @@ and BRING BACK; closes with the main window; not remembered; no key. In files: `
 workspace generally after that); the detached window's place, size and open state remembered (beside the units in our
 settings file, `Main.cpp`'s `now`), F11 full screen in it (FG4); a key; the speed map cleared on a load (in both).
 
-## Questions for the lead
+## 8. Added at the lead's asking (13:04 UTC)
+
+**(i) Keys act whichever of our windows has the focus.** Two routes, each checked:
+
+- *The raw route* (`Main.cpp:494`: `rawEvent`, then `app/WindowEvents.h`: the window's commands, the audio device,
+  the driver). App calls `rawEvent` with every SDL event before it routes the event by its window id (App.h:147-149;
+  `HostWindow.cpp:464` calls `rawEvent(e)` before `:486` asks `SDL_GetWindowFromEvent`). Nothing on this route reads the window
+  id: `grep -rn windowID app/ shell/` finds none; `WindowCommands::event` (`WindowCommands.cpp:95-110`) and
+  `input::SdlInput::handle` (`shell/input/SdlInput.cpp:112-113`) look at the key alone. So a driving key, F2, F9 and
+  Cmd/Ctrl with N, O or S pressed while the SCOPE window has the focus act exactly as from the main window, with no
+  change. The menus F2 and F9 open are drawn in the main window (FunkGui's menus never leave their window, and
+  `commands.attach` names the main one): the build raises the main window when a command opens a menu from a key
+  pressed in the detached one (`Window::raise()`), so the menu is seen.
+- *The frame's own shortcuts* go by the Panel route, to the focused window's Panel only: `AppFrame::key`
+  (`AppFrame.cpp:2174`) takes Cmd/Ctrl-Z (undo; Shift: redo), Cmd/Ctrl-Y (redo) and Cmd/Ctrl-F (the inspector's
+  search), and Escape (the card on the picture). `DetachedWorkspace::key` gives a key to SCOPE first and does with
+  what is left what the frame does: Z and Y call the same `FrameServices::undo` and `redo`; F raises the main window
+  and opens its search (`AppFrame::openInspectorSearch`); Escape does nothing there (no card).
+- *The cases*: in `tests/shell/app` (beside `KeysTypingTest.cpp`, which already sends real SDL events through
+  `WindowEvents`): a key-down and key-up of the throttle, F9, and Cmd/Ctrl-S, each in an event naming a second
+  window's id, act as with the main window's id (the throttle sent, the menu asked, the save asked), shown failing
+  once with a window-id filter put in. In `tests/ui/views` (headless): Ctrl-Z and Ctrl-Y given to the detached Panel
+  undo and redo the document's last step; Ctrl-F asks the main window's search. On Xvfb, the two-window test below
+  focuses the SCOPE window, sends the throttle through SDL, and requires the engine to rev.
+
+**(ii) The window itself.** Its close button is BRING BACK: `onCloseRequested` closes it with no question (SCOPE
+holds nothing unsaved) and the frame's SCOPE is live again; the frame stays on whatever workspace it shows. Its title
+is `SCOPE - <build name>* - TheEngineEngine`, matching FG2's `<build name>* - TheEngineEngine` for the main one: the
+`*` while the build has unsaved changes (`FrameServices::unsaved`), set through `HostServices::setWindowTitle` when the
+name or the mark changes (checked once a tick, written only on a change). The header inside the window then carries
+only SCOPE and the status line's first line.
+
+**(iii) The window test.** `shell.window.detached` (above, section 6), in the default run if it takes under about
+15 s on this container (it is one launch with 60 frames of two windows; the six of today take about 35 s together:
+`build.yml`'s comment above the window-tests step), else nightly and said so. In my push, the count line of
+`build.yml`'s window-tests step moves to 8 (FG2 moves it from 6 to 7 for its own test): that line only, and the
+"six" in its comment left to whoever owns the comment.
+
+## Questions for the lead (answered 13:04 UTC)
+
+The lead's answers: **1** the card, as recommended: SHOW raises the window, BRING BACK closes it and SCOPE is live
+in the frame again; one live SCOPE at a time. **2** no key: an action on SCOPE's stage only; FG4 binds nothing for it.
+**3** the `beforeTick` gate is mine, in my first commit after FG2's (a) and (b): "any of our windows ticks", with
+`shown.frame` still gated on the main window, one predicate, D-3 still named in its comment; the lead tells FG2.
+**4** yes: `detach(id)` and `detached(id)` appended to `FrameServices`, nothing renamed. **5** no: the speed map on a
+load stays as it is; it is SCOPE's owner's question. I saw that it is kept across a load (nothing in
+`ScopeWorkspace.cpp` clears it but CLEAR MAP, `:101`, `:322`) and leave it.
+
+The questions as asked:
 
 1. While detached, does the main window's SCOPE show the card (recommended: one SCOPE at a time), or a second live
    SCOPE of its own (about 0.8 ms of recording a frame more, measured, and two FREEZE states)?
