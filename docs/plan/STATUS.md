@@ -58,6 +58,27 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 18:35 UTC: THE RE-PIN IS GREEN ON LINUX AND macOS (run 50113018771 on `5ab5274d`): Linux 17:53:04, macOS
+18:08:49.** The macOS log names the clone `funkgui-0.29.0-4195214` and nothing of `b9690f4`; 662 of 662 there; the
+wake holds (ticks 30 before the call, 30 after). Its Windows job was replaced while waiting by FG2's next push, as
+the workflow does: Windows at the new pin is read on the tip's run (50118125679 on `9d04273`, started 18:21).
+
+**17 Dec 18:35 UTC: THE RESIZE SWEEP NOW REALLY RESIZES ON ALL THREE RUNNERS (FG2; tip `9d04273`).** What the
+macOS runner said, in order: on `c3d4c3d` (the first mend) "from 1100x700 up to 1100x700 (the frame's smallest
+1100x700, the display's usable 1024x613)" and FAILED: its display is SMALLER than our smallest window, so there was
+no room either way; honest, but it made that step red on every run. So one follow-up (`75191e9`, `5e713eb`,
+`9d04273`): where the display holds nothing larger, a probe asks 64 px wider; if the drawable grew, the sweep is of
+the WIDTH only, past the display's edge; if not, one line "resize: NOT RUN: ..." and CI warns with it, the step's
+colour staying true for the rest. Two window tests stand in for that display on Linux (`shell.window.resize.edge`,
+`.notrun`; the fast window step counts 12). **Run by the lead** (CI-way tree, FunkGui `4195214`): 12 of 12; with
+the probe's answer forced, `.edge` fails. **On the runners:** macOS (`9d04273`, Metal, a virtual machine's): "from
+1100x700 up to 1988x700, WIDTH ONLY ... a probe 64 px wider grew the drawable (1100 to 1164 px)", then "52 steps,
+52 reached, 52 changed the drawable", every step drawn (resizeFrames 3 to 54), `tee-app: ok`; Windows (`c3d4c3d`,
+Direct3D 11, WARP): "from 1280x800 down to 1100x700", 52 steps, 52 reached, 52 changed; Linux (`9d04273`): the 12
+window tests and 663 of 663. The tip's run 50118125679: Linux 18:16:45 and macOS 18:33:12 green, Windows in flight.
+Each step's line now carries FunkGui `4195214`'s two new counters (resizeCoalesced, pendingFrames: 0 everywhere so
+far). One slip: `75191e9`'s session trailer names the lead's session and is FG2's commit; left as pushed.
+
 **17 Dec 17:24 UTC: FUNKGUI'S PULL REQUEST MOVED ITS HEAD; THE TRIAL PIN FOLLOWS IT: `5ab5274d`** (the lead's
 push, 17:23). Pull request 39's head went from `b9690f4` to `4195214` at 12:26 UTC (five commits: the frames bgfx
 owes a resized secondary window, the Metal layer's background, a transition an element loses stops at once,
