@@ -1,4 +1,4 @@
-# FunkGui 0.29.0 in TheEngineEngine: the cards (FG0 to FG6)
+# FunkGui 0.29.0 in TheEngineEngine: the cards (FG0 to FG6, and phase 2's UI-P1)
 
 *The lead, 17 Dec 2026. The owner asked for it that day ("I want TheEngineEngine to start using the large update
 FunkGui has just received"), in phases: 0, move the pin and change nothing else; 1, the host-level gains with the
@@ -241,3 +241,64 @@ that run-time use.
    and what cannot be said as a token.
 
 End with what you would recommend and what it would cost in packages, and the questions only the owner can answer.
+
+## UI-P1 (phase 2, its first step): the GARAGE pilot on `funkgui::ui`
+
+**The owner's word (17 Dec, read by the lead at 19:44 UTC):** "Start GARAGE pilot", in answer to the lead's "Start
+phase 2 with the GARAGE pilot as the proposal recommends?". That answers the first half of the proposal's question
+4 and NOTHING ELSE: questions 1 (`.gui`, and `INSP-1`), 2 (the components' look), 3 (one face or two), the second
+half of 4 (may GARAGE's goldens be regenerated) and 5 (the duplicates) are still the owner's. So the pilot is built
+so that each of them stays open, as written under "What stays the owner's" below.
+
+**OWNS:** `ui/views/garage/GarageView.*` (new), the adapter that hosts a `ui::View` as a workspace (new, in
+`ui/app/`), the first shared sheet (new, in `ui/app/` or `ui/kit/`: say where and why), the one clause of
+`keysToTextIn` in `ui/app/AppFrame.cpp` and the slot that chooses between the two GARAGEs, the pilot's tests
+(`tests/ui/views/GarageViewTests.cpp` and what the shell's garage tests need), a contact-sheet and timing tool
+(under `tests/` or `tools/`: built only with the tests), the one option of `app/Options.cpp` that turns the pilot
+on, `docs/handoffs/ui-p1-garage.md`. It may READ everything. It changes nothing else of `ui/views/garage/` (the
+present GARAGE stays as it is and stays the default), nothing under `ui/kit/gui/`, no `.gui` file, nothing of the
+inspector.
+
+**The work** is section 9, item 1 of `docs/plan/fg-phase2-proposal.md`, by its sections 4 (the pilot and how it is
+compared), 7 (what a View hosted as a workspace needs), 3.5 (cards packed into virtual rows), 6.1 (the first shared
+sheet) and 8 (FunkGui's limits that bear on it). In steps that each land green:
+
+1. **The adapter and the two gaps of ours.** A `Workspace` whose `inner()` is a `ui::View` (proposal 7.1), with the
+   accessibility ids remapped into 28 bits for `Panes` (7.3, finding M-6) and `keysToTextIn` asking a View
+   `wantsTextInput()` (7.2); cases: a letter typed in the View's field reaches the field and never the driver; Undo in
+   the field undoes the field; a press through `AppFrame::a11yAction` acts; 300 idle ticks in the frame draw nothing.
+2. **`GarageView`**, the whole of today's behaviour (4.2's list: search, sort, filter, choose, load and its question,
+   engine/car/tune, compare and back, duplicate, delete and its confirmation, save, revert, notes, Tab order, wheel
+   and trackpad, hover help), the cards packed into `virtualList` rows, a live drawing repainted by `requestFrame()`
+   and never by a rebuild a frame; its fields keep UTF-8 (FG1's `"é°→"` reads back whole). Every case of the ten
+   `garage.*` view tests and `frame.garage` has its twin on the View, by `view.bounds(id)`; the shell's four garage
+   tests pass with the pilot on as they do with it off.
+3. **The first shared sheet** (6.1's tokens and class rules, installed once by the frame), dressing FunkGui's
+   components as today's kit widgets, so the two GARAGEs are compared like for like.
+4. **The comparison** (4.2's table, every row): the lines, counted apart (view, adapter, sheet); a frame's cost by
+   appendix B's method on both, alone and inside `AppFrame`, with the real library (about 170 builds) and with 400;
+   the contact sheet, old beside new, at 1100 x 700 and 1600 x 1000, densities 1 and 2, graphite and paper, and the
+   narrow 696-px stage. Written as files under `out/` by a tool the lead can run; never committed.
+
+**What stays the owner's, and how the pilot keeps it open.**
+- *The goldens (question 4).* The fifteen `garage*` fingerprint files and `frame.garage*` are NOT touched: the
+  present GARAGE is the default in the slot and every present test runs against it unchanged. The pilot is turned on
+  by an option (the application's command line and a test's rig), off by default. The View gets NO fingerprint golden
+  yet: its tests assert behaviour, geometry, names, `rejected == 0`, `keysIgnored == 0`; its look is the contact
+  sheet's, for the owner's eye.
+- *The components' look (question 2).* The contact sheet shows the View twice more: with the shared sheet (ours) and
+  with FunkGui's default component look (the sheet off).
+- *One face or two (question 3).* Labels and buttons stay in the bundled face, as today; ONE rule of the sheet moves
+  them to Inter, and the contact sheet shows that too.
+- *The duplicates (question 5).* Today's values where GARAGE uses them, each a named token (the error red, the
+  control's face, the body text, the control height), so the owner's pick is one line; the handoff lists the pairs.
+- *`.gui` and the inspector (question 1).* Untouched. `INSP-1` is not started.
+
+**Nothing is deleted.** `GarageWorkspace` stays whole until the owner chooses.
+
+**Proof, the lead's rules as they stand after phase 1:** "it builds" is a FRESH directory built with CI's own lines
+(`docs/handoffs/fg-lead-handoff.md`, "What went wrong"); a new test that CI must run is counted where CI counts
+(`.github/workflows/build.yml`); every new behaviour has a test that fails when its line is broken, and the handoff
+names the line; the frames a test draws go through `TEE_DRAW` (`tests/ui/Frames.h`) and keys through
+`tests/ui/HostKeys.h`. A finding about FunkGui is a message to the lead at once, with its kind (the common rules
+above); the pin is `4195214` and may move again: the lead moves it.
