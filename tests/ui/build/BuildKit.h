@@ -10,6 +10,7 @@
 #pragma once
 
 #include "Frames.h"
+#include "HostKeys.h"
 
 #include "app/AppFrame.h"
 #include "kit/bind/Binding.h"

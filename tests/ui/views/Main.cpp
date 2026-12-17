@@ -140,23 +140,6 @@ namespace tee::test::views
         return out;
     }
 
-    void typeKeys(funkgui::HeadlessHost& host, std::string_view spec)
-    {
-        std::string out;
-        std::size_t i = 0;
-        while (i < spec.size())
-        {
-            const std::size_t sp = std::min(spec.find(' ', i), spec.size());
-            std::string word(spec.substr(i, sp - i));
-            if (word == "enter")
-                word = "return";
-            if (!word.empty())
-                out += (out.empty() ? "" : ",") + word;
-            i = sp + 1;
-        }
-        host.keys(out.c_str());
-    }
-
     namespace
     {
         // CMake's list of tests is this program's.

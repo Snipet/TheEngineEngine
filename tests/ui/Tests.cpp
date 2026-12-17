@@ -12,6 +12,7 @@
 // rasteriser, which is what a person looks at before blessing. The rasteriser draws no shader: a shader element is its
 // placeholder in every picture here.
 #include "Frames.h"
+#include "HostKeys.h"
 #include "MockPlayer.h"
 #include "MockSpec.h"
 #include "Png.h"
@@ -431,18 +432,18 @@ namespace
         rig.host.click(p.x, p.y);                        // the pointer's focus
         CHECK(rig.panel.focus() == rig.panel.view().controlItem(rig.panel.slotOf("resonance")));
         const double before = rig.player.plain("resonance");
-        rig.host.keys("right");
+        PRESS_KEYS(rig.host, "right");
         CHECK_NEAR(rig.player.plain("resonance"), before + 0.01, 0.002);
-        rig.host.keys("shift+right");
+        PRESS_KEYS(rig.host, "shift+right");
         CHECK_NEAR(rig.player.plain("resonance"), before + 0.11, 0.004);
-        rig.host.keys("end");
+        PRESS_KEYS(rig.host, "end");
         CHECK_NEAR(rig.player.plain("resonance"), 1.0, 1e-6);
-        rig.host.keys("home");
+        PRESS_KEYS(rig.host, "home");
         CHECK_NEAR(rig.player.plain("resonance"), 0.0, 1e-6);
         const int was = rig.panel.focus();
-        rig.host.keys("tab");
+        PRESS_KEYS(rig.host, "tab");
         CHECK(rig.panel.focus() >= 0 && rig.panel.focus() != was);
-        rig.host.keys("shift+tab");
+        PRESS_KEYS(rig.host, "shift+tab");
         CHECK(rig.panel.focus() == was);
         return 0;
     }
@@ -487,7 +488,7 @@ namespace
         CHECK_NEAR(rig.player.plain("sync"), 1.0, 0.0);
         rig.host.click(p.x, p.y);
         CHECK_NEAR(rig.player.plain("sync"), 0.0, 0.0);
-        rig.host.keys("space");                          // it has the focus from its click
+        PRESS_KEYS(rig.host, "space");                   // it has the focus from its click
         CHECK_NEAR(rig.player.plain("sync"), 1.0, 0.0);
         return 0;
     }
@@ -536,7 +537,7 @@ namespace
         rig.host.click(box.centreX(), box.centreY());
         CHECK(rig.host.cancelMenu());                    // dismissed: nothing written
         CHECK_NEAR(rig.player.plain("mode"), 2.0, 0.0);
-        rig.host.keys("return");                         // the key opens it too
+        PRESS_KEYS(rig.host, "return");                  // the key opens it too
         CHECK(rig.host.pendingMenu() != nullptr);
         CHECK(rig.host.chooseMenuItem("ALPHA"));
         CHECK_NEAR(rig.player.plain("mode"), 0.0, 0.0);
