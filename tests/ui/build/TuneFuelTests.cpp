@@ -67,7 +67,7 @@ namespace
         const funkgui::Rect field = tee::ui::tuneFuelButton(ws, 2);
         CHECK(!field.isEmpty());
         host.click(field.centreX(), field.centreY());
-        host.keys("9,5,return");
+        PRESS_KEYS(host, "9,5,return");
         host.tick(5);
         CHECK(rig.build->get("fuel.octane") == 95.0);
         CHECK(tee::knockLimitKey(*rig.build, *rig.sim) != key);

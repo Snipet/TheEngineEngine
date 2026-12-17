@@ -24,9 +24,9 @@ namespace
         host.click(value.centreX(), value.centreY());
         host.tick(1);
         CHECK_MSG(col.typing(), "a click on " + rig.doc->info(field).path + "'s value did not start typing");
-        host.keys("backspace,backspace,backspace,backspace,backspace,backspace,backspace,backspace,backspace,backspace");
-        host.keys(keys);
-        host.keys("return");
+        PRESS_KEYS(host, "backspace,backspace,backspace,backspace,backspace,backspace,backspace,backspace,backspace,backspace");
+        PRESS_KEYS(host, keys);
+        PRESS_KEYS(host, "return");
         host.tick(2);
     }
 
@@ -61,7 +61,7 @@ namespace
             CHECK_MSG(col.typing() && col.typed() == "3", path + ": the typed text was not kept (" + col.typed() + ")");
             CHECK_MSG(std::fabs(doc.get(field) - 0.050) < 1e-9, path + " took 3 mm");
             std::printf("  %s, 3 mm typed: \"%s\"\n", path.c_str(), col.refusal().c_str());
-            host.keys("escape");
+            PRESS_KEYS(host, "escape");
             // 0: taken (derived).
             typeInto(rig, col, host, field, "0");
             CHECK_MSG(col.refusal().empty() && !col.typing(), path + ", 0 typed: " + col.refusal());
@@ -96,17 +96,17 @@ namespace
             th.tick(2);
             const funkgui::Rect cell = table->cellRect(0, 0);
             th.click(cell.centreX(), cell.centreY());
-            th.keys("3,return");
+            PRESS_KEYS(th, "3,return");
             th.tick(2);
             CHECK_MSG(table->editing(), "3 mm typed into a primary's cell was taken or dropped");
             CHECK_MSG(table->refusal().rfind("Out of range: under the least stated bore", 0) == 0, table->refusal());
             CHECK_MSG(std::fabs(doc.get(first) - 0.040) < 1e-9, "the primary's bore moved");
-            th.keys("escape,0,return");
+            PRESS_KEYS(th, "escape,0,return");
             th.tick(2);
             CHECK_MSG(!table->editing() && doc.get(first) == 0.0, "0 typed into a primary's cell was not taken");
             CHECK_MSG(table->refusal().empty(), "the refusal still said once 0 was taken: " + table->refusal());
             th.click(cell.centreX(), cell.centreY());
-            th.keys("2,0,return");
+            PRESS_KEYS(th, "2,0,return");
             th.tick(2);
             CHECK_MSG(!table->editing() && std::fabs(doc.get(first) - 0.020) < 1e-9, "20 mm typed into a primary's cell was not taken");
             std::printf("  exhaust.primD[0] in its table: 3 mm refused, 0 and 20 mm taken\n");

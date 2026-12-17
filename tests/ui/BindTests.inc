@@ -200,7 +200,7 @@
         // A cell typed reaches the document.
         const funkgui::Rect cell = map.cellRect(1, 1);
         rig.host->click(cell.centreX(), cell.centreY());
-        typeKeys(*rig.host, "3 3 enter");
+        TYPE_TEXT(*rig.host, "33\n");
         const tee::ui::Map16 m = rig.doc.map(rig.doc.find("ecu.spark"));
         CHECK_NEAR(m.z[1][1], 33.0, 1e-9);
         return 0;
@@ -339,7 +339,7 @@
         int steps = rig.doc.steps();
         const funkgui::Rect c3 = table.cellRect(3, 0);
         rig.host->click(c3.centreX(), c3.centreY());
-        typeKeys(*rig.host, "1 return");                 // a number is the choice's index
+        TYPE_TEXT(*rig.host, "1\n");                     // a number is the choice's index
         CHECK(rig.value("cyl.fireRev[3]") == 1.0 && rig.value("cyl.fireRev[2]") == 0.0);
         CHECK(rig.doc.steps() == steps + 1);
         rig.doc.undo();
@@ -352,33 +352,33 @@
         // The header of numbers is not editable: an element's number stays.
         const funkgui::Rect h = table.cellRect(4, -1);
         rig.host->click(h.centreX(), h.centreY());
-        typeKeys(*rig.host, "9 return");
+        TYPE_TEXT(*rig.host, "9\n");
         CHECK(table.shownMap().x[4] == 5.0);
         // A choice typed by no name of its: refused, the typing kept, the choices said on the title's line; a key
         // after it is a new try (the sentence goes).
-        typeKeys(*rig.host, "escape");                   // the header's typing (refused: it is no cell's) dropped
+        PRESS_KEYS(*rig.host, "escape");                 // the header's typing (refused: it is no cell's) dropped
         const double was = rig.value("cyl.fireRev[3]");
         rig.host->click(c3.centreX(), c3.centreY());
-        typeKeys(*rig.host, "return");                   // Enter types the cell, its name to begin with
+        PRESS_KEYS(*rig.host, "return");                 // Enter types the cell, its name to begin with
         CHECK(table.editing());
-        typeKeys(*rig.host, "backspace backspace backspace backspace backspace backspace x return");
+        PRESS_KEYS(*rig.host, "backspace,backspace,backspace,backspace,backspace,backspace,x,return");
         CHECK(table.editing() && rig.value("cyl.fireRev[3]") == was);
         CHECK_MSG(table.refusal() == "One of: First, Second", table.refusal());
         const std::uint64_t key = table.drawKey();
-        typeKeys(*rig.host, "backspace");
+        PRESS_KEYS(*rig.host, "backspace");
         CHECK(table.refusal().empty() && table.drawKey() != key);
-        typeKeys(*rig.host, "escape");
+        PRESS_KEYS(*rig.host, "escape");
         CHECK(!table.editing() && table.refusal().empty());
         // The caret while typing (the owner's family of faults: a mark over text): clear of the last glyph by more than
         // its own width, a text line high and no more, centred on the text; at this page's row height.
-        typeKeys(*rig.host, "return");
+        PRESS_KEYS(*rig.host, "return");
         funkgui::Rect caret, text;
         CHECK(table.caretRect(caret, text));
         const funkgui::Rect cell = table.cellRect(table.selectedColumn(), table.selectedRow());
         CHECK_MSG(caret.x >= text.right() + caret.w, std::to_string(caret.x) + " vs " + std::to_string(text.right()));
         CHECK(caret.h <= text.h + 0.01f && caret.h < cell.h && caret.h <= 14.0f);
         CHECK(std::fabs(caret.centreY() - text.centreY()) < 0.5f && caret.y > cell.y && caret.bottom() < cell.bottom());
-        typeKeys(*rig.host, "escape");
+        PRESS_KEYS(*rig.host, "escape");
         return 0;
     }
 
@@ -406,7 +406,7 @@
         const funkgui::Rect c10 = table.cellRect(10, 0);
         rig.host->click(c10.centreX(), c10.centreY());
         CHECK(table.selectedColumn() == 10 && table.selectedRow() == 0);
-        typeKeys(*rig.host, "1 return");
+        TYPE_TEXT(*rig.host, "1\n");
         CHECK(rig.value("cyl.fireRev[10]") == 1.0 && rig.value("cyl.fireRev[9]") == 0.0);
         // A click on a second line's number chooses the header, not a cell, and the left key stops at the first cell
         // (a wrapped table has no header column).
@@ -414,7 +414,7 @@
         rig.host->click(h9.centreX(), h9.centreY());
         CHECK(table.selectedColumn() == 9 && table.selectedRow() == -1);
         table.select(0, 0);
-        typeKeys(*rig.host, "left");
+        PRESS_KEYS(*rig.host, "left");
         CHECK(table.selectedColumn() == 0);
         return 0;
     }

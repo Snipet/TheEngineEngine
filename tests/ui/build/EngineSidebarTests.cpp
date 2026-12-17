@@ -504,11 +504,11 @@ namespace
             return 0;
         rig.host->click(value.centreX(), value.centreY());
         CHECK(rows->rows().typing());
-        rig.host->keys("9,0");
+        PRESS_KEYS(*rig.host, "9,0");
         rig.host->tick(1);
         CHECK_MSG(stageText(rig) == before, "the stage moved before the value was committed");
         CHECK(rig.doc->get(bore) != 0.090);
-        rig.host->keys("return");
+        PRESS_KEYS(*rig.host, "return");
         CHECK_MSG(std::fabs(rig.doc->get(bore) - 0.090) < 1e-9, "the typed 90 mm was not kept: " + std::to_string(rig.doc->get(bore)));
         // the first frame after the commit (rows is not read again: the frame may have made the page anew)
         int frames = 0;

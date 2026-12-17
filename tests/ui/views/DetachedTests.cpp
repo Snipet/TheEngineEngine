@@ -204,15 +204,15 @@ VIEW_TEST(testDetachedKeys, "detached.keys")
     TwoWindows t;
     CHECK(t.detach("scope"));
     t.turn(2);
-    t.second->keys("ctrl+z");
+    PRESS_KEYS(*t.second, "ctrl+z");
     CHECK(t.undos == 1);
-    t.second->keys("cmd+z");
+    PRESS_KEYS(*t.second, "cmd+z");
     CHECK(t.undos == 2);
-    t.second->keys("ctrl+shift+z, ctrl+y");
+    PRESS_KEYS(*t.second, "ctrl+shift+z, ctrl+y");
     CHECK(t.redos == 2);
-    t.second->keys("ctrl+f");
+    PRESS_KEYS(*t.second, "ctrl+f");
     CHECK(t.mains == 1);
-    t.second->keys("z, y");     // no command: not the frame's
+    PRESS_KEYS(*t.second, "z, y");     // no command: not the frame's
     CHECK(t.undos == 2 && t.redos == 2);
     CHECK(t.second->log.keysIgnored == 0);
     return 0;
