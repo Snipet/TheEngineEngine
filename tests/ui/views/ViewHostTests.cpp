@@ -6,6 +6,8 @@
 // only, no picture written.
 #include "ViewKit.h"
 
+#include "app/Look.h"
+#include "app/Sheet.h"
 #include "app/ViewWorkspace.h"
 
 #include <funkgui/ui/Components.h>
@@ -25,7 +27,9 @@ namespace
         int sort = 0;
         int chosen = -1;
         int builds = 0;
-        bool animating = false;   // update() asks for every next frame (a live drawing's requestFrame())
+        bool animating = false;
+        bool firstHadPanel = false;   // the first build (at attach, before any tick) read the sheet's token `panel`
+        funkgui::Col firstPanel{};   // update() asks for every next frame (a live drawing's requestFrame())
         const std::vector<std::string> names = { "Big Block", "Hot Cam", "Twin Turbo", "Flat Six" };
 
         void update(float) override
@@ -37,7 +41,11 @@ namespace
     protected:
         fui::Element buildStage(fui::BuildContext& cx) override
         {
-            ++builds;
+            if (++builds == 1)
+            {
+                firstHadPanel = cx.tokens().has(tee::ui::sheet::tok::panel);
+                firstPanel = cx.tokens().color(tee::ui::sheet::tok::panel);
+            }
             fui::TextInputOptions o;
             o.placeholder = "Search";
             o.label = "Search";
@@ -59,7 +67,8 @@ namespace
             col.sizeFull().p(12).gap(8)
                 .child(fui::textInput(cx, "search", search, [this](const std::string& s) { search = s; }, o))
                 .child(fui::tabs(cx, "sort", sort, { "NAME", "DATE" }, [this](int s) { sort = s; }, fui::div()))
-                .child(std::move(grid));
+                .child(std::move(grid))
+                .child(fui::div().id("panel").h(10).bg(cx.tokens().color(tee::ui::sheet::tok::panel)));
             return col;
         }
     };
@@ -82,7 +91,7 @@ namespace
         StandInView* view = nullptr;
         tee::ui::ViewWorkspace* ws = nullptr;
 
-        explicit HostRig(int w = 1280, int h = 800, float dpi = 2.0f)
+        explicit HostRig(int w = 1280, int h = 800, float dpi = 2.0f, int theme = 0)
         {
             demo.engine.hold(true);
             demo.engine.set("engine.state", 0.0);   // at rest: nothing live moves the frame
@@ -101,7 +110,7 @@ namespace
             const int g = frame->find("garage");
             if (g >= 0)
                 ws = dynamic_cast<tee::ui::ViewWorkspace*>(&frame->workspace(g));
-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, dpi);
+            host = std::make_unique<funkgui::HeadlessHost>(*frame, theme, dpi);
             frame->show(g);
             host->tick(10);
             host->settle();
@@ -238,6 +247,33 @@ namespace
             rig.host->tick(1);
             CHECK_MSG(rig.demo.doc.get(fld) == was, std::string(undo) + ": with nothing typing, the build was not undone");
         }
+        // The field focused with NOTHING to undo: the key is still the field's (funkgui::ui::textInput takes Cmd/Ctrl Z
+        // whatever its history holds), so it does nothing, and the build's change stays. Chosen so: undo goes where the
+        // focus is, as in every desktop text field; a build change undone out of sight while a person types would be
+        // the surprise. To undo the build: leave the field (a press elsewhere), or the top bar's Undo.
+        rig.host->setCommandKeyIsMeta(true);
+        change(0.7);
+        rig.click("search");
+        CHECK(rig.frame->keysToText());
+        PRESS_KEYS(*rig.host, "cmd+z");
+        rig.host->tick(1);
+        CHECK_MSG(rig.demo.doc.get(fld) == 0.7, "the field had nothing to undo, and the build's change was undone");
+        CHECK(rig.view->search.empty() && rig.frame->keysToText());
+        // A kit text field (the inspector's search, a pane's, not a View's) is as it was: typing there, Cmd+Z undoes the
+        // BUILD (the frame's undo; the field keeps what was typed). Fails under: the clause's `viewsOnly` dropped
+        // (keysToTextIn(this) alone: the search would take the key and the build stay changed).
+        rig.frame->show(rig.frame->find("engine"));
+        rig.host->tick(2);
+        change(0.6);
+        CHECK(rig.frame->openInspectorSearch() == AppFrame::Opened::typing);
+        rig.host->tick(2);
+        TYPE_TEXT(*rig.host, "mu");
+        rig.host->tick(1);
+        CHECK(rig.frame->keysToText());
+        PRESS_KEYS(*rig.host, "cmd+z");
+        rig.host->tick(1);
+        CHECK_MSG(rig.demo.doc.get(fld) == 0.7, "typing in the inspector's search, Cmd+Z no longer undoes the build");
+        TEE_DRAW(*rig.host);
         return 0;
     }
 
@@ -388,4 +424,51 @@ namespace
         CHECK(g >= 0 && dynamic_cast<tee::ui::ViewWorkspace*>(&off.workspace(g)) == nullptr);
         return 0;
     }
+
+    bool sameCol(funkgui::Col a, funkgui::Col b) { return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a; }
+
+    // The shared sheet (UI-P1c's contract B) is the hosted View's: ViewWorkspace installs it for its host's theme when
+    // attached and keeps it to that theme at every tick, so the View's token `panel` and the box painted with it are
+    // look::Palette's colour in each theme; moved to the other theme behind its back (another window's follow()), the
+    // next tick brings it back. Fails under: ViewWorkspace::tick() without its sheet::follow (the other theme's colour
+    // after the tick), attached() without it (the View's first build, at attach, had no token).
+    VIEW_TEST(testViewHostSheet, "viewhost.sheet")
+    {
+        namespace sheet = tee::ui::sheet;
+        sheet::uninstall();
+        sheet::setOptions({});
+        CHECK(funkgui::Theme::kCount >= 2);
+        for (int i = 0; i < funkgui::Theme::kCount; ++i)
+        {
+            const funkgui::Theme& th = funkgui::Theme::byIndex(i);
+            const funkgui::Col want = tee::ui::look::Palette::of(th).panel;
+            const std::string theme = " (theme " + std::to_string(i) + ")";
+            {
+                HostRig rig(1280, 800, 2.0f, i);
+                CHECK(rig.ok());
+                if (!rig.ok())
+                    continue;
+                CHECK_MSG(sheet::installed() && sheet::themeIndex() == i, "the sheet is not the host's" + theme);
+                CHECK_MSG(rig.view->firstHadPanel && sameCol(rig.view->firstPanel, want),
+                          "the View's first build (at attach) had no sheet, or another theme's" + theme);
+                const funkgui::ui::Style* st = rig.view->computedStyle("panel");
+                CHECK_MSG(rig.view->tokens().has(sheet::tok::panel) && sameCol(rig.view->tokens().color(sheet::tok::panel), want),
+                          "the View's token panel is not look::Palette's" + theme);
+                CHECK_MSG(st != nullptr && sameCol(st->visual.background, want), "the box painted with it" + theme);
+                TEE_DRAW(*rig.host);
+                // the other theme followed elsewhere (a second window): the next tick here takes this one back
+                sheet::follow((i + 1) % funkgui::Theme::kCount);
+                rig.host->tick(1);
+                CHECK_MSG(sheet::themeIndex() == i, "the sheet stayed on the other theme after a tick" + theme);
+                CHECK_MSG(sameCol(rig.view->tokens().color(sheet::tok::panel), want), "after a tick, not this theme's" + theme);
+                rig.host->settle();
+                st = rig.view->computedStyle("panel");
+                CHECK_MSG(st != nullptr && sameCol(st->visual.background, want), "the box after the switch back" + theme);
+                TEE_DRAW(*rig.host);
+            }
+            sheet::uninstall();   // the next theme's rig installs it afresh (attached())
+        }
+        return 0;
+    }
 }
+
