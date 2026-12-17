@@ -281,6 +281,18 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # The input probe (TheEngineEngine --probe-input, app/InputProbe.h): with no device it says "none seen"; with
     # SDL's own virtual joystick described as a wheel (TEE_PROBE_VIRTUAL, a test's stand-in) it reports the wheel's
     # type, axes and buttons and the changes made to it. No real device is opened by a test.
+    # What the GPU drew (FG2 step d): the window's last frame by FunkGui's Window::writePng (--screenshot), and a resize
+    # sweep as FunkGui's examples have it (--resize-sweep: 52 sizes, four one px at a time, down to the frame's smallest
+    # and up again, each drawn and written), with FunkGui's resize trace on (TEE_RESIZE_TRACE: our ENV_PREFIX). Every
+    # size must be reached and written; the pictures are lavapipe's (software Vulkan), in out/shell/resize/.
+    add_test(NAME shell.window.resize
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --frames 30
+              --screenshot "${_out}/window-screenshot.png" --resize-sweep "${_out}/resize"
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
+      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: 52 steps, 52 reached.*tee-app: ok"
+      FAIL_REGULAR_EXPRESSION "NOT REACHED|error: ")
     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
     if(TARGET tee-shell-app-tests)
