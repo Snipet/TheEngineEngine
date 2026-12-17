@@ -88,7 +88,14 @@ draws a frame), D-6 (a frame's fingerprint follows the order faces were loaded i
 `-Wshadow` in `ui/views/drive/DriveWorkspace.cpp`; the reference panel's header shader is refused on Windows
 ("reads the uniform ORANGE"), at 0.28.0 too; the known flake `shell.window.edits` (same rate at either FunkGui).
 
-**The soak.** Run 50103871271 on `dbe9169` (FunkGui `b9690f4`; the nightly tier and the eight nightly window
-tests): STILL RUNNING at 18:58 UTC on 17 Dec, its test step past 135 minutes (16 December's took 113; hosted runners
-differ by up to 1.9 times; the job's limit is 240). Its fast-tier jobs on Linux and Windows are green; GitHub never
-started its macOS job (no runner acquired). The result replaces this paragraph when it ends.
+**The soak: RED, by the known flaky test alone.** Run 50103871271 on `dbe9169` (FunkGui `b9690f4`), ended 19:21
+UTC on 17 Dec. The nightly tier: 229 of 229 (9,176 s on an AMD EPYC 7763; `main`'s of 16 Dec took 6,776 s on an
+EPYC 9V74; the runners' gauges are 1.43 s and 1.08 s, so the two are within about 2% once scaled). The window's
+nightly step: 8 ran, 7 passed, the two new ones among them (`shell.window.resize.full` 15.1 s,
+`shell.window.detached.minimised` 29.3 s); `shell.window.edits` failed at script line 28 (`valve.inPhase < 0.5`,
+read 2.33 at 8.11 s), one of its five known lines, as it failed `main`'s scheduled soak of 16 Dec at line 62 on
+FunkGui 0.28.0. Nothing was re-run. Its fast-tier jobs on Linux and Windows are green; GitHub never started its
+macOS job (no runner acquired). **What cannot be said yet:** that the flake is as rare on `desktop::App` as it was
+on `DesktopHost`. The day's tally is 5 failures in 16 runs on `App` against 3 in 31 on `DesktopHost`: too few to
+tell. FG2 measures it (40 runs each, alternating, one machine); the result goes in `docs/plan/STATUS.md`. The mend
+of that test, ruled on 11 Dec, is still owed and waits with the engine-side work.

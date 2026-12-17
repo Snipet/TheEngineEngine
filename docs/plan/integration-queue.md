@@ -3093,6 +3093,13 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 19:22 UTC (the lead, by `date -u`). The known flake made the trial branch's soak red too** (run
+50103871271 on `dbe9169` of `claude/funkgui-029`, FunkGui `b9690f4`, `desktop::App`): `shell.window.edits`, script
+line 28 (`valve.inPhase < 0.5`, read 2.33333 at 8.11 s); the nightly tier's 229 and the other seven nightly window
+tests passed. Line 28 a second time (FG2's run read 1.17 at 8.21 s). Whether the flake is more frequent on
+`desktop::App` than on `DesktopHost` is NOT known (5 in 16 against 3 in 31 today): FG2 measures 40 runs of each.
+The mend is still owed. Nothing here is frozen.
+
 **17 Dec, 17:24 UTC (the lead, by `date -u`). The known flake made `main`'s scheduled soak of 16 Dec red** (run
 49821693826 on `ec02aafe`, the application tree at FunkGui 0.28.0): `shell.window.edits`, script line 62
 (`valve.stages == 1`, read 0 at 40.10 s); every other step of that job succeeded. The scheduled soaks of 13, 14, 15

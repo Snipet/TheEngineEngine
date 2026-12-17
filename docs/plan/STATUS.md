@@ -58,6 +58,16 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 19:22 UTC: THE SOAK IS RED BY THE KNOWN FLAKE ALONE (run 50103871271 on `dbe9169`, ended 19:21).** The
+nightly tier 229 of 229 (9,176 s on an EPYC 7763; `main`'s of 16 Dec 6,776 s on an EPYC 9V74; gauges 1.43 s and
+1.08 s: within about 2% once scaled). The window's nightly step: 8 ran, 7 passed, both new tests among them;
+`shell.window.edits` failed at script line 28 (`valve.inPhase < 0.5`, read 2.33333 at 8.11 s; 76.1 s). Nothing
+was re-run. **The claim "the same rate at either FunkGui and on either host" is WITHDRAWN until measured:** it
+rested on FG2's twelve runs each (2 and 3 failures). Every run the lead can count today: on `DesktopHost` 3 in 31
+(FG2 2 of 12, FG0b 0 of 14, `main`'s five scheduled soaks 1 of 5); on `desktop::App` 5 in 16 (FG2 3 of 12, FG2's
+CI-way proof 1 of 1, the lead 0 of 2, this soak 1 of 1). FG2 was asked at 19:22 for 40 runs of each (the trial tip
+against `main`'s tip, alternating, one machine, no push): about 95 minutes; its numbers go here.
+
 **17 Dec 18:58 UTC: THE TRIAL TIP `9d04273` IS GREEN ON THE THREE PLATFORMS AT FUNKGUI `4195214`: run 50118125679:
 Linux 18:16:45, macOS 18:33:12, Windows 18:56:29.** Windows' log: built from `funkgui-0.29.0-4195214`; 653 of 653;
 the screenshot (1280 x 800, Direct3D 11); the sweep "from 1280x800 down to 1100x700 ... 52 steps, 52 reached, 52
