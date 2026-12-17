@@ -3093,6 +3093,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**17 Dec, 23:56 UTC (the lead, by `date -u`). X's LINE: LINUX AND WINDOWS GREEN; macOS STARTED AGAIN (never given a
+runner in 34 minutes). `main` MOVES WHEN IT ENDS GREEN. NO OTHER CODE PUSH BEFORE THAT.**
+
+- **Run 50182036489 on f50f8573, first attempt (the steward's reads):** linux-x64 646 of 646, ended 23:39:16 (the
+  default tier runs no `combo.nightly` test, so it does not prove the line: the lead's own run of test 182 on the
+  pushed commit does, passed in 192 s at 23:30); windows-x64 636 of 636, ended 23:52:28, a slow runner again
+  (`host.sim.bakes` 159.5 s, `assistant.sim` 143.4 s) on which bc497c5's patient bound held.
+- **macos-arm64, first attempt:** queued 23:20:34, cancelled by GitHub at 23:54:28, "The job was not acquired by
+  Runner of type hosted even after multiple attempts": no runner, no step. **Started again by the lead at 23:55:05**
+  (the rule of 20:38); given a runner at 23:55:16. Two of our macOS jobs were waiting at once tonight (this one and
+  the trial branch's for a commit since superseded).
+- **The lead's container was restarted at about 23:55** (its trees and both checkouts survived, clean); the watch on
+  this run and the trial tip's check were started again.
+- **Also in since 23:27:** the verifier's queue is empty: `c-predict-top` (1f807737) GO (658 of 658; its break,
+  the top point waiting half the window, fails `EngineTest.cpp:632` and `:633`), with two things kept for the next
+  bake window (do the bakes' points on boosted builds settle before the hunt window? the host row's budget, 99 to
+  120 test-seconds against 70 on its machine); `b-power-source` (8100b73f) NOT YET, for test time alone: one new
+  case takes 36.5 s (over the 30 s a default case may take), `shell.app.cases` goes from about 140 s to 216 s, and
+  the file wants a refresh on U4's restated checks; its behaviour is sound (663 of 663; its break at
+  `GarageLibrary.cpp:155` fails `GarageCurveTest.cpp:141`). Sent to B at 23:42. X's twenty: 17 run, 17 passed; its
+  container restarted at 23:44 inside run 18 (no verdict, not counted); 18 to 20 end about 00:25.
+
 **17 Dec, 23:27 UTC (the lead, by `date -u`). X's LINE IS PUSHED: f50f8573 (23:20). ITS RUN, 50182036489, MOVES `main`.
 NO OTHER CODE PUSH UNTIL IT HAS.**
 
