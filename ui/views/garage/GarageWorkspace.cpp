@@ -7,8 +7,6 @@
 
 #include "kit/gui/Style.h"                // FG5: the notes in the prose face (style::prose, prose::proseText)
 
-#include <funkgui/text/FontService.h>
-#include <funkgui/text/TextFit.h>
 #include <funkgui/widgets/Scroll.h>
 
 #include <algorithm>
@@ -30,7 +28,6 @@ namespace tee::ui
 
         constexpr double kPi = 3.14159265358979323846;
         constexpr double kRpmPerRad = 30.0 / kPi;
-        constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
         constexpr float kGap = 10.0f, kBarH = 44.0f, kCardW = 232.0f, kCardH = 164.0f, kButtonH = 26.0f;
         // The wheel as everything scrolls (funkgui::scroll::wheelPx: the delta in JUCE's units, a trackpad's point a
         // px, a notch three rows): a notch 48 px of the cards, 40 of the differences.
@@ -40,13 +37,6 @@ namespace tee::ui
 
         // A button's width for its words (10 px spaced capitals, about 8 px a letter).
         float wordsWidth(const std::string& s) { return 24.0f + 8.0f * static_cast<float>(s.size()); }
-
-        std::string lower(std::string s)
-        {
-            for (char& c : s)
-                c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            return s;
-        }
 
         // Text cut to a width, with "..." when cut.
         std::string fit(Canvas& c, const std::string& s, const funkgui::TextStyle& st, float w)
@@ -116,13 +106,13 @@ namespace tee::ui
         }
         search_ = &make<TextField>("Search", [this] { return query_; },
                                    [this](const std::string& s) { setSearch(s); return true; }, 40);
-        const char* sorts[] = { "NAME", "POWER", "DISPLACEMENT", "LAYOUT" };
+        const char* const* sorts = garage::kSortWords;
         for (int i = 0; i < 4; ++i)
         {
             sorts_[static_cast<std::size_t>(i)] = &make<Button>(sorts[i], [this, i] { setSort(static_cast<Sort>(i)); });
             sorts_[static_cast<std::size_t>(i)]->setLit([this, i] { return sort_ == static_cast<Sort>(i); });
         }
-        const char* filters[] = { "ALL", "BUILDS", "ENGINES", "CARS", "TUNES" };
+        const char* const* filters = garage::kFilterWords;
         for (int i = 0; i < 5; ++i)
         {
             filters_[static_cast<std::size_t>(i)] = &make<Button>(filters[i], [this, i] { setFilter(static_cast<Filter>(i)); });
@@ -229,25 +219,10 @@ namespace tee::ui
         refilter();
         // Hover help (the owner's ask, 25 Nov): what each control does.
         search_->setHelp("Show only the builds whose name, description or notes hold this text, as it is typed");
-        {
-            const char* says[4] = {
-                "Order the builds by name, A to Z",
-                "Order the builds by peak power, the most first",
-                "Order the builds by displacement, the largest first",
-                "Order the builds by their number of cylinders, the fewest first",
-            };
-            for (int i = 0; i < 4; ++i)
-                sorts_[static_cast<std::size_t>(i)]->setHelp(says[i]);
-            const char* shows[5] = {
-                "Show every file: whole builds, engines, cars and tunes",
-                "Show only whole builds: an engine in a car with its tune",
-                "Show only engines, to put in this car",
-                "Show only cars, to put this engine in",
-                "Show only tunes, to try on this engine",
-            };
-            for (int i = 0; i < 5; ++i)
-                filters_[static_cast<std::size_t>(i)]->setHelp(shows[i]);
-        }
+        for (int i = 0; i < 4; ++i)
+            sorts_[static_cast<std::size_t>(i)]->setHelp(garage::kSortHelp[i]);
+        for (int i = 0; i < 5; ++i)
+            filters_[static_cast<std::size_t>(i)]->setHelp(garage::kFilterHelp[i]);
         back_->setHelp("Leave the comparison and go back to the list of builds");
         loadWhole_->setHelp("Load the chosen build: its engine, car and tune replace this one's; one step of undo");
         loadEngine_->setHelp("Put the chosen build's engine in this car, keeping this car and its tune");
@@ -346,8 +321,7 @@ namespace tee::ui
     {
         std::string e;
         const bool ok = lib_->load(id, part, e);
-        act(part == Part::engine ? "Put the engine in" : part == Part::car ? "Put the engine in the car"
-            : part == Part::tune ? "Tried the tune" : "Loaded", ok, e);
+        act(garage::loadWords(part), ok, e);
     }
 
     void GarageWorkspace::act(const char* what, bool ok, const std::string& error)
@@ -365,50 +339,7 @@ namespace tee::ui
     void GarageWorkspace::refilter()
     {
         libSeen_ = lib_->revision();
-        const auto& all = lib_->builds();
-        shown_.clear();
-        const std::string q = lower(query_);
-        for (int i = 0; i < static_cast<int>(all.size()); ++i)
-        {
-            const BuildSummary& b = all[static_cast<std::size_t>(i)];
-            const bool part = filter_ == Filter::all || (filter_ == Filter::whole && b.part == Part::whole)
-                           || (filter_ == Filter::engine && b.part == Part::engine) || (filter_ == Filter::car && b.part == Part::car)
-                           || (filter_ == Filter::tune && b.part == Part::tune);
-            if (!part)
-                continue;
-            if (!q.empty())
-            {
-                const std::string hay = lower(b.name + " " + garage::sentence(b, ctx_.doc) + " " + b.notes);
-                if (hay.find(q) == std::string::npos)
-                    continue;
-            }
-            shown_.push_back(i);
-        }
-        const auto key = [&](int i) -> double {
-            const BuildSummary& b = all[static_cast<std::size_t>(i)];
-            switch (sort_)
-            {
-                case Sort::power: return -peakPower(b);
-                case Sort::displacement: return -garage::displacement(b, ctx_.doc);
-                case Sort::layout:
-                {
-                    const double n = layout::cylindersOf(garage::choiceOf(b, ctx_.doc, "engine.layout"));
-                    return n > 0 ? n : kNaN;
-                }
-                case Sort::name: break;
-            }
-            return 0.0;
-        };
-        std::stable_sort(shown_.begin(), shown_.end(), [&](int a, int b) {
-            if (sort_ == Sort::name)
-                return lower(all[static_cast<std::size_t>(a)].name) < lower(all[static_cast<std::size_t>(b)].name);
-            const double ka = key(a), kb = key(b);
-            if (std::isfinite(ka) != std::isfinite(kb))
-                return std::isfinite(ka);   // what has no number goes last
-            if (ka != kb && std::isfinite(ka))
-                return ka < kb;
-            return lower(all[static_cast<std::size_t>(a)].name) < lower(all[static_cast<std::size_t>(b)].name);
-        });
+        shown_ = garage::listing(lib_->builds(), ctx_.doc, query_, filter_, sort_);
         if (find(chosen_) == nullptr)
             chosen_ = currentBuild() != nullptr ? currentBuild()->id : std::string();
         if (comparing_)
@@ -682,18 +613,8 @@ namespace tee::ui
                     loadCar_->setPlace({ ix + third + 6.0f, py, third, kButtonH }, true);
                     loadTune_->setPlace({ ix + 2 * (third + 6.0f), py, third, kButtonH }, true);
                 }
-                loadWhole_->setTitle(b->part == Part::engine ? "PUT THIS ENGINE IN"
-                                     : b->part == Part::car  ? "USE THIS CAR"
-                                     : b->part == Part::tune ? "TRY THIS TUNE"
-                                                             : "LOAD THIS BUILD");
-                loadWhole_->setHelp(b->part == Part::engine ? "Put the chosen engine in this car, keeping this car "
-                                                              "and its tune"
-                                    : b->part == Part::car  ? "Put this engine in the chosen car, keeping this "
-                                                              "engine and its tune"
-                                    : b->part == Part::tune ? "Try the chosen tune on this engine, keeping this "
-                                                              "engine and car"
-                                                            : "Load the chosen build: its engine, car and tune "
-                                                              "replace this one's");
+                loadWhole_->setTitle(garage::loadButtonWords(b->part));
+                loadWhole_->setHelp(garage::loadButtonHelp(b->part));
                 loadWhole_->setPlace({ ix, row(), iw, kButtonH }, true);
             }
         }
@@ -777,25 +698,11 @@ namespace tee::ui
         c.text(part.c_str(), r.right() - look::kPad - pw * 0.5f, y + 1.0f, look::kCaps, p.label, funkgui::Align::centre);
         c.text(fit(c, b.name, kName, w - pw - 8.0f).c_str(), x, y, kName, p.value);
         y += 22.0f;
-        const std::string tag = b.current ? (lib_->unsaved() ? "CURRENT  * UNSAVED" : "CURRENT") : b.user ? "YOURS" : "SHIPPED";
+        const std::string tag = garage::cardTag(b, lib_->unsaved());
         c.text(tag.c_str(), x, y, look::kCaps, b.current ? p.selected : p.dim);
         y += 16.0f;
         // The engine in a sentence, or what a car or a tune sets.
-        std::string line = garage::sentence(b, ctx_.doc);
-        if (line.empty())
-        {
-            int n = 0;
-            for (const garage::FieldValue& v : b.values)
-            {
-                const int f = ctx_.doc.find(v.path);
-                if (f < 0 || ctx_.doc.info(f).quantity == Quantity::none)
-                    continue;
-                line += (n++ ? ", " : "") + lower(ctx_.doc.info(f).label) + " "
-                      + garage::valueText(&v, ctx_.doc, v.path, ctx_.units);
-                if (n == 2)
-                    break;
-            }
-        }
+        const std::string line = garage::cardLine(b, ctx_.doc, ctx_.units);
         c.text(fit(c, line.empty() ? std::string("-") : line, look::kBody, w).c_str(), x, y, look::kBody, p.text);
         y += 22.0f;
         // Peak torque and power, with their speeds.
@@ -873,16 +780,14 @@ namespace tee::ui
             // tracking was the monospaced face's), UTF-8 kept whole (what no face draws marked), wrapped by measure;
             // the last line that fits is cut at a codepoint with an ellipsis (fitEllipsis), never inside a character
             const funkgui::TextStyle notesStyle = style::prose({ look::kBody.px, 0.0f, look::kBody.weight, false });
-            std::vector<std::string> all = wrap(c, notes.empty() ? std::string("None.") : prose::proseText(notes), notesStyle,
-                                                in.w, 0);
+            std::string text = notes.empty() ? std::string("None.") : prose::proseText(notes);
+            std::replace(text.begin(), text.end(), '\t', ' ');   // no face draws a tab
+            std::vector<std::string> all = wrap(c, text, notesStyle, in.w, 0);
             if (static_cast<int>(all.size()) > lines)
             {
-                std::string rest = all[static_cast<std::size_t>(lines) - 1] + " " + all[static_cast<std::size_t>(lines)];
+                const std::string rest = all[static_cast<std::size_t>(lines) - 1] + " " + all[static_cast<std::size_t>(lines)];
                 all.resize(static_cast<std::size_t>(lines));
-                std::vector<char> cut(rest.size() + 8);
-                funkgui::text::fitEllipsis(funkgui::FontService::get().atlas(), rest.c_str(), notesStyle, in.w, cut.data(),
-                                           cut.size());
-                all.back() = cut.data();
+                all.back() = prose::fitEllipsis(rest, notesStyle, in.w);   // never inside a mark "[U+XXXX]"
             }
             for (const std::string& l : all)
             {

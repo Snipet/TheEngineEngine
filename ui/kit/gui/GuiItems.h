@@ -357,8 +357,12 @@ namespace tee::ui
     // desktop hosts send Panel::keyUp, and FunkGui gives no way to ask) the press holds until that key's release, its
     // repeats consumed; and since a release can be lost (the desktop menu or a modal window opening while the key is
     // down, FunkGui's D-4; a driver's key taken by the window before the Panel), a press never sticks: it also ends at a
-    // pointer press, when hidden, at closeGestures, when its element loses the focus, and as a net kKeyNet after the
-    // last press or repeat with no release (a system with key repeat off therefore holds a key kKeyNet at most). A screen
+    // pointer press, when hidden, at closeGestures, when its element loses the focus or the Panel the keyboard
+    // (keysLost), and as a net kKeyNet seconds of the host's clock (wall time, not frames: it runs on while the window is
+    // minimised, and the first tick after ends the hold) after the last press or repeat with no release: longer than any
+    // system's first-repeat delay (macOS's longest about 1.8 s, GNOME's 2 s). A repeat after the net has let go presses
+    // nothing again: the key must be pressed afresh (a system with key repeat off, or repeating later than kKeyNet,
+    // holds kKeyNet at most). REV's finding 12. A screen
     // reader's press is always kKeyHold.
     // hover=, a panel dial, is written straight (a panel dial has no gesture) as the pointer comes and goes.
     class PointerSink
@@ -366,7 +370,7 @@ namespace tee::ui
     public:
         static constexpr float kDragRange = 200.0f;      // px for the whole range, relative
         static constexpr float kKeyHold = 0.3f;          // seconds a key's press holds down (no releases)
-        static constexpr float kKeyNet = 1.5f;           // seconds a held key holds with no repeat and no release
+        static constexpr float kKeyNet = 2.5f;           // host seconds a held key holds with no repeat and no release
 
         // Its properties and the values of their slots (x, y, down, wheel, hover: the controls' values, which change
         // with the program; null for none); `menu` opens a slot's dial menu at a point (none: no menu). A gesture open
@@ -386,7 +390,7 @@ namespace tee::ui
         bool wheel(const funkgui::WheelEvent& e, funkgui::GestureController& g, double now);
         bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g);
         void keyUp(const funkgui::KeyEvent& e);          // a key let go: a press it holds ends (releases on)
-        void keyLost();                                  // its element lost the focus: a key's press ends
+        void keyLost();                                  // its element lost the focus, the Panel the keys: a hold ends
         void setKeyReleases(bool on) noexcept { keyReleases_ = on; }
         // A frame: `hovered` (the pointer over it, and no card over the panel) writes hover=; a key's press runs out.
         void tick(float dt, bool hovered);
@@ -429,6 +433,8 @@ namespace tee::ui
         float keyHeld_ = 0.0f;                           // seconds a key's press of down has left
         bool keyReleases_ = false;                       // the host sends key releases (setKeyReleases)
         bool byRelease_ = false;                         // the press now held ends at heldBy_'s release
+        funkgui::HostServices* clock_ = nullptr;         // the net's clock (the press's host), while byRelease_
+        double keyAt_ = 0.0;                             // its time at the last press or repeat
         funkgui::Key heldBy_ = funkgui::Key::space;      // the key whose press holds down
     };
 
@@ -462,6 +468,8 @@ namespace tee::ui
             if (!focused)
                 sink_.keyLost();
         }
+        void setKeyReleases(bool on) override { sink_.setKeyReleases(on); }
+        void keysLost() override { sink_.keyLost(); }
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         bool a11yAction(uint32_t id, funkgui::A11yAction a, double v, funkgui::GestureController& g) override;
         void specLine(char* out, std::size_t n) const override;
@@ -537,6 +545,8 @@ namespace tee::ui
             if (!focused)
                 sink_.keyLost();
         }
+        void setKeyReleases(bool on) override { sink_.setKeyReleases(on); }
+        void keysLost() override { sink_.keyLost(); }
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         bool a11yAction(uint32_t id, funkgui::A11yAction a, double v, funkgui::GestureController& g) override;
         void specLine(char* out, std::size_t n) const override;
@@ -604,9 +614,6 @@ namespace tee::ui
     // The panel's ground (the .gui's background), the frames of its sections and boxes, its labels and dividers, those
     // on the pages shown and in its area.
     void drawGuiPanel(funkgui::Canvas& c, const funkgui::Theme& th, const PanelSpec& spec, const GuiLayout& layout);
-
-    // FG4: the pointer properties an item writes (a pointer item's, a shader item's), else null.
-    PointerSink* pointerSinkOf(Item& item) noexcept;
 
     // The theme the panel's items are drawn with: the Panel's, or, with a background=, one whose inks suit it (light on
     // a dark ground, dark on a light one) on that ground; with an accent=, that accent.

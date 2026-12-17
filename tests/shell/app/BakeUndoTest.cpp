@@ -13,6 +13,7 @@
 #include "player/SimAdapter.h"
 
 #include "app/AppFrame.h"
+#include "views/garage/GarageView.h"
 #include "tee/Build.h"
 
 #include <funkgui/panel/HeadlessHost.h>
@@ -36,8 +37,11 @@ namespace
         app::Shown shown;
         std::unique_ptr<funkgui::HeadlessHost> host;
 
-        Rig()
+        // `pilot`: GARAGE's pilot in its slot (UI-P1: --pilot garage), the rest of the application as it is
+        explicit Rig(bool pilot = false)
         {
+            if (pilot)
+                options.pilots = { "garage" };
             options.engine = "sim";
             options.sim = TEE_SOURCE_SIM_DIR;
             engine = app::loadEngine(options, 48000.0);
@@ -49,6 +53,9 @@ namespace
             REQUIRE(shown.problem.empty());
             REQUIRE(shown.document != nullptr);
             host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
+            const int g = frame()->find("garage");
+            REQUIRE(g >= 0);
+            REQUIRE((ui::garageViewOf(frame()->workspace(g)) != nullptr) == pilot);
         }
 
         ui::AppFrame* frame() const { return dynamic_cast<ui::AppFrame*>(shown.panel.get()); }
@@ -95,55 +102,68 @@ namespace
     constexpr const char* kKey = "ecu.maps.knockLimitKey";       // the knock-limit bake's footprint in the build
 }
 
+namespace
+{
+    void case0(bool pilot)
+    {
+        Rig rig(pilot);
+        REQUIRE(rig.settle());
+        Build& b = rig.build();
+        const double was = b.get(kField);
+        const double keyWas = b.get(kKey);
+
+        // the owner's edit, and the bake for it
+        REQUIRE(b.set(kField, was + 0.5));
+        const std::uint64_t editStep = b.undoStep();
+        REQUIRE(editStep != 0);
+        REQUIRE(rig.settle());
+        const double keyEdited = b.get(kKey);
+        REQUIRE(keyEdited != keyWas);                         // the bake wrote its tables for the edit
+        CHECK(b.undoStep() == editStep);                      // an apply moves no step: the card keeps its Undo
+        CHECK(b.get(kField) == was + 0.5);
+
+        // Undo once: the edit goes, the redo holds it
+        REQUIRE(b.undo());
+        CHECK(b.get(kField) == was);
+        CHECK(b.canRedo());
+        REQUIRE(rig.settle());                                // the bake writes again, for the build as it now is
+        CHECK(b.get(kField) == was);                          // still undone
+        CHECK(b.canRedo());                                   // the bake's write kept the redo
+        CHECK(b.get(kKey) == keyWas);
+        // (clean here is B's bake-clean rule, b-bake-clean.patch, which lands after this: its own case checks it)
+
+        // Redo: the edit is back, and its bake
+        REQUIRE(b.redo());
+        CHECK(b.get(kField) == was + 0.5);
+        REQUIRE(rig.settle());
+        CHECK(b.get(kField) == was + 0.5);
+        CHECK(b.get(kKey) == keyEdited);
+        CHECK(b.undoStep() == editStep);
+
+        // after that apply, Undo still takes back the edit
+        REQUIRE(b.undo());
+        CHECK(b.get(kField) == was);
+        REQUIRE(rig.settle());
+        CHECK(b.get(kField) == was);
+
+        // and no trap below it: pressing on ends (each press the owner's or the open's step, never a bake's)
+        int presses = 0;
+        while (b.undo() && presses < 10)
+        {
+            ++presses;
+            REQUIRE(rig.settle());
+        }
+        CHECK(presses < 10);
+        CHECK_FALSE(b.canUndo());
+    }
+}
+
 TEST_CASE("GARAGE: the owner's Undo past a bake: the edit, not the bake's tables", "[app][garage][bake][undo]")
 {
-    Rig rig;
-    REQUIRE(rig.settle());
-    Build& b = rig.build();
-    const double was = b.get(kField);
-    const double keyWas = b.get(kKey);
+    case0(false);
+}
 
-    // the owner's edit, and the bake for it
-    REQUIRE(b.set(kField, was + 0.5));
-    const std::uint64_t editStep = b.undoStep();
-    REQUIRE(editStep != 0);
-    REQUIRE(rig.settle());
-    const double keyEdited = b.get(kKey);
-    REQUIRE(keyEdited != keyWas);                         // the bake wrote its tables for the edit
-    CHECK(b.undoStep() == editStep);                      // an apply moves no step: the card keeps its Undo
-    CHECK(b.get(kField) == was + 0.5);
-
-    // Undo once: the edit goes, the redo holds it
-    REQUIRE(b.undo());
-    CHECK(b.get(kField) == was);
-    CHECK(b.canRedo());
-    REQUIRE(rig.settle());                                // the bake writes again, for the build as it now is
-    CHECK(b.get(kField) == was);                          // still undone
-    CHECK(b.canRedo());                                   // the bake's write kept the redo
-    CHECK(b.get(kKey) == keyWas);
-    // (clean here is B's bake-clean rule, b-bake-clean.patch, which lands after this: its own case checks it)
-
-    // Redo: the edit is back, and its bake
-    REQUIRE(b.redo());
-    CHECK(b.get(kField) == was + 0.5);
-    REQUIRE(rig.settle());
-    CHECK(b.get(kField) == was + 0.5);
-    CHECK(b.get(kKey) == keyEdited);
-    CHECK(b.undoStep() == editStep);
-
-    // after that apply, Undo still takes back the edit
-    REQUIRE(b.undo());
-    CHECK(b.get(kField) == was);
-    REQUIRE(rig.settle());
-    CHECK(b.get(kField) == was);
-
-    // and no trap below it: pressing on ends (each press the owner's or the open's step, never a bake's)
-    int presses = 0;
-    while (b.undo() && presses < 10)
-    {
-        ++presses;
-        REQUIRE(rig.settle());
-    }
-    CHECK(presses < 10);
-    CHECK_FALSE(b.canUndo());
+TEST_CASE("the pilot (GARAGE as a View): GARAGE: the owner's Undo past a bake: the edit, not the bake's tables", "[app][garage][bake][undo][pilot][nightly]")
+{
+    case0(true);
 }

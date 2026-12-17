@@ -2261,6 +2261,15 @@ namespace tee::ui
                 page.panel->setKeyReleases(on);
     }
 
+    void AppFrame::keysLost()
+    {
+        Board::keysLost();
+        for (Page& page : pages_)
+            if (page.panel)
+                page.panel->keysLost();
+        panes_->keysLost();
+    }
+
     bool AppFrame::key(const funkgui::KeyEvent& e)
     {
         dirty_ = true;

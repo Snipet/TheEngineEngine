@@ -50,6 +50,7 @@ namespace tee::ui
         bool magnify(const funkgui::MagnifyEvent& e) override;
         bool key(const funkgui::KeyEvent& e) override;
         void keyUp(const funkgui::KeyEvent& e) override;   // FG4: to every pane (what a key holds is let go anywhere)
+        void keysLost();                                   // FG4: every pane that is a Board or a GuiPanel
         funkgui::Cursor cursor() const override;
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         uint32_t a11yRevision() const override;

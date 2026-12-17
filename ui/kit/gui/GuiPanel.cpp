@@ -407,8 +407,12 @@ namespace tee::ui
         // U1: hover help: the control under the pointer (none while a press holds), else the one the keyboard holds
         // (reached by Tab), after a short rest.
         {
-            const bool byKey = !(hasPointer_ && hovered >= 0) && ring_ && focus_ >= 0;
-            const int key = pressed_ >= 0 ? -1 : (hasPointer_ && hovered >= 0) ? hovered : byKey ? focus_ : -1;
+            // FG4: F1's help stays on the focus while the pointer only rests (helpPinned_; REV's finding 9).
+            if (helpPinned_ && (focus_ < 0 || !items_[static_cast<std::size_t>(focus_)]->shown()))
+                helpPinned_ = false;
+            const bool byKey = helpPinned_ || (!(hasPointer_ && hovered >= 0) && ring_ && focus_ >= 0);
+            const int key = helpPinned_ ? focus_
+                          : pressed_ >= 0 ? -1 : (hasPointer_ && hovered >= 0) ? hovered : byKey ? focus_ : -1;
             if (tip_.track(dt, key, byKey ? Tooltip::kFocusDwell : Tooltip::kDwell))
                 showHelp(key);   // its owner draws again when tooltip().drawKey() moves
         }
@@ -568,6 +572,8 @@ namespace tee::ui
 
     void GuiPanel::pointerMove(const funkgui::PointerEvent& e)
     {
+        if (!hasPointer_ || e.x != pointer_.x || e.y != pointer_.y)
+            helpPinned_ = false;                         // the pointer moved (resting does not let F1's help go)
         const int before = hasPointer_ ? itemAt(pointer_) : -1;
         pointer_ = { e.x, e.y };
         hasPointer_ = true;
@@ -590,6 +596,7 @@ namespace tee::ui
 
     void GuiPanel::pointerDown(const funkgui::PointerEvent& e)
     {
+        helpPinned_ = false;
         dirty_ = true;
         pointer_ = { e.x, e.y };
         hasPointer_ = true;
@@ -695,6 +702,8 @@ namespace tee::ui
     bool GuiPanel::key(const funkgui::KeyEvent& e)
     {
         dirty_ = true;
+        if (e.key != funkgui::Key::f1)
+            helpPinned_ = false;                         // FG4: any other key lets F1's help go
         const bool text = focus_ >= 0 && items_[static_cast<std::size_t>(focus_)]->shown()
                        && items_[static_cast<std::size_t>(focus_)]->takesAllKeys();
         if (text && gestures_)
@@ -724,6 +733,7 @@ namespace tee::ui
             ring_ = true;
             tip_.now(focus_);
             showHelp(focus_);
+            helpPinned_ = tip_.shown();
             return tip_.shown();
         }
         if (e.key == funkgui::Key::escape && ring_)
@@ -734,9 +744,15 @@ namespace tee::ui
         if (focus_ < 0 || !gestures_ || !items_[static_cast<std::size_t>(focus_)]->shown())
             return false;
         Item& it = *items_[static_cast<std::size_t>(focus_)];
-        if (PointerSink* sink = pointerSinkOf(it))
-            sink->setKeyReleases(options_.keyReleases);
+        it.setKeyReleases(options_.keyReleases);
         return it.key(e, *gestures_);
+    }
+
+    void GuiPanel::keysLost()
+    {
+        for (const auto& it : items_)
+            it->keysLost();
+        dirty_ = true;
     }
 
     void GuiPanel::keyUp(const funkgui::KeyEvent& e)

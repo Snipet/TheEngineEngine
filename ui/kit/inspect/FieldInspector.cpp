@@ -1390,7 +1390,8 @@ namespace tee::ui
         {
             if (e.key == Key::enter)
             {
-                commit();
+                if (!e.repeat)                   // FG4: the held Return that opened the value does not commit it
+                    commit();
                 return true;
             }
             if (e.key == Key::escape)
@@ -1428,6 +1429,10 @@ namespace tee::ui
         }
         const int field = focusedField();
         const auto move = [&](int dir) { moveFocus(dir); };
+        // FG4 (REV's finding 15): a row acts once a press: a held Return or Space folds, flips, opens or presses once
+        // (each act is an undo step or a page), its repeats taken and nothing done.
+        if (e.repeat && (e.key == Key::enter || e.key == Key::space))
+            return field >= 0 || (focus_ >= 0 && focus_ < static_cast<int>(rows_.size()));
         // A heading folds (Enter, Space, Left folds, Right opens); a table opens (Enter, Space).
         const Row* at = focus_ >= 0 && focus_ < static_cast<int>(rows_.size()) ? &rows_[static_cast<std::size_t>(focus_)] : nullptr;
         if (at != nullptr && at->kind == Row::Kind::heading)
