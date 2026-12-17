@@ -1500,12 +1500,14 @@ namespace tee::ui
                     return true;                         // the pointer holds it already
                 if (e.repeat && keyReleases_)
                 {
-                    if (keyHeld_ > 0.0f && byRelease_)
-                        keyHeld_ = kKeyNet;              // held until the release: a repeat only renews the net
-                    return true;
+                    if (keyHeld_ > 0.0f && byRelease_ && clock_ != nullptr)
+                        keyAt_ = clock_->nowSeconds();   // held until the release: a repeat only renews the net
+                    return true;                         // after the net: nothing pressed again (REV's 12)
                 }
                 keyPress(g, e.key, keyReleases_ ? kKeyNet : kKeyHold);
                 byRelease_ = keyReleases_;
+                clock_ = keyReleases_ ? &g.host() : nullptr;
+                keyAt_ = clock_ != nullptr ? clock_->nowSeconds() : 0.0;
                 return true;
             }
             case funkgui::Key::character: case funkgui::Key::tab: case funkgui::Key::pageUp: case funkgui::Key::pageDown:
@@ -1549,6 +1551,7 @@ namespace tee::ui
             return;
         keyHeld_ = 0.0f;
         byRelease_ = false;
+        clock_ = nullptr;
         if (!pressed_)
             end();
     }
@@ -1574,7 +1577,12 @@ namespace tee::ui
 
     void PointerSink::tick(float dt, bool hovered)
     {
-        if (keyHeld_ > 0.0f)
+        if (keyHeld_ > 0.0f && byRelease_ && clock_ != nullptr)
+        {
+            if (clock_->nowSeconds() - keyAt_ >= kKeyNet)
+                keyLost();                               // the net, on the host's clock
+        }
+        else if (keyHeld_ > 0.0f)
         {
             keyHeld_ -= std::max(dt, 0.0f);
             if (keyHeld_ <= 0.0f)
@@ -2140,15 +2148,6 @@ namespace tee::ui
             const funkgui::TextStyle t = guiTextStyle(static_cast<GuiText>(st.titleSize));
             return { t.px, std::max(t.tracking, 2.0f), 0.10f, false };
         }
-    }
-
-    PointerSink* pointerSinkOf(Item& item) noexcept
-    {
-        if (auto* p = dynamic_cast<GuiPointerItem*>(&item))
-            return &p->sink();
-        if (auto* s = dynamic_cast<GuiShaderItem*>(&item))
-            return &s->sink();
-        return nullptr;
     }
 
     void drawGuiPanel(funkgui::Canvas& c, const funkgui::Theme& th, const PanelSpec& spec, const GuiLayout& layout)

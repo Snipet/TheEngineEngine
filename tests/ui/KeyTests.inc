@@ -86,9 +86,9 @@
         // the net: a release that reaches nobody
         focusBox();
         hold();
-        rig.host.tick(84);                               // 1.4 s
+        rig.host.tick(144);                              // 2.4 s
         CHECK_NEAR(down(), 1.0, 0.0);
-        rig.host.tick(12);                               // 1.6 s: the net
+        rig.host.tick(12);                               // 2.6 s: the net (kKeyNet, 2.5 s: REV's finding 12)
         CHECK_NEAR(down(), 0.0, 0.0);
         // repeats keep it past the net while the key is held
         pressKey(rig.host, rig.panel, funkgui::Key::space, 100, 0.5f, 0.033f, false);   // about 3.8 s
@@ -312,5 +312,208 @@
         CHECK_MSG(page.tooltip().text().find(label) != std::string::npos, page.tooltip().text() + " / wanted " + label);
         host.tick(60);
         CHECK(page.tooltip().shown());
+        return 0;
+    }
+
+    // REV's finding 9 (17 Dec): F1's help stays on the focus while the pointer RESTS on another control (a person's
+    // pointer nearly always rests on one); a key, a press, or the pointer MOVING lets it go, and the hover help comes
+    // back as before. Fails under: tick's hover taking the help over the next frame (F1's help "flashes").
+    TEST(testKeysF1Pinned, "keys.f1.pinned")
+    {
+        {
+            BoardRig rig;
+            auto& a = rig.place<tee::ui::Button>({ 20, 20, 120, 30 }, std::string("Go"), [] {});
+            auto& b = rig.place<tee::ui::Button>({ 20, 80, 120, 30 }, std::string("Stop"), [] {});
+            a.setHelp("Starts the engine.");
+            b.setHelp("Stops the engine.");
+            PRESS_KEYS(rig.host, "tab");                     // the focus on Go
+            rig.host.move(80, 95);                           // the pointer rests on Stop
+            rig.host.tick(60);
+            CHECK(rig.board.tooltip().text().find("Stops") != std::string::npos);
+            CHECK(rig.board.key(keyOf(funkgui::Key::f1)));
+            rig.host.tick(1);
+            CHECK(rig.board.tooltip().shown());
+            CHECK_MSG(rig.board.tooltip().text().find("Starts") != std::string::npos, rig.board.tooltip().text());
+            rig.host.tick(60);                               // resting, a second: still the focus's
+            CHECK_MSG(rig.board.tooltip().text().find("Starts") != std::string::npos, rig.board.tooltip().text());
+            rig.host.move(82, 96);                           // the pointer moves: the hover's again, after its dwell
+            rig.host.tick(60);
+            CHECK_MSG(rig.board.tooltip().text().find("Stops") != std::string::npos, rig.board.tooltip().text());
+            CHECK(rig.board.key(keyOf(funkgui::Key::f1)));   // pinned again; a key lets it go
+            rig.host.tick(5);
+            CHECK(rig.board.tooltip().text().find("Starts") != std::string::npos);
+            PRESS_KEYS(rig.host, "escape");
+            rig.host.tick(60);
+            CHECK(!rig.board.tooltip().shown() || rig.board.tooltip().text().find("Starts") == std::string::npos);
+        }
+        {
+            Rig rig;
+            const funkgui::Point p = rig.centreOf("cutoff"), q = rig.centreOf("resonance");
+            rig.host.click(p.x, p.y);                        // the focus on cutoff
+            rig.host.move(q.x, q.y);                         // the pointer rests on resonance
+            rig.host.tick(60);
+            CHECK(rig.panel.key(keyOf(funkgui::Key::f1)));
+            rig.host.tick(1);
+            CHECK(rig.panel.tooltip().shown());
+            CHECK_MSG(rig.panel.tooltip().text().find("cutoff") != std::string::npos, rig.panel.tooltip().text());
+            rig.host.tick(60);
+            CHECK_MSG(rig.panel.tooltip().text().find("cutoff") != std::string::npos, rig.panel.tooltip().text());
+            rig.host.click(q.x, q.y);                        // a press lets it go
+            rig.host.tick(60);
+            CHECK(!rig.panel.tooltip().shown() || rig.panel.tooltip().text().find("cutoff") == std::string::npos);
+        }
+        return 0;
+    }
+
+    // REV's finding 15 (17 Dec): the repeats of the key whose press opened a field are swallowed: Space held on a closed
+    // TextField opens it (its text all selected) and does not then type spaces over the text; a space bar held in an
+    // open field still types spaces. Fails under: the first repeat reaching the editing branch (the name wiped).
+    TEST(testKeysRepeatOpenField, "keys.repeat.field")
+    {
+        BoardRig rig;
+        std::string name = "Stock V8";
+        auto& f = rig.place<tee::ui::TextField>({ 20, 20, 360, 28 }, std::string("Name"), [&] { return name; },
+                                                 [&](const std::string& s) { name = s; return true; });
+        PRESS_KEYS(rig.host, "tab");
+        pressKey(rig.host, rig.board, funkgui::Key::space, 8);   // held: opens, then repeats
+        CHECK(f.editing());
+        CHECK_MSG(f.buffer() == "Stock V8", f.buffer());
+        PRESS_KEYS(rig.host, "end");
+        pressKey(rig.host, rig.board, funkgui::Key::space, 2);   // held in the open field: three spaces
+        CHECK_MSG(f.buffer() == "Stock V8   ", f.buffer());
+        PRESS_KEYS(rig.host, "escape");
+        CHECK(name == "Stock V8");
+        return 0;
+    }
+
+    // REV's finding 15, the inspector's rows: a held Enter or Space acts once a press: a toggle flips once (one undo
+    // step), a heading folds once, the Enter that opened a value for typing does not commit it. Fails under: a row acting
+    // on every repeat (each an undo entry).
+    TEST(testInspectRepeatOnce, "inspect.repeat")
+    {
+        InspectRig rig(tee::ui::FieldInspector::Style::rows);
+        tee::ui::FieldInspector& col = *rig.col;
+        PRESS_KEYS(rig.host, "tab");                     // the board's keys on the rows
+        const auto rowOf = [&](tee::ui::FieldInspector::Row::Kind kind, int field) {
+            for (std::size_t i = 0; i < col.rows().size(); ++i)
+                if (col.rows()[i].kind == kind && (field < 0 || col.rows()[i].field == field))
+                    return static_cast<int>(i);
+            return -1;
+        };
+        const auto focusOn = [&](int row) {
+            CHECK(col.focusFirst());
+            for (int k = 0; k < 400 && col.focusedRow() < row; ++k)
+                col.edit(tee::ui::EditCommand::rowDown, false);
+            for (int k = 0; k < 400 && col.focusedRow() > row; ++k)
+                col.edit(tee::ui::EditCommand::rowUp, false);
+            CHECK(col.focusedRow() == row);
+        };
+        // a toggle
+        const int blowOff = rig.f("boost.blowOff");
+        focusOn(rowOf(tee::ui::FieldInspector::Row::Kind::field, blowOff));
+        const double before = rig.value("boost.blowOff");
+        const int steps = rig.doc.steps();
+        pressKey(rig.host, rig.board, funkgui::Key::space, 6);
+        CHECK(rig.value("boost.blowOff") == 1.0 - before);
+        CHECK(rig.doc.steps() == steps + 1);
+        pressKey(rig.host, rig.board, funkgui::Key::enter, 6);
+        CHECK(rig.value("boost.blowOff") == before);
+        CHECK(rig.doc.steps() == steps + 2);
+        // a number: the Enter that opens it for typing, held, does not commit it
+        const int level = rig.f("boost.level");
+        focusOn(rowOf(tee::ui::FieldInspector::Row::Kind::field, level));
+        pressKey(rig.host, rig.board, funkgui::Key::enter, 6);
+        CHECK(col.typing() && col.typedField() == level);
+        PRESS_KEYS(rig.host, "escape");
+        // a heading folds once
+        const int heading = rowOf(tee::ui::FieldInspector::Row::Kind::heading, -1);
+        focusOn(heading);
+        const bool folded = col.rows()[static_cast<std::size_t>(heading)].folded;
+        pressKey(rig.host, rig.board, funkgui::Key::space, 5);
+        CHECK(col.rows()[static_cast<std::size_t>(heading)].folded == !folded);
+        return 0;
+    }
+
+    // REV's finding 12 (the lead's restated rule, 17 Dec): with releases on, the net is PointerSink::kKeyNet (2.5 s) of
+    // the host's clock after the last press or repeat: a first repeat as late as macOS's longest delay (1.8 s) finds the
+    // press still held; with no repeat and no release the net lets go, and a repeat after that presses nothing again;
+    // the Panel losing the keyboard (keysLost: focus lost, minimised, hidden) lets go at once. (HeadlessHost's clock moves
+    // only as it ticks, so wall time against frame time is not separable here: the code reads HostServices::nowSeconds.)
+    // Fails under: the net at 1.5 s, a late repeat pressing again, or keysLost doing nothing.
+    TEST(testPointerKeyNet, "pointer.key.net")
+    {
+        Rig rig;
+        rig.panel.setKeyReleases(true);
+        CHECK(rig.page("DISPLAYS"));
+        const funkgui::Rect b = holdBox(rig);
+        rig.host.click(b.centreX(), b.centreY());
+        const auto down = [&] { return rig.player.plain("hold"); };
+        // a late first repeat (1.8 s), then the system's rate: held throughout, written once
+        int sets = rig.player.sets;
+        pressKey(rig.host, rig.panel, funkgui::Key::space, 30, 1.8f, 0.033f, false);
+        CHECK_NEAR(down(), 1.0, 0.0);
+        CHECK(rig.player.sets == sets + 1);
+        rig.panel.keyUp(keyOf(funkgui::Key::space));
+        CHECK_NEAR(down(), 0.0, 0.0);
+        // no repeat, no release: held at 2.4 s, let go by 2.6 s; a repeat after the net presses nothing
+        pressKey(rig.host, rig.panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+        rig.host.tick(144);
+        CHECK_NEAR(down(), 1.0, 0.0);
+        rig.host.tick(12);
+        CHECK_NEAR(down(), 0.0, 0.0);
+        sets = rig.player.sets;
+        rig.panel.key(keyOf(funkgui::Key::space, true));
+        rig.host.tick(2);
+        CHECK_NEAR(down(), 0.0, 0.0);
+        CHECK(rig.player.sets == sets);
+        // the keyboard lost by the Panel
+        pressKey(rig.host, rig.panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+        CHECK_NEAR(down(), 1.0, 0.0);
+        rig.panel.keysLost();
+        CHECK_NEAR(down(), 0.0, 0.0);
+        return 0;
+    }
+
+    // The same for START (REV's finding 12): with releases on a first repeat at 1.8 s finds the starter still held;
+    // the net lets go after 2.5 s with no repeat; a repeat after that never engages it again (the net made a second
+    // engagement of the starter); keysLost lets go. Off (no releases): a repeat after START's 1.5 s timer has run out
+    // engages nothing either. Fails under: the 1.5 s net, a repeat that press()es, or keysLost doing nothing.
+    TEST(testRefStripNet, "ref.strip.net")
+    {
+        for (const bool releases : { true, false })
+        {
+            MockPlayer player;
+            Services app;
+            RefPanel panel(Sources{ { "panel.gui", kWithKeys } }, player, app.make(), { 0, 0, {}, false });
+            panel.setKeyReleases(releases);
+            funkgui::HeadlessHost host(panel, 0, 2.0f);
+            host.tick(2);
+            const funkgui::Rect start = panel.startRect();
+            host.click(start.centreX(), start.centreY());   // the focus
+            if (releases)
+            {
+                pressKey(host, panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+                host.tick(108);                            // 1.8 s, no repeat yet: still held (the net is 2.5 s)
+                CHECK(app.asked.startHeld);
+                panel.keyUp(keyOf(funkgui::Key::space));
+                CHECK(!app.asked.startHeld);
+                pressKey(host, panel, funkgui::Key::space, 10, 1.8f, 0.033f, false);
+                CHECK(app.asked.startHeld);
+                panel.keyUp(keyOf(funkgui::Key::space));
+                CHECK(!app.asked.startHeld);
+            }
+            pressKey(host, panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+            host.tick(156);                                // 2.6 s: the net (or, off, the 1.5 s timer)
+            CHECK(!app.asked.startHeld);
+            const int calls = app.calls;
+            panel.key(keyOf(funkgui::Key::space, true));   // a late repeat
+            host.tick(2);
+            CHECK(!app.asked.startHeld);
+            CHECK(app.calls == calls);
+            pressKey(host, panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+            CHECK(app.asked.startHeld);
+            panel.keysLost();
+            CHECK(!app.asked.startHeld);
+        }
         return 0;
     }

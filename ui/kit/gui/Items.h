@@ -61,6 +61,11 @@ namespace tee::ui
         // WebHost never do). The Panel hands each release to every item, focused or not, so that what a key's press
         // holds is let go even when the focus has moved since.
         virtual void keyUp(const funkgui::KeyEvent&, funkgui::GestureController&) {}
+        // FG4 (REV's finding 12): whether its host sends key releases (the Panel's option, told before each key), and
+        // the keyboard lost by the Panel (the window's focus lost, minimised, hidden: Panel keysLost()): every hold a
+        // key made ends at once.
+        virtual void setKeyReleases(bool) {}
+        virtual void keysLost() {}
         virtual void accessibility(std::vector<funkgui::A11yItem>&) const = 0;
         virtual bool a11yAction(uint32_t id, funkgui::A11yAction, double value, funkgui::GestureController&) = 0;
         virtual void specLine(char* out, std::size_t n) const = 0;

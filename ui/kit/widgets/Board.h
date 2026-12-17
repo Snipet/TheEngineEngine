@@ -71,6 +71,9 @@ namespace tee::ui
         // FG4: the host sends key releases (GuiPanel::Options::keyReleases; the application turns it on for its window).
         // Off (the default): keyUp passes nothing on. A board that holds panels of its own passes it to them.
         virtual void setKeyReleases(bool on) { keyReleases_ = on; }
+        // FG4 (REV's finding 12): the window lost the keyboard: every hold a key made ends now (its items, and an inner
+        // Board's). A board that holds panels of its own passes it to them. FG2 calls it from the window's events.
+        virtual void keysLost();
         bool keyReleases() const noexcept { return keyReleases_; }
         funkgui::Cursor cursor() const override;
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
@@ -124,5 +127,6 @@ namespace tee::ui
         int pressed_ = -1, focus_ = -1;
         uint32_t revision_ = 1;
         Tooltip tip_;
+        bool helpPinned_ = false;   // FG4: F1's help kept on the focus until a key, a press or the pointer moving
     };
 }

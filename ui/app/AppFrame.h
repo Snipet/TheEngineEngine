@@ -286,6 +286,7 @@ namespace tee::ui
         bool needsDraw() const override;
         bool key(const funkgui::KeyEvent& e) override;
         void setKeyReleases(bool on) override;   // FG4: the frame and its field pages
+        void keysLost() override;                // FG4: the frame, its field pages and its panes
         void pointerDown(const funkgui::PointerEvent& e) override;
         void pointerDrag(const funkgui::PointerEvent& e) override;
         void pointerUp(const funkgui::PointerEvent& e) override;

@@ -13,9 +13,11 @@
 // The strip never drives the engine itself: every change goes out as a tee::PanelControls through StripModel::send
 // (AppServices::panelControls), which the shell merges with the keyboard's and the devices'. Keys reach an item only
 // when it has the focus: Space or Return on START holds it for kKeyHold seconds, each repeat renewing it; and (FG4)
-// where the host sends key releases (GuiPanel::Options::keyReleases: only then does an item hear one) the key's
-// release lets it go at once, kKeyHold then being the net for a release that is lost. A pointer press, the focus
-// leaving it and its being hidden let go of it too. The shell's own keyboard handling is the real way to drive.
+// where the host sends key releases (GuiPanel::Options::keyReleases) the key's release lets it go at once, with
+// PointerSink::kKeyNet seconds of the host's clock after the last press or repeat as the net for a release that is
+// lost. A pointer press, the focus leaving it, its being hidden and the Panel losing the keyboard (keysLost) let go of
+// it too; a repeat never engages the starter again once it has been let go (REV's finding 12: a second engagement made
+// by the net itself). The shell's own keyboard handling is the real way to drive.
 #pragma once
 
 #include "kit/gui/Items.h"
@@ -52,7 +54,8 @@ namespace tee::ui
     {
     public:
         enum class What : uint8_t { start, shiftDown, shiftUp };
-        static constexpr float kKeyHold = 1.5f;              // seconds a key's press holds START
+        static constexpr float kKeyHold = 1.5f;              // seconds a key's press holds START (no releases)
+        static constexpr float kKeyNet = 2.5f;               // host seconds with releases (PointerSink::kKeyNet's)
 
         StripButton(uint32_t id, What what, StripModel& model) : id_(id), what_(what), model_(model) {}
         void place(const funkgui::Rect& r, bool shown)
@@ -70,13 +73,15 @@ namespace tee::ui
         funkgui::Cursor cursorAt(funkgui::Point) const override { return funkgui::Cursor::pointingHand; }
         void pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices&) override;
         void pointerUp(const funkgui::PointerEvent&, funkgui::GestureController&) override;
-        bool key(const funkgui::KeyEvent& e, funkgui::GestureController&) override;
+        bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
         void keyUp(const funkgui::KeyEvent& e, funkgui::GestureController&) override;   // FG4
         void focusChanged(bool focused) override
         {
             if (!focused)
                 keyLost();
         }
+        void setKeyReleases(bool on) override { keyReleases_ = on; }
+        void keysLost() override { keyLost(); }
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         bool a11yAction(uint32_t id, funkgui::A11yAction a, double, funkgui::GestureController&) override;
         void specLine(char* out, std::size_t n) const override;
@@ -98,6 +103,9 @@ namespace tee::ui
         bool shown_ = false, hovered_ = false, down_ = false;
         float keyHeld_ = 0.0f;
         funkgui::Key heldBy_ = funkgui::Key::space;          // the key whose press holds START
+        bool keyReleases_ = false;                           // the host sends key releases (the Panel's option)
+        funkgui::HostServices* clock_ = nullptr;             // the net's clock, while a key holds with releases on
+        double keyAt_ = 0.0;                                 // its time at the last press or repeat
     };
 
     class StripThrottle final : public Item

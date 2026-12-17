@@ -170,6 +170,8 @@ namespace tee::ui
         int maxLength_;
         funkgui::text::LineEdit edit_;
         bool editing_ = false, refused_ = false;
+        // FG4 (REV's finding 15): the key whose press opened it; its repeats are swallowed until another key comes
+        int openedBy_ = -1;
         Options options_{};
         bool draft_ = false;                             // enterOnly: text kept from the last time it was left
         void leave();                                    // enterOnly: stop editing, the text kept as the draft
