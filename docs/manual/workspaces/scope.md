@@ -1,8 +1,8 @@
 # SCOPE
 
 The instrument bench: six live plots of what happens inside the engine and what comes out of it. They update only
-while SCOPE is shown, and **FREEZE** holds all of them. Hover over any plot for a cursor line with each trace's value
-in its title line.
+while SCOPE is shown (on the stage, or in its own window), and **FREEZE** holds all of them. Hover over any plot for
+a cursor line with each trace's value in its title line.
 
 ## What you see
 
@@ -31,7 +31,21 @@ The inspector here holds the **listener**: where the sound is heard from and how
 View, Distance, Room, Level, Intake, Mechanical, Listener, Camera, Place, Engine place, Windows, Ground). It stays
 here until the listener has a workspace of its own.
 
-The plots' own buttons: FREEZE, LOG P-V, CLEAR MAP.
+The plots' own buttons: FREEZE, LOG P-V, CLEAR MAP, OWN WINDOW.
+
+## SCOPE in its own window
+
+**OWN WINDOW** opens SCOPE in a second window beside the main one, large enough for all six plots: on another
+display if there is one, so you can drive on one screen and watch the plots on the other. The window's header shows
+the status line, so it says why the plots stopped if the engine stops.
+
+While it is open, the main window's SCOPE shows a card, "SCOPE is open in its own window.", with **Show** and
+**Bring back**. Only one SCOPE runs at a time. **Bring back**, or closing SCOPE's window, puts SCOPE back on the
+main stage. Closing the main window closes SCOPE's window too.
+
+The driving keys work with either window in front: you can hold the throttle with SCOPE's window active. Undo,
+redo and the search (Cmd or Ctrl with Z, Y, F) act from it too, and F2, F9 and the file keys open their menu or
+dialog in the main window, which comes to the front.
 
 ## Things to try
 

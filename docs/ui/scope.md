@@ -2,8 +2,8 @@
 
 *Package U5. Code: `ui/views/scope/`. Tests: `tests/ui/views/ScopeTests.cpp`. Pictures: the software rasteriser's.*
 
-Six plots, everything live, read only while the workspace is shown (its `step()` runs only then), all held by
-**FREEZE**. Every plot has the kit's hover cursor: a line and each trace's value at it, in the title line.
+Six plots, everything live, read only while the workspace is shown or open in its own window (its `step()` runs only
+then), all held by **FREEZE**. Every plot has the kit's hover cursor: a line and each trace's value at it, in the title line.
 
 | Plot | What it shows | Reads |
 |---|---|---|
@@ -19,6 +19,23 @@ The inspector has no Spec page of its own: the listener (`sound`) is LISTEN's (d
 **Absent data** draws an empty plot with words saying what is missing, and a dash for a number; nothing is made up
 (`scope.absent`). Names read that the simulator does not write yet: Scope `portIntake`, `portExhaust`; telemetry
 `ecu.advance`, `sound.rate` (48000 is assumed until then). U1's demo has all four, so the tests and pictures show them.
+
+**Its own window** (card FG3: `ui/app/Detached.{h,cpp}`, `AppFrame::makeDetached`, `app/Main.cpp`). **OWN WINDOW**
+in the tool row, beside FREEZE, opens SCOPE in a window of its own beside the main one (another display when there
+is one, else to the right of the main window where it fits, else centred: `app/DetachedWindow.h`), 1280 x 800 so
+that all six plots show. It is shown only where the shell can open a window (`FrameServices::detach`): not in
+`tee-headless`, the rigs or the reference's panel, and not in SCOPE's own window. The window is a second SCOPE over
+the frame's own context (the document, the telemetry, the Scope source, the units); its FREEZE, LOG P-V, plots and
+speed map are its own. Under a header (SCOPE and the status line's first line) it fills the window; its title is
+`SCOPE - <build>* - TheEngineEngine` (the star while the build is unsaved). One SCOPE is live at a time: while the
+window is open, the main window's SCOPE stage is a card, "SCOPE is open in its own window.", with **Show** and
+**Bring back**, and the frame's own SCOPE is told it is not shown (`shownChanged(false)`), so it reads nothing.
+**Bring back**, or the window's own close button, closes the window and SCOPE is on the main stage again; closing
+the main window closes it too. The driving keys reach the car whichever of the two windows has the focus (the
+shell's raw route, `app/WindowEvents.h`); Cmd or Ctrl with Z, Y and F are handed to the frame (undo, redo, the
+search, which raises the main window); F2, F9 and Cmd or Ctrl with N, O or S open their menu or dialog in the main
+window, raised to be seen. `--detach scope` opens it at launch. Tests: `detached.open`, `.rest`, `.keys`, `.build`;
+`shell.window.detached`.
 
 **At rest** (frozen, or the output unchanged) `moving()` is false and `drawKey()` stands (`scope.rest`, `scope.freeze`).
 
