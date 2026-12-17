@@ -517,3 +517,145 @@
         }
         return 0;
     }
+
+    // REV's finding 17 and the lead's (B), 17 Dec, on a down=: a hold belongs to the key that began it until THAT key's
+    // release (a second key tapped meanwhile does not take it over); after the net, a late repeat writes nothing, the
+    // release after it is taken quietly, and a fresh press works; closeGestures lets go of a key's hold. Fails under:
+    // heldBy_ taken by each press, a late repeat pressing, or closeGestures leaving the hold.
+    TEST(testPointerKeyOwner, "pointer.key.owner")
+    {
+        Rig rig;
+        rig.panel.setKeyReleases(true);
+        CHECK(rig.page("DISPLAYS"));
+        const funkgui::Rect b = holdBox(rig);
+        rig.host.click(b.centreX(), b.centreY());
+        const auto down = [&] { return rig.player.plain("hold"); };
+        // Space holds; Return tapped meanwhile; Space still down and its repeats keep it; Space's release lets go
+        pressKey(rig.host, rig.panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+        pressKey(rig.host, rig.panel, funkgui::Key::enter);
+        CHECK_NEAR(down(), 1.0, 0.0);
+        rig.host.tick(60);
+        rig.panel.key(keyOf(funkgui::Key::space, true));
+        rig.host.tick(30);
+        CHECK_NEAR(down(), 1.0, 0.0);
+        rig.panel.keyUp(keyOf(funkgui::Key::space));
+        CHECK_NEAR(down(), 0.0, 0.0);
+        // (B): after the net, a late repeat writes nothing; the release after it is quiet; a fresh press works
+        pressKey(rig.host, rig.panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+        rig.host.tick(156);
+        CHECK_NEAR(down(), 0.0, 0.0);
+        const int sets = rig.player.sets;
+        rig.panel.key(keyOf(funkgui::Key::space, true));
+        rig.host.tick(2);
+        rig.panel.keyUp(keyOf(funkgui::Key::space));
+        rig.host.tick(2);
+        CHECK(rig.player.sets == sets);
+        CHECK_NEAR(down(), 0.0, 0.0);
+        pressKey(rig.host, rig.panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+        CHECK_NEAR(down(), 1.0, 0.0);
+        // closeGestures (the window going) while the key holds
+        rig.panel.closeGestures();
+        CHECK_NEAR(down(), 0.0, 0.0);
+        return 0;
+    }
+
+    // REV's finding 17 on START: a hold belongs to the key that began it (Return tapped while Space holds does not
+    // end it at Return's release); a screen reader's press is not ended by a keyboard release; closeGestures (the
+    // window closed while Space holds START) lets the starter go; after the net, a late repeat and its release do
+    // nothing, and a fresh press engages. Fails under: heldBy_ taken by each press, keyUp ending an accessibility
+    // press, or closeGestures leaving model_.out.startHeld on.
+    TEST(testRefStripOwner, "ref.strip.owner")
+    {
+        MockPlayer player;
+        Services app;
+        RefPanel panel(Sources{ { "panel.gui", kWithKeys } }, player, app.make(), { 0, 0, {}, false });
+        panel.setKeyReleases(true);
+        funkgui::HeadlessHost host(panel, 0, 2.0f);
+        host.tick(2);
+        const funkgui::Rect start = panel.startRect();
+        host.click(start.centreX(), start.centreY());   // the focus
+        pressKey(host, panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+        pressKey(host, panel, funkgui::Key::enter);
+        CHECK(app.asked.startHeld);
+        panel.keyUp(keyOf(funkgui::Key::space));
+        CHECK(!app.asked.startHeld);
+        // a screen reader's press, then some Space released
+        uint32_t id = 0;
+        for (const funkgui::A11yItem& it : host.accessibility())
+            if (it.title == "Start")
+                id = it.id;
+        CHECK(id != 0);
+        panel.a11yAction(id, funkgui::A11yAction::press, 0.0);
+        CHECK(app.asked.startHeld);
+        panel.keyUp(keyOf(funkgui::Key::space));
+        CHECK(app.asked.startHeld);
+        host.tick(120);                                   // its own 1.5 s
+        CHECK(!app.asked.startHeld);
+        // after the net: a late repeat and its release do nothing; a fresh press engages
+        pressKey(host, panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+        host.tick(156);
+        CHECK(!app.asked.startHeld);
+        const int calls = app.calls;
+        panel.key(keyOf(funkgui::Key::space, true));
+        panel.keyUp(keyOf(funkgui::Key::space));
+        host.tick(2);
+        CHECK(!app.asked.startHeld && app.calls == calls);
+        pressKey(host, panel, funkgui::Key::space, 0, 0.0f, 0.0f, false);
+        CHECK(app.asked.startHeld);
+        // the window closed while Space holds START
+        panel.closeGestures();
+        CHECK(!app.asked.startHeld);
+        return 0;
+    }
+
+    // A host parameter for an item built alone (REV's method below): its value and whether a gesture is open.
+    struct LonePort final : funkgui::ParamPort
+    {
+        float v = 0.0f;
+        int open = 0;
+        float value01() const override { return v; }
+        float default01() const override { return 0.0f; }
+        int numSteps() const override { return 1; }
+        void beginGesture() override { ++open; }
+        void setValue01(float x) override { v = x; }
+        void endGesture() override { --open; }
+        const char* id() const override { return "lone"; }
+        void* native() const override { return nullptr; }
+    };
+
+    // REV's method for finding 12's WALL TIME (the lead, 21:24): the item driven OUTSIDE the host's Panel. HeadlessHost::
+    // tick moves the host's clock and ticks only its own Panel (an empty Board here); a PointerSink and a StripButton
+    // built alone hold Space with releases on; the host's clock runs 3 s with the item NOT ticked (a minimised window);
+    // then ONE tick of 16 ms: a net on the host's clock lets go there, a net counting tick dt would not.
+    // Fails under: the net counting dt again (PointerSink::tick, StripButton::tick).
+    TEST(testKeyNetWallTime, "key.net.walltime")
+    {
+        tee::ui::Board empty(200, 100);
+        funkgui::HeadlessHost host(empty, 0, 1.0f);
+        funkgui::GestureController g(host);
+        host.tick(2);
+        // a down= held by Space
+        LonePort port;
+        GuiValue value(port);
+        PointerSink sink;
+        PanelPointer pointer;
+        pointer.down = 0;
+        sink.bind(pointer, { nullptr, nullptr, &value, nullptr, nullptr }, {});
+        sink.setKeyReleases(true);
+        CHECK(sink.key(keyOf(funkgui::Key::space), g));
+        CHECK(port.v == 1.0f && sink.pressed());
+        // START held by Space
+        StripModel model;
+        StripButton start(1, StripButton::What::start, model);
+        start.place({ 0, 0, 80, 30 }, true);
+        start.setKeyReleases(true);
+        CHECK(start.key(keyOf(funkgui::Key::space), g));
+        CHECK(model.out.startHeld);
+        host.tick(180);                                  // 3 s of the host's clock; neither item ticked
+        CHECK(port.v == 1.0f && model.out.startHeld);
+        sink.tick(0.016f, false);                        // one frame after the window comes back
+        start.tick(0.016f, false, false, {});
+        CHECK(port.v == 0.0f && !sink.pressed() && port.open == 0);
+        CHECK(!model.out.startHeld);
+        return 0;
+    }

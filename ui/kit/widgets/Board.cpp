@@ -390,6 +390,8 @@ namespace tee::ui
 
     void Board::closeGestures()
     {
+        for (const auto& it : items_)
+            it->keysLost();                              // REV's 17: every item a key holds
         if (funkgui::Panel* in = inner())
             in->closeGestures();
         if (pressed_ >= 0 && gestures_)

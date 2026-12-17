@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 namespace tee::app
@@ -22,6 +23,9 @@ namespace tee::app
     {
         int x = 0, y = 0, w = 0, h = 0;
     };
+
+    // The gap between the main window's right edge and a detached window placed beside it (desktop units).
+    inline constexpr int kDetachedGap = 8;
 
     struct DetachedPlace
     {
@@ -45,7 +49,7 @@ namespace tee::app
         if (usable.size() == 1)
         {
             const ScreenRect& d = usable[0];
-            const int gap = 8, x = main.x + main.w + gap;
+            const int gap = kDetachedGap, x = main.x + main.w + gap;
             if (main.w > 0 && x + w <= d.x + d.w && main.y >= d.y && main.y + h <= d.y + d.h)
             {
                 p.positioned = true;
@@ -68,5 +72,21 @@ namespace tee::app
     {
         const std::uint32_t w = eventWindow(e);
         return w != 0 && mainId != 0 && w != mainId;
+    }
+
+    // The window's commands as app/WindowEvents.h's order takes them (app/Main.cpp makes its Parts::commands with this,
+    // and tests/shell/app/DetachedKeysTest.cpp the same, so the rule is tested where it lives: REV's finding 19a): a
+    // command's key from another of our windows brings the main one forward, where its menu or dialog is drawn.
+    inline std::function<bool(const SDL_Event&)> commandsRaisingMain(std::function<bool(const SDL_Event&)> commands,
+                                                                     std::function<std::uint32_t()> mainId,
+                                                                     std::function<void()> bringMainForward)
+    {
+        return [commands = std::move(commands), mainId = std::move(mainId),
+                bring = std::move(bringMainForward)](const SDL_Event& e) {
+            const bool took = commands && commands(e);
+            if (took && bring && fromOtherWindow(e, mainId ? mainId() : 0u))
+                bring();
+            return took;
+        };
     }
 }

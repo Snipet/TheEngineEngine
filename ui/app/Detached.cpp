@@ -14,9 +14,12 @@
 namespace tee::ui
 {
     DetachedWorkspace::DetachedWorkspace(std::unique_ptr<Workspace> ws, std::function<bool(const funkgui::KeyEvent&)> toFrame,
-                                         int width, int height)
-        : ws_(std::move(ws)), toFrame_(std::move(toFrame)), width_(std::max(width, kMinW)), height_(std::max(height, kMinH))
+                                         std::shared_ptr<int> alive, int width, int height)
+        : ws_(std::move(ws)), toFrame_(std::move(toFrame)), alive_(std::move(alive)), width_(std::max(width, kMinW)),
+          height_(std::max(height, kMinH))
     {
+        if (alive_)
+            ++*alive_;
         place();
         ws_->shownChanged(true);
     }
@@ -24,6 +27,8 @@ namespace tee::ui
     DetachedWorkspace::~DetachedWorkspace()
     {
         ws_->shownChanged(false);   // a workspace that reads the Scope stops asking for it
+        if (alive_)
+            --*alive_;
     }
 
     std::string DetachedWorkspace::windowTitle() const
@@ -71,6 +76,8 @@ namespace tee::ui
 
     void DetachedWorkspace::tick(float dt)
     {
+        if (beforeTick_)
+            beforeTick_();
         ws_->tick(dt);
         header_ = headerLine();
         // The window's title follows the build's name and its unsaved mark; written only when it changes.
