@@ -76,6 +76,21 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   event taken in `rawEvent` (`app/AssistantWake.h`), which over the same `App` gives 13 frames against 12 or 13.
   The `post()` form is written and kept aside by FG2: a two-file switch when this is mended.
 
+- **D-6 (the frame fingerprint and loaded faces; found and run by FG5 on Linux x86-64, 17 Dec; the source read by
+  the lead):** a frame's text hash depends on the ORDER in which faces were loaded in the process. For a text run
+  `src/canvas/Fingerprint.cpp` mixes the run's `font` and each glyph's `font` (lines 259 and 269 at `b9690f4`), which
+  are face ids, and a face id is the count of loads so far. `Fingerprint.h` says "per glyph its face and glyph
+  index", and takes care to leave out the atlas texels "(they depend on what the process drew before)"; the face id
+  depends on what the process loaded before in the same way. **Smallest test:** load the same bytes twice
+  (`fonts::load(bytes, "first")`, `fonts::load(bytes, "second")`: ids 1 and 2); record one frame of the same text
+  with each face; the two `fingerprint(...).text` values differ (FG5: `293a9db1c004129e` and `343990fed63aa68d`).
+  Two processes that load two faces in the two orders differ the same way. **Expected:** the face's identity in
+  the hash (its registered name or its bytes' hash), not its id. **Why it matters here:** this repository's goldens
+  are fingerprints, and eleven of them now hold prose in a loaded face. **Workaround here (card FG5):**
+  `ui/kit/gui/ProseFace` is the only loader, so the prose and code faces are ids 1 and 2 in every process;
+  `prose::loadedFirst()` says so, a case in the assistant's tests requires it, and the golden path of the view tests
+  is to require it too. It goes when the hash names the face.
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
