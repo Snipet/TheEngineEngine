@@ -62,7 +62,8 @@ namespace tee::assistant
         double jobSeconds = 2.0;          // a job's wait for the frame (real time)
         double gestureSeconds = 5.0;      // a batch's wait for an open gesture to end (real time: Host::now)
         double askSeconds = 40.0;         // the owner's answer to a question (real time)
-        double predictSeconds = 20.0;     // a predicted curve (real time)
+        double predictSeconds = 50.0;     // a predicted curve (real time): the client's limit, not a judgement on a curve
+                                          // (the lead, 17 Dec: job 2 + 50 < the bridge's 55)
         double dynoSeconds = 40.0;        // a dyno run (real time)
         // (Every tool ends inside the MCP client's request timeout, 60 s by default in the MCP SDK (protocol.ts,
         // DEFAULT_REQUEST_TIMEOUT_MSEC), whatever it waits on: the bridge answers by wire::kCallSeconds, 55 s, and a

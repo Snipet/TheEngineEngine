@@ -883,7 +883,7 @@ TEST_CASE("assistant: the owner's 2010 Fit, made end to end through the tools as
     constexpr double in = 0.0254, lb = 0.45359237, rpm = 3.14159265358979323846 / 30.0;
     // the prediction's real-time bound, for this case only, wide enough for a runner three times slower than a loaded
     // ordinary one: the curve takes 3.3 s alone and 6.6 s beside the rest of the tier on a 4-core 2.3 GHz Xeon (17 Dec),
-    // and Windows' run of 17 Dec ran the tier about 1.5 times slower again; the 20 s default has a case of its own
+    // and Windows' run of 17 Dec ran the tier about 1.5 times slower again; the 50 s default has a case of its own
     Limits patient;
     patient.predictSeconds = 60.0;
     Rig rig("fit", patient);
@@ -1167,10 +1167,11 @@ TEST_CASE("assistant: get_status says whether the app has settled after a change
     CHECK_FALSE(none.call("get_status").value.contains("settled"));
 }
 
-TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says so (the 20 s, on no runner's speed)",
+TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says so (the 50 s, on no runner's speed)",
           "[assistant][sharedsim]")
 {
-    CHECK(Limits{}.predictSeconds == 20.0);   // the product's bound
+    CHECK(Limits{}.predictSeconds == 50.0);   // the product's bound: the client's limit (job 2 + 50 < the bridge's 55)
+    CHECK(Limits{}.jobSeconds + Limits{}.predictSeconds < wire::kCallSeconds);
     Limits tiny;
     tiny.predictSeconds = 0.05;               // far under any curve's seconds, on any runner
     Rig rig("predict-bound", tiny);
@@ -1179,7 +1180,8 @@ TEST_CASE("assistant: a prediction that runs past its bound is stopped, and says
     const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     INFO(r.text());
     REQUIRE(r.isError);
-    CHECK(r.value["error"] == "the prediction took too long and was stopped");
+    CHECK(r.value["error"] == "the machine took more than 0.05 s for this curve (the app may be busy, or the machine slow): "
+                              "try again, or run_dyno over a narrower range");   // what happened and what to do, not a cause
     CHECK(took < 30.0);                       // stopped, not run to its end (a point at most past the bound)
     CHECK_FALSE(rig.tools->curveRunning());
 }
@@ -1486,14 +1488,14 @@ TEST_CASE("assistant: get_status' wait ends at the app's own limit, and counts f
     limits.settleSeconds = 1.0;
     Rig rig("settle-limit", limits, [] { return realSeconds(); }, {}, [] { return std::string("the bake (Baking)"); });
     {
-        // asked for 5 s, the app's limit is 1 s: answered at about 1 s, still waiting
+        // asked for 10 s, the app's limit is 1 s: answered at about 1 s, still waiting
         const auto t0 = std::chrono::steady_clock::now();
-        const Result r = rig.call("get_status", {{"wait_seconds", 5}});
+        const Result r = rig.call("get_status", {{"wait_seconds", 10}});
         const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         INFO(r.text());
         REQUIRE_FALSE(r.isError);
         CHECK(r.value["settled"] == false);
-        CHECK(took < 2.5);
+        CHECK(took < 1.0 + Limits{}.jobSeconds + 2.0);   // its 1 s, a job's wait, and room for a slow runner
     }
     {
         // the frame takes the job 2.5 s late (over a job's 2 s): the wait has run from the call, and it answers

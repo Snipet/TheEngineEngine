@@ -73,7 +73,8 @@ It can:
   notes;
 - wait, after a change, until the app has finished with it (its bake, its predicted curve) before reading the gauges,
   at most 20 seconds. While the window is minimised that work waits too, and Claude is told so at once;
-- predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched);
+- predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched); a curve the
+  machine takes more than 50 seconds over is stopped, and Claude is told so and what to try;
 - start or stop the engine you hear, as your start key does, when you ask it to. It answers within 10 seconds with
   what the engine is doing. It never presses while you hold the key, and if you press it while Claude's press is
   down, Claude's is let go. The status line says "Claude started the engine". A curve or a dyno run needs no running

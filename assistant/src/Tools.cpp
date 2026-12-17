@@ -17,6 +17,7 @@
 #include <chrono>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <optional>
 #include <set>
@@ -1189,7 +1190,14 @@ namespace tee::assistant
         if (!yielded)
             return error("the app is busy with its own curve or calibration; try again in a while");
         if (timedOut)
-            return error("the prediction took too long and was stopped");
+        {
+            char words[200];
+            std::snprintf(words, sizeof words,
+                          "the machine took more than %g s for this curve (the app may be busy, or the machine slow): "
+                          "try again, or run_dyno over a narrower range",
+                          host_.limits.predictSeconds);
+            return error(words);
+        }
         if (!okRun)
             return error("this build cannot be put on the predictor");
         json points = json::array();
