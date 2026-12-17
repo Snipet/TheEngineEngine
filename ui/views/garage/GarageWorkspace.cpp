@@ -7,8 +7,6 @@
 
 #include "kit/gui/Style.h"                // FG5: the notes in the prose face (style::prose, prose::proseText)
 
-#include <funkgui/text/FontService.h>
-#include <funkgui/text/TextFit.h>
 #include <funkgui/widgets/Scroll.h>
 
 #include <algorithm>
@@ -873,16 +871,14 @@ namespace tee::ui
             // tracking was the monospaced face's), UTF-8 kept whole (what no face draws marked), wrapped by measure;
             // the last line that fits is cut at a codepoint with an ellipsis (fitEllipsis), never inside a character
             const funkgui::TextStyle notesStyle = style::prose({ look::kBody.px, 0.0f, look::kBody.weight, false });
-            std::vector<std::string> all = wrap(c, notes.empty() ? std::string("None.") : prose::proseText(notes), notesStyle,
-                                                in.w, 0);
+            std::string text = notes.empty() ? std::string("None.") : prose::proseText(notes);
+            std::replace(text.begin(), text.end(), '\t', ' ');   // no face draws a tab
+            std::vector<std::string> all = wrap(c, text, notesStyle, in.w, 0);
             if (static_cast<int>(all.size()) > lines)
             {
-                std::string rest = all[static_cast<std::size_t>(lines) - 1] + " " + all[static_cast<std::size_t>(lines)];
+                const std::string rest = all[static_cast<std::size_t>(lines) - 1] + " " + all[static_cast<std::size_t>(lines)];
                 all.resize(static_cast<std::size_t>(lines));
-                std::vector<char> cut(rest.size() + 8);
-                funkgui::text::fitEllipsis(funkgui::FontService::get().atlas(), rest.c_str(), notesStyle, in.w, cut.data(),
-                                           cut.size());
-                all.back() = cut.data();
+                all.back() = prose::fitEllipsis(rest, notesStyle, in.w);   // never inside a mark "[U+XXXX]"
             }
             for (const std::string& l : all)
             {

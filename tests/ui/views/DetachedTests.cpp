@@ -218,6 +218,30 @@ VIEW_TEST(testDetachedKeys, "detached.keys")
     return 0;
 }
 
+// REV's finding 3 (17 Dec): Ctrl Z and Y pressed in the detached window are the DOCUMENT's undo and redo even while a
+// text field of the main frame holds the keys there (its search, typed in a moment ago): never that field's own text
+// undo, in a window the person is not looking at.
+VIEW_TEST(testDetachedKeysField, "detached.keys.field")
+{
+    TwoWindows t;
+    CHECK(t.detach("scope"));
+    t.frame->show(t.frame->find("garage"));
+    t.turn(2);
+    CHECK(t.frame->openTextEntry("Save as") == AppFrame::Opened::typing);
+    t.turn(2);
+    PRESS_KEYS(*t.host, "c,a,m");                      // typed in the main frame's field
+    const std::string typed = t.frame->textEntryText("Save as");
+    CHECK_MSG(typed.find("cam") != std::string::npos, typed);
+    CHECK(t.frame->keysToText());
+    PRESS_KEYS(*t.second, "ctrl+z");                   // in SCOPE's window
+    CHECK(t.undos == 1);
+    PRESS_KEYS(*t.second, "ctrl+y");
+    CHECK(t.redos == 1);
+    CHECK_MSG(t.frame->textEntryText("Save as") == typed, t.frame->textEntryText("Save as") + " / " + typed);
+    CHECK(t.frame->keysToText());                      // the field keeps the keys in its own window
+    return 0;
+}
+
 // The build changes in the frame (eight cylinders to six): the detached SCOPE follows (its cylinders and the firing
 // order it marks).
 VIEW_TEST(testDetachedBuild, "detached.build")
