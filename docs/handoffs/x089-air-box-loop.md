@@ -146,4 +146,7 @@ Each range is right alone. Together they allow an 80 mm valve and runner on a 32
 
 ## The nightly 100 to 299, the tip against `main`'s tree
 
-To be completed when the run ends; one line to the lead then.
+`tee-fuzz --seeds 100-299 --seconds 10`, corners and random, on each tree (800 runs; ended 23:08 UTC):
+- **No seed fails on the tip and passes on `main`, except corners 200.**
+- Corners 205 (X-039: 1319 restarts at 0.27 s) and random 104 (the cost check, 4.6 R on `main`, 4.2 R on the tip) fail on
+  both trees.
