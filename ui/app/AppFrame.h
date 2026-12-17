@@ -100,7 +100,8 @@ namespace tee::ui
         // workspace, or a placeholder. While FrameServices::detached(id) says it is open, that workspace's stage here is
         // a card (SHOW raises the window, BRING BACK closes it) and the frame's own instance is neither ticked nor drawn:
         // one live instance at a time.
-        std::unique_ptr<funkgui::Panel> makeDetached(const std::string& id);
+        // `beforeTick`: DetachedWorkspace::setBeforeTick's, for a shell that hands the Panel on as a funkgui::Panel.
+        std::unique_ptr<funkgui::Panel> makeDetached(const std::string& id, std::function<void()> beforeTick = {});
         bool detachedShown() const;                          // the shown workspace is in its own window now
         funkgui::Rect detachedShowRect() const;              // the card's SHOW and BRING BACK (empty: no card)
         funkgui::Rect detachedBackRect() const;
@@ -416,6 +417,7 @@ namespace tee::ui
         Label* detachedLine_ = nullptr;
         Button *detachedShow_ = nullptr, *detachedBack_ = nullptr;
         bool detachedSeen_ = false;      // detachedShown() as last laid out
+        std::shared_ptr<int> detachedAlive_ = std::make_shared<int>(0);   // makeDetached's Panels alive (the destructor's check)
         // the top bar and the rail
         std::vector<Button*> rail_;
         Widget* railMarks_ = nullptr;

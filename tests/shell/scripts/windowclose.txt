@@ -1,0 +1,4 @@
+# The window asked to close as its close button asks it (REV finding 8: --screenshot is written at the close request,
+# and a write that fails there must fail the run).
+0.30 windowclose
+5.00 end

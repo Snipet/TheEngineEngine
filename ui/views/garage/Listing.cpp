@@ -33,9 +33,20 @@ namespace tee::ui::garage
         return s;
     }
 
-    std::vector<int> listing(const std::vector<BuildSummary>& all, const FieldDoc& doc, const std::string& query,
-                             Filter filter, Sort sort)
+    std::vector<std::string> haystacks(const std::vector<BuildSummary>& all, const FieldDoc& doc)
     {
+        std::vector<std::string> out;
+        out.reserve(all.size());
+        for (const BuildSummary& b : all)
+            out.push_back(lower(b.name + " " + sentence(b, doc) + " " + b.notes));
+        return out;
+    }
+
+    std::vector<int> listing(const std::vector<BuildSummary>& all, const FieldDoc& doc, const std::string& query,
+                             Filter filter, Sort sort, const std::vector<std::string>* hay)
+    {
+        if (hay != nullptr && hay->size() != all.size())
+            hay = nullptr;
         constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
         std::vector<int> shown;
         const std::string q = lower(query);
@@ -49,8 +60,10 @@ namespace tee::ui::garage
                 continue;
             if (!q.empty())
             {
-                const std::string hay = lower(b.name + " " + sentence(b, doc) + " " + b.notes);
-                if (hay.find(q) == std::string::npos)
+                const bool found = hay != nullptr ? (*hay)[static_cast<std::size_t>(i)].find(q) != std::string::npos
+                                                  : lower(b.name + " " + sentence(b, doc) + " " + b.notes).find(q)
+                                                        != std::string::npos;
+                if (!found)
                     continue;
             }
             shown.push_back(i);

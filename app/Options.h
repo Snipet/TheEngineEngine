@@ -33,7 +33,9 @@ namespace tee::app
                                         // machine's end
         int detachMinimise = -1;        // --detach-minimise A,B (a test's): the main window minimised after A frames of the
         int detachRestore = -1;         // engine's clock and restored after B, the detached one ticking on; each phase said
-        int detachCloseAfter = -1;      // --detach-close-after N: that window closed (BRING BACK) after N frames of the
+        int detachCloseAfter = -1;
+        std::string detachExpect;       // --detach-expect beside (a test's): the detached window must have been placed
+                                        // beside the main one, its left edge at the main window's right plus the gap      // --detach-close-after N: that window closed (BRING BACK) after N frames of the
                                         // engine's clock, the main window running on
         double seconds = -1.0;          // --seconds S: render S seconds with no device and exit
         std::string wav;                // --wav FILE.wav: what was rendered

@@ -797,6 +797,7 @@ namespace tee::ui
 
     void GuiPanel::closeGestures()
     {
+        keysLost();                                      // REV's 17: every item a key holds (an added one too)
         view_.releaseKeys();
         if (pressed_ >= 0 && gestures_)
             items_[static_cast<std::size_t>(pressed_)]->pointerUp({}, *gestures_);

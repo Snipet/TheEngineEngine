@@ -347,6 +347,20 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
       PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: from 1100x700 up to [0-9]+x[0-9]+.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok"
       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
+    # A --screenshot that is never written fails the run (REV's finding 8). The window is closed by its close request
+    # (the script's windowclose, as the close button), where the screenshot is written, into a folder that cannot be
+    # made (its parent is a plain file); before, that failure was dropped there and the run ended ok. The tone's plain
+    # Panel, so no compile is waited for. The run must say why and end FAILED; a picture written fine is resize's.
+    file(MAKE_DIRECTORY "${_out}/screenshot-bad")
+    file(WRITE "${_out}/screenshot-bad/a-file" "not a folder\n")
+    add_test(NAME shell.window.screenshot.unwritten
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --engine tone --frames 600
+              --script "${_scripts}/windowclose.txt" --screenshot "${_out}/screenshot-bad/a-file/shot.png"
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.screenshot.unwritten PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+      PASS_REGULAR_EXPRESSION "error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED"
+      FAIL_REGULAR_EXPRESSION "tee-app: ok")
     # The two answers a display with no room gives (CI's macOS runner: usable 1024x613 points, the window at the frame's
     # smallest 1100x700), reproduced with the sweep's test-only variables: TEE_RESIZE_USABLE stands in for the display's
     # usable area, TEE_RESIZE_NO_GROW=1 for a system that will not let the window grow. .edge: the probe grows the window,
@@ -443,6 +457,25 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.detached PROPERTIES TIMEOUT 600 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+      FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED")
+    # The same at a display scale of 2 on a wide screen (REV's finding 10: Windows at 150 to 200 %, X11 scaled): the
+    # detached window placed beside the main one in the desktop's own units (pixels here), so wholly inside the display
+    # ("detached: ok" requires it: "inside its display's"). Judged by the exit code.
+    add_test(NAME shell.window.detached.scaled
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --script "${_scripts}/window.txt" --frames 30 --detach scope
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.detached.scaled PROPERTIES TIMEOUT 600 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_XVFB_SCREEN=6000x2160x24;SDL_VIDEO_X11_SCALING_FACTOR=2"
+      FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED")
+    # ... and where it DOES fit beside at a scale of 2 (8000 px wide): placed beside the main window, its left edge at the
+    # main window's right edge plus the gap, in SDL's units (REV, after finding 10). Nightly.
+    add_test(NAME shell.window.detached.beside
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --script "${_scripts}/window.txt" --frames 30 --detach scope --detach-expect beside
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.detached.beside PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_XVFB_SCREEN=8000x2160x24;SDL_VIDEO_X11_SCALING_FACTOR=2"
       FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED")
     # The same two windows with the main one minimised for a while (FG3, the lead's ask): the detached window ticks and
     # draws on and the engine's frame runs (beforeTick's gate is any of our windows, finding D-3), the main window and

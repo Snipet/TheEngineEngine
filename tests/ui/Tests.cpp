@@ -39,6 +39,7 @@
 #include "kit/widgets/Plot.h"
 #include "kit/widgets/Tables.h"
 #include "ref/RefPanel.h"
+#include "ref/Strip.h"
 
 #include <funkgui/canvas/Fingerprint.h>
 #include <funkgui/panel/HeadlessGuiScope.h>

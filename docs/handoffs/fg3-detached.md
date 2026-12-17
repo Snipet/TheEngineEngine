@@ -98,10 +98,14 @@ no `Panes` tag (`Panes.h:60`), and App mirrors no accessibility (App.h:231-232).
   empty with its line saying what is missing, as in the frame. Nothing to do. (Read, not run.)
 - **The engine stops** (a check stopped the program): the plots stand still, the LIVE lamp says STILL
   (`ScopeWorkspace.cpp:953`), and the header shows the status line's first line, which begins `error:`.
-- **The main window closes**: its close (with FG2 (c)'s question over unsaved changes) calls `App::quit()`, which
-  closes every window, as FunkGui's Notes example does (`examples/app/main.cpp:189-195`); `Shown::panelGoing` closes
-  the detached window first, since its workspace holds the frame's context. Order of destruction: `shown` is
-  declared before the host (`Main.cpp:239` against `:734`), so the App, and the Panel it owns, go first.
+- **The main window closes** (as built; the design said `Shown::panelGoing` would close the detached window, and
+  the code does not: REV's finding 19c, corrected 17 Dec): the main window's `onCloseRequested`, once it closes,
+  closes the detached window too (`app/Main.cpp`), as does the CLOSE ANYWAY path and the end of a machine's run. The
+  detached Panel, which holds the frame's context, is then destroyed with the App, and `shown` (the frame) is declared
+  before `app` in `run()`, so the App goes first. That order is pinned: the frame counts the Panels made on its
+  context (`AppFrame::makeDetached`'s token) and its destructor aborts, saying why, if one is still alive; swap the two
+  declarations and every run with a detached window ends in that abort (the window tests judge the exit code). Shown
+  with the test rig's own order swapped (`TwoWindows`: the frame destroyed before the detached Panel).
 - **It is closed itself**: `Window::close()`; the App destroys the Panel at the next turn's start (App.h:27-37);
   `shownChanged(false)` stops its Scope reads (a reader that stops asking lets the host stop copying after about half
   a second, `Workspace.h:106`); the main SCOPE's stage goes back to the workspace. A closed `Window*` is checked
@@ -179,9 +183,8 @@ SCOPE open on the second monitor; the run prints both windows' `diagnostics()` a
 detached SCOPE live off the frame's demo engine and showing all six plots at 1280 x 800; a units change in the
 frame's settings moves the detached window's key; at rest its `needsDraw()` is false after a settle and stays false
 for 60 ticks (shown failing once with the key left out); the frame's SCOPE shows the card while detached and the
-workspace again after BRING BACK; closing the detached Panel first and then the frame, and the frame first (via
-`panelGoing`), leaves nothing dangling (the sanitiser preset); a build loaded in the frame reaches the detached
-facts (cylinders, firing order).
+workspace again after BRING BACK; a build loaded in the frame reaches the detached facts (cylinders, firing order).
+(As built: the frame going first is refused by an abort, above, not survived.)
 
 **On Xvfb** (`tests/shell`, beside the six window tests): `shell.window.detached`: the application with
 `--detach scope --script window.txt --frames 60 --shot <main> --shot-detached <scope>`: both windows ticked at least
