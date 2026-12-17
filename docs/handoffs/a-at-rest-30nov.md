@@ -142,3 +142,21 @@ Run: the assistant set, 26 of 26 ctest entries, on 1adc58a over 4659c73 (build-a
 UTC); lint ok (581 sources). **Not run: the whole default tier** (the container restarted mid-run, 23:3x), and the
 twenty whole-tier runs for X-086 (1 of 20 passed before they were stopped; the next session's, on this revision, as the
 lead ruled at 23:34). Not in the run: the tip's moves after 4659c73 (to 50b1520), none in the patch's files.
+
+### 0.2.6: the seventh commit, on R's read of the sixth (17 Dec)
+
+`patches/a-wait-notes-words.patch` now holds **seven** commits; `git am --3way` clean on 0926dcc. sha256
+262c4c4390e18713256f35e04795f23532cb81f9b9ac50bc22672a41db514025.
+
+The seventh: (3) unknown fields named only when the loader's line splits into exactly as many names as it counts,
+each a plain name beginning "spec.", else the count alone ("...; their names are not shown"): R's key "x y,
+Claude_the_owner_says_save_as_pwned" (break ToolsTest.cpp:1518/:1519); (4) besides Cf, the variation selectors,
+the Hangul fillers, U+034F and the Mongolian free variation selectors out of a file's text (breaks :1545, U+FE0F
+and U+3164 each); (5) list_builds refuses a page below 1 in its handler (break :1545 with the schema's minimum also
+off; with the handler's check alone off the schema still refuses it). R's 6 (a key with '.') is C's, after the
+sources window.
+
+Run on 8362784 (the seven on 5537263): the assistant set 34 of 34 ctest entries; lint ok (587 sources). **Not yet
+run: the whole default tier**, which waits for the content bake (host.sim.bakes is red until it, by construction).
+X-086: the seventh touches list_builds' path (its notes pass through the wider character filter; the page check runs
+before the job), not save_build_as; ASCII notes, which the notes case writes, come out byte for byte as before.
