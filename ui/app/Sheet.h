@@ -129,15 +129,17 @@ namespace tee::ui::sheet
     namespace cls
     {
         inline constexpr const char* numL = "num-l";     // 24 px tabular (type::kValueP), `value`
-        inline constexpr const char* numM = "num-m";     // 18 px tabular (type::kValueS), `value`
+        inline constexpr const char* numM = "num-m";     // 18 px tabular (type::kValueS), `value`, lines 24 px
         inline constexpr const char* numS = "num-s";     // 13 px tabular, `value`
         inline constexpr const char* unit = "unit";      // 10 px (type::kMicro), `label`
-        inline constexpr const char* caps = "caps";      // 10 px spaced capitals (type::kCaption), `label`, labelFont
+        inline constexpr const char* caps = "caps";      // 10 px spaced capitals (type::kCaption), `label`, labelFont,
+                                                         // lines 16 px
         inline constexpr const char* title = "title";    // 13 px spaced (type::kLatch), `label`, labelFont
-        inline constexpr const char* body = "body";      // bodySize / bodyTracking / bodyWeight, `text`
+        inline constexpr const char* body = "body";      // bodySize / bodyTracking / bodyWeight, `text`, lines 16 px
         // A sentence of prose (a build's notes, help): the prose face (Inter: proseFont) at the px style::prose gives
         // the body (bodySize at Inter's x-height), set solid (tracking 0), weight bodyWeight, `text`; on a textArea or
-        // a textInput too. Not `.body` with font(): a ui fontSize in a loaded face is its em (about 1.2 x the px).
+        // a textInput too; lines 16 px (the notes' today). Not `.body` with font(): a ui fontSize in a loaded face is
+        // its em (about 1.2 x the px).
         inline constexpr const char* prose = "prose";
     }
 

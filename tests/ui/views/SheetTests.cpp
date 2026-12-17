@@ -198,6 +198,11 @@ namespace
             CHECK(ts("title").fontSize == 13.0f && ts("title").letterSpacing == 2.0f && ts("title").fontWeight == 0.05f);
             CHECK(ts("body").fontSize == 11.0f && ts("body").letterSpacing == 0.4f && ts("body").fontWeight == 0.03f
                   && same(ts("body").color, p.text));
+            // today's line pitches (GarageWorkspace.cpp: an 18-px number's line 24, a label's, a sentence's, the notes' 16)
+            CHECK_MSG(v.bounds("numm").h == 24.0f && v.bounds("caps").h == 16.0f && v.bounds("body").h == 16.0f
+                          && v.bounds("prose").h == 16.0f,
+                      std::to_string(v.bounds("caps").h) + " " + std::to_string(v.bounds("body").h) + " "
+                          + std::to_string(v.bounds("prose").h));
             // prose: drawn as GARAGE's notes are today (GarageWorkspace.cpp: style::prose of the body, set solid)
             const funkgui::TextStyle notesToday = tee::ui::style::prose({ 11.0f, 0.0f, 0.03f, false });
             for (const char* id : { "prose", "notes" })
