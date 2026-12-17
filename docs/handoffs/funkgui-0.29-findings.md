@@ -157,6 +157,10 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   would take:** the adapter remaps a View's ids into 28 bits with a table rebuilt on `a11yRevision()` (about twenty
   lines in `ui/app`). Nothing built yet.
 
+  **Added 20:37 UTC (UI-P1a, building the adapter):** remapping the ids was needed and was NOT enough: our own
+  `AppFrame::a11yAction` reached no pane at all (`Board::a11yAction` drops any id at or over 2^24 that is not one
+  of its own items; `Panes` tags its ids at bit 28 and up), the inspector's panes too. That half is OURS and older
+  than this work; mended on the trial branch in `4a99dc4` (`ViewHostTests.cpp:270`), owed to the integration branch.
 - **M-7 (no virtualised grid; measured by FG6, 17 Dec, not re-measured by the lead; the README's "no grid layout"
   read by an independent check):** `virtualList` (`include/funkgui/ui/Components.h`) is vertical only, full-width
   rows of one fixed height; a `flexWrap` grid in an `overflowYScroll` container builds every child. FG6's scratch
@@ -220,6 +224,18 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   `.label(...)` so the accessibility tree does not shout (said in `ui/app/Sheet.h`'s header; UI-P1b's `GarageView`).
   **Wanted:** `Style::textTransform(upper)`, applied at paint, the element's text and its accessibility name
   unchanged.
+
+- **M-13 (the UI layer, small; from UI-P1b, 17 Dec 20:37 UTC; FunkGui `4195214`, Linux, `HeadlessHost`; the lead
+  read the header's sentence):** any element handler that runs rebuilds the whole View (`include/funkgui/ui/View.h`:
+  "any handler that runs makes the View build again"), and a handler cannot ask for a repaint only. A live drawing
+  that follows the pointer (GARAGE's compare plot, the present `ScopePlot` in a `canvas()`, its cursor under the
+  pointer) therefore costs a build a move: ten pointer moves over the plot are ten builds (`ViewStats::builds` +10).
+  Smallest program: a View with one `canvas()` whose `onMouseMove` only stores the position in a member the paint
+  callback reads; `host.moveTo()` ten times. **Expected:** a handler can say "repaint only" (a flag on the event, or
+  `requestFrame()` inside a handler suppressing the rebuild). **Here:** no workaround needed yet: in compare mode
+  the View builds no cards, so a build is the bar, the plot's panel and the list of differences
+  (`ui/views/garage/GarageView.cpp`, `compareBody()`); it would matter for DYNO's chart or any stage that is mostly
+  a live drawing.
 
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
