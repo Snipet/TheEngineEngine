@@ -58,6 +58,28 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 16:40 UTC: PHASES 0 AND 1 ARE ON `claude/funkgui-029` AND GREEN ON THE THREE PLATFORMS: run 50093132652 on
+the tip `78c776e`** (every package in it): Windows 16:20:00, macOS 16:28:04, Linux 16:36:25. The lead's own runs
+on that tip: built the way CI builds in a fresh directory (`--target TheEngineEngine tee-headless tee-mcpb
+tee-shell-window-tests`; 992 steps, no warning), the window step's ctest: 10 ran, 10 passed; `ctest --preset dev`
+663 of 663, no golden changed. Since 15:10, verified and broken once by the lead: FG2's keys step (dd6a649: nine
+window tests; `setFullscreen` out fails `shell.window.fullscreen`; key releases off fails WindowStateTest.cpp:313; the
+press-owner rule off fails KeysTypingTest.cpp:259, :278) and FG3's window half (the workspace's draw out fails
+`shell.window.detached`, "1 colours"). A second red on the way, ours: `shell.window.post` ran a test program CI's
+application step does not build; FG2 gave it a small program of its own (`tee-shell-window-tests`) which that step
+builds by name (2fa4924), proved with CI's own lines in a fresh directory.
+**What the application printed on that run** (the lead read both logs): macOS: Metal, `tee-app: ok`, the screenshot
+written by `Window::writePng` (1100 x 700), the wake's ticks 30 and 30; its resize sweep resized NOTHING (the
+window there already stands at the frame's smallest, so all 52 sizes asked were under it: resizeFrames 1, a trace
+of 402 bytes): FG2 is mending the sweep so that it really resizes everywhere and fails when it does not. Windows:
+Direct3D 11, `tee-app: ok`, the screenshot (1280 x 800), the sweep 16 real size changes with a frame each
+(resizeFrames 16), the old "ORANGE" message of the reference panel as at 0.28.0.
+**Still to come:** FG3's last push (dbe9169: the nightly case of the main window minimised while SCOPE's ticks;
+`build.yml`'s nightly window count 6 -> 8; `[soak]`), released at 16:38: its soak is the one soak of this work. FG2's
+sweep mend after it. Then the owner has the handoff (`docs/handoffs/fg-lead-handoff.md`), the findings file and
+the proposal (`docs/plan/fg-phase2-proposal.md`, read to the end by the lead). Nothing reaches the integration
+branch or `main` before FunkGui's pull request 39 is merged and the pins re-made.
+
 **17 Dec 15:10 UTC: verified by the lead since 14:20 (Linux; its own tree).**
 - **FG2 (b), (c), (d)** at b31f10f, in a FRESH application tree (release, as `build.yml` configures it; 1,304
   steps, no warning): the eight window tests pass (`shell.window.post` and `.resize` are the new two; the count line
