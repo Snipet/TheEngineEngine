@@ -58,6 +58,26 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**17 Dec 23:50 UTC: WHERE THE EVENING STANDS.** `main` is still at ec02aafe and is one job from moving: the
+known-finding line for X-089 is on the branch (f50f8573, pushed 23:20 after the lead's own whole tier on it, 646 of
+646, and the failing nightly test passing on the pushed commit, 192 s); its run is green on Linux (646 of 646),
+Windows is running, and macOS has waited since 23:20 for one of GitHub's runners. **In since the last entry:** the
+accessibility press through the frame (three platforms green); 800 before-and-after stress runs by the integrator
+with no difference but the one known engine; X-090 answered by a run (an engine that has blown up stays at rest
+until the build is RELOADED; changing a field does not bring it back; on `main` today; the cure is written for the
+next simulator window in `docs/handoffs/x089-air-box-loop.md`). **Waiting for `main`, in this order:** U2's
+reverse-gear exception (ready); the assistant's nine commits (ready; after the last of the twenty confidence runs,
+about 00:25 UTC, 17 of 17 so far); the flaky window test's mend (measured 0 of 40 and 0 of 20 under load; its
+breaks running). Then the sources window (C, B), a long-run push of its own. **The verifier emptied its queue:**
+GO for `c-dyno-limited` with U4's restated checks, `c-dyno-shaft`, `c-predict-top`, U2's exception and the press;
+NOT YET for `b-power-source` (sound, but one new test takes 36.5 s against the 30 s a test may take; back to B).
+**The FunkGui trial branch is frozen for the night at `54b4597`** (documents after it, `42429f7`): the new GARAGE
+with the ring, widths and captions matched; the frame's work as one mechanism with a check on every run; a close
+while another question is open; held keys ended when either window loses the keyboard; the manual in step. The
+lead's own trees at that tip: `tee-ui-tests` 0 of 92, `tee-view-tests` 0 of 218; the CI-way build and its window
+tests at the tip before it, 16 of 16 and 9 of 9. Nobody has run it on a Mac or on Windows. **The owner has** the
+old-and-new GARAGE comparison as a page (23:03), and five questions of the proposal still to answer.
+
 **17 Dec 22:56 UTC: THE SOAK's FAULT IS ONE `main` ALREADY HAS; THE ENTRY BELOW IS CORRECTED; `main` MOVES ON ONE
 SMALL TESTS-ONLY PUSH.** The entry below said the fault "came in with item 15". Three further measurements by the
 lead say otherwise. (1) Reduced to the fewest settings that still break it, the engine needs neither the outside
