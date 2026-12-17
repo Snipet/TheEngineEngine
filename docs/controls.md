@@ -330,14 +330,16 @@ the simulator's defaults, as `--reference`, so its pictures and timings do not c
 `tee-headless` (and the window with `--script`) reads the same keys from a script, by name: `w`, `s`, `up`, `down`,
 `e`, `q`, `n`, `space`, `return`, `enter`, `lshift`, `pageup`, `pagedown`, `1` to `6`. `app/Script.h` has the
 format (`expect sent PATH` reads a Spec field as the host was sent it, `quality full|economy` changes the
-QUALITY; the window checks a script's `expect`s as tee-headless does); `tests/shell/scripts/` has scripts that start,
+QUALITY, `drop FILE` drops a file on the window as SDL delivers one and `drop app FILE` with no window, as the
+system's "Open With" does; the window checks a script's `expect`s as tee-headless does); `tests/shell/scripts/` has scripts that start,
 rev, drive and stop the engine.
 
 The other options (`app/Options.cpp`; `TheEngineEngine --help` prints the same list):
 
 | Option | What it does |
 |---|---|
-| `--info` | Prints the versions, the renderer and the audio device, and exits. |
+| `BUILD.json` (a bare path) | The window: that build file opened over the one the launch opens, as File, Open opens one (Windows' and Linux's "Open With" give the file so). One only: a second, or one beside `--preset`, `--reference` or `--seconds`, is refused (exit 2); tee-headless refuses it (`--preset FILE` there). |
+| `--info` | Prints the versions, the renderer and the audio device, and exits. Not with `--screenshot` (refused: nothing would be written). |
 | `--version`, `--help` | The version; the list of options. |
 | `--sim DIR` | The folder that holds `engine.fm` and `ref/` (default: `sim/` beside the executable). |
 | `--set ID=VALUE` | A parameter, set after the preset; may be given many times (`--set size=6.2`). |
@@ -359,9 +361,9 @@ The other options (`app/Options.cpp`; `TheEngineEngine --help` prints the same l
 | `--minimise-after N` | The window minimised after N frames (hidden if the system does not honour it); what SDL says of it and the ticks are printed twice a second, and the window closes 20 s on (`scripts/run-wake.sh`). |
 | `--screenshot FILE.png` | The window's last frame as FunkGui reads it back from the GPU (`Window::writePng`, at the window's device size), written at the end of a machine's run, or when a person closes the window. |
 | `--resize-sweep DIR` | After the frames, the window is resized by the program through a sweep of sizes (52; 16 with `--resize-quick`), each size's frame written to DIR as `resize-<nnn>-<w>x<h>.png`, with a line a step. The run fails when the sweep resized nothing. Where the display has no room for a larger window, it sweeps the width only, past the display's edge, or says `resize: NOT RUN` and why. |
-| `--resize-quick` | The sweep's 16 sizes: four one px steps, then six large steps one way and six back. |
+| `--resize-quick` | The sweep's 16 sizes: four one px steps, then six large steps one way and six back. Refused without `--resize-sweep`. |
 | `--detach ID` | That workspace (`scope`) in a window of its own beside the main one, from the start ([docs/ui/scope.md](ui/scope.md)). |
-| `--detached-shot FILE.png` | That window's last frame, written at the end of a machine's run. |
+| `--detached-shot FILE.png` | That window's last frame, written at the end of a machine's run. Refused without `--detach`. |
 | `--detach-close-after N` | A test's: that window closed after N frames of the engine's clock. |
 | `--detach-minimise A,B` | A test's: the main window minimised after A frames and restored after B (B at least 21 past A), the detached window ticking on; what each window and the frame's own work did is printed. |
 

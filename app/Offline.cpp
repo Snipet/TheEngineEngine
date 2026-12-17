@@ -665,7 +665,9 @@ namespace tee::app
                         ended = true;
                         break;
                     case ScriptEvent::Kind::windowKey:
-                        std::fprintf(stderr, "note: script line %d: windowkey is the window's (no window here)\n", e.line);
+                    case ScriptEvent::Kind::drop:
+                        std::fprintf(stderr, "note: script line %d: %s is the window's (no window here)\n", e.line,
+                                     e.kind == ScriptEvent::Kind::drop ? "drop" : "windowkey");
                         break;
                     default:
                         after.push_back(&e);

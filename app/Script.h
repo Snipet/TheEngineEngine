@@ -19,6 +19,9 @@
 //   5.00  quality economy          the simulator's QUALITY (full, economy), as the Audio menu changes it
 //   6.00  windowkey f11            the window only: a key pressed and let go as SDL delivers it to the window
 //                                  (f1 to f12), through the whole order (app/WindowEvents.h, then the frame)
+//   7.00  drop out/a.json          the window only: a file dropped on the window as SDL delivers one (its route:
+//                                  app/Main.cpp's rawEvent, WindowCommands::openDropped); `drop app FILE`: dropped
+//                                  with no window, as the system's "Open With" sends one (FunkGui's App::openFiles)
 //   9.00  print                    a line of telemetry on the standard output
 //  10.00  end                      the run ends here
 //
@@ -32,15 +35,15 @@ namespace tee::app
 {
     struct ScriptEvent
     {
-        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end, windowKey };
+        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end, windowKey, drop };
         double time = 0.0;
         Kind kind = Kind::print;
         int line = 0;               // in the file, for a message
-        std::string name;           // key: its name; set: the id; pointer: move, down, up, click; shot: the file;
+        std::string name;           // key: its name; set: the id; pointer: move, down, up, click; shot, drop: the file;
                                     // expect: what is checked
         std::string op;             // expect: the comparison
         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
-                                            // the point, c dy; expect: a the number
+                                            // the point, c dy; expect: a the number; drop: a = 1 with no window
     };
 
     struct Script

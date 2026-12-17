@@ -127,6 +127,12 @@ namespace tee::app
                 e.kind = ScriptEvent::Kind::windowKey;
                 e.name = w[2];
             }
+            else if (verb == "drop" && (w.size() == 3 || (w.size() == 4 && w[2] == "app")))
+            {
+                e.kind = ScriptEvent::Kind::drop;
+                e.name = w.back();
+                e.a = w.size() == 4 ? 1.0 : 0.0;
+            }
             else if (verb == "print" && w.size() == 2)
                 e.kind = ScriptEvent::Kind::print;
             else if (verb == "end" && w.size() == 2)
