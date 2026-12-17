@@ -1,21 +1,23 @@
 // app/WindowState.h: what the application's window says of the build it shows, and how it closes over unsaved work
-// (FG2 step c). Header only, no SDL and no FunkGui: app/Main.cpp wires it to the window (funkgui::desktop::Window), and
-// tests/shell/app/WindowStateTest.cpp tests it over the application's own frame.
+// (FG2 step c). Header only, no SDL and no FunkGui (the shell's files for the keep): app/Main.cpp wires it to the window
+// (funkgui::desktop::Window), and tests/shell/app/WindowStateTest.cpp tests it over the application's own frame.
 //
 // The title: "<build> - TheEngineEngine", the document's own title (files::BuildFile::title(): its name, " *" after it
 // while it has unsaved changes, "Untitled" when it has none), and "TheEngineEngine" alone when the window shows no
 // document (the reference, the plain Panel).
 //
-// Closing: before FG2 the window closed at once, and a build with unsaved changes was kept in the user's folder as
-// "Unsaved changes" (opened at the next start). That still happens; what is new is a question first. A close asked by
-// the person (the close button, Cmd-Q, the system's quit) while the build has unsaved changes and the window can show
-// a dialog is refused, and the frame's own dialog asks (AppFrame::ask): CLOSE closes (the changes kept as before),
-// CANCEL keeps the window. Asked again while the question is open, it refuses without asking twice. No question, the
-// window closes as before: a clean build; no dialog to ask with; a window that cannot be seen (minimised, hidden:
-// nobody would see the question); a machine's run.
+// Closing (the lead's ruling, 17 Dec): no question on an ordinary close, since nothing is lost. A build with unsaved
+// changes is kept in the user's folder as "Unsaved changes" (it opens at the next start), as the window always did; what
+// is new is that the keep is written at the close request, while the window is still there, and not after it has gone.
+// Only when that keep FAILS does a person's window that can be seen refuse to close and ask in the frame's own dialog
+// (AppFrame::ask): "The build's unsaved changes could not be kept: <why>", CLOSE ANYWAY or CANCEL. A second close while
+// that question is open closes. A machine's run, a minimised or hidden window, or no dialog to ask with: it closes.
 #pragma once
 
+#include "files/BuildFiles.h"
+
 #include <chrono>
+#include <filesystem>
 #include <functional>
 #include <future>
 #include <string>
@@ -29,25 +31,48 @@ namespace tee::app
         return hasDocument ? documentTitle + " - TheEngineEngine" : std::string("TheEngineEngine");
     }
 
+    // The unsaved changes kept as "Unsaved changes" in the user's folder (BuildLibrary::save: the document becomes that
+    // file), the build's own name kept on it. True when kept, with `keptIn` the file; false with `why`.
+    inline bool keepUnsaved(files::BuildFile& document, const files::BuildLibrary& library, std::string& why,
+                            std::filesystem::path& keptIn)
+    {
+        const std::string name = document.build().name;
+        const bool kept = library.save(document, "Unsaved changes", why);
+        if (kept)
+            keptIn = document.file();
+        document.build().name = name;
+        return kept;
+    }
+
     class CloseGuard
     {
     public:
         // The question, any thread's future: true for yes (the frame's AppFrame::ask, through Shown::ask)
         using Ask = std::function<std::future<bool>(std::string question, std::string yes, std::string no)>;
+        // Writes the unsaved changes now: true when kept (`why` empty) or nothing needed keeping; false with `why`.
+        using Keep = std::function<bool(std::string& why)>;
 
-        static constexpr const char* kQuestion =
-            "The build has unsaved changes. Close? They are kept as \"Unsaved changes\" and open at the next start.";
+        static constexpr const char* kQuestion = "The build's unsaved changes could not be kept: ";
 
-        CloseGuard(std::function<bool()> unsaved, Ask ask) : unsaved_(std::move(unsaved)), ask_(std::move(ask)) {}
+        CloseGuard(std::function<bool()> unsaved, Keep keep, Ask ask)
+            : unsaved_(std::move(unsaved)), keep_(std::move(keep)), ask_(std::move(ask))
+        {
+        }
 
         // Window::onCloseRequested: true lets the window close now. `canAsk`: a person's window that can be seen.
         bool requested(bool canAsk)
         {
             if (asking())
-                return false;                   // the question is open: it answers
-            if (!canAsk || !ask_ || !unsaved_ || !unsaved_())
+                return true;                    // a second close while the question is open: it closes
+            if (!unsaved_ || !unsaved_())
                 return true;
-            question_ = ask_(kQuestion, "Close", "Cancel");
+            std::string why;
+            if (!keep_ || keep_(why))
+                return true;                    // kept: nothing is lost
+            lastWhy_ = why;
+            if (!canAsk || !ask_)
+                return true;
+            question_ = ask_(kQuestion + why, "Close anyway", "Cancel");
             if (!question_.valid())
                 return true;
             if (question_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
@@ -64,7 +89,7 @@ namespace tee::app
             return question_.valid() && question_.wait_for(std::chrono::seconds(0)) != std::future_status::ready;
         }
 
-        // On the main thread, each frame: true once, when the answer is CLOSE (then close the window).
+        // On the main thread, each frame: true once, when the answer is CLOSE ANYWAY (then close the window).
         bool closeAnswered()
         {
             if (!question_.valid() || question_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
@@ -72,9 +97,13 @@ namespace tee::app
             return question_.get();
         }
 
+        const std::string& lastWhy() const noexcept { return lastWhy_; }
+
     private:
         std::function<bool()> unsaved_;
+        Keep keep_;
         Ask ask_;
         std::future<bool> question_;
+        std::string lastWhy_;
     };
 }

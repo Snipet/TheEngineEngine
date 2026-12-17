@@ -1,9 +1,9 @@
 // tests/shell/app/WindowStateTest.cpp: the window's state over the build (app/WindowState.h, FG2 step c), through the
 // application's own panel (app::makePanel over the simulator, as tee-headless makes it) on a HeadlessHost:
 // - the title names the build and marks unsaved changes;
-// - a close over unsaved changes is refused and asks through the frame's own dialog (Shown::ask: AppFrame::ask):
-//   CLOSE answers close, CANCEL keeps the window, a second close while it is open asks nothing more; a clean build, a
-//   window nobody sees and a frame gone close at once;
+// - a close keeps unsaved changes at the request and closes; only a keep that fails is refused and asks through the
+//   frame's own dialog (Shown::ask: AppFrame::ask): CLOSE ANYWAY closes, CANCEL keeps the window, a second close while it
+//   is open closes; a clean build, a window nobody sees and a frame gone close at once;
 // - files dropped on the window (WindowCommands::openDropped, where the application is built): the first build file
 //   opens as File, Open opens one; anything else is said and not opened.
 #include "Engine.h"
@@ -26,6 +26,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <future>
 #include <string>
 #include <thread>
@@ -123,55 +124,98 @@ TEST_CASE("app: the window's title names the build and marks unsaved changes", "
     CHECK(rig.title().find('*') == std::string::npos);
 }
 
-TEST_CASE("app: a close over unsaved changes asks through the frame's dialog: Close closes, Cancel keeps",
+// The lead's ruling (17 Dec): no question on an ordinary close; the unsaved changes are kept at the request, and only
+// a keep that fails asks, in the frame's own dialog.
+TEST_CASE("app: a close keeps unsaved changes at once; only a keep that fails asks: Cancel keeps, Close anyway closes",
           "[shell][app][window-state]")
 {
     Rig rig;
     ui::AppFrame* f = rig.frame();
     REQUIRE(f != nullptr);
-    app::CloseGuard guard([&rig] { return rig.shown.document->dirty(); }, rig.shown.ask);
+    files::BuildFile& doc = *rig.shown.document;
+    const fs::path out = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "window-state";
+    std::error_code ec;
+    fs::remove_all(out, ec);
+    fs::create_directories(out, ec);
 
-    // clean: it closes at once, nothing asked
-    rig.shown.document->markClean();
+    // the keep app/Main.cpp makes, into a library of the test's own
+    std::unique_ptr<files::BuildLibrary> library;
+    fs::path keptIn;
+    int keeps = 0;
+    const auto keep = [&](std::string& why) {
+        ++keeps;
+        return app::keepUnsaved(doc, *library, why, keptIn);
+    };
+    app::CloseGuard guard([&doc] { return doc.dirty(); }, keep, rig.shown.ask);
+
+    // clean: it closes at once, nothing kept, nothing asked
+    library = std::make_unique<files::BuildLibrary>(fs::path(), out / "builds");
+    doc.markClean();
     CHECK(guard.requested(true));
+    CHECK(keeps == 0);
     CHECK_FALSE(f->askOpen());
 
-    // unsaved, a window nobody can see (minimised, hidden) or a machine's run: it closes as before, nothing asked
+    // unsaved, the keep succeeds: it closes at once, the kept file is there, nothing asked
     rig.dirty();
-    CHECK(guard.requested(false));
+    const std::string name = doc.build().name;
+    CHECK(guard.requested(true));
+    CHECK(keeps == 1);
+    CHECK(keptIn == out / "builds" / "Unsaved changes.json");
+    CHECK(fs::exists(keptIn));
+    CHECK(doc.file() == keptIn);
+    CHECK(doc.build().name == name);
     CHECK_FALSE(f->askOpen());
 
-    // unsaved, a person's window: refused, and the frame asks
+    // unsaved, the keep fails (the user's folder lies under a plain file: it cannot be made, root or not)
+    {
+        std::ofstream(out / "a-file") << "not a folder";
+    }
+    library = std::make_unique<files::BuildLibrary>(fs::path(), out / "a-file" / "builds");
+    rig.dirty();
+    // a window nobody can see, or a machine's run: it closes all the same (the end of the run says it was lost)
+    CHECK(guard.requested(false));
+    CHECK_FALSE(guard.lastWhy().empty());
+    CHECK_FALSE(f->askOpen());
+    // a person's window: refused, and the frame says why
     CHECK_FALSE(guard.requested(true));
     REQUIRE(rig.tickUntil([f] { return f->askOpen(); }));
-    CHECK(f->askDialog()->question() == app::CloseGuard::kQuestion);
+    const std::string question = f->askDialog()->question();
+    INFO(question);
+    CHECK(question.rfind(app::CloseGuard::kQuestion, 0) == 0);
+    CHECK(question.size() > std::string(app::CloseGuard::kQuestion).size());
     CHECK(guard.asking());
-    CHECK_FALSE(guard.closeAnswered());
-    CHECK_FALSE(guard.requested(true));          // asked again while it is open: refused, not asked twice
-    // CANCEL: the window stays, the changes with it
+    // CANCEL: the window stays, the document with its changes
     REQUIRE(clickOn(*rig.host, "Cancel"));
     REQUIRE(rig.tickUntil([&] { return !guard.asking(); }));
     CHECK_FALSE(guard.closeAnswered());
     CHECK_FALSE(f->askOpen());
-    CHECK(rig.shown.document->dirty());
+    CHECK(doc.dirty());
 
-    // asked again, CLOSE: answered close, once
+    // asked again, CLOSE ANYWAY: answered close, once
     CHECK_FALSE(guard.requested(true));
     REQUIRE(rig.tickUntil([f] { return f->askOpen(); }));
-    REQUIRE(clickOn(*rig.host, "Close"));
+    REQUIRE(clickOn(*rig.host, "Close anyway"));
     REQUIRE(rig.tickUntil([&] { return !guard.asking(); }));
     CHECK(guard.closeAnswered());
     CHECK_FALSE(guard.closeAnswered());
-    CHECK(rig.shown.document->dirty());          // (kept as "Unsaved changes" by app/Main.cpp after the window)
+
+    // a second close while the question is open closes
+    CHECK_FALSE(guard.requested(true));
+    REQUIRE(rig.tickUntil([f] { return f->askOpen(); }));
+    CHECK(guard.requested(true));
 }
 
 TEST_CASE("app: a close with no dialog to ask closes at once", "[shell][app][window-state]")
 {
     bool unsaved = true;
-    app::CloseGuard none([&unsaved] { return unsaved; }, {});
+    const auto fails = [](std::string& why) {
+        why = "no folder";
+        return false;
+    };
+    app::CloseGuard none([&unsaved] { return unsaved; }, fails, {});
     CHECK(none.requested(true));
     // a frame gone: Shown::ask answers no at once, and the close is not held by a question nobody sees
-    app::CloseGuard gone([&unsaved] { return unsaved; }, [](std::string, std::string, std::string) {
+    app::CloseGuard gone([&unsaved] { return unsaved; }, fails, [](std::string, std::string, std::string) {
         std::promise<bool> no;
         no.set_value(false);
         return no.get_future();
@@ -209,3 +253,48 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
     CHECK(said.front().find("is not a build") != std::string::npos);
 }
 #endif
+
+// An App window delivers F1..F12 and Insert to the frame as keys (DesktopHost did not). The lead's ruling (17 Dec):
+// accepted, and those the frame does not bind must be inert, proved here: each pressed and released on the frame as the
+// window delivers it (Panel::key, then keyUp; HeadlessHost's keys() has no names for them), and nothing changes: not
+// consumed, no field written, no focus moved, no menu, chooser, copy or announcement, the accessible tree the same.
+// F1 (help) and F11 (full screen) are bound since FG4 (7d0317b and the kit's F1): theirs to test, not inert.
+TEST_CASE("app: F2..F10, F12 and Insert reaching the frame from an App window are inert", "[shell][app][window-state]")
+{
+    Rig rig;
+    for (int i = 0; i < 10; ++i)
+        rig.tick();
+    const auto snapshot = [&rig] {
+        std::string s;
+        for (const funkgui::A11yItem& it : rig.host->accessibility())
+            s += std::to_string(it.id) + "|" + it.title + "|" + it.value + "|" + std::to_string(it.checked) + "\n";
+        return s;
+    };
+    const auto logLine = [&rig] {
+        const auto& l = rig.host->log;
+        return std::to_string(l.menuRequests) + "," + std::to_string(l.fileRequests) + "," + std::to_string(l.copies)
+               + "," + std::to_string(l.a11yFocusCalls) + "," + std::to_string(l.announcements.size());
+    };
+    const std::uint64_t hash = rig.shown.document->build().hash();
+    const bool dirty = rig.shown.document->dirty();
+    const std::string tree = snapshot(), log = logLine();
+    const std::pair<funkgui::Key, const char*> keys[] = {
+        { funkgui::Key::f2, "F2" }, { funkgui::Key::f3, "F3" }, { funkgui::Key::f4, "F4" }, { funkgui::Key::f5, "F5" },
+        { funkgui::Key::f6, "F6" }, { funkgui::Key::f7, "F7" }, { funkgui::Key::f8, "F8" }, { funkgui::Key::f9, "F9" },
+        { funkgui::Key::f10, "F10" }, { funkgui::Key::f12, "F12" }, { funkgui::Key::insert, "Insert" } };
+    for (const auto& [key, name] : keys)
+    {
+        INFO(name);
+        funkgui::KeyEvent e;
+        e.key = key;
+        CHECK_FALSE(rig.shown.panel->key(e));
+        rig.tick();
+        rig.shown.panel->keyUp(e);
+        rig.tick();
+        CHECK(rig.shown.document->build().hash() == hash);
+        CHECK(rig.shown.document->dirty() == dirty);
+        CHECK_FALSE(rig.frame()->keysToText());
+        CHECK(logLine() == log);
+        CHECK(snapshot() == tree);
+    }
+}
