@@ -117,10 +117,12 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   if(TEE_BUILD_APP)
     target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::gpu FunkGui::desktop)
     funkgui_compile_shaders(tee-shell-app-tests)
+    # the wake over a real App's window ([window]: run under Xvfb as shell.window.post, below; not in shell.app.cases)
+    target_sources(tee-shell-app-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowPostTest.cpp")
   endif()
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests "~[window]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
   set_tests_properties(shell.app.cases PROPERTIES TIMEOUT 600 LABELS "shell;app"
     ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user")
 endif()
@@ -276,6 +278,15 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # The input probe (TheEngineEngine --probe-input, app/InputProbe.h): with no device it says "none seen"; with
     # SDL's own virtual joystick described as a wheel (TEE_PROBE_VIRTUAL, a test's stand-in) it reports the wheel's
     # type, axes and buttons and the changes made to it. No real device is opened by a test.
+    # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
+    # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
+    if(TARGET tee-shell-app-tests)
+      add_test(NAME shell.window.post
+        COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:tee-shell-app-tests> "[window]"
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+      set_tests_properties(shell.window.post PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+        ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+    endif()
     add_test(NAME shell.probe.none COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-seconds 0.5
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     add_test(NAME shell.probe.virtual COMMAND $<TARGET_FILE:TheEngineEngine> --probe-input --probe-seconds 0.6
