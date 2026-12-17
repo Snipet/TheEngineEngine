@@ -1,6 +1,7 @@
 // assistant/view/ChatView.cpp: the key chat's panel (ChatView.h).
 #include "ChatView.h"
 
+#include "kit/gui/ProseFace.h"
 #include "kit/gui/Style.h"
 
 #include <algorithm>
@@ -124,14 +125,14 @@ namespace tee::assistant::view
                 {
                     // the owner's own words, as typed (no markdown), in a bubble at the right
                     const float bw = w * 0.8f;
-                    b.text = tee::ui::asciiText(item.text);
+                    b.text = tee::ui::prose::proseText(item.text);
                     float yy = kBubblePad;
                     bottom = markdown::flow(b.layout, metrics_, b.text, markdown::Role::body, kBubblePad, bw - 2 * kBubblePad, yy,
                                             tee::ui::style::kBodyLine, false)
                              + kBubblePad;
                     float widest = 0.0f;
                     for (const auto& s : b.layout.spans)
-                        widest = std::max(widest, s.x + metrics_.adv(s.role) * static_cast<float>(s.text.size()));
+                        widest = std::max(widest, s.x + metrics_.width(s.text, s.role));
                     const float shown = std::min(bw, widest + kBubblePad);
                     b.layout.shapes.insert(b.layout.shapes.begin(), {{0.0f, 0.0f, shown, bottom}, markdown::ShapeKind::codeCard});
                     b.x = kPad + (w - shown);
@@ -140,7 +141,7 @@ namespace tee::assistant::view
                 }
                 case ChatItem::Kind::Assistant:
                 {
-                    b.text = tee::ui::asciiText(item.text);
+                    b.text = tee::ui::prose::proseText(item.text);
                     float yy = 0.0f;
                     markdown::layout(b.layout, metrics_, b.text, item.text, w, yy);
                     b.x = kPad;
@@ -149,7 +150,8 @@ namespace tee::assistant::view
                 }
                 case ChatItem::Kind::Tool:
                 {
-                    b.text = item.tool + (item.error ? ": " + tee::ui::asciiText(item.text) : std::string(": done"));
+                    b.text = tee::ui::prose::proseText(item.tool)
+                             + (item.error ? ": " + tee::ui::prose::proseText(item.text) : std::string(": done"));
                     b.layout.spans.push_back({0.0f, 0.0f, tee::ui::style::kSmallLine, b.text,
                                               item.error ? markdown::Role::danger : markdown::Role::dim});
                     b.x = kPad + 4.0f;
@@ -160,9 +162,15 @@ namespace tee::assistant::view
                 {
                     // a summary of Claude's thinking: dim and small, its last part when long; while none is given
                     // and it streams, a word that says Claude is thinking (the wait is honest)
-                    std::string t = tee::ui::asciiText(item.text);
+                    std::string t = tee::ui::prose::proseText(item.text);
                     if (t.size() > kThinkingShown)
-                        t = "..." + t.substr(t.size() - kThinkingShown);
+                    {
+                        // the last bytes, from a codepoint's start (never inside a UTF-8 sequence)
+                        std::size_t from = t.size() - kThinkingShown;
+                        while (from < t.size() && (static_cast<unsigned char>(t[from]) & 0xC0u) == 0x80u)
+                            ++from;
+                        t = "..." + t.substr(from);
+                    }
                     b.text = t.empty() ? std::string(item.streaming ? "Thinking..." : "Thought") : "Thinking: " + t;
                     if (t.empty() && !item.streaming)
                         continue;   // a finished thought with nothing to say: no row
@@ -174,7 +182,7 @@ namespace tee::assistant::view
                 }
                 case ChatItem::Kind::Notice:
                 {
-                    b.text = tee::ui::asciiText(item.text);
+                    b.text = tee::ui::prose::proseText(item.text);
                     float yy = 0.0f;
                     b.h = markdown::flow(b.layout, metrics_, b.text, item.error ? markdown::Role::danger : markdown::Role::small,
                                          0.0f, w, yy, tee::ui::style::kSmallLine, false);
@@ -210,7 +218,7 @@ namespace tee::assistant::view
                                             "for more low-end torque, what the curve says. Each change it makes is one "
                                             "step you can undo."
                                           : why;
-            yy = markdown::flow(empty_, metrics_, tee::ui::asciiText(words), markdown::Role::dim, kPad, w, yy,
+            yy = markdown::flow(empty_, metrics_, tee::ui::prose::proseText(words), markdown::Role::dim, kPad, w, yy,
                                 tee::ui::style::kBodyLine, false);
             addKeyY_ = yy + kGap;
         }
@@ -222,7 +230,7 @@ namespace tee::assistant::view
         if (asking_)
         {
             float yy = 8.0f;
-            questionH_ = markdown::flow(question_, metrics_, "Claude asks: " + tee::ui::asciiText(question), markdown::Role::strong,
+            questionH_ = markdown::flow(question_, metrics_, "Claude asks: " + tee::ui::prose::proseText(question), markdown::Role::strong,
                                         8.0f, w - 16.0f, yy, tee::ui::style::kBodyLine, false)
                          + 8.0f;
             question_.shapes.insert(question_.shapes.begin(), {{0.0f, 0.0f, w, questionH_}, markdown::ShapeKind::codeCard});
@@ -305,8 +313,8 @@ namespace tee::assistant::view
         // the message box: the draft (or its hint), and Send or Stop
         const funkgui::Rect box = composer();
         c.rrect(box.x, box.y, box.w, box.h, 8.0f, p.composer, focusRing ? 2.0f : 1.0f, focusRing ? p.accent : p.composerEdge);
-        const std::string shown = !draft_.empty() ? tee::ui::asciiText(draft_)
-                                  : !hint_.empty() ? tee::ui::asciiText(hint_)
+        const std::string shown = !draft_.empty() ? tee::ui::prose::proseText(draft_)
+                                  : !hint_.empty() ? tee::ui::prose::proseText(hint_)
                                   : asking_        ? std::string("Your answer...")
                                                    : std::string("Ask Claude...");
         markdown::drawText(c, shown, box.x + 10.0f, box.y, box.h, draft_.empty() ? markdown::Role::dim : markdown::Role::body,

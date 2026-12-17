@@ -145,8 +145,8 @@ namespace tee::ui
         const bool command = e.mods.cmd || e.mods.ctrl;
         switch (e.key)
         {
-            case funkgui::Key::enter: save(); return true;
-            case funkgui::Key::escape: close(); return true;
+            case funkgui::Key::enter: if (!e.repeat) save(); return true;      // FG4: a held key acts once
+            case funkgui::Key::escape: if (!e.repeat) close(); return true;
             case funkgui::Key::backspace:
                 if (command)
                     forget();

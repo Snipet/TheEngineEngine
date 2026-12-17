@@ -15,11 +15,13 @@ namespace tee::ui
     namespace
     {
         constexpr funkgui::TextStyle kTitle = funkgui::type::kLabel;              // 11 px spaced capitals
-        constexpr funkgui::TextStyle kBody{ 12.0f, 0.4f, 0.03f, false };          // a sentence
+        // FG5: a sentence in the prose face (ProseFace.h: Inter at the bundled face's x-height), set solid: the 0.4 px
+        // of tracking the bundled face's 12 px sentence had spaced a monospaced face's cells, not a proportional one's
+        constexpr funkgui::TextStyle kBodyMono{ 12.0f, 0.0f, 0.03f, false };
         constexpr funkgui::TextStyle kFacts = funkgui::type::kMicro;              // 10 px
         constexpr float kPad = 9.0f;
 
-        const funkgui::TextStyle& styleOf(int s) { return s == 0 ? kTitle : s == 1 ? kBody : kFacts; }
+        funkgui::TextStyle styleOf(int s) { return s == 0 ? kTitle : s == 1 ? style::prose(kBodyMono) : kFacts; }
         float lineHeight(int s) { return s == 0 ? 16.0f : s == 1 ? 16.0f : 14.0f; }
 
         float widthOf(const std::string& t, int s)
@@ -83,6 +85,16 @@ namespace tee::ui
         return true;
     }
 
+    void Tooltip::now(int key) noexcept
+    {
+        quiet_ = -1;
+        if (key != key_)
+            hide();
+        key_ = key;
+        rest_ = 0.0f;
+        asked_ = true;
+    }
+
     void Tooltip::hide()
     {
         if (shown_)
@@ -120,7 +132,7 @@ namespace tee::ui
         {
             if (!title.empty())
                 y += 2.0f;
-            add(body, 1);
+            add(prose::proseText(body), 1);   // UTF-8 kept; what no face draws marked, never dropped
         }
         if (!facts.empty())
         {

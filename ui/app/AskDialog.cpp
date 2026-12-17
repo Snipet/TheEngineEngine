@@ -142,6 +142,9 @@ namespace tee::ui
     {
         if (!open_)
             return false;
+        // FG4: a held key answers nothing (a Return still held from before the dialog opened, a key's repeats).
+        if (e.repeat)
+            return true;
         switch (e.key)
         {
             case funkgui::Key::escape: answer(false); return true;

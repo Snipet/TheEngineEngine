@@ -1,5 +1,5 @@
 // app/Main.cpp: TheEngineEngine, the application in a window. It finds sim/ beside the executable, compiles it, opens
-// the audio device, opens the window (FunkGui's DesktopHost: SDL3's window, bgfx under it) and runs: the keyboard, a
+// the audio device, opens the window (FunkGui's desktop::App and one Window: SDL3's window, bgfx under it) and runs: the keyboard, a
 // gamepad and the Panel's own controls into one ControlsFrame a frame, the simulator on the audio thread, the Panel
 // drawing what it says. A program that does not compile is shown in the window, in the compiler's words, and the
 // application stays up.
@@ -41,7 +41,7 @@
 #endif
 
 #include <funkgui/core/Version.h>
-#include <funkgui/desktop/DesktopHost.h>
+#include <funkgui/desktop/App.h>
 
 #if defined(TEE_HAS_UI)
  #include "app/Look.h"                   // look::shiftLightBefore: the DRIVE view's shift lights, the wheel's too
@@ -444,16 +444,30 @@ namespace
         funkgui::Panel* const panel = shown.panel.get();
         const std::uint32_t frames = static_cast<std::uint32_t>(o.frames >= 0 ? o.frames : 120);
 
-        funkgui::desktop::Options options;
-        options.title = "TheEngineEngine";
-        options.themeIndex = o.themeGiven ? o.theme : -1;
-        options.hidden = o.info;
+        // The window: one funkgui::desktop::Window of an App. Its options are DesktopHost's as they were: the title, the
+        // theme, and hidden for --info, which DesktopHost ran hidden (its `hidden` was also runHidden: it ticks).
+        funkgui::desktop::AppOptions options;
+        funkgui::desktop::WindowOptions windowOptions;
+        windowOptions.title = "TheEngineEngine";
+        windowOptions.themeIndex = o.themeGiven ? o.theme : -1;
+        windowOptions.hidden = o.info;
+        windowOptions.runHidden = o.info;
         // the assistant's wake (app/AssistantWake.h): made once SDL runs (the host's), served first of every event
         std::unique_ptr<app::AssistantWake> assistantWake;
         // --minimise-after N (scripts/run-wake.sh): after N frames the window is minimised (hidden where that is not
         // honoured a second on), and twice a second, on the main thread, what SDL says of it and the frames ticked so
         // far are printed, ticking or not; 20 s on, the window is closed. A window that does not tick, for the wake.
-        funkgui::desktop::DesktopHost* hostSeen = nullptr;
+        funkgui::desktop::Window* window = nullptr;     // once open (the App keeps it until the App goes)
+        // Whether the window's frames run, by FunkGui's own rule (HostWindow::frame, step 2): a minimised window is not
+        // ticked, nor a hidden one unless the run asked for it hidden (--info: runHidden, which ticks). An occluded one
+        // (wholly covered, on another desktop) is ticked and not drawn: it ticks. Unopened: ticking.
+        const auto windowTicks = [&window, hiddenAsked = o.info] {
+            SDL_Window* w = window != nullptr ? window->sdlWindow() : nullptr;
+            if (w == nullptr)
+                return true;
+            const SDL_WindowFlags f = SDL_GetWindowFlags(w);
+            return (f & SDL_WINDOW_MINIMIZED) == 0 && ((f & SDL_WINDOW_HIDDEN) == 0 || hiddenAsked);
+        };
         std::uint32_t ticksSeen = 0;
         struct Minimise
         {
@@ -463,7 +477,7 @@ namespace
             bool hidden = false;
         } minimise;
         const auto minimiseReport = [&] {
-            SDL_Window* w = hostSeen != nullptr ? hostSeen->window() : nullptr;
+            SDL_Window* w = window != nullptr ? window->sdlWindow() : nullptr;
             const SDL_WindowFlags f = w != nullptr ? SDL_GetWindowFlags(w) : 0;
             const double t = static_cast<double>(SDL_GetTicks() - minimise.since) / 1000.0;
             const char* sim = engine.sim == nullptr ? "none" : engine.sim->ready() ? "ready" : "compiling";
@@ -520,18 +534,25 @@ namespace
         std::uint32_t readyTicks = 0;
         bool scriptStarted = !machine || engine.ready();
         options.beforeTick = [&] {
+            // FunkGui finding D1 (docs/handoffs/fg2-app-window.md): App calls beforeTick in every turn in which a window
+            // is due, also when that window is minimised or hidden and its Panel will not tick (DesktopHost called it
+            // only for a frame that ticks). A window that does not tick runs none of this: no input, no engine frame,
+            // no count (scripts/run-wake.sh counts the ticks across a minimise). Remove when App gives a window's
+            // beforeTick only to a frame that ticks.
+            if (!windowTicks())
+                return;
             const std::uint64_t now = SDL_GetTicksNS();
             const float dt = static_cast<float>(static_cast<double>(now - last) * 1e-9);
             last = now;
             ++ticksSeen;
             windowEvents.frame();   // a field given the keyboard by a click lets go of a held key now
-            if (o.minimiseAfter > 0 && ticksSeen == static_cast<std::uint32_t>(o.minimiseAfter) && hostSeen != nullptr
+            if (o.minimiseAfter > 0 && ticksSeen == static_cast<std::uint32_t>(o.minimiseAfter) && window != nullptr
                 && minimise.type == 0)
             {
                 minimise.type = SDL_RegisterEvents(1);
                 minimise.since = SDL_GetTicks();
                 std::printf("minimise: asked after %u frames\n", ticksSeen);
-                SDL_MinimizeWindow(hostSeen->window());
+                window->minimise();
                 minimise.timer = SDL_AddTimer(500, [](void* type, SDL_TimerID, Uint32 interval) -> Uint32 {
                     SDL_Event e{};
                     e.type = static_cast<Uint32>(reinterpret_cast<std::uintptr_t>(type));
@@ -731,9 +752,8 @@ namespace
                 showStatus();
         };
 
-        funkgui::desktop::DesktopHost host(*panel, std::move(options));
-        commands.attach(&host);
-        hostSeen = &host;
+        // (declared after the Panel and everything the hooks above hold: the App, and with it the window, goes first)
+        funkgui::desktop::App app(std::move(options));
         if (shown.assistant != nullptr && shown.drainAssistant)
         {
             assistantWake = std::make_unique<app::AssistantWake>();
@@ -755,17 +775,8 @@ namespace
                 return shown.document->build().notes;
             };
             shown.window->tryFirstDone = [&now] { now.tryFirstSeen = true; };
-            // the window's frames run now (the frame's settled state and the bake read it), by FunkGui's own rule
-            // (DesktopHost.cpp's pump): a minimised window is not ticked, nor a hidden one unless the run asked for it
-            // hidden (--info: options.hidden, which ticks). An occluded one (wholly covered, on another desktop) is
-            // ticked and not drawn: it ticks.
-            shown.window->windowTicking = [&host, hiddenAsked = o.info] {
-                SDL_Window* w = host.window();
-                if (w == nullptr)
-                    return true;
-                const SDL_WindowFlags f = SDL_GetWindowFlags(w);
-                return (f & SDL_WINDOW_MINIMIZED) == 0 && ((f & SDL_WINDOW_HIDDEN) == 0 || hiddenAsked);
-            };
+            // the window's frames run now (the frame's settled state and the bake read it): windowTicks, above
+            shown.window->windowTicking = windowTicks;
             shown.window->wheelOn = [&wheel] { return wheel.on(); };
             shown.window->setWheelOn = [&wheel, &now](bool on) {
                 wheel.setOn(on);
@@ -783,7 +794,12 @@ namespace
             shown.window->desktopChosen = [&now](bool on) { now.allowClaudeDesktop = on; };
         }
         std::string why;
-        if (!host.open(why))
+        window = app.open(*panel, std::move(windowOptions));
+        if (window == nullptr)
+            why = app.lastError();
+        else
+            commands.attach(window);        // the menus and the file choosers are the window's
+        if (window == nullptr)
         {
             std::fprintf(stderr, "error: the window did not open: %s\n", why.c_str());
             if (o.info)
@@ -828,9 +844,9 @@ namespace
 
         if (o.info)
         {
-            for (int i = 0; i < 3 && host.pump(); ++i)      // a frame or two, so the sizes are the drawn ones
-                host.nudgeFullRate();
-            const funkgui::desktop::DesktopHost::Diagnostics d = host.diagnostics();
+            for (int i = 0; i < 3 && app.pump(); ++i)       // a frame or two, so the sizes are the drawn ones
+                window->nudgeFullRate();
+            const funkgui::desktop::Window::Diagnostics d = window->diagnostics();
             app::printVersions();
             std::printf("SDL %d.%d.%d\n", SDL_VERSIONNUM_MAJOR(SDL_GetVersion()), SDL_VERSIONNUM_MINOR(SDL_GetVersion()),
                         SDL_VERSIONNUM_MICRO(SDL_GetVersion()));
@@ -866,7 +882,7 @@ namespace
             std::printf("gamepad: %s\n", pad.empty() ? "none" : pad.c_str());
             std::printf("settings: %s (%s)\n", settings::file().string().c_str(),
                         remembered.found ? "read" : "not there: the defaults");
-            host.close();
+            window->close();
             return 0;
         }
 
@@ -885,7 +901,7 @@ namespace
                 const bool stuck = std::chrono::steady_clock::now() - launched > std::chrono::minutes(2);
                 return engine.sim != nullptr && !engine.ready() && engine.sim->compileError().empty() && !stuck;
             };
-            while ((waiting() || ticksSeen - readyTicks < frames || scriptRuns()) && host.pump())
+            while ((waiting() || ticksSeen - readyTicks < frames || scriptRuns()) && app.pump())
             {
                 if (!scriptStarted && !waiting() && !engine.ready())
                 {
@@ -894,9 +910,9 @@ namespace
                     began = SDL_GetTicksNS();
                     readyTicks = ticksSeen;
                 }
-                host.nudgeFullRate();
+                window->nudgeFullRate();
             }
-            if (!o.shot.empty() && host.isOpen())
+            if (!o.shot.empty() && window->isOpen())
             {
                 std::vector<std::uint8_t> rgba;
                 int w = 0, h = 0;
@@ -904,7 +920,7 @@ namespace
                 const std::filesystem::path parent = std::filesystem::path(o.shot).parent_path();
                 if (!parent.empty())
                     std::filesystem::create_directories(parent, ec);
-                if (!host.capture(rgba, w, h, why) || !files::writePng(o.shot, rgba.data(), w, h, why))
+                if (!window->capture(rgba, w, h, why) || !files::writePng(o.shot, rgba.data(), w, h, why))
                 {
                     std::fprintf(stderr, "error: no picture: %s\n", why.c_str());
                     code = 1;
@@ -914,7 +930,7 @@ namespace
             }
         }
         else
-            code = host.run();
+            code = app.run();
         if (minimise.timer != 0)
             SDL_RemoveTimer(minimise.timer);
         if (shown.assistant != nullptr)
@@ -924,7 +940,7 @@ namespace
         if (scriptFailures > 0)
             code = 1;
 
-        const funkgui::desktop::DesktopHost::Diagnostics d = host.diagnostics();
+        const funkgui::desktop::Window::Diagnostics d = window->diagnostics();   // (a closed Window is kept by the App)
         // what the engine said last, for a machine's log (a person sees it in the window)
         const TelemetrySource& telemetry = player;
         const int hState = telemetry.findValue(telemetry::kState), hSpeed = telemetry.findValue(telemetry::kSpeed);
@@ -933,7 +949,7 @@ namespace
         const std::uint64_t audioFrames = device.frames();
         const std::uint64_t callbacks = device.callbacks();
         const int largest = device.largestRequest();
-        host.close();
+        window->close();
         if (shown.window)
             *shown.window = {};             // they hold the commands and this function's locals, which go first
         device.close();

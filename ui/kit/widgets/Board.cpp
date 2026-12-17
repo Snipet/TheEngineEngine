@@ -251,6 +251,25 @@ namespace tee::ui
 
     bool Board::key(const funkgui::KeyEvent& e)
     {
+        // FG4: F1 shows the help of the item with the focus at once (its hover help, without the dwell), with the focus
+        // ring, so that it stays while the focus does. An item with nothing to say, or no focus: the inner Panel's.
+        if (e.key == funkgui::Key::f1 && !e.mods.shift && !e.mods.cmd && !e.mods.alt && !e.mods.ctrl && focus_ >= 0
+            && items_[static_cast<std::size_t>(focus_)]->shown())
+        {
+            Item& it = *items_[static_cast<std::size_t>(focus_)];
+            std::string title, body;
+            funkgui::Rect anchor{};
+            if (it.help(title, body, anchor))
+            {
+                const int key = focus_ * 4096 + (it.helpPart() & 4095);   // as tick() names it
+                if (e.repeat && tip_.shown() && tip_.key() == key)
+                    return true;
+                ring_ = true;
+                tip_.now(key);
+                tip_.show(title, body, {}, anchor, static_cast<float>(width_), static_cast<float>(height_));
+                return true;
+            }
+        }
         // U1 (29 Nov, the owner's report 4.4: a help left up over the panel for several steps): a key sends a shown help
         // away, and it stays away while the same thing keeps the focus (Tooltip::pressed); it comes again for the next.
         if (tip_.shown())
@@ -289,6 +308,17 @@ namespace tee::ui
             return items_[static_cast<std::size_t>(focus_)]->key(e, *gestures_);
         funkgui::Panel* in = inner();
         return in != nullptr && in->key(e);
+    }
+
+    void Board::keyUp(const funkgui::KeyEvent& e)
+    {
+        if (!keyReleases_)
+            return;
+        if (gestures_)
+            for (const auto& it : items_)
+                it->keyUp(e, *gestures_);
+        if (funkgui::Panel* in = inner())
+            in->keyUp(e);
     }
 
     funkgui::Cursor Board::cursor() const

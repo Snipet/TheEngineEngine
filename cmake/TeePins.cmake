@@ -55,6 +55,18 @@ tee_pin(funkgui
   VERSION 0.29.0-b9690f4
   LICENSE GPL-3.0-only)
 
+# Inter: the face prose is set in (FG5: ui/kit/gui/ProseFace.h; the chat, the hover help's sentence, a build's notes),
+# embedded in tee_ui_kit by ui/CMakeLists.txt. Its authors' repository at the tag v4.0. The file is
+# docs/font-files/InterVariable.ttf, a VARIABLE TrueType face (axes opsz and wght; v4.0 ships its static faces only as
+# .woff2, which FunkGui cannot read), drawn at its default instance, which is Inter Regular (FunkGui reads a variable
+# TrueType face's default instance: funkgui/text/Fonts.h; ProseTest pins that instance's metrics). Its sha256 is checked
+# at configure time (ui/CMakeLists.txt). Nothing of this repository is compiled: only the one file is read.
+tee_pin(inter
+  REPOSITORY "https://github.com/rsms/inter.git"
+  COMMIT 2ce9119398be143fa289c3e180824db1b7ed803e      # tag v4.0
+  VERSION 4.0
+  LICENSE OFL-1.1)
+
 # bgfx, under FunkGui's GPU layer (TEE_BUILD_APP only): bgfx.cmake and the three repositories it holds as submodules,
 # each cloned at the commit FunkGui pins (its cmake/FunkGuiDeps.cmake: FUNKGUI_BGFX_SHA and FUNKGUI_BGFX_SUB_SHAS),
 # the three inside the first's directory, where bgfx.cmake looks for them (shell/cmake/TeeGpu.cmake). The version is

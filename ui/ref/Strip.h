@@ -12,8 +12,10 @@
 //
 // The strip never drives the engine itself: every change goes out as a tee::PanelControls through StripModel::send
 // (AppServices::panelControls), which the shell merges with the keyboard's and the devices'. Keys reach an item only
-// when it has the focus and FunkGui sends a Panel no key's release, so Space or Return on START holds it for
-// kKeyHold seconds; the shell's own keyboard handling is the real way to drive.
+// when it has the focus: Space or Return on START holds it for kKeyHold seconds, each repeat renewing it; and (FG4)
+// where the host sends key releases (GuiPanel::Options::keyReleases: only then does an item hear one) the key's
+// release lets it go at once, kKeyHold then being the net for a release that is lost. A pointer press, the focus
+// leaving it and its being hidden let go of it too. The shell's own keyboard handling is the real way to drive.
 #pragma once
 
 #include "kit/gui/Items.h"
@@ -57,6 +59,8 @@ namespace tee::ui
         {
             rect_ = r;
             shown_ = shown;
+            if (!shown)
+                keyLost();                                   // FG4: hidden, a key's hold ends
         }
         const funkgui::Rect& rect() const noexcept { return rect_; }
 
@@ -67,6 +71,12 @@ namespace tee::ui
         void pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices&) override;
         void pointerUp(const funkgui::PointerEvent&, funkgui::GestureController&) override;
         bool key(const funkgui::KeyEvent& e, funkgui::GestureController&) override;
+        void keyUp(const funkgui::KeyEvent& e, funkgui::GestureController&) override;   // FG4
+        void focusChanged(bool focused) override
+        {
+            if (!focused)
+                keyLost();
+        }
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         bool a11yAction(uint32_t id, funkgui::A11yAction a, double, funkgui::GestureController&) override;
         void specLine(char* out, std::size_t n) const override;
@@ -79,6 +89,7 @@ namespace tee::ui
         const char* label() const noexcept;
         void press();
         void release();
+        void keyLost();                                      // a key's hold ends (not the pointer's)
 
         uint32_t id_;
         What what_;
@@ -86,6 +97,7 @@ namespace tee::ui
         funkgui::Rect rect_;
         bool shown_ = false, hovered_ = false, down_ = false;
         float keyHeld_ = 0.0f;
+        funkgui::Key heldBy_ = funkgui::Key::space;          // the key whose press holds START
     };
 
     class StripThrottle final : public Item

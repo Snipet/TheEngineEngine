@@ -11,10 +11,13 @@
 //   [text](url)         only with Options::links (the chat has none: its links stay as typed): the text drawn in the
 //                       accent, its places in Layout::links for the owner to hit; what a click opens is the owner's
 //
-// Text is laid out as the chat's ChatStyle sets it, in columns of each role's advance (Metrics: measured once, on first
-// use, from FunkGui's font: the message thread's), from x 0 and a y the caller gives, so the owner places the layout
-// where it draws it. Callers give the text as printable ASCII (asciiText, Items.h) and the raw text a code block's Copy
-// copies. Moved out of ChatView.cpp unchanged (gui.chat holds the chat's pictures to it); the links are the card's.
+// FG5: text is set in the prose face (ui/kit/gui/ProseFace.h: Inter, the kit's style::prose of the chat's ChatStyle
+// sizes) and laid out by measure (funkgui::text::width and positions: proportional, kerned, UTF-8 a codepoint at a
+// time), from x 0 and a y the caller gives, so the owner places the layout where it draws it; code (inline and blocks)
+// in the bundled face's glyphs (style::proseCode), its blocks in columns of that face's advance. Callers give the text
+// made drawable by prose::proseText (UTF-8 kept whole; what no face draws marked "[U+XXXX]") and the raw text a code
+// block's Copy copies. With no prose face loaded every style is the bundled face's and the layout is what it was.
+// Moved out of ChatView.cpp (gui.chat held the chat's pictures to it); the links are the card's.
 #pragma once
 
 #include "kit/gui/Style.h"
@@ -26,6 +29,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tee::assistant::view::markdown
@@ -81,18 +85,18 @@ namespace tee::assistant::view::markdown
         bool links = false;                      // [text](url) read as a link
     };
 
-    // Each role's advance (the fonts are set in columns), measured once a Metrics on first use.
+    // Measuring: a run's width in a role's style, and a code card's column (its face is monospaced).
     class Metrics
     {
     public:
-        float adv(Role r) const;
-        float codeAdv() const;                   // a code card's
+        float width(std::string_view utf8, Role r) const;
+        float codeAdv() const;                   // a code card's column, measured once on first use
 
     private:
-        mutable float body_ = 0.0f, small_ = 0.0f, code_ = 0.0f, h1_ = 0.0f, h2_ = 0.0f;
+        mutable float code_ = 0.0f;
     };
 
-    const funkgui::TextStyle& styleOf(Role r);
+    funkgui::TextStyle styleOf(Role r);          // the prose face's, but code's (the bundled face's glyphs)
     funkgui::Col colourOf(Role r, const tee::ui::style::Palette& p);
 
     std::vector<std::string> splitLines(const std::string& s);
@@ -105,7 +109,7 @@ namespace tee::assistant::view::markdown
                float lineH, bool markdown = true, const Options& options = {});
     void layoutCode(Layout& out, const Metrics& m, const std::string& lang, const std::vector<std::string>& lines,
                     const std::string& copied, float w, float& y);
-    // text: as drawn (asciiText); raw: the text's own, line for line (what a code block's Copy copies). y moves past it.
+    // text: as drawn (proseText); raw: the text's own, line for line (what a code block's Copy copies). y moves past it.
     void layout(Layout& out, const Metrics& m, const std::string& text, const std::string& raw, float w, float& y,
                 const Options& options = {});
 

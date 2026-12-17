@@ -193,3 +193,89 @@ FunkGui offers a `funkgui_embed_font()` (or a licence-only argument). No R, no D
 
 **Not done:** step 2 (help texts, the garage's notes), the lead's ruling on a fuller Inter (Greek is marked until
 then), italic (no face).
+
+## 3. The fuller face: where Inter 4.0 Regular can be pinned from (17 Dec, for the lead's word before any pin)
+
+The lead ruled (12:50 UTC) that prose must draw Greek and the common mathematics; the face becomes Inter 4.0 Regular
+whole or a subset holding Latin, Greek, the operators, super- and subscripts and arrows; it comes in only by a pin
+(rule 4). The 605,092-byte file measured in section 1 was Ubuntu's `fonts-inter 4.0+ds-1`
+(`/usr/share/fonts/opentype/inter/Inter-Regular.otf`), already in this container's image (no apt history; the
+bootstrap does not install it). Two git repositories hold the face at a commit (each fetched here as our pins fetch,
+`git fetch --depth 1 origin <commit>`, and the file loaded in FunkGui `b9690f4` by a scratch probe):
+
+| | A: Debian's packaging, `https://salsa.debian.org/fonts-team/fonts-inter.git` | B: upstream, `https://github.com/rsms/inter.git` |
+| --- | --- | --- |
+| commit | `ee6beb4f4086024e3319c1c0afed7e437c922c0d` (tag `debian/4.0+ds-1`, "Import Debian changes 4.0+ds-1") | `2ce9119398be143fa289c3e180824db1b7ed803e` (tag `v4.0`) |
+| file | `docs/font-files/Inter-Regular.otf` (static Regular, CFF) | `docs/font-files/InterVariable.ttf` (variable, TrueType; v4.0 has the static faces only as `.woff2`, which FunkGui cannot read) |
+| size, sha256 | 605,092 B, `be6d709dcb730ddaf050cbdae6fe89bd56d5d14dc66885639bbf6f06bd03521b` (the Ubuntu file, byte for byte) | 862,936 B, `746431e950fd28d29b0189d708d4a5852a8458edb3184387eadcee9e5e34676c` |
+| shallow clone | 14 MB of `.git`, 68 MB checked out | 9.9 MB of `.git`, 49 MB checked out |
+| licence | `LICENSE.txt`, SIL OFL 1.1 (and `debian/copyright`: upstream rsms/inter, only `*.woff*` and docs excluded) | `LICENSE.txt`, SIL OFL 1.1 |
+| in FunkGui | family "Inter", 2,926 glyphs, kerning on, loads in 0.8 ms | family "Inter Variable", 2,926 glyphs, kerning on, 0.8 ms; drawn at its default instance |
+
+Both draw 56 of Greek's 56 letters (U+0391 to U+03C9), 42 super- and subscripts (U+2070 to U+209F), 28 arrows, √ ∫ ≈
+≤ ≥ ∞ Δ × •, and 18 of the 256 mathematical operators; ∝ is in neither (nor in the bundled face): it stays a mark.
+With Latin text both are the subset exactly: x-height 5.414 px at 12 px, a test sentence 369.60 px wide, "AVATAR"
+37.11 kerned and 40.15 not (so `kXHeightRatio` and step 1's layout do not change). **Recommendation: A**, the static
+Regular the lead asked for, 605 kB in each binary that links the kit (B's 863 kB carries variation data never drawn),
+with a sha256 check of the file at configure time so that a moved tag or a changed repository fails the build. B is
+the upstream itself if a packaging repository is not acceptable as a source. No pin added, no font committed.
+
+## 4. Steps 2 and 3, as built and run (17 Dec)
+
+**Step 2** (local commit `d0f674c`): `ui/kit/gui/Tooltip.cpp`, the hover help's sentence in `style::prose` (set solid:
+its 0.4 px of tracking was the mono face's) through `proseText`; title and facts stay mono.
+`ui/views/garage/GarageWorkspace.cpp`, the NOTES block in the prose face, wrapped by measure, its last shown line
+cut at a codepoint (`text::fitEllipsis`), plus three includes at the top of the file (outside the named block:
+needed for it). New case `assistant: the hover help sets its sentence in the prose face, UTF-8 whole`. Goldens, a
+group a reason: `frame.help.dial` (.dpi1): the help's sentence in Inter, its box sized from the measured sentence
+(geometry moves); `garage.stage`, `.large`, `.paper`, `.frame.small`, `.frame.large` (with .dpi1): the notes in Inter,
+text only (geometry unchanged). Eleven files; no other golden moved.
+
+**Step 3** (local commit `b163265`): `tee_pin(inter ... rsms/inter 2ce91193 (v4.0), VERSION 4.0, LICENSE OFL-1.1)` in
+`cmake/TeePins.cmake`; `ui/CMakeLists.txt` fetches it by `tee_source` (shallow: 49 MB in the dependency cache),
+checks `docs/font-files/InterVariable.ttf`'s sha256 (a wrong one stops the configure: shown once) and embeds it
+(ui/ alone keeps FunkGui's subset); `app/Window.cmake` ships the pin's own `LICENSE.txt` as
+`licences/Inter-LICENSE.txt` (CI's pack step also copies every pin's licence, so it appears again as
+`inter-4.0-LICENSE.txt`). FunkGui PROMISES the default instance: `Fonts.h` ("A variable TrueType face draws its
+default instance") and README "Fonts" ("a variable TrueType draws its default instance"): relied on, not a finding;
+the new case `assistant: the prose face is the variable face's default instance, Regular, as measured` pins its
+numbers (x-height 5.414 px, the sentence 369.60 px, AVATAR 37.11 / 40.15 at 12 px). Greek and the signs now draw
+(the chat's and the help's cases say so); marked: `∝`, `✔`, CJK, emoji. Goldens: the same eleven, text hash only
+(glyph indices of the full face; geometry and every count unchanged). `TheEngineEngine` 204,327,976 to 205,155,312
+bytes (+827,336).
+
+**Run** (this container, Linux x86-64, clang, `--preset dev`, FunkGui `b9690f4` from the branch's pin `cbda352`):
+`ctest --preset dev` 646 of 646 passed; `tee-ui-tests all` 0 of 76 failed; `tee-view-tests all` 0 of 176;
+`tee-tests-assistant-view` 14 cases, 178 assertions; `scripts/lint.sh` ok; the app tree builds, no warning in our
+sources. Not run: the window, macOS, Windows.
+
+## Handoff (rule 6)
+
+FG5, branch `claude/funkgui-029`. Prose (the chat, the hover help's sentence, the garage's notes) is set in Inter 4.0
+(pin `inter`, `InterVariable.ttf` at its default instance, embedded in `tee_ui_kit`, sha256 checked) at the bundled
+face's x-height (`prose::kXHeightRatio`, `ui/kit/gui/ProseFace.h`); figures, labels, tables and code keep the bundled
+face, and no golden of theirs moved. UTF-8 is kept whole; what no face draws shows as `[U+XXXX]`, a malformed byte as
+`[?]`, never dropped (`prose::proseText`).
+- Done, by test: `assistant: the prose face loads: Inter 4.0, kerned, Greek and the signs, the bundled face its
+  fallback`; `... the variable face's default instance, Regular, as measured`; `prose text keeps UTF-8 whole and
+  marks what no face draws`; `the hover help sets its sentence in the prose face, UTF-8 whole`; `the chat keeps UTF-8
+  whole, and marks what no face draws, never dropping it`; `the chat wraps prose by measure, not by counting
+  characters`; the chat's eight earlier cases unchanged.
+- Goldens regenerated: eleven (help: `frame.help.dial`; notes: `garage.*`), reasons above, steps 2 and 3.
+- Lines to break: `ui/kit/gui/ProseFace.cpp:161` (`out += mark;`); `ui/kit/gui/Style.h:83` (`* kXHeightRatio`);
+  the sha256 in `ui/CMakeLists.txt`.
+- Measured: the chat's relayout 0.72 ms against 0.148 ms (40 messages; once a streamed delta), its recording 0.039
+  against 0.021 ms; the face loads in 0.8 ms, 135 glyphs prewarm once; +827 kB in the app.
+- Findings: D-6 (above); M-3 (no public way to embed a face; `funkgui_add_font` has no licence-only form): workarounds at
+  `ui/CMakeLists.txt` (the embed block) and `app/Window.cmake:17-32`. No R.
+- Not done: italic (no Italic face), a mark in a style of its own, `∝` (in no face).
+- Outside my paths, done with the lead's word: `cmake/TeePins.cmake` (the pin), `ui/CMakeLists.txt` (the embed),
+  three includes in `GarageWorkspace.cpp`.
+- Look at: `out/assistant/chat-unicode.png`, `out/ui/frame.help.dial.png`, `out/ui/garage.stage.png`.
+- Pushed (the lead's word, 13:33): `8430bcc..d57ac74` steps 1 to 3 (`1104015`, `d0f674c`, `b163265`); `aabd4a1..51c5c18`
+  the D-6 guard (`prose::loadedFirst`, case `assistant: the prose faces are the first this process loads (the
+  fingerprint hashes a face's id: D-6)`, shown failing once with a face loaded first). On the pushed trees:
+  `tee-ui-tests` 0 of 83, `tee-view-tests` 0 of 180, the assistant's view 15 cases.
+- D-6 (the lead's number): FunkGui's fingerprint mixes a face's id, its load order (`src/canvas/Fingerprint.cpp:259`,
+  `:269` at `b9690f4`): the same bytes loaded twice (ids 1 and 2) fingerprint one drawing as `293a9db1c004129e` and
+  `343990fed63aa68d`. The same guard in tee-view-tests' one process (its rig, not mine) is the lead's to place.
