@@ -163,6 +163,14 @@ namespace tee::app
                     return false;
                 }
             }
+            else if (arg == "--detach-expect")
+            {
+                if (!value(o.detachExpect) || o.detachExpect != "beside")
+                {
+                    std::fprintf(stderr, "--detach-expect: only 'beside'\n");
+                    return false;
+                }
+            }
             else if (arg == "--detach-close-after")
             {
                 if (!whole(o.detachCloseAfter, 1, 10000000))
@@ -369,6 +377,7 @@ namespace tee::app
              "  --detach ID            that workspace (scope) in a window of its own beside the main one, at launch\n"
              "  --detached-shot FILE.png  that window's last frame (Window::writePng), at the end of a machine's run\n"
              "  --detach-close-after N that window closed after N frames of the engine's clock (a test's)\n"
+             "  --detach-expect beside that window must be placed beside the main one, in the desktop's units (a test's)\n"
              "  --detach-minimise A,B  the main window minimised after A frames and restored after B, the detached\n"
              "                         one ticking on; what each window and the frame's own work did, said (a test's)\n"
              "  --resize-sweep DIR     the window: after the frames, resized through a sweep of sizes, each size's\n"
@@ -398,6 +407,8 @@ namespace tee::app
              "  --first-build FILE     the build a first launch opens, in place of content/builds/first.json (a test's)\n"
              "  --expect-fault         an offline run in which the engine diverges and is restarted still exits 0\n"
              "  --hold-value PATH=V    (tests) a value of the simulator's held before every call: crank.omega=1e7\n"
+             "  --hold-compile S       (tests; tee-headless) the engine's compile held back for S seconds of the run, its\n"
+             "                         frames drawn meanwhile, then waited for\n"
              "  --version, --help\n";
         return u;
     }

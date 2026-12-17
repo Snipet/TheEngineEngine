@@ -210,8 +210,18 @@ VIEW_TEST(testDetachedKeys, "detached.keys")
     CHECK(t.undos == 2);
     PRESS_KEYS(*t.second, "ctrl+shift+z, ctrl+y");
     CHECK(t.redos == 2);
+    // Ctrl F: the main window raised AND its inspector's search given the keys, typing (REV's finding 19b: not only the
+    // raise). The frame on a workspace with an inspector (SCOPE's own stage is the card while detached).
+    t.frame->show(t.frame->find("engine"));
+    t.turn(2);
+    CHECK(!t.frame->keysToText());
     PRESS_KEYS(*t.second, "ctrl+f");
     CHECK(t.mains == 1);
+    t.turn(1);
+    CHECK(t.frame->keysToText());
+    CHECK(t.frame->inspectorHasKeys());
+    PRESS_KEYS(*t.host, "escape");
+    t.turn(1);
     PRESS_KEYS(*t.second, "z, y");     // no command: not the frame's
     CHECK(t.undos == 2 && t.redos == 2);
     CHECK(t.second->log.keysIgnored == 0);
@@ -239,6 +249,33 @@ VIEW_TEST(testDetachedKeysField, "detached.keys.field")
     CHECK(t.redos == 1);
     CHECK_MSG(t.frame->textEntryText("Save as") == typed, t.frame->textEntryText("Save as") + " / " + typed);
     CHECK(t.frame->keysToText());                      // the field keeps the keys in its own window
+    return 0;
+}
+
+// The shell's hook at the top of the detached Panel's tick (FG2's, for FunkGui's D-8): called once a tick, and BEFORE the
+// workspace's own tick. Shown by its order: the hook moves the demo's Scope (a newer copy), and SCOPE reads that copy in
+// the same tick, which it could not if the hook came after. Unset: nothing (the other cases).
+VIEW_TEST(testDetachedBeforeTick, "detached.beforetick")
+{
+    TwoWindows t;
+    CHECK(t.detach("scope"));
+    t.turn(2);
+    int calls = 0, readsAtHook = -1;
+    t.detached()->setBeforeTick([&] {
+        ++calls;
+        readsAtHook = t.detachedScope().scopeReads();
+        t.demo.engine.tick(1.0f / 60.0f);   // a newer Scope copy, for the workspace's tick to read
+    });
+    for (int i = 1; i <= 5; ++i)
+    {
+        t.second->tick(1);                  // the detached window alone (the frame not ticked)
+        CHECK(calls == i);
+        CHECK_MSG(t.detachedScope().scopeReads() > readsAtHook,
+                  std::to_string(t.detachedScope().scopeReads()) + " reads, " + std::to_string(readsAtHook) + " at the hook");
+    }
+    t.detached()->setBeforeTick({});
+    t.second->tick(3);
+    CHECK(calls == 5);
     return 0;
 }
 

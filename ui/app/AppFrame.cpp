@@ -18,6 +18,8 @@
 #include <funkgui/widgets/Scroll.h>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cmath>
 #include <set>
 
@@ -536,6 +538,16 @@ namespace tee::ui
 
     AppFrame::~AppFrame()
     {
+        // A workspace in a window of its own lives on this frame's context (makeDetached), so its Panel must go first:
+        // the application destroys its App (which owns that Panel) before the frame (app/Main.cpp declares `shown`
+        // before `app`). Swapped, or a Panel kept past its frame, it would read a dead context: stopped here, loudly
+        // (REV's finding 19c).
+        if (*detachedAlive_ > 0)
+        {
+            std::fprintf(stderr, "AppFrame: destroyed while %d workspace(s) in a window of their own still use its context; "
+                                 "their Panels must go first (docs/handoffs/fg3-detached.md)\n", *detachedAlive_);
+            std::abort();
+        }
         // A question not answered: no (nothing lost), so its asker does not wait out its limit.
         closing_ = true;
         if (askOpen())
@@ -727,7 +739,7 @@ namespace tee::ui
     bool AppFrame::placeholder(int i) const { return placeholders_[static_cast<std::size_t>(i)]; }
 
     // ---- a workspace in its own window (FG3) -------------------------------------------------------------------------
-    std::unique_ptr<funkgui::Panel> AppFrame::makeDetached(const std::string& id)
+    std::unique_ptr<funkgui::Panel> AppFrame::makeDetached(const std::string& id, std::function<void()> beforeTick)
     {
         const int i = find(id);
         if (i < 0 || placeholder(i))
@@ -749,7 +761,9 @@ namespace tee::ui
                 services_.showMain();
             return key(e);
         };
-        return std::make_unique<DetachedWorkspace>(std::move(ws), std::move(toFrame));
+        auto panel = std::make_unique<DetachedWorkspace>(std::move(ws), std::move(toFrame), detachedAlive_);
+        panel->setBeforeTick(std::move(beforeTick));
+        return panel;
     }
 
     bool AppFrame::detachedShown() const

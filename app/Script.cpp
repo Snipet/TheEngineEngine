@@ -122,6 +122,8 @@ namespace tee::app
                 e.kind = ScriptEvent::Kind::quality;
                 e.a = w[2] == "economy" ? 1.0 : 0.0;
             }
+            else if (verb == "windowclose" && w.size() == 2)
+                e.kind = ScriptEvent::Kind::windowClose;
             else if (verb == "windowkey" && w.size() == 3)
             {
                 e.kind = ScriptEvent::Kind::windowKey;
