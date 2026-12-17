@@ -55,16 +55,16 @@ namespace
             REQUIRE(engine.error.empty());
             controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
             sdl = std::make_unique<input::SdlInput>(*controls);
-            // the window's order as Main makes it: its commands (F9 stands for them: WindowCommands' audio menu) wrapped
-            // as Main wraps them, raising the main window for a command from the other one
+            // the window's order as Main makes it: its commands (F9 stands for them: WindowCommands' audio menu) through
+            // the same app::commandsRaisingMain Main uses, raising the main window for a command from the other one
             events = std::make_unique<app::WindowEvents>(app::WindowEvents::Parts{
-                [this](const SDL_Event& e) {
-                    const bool took = e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_F9;
-                    commands += took ? 1 : 0;
-                    if (took && app::fromOtherWindow(e, kMain))
-                        ++raised;
-                    return took;
-                },
+                app::commandsRaisingMain(
+                    [this](const SDL_Event& e) {
+                        const bool took = e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_F9;
+                        commands += took ? 1 : 0;
+                        return took;
+                    },
+                    [] { return kMain; }, [this] { ++raised; }),
                 {}, sdl.get(), controls.get(), [this] { return typing; }, [] { return kMain; },
                 [this] { return focused; } });
         }

@@ -416,6 +416,7 @@ namespace tee::ui
         Label* detachedLine_ = nullptr;
         Button *detachedShow_ = nullptr, *detachedBack_ = nullptr;
         bool detachedSeen_ = false;      // detachedShown() as last laid out
+        std::shared_ptr<int> detachedAlive_ = std::make_shared<int>(0);   // makeDetached's Panels alive (the destructor's check)
         // the top bar and the rail
         std::vector<Button*> rail_;
         Widget* railMarks_ = nullptr;

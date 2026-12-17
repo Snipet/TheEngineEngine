@@ -708,7 +708,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           ran=$(grep -cE '^ *[0-9]+/ *[0-9]+ Test +#' "$log" || true)
-          [ "$ran" -eq 13 ] || { echo "::error::the window's tests: $ran ran, not 13 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, fullscreen, open, detached, probe.none, probe.virtual)"; exit 1; }
+          [ "$ran" -eq 14 ] || { echo "::error::the window's tests: $ran ran, not 14 (gpu, info, wake, first, post, resize, resize.edge, resize.notrun, fullscreen, open, detached, detached.scaled, probe.none, probe.virtual)"; exit 1; }
           exit $rc
 
       # the compiler cache's statistics zeroed before and printed after, whatever the build's outcome: the run's hit

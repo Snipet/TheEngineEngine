@@ -444,6 +444,16 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_tests_properties(shell.window.detached PROPERTIES TIMEOUT 600 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
       FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED")
+    # The same at a display scale of 2 on a wide screen (REV's finding 10: Windows at 150 to 200 %, X11 scaled): the
+    # detached window placed beside the main one in the desktop's own units (pixels here), so wholly inside the display
+    # ("detached: ok" requires it: "inside its display's"). Judged by the exit code.
+    add_test(NAME shell.window.detached.scaled
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+              --script "${_scripts}/window.txt" --frames 30 --detach scope
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.detached.scaled PROPERTIES TIMEOUT 600 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_XVFB_SCREEN=6000x2160x24;SDL_VIDEO_X11_SCALING_FACTOR=2"
+      FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED")
     # The same two windows with the main one minimised for a while (FG3, the lead's ask): the detached window ticks and
     # draws on and the engine's frame runs (beforeTick's gate is any of our windows, finding D-3), the main window and
     # the frame's own work (the bake, the assistant: shown.frame) rest until it is restored, then resume. Nightly; judged
