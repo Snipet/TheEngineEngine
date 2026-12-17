@@ -103,6 +103,16 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   `prose::loadedFirst()` says so, a case in the assistant's tests requires it, and the golden path of the view tests
   is to require it too. It goes when the hash names the face.
 
+- **D-7 (the UI layer's text fields, small; from UI-P1b, 17 Dec 20:07 UTC; FunkGui `4195214`, Linux x86-64,
+  `HeadlessHost` with `commandKeyIsMeta` false, the Linux default; the lead read both lines):** the two fields
+  disagree on which modifier makes a shortcut. `ui::textInput` takes Cmd on any host
+  (`src/ui/ComponentText.cpp` line 434: `chord = m.cmd || (!meta && m.ctrl)`); `ui::textArea` takes Cmd only on a
+  Meta host and Ctrl elsewhere (`src/ui/TextArea.cpp` line 1269: `chord = meta ? m.cmd : m.ctrl`). Smallest
+  program: a View with a `textArea` holding "abc", a click in it, `host.keys("cmd+a")`, then "x" typed: the text
+  is "abcx" (nothing was selected); the same in a `textInput` gives "x". **Expected:** one rule for both. **Here:**
+  `tests/ui/views/GarageViewTests.cpp`, case `garage.view.unicode`, sets `host.setCommandKeyIsMeta(true)` before
+  `cmd+a` (a comment there).
+
 ## M: missing pieces that made us keep or write code of our own
 
 - **M-1:** `funkgui_add_fragment_shader()` compiles the host platform's profile into one header. This repository's
