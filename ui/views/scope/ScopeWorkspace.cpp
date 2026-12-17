@@ -99,6 +99,10 @@ namespace tee::ui
         log_ = &make<Button>("LOG P-V", [this] { setLogPv(!logPv_); });
         log_->setLit([this] { return logPv_; });
         clear_ = &make<Button>("CLEAR MAP", [this] { clearMap(); });
+        own_ = &make<Button>("OWN WINDOW", [this] {
+            if (ownOffered())
+                ctx_.services->detach(id());
+        });
         // What is plotted on a small stage (a large one shows all six).
         const char* words[6] = { "PRESSURE", "P-V", "PORTS", "WAVE", "SPECTRUM", "MAP" };
         for (int i = 0; i < 6; ++i)
@@ -118,6 +122,7 @@ namespace tee::ui
         freeze_->setHelp("Hold every plot as it is now while the engine runs on; again to follow it live");
         log_->setHelp("The P-V loop on logarithmic axes, where compression and expansion are straight lines");
         clear_->setHelp("Empty the speed map, to start collecting it again from the next sweep");
+        own_->setHelp("Open SCOPE in a window of its own, beside this one (a second monitor while driving)");
         {
             const char* says[6] = {
                 "Show or hide the cylinder pressure plot",
@@ -293,7 +298,14 @@ namespace tee::ui
         refreshPlots();
     }
 
-    bool ScopeWorkspace::moving() const { return (live_ && !frozen_) || wantsFullRate(); }
+    // OWN WINDOW is offered where the shell can open one (FrameServices::detach) and this is not that window already.
+    bool ScopeWorkspace::ownOffered() const
+    {
+        const FrameServices* s = ctx_.services;
+        return s != nullptr && s->detach && !(s->detached && s->detached(id()));
+    }
+
+        bool ScopeWorkspace::moving() const { return (live_ && !frozen_) || wantsFullRate(); }
 
     std::uint64_t ScopeWorkspace::drawKey() const
     {
@@ -350,6 +362,12 @@ namespace tee::ui
     // ---- reading --------------------------------------------------------------------------------------------------
     void ScopeWorkspace::step(float dt)
     {
+        // OWN WINDOW comes or goes as the shell's window does (FG3)
+        if (ownOffered() != own_->shown() && !stage().isEmpty())
+        {
+            arrange();
+            bump();
+        }
         if (frozen_)
             return;
         readScope();
@@ -842,6 +860,13 @@ namespace tee::ui
                 b->setPlace({ x, tools_.y, w, bh }, true);
                 x += w + 4.0f;
             }
+            if (ownOffered())
+            {
+                const float w = widthOf(own_);
+                own_->setPlace({ bar_.right() - look::kPad - w, bar_.y + (kBarH - bh) * 0.5f, w, bh }, true);
+            }
+            else
+                own_->setPlace({}, false);
             float bx = tools_.right();
             for (Button* b : { clear_, log_, freeze_ })
             {
@@ -864,6 +889,13 @@ namespace tee::ui
                 b->setPlace({ bx, by, bw, 28.0f }, true);
                 bx -= bw + 8.0f;
             }
+            if (ownOffered())
+            {
+                const float w = std::max(bw, widthOf(own_));
+                own_->setPlace({ bx + bw - w, by, w, 28.0f }, true);
+            }
+            else
+                own_->setPlace({}, false);
         }
         ScopePlot* plots[6] = { pressure_, pv_, ports_, wave_, spec_, map_ };
         for (Rect& r : cells_)
@@ -944,7 +976,8 @@ namespace tee::ui
         block("AT", fmt("%.0f", f_.peakDeg), "deg ATDC");
         block("SPARK", fmt("%.0f", f_.sparkDeg), "deg BTDC");
         // Whether it moves: a lamp and its word.
-        const float lx = compact_ ? bar_.right() - look::kPad - 80.0f : freeze_->bounds().x - 100.0f;
+        const float lx = (own_->shown() ? own_->bounds().x - 8.0f : compact_ ? bar_.right() - look::kPad : freeze_->bounds().x)
+                         - (compact_ && !own_->shown() ? 80.0f : 100.0f);
         if (lx > x)
         {
             if (frozen_)
