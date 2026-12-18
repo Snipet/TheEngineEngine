@@ -58,6 +58,18 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**18 Dec 00:39 UTC: THE FUNKGUI TRIAL BRANCH's LAST RUN OF THE NIGHT IS GREEN ON THE THREE PLATFORMS** (run
+50183778061 on `54b4597`; the lead read the three logs). The application ran for real on each: Linux on software
+Vulkan (718 of 718 tests, 16 of 16 window tests), Windows on Direct3D 11 (708 of 708; the resize sweep 52 of 52;
+a build file opened from a Greek-named folder; the UTF-8 manifest present), macOS on Metal (717 of 717; the sweep
+52 of 52 in width only, the runner's display being smaller than our smallest window; the document type declared).
+The lead's own trees at that tip: 718 of 718 and 16 of 16. Not run by anyone: a person's hands on a Mac or on
+Windows. **On the integration branch since `main` moved:** U2's reverse exception is in (77307f64: one line of
+`tests/ui/CMakeLists.txt`); the assistant's twenty confidence runs ended 20 of 20 (00:27), its author is running
+its tier on the merged state; the flaky window test's mend is rebased and being re-measured on tonight's `main`,
+with the start key's hold fixed in the application as a commit of its own for B to read; B's power-source patch
+came back with its slow test at 9.9 s (was 36.5 s).
+
 **18 Dec 00:19 UTC: `main` HAS MOVED TO 8075f4b5** (from ec02aafe; 00:19:06 UTC; a fast-forward). It now holds
 tonight's engine work (item 15: the engine breathes the stated outside air, stage 1; the bake on it), the four UI
 patches, the tests-only fix for a slow Windows runner, the accessibility press through the frame, and the

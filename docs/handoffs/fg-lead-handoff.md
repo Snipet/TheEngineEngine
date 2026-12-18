@@ -163,3 +163,26 @@ warning; the window step 16 of 16 (126 s). The nightly window tests were run at 
 and none failed; the count above is the dev preset's.) CI for this tip: run 50183778061, to be read; its macOS job
 competes for the same scarce runners as the integration branch's.
 
+**CI's last run on the trial branch, 50183778061 on `54b4597`: GREEN ON THE THREE PLATFORMS, read by the lead from
+the three logs (00:39 UTC, 18 Dec).** What ran, and where:
+- **linux-x64** (ended 00:24): 718 of 718; the window step 16 of 16; the application for real on Vulkan (Mesa's
+  software driver on Xvfb), four runs ending "tee-app: ok" and "tee-app: ended, exit 0"; the three "open:" lines (a
+  bare path, a drop on the window, a drop on the application) from the folder `open-José-Μηχανή`; the wake answered
+  in 0.13 s while minimised.
+- **windows-x64** (ended 00:25): 708 of 708; the application for real on Direct3D 11, five runs ending "tee-app: ok"
+  (one at 49 frames a second with the engine at 6,500 rpm); the resize sweep "from 1280x800 down to 1100x700 ... 52
+  steps, 52 reached, 52 changed the drawable"; the three "open:" lines with the Greek-named folder through argv;
+  "manifest: TheEngineEngine.exe carries the UTF-8 code page". No wake on Windows (no link there, as before).
+- **macos-arm64** (ended 00:21): 717 of 717; the application for real on Metal, five runs ending "tee-app: ok" (60
+  frames a second); the resize sweep WIDTH ONLY "from 1100x700 up to 1988x700 ... past the display's edge" (the
+  runner's display holds nothing larger than our smallest frame), 52 of 52; "Info.plist: OK" and "plist: the
+  document type is declared: public.json at the rank Alternate"; the three "open:" lines; the wake answered in
+  0.08 s while minimised.
+- **On every run's line:** "before-tick=N hooks=N+0 shared=0", the work equal to the ticks, as the universal check
+  requires; "keys-lost=0+0".
+- **To ask FG2:** the sweep's own line on Windows and macOS reads "engine-state=nan rpm=nan" (frames 168 and 154,
+  watch 105 and 107); whether that run has no engine by design is not checked by the lead.
+- **NOT run by anyone:** a person's hands on either system: a live drag of the window's edge, F1 and F11, SCOPE's
+  own window on a second display, Finder's or Explorer's Open With, a drop on the Dock icon, `--pilot garage`, a
+  screen reader, a real GPU under a person's eyes.
+
