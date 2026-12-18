@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -144,6 +145,60 @@ TEST_CASE("shell: the start key says start while held, on when let go, and off a
     run(d, 1.5, {});
     d.set(Source::keyboard, Action::start, false);
     CHECK(run(d, 0.1, running).ignition == 1);
+}
+
+TEST_CASE("shell: the start key's hold is counted in real time: a stalled frame counts whole, a late release does not",
+          "[shell][input]")
+{
+    // A host hands a turn's key events in before advance() (DesktopHost and FunkGui 0.29's App both handle the events,
+    // then tick): the frame that sees a press is time before it, the frame that sees a release let it go inside it.
+    EngineSeen running;
+    running.running = true;
+    const auto frames = [&](Driver& d, std::initializer_list<float> dts) {
+        for (const float dt : dts)
+            d.advance(dt, running);
+        return d.frame().ignition;
+    };
+
+    // (i) a 1.4 s hold with a frame that stalled 0.82 s inside it (shell.window.edits, 17 Dec): it stops the engine
+    // (with the pedals' clamp it counted 0.75 s and did not)
+    Driver d;
+    d.set(Source::keyboard, Action::start, true);
+    CHECK(frames(d, { 0.1f, 0.1f, 0.1f, 0.82f, 0.1f, 0.1f }) == 2);
+    d.set(Source::keyboard, Action::start, false);
+    CHECK(frames(d, { 0.1f }) == 0);
+    // and at 4 frames a second as at 60
+    Driver slow;
+    slow.set(Source::keyboard, Action::start, true);
+    frames(slow, { 0.25f, 0.25f, 0.25f, 0.25f, 0.25f });
+    slow.set(Source::keyboard, Action::start, false);
+    CHECK(frames(slow, { 0.25f }) == 0);
+    Driver fast;
+    fast.set(Source::keyboard, Action::start, true);
+    run(fast, 1.4, running);
+    fast.set(Source::keyboard, Action::start, false);
+    CHECK(run(fast, 0.1, running).ignition == 0);
+
+    // (ii) a tap whose release is seen only after a 2 s stall: the stall is not held time (no more than the clamp)
+    Driver tap;
+    tap.set(Source::keyboard, Action::start, true);
+    CHECK(frames(tap, { 0.1f }) == 2);
+    tap.set(Source::keyboard, Action::start, false);
+    CHECK(frames(tap, { 2.0f, 0.1f }) == 1);
+    // nor is a stall before the press, seen in the press's own frame
+    Driver late;
+    late.set(Source::keyboard, Action::start, true);
+    CHECK(frames(late, { 2.0f }) == 2);
+    late.set(Source::keyboard, Action::start, false);
+    CHECK(frames(late, { 0.1f, 0.1f, 0.1f }) == 1);  // (after startLeast's latch)
+
+    // (iii) the pedals keep their clamp: a 2 s frame moves a pedal as a 0.25 s one does
+    DriverSettings s;
+    s.throttle = { 0.30f, 0.18f };
+    Driver pedal(s);
+    pedal.set(Source::keyboard, Action::throttle, true);
+    CHECK(frames(pedal, { 2.0f }) == 0);
+    CHECK(pedal.frame().throttle == Approx(0.25 / 0.30));
 }
 
 TEST_CASE("shell: a tap of the start key shorter than a frame still says start for a moment", "[shell][input]")

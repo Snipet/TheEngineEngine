@@ -337,6 +337,7 @@ namespace tee::input
     {
         if (!(dt > 0.0f))
             dt = 0.0f;
+        const float wholeDt = dt;   // the frame's real time, for the start key's hold (below)
         dt = std::min(dt, 0.25f);   // a frame that took long does not slam a pedal
         kmh_ = seen.kmh;
 
@@ -363,13 +364,23 @@ namespace tee::input
                 crankLeft_ = settings_.crankMax + dt;     // (this frame's dt is mostly before the press)
         }
         crankLeft_ = std::max(0.0f, crankLeft_ - dt);
+        // The hold is the time a person holds the key, so it is counted in real time, not in the pedals' clamped dt:
+        // a 1.4 s hold stops the engine at 4 frames a second as at 60, a frame that stalled while it was held counted
+        // whole. A key's press and release are handed in before advance() (both hosts handle a turn's events, then
+        // tick), so the frame that sees the press is time before it (not counted), and the frame that sees the release
+        // let it go somewhere inside it: it, and any after it that the latch or the crank hold at start, count no more
+        // than the pedals' clamp, so that a tap whose release comes after a long stall does not stop the engine.
         if (start)
         {
-            startHeld_ += dt;
+            if (startWas_)
+                startHeld_ += held(Action::start) ? wholeDt : dt;
             ignition_ = 2;
         }
         else if (startWas_)
+        {
+            startHeld_ += dt;
             ignition_ = startOnRunning_ && startHeld_ >= settings_.offHold ? 0 : 1;
+        }
         startWas_ = start;
 
         // a gear key, with the automatic clutch: a press of the shift at a time until the gearbox is there
