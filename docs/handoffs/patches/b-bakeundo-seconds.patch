@@ -1,0 +1,95 @@
+From 9e2cd1ed7e9ef69483b0eb6f3ca7498c8c0f08df Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 00:26:55 +0000
+Subject: [PATCH] tests/shell: the owner's Undo past a bake, quick in the
+ default tier and whole at night; the app's cases in three entries by tag
+
+The lead's (c) and (d), 18 Dec: the whole walk took 36.1 s, over the 30 s a default case may take, and shell.app.cases
+as one ctest entry was over the 90 s a grouped entry may take.
+
+The quick case: one edit, its bake, one Undo (about 18 s). A bake's write taken for an undo step (Bake.cpp's
+setValuesOutside made setValues) fails it at :113 and :115, as it fails the whole walk, which is now [nightly].
+
+A COVERAGE CHANGE (K's read): shell.app.cases had no tag filter, so the whole walk (the bake again after the Undo, the
+Redo, no trap below) ran in the default tier on all three platforms. It now runs only in shell.app.cases.nightly, on
+the Linux soak; the default tier on each platform keeps the quick case.
+
+The app's cases are three entries by tag:
+- the assistant's: shell.app.assistant, "[assistant]~[nightly]";
+- GARAGE's: shell.app.garage, "[garage]~[nightly]";
+- the rest: shell.app.cases, "~[garage]~[assistant]~[nightly]". Two entries left the rest at 89 s.
+
+The [nightly] cases are shell.app.cases.nightly, labelled nightly. Each entry has its own settings and user folders,
+so ctest -j may run them side by side.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/CMakeLists.txt       | 16 +++++++++++++---
+ tests/shell/app/BakeUndoTest.cpp | 23 ++++++++++++++++++++++-
+ 2 files changed, 35 insertions(+), 4 deletions(-)
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index d675b864..545cb033 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -120,9 +120,19 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   endif()
+   target_compile_definitions(tee-shell-app-tests PRIVATE
+     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
+-  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+-  set_tests_properties(shell.app.cases PROPERTIES TIMEOUT 600 LABELS "shell;app"
+-    ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user")
++  # Three entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 Dec): the assistant's cases
++  # (shell.app.assistant), GARAGE's (shell.app.garage), and the rest (shell.app.cases). The [nightly] cases, the whole
++  # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
++  # settings and user folders, as ctest -j may run them side by side.
++  function(tee_shell_app_entry test spec folder labels)
++    add_test(NAME ${test} COMMAND tee-shell-app-tests "${spec}" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++    set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
++      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
++  endfunction()
++  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[nightly]" "" "shell;app")
++  tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]" "-assistant" "shell;app")
++  tee_shell_app_entry(shell.app.garage "[garage]~[nightly]" "-garage" "shell;app")
++  tee_shell_app_entry(shell.app.cases.nightly "[nightly]" "-nightly" "shell;app;nightly")
+ endif()
+ 
+ # Each workspace of the frame, opened by the application over the simulator (tee-headless --workspace): it opens,
+diff --git a/tests/shell/app/BakeUndoTest.cpp b/tests/shell/app/BakeUndoTest.cpp
+index 1a6faf85..ec8a2932 100644
+--- a/tests/shell/app/BakeUndoTest.cpp
++++ b/tests/shell/app/BakeUndoTest.cpp
+@@ -95,7 +95,28 @@ namespace
+     constexpr const char* kKey = "ecu.maps.knockLimitKey";       // the knock-limit bake's footprint in the build
+ }
+ 
+-TEST_CASE("GARAGE: the owner's Undo past a bake: the edit, not the bake's tables", "[app][garage][bake][undo]")
++// Quick (the lead, 18 Dec: the whole walk took 36 s, over a default case's 30 s): one edit, its bake, one Undo. A bake's
++// write taken for an undo step fails here as in the whole walk (the bake's step moves undoStep, and the Undo takes back
++// the tables, not the edit). The whole walk (the bake again after the Undo, the Redo, no trap below) is nightly.
++TEST_CASE("GARAGE: the owner's Undo past a bake takes back the edit (one edit, its bake, one Undo)", "[app][garage][bake][undo]")
++{
++    Rig rig;
++    REQUIRE(rig.settle());
++    Build& b = rig.build();
++    const double was = b.get(kField);
++    const double keyWas = b.get(kKey);
++    REQUIRE(b.set(kField, was + 0.5));
++    const std::uint64_t editStep = b.undoStep();
++    REQUIRE(editStep != 0);
++    REQUIRE(rig.settle());
++    REQUIRE(b.get(kKey) != keyWas);                       // the bake wrote its tables for the edit
++    CHECK(b.undoStep() == editStep);                      // an apply moves no step: the card keeps its Undo
++    REQUIRE(b.undo());
++    CHECK(b.get(kField) == was);                          // the edit goes
++    CHECK(b.canRedo());                                   // the redo holds it
++}
++
++TEST_CASE("GARAGE: the owner's Undo past a bake: the edit, not the bake's tables", "[app][garage][bake][undo][nightly]")
+ {
+     Rig rig;
+     REQUIRE(rig.settle());
+-- 
+2.43.0
+
