@@ -58,6 +58,32 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**18 Dec 01:28 UTC: STOPPED FOR THE NIGHT, on the owner's word ("find a place to wrap up soon").** Where things
+stand, in the order that matters:
+- **`main` is at 8075f4b5 and green on Linux, Windows and macOS by its own run** (646, 636 and 645 tests). It holds
+  the engine work restarted on 17 Dec (the engine breathes the stated outside air, first stage, with its bake), four
+  UI patches, the accessibility press through the frame, and the fix for a slow Windows runner. Its builds are the
+  ones to try.
+- **The working branch is two pushes ahead of `main`, and the second is RED ON WINDOWS:** the assistant's nine
+  commits (0.2.6) pass on Linux (647 of 647) and macOS (646 of 646), but on Windows the assistant's simulator tests
+  hung until the 600-second limit. Nothing was re-run, `main` did not take them, and nothing was reverted. Their
+  author is finding the cause tonight in writing only; its fix is the first push of the next session.
+- **Ready and waiting for the lead's word, not pushed:** the mend for the flaky window test, with a real fix in the
+  application for how long the start key counts as held (measured 0 failures in 40 runs, and in 20 under load,
+  against 4 of 40 and 14 of 20 before); a small test-timing patch from B; then the sources window (C, B), which
+  needs a long run of its own; then B's power-source patch, whose slow test now takes 9.9 s.
+- **FunkGui trial branch:** frozen at `54b4597`, green on the three platforms with the application run for real on
+  each (Vulkan, Direct3D 11, Metal); the new GARAGE is behind `--pilot garage`; nothing on it has been run by a
+  person on a Mac or on Windows; it reaches `main` only after FunkGui's pull request 39 is merged.
+- **The owner's, open:** the five questions of the phase 2 proposal (`.gui` and the inspector; how FunkGui's own
+  controls should look; one typeface or two; GARAGE's reference pictures; four values that exist twice), with the
+  old-and-new GARAGE page given on 17 Dec to help with the second and third; whether a valve or runner wider than
+  its cylinder's bore should be allowed at all (it is what the stress test's failing engine has); a try of `main`'s
+  build and of the trial branch's on a real Mac and on Windows.
+- **Known faults on `main`, written up for the next simulator window** (`docs/handoffs/x089-air-box-loop.md`):
+  X-089, an old instability of one intake model on a 50 cc engine with oversized valves; X-090, an engine that has
+  blown up stays at rest until its build is reloaded.
+
 **18 Dec 00:39 UTC: THE FUNKGUI TRIAL BRANCH's LAST RUN OF THE NIGHT IS GREEN ON THE THREE PLATFORMS** (run
 50183778061 on `54b4597`; the lead read the three logs). The application ran for real on each: Linux on software
 Vulkan (718 of 718 tests, 16 of 16 window tests), Windows on Direct3D 11 (708 of 708; the resize sweep 52 of 52;

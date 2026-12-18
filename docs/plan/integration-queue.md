@@ -3093,6 +3093,46 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**18 Dec, 01:28 UTC (the lead, by `date -u`). THE STOP FOR THE NIGHT, BY THE OWNER's WORD ("find a place to wrap up
+soon", about 01:22). NO CODE IS PUSHED BY ANYONE UNTIL THE LEAD's WORD IN THE NEXT SESSION. THE BRANCH's TIP IS RED ON
+WINDOWS BY CARD A's NINE; `main` IS NOT: it stays at 8075f4b5, green on the three by its own run.**
+
+- **`main`, 8075f4b5:** its own run 50191215111 is green on linux-x64 (646 of 646), windows-x64 (636 of 636, a slow
+  runner, `host.sim.bakes` 183 s) and macos-arm64 (645 of 645). Nothing is to be done to it.
+- **The branch since `main`:** U2's reverse exception (77307f64) green on the three (run 50191675669: 646, 636,
+  645). **Card A's nine (190666c8), run 50194340318: linux-x64 647 of 647, macos-arm64 646 of 646, windows-x64 636
+  OF 637: test 787 `assistant.sim` TIMED OUT at 600.02 s** (job 154799449776, ended 01:26:20; the lead read the
+  log). ctest printed only the filter and the seed for it: no case, no assertion: it hung or waited. Before the nine
+  that entry took 99 to 143 s on Windows, slow runners included (121.7 s on 8075f4b5). **RULED:** nothing is re-run;
+  `main` does not take the nine; no revert tonight; A diagnoses tonight in documents only (which [sharedsim] case
+  can wait without bound on Windows: the file-text filter's and the unknown-name rule's cases by file name first)
+  and its mend is THE FIRST PUSH of the next session, before anything else, on the lead's word.
+- **Waiting, measured and read or to be read, in this order for the next session:**
+  1. A's mend of the Windows timeout (above).
+  2. FLK's two commits, rebased on the tip: the start key's hold counted in real time (f53828b: a case that fails
+     on `main` at `ControlsTest.cpp:168`; B's read owed) and the script runner's mend with the restated scripts
+     (60b45f4); FLK's counts before the rebase: `shell.window.edits` 4 of 40 failing and 14 of 20 under load on the
+     old `main`, 0 of 40 and 0 of 20 after; 38 mutated scripts each failing its lines. Its re-measure on the
+     rebased state was running at the stop (to about 02:05); its patch files and counts are to be in
+     `docs/handoffs/patches/flk-*.patch` and `docs/handoffs/flk-window-edits.md`. The lead reads both before the
+     word. The exit-status change is apart and last.
+  3. B's `b-bakeundo-seconds.patch` (6a0e0c49): the lead's GO and the steward's; after FLK's (both touch
+     `tests/shell/CMakeLists.txt`).
+  4. THE SOURCES WINDOW, not opened tonight: C's four, then B's shell mark, `[soak]`; then, by the verifier's GOs:
+     `c-dyno-limited` (7e2e8617) with U4's restated checks (202c06e4) together, `c-dyno-shaft` (8861f492),
+     `c-predict-top` (1f807737; the host row's budget to rule), and `b-power-source` once B's refresh with (a) and
+     (b) has had the verifier's re-read of its changed parts.
+  5. The next sim window: X-089's cure (N1), stage 2 early (G), X-090 (`recover()`; the integrator), item 17,
+     N1's, item 19, item 20, the DI fuel-cut, the governor's flag on heavy.fm's droop band (D2); the ranges' cap
+     of a valve or runner by its bore is a ruling for the lead with X and C.
+- **The trial branch `claude/funkgui-029`:** frozen at 54b4597 (documents 42429f7), green on the three by run
+  50183778061; not merged anywhere; its merge of this branch is the lead's, at a checkpoint (FLK's resolution for
+  its own conflicts is to be in `docs/handoffs/patches/flk-trial-merge-resolution.patch`).
+- **Tonight's scheduled soak on `main`:** the steward reads it into its page whenever GitHub starts it; `corners
+  200` should read "ok (known findings only)".
+- **Two container restarts of the lead's machine tonight** (about 23:55 and 00:37): nothing lost; both checkouts
+  clean at the stop.
+
 **18 Dec, 00:40 UTC (the lead, by `date -u`). THE GAP: U2's AND A's ARE IN; FLK IS NEXT, on the lead's word, after its
 runs on the merged state and two reads. `main` at 8075f4b5. `sim/`, `host/`, `tools/`, the baked tables: frozen.**
 
