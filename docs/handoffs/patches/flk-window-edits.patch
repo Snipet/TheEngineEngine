@@ -1,0 +1,727 @@
+From 60b45f452bb7f8ed1934b79257dcea2f5690acbc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 23:41:38 +0000
+Subject: [PATCH] app: a window script waits for a state with a bound (await);
+ the flaky shell.window.edits mended
+
+The flake of shell.window.edits (11 to 17 Dec) was the script runner's, not a lost edit. An expect was read
+after the frame while a later line of the same frame acted at once: one slow frame spanning a check and the
+next set read the script's own edit (lines 22, 28, 37, 62). Lines 69 and 82 slept too short for a loaded
+machine.
+
+- app/Script.{h,cpp}: `T await <what> <op> <v> within <s>` and ScriptClock, which stands still while an await
+  waits; past its bound the await fails with the value last read and the wait.
+- app/Main.cpp: a check is read before any later line acts; awaits read after the frame; `quality` readable
+  (-1 while one is made). app/Offline.cpp: tee-headless refuses await (a failed check).
+- The window's scripts restated to wait for the states they mean: valve-edits.txt, first-launch.txt,
+  first-stage.txt, two-stage-cams.txt.in. valve-edits also reads, after each QUALITY swap, the edits the file
+  lacks (document and host).
+- Measured here (ctest as CI's window step): before 4 of 40 failed, 14 of 20 loaded; after 0 of 40, 0 of 20
+  loaded. 38 break scripts and one application break each fail their lines (docs/handoffs/flk-window-edits.md).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPPtbBhdrpqQyR5xij
+---
+ app/Main.cpp                              | 101 +++++++++++++-----
+ app/Offline.cpp                           |   8 ++
+ app/Script.cpp                            |  20 ++++
+ app/Script.h                              |  29 +++++-
+ docs/handoffs/flk-window-edits.md         |  39 +++++++
+ docs/testing.md                           |  10 ++
+ tests/shell/FilesTest.cpp                 |  37 +++++++
+ tests/shell/scripts/first-launch.txt      |  12 +--
+ tests/shell/scripts/first-stage.txt       |  12 +--
+ tests/shell/scripts/two-stage-cams.txt.in |  66 ++++++------
+ tests/shell/scripts/valve-edits.txt       | 118 ++++++++++++----------
+ 11 files changed, 329 insertions(+), 123 deletions(-)
+ create mode 100644 docs/handoffs/flk-window-edits.md
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 3a69923..ac95a56 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -190,42 +190,57 @@ namespace
+         std::size_t nextEvent = 0;
+         std::vector<const app::ScriptEvent*> scriptChecks;
+         int scriptFailures = 0, scriptCheckCount = 0;
+-        // A check of the script's, in the window: a telemetry value by name, `rpm`, `ready`, `param ID` (the document),
+-        // `sent PATH` (the host's Spec as it was sent); a print: a line of the engine's state.
+-        const auto checkScript = [&](const app::ScriptEvent& e, double at) {
++        // A check of the script's, in the window: a telemetry value by name, `rpm`, `ready`, `quality` (the one made; -1
++        // while one is made), `param ID` (the document), `sent PATH` (the host's Spec as it was sent); a print: a line of
++        // the engine's state. An await reads the same (app/Script.h).
++        app::ScriptClock scriptClock;
++        const auto readScript = [&](const std::string& name, bool& known) {
+             TelemetrySource& values = player;
+-            const auto telemetry = [&values](const char* name) {
+-                const int h = values.findValue(name);
+-                return h >= 0 ? values.value(h) : 0.0;
+-            };
+-            if (e.kind == app::ScriptEvent::Kind::print)
++            known = true;
++            if (name == "rpm")
+             {
+-                std::printf("t=%.2f state=%.0f rpm=%.0f stage=%.0f inPhase=%.2f oil=%.1fK\n", at, telemetry("engine.state"),
+-                            telemetry("engine.speed") * 60.0 / (2.0 * 3.14159265358979), telemetry("valve.stage"),
+-                            telemetry("valve.inPhase"), telemetry("engine.oilTemperature"));
+-                return;
++                const int h = values.findValue("engine.speed");
++                return h >= 0 ? values.value(h) * 60.0 / (2.0 * 3.14159265358979) : 0.0;
+             }
++            if (name == "ready")
++                return engine.ready() ? 1.0 : 0.0;
++            if (name == "quality")
++                return engine.sim == nullptr || engine.sim->qualitySwitching() || !engine.sim->qualityError().empty()
++                           ? -1.0
++                           : static_cast<double>(engine.sim->quality());
+             double x = 0.0;
+-            bool known = true;
+-            if (e.name == "rpm")
+-                x = telemetry("engine.speed") * 60.0 / (2.0 * 3.14159265358979);
+-            else if (e.name == "ready")
+-                x = engine.ready() ? 1.0 : 0.0;
+-            else if (e.name.rfind("sent ", 0) == 0)
+-                known = engine.sim != nullptr && app::readSent(*engine.sim, e.name.substr(5), x);
+-            else if (e.name.rfind("param ", 0) == 0)
++            if (name.rfind("sent ", 0) == 0)
++                known = engine.sim != nullptr && app::readSent(*engine.sim, name.substr(5), x);
++            else if (name.rfind("param ", 0) == 0)
+             {
+                 ParamSource& params = player;
+-                const int i = params.findParam(e.name.substr(6));
++                const int i = params.findParam(name.substr(6));
+                 known = i >= 0;
+                 x = known ? params.get(i) : 0.0;
+             }
+             else
+             {
+-                const int h = values.findValue(e.name);
++                const int h = values.findValue(name);
+                 known = h >= 0;
+                 x = known ? values.value(h) : 0.0;
+             }
++            return x;
++        };
++        const auto checkScript = [&](const app::ScriptEvent& e, double at) {
++            TelemetrySource& values = player;
++            const auto telemetry = [&values](const char* name) {
++                const int h = values.findValue(name);
++                return h >= 0 ? values.value(h) : 0.0;
++            };
++            if (e.kind == app::ScriptEvent::Kind::print)
++            {
++                std::printf("t=%.2f state=%.0f rpm=%.0f stage=%.0f inPhase=%.2f oil=%.1fK\n", at, telemetry("engine.state"),
++                            telemetry("engine.speed") * 60.0 / (2.0 * 3.14159265358979), telemetry("valve.stage"),
++                            telemetry("valve.inPhase"), telemetry("engine.oilTemperature"));
++                return;
++            }
++            bool known = true;
++            const double x = readScript(e.name, known);
+             ++scriptCheckCount;
+             if (!known || !app::compareScript(x, e.op, e.a))
+             {
+@@ -234,6 +249,28 @@ namespace
+                              e.name.c_str(), e.op.c_str(), e.a, known ? "" : "unknown: ", x);
+             }
+         };
++        // The await the clock stands for, read after the frame: held or past its bound, the clock runs again.
++        const auto awaitScript = [&](double run) {
++            const app::ScriptEvent* e = scriptClock.awaiting;
++            if (e == nullptr)
++                return;
++            bool known = true;
++            const double x = readScript(e->name, known);
++            const double at = scriptClock.time(run), waited = run - scriptClock.since;
++            const app::ScriptClock::Read r = scriptClock.read(run, known, x);
++            if (r == app::ScriptClock::Read::waiting)
++                return;
++            ++scriptCheckCount;
++            if (r == app::ScriptClock::Read::held)
++                std::printf("await: script line %d at %.2f s: %s %s %g held after %.2f s\n", e->line, at, e->name.c_str(),
++                            e->op.c_str(), e->a, waited);
++            else
++            {
++                ++scriptFailures;
++                std::fprintf(stderr, "FAILED: script line %d at %.2f s: %s %s %g within %g s, and it is %s%g after %.2f s\n",
++                             e->line, at, e->name.c_str(), e->op.c_str(), e->a, e->b, known ? "" : "unknown: ", x, waited);
++            }
++        };
+ 
+         // ---- the window ---------------------------------------------------------------------------------------------
+         const app::Shown shown = app::makePanel(o, engine, controls, /*window*/ true);
+@@ -548,8 +585,11 @@ namespace
+                 began = now;
+                 readyTicks = ticksSeen;
+             }
+-            const double seconds = scriptStarted ? static_cast<double>(now - began) * 1e-9 : -1.0;
+-            while (nextEvent < script.events.size() && script.events[nextEvent].time <= seconds)
++            // the run's seconds since the script began, and the script's own (standing while an await waits)
++            const double run = scriptStarted ? static_cast<double>(now - began) * 1e-9 : -1.0;
++            const double seconds = scriptStarted ? scriptClock.time(run) : -1.0;
++            while (scriptClock.awaiting == nullptr && nextEvent < script.events.size()
++                   && script.events[nextEvent].time <= seconds)
+             {
+                 const app::ScriptEvent& e = script.events[nextEvent++];
+                 if (e.kind == app::ScriptEvent::Kind::key)
+@@ -572,8 +612,15 @@ namespace
+                     if (engine.sim != nullptr)
+                         engine.sim->requestQuality(static_cast<int>(e.a));
+                 }
++                else if (e.kind == app::ScriptEvent::Kind::await)
++                    scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
+                 else if (e.kind == app::ScriptEvent::Kind::expect || e.kind == app::ScriptEvent::Kind::print)
++                {
+                     scriptChecks.push_back(&e);         // read after this frame's engine.frame(), below
++                    // a check reads the state at its time: a later line waits for the next frame
++                    if (nextEvent < script.events.size() && script.events[nextEvent].time > e.time)
++                        break;
++                }
+             }
+             // the racing wheel: its sources serviced, its state into the driver (before the frame reads the driver)
+             wheel.pump();
+@@ -642,6 +689,7 @@ namespace
+             for (const app::ScriptEvent* e : scriptChecks)
+                 checkScript(*e, seconds);
+             scriptChecks.clear();
++            awaitScript(run);
+             // the engine's compile: START does nothing and the status line counts the seconds until it is ready
+             bool compileChanged = false;
+             if (engine.sim != nullptr)
+@@ -877,8 +925,9 @@ namespace
+             // the frames asked for, and until the script's end when there is one: a machine that draws slowly (a
+             // software GPU) and one that draws fast both get the script's whole story into the last picture.
+             const auto scriptRuns = [&] {
+-                return !scriptStarted
+-                       || (script.end >= 0.0 && static_cast<double>(SDL_GetTicksNS() - began) * 1e-9 < script.end);
++                return !scriptStarted || scriptClock.awaiting != nullptr
++                       || (script.end >= 0.0
++                           && scriptClock.time(static_cast<double>(SDL_GetTicksNS() - began) * 1e-9) < script.end);
+             };
+             const auto waiting = [&] {
+                 // the engine's compile, for at most two minutes (one that fails or hangs ends the run all the same)
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 4195404..e8ca53b 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -655,6 +655,14 @@ namespace tee::app
+             {
+                 if (e->kind == ScriptEvent::Kind::shot)
+                     shoot(e->name);
++                else if (e->kind == ScriptEvent::Kind::await)
++                {
++                    // (the window's: its clock is real time; here every frame is the same length, so a check's time is
++                    // the engine's own: `expect`)
++                    ++checks;
++                    ++failures;
++                    std::fprintf(stderr, "FAILED: script line %d: await is the window's; tee-headless takes expect\n", e->line);
++                }
+                 else if (e->kind == ScriptEvent::Kind::print)
+                     std::printf("t=%.2f state=%.0f rpm=%.0f gear=%.0f throttle=%.2f peak=%.4f\n", now,
+                                 hState >= 0 ? telemetry.value(hState) : 0.0, rpm(), hGear >= 0 ? telemetry.value(hGear) : 0.0,
+diff --git a/app/Script.cpp b/app/Script.cpp
+index 7dab25e..a6fe55b 100644
+--- a/app/Script.cpp
++++ b/app/Script.cpp
+@@ -112,6 +112,14 @@ namespace tee::app
+                 e.name = "sent " + w[3];
+                 e.op = w[4];
+             }
++            else if (verb == "await" && (w.size() == 7 || (w.size() == 8 && (w[2] == "param" || w[2] == "sent")))
++                     && comparison(w[w.size() - 4]) && arg(w.size() - 3, e.a) && w[w.size() - 2] == "within"
++                     && arg(w.size() - 1, e.b) && e.b > 0.0)
++            {
++                e.kind = ScriptEvent::Kind::await;
++                e.name = w.size() == 8 ? w[2] + " " + w[3] : w[2];
++                e.op = w[w.size() - 4];
++            }
+             else if (verb == "open" && w.size() == 3)
+             {
+                 e.kind = ScriptEvent::Kind::open;
+@@ -177,6 +185,18 @@ namespace tee::app
+         return s;
+     }
+ 
++    ScriptClock::Read ScriptClock::read(double run, bool known, double x)
++    {
++        if (awaiting == nullptr)
++            return Read::held;
++        const bool held = known && compareScript(x, awaiting->op, awaiting->a);
++        if (!held && run - since <= awaiting->b)
++            return Read::waiting;
++        stood += run - since;
++        awaiting = nullptr;
++        return held ? Read::held : Read::missed;
++    }
++
+     bool compareScript(double x, const std::string& op, double y)
+     {
+         if (op == ">")
+diff --git a/app/Script.h b/app/Script.h
+index 064dd76..9fdf29f 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -14,12 +14,17 @@
+ //                                  (Sources.h), of `rpm` (engine.speed in turns a minute), of a parameter (`param
+ //                                  size`), or of the output since the last such check: `peak` (0 to 1) and `rms`
+ //   4.00  expect sent valve.stages == 1   a Spec field as the host was sent it (SimHost::readSpec), by its path
++//                                  (the window: `quality`, the QUALITY made, 0 full or 1 economy; -1 while one is made)
++//   4.00  await valve.stage == 1 within 3   the window only: waits for what an `expect` names to hold, at most 3 s
++//                                  of real time; the script's clock stands still meanwhile, so no later line acts
++//                                  before it ends. Past its bound it fails, with the value last read and when.
+ //   5.00  open content/builds/v8.json   a whole build opened over the document, as GARAGE's LOAD and Ctrl+O do
+ //   5.00  quality economy          the simulator's QUALITY (full, economy), as the Audio menu changes it
+ //   9.00  print                    a line of telemetry on the standard output
+ //  10.00  end                      the run ends here
+ //
+-// A check that fails is counted and said, and the run goes on; the program's exit code says whether any did.
++// A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
++// reads the state at its time: no later line acts in the same frame before it is read.
+ #pragma once
+ 
+ #include <string>
+@@ -29,7 +34,7 @@ namespace tee::app
+ {
+     struct ScriptEvent
+     {
+-        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end };
++        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end, await };
+         double time = 0.0;
+         Kind kind = Kind::print;
+         int line = 0;               // in the file, for a message
+@@ -37,7 +42,7 @@ namespace tee::app
+                                     // expect: what is checked
+         std::string op;             // expect: the comparison
+         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
+-                                            // the point, c dy; expect: a the number
++                                            // the point, c dy; expect: a the number; await: a the number, b its bound
+     };
+ 
+     struct Script
+@@ -49,6 +54,24 @@ namespace tee::app
+     // An `expect`'s comparison: x op y (>, <, >=, <=, ==, !=).
+     bool compareScript(double x, const std::string& op, double y);
+ 
++    // The window's script clock: the run's seconds since the script began, standing still while an `await` waits.
++    struct ScriptClock
++    {
++        const ScriptEvent* awaiting = nullptr;  // the await the clock stands for, or none
++        double since = 0.0;                     // the run's seconds when it began
++        double stood = 0.0;                     // the seconds the clock stood for the awaits that ended
++
++        double time(double run) const { return (awaiting != nullptr ? since : run) - stood; }
++        void wait(const ScriptEvent& e, double run)
++        {
++            awaiting = &e;
++            since = run;
++        }
++        // This frame's value of what is awaited: held or missed (its bound passed) end the wait; else still waiting.
++        enum class Read { waiting, held, missed };
++        Read read(double run, bool known, double x);
++    };
++
+     // Reads a script's text. False, and why (with the line), for a line it cannot read.
+     bool parseScript(const std::string& text, Script& out, std::string& why);
+     bool loadScript(const std::string& path, Script& out, std::string& why);
+diff --git a/docs/handoffs/flk-window-edits.md b/docs/handoffs/flk-window-edits.md
+new file mode 100644
+index 0000000..b19c6e4
+--- /dev/null
++++ b/docs/handoffs/flk-window-edits.md
+@@ -0,0 +1,39 @@
++# FLK: the flaky window test `shell.window.edits` mended (17 Dec; branch claude/awesome-gates-ntdb58)
++
++**(1) Line 62 is not a lost edit: it is timing, the script runner's own.** In app/Main.cpp an `expect` was read
++after the frame, but a later line in the same frame acted at once. When one slow frame spanned 40.00 and 40.10 s,
++line 62 read the script's own `40.10 set valve.stages 0`. Lines 22, 28 and 37 are the same (each read at or after
++the next `set`'s time). Shown: that `set` moved to 40.001 s fails line 62 2 of 2 on main's binary, 0 of 2 after.
++`param` and `sent` read at six times between the QUALITY change and 40 s held in 7 runs at 3.8 to 10.4 fps. Lines
++69 and 82 are a sleep too short for a loaded machine; line 46 is the Driver's clamp (below).
++
++**(2) The mend.** `T await <what> <op> <v> within <s>` (app/Script.{h,cpp}, ScriptClock): the script's clock stands
++still while it waits; past the bound the check fails with the value last read and the wait. In the window
++(app/Main.cpp) a check is read before any later line acts, and `quality` is readable (-1 while one is made).
++tee-headless refuses `await` (a failed check). Restated: valve-edits.txt, first-launch.txt (shell.window.first),
++first-stage.txt (stage.cold), two-stage-cams.txt.in (twostage). window.txt has no checks: unchanged. Added to
++valve-edits: after each QUALITY swap, a running engine, and the edits the file lacks (speed, range, stages 0), in
++the document and the host. Its stop key is held 1.4 s as before: the hold is now counted in real time (below).
++Tests: FilesTest.cpp, "a script's await waits for a state with a bound, and its clock stands meanwhile".
++
++**(3) Measured** (this container: 4 cores, Xvfb, lavapipe; ctest as CI's window step runs it; loaded = four
++unpinned busy loops, one per core):
++
++| | unloaded | loaded |
++|---|---|---|
++| before (main ec02aafe) | 4 of 40 failed (lines 28, 22, 62, 62) | 14 of 20 (22 x5, 28 x4, 62 x3, 37 x2, 69 x2, 82) |
++| after | 0 of 40 | 0 of 20 (5.6 to 16.3 fps) |
++
++Longest waits: engine states 1.12 s (bounds 3 to 6 s); param and sent 0.00 s (bound 1 s); a recompile 27.4 s
++loaded, 38.9 s at 4 fps (bound 120 s).
++
++**Breaks: 38 mutated scripts, each failing the lines it names** (every await and every moved check). For example,
++valve-edits line 31: the range left at 60. Line 49: the start key held 0.5 s. Lines 66/86: no QUALITY asked. Line 67:
++the engine stopped before the swap. Application break: `Build::rebind` keeping no value fails lines 68 to 72 after
++the swap. The table, with each script and log, is in the lead's message of this commit.
++
++**Line 46, the application's (the lead's ruling (a), a commit of its own):** shell/input/Driver.cpp summed the start
++key's hold from the pedals' dt, clamped at 0.25 s: across a frame stall a 1.4 s hold counted 0.91 s (offHold 1.0) and
++the stop never came. The hold now counts each frame's real time while the key is held (ControlsTest.cpp's cases).
++
++Ran in a Linux container only (software Vulkan); macOS and Windows not run.
+diff --git a/docs/testing.md b/docs/testing.md
+index 5357ed8..ddde0cf 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -226,3 +226,13 @@ The first such log (run 46155625398, 73924cf3):
+   - the rally five's tour as built, 4.25 of 2.49;
+   - the small four's pull with custom+wallHeat+ecu, 4.12 of 2.82;
+   - the flat-plane V8's pull as built, 3.19 of 2.33.
++
++## The window's scripts: wait for a state, with a bound (FLK, 17 Dec)
++
++- **A script waits for a state, with a bound; it does not sleep and assert.** A check read at a fixed time after an
++  edit or a key flaked on slow machines (`shell.window.edits`, 11 to 17 Dec; docs/handoffs/flk-window-edits.md).
++- `T await <what> <op> <value> within <s>` (app/Script.h) names what an `expect` names, and `quality` (-1 while a
++  QUALITY change is made). It is read after each frame; the script's clock stands still meanwhile, so no later line
++  acts first. Past `s` seconds it fails with the value last read and the wait; held, it prints its wait.
++- `expect` stays for a state that holds whenever it is read (the oil warm, the stage at idle), and is read before any
++  later line acts. A bound is a few times the slowest wait on a loaded container. tee-headless refuses `await`.
+diff --git a/tests/shell/FilesTest.cpp b/tests/shell/FilesTest.cpp
+index 0a29253..b230124 100644
+--- a/tests/shell/FilesTest.cpp
++++ b/tests/shell/FilesTest.cpp
+@@ -228,6 +228,43 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
+     CHECK(d.events.size() == 6);
+ }
+ 
++TEST_CASE("shell: a script's await waits for a state with a bound, and its clock stands meanwhile", "[shell][app]")
++{
++    app::Script s;
++    std::string why;
++    REQUIRE(app::parseScript("1.0 await valve.stage == 1 within 3\n"
++                             "1.0 await sent valve.stages == 0 within 0.5\n"
++                             "2.0 set valve.stages 1\n",
++                             s, why));
++    REQUIRE(s.events.size() == 3);
++    CHECK(s.events[0].kind == app::ScriptEvent::Kind::await);
++    CHECK(s.events[0].name == "valve.stage");
++    CHECK(s.events[0].op == "==");
++    CHECK(s.events[0].a == 1.0);
++    CHECK(s.events[0].b == 3.0);
++    CHECK(s.events[1].name == "sent valve.stages");
++    CHECK(s.events[1].b == 0.5);
++    CHECK_FALSE(app::parseScript("1 await rpm > 3 within 0\n", s, why));     // a bound above 0
++    CHECK_FALSE(app::parseScript("1 await rpm > 3\n", s, why));              // and always one
++    CHECK_FALSE(app::parseScript("1 await rpm > 3 in 2\n", s, why));
++
++    app::ScriptEvent e;
++    REQUIRE(app::parseScript("1.0 await rpm > 3000 within 2\n", s, why));
++    e = s.events[0];
++    app::ScriptClock clock;
++    CHECK(clock.time(1.0) == 1.0);
++    clock.wait(e, 1.0);
++    CHECK(clock.time(1.7) == 1.0);                                          // it stands
++    CHECK(clock.read(1.7, true, 2500.0) == app::ScriptClock::Read::waiting);
++    CHECK(clock.read(2.5, true, 3100.0) == app::ScriptClock::Read::held);   // held: 1.5 s stood
++    CHECK(clock.awaiting == nullptr);
++    CHECK(clock.time(3.0) == 1.5);
++    clock.wait(e, 3.0);
++    CHECK(clock.read(4.75, true, 2500.0) == app::ScriptClock::Read::waiting);
++    CHECK(clock.read(5.25, false, 3100.0) == app::ScriptClock::Read::missed); // unknown is not held; 2 s passed
++    CHECK(clock.time(5.25) == 1.5);
++}
++
+ TEST_CASE("shell: the command line", "[shell][app]")
+ {
+     const auto parse = [](std::vector<std::string> words, app::Options& o, std::string& why) {
+diff --git a/tests/shell/scripts/first-launch.txt b/tests/shell/scripts/first-launch.txt
+index 4cdc481..a46d378 100644
+--- a/tests/shell/scripts/first-launch.txt
++++ b/tests/shell/scripts/first-launch.txt
+@@ -5,18 +5,18 @@
+ 0.05  expect engine.oilTemperature > 360
+ 0.10  set valve.stages 1
+ 0.10  set valve.stageSpeed 300
+-0.30  expect sent valve.stages == 1
+-0.30  expect sent valve.stageSpeed == 300
++0.10  await sent valve.stages == 1 within 1
++0.10  await sent valve.stageSpeed == 300 within 1
+ 0.40  key return down
+ 0.70  key return up
+-3.00  expect engine.state == 2
++0.70  await engine.state == 2 within 6
+ 3.00  expect engine.oilTemperature > 360
+ 3.00  expect valve.stage == 0
+ 3.00  print
+ 3.10  key w down
+-5.50  expect rpm > 3500
+-5.50  expect valve.stage == 1
+-5.50  expect valve.inPhase > 1
++3.10  await rpm > 3500 within 6
++3.10  await valve.stage == 1 within 3
++3.10  await valve.inPhase > 1 within 4
+ 5.50  print
+ 5.60  key w up
+ 6.00  end
+diff --git a/tests/shell/scripts/first-stage.txt b/tests/shell/scripts/first-stage.txt
+index 3500e82..cf046b3 100644
+--- a/tests/shell/scripts/first-stage.txt
++++ b/tests/shell/scripts/first-stage.txt
+@@ -5,17 +5,17 @@
+ # runs this in the default run (warm), shell.window.stage.cold with --cold.
+ 0.10  set valve.stages 1
+ 0.10  set valve.stageSpeed 300
+-0.30  expect sent valve.stages == 1
+-0.30  expect sent valve.stageSpeed == 300
++0.10  await sent valve.stages == 1 within 1
++0.10  await sent valve.stageSpeed == 300 within 1
+ 0.40  key return down
+ 0.70  key return up
+-3.00  expect engine.state == 2
++0.70  await engine.state == 2 within 6
+ 3.00  expect valve.stage == 0
+ 3.00  print
+ 3.10  key w down
+-5.50  expect rpm > 3500
+-5.50  expect valve.stage == 1
+-5.50  expect valve.inPhase > 1
++3.10  await rpm > 3500 within 6
++3.10  await valve.stage == 1 within 3
++3.10  await valve.inPhase > 1 within 4
+ 5.50  print
+ 5.60  key w up
+ 6.00  end
+diff --git a/tests/shell/scripts/two-stage-cams.txt.in b/tests/shell/scripts/two-stage-cams.txt.in
+index 7878439..b7b904e 100644
+--- a/tests/shell/scripts/two-stage-cams.txt.in
++++ b/tests/shell/scripts/two-stage-cams.txt.in
+@@ -26,34 +26,38 @@
+ 7.0 print
+ 7.10 key w up
+ 7.50 quality economy
+-25.0 expect sent valve.stages == @TWO_STAGES@
+-25.0 expect sent valve.stageSpeed > @TWO_SPEED_LO@
+-25.0 expect sent valve.stageSpeed < @TWO_SPEED_HI@
+-25.1 key w down
+-27.0 print
+-28.0 expect valve.stage == 1
+-28.0 print
+-28.1 key w up
+-28.5 quality full
+-46.0 expect sent valve.stages == @TWO_STAGES@
+-46.1 key w down
+-48.0 print
+-49.0 expect valve.stage == 1
+-49.0 print
+-49.1 key w up
+-50.0 open content/builds/first.json
+-51.0 expect sent valve.stages == @FIRST_STAGES@
+-51.0 expect param valve.stages == @FIRST_STAGES@
+-51.0 expect sent valve.stageSpeed > @FIRST_SPEED_LO@
+-51.0 expect sent valve.stageSpeed < @FIRST_SPEED_HI@
+-51.5 open content/builds/archetypes/two-stage-cam-20.json
+-52.5 expect param valve.stages == @TWO_STAGES@
+-52.5 expect sent valve.stages == @TWO_STAGES@
+-52.5 expect sent valve.stageSpeed > @TWO_SPEED_LO@
+-52.5 expect sent valve.stageSpeed < @TWO_SPEED_HI@
+-52.6 key w down
+-54.5 print
+-55.5 expect valve.stage == 1
+-55.5 print
+-55.6 key w up
+-56.0 end
++7.50 await quality == 1 within 120
++7.50 await engine.state == 2 within 6
++7.50 await sent valve.stages == @TWO_STAGES@ within 1
++7.50 await sent valve.stageSpeed > @TWO_SPEED_LO@ within 1
++7.50 await sent valve.stageSpeed < @TWO_SPEED_HI@ within 1
++7.60 key w down
++7.60 await valve.stage == 1 within 6
++9.50 print
++10.5 print
++10.6 key w up
++11.0 quality full
++11.0 await quality == 0 within 120
++11.0 await engine.state == 2 within 6
++11.0 await sent valve.stages == @TWO_STAGES@ within 1
++11.1 key w down
++11.1 await valve.stage == 1 within 6
++13.0 print
++14.0 print
++14.1 key w up
++15.0 open content/builds/first.json
++15.0 await sent valve.stages == @FIRST_STAGES@ within 1
++15.0 expect param valve.stages == @FIRST_STAGES@
++15.0 await sent valve.stageSpeed > @FIRST_SPEED_LO@ within 1
++15.0 await sent valve.stageSpeed < @FIRST_SPEED_HI@ within 1
++15.5 open content/builds/archetypes/two-stage-cam-20.json
++15.5 expect param valve.stages == @TWO_STAGES@
++15.5 await sent valve.stages == @TWO_STAGES@ within 1
++15.5 await sent valve.stageSpeed > @TWO_SPEED_LO@ within 1
++15.5 await sent valve.stageSpeed < @TWO_SPEED_HI@ within 1
++15.6 key w down
++15.6 await valve.stage == 1 within 6
++17.5 print
++18.5 print
++18.6 key w up
++19.0 end
+diff --git a/tests/shell/scripts/valve-edits.txt b/tests/shell/scripts/valve-edits.txt
+index 0145164..9d099fb 100644
+--- a/tests/shell/scripts/valve-edits.txt
++++ b/tests/shell/scripts/valve-edits.txt
+@@ -1,86 +1,102 @@
+ # The application's path from an edit to the engine, on the first build (content/builds/first.json: valve.model Lab,
+ # the intake phaser's range 60), in the window: each edit held by the document (`param`) and sent to the host (`sent`).
+ # Edits before the first start, while running, after a stop and a restart, and after a QUALITY change and back. Times
+-# are seconds from the engine's being ready.
++# are seconds of the script's clock from the engine's being ready; it stands still while an `await` waits.
+ #
+ # What the engine does with them is checked too: the phasers move and the second cam stage changes from the first
+ # minute (N1's 83f34ce5: the stage waits for coolant over 10 C with oil pressure; the phasers are commanded from cold).
++# Each check of what follows an action waits for it from the action, with a bound (app/Script.h, docs/testing.md): a
++# check read at a fixed time after the action flaked on slow machines (11 to 17 Dec). The bounds are several times the
++# slowest wait measured on a loaded container (docs/handoffs/flk-window-edits.md).
+ # -- before the first start: two-stage cams on, the stage change at 300 rad/s (2,865 rpm)
+ 0.10  set valve.stages 1
+ 0.10  set valve.stageSpeed 300
+-0.50  expect param valve.stages == 1
+-0.50  expect sent valve.stages == 1
+-0.50  expect sent valve.stageSpeed == 300
++0.10  await param valve.stages == 1 within 1
++0.10  await sent valve.stages == 1 within 1
++0.10  await sent valve.stageSpeed == 300 within 1
+ 0.60  key return down
+ 0.90  key return up
+-3.50  expect engine.state == 2
++0.90  await engine.state == 2 within 6
+ 3.50  print
+ 3.50  expect valve.stage == 0
+ 4.00  key w down
+-6.50  expect rpm > 3500
+-6.50  expect valve.stage == 1
+-6.50  expect valve.inPhase > 1
++4.00  await rpm > 3500 within 6
++4.00  await valve.stage == 1 within 3
++4.00  await valve.inPhase > 1 within 4
+ 6.50  print
+ # -- while running: the phaser's range to 0 (parked) and back
+ 6.60  set valve.inPhaseRange 0
+-7.00  expect param valve.inPhaseRange == 0
+-7.00  expect sent valve.inPhaseRange == 0
+-8.00  expect valve.inPhase < 0.5
++6.60  await param valve.inPhaseRange == 0 within 1
++6.60  await sent valve.inPhaseRange == 0 within 1
++6.60  await valve.inPhase < 0.5 within 4
+ 8.00  print
+ 8.10  set valve.inPhaseRange 60
+-8.50  expect sent valve.inPhaseRange == 60
+-9.50  expect valve.inPhase > 1
++8.10  await sent valve.inPhaseRange == 60 within 1
++8.10  await valve.inPhase > 1 within 4
+ 9.50  print
+ # -- while running: two-stage cams off and on again, the revs held
+ 9.60  set valve.stages 0
+-10.00 expect sent valve.stages == 0
+-10.50 expect valve.stage == 0
++9.60  await sent valve.stages == 0 within 1
++9.60  await valve.stage == 0 within 3
+ 10.60 set valve.stages 1
+-11.00 expect sent valve.stages == 1
+-11.50 expect valve.stage == 1
++10.60 await sent valve.stages == 1 within 1
++10.60 await valve.stage == 1 within 3
+ 11.50 print
+ 11.60 key w up
+-# -- a stop, edits while stopped, a restart
++# -- a stop (the start key held past the driver's second: Driver.h's offHold), edits while stopped, a restart
+ 12.00 key return down
+ 13.40 key return up
+-15.50 expect engine.state != 2
++13.40 await engine.state != 2 within 4
+ 15.60 set valve.stageSpeed 350
+ 15.60 set valve.inPhaseRange 40
+-16.00 expect sent valve.stageSpeed == 350
+-16.00 expect sent valve.inPhaseRange == 40
++15.60 await sent valve.stageSpeed == 350 within 1
++15.60 await sent valve.inPhaseRange == 40 within 1
+ 16.10 key return down
+ 16.40 key return up
+-19.00 expect engine.state == 2
++16.40 await engine.state == 2 within 6
+ 19.10 key w down
+-21.50 expect rpm > 3800
+-21.50 expect valve.stage == 1
+-21.50 expect valve.inPhase > 1
++19.10 await rpm > 3800 within 6
++19.10 await valve.stage == 1 within 3
++19.10 await valve.inPhase > 1 within 4
+ 21.50 print
+ 21.60 key w up
+-# -- a QUALITY change (the program compiled again and swapped in), then edits
++# -- a QUALITY change (the program compiled again and swapped in): the edits kept (stages as the file has it; the
++# speed and the range not), then edits
+ 22.00 quality economy
+-40.00 expect param valve.stages == 1
+-40.00 print
+-40.10 set valve.stages 0
+-40.10 set valve.inPhaseRange 0
+-40.50 expect sent valve.stages == 0
+-40.50 expect sent valve.inPhaseRange == 0
+-40.60 key w down
+-43.00 expect rpm > 3800
+-43.00 expect valve.stage == 0
+-43.00 expect valve.inPhase < 0.5
+-43.00 print
+-43.10 key w up
+-# -- and back to Full, then an edit
+-43.50 quality full
+-60.00 print
+-60.10 set valve.stages 1
+-60.10 set valve.inPhaseRange 60
+-60.50 expect sent valve.stages == 1
+-60.50 expect sent valve.inPhaseRange == 60
+-60.60 key w down
+-63.00 expect valve.stage == 1
+-63.00 expect valve.inPhase > 1
+-63.00 print
+-63.10 key w up
+-64.00 end
++22.00 await quality == 1 within 120
++22.00 await engine.state == 2 within 6
++22.00 expect param valve.stages == 1
++22.00 expect param valve.stageSpeed == 350
++22.00 expect param valve.inPhaseRange == 40
++22.00 await sent valve.stageSpeed == 350 within 1
++22.00 await sent valve.inPhaseRange == 40 within 1
++22.00 print
++22.10 set valve.stages 0
++22.10 set valve.inPhaseRange 0
++22.10 await sent valve.stages == 0 within 1
++22.10 await sent valve.inPhaseRange == 0 within 1
++22.60 key w down
++22.60 await rpm > 3800 within 6
++22.60 expect valve.stage == 0
++22.60 await valve.inPhase < 0.5 within 4
++25.00 print
++25.10 key w up
++# -- and back to Full: the edits kept (none as the file has it), then an edit
++25.50 quality full
++25.50 await quality == 0 within 120
++25.50 await engine.state == 2 within 6
++25.50 expect param valve.stages == 0
++25.50 expect param valve.inPhaseRange == 0
++25.50 await sent valve.stages == 0 within 1
++25.50 await sent valve.inPhaseRange == 0 within 1
++25.50 print
++25.60 set valve.stages 1
++25.60 set valve.inPhaseRange 60
++25.60 await sent valve.stages == 1 within 1
++25.60 await sent valve.inPhaseRange == 60 within 1
++26.10 key w down
++26.10 await valve.stage == 1 within 6
++26.10 await valve.inPhase > 1 within 6
++28.50 print
++28.60 key w up
++29.50 end
+-- 
+2.43.0
+

@@ -1,0 +1,131 @@
+From f53828bdfb35a37dda7b335da24452c588b45791 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 00:29:26 +0000
+Subject: [PATCH] shell: the start key's hold is counted in real time, not in
+ the pedals' clamped dt
+
+Driver::advance clamps dt at 0.25 s so that a long frame does not slam a pedal, and the start key's hold was
+summed from that clamped dt: across a frame that stalled 0.82 s a 1.4 s hold counted 0.91 s, under offHold, and
+the engine did not stop (shell.window.edits line 46 at 4 frames a second). A hold is the time a person holds the
+key, so each frame while the key is down now counts whole. Both hosts hand a turn's key events in before
+advance() (DesktopHost::pump, and FunkGui 0.29's App through Group::turn: the events, then the frames), so the
+frame that sees the press is time before it and is not counted, and the frame that sees the release (and any the
+start latch or the crank keep at start after it) counts no more than the clamp: a tap whose release is seen only
+after a long stall does not stop the engine. The pedals keep their clamp.
+
+ControlsTest.cpp: (i) a 1.4 s hold with a 0.82 s frame inside it stops the engine (fails on the clamped count:
+ignition 1, not 0), and at 4 frames a second as at 60; (ii) a tap whose release comes after a 2 s stall, and one
+whose press comes after one, do not; (iii) a 2 s frame moves a pedal as a 0.25 s one does.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPPtbBhdrpqQyR5xij
+---
+ shell/input/Driver.cpp       | 13 ++++++++-
+ tests/shell/ControlsTest.cpp | 54 ++++++++++++++++++++++++++++++++++++
+ 2 files changed, 66 insertions(+), 1 deletion(-)
+
+diff --git a/shell/input/Driver.cpp b/shell/input/Driver.cpp
+index 78547dc..75db993 100644
+--- a/shell/input/Driver.cpp
++++ b/shell/input/Driver.cpp
+@@ -337,6 +337,7 @@ namespace tee::input
+     {
+         if (!(dt > 0.0f))
+             dt = 0.0f;
++        const float wholeDt = dt;   // the frame's real time, for the start key's hold (below)
+         dt = std::min(dt, 0.25f);   // a frame that took long does not slam a pedal
+         kmh_ = seen.kmh;
+ 
+@@ -363,13 +364,23 @@ namespace tee::input
+                 crankLeft_ = settings_.crankMax + dt;     // (this frame's dt is mostly before the press)
+         }
+         crankLeft_ = std::max(0.0f, crankLeft_ - dt);
++        // The hold is the time a person holds the key, so it is counted in real time, not in the pedals' clamped dt:
++        // a 1.4 s hold stops the engine at 4 frames a second as at 60, a frame that stalled while it was held counted
++        // whole. A key's press and release are handed in before advance() (both hosts handle a turn's events, then
++        // tick), so the frame that sees the press is time before it (not counted), and the frame that sees the release
++        // let it go somewhere inside it: it, and any after it that the latch or the crank hold at start, count no more
++        // than the pedals' clamp, so that a tap whose release comes after a long stall does not stop the engine.
+         if (start)
+         {
+-            startHeld_ += dt;
++            if (startWas_)
++                startHeld_ += held(Action::start) ? wholeDt : dt;
+             ignition_ = 2;
+         }
+         else if (startWas_)
++        {
++            startHeld_ += dt;
+             ignition_ = startOnRunning_ && startHeld_ >= settings_.offHold ? 0 : 1;
++        }
+         startWas_ = start;
+ 
+         // a gear key, with the automatic clutch: a press of the shift at a time until the gearbox is there
+diff --git a/tests/shell/ControlsTest.cpp b/tests/shell/ControlsTest.cpp
+index f150a6c..72fba0d 100644
+--- a/tests/shell/ControlsTest.cpp
++++ b/tests/shell/ControlsTest.cpp
+@@ -146,6 +146,60 @@ TEST_CASE("shell: the start key says start while held, on when let go, and off a
+     CHECK(run(d, 0.1, running).ignition == 1);
+ }
+ 
++TEST_CASE("shell: the start key's hold is counted in real time: a stalled frame counts whole, a late release does not",
++          "[shell][input]")
++{
++    // A host hands a turn's key events in before advance() (DesktopHost and FunkGui 0.29's App both handle the events,
++    // then tick): the frame that sees a press is time before it, the frame that sees a release let it go inside it.
++    EngineSeen running;
++    running.running = true;
++    const auto frames = [&](Driver& d, std::initializer_list<float> dts) {
++        for (const float dt : dts)
++            d.advance(dt, running);
++        return d.frame().ignition;
++    };
++
++    // (i) a 1.4 s hold with a frame that stalled 0.82 s inside it (shell.window.edits, 17 Dec): it stops the engine
++    // (with the pedals' clamp it counted 0.75 s and did not)
++    Driver d;
++    d.set(Source::keyboard, Action::start, true);
++    CHECK(frames(d, { 0.1f, 0.1f, 0.1f, 0.82f, 0.1f, 0.1f }) == 2);
++    d.set(Source::keyboard, Action::start, false);
++    CHECK(frames(d, { 0.1f }) == 0);
++    // and at 4 frames a second as at 60
++    Driver slow;
++    slow.set(Source::keyboard, Action::start, true);
++    frames(slow, { 0.25f, 0.25f, 0.25f, 0.25f, 0.25f });
++    slow.set(Source::keyboard, Action::start, false);
++    CHECK(frames(slow, { 0.25f }) == 0);
++    Driver fast;
++    fast.set(Source::keyboard, Action::start, true);
++    run(fast, 1.4, running);
++    fast.set(Source::keyboard, Action::start, false);
++    CHECK(run(fast, 0.1, running).ignition == 0);
++
++    // (ii) a tap whose release is seen only after a 2 s stall: the stall is not held time (no more than the clamp)
++    Driver tap;
++    tap.set(Source::keyboard, Action::start, true);
++    CHECK(frames(tap, { 0.1f }) == 2);
++    tap.set(Source::keyboard, Action::start, false);
++    CHECK(frames(tap, { 2.0f, 0.1f }) == 1);
++    // nor is a stall before the press, seen in the press's own frame
++    Driver late;
++    late.set(Source::keyboard, Action::start, true);
++    CHECK(frames(late, { 2.0f }) == 2);
++    late.set(Source::keyboard, Action::start, false);
++    CHECK(frames(late, { 0.1f, 0.1f, 0.1f }) == 1);  // (after startLeast's latch)
++
++    // (iii) the pedals keep their clamp: a 2 s frame moves a pedal as a 0.25 s one does
++    DriverSettings s;
++    s.throttle = { 0.30f, 0.18f };
++    Driver pedal(s);
++    pedal.set(Source::keyboard, Action::throttle, true);
++    CHECK(frames(pedal, { 2.0f }) == 0);
++    CHECK(pedal.frame().throttle == Approx(0.25 / 0.30));
++}
++
+ TEST_CASE("shell: a tap of the start key shorter than a frame still says start for a moment", "[shell][input]")
+ {
+     // (on a running engine, where the starter does not crank on by itself: only startLeast)
+-- 
+2.43.0
+
