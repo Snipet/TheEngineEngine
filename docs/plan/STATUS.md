@@ -68,6 +68,12 @@ stand, in the order that matters:
   commits (0.2.6) pass on Linux (647 of 647) and macOS (646 of 646), but on Windows the assistant's simulator tests
   hung until the 600-second limit. Nothing was re-run, `main` did not take them, and nothing was reverted. Their
   author is finding the cause tonight in writing only; its fix is the first push of the next session.
+  **The cause, found at 01:32:** two faults that `main` already has, met by the new tests. On Windows the build
+  library throws an error when a build FILE's name has a character outside the system's code page (Japanese, an
+  emoji; ordinary accented letters are fine on a Western system); and the assistant's job loop, when a job throws,
+  never releases the caller. The first is a fault in the product on Windows today: such a file in the builds folder
+  would break listing in GARAGE and for Claude. Both mends are assigned (the library's file names in UTF-8; the job
+  loop catching the error and saying it) and go in first in the next session.
 - **Ready and waiting for the lead's word, not pushed:** the mend for the flaky window test, with a real fix in the
   application for how long the start key counts as held (measured 0 failures in 40 runs, and in 20 under load,
   against 4 of 40 and 14 of 20 before); a small test-timing patch from B; then the sources window (C, B), which
