@@ -3093,6 +3093,36 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**18 Dec, 01:32 UTC (the lead, by `date -u`). THE WINDOWS TIMEOUT HAS ITS CAUSE (A, 01:32): TWO FAULTS THAT `main`
+ALREADY HAS, MET BY THE NINE's NEW CASES. THE STOP STANDS: no code is pushed until the lead's word in the next
+session; this entry sets that session's FIRST pushes.**
+
+- **(1) Proved by A on Linux:** a job that throws hangs its worker without bound. `Inbox::drain`
+  (`assistant/src/Inbox.cpp:141`) marks the job Running and calls it with nothing around the call; the exception
+  leaves it Running, and a begun job is waited for whatever the worker's limit. In the tests the future's destructor
+  then waits for that worker: a silent hang, as the log showed. A's scratch case: a throwing job, still waiting at
+  4 s against a 2 s wait.
+- **(2) Read by A, and by the lead at both sites; a Windows runner is what confirms it:** the library names the
+  owner's files by `path::stem().string()` (`shell/files/BuildFiles.cpp:157` and `:270`; 13 `.string()` in
+  `shell/files/*.cpp`). On Windows that converts to the ANSI code page and throws on a character it cannot map. The
+  nine's cases are the first to put such names in the folder there (`ToolsTest.cpp:1715`: tag characters and a
+  right-to-left override; `:1753`: a zero-width space). The first `list_builds` after the file exists throws in its
+  job, and (1) does the rest. **This is a fault of the PRODUCT on `main`, on Windows:** a build file named outside
+  the owner's code page (Japanese, an emoji) makes the library throw wherever the folder is listed, GARAGE included.
+  The trial branch's UTF-8 manifest hides it on Windows 10 1903 and later; `main` has none; the mend belongs in the
+  code either way.
+- **RULED, for the next session, in this order:** (A) A: `Inbox::drain` catches what a job throws and finishes its
+  ticket with a failure in words; the scratch case made real, failing first; with it `-d yes` on `assistant.sim`'s
+  ctest command (each case's seconds in the log); the limit stays 600; the 120-build case is not cut. (B) B
+  (`shell/files`): UTF-8 wherever a file's name becomes text and back, each `.string()` read; a case that fails on
+  Windows today; `b-file-names-utf8.patch`, read by A and the lead. (A) and (B) go in together, A's first, and the
+  nine's two cases then pass on the Windows runner because of (B). NO half of those cases is skipped on Windows; if
+  (B) is late, they are red there by a named fault until it lands. THEN FLK's two (its patch files are up, 01:30:
+  `flk-start-hold-realtime.patch` 169dd7cb..., `flk-window-edits.patch` fe346691..., the trial-merge resolution
+  0fc1c17c...; on the rebased state 648 of 648, the window step 6 and 6, the after column 40 of 40 unloaded, the
+  loaded twenty running at the stop; neither commit touches `tests/shell/CMakeLists.txt`), B's `b-bakeundo-seconds`
+  (which may now go before FLK's exit-status commit, which merges over it), and the rest as listed below.
+
 **18 Dec, 01:28 UTC (the lead, by `date -u`). THE STOP FOR THE NIGHT, BY THE OWNER's WORD ("find a place to wrap up
 soon", about 01:22). NO CODE IS PUSHED BY ANYONE UNTIL THE LEAD's WORD IN THE NEXT SESSION. THE BRANCH's TIP IS RED ON
 WINDOWS BY CARD A's NINE; `main` IS NOT: it stays at 8075f4b5, green on the three by its own run.**

@@ -196,3 +196,41 @@ the bridge's 55), run_dyno stays 40; the words "the machine took more than 50 s 
 the machine slow): try again, or run_dyno over a narrower range"; get_status' limit case asks 10 s and allows the limit
 + a job's wait + 2 s. Breaks: :1173 (the bound back to 20), :1184 (the old words), :1498 (the wait unclamped).
 Whole default tier on c822725 (the nine on 6e140ae), first run: 644 of 644, 22:12:09-22:23:39 UTC; lint ok (590).
+
+### 18 Dec: the nine red on Windows: assistant.sim hangs (diagnosis; no push of code)
+
+Run 50194340318 on 190666c: Linux 647/647, macOS 646/646, Windows 636/637: `assistant.sim` killed at 600.02 s,
+printing only its filter line (LastTest.log of the tests-windows-x64 artifact). Before the nine it took 99 to 143 s
+there. The lead ruled: `main` stays at 8075f4b5, no revert, diagnosis only tonight.
+
+**The cause, two parts, one proved here and one by reading (a Windows run confirms it):**
+1. *A job that throws hangs its worker without bound* (proved on Linux). `Inbox::drain` (assistant/src/Inbox.cpp)
+   marks a job Running, calls it, and has no try/catch: an exception leaves the job Running and never finished, and a
+   begun job is waited for whatever the worker's limit ("a job the frame has begun is waited for"). In the tests the
+   exception then leaves `Rig::frame()` inside `Rig::whileFrames`, whose `std::async` future's destructor waits for
+   that worker: the case hangs and Catch prints nothing. A scratch case (a job that throws; drain in a try; the worker's
+   2 s wait) shows the worker still waiting 4 s later.
+2. *On Windows, the library throws on a file name outside the ANSI code page* (by reading). `BuildLibrary::wholeBuilds`
+   lists the owner's folder with `e.path().stem().string()` (shell/files/BuildFiles.cpp:270; `readSummary`, :157, the
+   same). MS STL's `path::string()` converts the UTF-16 name to the active ANSI code page and throws `system_error` on
+   a character it cannot map. On Linux `string()` is the bytes as they are. The nine's cases are the first to put such
+   names in the folder on Windows: "R's two probes" (ToolsTest.cpp:1715) writes "v8" + U+E0049 + U+E0047 + U+202E +
+   "x"; "two files whose names read the same" (:1753) writes "twin" + U+200B. (The hostile case's file name holds
+   U+0007, which NTFS refuses, so that file is never made there.) The first `list_builds` after that file exists
+   throws inside its job on the frame's thread: part 1 does the rest.
+
+**Not mine, and older than the nine:** part 2 is a product fault on Windows by itself: an owner whose build file is
+named in, say, Japanese or with an emoji (outside their code page) gets an exception from the library wherever the
+folder is listed (GARAGE's list and list_builds alike). It is the library's (shell/files) to mend: names by
+`u8string()` (to std::string) at :157 and :270 and wherever a file name becomes text.
+
+**The mend proposed (first thing next session, on the lead's word, before FLK's):**
+- (A, mine, assistant/) `Inbox::drain` catches any exception from a job and finishes its ticket with a failure in
+  words ("the app could not do this: an error inside it; nothing more was done"), so no worker waits without bound
+  and the frame goes on. Failing-first case: a job that throws; its worker answers within its limit (fails today, as
+  the scratch case shows: the worker is still waiting at twice its limit).
+- (B, the library's owner) the two `.string()` calls to UTF-8, with a Windows case of its own.
+- (C, mine, until B lands) the two cases that make such names (:1715, :1753) skip the file-name half on Windows
+  with a WARN naming B, so the tier is green without hiding the fault; when B lands they run whole there again.
+- And `-d yes` for assistant.sim on Windows (one line in tests/assistant/CMakeLists.txt), so a slow or stuck case
+  is named in the log next time, as a tests-only patch if the lead wants it.
