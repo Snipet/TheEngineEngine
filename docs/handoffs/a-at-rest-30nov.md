@@ -234,3 +234,44 @@ folder is listed (GARAGE's list and list_builds alike). It is the library's (she
   with a WARN naming B, so the tier is green without hiding the fault; when B lands they run whole there again.
 - And `-d yes` for assistant.sim on Windows (one line in tests/assistant/CMakeLists.txt), so a slow or stuck case
   is named in the log next time, as a tests-only patch if the lead wants it.
+
+### 18 Dec, later: (D) as a file, and the file opens per case
+
+`patches/a-sim-durations.patch` (one commit, tests/assistant/CMakeLists.txt only: `-d yes` on assistant.sim, the limit
+600 kept); `git am --3way` clean on 501c6f5; sha256 881a658041c9d7a84bc9dd6f227346b1f15e30eefcac4198d459174afb61593d. Checked on Linux: the binary killed by SIGKILL at 20 s with its
+output to a file still had 19 "N.NNN s: <case>" lines (Catch writes each as the case ends). Note: Catch2 v3 runs the
+cases in a random order (the seed is in the log), so the case running at a kill is the one missing from the printed
+list, not the next in the file.
+
+File opens per [sharedsim] case, Linux, `strace -f -c` per case by name (openat; stat calls; getdents64), on the nine
+(c8ed25d). Every case pays about 817 opens for its rig. Total over the 79 cases: 97,229 opens.
+
+| opens | stats | dir reads | case |
+|---:|---:|---:|---|
+| 11561 | 1508 | 1370 | assistant: the builds are GARAGE's whole builds, archetypes included, by folder; no fixture, no part |
+| 3741 | 1036 | 216 | assistant: list_builds answers a library of any size in pages, through a turn's limits (R, 10 Dec) |
+| 2765 | 453 | 188 | assistant: with the frame's clock held still, every tool ends by its own real-time limit |
+| 2562 | 312 | 252 | assistant: loading over unsaved changes asks the owner first |
+| 2164 | 466 | 186 | assistant: no refused code point from a hostile build or file name reaches any tool's result (the lead, 17 Dec) |
+| 2077 | 267 | 40 | assistant: the chat's turn limits, one driver at a time, an empty reply, a pause, no key |
+| 2073 | 385 | 186 | assistant: a path is never accepted, and never returned |
+| 1765 | 274 | 44 | assistant: the link refuses another user's peer, a folder open to others, and a second app |
+| 1762 | 264 | 38 | assistant: retries: when, how often, how long; nothing of a failed attempt kept |
+| 1762 | 264 | 38 | assistant: get_status waits for the app to settle when asked, at most its seconds, and not while minimised |
+| 1762 | 264 | 38 | assistant: engine never presses against the owner, and never leaves its press down |
+| 1717 | 317 | 144 | assistant: load_build gives the loader's own warning lines, at most ten, and none that names a path |
+| 1491 | 358 | 110 | assistant: R's two probes: a private-use character in notes, and tags and an override in a file's name |
+| 1486 | 357 | 108 | assistant: a build file's text reaches Claude as data: unusual field names counted, format characters out, cut on a character (R, 10 Dec) |
+| 1484 | 350 | 110 | assistant: two files whose names read the same once filtered are both listed with a note, and neither loads by it |
+| 1461 | 326 | 106 | assistant: a whole build whose file name is not UTF-8 is listed replaced, and loading it says why it cannot (X-063) |
+| 817 | 255 | 32 | (the least: a rig and nothing of the library) |
+
+Read: the one outlier is "the builds are GARAGE's whole builds" (11,561 opens, 14 times a rig's), a case older than
+the nine; it loads every archetype by name, and each load_build resolves the name by listing the library
+(wholeBuilds reads each candidate file to tell whole from part) and then reads the file. The nine's new cases add
+about 15,000 opens (the 120-build case 3,741; the rest 1,400 to 2,200 each), some 18 % of the whole: not by itself the
+step from 99 s to past 600 s, so the hang (a throw in a job; the library's name on Windows) stays the cause named.
+**A finding about the product:** list_builds and every load_build by name read the whole library from disk each
+call (each file opened to tell whole from part, then each summary): an owner with N builds pays about 2N opens per
+call, at every call. On a disk where an open is slow (Windows with its scanner) that is felt; a cache of the
+summaries keyed by each file's time would make it one listing. Proposed, not built: it is the library's (shell/files).
