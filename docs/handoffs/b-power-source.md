@@ -6,10 +6,16 @@ predicted and what Claude's `predict` returns. GARAGE's card shows the same, and
 The lead opened `ui/views/garage/*`, `ui/views/dyno/*` (labels only) and `ui/app/host/HostSources.*` to B for this
 change by name; U1 was told.
 
-`docs/handoffs/patches/b-power-source.patch`: ten commits on 951f2f3b, the third version: the second (after the
-lead's 22:15 and the views' owners' findings, ruled 22:47) rebased by hand on U4's limiter patch. Two adjacent
-additions in ui/views/dyno/Dyno.h and DynoWorkspace.cpp, both sides kept; U1's u1-bake-applying is under it too. The
-size and sha256 are at the foot.
+`docs/handoffs/patches/b-power-source.patch`: ten commits, the fourth version (18 Dec), refreshed for the verifier's
+read (the lead, 23:42 and 23:58, 17 Dec). Its base is the branch at 68cc25e7, with these on top in the sources window's
+order:
+- c-sources.patch (4);
+- c-sources-shell-mark.patch (1);
+- c-dyno-limited.patch (1);
+- u4-dyno-limiter-restated.patch (3).
+
+That is 6472fcf5 here. Plain `git am` applies it there, and the result is byte-identical to the tree the tier ran on.
+The list below keeps the third version's ids; the fourth's are at the foot. What changed is in "The fourth version".
 
 1. 693a2348 app: the card's curves are the predictor's; the current build's is DYNO's own (ServiceDyno::predictedFor);
    other builds on one thread; a new program remakes them.
@@ -174,7 +180,76 @@ there), so I expect no conflict; I'll say if there is one.
 - The new case holds no pointer across a tick: cards are asked anew each time.
 - No statics; no M_PI (a literal pi, as the files around it).
 
+## The fourth version (18 Dec): the verifier's read (the lead, 23:42 and 23:58, 17 Dec)
+
+- **Rebased on U4's restated limiter (202c06e4) over c-dyno-limited (7e2e8617).** Plain `git am` failed at commit 6
+  (Dyno.h:18). `-3` merged it without conflict; the file now applies as it is.
+- **"GARAGE's cards are made only while GARAGE is shown, the chosen card's first": 36.5 s, now about 10 s.** It is
+  made quick in place, not split. It no longer waits for any curve:
+  - GARAGE asks.
+  - Switch to DYNO and wait four frames, past the library's two-frame grace.
+  - Choose a card with no curve. Library::prefer gives up the curve in flight, so nothing but the rule holds the
+    library back.
+  - 120 frames: nothing asked.
+  - Choose the 9,000 rpm card and show GARAGE again: its curve is the first, and only, one asked.
+
+  That its curve then comes is the 9,000 rpm case's to show. The breaks:
+  - The GARAGE-shown gate removed (askNextCurve's `everWanted_`/`wantedAt_` line): fails at :247, :248 and :254.
+  - The chosen-first order removed: fails at :254.
+- **DYNO's cursor card over a fuel-named row and "Engine N, <fuel>" rows.** dyno.stage reaches only "Before last
+  edit" (the verifier's read). dyno.fuel now puts the cursor over "Predicted, Regular (87)", "Before, Premium (91)",
+  "Engine 1, Premium (91)" and "Engine 2, Regular (87)", and checks dynoReadoutClipped. The breaks:
+  - The predicted row given its long name alone: fails at :684.
+  - The runs given their long names alone: fails at :684.
+
+## Test time (`--durations`, this container, first run, the fourth version)
+
+| case | before | now | what could go | what cannot |
+|---|---|---|---|---|
+| made only while GARAGE is shown | 36.5 (verifier), 39.2 (here) | 9.9 | little: the rig, 6.5 | the rig; DYNO's own prediction first (the library waits on it) |
+| a 9,000 rpm build runs past 6,207; a QUALITY change makes it again | 26.0 (verifier), 28.0 (here) | 27.6 | see below | the rig, 6.5; the 9,000 rpm build's own curve, 10.8 |
+| the current build's card is DYNO's predicted curve | 9.9 (verifier), 10.7 (here) | 10.0 | about 2: the edit's second prediction (the "of the unsaved edits" words without waiting for the edited curve) | the rig; the loaded build's curve against DYNO's |
+| the top-of-range mark | 0.0 | 0.0 | — | — |
+
+The 9,000 rpm case's phases, timed once (29.5 s in all that run):
+
+| phase | seconds |
+|---|---|
+| rig (the simulator ready, DYNO's prediction of the current build) | 6.5 |
+| the chosen card's curve | 10.8 |
+| the QUALITY switch (economy's compile) | 6.5 |
+| the card's curve remade on economy | 5.7 |
+
+What it could shed, any of these, for the lead to rule:
+- Stop at the curve asked again for that card, not made: 5.7 s off. The drop and the re-ask are what a QUALITY change
+  owes; the remade curve is the same predictor as the first part.
+- Move the QUALITY half to a [nightly] case: 12.2 s off the default tier. The default case keeps the 9,000 rpm curve
+  (17 s). The nightly case needs its own rig and first curve, about 30 s there.
+- Not possible: a cheaper build. The 9,000 rpm redline is the point, and its curve is most of the cost.
+
+Together: the four cases are 47.4 s, against 72.4 s (verifier) and 78 s (here) before. shell.app.cases ran 187.3 s
+with them (the cases themselves sum to 181.7 s), so about 140 s without them.
+
+**Found on the way, already on the branch:** "GARAGE: the owner's Undo past a bake: the edit, not the bake's tables"
+(tests/shell/app/BakeUndoTest.cpp, 1f0caeac, mine, landed in C's host window) takes 36.1 s. It too is over the 30 s a
+default case may take. It is not in this patch. It is the largest single case in shell.app.cases, and B's to shed or
+split on the lead's word.
+
 ## The patch and its tier
+
+`docs/handoffs/patches/b-power-source.patch`: 116031 bytes, sha256 `0b1aea581d1e3179fa2b906ecdd0326e0b0f867b09605878bd47c44d1fcd4ea4`.
+Ten commits on 6472fcf5 (the base above):
+919c5b29, 29c67fce, 3bfdd319, 106676cd, a7be3063, c88b134a, 63853f40, 2b3b70a9, 516fa705, 451d2de6.
+
+Tier, first run, on exactly that base + the ten (18 Dec, Linux x64, this container). Both trees were built whole
+before any test. Lint clean (591 sources).
+- Plain tree, `ctest --preset dev -j4`: 657 of 657.
+- App-on tree:
+  - the window line (`-R '^shell\.(window|probe)\.' -LE '^nightly$'`): 6 of 6;
+  - `ctest -R '^shell\.' -LE nightly`: 12 of 12 (shell.app.cases 187.3 s);
+  - tee-shell-app-tests whole: 23 cases, 426 assertions.
+
+### The third version (superseded)
 
 `docs/handoffs/patches/b-power-source.patch`: 114326 bytes, sha256 `8100b73f2cf32eb92ba68e42e4fffd6bf0b7f83fa09d52f78327247dbcdf7798`. Ten commits on 951f2f3b:
 693a2348, ea597198, 429f4712, 1d1b0078, be60bd61, 8ca1f72f, 3244bcbe, a8814bbd, 319f92ca, c59e4035.
