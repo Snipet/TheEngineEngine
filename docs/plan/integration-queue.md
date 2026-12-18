@@ -3093,6 +3093,186 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**18 Dec, 00:19 UTC (the lead, by `date -u`). `main` HAS MOVED: ec02aafe..8075f4b5, 00:19:06 UTC, a fast-forward.
+THE GAP IS OPEN: U2 FIRST (the word given 00:19), THEN A (after X's twentieth run), THEN FLK. `sim/`, `host/`, `tools/`
+AND THE BAKED TABLES STAY FROZEN UNTIL THE SOURCES WINDOW.**
+
+- **What `main` now holds since ec02aafe (144 commits; 119 files outside docs):** J2's, U5's, U2's and U3's UI
+  patches; item 15's twelve (the outside air to the engine, stage 1); P's bake (738d5f70: 44 keys moved, no value);
+  A's tests-only fix for the slow Windows runner (bc497c5); the accessibility press through the frame with its
+  three cases (7b6284f3, a58c554b); X-089 in the fuzz's known table (f50f8573); documents.
+- **What it moved on, each checked by the lead before the push:** (1) run 50182036489 on f50f8573 green on the
+  three: linux-x64 646 of 646 (23:39:16), windows-x64 636 of 636 (23:52:28, a slow runner), macos-arm64 645 of 645
+  on its second start (23:55:16 to 00:17:55; the first was never given a runner); (2) nothing but documents between
+  f50f8573 and 8075f4b5 (`git diff --name-only`: 0 files outside docs); (3) the trees `sim` 1ff0fce0, `host`
+  b9dc7d0a, `tools` 7c3e4d59 and `content` fdbdae87 are the ones the soak ran on (dd23083b), where the nightly tier
+  was 228 of 229 and the window's nightly 6 of 6, the one red being `corners 200`, X-089, measured to be on the old
+  `main` already and passing as known on the pushed commit in the lead's own run of test 182 (192 s); (4) the
+  verifier's GO on bc497c5 and on the press; (5) `main` an ancestor of the tip.
+- **What was NOT run on this commit:** a soak of its own (tonight's scheduled soak on `main` will be the first; its
+  cron is 03:23 UTC and it starts hours late); a person on a Mac or on Windows.
+- **Known on `main` now and written for the next sim window:** X-089 (an old instability of `intake.model` 1 with
+  individual throttle plates on a 50 cc cylinder with an 80 mm valve), X-090 (an engine that has faulted stays at
+  rest until the build is reloaded), stage 1 without stage 2 (the runners still take the standard air; about 8.6 %
+  apart from the valve at 110 kPa): `docs/handoffs/x089-air-box-loop.md`.
+- **Next:** U2's reverse exception -> A's nine (X's twenty: 17 of 17 at 23:46; the twentieth about 00:25) -> FLK's
+  mend (rebased; the Driver's hold as its own commit after B's read) -> then the sources window (C's four, B's
+  mark, `[soak]`), on the lead's word, with C's three and U4's restated checks after it (the verifier's GOs), and
+  `b-power-source` when B has brought its 36.5 s case under 30 s.
+
+**17 Dec, 23:56 UTC (the lead, by `date -u`). X's LINE: LINUX AND WINDOWS GREEN; macOS STARTED AGAIN (never given a
+runner in 34 minutes). `main` MOVES WHEN IT ENDS GREEN. NO OTHER CODE PUSH BEFORE THAT.**
+
+- **Run 50182036489 on f50f8573, first attempt (the steward's reads):** linux-x64 646 of 646, ended 23:39:16 (the
+  default tier runs no `combo.nightly` test, so it does not prove the line: the lead's own run of test 182 on the
+  pushed commit does, passed in 192 s at 23:30); windows-x64 636 of 636, ended 23:52:28, a slow runner again
+  (`host.sim.bakes` 159.5 s, `assistant.sim` 143.4 s) on which bc497c5's patient bound held.
+- **macos-arm64, first attempt:** queued 23:20:34, cancelled by GitHub at 23:54:28, "The job was not acquired by
+  Runner of type hosted even after multiple attempts": no runner, no step. **Started again by the lead at 23:55:05**
+  (the rule of 20:38); given a runner at 23:55:16. Two of our macOS jobs were waiting at once tonight (this one and
+  the trial branch's for a commit since superseded).
+- **The lead's container was restarted at about 23:55** (its trees and both checkouts survived, clean); the watch on
+  this run and the trial tip's check were started again.
+- **Also in since 23:27:** the verifier's queue is empty: `c-predict-top` (1f807737) GO (658 of 658; its break,
+  the top point waiting half the window, fails `EngineTest.cpp:632` and `:633`), with two things kept for the next
+  bake window (do the bakes' points on boosted builds settle before the hunt window? the host row's budget, 99 to
+  120 test-seconds against 70 on its machine); `b-power-source` (8100b73f) NOT YET, for test time alone: one new
+  case takes 36.5 s (over the 30 s a default case may take), `shell.app.cases` goes from about 140 s to 216 s, and
+  the file wants a refresh on U4's restated checks; its behaviour is sound (663 of 663; its break at
+  `GarageLibrary.cpp:155` fails `GarageCurveTest.cpp:141`). Sent to B at 23:42. X's twenty: 17 run, 17 passed; its
+  container restarted at 23:44 inside run 18 (no verdict, not counted); 18 to 20 end about 00:25.
+
+**17 Dec, 23:27 UTC (the lead, by `date -u`). X's LINE IS PUSHED: f50f8573 (23:20). ITS RUN, 50182036489, MOVES `main`.
+NO OTHER CODE PUSH UNTIL IT HAS.**
+
+- **What went before the word "push" (23:20):** the lead's whole default tier on the tip 11a025fa with the line
+  applied, every target rebuilt with no warning: **646 of 646**, 663.6 s, 23:06:12 to 23:17:16 (Linux, 4 cores);
+  X's exact words compiled (tee-tests-combo, no warning), lint ok (588 sources); test 182 with the entry, 22:53:
+  passed, 202 s.
+- **What the push names (the lead's read of 4bc28121..f50f8573):** `tests/sim/combo/Known.h` (one entry, +9) and
+  `docs/handoffs/x-combo.md`; nothing else.
+- **J2's press is green on all three** (run 50174039599 on 188ca097): linux-x64 646 of 646, windows-x64 636 of 636
+  (a slow runner), macos-arm64 success, 22:58:52 to 23:25:19.
+- **Run 50182036489 at 23:27:** linux-x64 and windows-x64 running since 23:20:36; macos-arm64 waiting for a runner
+  since 23:20:34 (cancelled unacquired at fifteen minutes if none comes: the lead then starts it again).
+- **When it is green on the three:** the lead fast-forwards `main` to its commit (or to the tip, if only docs have
+  landed on it), writes it here, and says "push" to U2; A after X's twentieth run; FLK when it reports.
+
+**17 Dec, 23:08 UTC (the lead, by `date -u`). X's LINE IS A COMMIT (4cc2c050, not pushed); THE WHOLE TIER ON IT IS THE
+LEAD's, RUNNING; NOTHING ELSE DIFFERS BETWEEN THE TIP AND `main` IN 800 FUZZ RUNS. `main` at ec02aafe.**
+
+- **X's commit:** `tests/sim/combo/Known.h` (the lead's diff, with the reduced build's path added to the words) and
+  its ledger `docs/handoffs/x-combo.md` (X-089, X-090). X's rule is a green whole default tier on the merged state
+  before any push, and its machine is in run 15 of the twenty; so **the lead runs that tier** (its tree: the tip
+  11a025fa with the diff applied, every target rebuilt with no warning, `ctest --preset dev` whole; started 23:04).
+  On green, and X's exact words compiled, the lead says "push"; X rebases on the tip (docs only since), checks the
+  names, lints, pushes. That push's three platforms move `main`.
+- **The integrator's before and after, the nightly's own range (23:08):** seeds 100 to 299 at ten seconds, corners
+  and random, the tip's tree against `main`'s, 800 runs: NO seed but `corners 200` fails on one and passes on the
+  other. `corners 205` (X-039) and `random 104` (the cost, 4.6 and 4.2 R) fail on both, as known.
+- **X-090, answered by a run (the integrator, 23:01):** after one fault the engine stays at rest with the fault flag
+  up every block, and a change to the build does NOT bring it back (`env.temperature`, `env.pressure`,
+  `exhaust.model`, `intake.model` written at 8 s: still faulted at 12 s). Only a reload, as far as measured. What
+  survives `recover()`: the port's running mean (`exh.pPortMean`, `pPortSum`, `pPortN`, zeroed only at setup, and
+  they feed the port's density), the high-frequency pressure's state, and a third state that feeds the crank, not
+  found tonight. On `main` today. The design page: `docs/handoffs/x089-air-box-loop.md` (11a025fa).
+- **Run 50174039599 on 188ca097 (J2's press), the steward's read:** linux-x64 646 of 646; windows-x64 636 of 636 on a
+  SLOWER runner than ordinary (`host.sim.bakes` 150 s, `assistant.sim` 131 s), so the patient bound of bc497c5 has
+  now held on a slow one; macos-arm64 running.
+- **The verifier:** `c-dyno-shaft` (8861f492) GO, landing after `c-dyno-limited` with U4's restated checks (658 of
+  659 without U4's, the two reds being the ones U4's restates; 660 of 660 with; its break at `Dyno.cpp:551` fails
+  `EngineTest.cpp:777`; the gate on `boost.model` shown bit for bit on two builds by `tee-dyno`).
+- **U2: READY** (5aef6a1d on a4c73605; `ui.build*` 11 of 11 by name; the reverse run 37 cases, 59 s). After `main`.
+
+**17 Dec, 22:55 UTC (the lead, by `date -u`). X-089 IS A FAULT `main` ALREADY HAS: THE LEAD's RULING OF 22:36 IS
+CHANGED BY THREE MEASUREMENTS. NO SIMULATOR COMMIT TONIGHT, NO BAKE. X-089 GOES INTO THE KNOWN TABLE TODAY, AS THE
+TABLE's OWN RULE HAS IT; `main` MOVES ON THAT PUSH's THREE PLATFORMS.**
+
+- **What the 22:36 entry said, and why it no longer stands:** "the finding is NOT made a known one to get green (it
+  is new with this window, and what it is must be known first)". It is now known, and it is NOT new with this window.
+- **The measurements (the lead's machine, `tee-fuzz`; sim trees c9681433, `main`'s, and 1ff0fce0, the tip's):**
+  1. `--seed 200 --corners --reduce` ends at EIGHT fields, and the outside pressure is not one, nor the turbo:
+     `engine.displacement` 5e-05, `engine.wallHeat` 1, `valve.model` 1, `valve.dIn` 0.08, `valve.inLift` 0.02,
+     `intake.model` 1, `intake.throttleKind` 1, `intake.runnerBore` 0.08, the rest at its default
+     (`docs/handoffs/patches/x-089-reduced-build.json`). Under seed 200's drive it FAILS ON BOTH TREES, identically:
+     1085 restarts, at rest at 2.64 s, `exhaust.portPressure` non-finite from 2.64 s.
+  2. The WHOLE corner-200 build at 101325 Pa under sixteen other drives (`--build <file> --seed 201..216`): on
+     `main`'s tree 13 ok and 3 FAILED (203, 204, 215: at rest at 11.44 s, `ecu.pressureHf` from 11.45 s); on the
+     tip's tree the same 13 and the same 3 at the same 11.44 s.
+  3. Only seed 200's own drive passes at 101325 and fails at 105000 (7.05 s) and 110000 (5.73 s); the integrator's
+     finer steps: ok to 102000, failing from 105000.
+- **The integrator's telemetry (22:52), which agrees:** on `main`'s tree under drive 203 the trumpets' air box
+  (`intake.box`, gauge) goes +3.8, -2.3, -12.9, -84.9, -1617 at 11.375 s, -48531; then the manifold and the port;
+  non-finite at 11.43 s. On the tip under drive 200 at 110 kPa: the box +20 to -2364 at 5.657 s, then the same
+  sequence. THE SAME MECHANISM: `intake.model` 1 with individual throttle plates draws the air box explicitly and the
+  plates read the box back; with an 80 mm runner and an 80 mm valve on a 50 cc cylinder and the plates nearly shut
+  (where the orifice's slope is steepest) the loop's gain passes 1. What item 15 did: it made the corner's 110 kPa
+  real for the cylinder and its valve (stage 1) while the runners still take 101325 (stage 2, queued), about 8.6 %
+  apart, and that moved the nightly's one drive of this engine over an edge it already stood on. The integrator's
+  prototype (stage 2's pipes) cures drive 200 only by moving it back; at 101325 it is bit-identical and cannot touch
+  drive 203. It is withdrawn as the mend, by the integrator.
+- **RULED:** (1) X-089 goes into `tests/sim/combo/Known.h` today ("a finding goes here the day it is reported to its
+  owner"), beside X-039, its family (a 50 cc single, known since 25 Nov). The line is prepared and tried by the
+  lead: `docs/handoffs/patches/x-089-known.diff` (sha256 133faa6c1f9e9ff9...); with it test 182 (`nightly fuzz: seeds 200 to
+  249`) passes in the lead's tree, 202 s; lint ok. X applies it as the fuzz's owner (its wording to change if it
+  wants), adds its ledger's entry, and pushes on this word: one file under `tests/`, nothing else. (2) The cures are
+  the NEXT sim window's, each its owner's: **N1**, the box and its plates solved in one step, or the orifice's slope
+  near zero made a real plate's leak (the integrator's (1) and (2); the null at the default; X-039's corner 205
+  re-run with it); **G's stage 2** as queued; **the integrator**, `recover()` leaves the port and the manifold
+  non-finite after a fault, so the guard trips again every block (the 728 and 1085 restarts): its own number,
+  **X-090**; **the ranges**, a valve or a runner wider than the bore it serves is geometry no engine has: a ruling
+  for the lead with X and C, not tonight. (3) `sim/` stays as it is; P bakes nothing. (4) **`main` moves** when the
+  Known line's push is green on linux-x64, windows-x64 and macos-arm64. The soak of 50156787604 stands for the
+  simulator as baked: 228 of 229 and 6 of 6, its one red this row. Tonight's scheduled soak on `main` reads the lot.
+- **The gap, re-ordered so `main`'s commit stays small:** X's line -> its run -> `main` -> THEN U2, A (after X's
+  twentieth run, about 00:25 UTC), FLK. J2's press is in already and is judged by the same run. Nobody else pushes
+  code before `main` has moved.
+- **Card A's twenty, RULED:** X's runs are on the SIX commits (43aacc4d on 074ed174), A's stack is NINE. They stand
+  as X-086's gate all the same: the question they answer is whether "listed false" comes back under a whole tier's
+  load, and what decides whether a saved build is in the list (save_build_as, the folder's read, `readSummary`) is
+  the same in the six and the nine; the nine's own cases have run whole twice at A (644 of 644, 647 of 647) and
+  under R. Twenty more on the nine (four and a half hours) are not asked.
+- **Also in:** the verifier's GO for `c-dyno-limited` (7e2e8617) with U4's restated checks (202c06e4), together:
+  660 of 660; its break at `DynoWorkspace.cpp:529` fails `DynoLimiterTests.cpp:80` (a blank line at the file's end
+  for U4 to take out). FLK's counts for `shell.window.edits`: before 4 of 40 failed unloaded and 14 of 20 loaded;
+  after 0 of 40 and 0 of 20; its breaks are running.
+
+**17 Dec, 22:41 UTC (the lead, by `date -u`). `corners 200` COMES IN WITH b7616e7b AND WITH AN OUTSIDE PRESSURE ABOVE
+THE STANDARD ONE; J2's PRESS LANDED EARLY AND STAYS; A IS NEXT. `main` at ec02aafe; `sim/` frozen but for the mend.**
+
+- **The integrator's bisect (22:39), one binary, frozen sim trees:** ok at ec02aafe (c9681433); FAILED with the same
+  three lines from **b7616e7b** (item 15 stage 1, the outside air's pressure to every site), identical at 5d86c3ba
+  and 3d7bf573. **The steward's row from today's scheduled soak on `main`** (50027720782): `corners 200 ... ok`.
+- **The lead's narrowing (22:38), the tip's sim, that build with ONLY `env.pressure` changed** (`tee-fuzz --build
+  <file> --seed 200 --seconds 10`; the corner has 110000 Pa, 322.04 K, a grade of -0.3): 110000 FAILED (728
+  restarts, at rest at 5.73 s); 105000 FAILED (571, 7.05 s, `ecu.pressureHf` alone); 101325 ok; 70000 ok. So it is
+  an outside pressure above 101325 Pa, sooner the higher: somewhere a site still takes the standard pressure for the
+  most the outside can be. Sent to the integrator; the telemetry and the mend are its.
+- **P's point, for the order of the mend:** any change under `sim/` moves every bake key (`Sim::sourceHash`), so
+  `host.sim.bakes` is red on the mend's own push and a bake follows it in any case (keys alone, or values too: P
+  says which). So: the mend proved on a scratch tree (the integrator, X's four nightly fuzz tests, the lead's own
+  run) -> pushed on the lead's word -> P's bake on it at once, `[soak]` -> that run moves `main`.
+- **A SEQUENCING ERROR, J2's, reported by it within the minute:** at 22:33:39 a docs push (d6f4b19a..188ca097)
+  carried two CODE commits, 7b6284f3 (the frame's accessibility press, the verifier's GO'd patch unchanged) and
+  a58c554b (`frame.a11y.own`, the third case). Cause: a scratch worktree where `git reset --hard FETCH_HEAD` failed
+  after `git am`, and the parents were not read before the push. **RULED: it stays** (the lead read what landed:
+  `ui/app/AppFrame.cpp` +7, `AppFrame.h` +4, `tests/ui/views/FrameA11yTests.cpp` +156; the tree is the one J2
+  tested, 640 of 640 and view 181 of 181; the gap was opened for it three minutes later in any case; a revert is one
+  more code push). Its run: 50174039599. The rule, for every session: before ANY push, `git log -3` and
+  `git diff --name-only <remote tip>..HEAD`; a docs push that names a file outside `docs/` is stopped.
+- **Card A's ninth: R's CLOSED (22:38)** (breaks at `ToolsTest.cpp:1173`; `:335` and `:1174` with the bound at 54;
+  `:1184`; `:1498`; the words true on every path; 2 + 50 = 52 s under the bridge's 55). A re-runs its whole tier on
+  its nine merged over J2's two and says "ready"; the lead answers "push". R's nit (predict_curve's description
+  still says "Takes some seconds", `ToolTable.cpp:102`) heads the next stack's list.
+- **The gap's order, corrected at 22:42:** J2 (in) -> U2 (when it says ready) -> A (after X's twentieth X-086 run,
+  about 00:20 to 00:25 UTC: the lead's own rule of this morning, "owed before its code push", which the 22:36 entry
+  had let slip; X stands at 12 run, 12 passed) -> FLK (when measured). The sources window waits.
+- **The fault has its number: X-089** (X, 22:39): "corners 200: an ungated turbo on a 50 cc diesel single diverges
+  on the exhaust side at 5.73 s on sim tree 1ff0fce0 (passes on c9681433)". By its Spec: displacement 5e-05,
+  `fuel.kind` 1, a turbo of size 0.5 with no wastegate (`gateDiameter` 0) and blow-off on, primaries 3 m, the outside
+  at 110000 Pa and 322 K. In X-039's family (a 50 cc single with forced induction) and not a copy of it (X-039: a
+  supercharger, the inlet node, 0.27 s). No known-finding line is added.
+
 **17 Dec, 22:36 UTC (the lead, by `date -u`). THE SOAK ON dd23083b IS RED BY A NEW SIMULATOR FAULT, NOT BY THE FLAKE.
 `main` DOES NOT MOVE. `sim/` STAYS FROZEN but for its mend, on the lead's word.**
 

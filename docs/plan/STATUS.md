@@ -58,6 +58,76 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**18 Dec 00:19 UTC: `main` HAS MOVED TO 8075f4b5** (from ec02aafe; 00:19:06 UTC; a fast-forward). It now holds
+tonight's engine work (item 15: the engine breathes the stated outside air, stage 1; the bake on it), the four UI
+patches, the tests-only fix for a slow Windows runner, the accessibility press through the frame, and the
+known-finding line for X-089. It moved on: the last push green on Linux (646 of 646), Windows (636 of 636) and
+macOS (645 of 645, on the job's second start; GitHub never gave the first a runner); only documents after that
+push; the simulator, host, tools and content trees being exactly the ones the long run tested (228 of 229 and 6 of
+6, its one red the old fault now recorded as X-089, which passes as known in the lead's own run on the pushed
+commit). Not run on it: a long run of its own (tonight's scheduled one will be the first), a person on a Mac or on
+Windows. **Known on `main` and written up for the next simulator window:** X-089 and X-090 (an engine that has
+blown up stays at rest until the build is reloaded). **Going in now, one at a time:** the reverse-gear exception,
+the assistant's nine commits, the flaky window test's mend; then the sources window.
+
+**17 Dec 23:50 UTC: WHERE THE EVENING STANDS.** `main` is still at ec02aafe and is one job from moving: the
+known-finding line for X-089 is on the branch (f50f8573, pushed 23:20 after the lead's own whole tier on it, 646 of
+646, and the failing nightly test passing on the pushed commit, 192 s); its run is green on Linux (646 of 646),
+Windows is running, and macOS has waited since 23:20 for one of GitHub's runners. **In since the last entry:** the
+accessibility press through the frame (three platforms green); 800 before-and-after stress runs by the integrator
+with no difference but the one known engine; X-090 answered by a run (an engine that has blown up stays at rest
+until the build is RELOADED; changing a field does not bring it back; on `main` today; the cure is written for the
+next simulator window in `docs/handoffs/x089-air-box-loop.md`). **Waiting for `main`, in this order:** U2's
+reverse-gear exception (ready); the assistant's nine commits (ready; after the last of the twenty confidence runs,
+about 00:25 UTC, 17 of 17 so far); the flaky window test's mend (measured 0 of 40 and 0 of 20 under load; its
+breaks running). Then the sources window (C, B), a long-run push of its own. **The verifier emptied its queue:**
+GO for `c-dyno-limited` with U4's restated checks, `c-dyno-shaft`, `c-predict-top`, U2's exception and the press;
+NOT YET for `b-power-source` (sound, but one new test takes 36.5 s against the 30 s a test may take; back to B).
+**The FunkGui trial branch is frozen for the night at `54b4597`** (documents after it, `42429f7`): the new GARAGE
+with the ring, widths and captions matched; the frame's work as one mechanism with a check on every run; a close
+while another question is open; held keys ended when either window loses the keyboard; the manual in step. The
+lead's own trees at that tip: `tee-ui-tests` 0 of 92, `tee-view-tests` 0 of 218; the CI-way build and its window
+tests at the tip before it, 16 of 16 and 9 of 9. Nobody has run it on a Mac or on Windows. **The owner has** the
+old-and-new GARAGE comparison as a page (23:03), and five questions of the proposal still to answer.
+
+**17 Dec 22:56 UTC: THE SOAK's FAULT IS ONE `main` ALREADY HAS; THE ENTRY BELOW IS CORRECTED; `main` MOVES ON ONE
+SMALL TESTS-ONLY PUSH.** The entry below said the fault "came in with item 15". Three further measurements by the
+lead say otherwise. (1) Reduced to the fewest settings that still break it, the engine needs neither the outside
+pressure nor a turbo: a 50 cc cylinder with individual throttle plates, an 80 mm intake runner and an 80 mm intake
+valve; that small build blows up identically on `main`'s simulator and on tonight's. (2) The whole stress-test
+engine, at standard pressure, blows up under 3 of 16 other random drives on `main`'s simulator, and under the same 3
+on tonight's. (3) The engine changes' author read the telemetry on both: one mechanism (the air box feeding the
+throttle plates runs away when the plates are shut). So it is an old instability of one intake model on an engine
+no one could build (a valve twice as wide as the cylinder). Tonight's change made the outside pressure real, and at
+the 110 kPa that this test engine uses, the nightly's one drive of it now reaches the edge. It is the same family
+as a finding known since 25 November (X-039), and it now has its own number, X-089, an owner and a proposed cure for
+the next simulator window. **What changes:** no simulator fix tonight and no re-bake; the finding is entered in the
+stress tests' table of known findings, as that table's rule requires on the day a finding is reported to its owner
+(the lead tried the entry: the failing nightly test passes with it); `main` moves when that one-file push is green
+on the three platforms. The run on the tests-only fix is now green on all three (macOS finished 22:53 on its second
+start). **A second, older defect found on the way (X-090):** after such a blow-up the engine does not recover by
+itself: it is put at rest and trips again at once, hundreds of times. Whether changing the build brings it back is
+being checked. **Still to come tonight, after `main` moves:** the reverse-gear exception, the assistant's nine
+commits (after the last of their twenty confidence runs, about 00:25 UTC), the flaky window test's mend (its
+author's count: 4 of 40 failing before, 0 of 40 after; 14 of 20 before and 0 of 20 after under load).
+
+**17 Dec 22:37 UTC: THE LONG RUN IS RED BY A REAL SIMULATOR FAULT FROM TONIGHT'S ENGINE CHANGES; `main` STAYS AT
+ec02aafe.** The soak on the bake (run 50156787604) passed 228 of its 229 long tests and all six long window tests
+(the known flaky one did not show). The one failure is a stress test that builds an engine from the extreme ends of
+every setting's allowed range and drives it at random for ten seconds: for one such engine (`corners 200`) the
+simulation blows up after 5.7 seconds (the exhaust port's pressure stops being a number), the guard catches it and
+puts the engine at rest, and it happens again and again (728 restarts). Nothing crashes. **The lead ran that one
+case on its own machine:** it passes on the simulator as `main` has it and fails, identically, on tonight's branch,
+so it is not the runner and not chance: it came in with item 15 (the engine breathes the stated outside air). The
+tests-only fix for Windows is unaffected (Linux 643 of 643, Windows 633 of 633; macOS running), and the verifier
+said GO on it at 22:31, but that run cannot move `main` by itself now. **What happens next:** the integrator finds
+which of the seven simulator commits brings it and proposes a mend with its prediction; the mend, the bake's check
+and a new long run follow; `main` moves on that. If the mend is not small, the choice is between it and taking the
+twelve commits back out, and the owner is told first. **Meanwhile** the work that does not touch the simulator
+goes onto the branch now, one push at a time (the assistant's nine commits, the accessibility press through the
+frame, the reverse-gear exception, then the flaky window test's mend), so the next long run judges all of it. The
+sources window (C, B) waits.
+
 **17 Dec 22:21 UTC: THE TESTS-ONLY FIX IS ON THE BRANCH (bc497c5, tip 6e140aee, pushed 22:05 on the lead's word);
 `main` STILL AT ec02aafe.** The Windows red was a test that passed only if the runner did 20 s of work in 20 s: the
 two end-to-end cases now run with a patient bound, and a new case holds the product's own 20 s where it was. The
