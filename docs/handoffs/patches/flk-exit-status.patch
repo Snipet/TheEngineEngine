@@ -1,7 +1,7 @@
-From a08e4abd8b00707ecb5243a21c6c06d80339b136 Mon Sep 17 00:00:00 2001
+From ee54b60b586adc58c313e1c72c5c57b8f9ec92fd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 18 Dec 2026 02:02:12 +0000
-Subject: [PATCH] tests: a window test with a pattern is judged by its exit
+Subject: [PATCH 3/3] tests: a window test with a pattern is judged by its exit
  status too (xvfb-run says it, the pattern ends on 0)
 
 ctest judges a test that has a PASS_REGULAR_EXPRESSION by its output alone, and each window test prints its last
