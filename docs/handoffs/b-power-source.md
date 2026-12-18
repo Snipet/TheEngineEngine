@@ -6,16 +6,21 @@ predicted and what Claude's `predict` returns. GARAGE's card shows the same, and
 The lead opened `ui/views/garage/*`, `ui/views/dyno/*` (labels only) and `ui/app/host/HostSources.*` to B for this
 change by name; U1 was told.
 
-`docs/handoffs/patches/b-power-source.patch`: ten commits, the fourth version (18 Dec), refreshed for the verifier's
-read (the lead, 23:42 and 23:58, 17 Dec). Its base is the branch at 68cc25e7, with these on top in the sources window's
-order:
+`docs/handoffs/patches/b-power-source.patch`: ten commits, the FIFTH version (18 Dec, 01:3x UTC), with the lead's
+(a) and (b) on the 9,000 rpm case. **The verifier's re-read of the changed parts is still owed.** Those parts are:
+- the made-only-while-shown case's new form, and its three failing lines (:270, :271, :277);
+- dyno.fuel, and :684;
+- the 9,000 rpm case's split.
+
+Its base is the branch at 68cc25e7, with these on top in order:
 - c-sources.patch (4);
 - c-sources-shell-mark.patch (1);
 - c-dyno-limited.patch (1);
-- u4-dyno-limiter-restated.patch (3).
+- u4-dyno-limiter-restated.patch (3);
+- b-bakeundo-seconds.patch (1).
 
-That is 6472fcf5 here. Plain `git am` applies it there, and the result is byte-identical to the tree the tier ran on.
-The list below keeps the third version's ids; the fourth's are at the foot. What changed is in "The fourth version".
+That is baeca207 here. It stacks on b-bakeundo-seconds, whose CMake split puts its nightly case in
+shell.app.cases.nightly. The list below keeps the third version's ids; the fifth's are at the foot.
 
 1. 693a2348 app: the card's curves are the predictor's; the current build's is DYNO's own (ServiceDyno::predictedFor);
    other builds on one thread; a new program remakes them.
@@ -202,6 +207,35 @@ there), so I expect no conflict; I'll say if there is one.
   - The predicted row given its long name alone: fails at :684.
   - The runs given their long names alone: fails at :684.
 
+## The fifth version (18 Dec): the lead's ruling on the seconds (00:24)
+
+- **(a) and (b):** the 9,000 rpm case is now two cases.
+  - Default: "GARAGE's card of a 9,000 rpm build runs past 6,207 rpm". The rig and the chosen card's curve, 18.3 s.
+    The old 650 rad/s ceiling put back fails it at :195 and :196.
+  - [nightly]: "GARAGE's card: a QUALITY change drops the curves and asks the chosen card's again". It stops at the
+    chosen card's curve asked again on the new program, not made: 24.8 s. Curves kept across a new program fail it at
+    :221 and :224, quickly: the wait for the switch ends on the switch, not on the ask.
+- The made-only-while-shown case moved down the file: its lines are now :270, :271 and :277 (the commit says so).
+- The current-build case is unchanged, as ruled.
+
+Seconds, `--durations`, on this tier's run (tee-shell-app-tests alone, after the ctest runs):
+
+| case | seconds |
+|---|---|
+| made only while GARAGE is shown | 10.9 |
+| a 9,000 rpm build runs past 6,207 rpm | 18.3 |
+| the current build's card is DYNO's predicted curve | 10.5 |
+| the top-of-range mark | 0.0 |
+| [nightly] a QUALITY change drops the curves and asks again | 24.8 |
+
+This run's times are about 10% over the fourth version's run for the same cases (the container restarted in between).
+
+ctest's entries on this tree:
+- shell.app.cases: 30.7 s
+- shell.app.assistant: 66.6 s
+- shell.app.garage: 74.6 s, under 90 but the nearest; the two bake-undo cases and the two LOAD cases are in it too
+- shell.app.cases.nightly: 62.1 s
+
 ## Test time (`--durations`, this container, first run, the fourth version)
 
 | case | before | now | what could go | what cannot |
@@ -237,6 +271,22 @@ split on the lead's word.
 
 ## The patch and its tier
 
+`docs/handoffs/patches/b-power-source.patch` (the fifth version): 117556 bytes, sha256
+`99caaf661cc462c422cd06b5e410954a1a5413a014870897d86cc13b12b91259`. Ten commits on baeca207 (the base above):
+85914082, 67d2e020, e7937fae, 25115962, 7b60fa13, c49babd0, 0b3fb760, d630686a, d6713907, 40706290.
+
+Tier, first run, on exactly that base + the ten (18 Dec, Linux x64, this container). The container restarted during
+an earlier start of this tier, in its dev run, before any result; this is the first run that finished. Both trees
+were built whole before any test. Lint clean.
+- Plain tree, `ctest --preset dev -j4`: 659 of 659.
+- App tree:
+  - the window line: 6 of 6;
+  - `ctest -R '^shell\.' -LE '^nightly$'`: 14 of 14;
+  - shell.app.cases.nightly: 1 of 1;
+  - tee-shell-app-tests whole: 25 cases, 451 assertions.
+
+### The fourth version (superseded)
+
 `docs/handoffs/patches/b-power-source.patch`: 116031 bytes, sha256 `0b1aea581d1e3179fa2b906ecdd0326e0b0f867b09605878bd47c44d1fcd4ea4`.
 Ten commits on 6472fcf5 (the base above):
 919c5b29, 29c67fce, 3bfdd319, 106676cd, a7be3063, c88b134a, 63853f40, 2b3b70a9, 516fa705, 451d2de6.
@@ -260,3 +310,42 @@ any test; lint clean (587 sources):
   regenerated goldens and U4's limiter tests included.
 - App-on tree (TEE_BUILD_APP ON, no libsecret, no libcurl): `ctest -R '^shell\\.' -LE nightly` 12 of 12;
   tee-shell-app-tests whole, 23 cases, 425 assertions.
+
+## B's read of FLK's `flk-start-hold-realtime.patch` (sha256 169dd7cb..., 18 Dec, 01:3x UTC): GO
+
+**The rule is right.**
+- While the key is down, each frame counts its whole dt.
+- The press frame counts nothing: the press was handed in before advance(), so that frame's time is before it.
+- The release frame, and frames the latch or the crank hold at start after it, count at most the 0.25 s clamp.
+
+The case fails today: with the clamp, (i) counted 0.75 s and left ignition 1. Its arithmetic holds:
+- (i): 0.1 + 0.1 + 0.82 + 0.1 + 0.1, plus 0.1 at the release, is 1.32 s: off.
+- (ii): the press frame counts 0. The latch keeps start through the 2 s frame, which counts 0.25 s. Then 0.1: 0.35 s,
+  so ignition 1.
+- The 4-frames-a-second hold already passed with the clamp; it guards that the change does not lose it.
+
+**Anything else in the shell summing a hold from the clamped dt:**
+- Not today's fault, and not needed now, all in Driver::advance:
+  - crankLeft_ (crankMax, 2 s): a stall makes the crank run longer in real time than 2 s. Harmless; the engine
+    catches or the crank ends.
+  - startLatch_ (startLeast): a tap's least length, counted in frames' clamped time. Harmless.
+  - seekWait_ (a gear key's interval between shift presses): a stall delays the next press. Harmless.
+- Controls::tick sums Claude's press (pressHeld_ against offHold + the tap) from the RAW dt. Before this patch, a stall
+  inside Claude's stop press let the key go after offHold of real time while the Driver had counted less, so the line
+  said "the engine did not stop". This patch makes the two agree: a second fault it cures.
+- Controls' watchFor_ and claudeNoteLeft_ are raw dt, words' times: right as they are.
+- There is no bench mode or launch timer in shell/input.
+
+**Windows and macOS:**
+- No platform code; float arithmetic only.
+- No pointer kept across a tick: the test's lambda takes the Driver by reference within the call.
+- No statics, no M_PI.
+- The test uses std::initializer_list without its own include. It compiles today through Catch's headers on all three
+  platforms' standard libraries, as far as I know; an explicit `#include <initializer_list>` would cost nothing.
+
+**FLK's stated limit:** a release seen at the end of a long stall counts at most 0.25 s of it, so a 1.4 s hold whose
+release falls inside a stall over about 0.65 s can still count under 1 s. Acceptable now. It errs toward NOT stopping
+the engine: a person holds again, and nothing is lost. The opposite error, a tap stopping the engine after a stall,
+would be worse, and the clamp prevents it. The event's own timestamp (SDL's event.timestamp, through Controls::set)
+would be exact, but it needs plumbing through the hosts. Not wanted for this fault; a later item if the owner ever
+meets it.
