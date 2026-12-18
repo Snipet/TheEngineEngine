@@ -154,3 +154,12 @@ FunkGui's `main` (`cmake/TeePins.cmake`, `ui/CMakeLists.txt`). It also does not 
 run of that merge at 22:17 showed two conflicts, both in tests (`tests/ui/CMakeLists.txt`,
 `tests/ui/views/AirTests.cpp`).
 
+**The trial branch's last tip of 17 Dec, `54b4597` (documents after it, `42429f7`), in the lead's own trees (Linux;
+written 00:38 UTC on 18 Dec):** the dev tree built with no warning; `tee-ui-tests` 0 of 92; `tee-view-tests` 0 of
+218; `ctest --preset dev` whole **718 of 718** (816 s, 00:23 to 00:36); the tree built the way CI builds, no
+warning; the window step 16 of 16 (126 s). The nightly window tests were run at the tip before it (`f9bc933`): 9 of
+9. The lead's break at this tip: `DetachedWorkspace::keysLost` emptied fails `DetachedTests.cpp:343` and `:344`.
+(A first attempt at the tier ran the nightly tests too, by the lead's wrong command, and was stopped at 683 passed
+and none failed; the count above is the dev preset's.) CI for this tip: run 50183778061, to be read; its macOS job
+competes for the same scarce runners as the integration branch's.
+
