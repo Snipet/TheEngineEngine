@@ -105,3 +105,52 @@ known (FLK, 20:17 and 20:26):** the script runner's own race (a check is read af
 next edit, falling in the same frame, is applied first) for lines 22, 28, 37 and 62; line 46 is the application's
 (the start key's hold counted in the pedals' clamped time step); no edit is lost. The mend is written and being
 measured; it lands on the integration branch after `main` has moved.
+
+## Phase 2's first step, the GARAGE pilot (UI-P1), as it stands at 23:32 UTC on 17 Dec
+
+*The owner's word, 19:44: "Start GARAGE pilot". It answers the first half of the proposal's question 4 and nothing
+else; questions 1 (`.gui`, INSP-1), 2 (the components' look), 3 (one face or two), 4's second half (GARAGE's
+reference pictures) and 5 (the duplicates) are open, and nothing of them was started.*
+
+**What is on `claude/funkgui-029`** (tip `f9bc933` when this was written; FunkGui pin `4195214`): the GARAGE screen
+rebuilt as a `funkgui::ui::View` (`ui/views/garage/GarageView.*`, with the logic both screens share in
+`Listing.*`), hosted on the real frame's stage by `tee::ui::ViewWorkspace` (`ui/app/ViewWorkspace.*`), dressed by one
+shared sheet of tokens (`ui/app/Sheet.*`), and a comparison tool (`tests/ui/pilot/`, `tee-pilot`). It is OFF unless
+the application is started with `--pilot garage`. Today's GARAGE is whole and the default; none of its 15 reference
+pictures was touched; `.gui` and the inspector were not touched. Its handoff: `docs/handoffs/ui-p1-garage.md`.
+
+**What the lead ran itself (Linux, its own trees, the tip above):** `tee-ui-tests` 0 of 92; `tee-view-tests` 0 of
+217; the assistant's view tests 595 assertions in 24 cases; a fresh tree built the way CI builds (996 steps, no
+warning); the window step 16 of 16 and the nightly window tests 9 of 9 (Xvfb, software Vulkan). Breaks made by the
+lead: the chosen card's ring left out while the load question is open fails `GarageViewTests.cpp:794`; a button's
+width changed in the shared function fails the PRESENT GARAGE's reference pictures (so one function is proved on
+both screens); a code piece shown as prose fails `CodeMarksTest.cpp:325` and `:347`. Not run by the lead: macOS,
+Windows, a GPU.
+
+**What the lead saw in the pictures** (old beside new, six states, two window sizes, two themes): the bar, its
+buttons, the captions and the chosen card's ring now sit where today's do. Kept different on purpose and told to
+the owner: the notes are one multi-line text area (today a drawn paragraph and a one-line field); hover help is one
+sentence without its title line (FunkGui's tooltip takes one string: finding M-14); the ring lies on the card's
+edge, not 3 px outside; read-only notes are cut where the box ends; scrolling is immediate; a pixel or two of
+vertical offset. In BOTH, and ours from before: the load question is titled CLAUDE ASKS (`ui/app/AskDialog.cpp:176`).
+
+**A frame's cost** (`tee-pilot timings`, medians in ms, inside the frame, software drawing at density 2, the demo's
+builds repeated to 400, an unloaded run at `7b0bfc5`): at 1100 x 700 old 0.10 at rest, 0.09 a card chosen, 0.48 a
+key in search; new 0.04, 0.17, 0.42. At 1600 x 1000 old 0.33, 0.32, 0.73; new 0.09, 0.48, 0.79. The new screen is
+cheaper when nothing changes and dearer when something does: any handler that runs rebuilds the whole View (finding
+M-13). Not timed: a GPU, the shipped library.
+
+**The owner has the comparison as a page** (given in the lead's session at 23:03, pictures refreshed 23:08): old and
+new flipped in place, the new screen in its three looks (dressed as today's controls; FunkGui's default look; labels
+and buttons in Inter), the differences, the timings, and the five questions that are still theirs.
+
+**Phase 1's review (REV) is closed but for these, all written in `docs/handoffs/rev-phase1-review.md`:** SCOPE's own
+window does not yet end a held key when it loses the keyboard (FG2's last push tonight, or open); a close answered
+inside a frame FunkGui draws from its event watch has no case; nothing was run by a person on a Mac or on Windows.
+
+**The trial branch does not reach `main`** until FunkGui's pull request 39 is merged and both pins are re-made on
+FunkGui's `main` (`cmake/TeePins.cmake`, `ui/CMakeLists.txt`). It also does not have tonight's engine-side work
+(item 15, the bake): it takes the integration branch by one merge the lead makes and proves, at a checkpoint; a dry
+run of that merge at 22:17 showed two conflicts, both in tests (`tests/ui/CMakeLists.txt`,
+`tests/ui/views/AirTests.cpp`).
+

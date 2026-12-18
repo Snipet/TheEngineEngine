@@ -1,0 +1,22 @@
+{
+  "format": "tee-build",
+  "version": 1,
+  "name": "fuzz 200",
+  "notes": "tee-fuzz --reduce: the fields that still fail 'guard' under the seed's driving; every other field at its default",
+  "spec": {
+    "engine": {
+      "displacement": 5e-05,
+      "wallHeat": 1
+    },
+    "intake": {
+      "model": 1,
+      "runnerBore": 0.08,
+      "throttleKind": 1
+    },
+    "valve": {
+      "dIn": 0.08,
+      "inLift": 0.02,
+      "model": 1
+    }
+  }
+}
