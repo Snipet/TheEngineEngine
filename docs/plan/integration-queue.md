@@ -3093,6 +3093,33 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**18 Dec, 00:40 UTC (the lead, by `date -u`). THE GAP: U2's AND A's ARE IN; FLK IS NEXT, on the lead's word, after its
+runs on the merged state and two reads. `main` at 8075f4b5. `sim/`, `host/`, `tools/`, the baked tables: frozen.**
+
+- **U2's reverse exception: 77307f64 (00:22).** The lead's read of what landed: `tests/ui/CMakeLists.txt` alone, one
+  `add_test` line (`ui.build.reverse` with `--except build.tunenightly.`). U2's counts on the merged state:
+  `ui.build` and `ui.build.reverse` passed by name; the reverse run 37 cases, none failed. Run 50191675669.
+- **Card A's 0.2.6, nine commits: 190666c (00:39).** Gates met before the word: R's CLOSED on the nine (17 Dec
+  22:38); X's twenty whole tiers clean, 20 of 20 (00:27; on the six, as ruled); A's whole tier on the merged state
+  034deb1, 647 of 647, the assistant set 35 of 35; the tip moved by docs only. The lead's read of what landed:
+  16 files, all under `assistant/`, `tests/assistant/` and `docs/manual/claude.md` (+2259, -61). Run 50194340318.
+  Next stack's head: R's nit (predict_curve's description, "up to 50 seconds"), then 0.2.7.
+- **FLK (the flaky window test):** rebased on the tip; the runner's mend and the restated scripts (60b45f4) and the
+  start key's hold counted in real time as a commit of its own (f53828b: `shell/input/Driver.cpp` +12 -1 and a case
+  that fails on `main` at `ControlsTest.cpp:168`; B reads it). FLK's counts before the rebase: `shell.window.edits`
+  4 of 40 failing on the old `main` and 14 of 20 under load; 0 of 40 and 0 of 20 after; 38 mutated scripts each
+  failing the lines they name; a lost-edit break in the application fails lines 68 to 72. Owed before the word:
+  the patch files in docs for the lead's and B's reads; the dev tier whole, a fresh application tree by CI's lines
+  and the window step's two lines ON THE MERGED STATE (item 15's simulator is under its awaits now).
+- **B's `b-power-source`, fourth version (0b1aea58..., ten commits on the sources' stack):** the 36.5 s case made
+  quick in place (9.9 s: it tests the rule, not the curve; three failing lines when the gate or the order is
+  removed); `dyno.fuel` puts a fuel-named row and an "Engine N" row on the cursor card (`:684`); 657 of 657. Ruled
+  00:24: the 9,000 rpm case stops at "asked again" and its QUALITY half goes [nightly]; BakeUndo's 36.1 s case
+  (already on the branch) split the same way in a patch of its own; `shell.app.cases` split into two entries with
+  the steward. Then the verifier re-reads the changed parts.
+- **The trial branch's last run (50183778061 on 54b4597) is green on the three platforms**, read by the lead from
+  the logs: `docs/handoffs/fg-lead-handoff.md`.
+
 **18 Dec, 00:19 UTC (the lead, by `date -u`). `main` HAS MOVED: ec02aafe..8075f4b5, 00:19:06 UTC, a fast-forward.
 THE GAP IS OPEN: U2 FIRST (the word given 00:19), THEN A (after X's twentieth run), THEN FLK. `sim/`, `host/`, `tools/`
 AND THE BAKED TABLES STAY FROZEN UNTIL THE SOURCES WINDOW.**
