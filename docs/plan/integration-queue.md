@@ -3093,6 +3093,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**18 Dec, 15:39 UTC (the lead, by `date -u`). THE NIGHT's SCHEDULED SOAK (run 50270164845, the steward's read): THE LONG
+TIER 229 OF 229; RED ONLY BY THE KNOWN FLAKE. The stop stands; nothing was pushed overnight.**
+
+- **What it built: the BRANCH's tip aca664a0, not `main`'s commit.** `build.yml`'s checkout takes
+  `claude/awesome-gates-ntdb58` on a schedule event, by design ("the nightly soak runs main's copy of this file on
+  the integration branch's tip"); the run only REPORTS `main`'s 8075f4b5. So it soaked `main`'s simulator (the trees
+  are the same) with U2's line and A's nine on top, on Linux. The lead's and the steward's "a soak of `main`" of
+  17 and 18 Dec meant this run; said rightly, it is the branch's.
+- **The long tier:** 229 of 229, 14 skipped; 2574 rows ok and 121 ok as known, none unlisted; **`corners 200` reads
+  "ok (known findings only)" (X-089)**; the silent total 145 of 252 (the new record fires). EPYC 9V74; the scaled
+  wall 5222 against the 5990 line. `ui.build.reverse` with U2's exception: 131.5 s, about 96 s scaled (it was about
+  600).
+- **The window's nightly step: red by `shell.window.edits` at line 22** (`valve.inPhase` 0 at 6.60 s), one of the
+  flake's known lines; the other five passed. It does not gate (11 Dec). FLK's mend, waiting as three patch files,
+  is its cure.
+- **A's nine on Linux under the soak: passed.** Their red is Windows' alone (the file names and the job loop).
+
 **18 Dec, 03:27 UTC (the lead, by `date -u`). FLK IS READY AND CLOSED; ITS THREE COMMITS ARE PATCH FILES ON THE BRANCH
 (c786598, 03:28), with the sums below, which replace those of 01:30 and of 288e664. The stop stands.**
 
