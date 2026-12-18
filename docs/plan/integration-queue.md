@@ -3093,6 +3093,24 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**18 Dec, 03:27 UTC (the lead, by `date -u`). FLK IS READY AND CLOSED; ITS THREE COMMITS ARE PATCH FILES ON THE BRANCH
+(288e664), with NEW sums that replace those of 01:30. The stop stands.**
+
+- `flk-start-hold-realtime.patch` 1ee104f5... (the Driver's hold in real time; B's GO, B's nit applied);
+  `flk-window-edits.patch` 6c412702... (the runner's `await` and the restated scripts);
+  `flk-exit-status.patch` 5caf95f1... (apart and last: the runner prints "xvfb-run: exit status N" and ten window
+  tests' patterns end on it; with an abort after the last good line `shell.window.gpu` and `shell.window.first`
+  PASSED on the old patterns and FAIL on the new; the two probe tests still judge by pattern alone);
+  `flk-trial-merge-resolution.patch` 0fc1c17c... (for the lead's merge into the trial branch).
+- **FLK's counts on the merged state** (the three on 1465993 merged with 1ab9963): `ctest --preset dev` 649 of 649;
+  a fresh application tree by CI's lines; the window step 6 and 6; `shell.window.edits` 0 of 40 unloaded and 0 of 20
+  loaded (before, on the old `main`: 4 of 40 and 14 of 20); the longest loaded waits 1.17 s against bounds of 3 to
+  6 s, recompiles 22.6 s against 120 s; no line of the flake and no new line on item 15's simulator.
+- **RULED:** the post-QUALITY checks stay (after each swap the document and the host still hold the edits the file
+  lacks, and the engine runs again; about 0.2 s a swap): they are what would catch a lost edit.
+- **Owed before the word, next session:** the lead's read of the three files; then they go in after A's Inbox mend
+  and B's file names, in the order Driver, runner and scripts, exit status.
+
 **18 Dec, 01:46 UTC (the lead, by `date -u`). THE LAST REPORTS OF THE NIGHT, documents only; the stop stands.**
 
 - **A (01:45):** `docs/handoffs/patches/a-sim-durations.patch` (881a6580...): `-d yes` on `assistant.sim`, the limit
