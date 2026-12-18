@@ -3093,6 +3093,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**18 Dec, 01:46 UTC (the lead, by `date -u`). THE LAST REPORTS OF THE NIGHT, documents only; the stop stands.**
+
+- **A (01:45):** `docs/handoffs/patches/a-sim-durations.patch` (881a6580...): `-d yes` on `assistant.sim`, the limit
+  kept at 600; checked on Linux that a kill at 20 s leaves each finished case's seconds in the output. Catch2 runs
+  the cases in a RANDOM order (the seed is in the log), so the case running at a kill is the one MISSING from the
+  printed list, not "the next". Its count of file opens per case (`strace`, Linux): 97,229 over 79 cases, about 817
+  a rig; the nine's new cases add about 18 %: not the step from 99 s to past 600 s, so the hang stays the cause.
+  **A PRODUCT finding with it, the library's (`shell/files`, B), proposed and not built:** `list_builds` and every
+  `load_build` by name read the whole library from disk on each call (each file opened to tell a whole build from a
+  part, then each summary): about 2N opens a call for an owner with N builds. A summary cache keyed by the file's
+  time would make it one listing. To be ruled with B after the file-name mend.
+- **B (01:34):** closed. `b-power-source`, fifth version (99caaf66..., ten commits on `b-bakeundo-seconds` over the
+  window's patches): the 9,000 rpm default case 18.3 s, its QUALITY half [nightly] 24.8 s; dev 659 of 659 on the
+  exact stack; `shell.app.garage` 74.6 s (the nearest entry to its 90 s); the verifier's re-read of the changed
+  parts is still owed. **B's read of FLK's `flk-start-hold-realtime.patch`: GO** (the rule is right; it also cures
+  Claude's stop press, timed with the raw dt against the Driver's clamped count; the other clamped sums are
+  harmless; a nit: no `#include <initializer_list>` in the test; the 0.25 s limit is acceptable and the event's own
+  timestamp can be a later item). `b-file-names-utf8` is B's first work of the next session.
+- **FLK (01:30):** its three patch files are up; on the rebased state 648 of 648, the window step 6 and 6, the
+  after column 40 of 40 unloaded; the twenty loaded runs and line 49's break were still going. The lead's read of
+  both patches is owed before the word.
+
 **18 Dec, 01:32 UTC (the lead, by `date -u`). THE WINDOWS TIMEOUT HAS ITS CAUSE (A, 01:32): TWO FAULTS THAT `main`
 ALREADY HAS, MET BY THE NINE's NEW CASES. THE STOP STANDS: no code is pushed until the lead's word in the next
 session; this entry sets that session's FIRST pushes.**
