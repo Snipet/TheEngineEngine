@@ -120,9 +120,19 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   endif()
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-  set_tests_properties(shell.app.cases PROPERTIES TIMEOUT 600 LABELS "shell;app"
-    ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user")
+  # Three entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 Dec): the assistant's cases
+  # (shell.app.assistant), GARAGE's (shell.app.garage), and the rest (shell.app.cases). The [nightly] cases, the whole
+  # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
+  # settings and user folders, as ctest -j may run them side by side.
+  function(tee_shell_app_entry test spec folder labels)
+    add_test(NAME ${test} COMMAND tee-shell-app-tests "${spec}" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
+  endfunction()
+  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[nightly]" "" "shell;app")
+  tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]" "-assistant" "shell;app")
+  tee_shell_app_entry(shell.app.garage "[garage]~[nightly]" "-garage" "shell;app")
+  tee_shell_app_entry(shell.app.cases.nightly "[nightly]" "-nightly" "shell;app;nightly")
 endif()
 
 # Each workspace of the frame, opened by the application over the simulator (tee-headless --workspace): it opens,

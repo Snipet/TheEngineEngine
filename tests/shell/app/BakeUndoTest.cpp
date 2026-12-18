@@ -95,7 +95,28 @@ namespace
     constexpr const char* kKey = "ecu.maps.knockLimitKey";       // the knock-limit bake's footprint in the build
 }
 
-TEST_CASE("GARAGE: the owner's Undo past a bake: the edit, not the bake's tables", "[app][garage][bake][undo]")
+// Quick (the lead, 18 Dec: the whole walk took 36 s, over a default case's 30 s): one edit, its bake, one Undo. A bake's
+// write taken for an undo step fails here as in the whole walk (the bake's step moves undoStep, and the Undo takes back
+// the tables, not the edit). The whole walk (the bake again after the Undo, the Redo, no trap below) is nightly.
+TEST_CASE("GARAGE: the owner's Undo past a bake takes back the edit (one edit, its bake, one Undo)", "[app][garage][bake][undo]")
+{
+    Rig rig;
+    REQUIRE(rig.settle());
+    Build& b = rig.build();
+    const double was = b.get(kField);
+    const double keyWas = b.get(kKey);
+    REQUIRE(b.set(kField, was + 0.5));
+    const std::uint64_t editStep = b.undoStep();
+    REQUIRE(editStep != 0);
+    REQUIRE(rig.settle());
+    REQUIRE(b.get(kKey) != keyWas);                       // the bake wrote its tables for the edit
+    CHECK(b.undoStep() == editStep);                      // an apply moves no step: the card keeps its Undo
+    REQUIRE(b.undo());
+    CHECK(b.get(kField) == was);                          // the edit goes
+    CHECK(b.canRedo());                                   // the redo holds it
+}
+
+TEST_CASE("GARAGE: the owner's Undo past a bake: the edit, not the bake's tables", "[app][garage][bake][undo][nightly]")
 {
     Rig rig;
     REQUIRE(rig.settle());
