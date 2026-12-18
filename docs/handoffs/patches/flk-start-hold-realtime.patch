@@ -1,4 +1,4 @@
-From f53828bdfb35a37dda7b335da24452c588b45791 Mon Sep 17 00:00:00 2001
+From 0192f3a0d9f2d57adb6c6241308aa9db473b0fba Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 18 Dec 2026 00:29:26 +0000
 Subject: [PATCH] shell: the start key's hold is counted in real time, not in
@@ -21,8 +21,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPPtbBhdrpqQyR5xij
 ---
  shell/input/Driver.cpp       | 13 ++++++++-
- tests/shell/ControlsTest.cpp | 54 ++++++++++++++++++++++++++++++++++++
- 2 files changed, 66 insertions(+), 1 deletion(-)
+ tests/shell/ControlsTest.cpp | 55 ++++++++++++++++++++++++++++++++++++
+ 2 files changed, 67 insertions(+), 1 deletion(-)
 
 diff --git a/shell/input/Driver.cpp b/shell/input/Driver.cpp
 index 78547dc..75db993 100644
@@ -62,10 +62,18 @@ index 78547dc..75db993 100644
  
          // a gear key, with the automatic clutch: a press of the shift at a time until the gearbox is there
 diff --git a/tests/shell/ControlsTest.cpp b/tests/shell/ControlsTest.cpp
-index f150a6c..72fba0d 100644
+index f150a6c..58a115d 100644
 --- a/tests/shell/ControlsTest.cpp
 +++ b/tests/shell/ControlsTest.cpp
-@@ -146,6 +146,60 @@ TEST_CASE("shell: the start key says start while held, on when let go, and off a
+@@ -8,6 +8,7 @@
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <cstdint>
++#include <initializer_list>
+ #include <string>
+ #include <string_view>
+ #include <vector>
+@@ -146,6 +147,60 @@ TEST_CASE("shell: the start key says start while held, on when let go, and off a
      CHECK(run(d, 0.1, running).ignition == 1);
  }
  
