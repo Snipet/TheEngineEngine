@@ -3093,6 +3093,33 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**18 Dec, 00:19 UTC (the lead, by `date -u`). `main` HAS MOVED: ec02aafe..8075f4b5, 00:19:06 UTC, a fast-forward.
+THE GAP IS OPEN: U2 FIRST (the word given 00:19), THEN A (after X's twentieth run), THEN FLK. `sim/`, `host/`, `tools/`
+AND THE BAKED TABLES STAY FROZEN UNTIL THE SOURCES WINDOW.**
+
+- **What `main` now holds since ec02aafe (144 commits; 119 files outside docs):** J2's, U5's, U2's and U3's UI
+  patches; item 15's twelve (the outside air to the engine, stage 1); P's bake (738d5f70: 44 keys moved, no value);
+  A's tests-only fix for the slow Windows runner (bc497c5); the accessibility press through the frame with its
+  three cases (7b6284f3, a58c554b); X-089 in the fuzz's known table (f50f8573); documents.
+- **What it moved on, each checked by the lead before the push:** (1) run 50182036489 on f50f8573 green on the
+  three: linux-x64 646 of 646 (23:39:16), windows-x64 636 of 636 (23:52:28, a slow runner), macos-arm64 645 of 645
+  on its second start (23:55:16 to 00:17:55; the first was never given a runner); (2) nothing but documents between
+  f50f8573 and 8075f4b5 (`git diff --name-only`: 0 files outside docs); (3) the trees `sim` 1ff0fce0, `host`
+  b9dc7d0a, `tools` 7c3e4d59 and `content` fdbdae87 are the ones the soak ran on (dd23083b), where the nightly tier
+  was 228 of 229 and the window's nightly 6 of 6, the one red being `corners 200`, X-089, measured to be on the old
+  `main` already and passing as known on the pushed commit in the lead's own run of test 182 (192 s); (4) the
+  verifier's GO on bc497c5 and on the press; (5) `main` an ancestor of the tip.
+- **What was NOT run on this commit:** a soak of its own (tonight's scheduled soak on `main` will be the first; its
+  cron is 03:23 UTC and it starts hours late); a person on a Mac or on Windows.
+- **Known on `main` now and written for the next sim window:** X-089 (an old instability of `intake.model` 1 with
+  individual throttle plates on a 50 cc cylinder with an 80 mm valve), X-090 (an engine that has faulted stays at
+  rest until the build is reloaded), stage 1 without stage 2 (the runners still take the standard air; about 8.6 %
+  apart from the valve at 110 kPa): `docs/handoffs/x089-air-box-loop.md`.
+- **Next:** U2's reverse exception -> A's nine (X's twenty: 17 of 17 at 23:46; the twentieth about 00:25) -> FLK's
+  mend (rebased; the Driver's hold as its own commit after B's read) -> then the sources window (C's four, B's
+  mark, `[soak]`), on the lead's word, with C's three and U4's restated checks after it (the verifier's GOs), and
+  `b-power-source` when B has brought its 36.5 s case under 30 s.
+
 **17 Dec, 23:56 UTC (the lead, by `date -u`). X's LINE: LINUX AND WINDOWS GREEN; macOS STARTED AGAIN (never given a
 runner in 34 minutes). `main` MOVES WHEN IT ENDS GREEN. NO OTHER CODE PUSH BEFORE THAT.**
 

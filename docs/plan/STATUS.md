@@ -58,6 +58,18 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**18 Dec 00:19 UTC: `main` HAS MOVED TO 8075f4b5** (from ec02aafe; 00:19:06 UTC; a fast-forward). It now holds
+tonight's engine work (item 15: the engine breathes the stated outside air, stage 1; the bake on it), the four UI
+patches, the tests-only fix for a slow Windows runner, the accessibility press through the frame, and the
+known-finding line for X-089. It moved on: the last push green on Linux (646 of 646), Windows (636 of 636) and
+macOS (645 of 645, on the job's second start; GitHub never gave the first a runner); only documents after that
+push; the simulator, host, tools and content trees being exactly the ones the long run tested (228 of 229 and 6 of
+6, its one red the old fault now recorded as X-089, which passes as known in the lead's own run on the pushed
+commit). Not run on it: a long run of its own (tonight's scheduled one will be the first), a person on a Mac or on
+Windows. **Known on `main` and written up for the next simulator window:** X-089 and X-090 (an engine that has
+blown up stays at rest until the build is reloaded). **Going in now, one at a time:** the reverse-gear exception,
+the assistant's nine commits, the flaky window test's mend; then the sources window.
+
 **17 Dec 23:50 UTC: WHERE THE EVENING STANDS.** `main` is still at ec02aafe and is one job from moving: the
 known-finding line for X-089 is on the branch (f50f8573, pushed 23:20 after the lead's own whole tier on it, 646 of
 646, and the failing nightly test passing on the pushed commit, 192 s); its run is green on Linux (646 of 646),
