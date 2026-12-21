@@ -464,3 +464,27 @@ Breaking the three conversions by hand fails :41–43, :50–52, :67–68, :86 (
 - Not in the run: the nightly tier, and Windows (only the Windows runner proves the two Windows cases and the manifest).
 
 The sums above are the amended files'.
+
+## The window on the merged line (dc68fc63, FunkGui 0.29.0): the -029 patch files and the plan (21 Dec, 14:21 UTC)
+
+These patches are rebased on claude/funkgui-029 = dc68fc63, which is the working branch merged into the trial. The old files are kept.
+
+Plain `git am`, in the order below, gives the tree on which the whole default tier passed: lint ok (627 sources), build clean, `ctest --preset dev` "100% tests passed, 0 tests failed out of 744". That is 729 on dc68fc63 alone plus 15. It ran alone on the box, in 12m57s. Not in the run: the nightly tier, Windows and macOS.
+
+| # | File | Commits | sha256 | Areas | Needs first |
+|---|---|---|---|---|---|
+| 1 | c-sources-029.patch | 4 | `c9c43a57fdd46614cb5297b347160d948e00fd848cf8a8b15ea76ec421c45890` | host, tools, tests/host, docs | [soak] (host) |
+| 2 | c-path-text-029.patch | 1 | `146c13b04911a6f0ad8e48990432a46ae257729270e4174591d8fc310abf3078` | host, tools, tests/host | [soak] (host); the Windows runner proves its two Windows cases |
+| — | B's shell mark (c-sources-shell-mark), B's to rebase on the top of 1 | | | shell | B's |
+| 3 | c-tools-utf8-manifest-029.patch | 1 | `181f7adc9d8c83b12725898786126186211e1607d1e3c8a3937a338fb8156e32` | tools, .github | the Windows Build step's "manifest:" line is its proof |
+| 4 | c-dyno-limited-029.patch | 1 | `f3df1870d76220d314629115880c3fd3fe6fecf3e7528951d7a01c0e7802c852` | host, tests/host, ui | [soak] (host) |
+| 5 | u4-dyno-limiter-restated-029.patch (U4's) | 3 | `ff96cb340c0547dd62695aba3729ce3d50a03a19c7032c8ebe88d7b4503a0aa8` | ui, tests/ui, docs | after 4 (it reads DynoPoint::limited) |
+| 6 | c-dyno-shaft-029.patch | 3 | `f9c272c6285297dbcf0488cf96e662eceeb7537963b7aaff2a8d2efc8d6b5e8a` | host, tools, tests/host | [soak] (host); after 4 (its held step sets `limited`) |
+| 7 | c-predict-top-029.patch | 3 | `cd38a9364728a254fcbe061fa4d6902f72cf7570c7dda11dcaee76c42639784a` | host, tools, tests/host | [soak] (host); VER re-measures the top point after it lands |
+
+Notes on the table:
+- **No re-bake by P.** No patch touches sim/. The bakes set `topPointRpm` to 0 (Bake.cpp:265 and :995), so the predictor's top point does not reach them, and they do not call the stepped dyno. I did not re-check the shipped tables byte for byte on dc68fc63.
+- **Row 5, U4's patch.**
+  - Plain `git am` of the posted 202c06e4 fails on context alone in tests/ui/build/DynoLimiterTests.cpp. `git am -3` merges it with no conflict left.
+  - Its second commit carried two bare `host.draw()` calls, which the trial's ui.frames.checked refuses. In the -029 file both are `TEE_DRAW(host)`: the governor case's picture, and tests/ui/views/DynoTests.cpp:868. The lead ruled this is the trial's rule, not a change of U4's meaning.
+- **The other six** apply clean on dc68fc63 as posted. Their -029 files differ from the old ones only in their base.
