@@ -1,8 +1,8 @@
 From 95f97291904dea4eac2156a32cec756a78ae844c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 14:41:19 +0000
-Subject: [PATCH] tests: the trial's own window tests judged by xvfb-run's exit
- status too; fullscreen and drop-dirty wait for their states
+Subject: [PATCH 1/4] tests: the trial's own window tests judged by xvfb-run's
+ exit status too; fullscreen and drop-dirty wait for their states
 
 The trial's window tests that the working branch never had: resize, resize.full, resize.edge, resize.notrun,
 drop.dirty, fullscreen and open end their patterns with ${_exited}, scripts/xvfb-run.sh's line saying the exit
@@ -120,6 +120,185 @@ index 73070f1..8b40a55 100644
 -5.50 expect fullscreen == 0
 +3.50 await fullscreen == 0 within 4
  6.00 end
+-- 
+2.43.0
+
+
+From 187848f437d1922e45cab02aeda8005ebc11613b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 15:22:24 +0000
+Subject: [PATCH 2/4] app: an await ends at its bound even when no window
+ ticks, and one the run outlives fails
+
+FG2's note (21 Dec): the window reads an await only in the frame's work, which runs only while a window ticks, and
+scriptRuns() keeps the run going while an await stands. A script awaiting when its window is minimised with nothing
+detached was read no more: the run ended "tee-app: ok" with the await neither held nor failed when --minimise-after
+closed the window 20 s later (it would have run for ever without that close). Now the run's loop ends an await past
+its bound (read once more, then held or failed), and an await still standing when the run ends counts as failed.
+
+shell.window.await.minimised (tests/shell/scripts/await-minimised.txt: an await that cannot hold, on the tone, the
+window minimised after 5 frames): fails before (no FAILED line; exit 0), passes now (the await failed at its 1 s
+bound; checks: 1, 1 failed; exit 1).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPPtbBhdrpqQyR5xij
+---
+ app/Main.cpp                            | 16 ++++++++++++++++
+ tests/shell/CMakeLists.txt              | 10 ++++++++++
+ tests/shell/scripts/await-minimised.txt |  5 +++++
+ 3 files changed, 31 insertions(+)
+ create mode 100644 tests/shell/scripts/await-minimised.txt
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index e2ecdb3..f84924e 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -1545,6 +1545,14 @@ namespace
+             // the frames asked for, and until the script's end when there is one: a machine that draws slowly (a
+             // software GPU) and one that draws fast both get the script's whole story into the last picture.
+             const auto scriptRuns = [&] {
++                // An await past its bound ends here too: the frame's work reads it only while a window ticks, and
++                // one begun before the window went down (minimised, nothing detached) would never be read again.
++                if (scriptStarted && scriptClock.awaiting != nullptr)
++                {
++                    const double run = static_cast<double>(SDL_GetTicksNS() - began) * 1e-9;
++                    if (run - scriptClock.since > scriptClock.awaiting->b)
++                        awaitScript(run);
++                }
+                 return !scriptStarted || scriptClock.awaiting != nullptr
+                        || (script.end >= 0.0
+                            && scriptClock.time(static_cast<double>(SDL_GetTicksNS() - began) * 1e-9) < script.end);
+@@ -1707,6 +1715,14 @@ namespace
+             SDL_RemoveTimer(minimise.timer);
+         if (shown.assistant != nullptr)
+             shown.assistant->setWake({});   // the window's loop is over: a post now has nothing to wake
++        // an await the run ended before it did (the window closed first): neither held nor failed, so failed
++        if (const app::ScriptEvent* e = scriptClock.awaiting)
++        {
++            ++scriptCheckCount;
++            ++scriptFailures;
++            std::fprintf(stderr, "FAILED: script line %d: %s %s %g within %g s, and the run ended first\n", e->line,
++                         e->name.c_str(), e->op.c_str(), e->a, e->b);
++        }
+         if (scriptCheckCount > 0)
+             std::printf("checks: %d, %d failed\n", scriptCheckCount, scriptFailures);
+         if (scriptFailures > 0)
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 13c9d04..dd76e32 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -426,6 +426,16 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
++    # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
++    # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
++    # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.
++    add_test(NAME shell.window.await.minimised
++      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --engine tone --frames 1
++              --minimise-after 5 --script "${_scripts}/await-minimised.txt"
++      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++    set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
++      ENVIRONMENT "SDL_AUDIODRIVER=dummy"
++      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 1 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
+     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
+     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
+diff --git a/tests/shell/scripts/await-minimised.txt b/tests/shell/scripts/await-minimised.txt
+new file mode 100644
+index 0000000..a4c891a
+--- /dev/null
++++ b/tests/shell/scripts/await-minimised.txt
+@@ -0,0 +1,5 @@
++# An await begun while the window ticks, then the window minimised with nothing detached (FG2's note, 21 Dec): no
++# frame's work reads the await any more, so the run's own loop must end it at its bound, failed, and the run end.
++# shell.window.await.minimised: the tone (ready at once), its window minimised after 5 frames (--minimise-after).
++0.00  await rpm > 100000 within 1
++3.00  end
+-- 
+2.43.0
+
+
+From c8fd7d424927b5000945c0ab79a59bfb4eba08f2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 15:22:24 +0000
+Subject: [PATCH 3/4] app: Script.h's event kinds and their comment wrapped to
+ 120 columns
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPPtbBhdrpqQyR5xij
+---
+ app/Script.h | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/app/Script.h b/app/Script.h
+index ca8922b..2164354 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -41,7 +41,10 @@ namespace tee::app
+ {
+     struct ScriptEvent
+     {
+-        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end, windowKey, drop, windowClose, await };
++        enum class Kind
++        {
++            key, set, pointer, wheel, shot, expect, print, quality, open, end, windowKey, drop, windowClose, await
++        };
+         double time = 0.0;
+         Kind kind = Kind::print;
+         int line = 0;               // in the file, for a message
+@@ -49,8 +52,8 @@ namespace tee::app
+                                     // expect: what is checked
+         std::string op;             // expect: the comparison
+         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
+-                                            // the point, c dy; expect: a the number; drop: a = 1 with no window;
+-                                            // await: a the number, b its bound
++                                            // the point, c dy; expect: a the number; drop: a = 1 with no
++                                            // window; await: a the number, b its bound
+     };
+ 
+     struct Script
+-- 
+2.43.0
+
+
+From 414c6f5f04a1c98486db21fcdf688dfb41f8467d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 15:57:22 +0000
+Subject: [PATCH 4/4] tests: shell.window.open waits for each dropped build
+ before the next drop and before the end
+
+Found under load (1 run in 10, four busy loops): the drop of notes.txt at 0.40 s came while the V8 dropped at
+0.20 s was still opening, and the window answered "one build opens at a time: not opened: notes.txt" where the
+pattern wants "is not a build". The drops sat 0.2 s apart on the clock; now drops.txt awaits the V8 in the document
+(param engine.cylinders == 8) before the next drop and the diesel (== 4) before the end, each within 10 s.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPPtbBhdrpqQyR5xij
+---
+ tests/shell/CMakeLists.txt | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index dd76e32..6cf5424 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -448,8 +448,13 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/flat-plane-v8-45.json" "${_open_dir}/flat-plane-v8-45.json" COPYONLY)
+     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/diesel-20-common-rail.json" "${_open_dir}/diesel-20-common-rail.json" COPYONLY)
+     file(WRITE "${_open_dir}/notes.txt" "not a build\n")
+-    file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json\n0.40  drop ${_open_dir}/notes.txt\n"
+-                                        "0.60  drop app ${_open_dir}/diesel-20-common-rail.json\n1.00  end\n")
++    # (each build dropped is waited for in the document before the next drop, and the last before the end: one build
++    # opens at a time, so a drop that comes while one is still opening is refused, which a loaded machine showed)
++    file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json\n"
++                                        "0.20  await param engine.cylinders == 8 within 10\n"
++                                        "0.40  drop ${_open_dir}/notes.txt\n"
++                                        "0.60  drop app ${_open_dir}/diesel-20-common-rail.json\n"
++                                        "0.60  await param engine.cylinders == 4 within 10\n1.00  end\n")
+     add_test(NAME shell.window.open
+       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> "${_open_dir}/economy-four-15.json"
+               --script "${_open_dir}/drops.txt" --frames 10
 -- 
 2.43.0
 
