@@ -3093,6 +3093,38 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 12:19 UTC (the lead, by `date -u`). THE WINDOWS RUNNER CONFIRMS THE DIAGNOSIS OF 18 DEC: A's MEND ANSWERS IN
+WORDS WHERE THE APP HUNG, AND THE WORDS ARE THE CODE PAGE's. THE RE-PIN IS ON THE TRIAL BRANCH (ebf6e0ad). Next:
+B's file names, on the lead's word.**
+
+- **Run 50793328321 on 3289824d (A's Inbox mend and `-d yes`), the steward's reads:** linux-x64 648 of 648
+  (`assistant.sim` 87.4 s); macos-arm64 647 of 647 (114.7 s); **windows-x64 637 of 638, RED AS EXPECTED:
+  `assistant.sim` failed in 144.7 s (it had hung to 600 s): 62 cases, 60 passed, and the two that fail are the two
+  named on 18 Dec (`ToolsTest.cpp:1716` and `:1754`, the TEST_CASE lines), both with the answer "an error inside
+  the app stopped this (No mapping for the Unicode character exists in the target multi-byte code page.); it may be
+  partly done: read the state back before going on".** So both halves of A's diagnosis hold on the machine that
+  could show them: the library's conversion throws there, and the job loop now answers and goes on. The slowest
+  cases on Windows, by `-d yes`: 15.6, 12.2, 12.0, 11.3 and 7.2 s: none near 30 s.
+- **A's one-case test change is in (2fccc65, 12:00):** `tests/assistant/McpTest.cpp` alone (the lead read the patch
+  and what landed). Run 50795885679.
+- **The re-pin on `claude/funkgui-029`: ebf6e0ad (11:59), pushed by the lead** after its own proof (the dev tree
+  718 of 718, no golden changed; a tree from an empty directory the way CI builds, 996 steps and no warning, the
+  window step 16 of 16, the nightly window tests 9 of 9). Run 50795677910: its macos-arm64 job was cancelled
+  unacquired at 12:14:30 with no step run (the third time GitHub has done so); the lead starts it again when the
+  run's other two jobs have ended.
+- **The steward's `k-testlog-always.patch` (4d67bd4f; `build.yml` only):** the fast tier's test log kept on every
+  job, green or red, so that each case's seconds are readable on Windows and macOS. RULED in; after B's and FLK's.
+- **C's list for the window after the sources window (RULED):** a guard on `Build::load`'s gesture; the `.writing`
+  temporary removed on every way out; `_wgetenv` for the owner's folder on Windows, as its own commit (B the same
+  for the shell's settings).
+- **A's list for the head of its next stack (RULED, one commit, R reading):** set_fields' gesture closed by a guard
+  when a field's write throws (with A's catch that state is reachable); save_build_as's notes guard; the engine's
+  words; the two older "nothing more was done" (`Chat.cpp:917`, `McpLink.cpp:472`) made the new words.
+- **B's refresh: the lead's 11:28 "a file whose name is not text is skipped" is NARROWED to GARAGE's own scan**:
+  `wholeBuilds` keeps such a file under a lossy name that never throws, because A's reviewed case X-063
+  (`McpTest.cpp:1023`) has list_builds show it with a note and load_build refuse it in words; that is the better
+  behaviour and it stands.
+
 **21 Dec, 11:52 UTC (the lead, by `date -u`). A's INBOX MEND IS IN (3289824, 11:44); B's FILE NAMES ARE READ AND BEING
 HARDENED; THE BORE CAP IS DESIGNED AND CURES X-089's ENGINE; THE RE-PIN IS PROVED IN THE DEV TREE. Next push: A's
 one-case test change, then B's, each on the lead's word.**
