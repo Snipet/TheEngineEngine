@@ -518,4 +518,4 @@ The lead's ruling of 17:24: stage 2 early, item 17 refreshed on it.
 - the V8's top point floored 0, the turbo six 228 to 0, the bracket 0 of 16000, the 70 kPa root kept.
 
 Stage 2 is a null at 101325 on all 306 builds, so item 17's figures measured without it stand: X-060 at 153,
-Q's cost, and the table of the 83 (scratchpad item17-impact-83.csv, sent to the lead 17:45).
+Q's cost, and the table of the 83 (docs/handoffs/g-item17-impact-83.csv: valveSolve 0 and 1 per build, one binary on 694da7ce + the cap + item 17; sent to the lead 17:45).
