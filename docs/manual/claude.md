@@ -18,7 +18,7 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
    - A file downloaded from CI is quarantined by macOS. Run `xattr -d com.apple.quarantine TheEngineEngine.mcpb`
      first, or after a refusal open System Settings, Privacy & Security, and choose "Open Anyway".
 2. Use an extension and an app built from the same commit. Claude Desktop replaces an installed extension only with
-   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.6 or later is needed**:
+   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.7 or later is needed**:
    - 0.1.0 looked for the app in the wrong folder and always said the app was not open;
    - 0.2.3 ends every call in time;
    - **0.2.4 always lists the tools**, whether the app is open or not and whichever of the two you opened first. A
@@ -26,6 +26,12 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
    - **0.2.5 adds the engine tool**: Claude can start and stop the engine (below).
    - **0.2.6**: Claude can wait for the app to finish with a change before it reads the gauges or a curve, and can
      save notes with a build.
+   - **0.2.7**: the app no longer hangs when something goes wrong inside a call: Claude is told in words that the
+     call was stopped and may be partly done, and reads the build back before going on. A change of several fields
+     that fails part-way is taken back whole, and a save that fails leaves the build's notes as they were. On
+     Windows, builds whose file names hold letters outside your system's code page (Japanese, say) are listed and
+     load. A failed change can still come back with the app's Redo: after Claude says a change was stopped, do not
+     press Redo for it.
    - **With an older extension**, Claude Desktop can show the extension with no tools ("no_tools") if it started
      before the app was open with Allow on. The app's SETTINGS then still says "Connected". Install the 0.2.4
      extension. Until then, open the app and turn Allow on first, then quit and reopen Claude Desktop.

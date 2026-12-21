@@ -45,7 +45,7 @@ namespace
     using tee::assistant::dumpText;
     using Clock = std::chrono::steady_clock;
 
-    constexpr const char* kVersion = "0.2.6";
+    constexpr const char* kVersion = "0.2.7";
     constexpr double kCallSeconds = wire::kCallSeconds;   // inside the client's 60 s (McpWire.h)
 
     const std::string kInstructions =
