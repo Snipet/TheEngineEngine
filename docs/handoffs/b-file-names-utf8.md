@@ -1,5 +1,22 @@
 # B: a file's name is UTF-8 text at every crossing (the lead, 18 Dec, on A's diagnosis; resumed 21 Dec)
 
+**A FINDING CHANGED (21 Dec, 11:3x; the lead's read):** the first version of this page said Settings' `fromEnvironment`
+(getenv) was safe. It is NOT. On Windows `getenv`'s text is already the code page's reading of the profile's path, so
+a profile name outside the code page is wrong there before any conversion: the settings, the user's builds and the
+cache. The cures are `_wgetenv` or the manifest. It is not in this patch: it is listed below with C's `Bake.cpp:1453`,
+as the same person's problem.
+
+**STATUS (21 Dec, 11:5x UTC): the second version is written, but NOT yet in the patch file.** The file at the foot is
+still the first version (adccc8b5). One conflict waits for the lead's ruling: the skip of a name that is not text,
+against A's X-063, which lists such a build replaced with U+FFFD and a note. assistant.sim fails at McpTest.cpp:1053
+and :1054 with the skip.
+
+**The second version (the lead, 21 Dec): the helpers never throw.** On Windows `fs::path(std::u8string)` throws on text
+that is not UTF-8, and `path::u8string()` on a name that is not UTF-16 (NTFS allows a lone surrogate). So the first
+version's helpers could still end the app at start, by a rarer file: a remembered build or a recent file written by the
+old code in the code page ("Jos\xE9" as byte 0xE9), or a file so named in the builds folder. See "None of the helpers
+throws" below.
+
 `docs/handoffs/patches/b-file-names-utf8.patch`: two commits on 8816fa53. The size and sha256 are at the foot.
 
 1. **host:** a build file's name as UTF-8 in Build::loadFile, Build::saveFile and Presets::list. This is C's tree,
@@ -68,8 +85,17 @@ Elsewhere in B's paths:
 - The recordings' folder (app/Main.cpp:299 `.../recordings").string()`, WindowCommands.cpp's record file) is a
   folder's name under the owner's home, not a build's. It throws only if the home folder's own path holds such a
   character. It is a separate item, B's to take on the lead's word.
-- `fromEnvironment` in Settings.cpp takes getenv's narrow text, which IS the ANSI code page on Windows, so
-  `fs::path(value)` reads it right. That one is safe as it is.
+- Settings.cpp's `fromEnvironment` (getenv): NOT safe, contrary to this page's first version. See the top, and the
+  list for C below.
+
+## None of the helpers throws
+
+| helper | on what it cannot convert | callers then |
+|---|---|---|
+| `files::pathOf(text)` | text that is not well-formed UTF-8 (`files::isUtf8`: no overlong form, surrogate, code over U+10FFFF, or cut short): the EMPTY path, never a throw | "not found" in each caller's words: a load "cannot be read"; `BuildFile::saveAs` refuses the empty path ("no file is named") rather than write `.json`; `BuildLibrary::validName` asks for UTF-8, which gates find, load, save and duplicate; GARAGE's file names fall back to "Untitled"; a recent file is dropped; a remembered build opens the first build, which says why |
+| `files::nameText(path, out)` | a name that cannot be UTF-8 (Windows: not UTF-16; Linux and macOS: bytes that are not UTF-8): false | the library (wholeBuilds, list, readSummary) and GARAGE's scan do not offer that file as a build; said once a run on the console: "builds: a file in <folder> whose name is not text (UTF-8) is not listed: rename it to list it" |
+| `files::utf8(path)`, `utf8Generic` | the same: the stand-in `kNotText`, "(a name that is not text)" | words only (a message), never a name to look up |
+| `files::utf8OrEmpty(path)` | the same: "" | the remembered build and the recent files keep nothing rather than a name that names no file |
 
 ## The case (tests/shell/BuildFilesTest.cpp)
 
@@ -89,10 +115,39 @@ them it passes (34 assertions). On Windows, before, it throws at the
 first listing (readSummary's and wholeBuilds' `.string()`); with the shell fix alone it would throw at the save
 (Build::saveFile's temporary), which is why the host commit is in.
 
+### Two more cases (the second version)
+
+**"shell: names that are not text: no path, no build, nothing thrown"** (BuildFilesTest.cpp):
+- isUtf8 on text that is well-formed and on five kinds that are not.
+- pathOf of "Jos\xE9.json" is empty, and of its UTF-8 spelling is not.
+- validName refuses it. summary, load and save by it fail, and nothing is written anywhere (the folder stays empty).
+- The recent files drop an old entry in the code page and keep the rest.
+- A file in the builds folder named with bytes that are not UTF-8 (a lone surrogate on Windows, made through a wide
+  path) is not offered by wholeBuilds or list, and nothing throws. On macOS's APFS, which refuses such a name, that
+  half warns and stops.
+
+**In LaunchTest.cpp:** a remembered build "…/Jos\xE9.json" opens the first build, and says "not text".
+
+Breaks, each run and then restored:
+- pathOf without its check: the not-text case fails at :343, :360 and :368, and LaunchTest at :61. (On Linux that run
+  wrote a file "Jos\xE9.json" in the working folder: the very fault, a name read as another. It was removed.)
+- nameText without its UTF-8 check: it fails at :384, :385, :386, :390, :395, :398 and :399.
+
+WHAT ONLY WINDOWS SHOWS: the standard functions THROWING (fs::path(std::u8string) on text that is not UTF-8,
+path::u8string() on a lone surrogate). The case makes the lone-surrogate file there; Linux shows the same rule through
+its own kind of name that is not text.
+
 It turns A's two cases green on Windows: tests/assistant/ToolsTest.cpp:1715 (R's probes: tags and an override in a
 file's name) and :1753 (two names that read the same once filtered, one with U+200B).
 
 ## For C, in the sources window: the same conversion elsewhere under host/, tools/ and sim/, NOT changed
+
+**The same person's problem, first:** a Windows profile whose name is outside the code page.
+- Settings.cpp's `fromEnvironment` (B's, shell/settings) takes `getenv`, already the code page's reading: the
+  settings, the user's builds and the cache are wrong before any conversion. The cures are `_wgetenv` or the manifest.
+- `host/src/Bake.cpp:1453`: the bake cache's temporary, `file.string() + ".part"`, under the cache folder.
+
+The host commit's `utf8Name` is left as it is, as the lead asked: C's helper takes it over in its window, non-throwing.
 
 The lead's condition (2): listed with file and line, unchanged. Most are words in an error, or names of files the
 project ships; they throw only on a path the owner gave holding such a character. The two that run in the app on the
