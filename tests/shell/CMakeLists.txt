@@ -452,8 +452,13 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/flat-plane-v8-45.json" "${_open_dir}/flat-plane-v8-45.json" COPYONLY)
     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/diesel-20-common-rail.json" "${_open_dir}/diesel-20-common-rail.json" COPYONLY)
     file(WRITE "${_open_dir}/notes.txt" "not a build\n")
-    file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json\n0.40  drop ${_open_dir}/notes.txt\n"
-                                        "0.60  drop app ${_open_dir}/diesel-20-common-rail.json\n1.00  end\n")
+    # (each build dropped is waited for in the document before the next drop, and the last before the end: one build
+    # opens at a time, so a drop that comes while one is still opening is refused, which a loaded machine showed)
+    file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json\n"
+                                        "0.20  await param engine.cylinders == 8 within 10\n"
+                                        "0.40  drop ${_open_dir}/notes.txt\n"
+                                        "0.60  drop app ${_open_dir}/diesel-20-common-rail.json\n"
+                                        "0.60  await param engine.cylinders == 4 within 10\n1.00  end\n")
     add_test(NAME shell.window.open
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> "${_open_dir}/economy-four-15.json"
               --script "${_open_dir}/drops.txt" --frames 10
