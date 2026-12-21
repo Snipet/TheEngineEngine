@@ -341,6 +341,71 @@ TEST_CASE("an abandoned gesture is taken back with no step and no redo of it; th
     }
 }
 
+// Build::change journals first (the lead's ruling, 21 Dec, on VER's note to abandonGesture): an allocation that fails in
+// it, wherever it falls, leaves the value, its source, the undo and redo steps and the open gesture as they were.
+// Every allocation of one edit made to fail in turn (Alloc.cpp's failThisThreadAfter), outside a gesture and inside.
+TEST_CASE("an allocation that fails in an edit leaves the value, its source and the journal untouched", "[build][undo]")
+{
+    if (!tee::test::AllocationCounter::available())
+        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    const double idle = b.get("engine.idle");
+    REQUIRE(b.setSource("engine.idle", Build::FieldSource{"the maker's sheet, its page on the idle speed", "published"}));
+    b.set("engine.redline", 700);
+    for (const bool inGesture : {false, true})
+    {
+        INFO((inGesture ? "inside a gesture" : "outside a gesture"));
+        b.set("engine.redline", 720);
+        REQUIRE(b.undo());   // a redo to keep
+        const std::uint64_t onTop = b.undoStep(), toRedo = b.redoStep();
+        const std::string saved = b.save();
+        const auto untouched = [&](long n)
+        {
+            INFO("the allocation that failed: " << n);
+            CHECK(b.get("engine.idle") == idle);
+            CHECK(b.save() == saved);   // the source with it
+            CHECK(b.undoStep() == onTop);
+            CHECK(b.redoStep() == toRedo);
+        };
+        if (inGesture)
+            b.beginGesture();
+        int failed = 0;
+        bool done = false;
+        for (long n = 1; n < 200 && !done; ++n)
+        {
+            bool threw = false;
+            tee::test::AllocationCounter::failThisThreadAfter(n);
+            try
+            {
+                b.set("spec.engine.idle", idle + 10);   // (the full path: fieldOf, noexcept, builds "spec." + a short one)
+            }
+            catch (const std::bad_alloc&)
+            {
+                threw = true;
+            }
+            tee::test::AllocationCounter::failThisThreadAfter(0);
+            if (threw)
+            {
+                ++failed;
+                untouched(n);
+            }
+            else
+                done = true;
+        }
+        REQUIRE(done);
+        CHECK(failed > 0);   // the edit allocates: each of its allocations failed once
+        CHECK(b.get("engine.idle") == idle + 10);
+        if (inGesture)
+            b.endGesture();
+        CHECK(b.undoStep() != onTop);
+        REQUIRE(b.undo());   // the edit that went through is one step, taken back whole, its source with it
+        CHECK(b.get("engine.idle") == idle);
+        CHECK(b.save() == saved);
+        CHECK(b.undoStep() == onTop);
+    }
+}
+
 TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")
 {
     const auto sim = standinSim();

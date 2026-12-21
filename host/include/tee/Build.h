@@ -125,6 +125,10 @@ namespace tee
         // True when it took something back or a gesture was open (an empty one: nothing to put back); false when there
         // was nothing it may take back (a step made outside a gesture, or one another action followed: undo() is the
         // owner's way to those). Step ids are never reused: the next step's id is past the abandoned one.
+        // What it covers: a throw between changes, and a throw inside one, since each change journals first (its
+        // copies and its room in the gesture or on the undo stack made before the value is set: a failed allocation
+        // there leaves the value, its source and the journal as they were). A throw in the send to the simulator, after
+        // the change is journaled, leaves it made: this takes it back and sends again.
         bool abandonGesture();
 
         // ---- files ----------------------------------------------------------------------------------------------
