@@ -97,3 +97,50 @@ the tip with the cap; 800 runs, four at a time on one machine; ended 17:06 UTC):
 **Item 17 is not X-089's cure** (the tip + item 17, no cap): the reduction fails (1085 restarts, 2.64 s); corner 200 fails
 under drives 200 (781 restarts at 110 kPa), 203, 204 and 215 at both pressures. N1's per-sample bound on the intake
 valve's flow goes after item 17.
+
+## THE ORDER AS RULED AT 17:24 (the lead): the nulls first, the value-movers where their tables can be read
+
+My tree, branch `stack` on 694da7ce, built in order from the files on the branch:
+
+| step | file (sha256) | applies | sim tree |
+|---|---|---|---|
+| 1 | i-bore-cap.patch (31bb2acf) | yes | — |
+| 2 | item15-stage2-029.patch (3ff1363d), 7 commits: G's stage 2, T's five, G's wall mend | yes, on the cap's second version (tree a148ac6d; G's 0d8b315d is on the cap's first) | — |
+| 3 | i-lint-air-stage2.patch: my lint-air.allow commit (the xf line and Duct's guard in; nu, z, rho, gk and slots.fm's kap out; no stale entry left) | yes; lint ok (630 sources) | 57cce67a |
+| 4 | n1-overrun-mends.patch (fc0da041) | yes | 1b328946 |
+| 5 | g-n1-mend-iii.patch (50b812f2): no longer needs item 17 under it | yes | aec80b64 |
+| 6 | k-item19.patch (5c335ba9) | **commit 4 conflicts at engine.fm:1230** (T's lines): K is rebasing | — |
+| 7 | n2-item20.patch (bbfcd420) | yes without 6; conflicts after 6 (the same mRef lines): N2 rebases on K's | a791ec75 (without 6) |
+| 8 | m-di-fuelcut.patch (d4446bfe) | yes | c96487d4 |
+| 9 | d2-droop-flag.patch (5bd5ea98) | yes | 08107271 |
+| 10 | item 17 refreshed on stage 2 (G, a -029 file to come), then N1's bound on the intake valve on top | owed | — |
+| last | P's re-bake, with `[soak]` | — | — |
+
+**Until P's re-bake,** `host.sim.bakes` (EngineTest.cpp:1089, the shipped V12's knock bake keyed on the sim's hash) is red
+on every step: expected, and nothing reads as green before P's step.
+
+**The 306 `[.simhash]` at each step** (with the parts, one binary, each step against the one before; all runs passed;
+ended 18:01 UTC):
+
+| step | builds that move | which |
+|---|---|---|
+| 1-3: cap + G's stage 2 (029) + my allow commit, against the cap | 0 | — |
+| 4: N1's overrun mends | 0 | — |
+| 5: G's (iii) | 0 | — |
+| 7: item 20 (on the stack without 19) | 6 | the six governed reference-boost diesels: diesel-marine-v12, diesel-mechanical-classic, diesel-pickup-tuned, diesel-v8-truck, truck-15l-six, truck-15l-six-bobtail (as N2 said) |
+| 8: M's DI fuel-cut | **11** | **first** and ten archetypes: flat-plane-v8-39-twin-turbo, flat-plane-v8-45, four-cam-v8-50, straight-six-twin-turbo-30, three-cylinder-10-turbo, turbo-four-20-gdi, twin-turbo-hot-vee-v8-40, v10-52, v12-65, v6-35-twin-turbo-pickup |
+| 9: D2's flag | 0 | — |
+
+**A finding, to the lead and to M:** M's statement was "nothing at the default", having measured the 17 shipped builds,
+where only first.json moved. But the ten archetypes above state `voices.model` "Voices" and `fuel.direct` 1 (read from the
+build files), so their sound under the cut changes too. That is the change M intends; it is 10 builds more than said. **M confirmed (18:02):** the 11 are exactly the builds in content/ with
+voices.model Voices and direct injection, all intended, and the change is audio only by the code. On my side, the final
+speed printed for each of the 306 runs is identical before and after M's commit, the 11 included. M corrects M's page.
+
+**Item 19 (K's k-item19-029.patch, e9a623a5):** applies after step 5 in my tree (sim tree 159aa01e). Item 20 then
+conflicts at engine.fm:1015, and N2 is rebasing on it. Its own `[.simhash]` is running.
+
+**Item 17's table** (G, 17:46): with valveSolve 0, 83 of 83 identical to the tree without item 17. With 1: the medians are
+−0.01 % peak torque and −0.28 % peak power; 19 builds move over 1 %, the largest the boxer turbo four (+5.4 % peak power)
+and the big-bore 7.0 V8 (−2.8 %). No stall, restart or invalid point; knock-limited points ±1 on four builds. It lands
+only when the lead has read it.

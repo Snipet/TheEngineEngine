@@ -489,3 +489,33 @@ The 83 by name:
 - parts/exhausts/sport-cat-back.json
 - parts/exhausts/stock-quiet.json
 - parts/exhausts/truck-stack.json
+
+## 11. Item 17 refreshed on item 15 stage 2 (21 Dec, 18:07 UTC by date -u): g-item17-x060-029.patch
+
+The lead's ruling of 17:24: stage 2 early, item 17 refreshed on it.
+
+**docs/handoffs/patches/g-item17-x060-029.patch** (sha256 87c5e84539cad41bb9b28350162c428fdfe745e401b2aa9f8a79e3b75fc9e75a,
+3 commits; replaces g-item17-x060.patch in the stack). Apply it with `git am` after:
+694da7ce, i-bore-cap.patch, item15-stage2-029.patch, the integrator's lint-air.allow commit, n1-overrun-mends.patch
+(fc0da041) and g-n1-mend-iii.patch (50b812f2).
+- Built and tested on the cap's first version (ff215ef7; tree 3af9b925), with a stand-in for the integrator's allow
+  commit (its wording of 10 Dec).
+- It applies as well on the cap's second version (31bb2acf); the result is tree bea7a31d, differing only by the cap's
+  own lines.
+- Items 19, 20, M and D2, which come between in the stack, were not on my tree.
+
+**What changed against 1d86aeaf:**
+- gkOf's body is the passes' line as stage 2 left it: `1.4f * outside()`, no literal, no allow line.
+- ValveTest's double reference takes gk at p0.
+- The harness keeps (iii)'s slugBurn beside item 17's functions.
+- faceP now sits above gkOf's comment, not between it and gkOf.
+- Commit 1's message is reworded for gk.
+
+**On its tree:**
+- tier 746/747 in 15 min 48 s at -j4 (host.sim.bakes only);
+- the X-051, X-060 and (iii) cases, 9 cases, 4344 assertions;
+- lint ok;
+- the V8's top point floored 0, the turbo six 228 to 0, the bracket 0 of 16000, the 70 kPa root kept.
+
+Stage 2 is a null at 101325 on all 306 builds, so item 17's figures measured without it stand: X-060 at 153,
+Q's cost, and the table of the 83 (docs/handoffs/g-item17-impact-83.csv: valveSolve 0 and 1 per build, one binary on 694da7ce + the cap + item 17; sent to the lead 17:45).

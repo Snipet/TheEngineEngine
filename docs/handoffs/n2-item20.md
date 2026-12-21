@@ -83,3 +83,34 @@ pedal, 1 s off, a hash of both channels' every sample and the engine's speed; `T
 
 - calibration.boost's groups' time with the new case: it ran 2 s + 2 s + 4 s of engine time; the warn group was about
   11-14 s before it.
+
+## Rebased on K's item 19 with (B) (21 Dec, 17:54-18:02 UTC by `date -u`)
+
+**The patch:** docs/handoffs/patches/n2-item20-029.patch, sha256
+c8666371946ac275e9416a09ce9b927daff47f78623f7250634289e0c3e51c56, one commit.
+- **Base:** 694da7ce + i-bore-cap + item15-stage2-029 + n1-overrun-mends + g-n1-mend-iii + k-item19-029 (sha256
+  e9a623a5..., checked). All applied with `git am` without conflict.
+- **The one conflict, as expected:** mRef's line, which (B) makes `ecu.redRef` and whose rpm fraction reads
+  `crank.rpm / ecu.redRef`. Resolved with (B)'s mRef kept. `mTurbo` reads the rated speed for a governed diesel that
+  states one, else (B)'s mRef. The voices keep mRef, now the uncapped redline's.
+
+**Measured on that stack**, three sim/ trees: before item 19 (g-n1-mend-iii), item 19 + (B), and item 20 on top.
+
+1. **The truck at 1200 rpm**, the 10 Dec protocol (`--rpm 1200 --settle 2 --measure 0.5 --set
+   engine.redlineTrim=0`):
+   - before item 19: 2703.06 N m, 106.0 kPa;
+   - item 19 + (B): 2703.06 N m, 106.0 kPa, identical, so (B) holds;
+   - item 20: 3137.3 N m, 140.0 kPa (+16.1 %).
+
+   My 10 Dec prediction for this protocol was +14 to +16 %. That is right at the top, and it matches D2's +14.7 %.
+   Without the `--set` the harness reads the same tree at 2996.62 N m (130.05 kPa) before item 19 and with (B), so
+   passing a `--set` changes the harness's run. The cause is not traced; both protocols show (B) identical.
+2. **The null by hash** (`[.simhash]`, `TEE_CORE_SIM`), item 19 + (B) against item 20: exactly the six governed
+   reference-boost diesels move. The other 161 of 167 are identical, sound and speed. Predicted.
+3. **The case**, on a build of this tree: item 20 passes at 0.984 (1200 rpm 3109 N m, 1600 rpm 3158). Item 19 + (B)
+   alone (engine.fm restored to it) fails at 0.841 (2655 / 3157).
+4. **Lint on this tree fails, but not on item 20's lines:** sim/exhaust/duct.fm:602 and :660, the literal 101325 under
+   rule 12. The base without item 20 fails on the same file. It is the stack's, not this patch's; sent to the
+   integrator.
+
+**Not run on this stack:** the whole default tier, and the ref null tests.

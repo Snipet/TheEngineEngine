@@ -695,8 +695,12 @@ jobs:
       # application" above runs info, the frame, the panels and the wake on the packed application by exit code; these
       # add the launch (first), the input probe and the patterns. About 35 s on a 4-core container; RUN_SERIAL, in a
       # ctest call of their own, so they never hold the main Test step. The nightly ones run in the soak.
+      # Its failure does not stop the job: the Build and Test steps after it run all the same (the main tests are judged
+      # whatever the window's are), and "The window's tests' verdict" after Test makes the job red (the lead, 21 Dec).
       - name: The window's tests (Linux, the application's tree)
+        id: window
         if: ${{ matrix.tier == 'fast' && runner.os == 'Linux' && !cancelled() && steps.app.outcome == 'success' }}
+        continue-on-error: true
         # (the tests exist only where the configure found Xvfb: --no-tests=error and the count make a run with fewer
         # than the seventeen red, never green with nothing run: gpu, info, wake, first, post, resize, resize.edge,
         # resize.notrun, screenshot.unwritten, drop.dirty, fullscreen, await.minimised, open, detached,
@@ -789,6 +793,14 @@ jobs:
             "$py" scripts/soak-summary.py "$log" >> "$GITHUB_STEP_SUMMARY" || echo "::warning::soak-summary.py did not run"
           fi
           exit $rc
+
+      # The window's tests ran before the build with continue-on-error, so that a red one never skips Test: here their
+      # failure makes the job red, after Test has given its own verdict (and before the test log is kept, on failure()).
+      - name: The window's tests' verdict (Linux)
+        if: ${{ !cancelled() && steps.window.outcome == 'failure' }}
+        run: |
+          echo "::error::the window's tests failed (their step above, \"The window's tests (Linux, the application's tree)\"): the job is red"
+          exit 1
 
       # the soak's runner, measured as the fast tier's is (tee-bench --quick: the reference's -O2 compile against the
       # reference runner's 0.93 s), so a soak's times can be scaled from one soak to the next: hosted runners differ by
