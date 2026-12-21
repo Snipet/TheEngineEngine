@@ -1,8 +1,8 @@
-From 829661e3b57376fb2f81bef65f2c153378a66d37 Mon Sep 17 00:00:00 2001
+From b3b9bd4587614c3927b7ec71a85b1a1198af87f4 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 13:33:17 +0000
-Subject: [PATCH] app: a dropped file's name and the resize run's picture as
- UTF-8 (files::pathOf, files::utf8): the trial's own four lines
+Subject: [PATCH 1/2] app: a dropped file's name and the resize run's picture
+ as UTF-8 (files::pathOf, files::utf8): the trial's own four lines
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -12,54 +12,65 @@ mend never saw, because they are not on the working branch:
 - app/WindowCommands.cpp:194, :203 and :241 (openDropped): `std::filesystem::path(p).filename().string()` and
   `.extension().string()` on a dropped file's name, which SDL hands over as UTF-8.
 - app/Main.cpp:231: `writePng((dir / file).string())` in the resize run.
-On Windows a narrow string made into a path is read in the ANSI code page, and `.string()` throws on a character the
-page cannot map: a UTF-8 name with a byte the page does not define ("\xC3\x81", "Á": 0x81 is not defined in 1252), or a
-Greek letter, threw inside the drop.
 
-The names now cross by files::pathOf and files::utf8, which arrive with the merge and never throw. A name that is not
-UTF-8 is said as SDL gave it. The menu's callback now captures nameOf, which it uses.
+Where the ANSI code page is in effect, a narrow string made into a path is read in it, and `.string()` throws on a
+character the page cannot map: a byte the page does not define ("\xC3\x81", "Á": 0x81 is not defined in 1252), or a
+Greek letter. On the trial line the application and its test programs carry app/windows/utf8.manifest (ef555520):
+under it, on Windows 10 1903 and later, those calls are UTF-8 and these lines are SOUND. They are unsound only where
+the manifest is not in effect (Windows before 1903, a program without it). The mend takes that dependence away: one
+rule at every crossing, whatever the code page. (The lead's correction, 21 Dec, 13:57: it gates nothing.)
+
+The names now cross by files::pathOf and files::utf8, which never throw. A name that is not UTF-8 is said as SDL gave
+it. The menu's callback, which spelt the conversion out, now says the name through nameOf too.
 
 The case (tests/shell/app/WindowStateTest.cpp, beside the drop's): a build named "Á Δέλτα.json" and a text file named
 "Ánother.txt" are dropped as SDL hands them (UTF-8):
 - the build opens, and the other file is named exactly;
 - over unsaved changes, the question names the build exactly, and so do its dismissal and its Discard;
 - while the close question is open, the refusal names the file exactly.
-ONLY THE WINDOWS RUNNER PROVES IT. On Linux it passes before and after (both run).
+
+THE CASE IS A GUARD, NOT A PROOF: it keeps the names said exactly. No runner we have fails it before. On Linux and
+macOS a path's narrow string is UTF-8, and on Windows tee-shell-app-tests carries the manifest, so it passes before
+and after on all three (on Linux both were run). What does fail before is the helpers' rule, which BuildFilesTest's
+"names that are not text" proves on every platform.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
 ---
- app/Main.cpp                        |  4 +-
- app/WindowCommands.cpp              | 13 +++++--
- tests/shell/app/WindowStateTest.cpp | 59 +++++++++++++++++++++++++++++
- 3 files changed, 71 insertions(+), 5 deletions(-)
+ app/Main.cpp                        |  5 ++-
+ app/WindowCommands.cpp              | 15 +++++--
+ tests/shell/app/WindowStateTest.cpp | 63 +++++++++++++++++++++++++++++
+ 3 files changed, 78 insertions(+), 5 deletions(-)
 
 diff --git a/app/Main.cpp b/app/Main.cpp
-index a4916f5c..bf9dcc61 100644
+index e2ecdb36..8dd0f3bf 100644
 --- a/app/Main.cpp
 +++ b/app/Main.cpp
-@@ -228,7 +228,9 @@ namespace
+@@ -228,7 +228,10 @@ namespace
              char file[64];
              std::snprintf(file, sizeof file, "resize-%03d-%dx%d.png", n, d.logicalW, d.logicalH);
              std::string why;
 -            const bool written = w.writePng((dir / file).string(), &why);
-+            // (the path as UTF-8 text, files::utf8: .string() is the ANSI code page on Windows, and throws on a name
-+            // outside it)
++            // (the path as UTF-8 text, files::utf8, whatever the code page: .string() is the ANSI code page where that is
++            // in effect, and throws there on a name outside it; under app/windows/utf8.manifest, Windows 10 1903 and
++            // later, it is UTF-8 already)
 +            const bool written = w.writePng(files::utf8(dir / file), &why);
              const bool reached = (d.logicalW == sw || sw < d.logicalW) && (d.logicalH == sh || sh < d.logicalH);
              reachedCount += reached ? 1 : 0;
              std::printf("resize: step %03d asked %dx%d  panel %dx%d  drawable %dx%d  scale %.4f  resizeFrames %u  "
 diff --git a/app/WindowCommands.cpp b/app/WindowCommands.cpp
-index fc120334..3a0723ef 100644
+index fc120334..e1ef80ac 100644
 --- a/app/WindowCommands.cpp
 +++ b/app/WindowCommands.cpp
-@@ -191,7 +191,12 @@ namespace tee::app
+@@ -191,7 +191,14 @@ namespace tee::app
      {
          if (ctx_.document == nullptr || paths.empty())
              return;
 -        const auto nameOf = [](const std::string& p) { return std::filesystem::path(p).filename().string(); };
-+        // a dropped file's name is SDL's UTF-8 text: a path by files::pathOf and back by files::utf8, never the ANSI
-+        // code page (std::filesystem::path(std::string) and .string() there: a byte the page does not define throws)
++        // a dropped file's name is SDL's UTF-8 text: a path by files::pathOf and back by files::utf8, whatever the code
++        // page. (std::filesystem::path(std::string) and .string() read the ANSI code page where it is in effect, and
++        // throw there on a byte it does not define. The application carries app/windows/utf8.manifest, which makes them
++        // UTF-8 on Windows 10 1903 and later; without it, or before, they are unsound. This takes that dependence away.)
 +        const auto nameOf = [](const std::string& p) {
 +            const std::filesystem::path f = files::pathOf(p);
 +            return f.empty() ? p : files::utf8(f.filename());
@@ -67,7 +78,7 @@ index fc120334..3a0723ef 100644
          if (!refused.empty())
          {
              say("file: " + nameOf(paths.front()) + (paths.size() > 1 ? " and the rest" : "") + " not opened: " + refused);
-@@ -200,7 +205,7 @@ namespace tee::app
+@@ -200,7 +207,7 @@ namespace tee::app
          std::size_t build = paths.size();
          for (std::size_t i = 0; i < paths.size() && build == paths.size(); ++i)
          {
@@ -76,7 +87,7 @@ index fc120334..3a0723ef 100644
              std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
              if (ext == ".json")
                  build = i;
-@@ -232,13 +237,13 @@ namespace tee::app
+@@ -232,13 +239,13 @@ namespace tee::app
          items.push_back({ kDiscardAndOpen, "Discard them and open " + nameOf(path) });
          items.push_back({ kSaveAs, "Save it first..." });
          say("file: " + nameOf(path) + " waits: the build has unsaved changes");
@@ -93,20 +104,24 @@ index fc120334..3a0723ef 100644
      }
  
 diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
-index a1ebdc3b..d1f899a1 100644
+index a1ebdc3b..52c099f9 100644
 --- a/tests/shell/app/WindowStateTest.cpp
 +++ b/tests/shell/app/WindowStateTest.cpp
-@@ -345,6 +345,65 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
+@@ -345,6 +345,69 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
      REQUIRE(said.size() == 1);
      CHECK(said.front() == "file: economy-four-15.json not opened: the window's close question is open");
  }
 +
 +// Files dropped whose names are outside the ANSI code page (the lead's rehearsal of the trial merge, 21 Dec): SDL
 +// hands the names as UTF-8, and openDropped made them paths and back by std::filesystem::path(std::string) and
-+// .string(), which on Windows read the ANSI code page and THROW on a byte it does not define ("\xC3\x81" is "Á", and
-+// 0x81 is not defined in 1252) or a character it cannot map (a Greek letter). Now files::pathOf and files::utf8. ONLY
-+// THE WINDOWS RUNNER PROVES IT: on Linux and macOS a path's narrow string is UTF-8 already, so the case passes there
-+// before and after.
++// .string(), which read the ANSI code page where it is in effect. There a byte the page does not define ("\xC3\x81" is
++// "Á", and 0x81 is not defined in 1252), or a character it cannot map (a Greek letter), THROWS. Now files::pathOf and
++// files::utf8: one rule at every crossing, whatever the code page. WHAT THIS CASE SHOWS: the names said exactly. NO
++// RUNNER SHOWS THE THROW HERE: on Linux and macOS a path's narrow string is UTF-8, and on Windows this program carries
++// app/windows/utf8.manifest (activeCodePage UTF-8, Windows 10 1903 and later), as the application does. The rule
++// matters where the manifest is not in effect (Windows before 1903, a program without it). So this case is a GUARD,
++// not a proof: it keeps the names said exactly. What fails before on any platform is the helpers' rule, which
++// tests/shell/BuildFilesTest.cpp proves ("names that are not text: no path, no build, nothing thrown").
 +TEST_CASE("app: files dropped with names outside the ANSI code page: the build opens, each name said as it is",
 +          "[shell][app][window-state]")
 +{
@@ -162,6 +177,56 @@ index a1ebdc3b..d1f899a1 100644
  #endif
  
  // An App window delivers F1..F12 and Insert to the frame as keys (DesktopHost did not). The lead's ruling (17 Dec):
+-- 
+2.43.0
+
+
+From db5211b43d8c2554c8feb854f4a1c07a578b2833 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 14:02:29 +0000
+Subject: [PATCH 2/2] tests/shell: the window's cases (title, close, drop) an
+ entry of their own: shell.app.cases was at 89.7 s on the merged line
+
+The lead measured shell.app.cases at 89.7 s under -j4 on the trial line once merged with the working branch (21 Dec):
+the trial's window-state, detached-window and keys cases are in it, against the 90 s a grouped entry may take. The
+eight [window-state] cases (the window's title, its close and its question, a drop) are shell.app.window,
+"[window-state]~[nightly]~[pilot]", with its own folders. shell.app.cases leaves them out. Every case is in one entry
+exactly: 13 + 8 + 10 + 3 + 1 nightly, and the pilot's 7 + 1, are the 43.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/CMakeLists.txt | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index f212d002..6f8366cf 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -130,8 +130,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   endif()
+   target_compile_definitions(tee-shell-app-tests PRIVATE
+     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
+-  # Three entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 Dec): the assistant's cases
+-  # (shell.app.assistant), GARAGE's (shell.app.garage), and the rest (shell.app.cases). The [nightly] cases, the whole
++  # Four entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
++  # cases (shell.app.assistant), GARAGE's (shell.app.garage), the window's (shell.app.window), and the rest
++  # (shell.app.cases). The [nightly] cases, the whole
+   # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
+   # settings and user folders, as ctest -j may run them side by side.
+   function(tee_shell_app_entry test spec folder labels)
+@@ -139,7 +140,10 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
+   endfunction()
+-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[nightly]~[pilot]" "" "shell;app")
++  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[nightly]~[pilot]" "" "shell;app")
++  # (the window's own cases: its title, its close, a drop; their own entry since the merge with the trial put the rest
++  # at 89.7 s under -j4, the lead's measure of 21 Dec)
++  tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app")
+   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
+   tee_shell_app_entry(shell.app.garage "[garage]~[nightly]~[pilot]" "-garage" "shell;app")
+   tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly")
 -- 
 2.43.0
 

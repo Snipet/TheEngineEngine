@@ -1,16 +1,50 @@
 # B: a dropped file's name and the resize run's picture as UTF-8, the trial's own four lines (21 Dec)
 
-The lead's rehearsal of the merge of the working branch into the trial branch (`claude/funkgui-029`) found four
-lines of the trial's own that the file-name mend (dd554601) never saw, because they are not on the working branch.
-RULED: B writes the mend as the FIRST commit on the trial branch after the lead's merge lands there, before that line
-reaches the working branch or `main`.
+**The second version (21 Dec, 14:2x UTC), on the merged trial tip dc68fc63**, after the lead's merge and the lead's
+correction (13:57) from FG2's read: the trial's programs carry app/windows/utf8.manifest (TheEngineEngine,
+tee-headless, tee-shell-app-tests). Under it, on Windows 10 1903 and later, these four lines are SOUND; they are
+unsound only where the manifest is not in effect (Windows before 1903, a program without it). The mend takes that
+dependence away, and GATES NOTHING. It lands on the lead's word in the first round after the working branch has taken
+the trial's tip, rebased on that line. Not on the trial now.
 
-`docs/handoffs/patches/b-trial-drop-utf8.patch`: 9186 bytes, sha256 `1a14e9ee000356e51b49e3139eb5bdfcb0f957c92fad7cb30fca31deefbfe804`. One commit (829661e3 here), written on
-the rehearsal's tree 94b01cff (94b01cff, made by the lead's recipe: `git checkout --detach ebf6e0ad`; `git merge
---no-commit --no-ff 37f165a9`; the five files checked out from ebf6e0ad; `lead-trial-merge-rehearsal.patch` applied).
-`git apply --check` passes there. It goes onto the lead's real merge, whose tree should be the same.
+`docs/handoffs/patches/b-trial-drop-utf8.patch`: 14321 bytes, sha256 `8c96a314a04b3618a815a8ff73ba68d4213a42a7eb45609e4f4571a11b0b26b0`. Two commits on dc68fc63
+(b3b9bd45, db5211b4); `git apply --check` passes there.
+1. app: the four lines, by files::pathOf and files::utf8, with the case.
+2. tests/shell: the window's eight cases (title, close, drop) as an entry of their own, shell.app.window: the lead
+   measured shell.app.cases at 89.7 s under -j4 on the merged line.
 
-## The four lines
+THE CASE IS A GUARD, NOT A PROOF. No runner we have fails it before: on Linux and macOS a path's narrow string is
+UTF-8, and on Windows tee-shell-app-tests carries the manifest. It keeps the names said exactly. What does fail
+before is the helpers' rule, which BuildFilesTest's "names that are not text" proves on every platform. (The first
+version of this page said "threw inside the drop" and "only the Windows runner proves it": both were written before
+FG2's correction, and neither holds on this line.)
+
+## Runs on dc68fc63 + the two (Linux x64, this container; seconds under -j4)
+
+- lint ok (623 sources).
+- The app tree, built as CI builds it (no warning from our code):
+  - the window step: 16 of 16;
+  - `ctest -R '^shell\.' -LE '^nightly$' -j4`: 27 of 27. The entries: shell.app.cases 53.6 s, shell.app.window 58.1 s,
+    shell.app.assistant 65.0 s, shell.app.garage 36.7 s, shell.app.pilot 52.0 s;
+  - the eight [window-state] cases: 8 of 8, the new one 5.9 s.
+- Each case is in one entry: 13 + 8 + 10 + 3 + 1 nightly, plus the pilot's 7 + 1, make 43.
+
+## 719 against the lead's 725 on the rehearsal, named
+
+By `ctest --preset dev -N`, counted by each name's first word, against the lead's app-off tree:
+- `assistant`: 46 here, against 52 there. Those are the 6. They are TransportTest.cpp's real-transport cases, built
+  only where libcurl is found (`TEE_TEST_CURL`, tests/assistant/CMakeLists.txt:24). This container has no libcurl
+  (CURL_INCLUDE_DIR-NOTFOUND):
+  - "the transport hands on a stream as it arrives";
+  - "a stream cut mid-body is an error, and says nothing of the request";
+  - "a cancel stops the transport mid-stream at once";
+  - "a redirect is refused: not followed, its body and its place not handed on";
+  - "an error status is an answer: its body and its retry-after handed on";
+  - "a plain http address off this machine is refused before any connection".
+- `shell`: 46 against 50 at dc68fc63: the 4 are today's (FLK's and B's), which the rehearsal did not hold.
+- Every other group is equal. A configuration, not a lost test.
+
+## The four lines (the first version's words follow; the restated ones are in the commit and above)
 
 - `app/WindowCommands.cpp:194`, `:203` and `:241` (openDropped): `std::filesystem::path(p).filename().string()` and
   `.extension().string()` on a dropped file's name, which SDL hands over as UTF-8. On Windows that is read in the
