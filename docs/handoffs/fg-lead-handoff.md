@@ -186,3 +186,21 @@ the three logs (00:39 UTC, 18 Dec).** What ran, and where:
   own window on a second display, Finder's or Explorer's Open With, a drop on the Dock icon, `--pilot garage`, a
   screen reader, a real GPU under a person's eyes.
 
+
+## 21 Dec: the pin is FunkGui's `main`, and the working branch is merged in (the lead)
+
+- **The pin.** FunkGui's pull request 39 merged on 21 Dec at 11:32 UTC. The trial branch pins that merge, 517c1de
+  (version 0.29.0), since ebf6e0ad; its tree is the tree of the commit the trial pinned before, so no golden and no
+  line of ours changed with it. FunkGui has no `v0.29.0` tag yet: the pin is by commit.
+- **CI on ebf6e0ad (run 50795677910):** Windows 708 of 708; macOS 717 of 717 (its job started again by the lead
+  after GitHub gave it no runner); Linux 717 of 718, red by `assistant.sim` at `ToolsTest.cpp:950`, the 20 s bound
+  on a predicted curve that the working branch had already raised to 50 s. Not FunkGui's; nothing was re-run.
+- **The merge, dc68fc63 (13:54 UTC):** the working branch at 9716ab52 into the trial. Seven files conflicted; the
+  rules and the lead's proof are in `docs/plan/integration-queue.md` (21 Dec). On Linux before the push: 729 of 729,
+  an application tree from empty with no warning, the window step 16 of 16, the nightly window tests 9 of 9. Run
+  50815828903 judges it on the three platforms with a long run.
+- **Found by the merge, ours and not FunkGui's:** four lines of the trial's own code make a path from SDL's UTF-8
+  text through a narrow string (`app/WindowCommands.cpp`'s `openDropped`, `app/Main.cpp`'s `writePng`), which on
+  Windows throws for a name outside the code page. B mends them as the next commit on the trial.
+- **Still not run by anyone:** a person's hand on a real Mac or Windows machine (drag-resize, F1, F11, SCOPE's own
+  window, Open With, a dropped file with an accented name).

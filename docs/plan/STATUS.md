@@ -58,6 +58,12 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 13:55 UTC: the working branch is merged into the FunkGui trial branch (dc68fc63).** Seven files conflicted;
+each was resolved by a written rule. Before the push the lead proved it on Linux: 729 of 729 default tests, the
+application built from an empty directory with no warning, 16 of 16 window tests, 9 of 9 nightly window tests. CI now
+judges it on Linux, macOS and Windows with a long run. It is NOT on the working branch or `main` yet: `main` first
+takes today's fixes by themselves, then the merged line.
+
 **21 Dec 13:33 UTC: the day's fixes are all on the working branch (tip a0667867); `main` waits for its verdicts.**
 The Windows file-name fix is green on Linux, macOS and Windows (639 of 639 there; the assistant's tests whole). After
 it: the mend of the flaky window test (with a long run asked for), the bake-undo test's timing, and the test log kept

@@ -3093,6 +3093,43 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 13:55 UTC (the lead, by `date -u`). THE WORKING BRANCH IS MERGED INTO THE TRIAL BRANCH: `claude/funkgui-029` =
+dc68fc63 (13:54), proved on Linux before the push, with `[soak]`. Its three platforms and its long run judge it now.
+Nothing of it is on this branch or `main` yet.**
+
+- **The merge commit dc68fc63** (parents ebf6e0ad and this branch's 9716ab52; tree 26dd992a; run 50815828903).
+  Seven files conflicted (the rehearsal's four, and three more from FLK's and B's pushes of today):
+  - `app/Main.cpp` (five places): the trial's shape stays (`keepUnsaved`, `unsavedKept`; its drop, window-close and
+    window-key events); FLK's script reader (`readScript`, `ScriptClock`, `await`) goes in with the trial's
+    `fullscreen` reading, by FLK's own resolution notes (0fc1c17c); file names said and remembered are UTF-8.
+  - `app/Script.h`: both lines' event kinds (`windowKey`, `drop`, `windowClose`, `await`).
+  - `tests/shell/CMakeLists.txt` (three places): B's entries by tag, each now leaving out `[pilot]`, with the trial's
+    two pilot entries beside them; FLK's exit status joined to the trial's patterns for `shell.window.first` and
+    `shell.window.info`; the trial's detached-window tests kept (they are judged by the exit code already).
+  - `tests/shell/app/BakeUndoTest.cpp`: B's quick case; the whole walk at night, through the trial's `case0`.
+  - The three under `tests/ui`, as rehearsed; and `FxTests.cpp:129` through `TEE_DRAW`, as rehearsed.
+  - Checked against the rehearsal: the merge differs from it by exactly this branch's 19 files since 37f165a9, and
+    only `app/Main.cpp`, `app/Script.h` and `tests/shell/CMakeLists.txt` depart from this branch's own change, each by
+    the lines named above.
+- **The lead's proof, Linux, before the push:** the dev tree builds with no warning; `ctest --preset dev` **729 of
+  729** (591 s); an application tree from an EMPTY directory with CI's lines, 997 steps, no warning; the window step
+  **16 of 16**; the nightly window tests **9 of 9** (`shell.window.edits` 57.5 s, with FLK's `await`). Broken once: the
+  script reader without `fullscreen` fails `shell.window.fullscreen` at the script's lines 2, 4 and 6; restored.
+  NOT run by the lead: macOS, Windows, the long tier.
+- **Measured on the merged line:** `shell.app.cases` took 89.7 s in the lead's tree under `-j4` (the trial's
+  window-state, detached and keys cases are in it): at the edge of B's 90 s. To B.
+- **Readers asked (13:55):** FLK (the script reader, the clock and the event loop as merged; then a patch that gives
+  the trial's own window tests the exit status and reads their scripts for fixed-time expects); FG2 (the same files
+  from the trial's side: the close guard, the drop route, the detached window; and the `engine-state=nan` line of
+  the sweep on Windows and macOS). B: the four lines, rebased on dc68fc63, on the lead's word.
+- **This branch's tip is a0667867's code (9716ab52 with docs):** run 50812129525 on it has Linux running, macOS and
+  Windows waiting behind B's 1b0ca04f jobs. FLK's 9ca5572b: Linux 651 of 651 and Windows 641 of 641 (the steward's
+  reads); its long run in progress since 13:30.
+- **The order from here:** (1) `main` moves to this branch's tip when a0667867 is green on three and FLK's long run
+  reads right. (2) On the trial: B's four lines; dc68fc63's (or that tip's) three platforms and the long run. (3) This
+  branch fast-forwards to the trial's tip and `main` follows: FunkGui 0.29.0's phases 0 and 1 and the pilot, off
+  unless asked for. (4) The sources window, on the merged line.
+
 **21 Dec, 13:33 UTC (the lead, by `date -u`). B's FILE NAMES ARE GREEN ON THE THREE. FLK's THREE, B's BAKEUNDO AND THE
 STEWARD's TEST LOG ARE ON THE BRANCH: the tip is a0667867. `main` waits for that tip's three jobs and FLK's long run.
 The lead starts the real merge into the trial branch now, on that tip.**
