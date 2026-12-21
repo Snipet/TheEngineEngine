@@ -442,7 +442,7 @@ What it does not cover:
 - Windows before 10 version 1903 ignores the manifest. There, tee::pathText still carries every name the code page has.
 - The application and tee-headless take app/windows/utf8.manifest, which comes with the trial branch's merge.
 
-### Amended at 11:55 UTC: the helpers never throw (the lead's point, 11:28)
+### Amended at 11:46 UTC: the helpers never throw (the lead's point, 11:28)
 
 On Windows, `u8string()` throws on a name that is not valid UTF-16 (NTFS allows a lone surrogate). A path made from a u8string throws on text that is not valid UTF-8. So PathText.h now does its own conversions, and states what each helper returns instead of throwing:
 - `pathText` and `pathTextNative` always give valid UTF-8, with each unit that is not text as U+FFFD.
