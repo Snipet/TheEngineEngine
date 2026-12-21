@@ -1623,7 +1623,7 @@ module Engine
         showKmh = set.drive != 0 ? car.kmh() : 0.0f;
         showThr = ecu.throttle;
         showMap = (intk.pPlenum - spec.env.pressure) * 0.00001f;
-        showLamps = (float)ecu.state + (ecu.limiting || comb.droop < 0.95f ? 4.0f : 0.0f) + (ecu.fuelCut && ecu.state == 2 ? 8.0f : 0.0f) + (set.drive != 0 ? 16.0f : 0.0f)
+        showLamps = (float)ecu.state + (ecu.limiting || (comb.diesel.lever >= 0.0f ? hd.band : comb.droop) < 0.95f ? 4.0f : 0.0f) + (ecu.fuelCut && ecu.state == 2 ? 8.0f : 0.0f) + (set.drive != 0 ? 16.0f : 0.0f)
                     + 32.0f * floorf(fminf(fmaxf((heat.tCool - 273.15f) * 1.8f + 92.0f, 0.0f), 511.0f) + 0.5f)
                     + 16384.0f * floorf(fminf(heat.pOil / 6894.76f, 127.0f) + 0.5f) + (set.drive == 2 ? 2097152.0f : 0.0f);
         showPedals = 0.0f;
@@ -1988,7 +1988,7 @@ module Engine
         tel.engine.manifold = intk.pPlenum;
         tel.engine.coolant = heat.tCool;
         tel.engine.oilPressure = heat.pOil;
-        tel.engine.flags = (ecu.limiting || comb.droop < 0.95f ? FLAG_LIMITER : 0)
+        tel.engine.flags = (ecu.limiting || (comb.diesel.lever >= 0.0f ? hd.band : comb.droop) < 0.95f ? FLAG_LIMITER : 0)
                            + (ecu.fuelCut && ecu.state == 2 ? FLAG_FUEL_CUT : 0) + (faultNow != 0 ? FLAG_FAULT : 0);
         tel.engine.cycle = showCycle;
         tel.engine.crank = crank.theta;

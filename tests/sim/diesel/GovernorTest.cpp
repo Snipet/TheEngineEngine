@@ -288,3 +288,41 @@ TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plat
     CHECK(steady[0] > steady[1]);   // (without it the pump's line gives more: 329 N m at 3000, 25 Nov)
     }
 }
+
+TEST_CASE("diesel governor: the limiter's flag is the governor's droop band and not the reference's", "[diesel][governor]")
+{
+    // The verifier's read (the queue, 17 Dec): tel.engine.flags' FLAG_LIMITER on a governed diesel followed the
+    // REFERENCE charge's droop (comb.droop, from ecu.redRpm - 187.5 rpm: 2152 on the v8 truck, past its high idle of
+    // 2014), though heavy.fm's rack replaces that lever. It is the governor's band (hd.band under 0.95): set where the
+    // governor's droop line takes the fuel back (free at full pedal, at its run-out), clear at a speed held under rated.
+    // An electronic governor (the v8 truck) and a mechanical one (the marine V12)
+    for (const char* build : {"diesel-v8-truck", "diesel-marine-v12"})
+    {
+        Engine e(build);
+        e.start();
+        auto& c = e.ctl();
+        c.throttle = 1.0f;
+        REQUIRE(e.run(3.0));   // (free on the bench, to the governor's run-out)
+        int set = 0, blocks = 0;
+        for (int i = 0; i < 30; ++i)
+        {
+            REQUIRE(e.run(0.1));
+            set += (static_cast<int>(e.tel("engine.flags")) & 1) != 0 ? 1 : 0;
+            ++blocks;
+        }
+        const double free = e.tel("engine.speed") / 0.10471976;
+        e.dyno(1600.0, 1.0f);
+        REQUIRE(e.run(3.0));
+        int held = 0;
+        for (int i = 0; i < 10; ++i)
+        {
+            REQUIRE(e.run(0.1));
+            held += (static_cast<int>(e.tel("engine.flags")) & 1) != 0 ? 1 : 0;
+        }
+        std::printf("%s: free at full pedal %.0f rpm (high idle %.0f): the limiter's flag in %d of %d reads; held at 1600 rpm: %d of 10\n",
+                    build, free, e.get("hd.highIdle") / 0.10471976, set, blocks, held);
+        INFO(build);
+        CHECK(set == blocks);
+        CHECK(held == 0);
+    }
+}

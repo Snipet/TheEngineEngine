@@ -77,6 +77,8 @@ module HeavyDiesel
     float ceilK;        // the torque ceiling's share of the full-load fuel (1: none taken)
     float setSpeed;     // the speed the governor aims for (rad/s)
     float highIdle;
+    float band;         // the share of the full-load fuel the governor's droop line toward high idle lets through (1 below it;
+                        // 1 with no governor): the limiter's flag and lamp (Engine), as the reference's comb.droop is its own
     // the compression brake
     int braking;        // 1: engaged now
     int stages;         // cylinders asked to brake
@@ -132,6 +134,7 @@ module HeavyDiesel
         rack = 0.0f;
         rackV = 0.0f;
         idleI = 0.0f;
+        band = 1.0f;
         braking = 0;
         stages = 0;
         for (int c = 0; c < HD_MAXCYL; ++c)
@@ -205,6 +208,10 @@ module HeavyDiesel
         const float rated = spec->ratedSpeed > 0.0f ? spec->ratedSpeed : redRpm * 0.10471976f;
         const float droop = fmaxf(spec->droop, 0.005f);
         highIdle = spec->highIdle > 0.0f ? spec->highIdle : rated * (1.0f + droop);
+        // (the governor's droop band at full pedal: the Electronic's cap below, the Mechanical's flyweights' aim at a
+        // pedal set to high idle, on the crank's speed; where it falls under 0.95 the governor is taking the fuel back,
+        // which is what the limiter's flag and lamp say of a diesel. The verifier's read, the queue 17 Dec)
+        band = spec->governor != 0 ? fminf(fmaxf((highIdle - omega) / (droop * rated), 0.0f), 1.0f) : 1.0f;
         // the pump: the fuel a stroke at full rack for the boost it was set up for (an equivalence ratio of 0.75 there)
         fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
         // (or the build's full-load fuel curve, mg a stroke against rpm: linear between its points, held outside them;
