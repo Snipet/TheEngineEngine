@@ -1,0 +1,125 @@
+From 95f97291904dea4eac2156a32cec756a78ae844c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 14:41:19 +0000
+Subject: [PATCH] tests: the trial's own window tests judged by xvfb-run's exit
+ status too; fullscreen and drop-dirty wait for their states
+
+The trial's window tests that the working branch never had: resize, resize.full, resize.edge, resize.notrun,
+drop.dirty, fullscreen and open end their patterns with ${_exited}, scripts/xvfb-run.sh's line saying the exit
+status 0 after the program has ended (after the application's own "tee-app: ended, exit 0", which is said once
+run() has returned: a crash after main returns, in a static's destructor, was still green). screenshot.unwritten,
+which must fail, ends on "xvfb-run: exit status 1". post and detached.* are judged by their exit code already (no
+pass pattern). fullscreen.txt waits for each F11's state (await fullscreen == 1 / == 0 within 4, where it read it
+2 s after the key); drop-dirty.txt waits for its edit in the document (await within 1, where it read it 0.4 s
+after). drop-dirty's check that the edit is still there 2 s after the drop stays an expect: it says nothing
+happened, which no wait can restate.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPPtbBhdrpqQyR5xij
+---
+ tests/shell/CMakeLists.txt         | 16 ++++++++--------
+ tests/shell/scripts/drop-dirty.txt |  2 +-
+ tests/shell/scripts/fullscreen.txt |  8 +++++---
+ 3 files changed, 14 insertions(+), 12 deletions(-)
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index f212d00..13c9d04 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -364,7 +364,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.resize PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
+-      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: from 1100x700 up to [0-9]+x[0-9]+.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0\n"
++      PASS_REGULAR_EXPRESSION "screenshot: [^\n]+window-screenshot\\.png \\([0-9]+ x [0-9]+, Vulkan, Window::writePng\\)\n.*resize: from 1100x700 up to [0-9]+x[0-9]+.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
+       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
+     # A drop over unsaved changes (REV's finding 5; tests/shell/scripts/drop-dirty.txt): an edit, then one drop of a
+     # build and a text file. The drop waits for New's question (WindowCommands::openDropped): the build open stays,
+@@ -377,7 +377,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.drop.dirty PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/drop-no-settings"
+-      PASS_REGULAR_EXPRESSION "file: economy-four-15\\.json waits: the build has unsaved changes.*checks: [0-9]+, 0 failed.*build: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes.*tee-app: ok.*\ntee-app: ended, exit 0\n"
++      PASS_REGULAR_EXPRESSION "file: economy-four-15\\.json waits: the build has unsaved changes.*checks: [0-9]+, 0 failed.*build: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
+       FAIL_REGULAR_EXPRESSION "file: opened [^\n]*economy-four|is not a build")
+     # A --screenshot that is never written fails the run (REV's finding 8). The window is closed by its close request
+     # (the script's windowclose, as the close button), where the screenshot is written, into a folder that cannot be
+@@ -391,7 +391,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.screenshot.unwritten PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+-      PASS_REGULAR_EXPRESSION "error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED.*\ntee-app: ended, exit 1\n"
++      PASS_REGULAR_EXPRESSION "error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n"
+       FAIL_REGULAR_EXPRESSION "tee-app: ok")
+     # The two answers a display with no room gives (CI's macOS runner: usable 1024x613 points, the window at the frame's
+     # smallest 1100x700), reproduced with the sweep's test-only variables: TEE_RESIZE_USABLE stands in for the display's
+@@ -408,15 +408,15 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.resize.edge PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_USABLE=1024x613"
+-      PASS_REGULAR_EXPRESSION "resize: from 1100x700 up to [0-9]+x700, WIDTH ONLY, past the display's edge.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0\n"
++      PASS_REGULAR_EXPRESSION "resize: from 1100x700 up to [0-9]+x700, WIDTH ONLY, past the display's edge.*resize: 16 steps, 16 reached, 1[4-6] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
+       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
+     set_tests_properties(shell.window.resize.notrun PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_USABLE=1024x613;TEE_RESIZE_NO_GROW=1"
+-      PASS_REGULAR_EXPRESSION "resize: NOT RUN: the display's usable 1024x613 cannot hold a window larger than 1100x700.*tee-app: ok.*\ntee-app: ended, exit 0\n"
++      PASS_REGULAR_EXPRESSION "resize: NOT RUN: the display's usable 1024x613 cannot hold a window larger than 1100x700.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
+       FAIL_REGULAR_EXPRESSION "resize: [0-9]+ steps|error: ")
+     set_tests_properties(shell.window.resize.full PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_RESIZE_TRACE=1"
+-      PASS_REGULAR_EXPRESSION "resize: from [0-9]+x[0-9]+ down to 1100x700.*resize: 52 steps, 52 reached, 5[0-2] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0\n"
++      PASS_REGULAR_EXPRESSION "resize: from [0-9]+x[0-9]+ down to 1100x700.*resize: 52 steps, 52 reached, 5[0-2] changed the drawable.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}"
+       FAIL_REGULAR_EXPRESSION "NOT REACHED|error: |resize: NOT RUN")
+     # F11 in the window (FG4 binds it in the frame, app/Main.cpp wires it to Window::setFullscreen): pressed as SDL
+     # delivers it to the window (the script's windowkey), the window is full screen by SDL's flag; pressed again, back.
+@@ -425,7 +425,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+               --script "${_scripts}/fullscreen.txt" --frames 10
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+-      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0\n")
++      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
+     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
+     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
+     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
+@@ -446,7 +446,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.open PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/open-settings;TEE_USER_DIR=${_out}/open-user"
+-      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok"
++      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok${_exited}"
+       FAIL_REGULAR_EXPRESSION "was not opened|tee-app: FAILED")
+     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
+     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
+diff --git a/tests/shell/scripts/drop-dirty.txt b/tests/shell/scripts/drop-dirty.txt
+index 69996e5..bb2ebc0 100644
+--- a/tests/shell/scripts/drop-dirty.txt
++++ b/tests/shell/scripts/drop-dirty.txt
+@@ -2,7 +2,7 @@
+ # build and a text file, at one time: one drop). The drop must wait for the question New asks, not replace the
+ # changes, and the build is named once. shell.window.drop.dirty reads the end.
+ 0.10  set valve.stages 0
+-0.50  expect param valve.stages == 0
++0.10  await param valve.stages == 0 within 1
+ 1.00  drop content/builds/archetypes/economy-four-15.json
+ 1.00  drop README.md
+ 3.00  expect param valve.stages == 0
+diff --git a/tests/shell/scripts/fullscreen.txt b/tests/shell/scripts/fullscreen.txt
+index 73070f1..8b40a55 100644
+--- a/tests/shell/scripts/fullscreen.txt
++++ b/tests/shell/scripts/fullscreen.txt
+@@ -1,7 +1,9 @@
+-# F11 in the window: full screen, and back (FG4 binds it in the frame; app/Main.cpp wires it to the Window)
++# F11 in the window: full screen, and back (FG4 binds it in the frame; app/Main.cpp wires it to the Window). Each press
++# is waited for, with a bound (app/Script.h's await): the key reaches the window on a later turn, and the window manager
++# answers later still.
+ 0.50 expect fullscreen == 0
+ 1.00 windowkey f11
+-3.00 expect fullscreen == 1
++1.00 await fullscreen == 1 within 4
+ 3.50 windowkey f11
+-5.50 expect fullscreen == 0
++3.50 await fullscreen == 0 within 4
+ 6.00 end
+-- 
+2.43.0
+
