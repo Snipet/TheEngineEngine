@@ -24,8 +24,8 @@ on the tip (9258f6f2); nothing was run for this page.
 4. **So the build reads dirty.** BuildFile::dirty (BuildFiles.cpp:256) compares the hash with the clean mark taken at
    load. Neither write moves the mark, so the build reads unsaved:
    - the window's title says "name *" (BuildFile::title, BuildFiles.cpp:325; app/WindowState.h's windowTitle);
-   - GARAGE's current card says "CURRENT  * UNSAVED", and its source line "predicted, to N rpm, of the unsaved edits"
-     (ui/views/garage/GarageWorkspace.cpp);
+   - GARAGE's current card says "CURRENT  * UNSAVED" (ui/views/garage/Listing.cpp:145), and its source line "predicted,
+     to N rpm, of the unsaved edits" (GarageWorkspace.cpp, garage::curveSource);
    - GARAGE's LOAD of another build ASKS over "unsaved changes" (GarageWorkspace.cpp:307), and so does the assistant's
      load_build, which asks the owner through the frame.
 5. **On closing, it does not ask.** The close guard (app/Main.cpp:672 and :686, app/WindowState.h's CloseGuard and
