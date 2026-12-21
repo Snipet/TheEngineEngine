@@ -3093,6 +3093,52 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 17:32 UTC (the lead, by `date -u`). C's MEND IS ON (973b47c8), AND ITS LINUX JOB IS RED BY ANOTHER TEST: a race in
+`shell.window.open` as FLK restated it today. FG2 mends it; the steward changes the workflow so that a failed window
+step no longer hides the main tests. Nothing was re-run. `main` stays at 4da3ea64.**
+
+- **8991470a (the count mended), run 50851041829, linux-x64: GREEN IN FULL** (the steward's read): the window step 17
+  of 17 and its count; the Test step 750 of 750; both path-text cases, the sources cases, `assistant.sim` with the
+  guards. Its Windows job red on the one path-text case, as foreseen. **So the first round and the sources window's
+  first part have been judged whole on Linux and pass.**
+- **C's mend, 973b47c8 (17:23), `tests/host/PathTextTest.cpp` alone** (read by the lead as landed): the bytes section
+  under `!_WIN32` with the reason; the real-file section makes the file, and where the stream did not write or the
+  folder lists no entry of those bytes it WARNs "this file system refuses names that are not UTF-8 (APFS)" and stops;
+  where it did, every check and `REQUIRE(seen == 1)`. C's tier: 744 of 744 on Linux.
+- **973b47c8's linux-x64 job (run 50857252025): RED, the window step 16 of 17, `shell.window.open`** (the steward's
+  read). Every build opened and the application ended ok; the run printed "file: opened .../diesel-20-common-rail.json"
+  and then "file: one build opens at a time: not opened: notes.txt", where the pattern wants notes.txt's "is not a
+  build" before the diesel's. The Test step was skipped again. It passed on 694da7ce's and 8991470a's Linux jobs.
+  - **The lead's reading, for FG2 to confirm in the code:** the second line is `openDropped`'s line for the rest of
+    ONE drop of several files, so the window's drop of notes.txt (0.40) and the application's of the diesel (0.60)
+    were taken as one batch when a frame ran longer than 0.2 s on a slow runner. FLK's finding under load of the same
+    words for the V8 and notes.txt would then be the same batching, and its await cured the first pair only.
+  - **FG2 mends it (asked 17:33), as the drop route's owner:** three drops, three batches, whatever the frame rate;
+    proved with a frame forced long between the drops, failing before and passing after; the pattern not loosened
+    unless the order is shown not to be ours to fix.
+  - **The steward changes `build.yml` (asked 17:33):** on Linux the Test step runs whether or not the window step
+    failed, the job red if either did. Twice today a failed window step left Linux's 750 tests unjudged on a tip.
+- **Still to come on 973b47c8:** windows-x64 and macos-arm64 (C's case on both; the WARN on macOS).
+- **The sim window's stack (nothing under `sim/` pushed):**
+  - The order as ruled at 17:24, from G's answer: the cap; ITEM 15's stage 2 (G's `item15-stage2-029`: G's commit,
+    T's five, G's wall mend; 306 of 306 identical at 101325; it is the pipes at the outside pressure, not the
+    one-valve stage, the lead's slip) with the integrator's allow commit; N1's overrun mends; G's (iii); items 19 and
+    20; M's fuel-cut (a commit now); D2's flag (`d2-droop-flag`, 5bd5ea98); then item 17 refreshed on stage 2, and
+    N1's bound on top of it.
+  - **Item 17 moves 83 of 306 builds at the default** (the integrator's `[.simhash]`): `exhaust.valveSolve` 1 by
+    design. It lands only when G's table of by how much is in and read. `valveSolve` 0 is the identity switch (G;
+    proved by `EngineTest.cpp:106` and `ValveTest.cpp:266`), so x051's hidden switch is not wanted.
+  - **X-089, measured (N1, 17:13 and 17:24):** the cylinder's explicit step at the intake valve; the fill time
+    V/(Cd A c) about 4.5 us against a 20.8 us sample in the reduction (eight 30 cc cylinders at 33.7 mm; an 80 mm
+    valve at 20 mm lift). It is the backflow-conserving cylinder that tips it (walls 0, conserve 1 diverges; walls 1,
+    conserve 0 passes), not the wall heat. Shipped builds: the intake's largest share of a cylinder's mass in one
+    sample 0.063, the exhaust's 0.172 (the rotaries' ports). Item 17 is not the cure (the integrator's run).
+    **Ruled: a per-sample bound on each valve's flow in the cylinder's step (`cylinder.fm`), a counter each asserted
+    zero on the shipped builds; N1 writes it on top of item 17, the integrator and G read.**
+  - **For the owner, unruled:** N1's bound that a head's valves fit the bore circle (`n1-packing.patch`, 14cdafcf;
+    306 of 306 identical); T's two-stroke carburettor area and piston-port area; how the window's commits are
+    pushed (asked 16:51).
+
 **21 Dec, 17:02 UTC (the lead, by `date -u`). 694da7ce IS RED ON THE THREE, EACH BY A TEST'S OR THE WORKFLOW'S OWN FAULT AND
 NONE BY THE CODE UNDER TEST; two mends, one on and one being written. Nothing was re-run. `main` stays at 4da3ea64.**
 
