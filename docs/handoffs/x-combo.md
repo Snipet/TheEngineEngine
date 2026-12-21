@@ -72,7 +72,11 @@ and 1ff0fce0 alike, the whole build at 101325 Pa fails under drives 203, 204 and
 (b7616e7b) only made the corner's 110 kPa real, which moved seed 200's own drive over, 5.73 s. In Known.h beside
 X-039, by the lead's ruling of 22:55; the reduced build is `docs/handoffs/patches/x-089-reduced-build.json`), X-090
 (after a fault, `recover()` leaves the port and the manifold non-finite, so the guard trips again every block: the 728
-and 1085 restarts; the integrator, the next sim window). Closed on 26 Nov: X-031
+and 1085 restarts; the integrator, the next sim window). Restated on 21 Dec: X-089's mechanism is N1's measure, the cylinder's explicit step at the intake valve
+(a valve that fills its cylinder in less than a sample; not the air box's loop); the owner's bore cap keeps its
+2-valve builds under it, a legal 4- or 5-valve head held at the bore crosses it again (`docs/handoffs/x-bore-cap-read.md`).
+X-086 (`listed` false under a whole tier's load): not seen again in 20 whole tiers on card A's six (17 Dec) and 300 runs
+of the case; open until A's stack has lived on the branch for some nights (the lead, 18 Dec). Closed on 26 Nov: X-031
 (the V8's downshift, by the steward's 98d0dc4d; triple shards 3 and 4 pass here). Closed on the
 bake's soak (223f4301, 213 of 221): X-029, X-038, X-040 (G's and N1's bore floors), X-032 (excess 1.84), X-037 (N1's
 b07522fc). The turbo six's remaining hunt with intake.model on (intake+ecu idle sd 227 rpm, 307 with every switch off)

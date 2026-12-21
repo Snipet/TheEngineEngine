@@ -159,3 +159,22 @@ only when the lead has read it.
     (+16.1 %). The case passes with item 20 (0.984) and fails without it (0.841).
 - M's fuel-cut and D2's flag apply after them. **The whole stack, 19 commits on 694da7ce: lint ok (633 sources).**
 - **Left for the window:** item 17 refreshed on stage 2 (G); N1's bound on the intake valve (on item 17); P's re-bake last.
+
+## Item 17 and N1's bound at the end of the stack (21 Dec, 18:4x-19:0x UTC)
+
+- **g-item17-x060-029.patch** (G, 87c5e845), 3 commits, after D2's flag: applies.
+  - `[.simhash]` against D2's step: **83 of 306 move, the same 83 as in the old order** (0 names differ).
+  - (A first comparison read 63: my error. I had taken the base two commits back, inside item 17's own three. Corrected
+    against D2's commit itself.)
+  - G's impact table: item17-impact.md and item17-impact-83.csv.
+- **n1-x089-bound.patch** (N1, c0a26050), 1 commit, after item 17: applies.
+  - `[.simhash]` against item 17: **0 of 306.**
+  - On the full stack (sim tree e87f4bd7): the reduction (seed 200) and corner 200 at 110 kPa under drives 200, 203, 204
+    and 215 all pass. The cap alone already holds these.
+  - **X's multi-valve matrix** (4 or 5 intake valves held at the bore on 30 cc cylinders: 158 of 384 FAILED with the cap
+    alone): my prediction that c0a26050 cures all 158 was **WRONG** by N1's own run (v5 at drive 200; v4 bs 2 at drives 200
+    and 201 still fail). N1 is revising (the linearisation should use max(p, pq)). X runs the 384 + 128 on this stack
+    with N1's revised file.
+- **x-089-after-cap.patch** (X, 6e00f88d), tests only: applies after N1's bound. It's the last code step before P's
+  re-bake, as X agrees.
+- The whole stack: 23 commits on 694da7ce, lint ok (635 sources).
