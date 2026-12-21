@@ -151,3 +151,20 @@ per step, a null when nothing is written. Commit 10's case is extended to read o
 the recompute cannot be done safely outside a configure (state to rebuild, a click), I say what breaks, and the lead
 rules the exception in its words. The economy four's 0.626 at 70 kPa stays open under G's and N1's names; it does not
 block stage 2's file. The lint-air lines are D's commit.
+
+## Stage 2 refreshed on the cap, filed (21 Dec, 17:45 UTC by date -u)
+
+**docs/handoffs/patches/item15-stage2-029.patch** (sha256 3ff1363dc4db665ae6a23cc152347d752ba45c8ac2fb6aba514d3ae2662ad89b,
+7 commits: G's d628d618, T's five, G's wall mend 56bc32a5). Apply with `git am` on 694da7ce + i-bore-cap.patch;
+the result is tree 0d8b315d. The lead ruled at 17:24 that it goes EARLY, before item 17, with the integrator's
+lint-air.allow commit after it (2 lines in, the stale entries out).
+- **A correction of my 10 Dec statement:** Duct::set already runs every 16 samples (Engine::control16 calls
+  airToParts() and then pipes()), so z and rho follow a pressure written while running. The one real gap was the
+  wall's viscosity, cached by geometry; its key now holds the outside (pWall).
+- Commit 10's running-write case reads a header's and a runner's z, rho and pWall. It breaks without the pWall key
+  (1 assertion) and with the pipes at one atmosphere (4 assertions).
+- On its tree: the tier 746/747 (host.sim.bakes only), and [.simhash] 306/306 identical at 101325.
+- lint.sh fails at exactly the integrator's two lines until its allow commit.
+- **The economy four's 0.626 at 70 kPa** (open, N1's and G's) waits for one measurement on this file's tree: that
+  build at 4975 rpm, 101325 against 70 kPa, the cycle split into indicated work, pumping and friction. That says
+  whether the drop under the air's 0.69 is friction's fixed share, the gas exchange, or something wrong.
