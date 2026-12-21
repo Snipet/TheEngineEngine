@@ -3093,6 +3093,33 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 19:38 UTC (the lead, by `date -u`). `main`'s OWN RUN ON c5324171 IS GREEN ON THE THREE** (run 50875329932, ended
+19:37; the steward's reads of Linux and Windows, and the lead's of the three logs): linux-x64 750 of 750 with the
+window step 17 of 17; windows-x64 740 of 740; macos-arm64 749 of 749; the application's lines ok on each; the
+extension's manifest says 0.2.7. **The rest of the sources window is on this branch and being judged.**
+
+- **C's five, 482531fb (19:16), with `[soak]`:** `c-dyno-limited-029`, U4's restated checks, `c-dyno-shaft-029`,
+  `c-predict-top-029`, `c-build-abandon-029`. The lead applied the five files to the tip before in a scratch tree:
+  the tree is 482531fb's, id for id (eef5f80c). C's tier: 747 of 747. Run 50878591226; its four jobs started at
+  19:17. VER re-measures the predictor's top point on it and reads `Build::abandonGesture` (asked 19:18).
+- **A's guard on it, e5f43988 (19:26):** `assistant/src/Tools.cpp`, its case, the manual's Redo sentence out
+  (`a-abandon-gesture.patch`, 0b8695cf, read by the lead: GO). A first reported a push (3680dccd) that had not
+  happened, the tip having moved under it, and corrected itself within a minute; the lead had passed the first
+  report to the owner unchecked and corrected that too. **The rule, for everyone: a push is reported from the
+  push's own output and the branch read back, never from the command having been sent.**
+- **Still to come in the sources window:** B's power source (the sixth; VER's GO), rebased on C's tip.
+- **The sim stack (25 commits in the integrator's tree; nothing under `sim/` pushed):** N1's bound and N1's ITB
+  books are read by the integrator and stacked. **The second mechanism behind X-089's last 13 is a books error in
+  every ITB engine, shipped ones too** (`docs/handoffs/n1-itb-books.md`): the valve hands its runner g·q while the
+  cylinder books q, and the rectified gk·q² is never given back as the plenum path gives it. Four shipped builds
+  measured: 1.4 to 6.5 % phantom air at closed-throttle idle, 20 to 35 % on overrun; none diverges. The cure
+  (`n1-itb-books-029`, a8d3983d) moves exactly the 22 ITB builds (19 bikes, the high-rev six's two files, X-022's
+  finding): medians peak torque -0.28 %, power +0.32 %, idle -0.8 rpm; the supersport 600's idle +1.95 dB; the
+  overrun's vacuum about 3.5 kPa deeper; no change of kind; no shipped idle was set against it. The integrator
+  measured three builds a second time and agrees to the printed digit. N1's run has X's last 13 passing; **X's own
+  run of the 384 on the stack is the acceptance.** The packing bound would only hide this pump behind smaller
+  valves (N1): it goes to the owner as plausibility of geometry alone.
+
 **21 Dec, 19:01 UTC (the lead, by `date -u`). `main` HAS MOVED AGAIN: 4da3ea64 -> c5324171 at 18:59:45 UTC, a fast-forward of
 75 commits. On `main` now: the first round, the sources window's first part, the window tests' mends and the
 workflow's two changes. The rest of the sources window is given to C (one push, `[soak]`).**
