@@ -3093,6 +3093,54 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 18:28 UTC (the lead, by `date -u`). a0ed8403 IS GREEN ON THE THREE PLATFORMS: the first round and the sources
+window's first part, with C's test mended. The race in `shell.window.open` is mended (0427a7be, FG2's mend, applied
+by the lead). `main` waits only for 694da7ce's long run.**
+
+- **Run 50859028977 on a0ed8403** (the steward's reads of Linux and Windows; the lead's of the three logs): linux-x64
+  **750 of 750**, the window step 17 of 17 (`shell.window.open` passed this time; the new verdict step skipped, as it
+  should be on a green window step); windows-x64 **740 of 740**; macos-arm64 **749 of 749**. C's path-text case passes
+  on the three. a0ed8403 is 973b47c8 (C's mend) with the steward's workflow change (a failed window step no longer
+  skips Linux's Test step; a verdict step after Test makes the job red): `build.yml` alone, read by the lead.
+- **What that tip holds since `main` (4da3ea64):** B's 6ceec2b1 and 904ac166; A's bf1e8164 and e79e7441 (tee-mcp
+  0.2.7); C's six to fb057d65; B's mark e3cd5849; FLK's four to 694da7ce; the steward's 8991470a and a0ed8403; C's
+  973b47c8.
+- **`shell.window.open`'s race, mended: 0427a7be (18:27), `tests/shell/CMakeLists.txt` alone.**
+  - FG2 confirmed the lead's reading in the route: a script's `drop` pushes DROP_FILE alone; with no DROP_COMPLETE a
+    batch ends at the top of the next frame's work; a frame longer than 0.2 s fires the drops of 0.40 and 0.60 in one
+    script loop, and both reach one `openDropped`. FLK's finding under load was the same batching.
+  - The mend: an `expect` after notes.txt's drop, which ends that frame's script loop. The pattern is unchanged; no
+    test added; the count stays 17.
+  - FG2's proof (the application stopped 300 ms in every 330): 20 of 20 fail before, 20 of 20 pass after; the window
+    step 17 of 17; the nightly window tests 9 of 9.
+  - **FG2 would not push it:** its card said the trial branch and nowhere else, and a message from a peer does not
+    lift a card's rule. Right of FG2. The lead applied the one line with FG2's reading in the comment, and ran it:
+    the application built with CI's lines, no warning; the window step 17 of 17; under the same stall, 5 of 5 fail
+    before with the batched line and 5 of 5 pass after; lint ok. **The card is changed (`fg-funkgui-029.md`, today):
+    since the merge an FG package's branch is the working branch, on the lead's word.**
+  - Open, for the test driver: a script's `drop` pushing DROP_BEGIN, DROP_FILE and DROP_COMPLETE as SDL does, so
+    that every script line is its own batch.
+- **`main` moves to the commit before 0427a7be (043f0d5e: a0ed8403's code and docs) when 694da7ce's long run reads
+  right** (in its Test step since 16:59; it judges `host/` as C changed it). Between 694da7ce and a0ed8403 there are
+  two `build.yml` changes and one test file. 0427a7be follows when its own three are read.
+- **The sim window's stack (the integrator's table, `d-sim-window-stack.md`; nothing under `sim/` pushed):** 19
+  commits on 694da7ce in the ruled order, the `[.simhash]` at each step: the cap, stage 2, the allow commit, N1's
+  overrun mends, G's (iii), item 19 (K's `-029`): none moves a build; item 20 (N2's `-029`): the six governed
+  reference-boost diesels, as said; **M's fuel-cut: 11 builds, not 1** (first.json and ten archetypes that state
+  the voices and direct injection; the sound alone, the injectors' tick stopping under a cut: at the default camera
+  71 to 108 dB under the mix, beside the car the 4.5 kHz band down 4.2 dB at the median and 7.1 at most; speed,
+  torque and idle identical; no baked value moves: M's page `m-di-fuelcut-11.md`); D2's flag: none.
+  - **Item 17, G's table of the 83** (`g-item17-impact-83.csv`): identity at `valveSolve` 0 on 83 of 83; medians
+    inside the old solve's scatter; nineteen over 1 %; the largest +5.4 % peak power (the unequal boxer turbo),
+    +3.2 % (the turbo four GDI), -2.8 % (the big-bore pushrod V8), +1.3 dB at peak power (straight pipes); no change
+    of kind. Ruled in, after stage 2 (`g-item17-x060-029`, 87c5e845); the owner told the numbers; the calibrated
+    builds' distance from their cited figures asked of G.
+  - **N1's bound** (`n1-x089-bound`, c0a26050; the integrator has read it): INTAKE ONLY, accepted on measurement
+    (306 of 306 identical; the reduction and corner 200 pass without the cap; the counter zero on all but X-026's
+    reduction). N1's own correction: under the cap no legal geometry crosses (the worst share 0.40), so the "1.8
+    times" is withdrawn and the packing bound stands on plausibility alone. **The exhaust's bound binds on shipped
+    engines at overlap and moves 79 of 306: a separate item with its own table, not this window.**
+
 **21 Dec, 17:32 UTC (the lead, by `date -u`). C's MEND IS ON (973b47c8), AND ITS LINUX JOB IS RED BY ANOTHER TEST: a race in
 `shell.window.open` as FLK restated it today. FG2 mends it; the steward changes the workflow so that a failed window
 step no longer hides the main tests. Nothing was re-run. `main` stays at 4da3ea64.**
