@@ -3093,6 +3093,45 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 22:04 UTC (the lead, by `date -u`). THE SIMULATOR STACK ON TODAY's TIP, THE LEAD's OWN RUN: 756 of 759, three
+reds, each attributed by experiment. One needs a mend before the window opens (U2's, asked). NOTHING under `sim/` is
+pushed.**
+
+- **The tree.** 26fc1e55 plus the 14 filed patches in the integrator's order (`i-bore-cap`, `x-089-cap`,
+  `item15-stage2-029`, `i-lint-air-stage2`, `n1-overrun-mends`, `g-n1-mend-iii-029`, `k-item19-029`,
+  `n2-item20-029`, `m-di-fuelcut`, `d2-droop-flag`, `n1-x089-bound-noi17`, `x-089-bound`, `n1-itb-books-noi17`,
+  `x-089-cure`), `git am --3way`: 24 commits, every one clean on today's tip. `sim` is 9be9960e at the tip and
+  04ff1950 at `x-089-bound`: X's and the integrator's trees, made a third time. They touch `sim/`, `tests/` and
+  `scripts/` only. Build with no warning, lint ok, `ctest --preset dev` 756 of 759 (959 s).
+- **X's gate, in X's own words (21:37):** the 384 on that tree, with the books, **0 failed of 384**; its three
+  cases, combo's fast shards and the four nightly fuzz tests pass. (Without the books it expects N1's 13; running.)
+- **Red 1, `host.sim.bakes`** (`EngineTest.cpp:1290`, `knockLimitCurrent` false): the bake's key, as in every
+  simulator window, until P's bake.
+- **Red 2, `shell.app.garage`** (`GarageCurveTest.cpp:151`, B's case of today: the shipped `first.json` just loaded
+  reads "predicted, to 6,500 rpm, of the unsaved edits"): **the bake's key too.** Proved: the base's `sim/` passes;
+  the base's `sim/` with one comment line appended to `engine.fm` fails at :151 the same way. So a simulator window
+  now has TWO expected reds before the bake, and P's baked tree must pass both. It also shows something about the
+  app that B is asked to answer in words: a build whose tables are not current is baked again on load and then
+  reads as unsaved, though the person changed nothing (every saved build after an update that touches `sim/`).
+- **Red 3, `ui.build.engine`: the sub-case is `build.engine.redline`** (`EngineSidebarTests.cpp:573`), not
+  `.redline.views` as the 21:19 report had it. Three governed diesels: `revLimitOf` 2361.48 rpm against the model's
+  1890.04 (marine V12), 2364.92 / 2267.88 (mechanical classic), 2343.33 / 2014.33 (V8 truck). **It is item 19
+  against U2's R1 case** (landed 17-18 Dec, after item 19 was written): with `sim/` at 3284322b (before item 19)
+  the case passes; at 28893640 (after it) and at 1bca0331 it fails with those figures. Item 19 caps a governed
+  diesel's redline at the governor's high idle (`ecu.fm`, `redlineFor`: rated speed x (1 + droop), or a stated high
+  idle; 188.5 rad/s x 1.05 = 1890.04 rpm); the interface's copy of the rule, `revLimitOf`
+  (`ui/views/engine/EngineModel.cpp:582`), has no cap, so ENGINE, TUNE, CAR and DYNO would show a redline the
+  engine never reaches. The case is right. **U2 mends the copy** (asked 22:03): `u2-item19-revlimit.patch`, `ui/`
+  and `tests/ui` only, with R1's edited states for the cap; the lead runs it and breaks it once.
+- **The window opens when** U2's mend is filed and the lead has run it on the stack. The integrator still owes the
+  suites at each step that moves a value (a check on the steps now; the tip's whole tier is above) and the two
+  `[!mayfail]` names on the base. P bakes on this tree now as a rehearsal, with its prediction written first.
+- **How it is pushed.** The owner has not answered; the default stands: each owner pushes its own commits in the
+  integrator's order on the lead's word. The lead will publish the stack as numbered one-commit files with the
+  trees of `sim/` and `tests/` expected after each, so that each push is checked against a hash. The stack's pushes
+  follow one another without waiting for each other's jobs (every tip before the bake is red by the key, expected,
+  never re-run); P's bake push with `[soak]` goes when the last of them has its three jobs started.
+
 **21 Dec, 21:36 UTC (the lead, by `date -u`). `main` HAS MOVED: c5324171 -> 7828a411 (21:35:37 UTC, a fast-forward, not
 forced; both branches read back from the remote at 7828a411). The sources window is whole on `main`. The window for
 code is open again for what is next in line; the simulator window's gate is below.**
