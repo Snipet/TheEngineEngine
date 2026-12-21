@@ -138,6 +138,7 @@ module Duct
     float lWall;        // loss depends on: the integrator's diff of the two init routes, 25 Nov: first.json written
     float dWall;        // over the V8 kept the V8's runners' wall, the same length and sound speed at another bore)
     float rWall;
+    float pWall;        // and the outside's pressure its viscosity was taken at (item 15 stage 2: a written pressure re-makes it)
     int wallWhole;      // 1: the whole key, where a part runs a model of its own; 0 (as made): the reference's key, the
                         // sound speed and length alone (sim/ref/pipes.fm's, its fault of load order kept), so that a
                         // part's model 0 is the reference on every route. Its owner sets it; reset leaves it
@@ -315,6 +316,7 @@ module Duct
     // alpha = sqrt(pi nu f) (1 + (gamma - 1) / sqrt(Pr)) / (a c) nepers a metre, as shelves
     void wall(float rate)
     {
+        pWall = outside();
         cWall = c;
         lWall = len;
         dWall = diam;
@@ -352,7 +354,7 @@ module Duct
         rho = 1.35f * outside() / (c * c);
         rateD = rate;
         setDelay(len * rate / c);
-        if (fabsf(c - cWall) > 1.5f || fabsf(len - lWall) > 0.001f
+        if (fabsf(c - cWall) > 1.5f || fabsf(len - lWall) > 0.001f || outside() != pWall
             || (wallWhole != 0 && (fabsf(diam - dWall) > 1.0e-5f || rate != rWall)))
             wall(rate);
         if (rate != rateK)

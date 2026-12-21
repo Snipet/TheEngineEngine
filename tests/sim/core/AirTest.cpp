@@ -110,6 +110,20 @@ TEST_CASE("item 15: a pressure written while running reaches every part within a
                 "against %.9g before\n", read, kThin, b.field("ecu.state"), b.field("cyl[0].bias"), bias);
     CHECK(b.field("ecu.state") == 2.0);
     CHECK(b.field("cyl[0].bias") == bias);
+    // The pipes' gas follows too (item 15 stage 2; the lead's ruling of 10 Dec, the case extended): Duct::set, run on every
+    // 16-sample step (Engine::control16's pipes()), takes the impedance and density at the outside, and the wall's
+    // viscosity is re-made at it (pWall): a header and an intake runner, two blocks after the write
+    for (const char* d : {"exh.prim[0]", "intk.run[0]"})
+    {
+        const std::string s(d);
+        const double c = b.field(s + ".c"), a = b.field(s + ".area");
+        const double pz = b.field(s + ".z") * c * a / 1.4, pr = b.field(s + ".rho") * c * c / 1.35;
+        std::printf("item 15 stage 2: %s at %.0f Pa: z says %.1f Pa, rho %.1f Pa, the wall's %.1f Pa\n", d, kThin, pz, pr,
+                    b.field(s + ".pWall"));
+        CHECK(std::fabs(pz - kThin) < 1.0e-4 * kThin);
+        CHECK(std::fabs(pr - kThin) < 1.0e-4 * kThin);
+        CHECK(b.field(s + ".pWall") == kThin);
+    }
 }
 
 TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[core][engine][air]")
