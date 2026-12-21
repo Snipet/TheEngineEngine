@@ -3093,6 +3093,114 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 22:06 UTC (the lead, by `date -u`). RED 2 OF THE ENTRY BELOW IS A DEFECT OF THE APP, NOT ONLY AN EXPECTED RED:
+after any update that moves `sim/`, a person's saved build reads unsaved and the next launch opens a copy. B's parked
+`b-bake-clean` (the ruling of 30 Nov) is refreshed now and lands before the simulator window's first push if ready.**
+
+- **B's read of the code** (`docs/handoffs/b-rebake-unsaved.md`, read not run): a build with stale tables loads
+  clean; the first frame sets its tables aside and the bake writes new ones (`Bake.cpp:1760`, `:1353`, both outside
+  undo, both moving the hash); `BuildFile::dirty` then says unsaved: the title's star, GARAGE's "CURRENT * UNSAVED",
+  "of the unsaved edits", a question on GARAGE's LOAD and on Claude's `load_build`. **On closing nothing is asked:**
+  the close guard keeps the build as "Unsaved changes" in the owner's folder and `lastBuild` points at that copy, so
+  the next launch opens the copy, not the person's file; the file keeps its stale tables and the same happens at
+  every open. Every simulator window so far has done this to every saved build.
+- **The cure is ruled already** (30 Nov: the bake's own writes are not the owner's edits): `absorbBake` moves the
+  clean mark with the bake's writes when nothing else changed. It waited for C's host change, which has landed.
+  B refreshes it as `b-bake-clean-029.patch` (asked 22:05) with: the proof by the finding (the tip plus one comment
+  line under `sim/`: `GarageCurveTest.cpp:151` red without, green with); a case on closing (no "Unsaved changes"
+  written, `lastBuild` unchanged); one break; the whole tier and the window tests the CI way. VER reads it.
+- **For the window:** with it, the simulator window has ONE expected red before the bake again (`host.sim.bakes`).
+- **Also in:** P's prediction, written before its rehearsal bake (22:05): all 44 keys move; values move in the
+  high-rev straight six's two tables only (N1's ITB books). G withdrew three statements of 21:35 to 21:45 about
+  N1's tree (its exhaust binary compiled its own tree's `sim/`; only the bench honours `TEE_CORE_SIM`) and is
+  building the right tree; the 83-of-83 identity stands. `main`'s run 50904730584: Linux green (753, window 17 of
+  17: the steward's read); macOS and Windows running.
+
+**21 Dec, 22:04 UTC (the lead, by `date -u`). THE SIMULATOR STACK ON TODAY's TIP, THE LEAD's OWN RUN: 756 of 759, three
+reds, each attributed by experiment. One needs a mend before the window opens (U2's, asked). NOTHING under `sim/` is
+pushed.**
+
+- **The tree.** 26fc1e55 plus the 14 filed patches in the integrator's order (`i-bore-cap`, `x-089-cap`,
+  `item15-stage2-029`, `i-lint-air-stage2`, `n1-overrun-mends`, `g-n1-mend-iii-029`, `k-item19-029`,
+  `n2-item20-029`, `m-di-fuelcut`, `d2-droop-flag`, `n1-x089-bound-noi17`, `x-089-bound`, `n1-itb-books-noi17`,
+  `x-089-cure`), `git am --3way`: 24 commits, every one clean on today's tip. `sim` is 9be9960e at the tip and
+  04ff1950 at `x-089-bound`: X's and the integrator's trees, made a third time. They touch `sim/`, `tests/` and
+  `scripts/` only. Build with no warning, lint ok, `ctest --preset dev` 756 of 759 (959 s).
+- **X's gate, in X's own words (21:37):** the 384 on that tree, with the books, **0 failed of 384**; its three
+  cases, combo's fast shards and the four nightly fuzz tests pass. (Without the books it expects N1's 13; running.)
+- **Red 1, `host.sim.bakes`** (`EngineTest.cpp:1290`, `knockLimitCurrent` false): the bake's key, as in every
+  simulator window, until P's bake.
+- **Red 2, `shell.app.garage`** (`GarageCurveTest.cpp:151`, B's case of today: the shipped `first.json` just loaded
+  reads "predicted, to 6,500 rpm, of the unsaved edits"): **the bake's key too.** Proved: the base's `sim/` passes;
+  the base's `sim/` with one comment line appended to `engine.fm` fails at :151 the same way. So a simulator window
+  now has TWO expected reds before the bake, and P's baked tree must pass both. It also shows something about the
+  app that B is asked to answer in words: a build whose tables are not current is baked again on load and then
+  reads as unsaved, though the person changed nothing (every saved build after an update that touches `sim/`).
+- **Red 3, `ui.build.engine`: the sub-case is `build.engine.redline`** (`EngineSidebarTests.cpp:573`), not
+  `.redline.views` as the 21:19 report had it. Three governed diesels: `revLimitOf` 2361.48 rpm against the model's
+  1890.04 (marine V12), 2364.92 / 2267.88 (mechanical classic), 2343.33 / 2014.33 (V8 truck). **It is item 19
+  against U2's R1 case** (landed 17-18 Dec, after item 19 was written): with `sim/` at 3284322b (before item 19)
+  the case passes; at 28893640 (after it) and at 1bca0331 it fails with those figures. Item 19 caps a governed
+  diesel's redline at the governor's high idle (`ecu.fm`, `redlineFor`: rated speed x (1 + droop), or a stated high
+  idle; 188.5 rad/s x 1.05 = 1890.04 rpm); the interface's copy of the rule, `revLimitOf`
+  (`ui/views/engine/EngineModel.cpp:582`), has no cap, so ENGINE, TUNE, CAR and DYNO would show a redline the
+  engine never reaches. The case is right. **U2 mends the copy** (asked 22:03): `u2-item19-revlimit.patch`, `ui/`
+  and `tests/ui` only, with R1's edited states for the cap; the lead runs it and breaks it once.
+- **The window opens when** U2's mend is filed and the lead has run it on the stack. The integrator still owes the
+  suites at each step that moves a value (a check on the steps now; the tip's whole tier is above) and the two
+  `[!mayfail]` names on the base. P bakes on this tree now as a rehearsal, with its prediction written first.
+- **How it is pushed.** The owner has not answered; the default stands: each owner pushes its own commits in the
+  integrator's order on the lead's word. The lead will publish the stack as numbered one-commit files with the
+  trees of `sim/` and `tests/` expected after each, so that each push is checked against a hash. The stack's pushes
+  follow one another without waiting for each other's jobs (every tip before the bake is red by the key, expected,
+  never re-run); P's bake push with `[soak]` goes when the last of them has its three jobs started.
+
+**21 Dec, 21:36 UTC (the lead, by `date -u`). `main` HAS MOVED: c5324171 -> 7828a411 (21:35:37 UTC, a fast-forward, not
+forced; both branches read back from the remote at 7828a411). The sources window is whole on `main`. The window for
+code is open again for what is next in line; the simulator window's gate is below.**
+
+- **What judged the tip before the move.** Run 50895625359 on 26fc1e55, the three logs read by the lead: linux-x64
+  753 of 753 with the window step 17 of 17; macos-arm64 752 of 752; **windows-x64 743 of 743** (ended 21:34:35;
+  no failed line: B's mend of the audio test holds where it failed). The long run on 482531fb green (the entry
+  below), and the trees of `sim`, `host`, `tools`, `content` at the tip are 482531fb's. Above 26fc1e55 the tip has
+  documents only (15 commits; the non-document diff is empty).
+- **What `main` gained** (c5324171..7828a411): C's rest of the sources window (the engine dyno's runner marks a
+  point the limiter held; the stepped dyno holds a turbo's step until its shaft settles; the predicted curve's top
+  point at the redline less 100 rpm; `Build::abandonGesture`); A's guard on it (a batch that faults part-way leaves
+  no step and no redo); B's power source (GARAGE's cards are the predictor's, every power figure says its source,
+  the click on a window from behind acts; 14 goldens moved by design, each named in `b-power-source.md`), its
+  wiring check, and the audio test's waits.
+- **`main`'s own run is 50904730584** (queued 21:35:40). The lead reads its three logs; `main` soaks nothing.
+- **Reds on the way, none re-run:** e5f43988's Windows (an old test's fixed 100 ms sleep) mended forward by
+  26fc1e55; c3e4b216's macOS job was cancelled unacquired when 26fc1e55 replaced it in the queue (no step ran), and
+  26fc1e55's macOS covers its tree's successor.
+- **Next in line.** (1) The simulator window, when its gate is met: X's own word on the 384 on the stack without
+  item 17; the integrator's attribution of `ui.build.engine (redline.views)` and its suites at each step that moves
+  a value; then the pushes in the integrator's order, each owner its own on the lead's word unless the owner says
+  the integrator pushes; P's re-bake last. Item 17 only as a pair with N1's exhaust hold and G's counters
+  (`g-hold-telemetry-029.patch`), at this window's end or the next. (2) The host window after it
+  (`c-dyno-cut-approach`, `c-build-journal-first`). One push at a time: a code push goes only when the tip before
+  it has its three jobs started.
+
+**21 Dec, 21:29 UTC (the lead, by `date -u`). THE LONG RUN ON THE SOURCES WINDOW'S HOST COMMIT, 482531fb, IS GREEN. The
+tip to judge is 26fc1e55 (B's mend of the audio test): Linux and macOS are green, Windows is running. `main` moves
+when Windows is in. No code is pushed until then.**
+
+- **Run 50878591226 on 482531fb, job 157043992807 (linux-x64-soak), 19:17:03 to 21:24:15** (the lead's read of the
+  log, and the steward's, which agree): the tier **233 of 233, no failed and no timed-out line, 7050.13 s**; the
+  nightly window tests **9 of 9** (245.20 s; `shell.window.edits` 75.61 s, its fourth long run in a row); "not
+  current" 0 times (the bakes' keys hold: nothing under `sim/` moved). The steward's gauge: the job's wall 7632 s,
+  scaled 5371 against the line 6344.
+- **What that run covers at the tip.** The trees of `sim`, `host`, `tools` and `content` at the branch's tip are
+  482531fb's own (1ff0fce0, af9a7561, b953fe4a, fdbdae87: read by the lead with `git rev-parse`). What the tip adds
+  over 482531fb is A's guard (`assistant/src/Tools.cpp`, its test), B's power source (`app/GarageLibrary.*`,
+  `app/Offline.*`, `app/Main.cpp`, `ui/app/**`, `ui/views/dyno/**`, `ui/views/garage/**`, their tests and the 14
+  goldens moved by design), B's wiring check and B's audio test: none of it in the long tier's reach but the window
+  tests, which each fast job runs.
+- **Run 50895625359 on 26fc1e55** (the lead's read of two logs): linux-x64 753 of 753 with the window step 17 of
+  17; macos-arm64 752 of 752; windows-x64 started 21:00:22, running. Above 26fc1e55 the branch has documents only
+  (`git diff --stat 26fc1e55 <tip> -- . ':!docs' ':!*.md'`: empty).
+
 **21 Dec, 20:25 UTC (the lead, by `date -u`). e5f43988 (A's guard) IS RED ON WINDOWS BY AN OLD TEST's CLOCK, not by its
 change: `AudioDeviceTest.cpp(65)`. B mends the test; nothing is re-run. The tip to judge is c3e4b216 (B's wiring
 check over the power source); no code is pushed until its three jobs have started.**

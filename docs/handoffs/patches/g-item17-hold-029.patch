@@ -1,0 +1,174 @@
+From e0ea5bc7eebf3bdb52bf689e0b58825e2a3300bf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 20:07:31 +0000
+Subject: [PATCH] cylinder: the exhaust valve's converged flow held in the
+ cylinder's step as the intake's is (X-051 with X-089's hold)
+
+The converged root (item 17), stepped explicitly over a clearance volume at the
+overlap, carried the cylinder past its pipe's face within a sample: a few pascals
+to 74.5 on the V12, and part of item 17's largest moves (N1,
+docs/handoffs/n1-exhaust-bound.md: the bound on the exhaust moves 79 builds with
+item 17 and none without it). Cylinder::heldFlowE holds it at what brings the
+cylinder to the face's pressure (Valve::faceP) within the step, in memoE and
+solveE, only where vE.conv is set: with valveSolve 0 the passes are untouched, as
+N1's measure says they need not be. The valve's memory (wq) keeps the root.
+Counters: tel.exhaust.valveHeld (samples), valveHeldCycles, valveHeldMax (Pa).
+The X-060 case reads them: held on the V8's top point, never with the passes.
+The lead's ruling of 21 Dec 20:05: item 17 does not land without it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/core/cylinder.fm            | 35 +++++++++++++++++++++++++++++++--
+ sim/engine.fm                   | 11 +++++++++++
+ sim/spec/telemetry.fm           |  6 ++++++
+ tests/sim/exhaust/ValveTest.cpp | 19 ++++++++++++++----
+ 4 files changed, 65 insertions(+), 6 deletions(-)
+
+diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
+index cb679004..72b679cc 100644
+--- a/sim/core/cylinder.fm
++++ b/sim/core/cylinder.fm
+@@ -87,6 +87,10 @@ module Cylinder
+     float xBurn;        // the share of this cycle's charge burned so far (0 from intake closing; 1 once burned)
+     float dtStep;       // the sample's seconds, as stepAreas last had it (the valves' bound below; 0 before the first)
+     int nHeldI;         // samples the intake's flow was held at what brings the cylinder to its runner's pressure (since reset)
++    int nHeldE;         // the same for the exhaust valve's converged flow (X-051 with X-089's hold: G, 21 Dec), since reset;
++    int nCycHeldE;      // the cycles in which it held at least once (a new one when a hold falls 90 degrees or more past the last);
++    float angHeldE;     // the last hold's angle; and the largest crossing it took off (Pa: how far past its pipe's face the
++    float dpHeldE;      // step would have carried the cylinder)
+     int conserve;       // 1 (the physical cylinder: Engine::woschniWalls): what the intake pushed back comes back as itself,
+                         // its mass at the temperature it left at; 0: the reference's, as the same volume of the air
+     float cBurn;        // how much of what could burn this cycle's burn will burn (the dilution's toll)
+@@ -304,6 +308,10 @@ module Cylinder
+         vE.g = 1.0f;
+         vI.g = 1.0f;
+         nHeldI = 0;
++        nHeldE = 0;
++        nCycHeldE = 0;
++        angHeldE = -1000.0f;
++        dpHeldE = 0.0f;
+     }
+ 
+     // The exhaust valve's solve for the shared-port pass, remembered with its inputs
+@@ -339,9 +347,32 @@ module Cylinder
+         return qs;
+     }
+ 
++    // The exhaust valve's converged flow held as the intake's is (heldFlow), at its own face's pressure (Valve::faceP): the
++    // converged root, stepped explicitly over a clearance volume at the overlap, carried the cylinder past its pipe's face
++    // within a sample (a few pascals to 74.5 on the V12; N1, docs/handoffs/n1-exhaust-bound.md). The passes never reached
++    // that root and are not held: with valveSolve 0 nothing here acts. The valve's own memory (wq) keeps the root.
++    float heldFlowE(float q, float hb, float z)
++    {
++        if (vE.conv == 0 || dtStep <= 0.0f || q == 0.0f)
++            return q;
++        const float pq = vE.faceP(outside() + 2.0f * hb);
++        const float k = gammaAt(t) * fmaxf(p, pq) * dtStep / fmaxf(v, 1.0e-9f);
++        const float qs = (p - pq) / k;
++        if (q * qs < 0.0f || fabsf(q) * k <= fabsf(p - pq) + 1.0e-5f * pq)
++            return q;
++        nHeldE += 1;
++        float da = fabsf(ang - angHeldE);
++        da = fminf(da, cyc - da);
++        if (da >= 90.0f)
++            nCycHeldE += 1;
++        angHeldE = ang;
++        dpHeldE = fmaxf(dpHeldE, fabsf(q) * k - fabsf(p - pq));
++        return qs;
++    }
++
+     float memoE(float b, float z, float area, float tp)
+     {
+-        const float q = vE.flow(p, t, b, z, area, tp, 1);
++        const float q = heldFlowE(vE.flow(p, t, b, z, area, tp, 1), b, z);
+         mInE[0] = p;
+         mInE[1] = t;
+         mInE[2] = b;
+@@ -380,7 +411,7 @@ module Cylinder
+             vE.r = mOutE[2];
+             return mOutE[0];
+         }
+-        return vE.flow(p, t, b, z, area, tp, 1);
++        return heldFlowE(vE.flow(p, t, b, z, area, tp, 1), b, z);
+     }
+ 
+     float solveI(float b, float z, float area, float ta)
+diff --git a/sim/engine.fm b/sim/engine.fm
+index dc8593bb..80da332e 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2011,6 +2011,17 @@ module Engine
+             tel.exhaust.valveChatter = nc;
+             tel.exhaust.valveFloored = nf;
+             tel.exhaust.valveRanOut = no;
++            // (G's lines, the integrator's file: the exhaust valve's converged flow held in the cylinder, X-051 with X-089's hold)
++            float nh = 0.0f, nc2 = 0.0f, dh = 0.0f;
++            for (int i = 0; i < lay.n; ++i)
++            {
++                nh += (float)cyl[i].nHeldE;
++                nc2 += (float)cyl[i].nCycHeldE;
++                dh = fmaxf(dh, cyl[i].dpHeldE);
++            }
++            tel.exhaust.valveHeld = nh;
++            tel.exhaust.valveHeldCycles = nc2;
++            tel.exhaust.valveHeldMax = dh;
+         }
+         tel.engine.redline = ecu.redRpm * 0.10471976f;
+         tel.engine.idle = ecu.idleRpm * 0.10471976f;
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index 511c46bd..af869894 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -166,6 +166,12 @@ module ExhaustTel
+         [[ui::help("The exhaust valves' flow reversing twice running by more than a quarter of itself and 0.15 m^3/s, counted since the start (X-051's signature: the fixed passes' flow jumping between the open and the choked form); 0 where the solve converges")]];
+     float valveFloored [[ui::label("Valve solves floored")]]
+         [[ui::help("The exhaust valves' solves whose pipe pressure at rest reached its floor, counted since the start: the passes' 8000 Pa clamp under the outside's plus twice the arriving wave (the linear wave beyond its range); the converged solve's 1000 Pa guard under its tail (X-060), to be 0")]];
++    float valveHeld [[ui::label("Valve flows held")]]
++        [[ui::help("Samples in which an exhaust valve's converged flow was held at what brings its cylinder to the pipe's face pressure within the sample (the overlap's clearance volume), counted since configure; 0 with the passes")]];
++    float valveHeldCycles [[ui::label("Valve cycles held")]]
++        [[ui::help("Cycles of a cylinder in which that hold acted at least once, counted since configure")]];
++    float valveHeldMax [[ui::label("Valve hold, largest")]] [[ui::quantity("pressure")]]
++        [[ui::help("The largest crossing the hold took off: how far past its pipe's face the step would have carried a cylinder")]];
+     float valveRanOut [[ui::label("Valve solves unfinished")]]
+         [[ui::help("The exhaust valves' converged solves that ran out of evaluations, counted since the start; to be 0")]];
+     float portPressure [[ui::label("Port pressure")]] [[ui::quantity("pressure")]]
+diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
+index 1101c687..b44a1da8 100644
+--- a/tests/sim/exhaust/ValveTest.cpp
++++ b/tests/sim/exhaust/ValveTest.cpp
+@@ -365,16 +365,27 @@ TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (
+                            BuildPart::Whole, warnings, error));
+     PredictOptions options;
+     options.points = options.coarse = 2;
+-    options.fields = {"exhaust.valveFloored", "exhaust.valveChatter", "exhaust.valveRanOut"};
++    options.fields = {"exhaust.valveFloored", "exhaust.valveChatter", "exhaust.valveRanOut", "exhaust.valveHeld",
++                      "exhaust.valveHeldCycles", "exhaust.valveHeldMax"};
+     PredictCurve curve;
+     REQUIRE(predictCurve(*kept, build, options, curve, error));
+     const PredictPoint& p = curve.points.back();
+-    REQUIRE(p.fields.size() == 3);
+-    std::printf("X-060 the V8's top point %.0f rpm: floored %.0f, chatter %.0f, unfinished %.0f\n", p.speed * 30.0 / 3.14159265358979,
+-                p.fields[0], p.fields[1], p.fields[2]);
++    REQUIRE(p.fields.size() == 6);
++    std::printf("X-060 the V8's top point %.0f rpm: floored %.0f, chatter %.0f, unfinished %.0f; held %.0f samples in %.0f cycles, "
++                "the largest crossing %.2f Pa\n",
++                p.speed * 30.0 / 3.14159265358979, p.fields[0], p.fields[1], p.fields[2], p.fields[3], p.fields[4], p.fields[5]);
+     CHECK(p.fields[0] == 0.0);
+     CHECK(p.fields[1] == 0.0);
+     CHECK(p.fields[2] == 0.0);
++    // The converged flow held in the cylinder at the overlap (X-089's hold on the exhaust: the lead's ruling of 21 Dec):
++    // it acts here, where the converged root steps the clearance volume past its pipe's face; with the passes it never acts
++    CHECK(p.fields[3] > 0.0);
++    REQUIRE(build.set("spec.exhaust.valveSolve", 0.0));
++    PredictCurve passes;
++    REQUIRE(predictCurve(*kept, build, options, passes, error));
++    REQUIRE(passes.points.back().fields.size() == 6);
++    std::printf("X-060 the V8's top point with the passes: held %.0f\n", passes.points.back().fields[3]);
++    CHECK(passes.points.back().fields[3] == 0.0);
+ }
+ 
+ // The shipped boosted builds, as built (every model on, so both valves converged where their models say): no chatter,
+-- 
+2.43.0
+

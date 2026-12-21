@@ -58,6 +58,18 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 21:36 UTC: `main` HAS MOVED A THIRD TIME TODAY: c5324171 -> 7828a411 (21:35 UTC, a fast-forward).** It gained
+the rest of the sources window: DYNO marks the points the rev limiter (or a diesel's governor) held, and holds a
+turbo engine's step until its turbo has settled; the predicted curve now reaches to 100 rpm under the redline;
+GARAGE's cards show the predicted curve and every power figure says where it came from ("predicted, to N rpm",
+"measured: ..."); a click on the window from behind both raises it and acts; a change Claude makes that fails
+part-way leaves nothing behind, not even a redo. Proved before the move: the code tip green on Linux (753, the
+window step 17 of 17), macOS (752) and Windows (743), and the long run on the host's changes green (233 of 233;
+nightly window 9 of 9). One red on the way (an old audio test's fixed wait on a slow Windows runner), mended
+forward, not re-run. `main`'s own run is 50904730584; its builds are the ones to try by hand once it is green.
+Next: the simulator window (assembled and measured; it waits for two checks and for the owner's word on how it is
+pushed, with a stated default), then the host window.
+
 **21 Dec 19:01 UTC: `main` HAS MOVED AGAIN: 4da3ea64 -> c5324171 (18:59 UTC, a fast-forward).** It gained: a dropped file's
 name handled as UTF-8; the assistant's guards (a change of several fields that fails part-way is taken back whole; a
 failed save keeps the notes) and tee-mcp 0.2.7; each field's source kept in the build file, with paths as UTF-8 in

@@ -1,0 +1,226 @@
+From d0e7c76413035472ec0890302109730819e7e3c7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 21:33:55 +0000
+Subject: [PATCH] exhaust: the converged flow's hold counted in telemetry
+ (valveHeld, valveHeldCycles, valveHeldMax) on N1's hold
+
+On n1-exhaust-hold-029 (Cylinder::heldFlowE over holdTo). These are counters only: nothing
+reads them back, so every sample is as N1's file gives it (83 of 83 builds hash
+the same). heldFlowE also counts the exhaust events with at least one hold
+(heldCycE, cleared at the valve's opening in stepAreas: once a cycle; N1's
+form, 21 Dec 21:38, which replaces a phase-jump count that undercounted) and the
+largest crossing it took off, |q - h| k with holdTo's k. Engine sums them into
+tel.exhaust.valveHeld, valveHeldCycles and valveHeldMax.
+
+The X-060 top-point case asserts held > 0 and held/4 <= cycles <= held under the
+converged solve (24 samples in 21 cycles at 8700 rpm), and 0 with valveSolve 0.
+A new case holds the rotary twin at 7700 rpm for a second: cycles no more than
+the samples held, nor the exhaust events plus one a face, and at least a quarter
+of the samples held (43 in 40, of 255 events). The quarter is a measured bound
+with a margin of some four, not derived. Both cases fail on the first filing's
+counter (43 samples in 1 cycle; 24 in 4) and pass here (the lead's ask, 21:49).
+The lead's ruling of 21 Dec 21:22: one hold lands (N1's), with these counters.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/core/cylinder.fm            | 26 +++++++++++-
+ sim/engine.fm                   | 11 +++++
+ sim/spec/telemetry.fm           |  6 +++
+ tests/sim/exhaust/ValveTest.cpp | 74 +++++++++++++++++++++++++++++++--
+ 4 files changed, 111 insertions(+), 6 deletions(-)
+
+diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
+index d2218f49..34a5ee95 100644
+--- a/sim/core/cylinder.fm
++++ b/sim/core/cylinder.fm
+@@ -87,7 +87,11 @@ module Cylinder
+     float xBurn;        // the share of this cycle's charge burned so far (0 from intake closing; 1 once burned)
+     float dtStep;       // the sample's seconds, as stepAreas last had it (the valves' bound below; 0 before the first)
+     int nHeldI;         // samples the intake's flow was held at what brings the cylinder to its runner's pressure (since reset)
+-    int nHeldE;         // the exhaust's, at its pipe's, under the converged solve (item 17's pair; since reset)
++    int nHeldE;         // the exhaust's, at its pipe's, under the converged solve (item 17's pair; since reset);
++    int nCycHeldE;      // the exhaust events (one a cycle, from the valve's opening) in which it held at least once;
++    int heldCycE;       // 1 once this exhaust event has held (cleared at the valve's opening); and the largest crossing it
++    float dpHeldE;      // took off (Pa: how far past its pipe's face the step would have carried the cylinder). Counters
++                        // only (G, 21 Dec): nothing reads them back
+     int conserve;       // 1 (the physical cylinder: Engine::woschniWalls): what the intake pushed back comes back as itself,
+                         // its mass at the temperature it left at; 0: the reference's, as the same volume of the air
+     float cBurn;        // how much of what could burn this cycle's burn will burn (the dilution's toll)
+@@ -306,6 +310,9 @@ module Cylinder
+         vI.g = 1.0f;
+         nHeldI = 0;
+         nHeldE = 0;
++        nCycHeldE = 0;
++        heldCycE = 0;
++        dpHeldE = 0.0f;
+     }
+ 
+     // The exhaust valve's solve for the shared-port pass, remembered with its inputs
+@@ -356,9 +363,21 @@ module Cylinder
+     {
+         if (vE.conv == 0)
+             return q;
+-        const float h = holdTo(q, vE.faceP(outside() + 2.0f * hb));
++        const float pq = vE.faceP(outside() + 2.0f * hb);
++        const float h = holdTo(q, pq);
+         if (h != q)
++        {
+             nHeldE += 1;
++            // the counters (G): the cycles held, and the crossing taken off, |q - h| k (holdTo's k: what the step's
++            // unheld flow would have carried the cylinder past pq)
++            if (heldCycE == 0)
++            {
++                nCycHeldE += 1;
++                heldCycE = 1;
++            }
++            const float k = gammaAt(t) * fmaxf(p, pq) * dtStep / fmaxf(v, 1.0e-9f);
++            dpHeldE = fmaxf(dpHeldE, fabsf(q - h) * k);
++        }
+         return h;
+     }
+ 
+@@ -457,7 +476,10 @@ module Cylinder
+             exInert = 0.0f;
+         }
+         if (evoNow)
++        {
+             exUnburnedJ = 0.0f;
++            heldCycE = 0;           // (a new exhaust event: the hold's cycle counter, G's telemetry)
++        }
+         if (sparkNow && qTot > 0.0f)
+         {
+             burnAt = 0.0f;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index dc8593bb..80da332e 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -2011,6 +2011,17 @@ module Engine
+             tel.exhaust.valveChatter = nc;
+             tel.exhaust.valveFloored = nf;
+             tel.exhaust.valveRanOut = no;
++            // (G's lines, the integrator's file: the exhaust valve's converged flow held in the cylinder, X-051 with X-089's hold)
++            float nh = 0.0f, nc2 = 0.0f, dh = 0.0f;
++            for (int i = 0; i < lay.n; ++i)
++            {
++                nh += (float)cyl[i].nHeldE;
++                nc2 += (float)cyl[i].nCycHeldE;
++                dh = fmaxf(dh, cyl[i].dpHeldE);
++            }
++            tel.exhaust.valveHeld = nh;
++            tel.exhaust.valveHeldCycles = nc2;
++            tel.exhaust.valveHeldMax = dh;
+         }
+         tel.engine.redline = ecu.redRpm * 0.10471976f;
+         tel.engine.idle = ecu.idleRpm * 0.10471976f;
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index 511c46bd..af869894 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -166,6 +166,12 @@ module ExhaustTel
+         [[ui::help("The exhaust valves' flow reversing twice running by more than a quarter of itself and 0.15 m^3/s, counted since the start (X-051's signature: the fixed passes' flow jumping between the open and the choked form); 0 where the solve converges")]];
+     float valveFloored [[ui::label("Valve solves floored")]]
+         [[ui::help("The exhaust valves' solves whose pipe pressure at rest reached its floor, counted since the start: the passes' 8000 Pa clamp under the outside's plus twice the arriving wave (the linear wave beyond its range); the converged solve's 1000 Pa guard under its tail (X-060), to be 0")]];
++    float valveHeld [[ui::label("Valve flows held")]]
++        [[ui::help("Samples in which an exhaust valve's converged flow was held at what brings its cylinder to the pipe's face pressure within the sample (the overlap's clearance volume), counted since configure; 0 with the passes")]];
++    float valveHeldCycles [[ui::label("Valve cycles held")]]
++        [[ui::help("Cycles of a cylinder in which that hold acted at least once, counted since configure")]];
++    float valveHeldMax [[ui::label("Valve hold, largest")]] [[ui::quantity("pressure")]]
++        [[ui::help("The largest crossing the hold took off: how far past its pipe's face the step would have carried a cylinder")]];
+     float valveRanOut [[ui::label("Valve solves unfinished")]]
+         [[ui::help("The exhaust valves' converged solves that ran out of evaluations, counted since the start; to be 0")]];
+     float portPressure [[ui::label("Port pressure")]] [[ui::quantity("pressure")]]
+diff --git a/tests/sim/exhaust/ValveTest.cpp b/tests/sim/exhaust/ValveTest.cpp
+index 1101c687..f39c8dcf 100644
+--- a/tests/sim/exhaust/ValveTest.cpp
++++ b/tests/sim/exhaust/ValveTest.cpp
+@@ -365,16 +365,82 @@ TEST_CASE("the flat-plane V8's top point: the converged solve reaches no floor (
+                            BuildPart::Whole, warnings, error));
+     PredictOptions options;
+     options.points = options.coarse = 2;
+-    options.fields = {"exhaust.valveFloored", "exhaust.valveChatter", "exhaust.valveRanOut"};
++    options.fields = {"exhaust.valveFloored", "exhaust.valveChatter", "exhaust.valveRanOut", "exhaust.valveHeld",
++                      "exhaust.valveHeldCycles", "exhaust.valveHeldMax"};
+     PredictCurve curve;
+     REQUIRE(predictCurve(*kept, build, options, curve, error));
+     const PredictPoint& p = curve.points.back();
+-    REQUIRE(p.fields.size() == 3);
+-    std::printf("X-060 the V8's top point %.0f rpm: floored %.0f, chatter %.0f, unfinished %.0f\n", p.speed * 30.0 / 3.14159265358979,
+-                p.fields[0], p.fields[1], p.fields[2]);
++    REQUIRE(p.fields.size() == 6);
++    std::printf("X-060 the V8's top point %.0f rpm: floored %.0f, chatter %.0f, unfinished %.0f; held %.0f samples in %.0f cycles, "
++                "the largest crossing %.2f Pa\n",
++                p.speed * 30.0 / 3.14159265358979, p.fields[0], p.fields[1], p.fields[2], p.fields[3], p.fields[4], p.fields[5]);
+     CHECK(p.fields[0] == 0.0);
+     CHECK(p.fields[1] == 0.0);
+     CHECK(p.fields[2] == 0.0);
++    // The converged flow held in the cylinder at the overlap (X-089's hold on the exhaust: the lead's ruling of 21 Dec):
++    // it acts here, where the converged root steps the clearance volume past its pipe's face; with the passes it never acts
++    CHECK(p.fields[3] > 0.0);
++    CHECK(p.fields[4] > 0.0);             // the cycles held: at least one, no more than the samples held, and at least
++    CHECK(p.fields[4] <= p.fields[3]);    // a quarter of them (the rotary twin's case below: 24 in 21 here; the
++    CHECK(p.fields[4] >= 0.25 * p.fields[3]);   // first filing's counter, 24 in 4)
++    REQUIRE(build.set("spec.exhaust.valveSolve", 0.0));
++    PredictCurve passes;
++    REQUIRE(predictCurve(*kept, build, options, passes, error));
++    REQUIRE(passes.points.back().fields.size() == 6);
++    std::printf("X-060 the V8's top point with the passes: held %.0f\n", passes.points.back().fields[3]);
++    CHECK(passes.points.back().fields[3] == 0.0);
++    CHECK(passes.points.back().fields[4] == 0.0);
++}
++
++// The hold's cycles count exhaust events, not jumps of crank phase (N1's read of 21 Dec 21:38: the first filing's counter
++// took a new cycle only when a hold fell 90 degrees or more from the last, so a hold at the same overlap angle cycle after
++// cycle counted none). The rotary twin held at its power point for one second: the cycles counted can be no more than
++// the samples held, nor than the exhaust events in that second (each of the six faces opens its exhaust once in its
++// 1080 degrees: 2 a revolution) and one more per face for the window's edges. And they are at least a quarter of the
++// samples held: a stated bound, measured, not derived. Here the hold acts a sample or two at the overlap of the events
++// it acts in (43 samples in 40 cycles, of 255 events, 21 Dec), so four a cycle is a margin of some four; the first
++// filing's counter read 43 samples in 1 cycle here (and 24 in 4 on the V8's top point, against 21)
++TEST_CASE("the exhaust hold's cycles are its exhaust events: the rotary twin at its power point", "[exhaust][valve]")
++{
++    EnginePlayer* p = tee::test::enginePlayer(48000.0).release();
++    EngineBuild b = tee::test::engineBuild(*p, "archetypes/rotary-twin-13");
++    p->reset();
++    applyBuild(*p, b);
++    p->reset(48000.0, true);
++    auto tel = [&](const char* name) {
++        const int i = p->telemetryIndex(name);
++        REQUIRE(i >= 0);
++        return p->telemetry(static_cast<std::size_t>(i));
++    };
++    std::vector<float> l(512), r(512);
++    EnginePlayer::Controls& c = p->controls();
++    double revs = 0.0;
++    auto play = [&](double seconds, bool count) {
++        for (int k = 0; k < static_cast<int>(seconds * 48000.0 / 512.0); ++k)
++        {
++            p->process(l.data(), r.data(), 512);
++            if (count)
++                revs += tel("engine.speed") * (512.0 / 48000.0) / 6.283185307179586;
++        }
++    };
++    c.ignition = EnginePlayer::kIgnitionStart;
++    play(1.0, false);
++    c.ignition = EnginePlayer::kIgnitionOn;
++    c.mode = 2;                                      // the engine dyno at the power point (7700 rpm), wide open
++    c.dynoSpeed = static_cast<float>(7700.0 * 3.14159265358979 / 30.0);
++    c.dynoRate = 0.0f;
++    c.throttle = 1.0f;
++    play(2.0, false);
++    const double held0 = tel("exhaust.valveHeld"), cyc0 = tel("exhaust.valveHeldCycles");
++    play(1.0, true);
++    const double held = tel("exhaust.valveHeld") - held0, cycles = tel("exhaust.valveHeldCycles") - cyc0;
++    const double events = 6.0 * revs * 360.0 / 1080.0;
++    std::printf("the rotary twin at %.0f rpm, one second: held %.0f samples in %.0f cycles; %.1f exhaust events\n",
++                tel("engine.speed") * 30.0 / 3.14159265358979, held, cycles, events);
++    CHECK(held > 0.0);
++    CHECK(cycles <= held);
++    CHECK(cycles <= events + 6.0);
++    CHECK(cycles >= 0.25 * held);
+ }
+ 
+ // The shipped boosted builds, as built (every model on, so both valves converged where their models say): no chatter,
+-- 
+2.43.0
+
