@@ -3093,6 +3093,46 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 20:06 UTC (the lead, by `date -u`). THE SOURCES WINDOW IS ALL ON THIS BRANCH: C's five (482531fb, green on the
+three, its long run in progress), A's guard on `abandonGesture` (e5f43988) and B's power source (ebecbb67). `main`
+moves when the last tip is green on the three and 482531fb's long run reads right. ITEM 17 IS HELD FOR A COMPANION.**
+
+- **482531fb (C's five): GREEN ON THE THREE** (run 50878591226; the steward's reads and the lead's of the logs):
+  linux-x64 753 of 753 with the window step 17 of 17; windows-x64 743 of 743; macos-arm64 752 of 752;
+  `host.sim.bakes` passed on each, so no bake key is stale. Its long run started 19:17.
+  - **VER on it (19:38): GO on both.** The top point: nothing moved since VER's GO. `Build::abandonGesture`: VER's
+    probe of A's exact sequence leaves the saved file, the sources, the hash and both stacks as before; its mutation
+    (the open branch keeping its journal) fails `BuildTest.cpp:236`.
+  - VER's three LOW notes, each now a cure of C's, filed for a host window after the sim window (ddfe1bf7):
+    `c-dyno-cut-approach` (40405db6: a stepped dyno's step within 300 rpm of the cut is approached from 200 rpm
+    below, as the predictor's top point is; the V12 at 8800 read the cut's -203.7 N m marked, and reads 633.5 against
+    the predictor's 635.2) and `c-build-journal-first` (96731b8b: `change()` makes its allocations first; every
+    allocation of an edit failed in turn leaves the value, the file and both stacks unchanged). VER reads them.
+- **A's e5f43988 (19:26):** the guard abandons and ends; the case holds an owner's undone edit on the redo stack; the
+  manual's Redo sentence out. Run 50880416931.
+- **B's power source, ebecbb67 (20:05), the SEVENTH** (`b-power-source-029`, 23b9158b): the ten rebased with no
+  conflict; no golden changed since the sixth (the fourteen the change is meant to move, each read by VER on the
+  sixth). The lead applied the file to the tip before: the tree is ebecbb67's, id for id (96b6aac4); 32 files.
+  - Changed since the sixth, read by VER (20:04): GO. The 9,000 rpm case is whole at night (16.6 s in B's tree, 29.6
+    in VER's), with an instant case by day on the new `GarageLibrary::curveOptions()`.
+  - **VER's mutation shows the day's case guards the value and not the wiring** (the library given its own options
+    passes the four default power cases; only the nightly case catches it). B closes it in one small commit after
+    the ten (an accessor for the options the cards' service was made with, checked by day), on the lead's word.
+    B's page says plainly what the day does not prove: no card but the current build's is run to the redline by day.
+  - Run 50887619676.
+- **ITEM 17 DOES NOT LAND ALONE (ruled 20:05).** N1's exhaust page (`n1-exhaust-bound.md`): the exhaust valve's
+  per-sample bound moves 79 of 306 with item 17 under it and 0 without; the overlap overshoots it holds (up to 74.5
+  Pa on the V12) are made by item 17's converged flow carrying the explicit cylinder past the pipe; and its largest
+  moves run against item 17's largest (the unequal boxer turbo -4.9 % against +5.4 %; the twin-turbo six -2.9 %
+  against +2.1 %). G agrees and corrects its own page: most of its largest mover was the overshoot, not a
+  correction. **Item 17 lands only as a pair with the cylinder's hold on the exhaust side** (under its own gate, so
+  `valveSolve` 0 stays identical), its table of the 83 re-made for the pair with the hold's counts, at the END of
+  the sim window or in the next. The owner was told to set aside the first table's per-engine figures.
+- **THE SIM STACK, restacked without item 17 under the two bounds** (asked of the integrator and N1, 20:05): the cap;
+  item 15 stage 2 and the allow commit; N1's overrun mends; G's (iii); items 19 and 20; M's; D2's; N1's intake bound
+  and N1's ITB books, each to be shown again WITHOUT item 17 under it (the null, X's matrix, the cases); X's test
+  patch; last, if read in time, item 17 with its hold. P's re-bake after all.
+
 **21 Dec, 19:38 UTC (the lead, by `date -u`). `main`'s OWN RUN ON c5324171 IS GREEN ON THE THREE** (run 50875329932, ended
 19:37; the steward's reads of Linux and Windows, and the lead's of the three logs): linux-x64 750 of 750 with the
 window step 17 of 17; windows-x64 740 of 740; macos-arm64 749 of 749; the application's lines ok on each; the
