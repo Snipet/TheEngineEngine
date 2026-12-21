@@ -201,3 +201,25 @@ only when the lead has read it.
     (the six bike-* and thirteen engines/bike-*), straight-six-32-high-rev (archetype and part) and
     x022-supercharger-itb-small-charge. A correction with a table, under the lead's ruling of 19:02; P's re-bake sees
     new values for these 22.
+
+### N1's table measured a second time (D, 21 Dec 19:4x UTC; the lead's ruling of 19:17)
+
+G's probe (docs/handoffs/probes/g-impact-probe.cpp.txt, built once, run on two frozen sim trees: the stack with N1's bound,
+and the same with the ITB books; valveSolve at its default 1).
+
+| build | measure | before | after | change | N1's table |
+|---|---|---|---|---|---|
+| bike-supersport-600 | peak torque | 42.87 N m @ 11773 | 43.58 @ 11773 | +1.66 % | +1.7 % |
+| | peak power | 64.87 kW | 65.13 kW | +0.40 % | — |
+| | idle | 1505.5 rpm, 77.24 kPa, −25.58 dB | 1502.7 rpm, 77.11 kPa, −23.63 dB | −2.8 rpm, −0.12 kPa, **+1.95 dB** | +1.95 dB |
+| engines/bike-single | peak torque | 28.45 N m @ 3727 | 28.47 @ 3727 | +0.07 % | — |
+| | peak power | 24.04 kW | 24.73 kW | **+2.87 %** | +2.9 % |
+| | idle | 1506.5 rpm, 67.35 kPa, −32.06 dB | 1513.1 rpm, 66.97 kPa, −31.90 dB | **+6.6 rpm**, **−0.38 kPa**, +0.16 dB | +6.6 rpm, −0.38 kPa |
+| archetypes/straight-six-32-high-rev | peak torque | 322.04 N m @ 6482 | 319.68 @ 6482 | −0.73 % | — |
+| | peak power | 229.77 kW | 229.35 kW | −0.18 % | — |
+| | idle | 1095.5 rpm, 40.87 kPa, −26.86 dB | 1095.0 rpm, 40.88 kPa, −26.85 dB | −0.5 rpm, +0.01 kPa, +0.01 dB | — |
+
+- No stall, fault or limited point on either tree.
+- The straight six's knock-limited points are 4 on both.
+- **Where N1's table gives the same build and measure, the two measurements agree to the printed digit.**
+- The overrun's manifold (N1's second probe) was not re-measured.
