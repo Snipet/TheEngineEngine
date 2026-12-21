@@ -3093,6 +3093,74 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 17:02 UTC (the lead, by `date -u`). 694da7ce IS RED ON THE THREE, EACH BY A TEST'S OR THE WORKFLOW'S OWN FAULT AND
+NONE BY THE CODE UNDER TEST; two mends, one on and one being written. Nothing was re-run. `main` stays at 4da3ea64.**
+
+- **Run 50845671236 on 694da7ce** (the steward's reads, and the lead's of the three logs):
+  - linux-x64: the window step ran 17 of 17, all passed, and the workflow's count (16) failed it; the Test step never
+    ran. Mended by 8991470a (above); run 50851041829 judges Linux.
+  - **windows-x64: 739 of 740.** `tests/host/PathTextTest.cpp(50)`, the section "bytes (Linux's names)":
+    `"dir/aÿb.json" == "dir/a\uFFFDb.json"`. The section makes a path from a narrow string holding 0xFF; on Windows
+    that goes through the ANSI code page (`tee-host-tests.exe` carries no UTF-8 manifest) and becomes U+00FF, valid
+    text, which `pathText` rightly reads. A Linux question asked on Windows.
+  - **macos-arm64: 748 of 749.** The same test's other section, `PathTextTest.cpp:71`, `CHECK( seen == 1 )` with
+    `0 == 1`: it writes a real file named with bytes that are not UTF-8, APFS refuses the name, nothing checks the
+    open, and the folder lists nothing.
+  - On both, everything else the lead asked for passed: the other path-text case, the UTF-16 section, the two
+    "manifest:" lines on Windows (the application and `tee-validate`), C's and X's sources cases, `assistant.sim`
+    with the fault guards, the five application entries (72 to 115 s on Windows, 37 to 69 s on macOS).
+- **C's mend, ONE commit, that file alone, on the lead's word (16:59 and 17:01):** the bytes section is not Windows'
+  (guarded, or Windows' own expectation stated); the real-file section checks only where the file system took the
+  name, WARNs in words where it refused, and keeps `seen == 1` required where it did (A's shape in `McpTest`,
+  12641274). Not a platform `#if` alone for macOS. The tip after it is the one judged.
+- **The reader's miss, again the lead's:** these two sections were in `c-path-text` as read. **THE RULE FROM IT: a
+  test that makes a path or a file from bytes is read against each platform's rule for names before it lands**
+  (Windows: narrow strings enter through the code page unless the program carries the manifest, names are UTF-16;
+  macOS: APFS refuses names that are not UTF-8; Linux: bytes).
+- **The long runs:** 4da3ea64's second one ended GREEN at 16:59 (233 of 233; nightly window 9 of 9; nothing differs
+  from dc68fc63's but the machine). 694da7ce's started at 16:59:22: it runs the long tier on Linux, where this test
+  passes, and judges `host/` as C changed it, B's mark and FLK's night patterns.
+- **X-089's mechanism, corrected by N1's measurement (17:01):** the reduction fails with the trumpets open to the
+  air (1079 restarts, 2.70 s), so the box-and-plates loop is NOT it; N1 and the integrator have withdrawn that
+  reading in their pages. What runs away: with the plates shut during cranking, the closed runners' pressure climbs
+  from 101 to 830 kPa in 0.6 s, a slow pump. N1's hypothesis, not yet measured: with ITBs nothing closes the runners'
+  books, and with `wallHeat` 1 the gas going back is hotter than the gas drawn. The cap shrinks the back-and-forth;
+  it does not close the books. **Ruled: N1 measures the books and writes the cure there, with a case that fails
+  before it with or without the cap; and measures two SHIPPED engines on ITBs for any drift while cranking, at
+  closed-throttle idle and on overrun. A drift there puts this at the top of the sim window.** X restates X-089's
+  words in `Known.h` when the mechanism is measured.
+- **The cap, second version (the integrator's, 31bb2acf):** T's two bits zeroed on a two-stroke and N1's case in it;
+  its breaks fail `BoreCapTest.cpp:36` to `:38` and `:102` (the caps out), `:102` (N1's mutation), `:69` and `:70`
+  (the zeroing out); the null on 694da7ce, 306 builds, none differs. M's fuel-cut is a commit in the stack.
+
+**21 Dec, 16:53 UTC (the lead, by `date -u`). 694da7ce's LINUX JOB WAS RED BY THE WORKFLOW'S COUNT, NOT BY A TEST; THE MEND
+IS ON (8991470a, the steward's, 16:52). The tip to judge is now 8991470a. Nothing was re-run. The hold on code
+stands until its three verdicts are read.**
+
+- **What happened (the steward's read of job 156929177133):** the step "The window's tests (Linux, the application's
+  tree)" ran 17 of 17, all passed (the new `shell.window.await.minimised` in 4.7 s), and then `build.yml`'s own check
+  failed it: "the window's tests: 17 ran, not 16". FLK's e0d3d680 added the test under `tests/shell/CMakeLists.txt`
+  and not to the workflow's count. With that step failed, the job's main Test step was skipped: 694da7ce's Linux
+  tests were never run.
+- **Whose miss:** FLK's, and the lead's, who read e0d3d680 and gave GO without seeing that the workflow counts the
+  window's tests. **THE RULE FROM IT: a window test added under `tests/shell/CMakeLists.txt` changes `build.yml`'s
+  count in the same push (the fast step's count, and the nightly step's when the nightly set changes).** The reader
+  of such a patch checks it.
+- **The mend: 8991470a (16:52:22), `build.yml` alone** (the count 17, the error's list with `await.minimised`, the
+  comment), on the lead's word. Run 50851041829. No `[soak]`: 694da7ce's long run stays where it waits and judges
+  the same code (the soak job does not run the counted step).
+- 694da7ce's macos-arm64 and windows-x64 jobs were running when the mend landed and give their verdicts on the same
+  code.
+- **Beside it, for the next sim window:** the integrator's table of the stack on the tip is in
+  `docs/handoffs/d-sim-window-stack.md` (fa324650); its order is ruled (the cap, item 17, G's stage 2, T's stage 2,
+  N1's overrun mends, G's (iii), item 19, item 20, M's fuel-cut, D2's flag); T's read of the cap is in (a two-stroke
+  reads none of the three, measured; the two bits are zeroed on a two-stroke, inside the cap's commit). **Asked of
+  the owner (16:51): how the window's commits are pushed**, since the integrator's session is refused when it
+  applies others' sim patches: each owner its own in the integrator's order (the lead's recommendation), or the
+  integrator with the owner's permission in its session. Nothing under `sim/` is pushed until the owner answers.
+  Also for the owner, from T, ruled by nobody: a two-stroke's carburettor area (`tsCarbArea`, up to 62 mm across)
+  and a piston port's inlet area (up to a window wider than the cylinder's wall) can be stated beyond the cylinder.
+
 **21 Dec, 16:47 UTC (the lead, by `date -u`). THE TIP THAT JUDGES THE FIRST ROUND AND THE SOURCES WINDOW's FIRST PART IS
 694da7ce (FLK's four on top, `[soak]`). NO CODE IS PUSHED UNTIL ITS THREE VERDICTS ARE READ. The next sim window is
 being prepared beside it: the bore cap's four readers and the integrator were asked at 16:47.**

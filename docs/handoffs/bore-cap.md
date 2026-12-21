@@ -70,6 +70,9 @@ they still STATE 80 mm. The cap uses the bore, 31.7 mm here.
 | corner 200 at 110 kPa, drives 200 to 215 (16) | — | **16 ok** |
 | X-039's corner 205 | FAILED: 1319 restarts, at rest at 0.27 s | FAILED, identical |
 
+- **Correction (N1, 21 Dec):** the loop named below and in x089-air-box-loop.md is not X-089's mechanism. With no box
+  (`intake.trumpets` 1) the reduction still fails: the closed runners are pumped up (101 to 830 kPa in 0.6 s). The cap's
+  result stands as measured, but why it cures is N1's to show: by N1's read it shrinks the back and forth.
 - **My prediction was wrong.** At the bore, this geometry's runner is 6.4 times smaller in area. Its impedance is 6.4
   times larger, and the plates' loop no longer reaches a gain of 1 in any of the 32 drives tried.
 - **Corner 205 is not this family's.** Its valve.model and intake.model are both 0, which read no stated valve or runner,
