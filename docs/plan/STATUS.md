@@ -58,6 +58,16 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 13:33 UTC: the day's fixes are all on the working branch (tip a0667867); `main` waits for its verdicts.**
+The Windows file-name fix is green on Linux, macOS and Windows (639 of 639 there; the assistant's tests whole). After
+it: the mend of the flaky window test (with a long run asked for), the bake-undo test's timing, and the test log kept
+on every job. `main` moves when that tip is green on the three and the long run is green or red only by what is
+known. The trial branch's macOS job passed when started again (717 of 717); its Linux red stands until the merge.
+The lead rehearsed that merge (four conflicts, all small; 725 tests and the 16 window tests pass here) and starts the
+real one now; it found four lines of the trial's own code with the same Windows file-name fault, which B mends as the
+first commit after the merge. Today's nightly was green in its tests on a slow runner (twice the usual time, no
+hang); its one red was the flaky window test that the mend replaces.
+
 **21 Dec 12:41 UTC: the trial branch is re-pinned to FunkGui's `main` (ebf6e0ad) and its run is NOT green.** Windows
 passed (708 of 708). Linux failed by one test, 717 of 718: the assistant's curve prediction ran out of its 20 s on
 the runner (`ToolsTest.cpp:950`). The trial branch was cut before the working branch raised that limit to 50 s, so

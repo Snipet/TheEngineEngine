@@ -3093,6 +3093,45 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 13:33 UTC (the lead, by `date -u`). B's FILE NAMES ARE GREEN ON THE THREE. FLK's THREE, B's BAKEUNDO AND THE
+STEWARD's TEST LOG ARE ON THE BRANCH: the tip is a0667867. `main` waits for that tip's three jobs and FLK's long run.
+The lead starts the real merge into the trial branch now, on that tip.**
+
+- **Run 50800513580 on dd554601 (B's file names): GREEN ON THE THREE** (the steward's reads and the lead's of the
+  three logs): linux-x64 649 of 649; macos-arm64 648 of 648; **windows-x64 639 of 639, `assistant.sim` whole in
+  104 s** (it failed in 140 s on 2fccc65b, and hung to 600 s before A's mend), "GARAGE made over a file whose name is
+  not text" passed there, and B's two cases of `BuildFilesTest` inside `shell.sim.cases`. Its long run never
+  started: FLK's `[soak]` took its place in the group at 13:10 (as ruled), and holds B's `host/` change.
+- **The trial run 50795677910's macOS job, started again by the lead: GREEN, 717 of 717** (`assistant.sim` 78.7 s:
+  the Fit's prediction fits 20 s there; Metal, the five application lines ok, the wake answered). The trial branch at
+  ebf6e0ad therefore stands: Windows green, macOS green, Linux red by the 20 s bound alone.
+- **FLK's three: 9ca5572b, pushed 13:09:54 on the lead's word, with `[soak]`** (0192f3a the Driver's hold, 27b2cc9
+  the runner's `await` and the restated scripts, ee54b60 the exit status). Run 50807839608.
+  - What landed is what the lead read: the three patch files (9308fc7a, 98e2dfcf, 51908014) applied to dd554601 give
+    9ca5572b's code, with no line of difference.
+  - The lead's break, in its own tree: the start key's hold counted in the pedals' clamped time again fails
+    `tests/shell/ControlsTest.cpp:169`; restored, it passes.
+  - Its macos-arm64 job was cancelled unacquired at 13:25 with no step run. NOT started again: B's push and the
+    steward's each start a macOS job on a tip that holds FLK's three, and the tip's verdict judges them.
+- **B's `b-bakeundo-seconds`: 1b0ca04f (13:32)**, its two test files, line for line the patch the lead read (6a0e0c49).
+  B's runs: its two cases, the shell tests of both trees, `shell.app.cases.nightly`.
+- **The steward's `k-testlog-always`: a0667867 (13:33)**, `build.yml` alone, the patch as read (4d67bd4f).
+- **Today's nightly, run 50784689114 (it built 316f9b30, the code of the 19 and 20 Dec nightlies): the Test step is
+  GREEN, 229 passed, 0 failed, 14 not run (as every night), in 8919 s on a slow runner** (a new machine class; the 222
+  tests over 5 s ran 1.79 times slower at the median than on 20 Dec; no timeout anywhere; the gauge scales it to 5050
+  s, under its line). The nightly window tests: 5 of 6, `shell.window.edits` failed at the script's line 69 (a fixed-
+  time `expect rpm > 3800` on a frame rate of 6.4): a new line of the known kind, which FLK's `await` now replaces.
+  The steward's read. It held the soak group until 13:30; FLK's long run is free to start.
+- **WHAT `main` WAITS FOR:** the three jobs of a0667867 (the steward watches; a macOS job cancelled unacquired is
+  started again by the lead when its run has ended) and FLK's long run on 9ca5572b: its Test step against
+  `Known.h`, and the nightly window tests with `shell.window.edits` above all (the first long run with the mend in).
+  Between 9ca5572b and a0667867 there are two test files and `build.yml`: no `sim/`, `host/` or `tools/`.
+- **THE MERGE INTO THE TRIAL BRANCH starts now**, not after `main`: it takes this branch's tip as it is, the trial
+  branch has its own soak group, and its proof takes more than an hour. The order there: the lead's merge commit,
+  proved in the lead's trees before it is pushed; B's four lines (`openDropped`, `writePng`) as the next commit,
+  carrying `[soak]`; the three platforms and the long run on that tip. This branch takes the merged line only after
+  `main` has moved to a0667867's line, so that each move of `main` is judged by itself.
+
 **21 Dec, 13:00 UTC (the lead, by `date -u`). THE MERGE INTO THE TRIAL BRANCH IS REHEARSED AND PASSES HERE; IT FOUND
 FOUR LINES OF THE TRIAL'S OWN THAT THE FILE-NAME MEND NEVER SAW. FLK IS READY (12:59). The order from here, with one
 change: the three small pushes land minutes apart and are judged together.**
