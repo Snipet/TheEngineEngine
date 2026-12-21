@@ -144,10 +144,23 @@ nightly near the bound", which were both refused.
   `shell.window.detached.minimised` joined the six, about 29 s more on the lead's 4-core container, 12.5 s and
   16.3 s. The row above is the measure of the six and has not been taken again.)
 
-  So 4860 + 174 + 56 = 5090 s. This is ONE NIGHT ON ONE CLASS: C's [soak] 48647053042 on c7b1aa8e, a Xeon 6975P-C at
-  gauge 630.34 s, scaled wall 5337 s. Restate it after three nights, and name the classes seen then.
-- **The line is 15 minutes:** a scaled wall more than 900 s over the reference is read at once: 5990 s (5090 + 900)
-  for a soak that carries the window's step, and 5760 s (4860 + 900) for one that does not.
+  So 4860 + 174 + 56 = 5090 s. This was ONE NIGHT ON ONE CLASS: C's [soak] 48647053042 on c7b1aa8e, a Xeon 6975P-C at
+  gauge 630.34 s, scaled wall 5337 s. It held until the night of 21 Dec.
+- **The reference from the night of 22 Dec is 5444 s, scaled** (the lead's go, 21 Dec 15:40): the mean of the three
+  scheduled nights with the window's step and `ui.build.reverse --except build.tunenightly.` in (U2's 5aef6a1d),
+  all on the 316f9b30 code, two classes:
+
+  | night | run | class | gauge (host.sim.nightly) | scaled wall |
+  |---|---|---|---|---|
+  | 18 Dec | 50270164845 | EPYC 9V74 | 846.38 s | 5222 s |
+  | 19 Dec | 50470650312 | EPYC 9V45 | 524.50 s | 5690 s |
+  | 20 Dec | 50608190964 | EPYC 9V45 | 572.49 s | 5421 s |
+
+  For the eye, not in the mean: 21 Dec's scheduled night 5050 s (EPYC 7763, gauge 1153.55 s), and two long runs on
+  push the same day, 9ca5572b 5217 s (EPYC 9V74, 830.64 s) and dc68fc63 5548 s (EPYC 9V45, 552.35 s).
+- **The line is 15 minutes:** a scaled wall more than 900 s over the reference is read at once: 6344 s (5444 + 900)
+  for a soak that carries the window's step, from the night of 22 Dec (5990 s, from 5090, before it), and 5760 s
+  (4860 + 900) for one that does not.
 - **A wall prediction names the gauge it assumes, or is given scaled.**
 
 ## The script: scripts/combo-spread.sh (the judge's own measure, two trees, one table)
