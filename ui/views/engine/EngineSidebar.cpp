@@ -633,6 +633,18 @@ namespace tee::ui::engine
             if (r.floored)
                 from += r.source == RevSource::limiter ? " At least the idle + 200 rpm." : " At least the idle + 1500 rpm "
                                                                                            "(higher while cold).";
+            // a diesel's governor holds it under that (item 19): the figure is its high idle, and the redline above it is
+            // said as one the engine never reaches
+            if (r.capped)
+            {
+                char d[48];
+                const double droop = get(doc, "ecu.droop");
+                std::snprintf(d, sizeof d, "%.1f", 100.0 * std::max(std::isfinite(droop) ? droop : 0.0, 0.005));
+                const std::string by = r.capFromRated ? "its Rated speed + " + std::string(d) + " % droop" : "its High idle";
+                return pages::result("Governed to", rpm(r.rpm))
+                       + pages::words("The diesel governor's high idle (TUNE, Heavy diesel): " + by + ". The redline, "
+                                      + rpm(r.uncapped) + ", is never reached: " + from);
+            }
             return pages::result("Redline", rpm(r.rpm)) + pages::words(from);
         }
 
@@ -839,6 +851,7 @@ namespace tee::ui::engine
             mix(r.rpm);
             mix(r.base);
             mix(r.trim);
+            mix(r.capped ? 1 + static_cast<int>(r.capFromRated) : 0);
         }
         for (int c = 0; c < kMaxCyl; ++c)
             mix(get(doc, at("engine.pin", c)) + 7.0 * get(doc, at("engine.bank", c)) + 13.0 * get(doc, at("engine.fireRev", c)));

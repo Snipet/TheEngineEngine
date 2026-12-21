@@ -633,13 +633,35 @@ namespace tee::ui::engine
             r.trim = 0.0;
             r.rpm = std::max(r.base, idleRpm + 200.0);
             r.floored = r.base < idleRpm + 200.0;
-            return r;
         }
-        const double trim = num(doc, "engine.redlineTrim");
-        r.base = red;
-        r.trim = std::isfinite(trim) ? trim : 0.0;
-        r.rpm = std::max(red + r.trim, idleRpm + 1500.0);
-        r.floored = red + r.trim < idleRpm + 1500.0;
+        else
+        {
+            const double trim = num(doc, "engine.redlineTrim");
+            r.base = red;
+            r.trim = std::isfinite(trim) ? trim : 0.0;
+            r.rpm = std::max(red + r.trim, idleRpm + 1500.0);
+            r.floored = red + r.trim < idleRpm + 1500.0;
+        }
+        r.uncapped = r.rpm;
+        // and a diesel's governor caps it at its high idle (item 19): the stated High idle, else the Rated speed times
+        // 1 + droop (at least 0.5 %); none stated, no cap (heavy.fm's own fallback would read this rule back). Only
+        // ever lower, and the floor does not hold it up.
+        const double gov = num(doc, "ecu.governor");
+        if (std::isfinite(fuel) && std::lround(fuel) != 0 && std::isfinite(gov) && std::lround(gov) != 0)
+        {
+            const double highIdle = num(doc, "ecu.highIdle"), rated = num(doc, "ecu.ratedSpeed"), droop = num(doc, "ecu.droop");
+            const bool fromRated = !(std::isfinite(highIdle) && highIdle > 0.0);
+            const double high = !fromRated ? highIdle
+                                : std::isfinite(rated) && rated > 0.0 ? rated * (1.0 + std::max(std::isfinite(droop) ? droop : 0.0, 0.005))
+                                                                      : 0.0;
+            if (high > 0.0 && high * kRadPerSecToRpm < r.rpm)
+            {
+                r.rpm = high * kRadPerSecToRpm;
+                r.capped = true;
+                r.capFromRated = fromRated;
+                r.floored = false;
+            }
+        }
         return r;
     }
 

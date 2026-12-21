@@ -211,7 +211,10 @@ namespace tee::ui::engine
     // the limiter IS the redline (at least the idle + 200 rpm); otherwise the base and the trim (at least the idle + 1500),
     // the base being your own engine's Redline (or its pistons' 25 m/s, a diesel's 13.5) or the listed layout's (a
     // diesel's held by its stroke). The floor stands on the idle, which a cold engine raises (core/heat.fm coldIdle): give
-    // the coolant's temperature (K) for that; none (NaN): warm, as the engine runs once it has warmed.
+    // the coolant's temperature (K) for that; none (NaN): warm, as the engine runs once it has warmed. A diesel's governor
+    // (TUNE's Diesel governor, with a High idle or a Rated speed stated) caps it at the governed high idle, the most the
+    // engine turns (ecu.fm redlineFor, item 19): never raised by it, and not held up by the idle floor. A spark build's
+    // governor field caps nothing.
     enum class RevSource { none, limiter, ownRedline, ownPistonSpeed, layout, diesel };
     struct RevLimit
     {
@@ -219,7 +222,11 @@ namespace tee::ui::engine
         double rpm = kNaN;          // what the engine runs to
         double base = kNaN;         // rpm: the limiter's speed (limiter), or the base the trim is added to
         double trim = 0.0;          // rpm: engine.redlineTrim, added under every source but the limiter
-        bool floored = false;       // the idle floor lifted it (then it moves with the idle: higher while cold)
+        bool floored = false;       // the idle floor lifted it (then it moves with the idle: higher while cold); never
+                                    // when capped
+        bool capped = false;        // a diesel's governor holds it: rpm is the governor's high idle, not the redline
+        bool capFromRated = false;  // capped, the high idle from the rated speed x (1 + droop): no High idle stated
+        double uncapped = kNaN;     // rpm: the redline the source and floor give, before any cap (ecu.fm redRef)
         std::string layout;         // the listed layout the base (or a custom engine) comes from
         bool known() const noexcept { return std::isfinite(rpm) && rpm > 0.0; }
     };

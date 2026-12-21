@@ -327,7 +327,11 @@ namespace tee::ui
             if (const engine::RevLimit r = engine::revLimitOf(ctx_.doc); r.known())
             {
                 const std::string red = ctx_.units.format(Quantity::rotation, r.rpm / 9.5492966, 0);
-                if (ecuModel() == 0)
+                // a diesel's governor holds it under the redline (item 19): its high idle is where it stops
+                if (r.capped)
+                    notes.push_back("THE DIESEL GOVERNOR HOLDS IT AT ITS HIGH IDLE, " + red + ": THE REDLINE, "
+                                    + ctx_.units.format(Quantity::rotation, r.uncapped / 9.5492966, 0) + ", IS NEVER REACHED.");
+                else if (ecuModel() == 0)
                     notes.push_back("THE REFERENCE ECU CUTS AT THE REDLINE, " + red + " (ENGINE). SET MAPS FOR A LIMITER.");
                 else if (r.source == engine::RevSource::limiter)
                     notes.push_back("LIMITER SPEED IS THE REDLINE, " + red + ": ENGINE'S REDLINE AND TRIM UNUSED.");
@@ -343,7 +347,7 @@ namespace tee::ui
         {
             const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
             DrawKey k;
-            k.mix(ecuModel()).mix(static_cast<int>(r.source)).mix(std::isfinite(r.rpm) ? static_cast<std::int64_t>(std::llround(r.rpm)) : -1);
+            k.mix(ecuModel()).mix(static_cast<int>(r.source)).mix(r.capped).mix(std::isfinite(r.rpm) ? static_cast<std::int64_t>(std::llround(r.rpm)) : -1);
             // the rows left out follow the ECU model, the fuel's kind and model (and the pops note the exhaust's model)
             const tune::RowsState rs = tune::rowsState(ctx_.doc);
             const int ex = ctx_.doc.find("exhaust.model");
