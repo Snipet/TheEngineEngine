@@ -1,0 +1,26 @@
+import re,glob,statistics as st,sys
+pat=re.compile(r'imp \| (\S+) \| solve (\d) \| Tmax ([\d.]+) @ (\d+) \| Pmax ([\d.]+) kW @ (\d+) \| knockPts (\d+) limPts (\d+) bad (-?\d+) \| idle ([\d.-]+) rpm map ([\d.-]+) Pa ([\d.-]+) dB stalled (\d) \| hold (\d+) rpm ([\d.-]+) dB knock ([\d.]+) lim (\d+) \| faults (\d+) \| hash (\w+)')
+def load(cfg):
+    d={}
+    for f in glob.glob(f'out-{cfg}-*.txt'):
+        for m in pat.finditer(open(f).read()):
+            g=m.groups(); d[g[0]]=dict(T=float(g[2]),Trpm=float(g[3]),P=float(g[4]),Prpm=float(g[5]),kp=int(g[6]),lp=int(g[7]),bad=int(g[8]),irpm=float(g[9]),map=float(g[10]),idb=float(g[11]),stall=int(g[12]),hrpm=float(g[13]),hdb=float(g[14]),knock=float(g[15]),lim=int(g[16]),faults=int(g[17]),hash=g[18])
+    return d
+s0,s1,base=load('s0'),load('s1'),load('base')
+names=sorted(set(s0)&set(s1)); print('builds compared:',len(names),'(s0',len(s0),'s1',len(s1),'base',len(base),')')
+ident=[n for n in names if n in base and base[n]['hash']==s0[n]['hash']]
+print('identity, valveSolve 0 against the tree without item 17 (sound hash):',len(ident),'of',len([n for n in names if n in base]),'identical;', 'differ:',[n for n in names if n in base and base[n]['hash']!=s0[n]['hash']][:10])
+same=[n for n in names if s0[n]['hash']==s1[n]['hash']]; print('valveSolve 1 identical to 0 (hash):',len(same),same[:5])
+meas=[('peak torque %','T',lambda a,b:100*(b-a)/a),('peak torque rpm','Trpm',lambda a,b:b-a),('peak power %','P',lambda a,b:100*(b-a)/a),('peak power rpm','Prpm',lambda a,b:b-a),('idle rpm','irpm',lambda a,b:b-a),('idle map kPa','map',lambda a,b:(b-a)/1000),('idle level dB','idb',lambda a,b:b-a),('level at peak power dB','hdb',lambda a,b:b-a)]
+for title,k,fn in meas:
+    v=[(fn(s0[n][k],s1[n][k]),n) for n in names if s0[n][k]>-900 and s1[n][k]>-900 and (k not in('T','P') or s0[n][k]>0)]
+    v.sort(key=lambda x:-abs(x[0]))
+    print(f"\n{title}: median {st.median([x[0] for x in v]):+.3f}, median |.| {st.median([abs(x[0]) for x in v]):.3f}; five largest:")
+    for x,n in v[:5]: print(f"   {x:+.3f}  {n}  ({s0[n][k]:.2f} -> {s1[n][k]:.2f})")
+print('\nchanges of kind (0 -> 1):')
+for n in names:
+    a,b=s0[n],s1[n]; ch=[]
+    for k,lab in (('stall','stalled'),('faults','faults (restarts)'),('lim','limiter in the hold'),('kp','knock-limited points'),('lp','limited points'),('bad','invalid points')):
+        if a[k]!=b[k]: ch.append(f"{lab} {a[k]} -> {b[k]}")
+    if (a['knock']>0)!=(b['knock']>0): ch.append(f"knock retard in the hold {a['knock']:.2f} -> {b['knock']:.2f}")
+    if ch: print('  ',n,'; '.join(ch))

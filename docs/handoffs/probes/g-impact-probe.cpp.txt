@@ -1,0 +1,132 @@
+// SCRATCH (G, item 17's impact; never committed): for each build of PROBE_LIST (shard PROBE_SHARD of 4), with
+// exhaust.valveSolve PROBE_SOLVE: the predictor's curve (peaks), an idle and a dyno hold at the peak power's speed
+#include "sim/core/Engine.h"
+#include "tee/Build.h"
+#include "tee/Predict.h"
+#include "tee/SimHost.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <algorithm>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <catch2/catch_test_macros.hpp>
+using tee::test::core::Bench;
+TEST_CASE("scratch: item 17's impact", "[.scratchimpact]")
+{
+    std::ifstream in(std::getenv("PROBE_LIST"));
+    const int shard = std::atoi(std::getenv("PROBE_SHARD"));
+    const double solve = std::atof(std::getenv("PROBE_SOLVE"));
+    const char* other = std::getenv("TEE_CORE_SIM");
+    const auto dir = other != nullptr ? std::filesystem::path(other) : std::filesystem::path(TEE_SOURCE_DIR) / "sim";
+    std::string error;
+    static const std::shared_ptr<tee::Sim> sim = tee::Sim::compile(dir, {}, error);
+    REQUIRE(sim != nullptr);
+    std::string rel;
+    int k = -1;
+    while (std::getline(in, rel))
+    {
+        if (rel.empty() || (++k % 4) != shard)
+            continue;
+        // the curve
+        double tq = 0, tqRpm = 0, pw = 0, pwRpm = 0;
+        int knockPts = 0, limPts = 0, bad = 0;
+        {
+            tee::Build build(sim->fields());
+            std::vector<std::string> warnings;
+            const bool ok = build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds" / rel, tee::BuildPart::Whole, warnings, error);
+            if (ok)
+            {
+                build.set("spec.exhaust.valveSolve", solve);
+                tee::PredictOptions options;
+                options.points = options.coarse = 12;
+                tee::PredictCurve curve;
+                if (tee::predictCurve(sim, build, options, curve, error))
+                    for (const auto& p : curve.points)
+                    {
+                        const double rpm = p.speed * 30.0 / 3.14159265358979;
+                        if (p.torque > tq) { tq = p.torque; tqRpm = rpm; }
+                        if (p.torque * p.speed > pw) { pw = p.torque * p.speed; pwRpm = rpm; }
+                        knockPts += p.knockLimited ? 1 : 0;
+                        limPts += p.limited ? 1 : 0;
+                        bad += p.valid ? 0 : 1;
+                    }
+                else
+                    bad = -1;
+            }
+            else
+                bad = -2;
+        }
+        // the idle and the hold
+        std::string name = rel.substr(0, rel.size() - 5);
+        Bench b(name);
+        const int vi = b.player().specIndex("exhaust.valveSolve");
+        if (vi >= 0)
+            b.player().setSpec(static_cast<std::size_t>(vi), solve, 0);
+        std::uint64_t h = 1469598103934665603ull;
+        auto hashBlock = [&] {
+            for (float s : b.left())
+            {
+                std::uint32_t u;
+                std::memcpy(&u, &s, 4);
+                h = (h ^ u) * 1099511628211ull;
+            }
+        };
+        int faults = 0, limits = 0;
+        double knockMax = 0;
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionStart;
+        b.play(1.5, [&] { hashBlock(); faults += (int(b.tel("engine.flags")) & 4) ? 1 : 0; });
+        b.ctl().ignition = tee::EnginePlayer::kIgnitionOn;
+        double spd = 0, man = 0, pIdle = 0;
+        int n = 0;
+        double t = 0;
+        b.play(4.0, [&] {
+            hashBlock();
+            t += double(b.left().size()) / 48000.0;
+            faults += (int(b.tel("engine.flags")) & 4) ? 1 : 0;
+            if (t > 3.0)
+            {
+                spd += b.tel("engine.speed");
+                man += b.tel("engine.manifold");
+                for (std::size_t i = 0; i < b.left().size(); ++i)
+                    pIdle += 0.5 * (double(b.left()[i]) * b.left()[i] + double(b.right()[i]) * b.right()[i]);
+                n += int(b.left().size());
+            }
+        });
+        const int stalled = b.tel("engine.state") != 2.0 ? 1 : 0;
+        const double idleRpm = spd / std::max(1, n / 512) * 30.0 / 3.14159265358979;
+        const double idleMap = man / std::max(1, n / 512);
+        const double idleDb = 10.0 * std::log10(pIdle / std::max(1, n) + 1e-30);
+        double pHold = 0;
+        int m = 0;
+        double holdRpm = 0;
+        if (pwRpm > 0)
+        {
+            b.ctl().mode = 2;
+            b.ctl().dynoSpeed = float(pwRpm * 3.14159265358979 / 30.0);
+            b.ctl().throttle = 1.0f;
+            t = 0;
+            b.play(4.0, [&] {
+                hashBlock();
+                t += double(b.left().size()) / 48000.0;
+                faults += (int(b.tel("engine.flags")) & 4) ? 1 : 0;
+                if (t > 3.0)
+                {
+                    limits += (int(b.tel("engine.flags")) & 1) ? 1 : 0;
+                    knockMax = std::max(knockMax, b.tel("ecu.knockRetard"));
+                    holdRpm = b.tel("engine.speed") * 30.0 / 3.14159265358979;
+                    for (std::size_t i = 0; i < b.left().size(); ++i)
+                        pHold += 0.5 * (double(b.left()[i]) * b.left()[i] + double(b.right()[i]) * b.right()[i]);
+                    m += int(b.left().size());
+                }
+            });
+        }
+        const double holdDb = m > 0 ? 10.0 * std::log10(pHold / m + 1e-30) : -999.0;
+        std::printf("imp | %s | solve %.0f | Tmax %.2f @ %.0f | Pmax %.2f kW @ %.0f | knockPts %d limPts %d bad %d | idle %.1f rpm map %.0f Pa %.2f dB stalled %d | hold %.0f rpm %.2f dB knock %.2f lim %d | faults %d | hash %016llx\n",
+                    rel.c_str(), solve, tq, tqRpm, pw / 1000.0, pwRpm, knockPts, limPts, bad, idleRpm, idleMap, idleDb, stalled, holdRpm,
+                    holdDb, knockMax, limits, faults, (unsigned long long)h);
+        std::fflush(stdout);
+    }
+}

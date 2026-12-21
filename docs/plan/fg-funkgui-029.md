@@ -7,6 +7,13 @@ interface as it is; 2, the UI layer, which is NOT started before the owner has a
 
 ## What is true of every FG card
 
+- **THE BRANCH RULE BELOW ENDED ON 21 DEC (the lead, 18:28 UTC).** FunkGui's pull request 39 merged on 21 Dec; the
+  trial was re-pinned to FunkGui's `main` (517c1de) and the lead merged it back: since 15:19 UTC `main`, the working
+  branch `claude/awesome-gates-ntdb58` and `claude/funkgui-029` were one commit (4da3ea64), and `claude/funkgui-029`
+  now rests as the trial's record. **From then an FG or UI-P1 package's branch is the working branch, like every
+  other package's: it pushes there, on the lead's word for each push, never to `main`, no pull request.** The
+  reason the old rule gave (a pin on a pull request's branch must not reach `main`) no longer holds. Everything
+  else in this section stands.
 - **The branch is `claude/funkgui-029`** (the trial branch, cut from the integration branch on 17 Dec). Push there and
   nowhere else: never to `main`, never to `claude/awesome-gates-ntdb58`, no pull request. Before every push:
   `git fetch origin claude/funkgui-029 && git merge --no-edit FETCH_HEAD`, then build, then push. The trial pin must
