@@ -3093,6 +3093,22 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 15:36 UTC (the lead, by `date -u`). FLK's LONG RUN, THE ONE `main` DID NOT WAIT FOR, IS GREEN. The first round
+is on this branch but for FLK's patterns: the tip's code is e79e7441.**
+
+- **Run 50807839608 on 9ca5572b, the long run (job 156798109644): GREEN**, 13:30:21 to 15:26:44 (the lead's read of
+  the log): the Test step **229 of 229** in 6650 s (a slow run again; no timeout, no failure line); **the nightly
+  window tests 6 of 6, `shell.window.edits` passed in 69.3 s**: the first night-tier run of the 0.28 application
+  with the mend, after the nightlies of 18, 19 and 21 Dec failed there. So the gate the lead moved ahead of at
+  15:19 read green when it ended; nothing is owed on it.
+- **The first round, as pushed (each on the lead's word, each read against its file):**
+  - B: 6ceec2b1 (the four lines as UTF-8, a guard) and 904ac166 (`shell.app.window`), 15:21.
+  - A: bf1e8164 (the fault guards; R's GO), 15:24; e79e7441 (tee-mcp 0.2.7 and the manual's note), 15:27.
+  - FLK: `flk-trial-window-tests.patch` (4967cb4d) to follow, after its window step and nightly window tests on the
+    tip; then the sources window.
+- **Filed for the window:** C's `c-build-abandon-029` (`Build::abandonGesture`, be3dde21), for A's guard: with it the
+  manual's "do not press Redo" sentence of 0.2.7 comes out.
+
 **21 Dec, 15:20 UTC (the lead, by `date -u`). `main` HAS MOVED: 8075f4b5 -> 4da3ea64 at 15:19:27 UTC, a fast-forward of
 284 commits. `main`, this branch and `claude/funkgui-029` are one commit. FunkGui 0.29.0's phases 0 and 1 and the
 GARAGE pilot (off unless `--pilot garage` is given) are on `main`, with every fix of 21 Dec.**
