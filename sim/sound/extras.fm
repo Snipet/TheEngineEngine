@@ -177,12 +177,16 @@ module Extras
             vKick += vo.valve.landed(amp, intake);
     }
 
-    void injectorClick(float amp)
+    // fuelled: 0 when this cylinder got no fuel this cycle (the ECU's fuel cut, a deactivated cylinder)
+    void injectorClick(float amp, int fuelled)
     {
-        // (a gasoline engine's direct injector: package M's; a diesel's and a port injector's, the reference's)
+        // (a gasoline engine's direct injector: package M's, and silent when it does not open: on the overrun's fuel
+        // cut a direct-injection engine's tick stops; a diesel's and a port injector's are the reference's, as it has
+        // them, fuelled or not)
         if (voOn != 0 && vo.direct != 0 && cOn == 0)
         {
-            vo.fuel.directClick(amp * 3.3333333f * vo.kInj);
+            if (fuelled != 0)
+                vo.fuel.directClick(amp * 3.3333333f * vo.kInj);
             return;
         }
         iKick += amp;

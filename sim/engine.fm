@@ -1452,11 +1452,11 @@ module Engine
             {
                 ex.valveClick(clickAmp * (1.0f + 2.0f * vt.clatter), 0);
                 if (fuelUse == 0)
-                    ex.injectorClick(0.3f);
+                    ex.injectorClick(0.3f, ecu.fuelCut || !vt.active(c) ? 0 : 1);
             }
             if (fuelUse != 0 && cy->sparkNow && cy->qTot > 0.0f)
             {
-                ex.injectorClick(1.0f);
+                ex.injectorClick(1.0f, 1);
                 // (its premixed burn starts: how fast it raises the pressure, Pa/s, over an idling diesel's 5 bar a
                 // millisecond, as its 0.55th power: the combustion noise some 12 dB up at full load at 2500 rpm)
                 const float rise = 0.3f * cy->beta * cy->qTot / cy->vc * 6.0f * fmaxf(crank.rpm, 100.0f) / cy->burnDur;
