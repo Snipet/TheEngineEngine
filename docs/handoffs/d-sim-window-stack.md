@@ -282,3 +282,28 @@ three held.**
   - the nightly X-089 case (67 assertions);
   - [fast-1], which holds the silent-Known.h count after X's commit (13 cases, 216 assertions).
   X's 384 + 128 acceptance runs on stack6 follow from X.
+
+### stack7: the stack from the filed patches (21 Dec, 21:2x UTC)
+
+X withdrew x-089-after-cap.patch and filed three test commits in its place (tests/sim/combo only):
+x-089-cap after the cap, x-089-bound after the bound, and x-089-cure after the books. N1 filed the -noi17 patches.
+D's **stack7** is built from the files on the branch, in X's order:
+
+> 694da7ce, the cap, x-089-cap, item 15 stage 2 … D2 (the same commits as stack6), n1-x089-bound-noi17, x-089-bound,
+> n1-itb-books-noi17, x-089-cure.
+
+That is **24 commits**.
+
+- **The whole tree is 6a4279f7, the same as X's built tree, to the bit.** The sim tree is 9be9960e. It equals stack6's,
+  where I cherry-picked N1's -029 commits, so N1's -noi17 sim is byte-identical to my picks.
+- lint ok (635 sources). combo [fast]: 25 cases, 310 assertions, passed.
+- The three X-089 combo cases pass: the reduction (8 assertions), the reduction and corner 200 (67), and the
+  multi-valve heads at the bore (336).
+- **X's matrix, without item 17:**
+  - X: the stack with the bound fails 13 of 384; with the books 0.
+  - N1, on base + bound + books: 384 of 384 ok.
+- Still open:
+  - item 19's pinned case against item 20 (core, 6 checks; above);
+  - item 17 with the exhaust hold, last;
+  - the owner's word on the push;
+  - P's re-bake.
