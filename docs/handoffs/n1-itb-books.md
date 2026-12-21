@@ -92,7 +92,7 @@ plates let in over the same phase:
   - the five largest and the medians, and in words what a rider would hear;
   - the other 284 builds identical by `[.simhash]`.
 
-## 4. The patch and its table (written 19:2x UTC by `date -u`)
+## 4. The patch and its table (written 19:15 UTC by `date -u`)
 
 **`docs/handoffs/patches/n1-itb-books-029.patch`** is one commit on the stack, after n1-x089-bound-029. It touches
 `sim/intake/intake.fm` (`Intake::given`), `sim/engine.fm` (each port's (g − 1) q summed beside its g q) and the case
