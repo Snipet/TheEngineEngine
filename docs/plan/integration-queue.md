@@ -3093,6 +3093,49 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 11:52 UTC (the lead, by `date -u`). A's INBOX MEND IS IN (3289824, 11:44); B's FILE NAMES ARE READ AND BEING
+HARDENED; THE BORE CAP IS DESIGNED AND CURES X-089's ENGINE; THE RE-PIN IS PROVED IN THE DEV TREE. Next push: A's
+one-case test change, then B's, each on the lead's word.**
+
+- **A's push, read by the lead after it landed (03a4f88..3289824):** outside docs exactly `assistant/src/Inbox.cpp`,
+  `assistant/include/tee/assistant/Inbox.h`, `tests/assistant/InboxTest.cpp` and `tests/assistant/CMakeLists.txt`
+  (`-d yes` on `assistant.sim`). `Inbox::drain` catches what a job throws and finishes its ticket with "an error
+  inside the app stopped this (<what it said>); it may be partly done: read the state back before going on" (THE
+  LEAD's WORDS: the first form, "nothing more was done", read as "nothing was done", and a job that throws may be
+  partly done); its words are filtered, cut at 200 bytes and held back when they name a path. The case failed
+  first at `InboxTest.cpp:281` and `:285`. A's tier on it: 648 of 648. Run 50793328321: on Windows `:1715` and
+  `:1753` are EXPECTED RED by the library's named fault, in seconds, until B's lands. Owed by A after it: which jobs
+  an exception can leave half done.
+- **B's `b-file-names-utf8.patch` (adccc8b5, two commits), read by the lead, by C (GO on the host commit) and by A
+  (GO from the assistant's side).** WHAT A PERSON SAW ON `main` (B, by reading; the lead agrees): GARAGE's library
+  is made at every launch and nothing catches the conversion's throw, so ON WINDOWS THE APPLICATION ENDS AT START,
+  every launch, while a build file named outside the code page is in the owner's builds folder; a remembered build
+  so named fails earlier still (`app/Main.cpp:426`). Sent back for ONE hole of the same family: on Windows
+  `fs::path(std::u8string)` throws on text that is not UTF-8 (a settings file written by the old code in the code
+  page) and `u8string()` throws on a name that is not valid UTF-16 (a lone surrogate): both helpers must never
+  throw, with a Windows-only case for the half Linux cannot show. A's own `McpTest.cpp:1043` (a name of bytes that
+  are not UTF-8, which NTFS cannot hold) would go red on Windows WITH B's patch: `a-badstem-utf8`, one test commit,
+  goes in just before B's.
+- **C, for its window (posted as files, not pushed):** `c-path-text.patch` (44f06960: one helper that never throws,
+  the conversions written out and tested on every platform, each site under `host/` and `tools/` on it) and
+  `c-tools-utf8-manifest.patch` (7ede4086: the UTF-8 code-page manifest for each tool, RULED over wide arguments);
+  the whole stack (B's two, C's four, these two) 660 of 660 on C's machine. Also for later, not ruled: the profile's
+  folder read through `getenv` (`Build.cpp:1207`, and the shell's settings): `_wgetenv`, or the manifests.
+- **THE BORE CAP (the owner's ruling of 11:14), the integrator's design and scratch patch
+  (`docs/handoffs/bore-cap.md`, `i-bore-cap.patch` ff215ef7, for the next sim window):** predictions written first.
+  306 build files read: none has a valve or runner over its bore (the widest, big-bore-70's intake valve, is 0.534
+  of it), so no shipped engine moves; the null holds (306 builds, 0 differ); **X-089's engine does NOT diverge with
+  the cap** (the reduction; `corners 200` at 110 kPa; drives 200 to 215 at both pressures: 32 of 32 ok), against
+  the integrator's own prediction, which it reports as wrong. So X-089's line leaves the table when the cap lands;
+  N1's cure of the loop is still owed, the reduction kept as a regression. The cap sits in `Head::setup` (per
+  valve) and after the runner's 8 mm floor; bits `valve.heldAtBore` and `intake.boreRaised`'s 4. The exhaust's
+  primaries have a like field and no like case: said, not capped. Readers owed before the window: N1, the valve
+  model's owner, X, T (does a two-stroke read the head?).
+- **The re-pin (FunkGui `main`, 517c1de), the lead's trees:** the fresh clone's git tree equals the trial clone's
+  (50b42e01; only our own stamp file differs); the dev tree built with no warning; `tee-ui-tests` 0 of 92,
+  `tee-view-tests` 0 of 218, `ctest --preset dev` 718 of 718, no golden changed. The tree built the way CI builds,
+  with the window step and the nightly window tests, is running; the push follows it.
+
 **21 Dec, 11:35 UTC (the lead, by `date -u`). THE OWNER: "FunkGui 0.29.0 has merged into main" (about 11:33). VERIFIED;
 THE TRIAL BRANCH IS BEING RE-PINNED; ITS ROAD TO `main` IS SET BELOW. Nothing changes for today's gap.**
 
