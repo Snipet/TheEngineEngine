@@ -119,7 +119,25 @@ My tree, branch `stack` on 694da7ce, built in order from the files on the branch
 **Until P's re-bake,** `host.sim.bakes` (EngineTest.cpp:1089, the shipped V12's knock bake keyed on the sim's hash) is red
 on every step: expected, and nothing reads as green before P's step.
 
-**The 306 `[.simhash]` at each step:** running; the results follow here.
+**The 306 `[.simhash]` at each step** (with the parts, one binary, each step against the one before; all runs passed;
+ended 18:01 UTC):
+
+| step | builds that move | which |
+|---|---|---|
+| 1-3: cap + G's stage 2 (029) + my allow commit, against the cap | 0 | — |
+| 4: N1's overrun mends | 0 | — |
+| 5: G's (iii) | 0 | — |
+| 7: item 20 (on the stack without 19) | 6 | the six governed reference-boost diesels: diesel-marine-v12, diesel-mechanical-classic, diesel-pickup-tuned, diesel-v8-truck, truck-15l-six, truck-15l-six-bobtail (as N2 said) |
+| 8: M's DI fuel-cut | **11** | **first** and ten archetypes: flat-plane-v8-39-twin-turbo, flat-plane-v8-45, four-cam-v8-50, straight-six-twin-turbo-30, three-cylinder-10-turbo, turbo-four-20-gdi, twin-turbo-hot-vee-v8-40, v10-52, v12-65, v6-35-twin-turbo-pickup |
+| 9: D2's flag | 0 | — |
+
+**A finding, to the lead and to M:** M's statement was "nothing at the default", having measured the 17 shipped builds,
+where only first.json moved. But the ten archetypes above state `voices.model` "Voices" and `fuel.direct` 1 (read from the
+build files), so their sound under the cut changes too. That is the change M intends; it is 10 builds more than said. M is
+asked to confirm it is audio only.
+
+**Item 19 (K's k-item19-029.patch, e9a623a5):** applies after step 5 in my tree (sim tree 159aa01e). Item 20 then
+conflicts at engine.fm:1015, and N2 is rebasing on it. Its own `[.simhash]` is running.
 
 **Item 17's table** (G, 17:46): with valveSolve 0, 83 of 83 identical to the tree without item 17. With 1: the medians are
 −0.01 % peak torque and −0.28 % peak power; 19 builds move over 1 %, the largest the boxer turbo four (+5.4 % peak power)

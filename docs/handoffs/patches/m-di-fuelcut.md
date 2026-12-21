@@ -27,6 +27,12 @@ fuel cut (first.json, p-free-rev's overrun: ecu.flags' fuel cut held, the tick a
 
 Without the patch the case fails on both bands (2 checks); with it, 6 of 6 pass.
 
+**Every build that moves (D's [.simhash] over all 306 builds, 21 Dec: 11 move, and they are exactly the 11 with
+voices.model Voices and injection Direct, none a diesel):** first.json and ten archetypes (flat-plane-v8-39-twin-turbo,
+flat-plane-v8-45, four-cam-v8-50, straight-six-twin-turbo-30, three-cylinder-10-turbo, turbo-four-20-gdi,
+twin-turbo-hot-vee-v8-40, v10-52, v12-65, v6-35-twin-turbo-pickup). The null below covered the 17 top-level shipped
+builds only. Audio only: the DI tick's state reaches nothing but the listener's mix (fuel.inject, vo.head).
+
 **The null over the shipped builds.** Every build in content/builds (17), p-free-rev and p-idle-warm, rendered before
 and after: 33 of 34 renders identical to the bit. The one that moves is first.json on p-free-rev (the only shipped
 gasoline direct-injection build), from 6.253 s (its first limiter cut: the limiter cuts the fuel too, and the tick
