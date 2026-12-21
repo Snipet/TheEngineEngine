@@ -1,0 +1,167 @@
+From 829661e3b57376fb2f81bef65f2c153378a66d37 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 13:33:17 +0000
+Subject: [PATCH] app: a dropped file's name and the resize run's picture as
+ UTF-8 (files::pathOf, files::utf8): the trial's own four lines
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The lead's rehearsal of the merge into the trial branch (21 Dec) found four lines of the trial's own that the file-name
+mend never saw, because they are not on the working branch:
+- app/WindowCommands.cpp:194, :203 and :241 (openDropped): `std::filesystem::path(p).filename().string()` and
+  `.extension().string()` on a dropped file's name, which SDL hands over as UTF-8.
+- app/Main.cpp:231: `writePng((dir / file).string())` in the resize run.
+On Windows a narrow string made into a path is read in the ANSI code page, and `.string()` throws on a character the
+page cannot map: a UTF-8 name with a byte the page does not define ("\xC3\x81", "Á": 0x81 is not defined in 1252), or a
+Greek letter, threw inside the drop.
+
+The names now cross by files::pathOf and files::utf8, which arrive with the merge and never throw. A name that is not
+UTF-8 is said as SDL gave it. The menu's callback now captures nameOf, which it uses.
+
+The case (tests/shell/app/WindowStateTest.cpp, beside the drop's): a build named "Á Δέλτα.json" and a text file named
+"Ánother.txt" are dropped as SDL hands them (UTF-8):
+- the build opens, and the other file is named exactly;
+- over unsaved changes, the question names the build exactly, and so do its dismissal and its Discard;
+- while the close question is open, the refusal names the file exactly.
+ONLY THE WINDOWS RUNNER PROVES IT. On Linux it passes before and after (both run).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/Main.cpp                        |  4 +-
+ app/WindowCommands.cpp              | 13 +++++--
+ tests/shell/app/WindowStateTest.cpp | 59 +++++++++++++++++++++++++++++
+ 3 files changed, 71 insertions(+), 5 deletions(-)
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index a4916f5c..bf9dcc61 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -228,7 +228,9 @@ namespace
+             char file[64];
+             std::snprintf(file, sizeof file, "resize-%03d-%dx%d.png", n, d.logicalW, d.logicalH);
+             std::string why;
+-            const bool written = w.writePng((dir / file).string(), &why);
++            // (the path as UTF-8 text, files::utf8: .string() is the ANSI code page on Windows, and throws on a name
++            // outside it)
++            const bool written = w.writePng(files::utf8(dir / file), &why);
+             const bool reached = (d.logicalW == sw || sw < d.logicalW) && (d.logicalH == sh || sh < d.logicalH);
+             reachedCount += reached ? 1 : 0;
+             std::printf("resize: step %03d asked %dx%d  panel %dx%d  drawable %dx%d  scale %.4f  resizeFrames %u  "
+diff --git a/app/WindowCommands.cpp b/app/WindowCommands.cpp
+index fc120334..3a0723ef 100644
+--- a/app/WindowCommands.cpp
++++ b/app/WindowCommands.cpp
+@@ -191,7 +191,12 @@ namespace tee::app
+     {
+         if (ctx_.document == nullptr || paths.empty())
+             return;
+-        const auto nameOf = [](const std::string& p) { return std::filesystem::path(p).filename().string(); };
++        // a dropped file's name is SDL's UTF-8 text: a path by files::pathOf and back by files::utf8, never the ANSI
++        // code page (std::filesystem::path(std::string) and .string() there: a byte the page does not define throws)
++        const auto nameOf = [](const std::string& p) {
++            const std::filesystem::path f = files::pathOf(p);
++            return f.empty() ? p : files::utf8(f.filename());
++        };
+         if (!refused.empty())
+         {
+             say("file: " + nameOf(paths.front()) + (paths.size() > 1 ? " and the rest" : "") + " not opened: " + refused);
+@@ -200,7 +205,7 @@ namespace tee::app
+         std::size_t build = paths.size();
+         for (std::size_t i = 0; i < paths.size() && build == paths.size(); ++i)
+         {
+-            std::string ext = std::filesystem::path(paths[i]).extension().string();
++            std::string ext = files::utf8(files::pathOf(paths[i]).extension());
+             std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+             if (ext == ".json")
+                 build = i;
+@@ -232,13 +237,13 @@ namespace tee::app
+         items.push_back({ kDiscardAndOpen, "Discard them and open " + nameOf(path) });
+         items.push_back({ kSaveAs, "Save it first..." });
+         say("file: " + nameOf(path) + " waits: the build has unsaved changes");
+-        host_->showMenu(request(*host_, std::move(items)), [this, open, path](int id) {
++        host_->showMenu(request(*host_, std::move(items)), [this, open, path, nameOf](int id) {
+             if (id == kDiscardAndOpen)
+                 open();
+             else if (id == kSaveAs)
+                 saveAs();
+             else
+-                say("file: " + std::filesystem::path(path).filename().string() + " not opened (the changes kept)");
++                say("file: " + nameOf(path) + " not opened (the changes kept)");
+         });
+     }
+ 
+diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
+index a1ebdc3b..d1f899a1 100644
+--- a/tests/shell/app/WindowStateTest.cpp
++++ b/tests/shell/app/WindowStateTest.cpp
+@@ -345,6 +345,65 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
+     REQUIRE(said.size() == 1);
+     CHECK(said.front() == "file: economy-four-15.json not opened: the window's close question is open");
+ }
++
++// Files dropped whose names are outside the ANSI code page (the lead's rehearsal of the trial merge, 21 Dec): SDL
++// hands the names as UTF-8, and openDropped made them paths and back by std::filesystem::path(std::string) and
++// .string(), which on Windows read the ANSI code page and THROW on a byte it does not define ("\xC3\x81" is "Á", and
++// 0x81 is not defined in 1252) or a character it cannot map (a Greek letter). Now files::pathOf and files::utf8. ONLY
++// THE WINDOWS RUNNER PROVES IT: on Linux and macOS a path's narrow string is UTF-8 already, so the case passes there
++// before and after.
++TEST_CASE("app: files dropped with names outside the ANSI code page: the build opens, each name said as it is",
++          "[shell][app][window-state]")
++{
++    Rig rig;
++    files::BuildFile& doc = *rig.shown.document;
++    std::vector<std::string> said;
++    app::WindowCommands::Context ctx;
++    ctx.document = &doc;
++    ctx.library = rig.shown.library;
++    ctx.say = [&said](const std::string& line) { said.push_back(line); };
++    app::WindowCommands commands(std::move(ctx));
++    commands.attach(rig.host.get());
++
++    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "drop-utf8";
++    std::error_code ec;
++    fs::remove_all(dir, ec);
++    fs::create_directories(dir, ec);
++    const std::string buildName = "\xC3\x81 \xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1.json";   // "Á Δέλτα.json"
++    const std::string textName = "\xC3\x81nother.txt";                                            // "Ánother.txt"
++    const fs::path build = dir / files::pathOf(buildName), text = dir / files::pathOf(textName);
++    fs::copy_file(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "first.json", build, ec);
++    REQUIRE_FALSE(ec);
++    std::ofstream(text) << "not a build";
++    const std::string buildText = files::utf8(build), textText = files::utf8(text);   // as SDL hands them: UTF-8
++
++    // one drop of the two: the build opens, the other named as it is
++    doc.markClean();
++    commands.openDropped({ textText, buildText });
++    CHECK(doc.file() == build);
++    REQUIRE_FALSE(said.empty());
++    CHECK(said.back() == "file: one build opens at a time: not opened: " + textName);
++
++    // over unsaved changes: the question names the build as it is; dismissed, that is said with the name
++    tee::Build& b = doc.build();
++    REQUIRE(b.set("engine.compression", b.get("engine.compression") + 0.5));
++    REQUIRE(doc.dirty());
++    commands.openDropped({ buildText });
++    REQUIRE(rig.host->pendingMenu() != nullptr);
++    CHECK(rig.host->cancelMenu());
++    CHECK(said.back() == "file: " + buildName + " not opened (the changes kept)");
++    commands.openDropped({ buildText });
++    REQUIRE(rig.host->pendingMenu() != nullptr);
++    CHECK(rig.host->chooseMenuItem("Discard them and open " + buildName));
++    CHECK(doc.file() == build);
++    CHECK_FALSE(doc.dirty());
++
++    // refused while the close question is open: said with the name as it is
++    said.clear();
++    commands.openDropped({ textText }, "the window's close question is open");
++    REQUIRE(said.size() == 1);
++    CHECK(said.front() == "file: " + textName + " not opened: the window's close question is open");
++}
+ #endif
+ 
+ // An App window delivers F1..F12 and Insert to the frame as keys (DesktopHost did not). The lead's ruling (17 Dec):
+-- 
+2.43.0
+
