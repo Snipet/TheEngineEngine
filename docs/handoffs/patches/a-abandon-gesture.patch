@@ -1,0 +1,118 @@
+From 2ace665be70cc15d39895c00c4f0609be7e4f94f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 19:23:44 +0000
+Subject: [PATCH] assistant: a batch that faults part-way is abandoned: no
+ step, no redo of it, the owner's redo stack as it was
+
+set_fields' guard calls C's Build::abandonGesture() then endGesture() in place of endGesture() then undo()
+(R's low note of 21 Dec, ruled: undo() left the half-made batch on the redo stack, so the owner's Redo
+re-applied a batch Claude never finished). The case now holds an owner's own undone edit on the redo stack
+before the batch: after the fault the redo stack is as it was, and Redo brings back the owner's edit and
+nothing of the batch (break: the old endGesture()+undo() fails at ToolsTest.cpp:1849, :1852, :1853). The
+manual's "do not press Redo" sentence comes out: it is no longer true.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/src/Tools.cpp       | 11 +++++------
+ docs/manual/claude.md         |  3 +--
+ tests/assistant/ToolsTest.cpp | 19 +++++++++++++++++--
+ 3 files changed, 23 insertions(+), 10 deletions(-)
+
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index 42c0b6e5..6a9afcbb 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -815,15 +815,15 @@ namespace tee::assistant
+                     return Reply::failed("a control is being moved in the app; nothing was changed: try again");
+                 }
+                 json done = json::array();
+-                const std::uint64_t stepBefore = build.undoStep();
+                 build.beginGesture();
+                 // the gesture ends however this job ends: a throw part-way (the inbox answers it) must not leave it
+                 // open (every later batch would wait on "a control is being moved", the owner's edits joining it), and
+-                // the batch is all or none on a fault too: what it made is taken back (R, 21 Dec). Nothing leaves here.
++                // the batch is all or none on a fault too: abandoned (C's Build::abandonGesture), it is taken back with
++                // no step and no redo of it, and the owner's redo stack is as it was before (R, 21 Dec). Nothing leaves
++                // here.
+                 struct EndGesture
+                 {
+                     Build& build;
+-                    std::uint64_t before;
+                     bool open = true;
+                     ~EndGesture()
+                     {
+@@ -831,15 +831,14 @@ namespace tee::assistant
+                             return;
+                         try
+                         {
++                            build.abandonGesture();
+                             build.endGesture();
+-                            if (build.undoStep() != before)
+-                                build.undo();
+                         }
+                         catch (...)
+                         {
+                         }
+                     }
+-                } guard{build, stepBefore};
++                } guard{build};
+                 for (const Change& c : changes)
+                 {
+                     if (host_.fault)
+diff --git a/docs/manual/claude.md b/docs/manual/claude.md
+index 7ba965df..95a66c89 100644
+--- a/docs/manual/claude.md
++++ b/docs/manual/claude.md
+@@ -30,8 +30,7 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
+      call was stopped and may be partly done, and reads the build back before going on. A change of several fields
+      that fails part-way is taken back whole, and a save that fails leaves the build's notes as they were. On
+      Windows, builds whose file names hold letters outside your system's code page (Japanese, say) are listed and
+-     load. A failed change can still come back with the app's Redo: after Claude says a change was stopped, do not
+-     press Redo for it.
++     load.
+    - **With an older extension**, Claude Desktop can show the extension with no tools ("no_tools") if it started
+      before the app was open with Allow on. The app's SETTINGS then still says "Connected". Install the 0.2.4
+      extension. Until then, open the app and turn Allow on first, then quit and reopen Claude Desktop.
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index 4db3954c..c05ddef1 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -1822,8 +1822,18 @@ TEST_CASE("assistant: a fault part-way through a batch leaves no gesture open: t
+         changes.push_back({{"path", shortPath(*fields[i].first)}, {"value", fields[i].second}});
+     const std::string firstPath = fields[0].first->path;
+     const double firstWas = rig.build().get(firstPath);
+-    const std::uint64_t stepWas = rig.build().undoStep();
+     REQUIRE(firstWas != fields[0].second);
++    // the owner's own edit, undone: a step on the redo stack before Claude's batch
++    const std::string ownPath = fields[2].first->path;
++    const double ownWas = rig.build().get(ownPath);
++    rig.build().beginGesture();
++    rig.build().set(ownPath, fields[2].second);
++    rig.build().endGesture();
++    REQUIRE(rig.build().undo());
++    REQUIRE(rig.build().get(ownPath) == ownWas);
++    const std::uint64_t stepWas = rig.build().undoStep();
++    const std::uint64_t redoWas = rig.build().redoStep();
++    REQUIRE(redoWas != 0);
+     int seen = 0;
+     rig.fault = [&seen](const char* where) {
+         if (std::string(where) == "set_fields: before a change" && ++seen == 2)
+@@ -1836,8 +1846,13 @@ TEST_CASE("assistant: a fault part-way through a batch leaves no gesture open: t
+     CHECK_FALSE(rig.build().gestureOpen());   // closed by the guard, not left for good
+     CHECK(rig.build().get(firstPath) == firstWas);   // all or none on a fault too: the first change taken back (R)
+     CHECK(rig.build().undoStep() == stepWas);        // and no undo step left by it
++    CHECK(rig.build().redoStep() == redoWas);        // the owner's redo stack as it was (C's abandonGesture)
++    // Redo after the fault brings back the owner's own edit, never the half-made batch
++    REQUIRE(rig.build().redo());
++    CHECK(rig.build().get(ownPath) == fields[2].second);
++    CHECK(rig.build().get(firstPath) == firstWas);
+     rig.fault = nullptr;
+-    const Result next = rig.call("set_fields", {{"changes", {{{"path", shortPath(*fields[2].first)}, {"value", fields[2].second}}}}});
++    const Result next = rig.call("set_fields", {{"changes", {{{"path", shortPath(*fields[1].first)}, {"value", fields[1].second}}}}});
+     INFO(next.text());
+     CHECK_FALSE(next.isError);   // not "a control is being moved"
+ }
+-- 
+2.43.0
+
