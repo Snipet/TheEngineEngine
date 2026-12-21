@@ -63,7 +63,9 @@ intake valve at 20 mm lift. (Corner 200's whole build is the 32 mm single; the r
   (bike-v4-screamer; flat-plane-v8-45 0.062; v12-65 0.052), the median 0.016: sixteen times under the line.
 - **The exhaust valve** (solveE, the same explicit form): a variant of the reduction with a 70 mm exhaust valve at 20 mm
   lift instead (the intake left at its default) passes drives 200 to 203; its exhaust share is 0.014 cranking and 0.024
-  firing. The shipped builds' exhaust share: a rescan of the 306 is running (added when it ends).
+  firing. Over the 306 shipped builds (the same drive) the largest exhaust share is 0.172, the rotaries' ports
+  (engines/rotary-4; rotary-3 0.164; ref-16-rotary-2 0.160), the median 0.0135: six times under the line at the least.
+  The exhaust has the same explicit form, so the bound goes on both valves; no shipped or fuzzed exhaust crosses it today.
 
 **The cure** (the lead's ruling, 17:15): a per-sample bound on the valve's flow at the flow that brings the cylinder to
 the pipe's pressure within the step, either way: a physical limit with no fitted number, which binds on no shipped build.

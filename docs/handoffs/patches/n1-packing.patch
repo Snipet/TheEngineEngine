@@ -1,0 +1,225 @@
+From c978f123c025bd3e34df6b55a451ea03de804256 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 17:16:54 +0000
+Subject: [PATCH] valvetrain: a head's valves together fit in the bore's
+ circle, held at their ratio until they do (card N1's proposal, the owner's to
+ rule)
+
+On top of the bore cap ("Cap valves and runners at the bore", 21 Dec), which holds each valve at the bore. Per valve, a
+four-valve head could still carry two intakes each at the bore: twice the piston's area in intake valves, where four
+equal valves fit at 0.414 of it. Head::packSlack is the room the head's valves leave in the bore's circle, the valves
+flat in its plane (a canted head's roof is larger, so it errs toward room it has):
+- two valves side by side across the bore: dIn + dEx <= B (exact);
+- three (two intakes, one exhaust) and four (two and two): each pair side by side on the axis that parts them,
+  against the bore's wall, centres (sqrt((R - r)^2 - r^2), r); an intake and the exhaust beside it at least their
+  radii's sum apart. Four equal valves: d <= B / (1 + sqrt 2), 0.414 B, the known packing;
+- five: each at most five equal circles' 0.370 B (no five-valve head is stated among the builds).
+A pair that doesn't fit is scaled at its ratio until it does (40 bisections, at setup only), and
+tel.valve.heldAtBore gains 4. The fractions chosen from the bore fit as they are, and so does every shipped pair
+(the largest: two valves 0.926 of the bore, four 0.420 and 0.340).
+PackingTest: two valves, four valves, and three shipped builds used to the bit. BoreCapTest's first case is
+restated: its supersport's two pairs held at the 67 mm bore don't fit in it, so they go on to four equal valves'
+0.414 B, and heldAtBore reads 7. Without the packing block: 6 assertions fail (PackingTest :39, :41, :58, :60;
+BoreCapTest :37, :40).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/spec/telemetry.fm          |  2 +-
+ sim/valvetrain/area.fm         | 55 ++++++++++++++++++++++++-
+ tests/sim/core/BoreCapTest.cpp | 10 +++--
+ tests/sim/core/PackingTest.cpp | 74 ++++++++++++++++++++++++++++++++++
+ 4 files changed, 135 insertions(+), 6 deletions(-)
+ create mode 100644 tests/sim/core/PackingTest.cpp
+
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index ae5aecf8..8303ad2d 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -343,7 +343,7 @@ module ValveTel
+     float benchLift [[ui::label("Bench lift")]] [[ui::quantity("length")]] [16];
+     float benchIntake [[ui::label("Intake flow at 28 in")]] [[ui::quantity("flow")]] [16];
+     float benchExhaust [[ui::label("Exhaust flow at 28 in")]] [[ui::quantity("flow")]] [16];
+-    int heldAtBore [[ui::label("Valves held at the bore")]] [[ui::help("Stated valves wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's; 0 none")]];
++    int heldAtBore [[ui::label("Valves held at the bore")]] [[ui::help("Stated valves wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's; 4 the head's valves held together, at their ratio, to fit in the bore; 0 none")]];
+ };
+ 
+ // tel.intake: card E's induction
+diff --git a/sim/valvetrain/area.fm b/sim/valvetrain/area.fm
+index 9fb1288a..85962434 100644
+--- a/sim/valvetrain/area.fm
++++ b/sim/valvetrain/area.fm
+@@ -37,7 +37,40 @@ module Head
+     float qEx;
+     float kIn;          // the low-lift curtain's share of the base form's slope (1: 0.73 of pi d L; below)
+     float kEx;
+-    int heldAtBore;     // a stated valve wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's
++    int heldAtBore;     // a stated valve wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's;
++                        // 4 the head's valves held together to fit the bore (packSlack)
++
++    // How much room the head's valves leave in the bore's circle (m; under 0: they do not fit), the valves flat in the
++    // bore's plane (a canted head's roof is larger than its bore, so this errs on the side of room it has). Two valves,
++    // side by side across the bore: their diameters' sum at most the bore. Three (two intakes, one exhaust) and four (two
++    // and two, a pent roof's): each pair side by side on the axis that parts them, against the bore's wall, centres
++    // (sqrt((R - r)^2 - r^2), r) from the bore's centre; an intake and the exhaust beside it at least their radii's sum
++    // apart. Four equal valves give d = B / (1 + sqrt 2), 0.414 of the bore, the known packing of four equal circles in
++    // a circle. Five (three and two): each valve at most five equal circles' 0.370 of the bore (sin(pi/5) /
++    // (1 + sin(pi/5))), a bound for equal valves, kept for unequal ones (no five-valve head is stated among the builds)
++    float packSlack(int v, float bore, float di, float de)
++    {
++        const float rr = 0.5f * bore;
++        const float ri = 0.5f * di;
++        const float re = 0.5f * de;
++        if (v <= 2)
++            return bore - di - de;
++        if (v == 5)
++            return 0.3701919f * bore - fmaxf(di, de);
++        const float wi = (rr - ri) * (rr - ri) - ri * ri;
++        if (wi < 0.0f)
++            return -1.0f;
++        const float xi = sqrtf(wi);
++        if (v == 3)
++        {
++            const float dx = xi + rr - re;
++            return sqrtf(dx * dx + ri * ri) - (ri + re);
++        }
++        const float we = (rr - re) * (rr - re) - re * re;
++        if (we < 0.0f)
++            return -1.0f;
++        return xi + sqrtf(we) - 2.0f * sqrtf(ri * re);
++    }
+ 
+     // valves: 2 to 5 a cylinder; dIn, dEx: 0 to choose from the bore. A stated valve is never used wider than the bore
+     // (the owner's ruling of 21 Dec: "Cap valves and runners at the bore"; per valve, so a head's several are each held):
+@@ -72,6 +105,26 @@ module Head
+         dIn = dInSpec > 0.0f ? fminf(dInSpec, bore) : fi * bore;
+         dEx = dExSpec > 0.0f ? fminf(dExSpec, bore) : fe * bore;
+         heldAtBore = (dInSpec > bore ? 1 : 0) + (dExSpec > bore ? 2 : 0);
++        // The head's valves together fit in the bore's circle (card N1's proposal of 21 Dec, the owner's to rule): a pair
++        // that does not is held at its ratio, scaled until it does, and heldAtBore's 4 says so. The heads chosen from the
++        // bore above (the fractions) and every shipped build's stated pair fit as they are (the largest: two valves 0.926
++        // of the bore, four 0.42 and 0.34 of it), so they are used as stated, to the bit
++        if (packSlack(v, bore, dIn, dEx) < 0.0f)
++        {
++            float lo = 0.0f;
++            float hi = 1.0f;
++            for (int i = 0; i < 40; ++i)
++            {
++                const float mid = 0.5f * (lo + hi);
++                if (packSlack(v, bore, mid * dIn, mid * dEx) >= 0.0f)
++                    lo = mid;
++                else
++                    hi = mid;
++            }
++            dIn *= lo;
++            dEx *= lo;
++            heldAtBore += 4;
++        }
+         qIn = qInSpec > 0.0f ? qInSpec : 1.0f;
+         qEx = qExSpec > 0.0f ? qExSpec : 1.0f;
+         // The low-lift curtain's coefficient by the head's valves (card N1, 25 Nov; the lead's ruling on the table).
+diff --git a/tests/sim/core/BoreCapTest.cpp b/tests/sim/core/BoreCapTest.cpp
+index c812d7f6..ccd687bb 100644
+--- a/tests/sim/core/BoreCapTest.cpp
++++ b/tests/sim/core/BoreCapTest.cpp
+@@ -31,11 +31,13 @@ TEST_CASE("bore cap: valves and runners wider than the bore are used at the bore
+     CHECK(near(b.field("spec.valve.dIn"), 0.08));
+     CHECK(near(b.field("spec.valve.dEx"), 0.075));
+     CHECK(near(b.field("spec.intake.runnerBore"), 0.08));
+-    // what the engine uses is the bore, and it says so
+-    CHECK(b.field("vt.lab.head.dIn") == b.field("bore"));
+-    CHECK(b.field("vt.lab.head.dEx") == b.field("bore"));
++    // what the engine uses: each valve held at the bore (1 and 2), and then, two pairs of the bore's width not fitting
++    // in it, the four held together (4: card N1's packing, PackingTest.cpp) at their ratio, here 1, to four equal
++    // valves' 1 / (1 + sqrt 2) of the bore; and it says so
++    CHECK(near(b.field("vt.lab.head.dIn"), bore / (1.0 + std::sqrt(2.0)), 1e-4));
++    CHECK(b.field("vt.lab.head.dEx") == b.field("vt.lab.head.dIn"));
+     CHECK(near(b.field("intk.run[0].area"), 0.785398 * bore * bore));
+-    CHECK(b.tel("valve.heldAtBore") == 3.0);
++    CHECK(b.tel("valve.heldAtBore") == 7.0);
+     CHECK((static_cast<int>(b.tel("intake.boreRaised")) & 4) == 4);
+ }
+ 
+diff --git a/tests/sim/core/PackingTest.cpp b/tests/sim/core/PackingTest.cpp
+new file mode 100644
+index 00000000..a1c24198
+--- /dev/null
++++ b/tests/sim/core/PackingTest.cpp
+@@ -0,0 +1,74 @@
++// tests/sim/core/PackingTest.cpp: a head's valves together fit in the bore's circle (card N1's proposal of 21 Dec, the
++// owner's to rule; sim/valvetrain/area.fm, Head::packSlack). A pair that does not fit is held at its stated ratio,
++// scaled until it does, and tel.valve.heldAtBore's 4 says so; the Spec keeps what was stated. Two valves: their sum at
++// most the bore. Four (two and two): each pair side by side against the bore's wall, an intake and the exhaust beside
++// it at least their radii's sum apart (four equal valves: 0.414 of the bore). Every shipped pair fits as it is and is
++// used to the bit. Whole-engine cases: one process, the kept player (Engine.h).
++#include "Engine.h"
++
++#include <catch2/catch_approx.hpp>
++
++#include <cmath>
++
++using Catch::Approx;
++using tee::test::core::Bench;
++
++namespace
++{
++// the same room, written out here from the geometry (m; under 0: no fit), so the case does not read the code it checks
++double slack4(double bore, double di, double de)
++{
++    const double rr = 0.5 * bore, ri = 0.5 * di, re = 0.5 * de;
++    return std::sqrt((rr - ri) * (rr - ri) - ri * ri) + std::sqrt((rr - re) * (rr - re) - re * re) - 2.0 * std::sqrt(ri * re);
++}
++} // namespace
++
++TEST_CASE("packing: two valves wider together than the bore are held at their ratio to sum to it", "[core][engine][packing]")
++{
++    // the big-bore pushrod V8, 104.8 mm: 65 and 50 mm stated, each under the bore, together over it
++    Bench b("archetypes/big-bore-70-pushrod-v8");
++    b.write("spec.valve.dIn", 0.065);
++    b.write("spec.valve.dEx", 0.050);
++    b.write("spec.valve.rev", b.field("spec.valve.rev") + 1.0);
++    b.start(0.3);
++    const double bore = b.field("bore");
++    REQUIRE(bore > 0.10);
++    const double di = b.field("vt.lab.head.dIn"), de = b.field("vt.lab.head.dEx");
++    INFO("bore " << bore << ": used " << di << " and " << de);
++    CHECK(b.field("spec.valve.dIn") == Approx(0.065));
++    CHECK(di + de == Approx(bore).epsilon(1e-5));
++    CHECK(di / de == Approx(0.065 / 0.050).epsilon(1e-5));
++    CHECK(b.tel("valve.heldAtBore") == 4.0);
++}
++
++TEST_CASE("packing: four valves that do not fit in the bore are held at their ratio until they do", "[core][engine][packing]")
++{
++    // the supersport 600's four valves a cylinder, 67 mm: stated 0.46 and 0.40 of the bore (each well under it)
++    Bench b("bike-supersport-600");
++    const double bore0 = 0.067;
++    b.write("spec.valve.dIn", 0.46 * bore0);
++    b.write("spec.valve.dEx", 0.40 * bore0);
++    b.write("spec.valve.rev", b.field("spec.valve.rev") + 1.0);
++    b.start(0.3);
++    const double bore = b.field("bore");
++    REQUIRE(b.field("spec.valve.valves") == 4.0);
++    REQUIRE(slack4(bore, 0.46 * bore0, 0.40 * bore0) < 0.0);
++    const double di = b.field("vt.lab.head.dIn"), de = b.field("vt.lab.head.dEx");
++    INFO("bore " << bore << ": used " << di << " and " << de << ", room " << slack4(bore, di, de));
++    CHECK(std::fabs(slack4(bore, di, de)) < 1e-5 * bore);
++    CHECK(di / de == Approx(0.46 / 0.40).epsilon(1e-5));
++    CHECK(b.tel("valve.heldAtBore") == 4.0);
++}
++
++TEST_CASE("packing: shipped heads fit and are used as stated, nothing held", "[core][engine][packing]")
++{
++    for (const char* name : {"archetypes/big-bore-70-pushrod-v8", "bike-supersport-600", "engines/bike-vtwin-90"})
++    {
++        Bench b(name);
++        b.start(0.3);
++        INFO(name);
++        CHECK(b.field("vt.lab.head.dIn") == b.field("spec.valve.dIn"));
++        CHECK(b.field("vt.lab.head.dEx") == b.field("spec.valve.dEx"));
++        CHECK(b.tel("valve.heldAtBore") == 0.0);
++    }
++}
+-- 
+2.43.0
+
