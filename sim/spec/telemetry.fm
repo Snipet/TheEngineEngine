@@ -166,6 +166,12 @@ module ExhaustTel
         [[ui::help("The exhaust valves' flow reversing twice running by more than a quarter of itself and 0.15 m^3/s, counted since the start (X-051's signature: the fixed passes' flow jumping between the open and the choked form); 0 where the solve converges")]];
     float valveFloored [[ui::label("Valve solves floored")]]
         [[ui::help("The exhaust valves' solves whose pipe pressure at rest reached its floor, counted since the start: the passes' 8000 Pa clamp under the outside's plus twice the arriving wave (the linear wave beyond its range); the converged solve's 1000 Pa guard under its tail (X-060), to be 0")]];
+    float valveHeld [[ui::label("Valve flows held")]]
+        [[ui::help("Samples in which an exhaust valve's converged flow was held at what brings its cylinder to the pipe's face pressure within the sample (the overlap's clearance volume), counted since configure; 0 with the passes")]];
+    float valveHeldCycles [[ui::label("Valve cycles held")]]
+        [[ui::help("Cycles of a cylinder in which that hold acted at least once, counted since configure")]];
+    float valveHeldMax [[ui::label("Valve hold, largest")]] [[ui::quantity("pressure")]]
+        [[ui::help("The largest crossing the hold took off: how far past its pipe's face the step would have carried a cylinder")]];
     float valveRanOut [[ui::label("Valve solves unfinished")]]
         [[ui::help("The exhaust valves' converged solves that ran out of evaluations, counted since the start; to be 0")]];
     float portPressure [[ui::label("Port pressure")]] [[ui::quantity("pressure")]]

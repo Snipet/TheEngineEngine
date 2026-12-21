@@ -2011,6 +2011,17 @@ module Engine
             tel.exhaust.valveChatter = nc;
             tel.exhaust.valveFloored = nf;
             tel.exhaust.valveRanOut = no;
+            // (G's lines, the integrator's file: the exhaust valve's converged flow held in the cylinder, X-051 with X-089's hold)
+            float nh = 0.0f, nc2 = 0.0f, dh = 0.0f;
+            for (int i = 0; i < lay.n; ++i)
+            {
+                nh += (float)cyl[i].nHeldE;
+                nc2 += (float)cyl[i].nCycHeldE;
+                dh = fmaxf(dh, cyl[i].dpHeldE);
+            }
+            tel.exhaust.valveHeld = nh;
+            tel.exhaust.valveHeldCycles = nc2;
+            tel.exhaust.valveHeldMax = dh;
         }
         tel.engine.redline = ecu.redRpm * 0.10471976f;
         tel.engine.idle = ecu.idleRpm * 0.10471976f;

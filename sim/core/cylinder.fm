@@ -87,7 +87,11 @@ module Cylinder
     float xBurn;        // the share of this cycle's charge burned so far (0 from intake closing; 1 once burned)
     float dtStep;       // the sample's seconds, as stepAreas last had it (the valves' bound below; 0 before the first)
     int nHeldI;         // samples the intake's flow was held at what brings the cylinder to its runner's pressure (since reset)
-    int nHeldE;         // the exhaust's, at its pipe's, under the converged solve (item 17's pair; since reset)
+    int nHeldE;         // the exhaust's, at its pipe's, under the converged solve (item 17's pair; since reset);
+    int nCycHeldE;      // the exhaust events (one a cycle, from the valve's opening) in which it held at least once;
+    int heldCycE;       // 1 once this exhaust event has held (cleared at the valve's opening); and the largest crossing it
+    float dpHeldE;      // took off (Pa: how far past its pipe's face the step would have carried the cylinder). Counters
+                        // only (G, 21 Dec): nothing reads them back
     int conserve;       // 1 (the physical cylinder: Engine::woschniWalls): what the intake pushed back comes back as itself,
                         // its mass at the temperature it left at; 0: the reference's, as the same volume of the air
     float cBurn;        // how much of what could burn this cycle's burn will burn (the dilution's toll)
@@ -306,6 +310,9 @@ module Cylinder
         vI.g = 1.0f;
         nHeldI = 0;
         nHeldE = 0;
+        nCycHeldE = 0;
+        heldCycE = 0;
+        dpHeldE = 0.0f;
     }
 
     // The exhaust valve's solve for the shared-port pass, remembered with its inputs
@@ -356,9 +363,21 @@ module Cylinder
     {
         if (vE.conv == 0)
             return q;
-        const float h = holdTo(q, vE.faceP(outside() + 2.0f * hb));
+        const float pq = vE.faceP(outside() + 2.0f * hb);
+        const float h = holdTo(q, pq);
         if (h != q)
+        {
             nHeldE += 1;
+            // the counters (G): the cycles held, and the crossing taken off, |q - h| k (holdTo's k: what the step's
+            // unheld flow would have carried the cylinder past pq)
+            if (heldCycE == 0)
+            {
+                nCycHeldE += 1;
+                heldCycE = 1;
+            }
+            const float k = gammaAt(t) * fmaxf(p, pq) * dtStep / fmaxf(v, 1.0e-9f);
+            dpHeldE = fmaxf(dpHeldE, fabsf(q - h) * k);
+        }
         return h;
     }
 
@@ -457,7 +476,10 @@ module Cylinder
             exInert = 0.0f;
         }
         if (evoNow)
+        {
             exUnburnedJ = 0.0f;
+            heldCycE = 0;           // (a new exhaust event: the hold's cycle counter, G's telemetry)
+        }
         if (sparkNow && qTot > 0.0f)
         {
             burnAt = 0.0f;
