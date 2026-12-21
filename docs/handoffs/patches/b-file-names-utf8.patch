@@ -1,4 +1,4 @@
-From d3234636b8f19f437fded5d1b32e2fc2e560005e Mon Sep 17 00:00:00 2001
+From 17e9d5975739cd79744881ad03ab25b959fc8d33 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 11:04:37 +0000
 Subject: [PATCH 1/2] host: a build file's name as UTF-8 in Build::loadFile,
@@ -103,7 +103,7 @@ index 624cc35e..0e3ac253 100644
 2.43.0
 
 
-From bff361ff4878006ab8e4f29c6d9e521b0a35db72 Mon Sep 17 00:00:00 2001
+From 7a06cf1c4c56bab75420f7484a31e72b3c07ec32 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 11:04:37 +0000
 Subject: [PATCH 2/2] shell, app: a file's name is UTF-8 text at every crossing
@@ -132,6 +132,31 @@ letter (no file written under a code page's reading), listed and loaded again, a
 PROVES IT: on Linux it passes before and after (run both ways). It turns A's two cases at tests/assistant/ToolsTest.cpp
 :1715 and :1753 green on Windows.
 
+NONE OF THE HELPERS THROWS (the lead, 21 Dec). On Windows fs::path(std::u8string) throws on text that is not UTF-8,
+and path::u8string() on a name that is not UTF-16 (NTFS allows a lone surrogate). So a remembered build or a recent
+file written by the old code in the code page ("Jos\xE9"), or a file so named in the builds folder, would again end the
+app at start:
+- files::pathOf on text that is not UTF-8 gives the EMPTY path. Each caller then says "not found" in its own words.
+  BuildFile::saveAs refuses an empty path rather than writing ".json". BuildLibrary::validName asks for UTF-8, which
+  gates find, load, save and duplicate. GARAGE's file names fall back to "Untitled".
+- files::nameText says whether a name can be text. The conversions are written out (utf16ToUtf8 for Windows' own
+  names, bytesToUtf8 elsewhere) and tested on every platform through char16_t. files::utf8 never fails: such a name
+  in words is kNotText. utf8OrEmpty keeps such a name out of the remembered build and the recent files.
+- The lead's ruling (21 Dec, 12:00), keeping A's X-063: BuildLibrary::wholeBuilds, which the assistant lists, KEEPS a
+  file whose name is not text, under a name that never throws. On Linux and macOS that is its own bytes, which the
+  assistant marks with U+FFFD itself and refuses to load in words, as before. On Windows it is made by hand with
+  U+FFFD for each lone surrogate. GARAGE's scan and list() leave it out, said once on the console: a card is opened by
+  its id, and that name is none. That is a known limit: a person does not see that file in GARAGE.
+- A launch whose remembered build is not text opens the first build and says why.
+
+The new cases:
+- "names that are not text: no path, no build, nothing thrown" (BuildFilesTest.cpp): the conversions; pathOf; the
+  library; and a file named with bytes that are not UTF-8, or a lone surrogate on Windows (made through a wide path).
+- "GARAGE made over a file whose name is not text" (frame/GarageLibraryTest.cpp): the app's summary is made, that file
+  is not offered, and the rest are.
+- In LaunchTest: the old remembered build opens the first build.
+The standard functions' throwing itself is Windows'.
+
 Not changed, said in docs/handoffs/b-file-names-utf8.md: the recordings' folder (app/Main.cpp:299, app/WindowCommands
 .cpp's record file), a folder's name rather than a build's.
 
@@ -140,21 +165,45 @@ Not changed, said in docs/handoffs/b-file-names-utf8.md: the recordings' folder 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
 ---
- app/GarageLibrary.cpp          |  20 +++----
- app/Launch.cpp                 |   7 ++-
- app/Main.cpp                   |  12 ++--
- app/WindowCommands.cpp         |  30 +++++-----
- shell/files/BuildFiles.cpp     |  64 ++++++++++++--------
- shell/files/BuildFiles.h       |  10 ++++
- shell/settings/Settings.cpp    |  16 +++--
- tests/shell/BuildFilesTest.cpp | 103 +++++++++++++++++++++++++++++++++
- 8 files changed, 203 insertions(+), 59 deletions(-)
+ app/GarageLibrary.cpp                   |  28 ++-
+ app/Launch.cpp                          |  13 +-
+ app/Main.cpp                            |  12 +-
+ app/WindowCommands.cpp                  |  30 +--
+ shell/files/BuildFiles.cpp              | 276 ++++++++++++++++++++++--
+ shell/files/BuildFiles.h                |  29 +++
+ shell/settings/Settings.cpp             |  16 +-
+ tests/shell/BuildFilesTest.cpp          | 201 +++++++++++++++++
+ tests/shell/LaunchTest.cpp              |   8 +
+ tests/shell/frame/GarageLibraryTest.cpp |  50 +++++
+ 10 files changed, 603 insertions(+), 60 deletions(-)
 
 diff --git a/app/GarageLibrary.cpp b/app/GarageLibrary.cpp
-index 1d0575df..146b0ee4 100644
+index 1d0575df..f6cb1ea1 100644
 --- a/app/GarageLibrary.cpp
 +++ b/app/GarageLibrary.cpp
-@@ -133,8 +133,8 @@ namespace tee::app
+@@ -40,6 +40,8 @@ namespace tee::app
+         // A name as a file's: the characters a file system refuses become '-'.
+         std::string fileName(std::string name)
+         {
++            if (!files::isUtf8(name))
++                return "Untitled";   // (a name that is not text names no file: files::pathOf)
+             for (char& c : name)
+                 if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|'
+                     || static_cast<unsigned char>(c) < 32)
+@@ -97,6 +99,12 @@ namespace tee::app
+             std::sort(files.begin(), files.end());
+             for (const fs::path& f : files)
+             {
++                std::string name;
++                if (!files::nameText(f, name))   // not offered: it would open by no name a card could show
++                {
++                    files::notTextOnce(f.parent_path());
++                    continue;
++                }
+                 Entry e;
+                 std::string error;
+                 if (!files::readContents(f, fields, e.contents, error))
+@@ -133,8 +141,8 @@ namespace tee::app
          for (const Entry& e : entries_)
          {
              ui::garage::BuildSummary b;
@@ -165,7 +214,7 @@ index 1d0575df..146b0ee4 100644
              b.notes = e.contents.notes;
              b.part = toPart(e.contents.part);
              b.user = e.user;
-@@ -223,7 +223,7 @@ namespace tee::app
+@@ -223,7 +231,7 @@ namespace tee::app
      const GarageLibrary::Entry* GarageLibrary::find(const std::string& id) const
      {
          for (const Entry& e : entries_)
@@ -174,7 +223,7 @@ index 1d0575df..146b0ee4 100644
                  return &e;
          return nullptr;
      }
-@@ -267,7 +267,7 @@ namespace tee::app
+@@ -267,7 +275,7 @@ namespace tee::app
              error = "the build has no file yet: save it as a name";
              return false;
          }
@@ -183,7 +232,7 @@ index 1d0575df..146b0ee4 100644
          if (e != nullptr && !e->user)
          {
              error = "a shipped build is not written over: save it as a name of your own";
-@@ -287,7 +287,7 @@ namespace tee::app
+@@ -287,7 +295,7 @@ namespace tee::app
          }
          const std::string was = document_.build().name;
          document_.build().name = name;
@@ -192,7 +241,7 @@ index 1d0575df..146b0ee4 100644
          if (!ok)
              document_.build().name = was;
          rescan();
-@@ -302,15 +302,15 @@ namespace tee::app
+@@ -302,15 +310,15 @@ namespace tee::app
              error = "no build " + id;
              return false;
          }
@@ -212,7 +261,7 @@ index 1d0575df..146b0ee4 100644
          rescan();
          return true;
      }
-@@ -331,7 +331,7 @@ namespace tee::app
+@@ -331,7 +339,7 @@ namespace tee::app
          std::error_code ec;
          if (!fs::remove(e->file, ec))
          {
@@ -222,7 +271,7 @@ index 1d0575df..146b0ee4 100644
          }
          document_.recent().remove(e->file);
 diff --git a/app/Launch.cpp b/app/Launch.cpp
-index 5b90d7c4..87610ddf 100644
+index 5b90d7c4..1150b25f 100644
 --- a/app/Launch.cpp
 +++ b/app/Launch.cpp
 @@ -31,9 +31,10 @@ namespace tee::app
@@ -238,7 +287,20 @@ index 5b90d7c4..87610ddf 100644
              l.what = "the last build";
              return l;
          }
-@@ -75,7 +76,7 @@ namespace tee::app
+@@ -51,7 +52,11 @@ namespace tee::app
+         if (!first.empty() && fs::is_regular_file(first, ec))
+         {
+             l.file = first;
+-            l.what = "the first build";
++            // a remembered build whose name is not text (written by the code before 21 Dec in the code page) names no
++            // file (files::pathOf): said, so the person knows why it was not the last one
++            l.what = !lastBuild.empty() && files::pathOf(lastBuild).empty()
++                         ? "the first build (the remembered build's name is not text, so it was not opened)"
++                         : "the first build";
+             l.first = true;
+             return l;
+         }
+@@ -75,7 +80,7 @@ namespace tee::app
          std::string title = document.title();
          if (title.size() > 2 && title.compare(title.size() - 2, 2, " *") == 0)
              title.resize(title.size() - 2);
@@ -248,7 +310,7 @@ index 5b90d7c4..87610ddf 100644
          const bool sent = sim != nullptr && sim->ready();
          const std::string suffix = ".model";
 diff --git a/app/Main.cpp b/app/Main.cpp
-index 3a699232..713c53d6 100644
+index 3a699232..b644b1d7 100644
 --- a/app/Main.cpp
 +++ b/app/Main.cpp
 @@ -423,7 +423,7 @@ namespace
@@ -285,7 +347,7 @@ index 3a699232..713c53d6 100644
 -                std::printf("file: the build's unsaved changes are kept in %s\n", shown.document->file().string().c_str());
 -                now.lastBuild = shown.document->file().string();
 +                std::printf("file: the build's unsaved changes are kept in %s\n", files::utf8(shown.document->file()).c_str());
-+                now.lastBuild = files::utf8(shown.document->file());
++                now.lastBuild = files::utf8OrEmpty(shown.document->file());
              }
              else
                  std::fprintf(stderr, "file: the build's unsaved changes were lost: %s\n", notKept.c_str());
@@ -293,12 +355,12 @@ index 3a699232..713c53d6 100644
          }
          else if (shown.document != nullptr && !shown.document->file().empty())
 -            now.lastBuild = shown.document->file().string();
-+            now.lastBuild = files::utf8(shown.document->file());
++            now.lastBuild = files::utf8OrEmpty(shown.document->file());
          if (shown.document != nullptr)
              now.recentBuilds = shown.document->recent().save();
  
 diff --git a/app/WindowCommands.cpp b/app/WindowCommands.cpp
-index 4fa36a7f..a4ed2957 100644
+index 4fa36a7f..dbb6e1d5 100644
 --- a/app/WindowCommands.cpp
 +++ b/app/WindowCommands.cpp
 @@ -14,6 +14,7 @@
@@ -340,7 +402,7 @@ index 4fa36a7f..a4ed2957 100644
 +                say("file: saved " + files::utf8(ctx_.document->file()));
                  if (ctx_.settings != nullptr)
 -                    ctx_.settings->lastBuild = ctx_.document->file().string();
-+                    ctx_.settings->lastBuild = files::utf8(ctx_.document->file());
++                    ctx_.settings->lastBuild = files::utf8OrEmpty(ctx_.document->file());
              }
              else
                  say("file: not saved: " + error);
@@ -388,44 +450,214 @@ index 4fa36a7f..a4ed2957 100644
          });
          if (!opened)
 diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
-index c098ebe9..cfbeaa93 100644
+index c098ebe9..fa9d49ba 100644
 --- a/shell/files/BuildFiles.cpp
 +++ b/shell/files/BuildFiles.cpp
-@@ -13,6 +13,24 @@
+@@ -6,6 +6,7 @@
+ #include <nlohmann/json.hpp>
+ 
+ #include <algorithm>
++#include <cstdio>
+ #include <fstream>
+ #include <map>
+ #include <sstream>
+@@ -13,6 +14,185 @@
  
  namespace tee::files
  {
 +    // ---- UTF-8 names (BuildFiles.h) -----------------------------------------------------------------------------
++    bool isUtf8(const std::string& text)
++    {
++        const auto* b = reinterpret_cast<const unsigned char*>(text.data());
++        const std::size_t n = text.size();
++        for (std::size_t i = 0; i < n;)
++        {
++            const unsigned char c = b[i];
++            if (c < 0x80)
++            {
++                ++i;
++                continue;
++            }
++            std::size_t len = 0;
++            std::uint32_t cp = 0, least = 0;
++            if ((c & 0xE0) == 0xC0)
++            {
++                len = 2;
++                cp = c & 0x1F;
++                least = 0x80;
++            }
++            else if ((c & 0xF0) == 0xE0)
++            {
++                len = 3;
++                cp = c & 0x0F;
++                least = 0x800;
++            }
++            else if ((c & 0xF8) == 0xF0)
++            {
++                len = 4;
++                cp = c & 0x07;
++                least = 0x10000;
++            }
++            else
++                return false;
++            if (i + len > n)
++                return false;
++            for (std::size_t k = 1; k < len; ++k)
++            {
++                if ((b[i + k] & 0xC0) != 0x80)
++                    return false;
++                cp = (cp << 6) | (b[i + k] & 0x3F);
++            }
++            if (cp < least || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF))
++                return false;
++            i += len;
++        }
++        return true;
++    }
++
++    namespace
++    {
++        void put(std::string& out, std::uint32_t cp)
++        {
++            if (cp < 0x80)
++                out += static_cast<char>(cp);
++            else if (cp < 0x800)
++            {
++                out += static_cast<char>(0xC0 | (cp >> 6));
++                out += static_cast<char>(0x80 | (cp & 0x3F));
++            }
++            else if (cp < 0x10000)
++            {
++                out += static_cast<char>(0xE0 | (cp >> 12));
++                out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
++                out += static_cast<char>(0x80 | (cp & 0x3F));
++            }
++            else
++            {
++                out += static_cast<char>(0xF0 | (cp >> 18));
++                out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
++                out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
++                out += static_cast<char>(0x80 | (cp & 0x3F));
++            }
++        }
++        constexpr std::uint32_t kReplacement = 0xFFFD;
++    }
++
++    bool utf16ToUtf8(std::u16string_view in, std::string& out)
++    {
++        out.clear();
++        bool text = true;
++        for (std::size_t i = 0; i < in.size(); ++i)
++        {
++            const std::uint32_t u = in[i];
++            if (u >= 0xD800 && u <= 0xDBFF && i + 1 < in.size() && in[i + 1] >= 0xDC00 && in[i + 1] <= 0xDFFF)
++            {
++                put(out, 0x10000 + ((u - 0xD800) << 10) + (static_cast<std::uint32_t>(in[i + 1]) - 0xDC00));
++                ++i;
++            }
++            else if (u >= 0xD800 && u <= 0xDFFF)   // a surrogate alone
++            {
++                put(out, kReplacement);
++                text = false;
++            }
++            else
++                put(out, u);
++        }
++        return text;
++    }
++
++    bool bytesToUtf8(std::string_view in, std::string& out)
++    {
++        out.clear();
++        bool text = true;
++        for (std::size_t i = 0; i < in.size();)
++        {
++            // the longest well-formed sequence here, else one byte replaced
++            std::size_t len = 1;
++            const auto c = static_cast<unsigned char>(in[i]);
++            if (c >= 0x80)
++                len = (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 0;
++            if (len == 1)
++            {
++                out += in[i++];
++                continue;
++            }
++            if (len != 0 && i + len <= in.size() && isUtf8(std::string(in.substr(i, len))))
++            {
++                out.append(in.substr(i, len));
++                i += len;
++                continue;
++            }
++            put(out, kReplacement);
++            text = false;
++            ++i;
++        }
++        return text;
++    }
++
++    bool nameText(const fs::path& p, std::string& out, bool generic)
++    {
++#ifdef _WIN32
++        // Windows' own name is UTF-16: converted by hand (path::u8string() throws on a lone surrogate)
++        std::wstring w = p.native();
++        if (generic)
++            std::replace(w.begin(), w.end(), L'\\', L'/');
++        const bool text = utf16ToUtf8(std::u16string_view(reinterpret_cast<const char16_t*>(w.data()), w.size()), out);
++#else
++        // a name is bytes here
++        const bool text = bytesToUtf8(generic ? p.generic_string() : p.native(), out);
++#endif
++        if (!text)
++            out.clear();
++        return text;
++    }
++
 +    std::string utf8(const fs::path& p)
 +    {
-+        const std::u8string u = p.u8string();
-+        return std::string(u.begin(), u.end());
++        std::string out;
++        return nameText(p, out) ? out : std::string(kNotText);
++    }
++
++    std::string utf8OrEmpty(const fs::path& p)
++    {
++        std::string out;
++        return nameText(p, out) ? out : std::string();
 +    }
 +
 +    std::string utf8Generic(const fs::path& p)
 +    {
-+        const std::u8string u = p.generic_u8string();
-+        return std::string(u.begin(), u.end());
++        std::string out;
++        return nameText(p, out, true) ? out : std::string(kNotText);
 +    }
 +
 +    fs::path pathOf(const std::string& utf8)
 +    {
-+        return fs::path(std::u8string(utf8.begin(), utf8.end()));
++        if (!isUtf8(utf8))
++            return fs::path();
++        try
++        {
++            return fs::path(std::u8string(utf8.begin(), utf8.end()));
++        }
++        catch (...)
++        {
++            return fs::path();
++        }
 +    }
 +
      // ---- RecentFiles --------------------------------------------------------------------------------------------
      namespace
      {
-@@ -53,7 +71,7 @@ namespace tee::files
+@@ -53,7 +233,8 @@ namespace tee::files
      {
          std::vector<std::string> out;
          for (const fs::path& f : files_)
 -            out.push_back(f.string());
-+            out.push_back(utf8(f));
++            if (std::string text; nameText(f, text))   // (a name that is not text is not kept: it names no file again)
++                out.push_back(std::move(text));
          return out;
      }
  
-@@ -61,7 +79,7 @@ namespace tee::files
+@@ -61,7 +242,7 @@ namespace tee::files
      {
          files_.clear();
          for (auto it = files.rbegin(); it != files.rend(); ++it)
@@ -434,7 +666,7 @@ index c098ebe9..cfbeaa93 100644
      }
  
      // ---- BuildFile ----------------------------------------------------------------------------------------------
-@@ -100,7 +118,7 @@ namespace tee::files
+@@ -100,7 +281,7 @@ namespace tee::files
          {
              file_ = file;
              if (build_.name.empty())
@@ -443,7 +675,19 @@ index c098ebe9..cfbeaa93 100644
              markClean();
          }
          recent_.add(file);
-@@ -138,7 +156,7 @@ namespace tee::files
+@@ -119,6 +300,11 @@ namespace tee::files
+ 
+     bool BuildFile::saveAs(const fs::path& given, BuildPart part, std::string& error)
+     {
++        if (given.empty())
++        {
++            error = "no file is named (a name that is not text names none)";
++            return false;
++        }
+         fs::path file = given;
+         if (!file.has_extension())
+             file += ".json";
+@@ -138,11 +324,44 @@ namespace tee::files
  
      std::string BuildFile::title() const
      {
@@ -452,16 +696,78 @@ index c098ebe9..cfbeaa93 100644
          return dirty() ? t + " *" : t;
      }
  
-@@ -154,7 +172,7 @@ namespace tee::files
+     // ---- the library --------------------------------------------------------------------------------------------
++    namespace
++    {
++        // A whole build's listed name, never throwing (the lead, 21 Dec): the file's own name when it is text. One that
++        // is not stays listed for the assistant (card A's X-063: shown with U+FFFD and a note, and load_build says why
++        // it cannot load it): on Linux and macOS as its own bytes, which the assistant's text filter marks with U+FFFD
++        // itself, exactly as before; on Windows, whose name is UTF-16 and cannot be those bytes, made by hand with
++        // U+FFFD for each lone surrogate (files::utf16ToUtf8).
++        std::string listedName(const fs::path& stem, bool generic)
++        {
++#ifdef _WIN32
++            std::wstring w = stem.native();
++            if (generic)
++                std::replace(w.begin(), w.end(), L'\\', L'/');
++            std::string out;
++            utf16ToUtf8(std::u16string_view(reinterpret_cast<const char16_t*>(w.data()), w.size()), out);
++            return out;
++#else
++            return generic ? stem.generic_string() : stem.native();
++#endif
++        }
++    }
++    // A file in a builds folder whose name is not text (files::nameText) is not offered as a build: said once on the
++    // console, with its folder, for the person who wonders where it went.
++    void notTextOnce(const fs::path& folder)
++    {
++        static bool said = false;   // (a plain flag: nothing to destroy)
++        if (said)
++            return;
++        said = true;
++        std::fprintf(stderr, "builds: a file in %s whose name is not text (UTF-8) is not listed: rename it to list it\n",
++                     utf8(folder).c_str());
++    }
++
+     bool readSummary(const fs::path& file, BuildSummary& out)
+     {
+         std::ifstream in(file, std::ios::binary);
+@@ -154,7 +373,7 @@ namespace tee::files
          if (!j.is_object() || j.value("format", std::string()) != "tee-build")
              return false;
          out.file = file;
 -        out.name = file.stem().string();
-+        out.name = utf8(file.stem());
++        out.name = listedName(file.stem(), false);   // never thrown over (its use decides whether to offer it)
          out.title = j.value("name", std::string());
          out.notes = j.value("notes", std::string());
          out.part = j.value("part", std::string());
-@@ -234,7 +252,7 @@ namespace tee::files
+@@ -185,6 +404,11 @@ namespace tee::files
+             why = "a build's name is 1 to 120 characters";
+             return false;
+         }
++        if (!isUtf8(name))
++        {
++            why = "a build's name is text (UTF-8)";
++            return false;
++        }
+         for (const char c : name)
+             if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|'
+                 || static_cast<unsigned char>(c) < 32)
+@@ -211,6 +435,12 @@ namespace tee::files
+             {
+                 if (!e.is_regular_file(ec) || e.path().extension() != ".json")
+                     continue;
++                // a name that is not text is not offered here (GARAGE's rule: a card is opened by its id)
++                if (std::string text; !nameText(e.path().stem(), text))
++                {
++                    notTextOnce(dir);
++                    continue;
++                }
+                 BuildSummary s;
+                 if (!readSummary(e.path(), s) || !s.part.empty())
+                     continue;
+@@ -234,7 +464,7 @@ namespace tee::files
          const auto first = relative.begin();
          if (first == relative.end())
              return false;
@@ -470,22 +776,22 @@ index c098ebe9..cfbeaa93 100644
          return std::any_of(std::begin(kFixtureFolders), std::end(kFixtureFolders),
                             [&](const char* f) { return top == f; });
      }
-@@ -262,12 +280,12 @@ namespace tee::files
+@@ -262,12 +492,12 @@ namespace tee::files
                      continue;
                  fs::path stem = rel;
                  stem.replace_extension();
 -                shipped.push_back({ stem.generic_string(), it->path(), false });
-+                shipped.push_back({ utf8Generic(stem), it->path(), false });
++                shipped.push_back({ listedName(stem, true), it->path(), false });
              }
          if (!user_.empty() && fs::is_directory(user_, ec))
              for (const fs::directory_entry& e : fs::directory_iterator(user_, ec))
                  if (e.is_regular_file(ec) && e.path().extension() == ".json" && whole(e.path()))
 -                    user.push_back({ e.path().stem().string(), e.path(), true });
-+                    user.push_back({ utf8(e.path().stem()), e.path(), true });
++                    user.push_back({ listedName(e.path().stem(), false), e.path(), true });
          const auto byName = [](const WholeBuild& a, const WholeBuild& b) { return a.name < b.name; };
          std::sort(shipped.begin(), shipped.end(), byName);
          std::sort(user.begin(), user.end(), byName);
-@@ -300,7 +318,7 @@ namespace tee::files
+@@ -300,7 +530,7 @@ namespace tee::files
                  const std::string part = name.substr(at, slash - at);
                  if (part == ".." || !validName(part, reason))
                      return fail("'" + name + "' is not a build's name: " + (part == ".." ? std::string("no '..'") : reason));
@@ -494,7 +800,7 @@ index c098ebe9..cfbeaa93 100644
                  at = slash + 1;
              }
              if (isFixture(rel))
-@@ -315,15 +333,15 @@ namespace tee::files
+@@ -315,15 +545,15 @@ namespace tee::files
          }
          if (!validName(name, reason))
              return fail("'" + name + "' is not a build's name: " + reason);
@@ -514,7 +820,7 @@ index c098ebe9..cfbeaa93 100644
          }
          return fail("no build named '" + name + "'");
      }
-@@ -369,7 +387,7 @@ namespace tee::files
+@@ -369,7 +599,7 @@ namespace tee::files
          }
          const std::string was = file.build().name;
          file.build().name = name;
@@ -523,7 +829,7 @@ index c098ebe9..cfbeaa93 100644
          {
              file.build().name = was;
              return false;
-@@ -388,7 +406,7 @@ namespace tee::files
+@@ -388,7 +618,7 @@ namespace tee::files
              error = "no build named '" + name + "'";
              return false;
          }
@@ -532,7 +838,7 @@ index c098ebe9..cfbeaa93 100644
          std::error_code ec;
          if (fs::exists(to, ec))
          {
-@@ -401,7 +419,7 @@ namespace tee::files
+@@ -401,7 +631,7 @@ namespace tee::files
          nlohmann::json j = nlohmann::json::parse(text.str(), nullptr, false);
          if (!j.is_object())
          {
@@ -541,7 +847,7 @@ index c098ebe9..cfbeaa93 100644
              return false;
          }
          j["name"] = as;
-@@ -410,7 +428,7 @@ namespace tee::files
+@@ -410,7 +640,7 @@ namespace tee::files
          out << j.dump(2) << "\n";
          if (!out)
          {
@@ -550,7 +856,7 @@ index c098ebe9..cfbeaa93 100644
              return false;
          }
          return true;
-@@ -433,7 +451,7 @@ namespace tee::files
+@@ -433,7 +663,7 @@ namespace tee::files
          std::error_code ec;
          if (!fs::remove(f, ec))
          {
@@ -559,7 +865,7 @@ index c098ebe9..cfbeaa93 100644
              return false;
          }
          return true;
-@@ -446,7 +464,7 @@ namespace tee::files
+@@ -446,7 +676,7 @@ namespace tee::files
              std::ifstream in(file, std::ios::binary);
              if (!in)
              {
@@ -568,7 +874,7 @@ index c098ebe9..cfbeaa93 100644
                  return false;
              }
              std::stringstream text;
-@@ -454,7 +472,7 @@ namespace tee::files
+@@ -454,7 +684,7 @@ namespace tee::files
              j = nlohmann::json::parse(text.str(), nullptr, false);
              if (!j.is_object() || j.value("format", std::string()) != "tee-build")
              {
@@ -577,7 +883,7 @@ index c098ebe9..cfbeaa93 100644
                  return false;
              }
              return true;
-@@ -478,7 +496,7 @@ namespace tee::files
+@@ -478,7 +708,7 @@ namespace tee::files
          {
              if (!partFromName(j.value("part", std::string()), out.part))
              {
@@ -586,7 +892,7 @@ index c098ebe9..cfbeaa93 100644
                  return false;
              }
              out.declared = true;
-@@ -560,7 +578,7 @@ namespace tee::files
+@@ -560,7 +790,7 @@ namespace tee::files
          std::error_code ec;
          if (fs::exists(to, ec))
          {
@@ -595,7 +901,7 @@ index c098ebe9..cfbeaa93 100644
              return false;
          }
          j["name"] = newName;
-@@ -570,7 +588,7 @@ namespace tee::files
+@@ -570,7 +800,7 @@ namespace tee::files
          out << j.dump(2) << "\n";
          if (!out)
          {
@@ -605,10 +911,17 @@ index c098ebe9..cfbeaa93 100644
          }
          return true;
 diff --git a/shell/files/BuildFiles.h b/shell/files/BuildFiles.h
-index c41237e2..f0287287 100644
+index c41237e2..5f93767e 100644
 --- a/shell/files/BuildFiles.h
 +++ b/shell/files/BuildFiles.h
-@@ -25,6 +25,16 @@ namespace tee::files
+@@ -19,12 +19,39 @@
+ #include <cstdint>
+ #include <filesystem>
+ #include <string>
++#include <string_view>
+ #include <vector>
+ 
+ namespace tee::files
  {
      namespace fs = std::filesystem;
  
@@ -617,14 +930,39 @@ index c41237e2..f0287287 100644
 +    // character it cannot map, such as a Greek letter under code page 1252, a zero-width space, or an emoji; and
 +    // fs::path(std::string) reads the bytes in that code page, so a UTF-8 name becomes another file's. Every place in
 +    // the shell where a file's name becomes words (a list, a message, the settings) or words become a file's name (a
-+    // build's name, the chooser's result, the remembered build) goes through these two.
++    // build's name, the chooser's result, the remembered build) goes through these.
++    //
++    // NONE OF THEM THROWS (the lead, 21 Dec). The standard ones do on Windows: fs::path(std::u8string) on text that is
++    // not UTF-8 (a remembered build written by the old code in the code page: "Jos\xE9"), path::u8string() on a name
++    // that is not UTF-16 (NTFS allows a lone surrogate). On Linux and macOS a name is bytes, which may not be UTF-8.
++    //   pathOf    text that is not UTF-8: the EMPTY path, which every caller takes for "no such file" in its own words
++    //   nameText  a name that cannot be UTF-8: false (the library does not offer that file as a build: it would not
++    //             open by any name it could show)
++    //   utf8      the same, never failing: such a name in words is kNotText (for a message, never a name to look up)
 +    std::string utf8(const fs::path& p);            // the path as UTF-8, its separators the system's
 +    std::string utf8Generic(const fs::path& p);     // the same with '/' between folders on every system
-+    fs::path pathOf(const std::string& utf8);       // UTF-8 text as a path
++    bool nameText(const fs::path& p, std::string& out, bool generic = false);
++    std::string utf8OrEmpty(const fs::path& p);     // the name as UTF-8, or "" when it is not text (a name to keep)
++    fs::path pathOf(const std::string& utf8);       // UTF-8 text as a path; not UTF-8: the empty path
++    bool isUtf8(const std::string& text);           // well-formed UTF-8 (no overlong form, surrogate or code over U+10FFFF)
++    // The conversions written out, tested on every platform (Windows' own names are UTF-16): false when the input is not
++    // text (a lone surrogate; bytes that are not UTF-8), `out` then holding U+FFFD in each such place.
++    bool utf16ToUtf8(std::u16string_view in, std::string& out);
++    bool bytesToUtf8(std::string_view in, std::string& out);
++    inline constexpr const char* kNotText = "(a name that is not text)";
 +
      class RecentFiles
      {
      public:
+@@ -161,6 +188,8 @@ namespace tee::files
+ 
+     // The summary of the build in `file` (false: not a build this can read).
+     bool readSummary(const fs::path& file, BuildSummary& out);
++    // A file in a builds folder whose name is not text is not offered as a build: said once a run, on the console.
++    void notTextOnce(const fs::path& folder);
+ 
+     // What a build's file sets: the indexes (in fields.all()) of the Spec fields it gives a value for, in the Spec's
+     // order, and the part it holds: its "part" when it says one (`declared` true), else the smallest part whose
 diff --git a/shell/settings/Settings.cpp b/shell/settings/Settings.cpp
 index 27923116..a0b7af7e 100644
 --- a/shell/settings/Settings.cpp
@@ -674,7 +1012,7 @@ index 27923116..a0b7af7e 100644
              return false;
          }
 diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
-index fa4c2d92..bdd88dcc 100644
+index fa4c2d92..d8be6f2f 100644
 --- a/tests/shell/BuildFilesTest.cpp
 +++ b/tests/shell/BuildFilesTest.cpp
 @@ -7,6 +7,7 @@
@@ -685,7 +1023,7 @@ index fa4c2d92..bdd88dcc 100644
  #include <filesystem>
  #include <fstream>
  #include <memory>
-@@ -220,3 +221,105 @@ TEST_CASE("shell: the library: shipped and the user's builds, listed, summed up,
+@@ -220,3 +221,203 @@ TEST_CASE("shell: the library: shipped and the user's builds, listed, summed up,
      std::string why;
      CHECK(files::BuildLibrary::validName("Twin Turbo 2.0 (E85)", why));
  }
@@ -790,6 +1128,181 @@ index fa4c2d92..bdd88dcc 100644
 +    REQUIRE(lib.remove(greek, error));
 +    CHECK_FALSE(has(names(), greek + ".json"));
 +    CHECK_FALSE(listed(greek));
++}
++
++// The helpers never throw (the lead, 21 Dec). Text that is not UTF-8 (a remembered build or a recent file written by
++// the code before 21 Dec in the code page: "Jos\xE9") names no file: files::pathOf gives the empty path, and each caller
++// says "not found" in its own words. A file in the builds folder whose name is not text is not offered as a build.
++// What Linux shows: the text half, and a name of bytes that are not UTF-8 (Linux's own way of a name that is not text).
++// What only Windows shows: fs::path(std::u8string) and path::u8string() THROWING there (on text that is not UTF-8, on
++// a name that is not UTF-16: the case makes one, a lone surrogate, on Windows alone).
++TEST_CASE("shell: names that are not text: no path, no build, nothing thrown", "[shell][files][library][sharedsim]")
++{
++    // the text half
++    CHECK(files::isUtf8("plain"));
++    CHECK(files::isUtf8("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1 zero\xE2\x80\x8Bwidth \xF0\x9F\x9A\x97"));
++    CHECK_FALSE(files::isUtf8("Jos\xE9"));          // Latin-1, the old code's way on Windows 1252
++    CHECK_FALSE(files::isUtf8("\xC0\xAF"));         // an overlong '/'
++    CHECK_FALSE(files::isUtf8("\xED\xA0\x80"));     // a surrogate written as UTF-8
++    CHECK_FALSE(files::isUtf8("\xF4\x90\x80\x80")); // over U+10FFFF
++    CHECK_FALSE(files::isUtf8("\xE2\x80"));         // cut short
++    CHECK(files::pathOf("Jos\xE9.json").empty());
++    CHECK_FALSE(files::pathOf("Jos\xC3\xA9.json").empty());
++    // the conversions written out, on every platform: Windows' own names are UTF-16, shown here through char16_t
++    std::string out;
++    CHECK(files::utf16ToUtf8(u"\u0394\u03AD v8 zero\u200Bwidth \U0001F697", out));   // a pair: the car, U+1F697
++    CHECK(out == "\xCE\x94\xCE\xAD v8 zero\xE2\x80\x8Bwidth \xF0\x9F\x9A\x97");
++    const char16_t lone[] = { u'o', u'd', u'd', 0xD800, u'.', 0xDC00, 0 };            // a high alone, a low alone
++    CHECK_FALSE(files::utf16ToUtf8(lone, out));
++    CHECK(out == "odd\xEF\xBF\xBD.\xEF\xBF\xBD");                                  // each U+FFFD
++    CHECK(files::bytesToUtf8("Jos\xC3\xA9", out));
++    CHECK(out == "Jos\xC3\xA9");
++    CHECK_FALSE(files::bytesToUtf8("Jos\xE9!", out));
++    CHECK(out == "Jos\xEF\xBF\xBD!");
++    CHECK_FALSE(files::bytesToUtf8("\xED\xA0\x80", out));                            // a surrogate written as UTF-8
++    std::string why;
++    CHECK_FALSE(files::BuildLibrary::validName("Jos\xE9", why));
++    CHECK(why.find("text") != std::string::npos);
++
++    const fs::path user = freshFolder("not-text");
++    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds";
++    const files::BuildLibrary lib(shipped, user);
++    const auto sim = simulator();
++    files::BuildFile doc(sim->build());
++    std::string error;
++    std::vector<std::string> warnings;
++    files::BuildSummary s;
++    CHECK_FALSE(lib.summary("Jos\xE9", s));
++    CHECK_FALSE(lib.load(doc, "Jos\xE9", warnings, error));
++    CHECK_FALSE(lib.save(doc, "Jos\xE9", error));
++    CHECK_FALSE(doc.saveAs(files::pathOf("Jos\xE9.json"), BuildPart::Whole, error));   // the empty path: no file
++    std::error_code ec;
++    CHECK(fs::is_empty(user, ec));                                                     // nothing written anywhere
++
++    // the recent files: an old entry that is not text is left out, the rest kept
++    REQUIRE(lib.save(doc, "kept", error));
++    files::RecentFiles recent;
++    recent.load({ files::utf8(user / "kept.json"), "Jos\xE9.json" });
++    REQUIRE(recent.list().size() == 1);
++    CHECK(recent.list().front() == user / "kept.json");
++
++    // a file in the builds folder whose name is not text: not offered, nothing thrown, the rest listed
++#ifdef _WIN32
++    const fs::path odd = user / fs::path(std::wstring(L"odd\xD800.json"));   // a lone surrogate: NTFS allows it
++#else
++    const fs::path odd = user / fs::path(std::string("odd\xE9.json"));      // bytes that are not UTF-8
++#endif
++    fs::copy_file(user / "kept.json", odd, ec);
++    if (ec || !fs::exists(odd, ec))
++    {
++        WARN("this file system refuses a name that is not text (macOS's APFS does): its half is not shown here");
++        return;
++    }
++    std::string name;
++    CHECK_FALSE(files::nameText(odd, name));
++    CHECK(files::utf8(odd.filename()) == files::kNotText);
++    CHECK(files::utf8OrEmpty(odd).empty());
++    // the whole builds (what the assistant lists: card A's X-063) KEEP it, with the other builds, its name never
++    // thrown over: its own bytes on Linux and macOS (the assistant marks them with U+FFFD itself), and on Windows the
++    // name made by hand with U+FFFD for the lone surrogate (the lead's ruling, 21 Dec)
++    std::size_t whole = 0, all = 0;
++    for (const files::WholeBuild& b : lib.wholeBuilds(doc.build().fields()))
++        if (b.file == odd)
++        {
++            ++whole;
++#ifdef _WIN32
++            CHECK(b.name == "odd\xEF\xBF\xBD");
++#else
++            CHECK(b.name == "odd\xE9");
++#endif
++        }
++        else if (b.user)
++            CHECK(b.name == "kept");
++    CHECK(whole == 1);
++    // the library's list (and GARAGE's scan) leave it out: a card is opened by its id, and that name is none
++    for (const files::BuildSummary& b : lib.list())
++    {
++        CHECK(files::isUtf8(b.name));
++        all += b.file == odd ? 100 : (b.user ? 1 : 0);
++    }
++    CHECK(all == 1);   // "kept" alone of the user's
++}
+diff --git a/tests/shell/LaunchTest.cpp b/tests/shell/LaunchTest.cpp
+index 786f881c..5a2dc30a 100644
+--- a/tests/shell/LaunchTest.cpp
++++ b/tests/shell/LaunchTest.cpp
+@@ -53,6 +53,14 @@ TEST_CASE("app: the build a launch opens: preset, reference, the remembered one,
+     l = app::chooseLaunchBuild(o, false, (content / "gone.json").string(), content);
+     CHECK(l.file == first);
+ 
++    // a remembered build whose name is not text (the code before 21 Dec wrote it in the code page): the first build,
++    // and it says why (files::pathOf names no file; nothing throws)
++    {
++        const app::LaunchBuild odd = app::chooseLaunchBuild(o, false, (content / "builds").string() + "/Jos\xE9.json", content);
++        CHECK(odd.file == first);
++        CHECK(std::string(odd.what).find("not text") != std::string::npos);
++    }
++
+     // a machine's run, its settings not chosen for it: no build (not the person's, and not the first build unless named)
+     const char* chosen = std::getenv("TEE_SETTINGS_DIR");
+     if (chosen == nullptr || chosen[0] == '\0')
+diff --git a/tests/shell/frame/GarageLibraryTest.cpp b/tests/shell/frame/GarageLibraryTest.cpp
+index 12123c21..9123e9db 100644
+--- a/tests/shell/frame/GarageLibraryTest.cpp
++++ b/tests/shell/frame/GarageLibraryTest.cpp
+@@ -346,3 +346,53 @@ TEST_CASE("shell: the library's whole builds are GARAGE's, by folder-qualified n
+     CHECK_FALSE(library.load(doc, "archetypes/../default", warnings, error));
+     CHECK_FALSE(library.load(doc, "archetypes/no such build", warnings, error));
+ }
++
++// GARAGE made over an owner's folder holding a file whose name is not text (the lead, 21 Dec): made, nothing thrown,
++// that file not offered (a card is opened by its id, and that name is none: said once on the console), the other
++// builds offered. Before 21 Dec the app ended at start here on Windows (its summary took `e.file.string()`). The name:
++// a lone surrogate on Windows (made through a wide path: NTFS allows it), bytes that are not UTF-8 elsewhere; macOS's
++// APFS refuses such a name, and the case then warns and stops.
++TEST_CASE("shell: GARAGE made over a file whose name is not text: made, that file not offered, the rest offered",
++          "[shell][files][garage]")
++{
++    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds";
++    const fs::path user = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "files" / "garage-not-text";
++    std::error_code ec;
++    fs::remove_all(user, ec);
++    fs::create_directories(user, ec);
++    fs::copy_file(shipped / "v8.json", user / "mine.json", ec);
++    REQUIRE_FALSE(ec);
++#ifdef _WIN32
++    const fs::path odd = user / fs::path(std::wstring(L"odd\xD800.json"));
++#else
++    const fs::path odd = user / fs::path(std::string("odd\xE9.json"));
++#endif
++    fs::copy_file(shipped / "v8.json", odd, ec);
++    if (ec || !fs::exists(odd, ec))
++    {
++        WARN("this file system refuses a name that is not text: nothing to show here");
++        return;
++    }
++    player::SimAdapter::Options o;
++    o.directory = fs::path(TEE_SOURCE_SIM_DIR);
++    std::string errors;
++    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors, o);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    files::BuildFile doc(sim->build());
++    const app::GarageLibrary lib(doc, std::shared_ptr<Sim>(), shipped, user);   // the app's summary, made: no throw
++    bool mine = false;
++    std::size_t shippedCards = 0, userCards = 0;
++    for (const auto& b : lib.builds())
++    {
++        CHECK(files::isUtf8(b.id));
++        CHECK(files::isUtf8(b.name));
++        CHECK(b.id.find("odd") == std::string::npos);
++        mine = mine || b.id.find("mine.json") != std::string::npos;
++        shippedCards += b.user ? 0 : 1;
++        userCards += b.user ? 1 : 0;
++    }
++    CHECK(mine);
++    CHECK(userCards == 1);   // "mine" alone of the owner's: the other file not offered
++    CHECK(shippedCards > 10);
 +}
 -- 
 2.43.0

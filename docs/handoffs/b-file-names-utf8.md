@@ -6,10 +6,15 @@ a profile name outside the code page is wrong there before any conversion: the s
 cache. The cures are `_wgetenv` or the manifest. It is not in this patch: it is listed below with C's `Bake.cpp:1453`,
 as the same person's problem.
 
-**STATUS (21 Dec, 11:5x UTC): the second version is written, but NOT yet in the patch file.** The file at the foot is
-still the first version (adccc8b5). One conflict waits for the lead's ruling: the skip of a name that is not text,
-against A's X-063, which lists such a build replaced with U+FFFD and a note. assistant.sim fails at McpTest.cpp:1053
-and :1054 with the skip.
+**THE LEAD'S RULING (21 Dec, 12:00) on the one conflict, keeping both:** A's X-063 stands. A whole build whose file
+name is not text is listed by the assistant with U+FFFD and a note, and load_build says why it cannot load it.
+- BuildLibrary::wholeBuilds KEEPS such a file, named so that nothing throws. On Linux and macOS that is its own bytes,
+  which the assistant marks with U+FFFD itself, as before. On Windows it is made by hand, U+FFFD for each lone
+  surrogate (files::utf16ToUtf8).
+- GARAGE's scan and the library's list() leave it out, said once on the console: a card is opened by its id, and that
+  name is none.
+- **KNOWN LIMIT: a person does not see that file in GARAGE, and is told only on the console** ("builds: a file in
+  <folder> whose name is not text (UTF-8) is not listed: rename it to list it").
 
 **The second version (the lead, 21 Dec): the helpers never throw.** On Windows `fs::path(std::u8string)` throws on text
 that is not UTF-8, and `path::u8string()` on a name that is not UTF-16 (NTFS allows a lone surrogate). So the first
@@ -17,7 +22,8 @@ version's helpers could still end the app at start, by a rarer file: a remembere
 old code in the code page ("Jos\xE9" as byte 0xE9), or a file so named in the builds folder. See "None of the helpers
 throws" below.
 
-`docs/handoffs/patches/b-file-names-utf8.patch`: two commits on 8816fa53. The size and sha256 are at the foot.
+`docs/handoffs/patches/b-file-names-utf8.patch`: two commits on f713e9c2 (the tip with A's Inbox mend and A's
+a-badstem-utf8 commit). The size and sha256 are at the foot.
 
 1. **host:** a build file's name as UTF-8 in Build::loadFile, Build::saveFile and Presets::list. This is C's tree,
    opened to B by the lead by name for this change only. It is its own commit, for C to read.
@@ -93,7 +99,8 @@ Elsewhere in B's paths:
 | helper | on what it cannot convert | callers then |
 |---|---|---|
 | `files::pathOf(text)` | text that is not well-formed UTF-8 (`files::isUtf8`: no overlong form, surrogate, code over U+10FFFF, or cut short): the EMPTY path, never a throw | "not found" in each caller's words: a load "cannot be read"; `BuildFile::saveAs` refuses the empty path ("no file is named") rather than write `.json`; `BuildLibrary::validName` asks for UTF-8, which gates find, load, save and duplicate; GARAGE's file names fall back to "Untitled"; a recent file is dropped; a remembered build opens the first build, which says why |
-| `files::nameText(path, out)` | a name that cannot be UTF-8 (Windows: not UTF-16; Linux and macOS: bytes that are not UTF-8): false | the library (wholeBuilds, list, readSummary) and GARAGE's scan do not offer that file as a build; said once a run on the console: "builds: a file in <folder> whose name is not text (UTF-8) is not listed: rename it to list it" |
+| `files::nameText(path, out)` | a name that cannot be UTF-8 (Windows: not UTF-16; Linux and macOS: bytes that are not UTF-8): false | GARAGE's scan and list() do not offer that file as a build; said once a run on the console. wholeBuilds keeps it for the assistant (the ruling above), and readSummary names it the same way, never throwing |
+| `files::utf16ToUtf8`, `files::bytesToUtf8` | the conversions WRITTEN OUT: a lone surrogate, or bytes that are not UTF-8, become U+FFFD and the answer is false | nameText on Windows (its native UTF-16 name), and wholeBuilds' name there. They are tested on every platform: Windows' half is shown on Linux through char16_t, as C's c-path-text does for its helper |
 | `files::utf8(path)`, `utf8Generic` | the same: the stand-in `kNotText`, "(a name that is not text)" | words only (a message), never a name to look up |
 | `files::utf8OrEmpty(path)` | the same: "" | the remembered build and the recent files keep nothing rather than a name that names no file |
 
@@ -122,16 +129,24 @@ first listing (readSummary's and wholeBuilds' `.string()`); with the shell fix a
 - pathOf of "Jos\xE9.json" is empty, and of its UTF-8 spelling is not.
 - validName refuses it. summary, load and save by it fail, and nothing is written anywhere (the folder stays empty).
 - The recent files drop an old entry in the code page and keep the rest.
-- A file in the builds folder named with bytes that are not UTF-8 (a lone surrogate on Windows, made through a wide
-  path) is not offered by wholeBuilds or list, and nothing throws. On macOS's APFS, which refuses such a name, that
-  half warns and stops.
+- The written-out conversions: a surrogate pair, a high alone and a low alone (char16_t), bytes well-formed and not.
+- A file in the builds folder named with bytes that are not UTF-8 (on Windows, a lone surrogate made through a wide
+  path): wholeBuilds keeps it with the name above, list() leaves it out, and nothing throws. On macOS's APFS, which
+  refuses such a name, that half warns and stops.
+
+**"shell: GARAGE made over a file whose name is not text: made, that file not offered, the rest offered"**
+(frame/GarageLibraryTest.cpp). This is THE CASE FOR THE APP'S START: GarageLibrary is made over an owner's folder
+holding such a file (a lone surrogate on Windows), nothing throws, every card's id and name is text, that file is not
+offered, and the owner's other build and the shipped ones are. With GARAGE's skip removed it fails at :396.
 
 **In LaunchTest.cpp:** a remembered build "…/Jos\xE9.json" opens the first build, and says "not text".
 
 Breaks, each run and then restored:
 - pathOf without its check: the not-text case fails at :343, :360 and :368, and LaunchTest at :61. (On Linux that run
   wrote a file "Jos\xE9.json" in the working folder: the very fault, a name read as another. It was removed.)
-- nameText without its UTF-8 check: it fails at :384, :385, :386, :390, :395, :398 and :399.
+- nameText without its UTF-8 check: it fails at :384, :385, :386, :390, :395, :398 and :399 (lines of the second
+  version before the ruling; the ruling moved the case's listing part).
+- GARAGE's skip removed: the GARAGE case fails at :396.
 
 WHAT ONLY WINDOWS SHOWS: the standard functions THROWING (fs::path(std::u8string) on text that is not UTF-8,
 path::u8string() on a lone surrogate). The case makes the lone-surrogate file there; Linux shows the same rule through
@@ -217,23 +232,35 @@ after this patch:
 C's `c-sources.patch` touches host/src/Build.cpp in eight places. It applies with a plain `git am` over this
 patch's two commits, and c-sources-shell-mark.patch applies after it (B ran both).
 
+## Found by A's and C's reads, for later (not this patch)
+
+- **`ec.message()` in the errors** is the system's text, in the ANSI code page on Windows, not UTF-8. It reaches the
+  owner's status line. It does not throw (it is a std::string already), but its bytes are not text there.
+- **app/'s other `.string()` on paths under the user's folder:** WindowCommands.cpp:528 and Main.cpp:299 (the
+  recordings) and Offline.cpp:718 (a screenshot's name). They are safe under C's app/windows/utf8.manifest, and throw
+  without it, or before Windows 10 1903, for a profile outside the code page.
+- **BuildFile::open** (shell/files, about :95) leaves the old file and name when the load throws after replacing the
+  build (A's read of what a throwing job leaves half done). Mine, for later.
+- **The `.writing` temporary** a failed save leaves behind is the host's (C's).
+- **tee::pathText** (host/include/tee/PathText.h, C's c-path-text) is files::utf8Generic's twin. Once both land, the
+  shell's may call it. The host commit's `utf8Name` is C's to fold onto it in a later host window.
+
 ## Read for Windows and macOS
 
 - The point of the patch is Windows. Nothing here is platform code: `u8string` and the `char8_t` constructor of path
   are C++20, in MSVC's STL and libc++ alike.
 - No pointer kept across a tick; no statics; no M_PI.
 
-## The patch and its tier
+## The patch and its tier (the second version)
 
-`docs/handoffs/patches/b-file-names-utf8.patch`: 37317 bytes, sha256 `adccc8b5cc9cbfaef2140dc0d0dc08434fdcb861e61210efd644604c7b36c480`. Two commits on 8816fa53: d3234636, bff361ff.
-`git apply --check` passes on today's tip.
+`docs/handoffs/patches/b-file-names-utf8.patch`: 61871 bytes, sha256 `b2f836d2245caf2a53b285c3d6499b65f3a3208840256e500e5f51dad4b77520`. Two commits on f713e9c2: 17e9d597, 7a06cf1c.
+The second carries `[soak]` on a line of its own. `git apply --check` passes on f713e9c2.
 
-Tier, first run, on exactly 8816fa53 + the two (21 Dec, Linux x64, this container). Both trees were built whole
-before any test. Lint clean (591 sources).
-- Plain tree, `ctest --preset dev -j4`: 641 of 641.
+Tier, first run, on exactly f713e9c2 + the two (21 Dec, Linux x64, this container). Both trees were built whole before
+any test. Lint clean (591 sources).
+- Plain tree, `ctest --preset dev -j4`: 643 of 643. assistant.sim is whole: A's X-063 passes.
 - App tree:
-  - the window line (`-R '^shell\.(window|probe)\.' -LE '^nightly$'`): 6 of 6;
+  - the window line: 6 of 6;
   - `ctest -R '^shell\.' -LE '^nightly$'`: 12 of 12.
 
-Then the case alone, on Linux, over the base's code with the case's file kept: it passes (34 assertions). Only
-Windows tells the two apart.
+The first version (adccc8b5) is superseded.
