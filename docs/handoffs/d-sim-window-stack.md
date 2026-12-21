@@ -21,7 +21,7 @@ The base is 694da7ce (sim tree 1ff0fce0, unchanged since item 15). Checks were m
 | 6 | g-n1-mend-iii.patch (50b812f2), 1 commit | G (N1's mend) | **conflicts** after 2, at tests/sim/exhaust/harness.fm:42 | — | — | — |
 | 7 | k-item19.patch (5c335ba9), 4 commits | K | alone yes; **commit 4 conflicts** at engine.fm:1014 after 4 and after 8 | D's redRpm list (ruled) | moves the three governed diesels, by design | K |
 | 8 | n2-item20.patch (bbfcd420), 1 commit | N2 | alone yes; the same lines as 7's commit 4 | — | moves the three governed diesels | N2 |
-| 9 | m-di-fuelcut.patch (4832eacc), a plain diff | M | applies; no commit or message | — | M: 42/42 null and sound cases; DI sound under the cut moves | M |
+| 9 | m-di-fuelcut.patch (d4446bfe), 1 commit (M, 21 Dec 17:00) | M | applies on 694da7ce and after 1-5 and 8 (checked) | — | M: nothing moves at the default (voices.model 0); of 34 renders, first.json's free rev moves from 6.253 s (DI, voices.model 1); audio only, so P's bake sees the same numbers | M |
 | 10 | D2's droop flag | D2 | no patch yet | — | the flag only (telemetry), to show | — |
 | — | N1's air-box loop cure (X-089) | N1 | no patch yet; lands when written | — | — | — |
 | — | X-090, recover() | D | no patch yet; lands when written | — | — | — |
@@ -33,7 +33,7 @@ The base is 694da7ce (sim tree 1ff0fce0, unchanged since item 15). Checks were m
   - (iii) rebased on 2;
   - the cap's read.
 - **T:** stage 2 rebased after G's new file; whether a two-stroke reads the valve head or the runners (the cap's reach).
-- **M:** the fuel-cut as a commit with its message.
+- **M:** done (17:00): the fuel-cut as a commit, d4446bfe.
 - **D2:** the flag as a patch with a case.
 - **K, N2, N1, P:** to be woken when the four above are in (the lead's limit: four at a time):
   - K: item 19's commit 4 rebased on the stack;
