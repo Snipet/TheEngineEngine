@@ -1,0 +1,366 @@
+From 7707c208a1460b0b411c57b3e9a8747f8dff71b2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 14:05:14 +0000
+Subject: [PATCH] assistant: what a fault part-way leaves is closed or said:
+ the batch's gesture, the save's notes, the key's words
+
+The inbox's catch (3289824) made these reachable where before the app hung (docs/handoffs/a-at-rest-30nov.md,
+"what a job that throws can leave half done"); the lead's ruling, 21 Dec 12:00:
+- set_fields: the gesture ends by a guard however the job ends; a throw part-way no longer leaves it open (every
+  later batch "a control is being moved", the owner's edits joining it). Case: a throw before a batch's second
+  change; no gesture open; the next batch answers.
+- save_build_as: the open build's notes are given back by a guard unless the save is done (a false or a throw).
+- engine: a press made, then a fault in the key's polling: the press is let go as before, and the words say what
+  happened ("an error inside the app stopped this ...; Claude's press ... has been let go"), not "time ran out".
+- The older fault words, the chat's notice (Chat.cpp) and Claude Desktop's answer (McpLink.cpp), say "it may be
+  partly done", never "nothing more was done".
+- resolveBuild refuses a name holding U+FFFD before any match, on every system (Windows' library names a lone
+  surrogate with it: B's b-file-names-utf8 v2), in its words, "not valid text".
+- predict_curve's description: "Takes up to 50 seconds." (R's nit), pinned to Limits::predictSeconds.
+Host gains `fault` (tests only, empty in the app): called at named points inside a job, a case makes it throw.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/include/tee/assistant/Tools.h |  3 +
+ assistant/src/Chat.cpp                  |  3 +-
+ assistant/src/McpLink.cpp               |  2 +-
+ assistant/src/ToolTable.cpp             |  2 +-
+ assistant/src/Tools.cpp                 | 65 ++++++++++++-----
+ tests/assistant/ChatTest.cpp            |  1 +
+ tests/assistant/McpTest.cpp             |  1 +
+ tests/assistant/Rig.h                   |  7 +-
+ tests/assistant/ToolsTest.cpp           | 94 +++++++++++++++++++++++++
+ 9 files changed, 158 insertions(+), 20 deletions(-)
+
+diff --git a/assistant/include/tee/assistant/Tools.h b/assistant/include/tee/assistant/Tools.h
+index 5f9a087..2445027 100644
+--- a/assistant/include/tee/assistant/Tools.h
++++ b/assistant/include/tee/assistant/Tools.h
+@@ -125,6 +125,9 @@ namespace tee::assistant
+         // What the app is still working on after a change, in words ("" when settled: U1's AppFrame::waitingOn()), read
+         // in a job on the frame's thread. Empty: get_status says nothing of it.
+         std::function<std::string()> waitingOn{};
++        // Tests only (empty in the app): called at named points inside a job ("set_fields: before a change",
++        // "save_build_as: before the save"); a test makes it throw to show what a fault part-way leaves behind.
++        std::function<void(const char* where)> fault{};
+     };
+ 
+     // A tool's answer, as MCP and the chat both carry it: the JSON text of the value, and whether it is an error.
+diff --git a/assistant/src/Chat.cpp b/assistant/src/Chat.cpp
+index 297be3b..53a328c 100644
+--- a/assistant/src/Chat.cpp
++++ b/assistant/src/Chat.cpp
+@@ -914,7 +914,8 @@ namespace tee::assistant
+                                                      history_.back()["content"].end());
+                 question_.clear();
+             }
+-            notice("Something went wrong in the app during this turn, and it was stopped: nothing more was done. You can "
++            notice("Something went wrong in the app during this turn, and it was stopped: it may be partly done, so look at the "
++                   "build before going on. You can "
+                    "send your message again.");
+             std::lock_guard<std::mutex> lock(mutex_);
+             busy_ = false;
+diff --git a/assistant/src/McpLink.cpp b/assistant/src/McpLink.cpp
+index c237e93..ce79c20 100644
+--- a/assistant/src/McpLink.cpp
++++ b/assistant/src/McpLink.cpp
+@@ -469,7 +469,7 @@ namespace tee::assistant
+             }
+             catch (const std::exception&)
+             {
+-                r = Result{true, {{"error", "the app could not complete this call; nothing more was done"}}};
++                r = Result{true, {{"error", "the app could not complete this call; it may be partly done: read the state back before going on"}}};
+             }
+             remember(*job, r);
+             // done before it is answered: whoever reads view() on the answer sees the call ended (a late cancel for
+diff --git a/assistant/src/ToolTable.cpp b/assistant/src/ToolTable.cpp
+index 446a1c8..079a9dd 100644
+--- a/assistant/src/ToolTable.cpp
++++ b/assistant/src/ToolTable.cpp
+@@ -99,7 +99,7 @@ namespace tee::assistant
+              false},
+             {"predict_curve", "Predict the torque curve",
+              "The open build's predicted full-load torque and power against engine speed, made on a private copy (the "
+-             "engine playing in the app is not touched). Takes some seconds.",
++             "engine playing in the app is not touched). Takes up to 50 seconds.",
+              none, true},
+             {"run_dyno", "Run a dyno sweep",
+              "A full-throttle dyno sweep of a private copy of the open build from one engine speed to another (rpm): "
+diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
+index a534a71..07c24f5 100644
+--- a/assistant/src/Tools.cpp
++++ b/assistant/src/Tools.cpp
+@@ -351,23 +351,24 @@ namespace tee::assistant
+         bool resolveBuild(const files::BuildLibrary& library, const Fields& fields, const std::string& asked,
+                           std::string& found, std::string& why)
+         {
++            // a file whose name is not valid text is listed with U+FFFD where its bad bytes are (fileText here; on
++            // Windows the library itself names a lone surrogate so): that name is never one the library can open by,
++            // so it is refused in these words before any match, on every system (B's v2, 21 Dec)
++            if (asked.find("\xEF\xBF\xBD") != std::string::npos)
++            {
++                why = "a build whose file name is not valid text cannot be loaded by name: ask the owner to rename its "
++                      "file (it shows here with a replacement mark where the bad bytes are)";
++                return false;
++            }
+             std::vector<std::string> matches;
+             // by the file's own name, or by the name as list_builds shows it (fileText): one whose name lost
+-            // characters there is loaded by what Claude was shown. A name with bytes that are not text keeps its
+-            // refusal below (U+FFFD can never be typed back to the file).
++            // characters there is loaded by what Claude was shown
+             for (const files::WholeBuild& b : library.wholeBuilds(fields))
+-                if (lower(b.name) == lower(asked)
+-                    || (asked.find("\xEF\xBF\xBD") == std::string::npos && lower(fileText(b.name)) == lower(asked)))
++                if (lower(b.name) == lower(asked) || lower(fileText(b.name)) == lower(asked))
+                     matches.push_back(b.name);
+             if (matches.empty())
+             {
+-                // a file whose name is not valid text is listed with U+FFFD where its bad bytes are (dumpText): that
+-                // name can never be the file's own, so it says why instead of "no build"
+-                if (asked.find("\xEF\xBF\xBD") != std::string::npos)
+-                    why = "a build whose file name is not valid text cannot be loaded by name: ask the owner to rename its "
+-                          "file (it shows here with a replacement mark where the bad bytes are)";
+-                else
+-                    why = "the library has no build named \"" + fileText(asked) + "\"";
++                why = "the library has no build named \"" + fileText(asked) + "\"";
+                 return false;
+             }
+             if (matches.size() > 1)
+@@ -807,8 +808,22 @@ namespace tee::assistant
+                 }
+                 json done = json::array();
+                 build.beginGesture();
++                // the gesture ends however this job ends: a throw part-way (the inbox answers it) must not leave it
++                // open, or every later batch waits on "a control is being moved" and the owner's edits join it
++                struct EndGesture
++                {
++                    Build& build;
++                    bool open = true;
++                    ~EndGesture()
++                    {
++                        if (open)
++                            build.endGesture();
++                    }
++                } guard{build};
+                 for (const Change& c : changes)
+                 {
++                    if (host_.fault)
++                        host_.fault("set_fields: before a change");
+                     const json before = currentOf(build, *c.f);
+                     if (numberArray(*c.f))
+                         for (std::size_t i = 0; i < c.values.size(); ++i)
+@@ -824,6 +839,7 @@ namespace tee::assistant
+                     done.push_back(std::move(one));
+                 }
+                 const std::uint64_t had = build.undoStep();
++                guard.open = false;
+                 build.endGesture();
+                 const std::uint64_t step = build.undoStep();
+                 json out = {{"changed", std::move(done)}, {"figures", kFiguresAfterChange}};
+@@ -1023,14 +1039,26 @@ namespace tee::assistant
+                 if (taken)
+                     return Reply::failed("a build named \"" + name + "\" exists; choose a new name (nothing is overwritten)");
+                 std::string err;
+-                std::string had = host_.document.build().notes;
++                // the open build's notes are given back unless the save is done, however it ends (a false, or a throw
++                // the inbox answers)
++                struct GiveBack
++                {
++                    std::string& notes;
++                    std::string had;
++                    bool saved = false;
++                    ~GiveBack()
++                    {
++                        if (!saved)
++                            notes = std::move(had);
++                    }
++                } giveBack{host_.document.build().notes, host_.document.build().notes};
+                 if (withNotes)
+                     host_.document.build().notes = notes;
++                if (host_.fault)
++                    host_.fault("save_build_as: before the save");
+                 if (!host_.library.save(host_.document, name, err))
+-                {
+-                    host_.document.build().notes = std::move(had);   // nothing saved: the open build as it was
+                     return Reply::failed("the build could not be saved as \"" + name + "\"");
+-                }
++                giveBack.saved = true;
+                 json out = {{"saved", name}};
+                 if (withNotes)
+                     out["notes"] = "saved with the build";
+@@ -1139,7 +1167,12 @@ namespace tee::assistant
+                     host_.engine.release(token);
+                 return Reply::of(nullptr);
+             });
+-            // the press was made: the inbox's "nothing was done" would not be true
++            // the press was made: the inbox's "nothing was done" would not be true. A job that threw (the inbox's own
++            // words) is said as what it was, not as a time that ran out
++            if (r.isError && r.value.value("error", std::string()).rfind("an error inside the app stopped this", 0) == 0)
++                return error(r.value["error"].get<std::string>()
++                             + "; Claude's press of the start key was made and has been let go. What the engine is doing "
++                               "now: get_status");
+             return error(std::string(stopped(cancel) ? "the call was cancelled" : "the call's time ran out")
+                          + " after Claude's press of the start key was made; the press has been let go. What the engine is "
+                            "doing now: get_status");
+diff --git a/tests/assistant/ChatTest.cpp b/tests/assistant/ChatTest.cpp
+index 5a2b307..746a11b 100644
+--- a/tests/assistant/ChatTest.cpp
++++ b/tests/assistant/ChatTest.cpp
+@@ -952,6 +952,7 @@ TEST_CASE("assistant: a fault during the chat's turn ends the turn, never the ap
+     REQUIRE_FALSE(b.chat->items().empty());
+     CHECK(b.chat->items().back().kind == ChatItem::Kind::Notice);
+     CHECK(b.chat->items().back().text.find("went wrong") != std::string::npos);
++    CHECK(b.chat->items().back().text.find("it may be partly done") != std::string::npos);   // never "nothing was done"
+     CHECK(b.chat->history() == before);
+     // and the chat goes on
+     b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));
+diff --git a/tests/assistant/McpTest.cpp b/tests/assistant/McpTest.cpp
+index d49f965..6571b8a 100644
+--- a/tests/assistant/McpTest.cpp
++++ b/tests/assistant/McpTest.cpp
+@@ -910,6 +910,7 @@ TEST_CASE("assistant: a fault during a call from Claude Desktop answers that cal
+     REQUIRE(bad.contains("result"));
+     CHECK(bad["result"]["isError"] == true);
+     CHECK(toolResult(bad)["error"].get<std::string>().find("could not complete") != std::string::npos);
++    CHECK(toolResult(bad)["error"].get<std::string>().find("it may be partly done") != std::string::npos);   // never "nothing was done"
+     app.clockThrows = false;
+     const json good = bridge.ask(&app.rig, 3, "tools/call", {{"name", "get_status"}}, 10.0);
+     REQUIRE(good.contains("result"));
+diff --git a/tests/assistant/Rig.h b/tests/assistant/Rig.h
+index e3a96c3..090711c 100644
+--- a/tests/assistant/Rig.h
++++ b/tests/assistant/Rig.h
+@@ -132,6 +132,7 @@ namespace tee::test
+         std::vector<std::string> replies;       // every reply's text, for the "never a path" property
+         std::atomic<bool> othersBusy{false};    // the app's own heavy work (the ribbon's curve, the bake), as a test sets it
+         std::function<bool()> busyToo;          // and a real service's busy flag, when a case has one
++        std::function<void(const char*)> fault; // Host::fault: a case makes it throw at a named point inside a job
+ 
+         // `now`: the tools' real clock (Host::now); empty: this rig's simulated clock, which the frames step.
+         // `engine`: the start key (a test's fake); empty, no engine.
+@@ -170,7 +171,11 @@ namespace tee::test
+                       limits,
+                       [this]() { return othersBusy.load() || (busyToo && busyToo()); },
+                       std::move(engine),
+-                      std::move(waitingOn)};
++                      std::move(waitingOn),
++                      [this](const char* where) {
++                          if (fault)
++                              fault(where);
++                      }};
+             tools = std::make_unique<Tools>(host);
+             for (int i = 0; i < 6; ++i)
+                 frame();
+diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
+index 5ba43ac..0e00b09 100644
+--- a/tests/assistant/ToolsTest.cpp
++++ b/tests/assistant/ToolsTest.cpp
+@@ -13,6 +13,7 @@
+ #include <cctype>
+ #include <chrono>
+ #include <cmath>
++#include <cstdio>
+ #include <filesystem>
+ #include <fstream>
+ #include <future>
+@@ -1808,3 +1809,96 @@ TEST_CASE("assistant: the file-text filter keeps what is shown and nothing else"
+     CHECK(fileText("e" + acute + acute + acute + acute + acute + "x") == "e" + acute + acute + acute + "x");
+     CHECK(fileText("e" + acute + acute + acute + acute + "o" + acute) == "e" + acute + acute + acute + "o" + acute);
+ }
++
++TEST_CASE("assistant: a fault part-way through a batch leaves no gesture open: the next batch answers (the lead, 21 Dec)",
++          "[assistant][sharedsim]")
++{
++    Rig rig("fault-batch");
++    const auto fields = rig.settable(3);
++    REQUIRE(fields.size() == 3);
++    json changes = json::array();
++    for (int i = 0; i < 2; ++i)
++        changes.push_back({{"path", shortPath(*fields[i].first)}, {"value", fields[i].second}});
++    int seen = 0;
++    rig.fault = [&seen](const char* where) {
++        if (std::string(where) == "set_fields: before a change" && ++seen == 2)
++            throw std::runtime_error("injected part-way");
++    };
++    const Result r = rig.call("set_fields", {{"changes", changes}});
++    INFO(r.text());
++    REQUIRE(r.isError);
++    CHECK(r.value["error"].get<std::string>().find("it may be partly done") != std::string::npos);
++    CHECK_FALSE(rig.build().gestureOpen());   // closed by the guard, not left for good
++    rig.fault = nullptr;
++    const Result next = rig.call("set_fields", {{"changes", {{{"path", shortPath(*fields[2].first)}, {"value", fields[2].second}}}}});
++    INFO(next.text());
++    CHECK_FALSE(next.isError);   // not "a control is being moved"
++}
++
++TEST_CASE("assistant: a fault in a save gives the open build its own notes back (the lead, 21 Dec)", "[assistant][sharedsim]")
++{
++    Rig rig("fault-save");
++    rig.build().notes = "the open build's own";
++    rig.fault = [](const char* where) {
++        if (std::string(where) == "save_build_as: before the save")
++            throw std::runtime_error("injected in the save");
++    };
++    const Result r = rig.call("save_build_as", {{"name", "never saved"}, {"notes", "the given notes"}});
++    INFO(r.text());
++    REQUIRE(r.isError);
++    CHECK(rig.build().notes == "the open build's own");
++    files::BuildSummary s;
++    CHECK_FALSE(rig.library->summary("never saved", s));
++}
++
++TEST_CASE("assistant: a fault after the start key's press lets the press go and says what happened (the lead, 21 Dec)",
++          "[assistant][sharedsim]")
++{
++    std::atomic<std::uint64_t> released{0};
++    EngineHands hands;
++    hands.state = [] { return std::string("stopped"); };
++    hands.rpm = [] { return std::nan(""); };
++    hands.press = [](bool, std::string&) -> std::uint64_t { return 7; };
++    hands.release = [&released](std::uint64_t t) { released = t; };
++    hands.outcome = [](std::uint64_t) -> std::string { throw std::runtime_error("injected in the key"); };
++    Limits limits;
++    limits.engineSeconds = 1.0;
++    Rig rig("fault-engine", limits, [] { return realSeconds(); }, hands);
++    const Result r = rig.call("engine", {{"action", "start"}});
++    INFO(r.text());
++    REQUIRE(r.isError);
++    const std::string said = r.value["error"].get<std::string>();
++    CHECK(said.rfind("an error inside the app stopped this", 0) == 0);   // what happened, not "time ran out"
++    CHECK(said.find("time ran out") == std::string::npos);
++    CHECK(said.find("has been let go") != std::string::npos);
++    for (int i = 0; i < 10 && released.load() == 0; ++i)
++        rig.frame();   // the release is a job of its own
++    CHECK(released.load() == 7);
++}
++
++TEST_CASE("assistant: a name holding U+FFFD is refused in words before any match, on every system (B's v2, 21 Dec)",
++          "[assistant][sharedsim]")
++{
++    Rig rig("fffd-name");
++    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "plain"}}).isError);
++    const std::string text = readAll(rig.user / "plain.json");
++    // a file whose own name holds U+FFFD (valid text on Linux and macOS; how the library names a lone surrogate on
++    // Windows): refused as a name that cannot be opened by, never loaded by a raw match
++    std::ofstream(rig.user / utf8Path("v8\xEF\xBF\xBDname.json"), std::ios::binary) << text;
++    const Result r = rig.call("load_build", {{"name", "v8\xEF\xBF\xBDname"}});
++    INFO(r.text());
++    CHECK(r.isError);
++    CHECK(r.value["error"].get<std::string>().find("not valid text") != std::string::npos);
++}
++
++TEST_CASE("assistant: predict_curve says how long it may take, as its bound is", "[assistant]")
++{
++    const Limits l;
++    for (const ToolInfo& t : toolTable(l.batchChanges))
++        if (t.name == "predict_curve")
++        {
++            char words[40];
++            std::snprintf(words, sizeof words, "up to %g seconds", l.predictSeconds);
++            CHECK(t.description.find(words) != std::string::npos);
++        }
++}
+-- 
+2.43.0
+
