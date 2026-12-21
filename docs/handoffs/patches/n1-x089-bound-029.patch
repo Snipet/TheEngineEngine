@@ -1,0 +1,348 @@
+From 55dbf86f3046e5512070943b4ef46388233076a4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 18:10:16 +0000
+Subject: [PATCH] cylinder: the intake's flow never carries the cylinder past
+ its runner's pressure within a sample (X-089, card N1)
+
+The valve is solved against its runner with the cylinder's pressure held for the sample. A cylinder whose clearance
+fills faster than a sample (a few cc on a big valve at high lift, its runner wide) was carried past the runner's
+pressure in one sample and back the next, growing, until it diverged. That is X-089: the reduction's eight 30 cc
+cylinders at 33.7 mm with an 80 mm valve and runner, fill time about 4.5 us against a 20.8 us sample, the intake moving
+up to 3.56 times its cylinder's own mass in one sample.
+
+Over the step the cylinder's pressure answers the valve's volume flow as dp = -gamma pf q dt / V, whichever gas moves,
+pf the face's pressure, between p and the runner's resting pq. Taken at the larger of the two, the flow is held at
+q* = (p - pq) V / (gamma max(p, pq) dt), which never carries the cylinder past pq within the step, either way. (Taken
+at pq alone, the first version (c0a26050) let an outflow overshoot: X's multi-valve heads at the bore still failed with
+it.) It acts only past the float's resolution (1e-5 of pq). Nothing in it is fitted. It is in the
+cylinder (the lead's ruling, as G advised), after Valve::flow returns, so the converged solve's bracket and warm start
+are untouched. Cylinder::nHeldI counts the holds.
+
+The exhaust is not held: the same bound binds at the overlap of most shipped engines (overshoots of a few Pa up to 75,
+none diverging) and moved 79 of the 306 builds. That is for the lead and the owner, with a bake.
+
+X's legal multi-valve heads under the cap (the reduction with 2, 4 or 5 valves, each intake held at the bore, portIn
+1.35 or 2, bore/stroke 1 or 2, 101325 or 110000 Pa, drives 200 to 215: 384 runs): 158 fail on the cap's tree; with
+this, 13. The 13 are all one row: 5 valves, portIn 2, bore/stroke 2. There the cylinder is held (its share at most
+0.55), but the ITBs' shut runners still pump up while cranking (101 to 540 kPa). It needs the ITBs (a plenum passes)
+and the backflow-conserving cylinder (wall heat 0 passes); open trumpets still fail. Not this bound's: an open item.
+
+On the stack (694da7ce + the cap 31bb2acf, item15-stage2-029, the lint-air allow, N1's overrun mends, G's (iii),
+k-item19-029, n2-item20-029, M's fuel-cut, D2's flag, g-item17-x060-029): [.simhash] with the parts, 306 of 306
+identical against the stack without it. The reduction, corner 200 (101325 Pa and 110 kPa, drives 200, 203, 204,
+215) and X-026's reduction (its own command) pass with it and without it there: the cap holds them. On item 17
+without the cap, the reduction and corner 200 fail without the bound and pass with it.
+
+ValveStepTest:
+- a 30 cc cylinder at its clearance on a 2e-3 m^2 valve against an 80 mm runner settles onto the runner's pressure and
+  never crosses it, with conserve 0 and 1. Without the bound it crosses on every sample of 200 and grows on 99, cap or
+  no cap: the geometry is set directly;
+- a 500 cc cylinder on the same valve is never held;
+- the counter nHeldI is zero on the six shipped engines nearest the line (the scans' largest shares);
+- X-026's reduction (1.4 cc clearance cylinders), the one content build the bound holds, is held (365 samples on the
+  drive) and runs with no fault.
+Without the bound, 7 assertions fail: :45, :46 and :48 for each conserve, and :100 (X-026 no longer held).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/core/cylinder.fm             |  40 ++++++++-
+ tests/sim/core/ValveStepTest.cpp | 140 +++++++++++++++++++++++++++++++
+ tests/sim/core/valvestep.fm      |  56 +++++++++++++
+ 3 files changed, 234 insertions(+), 2 deletions(-)
+ create mode 100644 tests/sim/core/ValveStepTest.cpp
+ create mode 100644 tests/sim/core/valvestep.fm
+
+diff --git a/sim/core/cylinder.fm b/sim/core/cylinder.fm
+index 2fe23d8a..cb679004 100644
+--- a/sim/core/cylinder.fm
++++ b/sim/core/cylinder.fm
+@@ -85,6 +85,8 @@ module Cylinder
+                         // reads it (1 until a charge)
+     int lateFuel;       // 1: its fuel is injected late (a diesel's): its gas is air until it burns (phi x the burned share)
+     float xBurn;        // the share of this cycle's charge burned so far (0 from intake closing; 1 once burned)
++    float dtStep;       // the sample's seconds, as stepAreas last had it (the valves' bound below; 0 before the first)
++    int nHeldI;         // samples the intake's flow was held at what brings the cylinder to its runner's pressure (since reset)
+     int conserve;       // 1 (the physical cylinder: Engine::woschniWalls): what the intake pushed back comes back as itself,
+                         // its mass at the temperature it left at; 0: the reference's, as the same volume of the air
+     float cBurn;        // how much of what could burn this cycle's burn will burn (the dilution's toll)
+@@ -301,9 +303,42 @@ module Cylinder
+         vE.nOut = 0.0f;
+         vE.g = 1.0f;
+         vI.g = 1.0f;
++        nHeldI = 0;
+     }
+ 
+     // The exhaust valve's solve for the shared-port pass, remembered with its inputs
++    // The intake's flow held to what the step can give (card N1, X-089; docs/handoffs/x089-air-box-loop.md, "N1's
++    // correction, in my own words").
++    // The valve is solved against its runner with the cylinder's pressure held for the sample, so a cylinder that fills
++    // faster than a sample (a few cc of clearance on a big valve at high lift, its runner wide) was carried past its
++    // runner's pressure in one sample and back the other way in the next, growing, until the engine diverged. Over the
++    // step the cylinder's pressure answers the valve's volume flow q as dp = -gamma pf q dt / V, whichever gas moves (the
++    // pushed-back gas or the runner's air: their density and temperature cancel), pf the pressure at the valve's face,
++    // which lies between the cylinder's p and pq, the runner's with nothing flowing (whose side of the cylinder's the next
++    // sample's flow follows). Taken at the larger of the two, so it never lets the flow go past
++    //   q* = (p - pq) V / (gamma max(p, pq) dt),
++    // the flow that brings the cylinder to pq within the step, either way: held only where the step would carry it past
++    // pq by more than the float's resolution there (1e-5 of it, 1 Pa at an atmosphere: at rest the two dither a few
++    // hundredths of a pascal apart). Nothing in it is fitted. Every shipped build is unchanged to the bit ([.simhash] with
++    // the parts, 306 of 306). The exhaust's valve is not held: the same bound there binds at the overlap of most shipped
++    // engines (the clearance volume with the exhaust still open, overshoots of a few to 75 Pa, none diverging; it moved 79
++    // of the 306), which is the lead's and the owner's to take with a bake, not this cure's
++    float heldFlow(float q, float hb)
++    {
++        if (dtStep <= 0.0f || q == 0.0f)
++            return q;
++        const float pq = fmaxf(outside() + 2.0f * hb, 8000.0f);
++        const float k = gammaAt(t) * fmaxf(p, pq) * dtStep / fmaxf(v, 1.0e-9f);
++        const float qs = (p - pq) / k;
++        // (held only where the step would carry the cylinder past its pipe's pressure by more than the float's resolution
++        // there, 1e-5 of it, 1 Pa at an atmosphere: at rest the two dither a few hundredths of a pascal apart, and a hold
++        // there would move a shipped build for nothing)
++        if (q * qs < 0.0f || fabsf(q) * k <= fabsf(p - pq) + 1.0e-5f * pq)
++            return q;
++        nHeldI += 1;
++        return qs;
++    }
++
+     float memoE(float b, float z, float area, float tp)
+     {
+         const float q = vE.flow(p, t, b, z, area, tp, 1);
+@@ -322,7 +357,7 @@ module Cylinder
+ 
+     float memoI(float b, float z, float area, float ta)
+     {
+-        const float q = vI.flow(p, t, b, z, area, ta, 0);
++        const float q = heldFlow(vI.flow(p, t, b, z, area, ta, 0), b);
+         mInI[0] = p;
+         mInI[1] = t;
+         mInI[2] = b;
+@@ -356,7 +391,7 @@ module Cylinder
+             vI.r = mOutI[2];
+             return mOutI[0];
+         }
+-        return vI.flow(p, t, b, z, area, ta, 0);
++        return heldFlow(vI.flow(p, t, b, z, area, ta, 0), b);
+     }
+ 
+     // One sample. a: its angle now; dDeg: degrees the crank turned this sample; dt: seconds a sample. The exhaust header's
+@@ -374,6 +409,7 @@ module Cylinder
+     {
+         const float before = ang;
+         ang = a;
++        dtStep = dt;
+         evoNow = passed(before, a, evo);
+         evcNow = passed(before, a, evo + edur >= cyc ? evo + edur - cyc : evo + edur);
+         const float ivc = ivo + idur >= cyc ? ivo + idur - cyc : ivo + idur;
+diff --git a/tests/sim/core/ValveStepTest.cpp b/tests/sim/core/ValveStepTest.cpp
+new file mode 100644
+index 00000000..3ad00970
+--- /dev/null
++++ b/tests/sim/core/ValveStepTest.cpp
+@@ -0,0 +1,140 @@
++// tests/sim/core/ValveStepTest.cpp: X-089, a valve whose cylinder fills faster than a sample (card N1, 21 Dec;
++// docs/handoffs/x089-air-box-loop.md, "N1's correction, in my own words"). A small cylinder with a big valve open, against a runner: its fill time
++// V / (Cd A c) is shorter than the sample, and stepped explicitly the valve's flow carried the cylinder past the pipe's
++// pressure in one sample, the other way in the next, growing, until the engine diverged. Bounded at the flow that brings
++// the cylinder to the pipe's pressure within the step (Cylinder::heldFlow), the cylinder settles onto the pipe's pressure
++// without crossing it. The geometry is set here directly, so neither the bore cap nor anything in a build can hide it:
++// it fails without the bound with or without the cap. A big cylinder with the same valve (its fill time over a sample)
++// is unchanged by the bound to the bit.
++#include "Engine.h"
++#include "sim/ecu/FmHarness.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <filesystem>
++#include <fstream>
++#include <sstream>
++#include <string>
++#include <vector>
++
++using tee::test::h::Fm;
++
++namespace
++{
++const float kDt = 1.0f / 48000.0f;
++}
++
++TEST_CASE("valve step: a cylinder that fills faster than a sample settles onto its runner's pressure, never across it",
++          "[core][valve][x089]")
++{
++    Fm fm = Fm::load("core/valvestep.fm", "ValveStep");
++    // a 30 cc cylinder at CR 10 held at the top (3.3 cc), 30 kPa, its intake open on 2e-3 m^2 (an 80 mm valve at 20 mm
++    // lift), an 80 mm runner (z 8.2e4) at the outside's pressure: fill time 3.3e-6 / (2e-3 x 347) = 4.8 us, a sample 20.8
++    const float vc = 30.0e-6f / 9.0f;
++    REQUIRE(vc / (2.0e-3f * 347.0f) < kDt);
++    for (int conserve = 0; conserve <= 1; ++conserve)
++    {
++        fm.call<void>("ValveStep::run", 30.0e-6f, 10.0f, 0.0f, 30000.0f, 2.0e-3f, 0.0f, 8.2e4f, conserve, 200, kDt);
++        INFO("conserve " << conserve << ": flips " << fm.get("flips") << ", grew " << fm.get("grew") << ", first "
++                         << fm.get("dpFirst") << " Pa, largest after " << fm.get("dpMost") << " Pa, end "
++                         << fm.get("pEnd") << " Pa against " << fm.get("pPipe"));
++        CHECK(fm.get("flips") == 0.0);
++        CHECK(fm.get("grew") == 0.0);
++        CHECK(std::isfinite(fm.get("pEnd")));
++        CHECK(std::fabs(fm.get("pEnd") - fm.get("pPipe")) < 0.01 * fm.get("pPipe"));
++    }
++}
++
++TEST_CASE("valve step: a cylinder that fills slower than a sample is unchanged by the bound", "[core][valve][x089]")
++{
++    Fm fm = Fm::load("core/valvestep.fm", "ValveStep");
++    // a 500 cc cylinder at the same valve, half down its stroke: its fill time far over a sample; the bound never binds
++    fm.call<void>("ValveStep::run", 500.0e-6f, 10.0f, 90.0f, 30000.0f, 2.0e-3f, 0.0f, 8.2e4f, 1, 200, kDt);
++    INFO("flips " << fm.get("flips") << ", grew " << fm.get("grew") << ", held " << fm.get("c.nHeldI"));
++    CHECK(fm.get("c.nHeldI") == 0.0);
++    CHECK(fm.get("flips") == 0.0);
++}
++
++// The shipped engines never meet the bound (the lead's ruling of 17:26: its counter, asserted zero). Of the 306, the six
++// whose valves moved the most of their cylinder's own mass in one sample (card N1's scan, 21 Dec: the intake's largest
++// 0.063; the exhaust's 0.172, the rotaries' ports): started, 0.7 s at full throttle, the lift
++TEST_CASE("valve step: the shipped builds nearest the line never meet the bound", "[core][engine][x089]")
++{
++    for (const char* name : {"engines/bike-v4-screamer", "archetypes/flat-plane-v8-45", "archetypes/v12-65", "engines/rotary-4",
++                             "engines/rotary-3", "engines/ref-16-rotary-2"})
++    {
++        tee::test::core::Bench b(name);
++        b.start(0.3);
++        b.ctl().throttle = 1.0f;
++        b.play(0.7);
++        b.ctl().throttle = 0.0f;
++        b.play(0.5);
++        double held = 0.0;
++        for (int c = 0; c < int(b.field("lay.n")) && c < 16; ++c)
++            held += b.field("cyl[" + std::to_string(c) + "].nHeldI");
++        INFO(name);
++        CHECK(held == 0.0);
++    }
++}
++
++// The one content build that meets the bound: X-026's reduction (combo/findings/x026-seed298-leak-back: a 50 cc engine at
++// CR 25, its clearance some 1.4 cc a cylinder). On the drive above the intake is held some hundreds of samples (365 on
++// 21 Dec); held, it runs as before and finishes clean. Pinned loosely, so that a change that makes it stop binding, or
++// bind on a scale that breaks it, is seen, and the case above, so that one that makes a shipped engine bind fails
++TEST_CASE("valve step: X-026's reduction is the one content build the bound holds, and it runs clean", "[core][engine][x089]")
++{
++    tee::test::core::Bench b("combo/findings/x026-seed298-leak-back");
++    b.start(0.3);
++    b.ctl().throttle = 1.0f;
++    b.play(0.7);
++    b.ctl().throttle = 0.0f;
++    b.play(0.5);
++    double held = 0.0;
++    for (int c = 0; c < int(b.field("lay.n")) && c < 16; ++c)
++        held += b.field("cyl[" + std::to_string(c) + "].nHeldI");
++    INFO("held " << held);
++    CHECK(held > 0.0);
++    CHECK(held < 5000.0);
++    CHECK(std::isfinite(b.tel("engine.speed")));
++    CHECK(b.field("faults") == 0.0);   // (Engine::recover's count: never put at rest afresh)
++}
++
++// (hidden, run-only: every build's counts, the evidence behind the case above)
++TEST_CASE("valve step: every build's bound counts", "[.n1held]")
++{
++    std::vector<std::string> names;
++    const auto root = std::filesystem::path(TEE_SOURCE_DIR) / "content" / "builds";
++    for (const auto& e : std::filesystem::recursive_directory_iterator(root))
++    {
++        if (!e.is_regular_file() || e.path().extension() != ".json")
++            continue;
++        std::ifstream in(e.path());
++        std::stringstream ss;
++        ss << in.rdbuf();
++        if (ss.str().find("\"format\": \"tee-build\"") == std::string::npos)
++            continue;
++        names.push_back(std::filesystem::relative(e.path(), root).replace_extension("").generic_string());
++    }
++    std::sort(names.begin(), names.end());
++    int total = 0;
++    for (const std::string& name : names)
++    {
++        tee::test::core::Bench b(name);
++        b.start(0.3);
++        b.ctl().throttle = 1.0f;
++        b.play(0.7);
++        b.ctl().throttle = 0.0f;
++        b.play(0.5);
++        double i = 0.0;
++        for (int c = 0; c < int(b.field("lay.n")) && c < 16; ++c)
++            i += b.field("cyl[" + std::to_string(c) + "].nHeldI");
++        if (i > 0.0)
++            std::printf("HELD %s intake %g\n", name.c_str(), i);
++        total += 1;
++    }
++    std::printf("HELD builds read %d\n", total);
++}
+diff --git a/tests/sim/core/valvestep.fm b/tests/sim/core/valvestep.fm
+new file mode 100644
+index 00000000..660ad4a0
+--- /dev/null
++++ b/tests/sim/core/valvestep.fm
+@@ -0,0 +1,56 @@
++// valvestep.fm: one cylinder held at a crank angle, its intake open on a given area, against a runner whose arriving wave
++// is still (an infinite line: b, z), stepped sample by sample: what tests/sim/core/ValveStepTest.cpp reads (X-089).
++#include "core/cylinder.fm"
++
++module ValveStep
++{
++    Cylinder c;
++    int flips;          // samples where the cylinder's pressure crossed its runner's (with nothing flowing) since the last
++    int grew;           // samples where the difference was larger than the sample before
++    float dpFirst;      // the difference after the first sample, and its largest after
++    float dpMost;
++    float pEnd;         // the cylinder's pressure at the end, and the pipe's with nothing flowing
++    float pPipe;
++
++    // a cylinder of `swept` m^3 and `compression`, held at `angle` (0: the top), filled to `p0` Pa at 300 K; its intake
++    // open on `area` m^2 (the valve's effective area), its exhaust shut; the runner's arriving wave `b` Pa, its
++    // impedance `z`; `conserve` as Engine sets it; `n` samples of `dt` s
++    void run(float swept, float compression, float angle, float p0, float area, float b, float z, int conserve, int n, float dt)
++    {
++        c.pAmb = 101325.0f;
++        c.tw = 300.0f;      // (the walls at the gas's temperature: no heat in or out, only the valve's exchange)
++        c.setup(swept, compression, 3.5f, 0, 720.0f);
++        c.reset(angle);
++        c.conserve = conserve;
++        c.p = p0;
++        c.t = 300.0f;
++        c.m = p0 * c.v / (287.0f * 300.0f);
++        pPipe = c.outside() + 2.0f * b;
++        flips = 0;
++        grew = 0;
++        dpFirst = 0.0f;
++        dpMost = 0.0f;
++        float last = p0 - pPipe;
++        for (int i = 0; i < n; ++i)
++        {
++            c.stepAreas(angle, 0.0f, dt, 0.0f, area, 0.0f, 1.0e5f, 800.0f, b, z, 300.0f);
++            // the cylinder against its runner's pressure with nothing flowing (the side the next sample's flow follows; the
++            // valve's face also carries the flow's own wave, z q, which turns with the flow)
++            const float dp = c.p - pPipe;
++            // (a change of sign counted above the float's resolution at an atmosphere, 0.1 Pa: at rest the difference
++            // dithers a few hundredths of a pascal either side of 0)
++            if (dp * last < 0.0f && fabsf(dp) > 0.1f && fabsf(last) > 0.1f)
++                flips += 1;
++            if (i == 0)
++                dpFirst = dp;
++            else
++            {
++                if (fabsf(dp) > fabsf(last) * 1.000001f + 1.0f)
++                    grew += 1;
++                dpMost = fmaxf(dpMost, fabsf(dp));
++            }
++            last = dp;
++        }
++        pEnd = c.p;
++    }
++};
+-- 
+2.43.0
+
