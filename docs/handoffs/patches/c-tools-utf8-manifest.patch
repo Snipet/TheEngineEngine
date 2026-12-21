@@ -1,4 +1,4 @@
-From c909af84a5167e0e9dcba64253ae5f3017b5d934 Mon Sep 17 00:00:00 2001
+From 89357e946152de40a55d7f256716acf12c72d193 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 11:21:53 +0000
 Subject: [PATCH] tools: on Windows each tool takes UTF-8 as its narrow code
