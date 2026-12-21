@@ -36,7 +36,7 @@ is kept.
 ## 2. The shipped engines
 
 Twenty-two builds state ITBs ("A body a runner"):
-- the twenty bikes (`bike-*` and `engines/bike-*`);
+- the nineteen bikes (six `bike-*` and thirteen `engines/bike-*`);
 - the high-rev straight six (its archetype and its part);
 - X-022's finding.
 
@@ -62,7 +62,7 @@ plates let in over the same phase:
   - The excess above is the measure of it.
 
 **Which idles were set by hand (the lead's (3)):**
-- None of the twenty bikes or the straight six's part states an idle field. Their bypass is the default, so no idle
+- None of the nineteen bikes or the straight six's part states an idle field. Their bypass is the default, so no idle
   bypass was set against this air.
 - `archetypes/straight-six-32-high-rev` runs the Maps ECU with a stated idle target, `ecu.idle.speed` 89.0 rad/s
   (850 rpm). That idle is closed-loop, so the controller takes up a change. Its baked tables (cam map and knock limit)
