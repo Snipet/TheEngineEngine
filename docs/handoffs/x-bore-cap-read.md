@@ -141,3 +141,64 @@ files). sha256 6e00f88d51fe0e1231f5d0b452d2e6f6b1bc14257ba3ffffee0de50a7cbd47a4.
 
 **What it does not cover:** the multi-valve rows of (d). They fail WITH the cap, so they cannot be cases that pass until
 a cure or a ruling covers them.
+
+## After the lead's ruling of 18:46: the packing, N1's bound and books, and X-089's patch in three files
+
+Every run below was on scratch worktrees, and none is pushed. The builds are the 24 of (d)'s second search. The
+predictions were written before each run.
+
+### The matrix of 384 on each candidate cure
+
+| tree | sim tree | failed of 384 | where |
+|---|---|---|---|
+| cap v1 alone (above) | 65631d5a | 158 | valves 4 and 5 |
+| cap v2 (31bb2acf) + n1-packing (14cdafcf) | 83a45245 | **0** | (of the 158, 0 remain) |
+| the whole stack: 694da7ce + the eleven files in the lead's order, n1-x089-bound-029 (3c2c10b3) last | b806e734 | **13** | valves 5, portIn 2, bore/stroke 2: drives 200, 205, 206, 207, 208, 214 at 101325 Pa; 200, 205, 206, 207, 208, 211, 214 at 110000 |
+| the same + n1-itb-books-029 (a8d3983d) | 51f304f1 | **0** | |
+
+- **The packing:** I predicted 0 (about 85 %), and it held.
+- **The bound:** I predicted N1's 13, the same row and drives, and it held to the drive. N1's builds and mine agree.
+- **The 13's signature:** the guard's restarts and `exhaust.portPressure` non-finite. One adds `valve.dpOverlap` and
+  `dpWave`; two add a dc line. By N1's page (n1-itb-books.md) they are the ITB runners' books, not the bound's.
+- **The books:** I predicted 0 (about 75 %), and it held.
+- **The 128 two-valve runs** are inside each matrix: 0 failed on every tree.
+- **The exhaust:** on (d) of the lead's 18:46 message, whether the intake's bound can be the whole cure or the
+  exhaust's is needed: on these 384 runs, the intake's bound with the runners' books is the whole cure (0 failed),
+  although every failure named `exhaust.portPressure`. That is the matrix's answer only; it says nothing of the
+  exhaust's own bound on other builds.
+
+### (a) recounted on cap v2
+
+The second version clears the two bits for a two-stroke, whose ports read neither a valve head nor runners. On v2, 24
+of 200 random runs and 18 of 200 corner runs take the cap, 42 in all (v1 read 28 and 25).
+- The 11 that v1 counted and v2 does not are two-strokes: random 155, 210, 229 and 237; corners 105, 138, 153, 192,
+  210, 270 and 292.
+- No verdict moves (two-strokes read neither field).
+
+### X-089's patch, in three files (the lead's ruling: X-089 is not closed by the cap)
+
+x-089-after-cap.patch (6e00f88d) is withdrawn. In its place, one commit each, `tests/sim/combo` only, applied in this
+order with `git am`:
+
+| file | sha256 | after | what |
+|---|---|---|---|
+| x-089-cap.patch | 73906fa2… | i-bore-cap | the reduction in `combo.fast-2` (3 s) and the nightly X-089 case, as before; X-089's line RESTATED: N1's mechanism, the reach "multi-valve heads with every valve at the bore" |
+| x-089-bound.patch | 5a90c02f… | n1-x089-bound-029 | a nightly case of the matrix's failing rows on the cap, under drives 200 and 206 at both pressures (the two drives that failed in every failing row), less the row the bound leaves; X-089's line restated for the 13, by N1's mechanism (the ITB runners' books), the owner N1 |
+| x-089-cure.patch | fea655f7… | n1-itb-books-029 | X-089's line OUT of Known.h; the multi-valve case gains the last row (28 runs) |
+
+The full sums are in the files' own lines in the lead's queue message.
+
+**Their checks:**
+
+| tree | patches | fast X-089 | nightly X-089 | multi-valve | combo ctest |
+|---|---|---|---|---|---|
+| cap v2 | cap (+ the cure's case, run as a check) | ok | ok (23 rows) | **FAILS 28 of 28** (as it must on the cap alone) | fast 4 of 4 |
+| the stack with the bound | cap + bound | ok | ok | ok (24 rows) | — |
+| the stack with the books | cap + bound + cure | ok | ok | ok (28 rows) | fast 4 of 4 and the four nightly fuzz tests 4 of 4 |
+| cap v2 + packing | cap + bound + cure | — | — | ok (28 rows) | — |
+
+- **Builds and lint:** every tree built with no warning; lint ok (628 sources).
+- **The prediction,** written before the checks, held in every cell. The four nightly fuzz tests ran beside
+  `combo.fast-*` here, so their times aren't clean.
+- **If the owner rules the packing instead of N1's books:** the cure's file passes on cap + packing as well, so it can
+  follow either.
