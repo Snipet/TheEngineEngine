@@ -1,0 +1,75 @@
+From 3dbd3dc45fe4ba6272122100d0deebc82847df03 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 15:19:54 +0000
+Subject: [PATCH] assistant: tee-mcp 0.2.7: the manual says what changed for a
+ person
+
+The version (assistant/CMakeLists.txt's TEE_MCPB_VERSION, the extension's manifest; tee-mcp's kVersion) and the
+manual's note: the app no longer hangs on an error inside a call (stopped, said, maybe partly done: read back);
+a change of several fields that fails part-way is taken back whole; a failed save leaves the notes as they were;
+on Windows, builds named outside the system's code page are listed and load (B's file names); and, true until the
+host gives a take-back that leaves no redo, a failed change can come back with Redo.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+---
+ assistant/CMakeLists.txt | 2 +-
+ assistant/mcp/Main.cpp   | 2 +-
+ docs/manual/claude.md    | 8 +++++++-
+ 3 files changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/assistant/CMakeLists.txt b/assistant/CMakeLists.txt
+index 138fd42..83f56ad 100644
+--- a/assistant/CMakeLists.txt
++++ b/assistant/CMakeLists.txt
+@@ -68,7 +68,7 @@ if(NOT WIN32)
+   # The extension: Claude Desktop installs it with a double click and starts server/tee-mcp from it. Its version goes
+   # up with every change to the bridge or its manifest (Claude Desktop updates an installed extension only to a newer
+   # one). The manifest's shape is TestingPlayground's at 47bac40 (manifest_version 0.3).
+-  set(TEE_MCPB_VERSION "0.2.6")
++  set(TEE_MCPB_VERSION "0.2.7")
+   if(APPLE)
+     set(_tee_mcpb_platform "darwin")
+   else()
+diff --git a/assistant/mcp/Main.cpp b/assistant/mcp/Main.cpp
+index e098aaa..eb80802 100644
+--- a/assistant/mcp/Main.cpp
++++ b/assistant/mcp/Main.cpp
+@@ -45,7 +45,7 @@ namespace
+     using tee::assistant::dumpText;
+     using Clock = std::chrono::steady_clock;
+ 
+-    constexpr const char* kVersion = "0.2.6";
++    constexpr const char* kVersion = "0.2.7";
+     constexpr double kCallSeconds = wire::kCallSeconds;   // inside the client's 60 s (McpWire.h)
+ 
+     const std::string kInstructions =
+diff --git a/docs/manual/claude.md b/docs/manual/claude.md
+index 6b4693d..7ba965d 100644
+--- a/docs/manual/claude.md
++++ b/docs/manual/claude.md
+@@ -18,7 +18,7 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
+    - A file downloaded from CI is quarantined by macOS. Run `xattr -d com.apple.quarantine TheEngineEngine.mcpb`
+      first, or after a refusal open System Settings, Privacy & Security, and choose "Open Anyway".
+ 2. Use an extension and an app built from the same commit. Claude Desktop replaces an installed extension only with
+-   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.6 or later is needed**:
++   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.7 or later is needed**:
+    - 0.1.0 looked for the app in the wrong folder and always said the app was not open;
+    - 0.2.3 ends every call in time;
+    - **0.2.4 always lists the tools**, whether the app is open or not and whichever of the two you opened first. A
+@@ -26,6 +26,12 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
+    - **0.2.5 adds the engine tool**: Claude can start and stop the engine (below).
+    - **0.2.6**: Claude can wait for the app to finish with a change before it reads the gauges or a curve, and can
+      save notes with a build.
++   - **0.2.7**: the app no longer hangs when something goes wrong inside a call: Claude is told in words that the
++     call was stopped and may be partly done, and reads the build back before going on. A change of several fields
++     that fails part-way is taken back whole, and a save that fails leaves the build's notes as they were. On
++     Windows, builds whose file names hold letters outside your system's code page (Japanese, say) are listed and
++     load. A failed change can still come back with the app's Redo: after Claude says a change was stopped, do not
++     press Redo for it.
+    - **With an older extension**, Claude Desktop can show the extension with no tools ("no_tools") if it started
+      before the app was open with Allow on. The app's SETTINGS then still says "Connected". Install the 0.2.4
+      extension. Until then, open the app and turn Allow on first, then quit and reopen Claude Desktop.
+-- 
+2.43.0
+

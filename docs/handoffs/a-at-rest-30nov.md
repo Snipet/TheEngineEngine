@@ -340,3 +340,16 @@ sha256 e89c331a43be3ee50d76b4ca8548a59fb2612fd9c6033e5d410517d676533fb9; one com
 only when no file has it exactly (break: the refusal before the exact name, :1897 "caf<U+FFFD> build" refused). (3) the
 notes case checks a save that is done keeps the given notes (R's mutation, `giveBack.saved = true` removed: :1246).
 Run on 3029c4a (on dc68fc63): the assistant set 53/53; the whole default tier 730/730, -14:55:47 UTC; lint ok (623).
+
+### 21 Dec, 15:3x: tee-mcp 0.2.7, a release of what landed (a-027-release.patch), and Redo
+
+`patches/a-027-release.patch`: one commit after a-fault-guards.patch (the two `git am --3way` clean, in that order, on
+dc68fc63); sha256 5ce4ad58b952b85662c8ab7b520b25415ce62affcf52d0350fcf268c38c9155e. The version 0.2.7 (assistant/CMakeLists.txt, so the extension's manifest; tee-mcp's kVersion)
+and the manual's note for a person (docs/manual/claude.md): no hang on an error inside a call; a failed change taken
+back whole; a failed save keeps the notes; Windows names outside the code page listed and loaded. Checked: the built
+manifest says "version": "0.2.7", `tee-mcp --version` says 0.2.7; the assistant set 53/53 on dc68fc63 with both; lint
+ok (623). The screen tools are NOT in it (local, a-by-name-v2; they wait for B's half, the frame's dump and the owner's
+word) and will be a later version.
+**Redo, said once and true:** after a change of several fields that fails part-way, the guard takes it back with Undo,
+so the app's Redo can bring the half-made change back until the host gives a take-back that leaves no redo (asked of
+C); the manual tells the owner not to press Redo for a change Claude says was stopped.
