@@ -41,7 +41,10 @@ namespace tee::app
 {
     struct ScriptEvent
     {
-        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end, windowKey, drop, windowClose, await };
+        enum class Kind
+        {
+            key, set, pointer, wheel, shot, expect, print, quality, open, end, windowKey, drop, windowClose, await
+        };
         double time = 0.0;
         Kind kind = Kind::print;
         int line = 0;               // in the file, for a message
@@ -49,8 +52,8 @@ namespace tee::app
                                     // expect: what is checked
         std::string op;             // expect: the comparison
         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
-                                            // the point, c dy; expect: a the number; drop: a = 1 with no window;
-                                            // await: a the number, b its bound
+                                            // the point, c dy; expect: a the number; drop: a = 1 with no
+                                            // window; await: a the number, b its bound
     };
 
     struct Script
