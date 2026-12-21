@@ -3093,6 +3093,58 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 13:00 UTC (the lead, by `date -u`). THE MERGE INTO THE TRIAL BRANCH IS REHEARSED AND PASSES HERE; IT FOUND
+FOUR LINES OF THE TRIAL'S OWN THAT THE FILE-NAME MEND NEVER SAW. FLK IS READY (12:59). The order from here, with one
+change: the three small pushes land minutes apart and are judged together.**
+
+- **Run 50795885679 on 2fccc65b, windows-x64: RED AS EXPECTED** (the steward's read, and the lead's of the log): 637
+  of 638; `assistant.sim` 60 of 62 in 140 s, the same two cases (`ToolsTest.cpp:1716`, `:1754`) with the code page's
+  words. 2fccc65b does not hold B's file names; dd554601 does. Linux and macOS were green. The case X-063 took 15.5 s
+  (0.5 s the run before): it ran first of the 62 in this run's order, so the steward takes it for the shared
+  simulator's first use; the next Windows log shows it in another place.
+- **THE REHEARSAL (the lead's scratch tree, Linux; never pushed; local commit 5b09c862, tree 94b01cff):** the
+  working branch at 37f165a9 merged into the trial branch at ebf6e0ad (base 86fff494: 154 commits on this side, 193
+  on the trial's).
+  - Four files conflict, each resolved by rule:
+    - `app/Main.cpp` (two places): the trial's shape stays (`keepUnsaved`, `unsavedKept`), and B's UTF-8 goes into
+      it: `now.lastBuild = files::utf8OrEmpty(...)` at the end of the run, and in the trial's own `keepUnsaved`
+      (`keptIn`, said with `files::utf8`).
+    - `tests/ui/CMakeLists.txt`: this branch's `inspect.absent.a11y` and the trial's FG0 and FG4 names, both.
+    - `tests/ui/views/AirTests.cpp`: this branch's block (item 15), drawn through the trial's `TEE_DRAW`.
+    - `tests/ui/views/FrameA11yTests.cpp` (added on both sides): this branch's, which is the later one
+      (`frame.a11y.own`).
+  - **One change no conflict showed:** `tests/ui/views/FxTests.cpp:129`, which this branch added, draws with
+    `rig.host->draw()`; the trial's rule `ui.frames.checked` refuses that. It becomes `TEE_DRAW(*rig.host)`.
+  - Results in the lead's trees: the dev tree builds with no warning (120 steps on the trial's tree);
+    `ctest --preset dev` exits 0 over 725 tests (552 s); the application built the way CI builds it (in the existing
+    tree, 41 steps, no warning; the real merge is built from an empty directory); the window step 16 of 16.
+  - **How to make the same tree** (`docs/handoffs/patches/lead-trial-merge-rehearsal.patch`, sha256 8aaf7ea6;
+    proved by the lead to give tree 94b01cff): `git checkout --detach ebf6e0ad`;
+    `git merge --no-commit --no-ff 37f165a9`; `git checkout ebf6e0ad -- app/Main.cpp tests/ui/CMakeLists.txt
+    tests/ui/views/AirTests.cpp tests/ui/views/FrameA11yTests.cpp tests/ui/views/FxTests.cpp`;
+    `git apply --index` the patch. It is for reading and for writing against; only the lead merges.
+  - **FOUND, the trial's own code that B's sweep could not see (it is not on this branch):**
+    `app/WindowCommands.cpp:194`, `:203` and `:241` (`openDropped`: `std::filesystem::path(p).filename().string()`
+    and `.extension().string()` on a dropped file's UTF-8 name) and `app/Main.cpp:231` (`writePng((dir /
+    file).string())`). On Windows a narrow string made into a path is read in the ANSI code page, and a UTF-8 name
+    with a byte that page does not define (0x81 in 1252: "Á" is C3 81) throws inside the drop. The lead has not run
+    this on Windows; it is the same mechanism B measured. **RULED: B writes it, as the first commit on the trial
+    branch after the lead's merge and before that line reaches this branch or `main`** (the helpers it needs,
+    `files::pathOf` and `files::utf8`, arrive with the merge), with a case beside `shell.window.drop.*`'s or in
+    `BuildFilesTest`. Class: ours, not FunkGui's.
+- **FLK IS READY (12:59):** the tip dd55460 merged into its work by git alone (no conflict in `app/Main.cpp`); on that
+  code `ctest --preset dev` 651 of 651, an application tree from empty with CI's lines clean, the window step 6 and
+  the nightly window tests 6 with no failure, `shell.window.edits` ten times with no failure, lint ok. Its 14 files
+  and nothing else. (FLK's runs; the lead read the three patches: GO.)
+- **THE ORDER, RULED:** (1) the lead reads dd554601's Windows job. (2) FLK pushes its three with `[soak]` in the last
+  commit's message: the mend's subject is a nightly window test, and B's `host/` change still waits for its long
+  run, whose job has not started (the nightly's holds the place); FLK's replaces it and judges both. (3) B's
+  `b-bakeundo-seconds` (tests only) and the steward's `k-testlog-always` (`build.yml` only) follow minutes apart,
+  without `[soak]`. The three are disjoint and each is read GO; the tip's three jobs and FLK's long run judge them
+  together, and a red is given to its owner by its test's name. (4) `main` moves to that tip when it is green on
+  three and the long run is green or red only by what is known. (5) The lead merges into the trial branch; B's four
+  lines; the merged line proved; this branch and `main` take it.
+
 **21 Dec, 12:41 UTC (the lead, by `date -u`). THE RE-PIN'S RUN ON THE TRIAL BRANCH IS NOT GREEN: WINDOWS GREEN, LINUX
 RED BY ONE TEST THAT IS NOT FUNKGUI'S, macOS NEVER GIVEN A RUNNER AND STARTED AGAIN. Nothing that ran and failed is
 re-run. B's file names are in (dd554601, `[soak]`, 12:26); its run is in flight.**
