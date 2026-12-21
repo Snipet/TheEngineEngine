@@ -526,3 +526,8 @@ Q's cost, and the table of the 83 (docs/handoffs/item17-impact-83.csv: valveSolv
   with item 17 above it; it was not tested alone.
 - The table of the 83: docs/handoffs/item17-impact-83.csv (sha256 8a9e43e4703d07fd3295eee0a9727d068c222e7c8af20f2c93b2b2373c861380).
 - Its page, with the cited figures: docs/handoffs/item17-impact.md.
+
+**Item 17 with the exhaust hold** (the lead's ruling of 21 Dec 20:05; filed 21:18 UTC by date -u):
+- docs/handoffs/patches/g-item17-hold-029.patch (sha256 44bd746fe3f7e76b21fc6c69d7ddc84705be3be4a3f1ae59db1bec3666d3c5b5): one commit, after g-item17-x060-029 and N1's
+  n1-x089-bound-029 and n1-itb-books-029.
+- The pair's table: docs/handoffs/item17-hold-impact-83.csv (sha256 108a0e771fcad56c068892f58cb32b5e2633183dfd200c146dc97dfeb9f7f89c), with its page docs/handoffs/item17-hold-impact.md.
