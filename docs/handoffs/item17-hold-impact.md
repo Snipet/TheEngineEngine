@@ -254,8 +254,8 @@ N1's hold by measurement, not just by reading the code path.
 The counters the lead asked for come on top of N1's file as `patches/g-hold-telemetry-029.patch`, one commit (sha256 75f39b66…, refiled 21:42 as 8af7c3b6… with the cycle count fixed, below).
 These are counters only: nothing reads them back, so every sample is as N1's file gives it. The commit adds the cycles held and
 the largest crossing to N1's `heldFlowE`, sums them in tel.exhaust.valveHeld, valveHeldCycles and valveHeldMax, and adds the
-X-060 case's assert. At the V8's top point (8700 rpm) they read 24 samples in 4 cycles and 14.57 Pa, as on my hold. With
-valveSolve 0 they read 0.
+X-060 case's assert. ~~At the V8's top point (8700 rpm) they read 24 samples in 4 cycles and 14.57 Pa, as on my hold.~~
+**Withdrawn 21:54:** that run was on my hold's tree, not on this one (see "Wrong tree", below).
 
 ## Correction: the cycles column (written 21:42 UTC by date -u)
 
@@ -272,8 +272,38 @@ were re-run on N1's hold with the fixed counters:
   No build reads more cycles than samples, and none of the 80 reads 0.
 - **Rotaries:** rotary-twin-13 reads 360 cycles (was 175).
 - **CSV:** heldCycles1 rewritten from the re-run (sha256 c81add18…). No other column changed.
-- **The V8's top point:** still reads 24 samples in 4 cycles. That run is short, and every one of its holds lands in a
-  different exhaust event under either counter.
+- ~~**The V8's top point:** still reads 24 samples in 4 cycles.~~ Withdrawn: that run was on the wrong tree. On this
+  tree it reads 24 in **21** (below).
 
-The X-060 case now also checks 0 < cycles ≤ samples, and 0 with the passes. It would not have caught this bug on the V8,
-which reads 4 either way. The refiled `g-hold-telemetry-029.patch` (sha256 8af7c3b6…) carries the fix. The full exhaust suite passed (52 cases) on the first filing; it has not been re-run on the refiled one, where only the counter and the case changed.
+~~The X-060 case now also checks 0 < cycles ≤ samples, and 0 with the passes. It would not have caught this bug on the V8,
+which reads 4 either way.~~ Withdrawn: see "Wrong tree", below. The refiled `g-hold-telemetry-029.patch` (sha256 8af7c3b6…) carries the fix. ~~The full exhaust suite passed (52 cases) on the first filing.~~ Withdrawn: that run was on the wrong tree.
+
+## Wrong tree, and the case that bites (written 22:04 UTC by date -u)
+
+**Wrong tree.** The exhaust test binary compiles its own source tree's `sim/` (Twin.h's simDir, and the V8 case's
+Sim::compile). It ignores TEE_CORE_SIM, which only the core Bench honours. I ran my hold tree's binary with TEE_CORE_SIM
+pointing at N1's tree, so three earlier statements were about my hold, not N1's hold plus the counters, and are withdrawn:
+- the suite's 52 of 52;
+- the V8's "24 in 4, as on my hold";
+- "the tightened case passes on both counters".
+
+The 83-of-83 hashes and the corrected cycle counts stand: the probe runs through Bench, and on N1's bare tree its
+counters read −1, which shows it read that tree.
+
+**Measured on that tree's own binary** (built from N1's hold plus the counters, wtT). The first filing's counter was swapped
+into the same tree's sim for the comparison:
+
+| | rotary twin, 1 s at 7700 rpm, wide open | V8 top point (8700 rpm) |
+|---|---|---|
+| first filing's counter | 43 samples in **1** cycle | 24 in **4** |
+| refiled counter | 43 samples in **40** cycles (of 254.6 exhaust events) | 24 in **21** |
+
+My prediction, written before the run, was that the refiled counter would count at least half the exhaust events at the
+rotary's power point. **It was wrong:** the hold acts in 40 of 255 events, a sample or two each. The bound that bites is
+samples per cycle.
+- **The bound:** both cases check held/4 ≤ cycles ≤ held. A quarter is a measured bound with a margin of about four,
+  not derived. The rotary case also checks cycles ≤ events + 6 (one per face for the window's edges).
+- **The result:** with the refiled counter, both cases pass (118 assertions). With the first filing's, both fail, each
+  on the quarter.
+- **The patch:** refiled as `g-hold-telemetry-029.patch` (sha256 212a0243…, commit d0e7c764 on N1's hold).
+- **The suite:** the full exhaust suite on that binary is running; its count follows.
