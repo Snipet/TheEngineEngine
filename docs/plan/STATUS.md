@@ -58,6 +58,17 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 19:01 UTC: `main` HAS MOVED AGAIN: 4da3ea64 -> c5324171 (18:59 UTC, a fast-forward).** It gained: a dropped file's
+name handled as UTF-8; the assistant's guards (a change of several fields that fails part-way is taken back whole; a
+failed save keeps the notes) and tee-mcp 0.2.7; each field's source kept in the build file, with paths as UTF-8 in
+the host and the tools; the shell's mark for it; the window tests judged by their exit status too, and two of them
+made steady on slow machines. Proved before the move: the code tip green on Linux (750, the window step 17 of 17),
+Windows (740) and macOS (749), and the long run green (233 of 233; nightly window 9 of 9). Three reds on the way,
+each a test's or the workflow's own fault, each mended forward, none re-run. Next: the rest of the sources window
+(DYNO's limited points and shaft, the predictor's top point, the power source's display, a gesture taken back with
+no redo), then the simulator window, whose stack is assembled and measured and waits for the owner's word on how it
+is pushed.
+
 **21 Dec 16:10 UTC: `main`'s own run on 4da3ea64 is green on Linux (729), macOS (728) and Windows (719); its builds are
 the ones to try by hand.** The working branch is ahead of `main` by a first round (the dropped file's name, the
 assistant's guards and tee-mcp 0.2.7) and the first part of the sources window (each field's source kept in the build

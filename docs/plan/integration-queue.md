@@ -3093,6 +3093,47 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 19:01 UTC (the lead, by `date -u`). `main` HAS MOVED AGAIN: 4da3ea64 -> c5324171 at 18:59:45 UTC, a fast-forward of
+75 commits. On `main` now: the first round, the sources window's first part, the window tests' mends and the
+workflow's two changes. The rest of the sources window is given to C (one push, `[soak]`).**
+
+- **The gate, each part read by the lead in the logs:**
+  - **The code tip 0427a7be green on the three** (run 50869241464): linux-x64 750 of 750 with the window step 17 of
+    17; windows-x64 740 of 740; macos-arm64 749 of 749; the application's lines ok on each.
+  - **The long run on 694da7ce green** (run 50845671236, job 156929176396; 16:59:22 to 18:57:58): the Test step 233
+    of 233 in 6702 s, no failure line; against `Known.h` nothing unlisted (the steward's read: every count as
+    4da3ea64's and dc68fc63's; "not current" nowhere); the nightly window tests 9 of 9, `shell.window.edits` 70.5 s.
+  - **Between the soaked commit and the tip:** `.github/workflows/build.yml` (twice), `tests/host/PathTextTest.cpp`,
+    `tests/shell/CMakeLists.txt`. The trees of `sim`, `host`, `tools`, `content`, `app`, `ui`, `shell` and
+    `assistant` at the tip are 694da7ce's.
+  - c5324171 is docs over 0427a7be's code. `main` on the remote was read first (4da3ea64, an ancestor); the push was
+    not forced. `main`'s own run: 50875329932.
+- **What `main` gained since 4da3ea64:** B's 6ceec2b1 (a dropped file's name as UTF-8, a guard) and 904ac166
+  (`shell.app.window`); A's bf1e8164 (the fault guards) and e79e7441 (tee-mcp 0.2.7); C's six to fb057d65 (each
+  field's source in the build file; `tee-validate --sources`; paths as UTF-8 text in the host and the tools; the
+  tools' UTF-8 manifest) and 973b47c8 (the path-text test asked only where a name can be such bytes); B's shell mark
+  e3cd5849; FLK's four to 694da7ce (the exit status on the trial's window tests; an await ended at its bound when no
+  window ticks; `shell.window.open`'s drops awaited); the steward's 8991470a (the count 17) and a0ed8403 (a failed
+  window step no longer skips Linux's Test step); 0427a7be (`shell.window.open`'s three drops as three batches,
+  FG2's mend).
+- **The day's reds on this branch between the two moves, none by the code under test, none re-run:** the workflow's
+  count of window tests (16 for 17); `PathTextTest`'s two byte-name sections on Windows and macOS; the batching of
+  two script drops in `shell.window.open` on a slow runner. Three rules came of them (above): a window test added
+  changes the workflow's count in the same push; a test that makes a path or a file from bytes is read against each
+  platform's rule for names; and, for the lead, a fast-forward that brings a `[soak]` commit soaks again.
+- **THE REST OF THE SOURCES WINDOW (given 19:01):** C pushes `c-dyno-limited-029`, U4's restated checks,
+  `c-dyno-shaft-029`, `c-predict-top-029` and `c-build-abandon-029` in ONE push, rebased, the tier whole, `[soak]`
+  on the last commit. Then B's power source (the sixth, VER's GO) rebased on C's tip, with VER's note on the 9,000
+  rpm case's time answered; then A's guard on `abandonGesture` (the manual's "do not press Redo" sentence comes out
+  with it). Each goes when the tip before it has its three jobs started.
+- **THE SIM WINDOW waits for:** the sources window's last pushes; X's acceptance run of N1's revised bound
+  (`n1-x089-bound-029`, 3c2c10b3: N1's own run leaves 13 of 384, one row, five valves on ITBs: the shut runners
+  pumping while cranking, a second mechanism, N1's next item with the shipped ITB engines measured for the same
+  drift); and the owner's word on how its commits are pushed. **If the owner has not answered when the stack is
+  ready, the lead goes by its recommendation: each owner pushes its own commits in the integrator's order on the
+  lead's word, as every window but item 15's has gone.** That is the ordinary way and asks no session to do what
+  it was refused.
+
 **21 Dec, 18:28 UTC (the lead, by `date -u`). a0ed8403 IS GREEN ON THE THREE PLATFORMS: the first round and the sources
 window's first part, with C's test mended. The race in `shell.window.open` is mended (0427a7be, FG2's mend, applied
 by the lead). `main` waits only for 694da7ce's long run.**
