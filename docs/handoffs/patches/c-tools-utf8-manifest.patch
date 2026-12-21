@@ -1,0 +1,88 @@
+From c909af84a5167e0e9dcba64253ae5f3017b5d934 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 11:21:53 +0000
+Subject: [PATCH] tools: on Windows each tool takes UTF-8 as its narrow code
+ page (an activeCodePage manifest), so argv carries any name
+
+The lead's ruling (21 Dec, 11:21) on the tools' arguments, after c-path-text. argv is converted from the command line
+with the process's ANSI code page, so a name outside it was mangled before any path was made; with this manifest
+(tools/windows/utf8.manifest, the same text as the application's app/windows/utf8.manifest) that code page is UTF-8.
+- tools/CMakeLists.txt: the manifest as a source of each tool on WIN32, merged into the linker's own manifest.
+- The Windows Build step prints, for tee-validate.exe, that the manifest is carried, and fails if it is not.
+What it does not cover: Windows before 10 version 1903 (build 18362) ignores the manifest; there tee::pathText's
+conversions still carry every name the system's code page has, and a name outside it stays out of reach. The
+application and tee-headless are not here: theirs is app/windows/utf8.manifest, which reaches main with the trial
+branch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ .github/workflows/build.yml |  6 ++++++
+ tools/CMakeLists.txt        |  6 ++++++
+ tools/windows/utf8.manifest | 13 +++++++++++++
+ 3 files changed, 25 insertions(+)
+ create mode 100644 tools/windows/utf8.manifest
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 2498054a..b446146b 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -659,6 +659,12 @@ jobs:
+             "$TEE_SCCACHE" --show-stats || true
+             "$TEE_SCCACHE" --stop-server > /dev/null || true
+             du -sh "$SCCACHE_DIR" || true
++            # the tools' UTF-8 code page (tools/windows/utf8.manifest), shown on one of them
++            if [ $rc -eq 0 ]; then
++              tool="build-$PRESET/bin/tee-validate.exe"
++              if grep -aq '<activeCodePage' "$tool"; then echo "manifest: tee-validate.exe carries the UTF-8 code page"
++              else echo "manifest: FAILED: tee-validate.exe carries no activeCodePage"; rc=1; fi
++            fi
+             exit $rc
+           fi
+           [ "$RUNNER_OS" = Linux ] || ccache -z   # Linux zeroed them before its first build
+diff --git a/tools/CMakeLists.txt b/tools/CMakeLists.txt
+index 7bc0303a..bebcd7cf 100644
+--- a/tools/CMakeLists.txt
++++ b/tools/CMakeLists.txt
+@@ -4,6 +4,9 @@
+ # A tool finds the simulator's files and the content by itself: --sim and --content, else TEE_SIM_DIR and
+ # TEE_CONTENT_DIR, else this checkout's (compiled in below) while it is there, else sim/ref and content/ref beside the
+ # executable (an unpacked CI artefact).
++#
++# Windows: each tool takes UTF-8 as its narrow code page (tools/windows/utf8.manifest says why), merged into its
++# manifest. tools/windows/ holds no .cpp, so it is no target.
+ file(GLOB _tee_tool_dirs LIST_DIRECTORIES true CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*")
+ foreach(_dir IN LISTS _tee_tool_dirs)
+   cmake_path(GET _dir FILENAME _name)
+@@ -18,6 +21,9 @@ foreach(_dir IN LISTS _tee_tool_dirs)
+   tee_target_defaults(${_name})
+   target_include_directories(${_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+   target_link_libraries(${_name} PRIVATE Tee::host)
++  if(WIN32)
++    target_sources(${_name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/windows/utf8.manifest")
++  endif()
+   target_compile_definitions(${_name} PRIVATE
+     "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim/ref\""
+     "TEE_SOURCE_CONTENT_DIR=\"${PROJECT_SOURCE_DIR}/content/ref\""
+diff --git a/tools/windows/utf8.manifest b/tools/windows/utf8.manifest
+new file mode 100644
+index 00000000..923a13dc
+--- /dev/null
++++ b/tools/windows/utf8.manifest
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
++<!-- tools/windows/utf8.manifest: each tool on Windows (tools/CMakeLists.txt) takes UTF-8 as its narrow ("ANSI") code
++     page, so that a name outside the system's code page given on the command line arrives as UTF-8 in argv (the
++     runtime converts the command line with that code page), and a path's narrow forms read and write UTF-8 too.
++     Windows 10 1903 (build 18362) and later; an older Windows ignores it, and there tee::pathText (tee/PathText.h)
++     still carries every name the code page has. The same text as the application's app/windows/utf8.manifest. -->
++<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
++  <application xmlns="urn:schemas-microsoft-com:asm.v3">
++    <windowsSettings>
++      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
++    </windowsSettings>
++  </application>
++</assembly>
+-- 
+2.43.0
+

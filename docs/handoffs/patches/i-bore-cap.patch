@@ -1,0 +1,190 @@
+From a9fab3a62f53f8ca9445de08e7cadf4c7ec2b8bd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 11:32:07 +0000
+Subject: [PATCH] valvetrain, intake: a stated valve or intake runner wider
+ than the cylinder's bore is used at the bore (the owner's ruling of 21 Dec)
+
+"Cap valves and runners at the bore": valve.dIn, valve.dEx (Head::setup,
+per valve) and intake.runnerBore (Intake::runners) are used at most at the
+engine's bore; the Spec and the build file keep what was stated. The engine
+says so: tel.valve.heldAtBore (1 the intake valves, 2 the exhaust valves)
+and tel.intake.boreRaised's 4 (the runners). A stated value at or under the
+bore is used as stated, to the bit: [.simhash] over all 306 builds, 0 differ.
+BoreCapTest: two cases; without the caps they fail at :35, :36 and :37.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ sim/intake/intake.fm           |  7 +++--
+ sim/spec/telemetry.fm          |  3 +-
+ sim/valvetrain/area.fm         | 10 +++++--
+ sim/valvetrain/valvetrain.fm   |  2 ++
+ tests/sim/core/BoreCapTest.cpp | 53 ++++++++++++++++++++++++++++++++++
+ 5 files changed, 69 insertions(+), 6 deletions(-)
+ create mode 100644 tests/sim/core/BoreCapTest.cpp
+
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index 1a530a7c..f3ec4267 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -93,6 +93,7 @@ module Intake
+     // nowhere, left out): throttle and valves then agree over whole cycles. The waves are as before.
+     float mValves;
+     int haveValves;
++    int runnerHeld;     // 1: the stated runner bore is wider than the cylinder's, used at the bore
+     float mStiff;       // what the valves took that the runners were not given (kg/s), followed over 20 ms
+     float heatRise;
+     int seenSettle;     // spec.intake.heatSettle as last acted on
+@@ -208,13 +209,15 @@ module Intake
+ 
+     void runners(int np, float bike, float bore, float rate)
+     {
++        runnerHeld = model == 1 && spec->runnerBore > bore ? 1 : 0;
+         float aRun = 0.9f * 0.27f * 0.785398f * bore * bore / 0.62f;
+         float lRun = bike > 0.5f ? 0.16f : 0.30f;
+         if (model == 1)
+         {
+             if (spec->runnerBore > 0.0f)
+             {
+-                const float dRun = statedBore(spec->runnerBore, kRunnerBoreFloor);
++                // (never wider than the cylinder's bore: the owner's ruling of 21 Dec; tel.intake.boreRaised's 4)
++                const float dRun = fminf(statedBore(spec->runnerBore, kRunnerBoreFloor), bore);
+                 aRun = 0.785398f * dRun * dRun;
+             }
+             len.setup(spec->runnerLength > 0.0f ? spec->runnerLength : lRun,
+@@ -424,7 +427,7 @@ module Intake
+         t->runnerLength = run[0].len;
+         t->box = model == 1 ? box.p : 0.0f;
+         t->boreRaised = model == 1 ? (spec->runnerBore > 0.0f && spec->runnerBore < kRunnerBoreFloor ? 1 : 0)
+-                                         + (spec->snorkelBore > 0.0f && spec->snorkelBore < kSnorkelBoreFloor ? 2 : 0)
++                                         + (spec->snorkelBore > 0.0f && spec->snorkelBore < kSnorkelBoreFloor ? 2 : 0) + 4 * runnerHeld
+                                    : 0;
+     }
+ };
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index 76820e4c..ae5aecf8 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -343,6 +343,7 @@ module ValveTel
+     float benchLift [[ui::label("Bench lift")]] [[ui::quantity("length")]] [16];
+     float benchIntake [[ui::label("Intake flow at 28 in")]] [[ui::quantity("flow")]] [16];
+     float benchExhaust [[ui::label("Exhaust flow at 28 in")]] [[ui::quantity("flow")]] [16];
++    int heldAtBore [[ui::label("Valves held at the bore")]] [[ui::help("Stated valves wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's; 0 none")]];
+ };
+ 
+ // tel.intake: card E's induction
+@@ -352,7 +353,7 @@ module IntakeTel
+     float ripple [[ui::label("Manifold ripple")]] [[ui::quantity("pressure")]] [[ui::help("Peak to peak over the last cycle")]];
+     float runnerLength [[ui::label("Runner length")]] [[ui::quantity("length")]];
+     float box [[ui::label("Air box")]] [[ui::quantity("pressure")]] [[ui::help("Over the air outside (model 1)")]];
+-    int boreRaised [[ui::label("Bores raised")]] [[ui::help("Stated bores under their least, raised to it: 1 the runners (8 mm), 2 the snorkel (10 mm); 0 none")]];
++    int boreRaised [[ui::label("Bores raised")]] [[ui::help("Stated bores under their least, raised to it: 1 the runners (8 mm), 2 the snorkel (10 mm); 4 the runners held at the cylinder's bore (wider than it); 0 none")]];
+ };
+ 
+ module Telemetry
+diff --git a/sim/valvetrain/area.fm b/sim/valvetrain/area.fm
+index 0ac50bef..9fb1288a 100644
+--- a/sim/valvetrain/area.fm
++++ b/sim/valvetrain/area.fm
+@@ -37,8 +37,11 @@ module Head
+     float qEx;
+     float kIn;          // the low-lift curtain's share of the base form's slope (1: 0.73 of pi d L; below)
+     float kEx;
++    int heldAtBore;     // a stated valve wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's
+ 
+-    // valves: 2 to 5 a cylinder; dIn, dEx: 0 to choose from the bore
++    // valves: 2 to 5 a cylinder; dIn, dEx: 0 to choose from the bore. A stated valve is never used wider than the bore
++    // (the owner's ruling of 21 Dec: "Cap valves and runners at the bore"; per valve, so a head's several are each held):
++    // the Spec keeps what was stated, the head uses the bore, heldAtBore says so (tel.valve.heldAtBore)
+     void setup(int valves, float bore, float dInSpec, float dExSpec, float qInSpec, float qExSpec)
+     {
+         const int v = valves < 2 ? 2 : (valves > 5 ? 5 : valves);
+@@ -66,8 +69,9 @@ module Head
+             fi = 0.32f;
+             fe = 0.33f;
+         }
+-        dIn = dInSpec > 0.0f ? dInSpec : fi * bore;
+-        dEx = dExSpec > 0.0f ? dExSpec : fe * bore;
++        dIn = dInSpec > 0.0f ? fminf(dInSpec, bore) : fi * bore;
++        dEx = dExSpec > 0.0f ? fminf(dExSpec, bore) : fe * bore;
++        heldAtBore = (dInSpec > bore ? 1 : 0) + (dExSpec > bore ? 2 : 0);
+         qIn = qInSpec > 0.0f ? qInSpec : 1.0f;
+         qEx = qExSpec > 0.0f ? qExSpec : 1.0f;
+         // The low-lift curtain's coefficient by the head's valves (card N1, 25 Nov; the lead's ruling on the table).
+diff --git a/sim/valvetrain/valvetrain.fm b/sim/valvetrain/valvetrain.fm
+index f5307bdd..afba3356 100644
+--- a/sim/valvetrain/valvetrain.fm
++++ b/sim/valvetrain/valvetrain.fm
+@@ -313,8 +313,10 @@ module Valvetrain
+                 t->evc = vtWrap(cyl[0].evo + cyl[0].edur, cycNow);
+             }
+             t->active = (1 << nCyl) - 1;
++            t->heldAtBore = 0;
+             return;
+         }
++        t->heldAtBore = lab.head.heldAtBore;
+         t->inPhaseTarget = lab.phIn.target;
+         t->inPhase = lab.phIn.phase;
+         t->exPhaseTarget = lab.phEx.target;
+diff --git a/tests/sim/core/BoreCapTest.cpp b/tests/sim/core/BoreCapTest.cpp
+new file mode 100644
+index 00000000..c812d7f6
+--- /dev/null
++++ b/tests/sim/core/BoreCapTest.cpp
+@@ -0,0 +1,53 @@
++// tests/sim/core/BoreCapTest.cpp: a stated valve or intake runner wider than the cylinder's bore is used at the bore
++// (the owner's ruling of 21 Dec, "Cap valves and runners at the bore"; docs/handoffs/bore-cap.md). The Spec keeps what
++// was stated; the valve head and the runners use the bore; tel.valve.heldAtBore and tel.intake.boreRaised's 4 say so.
++// A stated value at or under the bore is used as stated, to the bit. Whole-engine cases: one process, the kept
++// player (Engine.h).
++#include "Engine.h"
++
++#include <cmath>
++
++using tee::test::core::Bench;
++
++namespace
++{
++bool near(double a, double b, double rel = 1e-5) { return std::fabs(a - b) <= rel * std::fabs(b); }
++} // namespace
++
++TEST_CASE("bore cap: valves and runners wider than the bore are used at the bore, the Spec kept", "[core][engine][borecap]")
++{
++    // the supersport 600's 67 mm bore (valve.model 1, intake.model 1); its own valves are 27 and 22 mm
++    Bench b("bike-supersport-600");
++    b.write("spec.valve.dIn", 0.08);
++    b.write("spec.valve.dEx", 0.075);
++    b.write("spec.valve.rev", b.field("spec.valve.rev") + 1.0);
++    b.write("spec.intake.runnerBore", 0.08);
++    b.write("spec.intake.rev", b.field("spec.intake.rev") + 1.0);
++    b.start(0.5);
++    const double bore = b.field("bore");
++    REQUIRE(bore > 0.06);
++    REQUIRE(bore < 0.07);
++    // the Spec keeps what was stated
++    CHECK(near(b.field("spec.valve.dIn"), 0.08));
++    CHECK(near(b.field("spec.valve.dEx"), 0.075));
++    CHECK(near(b.field("spec.intake.runnerBore"), 0.08));
++    // what the engine uses is the bore, and it says so
++    CHECK(b.field("vt.lab.head.dIn") == b.field("bore"));
++    CHECK(b.field("vt.lab.head.dEx") == b.field("bore"));
++    CHECK(near(b.field("intk.run[0].area"), 0.785398 * bore * bore));
++    CHECK(b.tel("valve.heldAtBore") == 3.0);
++    CHECK((static_cast<int>(b.tel("intake.boreRaised")) & 4) == 4);
++}
++
++TEST_CASE("bore cap: a valve and a runner under the bore are used as stated, nothing held", "[core][engine][borecap]")
++{
++    Bench b("bike-supersport-600");
++    b.write("spec.intake.runnerBore", 0.05);
++    b.write("spec.intake.rev", b.field("spec.intake.rev") + 1.0);
++    b.start(0.5);
++    CHECK(b.field("vt.lab.head.dIn") == b.field("spec.valve.dIn"));
++    CHECK(b.field("vt.lab.head.dEx") == b.field("spec.valve.dEx"));
++    CHECK(near(b.field("intk.run[0].area"), 0.785398 * 0.05 * 0.05));
++    CHECK(b.tel("valve.heldAtBore") == 0.0);
++    CHECK((static_cast<int>(b.tel("intake.boreRaised")) & 4) == 0);
++}
+-- 
+2.43.0
+

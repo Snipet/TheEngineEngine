@@ -3093,6 +3093,85 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 11:35 UTC (the lead, by `date -u`). THE OWNER: "FunkGui 0.29.0 has merged into main" (about 11:33). VERIFIED;
+THE TRIAL BRANCH IS BEING RE-PINNED; ITS ROAD TO `main` IS SET BELOW. Nothing changes for today's gap.**
+
+- **Verified by the lead (GitHub's API, 11:33):** FunkGui's pull request 39 is merged (11:32:57 UTC) as the merge
+  commit 517c1deb55e5f6cb6975a740b4b1221cc30241ab, which is FunkGui's `main`; compared with the trial pin's commit
+  4195214 it is one commit ahead (the merge) and NO FILE differs. No tag v0.29.0 exists yet (the newest is v0.28.0).
+- **The re-pin, the lead's, on `claude/funkgui-029` only, as the brief has it** ("When pull request 39 is merged,
+  re-pin to the commit of FunkGui's `main` and say so in the pin's comment"): both pins (`cmake/TeePins.cmake`,
+  COMMIT 517c1de and VERSION 0.29.0; `ui/CMakeLists.txt`'s `TEE_UI_FUNKGUI_COMMIT`), the comment saying it is
+  `main`'s and that the tree is the trial pin's. Being proved in the lead's trees before the push (a fresh clone at
+  the merge commit compared file by file with the trial's; the dev tree's tests; a fresh tree the way CI builds
+  with the window step and the nightly window tests); then CI on the three platforms.
+- **The road to `main` for the adoption (phases 0 and 1, and the GARAGE pilot, which is off unless asked for):**
+  (1) today's gap lands on this branch (A's Inbox mend, B's file names, FLK's three, B's bakeundo split) and `main`
+  moves; (2) THE LEAD MERGES THIS BRANCH INTO THE TRIAL BRANCH and proves it there. Known to conflict: two test
+  files (`tests/ui/CMakeLists.txt`, `tests/ui/views/AirTests.cpp`), FLK's runner against the trial's `app/Main.cpp`
+  and `app/Script.h` (its resolution is `flk-trial-merge-resolution.patch`), B's file names against the trial's
+  `app/` (FG2's and FG2b's work in the same functions), and `tests/shell/CMakeLists.txt` twice (FLK's exit-status
+  patterns against FG2's "ended, exit N"; B's three app entries against the pilot's). FG2 and B are asked for the
+  resolutions in their files; the merge and its proof are the lead's; (3) the merged trial green on the three
+  platforms, its window step and nightly window tests, and a soak; (4) this branch fast-forwards to it, and `main`
+  after it. THEN the sources window, on the merged line. Phase 2 beyond the pilot still waits for the owner's five
+  answers.
+- **What the merge also brings to `main`:** the application's UTF-8 manifest on Windows (FG2b), which by itself
+  stops the code page's conversions from throwing on Windows 10 1903 and later.
+
+**21 Dec, 11:15 UTC (the lead, by `date -u`). THE OWNER's RULING ON THE RANGES: "Cap valves and runners at the bore"**
+(given at about 11:14, in answer to the lead's list of what is theirs; the fourth item: "A valve or runner wider
+than the cylinder's bore. Allow it or cap it").
+
+- **What it settles:** an intake or exhaust valve's diameter, and an intake runner's bore, are never used wider than
+  the cylinder's bore. The cap is THE BORE: not the integrator's proposed fractions (0.55 and 0.45 of the bore for
+  the valves, a lift of 0.35 of the valve), which stay a proposal and are NOT ruled by this word; nor a cap on the
+  lift, which the owner did not name.
+- **The form, the lead's ruling under it (as the bores' 10 mm floor already works):** the stated value is kept in the
+  Spec and the build file, the value USED is capped at the bore, and the engine says so (a telemetry bit, as
+  `boreRaised` does), so that the inspector can tell a person their valve or runner is held at the bore. No file is
+  rewritten. Fields: `valve.dIn`, `valve.dEx`, `intake.runnerBore`. Whether the exhaust's primaries have a like
+  field and a like case is for the integrator to SAY, not to cap: the owner's word names valves and runners.
+- **It is a change under `sim/`: the next sim window's**, the integrator's, with X reading it for the fuzz and N1 and
+  the valve model's owner for their files. Owed first, as a design note with predictions before any measurement:
+  (1) every shipped build and archetype read for a valve or runner wider than its bore (the prediction: none; if
+  one exists it is named and comes to the lead before anything else); (2) the null: where nothing is over the bore
+  the engine is bit-identical, so no baked VALUE moves (the keys move with any change under `sim/`); (3) X-089's
+  reduced build and `corners 200` with the cap: do they still diverge with the valve and the runner AT the bore?
+  (the integrator's own word: a legal geometry near the caps can still have shut plates and a small impedance; if
+  so the cap does not replace N1's cure and X-089's line stays; if not, the line leaves the table the day the cap
+  lands, and N1's cure is still owed for the loop itself); (4) what the fuzz does (it keeps drawing inside the
+  declared ranges; the model caps); (5) what the inspector shows (the UI's, after the window).
+
+**21 Dec, 11:03 UTC (the lead, by `date -u`). THE FIRST HOUR: THE LEAD's READ OF FLK's THREE IS IN (GO); THE FILE-NAME
+FAULT REACHES `host/`; ONE NAMED EXCEPTION TO ITS FREEZE; C's LIST FOR ITS WINDOW. No code pushed yet.**
+
+- **FLK's three patch files, read by the lead (sums 9308fc7a, 98e2dfcf, 51908014): GO.** The Driver's hold: the
+  press frame is not counted, each frame while the key itself is down counts whole, the release frame and frames
+  held by the latch or the crank count the clamped dt; `startHeld_` is still reset at the press (`Driver.cpp:358`),
+  and at an even frame rate the total is what it was. The runner: a check is read before any LATER-TIMED line acts
+  (lines at the SAME time as a check still act with it: scripts give them distinct times); an `await` stands the
+  script's clock and is read after the frame; tee-headless refuses it with a failed check. The exit status: the
+  runner's last line, and ten patterns ending on it. FLK's tree was not reclaimed; it is merged with the tip and
+  building; it goes third.
+- **The nightly soaks, read (the steward and the lead's own look at 19 Dec's log):** 18 and 19 Dec red at the
+  window's nightly step by `shell.window.edits` LINE 22 alone, the long tier whole (229 of 229) both nights; 20 Dec
+  green. FLK's mend is that line's cure.
+- **B's `b-file-names-utf8`: the same conversion is in `host/src/Build.cpp`** (the lead read it): `Build::saveFile`
+  makes its temporary by `file.string() + ".writing"` (:886), which throws on Windows for every such name, so Save
+  As cannot work there whatever shell/ does; `loadFile`'s words and the nameless build's name (:866, :873, :877) and
+  `Presets::list` (:948) use `generic_string()`. **RULED: one exception to `host/`'s freeze, by name:** those three
+  functions, the conversions only, as a commit of its own in B's patch; C reads that commit; B's push carries
+  `[soak]` because it touches `host/`; anything else under `host/`, `tools/` or `sim/` is listed and not changed.
+- **C's list (61 conversions under `host/` and `tools/`), for a FIFTH commit of the sources window
+  (`c-path-text.patch`: one helper, the temporaries built as paths, a Windows case):** throwing on the normal path:
+  the bake cache's write (`Bake.cpp:1453`, the full path under the user's profile: A PROFILE NAME OUTSIDE THE CODE
+  PAGE BREAKS EVERY CACHED TABLE's WRITE), the program watcher's key (`Reload.cpp:84`, the install path), names
+  from a file's stem on the load path (Scenario, EnginePlayer, Validation, Timeline), and the tools' output names;
+  throwing only on an error path: Wav (11), Replay, and others. The tools' `char** argv` on Windows is its own item
+  (a UTF-8 manifest or wide arguments): to be ruled with B, whose tee-headless has the same point; the trial branch
+  has the manifest for the application, `main` has none.
+
 **21 Dec, 10:58 UTC (the lead, by `date -u`). THE WORK RESUMES, BY THE OWNER's WORD: "Continue where you left off".
 The order is the one written at the stop on 18 Dec. STILL: no code push without the lead's word "push" to that
 session; `sim/`, `host/`, `tools/` and the baked tables frozen until the sources window.**
