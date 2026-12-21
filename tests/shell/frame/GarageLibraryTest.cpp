@@ -346,3 +346,53 @@ TEST_CASE("shell: the library's whole builds are GARAGE's, by folder-qualified n
     CHECK_FALSE(library.load(doc, "archetypes/../default", warnings, error));
     CHECK_FALSE(library.load(doc, "archetypes/no such build", warnings, error));
 }
+
+// GARAGE made over an owner's folder holding a file whose name is not text (the lead, 21 Dec): made, nothing thrown,
+// that file not offered (a card is opened by its id, and that name is none: said once on the console), the other
+// builds offered. Before 21 Dec the app ended at start here on Windows (its summary took `e.file.string()`). The name:
+// a lone surrogate on Windows (made through a wide path: NTFS allows it), bytes that are not UTF-8 elsewhere; macOS's
+// APFS refuses such a name, and the case then warns and stops.
+TEST_CASE("shell: GARAGE made over a file whose name is not text: made, that file not offered, the rest offered",
+          "[shell][files][garage]")
+{
+    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds";
+    const fs::path user = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "files" / "garage-not-text";
+    std::error_code ec;
+    fs::remove_all(user, ec);
+    fs::create_directories(user, ec);
+    fs::copy_file(shipped / "v8.json", user / "mine.json", ec);
+    REQUIRE_FALSE(ec);
+#ifdef _WIN32
+    const fs::path odd = user / fs::path(std::wstring(L"odd\xD800.json"));
+#else
+    const fs::path odd = user / fs::path(std::string("odd\xE9.json"));
+#endif
+    fs::copy_file(shipped / "v8.json", odd, ec);
+    if (ec || !fs::exists(odd, ec))
+    {
+        WARN("this file system refuses a name that is not text: nothing to show here");
+        return;
+    }
+    player::SimAdapter::Options o;
+    o.directory = fs::path(TEE_SOURCE_SIM_DIR);
+    std::string errors;
+    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors, o);
+    INFO(errors);
+    REQUIRE(sim != nullptr);
+    files::BuildFile doc(sim->build());
+    const app::GarageLibrary lib(doc, std::shared_ptr<Sim>(), shipped, user);   // the app's summary, made: no throw
+    bool mine = false;
+    std::size_t shippedCards = 0, userCards = 0;
+    for (const auto& b : lib.builds())
+    {
+        CHECK(files::isUtf8(b.id));
+        CHECK(files::isUtf8(b.name));
+        CHECK(b.id.find("odd") == std::string::npos);
+        mine = mine || b.id.find("mine.json") != std::string::npos;
+        shippedCards += b.user ? 0 : 1;
+        userCards += b.user ? 1 : 0;
+    }
+    CHECK(mine);
+    CHECK(userCards == 1);   // "mine" alone of the owner's: the other file not offered
+    CHECK(shippedCards > 10);
+}

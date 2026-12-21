@@ -31,9 +31,10 @@ namespace tee::app
         std::error_code ec;
         const char* settingsDir = std::getenv("TEE_SETTINGS_DIR");
         const bool settingsChosen = settingsDir != nullptr && settingsDir[0] != '\0';
-        if ((!machine || settingsChosen) && !lastBuild.empty() && fs::is_regular_file(lastBuild, ec))
+        // (the settings keep the remembered build as UTF-8 text: a path by files::pathOf)
+        if ((!machine || settingsChosen) && !lastBuild.empty() && fs::is_regular_file(files::pathOf(lastBuild), ec))
         {
-            l.file = lastBuild;
+            l.file = files::pathOf(lastBuild);
             l.what = "the last build";
             return l;
         }
@@ -51,7 +52,11 @@ namespace tee::app
         if (!first.empty() && fs::is_regular_file(first, ec))
         {
             l.file = first;
-            l.what = "the first build";
+            // a remembered build whose name is not text (written by the code before 21 Dec in the code page) names no
+            // file (files::pathOf): said, so the person knows why it was not the last one
+            l.what = !lastBuild.empty() && files::pathOf(lastBuild).empty()
+                         ? "the first build (the remembered build's name is not text, so it was not opened)"
+                         : "the first build";
             l.first = true;
             return l;
         }
@@ -75,7 +80,7 @@ namespace tee::app
         std::string title = document.title();
         if (title.size() > 2 && title.compare(title.size() - 2, 2, " *") == 0)
             title.resize(title.size() - 2);
-        std::string line = "build: \"" + title + "\" file=" + (document.file().empty() ? std::string("none") : document.file().string())
+        std::string line = "build: \"" + title + "\" file=" + (document.file().empty() ? std::string("none") : files::utf8(document.file()))
                            + " unsaved=" + (document.dirty() ? "yes" : "no") + " models:";
         const bool sent = sim != nullptr && sim->ready();
         const std::string suffix = ".model";

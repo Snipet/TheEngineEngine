@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
+#include <fstream>
 #include <iterator>
 #include <memory>
 #include <vector>
@@ -154,7 +155,9 @@ namespace tee::app
     {
         std::vector<std::string> warnings;
         std::string error;
-        if (!ctx_.document->open(path, partOf(part), warnings, error))
+        // the chooser's result, a recent file and the remembered build are UTF-8 text (SDL's, the settings'): a path by
+        // files::pathOf, never the ANSI code page's reading of the bytes
+        if (!ctx_.document->open(files::pathOf(path), partOf(part), warnings, error))
         {
             say("file: " + path + " was not opened: " + error);
             return;
@@ -206,7 +209,7 @@ namespace tee::app
         }
         std::string error;
         if (ctx_.document->save(error))
-            say("file: saved " + ctx_.document->file().string());
+            say("file: saved " + files::utf8(ctx_.document->file()));
         else
             say("file: not saved: " + error);
     }
@@ -225,11 +228,11 @@ namespace tee::app
             if (paths.empty())
                 return;
             std::string error;
-            if (ctx_.document->saveAs(paths.front(), BuildPart::Whole, error))
+            if (ctx_.document->saveAs(files::pathOf(paths.front()), BuildPart::Whole, error))
             {
-                say("file: saved " + ctx_.document->file().string());
+                say("file: saved " + files::utf8(ctx_.document->file()));
                 if (ctx_.settings != nullptr)
-                    ctx_.settings->lastBuild = ctx_.document->file().string();
+                    ctx_.settings->lastBuild = files::utf8OrEmpty(ctx_.document->file());
             }
             else
                 say("file: not saved: " + error);
@@ -253,8 +256,8 @@ namespace tee::app
             funkgui::MenuItem r{ .label = "Open recent" };
             for (const auto& f : ctx_.document->recent().list())
             {
-                recent.push_back(f.string());
-                r.submenu.push_back({ kRecent + static_cast<int>(recent.size()) - 1, f.filename().string() });
+                recent.push_back(files::utf8(f));
+                r.submenu.push_back({ kRecent + static_cast<int>(recent.size()) - 1, files::utf8(f.filename()) });
             }
             if (r.submenu.empty())
                 r.enabled = false;
@@ -328,7 +331,7 @@ namespace tee::app
                     if (paths.empty())
                         return;
                     std::string error;
-                    if (ctx_.document->saveAs(paths.front(), partOf(part), error))
+                    if (ctx_.document->saveAs(files::pathOf(paths.front()), partOf(part), error))
                         say(std::string("file: the ") + partWord(part) + " saved to " + paths.front());
                     else
                         say("file: not saved: " + error);
@@ -347,16 +350,17 @@ namespace tee::app
         funkgui::FileRequest r;
         r.mode = funkgui::FileRequest::Mode::save;
         r.title = "Save as";
-        const std::string ext = std::filesystem::path(suggestedName).extension().string();
+        const std::string ext = files::utf8(files::pathOf(suggestedName).extension());
         r.pattern = ext.empty() ? std::string() : "*" + ext;
         r.suggestedName = suggestedName;
         const bool opened = host_->chooseFiles(r, [this, text](const std::vector<std::string>& paths) {
             if (paths.empty())
                 return;
-            std::FILE* f = std::fopen(paths.front().c_str(), "wb");
-            const bool ok = f != nullptr && std::fwrite(text.data(), 1, text.size(), f) == text.size();
-            if (f != nullptr)
-                std::fclose(f);
+            // (std::fopen takes the ANSI code page's bytes on Windows: the stream takes the path itself)
+            std::ofstream f(files::pathOf(paths.front()), std::ios::binary);
+            f.write(text.data(), static_cast<std::streamsize>(text.size()));
+            f.close();
+            const bool ok = !f.fail();
             say(ok ? "file: saved " + paths.front() : "file: " + paths.front() + " could not be written");
         });
         if (!opened)

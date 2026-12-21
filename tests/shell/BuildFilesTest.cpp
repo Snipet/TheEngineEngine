@@ -7,6 +7,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -219,4 +220,204 @@ TEST_CASE("shell: the library: shipped and the user's builds, listed, summed up,
     }
     std::string why;
     CHECK(files::BuildLibrary::validName("Twin Turbo 2.0 (E85)", why));
+}
+
+// A build named outside the ANSI code page (the lead, 18 Dec, on A's diagnosis of the nine red on Windows): a Greek
+// letter and a zero-width space (U+200B) in an owner's file names. path::string() is the ANSI code page on Windows and
+// throws on a character it cannot map, and fs::path(std::string) reads UTF-8 bytes as that code page; the library named
+// files that way, so one such file broke every listing (GARAGE's, list_builds'). Now each crossing is UTF-8
+// (files::utf8, files::pathOf), and the host's Build::saveFile and loadFile (its temporary file was named
+// `file.string() + ".writing"`: a save to such a name threw). The case saves to a name with U+200B and to one with a
+// Greek letter, so it reaches that half too. ONLY THE WINDOWS RUNNER PROVES THIS: on Linux and macOS a path's narrow
+// string is UTF-8 already, so the case passes there before and after; on Windows it threw at the first listing before.
+TEST_CASE("shell: builds named outside the ANSI code page: listed, loaded, saved and listed again",
+          "[shell][files][library][sharedsim]")
+{
+    const fs::path user = freshFolder("utf8-names");
+    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds";
+    const files::BuildLibrary lib(shipped, user);
+    const auto sim = simulator();
+    files::BuildFile doc(sim->build());
+    // a file's name as the file system has it, UTF-8 by C++20's u8string (not by the code under test)
+    const auto u8name = [](const fs::path& p) {
+        const std::u8string u = p.filename().u8string();
+        return std::string(u.begin(), u.end());
+    };
+    const auto names = [&user] {
+        std::vector<std::string> out;
+        std::error_code ec;
+        for (const fs::directory_entry& e : fs::directory_iterator(user, ec))
+        {
+            const std::u8string u = e.path().filename().u8string();
+            out.emplace_back(u.begin(), u.end());
+        }
+        return out;
+    };
+    const auto has = [](const std::vector<std::string>& v, const std::string& s) {
+        return std::find(v.begin(), v.end(), s) != v.end();
+    };
+    const auto listed = [&lib, &doc, &has](const std::string& name) {
+        std::vector<std::string> whole, all;
+        for (const files::WholeBuild& b : lib.wholeBuilds(doc.build().fields()))
+            whole.push_back(b.name);
+        for (const files::BuildSummary& s : lib.list())
+            all.push_back(s.name);
+        return has(whole, name) && has(all, name);
+    };
+
+    // a plain build of the owner's, and two copies a file manager named (the bytes are the file system's own)
+    std::string error;
+    REQUIRE(lib.save(doc, "plain", error));
+    const std::string greek = "\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1 V8";   // "Δέλτα V8"
+    const std::string zero = "zero\xE2\x80\x8Bwidth";                           // U+200B inside
+    for (const std::string& n : { greek, zero })
+    {
+        std::error_code ec;
+        fs::copy_file(user / "plain.json", user / fs::path(std::u8string(n.begin(), n.end()) + u8".json"), ec);
+        INFO(ec.message());
+        REQUIRE_FALSE(ec);
+    }
+    REQUIRE(has(names(), greek + ".json"));
+    REQUIRE(has(names(), zero + ".json"));
+
+    // listed by their own names, in the whole builds (list_builds, GARAGE) and in the library's list
+    CHECK(listed(greek));
+    CHECK(listed(zero));
+    files::BuildSummary s;
+    REQUIRE(lib.summary(greek, s));
+    CHECK(s.user);
+
+    // loaded by name: the document is that file, and the recent files keep it as text and give it back
+    std::vector<std::string> warnings;
+    REQUIRE(lib.load(doc, greek, warnings, error));
+    CHECK(u8name(doc.file()) == greek + ".json");
+    const std::vector<std::string> kept = doc.recent().save();
+    REQUIRE_FALSE(kept.empty());
+    CHECK(kept.front().size() >= greek.size() + 5);
+    CHECK(kept.front().compare(kept.front().size() - greek.size() - 5, std::string::npos, greek + ".json") == 0);
+    files::RecentFiles back;
+    back.load(kept);
+    REQUIRE_FALSE(back.list().empty());
+    CHECK(back.list().front() == doc.file());
+
+    // saved under a name with the zero-width space: exactly that file, no other spelling of it, and listed again
+    REQUIRE(lib.save(doc, zero + " 2", error));
+    CHECK(has(names(), zero + " 2.json"));
+    CHECK(names().size() == 4);   // plain, the two copies, and this one: nothing written under a code page's reading
+    CHECK(listed(zero + " 2"));
+    CHECK(doc.title() == zero + " 2");
+    REQUIRE(lib.load(doc, zero + " 2", warnings, error));
+    CHECK(u8name(doc.file()) == zero + " 2.json");
+
+    // and saved under a Greek name: that file, listed, and opened by it
+    REQUIRE(lib.save(doc, greek + " 2", error));
+    CHECK(has(names(), greek + " 2.json"));
+    CHECK(names().size() == 5);
+    CHECK(listed(greek + " 2"));
+    REQUIRE(lib.load(doc, greek + " 2", warnings, error));
+    CHECK(u8name(doc.file()) == greek + " 2.json");
+    CHECK(doc.title() == greek + " 2");
+
+    // and deleted by its name
+    REQUIRE(lib.remove(greek, error));
+    CHECK_FALSE(has(names(), greek + ".json"));
+    CHECK_FALSE(listed(greek));
+}
+
+// The helpers never throw (the lead, 21 Dec). Text that is not UTF-8 (a remembered build or a recent file written by
+// the code before 21 Dec in the code page: "Jos\xE9") names no file: files::pathOf gives the empty path, and each caller
+// says "not found" in its own words. A file in the builds folder whose name is not text is not offered as a build.
+// What Linux shows: the text half, and a name of bytes that are not UTF-8 (Linux's own way of a name that is not text).
+// What only Windows shows: fs::path(std::u8string) and path::u8string() THROWING there (on text that is not UTF-8, on
+// a name that is not UTF-16: the case makes one, a lone surrogate, on Windows alone).
+TEST_CASE("shell: names that are not text: no path, no build, nothing thrown", "[shell][files][library][sharedsim]")
+{
+    // the text half
+    CHECK(files::isUtf8("plain"));
+    CHECK(files::isUtf8("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1 zero\xE2\x80\x8Bwidth \xF0\x9F\x9A\x97"));
+    CHECK_FALSE(files::isUtf8("Jos\xE9"));          // Latin-1, the old code's way on Windows 1252
+    CHECK_FALSE(files::isUtf8("\xC0\xAF"));         // an overlong '/'
+    CHECK_FALSE(files::isUtf8("\xED\xA0\x80"));     // a surrogate written as UTF-8
+    CHECK_FALSE(files::isUtf8("\xF4\x90\x80\x80")); // over U+10FFFF
+    CHECK_FALSE(files::isUtf8("\xE2\x80"));         // cut short
+    CHECK(files::pathOf("Jos\xE9.json").empty());
+    CHECK_FALSE(files::pathOf("Jos\xC3\xA9.json").empty());
+    // the conversions written out, on every platform: Windows' own names are UTF-16, shown here through char16_t
+    std::string out;
+    CHECK(files::utf16ToUtf8(u"\u0394\u03AD v8 zero\u200Bwidth \U0001F697", out));   // a pair: the car, U+1F697
+    CHECK(out == "\xCE\x94\xCE\xAD v8 zero\xE2\x80\x8Bwidth \xF0\x9F\x9A\x97");
+    const char16_t lone[] = { u'o', u'd', u'd', 0xD800, u'.', 0xDC00, 0 };            // a high alone, a low alone
+    CHECK_FALSE(files::utf16ToUtf8(lone, out));
+    CHECK(out == "odd\xEF\xBF\xBD.\xEF\xBF\xBD");                                  // each U+FFFD
+    CHECK(files::bytesToUtf8("Jos\xC3\xA9", out));
+    CHECK(out == "Jos\xC3\xA9");
+    CHECK_FALSE(files::bytesToUtf8("Jos\xE9!", out));
+    CHECK(out == "Jos\xEF\xBF\xBD!");
+    CHECK_FALSE(files::bytesToUtf8("\xED\xA0\x80", out));                            // a surrogate written as UTF-8
+    std::string why;
+    CHECK_FALSE(files::BuildLibrary::validName("Jos\xE9", why));
+    CHECK(why.find("text") != std::string::npos);
+
+    const fs::path user = freshFolder("not-text");
+    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds";
+    const files::BuildLibrary lib(shipped, user);
+    const auto sim = simulator();
+    files::BuildFile doc(sim->build());
+    std::string error;
+    std::vector<std::string> warnings;
+    files::BuildSummary s;
+    CHECK_FALSE(lib.summary("Jos\xE9", s));
+    CHECK_FALSE(lib.load(doc, "Jos\xE9", warnings, error));
+    CHECK_FALSE(lib.save(doc, "Jos\xE9", error));
+    CHECK_FALSE(doc.saveAs(files::pathOf("Jos\xE9.json"), BuildPart::Whole, error));   // the empty path: no file
+    std::error_code ec;
+    CHECK(fs::is_empty(user, ec));                                                     // nothing written anywhere
+
+    // the recent files: an old entry that is not text is left out, the rest kept
+    REQUIRE(lib.save(doc, "kept", error));
+    files::RecentFiles recent;
+    recent.load({ files::utf8(user / "kept.json"), "Jos\xE9.json" });
+    REQUIRE(recent.list().size() == 1);
+    CHECK(recent.list().front() == user / "kept.json");
+
+    // a file in the builds folder whose name is not text: not offered, nothing thrown, the rest listed
+#ifdef _WIN32
+    const fs::path odd = user / fs::path(std::wstring(L"odd\xD800.json"));   // a lone surrogate: NTFS allows it
+#else
+    const fs::path odd = user / fs::path(std::string("odd\xE9.json"));      // bytes that are not UTF-8
+#endif
+    fs::copy_file(user / "kept.json", odd, ec);
+    if (ec || !fs::exists(odd, ec))
+    {
+        WARN("this file system refuses a name that is not text (macOS's APFS does): its half is not shown here");
+        return;
+    }
+    std::string name;
+    CHECK_FALSE(files::nameText(odd, name));
+    CHECK(files::utf8(odd.filename()) == files::kNotText);
+    CHECK(files::utf8OrEmpty(odd).empty());
+    // the whole builds (what the assistant lists: card A's X-063) KEEP it, with the other builds, its name never
+    // thrown over: its own bytes on Linux and macOS (the assistant marks them with U+FFFD itself), and on Windows the
+    // name made by hand with U+FFFD for the lone surrogate (the lead's ruling, 21 Dec)
+    std::size_t whole = 0, all = 0;
+    for (const files::WholeBuild& b : lib.wholeBuilds(doc.build().fields()))
+        if (b.file == odd)
+        {
+            ++whole;
+#ifdef _WIN32
+            CHECK(b.name == "odd\xEF\xBF\xBD");
+#else
+            CHECK(b.name == "odd\xE9");
+#endif
+        }
+        else if (b.user)
+            CHECK(b.name == "kept");
+    CHECK(whole == 1);
+    // the library's list (and GARAGE's scan) leave it out: a card is opened by its id, and that name is none
+    for (const files::BuildSummary& b : lib.list())
+    {
+        CHECK(files::isUtf8(b.name));
+        all += b.file == odd ? 100 : (b.user ? 1 : 0);
+    }
+    CHECK(all == 1);   // "kept" alone of the user's
 }
