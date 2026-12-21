@@ -1,6 +1,6 @@
 # m-di-fuelcut.patch: a direct injector does not tick when it does not open (M, 10 Dec)
 
-A plain diff against 6a91e544 (`git apply docs/handoffs/patches/m-di-fuelcut.patch`). Not applied: sim/ is closed.
+One commit, `git format-patch` (21 Dec, for D's stack: `git am docs/handoffs/patches/m-di-fuelcut.patch`), made on c6fe4e15 and applying with `git am` on 694da7ce; it replaces the plain diff of 10 Dec (base 6a91e544). Re-run on c6fe4e15 with it applied, 21 Dec 17:00 UTC: ref.null and the fast sound tier 42 of 42, its own case 6 of 6. Not applied: sim/ is closed.
 
 **What an enthusiast hears.** Beside a gasoline direct-injection engine the injectors' tick is the sound of its idle,
 and on a lift it stops: the ECU cuts the fuel and the injectors stay shut. Here it went on ticking through the overrun's
