@@ -6,6 +6,18 @@ This page is the design for the next sim window. Nothing under sim/ is pushed. E
 `tee-fuzz` and hidden run-only probes on frozen sim trees: `main`'s c9681433 (ec02aafe) and the tip's 1ff0fce0
 (3d7bf573).
 
+
+> **CORRECTION, 21 Dec (N1's measurement, 17:1x UTC): the box-and-plates loop described here is NOT the mechanism.**
+> - N1 measured the eight-field reduction with `intake.trumpets` 1, so there is no box in the loop: it still fails (1079
+>   restarts, at rest at 2.70 s, pre-cap tree).
+> - During cranking with the plates shut, the runners' far-end mean climbs from 101 to 830 kPa in 0.6 s: a slow pump into
+>   closed runners.
+> - N1's lead hypothesis, not yet measured: the ITB path's missing books. It has no mStiff-like closure, and the cylinder's
+>   hot backflow is taken as volume.
+> - The box's swing that I read as first (section 1's table) is real in the telemetry, but it is a symptom of that pump,
+>   not its cause.
+> - Section 2's cures follow from the wrong mechanism and are withdrawn as cures. N1's is owed for the real one.
+
 ## 1. The mechanism, as measured
 
 **The build** (`tee-fuzz --seed 200 --corners --dump`; the lead's reduce leaves eight fields):
