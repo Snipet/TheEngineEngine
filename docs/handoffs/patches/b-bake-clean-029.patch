@@ -1,0 +1,425 @@
+From 696a34e01c0018e6392839e1146c5a56f043e1e8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 02:09:08 +0000
+Subject: [PATCH 1/2] app: a build dirty only from the bake is clean (the
+ lead's ruling, 30 Nov)
+
+The bake writes the open build in ServiceBake::tick alone: its tables applied, and a stale table set aside as it is
+considered. Each write's hashes, before and after, are handed out (ServiceBake::wrote, through LateBake), and the
+document takes them (files::BuildFile::absorbBake). With nothing unsaved just before the write (the hash, the name,
+the notes and, since c-sources-shell-mark, the fields' sources as marked), its clean mark moves with it. With the
+owner's unsaved changes nothing changes, and the tables ride with the next save.
+
+So a build re-baked after an update, which before read as unsaved edits though nobody changed it (the lead's finding,
+21 Dec: docs/handoffs/b-rebake-unsaved.md), reads clean:
+- no star, and no "* UNSAVED" or "of the unsaved edits" on GARAGE's card;
+- no question from GARAGE's LOAD or Claude's load_build;
+- nothing kept as "Unsaved changes" on closing, and lastBuild still the person's own file.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/FrameSources.cpp        | 4 ++++
+ app/FrameSources.h          | 2 ++
+ app/Offline.cpp             | 2 ++
+ shell/files/BuildFiles.cpp  | 9 +++++++++
+ shell/files/BuildFiles.h    | 5 +++++
+ ui/app/host/HostSources.cpp | 5 +++++
+ ui/app/host/HostSources.h   | 5 +++++
+ 7 files changed, 32 insertions(+)
+
+diff --git a/app/FrameSources.cpp b/app/FrameSources.cpp
+index f7047544..82c2700d 100644
+--- a/app/FrameSources.cpp
++++ b/app/FrameSources.cpp
+@@ -76,6 +76,10 @@ namespace tee::app
+                 options.cacheDirectory = cache_;
+                 options.idleScenarios = scenarios_;     // C's verified reuse: a cached cam map checked on a warm idle
+                 inner_ = std::make_unique<ui::ServiceBake>(now, player_.build(), options);
++                inner_->wrote = [this](std::uint64_t before, std::uint64_t after) {
++                    if (wrote)
++                        wrote(before, after);
++                };
+                 made_ = std::move(now);
+                 yieldedTo_ = nullptr;
+             }
+diff --git a/app/FrameSources.h b/app/FrameSources.h
+index 4e6b7ec3..20ccf31d 100644
+--- a/app/FrameSources.h
++++ b/app/FrameSources.h
+@@ -106,6 +106,8 @@ namespace tee::app
+         std::string state() const;
+         ui::BakeStatus status() const;   // the same as fields (U1, 27 Nov: the bake across edits' words); before a program, resting
+         std::vector<std::vector<bool>> stillKnocking() const;
++        // Told of the bake's own writes into the build (ServiceBake::wrote), whichever program's bake made them.
++        std::function<void(std::uint64_t before, std::uint64_t after)> wrote;
+ 
+     private:
+         player::SimAdapter& player_;
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index e514993e..77e26119 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -188,6 +188,8 @@ namespace tee::app
+                                         [this] { return dyno.revision(); },
+                                         [this] { const ui::ServiceDyno* s = dyno.service();
+                                                  return s != nullptr && s->predictor().busy(); } });
++                    // a build dirty only from the bake's own write is clean (the lead's ruling, 30 Nov)
++                    bake.wrote = [this](std::uint64_t before, std::uint64_t after) { file.absorbBake(before, after); };
+                 }
+                 ui::BuildDoc doc;
+                 ui::Units units;
+diff --git a/shell/files/BuildFiles.cpp b/shell/files/BuildFiles.cpp
+index 1ba549b7..0d9972a2 100644
+--- a/shell/files/BuildFiles.cpp
++++ b/shell/files/BuildFiles.cpp
+@@ -264,6 +264,15 @@ namespace tee::files
+         clean_ = now();
+     }
+ 
++    void BuildFile::absorbBake(std::uint64_t before, std::uint64_t after)
++    {
++        // clean just before the write: the name, the notes and the fields' sources as they were too (the bake writes
++        // none of them; the mark carries all four since c-sources-shell-mark)
++        if (clean_.hash == before && build_.name == clean_.name && build_.notes == clean_.notes
++            && build_.sourcesText() == clean_.sources)
++            clean_.hash = after;
++    }
++
+     void BuildFile::makeNew()
+     {
+         build_.reset(BuildPart::Whole);
+diff --git a/shell/files/BuildFiles.h b/shell/files/BuildFiles.h
+index ceeb351e..3c814f42 100644
+--- a/shell/files/BuildFiles.h
++++ b/shell/files/BuildFiles.h
+@@ -83,6 +83,11 @@ namespace tee::files
+         bool dirty() const;
+         // What dirty() compares with is the build as it is now (after a load the application makes itself).
+         void markClean();
++        // The bake's own write of its tables (the build's hash `before` it, `after` it): a build that had nothing unsaved
++        // (its hash, name, notes and fields' sources as marked) stays clean, the tables a reload bakes again (the lead's
++        // ruling, 30 Nov: a build dirty only from the bake is clean); one with the owner's unsaved changes stays dirty
++        // and the tables ride with its next save.
++        void absorbBake(std::uint64_t before, std::uint64_t after);
+ 
+         // Every field to its default, no file, clean (one undo step, as Build::reset).
+         void makeNew();
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index 1ce428f8..45476510 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -270,8 +270,11 @@ namespace tee::ui
+         if (first_ || build_.hash() != seen_)
+         {
+             first_ = false;
++            const std::uint64_t considered = build_.hash();
+             bakes_.consider(build_);
+             seen_ = build_.hash();
++            if (seen_ != considered && wrote)
++                wrote(considered, seen_);   // its own write too (a stale table set aside)
+         }
+         // What finished, applied while still the build's (the cam, then the spark: the service keeps the order).
+         std::string error;
+@@ -288,6 +291,8 @@ namespace tee::ui
+             // found in a real run on first.json), and these writes are not taken for an edit to bake for.
+             bakes_.consider(build_);
+             seen_ = build_.hash();
++            if (wrote)
++                wrote(before, seen_);
+         }
+     }
+ 
+diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
+index a73063c7..12892451 100644
+--- a/ui/app/host/HostSources.h
++++ b/ui/app/host/HostSources.h
+@@ -23,6 +23,7 @@
+ #include "tee/Predict.h"
+ #include "tee/SimHost.h"
+ 
++#include <functional>
+ #include <memory>
+ #include <string>
+ #include <vector>
+@@ -130,6 +131,10 @@ namespace tee::ui
+         int stillKnockingCells() const { return bakes_.stillKnockingCells(); }
+         std::string error() const;
+         std::uint64_t revision() const noexcept { return bakes_.revision() + applied_; }   // moves with each point too
++        // Told of each of the bake's own writes into the build (its tables applied; a stale table set aside as it is
++        // considered): the build's hash before it and after it (the document keeps a build dirty only from the bake
++        // clean: files::BuildFile::absorbBake). UI thread.
++        std::function<void(std::uint64_t before, std::uint64_t after)> wrote;
+ 
+     private:
+         std::shared_ptr<tee::Sim> sim_;
+-- 
+2.43.0
+
+
+From b0745614cc7f779b27e47b1650ef5aeca60a573b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 02:09:08 +0000
+Subject: [PATCH 2/2] tests: GARAGE over a build the bake re-baked: clean, no
+ question, a close keeps nothing; with the owner's edit or source, unsaved
+
+Each case opens, as Ctrl+O opens it, a build file whose knock table is stale for this program (its key not this
+program's), as every saved build is after an update under sim/; each waits out a real bake (some 17 s):
+- Re-baked, it reads clean: no star, GARAGE's card not unsaved and its words not "of the unsaved edits"; a close (as
+  app/Main.cpp makes it: CloseGuard with app::keepUnsaved) keeps nothing, and the document is still the person's file;
+  GARAGE's LOAD asks nothing.
+- The owner's edit plus the bake: unsaved, LOAD asks, and a save writes the baked tables (the file read back has the
+  bake's key and the same hash).
+- A field's source changed alone (no value moved): unsaved through the bake's write, and still unsaved when the source
+  is taken back (the bake wrote while it was unsaved: its tables ride with the next save).
+- [nightly] An edit undone before the bake writes: clean after it.
+
+The by-day three are an entry of their own, shell.app.bake ("[garage][bake]~[undo]~[nightly]~[pilot]"), and
+shell.app.garage leaves them out: three bakes in it would pass its 90 s.
+
+Breaks, each run:
+- absorbBake taken out: the re-baked case fails at :273, :274, :275 (dirty, the star, unsaved), :298, :299, :300 (a
+  copy kept as "Unsaved changes", the document no longer the person's file) and :309, :310 (LOAD asks); and the lead's
+  finding, GarageCurveTest.cpp:151, fails with one comment line appended to sim/engine.fm.
+- absorbBake's sources condition taken out: the source case fails at :377.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/CMakeLists.txt         |  11 +-
+ tests/shell/app/GarageLoadTest.cpp | 171 +++++++++++++++++++++++++++++
+ 2 files changed, 178 insertions(+), 4 deletions(-)
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index a9f00f37..f3dc809f 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -130,9 +130,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   endif()
+   target_compile_definitions(tee-shell-app-tests PRIVATE
+     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
+-  # Four entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
+-  # cases (shell.app.assistant), GARAGE's (shell.app.garage), the window's (shell.app.window), and the rest
+-  # (shell.app.cases). The [nightly] cases, the whole
++  # Five entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
++  # cases (shell.app.assistant), GARAGE's (shell.app.garage), the bake's clean mark (shell.app.bake), the window's
++  # (shell.app.window), and the rest (shell.app.cases). The [nightly] cases, the whole
+   # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
+   # settings and user folders, as ctest -j may run them side by side.
+   function(tee_shell_app_entry test spec folder labels)
+@@ -145,7 +145,10 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   # at 89.7 s under -j4, the lead's measure of 21 Dec)
+   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app")
+   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
+-  tee_shell_app_entry(shell.app.garage "[garage]~[nightly]~[pilot]" "-garage" "shell;app")
++  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot],[garage][bake][undo]~[nightly]~[pilot]" "-garage"
++                      "shell;app")
++  # (the bake's clean mark: each case waits out a real bake, some 17 s; an entry of its own, B's b-bake-clean)
++  tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app")
+   tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly")
+   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
+   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index 266f32eb..21a18b29 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -11,6 +11,8 @@
+ #include "input/Controls.h"
+ #include "player/SimAdapter.h"
+ 
++#include "WindowState.h"
++
+ #include "app/AppFrame.h"
+ #include "views/garage/GarageView.h"
+ #include "views/garage/GarageWorkspace.h"
+@@ -20,7 +22,10 @@
+ 
+ #include <catch2/catch_test_macros.hpp>
+ 
++#include <chrono>
++#include <filesystem>
+ #include <memory>
++#include <thread>
+ #include <string>
+ #include <vector>
+ 
+@@ -106,6 +111,53 @@ namespace
+             return {};
+         }
+ 
++        // Frames until the bake has nothing left to do and the build has not changed for `quiet` seconds (`most` at the
++        // most): true when settled.
++        bool settle(double most = 600.0, double quiet = 3.0)
++        {
++            using C = std::chrono::steady_clock;
++            const auto t0 = C::now();
++            auto since = t0;
++            std::uint64_t h = shown.document->build().hash();
++            while (std::chrono::duration<double>(C::now() - t0).count() < most)
++            {
++                tick(1);
++                std::this_thread::sleep_for(std::chrono::milliseconds(5));
++                if (shown.document->build().hash() != h)
++                {
++                    h = shown.document->build().hash();
++                    since = C::now();
++                }
++                if (frame()->waitingOn().empty() && std::chrono::duration<double>(C::now() - since).count() > quiet)
++                    return true;
++            }
++            return false;
++        }
++
++        // A whole build file whose knock-limit table is stale for this program (its key not this program's), as a
++        // shipped build is after a change under sim/ (its table baked on the program before): the open build written
++        // so, and opened as Ctrl+O opens it. The bake re-bakes it on its own.
++        std::filesystem::path staleFile;
++        void openStale()
++        {
++            REQUIRE(settle());
++            Build& build = shown.document->build();
++            REQUIRE(build.fieldOf("ecu.maps.knockLimitKey") >= 0);
++            const double key = build.get("ecu.maps.knockLimitKey");
++            REQUIRE(build.set("ecu.maps.knockLimitKey", key + 1.0));
++            staleFile = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "shell" / "app-bake-stale.json";
++            std::filesystem::create_directories(staleFile.parent_path());
++            std::string error;
++            REQUIRE(shown.document->saveAs(staleFile, BuildPart::Whole, error));
++            std::vector<std::string> warnings;
++            REQUIRE(shown.document->open(staleFile, BuildPart::Whole, warnings, error));
++            REQUIRE_FALSE(shown.document->dirty());
++            REQUIRE(build.get("ecu.maps.knockLimitKey") == key + 1.0);
++            stale = key + 1.0;
++        }
++        double stale = 0.0;
++        std::string markedSources;   // the fields' sources as the clean mark has them
++
+         // The document changed and unsaved: the first Spec field moved within its range.
+         void makeUnsaved()
+         {
+@@ -205,3 +257,122 @@ TEST_CASE("GARAGE, the pilot: LOAD BUILD with nothing unsaved loads at once, no
+ {
+     loadWithNothingUnsaved(true);
+ }
++
++
++// A build dirty only from the bake is clean (the lead's ruling, 30 Nov): at the bake's own write, a document with
++// nothing unsaved moves its clean mark with it (files::BuildFile::absorbBake, from ServiceBake::wrote). Each case below
++// with the rule taken out (Offline.cpp's wiring removed) is said in docs/handoffs/b-bake-clean.md.
++TEST_CASE("GARAGE: a build whose tables the bake re-baked reads clean; LOAD asks nothing; a close keeps nothing",
++          "[app][garage][bake]")
++{
++    Rig rig;
++    rig.openStale();
++    REQUIRE(rig.settle(900.0));
++    Build& build = rig.shown.document->build();
++    CHECK(build.get("ecu.maps.knockLimitKey") != rig.stale);   // re-baked: the bake wrote its table
++    CHECK_FALSE(rig.shown.document->dirty());                  // and the owner did nothing: clean, no star
++    CHECK(rig.shown.document->title().find('*') == std::string::npos);
++    CHECK_FALSE(rig.library().unsaved());                       // GARAGE's card: not "* UNSAVED"
++    for (const ui::garage::BuildSummary& b : rig.library().builds())
++        if (b.current)   // nor "of the unsaved edits" (the assistant's load_build asks on the same document's dirty())
++            CHECK(ui::garage::curveSource(b, rig.library().unsaved()).find("unsaved") == std::string::npos);
++
++    // and the window closed now keeps nothing (the lead, 21 Dec: after an update every saved build is re-baked on open):
++    // no "Unsaved changes", the document still the person's own file (what app/Main.cpp then remembers as lastBuild).
++    // The close as app/Main.cpp makes it: CloseGuard with app::keepUnsaved, here into a folder of the test's own.
++    {
++        const std::filesystem::path out = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "shell" / "bake-close";
++        std::error_code ec;
++        std::filesystem::remove_all(out, ec);
++        const files::BuildLibrary library(std::filesystem::path(), out / "builds");
++        std::filesystem::path keptIn;
++        int keeps = 0;
++        const auto keep = [&](std::string& why) {
++            if (!rig.shown.document->dirty())   // app/Main.cpp's keepUnsaved: nothing to keep when clean
++                return true;
++            ++keeps;
++            return app::keepUnsaved(*rig.shown.document, library, why, keptIn);
++        };
++        app::CloseGuard guard([&rig] { return rig.shown.document->dirty(); }, keep, rig.shown.ask);
++        CHECK(guard.requested(true));                                         // it closes at once
++        CHECK(keeps == 0);                                                    // nothing kept
++        CHECK_FALSE(std::filesystem::exists(out / "builds" / "Unsaved changes.json"));
++        CHECK(rig.shown.document->file() == rig.staleFile);                  // the person's own file
++        CHECK_FALSE(rig.frame()->askOpen());
++    }
++    const std::string other = rig.otherWhole();
++    REQUIRE_FALSE(other.empty());
++    rig.garage->choose(other);
++    rig.tick(2);
++    REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
++    rig.tick(3);
++    CHECK_FALSE(rig.frame()->askOpen());                        // nothing to ask about
++    CHECK(rig.shown.document->file().string() == other);
++}
++
++TEST_CASE("GARAGE: the owner's unsaved edit and the bake's tables: dirty, asked; a save writes the tables",
++          "[app][garage][bake]")
++{
++    Rig rig;
++    rig.openStale();
++    rig.makeUnsaved();                                          // before the bake writes
++    REQUIRE(rig.settle(900.0));
++    Build& build = rig.shown.document->build();
++    const double baked = build.get("ecu.maps.knockLimitKey");
++    CHECK(baked != rig.stale);
++    CHECK(rig.shown.document->dirty());                         // the owner's edit: still unsaved
++    const std::string other = rig.otherWhole();
++    REQUIRE_FALSE(other.empty());
++    rig.garage->choose(other);
++    rig.tick(2);
++    REQUIRE(clickOn(*rig.host, "LOAD THIS BUILD"));
++    rig.tick(3);
++    REQUIRE(rig.frame()->askOpen());                            // asked
++    rig.frame()->askDialog()->answer(false);
++    rig.tick(3);
++    // (3) a save writes the baked tables with the edit: the file read back has the bake's key
++    std::string error;
++    REQUIRE(rig.shown.document->save(error));
++    CHECK_FALSE(rig.shown.document->dirty());
++    Build back(build.fields());
++    std::vector<std::string> warnings;
++    REQUIRE(back.loadFile(rig.staleFile, BuildPart::Whole, warnings, error));
++    CHECK(back.get("ecu.maps.knockLimitKey") == baked);
++    CHECK(back.hash() == build.hash());
++}
++
++// (the soak tier's: each of these waits out a real bake, some 17 s; the by-day three hold the rule and its two limits)
++TEST_CASE("GARAGE: an edit taken back before the bake writes: clean after it", "[app][garage][bake][nightly]")
++{
++    Rig rig;
++    rig.openStale();
++    rig.makeUnsaved();
++    REQUIRE(rig.shown.document->build().undo());               // (2) back to clean by the owner's own undo
++    REQUIRE_FALSE(rig.shown.document->dirty());
++    REQUIRE(rig.settle(900.0));
++    CHECK(rig.shown.document->build().get("ecu.maps.knockLimitKey") != rig.stale);
++    CHECK_FALSE(rig.shown.document->dirty());
++}
++
++// The clean mark carries the fields' sources too (c-sources-shell-mark): a source changed alone is unsaved, and the
++// bake's write after it does not make it clean (absorbBake asks the sources unchanged since the mark).
++TEST_CASE("GARAGE: a field's source changed alone, then the bake's write: still unsaved", "[app][garage][bake]")
++{
++    Rig rig;
++    rig.openStale();
++    Build& build = rig.shown.document->build();
++    const std::uint64_t hash = build.hash();
++    rig.markedSources = build.sourcesText();
++    REQUIRE(build.setSource("engine.bore", { "the owner's measure", "published" }));
++    REQUIRE(build.hash() == hash);                              // a note: no value moved
++    REQUIRE(rig.shown.document->dirty());                      // unsaved by the source alone
++    REQUIRE(rig.settle(900.0));
++    CHECK(build.get("ecu.maps.knockLimitKey") != rig.stale);   // the bake wrote
++    CHECK(rig.shown.document->dirty());                        // and the source is still the owner's unsaved change
++    // the source taken back: still unsaved. The bake wrote while the build was unsaved, so its tables are not the
++    // file's: they ride with the owner's next save, as with any edit of the owner's (absorbBake asks nothing unsaved
++    // just before the write: the hash, the name, the notes AND the sources as marked)
++    REQUIRE(build.removeSource("engine.bore"));
++    CHECK(build.sourcesText() == rig.markedSources);
++    CHECK(rig.shown.document->dirty());
++}
+-- 
+2.43.0
+

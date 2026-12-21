@@ -3093,6 +3093,50 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 22:44 UTC (the lead, by `date -u`). THE SIMULATOR WINDOW's GATE: U2's MEND VERIFIED (stack + mend 757 of 759, the
+two reds the key's); X's 384 in X's words (0 with the books, 13 without); the integrator's suites at each step; P's
+rehearsal bake exactly its prediction, with ONE NEW VALIDATION MISS that the lead has ruled on. What is left before
+the first push: B's `b-bake-clean-029` if ready, and who pushes. NOTHING under `sim/` is pushed.**
+
+- **U2's mend** (`u2-item19-revlimit.patch`, c25e914e..., one commit, `ui/` and `tests/ui` only; filed 22:26, 23
+  minutes after the ask): `revLimitOf` takes the governor's cap after both branches, as `redlineFor` does, and
+  marks it (`capped`, `capFromRated`, `uncapped`); ENGINE says "Governed to 2014 rpm ... The redline, 2330 rpm, is
+  never reached", TUNE's note the same; CAR and DYNO take the figure. The lead's run on the stack: `build.engine.`
+  green; **the break (the cap never taken): 14 FAIL at `EngineSidebarTests.cpp:576`, the three shipped diesels
+  first**; restored, 0. Placed straight after item 19 it gives the same final tree as on top (635eadee): **step 18
+  of 25**. The whole tier on stack + mend, the lead's run: **757 of 759** (864 s), the two reds `host.sim.bakes`
+  and `shell.app.garage`, both the key's. Lint ok at the tip.
+- **X's gate, complete (22:35):** with the books 0 of 384; without them (the tip at `x-089-bound`) 13 of 384, N1's
+  13; its three cases, combo's fast shards and the four nightly fuzz tests pass. `combo.fast-2` alone on a machine:
+  58 to 66 s with or without the new case (the case about 8 s of it).
+- **The integrator's suites at each step that moves a value** (dfac0883): one red on its stack7, GearsTest
+  :189/:190 from item 20 on: K's pinned case, which K's refreshed file (847d0d5d..., way (b), each capped diesel
+  against its uncapped twin) cures; the lead's stack is built from the files as they are now and its core tests
+  are green. The "expected" ones named: X-057's `[!shouldfail]` on the base (item 19 cures it and drops the tag);
+  H6 and H7 `[!mayfail]` (the single-zone cylinder's physics; red on base and tip alike).
+- **P's rehearsal bake** (`p-sim-window-bake.md`; the baked commit 25fc3e85 on P's local branch): all 44 keys move;
+  values move only in the high-rev straight six's two tables (knock limit two cells, the intake cam -5 deg at two
+  speeds), as P wrote before baking; the 31 idles in their bands; on the baked tree `host.sim.bakes` and
+  `shell.app.garage` pass. About 45 minutes to the push without a tier before the bake.
+- **THE NEW MISS, and the ruling.** The six's validation after the bake: **speed at peak power 7848 rpm (inside
+  7600 to 8000) -> 7081 rpm (outside)**; peak power 227.9 -> 224.8 kW (-1.4 %). Every other row keeps its side;
+  the six already misses peak power, peak torque and its speed. It is N1's ITB books through the bake's new cam
+  map. **The books stay in this window as the correction they are** (the owner was told so at 19:17; X's 384 is 0
+  with them and 13 without): a figure inside its band by an error in the books was not a pass. The miss is named
+  to the owner. N1 owes a page (the curve from 6500 rpm to the redline before and after; why its own table did not
+  show the peak's place moving; one plan for the six's four misses, after item 17's pair has moved it too).
+- **THE ORDER, 25 steps on today's tip** (the lead's scratch stack; the trees after each are in the lead's table):
+  1 the bore cap (the integrator); 2 `x-089-cap` (X); 3 item 15 stage 2, G's sites (G); 4 to 8 T's five (T); 9 the
+  wall loss (G); 10 `lint-air.allow` (the integrator); 11, 12 the overrun mends (N1); 13 (iii) (G); 14 to 17 item
+  19 (K); 18 the interface's redline (U2); 19 item 20 (N2); 20 the fuel cut (M); 21 the droop flag (D2); 22 the
+  bound (N1); 23 `x-089-bound` (X); 24 the books (N1); 25 `x-089-cure` (X). Then P's bake with `[soak]`.
+- **A fault of the relay, found by running lint at every step:** `scripts/lint.sh` fails at steps 3 to 9 (item 15
+  stage 2 before its allow list at step 10) and passes at the other 18. In one push that is nothing; by a relay of
+  owners it is three pushes of a tip that fails lint by design, and 17 hand-overs. The owner has been asked to
+  choose (one push by the integrator with the owner's approval in its session, which is what the last window used;
+  or the relay). If no word by the time B's patch is in, the relay goes, with lint's red at 3 to 9 ruled an
+  exception here, each step checked against its trees.
+
 **21 Dec, 22:16 UTC (the lead, by `date -u`). `main`'s OWN RUN ON 7828a411 IS GREEN ON THE THREE (run 50904730584, the
 lead's read of the three logs): linux-x64 753 of 753 with the window step 17 of 17; macos-arm64 752 of 752;
 windows-x64 743 of 743 (ended 22:15:42). No failed line in any. Its builds are the ones to try by hand.** The

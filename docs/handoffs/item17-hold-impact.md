@@ -308,3 +308,17 @@ samples per cycle.
 - **The bound is pinned to these two drives** (the rotary at 7700 rpm wide open; the V8 predictor's top point). At a lower speed one exhaust event could hold more than 4 samples with no bug (N1, 22:07), so a change to either drive means re-measuring the bound. I kept the quarter rather than cycles > 1, because the old counter reads 4 on the V8 and would pass > 1 there.
 - **The patch:** refiled as `g-hold-telemetry-029.patch` (sha256 212a0243…, commit d0e7c764 on N1's hold).
 - **The suite:** the full exhaust suite on that binary passes: 53 test cases, 20721 assertions, 0 failed (22:05 by date -u).
+
+## D's read of the counters (written 22:48 UTC by date -u)
+
+D read `g-hold-telemetry-029` as code with N1's hold (22:48) and found three things. They are recorded here, not mended,
+unless the lead asks:
+- **The clear's order.** heldCycE is cleared at evoNow in stepAreas, after the valves' solve in the same sample. A hold on
+  the opening sample is counted, then cleared, so a later hold in that event counts the cycle again. That is at most one
+  extra count per event, and only when the hold acts on the EVO sample itself. Whether that ever happens is **not
+  measured**. The mend would be to clear before the solve, or to key the counter on the event.
+- **The crossing's k** is computed twice, once in holdTo and again in heldFlowE.
+- **A stray ';'** in the nHeldE comment.
+
+None of them moves a sample: the counters are read by nothing. D applies N1's hold only; the counters stay a separate file
+for the lead.
