@@ -1822,8 +1822,18 @@ TEST_CASE("assistant: a fault part-way through a batch leaves no gesture open: t
         changes.push_back({{"path", shortPath(*fields[i].first)}, {"value", fields[i].second}});
     const std::string firstPath = fields[0].first->path;
     const double firstWas = rig.build().get(firstPath);
-    const std::uint64_t stepWas = rig.build().undoStep();
     REQUIRE(firstWas != fields[0].second);
+    // the owner's own edit, undone: a step on the redo stack before Claude's batch
+    const std::string ownPath = fields[2].first->path;
+    const double ownWas = rig.build().get(ownPath);
+    rig.build().beginGesture();
+    rig.build().set(ownPath, fields[2].second);
+    rig.build().endGesture();
+    REQUIRE(rig.build().undo());
+    REQUIRE(rig.build().get(ownPath) == ownWas);
+    const std::uint64_t stepWas = rig.build().undoStep();
+    const std::uint64_t redoWas = rig.build().redoStep();
+    REQUIRE(redoWas != 0);
     int seen = 0;
     rig.fault = [&seen](const char* where) {
         if (std::string(where) == "set_fields: before a change" && ++seen == 2)
@@ -1836,8 +1846,13 @@ TEST_CASE("assistant: a fault part-way through a batch leaves no gesture open: t
     CHECK_FALSE(rig.build().gestureOpen());   // closed by the guard, not left for good
     CHECK(rig.build().get(firstPath) == firstWas);   // all or none on a fault too: the first change taken back (R)
     CHECK(rig.build().undoStep() == stepWas);        // and no undo step left by it
+    CHECK(rig.build().redoStep() == redoWas);        // the owner's redo stack as it was (C's abandonGesture)
+    // Redo after the fault brings back the owner's own edit, never the half-made batch
+    REQUIRE(rig.build().redo());
+    CHECK(rig.build().get(ownPath) == fields[2].second);
+    CHECK(rig.build().get(firstPath) == firstWas);
     rig.fault = nullptr;
-    const Result next = rig.call("set_fields", {{"changes", {{{"path", shortPath(*fields[2].first)}, {"value", fields[2].second}}}}});
+    const Result next = rig.call("set_fields", {{"changes", {{{"path", shortPath(*fields[1].first)}, {"value", fields[1].second}}}}});
     INFO(next.text());
     CHECK_FALSE(next.isError);   // not "a control is being moved"
 }
