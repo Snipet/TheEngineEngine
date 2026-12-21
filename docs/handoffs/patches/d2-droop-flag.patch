@@ -1,0 +1,126 @@
+From be665be89d22b771d6a7ff694a40af793a7d52ea Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 17:13:31 +0000
+Subject: [PATCH] diesel: a governed diesel's limiter flag and lamp from its
+ own droop band (hd.band), not the reference charge's droop
+
+The verifier's read (the queue, 17 Dec): tel.engine.flags' FLAG_LIMITER and the dash's lamp read comb.droop, the
+reference charge's governor keyed to ecu.redRpm (combustion.fm:212), though heavy.fm's rack replaces that lever on a
+governed diesel: on diesel-v8-truck the flag set near 2152 rpm, past its high idle of 2014, and never at its governor's
+run-out. heavy.fm now keeps band, clamp((highIdle - omega) / (droop x rated)), the Electronic's cap and the Mechanical's
+droop line at full pedal; engine.fm reads it where diesel.lever >= 0. GovernorTest: the flag in every read at the run-out
+(the v8 truck, electronic; the marine V12, mechanical), clear held at 1600 rpm; without it 0 of 30, failing.
+Telemetry and the lamp only: [.simhash] 167 identical. Host's Predict marks a point limited by the flag (Predict.cpp:689).
+docs/handoffs/d2-droop-flag.md
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRbWtehbKx8ghnMmpB
+---
+ sim/combustion/heavy.fm           |  7 ++++++
+ sim/engine.fm                     |  4 ++--
+ tests/sim/diesel/GovernorTest.cpp | 38 +++++++++++++++++++++++++++++++
+ 3 files changed, 47 insertions(+), 2 deletions(-)
+
+diff --git a/sim/combustion/heavy.fm b/sim/combustion/heavy.fm
+index 6fc31fa6..18a8d6c6 100644
+--- a/sim/combustion/heavy.fm
++++ b/sim/combustion/heavy.fm
+@@ -77,6 +77,8 @@ module HeavyDiesel
+     float ceilK;        // the torque ceiling's share of the full-load fuel (1: none taken)
+     float setSpeed;     // the speed the governor aims for (rad/s)
+     float highIdle;
++    float band;         // the share of the full-load fuel the governor's droop line toward high idle lets through (1 below it;
++                        // 1 with no governor): the limiter's flag and lamp (Engine), as the reference's comb.droop is its own
+     // the compression brake
+     int braking;        // 1: engaged now
+     int stages;         // cylinders asked to brake
+@@ -132,6 +134,7 @@ module HeavyDiesel
+         rack = 0.0f;
+         rackV = 0.0f;
+         idleI = 0.0f;
++        band = 1.0f;
+         braking = 0;
+         stages = 0;
+         for (int c = 0; c < HD_MAXCYL; ++c)
+@@ -205,6 +208,10 @@ module HeavyDiesel
+         const float rated = spec->ratedSpeed > 0.0f ? spec->ratedSpeed : redRpm * 0.10471976f;
+         const float droop = fmaxf(spec->droop, 0.005f);
+         highIdle = spec->highIdle > 0.0f ? spec->highIdle : rated * (1.0f + droop);
++        // (the governor's droop band at full pedal: the Electronic's cap below, the Mechanical's flyweights' aim at a
++        // pedal set to high idle, on the crank's speed; where it falls under 0.95 the governor is taking the fuel back,
++        // which is what the limiter's flag and lamp say of a diesel. The verifier's read, the queue 17 Dec)
++        band = spec->governor != 0 ? fminf(fmaxf((highIdle - omega) / (droop * rated), 0.0f), 1.0f) : 1.0f;
+         // the pump: the fuel a stroke at full rack for the boost it was set up for (an equivalence ratio of 0.75 there)
+         fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
+         // (or the build's full-load fuel curve, mg a stroke against rpm: linear between its points, held outside them;
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 8f610473..1943dfd9 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1597,7 +1597,7 @@ module Engine
+         showKmh = set.drive != 0 ? car.kmh() : 0.0f;
+         showThr = ecu.throttle;
+         showMap = (intk.pPlenum - spec.env.pressure) * 0.00001f;
+-        showLamps = (float)ecu.state + (ecu.limiting || comb.droop < 0.95f ? 4.0f : 0.0f) + (ecu.fuelCut && ecu.state == 2 ? 8.0f : 0.0f) + (set.drive != 0 ? 16.0f : 0.0f)
++        showLamps = (float)ecu.state + (ecu.limiting || (comb.diesel.lever >= 0.0f ? hd.band : comb.droop) < 0.95f ? 4.0f : 0.0f) + (ecu.fuelCut && ecu.state == 2 ? 8.0f : 0.0f) + (set.drive != 0 ? 16.0f : 0.0f)
+                     + 32.0f * floorf(fminf(fmaxf((heat.tCool - 273.15f) * 1.8f + 92.0f, 0.0f), 511.0f) + 0.5f)
+                     + 16384.0f * floorf(fminf(heat.pOil / 6894.76f, 127.0f) + 0.5f) + (set.drive == 2 ? 2097152.0f : 0.0f);
+         showPedals = 0.0f;
+@@ -1962,7 +1962,7 @@ module Engine
+         tel.engine.manifold = intk.pPlenum;
+         tel.engine.coolant = heat.tCool;
+         tel.engine.oilPressure = heat.pOil;
+-        tel.engine.flags = (ecu.limiting || comb.droop < 0.95f ? FLAG_LIMITER : 0)
++        tel.engine.flags = (ecu.limiting || (comb.diesel.lever >= 0.0f ? hd.band : comb.droop) < 0.95f ? FLAG_LIMITER : 0)
+                            + (ecu.fuelCut && ecu.state == 2 ? FLAG_FUEL_CUT : 0) + (faultNow != 0 ? FLAG_FAULT : 0);
+         tel.engine.cycle = showCycle;
+         tel.engine.crank = crank.theta;
+diff --git a/tests/sim/diesel/GovernorTest.cpp b/tests/sim/diesel/GovernorTest.cpp
+index cabeb847..444b7a9b 100644
+--- a/tests/sim/diesel/GovernorTest.cpp
++++ b/tests/sim/diesel/GovernorTest.cpp
+@@ -288,3 +288,41 @@ TEST_CASE("diesel governor: an electronic governor's torque ceiling holds a plat
+     CHECK(steady[0] > steady[1]);   // (without it the pump's line gives more: 329 N m at 3000, 25 Nov)
+     }
+ }
++
++TEST_CASE("diesel governor: the limiter's flag is the governor's droop band and not the reference's", "[diesel][governor]")
++{
++    // The verifier's read (the queue, 17 Dec): tel.engine.flags' FLAG_LIMITER on a governed diesel followed the
++    // REFERENCE charge's droop (comb.droop, from ecu.redRpm - 187.5 rpm: 2152 on the v8 truck, past its high idle of
++    // 2014), though heavy.fm's rack replaces that lever. It is the governor's band (hd.band under 0.95): set where the
++    // governor's droop line takes the fuel back (free at full pedal, at its run-out), clear at a speed held under rated.
++    // An electronic governor (the v8 truck) and a mechanical one (the marine V12)
++    for (const char* build : {"diesel-v8-truck", "diesel-marine-v12"})
++    {
++        Engine e(build);
++        e.start();
++        auto& c = e.ctl();
++        c.throttle = 1.0f;
++        REQUIRE(e.run(3.0));   // (free on the bench, to the governor's run-out)
++        int set = 0, blocks = 0;
++        for (int i = 0; i < 30; ++i)
++        {
++            REQUIRE(e.run(0.1));
++            set += (static_cast<int>(e.tel("engine.flags")) & 1) != 0 ? 1 : 0;
++            ++blocks;
++        }
++        const double free = e.tel("engine.speed") / 0.10471976;
++        e.dyno(1600.0, 1.0f);
++        REQUIRE(e.run(3.0));
++        int held = 0;
++        for (int i = 0; i < 10; ++i)
++        {
++            REQUIRE(e.run(0.1));
++            held += (static_cast<int>(e.tel("engine.flags")) & 1) != 0 ? 1 : 0;
++        }
++        std::printf("%s: free at full pedal %.0f rpm (high idle %.0f): the limiter's flag in %d of %d reads; held at 1600 rpm: %d of 10\n",
++                    build, free, e.get("hd.highIdle") / 0.10471976, set, blocks, held);
++        INFO(build);
++        CHECK(set == blocks);
++        CHECK(held == 0);
++    }
++}
+-- 
+2.43.0
+

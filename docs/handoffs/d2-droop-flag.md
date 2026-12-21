@@ -55,3 +55,42 @@ The rated point itself stays clear (band 1.0 at rated) on every build.
      inside the new band. Predicted: none does (each archetype's validation ends at or under rated). tee-tests-host
      whole, before and after: the same counts.
 4. **The dash's lamp:** lights on the v8 truck at its run-out with the mend; today it does not. Not asserted (a view's).
+
+## The patch and the measures (16:54-17:13 UTC by `date -u`)
+
+- **The patch:** `docs/handoffs/patches/d2-droop-flag.patch`, one commit on 694da7ce (sim tree 1ff0fce0). 126 lines,
+  sha256 starts **5bd5ea982dc9ea3d**. lint ok.
+  - sim/combustion/heavy.fm: `band`, set every 16 samples after the high idle; 1 at reset and with no governor.
+  - sim/engine.fm: the flag and the lamp read it where `comb.diesel.lever >= 0`.
+  - tests/sim/diesel/GovernorTest.cpp: the case.
+- **The case:** "diesel governor: the limiter's flag is the governor's droop band and not the reference's"
+  (`[diesel][governor]`).
+
+  | | diesel-v8-truck (electronic) | diesel-marine-v12 (mechanical) |
+  |---|---|---|
+  | free at full pedal, the run-out | 2000 rpm (high idle 2014) | 1828 rpm (high idle 1890) |
+  | the flag, with the mend | 30 of 30 reads | 30 of 30 |
+  | the flag, without it (sim/ stashed) | 0 of 30: **FAILS at GovernorTest.cpp:325** | 0 of 30: **FAILS at :325** |
+  | held at 1600 rpm, full pedal | 0 of 10, both trees | 0 of 10, both |
+
+  Prediction 1 was right, except that the run-out was 2000 rpm, not "near 2020".
+- **The null:** `[.simhash]` over the 167 shipped builds, 694da7ce against the patch: **167 of 167 IDENTICAL**.
+  Prediction 2 was right.
+- **tee-host-tests whole** (the host's, including Predict, the bake and validation):
+  - without the patch: 128 of 128 cases pass (60858 assertions);
+  - with it: **5 cases fail, every one at EngineTest.cpp:1089**, `REQUIRE(knockLimitCurrent(build, *sim))` on the
+    shipped V12 archetype's baked knock table.
+  - **The cause is not the flag.** The bake's key mixes in the program's source hash (`sim->sourceHash()`,
+    Bake.cpp:923), so any change to sim/ makes that shipped bake stale, a comment's included. Every sim window's change
+    trips it, and P's re-bake reseats it.
+  - No validation or Predict case moved. Prediction 3 was right in substance, though "the same counts" was wrong as
+    written: I did not foresee the source-hash staleness.
+- **What it moves, all said:**
+  - the flag (`tel.engine.flags` & 1) and the dash's lamp, on governed diesels only;
+  - Predict's `limited` on a governed diesel's points inside its band (1906 rpm and up on the v8 truck, where it was
+    2152): a bake treats those as missing. No shipped build has baked data, and no validation speed lies in a band.
+  - Not the sound, the speed, the torque or any other telemetry (the null).
+- **item 21 (`d2-item21-fuel-curves.patch`, 5c818ac0) is still current.**
+  - It applies on the branch tip, and on 694da7ce after this patch.
+  - None of its three builds has a commit since 10 Dec.
+  - It is content only and rides beside the window with P's bake.
