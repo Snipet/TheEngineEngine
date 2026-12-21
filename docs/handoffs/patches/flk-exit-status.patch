@@ -1,0 +1,114 @@
+From ee54b60b586adc58c313e1c72c5c57b8f9ec92fd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 02:02:12 +0000
+Subject: [PATCH 3/3] tests: a window test with a pattern is judged by its exit
+ status too (xvfb-run says it, the pattern ends on 0)
+
+ctest judges a test that has a PASS_REGULAR_EXPRESSION by its output alone, and each window test prints its last
+good line ("tee-app: ok", "checks: N, 0 failed", run-wake's) before the window, the host and the frame are
+destroyed: a crash at close was red only when it happened to lose the unflushed tail of the output. Now
+scripts/xvfb-run.sh says the command's exit status after it has ended, and the ten window tests' patterns
+(gpu, ref, plain, info, wake, first, last, edits, stage.cold, twostage) each end with that line saying 0.
+
+Break: std::abort() after the flushed "tee-app: ok" (app/Main.cpp, not committed). With the patterns as they
+were, shell.window.gpu and shell.window.first PASSED; with these, both fail ("xvfb-run: exit status 134").
+Without the break: the window step's default and nightly ctest lines, 6 and 6 passed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPPtbBhdrpqQyR5xij
+---
+ scripts/xvfb-run.sh        |  4 ++++
+ tests/shell/CMakeLists.txt | 19 +++++++++++--------
+ 2 files changed, 15 insertions(+), 8 deletions(-)
+
+diff --git a/scripts/xvfb-run.sh b/scripts/xvfb-run.sh
+index be5945d..4c28c26 100755
+--- a/scripts/xvfb-run.sh
++++ b/scripts/xvfb-run.sh
+@@ -52,4 +52,8 @@ fi
+ 
+ rc=0
+ "$@" || rc=$?
++# The command's exit status, said after it has ended (its windows, its device and its destructors are done): a test
++# judged by a pattern of its output ends its pattern with this line saying 0, so that a crash at close is red by design
++# and not only when the crash happens to lose the unflushed tail of the output (tests/shell/CMakeLists.txt).
++echo "xvfb-run: exit status $rc"
+ exit $rc
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index d675b86..103276b 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -163,6 +163,9 @@ endif()
+ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+   find_program(TEE_XVFB Xvfb)
+   if(TEE_XVFB)
++    # A test with a pattern passes by its pattern alone (ctest does not read the exit code then): every window test's
++    # pattern ends with scripts/xvfb-run.sh's last line, the program's exit status said after it has ended, saying 0.
++    set(_exited ".*\nxvfb-run: exit status 0\n")
+     add_test(NAME shell.window.gpu
+       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
+               --script "${_scripts}/window.txt" --frames 60 --shot "${_out}/window-gpu.png"
+@@ -188,7 +191,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+                 $<TARGET_FILE:TheEngineEngine> $<TARGET_FILE:tee-mcp>
+         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+       set_tests_properties(shell.window.wake PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+-        PASS_REGULAR_EXPRESSION "run-wake: answered in [0-9.]+ s; window: minimised=1"
++        PASS_REGULAR_EXPRESSION "run-wake: answered in [0-9.]+ s; window: minimised=1${_exited}"
+         FAIL_REGULAR_EXPRESSION "run-wake: FAILED")
+     endif()
+     # The launch (app/Launch.h): a launch with no settings that names the first build (content/builds/first.json: a
+@@ -209,12 +212,12 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       TIMEOUT 600 LABELS "shell;window" RUN_SERIAL TRUE)
+     set_tests_properties(shell.window.first PROPERTIES
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/launch-no-settings"
+-      PASS_REGULAR_EXPRESSION "file: the first build, [^ ]*first\\.json \\(clean\\)\nnote: Try first.*checks: [0-9]+, 0 failed\nbuild: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes models: [a-z]+=[1-9].*\ntry-first: the card is wanted\ntee-app: ok"
++      PASS_REGULAR_EXPRESSION "file: the first build, [^ ]*first\\.json \\(clean\\)\nnote: Try first.*checks: [0-9]+, 0 failed\nbuild: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes models: [a-z]+=[1-9].*\ntry-first: the card is wanted\ntee-app: ok${_exited}"
+       FAIL_REGULAR_EXPRESSION "models:[^\n]* [a-z]+=0/|models:[^\n]* [a-z]+=[0-9]+/0[ \n]|models:[^\n]* [a-z]+=[0-9]+[ \n]")
+     # (the remembered build over the first: the soak tier's; the choice itself is LaunchTest.cpp's)
+     set_tests_properties(shell.window.last PROPERTIES LABELS "shell;window;nightly"
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/launch-last"
+-      PASS_REGULAR_EXPRESSION "build: \"1\\.6 L 16-valve hot hatch\" file=[^ ]*hot-hatch-16-16v\\.json unsaved=no .*\ntee-app: ok")
++      PASS_REGULAR_EXPRESSION "build: \"1\\.6 L 16-valve hot hatch\" file=[^ ]*hot-hatch-16-16v\\.json unsaved=no .*\ntee-app: ok${_exited}")
+     # An edit's path from the document to the host in the window, on the first build: valve fields edited before the
+     # first start, while running, after a restart and after a QUALITY change and back, each held and sent (the lead's
+     # 21:51 question; tests/shell/scripts/valve-edits.txt). A minute of real time and two compiles: the soak tier's.
+@@ -225,7 +228,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.edits PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/edits-no-settings"
+-      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok")
++      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok${_exited}")
+     # A launch's cam stage changing across its speed (scripts/first-stage.txt: the owner's report), on the first build,
+     # cold (--cold: the default run has it warm, in shell.window.first).
+     add_test(NAME shell.window.stage.cold
+@@ -235,7 +238,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.stage.cold PROPERTIES TIMEOUT 600
+       LABELS "shell;window" RUN_SERIAL TRUE ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/stage-no-settings"
+-      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok")
++      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok${_exited}")
+     set_tests_properties(shell.window.stage.cold PROPERTIES LABELS "shell;window;nightly")
+     # The owner's two-stage-cam four in the window, warm as a launch is: the stage on opening, after QUALITY and back, and
+     # opened over first.json (tests/shell/scripts/two-stage-cams.txt.in; the lead's 21:56 question). The soak tier's.
+@@ -272,7 +275,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.twostage PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/twostage-no-settings"
+-      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok")
++      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok${_exited}")
+     # The input probe (TheEngineEngine --probe-input, app/InputProbe.h): with no device it says "none seen"; with
+     # SDL's own virtual joystick described as a wheel (TEE_PROBE_VIRTUAL, a test's stand-in) it reports the wheel's
+     # type, axes and buttons and the changes made to it. No real device is opened by a test.
+@@ -292,7 +295,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+     set_tests_properties(shell.window.ref shell.window.plain PROPERTIES LABELS "shell;window;nightly")
+     # (a test with a pattern passes by the pattern alone: each of these lines is printed only when all went well)
+     set_tests_properties(shell.window.gpu shell.window.ref shell.window.plain PROPERTIES
+-      PASS_REGULAR_EXPRESSION "tee-app: ok")
+-    set_tests_properties(shell.window.info PROPERTIES PASS_REGULAR_EXPRESSION "renderer: Vulkan")
++      PASS_REGULAR_EXPRESSION "tee-app: ok${_exited}")
++    set_tests_properties(shell.window.info PROPERTIES PASS_REGULAR_EXPRESSION "renderer: Vulkan${_exited}")
+   endif()
+ endif()
+-- 
+2.43.0
+

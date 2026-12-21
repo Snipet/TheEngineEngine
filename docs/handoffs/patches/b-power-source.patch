@@ -1,4 +1,4 @@
-From 919c5b29c7d71470d7772c89cd4a50d2d72c541d Mon Sep 17 00:00:00 2001
+From 85914082695eb42ba1cec96f7ff6defe62a86fdf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:36:58 +0000
 Subject: [PATCH 01/10] app: GARAGE's card curves are the predictor's, the
@@ -383,7 +383,7 @@ index dda79e29..5036ec0a 100644
 2.43.0
 
 
-From 29c67fcea4d7aecebb8ace79fcf4f6e9796e5bc8 Mon Sep 17 00:00:00 2001
+From 67d2e020dd6c15c49a4ce096bd507f417774b975 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:36:58 +0000
 Subject: [PATCH 02/10] ui: every power figure says its source: the card's
@@ -635,25 +635,32 @@ index b8526c92..3a548ef0 100644
 2.43.0
 
 
-From 3bfdd319d3dec46d717b5ee3bc511dc8341afd65 Mon Sep 17 00:00:00 2001
+From e7937fae3725bbc8a58c98a45cc85abaf9f45a1a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:37:05 +0000
 Subject: [PATCH 03/10] tests: GARAGE's card of the current build is DYNO's
- predicted; a 9,000 rpm build's runs past 6,207; a QUALITY change remakes
+ predicted; a 9,000 rpm build's runs past 6,207; a QUALITY change asks again
+ (nightly)
 
-Each fails without its part (said in docs/handoffs/b-power-source.md). A hidden case, [.cost], measures one card's curve
-by today's sweep against the predictor on one thread.
+Each fails without its part (said in docs/handoffs/b-power-source.md):
+- The old 650 rad/s ceiling put back: the 9,000 rpm case fails at :195 and :196.
+- Curves kept across a new program: the QUALITY case fails at :221 and :224.
+
+The QUALITY half is a case of its own, [nightly] (the lead, 18 Dec: it held the default case at 28 s). It stops at the
+chosen card's curve asked again on the new program, not made: the same predictor makes it as above.
+
+A hidden case, [.cost], measures one card's curve by today's sweep against the predictor on one thread.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
 ---
  tests/shell/CMakeLists.txt          |   2 +-
- tests/shell/app/GarageCurveTest.cpp | 250 ++++++++++++++++++++++++++++
- 2 files changed, 251 insertions(+), 1 deletion(-)
+ tests/shell/app/GarageCurveTest.cpp | 273 ++++++++++++++++++++++++++++
+ 2 files changed, 274 insertions(+), 1 deletion(-)
  create mode 100644 tests/shell/app/GarageCurveTest.cpp
 
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index d675b864..ac513daf 100644
+index 545cb033..c164abf6 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
 @@ -110,7 +110,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
@@ -667,10 +674,10 @@ index d675b864..ac513daf 100644
    tee_app_gui(tee-shell-app-tests)
 diff --git a/tests/shell/app/GarageCurveTest.cpp b/tests/shell/app/GarageCurveTest.cpp
 new file mode 100644
-index 00000000..a86029c3
+index 00000000..15d5f965
 --- /dev/null
 +++ b/tests/shell/app/GarageCurveTest.cpp
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,273 @@
 +// tests/shell/app/GarageCurveTest.cpp: one source for a build's power (the owner's report 5.1; the lead's ruling, 10 Dec):
 +// GARAGE's card shows the predictor's curve (the default PredictOptions: to the redline less 300, steady, warm), not a
 +// sweep cut at 6,207 rpm. The current build's card is DYNO's predicted curve itself, and says so ("predicted, to N rpm",
@@ -839,38 +846,61 @@ index 00000000..a86029c3
 +    CHECK(unsaved.find("of the unsaved edits") != std::string::npos);
 +}
 +
-+TEST_CASE("GARAGE's card of a 9,000 rpm build runs past 6,207 rpm; a QUALITY change makes it again",
-+          "[app][garage][power]")
++namespace
++{
++    // The 9,000 rpm build's card (two-stage-cam-20, its limiter 942.5 rad/s) chosen, and its predicted curve waited
++    // for: its id.
++    std::string chooseNineThousand(Rig& rig)
++    {
++        std::string id;
++        for (const ui::garage::BuildSummary& b : rig.garage->library().builds())
++            if (!b.current && b.part == ui::garage::Part::whole && b.id.find("two-stage-cam-20") != std::string::npos)
++                id = b.id;
++        REQUIRE_FALSE(id.empty());
++        rig.garage->choose(id);   // its curve first (Library::prefer)
++        const double took = rig.until([&] { const auto* b = rig.card(id); return b != nullptr && !b->curve.empty(); }, 300.0);
++        REQUIRE(took >= 0.0);
++        std::printf("the chosen card's predicted curve: %.1f s\n", took);
++        return id;
++    }
++}
++
++TEST_CASE("GARAGE's card of a 9,000 rpm build runs past 6,207 rpm", "[app][garage][power]")
 +{
 +    Rig rig;
-+    std::string id;
-+    for (const ui::garage::BuildSummary& b : rig.garage->library().builds())
-+        if (!b.current && b.part == ui::garage::Part::whole && b.id.find("two-stage-cam-20") != std::string::npos)
-+            id = b.id;
-+    REQUIRE_FALSE(id.empty());
-+    rig.garage->choose(id);   // its curve first (Library::prefer)
-+    const double took = rig.until([&] { const auto* b = rig.card(id); return b != nullptr && !b->curve.empty(); }, 300.0);
-+    REQUIRE(took >= 0.0);
-+    std::printf("the chosen card's predicted curve: %.1f s\n", took);
-+    {
-+        const ui::garage::BuildSummary* b = rig.card(id);
-+        REQUIRE(b != nullptr);
-+        CHECK(b->curve.speed.back() > kOldCeiling);              // the redline's, not the old sweep's 6,207 rpm
-+        CHECK(b->curve.peakPower().speed > kOldCeiling);         // its power peaks where the engine makes it
-+        CHECK(ui::garage::curveSource(*b, false).rfind("predicted, to ", 0) == 0);
-+    }
++    const std::string id = chooseNineThousand(rig);
++    const ui::garage::BuildSummary* b = rig.card(id);
++    REQUIRE(b != nullptr);
++    CHECK(b->curve.speed.back() > kOldCeiling);              // the redline's, not the old sweep's 6,207 rpm
++    CHECK(b->curve.peakPower().speed > kOldCeiling);         // its power peaks where the engine makes it
++    CHECK(ui::garage::curveSource(*b, false).rfind("predicted, to ", 0) == 0);
++}
 +
-+    // QUALITY to economy: another program; the curves of the one before are dropped and made again on this one
++// (the lead, 18 Dec: the QUALITY half is the soak tier's, and it stops at the curve asked again, not made: the same
++// predictor as above makes it) QUALITY to economy is another program: the curves of the one before are dropped, and the
++// chosen card's is the first asked on this one.
++TEST_CASE("GARAGE's card: a QUALITY change drops the curves and asks the chosen card's again", "[app][garage][power][nightly]")
++{
++    Rig rig;
++    const std::string id = chooseNineThousand(rig);
++    auto* lib = dynamic_cast<app::GarageLibrary*>(&rig.garage->library());
++    REQUIRE(lib != nullptr);
 +    REQUIRE(rig.engine.sim != nullptr);
++    const std::uint64_t asked = lib->curvesAsked();
 +    rig.engine.sim->requestQuality(1);
-+    bool dropped = false;
-+    REQUIRE(rig.until([&] {
-+                const auto* b = rig.card(id);
-+                dropped = dropped || (b != nullptr && b->curve.empty());
-+                return dropped && !rig.engine.sim->qualitySwitching() && b != nullptr && !b->curve.empty();
-+            }, 900.0) >= 0.0);
++    // the switch: its compile, then the new program played (the card's curve seen dropped on the way, or after)
++    bool dropped = false, switching = false;
++    const auto watch = [&] {
++        const auto* b = rig.card(id);
++        dropped = dropped || (b != nullptr && b->curve.empty());
++        switching = switching || rig.engine.sim->qualitySwitching();
++    };
++    REQUIRE(rig.until([&] { watch(); return switching && !rig.engine.sim->qualitySwitching(); }, 600.0) >= 0.0);
++    rig.until([&] { watch(); return dropped; }, 5.0);
 +    CHECK(dropped);
-+    CHECK(rig.card(id)->curve.speed.back() > kOldCeiling);
++    // then the chosen card's curve is the first asked on the new program
++    CHECK(rig.until([&] { return lib->curvesAsked() > asked; }, 60.0) >= 0.0);
++    CHECK(lib->lastAsked() == id);
 +}
 +
 +TEST_CASE("GARAGE's card: a peak at the end of a curve still rising there is at the top of the range", "[app][garage][power]")
@@ -925,7 +955,7 @@ index 00000000..a86029c3
 2.43.0
 
 
-From 106676cd045486dd857e511be078f9c47b9424f5 Mon Sep 17 00:00:00 2001
+From 2511596203c27b43783955dd9f5b84db6c16955a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 21:37:05 +0000
 Subject: [PATCH 04/10] app: a click on the window from behind both raises it
@@ -968,10 +998,10 @@ index 3a699232..d56fd56f 100644
              if (engine.sim != nullptr)
              {
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index ac513daf..9b602aef 100644
+index c164abf6..c4d66b22 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
-@@ -293,6 +293,8 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+@@ -303,6 +303,8 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
      # (a test with a pattern passes by the pattern alone: each of these lines is printed only when all went well)
      set_tests_properties(shell.window.gpu shell.window.ref shell.window.plain PROPERTIES
        PASS_REGULAR_EXPRESSION "tee-app: ok")
@@ -985,7 +1015,7 @@ index ac513daf..9b602aef 100644
 2.43.0
 
 
-From a7be3063c9992e7c2b40ec69e742fb0fdd76d27f Mon Sep 17 00:00:00 2001
+From 7b60fa1332f12b2f87042654a3cb5073c1c2ef9a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:57:10 +0000
 Subject: [PATCH 05/10] ui: GARAGE's source line clear of its curve at every
@@ -1109,7 +1139,7 @@ index a2141359..3af7c05e 100644
 2.43.0
 
 
-From c88b134a02e2679bbe950e3156adbd5f8818320c Mon Sep 17 00:00:00 2001
+From c49babd03dd20209f010192efcfcbe9bd2c66dcf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:57:10 +0000
 Subject: [PATCH 06/10] ui: DYNO's cursor card says each row's short name
@@ -1242,7 +1272,7 @@ index e2eb6c62..6446573a 100644
 2.43.0
 
 
-From 63853f406efff0a84b4ba8dc6d441c304521ee58 Mon Sep 17 00:00:00 2001
+From 0b3fb76099cb176f40bdea395188ca98cb4e5db6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:57:10 +0000
 Subject: [PATCH 07/10] app: GARAGE's cards are made only while GARAGE is
@@ -1253,8 +1283,8 @@ QUALITY change, some half an hour of one core, for a person who might never open
 library each frame it is shown, with the cards in view (Library::wanted); the library asks only then (a request in
 flight finishes), the chosen card's first, then those in view, then the rest. The case, quick (the lead, 17 Dec: 36.5 s
 was over a default case's 30 s; now about 10 s, no curve waited for): a card chosen on DYNO gives up the curve in
-flight, and nothing is asked over 120 frames (the gate removed: it fails, :247); back on GARAGE the chosen card's is
-the first asked (the chosen-first order removed: it fails, :254).
+flight, and nothing is asked over 120 frames (the gate removed: it fails, :270, :271 and :277); back on GARAGE the chosen card's is
+the first asked (the chosen-first order removed: it fails, :277).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
@@ -1350,7 +1380,7 @@ index b0ad34de..f6279d17 100644
  }
  
 diff --git a/tests/shell/app/GarageCurveTest.cpp b/tests/shell/app/GarageCurveTest.cpp
-index a86029c3..59f044ce 100644
+index 15d5f965..a41f33dd 100644
 --- a/tests/shell/app/GarageCurveTest.cpp
 +++ b/tests/shell/app/GarageCurveTest.cpp
 @@ -7,6 +7,7 @@
@@ -1361,8 +1391,8 @@ index a86029c3..59f044ce 100644
  
  #include "files/BuildFiles.h"
  #include "input/Controls.h"
-@@ -200,6 +201,59 @@ TEST_CASE("GARAGE's card of a 9,000 rpm build runs past 6,207 rpm; a QUALITY cha
-     CHECK(rig.card(id)->curve.speed.back() > kOldCeiling);
+@@ -223,6 +224,59 @@ TEST_CASE("GARAGE's card: a QUALITY change drops the curves and asks the chosen
+     CHECK(lib->lastAsked() == id);
  }
  
 +// The cost bounded (the lead, 22:15): the library makes curves only while GARAGE is shown; on another workspace it asks
@@ -1462,7 +1492,7 @@ index 3a548ef0..7d083791 100644
 2.43.0
 
 
-From 2b3b70a93cea9c8515d0729d65b07ac44a5d00a2 Mon Sep 17 00:00:00 2001
+From d630686a8cc0e71ba1e3d863a8aa71ebe4316a80 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:16:31 +0000
 Subject: [PATCH 08/10] ui: what made a curve is its row's, never its name:
@@ -1953,7 +1983,7 @@ index 6446573a..18b7a0e7 100644
 2.43.0
 
 
-From 516fa705a291004382b289bfb7aa2efc0b731f5f Mon Sep 17 00:00:00 2001
+From d67139072224dd25f1ea35faeed60db1d3b374f2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:16:31 +0000
 Subject: [PATCH 09/10] ui: GARAGE's card foot in one place (the source line's
@@ -2046,7 +2076,7 @@ index 8671149a..bb8bc257 100644
 2.43.0
 
 
-From 451d2de662db8a1522d2f2abab0acfc0826856b6 Mon Sep 17 00:00:00 2001
+From 40706290a73fef8307ba38978251305b03c56467 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:59:39 +0000
 Subject: [PATCH 10/10] tests: the goldens GARAGE's and DYNO's words move,

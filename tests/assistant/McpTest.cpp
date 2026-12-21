@@ -381,6 +381,7 @@ TEST_CASE("assistant: Claude Desktop's path, bridge to app: tools, a change with
         const std::string said = init["result"].value("instructions", std::string());
         INFO(said);
         CHECK(said.find("Undo") != std::string::npos);
+        CHECK(said.find("get_status with wait_seconds") != std::string::npos);   // when to wait, said once
         // as a word ("card", "cards", "Card"), not as letters inside one ("discards")
         const auto letter = [](char ch) { return std::isalpha(static_cast<unsigned char>(ch)) != 0; };
         std::string lower = said;
@@ -1045,13 +1046,12 @@ TEST_CASE("assistant: a whole build whose file name is not UTF-8 is listed repla
         WARN("this file system refuses a name that is not UTF-8: nothing to list (" << folder.string() << ")");
         return;
     }
-    const Result listed = rig.call("list_builds");
-    REQUIRE_FALSE(listed.isError);
+    const std::vector<json> listed = rig.allBuilds();
     bool seen = false;
-    for (const json& b : listed.value["builds"])
-        seen = seen || b["name"].get<std::string>() == stem;
-    CHECK(seen);   // in the result as the app holds it; written out with U+FFFD
-    CHECK(listed.text().find("v8\xEF\xBF\xBD") != std::string::npos);
+    for (const json& b : listed)
+        seen = seen || (b["name"].get<std::string>() == "v8\xEF\xBF\xBD" && b.contains("nameNote"));
+    CHECK(seen);   // listed with U+FFFD where the bad byte is, and a note that the name changed
+    CHECK(dumpText(json(listed)).find("v8\xEF\xBF\xBD") != std::string::npos);
     // Claude can only send the name back as it read it (U+FFFD), which is not the file's name: refused in words
     const Result load = rig.call("load_build", {{"name", "v8\xEF\xBF\xBD"}});
     CHECK(load.isError);

@@ -58,6 +58,57 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 10:58 UTC: RESUMED, on the owner's word ("Continue where you left off").** Everything was found as it was
+left: `main` at 8075f4b5 and green; the working branch two pushes ahead with the assistant's nine red on Windows;
+the FunkGui trial branch frozen, and FunkGui's own pull request 39 still an open draft (so the trial still cannot
+reach `main`). The nightly long runs since: 19 Dec red only at the flaky window test's step, 20 Dec green. First
+now: the two fixes that make the branch green on Windows (the assistant's job loop; build file names in UTF-8),
+then the flaky window test's mend, then `main` moves, then the sources window.
+
+**18 Dec 01:28 UTC: STOPPED FOR THE NIGHT, on the owner's word ("find a place to wrap up soon").** Where things
+stand, in the order that matters:
+- **`main` is at 8075f4b5 and green on Linux, Windows and macOS by its own run** (646, 636 and 645 tests). It holds
+  the engine work restarted on 17 Dec (the engine breathes the stated outside air, first stage, with its bake), four
+  UI patches, the accessibility press through the frame, and the fix for a slow Windows runner. Its builds are the
+  ones to try.
+- **The working branch is two pushes ahead of `main`, and the second is RED ON WINDOWS:** the assistant's nine
+  commits (0.2.6) pass on Linux (647 of 647) and macOS (646 of 646), but on Windows the assistant's simulator tests
+  hung until the 600-second limit. Nothing was re-run, `main` did not take them, and nothing was reverted. Their
+  author is finding the cause tonight in writing only; its fix is the first push of the next session.
+  **The cause, found at 01:32:** two faults that `main` already has, met by the new tests. On Windows the build
+  library throws an error when a build FILE's name has a character outside the system's code page (Japanese, an
+  emoji; ordinary accented letters are fine on a Western system); and the assistant's job loop, when a job throws,
+  never releases the caller. The first is a fault in the product on Windows today: such a file in the builds folder
+  would break listing in GARAGE and for Claude. Both mends are assigned (the library's file names in UTF-8; the job
+  loop catching the error and saying it) and go in first in the next session.
+- **Ready and waiting for the lead's word, not pushed:** the mend for the flaky window test, with a real fix in the
+  application for how long the start key counts as held (measured 0 failures in 40 runs, and in 20 under load,
+  against 4 of 40 and 14 of 20 before); a small test-timing patch from B; then the sources window (C, B), which
+  needs a long run of its own; then B's power-source patch, whose slow test now takes 9.9 s.
+- **FunkGui trial branch:** frozen at `54b4597`, green on the three platforms with the application run for real on
+  each (Vulkan, Direct3D 11, Metal); the new GARAGE is behind `--pilot garage`; nothing on it has been run by a
+  person on a Mac or on Windows; it reaches `main` only after FunkGui's pull request 39 is merged.
+- **The owner's, open:** the five questions of the phase 2 proposal (`.gui` and the inspector; how FunkGui's own
+  controls should look; one typeface or two; GARAGE's reference pictures; four values that exist twice), with the
+  old-and-new GARAGE page given on 17 Dec to help with the second and third; whether a valve or runner wider than
+  its cylinder's bore should be allowed at all (it is what the stress test's failing engine has); a try of `main`'s
+  build and of the trial branch's on a real Mac and on Windows.
+- **Known faults on `main`, written up for the next simulator window** (`docs/handoffs/x089-air-box-loop.md`):
+  X-089, an old instability of one intake model on a 50 cc engine with oversized valves; X-090, an engine that has
+  blown up stays at rest until its build is reloaded.
+
+**18 Dec 00:39 UTC: THE FUNKGUI TRIAL BRANCH's LAST RUN OF THE NIGHT IS GREEN ON THE THREE PLATFORMS** (run
+50183778061 on `54b4597`; the lead read the three logs). The application ran for real on each: Linux on software
+Vulkan (718 of 718 tests, 16 of 16 window tests), Windows on Direct3D 11 (708 of 708; the resize sweep 52 of 52;
+a build file opened from a Greek-named folder; the UTF-8 manifest present), macOS on Metal (717 of 717; the sweep
+52 of 52 in width only, the runner's display being smaller than our smallest window; the document type declared).
+The lead's own trees at that tip: 718 of 718 and 16 of 16. Not run by anyone: a person's hands on a Mac or on
+Windows. **On the integration branch since `main` moved:** U2's reverse exception is in (77307f64: one line of
+`tests/ui/CMakeLists.txt`); the assistant's twenty confidence runs ended 20 of 20 (00:27), its author is running
+its tier on the merged state; the flaky window test's mend is rebased and being re-measured on tonight's `main`,
+with the start key's hold fixed in the application as a commit of its own for B to read; B's power-source patch
+came back with its slow test at 9.9 s (was 36.5 s).
+
 **18 Dec 00:19 UTC: `main` HAS MOVED TO 8075f4b5** (from ec02aafe; 00:19:06 UTC; a fast-forward). It now holds
 tonight's engine work (item 15: the engine breathes the stated outside air, stage 1; the bake on it), the four UI
 patches, the tests-only fix for a slow Windows runner, the accessibility press through the frame, and the

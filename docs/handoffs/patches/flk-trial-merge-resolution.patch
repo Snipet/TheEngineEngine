@@ -1,0 +1,238 @@
+diff --git a/app/Main.cpp b/app/Main.cpp
+index d43dd28..1367034 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -356,45 +356,60 @@ namespace
+         std::size_t nextEvent = 0;
+         std::vector<const app::ScriptEvent*> scriptChecks;
+         int scriptFailures = 0, scriptCheckCount = 0;
+-        // A check of the script's, in the window: a telemetry value by name, `rpm`, `ready`, `param ID` (the document),
+-        // `sent PATH` (the host's Spec as it was sent); a print: a line of the engine's state.
+         std::function<bool()> windowFullScreen;   // the window is full screen (set once there is one)
+-        const auto checkScript = [&](const app::ScriptEvent& e, double at) {
++        // A check of the script's, in the window: a telemetry value by name, `rpm`, `ready`, `fullscreen`, `quality` (the
++        // one made; -1 while one is made), `param ID` (the document), `sent PATH` (the host's Spec as it was sent); a
++        // print: a line of the engine's state. An await reads the same (app/Script.h).
++        app::ScriptClock scriptClock;
++        const auto readScript = [&](const std::string& name, bool& known) {
+             TelemetrySource& values = player;
+-            const auto telemetry = [&values](const char* name) {
+-                const int h = values.findValue(name);
+-                return h >= 0 ? values.value(h) : 0.0;
+-            };
+-            if (e.kind == app::ScriptEvent::Kind::print)
++            known = true;
++            if (name == "rpm")
+             {
+-                std::printf("t=%.2f state=%.0f rpm=%.0f stage=%.0f inPhase=%.2f oil=%.1fK\n", at, telemetry("engine.state"),
+-                            telemetry("engine.speed") * 60.0 / (2.0 * 3.14159265358979), telemetry("valve.stage"),
+-                            telemetry("valve.inPhase"), telemetry("engine.oilTemperature"));
+-                return;
++                const int h = values.findValue("engine.speed");
++                return h >= 0 ? values.value(h) * 60.0 / (2.0 * 3.14159265358979) : 0.0;
+             }
++            if (name == "ready")
++                return engine.ready() ? 1.0 : 0.0;
++            if (name == "fullscreen")
++                return windowFullScreen && windowFullScreen() ? 1.0 : 0.0;
++            if (name == "quality")
++                return engine.sim == nullptr || engine.sim->qualitySwitching() || !engine.sim->qualityError().empty()
++                           ? -1.0
++                           : static_cast<double>(engine.sim->quality());
+             double x = 0.0;
+-            bool known = true;
+-            if (e.name == "rpm")
+-                x = telemetry("engine.speed") * 60.0 / (2.0 * 3.14159265358979);
+-            else if (e.name == "ready")
+-                x = engine.ready() ? 1.0 : 0.0;
+-            else if (e.name == "fullscreen")
+-                x = windowFullScreen && windowFullScreen() ? 1.0 : 0.0;
+-            else if (e.name.rfind("sent ", 0) == 0)
+-                known = engine.sim != nullptr && app::readSent(*engine.sim, e.name.substr(5), x);
+-            else if (e.name.rfind("param ", 0) == 0)
++            if (name.rfind("sent ", 0) == 0)
++                known = engine.sim != nullptr && app::readSent(*engine.sim, name.substr(5), x);
++            else if (name.rfind("param ", 0) == 0)
+             {
+                 ParamSource& params = player;
+-                const int i = params.findParam(e.name.substr(6));
++                const int i = params.findParam(name.substr(6));
+                 known = i >= 0;
+                 x = known ? params.get(i) : 0.0;
+             }
+             else
+             {
+-                const int h = values.findValue(e.name);
++                const int h = values.findValue(name);
+                 known = h >= 0;
+                 x = known ? values.value(h) : 0.0;
+             }
++            return x;
++        };
++        const auto checkScript = [&](const app::ScriptEvent& e, double at) {
++            TelemetrySource& values = player;
++            const auto telemetry = [&values](const char* name) {
++                const int h = values.findValue(name);
++                return h >= 0 ? values.value(h) : 0.0;
++            };
++            if (e.kind == app::ScriptEvent::Kind::print)
++            {
++                std::printf("t=%.2f state=%.0f rpm=%.0f stage=%.0f inPhase=%.2f oil=%.1fK\n", at, telemetry("engine.state"),
++                            telemetry("engine.speed") * 60.0 / (2.0 * 3.14159265358979), telemetry("valve.stage"),
++                            telemetry("valve.inPhase"), telemetry("engine.oilTemperature"));
++                return;
++            }
++            bool known = true;
++            const double x = readScript(e.name, known);
+             ++scriptCheckCount;
+             if (!known || !app::compareScript(x, e.op, e.a))
+             {
+@@ -403,6 +418,28 @@ namespace
+                              e.name.c_str(), e.op.c_str(), e.a, known ? "" : "unknown: ", x);
+             }
+         };
++        // The await the clock stands for, read after the frame: held or past its bound, the clock runs again.
++        const auto awaitScript = [&](double run) {
++            const app::ScriptEvent* e = scriptClock.awaiting;
++            if (e == nullptr)
++                return;
++            bool known = true;
++            const double x = readScript(e->name, known);
++            const double at = scriptClock.time(run), waited = run - scriptClock.since;
++            const app::ScriptClock::Read r = scriptClock.read(run, known, x);
++            if (r == app::ScriptClock::Read::waiting)
++                return;
++            ++scriptCheckCount;
++            if (r == app::ScriptClock::Read::held)
++                std::printf("await: script line %d at %.2f s: %s %s %g held after %.2f s\n", e->line, at, e->name.c_str(),
++                            e->op.c_str(), e->a, waited);
++            else
++            {
++                ++scriptFailures;
++                std::fprintf(stderr, "FAILED: script line %d at %.2f s: %s %s %g within %g s, and it is %s%g after %.2f s\n",
++                             e->line, at, e->name.c_str(), e->op.c_str(), e->a, e->b, known ? "" : "unknown: ", x, waited);
++            }
++        };
+ 
+         // ---- the window ---------------------------------------------------------------------------------------------
+         const app::Shown shown = app::makePanel(o, engine, controls, /*window*/ true);
+@@ -878,8 +915,11 @@ namespace
+                 began = now;
+                 readyTicks = ticksSeen;
+             }
+-            const double seconds = scriptStarted ? static_cast<double>(now - began) * 1e-9 : -1.0;
+-            while (nextEvent < script.events.size() && script.events[nextEvent].time <= seconds)
++            // the run's seconds since the script began, and the script's own (standing while an await waits)
++            const double run = scriptStarted ? static_cast<double>(now - began) * 1e-9 : -1.0;
++            const double seconds = scriptStarted ? scriptClock.time(run) : -1.0;
++            while (scriptClock.awaiting == nullptr && nextEvent < script.events.size()
++                   && script.events[nextEvent].time <= seconds)
+             {
+                 const app::ScriptEvent& e = script.events[nextEvent++];
+                 if (e.kind == app::ScriptEvent::Kind::key)
+@@ -940,8 +980,15 @@ namespace
+                     else
+                         std::fprintf(stderr, "note: script line %d: windowkey %s is not f1 to f12\n", e.line, e.name.c_str());
+                 }
++                else if (e.kind == app::ScriptEvent::Kind::await)
++                    scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
+                 else if (e.kind == app::ScriptEvent::Kind::expect || e.kind == app::ScriptEvent::Kind::print)
++                {
+                     scriptChecks.push_back(&e);         // read after this frame's engine.frame(), below
++                    // a check reads the state at its time: a later line waits for the next frame
++                    if (nextEvent < script.events.size() && script.events[nextEvent].time > e.time)
++                        break;
++                }
+             }
+             // the racing wheel: its sources serviced, its state into the driver (before the frame reads the driver)
+             wheel.pump();
+@@ -1013,6 +1060,7 @@ namespace
+             for (const app::ScriptEvent* e : scriptChecks)
+                 checkScript(*e, seconds);
+             scriptChecks.clear();
++            awaitScript(run);
+             // the engine's compile: START does nothing and the status line counts the seconds until it is ready
+             bool compileChanged = false;
+             if (engine.sim != nullptr)
+@@ -1497,8 +1545,9 @@ namespace
+             // the frames asked for, and until the script's end when there is one: a machine that draws slowly (a
+             // software GPU) and one that draws fast both get the script's whole story into the last picture.
+             const auto scriptRuns = [&] {
+-                return !scriptStarted
+-                       || (script.end >= 0.0 && static_cast<double>(SDL_GetTicksNS() - began) * 1e-9 < script.end);
++                return !scriptStarted || scriptClock.awaiting != nullptr
++                       || (script.end >= 0.0
++                           && scriptClock.time(static_cast<double>(SDL_GetTicksNS() - began) * 1e-9) < script.end);
+             };
+             // A resize sweep with no script and no --shot is about the window, not the engine: it waits for no compile
+             const bool windowOnly = !o.resizeSweep.empty() && o.script.empty() && o.shot.empty();
+diff --git a/app/Script.h b/app/Script.h
+index fa012fb..929b926 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -15,6 +15,10 @@
+ //                                  size`), or of the output since the last such check: `peak` (0 to 1) and `rms`
+ //                                  (the window: `fullscreen`, 1 while the window is full screen)
+ //   4.00  expect sent valve.stages == 1   a Spec field as the host was sent it (SimHost::readSpec), by its path
++//                                  (the window: `quality`, the QUALITY made, 0 full or 1 economy; -1 while one is made)
++//   4.00  await valve.stage == 1 within 3   the window only: waits for what an `expect` names to hold, at most 3 s
++//                                  of real time; the script's clock stands still meanwhile, so no later line acts
++//                                  before it ends. Past its bound it fails, with the value last read and when.
+ //   5.00  open content/builds/v8.json   a whole build opened over the document, as GARAGE's LOAD and Ctrl+O do
+ //   5.00  quality economy          the simulator's QUALITY (full, economy), as the Audio menu changes it
+ //   6.00  windowkey f11            the window only: a key pressed and let go as SDL delivers it to the window
+@@ -26,7 +30,8 @@
+ //   9.00  print                    a line of telemetry on the standard output
+ //  10.00  end                      the run ends here
+ //
+-// A check that fails is counted and said, and the run goes on; the program's exit code says whether any did.
++// A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
++// reads the state at its time: no later line acts in the same frame before it is read.
+ #pragma once
+ 
+ #include <string>
+@@ -36,7 +41,8 @@ namespace tee::app
+ {
+     struct ScriptEvent
+     {
+-        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end, windowKey, drop, windowClose };
++        enum class Kind { key, set, pointer, wheel, shot, expect, print, quality, open, end, windowKey, drop, windowClose,
++                          await };
+         double time = 0.0;
+         Kind kind = Kind::print;
+         int line = 0;               // in the file, for a message
+@@ -44,7 +50,8 @@ namespace tee::app
+                                     // expect: what is checked
+         std::string op;             // expect: the comparison
+         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
+-                                            // the point, c dy; expect: a the number; drop: a = 1 with no window
++                                            // the point, c dy; expect: a the number; drop: a = 1 with no window; await:
++                                            // a the number, b its bound
+     };
+ 
+     struct Script
+@@ -56,6 +63,24 @@ namespace tee::app
+     // An `expect`'s comparison: x op y (>, <, >=, <=, ==, !=).
+     bool compareScript(double x, const std::string& op, double y);
+ 
++    // The window's script clock: the run's seconds since the script began, standing still while an `await` waits.
++    struct ScriptClock
++    {
++        const ScriptEvent* awaiting = nullptr;  // the await the clock stands for, or none
++        double since = 0.0;                     // the run's seconds when it began
++        double stood = 0.0;                     // the seconds the clock stood for the awaits that ended
++
++        double time(double run) const { return (awaiting != nullptr ? since : run) - stood; }
++        void wait(const ScriptEvent& e, double run)
++        {
++            awaiting = &e;
++            since = run;
++        }
++        // This frame's value of what is awaited: held or missed (its bound passed) end the wait; else still waiting.
++        enum class Read { waiting, held, missed };
++        Read read(double run, bool known, double x);
++    };
++
+     // Reads a script's text. False, and why (with the line), for a line it cannot read.
+     bool parseScript(const std::string& text, Script& out, std::string& why);
+     bool loadScript(const std::string& path, Script& out, std::string& why);

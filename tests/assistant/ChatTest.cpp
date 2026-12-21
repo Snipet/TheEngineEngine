@@ -3,6 +3,7 @@
 // a document, a library on the simulated clock). No connection is opened and no key exists: the chat's key is a
 // placeholder string, checked never to leave the headers.
 #include "Rig.h"
+#include "tee/assistant/FileText.h"
 #include "tee/assistant/Chat.h"
 #include "tee/assistant/KeyStore.h"
 #include "tee/assistant/Session.h"
@@ -658,6 +659,7 @@ TEST_CASE("assistant: the system prompt is the app's own: short, and built from 
     CHECK(s.size() < 12000);
     CHECK(s.find("Tell measured from assumed") != std::string::npos);
     CHECK(s.find("- engine: ") != std::string::npos);
+    CHECK(s.find("call get_status with wait_seconds") != std::string::npos);   // when to wait, said once (0.2.6)
     CHECK(s == systemPromptFor(rig.build().fields()));   // the same every time it is made
     for (const FieldInfo& f : rig.build().fields().all())
         if (f.hidden && f.block == "spec" && !f.label.empty() && f.label.size() > 12)
@@ -902,7 +904,7 @@ TEST_CASE("assistant: the build's name rides as the app's data, escaped, never a
     REQUIRE(end < rest.size());
     const json name = json::parse(rest.substr(0, end + 1), nullptr, false);
     REQUIRE(name.is_string());
-    CHECK(name.get<std::string>() == evil);
+    CHECK(name.get<std::string>() == fileText(evil));   // as every file's text reaches Claude: its line break out
     CHECK(b.transport.body(0)["messages"][0]["content"][1]["text"] == "What is open?");
 }
 

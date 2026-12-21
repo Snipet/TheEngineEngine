@@ -3093,6 +3093,180 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 10:58 UTC (the lead, by `date -u`). THE WORK RESUMES, BY THE OWNER's WORD: "Continue where you left off".
+The order is the one written at the stop on 18 Dec. STILL: no code push without the lead's word "push" to that
+session; `sim/`, `host/`, `tools/` and the baked tables frozen until the sources window.**
+
+- **Found as left:** `main` 8075f4b5 (green on the three by its own run); the branch 316f9b30, two code pushes
+  ahead (U2's line, green; A's nine, RED ON WINDOWS by `assistant.sim`'s timeout); the trial branch 42429f72,
+  frozen; FunkGui's pull request 39 still open and a draft at 4195214, no v0.29.0 tag: the trial pin is current
+  and the trial still cannot reach `main`. Nothing was pushed by anyone since 18 Dec 15:39.
+- **The nightly soaks since** (they build this branch's tip): 19 Dec red at the window's nightly step alone (the
+  flake's step; the steward sent no word of anything new); 20 Dec GREEN; 21 Dec running.
+- **The order, each on the lead's word:** (1) A's Inbox mend with `-d yes`, and B's file names in UTF-8, together,
+  A's first: they turn the branch green on Windows; (2) FLK's three (the lead's read first); (3) B's
+  `b-bakeundo-seconds`; then `main` moves if the three platforms are green; (4) the sources window (C's four, B's
+  mark, `[soak]`), then C's three with U4's restated checks, then `b-power-source` after the verifier's re-read;
+  (5) the next sim window (X-089's cure, stage 2 early, X-090, and the rest).
+- **Ten sessions at most at once**, woken for named work only.
+
+**18 Dec, 15:39 UTC (the lead, by `date -u`). THE NIGHT's SCHEDULED SOAK (run 50270164845, the steward's read): THE LONG
+TIER 229 OF 229; RED ONLY BY THE KNOWN FLAKE. The stop stands; nothing was pushed overnight.**
+
+- **What it built: the BRANCH's tip aca664a0, not `main`'s commit.** `build.yml`'s checkout takes
+  `claude/awesome-gates-ntdb58` on a schedule event, by design ("the nightly soak runs main's copy of this file on
+  the integration branch's tip"); the run only REPORTS `main`'s 8075f4b5. So it soaked `main`'s simulator (the trees
+  are the same) with U2's line and A's nine on top, on Linux. The lead's and the steward's "a soak of `main`" of
+  17 and 18 Dec meant this run; said rightly, it is the branch's.
+- **The long tier:** 229 of 229, 14 skipped; 2574 rows ok and 121 ok as known, none unlisted; **`corners 200` reads
+  "ok (known findings only)" (X-089)**; the silent total 145 of 252 (the new record fires). EPYC 9V74; the scaled
+  wall 5222 against the 5990 line. `ui.build.reverse` with U2's exception: 131.5 s, about 96 s scaled (it was about
+  600).
+- **The window's nightly step: red by `shell.window.edits` at line 22** (`valve.inPhase` 0 at 6.60 s), one of the
+  flake's known lines; the other five passed. It does not gate (11 Dec). FLK's mend, waiting as three patch files,
+  is its cure.
+- **A's nine on Linux under the soak: passed.** Their red is Windows' alone (the file names and the job loop).
+
+**18 Dec, 03:27 UTC (the lead, by `date -u`). FLK IS READY AND CLOSED; ITS THREE COMMITS ARE PATCH FILES ON THE BRANCH
+(c786598, 03:28), with the sums below, which replace those of 01:30 and of 288e664. The stop stands.**
+
+- `flk-start-hold-realtime.patch` 9308fc7a... (the Driver's hold in real time; B's GO, B's nit applied);
+  `flk-window-edits.patch` 98e2dfcf... (the runner's `await` and the restated scripts);
+  `flk-exit-status.patch` 51908014... (apart and last: the runner prints "xvfb-run: exit status N" and ten window
+  tests' patterns end on it; with an abort after the last good line `shell.window.gpu` and `shell.window.first`
+  PASSED on the old patterns and FAIL on the new; the two probe tests still judge by pattern alone);
+  `flk-trial-merge-resolution.patch` 0fc1c17c... (for the lead's merge into the trial branch).
+- **FLK's counts on the merged state** (the three on 1465993 merged with 1ab9963): `ctest --preset dev` 649 of 649;
+  a fresh application tree by CI's lines; the window step 6 and 6; `shell.window.edits` 0 of 40 unloaded and 0 of 20
+  loaded (before, on the old `main`: 4 of 40 and 14 of 20); the longest loaded waits 1.17 s against bounds of 3 to
+  6 s, recompiles 22.6 s against 120 s; no line of the flake and no new line on item 15's simulator.
+- **RULED:** the post-QUALITY checks stay (after each swap the document and the host still hold the edits the file
+  lacks, and the engine runs again; about 0.2 s a swap): they are what would catch a lost edit.
+- **Checked by FLK:** `git am` of the three, in that order, on the pushed tip rebuilds its tested tree (the runner's
+  patch no longer carries the handoff page, which is on the branch already). The lead checked the three sums against
+  the files at c786598.
+- **Owed before the word, next session:** the lead's read of the three files; then they go in after A's Inbox mend
+  and B's file names, in the order Driver, runner and scripts, exit status.
+
+**18 Dec, 01:46 UTC (the lead, by `date -u`). THE LAST REPORTS OF THE NIGHT, documents only; the stop stands.**
+
+- **A (01:45):** `docs/handoffs/patches/a-sim-durations.patch` (881a6580...): `-d yes` on `assistant.sim`, the limit
+  kept at 600; checked on Linux that a kill at 20 s leaves each finished case's seconds in the output. Catch2 runs
+  the cases in a RANDOM order (the seed is in the log), so the case running at a kill is the one MISSING from the
+  printed list, not "the next". Its count of file opens per case (`strace`, Linux): 97,229 over 79 cases, about 817
+  a rig; the nine's new cases add about 18 %: not the step from 99 s to past 600 s, so the hang stays the cause.
+  **A PRODUCT finding with it, the library's (`shell/files`, B), proposed and not built:** `list_builds` and every
+  `load_build` by name read the whole library from disk on each call (each file opened to tell a whole build from a
+  part, then each summary): about 2N opens a call for an owner with N builds. A summary cache keyed by the file's
+  time would make it one listing. To be ruled with B after the file-name mend.
+- **B (01:34):** closed. `b-power-source`, fifth version (99caaf66..., ten commits on `b-bakeundo-seconds` over the
+  window's patches): the 9,000 rpm default case 18.3 s, its QUALITY half [nightly] 24.8 s; dev 659 of 659 on the
+  exact stack; `shell.app.garage` 74.6 s (the nearest entry to its 90 s); the verifier's re-read of the changed
+  parts is still owed. **B's read of FLK's `flk-start-hold-realtime.patch`: GO** (the rule is right; it also cures
+  Claude's stop press, timed with the raw dt against the Driver's clamped count; the other clamped sums are
+  harmless; a nit: no `#include <initializer_list>` in the test; the 0.25 s limit is acceptable and the event's own
+  timestamp can be a later item). `b-file-names-utf8` is B's first work of the next session.
+- **FLK (01:30):** its three patch files are up; on the rebased state 648 of 648, the window step 6 and 6, the
+  after column 40 of 40 unloaded; the twenty loaded runs and line 49's break were still going. The lead's read of
+  both patches is owed before the word.
+
+**18 Dec, 01:32 UTC (the lead, by `date -u`). THE WINDOWS TIMEOUT HAS ITS CAUSE (A, 01:32): TWO FAULTS THAT `main`
+ALREADY HAS, MET BY THE NINE's NEW CASES. THE STOP STANDS: no code is pushed until the lead's word in the next
+session; this entry sets that session's FIRST pushes.**
+
+- **(1) Proved by A on Linux:** a job that throws hangs its worker without bound. `Inbox::drain`
+  (`assistant/src/Inbox.cpp:141`) marks the job Running and calls it with nothing around the call; the exception
+  leaves it Running, and a begun job is waited for whatever the worker's limit. In the tests the future's destructor
+  then waits for that worker: a silent hang, as the log showed. A's scratch case: a throwing job, still waiting at
+  4 s against a 2 s wait.
+- **(2) Read by A, and by the lead at both sites; a Windows runner is what confirms it:** the library names the
+  owner's files by `path::stem().string()` (`shell/files/BuildFiles.cpp:157` and `:270`; 13 `.string()` in
+  `shell/files/*.cpp`). On Windows that converts to the ANSI code page and throws on a character it cannot map. The
+  nine's cases are the first to put such names in the folder there (`ToolsTest.cpp:1715`: tag characters and a
+  right-to-left override; `:1753`: a zero-width space). The first `list_builds` after the file exists throws in its
+  job, and (1) does the rest. **This is a fault of the PRODUCT on `main`, on Windows:** a build file named outside
+  the owner's code page (Japanese, an emoji) makes the library throw wherever the folder is listed, GARAGE included.
+  The trial branch's UTF-8 manifest hides it on Windows 10 1903 and later; `main` has none; the mend belongs in the
+  code either way.
+- **RULED, for the next session, in this order:** (A) A: `Inbox::drain` catches what a job throws and finishes its
+  ticket with a failure in words; the scratch case made real, failing first; with it `-d yes` on `assistant.sim`'s
+  ctest command (each case's seconds in the log); the limit stays 600; the 120-build case is not cut. (B) B
+  (`shell/files`): UTF-8 wherever a file's name becomes text and back, each `.string()` read; a case that fails on
+  Windows today; `b-file-names-utf8.patch`, read by A and the lead. (A) and (B) go in together, A's first, and the
+  nine's two cases then pass on the Windows runner because of (B). NO half of those cases is skipped on Windows; if
+  (B) is late, they are red there by a named fault until it lands. THEN FLK's two (its patch files are up, 01:30:
+  `flk-start-hold-realtime.patch` 169dd7cb..., `flk-window-edits.patch` fe346691..., the trial-merge resolution
+  0fc1c17c...; on the rebased state 648 of 648, the window step 6 and 6, the after column 40 of 40 unloaded, the
+  loaded twenty running at the stop; neither commit touches `tests/shell/CMakeLists.txt`), B's `b-bakeundo-seconds`
+  (which may now go before FLK's exit-status commit, which merges over it), and the rest as listed below.
+
+**18 Dec, 01:28 UTC (the lead, by `date -u`). THE STOP FOR THE NIGHT, BY THE OWNER's WORD ("find a place to wrap up
+soon", about 01:22). NO CODE IS PUSHED BY ANYONE UNTIL THE LEAD's WORD IN THE NEXT SESSION. THE BRANCH's TIP IS RED ON
+WINDOWS BY CARD A's NINE; `main` IS NOT: it stays at 8075f4b5, green on the three by its own run.**
+
+- **`main`, 8075f4b5:** its own run 50191215111 is green on linux-x64 (646 of 646), windows-x64 (636 of 636, a slow
+  runner, `host.sim.bakes` 183 s) and macos-arm64 (645 of 645). Nothing is to be done to it.
+- **The branch since `main`:** U2's reverse exception (77307f64) green on the three (run 50191675669: 646, 636,
+  645). **Card A's nine (190666c8), run 50194340318: linux-x64 647 of 647, macos-arm64 646 of 646, windows-x64 636
+  OF 637: test 787 `assistant.sim` TIMED OUT at 600.02 s** (job 154799449776, ended 01:26:20; the lead read the
+  log). ctest printed only the filter and the seed for it: no case, no assertion: it hung or waited. Before the nine
+  that entry took 99 to 143 s on Windows, slow runners included (121.7 s on 8075f4b5). **RULED:** nothing is re-run;
+  `main` does not take the nine; no revert tonight; A diagnoses tonight in documents only (which [sharedsim] case
+  can wait without bound on Windows: the file-text filter's and the unknown-name rule's cases by file name first)
+  and its mend is THE FIRST PUSH of the next session, before anything else, on the lead's word.
+- **Waiting, measured and read or to be read, in this order for the next session:**
+  1. A's mend of the Windows timeout (above).
+  2. FLK's two commits, rebased on the tip: the start key's hold counted in real time (f53828b: a case that fails
+     on `main` at `ControlsTest.cpp:168`; B's read owed) and the script runner's mend with the restated scripts
+     (60b45f4); FLK's counts before the rebase: `shell.window.edits` 4 of 40 failing and 14 of 20 under load on the
+     old `main`, 0 of 40 and 0 of 20 after; 38 mutated scripts each failing its lines. Its re-measure on the
+     rebased state was running at the stop (to about 02:05); its patch files and counts are to be in
+     `docs/handoffs/patches/flk-*.patch` and `docs/handoffs/flk-window-edits.md`. The lead reads both before the
+     word. The exit-status change is apart and last.
+  3. B's `b-bakeundo-seconds.patch` (6a0e0c49): the lead's GO and the steward's; after FLK's (both touch
+     `tests/shell/CMakeLists.txt`).
+  4. THE SOURCES WINDOW, not opened tonight: C's four, then B's shell mark, `[soak]`; then, by the verifier's GOs:
+     `c-dyno-limited` (7e2e8617) with U4's restated checks (202c06e4) together, `c-dyno-shaft` (8861f492),
+     `c-predict-top` (1f807737; the host row's budget to rule), and `b-power-source` once B's refresh with (a) and
+     (b) has had the verifier's re-read of its changed parts.
+  5. The next sim window: X-089's cure (N1), stage 2 early (G), X-090 (`recover()`; the integrator), item 17,
+     N1's, item 19, item 20, the DI fuel-cut, the governor's flag on heavy.fm's droop band (D2); the ranges' cap
+     of a valve or runner by its bore is a ruling for the lead with X and C.
+- **The trial branch `claude/funkgui-029`:** frozen at 54b4597 (documents 42429f7), green on the three by run
+  50183778061; not merged anywhere; its merge of this branch is the lead's, at a checkpoint (FLK's resolution for
+  its own conflicts is to be in `docs/handoffs/patches/flk-trial-merge-resolution.patch`).
+- **Tonight's scheduled soak on `main`:** the steward reads it into its page whenever GitHub starts it; `corners
+  200` should read "ok (known findings only)".
+- **Two container restarts of the lead's machine tonight** (about 23:55 and 00:37): nothing lost; both checkouts
+  clean at the stop.
+
+**18 Dec, 00:40 UTC (the lead, by `date -u`). THE GAP: U2's AND A's ARE IN; FLK IS NEXT, on the lead's word, after its
+runs on the merged state and two reads. `main` at 8075f4b5. `sim/`, `host/`, `tools/`, the baked tables: frozen.**
+
+- **U2's reverse exception: 77307f64 (00:22).** The lead's read of what landed: `tests/ui/CMakeLists.txt` alone, one
+  `add_test` line (`ui.build.reverse` with `--except build.tunenightly.`). U2's counts on the merged state:
+  `ui.build` and `ui.build.reverse` passed by name; the reverse run 37 cases, none failed. Run 50191675669.
+- **Card A's 0.2.6, nine commits: 190666c (00:39).** Gates met before the word: R's CLOSED on the nine (17 Dec
+  22:38); X's twenty whole tiers clean, 20 of 20 (00:27; on the six, as ruled); A's whole tier on the merged state
+  034deb1, 647 of 647, the assistant set 35 of 35; the tip moved by docs only. The lead's read of what landed:
+  16 files, all under `assistant/`, `tests/assistant/` and `docs/manual/claude.md` (+2259, -61). Run 50194340318.
+  Next stack's head: R's nit (predict_curve's description, "up to 50 seconds"), then 0.2.7.
+- **FLK (the flaky window test):** rebased on the tip; the runner's mend and the restated scripts (60b45f4) and the
+  start key's hold counted in real time as a commit of its own (f53828b: `shell/input/Driver.cpp` +12 -1 and a case
+  that fails on `main` at `ControlsTest.cpp:168`; B reads it). FLK's counts before the rebase: `shell.window.edits`
+  4 of 40 failing on the old `main` and 14 of 20 under load; 0 of 40 and 0 of 20 after; 38 mutated scripts each
+  failing the lines they name; a lost-edit break in the application fails lines 68 to 72. Owed before the word:
+  the patch files in docs for the lead's and B's reads; the dev tier whole, a fresh application tree by CI's lines
+  and the window step's two lines ON THE MERGED STATE (item 15's simulator is under its awaits now).
+- **B's `b-power-source`, fourth version (0b1aea58..., ten commits on the sources' stack):** the 36.5 s case made
+  quick in place (9.9 s: it tests the rule, not the curve; three failing lines when the gate or the order is
+  removed); `dyno.fuel` puts a fuel-named row and an "Engine N" row on the cursor card (`:684`); 657 of 657. Ruled
+  00:24: the 9,000 rpm case stops at "asked again" and its QUALITY half goes [nightly]; BakeUndo's 36.1 s case
+  (already on the branch) split the same way in a patch of its own; `shell.app.cases` split into two entries with
+  the steward. Then the verifier re-reads the changed parts.
+- **The trial branch's last run (50183778061 on 54b4597) is green on the three platforms**, read by the lead from
+  the logs: `docs/handoffs/fg-lead-handoff.md`.
+
 **18 Dec, 00:19 UTC (the lead, by `date -u`). `main` HAS MOVED: ec02aafe..8075f4b5, 00:19:06 UTC, a fast-forward.
 THE GAP IS OPEN: U2 FIRST (the word given 00:19), THEN A (after X's twentieth run), THEN FLK. `sim/`, `host/`, `tools/`
 AND THE BAKED TABLES STAY FROZEN UNTIL THE SOURCES WINDOW.**
