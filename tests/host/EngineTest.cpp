@@ -2320,6 +2320,55 @@ TEST_CASE("the calibration bake's cache: a table baked once is taken by its key 
     }
 }
 
+// A bake's cache in a folder named outside Windows' ANSI code page (A's finding, 18 Dec: on Windows a path's narrow
+// forms throw for such a name, and the app's cache is under the user's profile, so a profile so named broke every cached
+// table's write; the temporary's name was built as text, Bake.cpp: file.string() + ".part"). The table is written there,
+// by its key, and taken from there by a second service. On Linux and macOS the narrow forms are UTF-8 and this passes
+// either way: the bite is on Windows.
+TEST_CASE("the calibration bake's cache in a folder named outside the ANSI code page: written and taken", "[engine][sim][bake]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    Build build(sim->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
+                           BuildPart::Whole, warnings, error));
+    if (build.fieldOf("ecu.maps.knockLimitAuto") < 0)
+        SKIP("the program has no knock-limit table yet");
+    unbaked(build);
+    const std::string unbakedJson = build.save();
+    ScratchFolder scratch("tee-cache-names");
+    const std::filesystem::path cache = scratch.dir / std::filesystem::path(u8"bakes-\u03b5\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac-\u65e5\u672c");
+    CalibrationBakeOptions options;
+    options.debounceSeconds = 0.0;
+    options.bakeCam = false;
+    options.spark.pedals = {1.0};
+    options.spark.speeds = 2;
+    options.cacheDirectory = cache;
+    {
+        CalibrationBakeService service(sim, options);
+        bakeUntilReady(service, build, 120.0);
+        REQUIRE(service.takeAndApply(build, error));
+        INFO(error);
+    }
+    int entries = 0;
+    for (const auto& e : std::filesystem::directory_iterator(cache))
+        if (e.path().extension() == ".json")
+            ++entries;
+    CHECK(entries >= 1);   // the table, written whole under the folder's own name
+    // another service (another launch): taken from there by its key, without a measure
+    Build again(sim->fields());
+    REQUIRE(again.load(unbakedJson, BuildPart::Whole, warnings, error));
+    CalibrationBakeService service(sim, options);
+    bakeUntilReady(service, again, 60.0);
+    REQUIRE(service.takeAndApply(again, error));
+    CHECK(knockLimitCurrent(again, *sim));
+    CHECK(service.status().bakesStarted <= 1);
+}
+
 // The owner's undo across the bake's writes (B's measure in the app, 30 Nov: Ctrl+Z took back the bake's table, not
 // the owner's compression, and each apply after it emptied redo; the lead's ruling: a table the owner never set is not
 // theirs to undo). Neither of the service's writes to the build is an undo step or touches redo: the set-aside (a table

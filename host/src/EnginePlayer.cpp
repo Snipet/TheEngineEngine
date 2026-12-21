@@ -1,5 +1,6 @@
 // host/src/EnginePlayer.cpp: tee::EnginePlayer, builds, engine scenarios and their render (EnginePlayer.h).
 #include "tee/EnginePlayer.h"
+#include "tee/PathText.h"
 #include "tee/Sim.h"
 
 #include "tee/Build.h"
@@ -560,10 +561,10 @@ namespace tee
         const std::optional<std::string> text = readWhole(file);
         if (!text)
         {
-            error = file.generic_string() + ": cannot be read";
+            error = tee::pathText(file) + ": cannot be read";
             return false;
         }
-        return parseBuild(player, *text, file.filename().generic_string(), build, error, warnings, strict);
+        return parseBuild(player, *text, tee::pathText(file.filename()), build, error, warnings, strict);
     }
 
     namespace
@@ -684,7 +685,7 @@ namespace tee
         if (const auto name = document.find("name"); name != document.end() && name->is_string())
             scenario.name = name->get<std::string>();
         else
-            scenario.name = std::filesystem::path(file).stem().generic_string();
+            scenario.name = tee::pathText(std::filesystem::path(file).stem());
         if (const auto d = document.find("description"); d != document.end() && d->is_string())
             scenario.description = d->get<std::string>();
         if (const auto b = document.find("build"); b != document.end() && b->is_string())
@@ -818,10 +819,10 @@ namespace tee
         const std::optional<std::string> text = readWhole(file);
         if (!text)
         {
-            error = file.generic_string() + ": cannot be read";
+            error = tee::pathText(file) + ": cannot be read";
             return false;
         }
-        return parseEngineScenario(*text, file.filename().generic_string(), scenario, error);
+        return parseEngineScenario(*text, tee::pathText(file.filename()), scenario, error);
     }
 
     bool renderEngine(EnginePlayer& player, const EngineBuild& build, const EngineScenario& scenario,

@@ -16,6 +16,7 @@
 //                                      for no field of this program, and a file that is no JSON (one that is JSON
 //                                      but no build, a table's data, is passed over). Prints how many carry it.
 #include "common/Paths.h"
+#include "tee/PathText.h"
 
 #include "tee/Validation.h"
 
@@ -80,7 +81,7 @@ int main(int argc, char** argv)
         int builds = 0, notBuilds = 0, carrying = 0, faults = 0;   // (faults: one a line said)
         for (const std::filesystem::path& f : files)
         {
-            const std::string name = std::filesystem::relative(f, content).generic_string();
+            const std::string name = tee::pathText(std::filesystem::relative(f, content));
             const auto fault = [&](const std::string& why) {
                 ++faults;
                 std::printf("%s: %s\n", name.c_str(), why.c_str());
@@ -193,7 +194,7 @@ int main(int argc, char** argv)
             titles.push_back(c.title);
             columns.push_back(std::move(columnRows));
         }
-        const std::string title = file.stem().generic_string() + " (" + validation.build + ")";
+        const std::string title = tee::pathText(file.stem()) + " (" + validation.build + ")";
         std::printf("%s\n%s\n", title.c_str(), tee::validationColumns(titles, columns).c_str());
         // a fast target that fails in any column fails the run; a column's miss of a target the reference (the first
         // column) meets is a regression and fails it too; the rest is reported

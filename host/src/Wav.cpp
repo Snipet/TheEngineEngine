@@ -1,5 +1,6 @@
 // host/src/Wav.cpp: WAV files of 32-bit floats (Wav.h). Little-endian, as every system this runs on is.
 #include "tee/Wav.h"
+#include "tee/PathText.h"
 
 #include <cstdint>
 #include <cstring>
@@ -38,13 +39,13 @@ namespace tee
     {
         if (audio.left.size() != audio.right.size())
         {
-            error = file.generic_string() + ": the two channels differ in length";
+            error = tee::pathText(file) + ": the two channels differ in length";
             return false;
         }
         const std::uint64_t dataBytes = static_cast<std::uint64_t>(audio.left.size()) * 8u;
         if (dataBytes > 0xFFFFFF00u)
         {
-            error = file.generic_string() + ": too long for a WAV file (4 GB)";
+            error = tee::pathText(file) + ": too long for a WAV file (4 GB)";
             return false;
         }
         std::string head;
@@ -70,7 +71,7 @@ namespace tee
         std::ofstream out(file, std::ios::binary | std::ios::trunc);
         if (!out)
         {
-            error = file.generic_string() + ": cannot be written";
+            error = tee::pathText(file) + ": cannot be written";
             return false;
         }
         out.write(head.data(), static_cast<std::streamsize>(head.size()));
@@ -84,7 +85,7 @@ namespace tee
         out.flush();
         if (!out)
         {
-            error = file.generic_string() + ": could not be written whole";
+            error = tee::pathText(file) + ": could not be written whole";
             return false;
         }
         return true;
@@ -94,13 +95,13 @@ namespace tee
     {
         if (audio.left.size() != audio.right.size())
         {
-            error = file.generic_string() + ": the two channels differ in length";
+            error = tee::pathText(file) + ": the two channels differ in length";
             return false;
         }
         const std::uint64_t dataBytes = static_cast<std::uint64_t>(audio.left.size()) * 6u;
         if (dataBytes > 0xFFFFFF00u)
         {
-            error = file.generic_string() + ": too long for a WAV file (4 GB)";
+            error = tee::pathText(file) + ": too long for a WAV file (4 GB)";
             return false;
         }
         std::string head;
@@ -140,7 +141,7 @@ namespace tee
         out.flush();
         if (!out)
         {
-            error = file.generic_string() + ": cannot be written";
+            error = tee::pathText(file) + ": cannot be written";
             return false;
         }
         return true;
@@ -151,7 +152,7 @@ namespace tee
         std::ifstream in(file, std::ios::binary);
         if (!in)
         {
-            error = file.generic_string() + ": cannot be read";
+            error = tee::pathText(file) + ": cannot be read";
             return false;
         }
         const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -159,7 +160,7 @@ namespace tee
         const std::size_t size = bytes.size();
         if (size < 12 || std::memcmp(data, "RIFF", 4) != 0 || std::memcmp(data + 8, "WAVE", 4) != 0)
         {
-            error = file.generic_string() + ": is not a WAV file";
+            error = tee::pathText(file) + ": is not a WAV file";
             return false;
         }
         int channels = 0;
@@ -182,7 +183,7 @@ namespace tee
             {
                 if (!floats || (channels != 1 && channels != 2))
                 {
-                    error = file.generic_string() + ": is not a WAV of 32-bit floats, mono or stereo";
+                    error = tee::pathText(file) + ": is not a WAV of 32-bit floats, mono or stereo";
                     return false;
                 }
                 const std::size_t frames = length / (4u * static_cast<std::size_t>(channels));
@@ -200,7 +201,7 @@ namespace tee
             }
             at += 8 + length + (length & 1u);
         }
-        error = file.generic_string() + ": has no samples";
+        error = tee::pathText(file) + ": has no samples";
         return false;
     }
 } // namespace tee

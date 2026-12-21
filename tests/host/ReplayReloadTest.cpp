@@ -230,3 +230,41 @@ TEST_CASE("the reloader compiles an edited directory and reports clang's words f
     CHECK_FALSE(reloadedBroken);   // neither the cut-off file nor the broken one replaced the playing program
     CHECK(reloader.errors().find("error:") != std::string::npos);
 }
+
+// The reloader watches a folder named outside Windows' ANSI code page (A's finding, 18 Dec: on Windows a path's narrow
+// forms throw for such a name; the watcher keyed every .fm file by its full path's generic_string(), Reload.cpp, so a
+// simulator installed under such a folder threw on the watcher's thread). An edit there is seen and reloaded. On Linux
+// and macOS the narrow forms are UTF-8 and this passes either way: the bite is on Windows.
+TEST_CASE("the reloader watches a folder named outside the ANSI code page", "[reload]")
+{
+    const std::filesystem::path dir = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "tests"
+                                      / std::filesystem::path(u8"reload-\u03b5\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac-\u65e5\u672c");
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    for (const auto& entry : std::filesystem::directory_iterator(standin()))
+        std::filesystem::copy_file(entry.path(), dir / entry.path().filename());
+    SimHost host;
+    std::string error;
+    REQUIRE(host.load(dir, offline(), error));
+    INFO(error);
+    Reloader reloader(dir, {});
+    // a good edit, written whole after the watcher's first look (a size the file did not have)
+    std::this_thread::sleep_for(std::chrono::milliseconds(600));
+    {
+        std::ifstream in(dir / "engine.fm");
+        std::ostringstream text;
+        text << in.rdbuf();
+        in.close();
+        std::ofstream(dir / "engine.fm", std::ios::binary)
+            << replaced(text.str(), "const float out = loud * s;", "const float out = loud * s * 0.9f;");
+    }
+    bool reloaded = false;
+    for (int i = 0; i < 400 && !reloaded; ++i)
+    {
+        reloaded = reloader.poll(host);
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    }
+    CHECK(reloaded);
+    CHECK(reloader.errors().empty());
+    std::filesystem::remove_all(dir);
+}

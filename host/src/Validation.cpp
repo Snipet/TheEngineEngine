@@ -1,5 +1,6 @@
 // host/src/Validation.cpp: validation files and their run (Validation.h).
 #include "tee/Validation.h"
+#include "tee/PathText.h"
 
 #include "tee/Predict.h"
 
@@ -95,12 +96,12 @@ namespace tee
         std::ifstream in(file, std::ios::binary);
         if (!in)
         {
-            error = file.generic_string() + ": cannot be read";
+            error = tee::pathText(file) + ": cannot be read";
             return false;
         }
         std::ostringstream text;
         text << in.rdbuf();
-        return parse(text.str(), file.generic_string(), v, error);
+        return parse(text.str(), tee::pathText(file), v, error);
     }
 
     namespace

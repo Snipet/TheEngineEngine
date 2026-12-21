@@ -1,5 +1,6 @@
 // host/src/Reload.cpp: the state carried across a reload, and the watcher (Reload.h).
 #include "tee/Reload.h"
+#include "tee/PathText.h"
 
 #include "tee/SimHost.h"
 
@@ -81,7 +82,7 @@ namespace tee
             {
                 if (!it->is_regular_file(ec) || it->path().extension() != ".fm")
                     continue;
-                out[it->path().generic_string()] = {it->last_write_time(ec), it->file_size(ec)};
+                out[tee::pathText(it->path())] = {it->last_write_time(ec), it->file_size(ec)};
             }
             return out;
         }

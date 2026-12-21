@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include "tee/PathText.h"
 #include <cstdlib>
 #include <filesystem>
 #include <string>
@@ -51,7 +52,7 @@ namespace tee::tools
         std::error_code ec;
         for (const auto& entry : std::filesystem::directory_iterator(directory, ec))
             if (entry.path().extension() == ".json")
-                names.push_back(entry.path().stem().generic_string());
+                names.push_back(tee::pathText(entry.path().stem()));
         std::sort(names.begin(), names.end());
         return names;
     }

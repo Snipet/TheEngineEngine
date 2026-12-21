@@ -1,5 +1,6 @@
 // host/src/Timeline.cpp: scenarios read, played and checked (Timeline.h).
 #include "tee/Timeline.h"
+#include "tee/PathText.h"
 
 #include "tee/Measures.h"
 
@@ -164,7 +165,7 @@ namespace tee
             return false;
         }
         t = Timeline{};
-        t.name = root.value("name", std::string(std::filesystem::path(std::string(fileName)).stem().generic_string()));
+        t.name = root.value("name", std::string(tee::pathText(tee::pathFromText(fileName).stem())));
         t.description = root.value("description", std::string());
         t.build = root.value("build", std::string());
         t.rate = root.value("rate", 48000.0);
@@ -321,12 +322,12 @@ namespace tee
         std::ifstream in(file, std::ios::binary);
         if (!in)
         {
-            error = file.generic_string() + ": cannot be read";
+            error = tee::pathText(file) + ": cannot be read";
             return false;
         }
         std::ostringstream text;
         text << in.rdbuf();
-        return parseTimeline(text.str(), file.generic_string(), timeline, error);
+        return parseTimeline(text.str(), tee::pathText(file), timeline, error);
     }
 
     bool runTimeline(SimHost& host, Build& build, const Timeline& timeline, const RunOptions& options, RunResult& result,

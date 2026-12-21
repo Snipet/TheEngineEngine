@@ -2,6 +2,7 @@
 // build (docs/formats.md, "A build") and a scenario (docs/formats.md, "A scenario": content/scenarios/) in; a WAV (32-bit
 // float, or 24-bit with --pcm24) and a CSV of the telemetry asked for out; the scenario's assertions checked.
 #include "common/Paths.h"
+#include "tee/PathText.h"
 
 #include "tee/Timeline.h"
 #include "tee/Wav.h"
@@ -157,12 +158,12 @@ int hostMain(int argc, char** argv)
     if (buildName.empty())
         buildName = timeline.build;
     const std::string stem = (buildName.empty() ? std::string("defaults")
-                                                 : std::filesystem::path(buildName).stem().generic_string())
-                             + "-" + std::filesystem::path(scenarioName).stem().generic_string();
+                                                 : tee::pathText(std::filesystem::path(buildName).stem()))
+                             + "-" + tee::pathText(std::filesystem::path(scenarioName).stem());
     if (outName.empty())
         outName = "out/" + stem + ".wav";
     if (csvName.empty())
-        csvName = outName == "-" ? "-" : std::filesystem::path(outName).replace_extension(".csv").generic_string();
+        csvName = outName == "-" ? "-" : tee::pathText(std::filesystem::path(outName).replace_extension(".csv"));
     removeOld(outName);
     removeOld(csvName);
     if (timeline.rate < 8000.0 || timeline.rate > 768000.0 || timeline.block < 1 || timeline.block > 1048576)
@@ -175,7 +176,7 @@ int hostMain(int argc, char** argv)
     if (!compiled)
     {
         std::fprintf(stderr, "%s", error.c_str());
-        return failHost("the simulator in " + sim.generic_string() + " does not compile");
+        return failHost("the simulator in " + tee::pathText(sim) + " does not compile");
     }
     Build build(compiled->fields());
     std::vector<std::string> warnings;

@@ -1,5 +1,6 @@
 // host/src/Sim.cpp: tee::Sim (Sim.h).
 #include "tee/Sim.h"
+#include "tee/PathText.h"
 
 #include "tee/Telemetry.h"
 
@@ -43,7 +44,7 @@ namespace tee
                     std::ifstream in(it->path(), std::ios::binary);
                     std::ostringstream text;
                     text << in.rdbuf();
-                    files[std::filesystem::relative(it->path(), directory, ec).generic_string()] = text.str();
+                    files[tee::pathText(std::filesystem::relative(it->path(), directory, ec))] = text.str();
                 }
             return files;
         }

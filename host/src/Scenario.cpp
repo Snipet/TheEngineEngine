@@ -1,5 +1,6 @@
 // host/src/Scenario.cpp: presets and scenarios from JSON (Scenario.h).
 #include "tee/Scenario.h"
+#include "tee/PathText.h"
 
 #include <nlohmann/json.hpp>
 
@@ -23,7 +24,7 @@ namespace tee
             std::ifstream in(file, std::ios::binary);
             if (!in)
             {
-                error = file.generic_string() + ": cannot be read";
+                error = tee::pathText(file) + ": cannot be read";
                 return false;
             }
             std::ostringstream all;
@@ -142,10 +143,10 @@ namespace tee
         std::string text;
         if (!readFile(file, text, error))
             return false;
-        if (!parsePreset(text, file.filename().generic_string(), preset, error))
+        if (!parsePreset(text, tee::pathText(file.filename()), preset, error))
             return false;
         if (preset.name.empty())
-            preset.name = file.stem().generic_string();
+            preset.name = tee::pathText(file.stem());
         return true;
     }
 
@@ -328,10 +329,10 @@ namespace tee
         std::string text;
         if (!readFile(file, text, error))
             return false;
-        if (!parseScenario(text, file.filename().generic_string(), scenario, error))
+        if (!parseScenario(text, tee::pathText(file.filename()), scenario, error))
             return false;
         if (scenario.name.empty())
-            scenario.name = file.stem().generic_string();
+            scenario.name = tee::pathText(file.stem());
         return true;
     }
 } // namespace tee

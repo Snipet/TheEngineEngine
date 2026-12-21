@@ -16,6 +16,7 @@
 //            --save writes the build with it applied (ecu.maps.knockLimit, knockLimitAuto off, its key)
 //            [--ramp A]                                     and against a slow sweep at A rad/s^2 with the same brake
 #include "common/Paths.h"
+#include "tee/PathText.h"
 
 #include "tee/Bake.h"
 #include "tee/Dyno.h"
@@ -302,7 +303,7 @@ int main(int argc, char** argv)
     {
         if (csv.empty())
         {
-            const std::string stem = buildFile.empty() ? "defaults" : std::filesystem::path(buildFile).stem().generic_string();
+            const std::string stem = buildFile.empty() ? "defaults" : tee::pathText(std::filesystem::path(buildFile).stem());
             std::filesystem::create_directories("out");
             csv = "out/" + stem + "-dyno.csv";
         }

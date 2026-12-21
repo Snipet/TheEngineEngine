@@ -1,5 +1,6 @@
 // host/src/Replay.cpp: the session log and its replay (Replay.h).
 #include "tee/Replay.h"
+#include "tee/PathText.h"
 
 #include <nlohmann/json.hpp>
 
@@ -130,7 +131,7 @@ namespace tee
         out << json();
         if (!out)
         {
-            error = file.generic_string() + ": cannot be written";
+            error = tee::pathText(file) + ": cannot be written";
             return false;
         }
         return true;
@@ -143,7 +144,7 @@ namespace tee
         text << in.rdbuf();
         if (!in && !in.eof())
         {
-            error = file.generic_string() + ": cannot be read";
+            error = tee::pathText(file) + ": cannot be read";
             return false;
         }
         return parse(text.str(), log, error);

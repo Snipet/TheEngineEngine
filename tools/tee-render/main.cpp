@@ -2,6 +2,7 @@
 // time), a sample rate and a block size in; a WAV of 32-bit floats and a CSV of what the panel showed out.
 // docs/formats.md describes the files; `tee-render --help` the options.
 #include "common/Paths.h"
+#include "tee/PathText.h"
 
 #include "tee/Render.h"
 
@@ -184,10 +185,10 @@ int main(int argc, char** argv)
 
     if (list)
     {
-        std::printf("presets (%s):\n", (content / "presets").generic_string().c_str());
+        std::printf("presets (%s):\n", tee::pathText(content / "presets").c_str());
         for (const std::string& name : tools::namesIn(content / "presets"))
             std::printf("  %s\n", name.c_str());
-        std::printf("scenarios (%s):\n", (content / "scenarios").generic_string().c_str());
+        std::printf("scenarios (%s):\n", tee::pathText(content / "scenarios").c_str());
         for (const std::string& name : tools::namesIn(content / "scenarios"))
         {
             Scenario scenario;
@@ -210,7 +211,7 @@ int main(int argc, char** argv)
     if (!player)
     {
         std::fprintf(stderr, "%s", errors.c_str());
-        return fail("the program in " + sim.generic_string() + " does not compile");
+        return fail("the program in " + tee::pathText(sim) + " does not compile");
     }
 
     if (defaults)
@@ -252,12 +253,12 @@ int main(int argc, char** argv)
         return fail(errors);
     const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
 
-    const std::string stem = std::filesystem::path(presetName).stem().generic_string() + "-"
-                             + std::filesystem::path(scenarioName).stem().generic_string();
+    const std::string stem = tee::pathText(std::filesystem::path(presetName).stem()) + "-"
+                             + tee::pathText(std::filesystem::path(scenarioName).stem());
     if (outName.empty())
         outName = "out/" + stem + ".wav";
     if (csvName.empty())
-        csvName = outName == "-" ? "-" : std::filesystem::path(outName).replace_extension(".csv").generic_string();
+        csvName = outName == "-" ? "-" : tee::pathText(std::filesystem::path(outName).replace_extension(".csv"));
     if (outName != "-" && !writeWav(outName, result.audio, errors))
         return fail(errors);
     if (csvName != "-")

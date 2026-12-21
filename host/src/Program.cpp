@@ -1,5 +1,6 @@
 // host/src/Program.cpp: tee::Program (Program.h).
 #include "tee/Program.h"
+#include "tee/PathText.h"
 
 #include "tee/Clock.h"
 
@@ -30,7 +31,7 @@ namespace tee
             const std::filesystem::path clean = name.lexically_normal();
             if (clean.empty() || *clean.begin() == "..")
                 return {};
-            return clean.generic_string();
+            return tee::pathText(clean);
         }
 
         std::optional<std::string> readWhole(const std::filesystem::path& path)
@@ -126,7 +127,7 @@ namespace tee
         std::error_code ec;
         if (!std::filesystem::is_directory(directory, ec))
         {
-            errors = directory.generic_string() + ": error: no such directory\n";
+            errors = tee::pathText(directory) + ": error: no such directory\n";
             return nullptr;
         }
         const Reader read = [&directory](const std::string& name) { return readWhole(directory / name); };

@@ -1,5 +1,6 @@
 // host/src/Bake.cpp: the intake cam baked by a sweep of the fast dyno (Bake.h).
 #include "tee/Bake.h"
+#include "tee/PathText.h"
 
 #include <nlohmann/json.hpp>
 #include "tee/SimHost.h"
@@ -1414,7 +1415,7 @@ namespace tee
             bool found = false;
             for (std::filesystem::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
             {
-                const std::string name = it->path().filename().string();
+                const std::string name = tee::pathText(it->path().filename());
                 if (it->path().extension() != ".json" || name.rfind(prefix, 0) != 0)
                     continue;
                 const auto when = std::filesystem::last_write_time(it->path(), ec);
@@ -1450,7 +1451,7 @@ namespace tee
                 j["check"] = {{"speeds", baked.check.speeds}, {"torque", baked.check.torque},
                               {"retard", baked.check.retard}, {"valid", baked.check.valid}};
             const std::filesystem::path file = cachePath(dir, kind, baked.key);
-            const std::filesystem::path temp = file.string() + ".part";
+            const std::filesystem::path temp = tee::withSuffix(file, ".part");   // as a path: a profile outside the code page
             {
                 std::ofstream out(temp, std::ios::binary);
                 out << j.dump();

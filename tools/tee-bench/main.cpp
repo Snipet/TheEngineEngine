@@ -8,6 +8,7 @@
 // code a little (the cache is shared, and so may be the core), so each figure is the least of --repeat runs. The
 // slowest call is wall time: it is what a real-time thread would have met.
 #include "common/Paths.h"
+#include "tee/PathText.h"
 
 #include "tee/Render.h"
 
@@ -318,7 +319,7 @@ int main(int argc, char** argv)
                 if (!player)
                 {
                     std::fprintf(stderr, "%s\ntee-bench: the program in %s does not compile\n", errors.c_str(),
-                                 sim.generic_string().c_str());
+                                 tee::pathText(sim).c_str());
                     return 1;
                 }
                 const double c = player->program().compileCpuSeconds();
