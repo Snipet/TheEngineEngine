@@ -13,6 +13,7 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -1242,6 +1243,7 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
     const Result saved = rig.call("save_build_as", {{"name", "fit notes"}, {"notes", given}});
     INFO(saved.text());
     REQUIRE_FALSE(saved.isError);
+    CHECK(rig.build().notes == given);   // a save that is done keeps them on the open build (R, 21 Dec: the guard)
     // in the file, as the library reads it back
     files::BuildSummary s;
     REQUIRE(rig.library->summary("fit notes", s));
@@ -1807,4 +1809,111 @@ TEST_CASE("assistant: the file-text filter keeps what is shown and nothing else"
     CHECK(fileText("e" + acute + acute + acute) == "e" + acute + acute + acute);
     CHECK(fileText("e" + acute + acute + acute + acute + acute + "x") == "e" + acute + acute + acute + "x");
     CHECK(fileText("e" + acute + acute + acute + acute + "o" + acute) == "e" + acute + acute + acute + "o" + acute);
+}
+
+TEST_CASE("assistant: a fault part-way through a batch leaves no gesture open: the next batch answers (the lead, 21 Dec)",
+          "[assistant][sharedsim]")
+{
+    Rig rig("fault-batch");
+    const auto fields = rig.settable(3);
+    REQUIRE(fields.size() == 3);
+    json changes = json::array();
+    for (int i = 0; i < 2; ++i)
+        changes.push_back({{"path", shortPath(*fields[i].first)}, {"value", fields[i].second}});
+    const std::string firstPath = fields[0].first->path;
+    const double firstWas = rig.build().get(firstPath);
+    const std::uint64_t stepWas = rig.build().undoStep();
+    REQUIRE(firstWas != fields[0].second);
+    int seen = 0;
+    rig.fault = [&seen](const char* where) {
+        if (std::string(where) == "set_fields: before a change" && ++seen == 2)
+            throw std::runtime_error("injected part-way");
+    };
+    const Result r = rig.call("set_fields", {{"changes", changes}});
+    INFO(r.text());
+    REQUIRE(r.isError);
+    CHECK(r.value["error"].get<std::string>().find("it may be partly done") != std::string::npos);
+    CHECK_FALSE(rig.build().gestureOpen());   // closed by the guard, not left for good
+    CHECK(rig.build().get(firstPath) == firstWas);   // all or none on a fault too: the first change taken back (R)
+    CHECK(rig.build().undoStep() == stepWas);        // and no undo step left by it
+    rig.fault = nullptr;
+    const Result next = rig.call("set_fields", {{"changes", {{{"path", shortPath(*fields[2].first)}, {"value", fields[2].second}}}}});
+    INFO(next.text());
+    CHECK_FALSE(next.isError);   // not "a control is being moved"
+}
+
+TEST_CASE("assistant: a fault in a save gives the open build its own notes back (the lead, 21 Dec)", "[assistant][sharedsim]")
+{
+    Rig rig("fault-save");
+    rig.build().notes = "the open build's own";
+    rig.fault = [](const char* where) {
+        if (std::string(where) == "save_build_as: before the save")
+            throw std::runtime_error("injected in the save");
+    };
+    const Result r = rig.call("save_build_as", {{"name", "never saved"}, {"notes", "the given notes"}});
+    INFO(r.text());
+    REQUIRE(r.isError);
+    CHECK(rig.build().notes == "the open build's own");
+    files::BuildSummary s;
+    CHECK_FALSE(rig.library->summary("never saved", s));
+}
+
+TEST_CASE("assistant: a fault after the start key's press lets the press go and says what happened (the lead, 21 Dec)",
+          "[assistant][sharedsim]")
+{
+    std::atomic<std::uint64_t> released{0};
+    EngineHands hands;
+    hands.state = [] { return std::string("stopped"); };
+    hands.rpm = [] { return std::nan(""); };
+    hands.press = [](bool, std::string&) -> std::uint64_t { return 7; };
+    hands.release = [&released](std::uint64_t t) { released = t; };
+    hands.outcome = [](std::uint64_t) -> std::string { throw std::runtime_error("injected in the key"); };
+    Limits limits;
+    limits.engineSeconds = 1.0;
+    Rig rig("fault-engine", limits, [] { return realSeconds(); }, hands);
+    const Result r = rig.call("engine", {{"action", "start"}});
+    INFO(r.text());
+    REQUIRE(r.isError);
+    const std::string said = r.value["error"].get<std::string>();
+    CHECK(said.rfind("an error inside the app stopped this", 0) == 0);   // what happened, not "time ran out"
+    CHECK(said.find("time ran out") == std::string::npos);
+    CHECK(said.find("has been let go") != std::string::npos);
+    for (int i = 0; i < 10 && released.load() == 0; ++i)
+        rig.frame();   // the release is a job of its own
+    CHECK(released.load() == 7);
+}
+
+TEST_CASE("assistant: a name holding U+FFFD loads by its exact name, and is refused in words when no file has it (21 Dec)",
+          "[assistant][sharedsim]")
+{
+    Rig rig("fffd-name");
+    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "plain"}}).isError);
+    const std::string text = readAll(rig.user / "plain.json");
+    // a file whose real name holds U+FFFD as a character: it loads by that exact name (R, 21 Dec)
+    std::ofstream(rig.user / utf8Path("caf\xEF\xBF\xBD build.json"), std::ios::binary) << text;
+    {
+        const Result r = rig.call("load_build", {{"name", "caf\xEF\xBF\xBD build"}});
+        INFO(r.text());
+        CHECK_FALSE(r.isError);
+    }
+    // a name with U+FFFD that no file has exactly (the lossy name of a file whose name is not text; on Windows a lone
+    // surrogate's): refused in its words, never matched by its shown form (B's v2)
+    {
+        const Result r = rig.call("load_build", {{"name", "v8\xEF\xBF\xBDname"}});
+        INFO(r.text());
+        CHECK(r.isError);
+        CHECK(r.value["error"].get<std::string>().find("not valid text") != std::string::npos);
+    }
+}
+
+TEST_CASE("assistant: predict_curve says how long it may take, as its bound is", "[assistant]")
+{
+    const Limits l;
+    for (const ToolInfo& t : toolTable(l.batchChanges))
+        if (t.name == "predict_curve")
+        {
+            char words[40];
+            std::snprintf(words, sizeof words, "up to %g seconds", l.predictSeconds);
+            CHECK(t.description.find(words) != std::string::npos);
+        }
 }

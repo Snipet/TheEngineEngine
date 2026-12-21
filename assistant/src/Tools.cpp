@@ -352,22 +352,31 @@ namespace tee::assistant
                           std::string& found, std::string& why)
         {
             std::vector<std::string> matches;
-            // by the file's own name, or by the name as list_builds shows it (fileText): one whose name lost
-            // characters there is loaded by what Claude was shown. A name with bytes that are not text keeps its
-            // refusal below (U+FFFD can never be typed back to the file).
-            for (const files::WholeBuild& b : library.wholeBuilds(fields))
-                if (lower(b.name) == lower(asked)
-                    || (asked.find("\xEF\xBF\xBD") == std::string::npos && lower(fileText(b.name)) == lower(asked)))
-                    matches.push_back(b.name);
+            const std::vector<files::WholeBuild> whole = library.wholeBuilds(fields);
+            // the exact name first: a file whose real name holds U+FFFD as a character loads by it (R, 21 Dec)
+            const bool lossy = asked.find("\xEF\xBF\xBD") != std::string::npos;
+            if (lossy)
+                for (const files::WholeBuild& b : whole)
+                    if (b.name == asked)
+                        matches.push_back(b.name);
+            // a file whose name is not valid text is listed with U+FFFD where its bad bytes are (fileText here; on
+            // Windows the library names a lone surrogate so): when no file has that name exactly, it is refused in these
+            // words, on every system (B's v2, 21 Dec)
+            if (lossy && matches.empty())
+            {
+                why = "a build whose file name is not valid text cannot be loaded by name: ask the owner to rename its "
+                      "file (it shows here with a replacement mark where the bad bytes are)";
+                return false;
+            }
+            // otherwise by the file's own name, or by the name as list_builds shows it (fileText): one whose name lost
+            // characters there is loaded by what Claude was shown
+            if (!lossy)
+                for (const files::WholeBuild& b : whole)
+                    if (lower(b.name) == lower(asked) || lower(fileText(b.name)) == lower(asked))
+                        matches.push_back(b.name);
             if (matches.empty())
             {
-                // a file whose name is not valid text is listed with U+FFFD where its bad bytes are (dumpText): that
-                // name can never be the file's own, so it says why instead of "no build"
-                if (asked.find("\xEF\xBF\xBD") != std::string::npos)
-                    why = "a build whose file name is not valid text cannot be loaded by name: ask the owner to rename its "
-                          "file (it shows here with a replacement mark where the bad bytes are)";
-                else
-                    why = "the library has no build named \"" + fileText(asked) + "\"";
+                why = "the library has no build named \"" + fileText(asked) + "\"";
                 return false;
             }
             if (matches.size() > 1)
@@ -806,9 +815,35 @@ namespace tee::assistant
                     return Reply::failed("a control is being moved in the app; nothing was changed: try again");
                 }
                 json done = json::array();
+                const std::uint64_t stepBefore = build.undoStep();
                 build.beginGesture();
+                // the gesture ends however this job ends: a throw part-way (the inbox answers it) must not leave it
+                // open (every later batch would wait on "a control is being moved", the owner's edits joining it), and
+                // the batch is all or none on a fault too: what it made is taken back (R, 21 Dec). Nothing leaves here.
+                struct EndGesture
+                {
+                    Build& build;
+                    std::uint64_t before;
+                    bool open = true;
+                    ~EndGesture()
+                    {
+                        if (!open)
+                            return;
+                        try
+                        {
+                            build.endGesture();
+                            if (build.undoStep() != before)
+                                build.undo();
+                        }
+                        catch (...)
+                        {
+                        }
+                    }
+                } guard{build, stepBefore};
                 for (const Change& c : changes)
                 {
+                    if (host_.fault)
+                        host_.fault("set_fields: before a change");
                     const json before = currentOf(build, *c.f);
                     if (numberArray(*c.f))
                         for (std::size_t i = 0; i < c.values.size(); ++i)
@@ -824,6 +859,7 @@ namespace tee::assistant
                     done.push_back(std::move(one));
                 }
                 const std::uint64_t had = build.undoStep();
+                guard.open = false;
                 build.endGesture();
                 const std::uint64_t step = build.undoStep();
                 json out = {{"changed", std::move(done)}, {"figures", kFiguresAfterChange}};
@@ -1023,14 +1059,26 @@ namespace tee::assistant
                 if (taken)
                     return Reply::failed("a build named \"" + name + "\" exists; choose a new name (nothing is overwritten)");
                 std::string err;
-                std::string had = host_.document.build().notes;
+                // the open build's notes are given back unless the save is done, however it ends (a false, or a throw
+                // the inbox answers)
+                struct GiveBack
+                {
+                    std::string& notes;
+                    std::string had;
+                    bool saved = false;
+                    ~GiveBack()
+                    {
+                        if (!saved)
+                            notes = std::move(had);
+                    }
+                } giveBack{host_.document.build().notes, host_.document.build().notes};
                 if (withNotes)
                     host_.document.build().notes = notes;
+                if (host_.fault)
+                    host_.fault("save_build_as: before the save");
                 if (!host_.library.save(host_.document, name, err))
-                {
-                    host_.document.build().notes = std::move(had);   // nothing saved: the open build as it was
                     return Reply::failed("the build could not be saved as \"" + name + "\"");
-                }
+                giveBack.saved = true;
                 json out = {{"saved", name}};
                 if (withNotes)
                     out["notes"] = "saved with the build";
@@ -1139,7 +1187,12 @@ namespace tee::assistant
                     host_.engine.release(token);
                 return Reply::of(nullptr);
             });
-            // the press was made: the inbox's "nothing was done" would not be true
+            // the press was made: the inbox's "nothing was done" would not be true. A job that threw (the inbox's own
+            // words) is said as what it was, not as a time that ran out
+            if (r.isError && r.value.value("error", std::string()).rfind("an error inside the app stopped this", 0) == 0)
+                return error(r.value["error"].get<std::string>()
+                             + "; Claude's press of the start key was made and has been let go. What the engine is doing "
+                               "now: get_status");
             return error(std::string(stopped(cancel) ? "the call was cancelled" : "the call's time ran out")
                          + " after Claude's press of the start key was made; the press has been let go. What the engine is "
                            "doing now: get_status");

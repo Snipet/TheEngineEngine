@@ -952,6 +952,7 @@ TEST_CASE("assistant: a fault during the chat's turn ends the turn, never the ap
     REQUIRE_FALSE(b.chat->items().empty());
     CHECK(b.chat->items().back().kind == ChatItem::Kind::Notice);
     CHECK(b.chat->items().back().text.find("went wrong") != std::string::npos);
+    CHECK(b.chat->items().back().text.find("it may be partly done") != std::string::npos);   // never "nothing was done"
     CHECK(b.chat->history() == before);
     // and the chat goes on
     b.transport.script.push_back(ok(Stream().text("Stock.").end("end_turn")));

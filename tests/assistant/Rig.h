@@ -132,6 +132,7 @@ namespace tee::test
         std::vector<std::string> replies;       // every reply's text, for the "never a path" property
         std::atomic<bool> othersBusy{false};    // the app's own heavy work (the ribbon's curve, the bake), as a test sets it
         std::function<bool()> busyToo;          // and a real service's busy flag, when a case has one
+        std::function<void(const char*)> fault; // Host::fault: a case makes it throw at a named point inside a job
 
         // `now`: the tools' real clock (Host::now); empty: this rig's simulated clock, which the frames step.
         // `engine`: the start key (a test's fake); empty, no engine.
@@ -170,7 +171,11 @@ namespace tee::test
                       limits,
                       [this]() { return othersBusy.load() || (busyToo && busyToo()); },
                       std::move(engine),
-                      std::move(waitingOn)};
+                      std::move(waitingOn),
+                      [this](const char* where) {
+                          if (fault)
+                              fault(where);
+                      }};
             tools = std::make_unique<Tools>(host);
             for (int i = 0; i < 6; ++i)
                 frame();

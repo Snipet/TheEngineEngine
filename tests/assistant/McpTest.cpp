@@ -910,6 +910,7 @@ TEST_CASE("assistant: a fault during a call from Claude Desktop answers that cal
     REQUIRE(bad.contains("result"));
     CHECK(bad["result"]["isError"] == true);
     CHECK(toolResult(bad)["error"].get<std::string>().find("could not complete") != std::string::npos);
+    CHECK(toolResult(bad)["error"].get<std::string>().find("it may be partly done") != std::string::npos);   // never "nothing was done"
     app.clockThrows = false;
     const json good = bridge.ask(&app.rig, 3, "tools/call", {{"name", "get_status"}}, 10.0);
     REQUIRE(good.contains("result"));

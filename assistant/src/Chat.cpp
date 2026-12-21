@@ -914,7 +914,8 @@ namespace tee::assistant
                                                      history_.back()["content"].end());
                 question_.clear();
             }
-            notice("Something went wrong in the app during this turn, and it was stopped: nothing more was done. You can "
+            notice("Something went wrong in the app during this turn, and it was stopped: it may be partly done, so look at the "
+                   "build before going on. You can "
                    "send your message again.");
             std::lock_guard<std::mutex> lock(mutex_);
             busy_ = false;

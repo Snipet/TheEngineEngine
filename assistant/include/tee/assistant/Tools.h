@@ -125,6 +125,9 @@ namespace tee::assistant
         // What the app is still working on after a change, in words ("" when settled: U1's AppFrame::waitingOn()), read
         // in a job on the frame's thread. Empty: get_status says nothing of it.
         std::function<std::string()> waitingOn{};
+        // Tests only (empty in the app): called at named points inside a job ("set_fields: before a change",
+        // "save_build_as: before the save"); a test makes it throw to show what a fault part-way leaves behind.
+        std::function<void(const char* where)> fault{};
     };
 
     // A tool's answer, as MCP and the chat both carry it: the JSON text of the value, and whether it is an error.

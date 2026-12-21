@@ -469,7 +469,7 @@ namespace tee::assistant
             }
             catch (const std::exception&)
             {
-                r = Result{true, {{"error", "the app could not complete this call; nothing more was done"}}};
+                r = Result{true, {{"error", "the app could not complete this call; it may be partly done: read the state back before going on"}}};
             }
             remember(*job, r);
             // done before it is answered: whoever reads view() on the answer sees the call ended (a late cancel for

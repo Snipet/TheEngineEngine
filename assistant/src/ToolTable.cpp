@@ -99,7 +99,7 @@ namespace tee::assistant
              false},
             {"predict_curve", "Predict the torque curve",
              "The open build's predicted full-load torque and power against engine speed, made on a private copy (the "
-             "engine playing in the app is not touched). Takes some seconds.",
+             "engine playing in the app is not touched). Takes up to 50 seconds.",
              none, true},
             {"run_dyno", "Run a dyno sweep",
              "A full-throttle dyno sweep of a private copy of the open build from one engine speed to another (rpm): "
