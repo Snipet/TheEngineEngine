@@ -305,5 +305,6 @@ samples per cycle.
   not derived. The rotary case also checks cycles ≤ events + 6 (one per face for the window's edges).
 - **The result:** with the refiled counter, both cases pass (118 assertions). With the first filing's, both fail, each
   on the quarter.
+- **The bound is pinned to these two drives** (the rotary at 7700 rpm wide open; the V8 predictor's top point). At a lower speed one exhaust event could hold more than 4 samples with no bug (N1, 22:07), so a change to either drive means re-measuring the bound. I kept the quarter rather than cycles > 1, because the old counter reads 4 on the V8 and would pass > 1 there.
 - **The patch:** refiled as `g-hold-telemetry-029.patch` (sha256 212a0243…, commit d0e7c764 on N1's hold).
 - **The suite:** the full exhaust suite on that binary passes: 53 test cases, 20721 assertions, 0 failed (22:05 by date -u).
