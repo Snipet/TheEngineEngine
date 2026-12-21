@@ -93,7 +93,8 @@ module Intake
     // nowhere, left out): throttle and valves then agree over whole cycles. The waves are as before.
     float mValves;
     int haveValves;
-    int runnerHeld;     // 1: the stated runner bore is wider than the cylinder's, used at the bore
+    int runnerHeld;
+    float sMean[MAX_PORTS];    // ITBs: each runner's stiffening excess, (g - 1) q of its valves, over 20 ms (m^3/s)     // 1: the stated runner bore is wider than the cylinder's, used at the bore
     float mStiff;       // what the valves took that the runners were not given (kg/s), followed over 20 ms
     float heatRise;
     int seenSettle;     // spec.intake.heatSettle as last acted on
@@ -133,6 +134,8 @@ module Intake
         // the model and the throttle's kind: here, under the fade
         model = haveSpec != 0 && spec->model == 1 ? 1 : 0;
         itbs = model == 1 && spec->throttleKind == 1 ? 1 : 0;
+        for (int i = 0; i < MAX_PORTS; ++i)
+            sMean[i] = 0.0f;
         box.clear();
         len.reset();
         pEnds = outside();
@@ -261,6 +264,23 @@ module Intake
     {
         for (int i = 0; i < np; ++i)
             run[i].read();
+    }
+
+    // What a runner is given at its valves' end: qa, their g q (the pipe's stiffening, duct.fm's Valve: the simple wave's
+    // pressure for the flow), of which qx = (g - 1) q is beyond what the cylinders booked. Its square term, gk q^2, is
+    // never negative, so the flow's back and forth is rectified into volume no cylinder gave. With a plenum the plenum
+    // gives it up (mStiff above, the same books); with ITBs each runner's far end is its plate, which answers only the
+    // pressure, and the excess stayed: some 1.4 to 6.5 % of a shipped ITB engine's air at closed-throttle idle and 20 to
+    // 35 % on the overrun, vented by the bypass and the blip, and with five valves a cylinder at the bore, the plates
+    // shut while cranking, 17 times what the cylinders took, until the runners pumped up and the engine diverged
+    // (card N1, 21 Dec; docs/handoffs/n1-itb-books.md). So with ITBs the excess's mean over 20 ms (the plenum's own
+    // time) is given back where it was given, the stiffening's waves kept. Without ITBs: qa as before, to the bit
+    float given(int i, float qa, float qx, float dt)
+    {
+        if (itbs == 0)
+            return qa;
+        sMean[i] += (qx - sMean[i]) * fminf(dt / 0.02f, 1.0f);
+        return qa - sMean[i];
     }
 
     void plenum(int np, float* rNear, int fuelUse, float throttle, float bypass, float dt)

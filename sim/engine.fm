@@ -1364,11 +1364,13 @@ module Engine
         float qe[MAX_PORTS];
         float qeLet[MAX_PORTS];     // (card G: the volume each port's valves let out, without the simple wave's gain)
         float qi[MAX_PORTS];
+        float qx[MAX_PORTS];    // (each runner's stiffening excess: card N1's ITB books, Intake::given)
         for (int i = 0; i < np; ++i)
         {
             qe[i] = 0.0f;
             qeLet[i] = 0.0f;
             qi[i] = 0.0f;
+            qx[i] = 0.0f;
         }
         float torque = 0.0f;
         float dps = 0.0f;
@@ -1430,6 +1432,7 @@ module Engine
             qe[pi] += cy->qEa;
             qeLet[pi] += cy->qE;
             qi[pi] += cy->qIa;
+            qx[pi] += cy->qIa - cy->qI;
             airValves -= (double)(cy->mI * dt);
             intk.mValves += cy->mI;                     // (N1, for card E: the plenum gives up the valves' own mass)
             gasExhaust -= (double)(cy->mE * dt);
@@ -1474,7 +1477,7 @@ module Engine
         exh.stepLet(qe, qeLet, np);       // (exhaust.model 1: the pipes given the valves' mean flow, card G's; with boost.model 1 the builder runs, its collectors ending in the turbines' housings)
         float rNear[MAX_PORTS];
         for (int i = 0; i < np; ++i)
-            rNear[i] = intk.run[i].near + intk.run[i].z * qi[i];
+            rNear[i] = intk.run[i].near + intk.run[i].z * intk.given(i, qi[i], qx[i], dt);
         // (boost.model 1: the boost's volume read each sample, as the intake draws from it each sample: with a small
         // volume behind runner throttles it moved far in the 16 samples between control ticks, X-022; N1's line)
         if (spec.boost.model != 0)
