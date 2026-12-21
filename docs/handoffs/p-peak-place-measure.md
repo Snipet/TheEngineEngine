@@ -1,0 +1,154 @@
+# How validation reads "speed at peak" on a flat top: a proposal (P, 21 Dec 23:59 UTC by `date -u`)
+
+The lead asked for this at 23:33 on 21 Dec. It is documents only: no code and no new bake. The ruling is the lead's, for
+the host window, and C reads it for the predictor's side.
+
+**The data:**
+- **The NA rows.** All 17 naturally aspirated archetypes (34 rows: a speed at peak power and one at peak torque each)
+  are read on the validation's own steady points (`tee-dyno --predict --points N --from F --to T`, as
+  `Validation.cpp` asks it). There are three grids: the validation's (V), and its top end moved by -0.8 rad/s (G) and
+  +0.8 rad/s (H), N1's three. Each runs before the window's bake (base 9258f6f2) and after it (the rehearsal's tree,
+  sim 9be9960e with the baked tables): 102 curves in all.
+- **The boosted rows.** The 14 boosted and diesel archetypes read their speeds on nine fixed dyno steps, not on this
+  grid. They are not measured here (see (3)).
+
+## (1) The fault in today's measure
+
+Two readings of the same points exist today:
+- `tee-validate`'s row is the **highest point** (M0);
+- the validation page (`report.py`, the lead's ruling of 18:13) re-reads it as the **highest three-point mean** (M1).
+
+Both pick one point. On a top that is flat to within the points' own scatter, which point that is depends on the
+grid. The predictor settles each point to its tolerance (0.01, about ±1 %), so a top flatter than that has no
+measurable highest point.
+
+**The six (straight-six-32-high-rev), speed at peak power, band 7600 to 8000 rpm, after the bake, on grids V / G / H:**
+
+| Measure | V | G | H | Spread | Its side |
+|---|---|---|---|---|---|
+| M0, the highest point | 7081 | 7840 | 7241 | 759 rpm | out, in, out |
+| M1, the highest 3-point mean (today's page) | 6928 | 7687 | 7088 | 759 rpm | out, in, out |
+
+Before the bake it read 7847 / 7840 / 7855 (M0), because the last band was then about 1.3 % the highest, as N1 shows.
+The power within 2 % of its peak runs from 6622 to 7847 rpm on grid V. The top is 1200 rpm wide, and the band asks
+where on it one point falls.
+
+**The fault is not the six's alone.** Rows whose side changes with an 8 rpm move of the grid (of 34; before and after
+counted apart):
+- M0: 9;
+- M1: 8, including four-cam-v8-50's power and v12-65's power;
+- every other build reads the same before and after (the bake moved only the six's tables).
+
+## (2) The candidates, and what each costs
+
+| | Measure | What it reads | Rows unstable across the 3 grids (of 68: 34 before, 34 after) | Misses after (of 34) | Run time |
+|---|---|---|---|---|---|
+| M1 | today's: the highest 3-point mean | one speed | 8 | 19 | none added |
+| M2 | N1's first: the centre of the speeds within 1 % of the peak (and their width) | one speed, a width | 8 | 18 | none added: the same points |
+| M2s | the same on the 3-point mean | one speed | 7 | 19 | none added |
+| M3 | the plateau within 2 % of the peak **reaches into the band** (its span reported) | a span, a yes or no | **4** (two builds: four-cam-v8-50's power, two-stage-cam-20's power) | 11 | none added |
+| M4 | N1's second: tighter settling (tolerance 0.003, at most 40 cycles) | one speed, as today | measured on three builds; see below | as today | 1 to 2 s more a curve (on 10 to 12 s, most of it the compile); some 10 to 20 % of the predicted curve's own time |
+
+**M3 at other widths:**
+- at 1 %: 10 unstable, 11 misses;
+- at 2 %: 4 unstable, 11 misses;
+- at 3 %: 4 unstable, 7 misses.
+
+1 % is the scatter itself. 2 % is twice it. 3 % begins to pass rows by width alone.
+
+**M4, measured** (after the bake, grids V / G / H, power's speed; torque's where it moved):
+
+| Build | Tolerance 0.01 (today) | Tolerance 0.003 |
+|---|---|---|
+| straight-six-32-high-rev, power | 7081 / 7840 / 7241 | 7847 / 7228 / 7241 |
+| vr6-28, power | 5485 / 5479 / 5637 | 5485 / 5479 / 5491: steadied |
+| big-bore-70-pushrod-v8, torque | 5124 / 5118 / 4985 | 4979 / 4974 / 5129: still flips |
+
+Tighter settling steadies a top whose roughness was the predictor's. It cannot place a peak on a top that is really flat
+(the six's: within 0.3 % at 0.003). That is C's side: the scatter, and the tolerance's cost, are the predictor's.
+
+## (3) What each reads, row by row (grid V; before / after where they differ)
+
+Every row reads the same before and after the bake except the six's (its tables are the only ones the bake moved). The
+last column is M3's side on the three grids, after.
+
+| build | speed at peak | band (rpm) | M1 today (3-point mean), before / after | M2 1 % centre [width], after | M3 2 % plateau span, after, and side | M3 side on the three grids, after |
+|---|---|---|---|---|---|---|
+| air-cooled-flat-six-36 | power | 5800 to 6300 | 6412 **out** / 6412 **out** | 6556 [0] **out** | 6412 to 6556, **out** | out/out/out |
+| air-cooled-flat-six-36 | torque | 4500 to 5000 | 5405 **out** / 5405 **out** | 5405 [0] **out** | 5405 to 5405, **out** | out/out/out |
+| big-block-74-pushrod-v8 | power | 4000 to 4400 | 5312 **out** / 5312 **out** | 5240 [431] **out** | 4882 to 5456, **out** | out/out/out |
+| big-block-74-pushrod-v8 | torque | 2800 to 3200 | 2871 in / 2871 in | 2871 [574] in | 2296 to 3445, in | in/in/in |
+| big-bore-70-pushrod-v8 | power | 6200 to 6400 | 6567 **out** / 6567 **out** | 6566 [577] **out** | 6278 to 6855, in | in/in/in |
+| big-bore-70-pushrod-v8 | torque | 4600 to 5000 | 5124 **out** / 5124 **out** | 4186 [1876] **out** | 3103 to 5268, in | in/in/in |
+| economy-four-15 | power | 6000 to 6600 | 6309 in / 6309 in | 6454 [0] in | 6309 to 6454, in | in/in/in |
+| economy-four-15 | torque | 4000 to 4800 | 5294 **out** / 5294 **out** | 4278 [2032] in | 3262 to 5294, in | in/in/in |
+| flat-plane-v8-45 | power | 8000 to 9000 | 8656 in / 8656 in | 8828 [0] in | 7449 to 8828, in | in/in/in |
+| flat-plane-v8-45 | torque | 5500 to 6500 | 5381 **out** / 5381 **out** | 5380 [345] **out** | 5208 to 5553, in | in/in/in |
+| four-cam-v8-50 | power | 6500 to 7200 | 7206 **out** / 7206 **out** | 7353 [0] **out** | 7206 to 7353, **out** | out/in/out |
+| four-cam-v8-50 | torque | 4200 to 4800 | 6325 **out** / 6325 **out** | 6325 [0] **out** | 6179 to 6472, **out** | out/out/out |
+| hot-hatch-16-16v | power | 6600 to 7200 | 6618 in / 6618 in | 6691 [146] in | 6473 to 6764, in | in/in/in |
+| hot-hatch-16-16v | torque | 5200 to 6000 | 6473 **out** / 6473 **out** | 5528 [2181] in | 4437 to 6618, in | in/in/in |
+| pushrod-v6-38 | power | 5000 to 5400 | 4680 **out** / 4680 **out** | 4826 [583] **out** | 4388 to 5263, in | in/in/in |
+| pushrod-v6-38 | torque | 3800 to 4200 | 2494 **out** / 2494 **out** | 2494 [292] **out** | 2348 to 2640, **out** | out/out/out |
+| rotary-twin-na-side-port | power | 8000 to 8800 | 8649 in / 8649 in | 8737 [176] in | 8649 to 8825, in | in/in/in |
+| rotary-twin-na-side-port | torque | 5000 to 6000 | 5138 in / 5138 in | 5314 [0] in | 5314 to 5314, in | in/in/in |
+| small-block-57-carb | power | 4000 to 5200 | 5212 **out** / 5212 **out** | 5212 [288] **out** | 5068 to 5356, in | in/in/in |
+| small-block-57-carb | torque | 2400 to 3600 | 2618 in / 2618 in | 2546 [1009] in | 1753 to 3194, in | in/in/in |
+| straight-six-32-high-rev | power | 7600 to 8000 | 7694 in / 6928 **out** | 7311 [1072] **out** | 6622 to 7847, in | in/in/in |
+| straight-six-32-high-rev | torque | 4600 to 5200 | 6468 **out** / 6315 **out** | 6392 [460] **out** | 5702 to 6775, **out** | out/out/out |
+| twin-cam-roadster-18 | power | 6300 to 7000 | 6564 in / 6564 in | 6564 [291] in | 6418 to 6709, in | in/in/in |
+| twin-cam-roadster-18 | torque | 4500 to 5500 | 4529 in / 4529 in | 4456 [146] **out** | 4383 to 4529, in | in/in/in |
+| two-stage-cam-20 | power | 8000 to 8600 | 8653 **out** / 8653 **out** | 8827 [0] **out** | 8653 to 8827, **out** | out/out/in |
+| two-stage-cam-20 | torque | 7000 to 8000 | 6399 **out** / 6399 **out** | 6312 [173] **out** | 6226 to 6572, **out** | out/out/out |
+| v10-52 | power | 8000 to 8700 | 8032 in / 8032 in | 8116 [501] in | 7698 to 8533, in | in/in/in |
+| v10-52 | torque | 6000 to 7000 | 6195 in / 6195 in | 6278 [167] in | 6028 to 6362, in | in/in/in |
+| v12-65 | power | 8250 to 8900 | 8557 in / 8557 in | 8643 [172] in | 7872 to 8729, in | in/in/in |
+| v12-65 | torque | 5500 to 7000 | 6159 in / 6159 in | 6245 [172] in | 6159 to 6331, in | in/in/in |
+| v6-35-na | power | 6000 to 6700 | 6409 in / 6409 in | 6555 [0] in | 6409 to 6555, in | in/in/in |
+| v6-35-na | torque | 4500 to 5000 | 2633 **out** / 2633 **out** | 2778 [0] **out** | 2488 to 3069, **out** | out/out/out |
+| vr6-28 | power | 5600 to 6000 | 5630 in / 5630 in | 5630 [290] in | 5340 to 6065, in | in/in/in |
+| vr6-28 | torque | 4000 to 4400 | 2585 **out** / 2585 **out** | 2875 [290] **out** | 2440 to 3020, **out** | out/out/out |
+
+**Rows that change side under each measure, before to after the bake** (grid V): only the six's power row, under every
+point measure (M0, M1, M2, M2s: in, then out). **Under M3 none changes:** the six's power plateau, 6622 to 7847 rpm,
+reaches into 7600 to 8000 both before and after, on all three grids.
+
+**The boosted and diesel rows** (14 archetypes, 28 rows) are read on nine fixed speeds (`dyno.steps`). No grid moves
+under them, so M0's instability does not arise in the same way. A plateau between two steps is a tie the same proposal
+handles (M3 over the steps within 2 % of the best). I did not measure them tonight: their readings and tables are
+unchanged by the window (its null on them, and the bake), so "before" and "after" are one reading.
+
+## (4) What changes in the validation file's meaning
+
+- **A band on M1 means** "the highest point of the curve lies between these speeds". **A band on M3 means** "the
+  curve's top, within 2 % of its peak, reaches into these speeds". The second is weaker for a peaked curve and right
+  for a flat one, and it is how a maker's single "kW at 7900 rpm" reads against a dyno sheet.
+- **Every NA band** in these 34 rows is "published figures of its kind": the range of the speeds that makers state
+  for the kind's peak, across its variants, looked up (the six's 7600 to 8000 rpm from the S54 kind). None is a
+  tolerance around one engine's single figure. Under M3 such a band means "the top reaches the speeds the kind's makers
+  state", which is how a maker's "kW at 7900 rpm" reads against a flat dyno sheet. So their sources stand as written.
+- **Re-read: the narrow bands, 400 rpm or less.** On these, a wide plateau passes under M3 where a point might miss, so
+  say whether the source meant the peak's own place:
+  - power: big-bore-70-pushrod-v8 (6200 to 6400), big-block-74-pushrod-v8 (4000 to 4400), pushrod-v6-38 (5000 to
+    5400), vr6-28 (5600 to 6000), straight-six-32-high-rev (7600 to 8000);
+  - torque: the same test on their torque rows.
+- **The 14 boosted rows' bands** are class ranges too, often wide (a plateau's whole span). M3 changes little for them.
+- **The page** would print the span (6622 to 7847 rpm) where it prints one speed today. A row's miss would then say
+  "the top (from, to) does not reach (band)".
+- **The torque rows need the same rule.** A flat torque plateau is the common case (the boosted builds' are by design).
+
+## (5) The recommendation
+
+1. **M3 for both speeds at peak:** the plateau within 2 % of the peak must reach into the band. Its span is printed,
+   and today's single point (M1) is kept beside it for information. It costs no run time. It is the most stable of
+   those measured (4 unstable rows of 68, against 8 today), and it turns the six's power row from a grid-made miss into
+   a steady pass.
+2. **Keep the predictor's tolerance at 0.01** for the validation, unless C finds the scatter is the predictor's on
+   more builds than vr6-28. Tighter settling costs 10 to 20 % and cannot place a peak on a really flat top.
+3. **Re-read the narrow bands' sources** before the change lands (the list in (4)). Where a source meant the peak's
+   own place, leave that row on M1 with a note.
+4. **For the window now: no change.** The six's new miss is the measure's, as N1 showed. The baked commit stands. This
+   proposal is for the host window, with C and the lead's ruling.
+
+The data: `tee-dyno --predict` on the 17 NA archetypes, three grids, before and after (102 curves, kept by P, not in
+the repository). The analysis is a short script over those points. C or the lead can have both.
