@@ -3093,6 +3093,25 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 21:32 UTC (the lead, by `date -u`). THE LONG RUN ON THE SOURCES WINDOW'S HOST COMMIT, 482531fb, IS GREEN. The
+tip to judge is 26fc1e55 (B's mend of the audio test): Linux and macOS are green, Windows is running. `main` moves
+when Windows is in. No code is pushed until then.**
+
+- **Run 50878591226 on 482531fb, job 157043992807 (linux-x64-soak), 19:17:03 to 21:24:15** (the lead's read of the
+  log, and the steward's, which agree): the tier **233 of 233, no failed and no timed-out line, 7050.13 s**; the
+  nightly window tests **9 of 9** (245.20 s; `shell.window.edits` 75.61 s, its fourth long run in a row); "not
+  current" 0 times (the bakes' keys hold: nothing under `sim/` moved). The steward's gauge: the job's wall 7632 s,
+  scaled 5371 against the line 6344.
+- **What that run covers at the tip.** The trees of `sim`, `host`, `tools` and `content` at the branch's tip are
+  482531fb's own (1ff0fce0, af9a7561, b953fe4a, fdbdae87: read by the lead with `git rev-parse`). What the tip adds
+  over 482531fb is A's guard (`assistant/src/Tools.cpp`, its test), B's power source (`app/GarageLibrary.*`,
+  `app/Offline.*`, `app/Main.cpp`, `ui/app/**`, `ui/views/dyno/**`, `ui/views/garage/**`, their tests and the 14
+  goldens moved by design), B's wiring check and B's audio test: none of it in the long tier's reach but the window
+  tests, which each fast job runs.
+- **Run 50895625359 on 26fc1e55** (the lead's read of two logs): linux-x64 753 of 753 with the window step 17 of
+  17; macos-arm64 752 of 752; windows-x64 started 21:00:22, running. Above 26fc1e55 the branch has documents only
+  (`git diff --stat 26fc1e55 <tip> -- . ':!docs' ':!*.md'`: empty).
+
 **21 Dec, 20:25 UTC (the lead, by `date -u`). e5f43988 (A's guard) IS RED ON WINDOWS BY AN OLD TEST's CLOCK, not by its
 change: `AudioDeviceTest.cpp(65)`. B mends the test; nothing is re-run. The tip to judge is c3e4b216 (B's wiring
 check over the power source); no code is pushed until its three jobs have started.**
