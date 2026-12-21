@@ -1,0 +1,56 @@
+// valvestep.fm: one cylinder held at a crank angle, its intake open on a given area, against a runner whose arriving wave
+// is still (an infinite line: b, z), stepped sample by sample: what tests/sim/core/ValveStepTest.cpp reads (X-089).
+#include "core/cylinder.fm"
+
+module ValveStep
+{
+    Cylinder c;
+    int flips;          // samples where the cylinder's pressure crossed its runner's (with nothing flowing) since the last
+    int grew;           // samples where the difference was larger than the sample before
+    float dpFirst;      // the difference after the first sample, and its largest after
+    float dpMost;
+    float pEnd;         // the cylinder's pressure at the end, and the pipe's with nothing flowing
+    float pPipe;
+
+    // a cylinder of `swept` m^3 and `compression`, held at `angle` (0: the top), filled to `p0` Pa at 300 K; its intake
+    // open on `area` m^2 (the valve's effective area), its exhaust shut; the runner's arriving wave `b` Pa, its
+    // impedance `z`; `conserve` as Engine sets it; `n` samples of `dt` s
+    void run(float swept, float compression, float angle, float p0, float area, float b, float z, int conserve, int n, float dt)
+    {
+        c.pAmb = 101325.0f;
+        c.tw = 300.0f;      // (the walls at the gas's temperature: no heat in or out, only the valve's exchange)
+        c.setup(swept, compression, 3.5f, 0, 720.0f);
+        c.reset(angle);
+        c.conserve = conserve;
+        c.p = p0;
+        c.t = 300.0f;
+        c.m = p0 * c.v / (287.0f * 300.0f);
+        pPipe = c.outside() + 2.0f * b;
+        flips = 0;
+        grew = 0;
+        dpFirst = 0.0f;
+        dpMost = 0.0f;
+        float last = p0 - pPipe;
+        for (int i = 0; i < n; ++i)
+        {
+            c.stepAreas(angle, 0.0f, dt, 0.0f, area, 0.0f, 1.0e5f, 800.0f, b, z, 300.0f);
+            // the cylinder against its runner's pressure with nothing flowing (the side the next sample's flow follows; the
+            // valve's face also carries the flow's own wave, z q, which turns with the flow)
+            const float dp = c.p - pPipe;
+            // (a change of sign counted above the float's resolution at an atmosphere, 0.1 Pa: at rest the difference
+            // dithers a few hundredths of a pascal either side of 0)
+            if (dp * last < 0.0f && fabsf(dp) > 0.1f && fabsf(last) > 0.1f)
+                flips += 1;
+            if (i == 0)
+                dpFirst = dp;
+            else
+            {
+                if (fabsf(dp) > fabsf(last) * 1.000001f + 1.0f)
+                    grew += 1;
+                dpMost = fmaxf(dpMost, fabsf(dp));
+            }
+            last = dp;
+        }
+        pEnd = c.p;
+    }
+};

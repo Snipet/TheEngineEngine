@@ -85,6 +85,8 @@ module Cylinder
                         // reads it (1 until a charge)
     int lateFuel;       // 1: its fuel is injected late (a diesel's): its gas is air until it burns (phi x the burned share)
     float xBurn;        // the share of this cycle's charge burned so far (0 from intake closing; 1 once burned)
+    float dtStep;       // the sample's seconds, as stepAreas last had it (the valves' bound below; 0 before the first)
+    int nHeldI;         // samples the intake's flow was held at what brings the cylinder to its runner's pressure (since reset)
     int conserve;       // 1 (the physical cylinder: Engine::woschniWalls): what the intake pushed back comes back as itself,
                         // its mass at the temperature it left at; 0: the reference's, as the same volume of the air
     float cBurn;        // how much of what could burn this cycle's burn will burn (the dilution's toll)
@@ -296,9 +298,42 @@ module Cylinder
         vI.r = 1.0f;
         vE.g = 1.0f;
         vI.g = 1.0f;
+        nHeldI = 0;
     }
 
     // The exhaust valve's solve for the shared-port pass, remembered with its inputs
+    // The intake's flow held to what the step can give (card N1, X-089; docs/handoffs/x089-air-box-loop.md, "N1's
+    // correction, in my own words").
+    // The valve is solved against its runner with the cylinder's pressure held for the sample, so a cylinder that fills
+    // faster than a sample (a few cc of clearance on a big valve at high lift, its runner wide) was carried past its
+    // runner's pressure in one sample and back the other way in the next, growing, until the engine diverged. Over the
+    // step the cylinder's pressure answers the valve's volume flow q as dp = -gamma pf q dt / V, whichever gas moves (the
+    // pushed-back gas or the runner's air: their density and temperature cancel), pf the pressure at the valve's face,
+    // which lies between the cylinder's p and pq, the runner's with nothing flowing (whose side of the cylinder's the next
+    // sample's flow follows). Taken at the larger of the two, so it never lets the flow go past
+    //   q* = (p - pq) V / (gamma max(p, pq) dt),
+    // the flow that brings the cylinder to pq within the step, either way: held only where the step would carry it past
+    // pq by more than the float's resolution there (1e-5 of it, 1 Pa at an atmosphere: at rest the two dither a few
+    // hundredths of a pascal apart). Nothing in it is fitted. Every shipped build is unchanged to the bit ([.simhash] with
+    // the parts, 306 of 306). The exhaust's valve is not held: the same bound there binds at the overlap of most shipped
+    // engines (the clearance volume with the exhaust still open, overshoots of a few to 75 Pa, none diverging; it moved 79
+    // of the 306), which is the lead's and the owner's to take with a bake, not this cure's
+    float heldFlow(float q, float hb)
+    {
+        if (dtStep <= 0.0f || q == 0.0f)
+            return q;
+        const float pq = fmaxf(outside() + 2.0f * hb, 8000.0f);
+        const float k = gammaAt(t) * fmaxf(p, pq) * dtStep / fmaxf(v, 1.0e-9f);
+        const float qs = (p - pq) / k;
+        // (held only where the step would carry the cylinder past its pipe's pressure by more than the float's resolution
+        // there, 1e-5 of it, 1 Pa at an atmosphere: at rest the two dither a few hundredths of a pascal apart, and a hold
+        // there would move a shipped build for nothing)
+        if (q * qs < 0.0f || fabsf(q) * k <= fabsf(p - pq) + 1.0e-5f * pq)
+            return q;
+        nHeldI += 1;
+        return qs;
+    }
+
     float memoE(float b, float z, float area, float tp)
     {
         const float q = vE.flow(p, t, b, z, area, tp, 1);
@@ -317,7 +352,7 @@ module Cylinder
 
     float memoI(float b, float z, float area, float ta)
     {
-        const float q = vI.flow(p, t, b, z, area, ta, 0);
+        const float q = heldFlow(vI.flow(p, t, b, z, area, ta, 0), b);
         mInI[0] = p;
         mInI[1] = t;
         mInI[2] = b;
@@ -351,7 +386,7 @@ module Cylinder
             vI.r = mOutI[2];
             return mOutI[0];
         }
-        return vI.flow(p, t, b, z, area, ta, 0);
+        return heldFlow(vI.flow(p, t, b, z, area, ta, 0), b);
     }
 
     // One sample. a: its angle now; dDeg: degrees the crank turned this sample; dt: seconds a sample. The exhaust header's
@@ -369,6 +404,7 @@ module Cylinder
     {
         const float before = ang;
         ang = a;
+        dtStep = dt;
         evoNow = passed(before, a, evo);
         evcNow = passed(before, a, evo + edur >= cyc ? evo + edur - cyc : evo + edur);
         const float ivc = ivo + idur >= cyc ? ivo + idur - cyc : ivo + idur;
