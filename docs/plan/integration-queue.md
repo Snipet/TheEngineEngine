@@ -3093,6 +3093,30 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 11:15 UTC (the lead, by `date -u`). THE OWNER's RULING ON THE RANGES: "Cap valves and runners at the bore"**
+(given at about 11:14, in answer to the lead's list of what is theirs; the fourth item: "A valve or runner wider
+than the cylinder's bore. Allow it or cap it").
+
+- **What it settles:** an intake or exhaust valve's diameter, and an intake runner's bore, are never used wider than
+  the cylinder's bore. The cap is THE BORE: not the integrator's proposed fractions (0.55 and 0.45 of the bore for
+  the valves, a lift of 0.35 of the valve), which stay a proposal and are NOT ruled by this word; nor a cap on the
+  lift, which the owner did not name.
+- **The form, the lead's ruling under it (as the bores' 10 mm floor already works):** the stated value is kept in the
+  Spec and the build file, the value USED is capped at the bore, and the engine says so (a telemetry bit, as
+  `boreRaised` does), so that the inspector can tell a person their valve or runner is held at the bore. No file is
+  rewritten. Fields: `valve.dIn`, `valve.dEx`, `intake.runnerBore`. Whether the exhaust's primaries have a like
+  field and a like case is for the integrator to SAY, not to cap: the owner's word names valves and runners.
+- **It is a change under `sim/`: the next sim window's**, the integrator's, with X reading it for the fuzz and N1 and
+  the valve model's owner for their files. Owed first, as a design note with predictions before any measurement:
+  (1) every shipped build and archetype read for a valve or runner wider than its bore (the prediction: none; if
+  one exists it is named and comes to the lead before anything else); (2) the null: where nothing is over the bore
+  the engine is bit-identical, so no baked VALUE moves (the keys move with any change under `sim/`); (3) X-089's
+  reduced build and `corners 200` with the cap: do they still diverge with the valve and the runner AT the bore?
+  (the integrator's own word: a legal geometry near the caps can still have shut plates and a small impedance; if
+  so the cap does not replace N1's cure and X-089's line stays; if not, the line leaves the table the day the cap
+  lands, and N1's cure is still owed for the loop itself); (4) what the fuzz does (it keeps drawing inside the
+  declared ranges; the model caps); (5) what the inspector shows (the UI's, after the window).
+
 **21 Dec, 11:03 UTC (the lead, by `date -u`). THE FIRST HOUR: THE LEAD's READ OF FLK's THREE IS IN (GO); THE FILE-NAME
 FAULT REACHES `host/`; ONE NAMED EXCEPTION TO ITS FREEZE; C's LIST FOR ITS WINDOW. No code pushed yet.**
 
