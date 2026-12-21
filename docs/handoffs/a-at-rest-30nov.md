@@ -290,3 +290,11 @@ stopped this (...); nothing more was done"; Claude Desktop's call answered isErr
 Run on 3a65c96 (the two on 8816fa5): the assistant set 36/36; the whole default tier 648/648 (assistant.sim 103.8 s),
 11:01:44-11:21:57 UTC; lint ok (591). The 120-build case not cut; no half of :1715 or :1753 skipped on Windows: they
 pass there once B's UTF-8 names land, and until then fail there by that named fault (no longer hang).
+
+### 21 Dec, 11:4x: pushed: (D) then (A), the words as the lead ruled
+
+(A)'s words changed before the push (the lead, 11:24): "an error inside the app stopped this (<what it said>); it may
+be partly done: read the state back before going on" (a job that throws may have done part of its work: the inbox's
+own contract). `patches/a-inbox-catch.patch` refreshed to what landed: sha256 78a2b216c351f49020ee98f211cc66e0175f0f0e4b88db03f156588a539c8191.
+Run on ae3e743 (both on 8816fa5): the assistant set 36/36; the whole default tier 648/648 (assistant.sim 110.4 s),
+11:25:09-11:44:18 UTC; lint ok (591). Merged with the tip's docs (03a4f88) before the push.
