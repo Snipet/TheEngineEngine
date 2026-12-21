@@ -76,4 +76,10 @@ worktree). Lint ok (628 sources).
 both passed (86905 assertions each). This ran on the first version; the second adds only telemetry zeroing on
 two-strokes, which no hash reads.
 
-**The nightly's four fuzz tests** (100 to 299, corners and random, both trees): running; their result follows here.
+**The nightly's four fuzz tests** (`tee-fuzz --seeds 100-299 --seconds 10`, corners and random; the tip 694da7ce against
+the tip with the cap; 800 runs, four at a time on one machine; ended 17:06 UTC):
+- **The only seed whose verdict changes is corners 200: it fails on the tip and passes with the cap.**
+- Corners 205 (X-039: 1319 restarts at 0.27 s) fails on both.
+- Random 136 fails the cost check on both (5.3 R on the tip, 4.8 R with the cap).
+- Random 104, which failed the cost check on both trees on 17 Dec, passes on both today (3.9 and 3.5 R). The cost check
+  reads wall time, here with four runs sharing the machine.
