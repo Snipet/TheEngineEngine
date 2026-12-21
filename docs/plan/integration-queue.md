@@ -3093,7 +3093,7 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
-**21 Dec, 21:32 UTC (the lead, by `date -u`). THE LONG RUN ON THE SOURCES WINDOW'S HOST COMMIT, 482531fb, IS GREEN. The
+**21 Dec, 21:29 UTC (the lead, by `date -u`). THE LONG RUN ON THE SOURCES WINDOW'S HOST COMMIT, 482531fb, IS GREEN. The
 tip to judge is 26fc1e55 (B's mend of the audio test): Linux and macOS are green, Windows is running. `main` moves
 when Windows is in. No code is pushed until then.**
 
