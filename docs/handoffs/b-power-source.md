@@ -6,6 +6,43 @@ predicted and what Claude's `predict` returns. GARAGE's card shows the same, and
 The lead opened `ui/views/garage/*`, `ui/views/dyno/*` (labels only) and `ui/app/host/HostSources.*` to B for this
 change by name; U1 was told.
 
+**THE SEVENTH VERSION (21 Dec, 20:0x UTC), the sixth rebased on the branch's tip cc23135f:
+`docs/handoffs/patches/b-power-source-029.patch`** (it replaces the sixth's file), 120341 bytes, sha256 `23b9158be34d25de9beb27527081115150c5aa269df217810f19dc76740c9431`. Ten
+commits on cc23135f: 4ebc92ce, 70ed1601, 3a29f4d2, 93c66cb2, af802b98, cbd8a8ca, b6645f5a, 86676476, 7454cd29, e5e72b4f. Plain `git am` applies it there, giving the tier's tree.
+
+Three things changed from the sixth:
+1. **The base, context only.** It is rebased with no conflict over C's dyno-limited, U4's restated, dyno-shaft,
+   predict-top and abandon, and A's e5f43988. No golden changed: `tee-view-tests all` passes 222 of 222 with the
+   fourteen as they were, because predict-top's top point does not reach the views, which draw the demo's curves.
+2. **A case's meaning, for VER to read first.** "a 9,000 rpm build runs past 6,207 rpm" is now [nightly] WHOLE: 16.6 s
+   here, and 29.6 s on VER's slow runner, at the default tier's 30. Its cost is the predictor's run itself. In its
+   default place, "GARAGE's cards are predicted to the redline, as DYNO's predicted curve is" (0.0 s) compares a new
+   static app::GarageLibrary::curveOptions() with PredictOptions{}. That is now the one place the library takes its
+   options from (folded into commit 1). The old 650 rad/s top put back fails it at :196 and :197.
+3. **Line numbers in two commit messages, from that move:** the gate :290, :291, :297; QUALITY :241, :244; the nightly
+   ceiling :215, :216.
+
+**WHAT STILL PROVES BY DAY that GARAGE's cards are predicted to the redline** (the lead's question):
+- The instant case proves the library's OPTIONS are the predictor's defaults, which predict to the redline: the
+  predictor's own host tests hold that the default curve runs to the redline less its margin.
+- "GARAGE's card of the current build is DYNO's predicted curve" (default tier) proves ONE card's curve end to end: it
+  is DYNO's predicted curve point for point, made with those same defaults. But it asserts the curve's identity with
+  DYNO's, not where its top is; its words say "predicted, to N rpm" but the case does not check N against the redline.
+- **NOTHING BY DAY RUNS ANOTHER CARD'S CURVE TO THE REDLINE.** No default case waits for a library card's own
+  prediction to finish: "made only while GARAGE is shown" asks for the 9,000 rpm card's curve and stops there. That a
+  card other than the current build's really reaches its redline (past 6,207 rpm) is proved only at night, by the
+  9,000 rpm case.
+
+Tier, first run on exactly cc23135f + the ten (Linux x64, this container). Lint clean (628 sources).
+- Dev tree, `ctest --preset dev -j4`: 747 of 747.
+- App tree:
+  - the window step: 17 of 17;
+  - `ctest -R '^shell\.' -LE '^nightly$' -j4`: 28 of 28. shell.app.garage 58.1 s (was 73.9); shell.app.assistant
+    66.8 s, the longest;
+  - shell.app.cases.nightly: 1 of 1.
+- [power]: 6 cases, 83 assertions. Default: current build 9.5 s, only-while-shown 9.9 s, redline options 0.0 s, top
+  mark 0.0 s. Nightly: 9,000 rpm 16.6 s, QUALITY 22.2 s.
+
 **THE SIXTH VERSION, on the merged line (21 Dec, the lead's word at 14:41): `docs/handoffs/patches/b-power-source-029.patch`**,
 118512 bytes, sha256 `3f66574f2c781f9c86daf49f5127cea58f5cd302cd5076d2126a539cb73a5c64`. Ten commits on 6084b549, which is the window's stack on the merged trial line, in C's order:
 - dc68fc63 (the trial branch);
