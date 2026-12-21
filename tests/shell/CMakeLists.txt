@@ -130,9 +130,19 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   endif()
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  add_test(NAME shell.app.cases COMMAND tee-shell-app-tests "~[pilot]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-  set_tests_properties(shell.app.cases PROPERTIES TIMEOUT 600 LABELS "shell;app"
-    ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user")
+  # Three entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 Dec): the assistant's cases
+  # (shell.app.assistant), GARAGE's (shell.app.garage), and the rest (shell.app.cases). The [nightly] cases, the whole
+  # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
+  # settings and user folders, as ctest -j may run them side by side.
+  function(tee_shell_app_entry test spec folder labels)
+    add_test(NAME ${test} COMMAND tee-shell-app-tests "${spec}" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
+  endfunction()
+  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[nightly]~[pilot]" "" "shell;app")
+  tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
+  tee_shell_app_entry(shell.app.garage "[garage]~[nightly]~[pilot]" "-garage" "shell;app")
+  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly")
   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
   add_test(NAME shell.app.pilot COMMAND tee-shell-app-tests "[pilot]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
@@ -222,6 +232,9 @@ endif()
 if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
   find_program(TEE_XVFB Xvfb)
   if(TEE_XVFB)
+    # A test with a pattern passes by its pattern alone (ctest does not read the exit code then): every window test's
+    # pattern ends with scripts/xvfb-run.sh's last line, the program's exit status said after it has ended, saying 0.
+    set(_exited ".*\nxvfb-run: exit status 0\n")
     add_test(NAME shell.window.gpu
       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine>
               --script "${_scripts}/window.txt" --frames 60 --shot "${_out}/window-gpu.png"
@@ -247,7 +260,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                 $<TARGET_FILE:TheEngineEngine> $<TARGET_FILE:tee-mcp>
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
       set_tests_properties(shell.window.wake PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
-        PASS_REGULAR_EXPRESSION "run-wake: answered in [0-9.]+ s; window: minimised=1"
+        PASS_REGULAR_EXPRESSION "run-wake: answered in [0-9.]+ s; window: minimised=1${_exited}"
         FAIL_REGULAR_EXPRESSION "run-wake: FAILED")
     endif()
     # The launch (app/Launch.h): a launch with no settings that names the first build (content/builds/first.json: a
@@ -268,12 +281,12 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       TIMEOUT 600 LABELS "shell;window" RUN_SERIAL TRUE)
     set_tests_properties(shell.window.first PROPERTIES
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/launch-no-settings"
-      PASS_REGULAR_EXPRESSION "file: the first build, [^ ]*first\\.json \\(clean\\)\nnote: Try first.*checks: [0-9]+, 0 failed\nbuild: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes models: [a-z]+=[1-9].*\ntry-first: the card is wanted\ntitle: [^\n]+ \\* - TheEngineEngine\ntee-app: ok"
+      PASS_REGULAR_EXPRESSION "file: the first build, [^ ]*first\\.json \\(clean\\)\nnote: Try first.*checks: [0-9]+, 0 failed\nbuild: \"[^\"]+\" file=[^ ]*first\\.json unsaved=yes models: [a-z]+=[1-9].*\ntry-first: the card is wanted\ntitle: [^\n]+ \\* - TheEngineEngine\ntee-app: ok${_exited}"
       FAIL_REGULAR_EXPRESSION "models:[^\n]* [a-z]+=0/|models:[^\n]* [a-z]+=[0-9]+/0[ \n]|models:[^\n]* [a-z]+=[0-9]+[ \n]")
     # (the remembered build over the first: the soak tier's; the choice itself is LaunchTest.cpp's)
     set_tests_properties(shell.window.last PROPERTIES LABELS "shell;window;nightly"
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/launch-last"
-      PASS_REGULAR_EXPRESSION "build: \"1\\.6 L 16-valve hot hatch\" file=[^ ]*hot-hatch-16-16v\\.json unsaved=no .*\ntee-app: ok")
+      PASS_REGULAR_EXPRESSION "build: \"1\\.6 L 16-valve hot hatch\" file=[^ ]*hot-hatch-16-16v\\.json unsaved=no .*\ntee-app: ok${_exited}")
     # An edit's path from the document to the host in the window, on the first build: valve fields edited before the
     # first start, while running, after a restart and after a QUALITY change and back, each held and sent (the lead's
     # 21:51 question; tests/shell/scripts/valve-edits.txt). A minute of real time and two compiles: the soak tier's.
@@ -284,7 +297,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.edits PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/edits-no-settings"
-      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok")
+      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok${_exited}")
     # A launch's cam stage changing across its speed (scripts/first-stage.txt: the owner's report), on the first build,
     # cold (--cold: the default run has it warm, in shell.window.first).
     add_test(NAME shell.window.stage.cold
@@ -294,7 +307,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.stage.cold PROPERTIES TIMEOUT 600
       LABELS "shell;window" RUN_SERIAL TRUE ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/stage-no-settings"
-      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok")
+      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok${_exited}")
     set_tests_properties(shell.window.stage.cold PROPERTIES LABELS "shell;window;nightly")
     # The owner's two-stage-cam four in the window, warm as a launch is: the stage on opening, after QUALITY and back, and
     # opened over first.json (tests/shell/scripts/two-stage-cams.txt.in; the lead's 21:56 question). The soak tier's.
@@ -331,7 +344,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.twostage PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/twostage-no-settings"
-      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok")
+      PASS_REGULAR_EXPRESSION "checks: [0-9]+, 0 failed.*tee-app: ok${_exited}")
     # The input probe (TheEngineEngine --probe-input, app/InputProbe.h): with no device it says "none seen"; with
     # SDL's own virtual joystick described as a wheel (TEE_PROBE_VIRTUAL, a test's stand-in) it reports the wheel's
     # type, axes and buttons and the changes made to it. No real device is opened by a test.
@@ -462,7 +475,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_tests_properties(shell.window.ref shell.window.plain PROPERTIES LABELS "shell;window;nightly")
     # (a test with a pattern passes by the pattern alone: each of these lines is printed only when all went well)
     set_tests_properties(shell.window.gpu shell.window.ref shell.window.plain PROPERTIES
-      PASS_REGULAR_EXPRESSION "tee-app: ok")
+      PASS_REGULAR_EXPRESSION "tee-app: ok${_exited}")
     # SCOPE in a window of its own beside the frame (card FG3, docs/handoffs/fg3-detached.md): two windows of one App
     # over one engine, the script driving it; the detached window's frame read back (not of one colour), then closed
     # (BRING BACK) after 30 of the engine's frames while the main window runs on to its 60. Judged by the EXIT CODE, with
@@ -509,6 +522,6 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED|detach-minimise: FAILED")
     # (and FunkGui's preferences file named beside ours: app/Main.cpp's --info, FG2 step c)
     set_tests_properties(shell.window.info PROPERTIES
-      PASS_REGULAR_EXPRESSION "renderer: Vulkan.*\nsettings: [^\n]+\npreferences: [^\n]+preferences\\.txt\n")
+      PASS_REGULAR_EXPRESSION "renderer: Vulkan.*\nsettings: [^\n]+\npreferences: [^\n]+preferences\\.txt${_exited}")
   endif()
 endif()

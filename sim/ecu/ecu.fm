@@ -25,6 +25,10 @@
 
 module Ecu
 {
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+    // builds this part alone), reads as the reference's 101325
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float overBoostRef; // the boost machine's over-boost level, Pa over the air (Engine sets it; 0: none)
     float sinceStart;   // seconds since it started (0 while it cranks): a diesel's start fuel tapers off
     float idleRpm;      // the idle and the redline this engine has: the layout's, moved by the dials
@@ -314,7 +318,7 @@ module Ecu
         EcuIn* in = &in1;
         in->omega = omega;
         in->manifold = manifold;
-        in->ambient = 101325.0f;
+        in->ambient = outside();
         in->loadByPedal = false;
         in->pedal = pedal;
         in->clutch = drive != 0 ? clutch : 0.0f;

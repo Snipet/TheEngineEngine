@@ -112,7 +112,12 @@ namespace tee::ui
         class SwitchPort final : public funkgui::ParamPort
         {
         public:
-            SwitchPort(FieldDoc& d, std::function<int()> field) : doc_(d), field_(std::move(field)) {}
+            // `offInstead`: asked when the switch is turned off; true: it is done another way (TUNE bakes a map with no
+            // table: the bake turns the switch off with the table in), and the port writes nothing
+            SwitchPort(FieldDoc& d, std::function<int()> field, std::function<bool()> offInstead = {})
+                : doc_(d), field_(std::move(field)), offInstead_(std::move(offInstead))
+            {
+            }
             float value01() const override
             {
                 const int f = field_();
@@ -123,8 +128,12 @@ namespace tee::ui
             void beginGesture() override { doc_.beginGesture(); }
             void setValue01(float v) override
             {
-                if (const int f = field_(); f >= 0)
-                    doc_.set(f, v >= 0.5f ? 1.0 : 0.0);
+                const int f = field_();
+                if (f < 0)
+                    return;
+                if (v < 0.5f && doc_.get(f) >= 0.5 && offInstead_ && offInstead_())
+                    return;
+                doc_.set(f, v >= 0.5f ? 1.0 : 0.0);
             }
             void endGesture() override { doc_.endGesture(); }
             const char* id() const override { return "tune.auto"; }
@@ -133,6 +142,7 @@ namespace tee::ui
         private:
             FieldDoc& doc_;
             std::function<int()> field_;
+            std::function<bool()> offInstead_;
         };
 
         struct Sample
@@ -205,7 +215,18 @@ namespace tee::ui
             // Over the table: the trail of the live cell, and the note while the formula has the map.
             trail_ = &make<chart::Layer>([this](Canvas& cv, const funkgui::Theme& th) { drawOverMap(cv, th); },
                                          [this] { return overKey(); });
-            autoPort_ = std::make_unique<SwitchPort>(doc, [this] { return slot().autoField; });
+            // The formula switch turned off on a map with no table (no axes: never baked) asks the bake for that map
+            // instead (sim/ecu/maps.fm's design: turning a formula off gives the tuner the table; the lead's ruling, 10
+            // Dec): the bake copies the shown map's formula in at its breakpoints and turns its switch off in one
+            // gesture (copyBake), so the engine does not move at the switch. No bake to be had: nothing is written, and
+            // the page says why (message_).
+            autoPort_ = std::make_unique<SwitchPort>(doc, [this] { return slot().autoField; }, [this] {
+                const Slot& s = slot();
+                if (s.field < 0 || shown_ >= 7 || tune::mapTableRead(ctx_.doc, s.field, -1))
+                    return false;   // a table already (or the knock limit, the wastegate: not the ECU's formula to bake)
+                bake();
+                return true;
+            });
             auto_ = &make<Toggle>(*autoPort_, "Formula (auto)");
             bake_ = &make<Button>("Bake", [this] { bake(); });
             down_ = &make<Button>("-  step", [this] { nudge(-1.0); });

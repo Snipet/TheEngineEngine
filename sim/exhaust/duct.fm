@@ -648,6 +648,10 @@ const float kPsiI[65] = {0.68304f, 0.68844f, 0.69397f, 0.69963f, 0.70544f, 0.711
 // this does not.)
 module Valve
 {
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+    // builds this part alone), reads as the reference's 101325
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float r;            // the ratio across it (downstream over upstream) at the last solve
     float g;            // how much harder the pipe's gas pushes back than its linear model for this flow's speed: a
                         // finite wave's pressure over the linear one for the same piston (the gas the valve lets in
@@ -675,7 +679,7 @@ module Valve
     // (no memory of the last one), so it is the same function of where things stand whoever asks and how often.
     float flow(float pc, float tc, float b, float z, float area, float tp, int ex)
     {
-        const float pq = fmaxf(101325.0f + 2.0f * b, 8000.0f);       // the pipe's pressure with nothing flowing
+        const float pq = fmaxf(outside() + 2.0f * b, 8000.0f);       // the pipe's pressure with nothing flowing
         if (area <= 1.0e-9f)
         {
             r = 1.0f;

@@ -51,7 +51,7 @@ set(TEE_UI_TESTS
   fieldport fieldparams page.generated gui.auto gui.widgets page.split
   display.tail
   gui.element page.array
-  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
+  table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
   textfield.draft look.error page.array.narrow
   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
   frame.rejected
@@ -168,7 +168,9 @@ if(TARGET tee_ui_build)
     endif()
   endforeach()
   add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse)
+  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own:
+  # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
+  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly.)
   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
   foreach(_t IN LISTS TEE_BUILD_TESTS)

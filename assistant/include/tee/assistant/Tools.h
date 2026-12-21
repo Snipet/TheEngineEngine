@@ -16,8 +16,11 @@
 // changes is one undo step, made only while no gesture is open. Loading over unsaved changes asks the owner first.
 // Save-as refuses a name that is already a build's.
 //
-// What a tool returns is content, not instruction: Schema-known values, the build's name, the library's build names;
-// never its notes, a file, or an error passed through from below.
+// What a tool returns is content, not instruction: Schema-known values, the build's name, the library's build names.
+// Two things come from a build file's own text, and are given as data, never as the owner's words: list_builds' first
+// line of each build's notes (marked as the file's text) and load_build's loader warnings (fields the program does not
+// know named only by plain names; a line naming a path held back). Both lose Unicode's format characters and are cut
+// short. Never a file, a path, or an error passed through from below.
 //
 // Threads: Tools::call and Turn::call on a worker (never the frame's thread: they wait for the frame). The pieces in
 // Host are touched only inside the inbox's jobs, on the frame's thread, except `sim` (a shared program, read-only).
@@ -59,7 +62,8 @@ namespace tee::assistant
         double jobSeconds = 2.0;          // a job's wait for the frame (real time)
         double gestureSeconds = 5.0;      // a batch's wait for an open gesture to end (real time: Host::now)
         double askSeconds = 40.0;         // the owner's answer to a question (real time)
-        double predictSeconds = 20.0;     // a predicted curve (real time)
+        double predictSeconds = 50.0;     // a predicted curve (real time): the client's limit, not a judgement on a curve
+                                          // (the lead, 17 Dec: job 2 + 50 < the bridge's 55)
         double dynoSeconds = 40.0;        // a dyno run (real time)
         // (Every tool ends inside the MCP client's request timeout, 60 s by default in the MCP SDK (protocol.ts,
         // DEFAULT_REQUEST_TIMEOUT_MSEC), whatever it waits on: the bridge answers by wire::kCallSeconds, 55 s, and a
@@ -70,10 +74,14 @@ namespace tee::assistant
         std::size_t turnBytes = 256 * 1024;       // a turn's results in all
         std::size_t batchChanges = kBatchChanges;   // changes in one set_fields (ToolTable.h)
         double engineSeconds = 10.0;      // the engine tool's wait for the engine to start or stop (real time)
+        double settleSeconds = 20.0;      // get_status's longest wait_seconds (real time)
     };
 
     // The app's start key, as the engine tool presses it (B's Controls: the Driver's Source::assistant). All five on the
     // frame's thread, inside a job, and none blocks. An empty `press`: no engine in this app (the others are then empty).
+    // How U1's waitingOn() words begin while the window does not tick: waiting does not help then.
+    inline constexpr const char* kMinimisedWords = "the window is minimised";
+
     struct EngineHands
     {
         // A press of the start key as the assistant's own source: a tap to start, held for the stop's hold to stop; the

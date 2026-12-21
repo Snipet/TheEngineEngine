@@ -36,6 +36,7 @@ const float TS_LEVEL = 1.0f;
 
 module TwoStroke
 {
+    float pAirSeen;     // the outside's pressure the last step was handed (item 15); 0 before any: the reference's
     TwoStrokeCylinder cy[TS_MAX_CYL];
     ExpansionChamber ch[TS_MAX_CYL];
     float offset[TS_MAX_CYL];   // degrees after cylinder 1 at which each fires
@@ -201,7 +202,7 @@ module TwoStroke
         for (int c = 0; c < n; ++c)
             del += cy[c].delivered;
         del /= (float)n;
-        const float rhoAir = 101325.0f / (287.0f * tAir);
+        const float rhoAir = (pAirSeen > 0.0f ? pAirSeen : 101325.0f) / (287.0f * tAir);
         delivery = del / (vd * rhoAir);
         trapping = del > 1.0e-9f ? fminf(cy[0].trappedFresh / del, 1.0f) : 0.0f;
     }
@@ -212,6 +213,7 @@ module TwoStroke
     float step(const EngineSpec* s, float theta, float dDeg, float dt, float omega, float throttle, int fire,
                float pAir, float tAir)
     {
+        pAirSeen = pAir;
         const float rpm = omega * 9.5492966f;
         float tq = 0.0f;
         float left = 0.0f;

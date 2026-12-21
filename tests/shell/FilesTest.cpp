@@ -235,6 +235,43 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
     CHECK(d.events.size() == 6);
 }
 
+TEST_CASE("shell: a script's await waits for a state with a bound, and its clock stands meanwhile", "[shell][app]")
+{
+    app::Script s;
+    std::string why;
+    REQUIRE(app::parseScript("1.0 await valve.stage == 1 within 3\n"
+                             "1.0 await sent valve.stages == 0 within 0.5\n"
+                             "2.0 set valve.stages 1\n",
+                             s, why));
+    REQUIRE(s.events.size() == 3);
+    CHECK(s.events[0].kind == app::ScriptEvent::Kind::await);
+    CHECK(s.events[0].name == "valve.stage");
+    CHECK(s.events[0].op == "==");
+    CHECK(s.events[0].a == 1.0);
+    CHECK(s.events[0].b == 3.0);
+    CHECK(s.events[1].name == "sent valve.stages");
+    CHECK(s.events[1].b == 0.5);
+    CHECK_FALSE(app::parseScript("1 await rpm > 3 within 0\n", s, why));     // a bound above 0
+    CHECK_FALSE(app::parseScript("1 await rpm > 3\n", s, why));              // and always one
+    CHECK_FALSE(app::parseScript("1 await rpm > 3 in 2\n", s, why));
+
+    app::ScriptEvent e;
+    REQUIRE(app::parseScript("1.0 await rpm > 3000 within 2\n", s, why));
+    e = s.events[0];
+    app::ScriptClock clock;
+    CHECK(clock.time(1.0) == 1.0);
+    clock.wait(e, 1.0);
+    CHECK(clock.time(1.7) == 1.0);                                          // it stands
+    CHECK(clock.read(1.7, true, 2500.0) == app::ScriptClock::Read::waiting);
+    CHECK(clock.read(2.5, true, 3100.0) == app::ScriptClock::Read::held);   // held: 1.5 s stood
+    CHECK(clock.awaiting == nullptr);
+    CHECK(clock.time(3.0) == 1.5);
+    clock.wait(e, 3.0);
+    CHECK(clock.read(4.75, true, 2500.0) == app::ScriptClock::Read::waiting);
+    CHECK(clock.read(5.25, false, 3100.0) == app::ScriptClock::Read::missed); // unknown is not held; 2 s passed
+    CHECK(clock.time(5.25) == 1.5);
+}
+
 TEST_CASE("shell: the command line", "[shell][app]")
 {
     const auto parse = [](std::vector<std::string> words, app::Options& o, std::string& why) {

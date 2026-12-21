@@ -40,6 +40,8 @@ namespace tee::app
         // A name as a file's: the characters a file system refuses become '-'.
         std::string fileName(std::string name)
         {
+            if (!files::isUtf8(name))
+                return "Untitled";   // (a name that is not text names no file: files::pathOf)
             for (char& c : name)
                 if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|'
                     || static_cast<unsigned char>(c) < 32)
@@ -97,6 +99,12 @@ namespace tee::app
             std::sort(files.begin(), files.end());
             for (const fs::path& f : files)
             {
+                std::string name;
+                if (!files::nameText(f, name))   // not offered: it would open by no name a card could show
+                {
+                    files::notTextOnce(f.parent_path());
+                    continue;
+                }
                 Entry e;
                 std::string error;
                 if (!files::readContents(f, fields, e.contents, error))
@@ -133,8 +141,8 @@ namespace tee::app
         for (const Entry& e : entries_)
         {
             ui::garage::BuildSummary b;
-            b.id = e.file.string();
-            b.name = e.contents.name.empty() ? e.file.stem().string() : e.contents.name;
+            b.id = files::utf8(e.file);   // UTF-8 on every system (files::utf8: never the ANSI code page)
+            b.name = e.contents.name.empty() ? files::utf8(e.file.stem()) : e.contents.name;
             b.notes = e.contents.notes;
             b.part = toPart(e.contents.part);
             b.user = e.user;
@@ -223,7 +231,7 @@ namespace tee::app
     const GarageLibrary::Entry* GarageLibrary::find(const std::string& id) const
     {
         for (const Entry& e : entries_)
-            if (e.file.string() == id)
+            if (files::utf8(e.file) == id)
                 return &e;
         return nullptr;
     }
@@ -267,7 +275,7 @@ namespace tee::app
             error = "the build has no file yet: save it as a name";
             return false;
         }
-        const Entry* e = find(file.string());
+        const Entry* e = find(files::utf8(file));
         if (e != nullptr && !e->user)
         {
             error = "a shipped build is not written over: save it as a name of your own";
@@ -287,7 +295,7 @@ namespace tee::app
         }
         const std::string was = document_.build().name;
         document_.build().name = name;
-        const bool ok = document_.saveAs(user_ / (fileName(name) + ".json"), BuildPart::Whole, error);
+        const bool ok = document_.saveAs(user_ / files::pathOf(fileName(name) + ".json"), BuildPart::Whole, error);
         if (!ok)
             document_.build().name = was;
         rescan();
@@ -302,15 +310,15 @@ namespace tee::app
             error = "no build " + id;
             return false;
         }
-        const std::string base = (e->contents.name.empty() ? e->file.stem().string() : e->contents.name) + " copy";
+        const std::string base = (e->contents.name.empty() ? files::utf8(e->file.stem()) : e->contents.name) + " copy";
         std::string name = base;
         std::error_code ec;
-        for (int n = 2; fs::exists(user_ / (fileName(name) + ".json"), ec); ++n)
+        for (int n = 2; fs::exists(user_ / files::pathOf(fileName(name) + ".json"), ec); ++n)
             name = base + " " + std::to_string(n);
-        const fs::path to = user_ / (fileName(name) + ".json");
+        const fs::path to = user_ / files::pathOf(fileName(name) + ".json");
         if (!files::copyBuild(e->file, to, name, error))
             return false;
-        newId = to.string();
+        newId = files::utf8(to);
         rescan();
         return true;
     }
@@ -331,7 +339,7 @@ namespace tee::app
         std::error_code ec;
         if (!fs::remove(e->file, ec))
         {
-            error = "cannot delete " + e->file.string() + (ec ? ": " + ec.message() : std::string());
+            error = "cannot delete " + files::utf8(e->file) + (ec ? ": " + ec.message() : std::string());
             return false;
         }
         document_.recent().remove(e->file);

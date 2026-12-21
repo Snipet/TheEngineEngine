@@ -1,0 +1,35 @@
+From 44fa428d1a2aa4338d2361ef037a957ca6df6b12 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 01:34:34 +0000
+Subject: [PATCH] tests/assistant: assistant.sim prints each case's seconds as
+ it ends (-d yes), on every platform
+
+Windows' run 50194340318 killed assistant.sim at its 600 s with nothing but its filter line in the log: no
+case named. With -d yes Catch writes "N.NNN s: <case>" as each case ends; checked on Linux that the lines
+reach the captured output before a kill (SIGKILL at 20 s: 19 cases named). The limit stays 600 (the lead,
+18 Dec 01:30). Catch2 v3 runs the cases in a random order (the seed is in the log): the one running at a
+kill is the one missing from the printed list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+(cherry picked from commit f28e3d134dc31890dfe01194fa95e280e2a217bf)
+---
+ tests/assistant/CMakeLists.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/assistant/CMakeLists.txt b/tests/assistant/CMakeLists.txt
+index ac3e0a9..5c13603 100644
+--- a/tests/assistant/CMakeLists.txt
++++ b/tests/assistant/CMakeLists.txt
+@@ -24,7 +24,7 @@ endif()
+ if(TARGET CURL::libcurl AND NOT WIN32)   # the real transport, tested against a loopback server
+   target_compile_definitions(tee-tests-assistant PRIVATE TEE_TEST_CURL=1)
+ endif()
+-add_test(NAME assistant.sim COMMAND tee-tests-assistant "[sharedsim]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++add_test(NAME assistant.sim COMMAND tee-tests-assistant "[sharedsim]~[nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(assistant.sim PROPERTIES TIMEOUT 600 LABELS assistant)
+ catch_discover_tests(tee-tests-assistant DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
+   TEST_PREFIX "assistant." PROPERTIES TIMEOUT 120)
+-- 
+2.43.0
+

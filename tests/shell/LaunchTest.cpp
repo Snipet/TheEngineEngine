@@ -53,6 +53,14 @@ TEST_CASE("app: the build a launch opens: preset, reference, the remembered one,
     l = app::chooseLaunchBuild(o, false, (content / "gone.json").string(), content);
     CHECK(l.file == first);
 
+    // a remembered build whose name is not text (the code before 21 Dec wrote it in the code page): the first build,
+    // and it says why (files::pathOf names no file; nothing throws)
+    {
+        const app::LaunchBuild odd = app::chooseLaunchBuild(o, false, (content / "builds").string() + "/Jos\xE9.json", content);
+        CHECK(odd.file == first);
+        CHECK(std::string(odd.what).find("not text") != std::string::npos);
+    }
+
     // a machine's run, its settings not chosen for it: no build (not the person's, and not the first build unless named)
     const char* chosen = std::getenv("TEE_SETTINGS_DIR");
     if (chosen == nullptr || chosen[0] == '\0')

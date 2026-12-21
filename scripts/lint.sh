@@ -42,6 +42,10 @@
 #      until 2026-11-24 the rigs ran 62 archetypes without their own idle and limiter so. Since C's one strict loader
 #      (127c350) a field the program lacks is an error by default, and `warnings` holds only values out of their range:
 #      a note, unless the call passes strict = false (the field is then kept and only `warnings` says so): a failure.
+#  12. the literal 101325 (the reference's outside air, Pa) under sim/ outside sim/ref/ only where
+#      scripts/lint-air.allow names it, with its reason (scripts/lint-air.py; item 15, 10 Dec): every reader of the
+#      outside's pressure takes it from the Spec through its part's outside(), and a 101325 pasted back reads a fixed
+#      air that nothing at the default can see. The list is also stage 2's worklist.
 #
 # Our files are the ones git knows (the dependencies are not in the checkout).
 set -euo pipefail
@@ -191,6 +195,13 @@ if command -v python3 > /dev/null; then
   fi
   n=$(grep -c '^known' <<< "$out" || true)
   [ "$n" = 0 ] || echo "lint: note: $n known places use a float as an index unclamped (scripts/lint-index.allow): their owners have them"
+fi
+
+# ---- 12. the outside's pressure from the Spec, not the literal ------------------------------------------------------
+if command -v python3 > /dev/null; then
+  if ! out=$(python3 scripts/lint-air.py 2>&1); then
+    while IFS= read -r l; do [ -n "$l" ] && say "$l"; done <<< "$out"
+  fi
 fi
 
 # ---- 7. telemetry in range from the first block ----------------------------------------------------------------------

@@ -954,6 +954,53 @@
         return 0;
     }
 
+    // The search's absent answers in the accessibility tree (J2, 10 Dec; U1's find, the lead's order): a reader that
+    // searches for a field left out here hears the answer the screen shows, never nothing. Each answer is a static
+    // text node: its title the field's label (a path the document lacks: the path), its value "Not shown here:" and the
+    // reason, its description the path. With no search there is none. Fails (today's tree) at the first CHECK_MSG: no
+    // node answers the search.
+    TEST(testInspectAbsentA11y, "inspect.absent.a11y")
+    {
+        PageRig rig(kRowKindsPage, 1100, 700);
+        std::unique_ptr<tee::ui::RowsPage> rows = tee::ui::RowsPage::over(*rig.page, rig.doc, rig.units);
+        CHECK(rows != nullptr);
+        if (rows == nullptr)
+            return 0;
+        funkgui::HeadlessHost host(*rows, 0, 2.0f);
+        rows->place(1100, 700, { 760, 82, 340, 330 });
+        host.tick(2);
+        tee::ui::FieldInspector& col = rows->rows();
+        const auto answers = [&]() {
+            std::vector<funkgui::A11yItem> out;
+            for (const funkgui::A11yItem& it : host.accessibility())
+                if (it.value.rfind("Not shown here: ", 0) == 0)
+                    out.push_back(it);
+            return out;
+        };
+        CHECK(answers().empty());                        // nothing searched: no answer
+        col.setFilter("cylinders");
+        host.tick(1);
+        std::vector<funkgui::A11yItem> a = answers();
+        CHECK_MSG(a.size() == 1, std::to_string(a.size()) + " answers");
+        if (a.size() == 1)
+        {
+            const tee::ui::FieldInfo& f = rig.doc.info(rig.doc.find("engine.cylinders"));
+            CHECK_MSG(a[0].title == f.label && a[0].role == funkgui::A11yRole::staticText, a[0].title);
+            CHECK_MSG(a[0].value == "Not shown here: Your own engine's: press MY OWN ENGINE to set them", a[0].value);
+            CHECK(a[0].description == "engine.cylinders" && a[0].bounds.w > 0.0f);
+        }
+        // A path the document lacks: titled by its path.
+        col.setFilter("nope");
+        host.tick(1);
+        a = answers();
+        CHECK_MSG(a.size() == 1 && a[0].title == "engine.nope" && a[0].value == "Not shown here: Not in this build",
+                  a.empty() ? std::string("none") : a[0].title + " / " + a[0].value);
+        col.setFilter({});
+        host.tick(1);
+        CHECK(answers().empty());
+        return 0;
+    }
+
     // The stored figure (J2, 29 Nov: the owner's report 7.8, and a defect it showed): typing begins with the stored
     // value at full precision, all of it selected, not the rounded figure the row shows at rest; a click on the value
     // and a press away, or Enter, with the text unchanged writes nothing and makes no undo step, so the stored value

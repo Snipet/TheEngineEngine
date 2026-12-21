@@ -29,6 +29,10 @@ fx::heatHaze(c, aboveRect, bonnetKelvin, p, phase_);                            
 Used now by EXHAUST (U3: the headers' and turbine's glow, the tail's flame) and LISTEN (U5: a glow behind each tail
 while it pops, its word POP in the label; docs/ui/listen.md).
 
+DRIVE (U1's view; U5's use): smoke (`fx::smoke`, the palette's label ink) behind each axle's wheel while its SPIN
+shows (`car.wheelSlip` over 15 %), the amount `tyreSmokeAmount(slip)`, eased out over 0.15 s; the SPIN word and the
+amber tyre say it on every renderer (`fx.drive.smoke`). On lavapipe: `out/ui/fx.gpu.drive.png`.
+
 Each returns whether it drew. The lower-level `glow`, `flame`, `smoke`, `shimmer` take the amount 0..1 and a colour
 directly. Keep the fact elsewhere: the temperature in numbers and the tint, the pop in its word, the slip in its bar.
 

@@ -46,6 +46,10 @@ float statedBore(float d, float floor)
 
 module Intake
 {
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+    // builds this part alone), reads as the reference's 101325
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     Duct run[MAX_PORTS];       // the intake runners
     Biquad endRun[MAX_PORTS];  // each intake runner's end in the plenum: the same, in the air of the plenum
     float aThrottle;    // the throttle's area wide open, m^2
@@ -130,7 +134,7 @@ module Intake
         itbs = model == 1 && spec->throttleKind == 1 ? 1 : 0;
         box.clear();
         len.reset();
-        pEnds = 101325.0f;
+        pEnds = outside();
         pLo = 1.0e9f;
         pHi = 0.0f;
         ripple = 0.0f;
@@ -263,7 +267,7 @@ module Intake
             return;
         }
         // the intake: the runners open into the plenum (its pressure is what they see there; the highs go on into it)
-        const float pg = pPlenum - 101325.0f;
+        const float pg = pPlenum - outside();
         float qIn = 0.0f;
         for (int i = 0; i < np; ++i)
         {
@@ -303,7 +307,7 @@ module Intake
             // charge pipe drawn near empty by open throttles (X-022: a half-litre charge pipe behind an intercooler at its
             // least flow fell to 14 Pa) would otherwise drive the linear runners a whole atmosphere below vacuum, and the
             // engine diverged; the supply's own collapse is the boost's)
-            const float pOut = fmaxf(pBox + (spec->trumpets == 0 ? box.p : 0.0f), 8000.0f) - 101325.0f;
+            const float pOut = fmaxf(pBox + (spec->trumpets == 0 ? box.p : 0.0f), 8000.0f) - outside();
             float q = 0.0f;
             float snd = 0.0f;
             float pSum = 0.0f;
@@ -325,7 +329,7 @@ module Intake
             // empties, still faulted it under throttle blips. So the throttles' books here are the trumpets' flow: with
             // throttles a runner the air the valves take can differ from it by what the runners' linear waves carry)
             qThr = -q;
-            pEnds += (101325.0f + pSum / (float)np - pEnds) * fminf(dt * 6.2831853f * 20.0f, 1.0f);
+            pEnds += (outside() + pSum / (float)np - pEnds) * fminf(dt * 6.2831853f * 20.0f, 1.0f);
             // (the runners' far ends are sums of linear waves, whose rarefaction is not bounded by vacuum: on the lift
             // after the limiter, the closed plates and the cylinders still drawing, it read -11 kPa absolute, and the
             // ECU's load with it (card N1's test, ItbTest.cpp). The reading takes the floor the cylinder's valve takes
@@ -335,7 +339,7 @@ module Intake
         }
         else
         {
-            const float pg = pPlenum - 101325.0f;
+            const float pg = pPlenum - outside();
             float qIn = 0.0f;
             const float rho = pPlenum / (287.0f * fmaxf(tAir, 200.0f));
             // (the volume each runner was given at its valve this sample: Engine's rNear is its arriving wave plus z times it)

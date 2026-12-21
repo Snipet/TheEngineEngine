@@ -52,4 +52,8 @@ fi
 
 rc=0
 "$@" || rc=$?
+# The command's exit status, said after it has ended (its windows, its device and its destructors are done): a test
+# judged by a pattern of its output ends its pattern with this line saying 0, so that a crash at close is red by design
+# and not only when the crash happens to lose the unflushed tail of the output (tests/shell/CMakeLists.txt).
+echo "xvfb-run: exit status $rc"
 exit $rc

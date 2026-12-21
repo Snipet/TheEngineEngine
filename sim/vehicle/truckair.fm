@@ -19,6 +19,10 @@
 
 module TruckAir
 {
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+    // builds this part alone), reads as the reference's 101325
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     float rate;
     Noise nz;
     float p;            // the tanks' pressure, Pa over the air
@@ -66,7 +70,7 @@ module TruckAir
     {
         // the compressor: 0.5 L of free air a crank turn into 120 L of tanks
         if (loaded != 0)
-            p += 101325.0f * 0.0005f * omega * 0.15915494f / 0.12f * d16 * (1.0f - p / 1.3e6f);
+            p += outside() * 0.0005f * omega * 0.15915494f / 0.12f * d16 * (1.0f - p / 1.3e6f);
         if (loaded != 0 && p >= 830000.0f)
         {
             loaded = 0;

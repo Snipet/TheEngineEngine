@@ -17,6 +17,9 @@
 //   - A reply is never wrong about whether the job ran. A ticket is waiting, running, done or abandoned; the worker
 //     whose wait ran out (or was cancelled) abandons a job still waiting, and the frame never runs it; one the frame
 //     has begun is waited for (it is one frame's work) and its reply given.
+//   - A job that throws is answered "an error inside the app stopped this (<what it said>); it may be partly done: read
+//     the state back before going on" (it may have done part of its work before it threw): its worker is released and
+//     the drain goes on to the next job. The frame never sees a job's exception.
 //   - close() (the frame, at shutdown, once every worker has stopped posting): every job still queued is answered "the
 //     app is closing" without running, and every later post is answered the same.
 //

@@ -18,12 +18,14 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
    - A file downloaded from CI is quarantined by macOS. Run `xattr -d com.apple.quarantine TheEngineEngine.mcpb`
      first, or after a refusal open System Settings, Privacy & Security, and choose "Open Anyway".
 2. Use an extension and an app built from the same commit. Claude Desktop replaces an installed extension only with
-   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.5 or later is needed**:
+   a newer version, so after an update install the new `.mcpb` again. **Version 0.2.6 or later is needed**:
    - 0.1.0 looked for the app in the wrong folder and always said the app was not open;
    - 0.2.3 ends every call in time;
    - **0.2.4 always lists the tools**, whether the app is open or not and whichever of the two you opened first. A
      call made while the app is closed, or with Allow off, says so, and Claude asks you to open it.
    - **0.2.5 adds the engine tool**: Claude can start and stop the engine (below).
+   - **0.2.6**: Claude can wait for the app to finish with a change before it reads the gauges or a curve, and can
+     save notes with a build.
    - **With an older extension**, Claude Desktop can show the extension with no tools ("no_tools") if it started
      before the app was open with Allow on. The app's SETTINGS then still says "Connected". Install the 0.2.4
      extension. Until then, open the app and turn Allow on first, then quit and reopen Claude Desktop.
@@ -79,8 +81,13 @@ It can:
 - list the builds GARAGE shows and load one. If the open build has unsaved changes, the app asks you first (**Load**
   or **Keep**; Keep has the focus). If you do not answer within 40 seconds, the question leaves the screen by
   itself and nothing is loaded;
-- save the open build under a new name, which never overwrites a build;
-- predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched);
+- save the open build under a new name, which never overwrites a build, with notes of what it is and where its
+  figures come from (without notes, the open build's own are kept). The builds list shows the first line of each build's
+  notes;
+- wait, after a change, until the app has finished with it (its bake, its predicted curve) before reading the gauges,
+  at most 20 seconds. While the window is minimised that work waits too, and Claude is told so at once;
+- predict the torque curve, or run a dyno sweep, on a private copy (the engine you hear is not touched); a curve the
+  machine takes more than 50 seconds over is stopped, and Claude is told so and what to try;
 - start or stop the engine you hear, as your start key does, when you ask it to. It answers within 10 seconds with
   what the engine is doing. It never presses while you hold the key, and if you press it while Claude's press is
   down, Claude's is let go. The status line says "Claude started the engine". A curve or a dyno run needs no running

@@ -733,6 +733,14 @@ namespace tee::app
             {
                 if (e->kind == ScriptEvent::Kind::shot)
                     shoot(e->name);
+                else if (e->kind == ScriptEvent::Kind::await)
+                {
+                    // (the window's: its clock is real time; here every frame is the same length, so a check's time is
+                    // the engine's own: `expect`)
+                    ++checks;
+                    ++failures;
+                    std::fprintf(stderr, "FAILED: script line %d: await is the window's; tee-headless takes expect\n", e->line);
+                }
                 else if (e->kind == ScriptEvent::Kind::print)
                     std::printf("t=%.2f state=%.0f rpm=%.0f gear=%.0f throttle=%.2f peak=%.4f\n", now,
                                 hState >= 0 ? telemetry.value(hState) : 0.0, rpm(), hGear >= 0 ? telemetry.value(hGear) : 0.0,

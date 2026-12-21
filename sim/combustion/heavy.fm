@@ -59,6 +59,10 @@ enum
 
 module HeavyDiesel
 {
+    // The outside air's pressure (Pa), as Engine hands it from spec.env.pressure (item 15); 0, never handed (a rig that
+    // builds this part alone), reads as the reference's 101325
+    float pAmb;
+    float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
     EcuSpec* spec;
     ValveSpec* valve;
     float rate;
@@ -149,8 +153,8 @@ module HeavyDiesel
         vgtBrake = 0;
         flapReal = 0;
         aPrev = 0.0f;
-        pPrev = 101325.0f;
-        pPrev2 = 101325.0f;
+        pPrev = outside();
+        pPrev2 = outside();
         riseMax = 0.0f;
         riseNow = 0.0f;
         hfSum = 0.0f;
@@ -255,7 +259,7 @@ module HeavyDiesel
         if (exOn != 0 && flapReal == 0)
         {
             const float aLeak = fmaxf(spec->exBrakeLeak * 0.85f * vTotal, 1.0e-6f);
-            const float rho = (101325.0f + backP) / (287.0f * fmaxf(tGas, 300.0f));
+            const float rho = (outside() + backP) / (287.0f * fmaxf(tGas, 300.0f));
             const float g = mdot / (0.8f * aLeak);
             const float limit = spec->exBrakeLimit * (spec->exhaustBrake == 2 ? 1.2f : 1.0f);
             target = fminf(g * g / (2.0f * rho), limit);

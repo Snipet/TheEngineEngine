@@ -230,3 +230,13 @@ The first such log (run 46155625398, 73924cf3):
   - the rally five's tour as built, 4.25 of 2.49;
   - the small four's pull with custom+wallHeat+ecu, 4.12 of 2.82;
   - the flat-plane V8's pull as built, 3.19 of 2.33.
+
+## The window's scripts: wait for a state, with a bound (FLK, 17 Dec)
+
+- **A script waits for a state, with a bound; it does not sleep and assert.** A check read at a fixed time after an
+  edit or a key flaked on slow machines (`shell.window.edits`, 11 to 17 Dec; docs/handoffs/flk-window-edits.md).
+- `T await <what> <op> <value> within <s>` (app/Script.h) names what an `expect` names, and `quality` (-1 while a
+  QUALITY change is made). It is read after each frame; the script's clock stands still meanwhile, so no later line
+  acts first. Past `s` seconds it fails with the value last read and the wait; held, it prints its wait.
+- `expect` stays for a state that holds whenever it is read (the oil warm, the stage at idle), and is read before any
+  later line acts. A bound is a few times the slowest wait on a loaded container. tee-headless refuses `await`.

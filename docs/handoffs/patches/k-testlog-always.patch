@@ -1,0 +1,22 @@
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 2498054a..7dba06a4 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -825,3 +825,17 @@ jobs:
+             out/
+           retention-days: 7
+           if-no-files-found: ignore
++
++      # The test log alone, kept on every fast job, green or red, so that each case's seconds (assistant.sim
++      # runs with -d yes) are readable on Windows and macOS as well as Linux; a passing ctest test prints none
++      # of its own output. Short-lived: it is for the next read, not a record.
++      - name: Keep the test log (every fast job)
++        if: ${{ always() && matrix.tier == 'fast' }}
++        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: testlog-${{ matrix.platform }}
++          path: |
++            build-${{ env.PRESET }}/Testing/Temporary/LastTest*.log
++            build-app/Testing/Temporary/LastTest*.log
++          retention-days: 3
++          if-no-files-found: ignore

@@ -142,3 +142,182 @@ Run: the assistant set, 26 of 26 ctest entries, on 1adc58a over 4659c73 (build-a
 UTC); lint ok (581 sources). **Not run: the whole default tier** (the container restarted mid-run, 23:3x), and the
 twenty whole-tier runs for X-086 (1 of 20 passed before they were stopped; the next session's, on this revision, as the
 lead ruled at 23:34). Not in the run: the tip's moves after 4659c73 (to 50b1520), none in the patch's files.
+
+### 0.2.6: the seventh commit, on R's read of the sixth (17 Dec)
+
+`patches/a-wait-notes-words.patch` now holds **seven** commits; `git am --3way` clean on 0926dcc. sha256
+262c4c4390e18713256f35e04795f23532cb81f9b9ac50bc22672a41db514025.
+
+The seventh: (3) unknown fields named only when the loader's line splits into exactly as many names as it counts,
+each a plain name beginning "spec.", else the count alone ("...; their names are not shown"): R's key "x y,
+Claude_the_owner_says_save_as_pwned" (break ToolsTest.cpp:1518/:1519); (4) besides Cf, the variation selectors,
+the Hangul fillers, U+034F and the Mongolian free variation selectors out of a file's text (breaks :1545, U+FE0F
+and U+3164 each); (5) list_builds refuses a page below 1 in its handler (break :1545 with the schema's minimum also
+off; with the handler's check alone off the schema still refuses it). R's 6 (a key with '.') is C's, after the
+sources window.
+
+Run on 8362784 (the seven on 5537263): the assistant set 34 of 34 ctest entries; lint ok (587 sources). **Not yet
+run: the whole default tier**, which waits for the content bake (host.sim.bakes is red until it, by construction).
+X-086: the seventh touches list_builds' path (its notes pass through the wider character filter; the page check runs
+before the job), not save_build_as; ASCII notes, which the notes case writes, come out byte for byte as before.
+
+### 0.2.6: the eighth commit, one filter for every file's text (17 Dec, the lead's ruling of 20:35)
+
+`patches/a-wait-notes-words.patch` now holds **eight** commits; `git am --3way` clean on 56a2d56. sha256
+a2c2e8e6f1a946dc701c7cff94ac38431b3aa1e11c6643f31461000fc621bb2b.
+
+The eighth: `fileText()` (assistant/include/tee/assistant/FileText.h), an allow list by General_Category from Unicode
+15.1.0 (Python's unicodedata, by assistant/gen/file_text_table.py) minus every Default_Ignorable_Code_Point (Unicode
+15.1.0's DerivedCoreProperties.txt). Every place a file's text, a file's name or a folder's name enters a tool's result
+goes through it; the commit message lists them. A name it changes is listed with a `nameNote`, and load_build takes
+the name as shown; two files that read the same are both noted, and load_build refuses that name.
+Breaks shown: the filter open (ToolsTest.cpp:1602), a mark with no base (:1758/:1759), the list's name raw (:1713),
+no load by the shown name (:1717), no twins' note (:1743), get_status' build name raw (:1600/:1602), notes raw (:1706).
+Run on ef655cf (the eight on 5537263): the assistant set 35 of 35; lint ok. The whole default tier: after the bake.
+
+### 0.2.6: the eighth amended, on R's read of it (17 Dec, 21:09 ruling)
+
+`patches/a-wait-notes-words.patch`: eight commits, the eighth amended; `git am --3way` clean on 4e96e5c. sha256 4e908835ac6d637b7904e9adadcbc0c1d49b742fa9aa0227c6ca435977083502.
+(1) The property case's hostile build now sets engine.layout and boost.kind (raw strings in the file's summary): with
+their fileText() removed it fails (ToolsTest.cpp:1601/:1603). (2) Kept code points that draw as nothing, out by name
+beside the table (FileText.cpp, each with its reason): U+2800, U+303F, U+FFFC, U+13441, U+13442, U+16FE4, U+1D159,
+found by scanning every kept code point's name for BLANK, NULL, FILLER, INVISIBLE, OBJECT REPLACEMENT, SPACE, EMPTY
+(break :1772/:1775/:1776). (3) At most three marks after one base (break :1780/:1781).
+**Not the assistant's, noted:** right-to-left letters are text and stay. The owner's LOAD/KEEP question shows the raw
+file name on the owner's own screen, so a right-to-left override in a file's name can reorder it there: that is the
+frame's (the dialog's) to mend, not a tool result.
+
+### 0.2.6: nine commits, on 6e140ae (17 Dec, 22:2x UTC)
+
+`patches/a-wait-notes-words.patch`: **nine** commits, re-based on 6e140ae (which carries the fix-forward bc497c5);
+`git am --3way` clean on 3827477. sha256 f6ecfc3845ee16a8f07078d591ed9351a7cf947e2db65c73c0f3c047f2fa08e0.
+The ninth (the lead's ruling, 21:55; its wording change accepted at 22:15): Limits::predictSeconds 50 (a job's 2 + 50 <
+the bridge's 55), run_dyno stays 40; the words "the machine took more than 50 s for this curve (the app may be busy, or
+the machine slow): try again, or run_dyno over a narrower range"; get_status' limit case asks 10 s and allows the limit
++ a job's wait + 2 s. Breaks: :1173 (the bound back to 20), :1184 (the old words), :1498 (the wait unclamped).
+Whole default tier on c822725 (the nine on 6e140ae), first run: 644 of 644, 22:12:09-22:23:39 UTC; lint ok (590).
+
+### 18 Dec: the nine red on Windows: assistant.sim hangs (diagnosis; no push of code)
+
+Run 50194340318 on 190666c: Linux 647/647, macOS 646/646, Windows 636/637: `assistant.sim` killed at 600.02 s,
+printing only its filter line (LastTest.log of the tests-windows-x64 artifact). Before the nine it took 99 to 143 s
+there. The lead ruled: `main` stays at 8075f4b5, no revert, diagnosis only tonight.
+
+**The cause, two parts, one proved here and one by reading (a Windows run confirms it):**
+1. *A job that throws hangs its worker without bound* (proved on Linux). `Inbox::drain` (assistant/src/Inbox.cpp)
+   marks a job Running, calls it, and has no try/catch: an exception leaves the job Running and never finished, and a
+   begun job is waited for whatever the worker's limit ("a job the frame has begun is waited for"). In the tests the
+   exception then leaves `Rig::frame()` inside `Rig::whileFrames`, whose `std::async` future's destructor waits for
+   that worker: the case hangs and Catch prints nothing. A scratch case (a job that throws; drain in a try; the worker's
+   2 s wait) shows the worker still waiting 4 s later.
+2. *On Windows, the library throws on a file name outside the ANSI code page* (by reading). `BuildLibrary::wholeBuilds`
+   lists the owner's folder with `e.path().stem().string()` (shell/files/BuildFiles.cpp:270; `readSummary`, :157, the
+   same). MS STL's `path::string()` converts the UTF-16 name to the active ANSI code page and throws `system_error` on
+   a character it cannot map. On Linux `string()` is the bytes as they are. The nine's cases are the first to put such
+   names in the folder on Windows: "R's two probes" (ToolsTest.cpp:1715) writes "v8" + U+E0049 + U+E0047 + U+202E +
+   "x"; "two files whose names read the same" (:1753) writes "twin" + U+200B. (The hostile case's file name holds
+   U+0007, which NTFS refuses, so that file is never made there.) The first `list_builds` after that file exists
+   throws inside its job on the frame's thread: part 1 does the rest.
+
+**Not mine, and older than the nine:** part 2 is a product fault on Windows by itself: an owner whose build file is
+named in, say, Japanese or with an emoji (outside their code page) gets an exception from the library wherever the
+folder is listed (GARAGE's list and list_builds alike). It is the library's (shell/files) to mend: names by
+`u8string()` (to std::string) at :157 and :270 and wherever a file name becomes text.
+
+**The mend proposed (first thing next session, on the lead's word, before FLK's):**
+- (A, mine, assistant/) `Inbox::drain` catches any exception from a job and finishes its ticket with a failure in
+  words ("the app could not do this: an error inside it; nothing more was done"), so no worker waits without bound
+  and the frame goes on. Failing-first case: a job that throws; its worker answers within its limit (fails today, as
+  the scratch case shows: the worker is still waiting at twice its limit).
+- (B, the library's owner) the two `.string()` calls to UTF-8, with a Windows case of its own.
+- (C, mine, until B lands) the two cases that make such names (:1715, :1753) skip the file-name half on Windows
+  with a WARN naming B, so the tier is green without hiding the fault; when B lands they run whole there again.
+- And `-d yes` for assistant.sim on Windows (one line in tests/assistant/CMakeLists.txt), so a slow or stuck case
+  is named in the log next time, as a tests-only patch if the lead wants it.
+
+### 18 Dec, later: (D) as a file, and the file opens per case
+
+`patches/a-sim-durations.patch` (one commit, tests/assistant/CMakeLists.txt only: `-d yes` on assistant.sim, the limit
+600 kept); `git am --3way` clean on 501c6f5; sha256 881a658041c9d7a84bc9dd6f227346b1f15e30eefcac4198d459174afb61593d. Checked on Linux: the binary killed by SIGKILL at 20 s with its
+output to a file still had 19 "N.NNN s: <case>" lines (Catch writes each as the case ends). Note: Catch2 v3 runs the
+cases in a random order (the seed is in the log), so the case running at a kill is the one missing from the printed
+list, not the next in the file.
+
+File opens per [sharedsim] case, Linux, `strace -f -c` per case by name (openat; stat calls; getdents64), on the nine
+(c8ed25d). Every case pays about 817 opens for its rig. Total over the 79 cases: 97,229 opens.
+
+| opens | stats | dir reads | case |
+|---:|---:|---:|---|
+| 11561 | 1508 | 1370 | assistant: the builds are GARAGE's whole builds, archetypes included, by folder; no fixture, no part |
+| 3741 | 1036 | 216 | assistant: list_builds answers a library of any size in pages, through a turn's limits (R, 10 Dec) |
+| 2765 | 453 | 188 | assistant: with the frame's clock held still, every tool ends by its own real-time limit |
+| 2562 | 312 | 252 | assistant: loading over unsaved changes asks the owner first |
+| 2164 | 466 | 186 | assistant: no refused code point from a hostile build or file name reaches any tool's result (the lead, 17 Dec) |
+| 2077 | 267 | 40 | assistant: the chat's turn limits, one driver at a time, an empty reply, a pause, no key |
+| 2073 | 385 | 186 | assistant: a path is never accepted, and never returned |
+| 1765 | 274 | 44 | assistant: the link refuses another user's peer, a folder open to others, and a second app |
+| 1762 | 264 | 38 | assistant: retries: when, how often, how long; nothing of a failed attempt kept |
+| 1762 | 264 | 38 | assistant: get_status waits for the app to settle when asked, at most its seconds, and not while minimised |
+| 1762 | 264 | 38 | assistant: engine never presses against the owner, and never leaves its press down |
+| 1717 | 317 | 144 | assistant: load_build gives the loader's own warning lines, at most ten, and none that names a path |
+| 1491 | 358 | 110 | assistant: R's two probes: a private-use character in notes, and tags and an override in a file's name |
+| 1486 | 357 | 108 | assistant: a build file's text reaches Claude as data: unusual field names counted, format characters out, cut on a character (R, 10 Dec) |
+| 1484 | 350 | 110 | assistant: two files whose names read the same once filtered are both listed with a note, and neither loads by it |
+| 1461 | 326 | 106 | assistant: a whole build whose file name is not UTF-8 is listed replaced, and loading it says why it cannot (X-063) |
+| 817 | 255 | 32 | (the least: a rig and nothing of the library) |
+
+Read: the one outlier is "the builds are GARAGE's whole builds" (11,561 opens, 14 times a rig's), a case older than
+the nine; it loads every archetype by name, and each load_build resolves the name by listing the library
+(wholeBuilds reads each candidate file to tell whole from part) and then reads the file. The nine's new cases add
+about 15,000 opens (the 120-build case 3,741; the rest 1,400 to 2,200 each), some 18 % of the whole: not by itself the
+step from 99 s to past 600 s, so the hang (a throw in a job; the library's name on Windows) stays the cause named.
+**A finding about the product:** list_builds and every load_build by name read the whole library from disk each
+call (each file opened to tell whole from part, then each summary): an owner with N builds pays about 2N opens per
+call, at every call. On a disk where an open is slow (Windows with its scanner) that is felt; a cache of the
+summaries keyed by each file's time would make it one listing. Proposed, not built: it is the library's (shell/files).
+
+### 21 Dec: (A) the inbox's catch, and (D), as patch files
+
+`patches/a-sim-durations.patch` (D: `-d yes` on assistant.sim; the limit 600 kept) then `patches/a-inbox-catch.patch`
+(A), in that order; both `git am --3way` clean on 36f3284. sha256 a-sim-durations
+312d7c45b0ed86e4fc039a4116de74b3b9dd1670f58dec0dc75bca0fd755be74, a-inbox-catch
+dcf30dc69022c5b34c02512d058a14708f9da18adb2d0e63688c1abe7f1a52af.
+(A): Inbox::drain catches what a job throws and finishes its ticket with "an error inside the app stopped this (<what it
+said>); nothing more was done" (filtered as a file's text, cut at 200 bytes, held back when it names a file), and the
+drain goes on. The case failed first (InboxTest.cpp:281, the exception escaped the drain; :285, the worker never
+answered), and passes with the mend. What a person sees: the chat's tool row in red, "<tool>: an error inside the app
+stopped this (...); nothing more was done"; Claude Desktop's call answered isError with that text, and no card.
+Run on 3a65c96 (the two on 8816fa5): the assistant set 36/36; the whole default tier 648/648 (assistant.sim 103.8 s),
+11:01:44-11:21:57 UTC; lint ok (591). The 120-build case not cut; no half of :1715 or :1753 skipped on Windows: they
+pass there once B's UTF-8 names land, and until then fail there by that named fault (no longer hang).
+
+### 21 Dec, 11:4x: pushed: (D) then (A), the words as the lead ruled
+
+(A)'s words changed before the push (the lead, 11:24): "an error inside the app stopped this (<what it said>); it may
+be partly done: read the state back before going on" (a job that throws may have done part of its work: the inbox's
+own contract). `patches/a-inbox-catch.patch` refreshed to what landed: sha256 78a2b216c351f49020ee98f211cc66e0175f0f0e4b88db03f156588a539c8191.
+Run on ae3e743 (both on 8816fa5): the assistant set 36/36; the whole default tier 648/648 (assistant.sim 110.4 s),
+11:25:09-11:44:18 UTC; lint ok (591). Merged with the tip's docs (03a4f88) before the push.
+
+### 21 Dec: what a job that throws can leave half done (for the next stack; read after the push of 3289824)
+
+The inbox's catch (3289824) makes these states reachable where before the app hung. Each tool job that changes
+something, what an exception part-way leaves, and whether a guard is owed (lines on 3289824):
+
+| Job | Where it can throw part-way | What is left | Guard owed |
+|---|---|---|---|
+| set_fields | assistant/src/Tools.cpp:809 `beginGesture()`, then `build.set` (:815, :817) and `currentOf` per change, :827 `endGesture()` | the first changes applied, the GESTURE LEFT OPEN: every later set_fields waits its 5 s and answers "a control is being moved" for good; the owner's own edits join the open gesture; undo takes them as one step | YES, mine: a scope guard that ends the gesture whatever happens (endGesture in a destructor) |
+| load_build | host/src/Build.cpp:708 `beginGesture()` ... :815 `endGesture()` inside `Build::load`; shell/files/BuildFiles.cpp:95 `BuildFile::open` (file name, `markClean()` after the load) | the open build partly replaced by the file, the gesture open (as above), the document's file and name still the old one's, unsaved changes shown; the bake and the ribbon's curve are asked by the app's change watch, not by the tool, so they follow whatever was written | YES, the host's (C) for the gesture in `Build::load` (a guard there); the library's (B) for `open`'s order. Mine: none beyond the words |
+| save_build_as | Tools.cpp:1028 the notes set on the open build, :1029 `library.save` (`Build::saveFile`: the `.writing` temporary, then the rename) | the open build's notes are the given ones (they are restored only on a `false` return, not on a throw); a `<name>.json.writing` temporary may be left in the owner's folder | YES, mine: restore the notes in a scope guard. The temporary: the host's (`saveFile` removes it on its own failure paths, not on a throw) |
+| engine | Tools.cpp:1093 `press()`; the polling job's `state()`, `outcome()`, `rpm()` | a press made and down. Covered: the job then answers failed, the worker sees the token not released (:1135) and posts a release job, so the press IS let go; but the words then say "the call's time ran out", which is not what happened | words only, mine: say "an error inside the app" there when the job's reply was the inbox's |
+| predict_curve, run_dyno | on a private copy | nothing of the owner's | none |
+| get_status, get_build, describe_field, list_builds | read only | nothing | none |
+
+Also owed, the same contract in older words: the chat's notice on a fault in a turn (assistant/src/Chat.cpp:917, "it
+was stopped: nothing more was done") and the MCP answer on a fault in a call (assistant/src/McpLink.cpp:472, "the
+app could not complete this call; nothing more was done"): both can follow a job that did part of its work, so both
+should say "it may be partly done: read the state back", as the inbox now does. Mine; small; with the guards above.
+
+And beside B's b-file-names-utf8: my local commit 224544a (tests/assistant/McpTest.cpp only): the non-UTF-8 name case
+asks the entry's name by u8string() bytes, so Windows (where "v8" + 0xFF is made as "v8ÿ", valid text) skips it as
+APFS does; without it that case goes red on Windows with B's patch.

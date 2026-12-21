@@ -1,0 +1,35 @@
+From 70b1515b73ee7ae7e5bf4a49e9ac02cf7a1d8250 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 17 Dec 2026 20:42:33 +0000
+Subject: [PATCH] tests/ui: the nightly ui.build.reverse leaves out TUNE's
+ nightly proof (--except build.tunenightly.), which ui.build.tunenightly runs
+ once a night on its own
+
+The lead's ruling of 11 Dec (ui.build.reverse took 1085 s running it twice a night). Measured on U2's container, 17 Dec,
+the 6d6fccb9 binary, nothing beside it: --reverse 578 s, 38 cases; --reverse --except build.tunenightly. 211 s, 37 cases;
+the one case that leaves is ui.build.tunenightly.rows; both exit 0.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ tests/ui/CMakeLists.txt | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index c6295577..46053f49 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -143,7 +143,9 @@ if(TARGET tee_ui_build)
+     endif()
+   endforeach()
+   add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
+-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse)
++  # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own:
++  # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
++  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly.)
+   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
+   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
+   foreach(_t IN LISTS TEE_BUILD_TESTS)
+-- 
+2.43.0
+

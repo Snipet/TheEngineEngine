@@ -211,6 +211,23 @@ namespace tee::test
             return r;
         }
 
+        // Every build list_builds gives, page after page; each page within three quarters of a result.
+        std::vector<json> allBuilds()
+        {
+            std::vector<json> all;
+            for (int page = 1;; ++page)
+            {
+                const Result r = call("list_builds", {{"page", page}});
+                INFO(r.text().substr(0, 400));
+                REQUIRE_FALSE(r.isError);
+                CHECK(r.text().size() <= tools->limits().resultBytes * 3 / 4 + 200);
+                for (const json& b : r.value["builds"])
+                    all.push_back(b);
+                if (!r.value.contains("pages") || page >= r.value["pages"].get<int>())
+                    return all;
+            }
+        }
+
         Build& build() { return sim->build(); }
 
         // The first few Spec number fields a tool may set, with a range, at a value inside it that differs from the

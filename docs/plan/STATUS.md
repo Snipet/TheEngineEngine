@@ -58,6 +58,276 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 13:33 UTC: the day's fixes are all on the working branch (tip a0667867); `main` waits for its verdicts.**
+The Windows file-name fix is green on Linux, macOS and Windows (639 of 639 there; the assistant's tests whole). After
+it: the mend of the flaky window test (with a long run asked for), the bake-undo test's timing, and the test log kept
+on every job. `main` moves when that tip is green on the three and the long run is green or red only by what is
+known. The trial branch's macOS job passed when started again (717 of 717); its Linux red stands until the merge.
+The lead rehearsed that merge (four conflicts, all small; 725 tests and the 16 window tests pass here) and starts the
+real one now; it found four lines of the trial's own code with the same Windows file-name fault, which B mends as the
+first commit after the merge. Today's nightly was green in its tests on a slow runner (twice the usual time, no
+hang); its one red was the flaky window test that the mend replaces.
+
+**21 Dec 12:41 UTC: the trial branch is re-pinned to FunkGui's `main` (ebf6e0ad) and its run is NOT green.** Windows
+passed (708 of 708). Linux failed by one test, 717 of 718: the assistant's curve prediction ran out of its 20 s on
+the runner (`ToolsTest.cpp:950`). The trial branch was cut before the working branch raised that limit to 50 s, so
+the cause is the branch's age and not FunkGui; the lead checked this in the branch itself. Nothing was re-run. The
+merge of the working branch into the trial branch, already next after `main` moves, carries the fix. macOS was never
+given a runner; the lead started that one job again at 12:38. On the working branch three fixes landed this
+morning: the assistant answers in words when a job inside the app throws (it hung), its test, and file names as
+UTF-8 on Windows (an oddly named build file ended the app at start there, and Save As failed). The run on the last
+of them, with a long run beside it, is in flight.
+
+**21 Dec 11:35 UTC: THE OWNER: "FunkGui 0.29.0 has merged into main".** Verified: FunkGui's pull request 39 merged
+at 11:32 UTC; FunkGui's `main` is that merge (517c1de) and not one file differs from the commit the trial branch
+pinned. The trial branch is being re-pinned to it (the lead's change; being proved before it is pushed). The trial
+can now reach `main`, and it will, by a checkpoint: today's fixes land and `main` moves; the lead merges the
+working branch into the trial branch and proves the result on the three platforms with a long run; then the working
+branch and `main` take it. That brings phases 0 and 1 of the adoption and the new GARAGE (off unless asked for) to
+`main`. The rest of phase 2 still waits for the owner's five answers.
+
+**21 Dec 11:15 UTC: THE OWNER: "Cap valves and runners at the bore".** Settled: a valve's diameter and an intake
+runner's bore are never used wider than the cylinder's bore. The value a person types is kept; the engine uses the
+bore and says so. It goes in with the next simulator window (the integrator's design first, with what it does to
+the stress-test engine of X-089). The four other questions of the owner's list are open: FunkGui's pull request 39,
+the five phase 2 questions, a try by hand on a Mac and on Windows.
+
+**21 Dec 10:58 UTC: RESUMED, on the owner's word ("Continue where you left off").** Everything was found as it was
+left: `main` at 8075f4b5 and green; the working branch two pushes ahead with the assistant's nine red on Windows;
+the FunkGui trial branch frozen, and FunkGui's own pull request 39 still an open draft (so the trial still cannot
+reach `main`). The nightly long runs since: 19 Dec red only at the flaky window test's step, 20 Dec green. First
+now: the two fixes that make the branch green on Windows (the assistant's job loop; build file names in UTF-8),
+then the flaky window test's mend, then `main` moves, then the sources window.
+
+**18 Dec 01:28 UTC: STOPPED FOR THE NIGHT, on the owner's word ("find a place to wrap up soon").** Where things
+stand, in the order that matters:
+- **`main` is at 8075f4b5 and green on Linux, Windows and macOS by its own run** (646, 636 and 645 tests). It holds
+  the engine work restarted on 17 Dec (the engine breathes the stated outside air, first stage, with its bake), four
+  UI patches, the accessibility press through the frame, and the fix for a slow Windows runner. Its builds are the
+  ones to try.
+- **The working branch is two pushes ahead of `main`, and the second is RED ON WINDOWS:** the assistant's nine
+  commits (0.2.6) pass on Linux (647 of 647) and macOS (646 of 646), but on Windows the assistant's simulator tests
+  hung until the 600-second limit. Nothing was re-run, `main` did not take them, and nothing was reverted. Their
+  author is finding the cause tonight in writing only; its fix is the first push of the next session.
+  **The cause, found at 01:32:** two faults that `main` already has, met by the new tests. On Windows the build
+  library throws an error when a build FILE's name has a character outside the system's code page (Japanese, an
+  emoji; ordinary accented letters are fine on a Western system); and the assistant's job loop, when a job throws,
+  never releases the caller. The first is a fault in the product on Windows today: such a file in the builds folder
+  would break listing in GARAGE and for Claude. Both mends are assigned (the library's file names in UTF-8; the job
+  loop catching the error and saying it) and go in first in the next session.
+- **Ready and waiting for the lead's word, not pushed:** the mend for the flaky window test, with a real fix in the
+  application for how long the start key counts as held (measured 0 failures in 40 runs, and in 20 under load,
+  against 4 of 40 and 14 of 20 before); a small test-timing patch from B; then the sources window (C, B), which
+  needs a long run of its own; then B's power-source patch, whose slow test now takes 9.9 s.
+- **FunkGui trial branch:** frozen at `54b4597`, green on the three platforms with the application run for real on
+  each (Vulkan, Direct3D 11, Metal); the new GARAGE is behind `--pilot garage`; nothing on it has been run by a
+  person on a Mac or on Windows; it reaches `main` only after FunkGui's pull request 39 is merged.
+- **The owner's, open:** the five questions of the phase 2 proposal (`.gui` and the inspector; how FunkGui's own
+  controls should look; one typeface or two; GARAGE's reference pictures; four values that exist twice), with the
+  old-and-new GARAGE page given on 17 Dec to help with the second and third; whether a valve or runner wider than
+  its cylinder's bore should be allowed at all (it is what the stress test's failing engine has); a try of `main`'s
+  build and of the trial branch's on a real Mac and on Windows.
+- **Known faults on `main`, written up for the next simulator window** (`docs/handoffs/x089-air-box-loop.md`):
+  X-089, an old instability of one intake model on a 50 cc engine with oversized valves; X-090, an engine that has
+  blown up stays at rest until its build is reloaded.
+
+**18 Dec 00:39 UTC: THE FUNKGUI TRIAL BRANCH's LAST RUN OF THE NIGHT IS GREEN ON THE THREE PLATFORMS** (run
+50183778061 on `54b4597`; the lead read the three logs). The application ran for real on each: Linux on software
+Vulkan (718 of 718 tests, 16 of 16 window tests), Windows on Direct3D 11 (708 of 708; the resize sweep 52 of 52;
+a build file opened from a Greek-named folder; the UTF-8 manifest present), macOS on Metal (717 of 717; the sweep
+52 of 52 in width only, the runner's display being smaller than our smallest window; the document type declared).
+The lead's own trees at that tip: 718 of 718 and 16 of 16. Not run by anyone: a person's hands on a Mac or on
+Windows. **On the integration branch since `main` moved:** U2's reverse exception is in (77307f64: one line of
+`tests/ui/CMakeLists.txt`); the assistant's twenty confidence runs ended 20 of 20 (00:27), its author is running
+its tier on the merged state; the flaky window test's mend is rebased and being re-measured on tonight's `main`,
+with the start key's hold fixed in the application as a commit of its own for B to read; B's power-source patch
+came back with its slow test at 9.9 s (was 36.5 s).
+
+**18 Dec 00:19 UTC: `main` HAS MOVED TO 8075f4b5** (from ec02aafe; 00:19:06 UTC; a fast-forward). It now holds
+tonight's engine work (item 15: the engine breathes the stated outside air, stage 1; the bake on it), the four UI
+patches, the tests-only fix for a slow Windows runner, the accessibility press through the frame, and the
+known-finding line for X-089. It moved on: the last push green on Linux (646 of 646), Windows (636 of 636) and
+macOS (645 of 645, on the job's second start; GitHub never gave the first a runner); only documents after that
+push; the simulator, host, tools and content trees being exactly the ones the long run tested (228 of 229 and 6 of
+6, its one red the old fault now recorded as X-089, which passes as known in the lead's own run on the pushed
+commit). Not run on it: a long run of its own (tonight's scheduled one will be the first), a person on a Mac or on
+Windows. **Known on `main` and written up for the next simulator window:** X-089 and X-090 (an engine that has
+blown up stays at rest until the build is reloaded). **Going in now, one at a time:** the reverse-gear exception,
+the assistant's nine commits, the flaky window test's mend; then the sources window.
+
+**17 Dec 23:50 UTC: WHERE THE EVENING STANDS.** `main` is still at ec02aafe and is one job from moving: the
+known-finding line for X-089 is on the branch (f50f8573, pushed 23:20 after the lead's own whole tier on it, 646 of
+646, and the failing nightly test passing on the pushed commit, 192 s); its run is green on Linux (646 of 646),
+Windows is running, and macOS has waited since 23:20 for one of GitHub's runners. **In since the last entry:** the
+accessibility press through the frame (three platforms green); 800 before-and-after stress runs by the integrator
+with no difference but the one known engine; X-090 answered by a run (an engine that has blown up stays at rest
+until the build is RELOADED; changing a field does not bring it back; on `main` today; the cure is written for the
+next simulator window in `docs/handoffs/x089-air-box-loop.md`). **Waiting for `main`, in this order:** U2's
+reverse-gear exception (ready); the assistant's nine commits (ready; after the last of the twenty confidence runs,
+about 00:25 UTC, 17 of 17 so far); the flaky window test's mend (measured 0 of 40 and 0 of 20 under load; its
+breaks running). Then the sources window (C, B), a long-run push of its own. **The verifier emptied its queue:**
+GO for `c-dyno-limited` with U4's restated checks, `c-dyno-shaft`, `c-predict-top`, U2's exception and the press;
+NOT YET for `b-power-source` (sound, but one new test takes 36.5 s against the 30 s a test may take; back to B).
+**The FunkGui trial branch is frozen for the night at `54b4597`** (documents after it, `42429f7`): the new GARAGE
+with the ring, widths and captions matched; the frame's work as one mechanism with a check on every run; a close
+while another question is open; held keys ended when either window loses the keyboard; the manual in step. The
+lead's own trees at that tip: `tee-ui-tests` 0 of 92, `tee-view-tests` 0 of 218; the CI-way build and its window
+tests at the tip before it, 16 of 16 and 9 of 9. Nobody has run it on a Mac or on Windows. **The owner has** the
+old-and-new GARAGE comparison as a page (23:03), and five questions of the proposal still to answer.
+
+**17 Dec 22:56 UTC: THE SOAK's FAULT IS ONE `main` ALREADY HAS; THE ENTRY BELOW IS CORRECTED; `main` MOVES ON ONE
+SMALL TESTS-ONLY PUSH.** The entry below said the fault "came in with item 15". Three further measurements by the
+lead say otherwise. (1) Reduced to the fewest settings that still break it, the engine needs neither the outside
+pressure nor a turbo: a 50 cc cylinder with individual throttle plates, an 80 mm intake runner and an 80 mm intake
+valve; that small build blows up identically on `main`'s simulator and on tonight's. (2) The whole stress-test
+engine, at standard pressure, blows up under 3 of 16 other random drives on `main`'s simulator, and under the same 3
+on tonight's. (3) The engine changes' author read the telemetry on both: one mechanism (the air box feeding the
+throttle plates runs away when the plates are shut). So it is an old instability of one intake model on an engine
+no one could build (a valve twice as wide as the cylinder). Tonight's change made the outside pressure real, and at
+the 110 kPa that this test engine uses, the nightly's one drive of it now reaches the edge. It is the same family
+as a finding known since 25 November (X-039), and it now has its own number, X-089, an owner and a proposed cure for
+the next simulator window. **What changes:** no simulator fix tonight and no re-bake; the finding is entered in the
+stress tests' table of known findings, as that table's rule requires on the day a finding is reported to its owner
+(the lead tried the entry: the failing nightly test passes with it); `main` moves when that one-file push is green
+on the three platforms. The run on the tests-only fix is now green on all three (macOS finished 22:53 on its second
+start). **A second, older defect found on the way (X-090):** after such a blow-up the engine does not recover by
+itself: it is put at rest and trips again at once, hundreds of times. Whether changing the build brings it back is
+being checked. **Still to come tonight, after `main` moves:** the reverse-gear exception, the assistant's nine
+commits (after the last of their twenty confidence runs, about 00:25 UTC), the flaky window test's mend (its
+author's count: 4 of 40 failing before, 0 of 40 after; 14 of 20 before and 0 of 20 after under load).
+
+**17 Dec 22:37 UTC: THE LONG RUN IS RED BY A REAL SIMULATOR FAULT FROM TONIGHT'S ENGINE CHANGES; `main` STAYS AT
+ec02aafe.** The soak on the bake (run 50156787604) passed 228 of its 229 long tests and all six long window tests
+(the known flaky one did not show). The one failure is a stress test that builds an engine from the extreme ends of
+every setting's allowed range and drives it at random for ten seconds: for one such engine (`corners 200`) the
+simulation blows up after 5.7 seconds (the exhaust port's pressure stops being a number), the guard catches it and
+puts the engine at rest, and it happens again and again (728 restarts). Nothing crashes. **The lead ran that one
+case on its own machine:** it passes on the simulator as `main` has it and fails, identically, on tonight's branch,
+so it is not the runner and not chance: it came in with item 15 (the engine breathes the stated outside air). The
+tests-only fix for Windows is unaffected (Linux 643 of 643, Windows 633 of 633; macOS running), and the verifier
+said GO on it at 22:31, but that run cannot move `main` by itself now. **What happens next:** the integrator finds
+which of the seven simulator commits brings it and proposes a mend with its prediction; the mend, the bake's check
+and a new long run follow; `main` moves on that. If the mend is not small, the choice is between it and taking the
+twelve commits back out, and the owner is told first. **Meanwhile** the work that does not touch the simulator
+goes onto the branch now, one push at a time (the assistant's nine commits, the accessibility press through the
+frame, the reverse-gear exception, then the flaky window test's mend), so the next long run judges all of it. The
+sources window (C, B) waits.
+
+**17 Dec 22:21 UTC: THE TESTS-ONLY FIX IS ON THE BRANCH (bc497c5, tip 6e140aee, pushed 22:05 on the lead's word);
+`main` STILL AT ec02aafe.** The Windows red was a test that passed only if the runner did 20 s of work in 20 s: the
+two end-to-end cases now run with a patient bound, and a new case holds the product's own 20 s where it was. The
+lead read the commit before it went (one file, `tests/assistant/ToolsTest.cpp`). `main` moves when three things are
+true: run 50168900841 green on the three platforms (macOS had no runner yet at 22:20), the soak on dd23083b green or
+red only by the known flaky test, and the verifier's read of the commit. **Ready for the gap after that, each on
+the lead's word:** card A's assistant stack (nine commits now; the ninth raises the prediction's bound to 50 s and
+says what to do when it is met); the accessibility press through the frame (the verifier's GO at 22:12, with a
+third case asked of J2 for the frame's own buttons); U2's reverse exception; FLK's mend of the flaky window test.
+**On the trial branch** (tip `5844166a`): the lead's tree, Linux: `tee-ui-tests` 0 of 92, `tee-view-tests` 0 of 214.
+Since 21:19: FG2's screenshot and dropped-file mends, FG3's placing of SCOPE's window at a scaled display, FG4's
+key holds, FG5's marks in code blocks, the sheet's line pitches and smaller comparison pictures. Still coming
+there: the chosen card's ring and the button widths in the new GARAGE (UI-P1b), then the contact sheet for the
+owner. The review's table is current in `docs/handoffs/rev-phase1-review.md`.
+
+**17 Dec 21:48 UTC: ITEM 15's RUN IS RED ON WINDOWS BY ONE TEST; `main` DOES NOT MOVE YET.** Run 50156787604 on
+`dd23083b`: Linux 643 of 643 and macOS green; Windows 632 of 633: `assistant.sim` at `ToolsTest.cpp:950`, the
+assistant's `predict_curve` stopped at its 20 s of real time on a runner that ran every long test a median 1.53
+times slower than tonight's earlier run (Linux, the same pair of runs: 0.90). Not a cost of item 15: a wall-time
+bound in a test. Nothing is re-run; A fixes it forward with one tests-only commit; its three platforms decide, and
+the soak in flight stands for the trees it does not touch (the queue's entry of 21:48).
+
+**17 Dec 21:19 UTC: THE NEW GARAGE IS ON THE TRIAL BRANCH AND IN THE FRAME (`bdfb818`, UI-P1b), BEHIND `--pilot
+garage`, OFF BY DEFAULT; the lead has built it and looked at it beside the old one.** Its session: 690 of 690,
+the 15 goldens and `frame.garage` unchanged, a fresh tree the CI way, 19 lines broken once. **The lead's tree at
+`bdfb818`:** no warning; `tee-view-tests all` 0 of 210 (16 `garage.view` cases), `tee-ui-tests all` 0 of 89; no
+golden changed since the pilot began (`git diff fa3fffa3..` over the golden folders: empty). Lines: `GarageView.cpp`
+772 and its header 176; the shared `Listing.*` 176 (moved out of `GarageWorkspace.cpp`, now 907); the adapter 326;
+the sheet 463. **The lead's timings (`tee-pilot timings`, AppFrame, density 2, ms, median; new / old):** at rest
+0.039 / 0.073 (1100 x 700, 170 builds) and 0.082 / 0.325 (1600 x 1000, 400); hover 0.047 / 0.075; a card chosen
+0.216 / 0.066 and 0.741 / 0.316; a key in search 0.390 / 0.214, 0.953 / 0.343 (1600 x 1000, 170) and 1.181 / 0.720
+(1600 x 1000, 400: over the proposal's 1 ms on that row); a full rebuild 0.20 and 0.70 to 0.76; idle 0 frames in
+300 ticks for both, and 10 for the new one with the search field focused (FunkGui's caret blinks; the old field's
+does not). So: less at rest and under the pointer (the old one's cost grows with the library; virtual rows do not),
+more a click and a key (a rebuild), everything far under a frame. **What the lead saw in the pairs (1100 x 700,
+density 1, graphite; rest, chosen, compare, ask), sent back to be mended or listed as deliberate:** a chosen card
+shows only the top of its ring once it has lost the focus (a fault); the notes set larger than today's; one text
+area where today has a paragraph and a one-line field; placeholders where today has the captions SEARCH and SAVE
+AS; the DEMO LIBRARY tag in the bar, not in the detail's head; buttons about 10 px narrower (the sheet's padding);
+3 px of offset. Two of the pairs were sent to the owner at 21:19 as a first look. **Seen on the way, ours and older
+(on `main`):** the question dialog's title is always "CLAUDE ASKS" (`ui/app/AskDialog.cpp` line 176), also when
+GARAGE itself asks before loading over unsaved changes: the frame's, for the gap.
+
+**17 Dec 21:12 UTC: THE FLAKE IS NO MORE FREQUENT ON `desktop::App`: FG2's 80 runs.** Alternating, one machine,
+nothing else running, both trees built the way CI builds: the trial tip (`9d04273`, `desktop::App`, FunkGui
+`4195214`) failed 3 of 40 (line 28 read 2.33 at 8.20 s; line 37 read 1 at 10.62 s; line 62 read 0 at 40.18 s);
+`main`'s tip (`ec02aafe`, `DesktopHost`, FunkGui 0.28.0) failed 3 of 40 (line 22 read 0 at 6.67 s; line 28 read
+1.17 at 8.14 s; line 62 read 0 at 40.20 s). Fisher's exact, two-sided: p = 1.000. Medians: 1190 and 1211 frames,
+10.1 and 10.8 a second, 73.4 and 73.1 s a test. The withdrawn claim stands again, now on a measure: the same rate
+on either host, 6 in 80 pooled, about one red soak in thirteen nights. The cause is FLK's (the script runner's own
+race; the Driver's clamped hold for line 46); its mend follows `main`'s move.
+**21:02: P's bake is pushed (`738d5f70`, `[soak]`): the integration branch is frozen for code** until `main` has
+moved; the run that counts is 50156787604. **On the trial branch since 20:37:** FG2b's "Open With" and paths
+(`ef55552`; the window step counts 13), FG3's restore-before-raise and the keys of SCOPE's window (`4d2f201`),
+FG4's F1, the net and the held Space (`6ebfb24`), each with REV for its check. FunkGui's findings added: D-8
+(`App` runs no `beforeTick` for the frames drawn from the event watch: confirmed by a run), D-9 (`raise()` does not
+restore), M-13 (a handler cannot ask for a repaint only).
+
+**17 Dec 20:37 UTC: THE HOUR'S STATE.**
+- **Item 15's window is open** (`sim/` frozen since 20:12:59). On the integration branch: J2's, U5's and U2's UI
+  patches, the twelve, U3's two (dc20b569, abe0da16; 20:30). The whole default tier on that tip is green but for
+  `host.sim.bakes` (five cases at `EngineTest.cpp:1089`), seen alike by U2, U3, C and VER: the red P's bake ends. P
+  has been baking since 20:15 and pushes last with `[soak]`. C and B have the sources window prepared on that tip.
+- **The pilot, all on the trial branch and each verified by the lead in its own tree** (no warning; `tee-view-tests
+  all` 0 of 193, `tee-ui-tests all` 0 of 84; no golden changed): contract B, the sheet (`6230b0e`; a token's value
+  changed fails two cases); the comparison tool (`5f86136`; it writes 72 pictures and the timings; the pictures are
+  2.4 GB uncompressed: being shrunk); contract A, the host adapter and `--pilot` (`4a99dc4`; the accessibility fix
+  taken out fails `ViewHostTests.cpp:270` and `:282`). The View passes 13 cases alone in its session, not pushed.
+- **Ours, older than the pilot, found by UI-P1a:** the frame took undo before a View's field, and a press through
+  `AppFrame::a11yAction` reached no pane at all (the inspector's too). Both mended on the trial branch; the second
+  is owed to the integration branch as a patch of its own (it is on `main`).
+- **The flake:** FLK's answer: the script runner's own race (a check read after the frame, the script's next edit
+  applied first) for lines 22, 28, 37 and 62; line 46 is the application's (the start key's hold counted in the
+  pedals' clamped time step: ruled to be counted in real time, a commit of its own with cases). No edit is lost
+  across a QUALITY change. The restated script passes at 4 frames a second; the before and after columns are being
+  measured.
+- **The review of phase 1 is done:** nineteen findings (`docs/handoffs/rev-phase1-review.md`), six made to happen
+  (1, 5, 8, 9, 10, 11), every one with an owner; finding 1 mended and checked. The manual is in step on the trial
+  branch for what is settled (session DOC, six commits).
+- **Card A's 0.2.6:** R read the sixth and the seventh commits; an eighth is ruled (one allow-list filter for every
+  string from a file or a file's name).
+- **FunkGui's findings today:** D-7, M-11, M-12; D-1 mended at the pinned head.
+
+**17 Dec 20:11 UTC: THE OWNER: "I allowed it" (the integrator's push, in its own session). ITEM 15's WINDOW GOES
+FIRST TONIGHT**, as soon as the three UI patches are on the tip; the sources window follows after `main` has moved
+(the queue's entry of 20:11). The pilot at this hour: contract B (the sheet) is on the trial branch and verified by
+the lead (`6230b0e`); contract A (the host) is accepted as previewed, its push pending; the View alone passes 13
+cases in its session, unpushed; the comparison tool writes the old GARAGE's contact sheet, unpushed. REV has sent
+eight findings (`docs/handoffs/rev-phase1-review.md`), each with an owner. New FunkGui findings today: D-7, M-11,
+M-12.
+
+**17 Dec 19:56 UTC: THE RESTART'S SESSIONS ARE AWAKE (messages sent 19:55 to 19:57).** Step 2: J2, U5, U2 (apply
+their own patch from `docs/handoffs/patches/`, tier, push). The sources window: C prepares its four, B its shell
+mark with `[soak]`; each pushes on the lead's word. Card A's 0.2.6: A (the whole tier), R (the sixth commit), X (the
+nineteen X-086 runs). Item 15: the integrator, U3 and P prepare and push nothing; the window needs the owner's
+allowance in the integrator's session. The steward reads the runs. **VER** (new, `session_01LFAGgQMKbTt3FLezFKhSBq`,
+Opus 5.5, pushes nothing): the second measurement of `c-dyno-limited`, `c-predict-top`, `c-dyno-shaft` on the sources
+tree. With the pilot's three, REV, FLK and FG2 that is eighteen sessions until 00:00 UTC, when the owner's free
+window ends and the ceiling of ten returns.
+
+**17 Dec 19:54 UTC: THE ENGINE-SIDE WORK RESTARTS, BY THE OWNER'S WORD: "Restart engine work".** The order is in the
+queue's FREEZE STATE (today's entry "THE RESTART"): the three UI patches with GO now (J2, U5, U2); then the sources
+window (C, B; `[soak]`) and `main`; item 15's window when the owner has allowed the integrator's push in its own
+session; card A's 0.2.6 beside them; a verifier session for the three C patches that follow. The trial branch takes
+this branch's code only at a checkpoint.
+
+**17 Dec 19:51 UTC: FIVE SESSIONS STARTED AT 19:50 (all Opus 5.5).** On `claude/funkgui-029`: **UI-P1a** the host
+(`session_01LFAGgQzGMCnwzTMCxnpaMY`), **UI-P1b** the view (`session_01LFAGgSJ9eVhkjgcWuKMauz`), **UI-P1c** the sheet
+and the comparison tool (`session_01LFAGgPnGFAoJL1VNsz4uiW`), and **REV**, a read-only correctness review of all of
+phase 1 before the owner runs it on a Mac (`session_01LFAGgQqRXsamjpAKSrfhti`; it pushes nothing; its confirmed
+findings go to the package that wrote the code). On the integration branch: **FLK**, the flake's mend
+(`session_01LFAGgPPtbBhdrpqQyR5xij`; it pushes only when the lead says so). Still running: FG2's measurement of the
+flake's rate on each host (40 runs each, from 19:32; about 21:15). Contracts A (the adapter's header) and B (the
+sheet's names) are due about 20:30; the lead passes each on.
+
 **17 Dec 19:48 UTC: THE OWNER, 19:46: "I have pretty much unlimited usage until 7PM when my usage resets, so feel
 free (I encourage it) to use as many agents as you need."** (7 PM there is 00:00 UTC.) The lead's reading: UI-P1 is
 split into three sessions with files of their own (a: the host adapter, the keys, the ids, the switch; b: the view;
