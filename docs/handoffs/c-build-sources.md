@@ -536,4 +536,4 @@ Two commits on cc23135f, which is docs over the sources window's tip 482531fb. E
 - **Against the old change():** BuildTest.cpp:366, :367 and :369 fail, and :401–:405 after.
 - **Found and left as it is:** Build::fieldOf is noexcept and builds "spec." + a short path, so an allocation failing there terminates. That happens before any change, so nothing is left half done.
 
-**Measured:** the whole default tier on the two commits over cc23135f: "100% tests passed, 0 tests failed out of 748" (745 plus the three cases), 12m15s. Lint ok, build clean.
+**Measured:** the whole default tier on the two commits over cc23135f: "100% tests passed, 0 tests failed out of 748" (747 before, plus the allocation case; the V12 case runs inside the grouped host.sim.cases entry), 12m15s. Lint ok, build clean.
