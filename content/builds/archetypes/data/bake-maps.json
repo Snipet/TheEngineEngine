@@ -104,7 +104,7 @@
     ]
    ]
   },
-  "knockLimitKey": 919164395
+  "knockLimitKey": 1237090575
  },
  "big-block-74-pushrod-v8": {
   "knockLimit": {
@@ -211,7 +211,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1755916278
+  "knockLimitKey": 789044690
  },
  "big-bore-70-pushrod-v8": {
   "knockLimit": {
@@ -318,7 +318,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1787076405
+  "knockLimitKey": 980655401
  },
  "boxer-four-turbo-unequal": {
   "camIn": {
@@ -389,7 +389,7 @@
     ]
    ]
   },
-  "camInKey": 1995986100,
+  "camInKey": 913689986,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -494,7 +494,7 @@
     ]
    ]
   },
-  "knockLimitKey": 853692773
+  "knockLimitKey": 1979576473
  },
  "economy-four-15": {
   "camIn": {
@@ -565,7 +565,7 @@
     ]
    ]
   },
-  "camInKey": 619440746,
+  "camInKey": 1312756567,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -670,7 +670,7 @@
     ]
    ]
   },
-  "knockLimitKey": 158105297
+  "knockLimitKey": 704536781
  },
  "flat-plane-v8-39-twin-turbo": {
   "camIn": {
@@ -741,7 +741,7 @@
     ]
    ]
   },
-  "camInKey": 1198863036,
+  "camInKey": 275724539,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -846,7 +846,7 @@
     ]
    ]
   },
-  "knockLimitKey": 837539845
+  "knockLimitKey": 1896663841
  },
  "flat-plane-v8-45": {
   "camIn": {
@@ -917,7 +917,7 @@
     ]
    ]
   },
-  "camInKey": 1607759943,
+  "camInKey": 1372234781,
   "knockLimit": {
    "x": [
     104.72000122070312,
@@ -1022,7 +1022,7 @@
     ]
    ]
   },
-  "knockLimitKey": 435998708
+  "knockLimitKey": 1028154784
  },
  "four-cam-v8-50": {
   "camIn": {
@@ -1093,7 +1093,7 @@
     ]
    ]
   },
-  "camInKey": 444719955,
+  "camInKey": 1710136761,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -1198,7 +1198,7 @@
     ]
    ]
   },
-  "knockLimitKey": 927716099
+  "knockLimitKey": 1480094439
  },
  "hot-hatch-16-16v": {
   "knockLimit": {
@@ -1305,7 +1305,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1137457193
+  "knockLimitKey": 1176897173
  },
  "inline-five-turbo-rally": {
   "knockLimit": {
@@ -1412,7 +1412,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1630402058
+  "knockLimitKey": 654626174
  },
  "kei-660-triple-turbo": {
   "knockLimit": {
@@ -1519,7 +1519,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1558141590
+  "knockLimitKey": 2059472722
  },
  "pushrod-v6-38": {
   "knockLimit": {
@@ -1626,7 +1626,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1405643131
+  "knockLimitKey": 1449794095
  },
  "rotary-twin-13": {
   "knockLimit": {
@@ -1733,7 +1733,7 @@
     ]
    ]
   },
-  "knockLimitKey": 463244963
+  "knockLimitKey": 443258215
  },
  "rotary-twin-na-side-port": {
   "knockLimit": {
@@ -1840,7 +1840,7 @@
     ]
    ]
   },
-  "knockLimitKey": 209806629
+  "knockLimitKey": 2132951657
  },
  "small-block-57-carb": {
   "knockLimit": {
@@ -1947,7 +1947,7 @@
     ]
    ]
   },
-  "knockLimitKey": 643302661
+  "knockLimitKey": 1840887097
  },
  "straight-six-32-high-rev": {
   "camIn": {
@@ -1995,8 +1995,8 @@
     [
      0.0,
      0.0,
-     40.0,
-     40.0
+     35.0,
+     35.0
     ],
     [
      0.0,
@@ -2013,12 +2013,12 @@
     [
      0.0,
      0.0,
-     25.0,
-     25.0
+     20.0,
+     20.0
     ]
    ]
   },
-  "camInKey": 1699309877,
+  "camInKey": 418258909,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -2032,13 +2032,13 @@
    ],
    "y": [
     0.2,
-    0.3135835778611963,
-    0.4271671557223926,
-    0.5407507335835888,
-    0.6543343114447852,
-    0.7679178893059815,
-    0.8815014671671777,
-    0.9950850450283739
+    0.3136396981072222,
+    0.42727939621444433,
+    0.5409190943216665,
+    0.6545587924288887,
+    0.7681984905361108,
+    0.8818381886433331,
+    0.9954778867505552
    ],
    "z": [
     [
@@ -2048,8 +2048,8 @@
      0.0,
      0.0,
      0.0,
-     1.7976807730024742,
-     8.57275637487572
+     2.232834187508191,
+     8.573303466041882
     ],
     [
      0.0,
@@ -2079,7 +2079,7 @@
      0.0,
      0.0,
      0.0,
-     2.8285357155109523
+     3.089372437660253
     ],
     [
      0.0,
@@ -2123,7 +2123,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1850537113
+  "knockLimitKey": 117681301
  },
  "straight-six-twin-turbo-30": {
   "camIn": {
@@ -2194,7 +2194,7 @@
     ]
    ]
   },
-  "camInKey": 176490771,
+  "camInKey": 1270497069,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -2299,7 +2299,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1331242562
+  "knockLimitKey": 1220789574
  },
  "supercharged-v8-62": {
   "knockLimit": {
@@ -2406,7 +2406,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1012316209
+  "knockLimitKey": 60507853
  },
  "three-cylinder-10-turbo": {
   "camIn": {
@@ -2477,7 +2477,7 @@
     ]
    ]
   },
-  "camInKey": 621187026,
+  "camInKey": 1305038102,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -2582,7 +2582,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1038323259
+  "knockLimitKey": 660562519
  },
  "turbo-four-20-gdi": {
   "camIn": {
@@ -2667,7 +2667,7 @@
     ]
    ]
   },
-  "camInKey": 909585589,
+  "camInKey": 883635303,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -2772,7 +2772,7 @@
     ]
    ]
   },
-  "knockLimitKey": 591725406
+  "knockLimitKey": 721863090
  },
  "twin-cam-roadster-18": {
   "knockLimit": {
@@ -2879,7 +2879,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1665559507
+  "knockLimitKey": 1554446071
  },
  "twin-turbo-hot-vee-v8-40": {
   "camIn": {
@@ -2950,7 +2950,7 @@
     ]
    ]
   },
-  "camInKey": 1891156891,
+  "camInKey": 1183588956,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -3055,7 +3055,7 @@
     ]
    ]
   },
-  "knockLimitKey": 336881935
+  "knockLimitKey": 1172351883
  },
  "two-stage-cam-20": {
   "knockLimit": {
@@ -3162,7 +3162,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1733199312
+  "knockLimitKey": 401749260
  },
  "v10-52": {
   "camIn": {
@@ -3233,7 +3233,7 @@
     ]
    ]
   },
-  "camInKey": 529878545,
+  "camInKey": 122365956,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -3338,7 +3338,7 @@
     ]
    ]
   },
-  "knockLimitKey": 560053344
+  "knockLimitKey": 1770481220
  },
  "v12-65": {
   "camIn": {
@@ -3409,7 +3409,7 @@
     ]
    ]
   },
-  "camInKey": 698558037,
+  "camInKey": 497343004,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -3514,7 +3514,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1068177486
+  "knockLimitKey": 2068864922
  },
  "v6-35-na": {
   "camIn": {
@@ -3585,7 +3585,7 @@
     ]
    ]
   },
-  "camInKey": 1787258987,
+  "camInKey": 1138780718,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -3690,7 +3690,7 @@
     ]
    ]
   },
-  "knockLimitKey": 653140375
+  "knockLimitKey": 1015304899
  },
  "v6-35-twin-turbo-pickup": {
   "camIn": {
@@ -3761,7 +3761,7 @@
     ]
    ]
   },
-  "camInKey": 491310536,
+  "camInKey": 521015463,
   "knockLimit": {
    "x": [
     104.71975511965977,
@@ -3866,7 +3866,7 @@
     ]
    ]
   },
-  "knockLimitKey": 1152733563
+  "knockLimitKey": 1979924967
  },
  "vr6-28": {
   "knockLimit": {
@@ -3973,6 +3973,6 @@
     ]
    ]
   },
-  "knockLimitKey": 610760038
+  "knockLimitKey": 90166714
  }
 }
