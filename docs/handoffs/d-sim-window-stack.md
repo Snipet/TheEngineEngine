@@ -307,3 +307,31 @@ That is **24 commits**.
   - item 17 with the exhaust hold, last;
   - the owner's word on the push;
   - P's re-bake.
+
+### Suites at every value-moving step of stack7 (the lead's rule of 21 Dec 21:12; run 21:21–22:30 UTC)
+
+At each step: core, combo [fast], and the suites of the area the step touches. Each was built from that step's own
+commit. Predictions were written before the run.
+
+| step | commit | core | combo [fast] | area |
+|---|---|---|---|---|
+| base | 694da7ce | 1 case **failed as expected** (GearsTest :145, 3 checks) | 24/24 | combustion: 2 failed as expected |
+| item 19 | c3d57bea | 74/74 passed | 25/25 | ecu 25/25, diesel 43/43 |
+| item 20 | e194d028 | **6 failed: GearsTest :189 ×3, :190 ×3 (first red here)** | 25/25 | boost 35/35, calib-boost 12/12, diesel 43/43, ecu 25/25 |
+| M | 1525b3b9 | the same 6, nothing new | 25/25 | sound 38/38 |
+| the books | 4de27ca4 | the same 6, nothing new | 25/25 | intake 5/5, bike 19/19, valvetrain 18/18 |
+| tip (x-089-cure) | 24516623 | the same 6, nothing new | 25/25 | intake, bike, valvetrain as above; combustion: 2 failed as expected |
+
+The one red appears first at item 20, and it is the only one. It is K's item-19 case, mended by way (b) under the
+lead's ruling. Item 17's pair runs the same way when it is filed.
+
+**Every "failed as expected", with its reason as written in the case:**
+- **GearsTest.cpp:145**, "X-057: the three governed builds' redline is their high idle", `[!shouldfail]`. Red on the base
+  because X-057 is open there. Item 19 cures it: green from c3d57bea, where K's commit drops the tag.
+  - My one wrong prediction: I wrote "base core green" and missed that this tagged case was there.
+- **IntegratedTest.cpp:96**, H6 "half burned 6 to 12 degrees after the top at the best torque", `[!mayfail]`. Measured
+  5.56°. The single-zone cylinder with little wall loss has its best torque with half the charge burned near the top.
+- **IntegratedTest.cpp:148**, H7 "the exhaust temperature peaks at lambda 1.0 to 1.05", `[!mayfail]`. Measured 0.90. The
+  heat's share peaks where the torque does, and the cylinder's gas keeps air's properties whatever burned in it.
+- These two are red on the base and at the tip alike. They are not stale bake keys. They are the cylinder's physics,
+  card D's (mine), not this window's.
