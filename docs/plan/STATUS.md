@@ -58,6 +58,13 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 10:58 UTC: RESUMED, on the owner's word ("Continue where you left off").** Everything was found as it was
+left: `main` at 8075f4b5 and green; the working branch two pushes ahead with the assistant's nine red on Windows;
+the FunkGui trial branch frozen, and FunkGui's own pull request 39 still an open draft (so the trial still cannot
+reach `main`). The nightly long runs since: 19 Dec red only at the flaky window test's step, 20 Dec green. First
+now: the two fixes that make the branch green on Windows (the assistant's job loop; build file names in UTF-8),
+then the flaky window test's mend, then `main` moves, then the sources window.
+
 **18 Dec 01:28 UTC: STOPPED FOR THE NIGHT, on the owner's word ("find a place to wrap up soon").** Where things
 stand, in the order that matters:
 - **`main` is at 8075f4b5 and green on Linux, Windows and macOS by its own run** (646, 636 and 645 tests). It holds

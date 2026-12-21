@@ -3093,6 +3093,23 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 10:58 UTC (the lead, by `date -u`). THE WORK RESUMES, BY THE OWNER's WORD: "Continue where you left off".
+The order is the one written at the stop on 18 Dec. STILL: no code push without the lead's word "push" to that
+session; `sim/`, `host/`, `tools/` and the baked tables frozen until the sources window.**
+
+- **Found as left:** `main` 8075f4b5 (green on the three by its own run); the branch 316f9b30, two code pushes
+  ahead (U2's line, green; A's nine, RED ON WINDOWS by `assistant.sim`'s timeout); the trial branch 42429f72,
+  frozen; FunkGui's pull request 39 still open and a draft at 4195214, no v0.29.0 tag: the trial pin is current
+  and the trial still cannot reach `main`. Nothing was pushed by anyone since 18 Dec 15:39.
+- **The nightly soaks since** (they build this branch's tip): 19 Dec red at the window's nightly step alone (the
+  flake's step; the steward sent no word of anything new); 20 Dec GREEN; 21 Dec running.
+- **The order, each on the lead's word:** (1) A's Inbox mend with `-d yes`, and B's file names in UTF-8, together,
+  A's first: they turn the branch green on Windows; (2) FLK's three (the lead's read first); (3) B's
+  `b-bakeundo-seconds`; then `main` moves if the three platforms are green; (4) the sources window (C's four, B's
+  mark, `[soak]`), then C's three with U4's restated checks, then `b-power-source` after the verifier's re-read;
+  (5) the next sim window (X-089's cure, stage 2 early, X-090, and the rest).
+- **Ten sessions at most at once**, woken for named work only.
+
 **18 Dec, 15:39 UTC (the lead, by `date -u`). THE NIGHT's SCHEDULED SOAK (run 50270164845, the steward's read): THE LONG
 TIER 229 OF 229; RED ONLY BY THE KNOWN FLAKE. The stop stands; nothing was pushed overnight.**
 
