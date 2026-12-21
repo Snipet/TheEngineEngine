@@ -1,0 +1,126 @@
+From 5fc8292f67d10bc71eaf72be3420d7e7d634dbc0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 18:21:31 +0000
+Subject: [PATCH] tests/sim/combo: X-089 leaves Known.h with the bore cap; its
+ builds stay as the regression
+
+On the cap's tree (i-bore-cap.patch): the lead's eight-field reduction under seed 200's drive for 3 s
+in combo.fast-2 (on the tree without the cap it fails: 1085 restarts, at rest at 2.64 s); in the
+nightly tier the reduction under drives 200, 203, 204 and 215, corner 200 at 101325 Pa under 203,
+204 and 215, and corner 200 with its valve and runner stated under its bore (30 mm, so no cap is
+taken) and its own 120 mm primaries under drives 200 to 215 (the integrator's watch on the
+exhaust). The mechanism in the words is N1's measure of 21 Dec: the cylinder's explicit step at
+the intake valve.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPEmBJHCJxEdvsiG1Y
+---
+ tests/sim/combo/FuzzTest.cpp | 67 ++++++++++++++++++++++++++++++++++++
+ tests/sim/combo/Known.h      |  9 -----
+ 2 files changed, 67 insertions(+), 9 deletions(-)
+
+diff --git a/tests/sim/combo/FuzzTest.cpp b/tests/sim/combo/FuzzTest.cpp
+index a63ccc80..d4ef36a8 100644
+--- a/tests/sim/combo/FuzzTest.cpp
++++ b/tests/sim/combo/FuzzTest.cpp
+@@ -57,6 +57,45 @@ namespace
+             report(v, name, "fuzz", corners ? "corners" : "random");
+         }
+     }
++
++    // X-089's builds, run as the fuzz runs a seed (its drive, its judge, its report). The values given; every other
++    // field at the seed's corner (corner) or at its default (the reduction's "the rest at its default")
++    std::vector<Value> x089(const std::vector<Value>& set, bool corner)
++    {
++        std::vector<Value> spec;
++        if (corner)
++            spec = randomSpec(200, true);
++        else
++            for (const Field& f : fuzzFields())
++                spec.push_back({f.path, f.def});
++        for (const Value& v : set)
++        {
++            bool found = false;
++            for (Value& x : spec)
++                if (x.path == v.path)
++                {
++                    x.value = v.value;
++                    found = true;
++                }
++            REQUIRE(found);
++        }
++        return spec;
++    }
++
++    void x089Play(const std::vector<Value>& spec, std::uint64_t drive, double seconds, const std::string& name)
++    {
++        Times tm;
++        tee::test::Scenario sc = fuzzScenario(spec, drive, seconds, tm);
++        const tee::test::Run r = sc.run(tm.end);
++        report(judgeFuzz(r, tm), name + ", drive " + std::to_string(drive), "fuzz", "corners");
++    }
++
++    // The lead's eight-field reduction of corners 200 (docs/handoffs/patches/x-089-reduced-build.json): 50 cc on the
++    // default layout's eight cylinders (each at the 30 cc floor, a 33.7 mm bore), individual throttle plates, an 80 mm
++    // runner and an 80 mm intake valve at 20 mm lift (used at the bore since the owner's cap of 21 Dec)
++    const std::vector<Value> kX089Reduced = {
++        {"engine.displacement", 5e-05}, {"engine.wallHeat", 1},   {"valve.model", 1},          {"valve.dIn", 0.08},
++        {"valve.inLift", 0.02},         {"intake.model", 1},      {"intake.throttleKind", 1}, {"intake.runnerBore", 0.08}};
+ } // namespace
+ 
+ TEST_CASE("fuzz: random Spec seed 2 (the one that once crashed) with six seconds of random driving", "[fast][fast-1][combo][fuzz]")
+@@ -107,3 +146,31 @@ TEST_CASE("nightly fuzz: seeds 250 to 299 random and at the corners for ten seco
+     fuzz(250, 50, 10.0, false, false);
+     fuzz(250, 50, 10.0, true, false);
+ }
++
++// X-089 (corners 200; N1's measure of 21 Dec: the cylinder's explicit step at the intake valve. A small cylinder whose
++// valve fills it in less than a sample, V/(Cd A c) under dt, moves more than its own mass in one sample and diverges;
++// an 80 mm valve at 20 mm lift on the reduction's 30 cc cylinders). Its line left Known.h with the owner's cap (21 Dec:
++// valves and runners used at most at the bore), which keeps these builds under it by area; they stay the regression
++// until N1's cure (a per-sample bound on the valve's flow). Without the cap the reduction
++// diverged at 2.64 s under seed 200's drive (1085 restarts); corner 200 at 101325 Pa at 11.44 s under drives 203, 204
++// and 215.
++TEST_CASE("fuzz: X-089's eight-field reduction under seed 200's drive for three seconds (it diverged at 2.64 s)",
++          "[fast][fast-2][combo][fuzz]")
++{
++    x089Play(x089(kX089Reduced, false), 200, 3.0, "x089 reduction");
++}
++
++TEST_CASE("nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore",
++          "[nightly][fuzz-long]")
++{
++    for (const std::uint64_t drive : {200u, 203u, 204u, 215u})
++        x089Play(x089(kX089Reduced, false), drive, 12.0, "x089 reduction");
++    for (const std::uint64_t drive : {203u, 204u, 215u})
++        x089Play(x089({{"env.pressure", 101325.0}}, true), drive, 12.0, "x089 corners 200 at 101325 Pa");
++    // the integrator's watch on the exhaust (bore-cap.md section 5): the corner's own 120 mm primaries on its 31.7 mm
++    // bore (a single), with the valve and the runner stated under the bore (30 mm), so that no cap is taken; at the corner's
++    // 110 kPa
++    for (std::uint64_t drive = 200; drive <= 215; ++drive)
++        x089Play(x089({{"valve.dIn", 0.03}, {"intake.runnerBore", 0.03}}, true), drive, 10.0,
++                 "x089 corners 200 under the bore");
++}
+diff --git a/tests/sim/combo/Known.h b/tests/sim/combo/Known.h
+index db389537..fb9a4737 100644
+--- a/tests/sim/combo/Known.h
++++ b/tests/sim/combo/Known.h
+@@ -31,15 +31,6 @@ const Known kKnown[] = {
+      "mechanism not shown (findings/x036-random103.json)"},
+     {"X-039", "2026-11-25", "N2 (the supercharger)", "corners 205", "fuzz", "corners", "*",
+      "a supercharged 50 cc single, blow-off kind 2, diverges at 0.27 s (findings/x039-single-blower-blowoff.json)"},
+-    {"X-089", "2026-12-17", "N1 (intake.model 1: the trumpets' air box and its plates, an explicit loop; the next sim window)",
+-     "corners 200", "fuzz", "corners", "*",
+-     "X-039's family, on main already: a 50 cc single with individual throttle plates, an 80 mm runner and an 80 mm intake "
+-     "valve, coasting with the plates shut: the air box runs away (+20 to -2364 Pa in a block), then the manifold and the "
+-     "port; non-finite at 5.73 s. Under the nightly's drive only since item 15 made the corner's 110 kPa outside real "
+-     "(b7616e7b; 102 kPa ok, 105 kPa 7.05 s). On sim c9681433 as on 1ff0fce0: its eight-field reduction (displacement "
+-     "5e-05, wallHeat 1, valve.model 1 with dIn 0.08 and inLift 0.02, intake.model 1 with throttleKind 1 and runnerBore "
+-     "0.08) diverges at 2.64 s under the seed's drive, and the whole build at 101325 Pa under drives 203, 204 and 215 at "
+-     "11.44 s (the integrator's telemetry: the same sequence; docs/handoffs/patches/x-089-reduced-build.json)"},
+     {"X-036", "2026-11-25", "the steward and the integrator (the steward's word, 25 Nov)", "all", "large-diesel", "dyno",
+      "dc", "the large diesel on the engine dyno with every switch on: the running mean 0.0051 against 0.005 (the bake's "
+      "soak, 223f4301); X-036's kind by the steward"},
+-- 
+2.43.0
+
