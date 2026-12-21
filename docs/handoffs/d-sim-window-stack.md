@@ -178,3 +178,15 @@ only when the lead has read it.
 - **x-089-after-cap.patch** (X, 6e00f88d), tests only: applies after N1's bound. It's the last code step before P's
   re-bake, as X agrees.
 - The whole stack: 23 commits on 694da7ce, lint ok (635 sources).
+
+## N1's revised bound in place (21 Dec, 19:0x UTC)
+
+- **n1-x089-bound-029.patch** (N1, 3c2c10b3) replaces c0a26050 after item 17. The bound is now taken at max(p, pq).
+  - It applies, then x-089-after-cap.patch after it. **Lint ok (635 sources). The stack is 24 commits; sim tree b806e734.**
+  - `[.simhash]` against item 17: **0 of 306.**
+  - In place: the reduction (seed 200) and corner 200 under drives 200, 203, 204 and 215, at both 110 kPa and 101325:
+    **all 9 ok.**
+  - N1: ValveStepTest 4 cases, 196 assertions; its break fails 7.
+  - **Open, not this file's (N1):** 13 of X's 384 still fail (5 valves, portIn 2, bs 2: the ITB runners pumping up while
+    cranking, the cylinder held). X's 384 + 128 on this stack follow from X.
+- **Left before the window:** X's matrix on this stack, the owner's word on the push, and P's re-bake last.
