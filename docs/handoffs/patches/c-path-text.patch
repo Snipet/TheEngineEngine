@@ -1,4 +1,4 @@
-From 27db1b8f17efc66455c6d29f5d832e3aa0a5f8af Mon Sep 17 00:00:00 2001
+From 2f1654d94c8ded46d6f1776def5d3656221b64b9 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 11:07:09 +0000
 Subject: [PATCH] host, tools: a path as UTF-8 text (tee::pathText) wherever a
@@ -23,84 +23,239 @@ and taken from there by a second service (7.3 s); the reloader watching such a f
 On Linux and macOS the narrow forms are UTF-8, so these pass either way: the bite is on Windows, whose CI job runs the
 default tier.
 
+The helpers NEVER THROW (the lead's point, 21 Dec 11:28): on Windows u8string() throws on a name that is no valid UTF-16
+(NTFS allows a lone surrogate) and a path from a u8string throws on text that is no valid UTF-8. So they convert by
+themselves: pathText/pathTextNative give valid UTF-8 always, each unit that is no text as U+FFFD; pathFromText gives
+the empty path for text that is no valid UTF-8, on every platform; withSuffix appends nothing for such a suffix. Three
+cases [path] (tests/host/PathTextTest.cpp) show what Linux can: a real file named in bytes that are no UTF-8, six
+kinds of ill-formed text, and Windows' UTF-16 conversion on char16_t with lone surrogates.
+
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- host/include/tee/PathText.h     | 56 +++++++++++++++++++++++++++++++++
- host/src/Bake.cpp               |  5 +--
- host/src/EnginePlayer.cpp       | 11 ++++---
- host/src/Program.cpp            |  5 +--
- host/src/Reload.cpp             |  3 +-
- host/src/Replay.cpp             |  5 +--
- host/src/Scenario.cpp           | 11 ++++---
- host/src/Sim.cpp                |  3 +-
- host/src/Timeline.cpp           |  7 +++--
- host/src/Validation.cpp         |  5 +--
- host/src/Wav.cpp                | 23 +++++++-------
- tests/host/EngineTest.cpp       | 49 +++++++++++++++++++++++++++++
- tests/host/ReplayReloadTest.cpp | 38 ++++++++++++++++++++++
- tools/common/Paths.h            |  3 +-
- tools/tee-bench/main.cpp        |  3 +-
- tools/tee-dyno/main.cpp         |  3 +-
- tools/tee-render/engine.cpp     | 13 ++++----
- tools/tee-render/host.cpp       |  9 +++---
- tools/tee-render/main.cpp       | 13 ++++----
- tools/tee-validate/main.cpp     |  5 +--
- 20 files changed, 215 insertions(+), 55 deletions(-)
+ host/include/tee/PathText.h     | 202 ++++++++++++++++++++++++++++++++
+ host/src/Bake.cpp               |   5 +-
+ host/src/EnginePlayer.cpp       |  11 +-
+ host/src/Program.cpp            |   5 +-
+ host/src/Reload.cpp             |   3 +-
+ host/src/Replay.cpp             |   5 +-
+ host/src/Scenario.cpp           |  11 +-
+ host/src/Sim.cpp                |   3 +-
+ host/src/Timeline.cpp           |   7 +-
+ host/src/Validation.cpp         |   5 +-
+ host/src/Wav.cpp                |  23 ++--
+ tests/host/EngineTest.cpp       |  49 ++++++++
+ tests/host/PathTextTest.cpp     |  96 +++++++++++++++
+ tests/host/ReplayReloadTest.cpp |  38 ++++++
+ tools/common/Paths.h            |   3 +-
+ tools/tee-bench/main.cpp        |   3 +-
+ tools/tee-dyno/main.cpp         |   3 +-
+ tools/tee-render/engine.cpp     |  13 +-
+ tools/tee-render/host.cpp       |   9 +-
+ tools/tee-render/main.cpp       |  13 +-
+ tools/tee-validate/main.cpp     |   5 +-
+ 21 files changed, 457 insertions(+), 55 deletions(-)
  create mode 100644 host/include/tee/PathText.h
+ create mode 100644 tests/host/PathTextTest.cpp
 
 diff --git a/host/include/tee/PathText.h b/host/include/tee/PathText.h
 new file mode 100644
-index 00000000..347a696e
+index 00000000..5f266ea1
 --- /dev/null
 +++ b/host/include/tee/PathText.h
-@@ -0,0 +1,56 @@
-+// host/include/tee/PathText.h: a path as text, in UTF-8, on every platform.
+@@ -0,0 +1,202 @@
++// host/include/tee/PathText.h: a path as text, in UTF-8, on every platform; and never a throw.
 +//
 +// On Windows a path's narrow forms (`string()`, `generic_string()`) convert to the ANSI code page and THROW for a name
-+// outside it (A's finding, 18 Dec: a user profile, a folder or a build named in Greek or Japanese). A path made
-+// from such text, or written into a message, a cache key or a file, goes through these instead:
++// outside it (A's finding, 18 Dec: a user profile, a folder or a build named in Greek or Japanese). Its u8 forms
++// (`u8string()`) throw too, for a name that is not valid UTF-16 (NTFS allows a lone surrogate), and a path made from a
++// u8string throws for text that is not valid UTF-8. A path made from such text, or written into a message, a cache key
++// or a file, goes through these instead, which do their own conversions and NEVER THROW (but for memory):
 +//
-+//   tee::pathText(file)          the path, '/'-separated, UTF-8 (a message, a key: "C:/Users/Κώστας/bakes/x.json")
++//   tee::pathText(file)          the path, '/'-separated, as valid UTF-8 (a message, a key: "C:/Users/Κώστας/bakes/x.json").
++//                                A name that is no valid text (a lone surrogate on Windows, bytes that are no UTF-8 on
++//                                Linux) is written with U+FFFD (the replacement character, "�") for each unit that is
++//                                not: the words still say which file, and they are always valid UTF-8 (JSON takes them).
++//                                Such words name the file to a person; made into a path again, they name another.
 +//   tee::pathTextNative(file)    the same in the platform's own separators (for a person on Windows: backslashes)
-+//   tee::pathFromText(text)      a path from UTF-8 text (the inverse: a name read from a file or a setting)
-+//   tee::withSuffix(file, ".part")   the path with text appended to its last part, built as a path, never via text
++//   tee::pathFromText(text)      a path from UTF-8 text (the inverse: a name read from a file or a setting). Text that
++//                                is not valid UTF-8 is no path: the EMPTY path, on every platform, which opens nothing
++//                                and which a caller can test (`empty()`).
++//   tee::withSuffix(file, ".part")   the path with text appended to its last part, built as a path, never via text;
++//                                a suffix that is not valid UTF-8 appends nothing.
 +//
-+// Elsewhere (Linux, macOS) the narrow forms are UTF-8 already, so these are those forms. shell/ and app/ call these too
-+// (B's direct u8string() calls fold onto them).
++// shell/ and app/ call these too (B's direct u8string() calls fold onto them).
 +#pragma once
 +
++#include <cstdint>
 +#include <filesystem>
 +#include <string>
 +#include <string_view>
 +
 +namespace tee
 +{
++    namespace pathtext_detail
++    {
++        inline constexpr char32_t kReplacement = 0xFFFD;
++
++        inline void appendUtf8(std::string& out, char32_t c)
++        {
++            if (c < 0x80)
++                out += static_cast<char>(c);
++            else if (c < 0x800)
++            {
++                out += static_cast<char>(0xC0 | (c >> 6));
++                out += static_cast<char>(0x80 | (c & 0x3F));
++            }
++            else if (c < 0x10000)
++            {
++                out += static_cast<char>(0xE0 | (c >> 12));
++                out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
++                out += static_cast<char>(0x80 | (c & 0x3F));
++            }
++            else
++            {
++                out += static_cast<char>(0xF0 | (c >> 18));
++                out += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
++                out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
++                out += static_cast<char>(0x80 | (c & 0x3F));
++            }
++        }
++
++        // The code point that starts at text[i], and how many bytes it takes; false for an ill-formed sequence (a
++        // stray continuation byte, a truncated sequence, an overlong form, a surrogate, past U+10FFFF), of which the
++        // first byte alone is then taken (`length` 1).
++        inline bool decodeUtf8(std::string_view text, std::size_t i, char32_t& c, std::size_t& length)
++        {
++            const auto byte = [&](std::size_t k) { return static_cast<std::uint8_t>(text[k]); };
++            const std::uint8_t b0 = byte(i);
++            length = 1;
++            if (b0 < 0x80)
++            {
++                c = b0;
++                return true;
++            }
++            std::size_t n = 0;
++            char32_t min = 0;
++            if ((b0 & 0xE0) == 0xC0) { n = 1; c = b0 & 0x1F; min = 0x80; }
++            else if ((b0 & 0xF0) == 0xE0) { n = 2; c = b0 & 0x0F; min = 0x800; }
++            else if ((b0 & 0xF8) == 0xF0) { n = 3; c = b0 & 0x07; min = 0x10000; }
++            else
++                return false;
++            if (i + n >= text.size())   // (truncated: the sequence runs past the end)
++                return false;
++            for (std::size_t k = 1; k <= n; ++k)
++            {
++                const std::uint8_t b = byte(i + k);
++                if ((b & 0xC0) != 0x80)
++                    return false;
++                c = (c << 6) | (b & 0x3F);
++            }
++            if (c < min || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF))
++                return false;
++            length = n + 1;
++            return true;
++        }
++
++        inline bool validUtf8(std::string_view text)
++        {
++            char32_t c = 0;
++            std::size_t length = 0;
++            for (std::size_t i = 0; i < text.size(); i += length)
++                if (!decodeUtf8(text, i, c, length))
++                    return false;
++            return true;
++        }
++
++        // The bytes as valid UTF-8: each byte of an ill-formed sequence as U+FFFD.
++        inline std::string toValidUtf8(std::string_view text)
++        {
++            std::string out;
++            out.reserve(text.size());
++            char32_t c = 0;
++            std::size_t length = 0;
++            for (std::size_t i = 0; i < text.size(); i += length)
++                appendUtf8(out, decodeUtf8(text, i, c, length) ? c : kReplacement);
++            return out;
++        }
++
++        // UTF-16 (Windows' wchar_t, or char16_t) as UTF-8: a lone surrogate as U+FFFD.
++        template <typename Unit> std::string utf8FromUtf16(std::basic_string_view<Unit> text)
++        {
++            std::string out;
++            out.reserve(text.size());
++            for (std::size_t i = 0; i < text.size(); ++i)
++            {
++                const char32_t u = static_cast<char32_t>(static_cast<std::uint16_t>(text[i]));
++                if (u >= 0xD800 && u <= 0xDBFF && i + 1 < text.size())
++                {
++                    const char32_t v = static_cast<char32_t>(static_cast<std::uint16_t>(text[i + 1]));
++                    if (v >= 0xDC00 && v <= 0xDFFF)
++                    {
++                        appendUtf8(out, 0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00));
++                        ++i;
++                        continue;
++                    }
++                }
++                appendUtf8(out, (u >= 0xD800 && u <= 0xDFFF) ? kReplacement : u);
++            }
++            return out;
++        }
++
++        // UTF-8 as UTF-16; false (and `out` left empty) for text that is not valid UTF-8.
++        template <typename Unit> bool utf16FromUtf8(std::string_view text, std::basic_string<Unit>& out)
++        {
++            out.clear();
++            char32_t c = 0;
++            std::size_t length = 0;
++            for (std::size_t i = 0; i < text.size(); i += length)
++            {
++                if (!decodeUtf8(text, i, c, length))
++                {
++                    out.clear();
++                    return false;
++                }
++                if (c >= 0x10000)
++                {
++                    out += static_cast<Unit>(0xD800 + ((c - 0x10000) >> 10));
++                    out += static_cast<Unit>(0xDC00 + ((c - 0x10000) & 0x3FF));
++                }
++                else
++                    out += static_cast<Unit>(c);
++            }
++            return true;
++        }
++    } // namespace pathtext_detail
++
 +    inline std::string pathText(const std::filesystem::path& p)
 +    {
 +#if defined(_WIN32)
-+        const std::u8string u = p.generic_u8string();
-+        return std::string(u.begin(), u.end());
++        const std::wstring w = p.generic_wstring();   // (UTF-16 as stored: no conversion, no throw)
++        return pathtext_detail::utf8FromUtf16(std::wstring_view(w));
 +#else
-+        return p.generic_string();
++        return pathtext_detail::toValidUtf8(p.generic_string());
 +#endif
 +    }
 +
 +    inline std::string pathTextNative(const std::filesystem::path& p)
 +    {
 +#if defined(_WIN32)
-+        const std::u8string u = p.u8string();
-+        return std::string(u.begin(), u.end());
++        return pathtext_detail::utf8FromUtf16(std::wstring_view(p.native()));
 +#else
-+        return p.string();
++        return pathtext_detail::toValidUtf8(p.native());
 +#endif
 +    }
 +
 +    inline std::filesystem::path pathFromText(std::string_view utf8)
 +    {
 +#if defined(_WIN32)
-+        return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
++        std::wstring w;
++        if (!pathtext_detail::utf16FromUtf8(utf8, w))
++            return {};
++        return std::filesystem::path(std::move(w));
 +#else
++        if (!pathtext_detail::validUtf8(utf8))
++            return {};
 +        return std::filesystem::path(std::string(utf8));
 +#endif
 +    }
@@ -557,6 +712,108 @@ index 1a3d34ec..9a1c46d0 100644
  // The owner's undo across the bake's writes (B's measure in the app, 30 Nov: Ctrl+Z took back the bake's table, not
  // the owner's compression, and each apply after it emptied redo; the lead's ruling: a table the owner never set is not
  // theirs to undo). Neither of the service's writes to the build is an undo step or touches redo: the set-aside (a table
+diff --git a/tests/host/PathTextTest.cpp b/tests/host/PathTextTest.cpp
+new file mode 100644
+index 00000000..3d9fa441
+--- /dev/null
++++ b/tests/host/PathTextTest.cpp
+@@ -0,0 +1,96 @@
++// tee::pathText, pathFromText and withSuffix (host/include/tee/PathText.h): a name as UTF-8 that never throws. What
++// Linux can show: a file whose name is bytes that are no UTF-8 (Linux allows any), text that is no UTF-8, and the
++// UTF-16 conversion Windows uses, on char16_t (a lone surrogate, as NTFS allows).
++#include "tee/PathText.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <filesystem>
++#include <fstream>
++#include <string>
++
++namespace
++{
++    namespace fs = std::filesystem;
++    using tee::pathtext_detail::utf16FromUtf8;
++    using tee::pathtext_detail::utf8FromUtf16;
++    using tee::pathtext_detail::validUtf8;
++
++    const std::string kReplacement = "\xEF\xBF\xBD";   // U+FFFD in UTF-8
++}
++
++TEST_CASE("a name outside every code page: pathText and pathFromText carry it both ways", "[path]")
++{
++    const std::string text = "bakes/ελληνικά-日本-\xF0\x9F\x98\x80/x.json";   // Greek, Japanese, an emoji (two UTF-16 units)
++    const fs::path p = tee::pathFromText(text);
++    REQUIRE_FALSE(p.empty());
++    CHECK(tee::pathText(p) == text);
++    CHECK(tee::pathText(p.filename()) == "x.json");
++    CHECK(tee::pathText(tee::withSuffix(p, ".part")) == text + ".part");
++
++    std::u16string units;
++    REQUIRE(utf16FromUtf8(text, units));
++    CHECK(units == u"bakes/ελληνικά-日本-\U0001F600/x.json");
++    CHECK(utf8FromUtf16(std::u16string_view(units)) == text);
++}
++
++TEST_CASE("pathText never throws: a name that is no valid text reads with U+FFFD, and is valid UTF-8", "[path]")
++{
++    SECTION("UTF-16 (Windows' names): a lone surrogate, high or low, alone or at the end")
++    {
++        CHECK(utf8FromUtf16(std::u16string_view(u"a\xD800" u"b")) == "a" + kReplacement + "b");
++        CHECK(utf8FromUtf16(std::u16string_view(u"a\xDC00" u"b")) == "a" + kReplacement + "b");
++        CHECK(utf8FromUtf16(std::u16string_view(u"ab\xD83D")) == "ab" + kReplacement);
++        CHECK(utf8FromUtf16(std::u16string_view(u"\xD83D\xDE00")) == "\xF0\x9F\x98\x80");   // a pair: one emoji
++    }
++    SECTION("bytes (Linux's names): each byte of an ill-formed sequence")
++    {
++        const fs::path p = fs::path(std::string("dir/a\xFF" "b.json"));
++        const std::string words = tee::pathText(p);
++        CHECK(words == "dir/a" + kReplacement + "b.json");
++        CHECK(validUtf8(words));
++        CHECK(validUtf8(tee::pathTextNative(p)));
++    }
++#if !defined(_WIN32)
++    SECTION("a real file whose name is no UTF-8: listed, read as words, opened by its own path")
++    {
++        const fs::path dir = fs::temp_directory_path() / "tee-pathtext-bytes";
++        fs::remove_all(dir);
++        fs::create_directories(dir);
++        const fs::path file = dir / std::string("build-\xFF\xFE.json");
++        std::ofstream(file) << "{}";
++        int seen = 0;
++        for (const auto& entry : fs::directory_iterator(dir))
++        {
++            ++seen;
++            const std::string words = tee::pathText(entry.path().filename());
++            CHECK(words == "build-" + kReplacement + kReplacement + ".json");
++            CHECK(validUtf8(words));
++            CHECK(std::ifstream(entry.path()).good());   // the path itself still opens it
++        }
++        CHECK(seen == 1);
++        fs::remove_all(dir);
++    }
++#endif
++}
++
++TEST_CASE("pathFromText never throws: text that is not valid UTF-8 is the empty path", "[path]")
++{
++    for (const std::string& bad : {std::string("\xFF"), std::string("a\x80" "b"), std::string("\xC0\xAF"),   // stray, overlong
++                                  std::string("\xED\xA0\x80"),       // a surrogate written as UTF-8
++                                  std::string("ab\xE2\x82"),         // truncated
++                                  std::string("\xF4\x90\x80\x80")})  // past U+10FFFF
++    {
++        CAPTURE(bad);
++        CHECK_FALSE(validUtf8(bad));
++        CHECK(tee::pathFromText(bad).empty());
++        std::u16string units = u"left over";
++        CHECK_FALSE(utf16FromUtf8(bad, units));
++        CHECK(units.empty());
++    }
++    // a suffix that is no text appends nothing
++    CHECK(tee::pathText(tee::withSuffix(fs::path("x.json"), "\xFF")) == "x.json");
++    // and the edges that are text
++    CHECK(tee::pathFromText("").empty());
++    CHECK(tee::pathText(tee::pathFromText("\xF4\x8F\xBF\xBF")) == "\xF4\x8F\xBF\xBF");   // U+10FFFF, the last
++}
 diff --git a/tests/host/ReplayReloadTest.cpp b/tests/host/ReplayReloadTest.cpp
 index a25ba75d..c7ffa6ab 100644
 --- a/tests/host/ReplayReloadTest.cpp
