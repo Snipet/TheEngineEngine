@@ -13,10 +13,10 @@ The base is 694da7ce (sim tree 1ff0fce0, unchanged since item 15). Checks were m
 | # | file (sha256 as it stands) | owner | applies | read by | null at the default, or what moves | measured by |
 |---|---|---|---|---|---|---|
 | 1 | i-bore-cap.patch (31bb2acf, second version), 1 commit | D | alone and first; tree 9e93c435 on 694da7ce | T (two-strokes out of reach, measured), N1 (GO on both sites; its mutation is now a case) | 0 of 306 move on 694da7ce | D |
-| 2 | g-item17-x060.patch (1d86aeaf), 3 commits | G | after 1 | D read G's hunks in D's files (10 Dec) | running on the stack (s2) | D, running |
-| 3 | g-item15-stage2.patch (8288e93f), 1 commit | G | after 2 only (alone: duct.fm:674 fails) | D (the allow lines) | G: ref.null at 101325; [.simhash] on the stack (s3) running | D, running |
+| 2 | g-item17-x060.patch (1d86aeaf), 3 commits | G | after 1 | D read G's hunks in D's files (10 Dec) | **83 of 306 move** (valveSolve defaults to 1: every exhaust-builder build); not X-089's cure (D, 17:1x) | D |
+| 3 | g-item15-stage2.patch (8288e93f), 1 commit | G | after 2 only (alone: duct.fm:674 fails) | D (the allow lines) | 0 of 306 move against 2 | D |
 | 3a | D's lint-air.allow commit (2 in, 6 out) | D | after 3 | — | none (a lint file) | — |
-| 4 | t-item15-stage2.patch (a5274227), 5 commits | T | after 3 | — | T: sea-level builds unchanged; [.simhash] on the stack (s4) running | D, running |
+| 4 | t-item15-stage2.patch (a5274227), 5 commits | T | after 3 | — | 0 of 306 move against 3 | D |
 | 5 | n1-overrun-mends.patch (fc0da041), 2 commits | N1 | after 4 | — | N1: 167 builds and 139 parts unchanged | N1 |
 | 6 | g-n1-mend-iii.patch (50b812f2), 1 commit | G (N1's mend) | **conflicts** after 2, at tests/sim/exhaust/harness.fm:42 | — | — | — |
 | 7 | k-item19.patch (5c335ba9), 4 commits | K | alone yes; **commit 4 conflicts** at engine.fm:1014 after 4 and after 8 | D's redRpm list (ruled) | moves the three governed diesels, by design | K |
@@ -83,3 +83,17 @@ the tip with the cap; 800 runs, four at a time on one machine; ended 17:06 UTC):
 - Random 136 fails the cost check on both (5.3 R on the tip, 4.8 R with the cap).
 - Random 104, which failed the cost check on both trees on 17 Dec, passes on both today (3.9 and 3.5 R). The cost check
   reads wall time, here with four runs sharing the machine.
+
+## The stack's own null, as it grows (`[.simhash]` with the parts, 306 builds, one binary; 21 Dec, ended 17:14 UTC)
+
+- **The cap + item 17 against the cap: 83 of 306 differ.** Item 17's `exhaust.valveSolve` defaults to 1 ("solved to
+  convergence (the default)"), so every build that runs the exhaust builder changes. That's by its design; it was not
+  measured before tonight. **P's re-bake sees new VALUES for these 83:**
+  `archetypes/air-cooled-flat-six-36`, `archetypes/big-block-74-pushrod-v8`, `archetypes/big-bore-70-pushrod-v8`, `archetypes/boxer-four-turbo-unequal`, `archetypes/diesel-20-common-rail`, `archetypes/economy-four-15`, `archetypes/flat-plane-v8-39-twin-turbo`, `archetypes/flat-plane-v8-45`, `archetypes/four-cam-v8-50`, `archetypes/hot-hatch-16-16v`, `archetypes/inline-five-turbo-rally`, `archetypes/kei-660-triple-turbo`, `archetypes/pickup-diesel-67-inline-six`, `archetypes/pushrod-v6-38`, `archetypes/rotary-twin-13`, `archetypes/rotary-twin-na-side-port`, `archetypes/small-block-57-carb`, `archetypes/straight-six-32-high-rev`, `archetypes/straight-six-twin-turbo-30`, `archetypes/supercharged-v8-62`, `archetypes/three-cylinder-10-turbo`, `archetypes/tractor-15-inline-six`, `archetypes/turbo-four-20-gdi`, `archetypes/twin-cam-roadster-18`, `archetypes/twin-turbo-hot-vee-v8-40`, `archetypes/two-stage-cam-20`, `archetypes/v10-52`, `archetypes/v12-65`, `archetypes/v6-35-na`, `archetypes/v6-35-twin-turbo-pickup`, `archetypes/vr6-28`, `combo/findings/x029-rotary-tiny-primary`, `combo/pack/large-diesel-all`, `combo/pack/small-four-all`, `combo/pack/turbo-six-all`, `combo/pack/turbo-v8-dual-all`, `combo/pack/v8-all`, `exhausts/dual-x-resonated-valved`, `exhausts/four-4-2-1`, `exhausts/glasspack-straight-through`, `exhausts/log-manifold`, `exhausts/reference-topology`, `exhausts/straight-pipes`, `exhausts/v8-180-degree`, `exhausts/zoomies`, `first`, `parts/engines/air-cooled-flat-six-36`, `parts/engines/big-block-74-pushrod-v8`, `parts/engines/big-bore-70-pushrod-v8`, `parts/engines/boxer-four-turbo-unequal`, `parts/engines/diesel-20-common-rail`, `parts/engines/economy-four-15`, `parts/engines/flat-plane-v8-39-twin-turbo`, `parts/engines/flat-plane-v8-45`, `parts/engines/four-cam-v8-50`, `parts/engines/hot-hatch-16-16v`, `parts/engines/inline-five-turbo-rally`, `parts/engines/kei-660-triple-turbo`, `parts/engines/pickup-diesel-67-inline-six`, `parts/engines/pushrod-v6-38`, `parts/engines/rotary-twin-13`, `parts/engines/rotary-twin-na-side-port`, `parts/engines/small-block-57-carb`, `parts/engines/straight-six-32-high-rev`, `parts/engines/straight-six-twin-turbo-30`, `parts/engines/supercharged-v8-62`, `parts/engines/three-cylinder-10-turbo`, `parts/engines/tractor-15-inline-six`, `parts/engines/turbo-four-20-gdi`, `parts/engines/twin-cam-roadster-18`, `parts/engines/twin-turbo-hot-vee-v8-40`, `parts/engines/two-stage-cam-20`, `parts/engines/v10-52`, `parts/engines/v12-65`, `parts/engines/v6-35-na`, `parts/engines/v6-35-twin-turbo-pickup`, `parts/engines/vr6-28`, `parts/exhausts/h-pipe-dual`, `parts/exhausts/long-tube-x-pipe`, `parts/exhausts/open-race`, `parts/exhausts/sport-cat-back`, `parts/exhausts/stock-quiet`, `parts/exhausts/truck-stack`.
+- **+ G's stage 2 against that: 0 of 306.**
+- **+ T's stage 2 against that: 0 of 306.**
+- All runs passed (86905 assertions each).
+
+**Item 17 is not X-089's cure** (the tip + item 17, no cap): the reduction fails (1085 restarts, 2.64 s); corner 200 fails
+under drives 200 (781 restarts at 110 kPa), 203, 204 and 215 at both pressures. N1's per-sample bound on the intake
+valve's flow goes after item 17.
