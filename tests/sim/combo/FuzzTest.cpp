@@ -152,10 +152,10 @@ TEST_CASE("nightly fuzz: seeds 250 to 299 random and at the corners for ten seco
 // valve fills it in less than a sample, V/(Cd A c) under dt, moves more than its own mass in one sample and diverges;
 // an 80 mm valve at 20 mm lift on the reduction's 30 cc cylinders). The owner's cap (21 Dec: valves and runners used at
 // most at the bore) keeps these builds under it by area; a multi-valve head with every valve at the bore crossed it
-// again (X's matrix, 21 Dec: 158 of 384), and N1's bound on the valve's flow (n1-x089-bound-029) holds all but one row
-// of them (13 of 384 remain, in the five-valve head at portIn 2 and bore/stroke 2: the ITB runners' books). Its line
-// stays in Known.h, restated for those 13, until their cure. Without the cap the reduction diverged at 2.64 s under
-// seed 200's drive (1085 restarts); corner 200 at 101325 Pa at 11.44 s under drives 203, 204 and 215.
+// again (X's matrix, 21 Dec: 158 of 384); N1's bound on the valve's flow (n1-x089-bound-029) and the ITB runners' books
+// (n1-itb-books-029) hold them all (0 of 384). Its line left Known.h with them; these stay as the regression. Without
+// the cap the reduction diverged at 2.64 s under seed 200's drive (1085 restarts); corner 200 at 101325 Pa at 11.44 s
+// under drives 203, 204 and 215.
 TEST_CASE("fuzz: X-089's eight-field reduction under seed 200's drive for three seconds (it diverged at 2.64 s)",
           "[fast][fast-2][combo][fuzz]")
 {
@@ -178,9 +178,9 @@ TEST_CASE("nightly fuzz: X-089's reduction and corner 200 under their drives and
 }
 
 // X-089's multi-valve heads (X's matrix on the cap, 21 Dec): the reduction with four or five valves a cylinder, each
-// intake valve held at the bore. On the cap alone 158 of the matrix's 384 runs failed; these (every failing row but the
-// one N1's bound leaves to the ITB runners' books, under the two drives that failed in all of them) are its sample, and
-// the whole matrix is the cure's acceptance (docs/handoffs/x-bore-cap-read.md).
+// intake valve held at the bore. On the cap alone 158 of the matrix's 384 runs failed; these 28 (every failing row,
+// under the two drives that failed in all of them) are its sample, and the whole matrix is the cure's acceptance
+// (docs/handoffs/x-bore-cap-read.md).
 TEST_CASE("nightly fuzz: X-089's multi-valve heads with every valve at the bore under drives 200 and 206",
           "[nightly][fuzz-long]")
 {
@@ -188,7 +188,8 @@ TEST_CASE("nightly fuzz: X-089's multi-valve heads with every valve at the bore 
     {
         double boreStroke, valves, portIn;
     };
-    for (const Row& row : {Row{1, 4, 2}, Row{1, 5, 1.35}, Row{1, 5, 2}, Row{2, 4, 1.35}, Row{2, 4, 2}, Row{2, 5, 1.35}})
+    for (const Row& row : {Row{1, 4, 2}, Row{1, 5, 1.35}, Row{1, 5, 2}, Row{2, 4, 1.35}, Row{2, 4, 2}, Row{2, 5, 1.35},
+                           Row{2, 5, 2}})
         for (const double pressure : {101325.0, 110000.0})
             for (const std::uint64_t drive : {200u, 206u})
             {

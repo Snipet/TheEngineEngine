@@ -31,13 +31,6 @@ const Known kKnown[] = {
      "mechanism not shown (findings/x036-random103.json)"},
     {"X-039", "2026-11-25", "N2 (the supercharger)", "corners 205", "fuzz", "corners", "*",
      "a supercharged 50 cc single, blow-off kind 2, diverges at 0.27 s (findings/x039-single-blower-blowoff.json)"},
-    {"X-089", "2026-12-17", "N1 (the ITB runners' books: n1-itb-books, after the bound)",
-     "corners 200", "fuzz", "corners", "*",
-     "the cylinder's explicit step at the intake valve (N1's measure, 21 Dec), held by the bore cap and N1's per-sample "
-     "bound on the valve's flow; what is left (X's matrix on the bound, 21 Dec: 13 of 384, all five valves at the bore "
-     "with portIn 2 and bore/stroke 2): the valve hands its ITB runner more than its cylinder books, the difference never "
-     "negative and never given back on the ITB path, so the shut runners pump up while cranking (some 540 kPa) and the "
-     "engine diverges, exhaust.portPressure non-finite (docs/handoffs/n1-itb-books.md, docs/handoffs/x-bore-cap-read.md)"},
     {"X-036", "2026-11-25", "the steward and the integrator (the steward's word, 25 Nov)", "all", "large-diesel", "dyno",
      "dc", "the large diesel on the engine dyno with every switch on: the running mean 0.0051 against 0.005 (the bake's "
      "soak, 223f4301); X-036's kind by the steward"},
