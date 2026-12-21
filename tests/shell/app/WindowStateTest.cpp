@@ -345,6 +345,69 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
     REQUIRE(said.size() == 1);
     CHECK(said.front() == "file: economy-four-15.json not opened: the window's close question is open");
 }
+
+// Files dropped whose names are outside the ANSI code page (the lead's rehearsal of the trial merge, 21 Dec): SDL
+// hands the names as UTF-8, and openDropped made them paths and back by std::filesystem::path(std::string) and
+// .string(), which read the ANSI code page where it is in effect. There a byte the page does not define ("\xC3\x81" is
+// "Á", and 0x81 is not defined in 1252), or a character it cannot map (a Greek letter), THROWS. Now files::pathOf and
+// files::utf8: one rule at every crossing, whatever the code page. WHAT THIS CASE SHOWS: the names said exactly. NO
+// RUNNER SHOWS THE THROW HERE: on Linux and macOS a path's narrow string is UTF-8, and on Windows this program carries
+// app/windows/utf8.manifest (activeCodePage UTF-8, Windows 10 1903 and later), as the application does. The rule
+// matters where the manifest is not in effect (Windows before 1903, a program without it). So this case is a GUARD,
+// not a proof: it keeps the names said exactly. What fails before on any platform is the helpers' rule, which
+// tests/shell/BuildFilesTest.cpp proves ("names that are not text: no path, no build, nothing thrown").
+TEST_CASE("app: files dropped with names outside the ANSI code page: the build opens, each name said as it is",
+          "[shell][app][window-state]")
+{
+    Rig rig;
+    files::BuildFile& doc = *rig.shown.document;
+    std::vector<std::string> said;
+    app::WindowCommands::Context ctx;
+    ctx.document = &doc;
+    ctx.library = rig.shown.library;
+    ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());
+
+    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "drop-utf8";
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+    fs::create_directories(dir, ec);
+    const std::string buildName = "\xC3\x81 \xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1.json";   // "Á Δέλτα.json"
+    const std::string textName = "\xC3\x81nother.txt";                                            // "Ánother.txt"
+    const fs::path build = dir / files::pathOf(buildName), text = dir / files::pathOf(textName);
+    fs::copy_file(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "first.json", build, ec);
+    REQUIRE_FALSE(ec);
+    std::ofstream(text) << "not a build";
+    const std::string buildText = files::utf8(build), textText = files::utf8(text);   // as SDL hands them: UTF-8
+
+    // one drop of the two: the build opens, the other named as it is
+    doc.markClean();
+    commands.openDropped({ textText, buildText });
+    CHECK(doc.file() == build);
+    REQUIRE_FALSE(said.empty());
+    CHECK(said.back() == "file: one build opens at a time: not opened: " + textName);
+
+    // over unsaved changes: the question names the build as it is; dismissed, that is said with the name
+    tee::Build& b = doc.build();
+    REQUIRE(b.set("engine.compression", b.get("engine.compression") + 0.5));
+    REQUIRE(doc.dirty());
+    commands.openDropped({ buildText });
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    CHECK(rig.host->cancelMenu());
+    CHECK(said.back() == "file: " + buildName + " not opened (the changes kept)");
+    commands.openDropped({ buildText });
+    REQUIRE(rig.host->pendingMenu() != nullptr);
+    CHECK(rig.host->chooseMenuItem("Discard them and open " + buildName));
+    CHECK(doc.file() == build);
+    CHECK_FALSE(doc.dirty());
+
+    // refused while the close question is open: said with the name as it is
+    said.clear();
+    commands.openDropped({ textText }, "the window's close question is open");
+    REQUIRE(said.size() == 1);
+    CHECK(said.front() == "file: " + textName + " not opened: the window's close question is open");
+}
 #endif
 
 // An App window delivers F1..F12 and Insert to the frame as keys (DesktopHost did not). The lead's ruling (17 Dec):

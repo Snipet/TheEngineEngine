@@ -191,7 +191,14 @@ namespace tee::app
     {
         if (ctx_.document == nullptr || paths.empty())
             return;
-        const auto nameOf = [](const std::string& p) { return std::filesystem::path(p).filename().string(); };
+        // a dropped file's name is SDL's UTF-8 text: a path by files::pathOf and back by files::utf8, whatever the code
+        // page. (std::filesystem::path(std::string) and .string() read the ANSI code page where it is in effect, and
+        // throw there on a byte it does not define. The application carries app/windows/utf8.manifest, which makes them
+        // UTF-8 on Windows 10 1903 and later; without it, or before, they are unsound. This takes that dependence away.)
+        const auto nameOf = [](const std::string& p) {
+            const std::filesystem::path f = files::pathOf(p);
+            return f.empty() ? p : files::utf8(f.filename());
+        };
         if (!refused.empty())
         {
             say("file: " + nameOf(paths.front()) + (paths.size() > 1 ? " and the rest" : "") + " not opened: " + refused);
@@ -200,7 +207,7 @@ namespace tee::app
         std::size_t build = paths.size();
         for (std::size_t i = 0; i < paths.size() && build == paths.size(); ++i)
         {
-            std::string ext = std::filesystem::path(paths[i]).extension().string();
+            std::string ext = files::utf8(files::pathOf(paths[i]).extension());
             std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             if (ext == ".json")
                 build = i;
@@ -232,13 +239,13 @@ namespace tee::app
         items.push_back({ kDiscardAndOpen, "Discard them and open " + nameOf(path) });
         items.push_back({ kSaveAs, "Save it first..." });
         say("file: " + nameOf(path) + " waits: the build has unsaved changes");
-        host_->showMenu(request(*host_, std::move(items)), [this, open, path](int id) {
+        host_->showMenu(request(*host_, std::move(items)), [this, open, path, nameOf](int id) {
             if (id == kDiscardAndOpen)
                 open();
             else if (id == kSaveAs)
                 saveAs();
             else
-                say("file: " + std::filesystem::path(path).filename().string() + " not opened (the changes kept)");
+                say("file: " + nameOf(path) + " not opened (the changes kept)");
         });
     }
 

@@ -228,7 +228,10 @@ namespace
             char file[64];
             std::snprintf(file, sizeof file, "resize-%03d-%dx%d.png", n, d.logicalW, d.logicalH);
             std::string why;
-            const bool written = w.writePng((dir / file).string(), &why);
+            // (the path as UTF-8 text, files::utf8, whatever the code page: .string() is the ANSI code page where that is
+            // in effect, and throws there on a name outside it; under app/windows/utf8.manifest, Windows 10 1903 and
+            // later, it is UTF-8 already)
+            const bool written = w.writePng(files::utf8(dir / file), &why);
             const bool reached = (d.logicalW == sw || sw < d.logicalW) && (d.logicalH == sh || sh < d.logicalH);
             reachedCount += reached ? 1 : 0;
             std::printf("resize: step %03d asked %dx%d  panel %dx%d  drawable %dx%d  scale %.4f  resizeFrames %u  "
