@@ -112,6 +112,20 @@ namespace tee
         std::uint64_t redoStep() const noexcept { return redoIds_.empty() ? 0 : redoIds_.back(); }
         // A gesture is open (beginGesture without its endGesture yet: a knob held): a change made now joins it.
         bool gestureOpen() const noexcept { return gestureDepth_ > 0; }
+        // Take a gesture back as if it had never begun: a batch that failed part-way (the assistant's set_fields, a load
+        // that threw). Every value and source it changed is put back (and sent), NO step is made or kept, nothing goes
+        // on the redo stack, and the redo stack is put back as it was before the gesture began (its first change had
+        // dropped it); undoStep() and redoStep() read as they did then. Two cases:
+        // - a gesture is OPEN: all it holds is taken back, from its outermost beginGesture (a nested gesture's changes
+        //   are its outer gesture's: an inner abandon takes back the outer's earlier changes too). The gesture stays
+        //   open: each beginGesture still owes its endGesture (a caller's guard makes it), and a change made after
+        //   joins it afresh, a step of its own when it ends only if it holds something.
+        // - NO gesture is open, and the top undo step is the one a gesture just made, with nothing since (no change,
+        //   undo, redo or new gesture): that step is taken back off the undo stack.
+        // True when it took something back or a gesture was open (an empty one: nothing to put back); false when there
+        // was nothing it may take back (a step made outside a gesture, or one another action followed: undo() is the
+        // owner's way to those). Step ids are never reused: the next step's id is past the abandoned one.
+        bool abandonGesture();
 
         // ---- files ----------------------------------------------------------------------------------------------
         // Reads a build (or a part's file). False, with `error` saying what is wrong, when it is no build or not of
@@ -194,6 +208,12 @@ namespace tee
         // A source's entry set (or removed: nullopt), journaled as change() journals a value
         void changeSource(const std::string& path, std::optional<std::string> after);
         void putSource(const std::string& path, const std::optional<std::string>& entry);
+        // The journal's own moves: changes taken back in reverse (values sent); the redo stack dropped by an edit (held
+        // aside the first time in a gesture, for abandonGesture); and that hold put back or let go.
+        void revert(const std::vector<Change>& step);
+        void dropRedo();
+        void restoreRedo();
+        void forgetEnded();
         void send(int field);
         void clampValues(const FieldInfo& f, std::vector<double>& v) const;
 
@@ -206,6 +226,11 @@ namespace tee
         std::uint64_t nextStep_ = 1;
         std::vector<Change> gesture_;
         int gestureDepth_ = 0;
+        // abandonGesture's: the redo stack the open (or just-ended) gesture dropped, and the step that gesture made
+        std::vector<std::vector<Change>> heldRedo_;
+        std::vector<std::uint64_t> heldRedoIds_;
+        bool redoHeld_ = false;
+        std::uint64_t endedStep_ = 0;   // 0: no gesture just ended (or it made no step)
         SimHost* host_ = nullptr;
         std::set<int> waiting_;
     };

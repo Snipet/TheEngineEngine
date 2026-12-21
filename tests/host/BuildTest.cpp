@@ -208,6 +208,139 @@ TEST_CASE("a write outside the undo journal is no step, keeps redo and joins no 
     CHECK_FALSE(b.setValuesOutside(-1, {0.1}));
 }
 
+// abandonGesture (the lead's ask, 21 Dec, on R's proof: a batch that faults part-way and is then undone leaves itself on
+// the redo stack, so the owner's Redo puts back a batch never finished): the gesture taken back as if never begun. Its
+// values and sources back, no step made or kept, and the redo stack as it was before the gesture began.
+TEST_CASE("an abandoned gesture is taken back with no step and no redo of it; the redo before it is kept", "[build][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    const double idle = b.get("engine.idle"), friction = b.get("engine.friction"), redline = b.get("engine.redline");
+    Build::FieldSource published{"the maker's sheet", "published"};
+    REQUIRE(b.setSource("engine.idle", published));
+    b.set("engine.redline", 700);
+    b.set("engine.redline", 720);
+    REQUIRE(b.undo());                    // the redo stack before every gesture below: the 720
+    const std::uint64_t onTop = b.undoStep(), toRedo = b.redoStep();
+    REQUIRE(onTop != 0);
+    REQUIRE(toRedo != 0);
+    const auto unchanged = [&](const char* where)
+    {
+        INFO(where);
+        CHECK(b.get("engine.idle") == idle);
+        CHECK(b.get("engine.friction") == friction);
+        CHECK(b.get("engine.redline") == 700);
+        Build::FieldSource s;
+        CHECK(b.source("engine.idle", s));
+        CHECK(s.confidence == "published");
+        CHECK(b.undoStep() == onTop);
+        CHECK(b.redoStep() == toRedo);
+    };
+
+    SECTION("an open gesture: all it holds back, the redo before it back, and it stays open until its end")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);   // (a person's edit: removes the field's source in the same step)
+        b.set("engine.friction", friction + 0.1);
+        CHECK_FALSE(b.canRedo());
+        REQUIRE(b.abandonGesture());
+        CHECK(b.gestureOpen());
+        unchanged("abandoned while open");
+        b.endGesture();
+        CHECK_FALSE(b.gestureOpen());
+        unchanged("its end makes no step");
+        REQUIRE(b.redo());                 // the owner's Redo is the 720, never the abandoned batch
+        CHECK(b.get("engine.redline") == 720);
+        CHECK(b.get("engine.idle") == idle);
+    }
+    SECTION("a gesture just ended: its step taken off the undo stack, the redo before it back; once only")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.set("engine.friction", friction + 0.1);
+        b.endGesture();
+        CHECK(b.undoStep() != onTop);
+        CHECK_FALSE(b.canRedo());
+        REQUIRE(b.abandonGesture());
+        unchanged("abandoned just after its end");
+        CHECK_FALSE(b.abandonGesture());   // the step below it is not the gesture's
+        unchanged("a second abandon takes nothing");
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.redline") == redline);
+    }
+    SECTION("a gesture that another action followed is the owner's to undo, not abandoned")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.endGesture();
+        b.set("engine.friction", friction + 0.1);   // an edit after it
+        CHECK_FALSE(b.abandonGesture());
+        CHECK(b.get("engine.idle") == idle + 10);
+        CHECK(b.get("engine.friction") == friction + 0.1);
+        b.beginGesture();
+        b.set("engine.idle", idle + 20);
+        b.endGesture();
+        REQUIRE(b.undo());
+        REQUIRE(b.redo());                          // an undo and its redo after it
+        CHECK_FALSE(b.abandonGesture());
+        CHECK(b.get("engine.idle") == idle + 20);
+        b.beginGesture();
+        b.set("engine.idle", idle + 30);
+        b.endGesture();
+        b.beginGesture();                           // a new gesture, even an empty one, after it
+        b.endGesture();
+        CHECK_FALSE(b.abandonGesture());
+        CHECK(b.get("engine.idle") == idle + 30);
+    }
+    SECTION("a gesture right after another's end: abandoned open, the redo before IT (none) stays none")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.endGesture();                             // the 720's redo held for this one
+        b.beginGesture();
+        b.set("engine.friction", friction + 0.1);
+        REQUIRE(b.abandonGesture());
+        b.endGesture();
+        CHECK(b.get("engine.friction") == friction);
+        CHECK(b.get("engine.idle") == idle + 10);   // the first gesture's step stays
+        CHECK_FALSE(b.canRedo());                   // not the 720: that was the first gesture's to put back
+        CHECK(b.undoStep() != onTop);
+    }
+    SECTION("a nested gesture: an inner abandon takes back the outer's changes too; what follows joins it afresh")
+    {
+        b.beginGesture();
+        b.set("engine.idle", idle + 10);
+        b.beginGesture();
+        b.set("engine.friction", friction + 0.1);
+        REQUIRE(b.abandonGesture());
+        unchanged("the inner abandon");
+        b.endGesture();
+        CHECK(b.gestureOpen());
+        unchanged("the inner end");
+        b.set("engine.redline", 650);               // the outer goes on: a step of its own at its end, this alone
+        b.endGesture();
+        CHECK_FALSE(b.gestureOpen());
+        CHECK(b.undoStep() != onTop);
+        CHECK_FALSE(b.canRedo());                   // (a new edit drops the redo, as any edit does)
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.redline") == 700);
+        CHECK(b.get("engine.idle") == idle);
+        CHECK(b.undoStep() == onTop);
+    }
+    SECTION("a gesture with nothing in it: nothing to put back, the redo stack untouched")
+    {
+        b.beginGesture();
+        REQUIRE(b.abandonGesture());
+        b.endGesture();
+        unchanged("an empty gesture abandoned");
+        b.beginGesture();
+        b.endGesture();
+        CHECK_FALSE(b.abandonGesture());            // an empty gesture made no step to take back
+        unchanged("after an empty gesture's end");
+        CHECK_FALSE(b.abandonGesture());            // and with no gesture at all
+    }
+}
+
 TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")
 {
     const auto sim = standinSim();
