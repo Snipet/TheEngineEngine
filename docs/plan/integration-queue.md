@@ -3093,6 +3093,27 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 20:25 UTC (the lead, by `date -u`). e5f43988 (A's guard) IS RED ON WINDOWS BY AN OLD TEST's CLOCK, not by its
+change: `AudioDeviceTest.cpp(65)`. B mends the test; nothing is re-run. The tip to judge is c3e4b216 (B's wiring
+check over the power source); no code is pushed until its three jobs have started.**
+
+- **Run 50880416931 on e5f43988** (the lead's read of the three logs): linux-x64 753 of 753 with the window step 17
+  of 17; macos-arm64 752 of 752; **windows-x64 742 of 743.** The one: `tests/shell/AudioDeviceTest.cpp(65)`, "shell:
+  the audio device runs its callback on SDL's dummy driver": after the device is closed and opened again the test
+  sleeps a fixed 100 ms and requires a new block: `CHECK( tone.blocks() > blocks )` with `87 > 87`. The test has not
+  changed since 24 Nov and has no failure in this record; the Windows runners were slow all day (the bakes at 146 to
+  187 s). A's commit touches `assistant/` and the manual. **A fixed sleep taken for a callback: the kind FLK's
+  `await` replaced in the window scripts.** B mends it (asked 20:25): every fixed-time expectation of a callback in
+  that case a wait with a bound, proved under a stall, failing before and passing after.
+- **B's wiring check, c3e4b216 (20:13)**, read back by the lead: `app/GarageLibrary.h`, `.cpp` and
+  `GarageCurveTest.cpp`: `GarageLibrary::cardOptions()` gives the options the cards' service was MADE with, checked
+  by day after the first ask; VER's mutation now fails at `GarageCurveTest.cpp:264`. Run 50889133072. ebecbb67's
+  waiting Windows job gave way to it (the steward's note); its Linux and macOS run on.
+- **N1's two files without item 17 under them** (`n1-x089-bound-noi17`, `n1-itb-books-noi17`, d1448102): the null
+  as before (the bound 0 of 306; the books exactly the 22); their cases, the reduction, corner 200 and X-026's and
+  X-022's builds pass. N1's run of the 384 on that tree is in progress; X's is the acceptance. The exhaust hold for
+  item 17 is written, under item 17's own gate; its hash is running.
+
 **21 Dec, 20:06 UTC (the lead, by `date -u`). THE SOURCES WINDOW IS ALL ON THIS BRANCH: C's five (482531fb, green on the
 three, its long run in progress), A's guard on `abandonGesture` (e5f43988) and B's power source (ebecbb67). `main`
 moves when the last tip is green on the three and 482531fb's long run reads right. ITEM 17 IS HELD FOR A COMPANION.**
