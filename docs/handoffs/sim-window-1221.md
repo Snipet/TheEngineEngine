@@ -19,7 +19,7 @@ failed (13 at step 23, N1's 13, before the books). P's rehearsal bake on `sim` 9
 ```
 git fetch origin claude/awesome-gates-ntdb58 && git merge --no-edit FETCH_HEAD     # your usual way to the tip
 git am docs/handoffs/patches/sim-window-1221/NN-*.patch                            # your step(s), in order, no others
-git rev-parse --short=8 HEAD:sim HEAD:tests HEAD:ui HEAD:scripts                   # must be the row of your LAST step
+for t in sim tests ui scripts; do git rev-parse --short=8 HEAD:$t; done           # must be the row of your LAST step
 scripts/lint.sh                                                                    # see the exception below
 git push origin HEAD:claude/awesome-gates-ntdb58                                   # never forced
 ```
@@ -37,6 +37,12 @@ git push origin HEAD:claude/awesome-gates-ntdb58                                
   `b-bake-clean-029` on the base, `shell.app.garage` is green on stale tables.
 - No `[soak]` on any of the 25. P's bake carries it.
 - Report from the push's own output line. Read `date -u` before you stamp.
+- (Corrected 23:08: `git rev-parse --short=8` takes one revision at a time; the line above was wrong as first
+  written. Found by U2, M, D2 and G in their rehearsals.)
+- **X's steps (2, 23, 25) are pushed by the lead**, at X's request (23:01): X's owner's rule asks a green whole tier
+  before every push X makes, and every tip before the bake is red by the key. The commits stay X's as filed (author
+  and message unchanged); X checks each step's four trees and lint beside the lead. The lead's own whole tier on the
+  complete code state (the 25 on e22b5cff): 759 of 760, the one red `host.sim.bakes`.
 
 ## The steps
 
