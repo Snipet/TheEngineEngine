@@ -3093,6 +3093,15 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 22:16 UTC (the lead, by `date -u`). `main`'s OWN RUN ON 7828a411 IS GREEN ON THE THREE (run 50904730584, the
+lead's read of the three logs): linux-x64 753 of 753 with the window step 17 of 17; macos-arm64 752 of 752;
+windows-x64 743 of 743 (ended 22:15:42). No failed line in any. Its builds are the ones to try by hand.** The
+simulator window is not open: it waits for U2's mend of the interface's redline rule and B's `b-bake-clean-029`
+(the two entries below); P's rehearsal bake is running; nothing under `sim/` is pushed. G's counters for the exhaust
+hold are refiled with a case that bites (`g-hold-telemetry-029.patch`, 212a0243..., G's measure: the first filing
+fails it, the refiled one passes; the exhaust suite 53 cases, 0 failed, built from the right tree); the pair stays
+last or next window.
+
 **21 Dec, 22:06 UTC (the lead, by `date -u`). RED 2 OF THE ENTRY BELOW IS A DEFECT OF THE APP, NOT ONLY AN EXPECTED RED:
 after any update that moves `sim/`, a person's saved build reads unsaved and the next launch opens a copy. B's parked
 `b-bake-clean` (the ruling of 30 Nov) is refreshed now and lands before the simulator window's first push if ready.**
