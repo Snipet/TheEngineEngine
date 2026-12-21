@@ -17,6 +17,17 @@ This page is the design for the next sim window. Nothing under sim/ is pushed. E
 > - The box's swing that I read as first (section 1's table) is real in the telemetry, but it is a symptom of that pump,
 >   not its cause.
 > - Section 2's cures follow from the wrong mechanism and are withdrawn as cures. N1's is owed for the real one.
+>
+> **THE MECHANISM, measured by N1 (21 Dec, 17:4x UTC):** neither the box nor the ITB books. It is **the cylinder's explicit
+> step at the intake valve.**
+> - The reduced build runs 8 cylinders of 30 cc (bore 33.7 mm) with an 80 mm valve at 20 mm lift. Its fill time V / (Cd A c)
+>   is about 4.5 µs against a sample of 20.8 µs.
+> - One cylinder's intake moves up to 3.56 times its own mass in one sample; it rings and diverges. With wall heat off:
+>   0.63, and it passes.
+> - The bore cap holds this build (dIn 0.0337, `heldAtBore` 1, `boreRaised` 4) and brings the ratio to about 0.8, which is
+>   why it passes. The shipped builds' worst ratio is 0.063 (306 scanned).
+> - The cure belongs in cylinder.fm's valve step (the integrator's file) and duct.fm's Valve (G's): a step bounded by the
+>   fill time, or the valve's flow solved with the cylinder. The lead rules whose it is.
 
 ## 1. The mechanism, as measured
 
