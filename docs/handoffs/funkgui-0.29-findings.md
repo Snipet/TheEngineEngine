@@ -18,6 +18,10 @@ and `ui/Transition.h`, every source under `src/` but `desktop/HostWindow.*`, `gp
 `gpu/MetalLayerSetup.*` and `ui/ViewMotion.cpp`) or because the lines it names are (the `keyUp` lines of
 `HostWindow.cpp`, D-4; `CHANGELOG.md`'s `u_grad*` sentence, now line 117, D-2). No new finding came with the move.
 
+**21 Dec: pull request 39 merged, and the pin is FunkGui's `main`.** The merge is `517c1de` (11:32 UTC); its tree is
+the tree of `4195214`, so every finding below stands as read there. The pin moved to it the same day (`ebf6e0ad` on
+`claude/funkgui-029`). D-10 was found that day, in the merged source.
+
 ## R: regressions against 0.28.0 (a golden that moved, a signature that no longer compiles)
 
 None found so far. Seen holding (the lead's scratch tree, Linux x86-64, clang, `--preset dev`, 17 Dec): the 76 cases
@@ -148,6 +152,22 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   `sdlWindow()`. **Here:** `bringForward()` in `app/Main.cpp` (beside `ticksOf`): `restore()` when SDL's flag says
   minimised (only then: SDL's restore also takes a window out of maximised), then `raise()`. It goes when `raise()`
   restores.
+
+- **D-10 (`funkgui::writePng` and `desktop::Window::writePng`, new in 0.29.0; read in the source by B and by the
+  lead, 21 Dec; FunkGui `517c1de`; NOT RUN on Windows by anyone):** the picture's path is a narrow string whose
+  encoding the header does not state, and the file is made with the C library's narrow calls.
+  `include/funkgui/desktop/App.h` line 207: `bool writePng(const std::string& path, std::string* why = nullptr);`
+  `src/desktop/App.cpp` line 85 hands `path.c_str()` to `funkgui::writePng(const Image&, const char*)`, and
+  `src/nojuce/WritePng.cpp` lines 161 to 174 use `std::remove`, `std::fopen` and `std::rename` on it. On Windows
+  those read the path in the process's ANSI code page, so a UTF-8 path with a letter outside ASCII (the encoding
+  FunkGui and SDL hand a consumer everywhere else: a drop, a chooser's answer, the preferences' folder) names another
+  file, or none, unless the program's manifest sets `activeCodePage` to UTF-8. FunkGui's own
+  `src/desktop/PrefsFile.cpp` (lines 20 to 31) does it the other way: a `std::filesystem::path` from a `char8_t`
+  string, opened with `_wfopen`. Smallest program: an `App` window pumped until drawn; `w->writePng(u8"Δ/shot.png")`
+  on Windows without that manifest. **Expected:** the header says the path is UTF-8 and `writePng` opens it as
+  `PrefsFile.cpp` opens its file; or it takes a `std::filesystem::path`. **Here:** no workaround was needed: the
+  application's programs carry `app/windows/utf8.manifest` (Windows 10 1903 and later), under which the narrow
+  calls are UTF-8. `app/Main.cpp`'s resize run passes its path as UTF-8 text (B's `b-trial-drop-utf8.patch`).
 
 ## M: missing pieces that made us keep or write code of our own
 
