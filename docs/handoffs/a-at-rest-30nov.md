@@ -275,3 +275,18 @@ step from 99 s to past 600 s, so the hang (a throw in a job; the library's name 
 call (each file opened to tell whole from part, then each summary): an owner with N builds pays about 2N opens per
 call, at every call. On a disk where an open is slow (Windows with its scanner) that is felt; a cache of the
 summaries keyed by each file's time would make it one listing. Proposed, not built: it is the library's (shell/files).
+
+### 21 Dec: (A) the inbox's catch, and (D), as patch files
+
+`patches/a-sim-durations.patch` (D: `-d yes` on assistant.sim; the limit 600 kept) then `patches/a-inbox-catch.patch`
+(A), in that order; both `git am --3way` clean on 36f3284. sha256 a-sim-durations
+312d7c45b0ed86e4fc039a4116de74b3b9dd1670f58dec0dc75bca0fd755be74, a-inbox-catch
+dcf30dc69022c5b34c02512d058a14708f9da18adb2d0e63688c1abe7f1a52af.
+(A): Inbox::drain catches what a job throws and finishes its ticket with "an error inside the app stopped this (<what it
+said>); nothing more was done" (filtered as a file's text, cut at 200 bytes, held back when it names a file), and the
+drain goes on. The case failed first (InboxTest.cpp:281, the exception escaped the drain; :285, the worker never
+answered), and passes with the mend. What a person sees: the chat's tool row in red, "<tool>: an error inside the app
+stopped this (...); nothing more was done"; Claude Desktop's call answered isError with that text, and no card.
+Run on 3a65c96 (the two on 8816fa5): the assistant set 36/36; the whole default tier 648/648 (assistant.sim 103.8 s),
+11:01:44-11:21:57 UTC; lint ok (591). The 120-build case not cut; no half of :1715 or :1753 skipped on Windows: they
+pass there once B's UTF-8 names land, and until then fail there by that named fault (no longer hang).
