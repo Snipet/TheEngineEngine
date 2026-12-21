@@ -3093,6 +3093,11 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 16:10 UTC (the lead, by `date -u`). `main`'s OWN RUN ON 4da3ea64 IS GREEN ON THE THREE** (run 50832450213, ended
+16:09; the steward's reads of Windows and macOS, and the lead's of the three logs): linux-x64 729 of 729 with the
+window step 16 of 16; macos-arm64 728 of 728; windows-x64 719 of 719; the application's lines ok on each (Vulkan,
+Metal, Direct3D 11), none failed. The artefacts of that run are `main`'s builds for the owner's Mac and Windows.
+
 **21 Dec, 16:07 UTC (the lead, by `date -u`). THE SOURCES WINDOW's FIRST PART IS ON THIS BRANCH: C's six (fb057d65) and B's
 shell mark (e3cd5849, `[soak]`). `main`'s own run on 4da3ea64 is green on Windows and macOS, Linux still running.**
 

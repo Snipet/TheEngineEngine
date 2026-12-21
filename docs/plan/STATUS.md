@@ -58,6 +58,11 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 16:10 UTC: `main`'s own run on 4da3ea64 is green on Linux (729), macOS (728) and Windows (719); its builds are
+the ones to try by hand.** The working branch is ahead of `main` by a first round (the dropped file's name, the
+assistant's guards and tee-mcp 0.2.7) and the first part of the sources window (each field's source kept in the build
+file; paths as UTF-8 in the host and the tools; the shell's mark), being judged now with a long run asked for.
+
 **21 Dec 15:20 UTC: `main` HAS MOVED TO THE MERGED LINE: 8075f4b5 -> 4da3ea64 (15:19 UTC, a fast-forward).** `main` now
 holds FunkGui 0.29.0 (pinned to the merge of its pull request 39 on FunkGui's own `main`), phases 0 and 1 of the
 adoption, the new GARAGE as a pilot that is off unless asked for (`--pilot garage`), and every fix of today: the
