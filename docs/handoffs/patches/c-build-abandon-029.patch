@@ -1,0 +1,386 @@
+From d75c40c8b7c06dcb8dbd4a8b83f0abf7836acaee Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 15:11:18 +0000
+Subject: [PATCH] host: Build::abandonGesture: a gesture taken back as if never
+ begun, with no step and no redo of it
+
+The lead's ask (21 Dec), on R's proof against A's a-fault-guards: a batch that faults part-way and is then undone with
+undo() goes onto the redo stack, so the owner's Redo puts back a batch Claude never finished. abandonGesture() takes
+back every value and source the gesture changed (sent again), makes or keeps no step, pushes nothing on the redo
+stack, and puts the redo stack back as it was before the gesture began (its first change had dropped it, now held
+aside for this): undoStep() and redoStep() read as they did then.
+- An OPEN gesture: all it holds, from its outermost beginGesture (a nested gesture's changes are its outer's, so an
+  inner abandon takes back the outer's earlier changes too). It stays open: each beginGesture still owes its
+  endGesture, and a change after joins it afresh, a step at its end only if it holds something.
+- A gesture JUST ENDED (no change, undo, redo or new gesture since): its step taken off the top of the undo stack.
+- Anything else is the owner's to undo: false, nothing touched.
+undo()'s loop is the shared revert(); the redo drop of change() and changeSource() is dropRedo(). It serves the guard
+on Build::load's gesture too (abandon, then end, on a throw).
+
+Six sections [build][undo]: an open gesture; one just ended (once only); one another action followed; a nested one;
+an empty one; and a gesture right after another's end (the held redo is not its own). Broken by hand: the redo not
+put back fails BuildTest.cpp:237, :252; the gesture not reverted :230, :231, :234, :235, :254, :304, :327; any top
+step taken :232, :236, :266, :277, :279, :285, :286, :292, :293, :338, :340; the held redo kept across a new gesture
+:306.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Build.h |  25 ++++++++
+ host/src/Build.cpp       |  93 ++++++++++++++++++++++++---
+ tests/host/BuildTest.cpp | 133 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 241 insertions(+), 10 deletions(-)
+
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index f05c4d24..e8061354 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -112,6 +112,20 @@ namespace tee
+         std::uint64_t redoStep() const noexcept { return redoIds_.empty() ? 0 : redoIds_.back(); }
+         // A gesture is open (beginGesture without its endGesture yet: a knob held): a change made now joins it.
+         bool gestureOpen() const noexcept { return gestureDepth_ > 0; }
++        // Take a gesture back as if it had never begun: a batch that failed part-way (the assistant's set_fields, a load
++        // that threw). Every value and source it changed is put back (and sent), NO step is made or kept, nothing goes
++        // on the redo stack, and the redo stack is put back as it was before the gesture began (its first change had
++        // dropped it); undoStep() and redoStep() read as they did then. Two cases:
++        // - a gesture is OPEN: all it holds is taken back, from its outermost beginGesture (a nested gesture's changes
++        //   are its outer gesture's: an inner abandon takes back the outer's earlier changes too). The gesture stays
++        //   open: each beginGesture still owes its endGesture (a caller's guard makes it), and a change made after
++        //   joins it afresh, a step of its own when it ends only if it holds something.
++        // - NO gesture is open, and the top undo step is the one a gesture just made, with nothing since (no change,
++        //   undo, redo or new gesture): that step is taken back off the undo stack.
++        // True when it took something back or a gesture was open (an empty one: nothing to put back); false when there
++        // was nothing it may take back (a step made outside a gesture, or one another action followed: undo() is the
++        // owner's way to those). Step ids are never reused: the next step's id is past the abandoned one.
++        bool abandonGesture();
+ 
+         // ---- files ----------------------------------------------------------------------------------------------
+         // Reads a build (or a part's file). False, with `error` saying what is wrong, when it is no build or not of
+@@ -194,6 +208,12 @@ namespace tee
+         // A source's entry set (or removed: nullopt), journaled as change() journals a value
+         void changeSource(const std::string& path, std::optional<std::string> after);
+         void putSource(const std::string& path, const std::optional<std::string>& entry);
++        // The journal's own moves: changes taken back in reverse (values sent); the redo stack dropped by an edit (held
++        // aside the first time in a gesture, for abandonGesture); and that hold put back or let go.
++        void revert(const std::vector<Change>& step);
++        void dropRedo();
++        void restoreRedo();
++        void forgetEnded();
+         void send(int field);
+         void clampValues(const FieldInfo& f, std::vector<double>& v) const;
+ 
+@@ -206,6 +226,11 @@ namespace tee
+         std::uint64_t nextStep_ = 1;
+         std::vector<Change> gesture_;
+         int gestureDepth_ = 0;
++        // abandonGesture's: the redo stack the open (or just-ended) gesture dropped, and the step that gesture made
++        std::vector<std::vector<Change>> heldRedo_;
++        std::vector<std::uint64_t> heldRedoIds_;
++        bool redoHeld_ = false;
++        std::uint64_t endedStep_ = 0;   // 0: no gesture just ended (or it made no step)
+         SimHost* host_ = nullptr;
+         std::set<int> waiting_;
+     };
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index c6b73e21..56cafc33 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -422,8 +422,7 @@ namespace tee
+         Change c{field, now, after, {}, std::nullopt, std::nullopt};
+         now = std::move(after);
+         send(field);
+-        redo_.clear();
+-        redoIds_.clear();
++        dropRedo();
+         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
+         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
+         const std::string path = sourcePathOf(f);
+@@ -469,6 +468,8 @@ namespace tee
+ 
+     void Build::beginGesture()
+     {
++        if (gestureDepth_ == 0)
++            forgetEnded();   // (a new gesture: the one before is no longer "just ended", and its held redo is not this one's)
+         ++gestureDepth_;
+     }
+ 
+@@ -476,22 +477,44 @@ namespace tee
+     {
+         if (gestureDepth_ == 0)
+             return;
+-        if (--gestureDepth_ == 0 && !gesture_.empty())
++        if (--gestureDepth_ > 0)
++            return;
++        if (!gesture_.empty())
+         {
+             undo_.push_back(std::move(gesture_));
++            endedStep_ = nextStep_;
+             undoIds_.push_back(nextStep_++);
+-            gesture_.clear();
++            gesture_.clear();   // (the held redo stays held: abandonGesture may still take this step back)
+         }
++        else
++            forgetEnded();
+     }
+ 
+-    bool Build::undo()
++    bool Build::abandonGesture()
+     {
+-        if (undo_.empty())
++        if (gestureDepth_ > 0)
++        {
++            revert(gesture_);
++            gesture_.clear();
++            restoreRedo();
++            return true;
++        }
++        if (endedStep_ == 0 || undoIds_.empty() || undoIds_.back() != endedStep_)
++        {
++            forgetEnded();
+             return false;
+-        std::vector<Change> step = std::move(undo_.back());
++        }
++        const std::vector<Change> step = std::move(undo_.back());
+         undo_.pop_back();
+-        redoIds_.push_back(undoIds_.back());
+         undoIds_.pop_back();
++        revert(step);
++        restoreRedo();
++        endedStep_ = 0;
++        return true;
++    }
++
++    void Build::revert(const std::vector<Change>& step)
++    {
+         for (auto it = step.rbegin(); it != step.rend(); ++it)
+         {
+             if (it->field >= 0)
+@@ -502,6 +525,55 @@ namespace tee
+             if (!it->sourcePath.empty())
+                 putSource(it->sourcePath, it->sourceBefore);
+         }
++    }
++
++    void Build::dropRedo()
++    {
++        if (gestureDepth_ > 0)
++        {
++            if (!redoHeld_)
++            {
++                heldRedo_ = std::move(redo_);
++                heldRedoIds_ = std::move(redoIds_);
++                redoHeld_ = true;
++            }
++        }
++        else
++            forgetEnded();   // (an edit outside a gesture: the gesture before is no longer on top untouched)
++        redo_.clear();
++        redoIds_.clear();
++    }
++
++    void Build::restoreRedo()
++    {
++        if (redoHeld_)
++        {
++            redo_ = std::move(heldRedo_);
++            redoIds_ = std::move(heldRedoIds_);
++        }
++        heldRedo_.clear();
++        heldRedoIds_.clear();
++        redoHeld_ = false;
++    }
++
++    void Build::forgetEnded()
++    {
++        endedStep_ = 0;
++        heldRedo_.clear();
++        heldRedoIds_.clear();
++        redoHeld_ = false;
++    }
++
++    bool Build::undo()
++    {
++        if (undo_.empty())
++            return false;
++        forgetEnded();
++        std::vector<Change> step = std::move(undo_.back());
++        undo_.pop_back();
++        redoIds_.push_back(undoIds_.back());
++        undoIds_.pop_back();
++        revert(step);
+         redo_.push_back(std::move(step));
+         return true;
+     }
+@@ -510,6 +582,7 @@ namespace tee
+     {
+         if (redo_.empty())
+             return false;
++        forgetEnded();
+         std::vector<Change> step = std::move(redo_.back());
+         redo_.pop_back();
+         undoIds_.push_back(redoIds_.back());
+@@ -590,8 +663,7 @@ namespace tee
+         if (before == after)
+             return;
+         putSource(path, after);
+-        redo_.clear();
+-        redoIds_.clear();
++        dropRedo();
+         if (gestureDepth_ > 0)
+         {
+             // joins this gesture's change of the same source (a field's set removed it: the tool's entry replaces that)
+@@ -770,6 +842,7 @@ namespace tee
+             undoIds_.clear();
+             redoIds_.clear();
+             gesture_.clear();
++            forgetEnded();
+         }
+         attach(host_);
+     }
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index df49ab71..17a47ae5 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -208,6 +208,139 @@ TEST_CASE("a write outside the undo journal is no step, keeps redo and joins no
+     CHECK_FALSE(b.setValuesOutside(-1, {0.1}));
+ }
+ 
++// abandonGesture (the lead's ask, 21 Dec, on R's proof: a batch that faults part-way and is then undone leaves itself on
++// the redo stack, so the owner's Redo puts back a batch never finished): the gesture taken back as if never begun. Its
++// values and sources back, no step made or kept, and the redo stack as it was before the gesture began.
++TEST_CASE("an abandoned gesture is taken back with no step and no redo of it; the redo before it is kept", "[build][undo]")
++{
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    const double idle = b.get("engine.idle"), friction = b.get("engine.friction"), redline = b.get("engine.redline");
++    Build::FieldSource published{"the maker's sheet", "published"};
++    REQUIRE(b.setSource("engine.idle", published));
++    b.set("engine.redline", 700);
++    b.set("engine.redline", 720);
++    REQUIRE(b.undo());                    // the redo stack before every gesture below: the 720
++    const std::uint64_t onTop = b.undoStep(), toRedo = b.redoStep();
++    REQUIRE(onTop != 0);
++    REQUIRE(toRedo != 0);
++    const auto unchanged = [&](const char* where)
++    {
++        INFO(where);
++        CHECK(b.get("engine.idle") == idle);
++        CHECK(b.get("engine.friction") == friction);
++        CHECK(b.get("engine.redline") == 700);
++        Build::FieldSource s;
++        CHECK(b.source("engine.idle", s));
++        CHECK(s.confidence == "published");
++        CHECK(b.undoStep() == onTop);
++        CHECK(b.redoStep() == toRedo);
++    };
++
++    SECTION("an open gesture: all it holds back, the redo before it back, and it stays open until its end")
++    {
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);   // (a person's edit: removes the field's source in the same step)
++        b.set("engine.friction", friction + 0.1);
++        CHECK_FALSE(b.canRedo());
++        REQUIRE(b.abandonGesture());
++        CHECK(b.gestureOpen());
++        unchanged("abandoned while open");
++        b.endGesture();
++        CHECK_FALSE(b.gestureOpen());
++        unchanged("its end makes no step");
++        REQUIRE(b.redo());                 // the owner's Redo is the 720, never the abandoned batch
++        CHECK(b.get("engine.redline") == 720);
++        CHECK(b.get("engine.idle") == idle);
++    }
++    SECTION("a gesture just ended: its step taken off the undo stack, the redo before it back; once only")
++    {
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);
++        b.set("engine.friction", friction + 0.1);
++        b.endGesture();
++        CHECK(b.undoStep() != onTop);
++        CHECK_FALSE(b.canRedo());
++        REQUIRE(b.abandonGesture());
++        unchanged("abandoned just after its end");
++        CHECK_FALSE(b.abandonGesture());   // the step below it is not the gesture's
++        unchanged("a second abandon takes nothing");
++        REQUIRE(b.undo());
++        CHECK(b.get("engine.redline") == redline);
++    }
++    SECTION("a gesture that another action followed is the owner's to undo, not abandoned")
++    {
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);
++        b.endGesture();
++        b.set("engine.friction", friction + 0.1);   // an edit after it
++        CHECK_FALSE(b.abandonGesture());
++        CHECK(b.get("engine.idle") == idle + 10);
++        CHECK(b.get("engine.friction") == friction + 0.1);
++        b.beginGesture();
++        b.set("engine.idle", idle + 20);
++        b.endGesture();
++        REQUIRE(b.undo());
++        REQUIRE(b.redo());                          // an undo and its redo after it
++        CHECK_FALSE(b.abandonGesture());
++        CHECK(b.get("engine.idle") == idle + 20);
++        b.beginGesture();
++        b.set("engine.idle", idle + 30);
++        b.endGesture();
++        b.beginGesture();                           // a new gesture, even an empty one, after it
++        b.endGesture();
++        CHECK_FALSE(b.abandonGesture());
++        CHECK(b.get("engine.idle") == idle + 30);
++    }
++    SECTION("a gesture right after another's end: abandoned open, the redo before IT (none) stays none")
++    {
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);
++        b.endGesture();                             // the 720's redo held for this one
++        b.beginGesture();
++        b.set("engine.friction", friction + 0.1);
++        REQUIRE(b.abandonGesture());
++        b.endGesture();
++        CHECK(b.get("engine.friction") == friction);
++        CHECK(b.get("engine.idle") == idle + 10);   // the first gesture's step stays
++        CHECK_FALSE(b.canRedo());                   // not the 720: that was the first gesture's to put back
++        CHECK(b.undoStep() != onTop);
++    }
++    SECTION("a nested gesture: an inner abandon takes back the outer's changes too; what follows joins it afresh")
++    {
++        b.beginGesture();
++        b.set("engine.idle", idle + 10);
++        b.beginGesture();
++        b.set("engine.friction", friction + 0.1);
++        REQUIRE(b.abandonGesture());
++        unchanged("the inner abandon");
++        b.endGesture();
++        CHECK(b.gestureOpen());
++        unchanged("the inner end");
++        b.set("engine.redline", 650);               // the outer goes on: a step of its own at its end, this alone
++        b.endGesture();
++        CHECK_FALSE(b.gestureOpen());
++        CHECK(b.undoStep() != onTop);
++        CHECK_FALSE(b.canRedo());                   // (a new edit drops the redo, as any edit does)
++        REQUIRE(b.undo());
++        CHECK(b.get("engine.redline") == 700);
++        CHECK(b.get("engine.idle") == idle);
++        CHECK(b.undoStep() == onTop);
++    }
++    SECTION("a gesture with nothing in it: nothing to put back, the redo stack untouched")
++    {
++        b.beginGesture();
++        REQUIRE(b.abandonGesture());
++        b.endGesture();
++        unchanged("an empty gesture abandoned");
++        b.beginGesture();
++        b.endGesture();
++        CHECK_FALSE(b.abandonGesture());            // an empty gesture made no step to take back
++        unchanged("after an empty gesture's end");
++        CHECK_FALSE(b.abandonGesture());            // and with no gesture at all
++    }
++}
++
+ TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")
+ {
+     const auto sim = standinSim();
+-- 
+2.43.0
+

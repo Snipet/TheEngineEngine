@@ -488,3 +488,25 @@ Notes on the table:
   - Plain `git am` of the posted 202c06e4 fails on context alone in tests/ui/build/DynoLimiterTests.cpp. `git am -3` merges it with no conflict left.
   - Its second commit carried two bare `host.draw()` calls, which the trial's ui.frames.checked refuses. In the -029 file both are `TEE_DRAW(host)`: the governor case's picture, and tests/ui/views/DynoTests.cpp:868. The lead ruled this is the trial's rule, not a change of U4's meaning.
 - **The other six** apply clean on dc68fc63 as posted. Their -029 files differ from the old ones only in their base.
+
+### Eighth in the window: c-build-abandon-029.patch (Build::abandonGesture; the lead's ask, 15:06; added 15:28 UTC)
+
+**docs/handoffs/patches/c-build-abandon-029.patch**, one commit on the stack's tip (after c-predict-top-029), sha256 `6d100ceee800cc18cc80921821c2dbf43e1b9234dddf3aa8745f4455f29676f6`. Areas: host, tests/host. Needs [soak] (host).
+
+`bool Build::abandonGesture()` takes a gesture back as if it had never begun:
+- Every value and source it changed is put back, and sent again.
+- No step is made or kept, and nothing goes on the redo stack.
+- The redo stack goes back to what it was before the gesture began. undoStep() and redoStep() read as they did then.
+
+What it takes back:
+- **An open gesture:** all the gesture holds, from its outermost begin. An inner abandon takes back the outer's earlier changes too. The gesture stays open, and each begin still owes its end.
+- **A gesture that just ended, with no change, undo, redo or new gesture since:** its step comes off the top of the undo stack.
+- **Anything else:** false, and nothing is touched.
+
+Who uses it:
+- A's set_fields guard: on a fault, abandon, then end.
+- The guard on Build::load's gesture, in the window after: the same call.
+
+The cases are six sections [build][undo] in tests/host/BuildTest.cpp, and four hand-breaks fail them; the commit message names the lines.
+
+**Measured:** the whole default tier on the stack plus this commit gave "100% tests passed, 0 tests failed out of 745" (744 plus this case). Build clean; lint ok.
