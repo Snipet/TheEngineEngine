@@ -3093,6 +3093,38 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 12:41 UTC (the lead, by `date -u`). THE RE-PIN'S RUN ON THE TRIAL BRANCH IS NOT GREEN: WINDOWS GREEN, LINUX
+RED BY ONE TEST THAT IS NOT FUNKGUI'S, macOS NEVER GIVEN A RUNNER AND STARTED AGAIN. Nothing that ran and failed is
+re-run. B's file names are in (dd554601, `[soak]`, 12:26); its run is in flight.**
+
+- **Run 50795677910 on ebf6e0ad (`claude/funkgui-029`, the re-pin), read by the steward and then by the lead in the
+  job's own log:**
+  - windows-x64: GREEN, 708 of 708; the application's lines on D3D11 as before.
+  - **linux-x64: RED, 717 of 718. `assistant.sim` failed in 124.7 s at `tests/assistant/ToolsTest.cpp:950`
+    (`REQUIRE_FALSE(curve.isError)`, "the owner's 2010 Fit, made end to end"): the answer was "the prediction took
+    too long and was stopped".** The window step before it passed, 16 of 16.
+  - **Why (the lead's own check, not only the steward's):** the trial branch's base is 86fff494, and neither bc497c5
+    nor c822725b is an ancestor of its tip. Its `assistant/include/tee/assistant/Tools.h:62` still reads
+    `predictSeconds = 20.0`; the working branch's reads 50.0 (line 65). This is the bound A's patient-prediction
+    change raised on the working branch on 17 Dec after the same case ran out of time on a loaded runner. It is not
+    the pin and not FunkGui: the same test passed in the lead's tree at ebf6e0ad (718 of 718) and on Windows in
+    this run, and failed here only by the clock.
+  - **RULED: nothing is re-run and nothing is pushed to the trial branch for it.** The cure is the merge already
+    planned (the working branch into the trial branch, by the lead, after `main` has moved), which carries bc497c5.
+    Until then the trial branch's Linux verdict at ebf6e0ad stands as RED, by a known and named cause.
+  - macos-arm64: cancelled unacquired at 12:14:30, no step run. The run completed at 12:37; **the lead started that
+    one job again at 12:38:04** (`POST actions/jobs/156756892528/rerun`: the macOS job alone; the failed Linux job
+    was left as it failed). Recorded here as the rule asks. Its verdict follows.
+- **Run 50795885679 on 2fccc65b (A's one-case test change):** linux-x64 green, macos-arm64 green; windows-x64 still
+  running at 12:41.
+- **Run 50800513580 on dd554601 (B's file names, `[soak]`):** Linux and macOS running, Windows and the soak waiting
+  for runners at 12:41. What the lead reads when it ends: `assistant.sim` whole on Windows (the cases at
+  `ToolsTest.cpp:1716` and `:1754` green), B's own cases in `BuildFilesTest`, `LaunchTest` and
+  `GarageLibraryTest` on Windows, and the soak against `Known.h`.
+- **The order from here is unchanged:** FLK's three on its "ready" and the lead's "push"; B's
+  `b-bakeundo-seconds`; the steward's `k-testlog-always`; `main` when the tip is green on three and the soak is
+  green or red only by what is known; then the lead's merge of this branch into the trial branch.
+
 **21 Dec, 12:19 UTC (the lead, by `date -u`). THE WINDOWS RUNNER CONFIRMS THE DIAGNOSIS OF 18 DEC: A's MEND ANSWERS IN
 WORDS WHERE THE APP HUNG, AND THE WORDS ARE THE CODE PAGE's. THE RE-PIN IS ON THE TRIAL BRANCH (ebf6e0ad). Next:
 B's file names, on the lead's word.**
