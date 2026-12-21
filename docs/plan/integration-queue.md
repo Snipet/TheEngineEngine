@@ -3093,6 +3093,29 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 22:06 UTC (the lead, by `date -u`). RED 2 OF THE ENTRY BELOW IS A DEFECT OF THE APP, NOT ONLY AN EXPECTED RED:
+after any update that moves `sim/`, a person's saved build reads unsaved and the next launch opens a copy. B's parked
+`b-bake-clean` (the ruling of 30 Nov) is refreshed now and lands before the simulator window's first push if ready.**
+
+- **B's read of the code** (`docs/handoffs/b-rebake-unsaved.md`, read not run): a build with stale tables loads
+  clean; the first frame sets its tables aside and the bake writes new ones (`Bake.cpp:1760`, `:1353`, both outside
+  undo, both moving the hash); `BuildFile::dirty` then says unsaved: the title's star, GARAGE's "CURRENT * UNSAVED",
+  "of the unsaved edits", a question on GARAGE's LOAD and on Claude's `load_build`. **On closing nothing is asked:**
+  the close guard keeps the build as "Unsaved changes" in the owner's folder and `lastBuild` points at that copy, so
+  the next launch opens the copy, not the person's file; the file keeps its stale tables and the same happens at
+  every open. Every simulator window so far has done this to every saved build.
+- **The cure is ruled already** (30 Nov: the bake's own writes are not the owner's edits): `absorbBake` moves the
+  clean mark with the bake's writes when nothing else changed. It waited for C's host change, which has landed.
+  B refreshes it as `b-bake-clean-029.patch` (asked 22:05) with: the proof by the finding (the tip plus one comment
+  line under `sim/`: `GarageCurveTest.cpp:151` red without, green with); a case on closing (no "Unsaved changes"
+  written, `lastBuild` unchanged); one break; the whole tier and the window tests the CI way. VER reads it.
+- **For the window:** with it, the simulator window has ONE expected red before the bake again (`host.sim.bakes`).
+- **Also in:** P's prediction, written before its rehearsal bake (22:05): all 44 keys move; values move in the
+  high-rev straight six's two tables only (N1's ITB books). G withdrew three statements of 21:35 to 21:45 about
+  N1's tree (its exhaust binary compiled its own tree's `sim/`; only the bench honours `TEE_CORE_SIM`) and is
+  building the right tree; the 83-of-83 identity stands. `main`'s run 50904730584: Linux green (753, window 17 of
+  17: the steward's read); macOS and Windows running.
+
 **21 Dec, 22:04 UTC (the lead, by `date -u`). THE SIMULATOR STACK ON TODAY's TIP, THE LEAD's OWN RUN: 756 of 759, three
 reds, each attributed by experiment. One needs a mend before the window opens (U2's, asked). NOTHING under `sim/` is
 pushed.**
