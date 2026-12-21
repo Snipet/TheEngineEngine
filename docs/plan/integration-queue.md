@@ -3093,6 +3093,42 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 13:57 UTC (the lead, by `date -u`). A CORRECTION OF THE LEAD's: the four trial-only lines do not throw in the
+application on the merged line; B's mend for them no longer gates. FLK and FG2 have read the merge: GO from both
+sides. From 13:54 this branch takes no code until it has taken the trial's tip.**
+
+- **The correction.** At 13:00 the lead wrote that `openDropped`'s three lines and `writePng`'s one "throw inside the
+  drop" on Windows, and ruled B's mend in "before that line reaches this branch or `main`". FG2's read (13:56)
+  showed what the lead had not looked for: the trial's application programs carry `app/windows/utf8.manifest`
+  (`activeCodePage` UTF-8; `tee_app_gui`: TheEngineEngine, tee-headless, tee-shell-app-tests; ef555520, 17 Dec). The
+  lead read it at dc68fc63. With it, on Windows 10 1903 and later, a path made from a narrow string and `.string()`
+  are UTF-8 in those programs, so the four lines are sound in the application itself; they are unsound only where the
+  manifest is not in effect (Windows before 1903, a program without it). **The gate is withdrawn.** The mend is still
+  wanted (one rule at every crossing, whatever the code page) and lands on the lead's word when B says "ready".
+  - What was said of `main` stands: `main` has neither the manifest nor, until it moves, B's file names.
+  - On the merged line the application therefore has both: the manifest (the trial's) and never-throwing names (B's).
+  - FG2's further places of the same kind, to B's list for the window after: `app/Main.cpp:505` (the recordings
+    folder, a wide path made narrow) with its use at `app/WindowCommands.cpp:584`; from the command line,
+    `app/Main.cpp:332`, `:734`, `:1423`, `:1682` and `app/Offline.cpp:79`, `:804` (sound only under the manifest).
+- **FLK on the merge (13:55): GO.** The trial's three events sit inside the one pump with the await; while an await
+  stands none of them fires and their times are counted on the standing clock; a check breaks the pump when the next
+  event of any kind is later-timed; tee-headless still refuses `await`; `${_exited}` is right in each pattern. One
+  nit, FLK's to mend in its next patch: two lines of `app/Script.h` are over 120 characters (the lead's resolution).
+- **FG2 on the merge (13:56): GO.** The close guard, the drop route and the detached window are as it pushed them.
+  - A note, to FLK's next patch: the run is now kept alive while an await stands, and the await is read only when a
+    window ticks; a script that awaits with the main window minimised and no detached window would never end. No test
+    does it today.
+  - **The sweep's `engine-state=nan rpm=nan` on Windows and macOS: OURS, and only the line's; not a FunkGui
+    finding.** The resize sweep waits for no compile; when it ends before the engine is ready, the closing line
+    prints values that are deliberately absent (`SimAdapter::value` while not ready). On Linux the compile is done by
+    then. The mend is the line's (a dash while not ready), FG2's, after the merged line is on `main`.
+- **RULED: from 13:54 this branch takes no code** (docs only, the lead's) **until it has fast-forwarded to the trial's
+  tip.** Code that is ready before then lands on the trial branch, on the lead's word. Asked to prepare against
+  dc68fc63, with no push: C (the sources window's stack, rebased, as `-029` patch files) and A (the next stack head,
+  one commit, R reading).
+- **CI, the steward's reads since 13:33:** FLK's 9ca5572b Linux 651 of 651, Windows 641 of 641; B's 1b0ca04f macOS
+  652 of 652 (which holds FLK's three: their macOS verdict), its entries 31, 52 and 85 s there.
+
 **21 Dec, 13:55 UTC (the lead, by `date -u`). THE WORKING BRANCH IS MERGED INTO THE TRIAL BRANCH: `claude/funkgui-029` =
 dc68fc63 (13:54), proved on Linux before the push, with `[soak]`. Its three platforms and its long run judge it now.
 Nothing of it is on this branch or `main` yet.**

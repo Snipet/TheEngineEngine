@@ -200,7 +200,10 @@ the three logs (00:39 UTC, 18 Dec).** What ran, and where:
   an application tree from empty with no warning, the window step 16 of 16, the nightly window tests 9 of 9. Run
   50815828903 judges it on the three platforms with a long run.
 - **Found by the merge, ours and not FunkGui's:** four lines of the trial's own code make a path from SDL's UTF-8
-  text through a narrow string (`app/WindowCommands.cpp`'s `openDropped`, `app/Main.cpp`'s `writePng`), which on
-  Windows throws for a name outside the code page. B mends them as the next commit on the trial.
+  text through a narrow string (`app/WindowCommands.cpp`'s `openDropped`, `app/Main.cpp`'s `writePng`). They are
+  sound in the application on Windows 10 1903 and later, because its programs carry `app/windows/utf8.manifest`
+  (the lead first wrote that they throw there; FG2 corrected it); elsewhere they are not. B mends them; no gate.
+- **The sweep's `engine-state=nan rpm=nan` on Windows and macOS** is ours and only the closing line's (the sweep
+  does not wait for the engine's compile); not a FunkGui finding. FG2's read, 21 Dec.
 - **Still not run by anyone:** a person's hand on a real Mac or Windows machine (drag-resize, F1, F11, SCOPE's own
   window, Open With, a dropped file with an accented name).
