@@ -130,8 +130,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   endif()
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  # Three entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 Dec): the assistant's cases
-  # (shell.app.assistant), GARAGE's (shell.app.garage), and the rest (shell.app.cases). The [nightly] cases, the whole
+  # Four entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
+  # cases (shell.app.assistant), GARAGE's (shell.app.garage), the window's (shell.app.window), and the rest
+  # (shell.app.cases). The [nightly] cases, the whole
   # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
   # settings and user folders, as ctest -j may run them side by side.
   function(tee_shell_app_entry test spec folder labels)
@@ -139,7 +140,10 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
     set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
   endfunction()
-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[nightly]~[pilot]" "" "shell;app")
+  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[nightly]~[pilot]" "" "shell;app")
+  # (the window's own cases: its title, its close, a drop; their own entry since the merge with the trial put the rest
+  # at 89.7 s under -j4, the lead's measure of 21 Dec)
+  tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app")
   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
   tee_shell_app_entry(shell.app.garage "[garage]~[nightly]~[pilot]" "-garage" "shell;app")
   tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly")
