@@ -1,7 +1,9 @@
-# F11 in the window: full screen, and back (FG4 binds it in the frame; app/Main.cpp wires it to the Window)
+# F11 in the window: full screen, and back (FG4 binds it in the frame; app/Main.cpp wires it to the Window). Each press
+# is waited for, with a bound (app/Script.h's await): the key reaches the window on a later turn, and the window manager
+# answers later still.
 0.50 expect fullscreen == 0
 1.00 windowkey f11
-3.00 expect fullscreen == 1
+1.00 await fullscreen == 1 within 4
 3.50 windowkey f11
-5.50 expect fullscreen == 0
+3.50 await fullscreen == 0 within 4
 6.00 end
