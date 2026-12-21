@@ -235,3 +235,12 @@ On the pair's tree, as shipped (valveSolve 1), against valveSolve's default set 
   own row, for the lead to rule with the window.
 - The X-051 and X-060 cases with (iii)'s pass on the tree: 9 cases, 4349 assertions. At the V8's top point the hold
   acts 24 samples in 4 cycles (the largest crossing 14.6 Pa), and never with the passes.
+
+## The duplicate hold (written 21:21 UTC by date -u)
+
+N1 filed `n1-exhaust-hold-029.patch` (20:30) before this one. Both have the same hold: `Cylinder::holdTo` is the same
+formula and threshold, at the same face pressure, in memoE and solveE. **Measured:** N1's patch, applied on this stack's tree
+before my hold, gives bit-identical probe hashes to `g-item17-hold-029` on 8 of the 83 (boxer turbo, rotary-twin-13,
+flat-plane V8, turbo four, straight pipes, twin-turbo six part, big-bore V8, V12). The other 75 were not re-hashed.
+So this table describes N1's patch as well. **I withdrew `g-item17-hold-029.patch` as a land candidate**, in favour of N1's.
+Its extra telemetry (valveHeldCycles, valveHeldMax) can follow on top if the lead asks.
