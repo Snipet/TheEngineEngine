@@ -3093,6 +3093,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 16:53 UTC (the lead, by `date -u`). 694da7ce's LINUX JOB WAS RED BY THE WORKFLOW'S COUNT, NOT BY A TEST; THE MEND
+IS ON (8991470a, the steward's, 16:52). The tip to judge is now 8991470a. Nothing was re-run. The hold on code
+stands until its three verdicts are read.**
+
+- **What happened (the steward's read of job 156929177133):** the step "The window's tests (Linux, the application's
+  tree)" ran 17 of 17, all passed (the new `shell.window.await.minimised` in 4.7 s), and then `build.yml`'s own check
+  failed it: "the window's tests: 17 ran, not 16". FLK's e0d3d680 added the test under `tests/shell/CMakeLists.txt`
+  and not to the workflow's count. With that step failed, the job's main Test step was skipped: 694da7ce's Linux
+  tests were never run.
+- **Whose miss:** FLK's, and the lead's, who read e0d3d680 and gave GO without seeing that the workflow counts the
+  window's tests. **THE RULE FROM IT: a window test added under `tests/shell/CMakeLists.txt` changes `build.yml`'s
+  count in the same push (the fast step's count, and the nightly step's when the nightly set changes).** The reader
+  of such a patch checks it.
+- **The mend: 8991470a (16:52:22), `build.yml` alone** (the count 17, the error's list with `await.minimised`, the
+  comment), on the lead's word. Run 50851041829. No `[soak]`: 694da7ce's long run stays where it waits and judges
+  the same code (the soak job does not run the counted step).
+- 694da7ce's macos-arm64 and windows-x64 jobs were running when the mend landed and give their verdicts on the same
+  code.
+- **Beside it, for the next sim window:** the integrator's table of the stack on the tip is in
+  `docs/handoffs/d-sim-window-stack.md` (fa324650); its order is ruled (the cap, item 17, G's stage 2, T's stage 2,
+  N1's overrun mends, G's (iii), item 19, item 20, M's fuel-cut, D2's flag); T's read of the cap is in (a two-stroke
+  reads none of the three, measured; the two bits are zeroed on a two-stroke, inside the cap's commit). **Asked of
+  the owner (16:51): how the window's commits are pushed**, since the integrator's session is refused when it
+  applies others' sim patches: each owner its own in the integrator's order (the lead's recommendation), or the
+  integrator with the owner's permission in its session. Nothing under `sim/` is pushed until the owner answers.
+  Also for the owner, from T, ruled by nobody: a two-stroke's carburettor area (`tsCarbArea`, up to 62 mm across)
+  and a piston port's inlet area (up to a window wider than the cylinder's wall) can be stated beyond the cylinder.
+
 **21 Dec, 16:47 UTC (the lead, by `date -u`). THE TIP THAT JUDGES THE FIRST ROUND AND THE SOURCES WINDOW's FIRST PART IS
 694da7ce (FLK's four on top, `[soak]`). NO CODE IS PUSHED UNTIL ITS THREE VERDICTS ARE READ. The next sim window is
 being prepared beside it: the bore cap's four readers and the integrator were asked at 16:47.**
