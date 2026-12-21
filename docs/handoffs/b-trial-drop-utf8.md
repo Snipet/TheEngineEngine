@@ -98,3 +98,38 @@ FunkGui's (class: FunkGui's, for its lead): `funkgui::Window::writePng(const std
 0.29.0) hands `path.c_str()` to a narrow write. Our UTF-8 text through it names another file on Windows when the folder
 is not ASCII (no throw). Nothing else SDL hands over as UTF-8 reaches a path in the trial's ui/: the Sheet holds no
 file; DYNO's CSV goes through WindowCommands::saveText, which the working branch already writes through files::pathOf.
+
+## The sources window's shell mark on the merged line (21 Dec, 14:4x UTC; the lead's 14:23)
+
+`docs/handoffs/patches/c-sources-shell-mark-029.patch`: 4070 bytes, sha256 `6e9ec8fec89912f1feab8bddc43d3e5b2b100c4acabbaec7bccff1899ac5ddf3`. One commit (2c6624f2 here), the
+mark of c-sources-shell-mark.patch unchanged: BuildFile::Mark carries Build::sourcesText, and dirty() compares it.
+
+- **Where it sits:** on c-sources-029's top. I built it on dc68fc63, then this page's two commits (b-trial-drop-utf8,
+  which land in the round before the window), then c-sources-029.patch (4). It does not meet those two (they touch
+  app/ and tests/shell/CMakeLists.txt; the mark touches shell/files and BuildFilesTest.cpp), so it also applies on
+  dc68fc63 + c-sources-029 alone (`git apply --check`, both). I chose c-sources-029's top, not the stack's tip, because
+  the mark needs only Build::sourcesText, and the rest of C's stack does not touch shell/.
+- **Conflicts:** none. A plain `git am` applies it, giving the same tree as `-3`.
+- **Runs** (Linux x64, this container, on that tree):
+  - lint ok (625 sources);
+  - the mark's case, "a field's source alone makes the build unsaved; its undo and a save make it clean": 13 assertions;
+  - `[files]`: 8 cases, 281 assertions;
+  - `ctest --preset dev -j4`: 739 of 739 (app off; libcurl absent here, so TransportTest's six are not built);
+  - the window step: 16 of 16.
+
+## b-power-source (99caaf66, the fifth version) on the merged line: NOT CLEAN
+
+Over dc68fc63 + the two above + c-sources-029 + the mark + c-dyno-limited-029 + u4-dyno-limiter-restated-029, both of
+which apply plainly:
+- Commit 2 (the labels): plain `git am` fails at tests/ui/views/DynoTests.cpp:625; `-3` merges it.
+- Commit 3 (GarageCurveTest): tests/shell/CMakeLists.txt conflicts in tee-shell-app-tests' list of files (the trial's
+  WindowStateTest.cpp and DetachedKeysTest.cpp, and this GarageCurveTest.cpp: keep all).
+- Commit 4 (the click-through hint): THE TRIAL ALREADY HAS IT (app/Main.cpp:1354 sets
+  SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, and :1513 prints it), and tests/shell/CMakeLists.txt conflicts in the window
+  tests. The commit becomes the test's line alone, or nothing.
+- And a rule no conflict shows: the trial's ui.frames.checked refuses a plain `rig.host->draw()` in the view tests
+  (it wants TEE_DRAW, as the lead found in FxTests.cpp). The patch draws that way in dyno.stage and dyno.fuel's cursor
+  checks, and GarageTests.
+- **So it needs a sixth version made on the merged line**, not a rebase: the hint commit reshaped, the draws through
+  TEE_DRAW, the goldens regenerated there (the trial's frame may draw them differently), and its tier there. The
+  verifier's re-read is still owed, and would then read the sixth.
