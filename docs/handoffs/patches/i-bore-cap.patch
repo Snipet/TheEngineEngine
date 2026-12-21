@@ -1,4 +1,4 @@
-From a9fab3a62f53f8ca9445de08e7cadf4c7ec2b8bd Mon Sep 17 00:00:00 2001
+From ffe5a9fbe13f012942e6c3743e2cbeeb16cf8bb5 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 11:32:07 +0000
 Subject: [PATCH] valvetrain, intake: a stated valve or intake runner wider
@@ -8,21 +8,48 @@ Subject: [PATCH] valvetrain, intake: a stated valve or intake runner wider
 per valve) and intake.runnerBore (Intake::runners) are used at most at the
 engine's bore; the Spec and the build file keep what was stated. The engine
 says so: tel.valve.heldAtBore (1 the intake valves, 2 the exhaust valves)
-and tel.intake.boreRaised's 4 (the runners). A stated value at or under the
-bore is used as stated, to the bit: [.simhash] over all 306 builds, 0 differ.
-BoreCapTest: two cases; without the caps they fail at :35, :36 and :37.
+and tel.intake.boreRaised's 4 (the runners). A two-stroke breathes through
+neither, so on it both bits are 0 (T's read). A stated value at or under
+the bore is used as stated, to the bit: [.simhash] over all 306 builds,
+0 differ.
+
+BoreCapTest, four cases (85 assertions): the hold and its bits; a value
+under the bore as stated; the two-stroke's bits; and a held head the same
+in all it sets as the same build stated at its bore, its float speed with
+a stated spring (N1's mutation of the valves' mass). Breaks: the caps out
+fail :36, :37, :38 and :102; the mass from the stated diameter fails :102;
+the two-stroke's zeroing out fails :69 and :70.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
 ---
- sim/intake/intake.fm           |  7 +++--
- sim/spec/telemetry.fm          |  3 +-
- sim/valvetrain/area.fm         | 10 +++++--
- sim/valvetrain/valvetrain.fm   |  2 ++
- tests/sim/core/BoreCapTest.cpp | 53 ++++++++++++++++++++++++++++++++++
- 5 files changed, 69 insertions(+), 6 deletions(-)
+ sim/engine.fm                  |   7 +++
+ sim/intake/intake.fm           |   7 ++-
+ sim/spec/telemetry.fm          |   3 +-
+ sim/valvetrain/area.fm         |  10 +++-
+ sim/valvetrain/valvetrain.fm   |   2 +
+ tests/sim/core/BoreCapTest.cpp | 103 +++++++++++++++++++++++++++++++++
+ 6 files changed, 126 insertions(+), 6 deletions(-)
  create mode 100644 tests/sim/core/BoreCapTest.cpp
 
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 8f610473..f0db3dde 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1985,6 +1985,13 @@ module Engine
+         tel.engine.hysteresis = vt.hysteresis();               // (N1, for C's dyno: a held point approached from below)
+         tel.engine.latched = vt.latched(crank.omega);
+         intk.telemetry(&tel.intake);
++        if (cycleUse != 0)
++        {
++            // (a two-stroke breathes through its ports, never the valve head or the runners: the bore cap's bits are
++            // not its own, T's read of 21 Dec)
++            tel.valve.heldAtBore = 0;
++            tel.intake.boreRaised = tel.intake.boreRaised & 3;
++        }
+         hd.telemetry(&tel.ecu, &comb.diesel, fuelUse, spec.fuel.model);      // card D2: the smoke number, the diesel's measures
+     }
+ 
 diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
 index 1a530a7c..f3ec4267 100644
 --- a/sim/intake/intake.fm
@@ -128,10 +155,10 @@ index f5307bdd..afba3356 100644
          t->exPhaseTarget = lab.phEx.target;
 diff --git a/tests/sim/core/BoreCapTest.cpp b/tests/sim/core/BoreCapTest.cpp
 new file mode 100644
-index 00000000..c812d7f6
+index 00000000..8db87fca
 --- /dev/null
 +++ b/tests/sim/core/BoreCapTest.cpp
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,103 @@
 +// tests/sim/core/BoreCapTest.cpp: a stated valve or intake runner wider than the cylinder's bore is used at the bore
 +// (the owner's ruling of 21 Dec, "Cap valves and runners at the bore"; docs/handoffs/bore-cap.md). The Spec keeps what
 +// was stated; the valve head and the runners use the bore; tel.valve.heldAtBore and tel.intake.boreRaised's 4 say so.
@@ -140,6 +167,7 @@ index 00000000..c812d7f6
 +#include "Engine.h"
 +
 +#include <cmath>
++#include <cstdio>
 +
 +using tee::test::core::Bench;
 +
@@ -184,6 +212,55 @@ index 00000000..c812d7f6
 +    CHECK(near(b.field("intk.run[0].area"), 0.785398 * 0.05 * 0.05));
 +    CHECK(b.tel("valve.heldAtBore") == 0.0);
 +    CHECK((static_cast<int>(b.tel("intake.boreRaised")) & 4) == 0);
++}
++
++TEST_CASE("bore cap: a two-stroke breathes through neither, so neither bit lights on it", "[core][engine][borecap]")
++{
++    // the mx125's 54 mm bore; its ports, not the valve head or the runners (T's read, 21 Dec)
++    Bench b("engines/two-stroke-mx125");
++    b.write("spec.valve.model", 1.0);
++    b.write("spec.valve.dIn", 0.08);
++    b.write("spec.valve.dEx", 0.08);
++    b.write("spec.valve.rev", b.field("spec.valve.rev") + 1.0);
++    b.write("spec.intake.model", 1.0);
++    b.write("spec.intake.runnerBore", 0.08);
++    b.write("spec.intake.rev", b.field("spec.intake.rev") + 1.0);
++    b.start(0.5);
++    REQUIRE(b.field("cycleUse") != 0.0);
++    CHECK(b.tel("valve.heldAtBore") == 0.0);
++    CHECK((static_cast<int>(b.tel("intake.boreRaised")) & 4) == 0);
++}
++
++TEST_CASE("bore cap: a held valve is the valve at the bore in all it sets, its float speed with it", "[core][engine][borecap]")
++{
++    // (N1's mutation of 21 Dec: the valves' mass from the stated diameter (lab.fm's float) passed the cases above; a
++    // stated spring makes the float speed hang on it). The same build stated at 80 mm and stated exactly at its bore.
++    double bore = 0.0, held = 0.0, atBore = 0.0;
++    {
++        Bench b("bike-supersport-600");
++        b.write("spec.valve.springRate", 60000.0);
++        b.write("spec.valve.dIn", 0.08);
++        b.write("spec.valve.dEx", 0.075);
++        b.write("spec.valve.rev", b.field("spec.valve.rev") + 1.0);
++        b.start(0.5);
++        bore = b.field("bore");
++        held = b.tel("valve.floatSpeed");
++        CHECK(b.tel("valve.heldAtBore") == 3.0);
++    }
++    {
++        Bench b("bike-supersport-600");
++        b.write("spec.valve.springRate", 60000.0);
++        b.write("spec.valve.dIn", bore);
++        b.write("spec.valve.dEx", bore);
++        b.write("spec.valve.rev", b.field("spec.valve.rev") + 1.0);
++        b.start(0.5);
++        REQUIRE(b.field("bore") == bore);
++        atBore = b.tel("valve.floatSpeed");
++        CHECK(b.tel("valve.heldAtBore") == 0.0);
++    }
++    std::printf("bore cap: the supersport 600's intake float speed, held at the bore %.4f rad/s, stated at it %.4f\n", held, atBore);
++    CHECK(held > 0.0);
++    CHECK(held == atBore);
 +}
 -- 
 2.43.0
