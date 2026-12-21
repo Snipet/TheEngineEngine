@@ -404,3 +404,63 @@ the hunt-window mend in the same patch, as ruled.
     curve.
 - **Tier**, on the sources and its three: "100% tests passed, 0 tests failed out of 652".
 - Not in either run: the nightly label, the app-on tree, macOS and Windows.
+
+## The fifth and sixth commits: a path as UTF-8 text, and the tools' UTF-8 code page (21 Dec, 11:35 UTC)
+
+**docs/handoffs/patches/c-path-text.patch**, sha256 `44f069601ad9a75a544151f35177e54d068586a19136a603e1133367b2d49bfe`.
+**docs/handoffs/patches/c-tools-utf8-manifest.patch**, sha256 `7ede408614ed9a98bafc3121abbd63d3394209d50cef8995138256a5250aff31`.
+
+The order: tip 2eb330f3, then B's b-file-names-utf8.patch (two commits), then c-sources.patch (my four), then these two.
+Each applies with plain `git am`, and the four need no refresh over B.
+
+
+The lead's ruling (21 Dec, 11:03) applies to A's finding of 18 Dec. On Windows, a path's narrow forms (`string()`, `generic_string()`) convert to the ANSI code page, and they throw for a name outside it. The commit goes on my four and before B's mark.
+
+- **`host/include/tee/PathText.h`**, callable from shell/ and app/:
+  - `pathText` gives the path as UTF-8 text with '/' separators.
+  - `pathTextNative` gives the native separators.
+  - `pathFromText` builds a path from UTF-8 text.
+  - `withSuffix` appends to a path without passing through a narrow string. It is used for `.part` and the like.
+- **The sites:** wherever a name became a narrow string in host/src and tools/ (17 files). The temporaries are now built as paths.
+- **Left out:** B's three functions in Build.cpp (loadFile, saveFile, Presets::list). They move onto the helper only after B's own commit lands.
+- **Two cases, each in a folder named `ελληνικά-日本`:**
+  - EngineTest: the calibration bake's cache is written there and taken back.
+  - ReplayReloadTest: the reloader watches a folder there, and an edit is reloaded.
+  - **On Linux these cases cannot fail against the old code**, because a narrow path is UTF-8 there. They bite only on the Windows runner. The Windows CI is what proves this commit.
+- **Measured:** the whole default tier on the four plus this commit, before B's, gave 100%, 657 of 657. Lint ok.
+
+### The tools' arguments: the sixth commit (c-tools-utf8-manifest.patch; the lead ruled 11:21)
+
+`argv` in a tool's `main` is also converted with the ANSI code page, so a name outside it is mangled before any path is made.
+
+The lead ruled for the UTF-8 `activeCodePage` manifest, not wide arguments:
+- `tools/windows/utf8.manifest` has the same text as the application's `app/windows/utf8.manifest`.
+- `tools/CMakeLists.txt` attaches it to each tool on WIN32.
+- The Windows Build step prints "manifest: tee-validate.exe carries the UTF-8 code page", and fails if it is missing.
+
+What it does not cover:
+- Windows before 10 version 1903 ignores the manifest. There, tee::pathText still carries every name the code page has.
+- The application and tee-headless take app/windows/utf8.manifest, which comes with the trial branch's merge.
+
+### Amended at 11:46 UTC: the helpers never throw (the lead's point, 11:28)
+
+On Windows, `u8string()` throws on a name that is not valid UTF-16 (NTFS allows a lone surrogate). A path made from a u8string throws on text that is not valid UTF-8. So PathText.h now does its own conversions, and states what each helper returns instead of throwing:
+- `pathText` and `pathTextNative` always give valid UTF-8, with each unit that is not text as U+FFFD.
+- `pathFromText` gives the empty path for text that is not valid UTF-8, on every platform.
+- `withSuffix` appends nothing for such a suffix.
+
+On Linux, a name made of bytes that are not UTF-8 now reads with U+FFFD in messages and keys, where it was raw bytes before.
+
+tests/host/PathTextTest.cpp has three [path] cases (45 assertions):
+- A real file named in non-UTF-8 bytes.
+- Six kinds of ill-formed UTF-8.
+- Windows' UTF-16 conversion run on char16_t, with lone surrogates.
+
+Breaking the three conversions by hand fails :41–43, :50–52, :67–68, :86 (×6) and :92.
+
+**Measured on the whole stack**: tip 2eb330f3, then B's two, my four, the fifth and the sixth.
+- The default tier: 100% tests passed, 0 failed out of 660 (657 plus the three [path] cases).
+- Build clean; lint ok.
+- Not in the run: the nightly tier, and Windows (only the Windows runner proves the two Windows cases and the manifest).
+
+The sums above are the amended files'.

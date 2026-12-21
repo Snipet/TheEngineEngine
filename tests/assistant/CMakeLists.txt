@@ -24,7 +24,7 @@ endif()
 if(TARGET CURL::libcurl AND NOT WIN32)   # the real transport, tested against a loopback server
   target_compile_definitions(tee-tests-assistant PRIVATE TEE_TEST_CURL=1)
 endif()
-add_test(NAME assistant.sim COMMAND tee-tests-assistant "[sharedsim]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+add_test(NAME assistant.sim COMMAND tee-tests-assistant "[sharedsim]~[nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(assistant.sim PROPERTIES TIMEOUT 600 LABELS assistant)
 catch_discover_tests(tee-tests-assistant DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
   TEST_PREFIX "assistant." PROPERTIES TIMEOUT 120)

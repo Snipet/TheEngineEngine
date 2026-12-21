@@ -1,5 +1,8 @@
 // assistant/src/Inbox.cpp: the queue between the assistant's worker and the frame (Inbox.h).
 #include "tee/assistant/Inbox.h"
+#include "tee/assistant/FileText.h"
+
+#include <exception>
 
 #include <chrono>
 #include <condition_variable>
@@ -119,6 +122,27 @@ namespace tee::assistant
         return closed_;
     }
 
+    namespace
+    {
+        // What a job's exception says, as data Claude and the owner may read: its own words when they name no file (a
+        // slash or a backslash), filtered as a file's text is, and short.
+        std::string threwWords(const std::string& what)
+        {
+            std::string said = fileText(what);
+            if (said.size() > 200)
+            {
+                std::size_t n = 200;
+                while (n > 0 && (static_cast<unsigned char>(said[n]) & 0xC0) == 0x80)
+                    --n;
+                said = said.substr(0, n) + "...";
+            }
+            if (said.find_first_of("/\\") != std::string::npos)
+                said = "its words name a file, and are not shown";
+            return "an error inside the app stopped this" + (said.empty() ? std::string() : " (" + said + ")")
+                   + "; it may be partly done: read the state back before going on";
+        }
+    }
+
     std::size_t Inbox::drain(std::size_t most)
     {
         std::size_t finished = 0;
@@ -138,7 +162,21 @@ namespace tee::assistant
                     continue;   // its worker gave up on it: never run
                 e.state->phase = Ticket::State::Phase::Running;
             }
-            std::optional<Reply> r = e.job();
+            // a job that throws is answered in words, its worker released, and the frame goes on (Windows, 17 Dec: the
+            // library threw inside a job, the job stayed running for ever, its worker waited without bound)
+            std::optional<Reply> r;
+            try
+            {
+                r = e.job();
+            }
+            catch (const std::exception& x)
+            {
+                r = Reply::failed(threwWords(x.what()));
+            }
+            catch (...)
+            {
+                r = Reply::failed(threwWords(""));
+            }
             if (!r)
             {
                 // not yet: first again, and nothing after it this frame. It counts as waiting once more, so that its

@@ -1,4 +1,4 @@
-From 3a65c960b8ed64287c6bba19d82b5e9fa04c00d4 Mon Sep 17 00:00:00 2001
+From ae3e7437ab28b7cbf55642f3512f7d9112c5635b Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 11:01:44 +0000
 Subject: [PATCH] assistant: a job that throws is answered in words, its worker
@@ -8,36 +8,39 @@ Windows, run 50194340318: the library threw inside a list_builds job (a file nam
 page: path::string(), shell/files/BuildFiles.cpp:270), Inbox::drain had nothing around the job, the job
 stayed running for ever, its worker waited without bound (a begun job is always waited for), and
 assistant.sim hung to its 600 s. Now drain catches what a job throws and finishes its ticket with
-"an error inside the app stopped this (<what it said>); nothing more was done" (its words filtered as a
-file's text, cut at 200 bytes, held back when they name a file), and goes on to the next job.
+"an error inside the app stopped this (<what it said>); it may be partly done: read the state back
+before going on" (its words filtered as a file's text, cut at 200 bytes, held back when they name a file),
+and goes on to the next job. A job that throws may have done part of its work (the inbox's own contract:
+a reply is never wrong about whether the job ran), so the words never say "nothing was done".
 What a person sees: in the chat, the tool's row in red, "<tool>: an error inside the app stopped this
-(...); nothing more was done" (ChatView); from Claude Desktop, the call's answer isError with that text,
+(...); it may be partly done: read the state back before going on" (ChatView); from Claude Desktop, the call's answer isError with that text,
 and no card. The case failed first (InboxTest.cpp:281, the exception escaped the drain; :285, the worker
 never answered) and passes with the mend. The library's own fault (UTF-8 names) is B's, next.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
 ---
- assistant/include/tee/assistant/Inbox.h |  2 +
+ assistant/include/tee/assistant/Inbox.h |  3 ++
  assistant/src/Inbox.cpp                 | 40 ++++++++++++++++-
- tests/assistant/InboxTest.cpp           | 59 +++++++++++++++++++++++++
- 3 files changed, 100 insertions(+), 1 deletion(-)
+ tests/assistant/InboxTest.cpp           | 60 +++++++++++++++++++++++++
+ 3 files changed, 102 insertions(+), 1 deletion(-)
 
 diff --git a/assistant/include/tee/assistant/Inbox.h b/assistant/include/tee/assistant/Inbox.h
-index 614834e..ad84a32 100644
+index 614834e..a57adb8 100644
 --- a/assistant/include/tee/assistant/Inbox.h
 +++ b/assistant/include/tee/assistant/Inbox.h
-@@ -17,6 +17,8 @@
+@@ -17,6 +17,9 @@
  //   - A reply is never wrong about whether the job ran. A ticket is waiting, running, done or abandoned; the worker
  //     whose wait ran out (or was cancelled) abandons a job still waiting, and the frame never runs it; one the frame
  //     has begun is waited for (it is one frame's work) and its reply given.
-+//   - A job that throws is answered "an error inside the app stopped this (<what it said>); nothing more was done": its
-+//     worker is released and the drain goes on to the next job. The frame never sees a job's exception.
++//   - A job that throws is answered "an error inside the app stopped this (<what it said>); it may be partly done: read
++//     the state back before going on" (it may have done part of its work before it threw): its worker is released and
++//     the drain goes on to the next job. The frame never sees a job's exception.
  //   - close() (the frame, at shutdown, once every worker has stopped posting): every job still queued is answered "the
  //     app is closing" without running, and every later post is answered the same.
  //
 diff --git a/assistant/src/Inbox.cpp b/assistant/src/Inbox.cpp
-index 5d0e815..372655a 100644
+index 5d0e815..75c6273 100644
 --- a/assistant/src/Inbox.cpp
 +++ b/assistant/src/Inbox.cpp
 @@ -1,5 +1,8 @@
@@ -70,7 +73,7 @@ index 5d0e815..372655a 100644
 +            if (said.find_first_of("/\\") != std::string::npos)
 +                said = "its words name a file, and are not shown";
 +            return "an error inside the app stopped this" + (said.empty() ? std::string() : " (" + said + ")")
-+                   + "; nothing more was done";
++                   + "; it may be partly done: read the state back before going on";
 +        }
 +    }
 +
@@ -101,7 +104,7 @@ index 5d0e815..372655a 100644
              {
                  // not yet: first again, and nothing after it this frame. It counts as waiting once more, so that its
 diff --git a/tests/assistant/InboxTest.cpp b/tests/assistant/InboxTest.cpp
-index ba20cd2..7b1999b 100644
+index ba20cd2..07d3672 100644
 --- a/tests/assistant/InboxTest.cpp
 +++ b/tests/assistant/InboxTest.cpp
 @@ -10,6 +10,7 @@
@@ -112,7 +115,7 @@ index ba20cd2..7b1999b 100644
  #include <string>
  #include <thread>
  #include <vector>
-@@ -238,3 +239,61 @@ TEST_CASE("assistant: every serialisation in assistant/ goes through dumpText (X
+@@ -238,3 +239,62 @@ TEST_CASE("assistant: every serialisation in assistant/ goes through dumpText (X
      }
      CHECK(files > 20);
  }
@@ -170,7 +173,8 @@ index ba20cd2..7b1999b 100644
 +    INFO(s->reply.error);
 +    CHECK(s->reply.error.find("an error inside the app") != std::string::npos);
 +    CHECK(s->reply.error.find("No mapping for the Unicode character") != std::string::npos);   // what threw
-+    CHECK(s->reply.error.find("nothing more was done") != std::string::npos);
++    CHECK(s->reply.error.find("it may be partly done") != std::string::npos);   // never "nothing was done": it may have
++    CHECK(s->reply.error.find("read the state back") != std::string::npos);     // done part of its work before it threw
 +    CHECK(second);   // the frame went on to the next job
 +    CHECK(next.wait(1.0).ok);
 +}

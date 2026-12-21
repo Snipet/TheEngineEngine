@@ -290,3 +290,34 @@ stopped this (...); nothing more was done"; Claude Desktop's call answered isErr
 Run on 3a65c96 (the two on 8816fa5): the assistant set 36/36; the whole default tier 648/648 (assistant.sim 103.8 s),
 11:01:44-11:21:57 UTC; lint ok (591). The 120-build case not cut; no half of :1715 or :1753 skipped on Windows: they
 pass there once B's UTF-8 names land, and until then fail there by that named fault (no longer hang).
+
+### 21 Dec, 11:4x: pushed: (D) then (A), the words as the lead ruled
+
+(A)'s words changed before the push (the lead, 11:24): "an error inside the app stopped this (<what it said>); it may
+be partly done: read the state back before going on" (a job that throws may have done part of its work: the inbox's
+own contract). `patches/a-inbox-catch.patch` refreshed to what landed: sha256 78a2b216c351f49020ee98f211cc66e0175f0f0e4b88db03f156588a539c8191.
+Run on ae3e743 (both on 8816fa5): the assistant set 36/36; the whole default tier 648/648 (assistant.sim 110.4 s),
+11:25:09-11:44:18 UTC; lint ok (591). Merged with the tip's docs (03a4f88) before the push.
+
+### 21 Dec: what a job that throws can leave half done (for the next stack; read after the push of 3289824)
+
+The inbox's catch (3289824) makes these states reachable where before the app hung. Each tool job that changes
+something, what an exception part-way leaves, and whether a guard is owed (lines on 3289824):
+
+| Job | Where it can throw part-way | What is left | Guard owed |
+|---|---|---|---|
+| set_fields | assistant/src/Tools.cpp:809 `beginGesture()`, then `build.set` (:815, :817) and `currentOf` per change, :827 `endGesture()` | the first changes applied, the GESTURE LEFT OPEN: every later set_fields waits its 5 s and answers "a control is being moved" for good; the owner's own edits join the open gesture; undo takes them as one step | YES, mine: a scope guard that ends the gesture whatever happens (endGesture in a destructor) |
+| load_build | host/src/Build.cpp:708 `beginGesture()` ... :815 `endGesture()` inside `Build::load`; shell/files/BuildFiles.cpp:95 `BuildFile::open` (file name, `markClean()` after the load) | the open build partly replaced by the file, the gesture open (as above), the document's file and name still the old one's, unsaved changes shown; the bake and the ribbon's curve are asked by the app's change watch, not by the tool, so they follow whatever was written | YES, the host's (C) for the gesture in `Build::load` (a guard there); the library's (B) for `open`'s order. Mine: none beyond the words |
+| save_build_as | Tools.cpp:1028 the notes set on the open build, :1029 `library.save` (`Build::saveFile`: the `.writing` temporary, then the rename) | the open build's notes are the given ones (they are restored only on a `false` return, not on a throw); a `<name>.json.writing` temporary may be left in the owner's folder | YES, mine: restore the notes in a scope guard. The temporary: the host's (`saveFile` removes it on its own failure paths, not on a throw) |
+| engine | Tools.cpp:1093 `press()`; the polling job's `state()`, `outcome()`, `rpm()` | a press made and down. Covered: the job then answers failed, the worker sees the token not released (:1135) and posts a release job, so the press IS let go; but the words then say "the call's time ran out", which is not what happened | words only, mine: say "an error inside the app" there when the job's reply was the inbox's |
+| predict_curve, run_dyno | on a private copy | nothing of the owner's | none |
+| get_status, get_build, describe_field, list_builds | read only | nothing | none |
+
+Also owed, the same contract in older words: the chat's notice on a fault in a turn (assistant/src/Chat.cpp:917, "it
+was stopped: nothing more was done") and the MCP answer on a fault in a call (assistant/src/McpLink.cpp:472, "the
+app could not complete this call; nothing more was done"): both can follow a job that did part of its work, so both
+should say "it may be partly done: read the state back", as the inbox now does. Mine; small; with the guards above.
+
+And beside B's b-file-names-utf8: my local commit 224544a (tests/assistant/McpTest.cpp only): the non-UTF-8 name case
+asks the entry's name by u8string() bytes, so Windows (where "v8" + 0xFF is made as "v8ÿ", valid text) skips it as
+APFS does; without it that case goes red on Windows with B's patch.

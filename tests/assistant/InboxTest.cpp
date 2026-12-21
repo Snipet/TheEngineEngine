@@ -10,6 +10,7 @@
 #include <atomic>
 #include <chrono>
 #include <future>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -237,4 +238,63 @@ TEST_CASE("assistant: every serialisation in assistant/ goes through dumpText (X
         }
     }
     CHECK(files > 20);
+}
+
+TEST_CASE("assistant: a job that throws is answered in words, its worker released, and the frame goes on",
+          "[assistant]")
+{
+    // Windows, 17 Dec: the library threw inside a job (a file name outside the ANSI code page), the job stayed
+    // "running" for ever, and its worker waited without bound: assistant.sim hung to its 600 s. Shared state, so that a
+    // worker still waiting when this case gives up (the fault itself) outlives it harmlessly.
+    struct Shared
+    {
+        Inbox inbox;
+        std::atomic<bool> answered{false};
+        Reply reply;
+    };
+    auto s = std::make_shared<Shared>();
+    std::thread worker([s] {
+        Ticket t = s->inbox.post([]() -> std::optional<Reply> {
+            throw std::runtime_error("No mapping for the Unicode character exists in the target multi-byte code page");
+        });
+        Reply r = t.wait(1.0);   // a job's own limit
+        s->reply = r;
+        s->answered = true;
+    });
+    // and a job after it, which the same frame's drain still runs
+    while (s->inbox.waiting() == 0)
+        std::this_thread::yield();
+    bool second = false;
+    Ticket next = s->inbox.post([&second]() -> std::optional<Reply> {
+        second = true;
+        return Reply::of({{"ok", true}});
+    });
+    bool escaped = false;
+    try
+    {
+        s->inbox.drain();
+    }
+    catch (...)
+    {
+        escaped = true;
+    }
+    CHECK_FALSE(escaped);   // the frame never sees a job's exception
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+    while (!s->answered && std::chrono::steady_clock::now() < until)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    CHECK(s->answered.load());   // released within its limit's time, not waiting for ever
+    if (!s->answered)
+    {
+        worker.detach();   // (the fault: a worker that never returns; leave it, do not hang the suite)
+        return;
+    }
+    worker.join();
+    CHECK_FALSE(s->reply.ok);
+    INFO(s->reply.error);
+    CHECK(s->reply.error.find("an error inside the app") != std::string::npos);
+    CHECK(s->reply.error.find("No mapping for the Unicode character") != std::string::npos);   // what threw
+    CHECK(s->reply.error.find("it may be partly done") != std::string::npos);   // never "nothing was done": it may have
+    CHECK(s->reply.error.find("read the state back") != std::string::npos);     // done part of its work before it threw
+    CHECK(second);   // the frame went on to the next job
+    CHECK(next.wait(1.0).ok);
 }
