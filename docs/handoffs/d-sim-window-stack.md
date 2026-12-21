@@ -190,3 +190,14 @@ only when the lead has read it.
   - **Open, not this file's (N1):** 13 of X's 384 still fail (5 valves, portIn 2, bs 2: the ITB runners pumping up while
     cranking, the cylinder held). X's 384 + 128 on this stack follow from X.
 - **Left before the window:** X's matrix on this stack, the owner's word on the push, and P's re-bake last.
+
+## N1's ITB books (21 Dec, 19:2x UTC)
+
+- **n1-itb-books-029.patch** (N1, a8d3983d), 1 commit (engine.fm, intake.fm, a module case), after n1-x089-bound-029; then
+  x-089-after-cap. **25 commits; lint ok (636 sources).**
+  - engine.fm (mine): read and taken. Each runner's stiffening excess (qIa − qI) is summed beside qi[] and handed back
+    through Intake::given; nothing else moves.
+  - `[.simhash]` against N1's bound: **exactly 22 of 306**, all ITB builds; the other 284 are identical. The 22: 19 bikes
+    (the six bike-* and thirteen engines/bike-*), straight-six-32-high-rev (archetype and part) and
+    x022-supercharger-itb-small-charge. A correction with a table, under the lead's ruling of 19:02; P's re-bake sees
+    new values for these 22.
