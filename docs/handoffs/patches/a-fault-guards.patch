@@ -1,4 +1,4 @@
-From 7707c208a1460b0b411c57b3e9a8747f8dff71b2 Mon Sep 17 00:00:00 2001
+From 3029c4a610f5742433bd69adad6917b4570cd3bd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 14:05:14 +0000
 Subject: [PATCH] assistant: what a fault part-way leaves is closed or said:
@@ -7,31 +7,35 @@ Subject: [PATCH] assistant: what a fault part-way leaves is closed or said:
 The inbox's catch (3289824) made these reachable where before the app hung (docs/handoffs/a-at-rest-30nov.md,
 "what a job that throws can leave half done"); the lead's ruling, 21 Dec 12:00:
 - set_fields: the gesture ends by a guard however the job ends; a throw part-way no longer leaves it open (every
-  later batch "a control is being moved", the owner's edits joining it). Case: a throw before a batch's second
-  change; no gesture open; the next batch answers.
+  later batch "a control is being moved", the owner's edits joining it), and the batch is all or none on a fault
+  too: the guard takes back what it made (undo, when the undo step moved; nothing leaves the destructor; R, 21 Dec).
+  Case: a throw before a batch's second change; the first field back, no undo step left, no gesture open; the next
+  batch answers.
 - save_build_as: the open build's notes are given back by a guard unless the save is done (a false or a throw).
 - engine: a press made, then a fault in the key's polling: the press is let go as before, and the words say what
   happened ("an error inside the app stopped this ...; Claude's press ... has been let go"), not "time ran out".
 - The older fault words, the chat's notice (Chat.cpp) and Claude Desktop's answer (McpLink.cpp), say "it may be
   partly done", never "nothing more was done".
-- resolveBuild refuses a name holding U+FFFD before any match, on every system (Windows' library names a lone
-  surrogate with it: B's b-file-names-utf8 v2), in its words, "not valid text".
+- resolveBuild: a name holding U+FFFD loads by its exact name (a real character in a valid file name, R), and is
+  refused in its words, "not valid text", when no file has it exactly (the lossy name of a file whose name is not
+  text; Windows' library names a lone surrogate so: B's b-file-names-utf8 v2), never matched by a shown form.
+- save_build_as' notes case checks the open build keeps the given notes after a save that is done (R's mutation).
 - predict_curve's description: "Takes up to 50 seconds." (R's nit), pinned to Limits::predictSeconds.
 Host gains `fault` (tests only, empty in the app): called at named points inside a job, a case makes it throw.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
 ---
- assistant/include/tee/assistant/Tools.h |  3 +
- assistant/src/Chat.cpp                  |  3 +-
- assistant/src/McpLink.cpp               |  2 +-
- assistant/src/ToolTable.cpp             |  2 +-
- assistant/src/Tools.cpp                 | 65 ++++++++++++-----
- tests/assistant/ChatTest.cpp            |  1 +
- tests/assistant/McpTest.cpp             |  1 +
- tests/assistant/Rig.h                   |  7 +-
- tests/assistant/ToolsTest.cpp           | 94 +++++++++++++++++++++++++
- 9 files changed, 158 insertions(+), 20 deletions(-)
+ assistant/include/tee/assistant/Tools.h |   3 +
+ assistant/src/Chat.cpp                  |   3 +-
+ assistant/src/McpLink.cpp               |   2 +-
+ assistant/src/ToolTable.cpp             |   2 +-
+ assistant/src/Tools.cpp                 |  91 +++++++++++++++-----
+ tests/assistant/ChatTest.cpp            |   1 +
+ tests/assistant/McpTest.cpp             |   1 +
+ tests/assistant/Rig.h                   |   7 +-
+ tests/assistant/ToolsTest.cpp           | 109 ++++++++++++++++++++++++
+ 9 files changed, 196 insertions(+), 23 deletions(-)
 
 diff --git a/assistant/include/tee/assistant/Tools.h b/assistant/include/tee/assistant/Tools.h
 index 5f9a087..2445027 100644
@@ -88,32 +92,42 @@ index 446a1c8..079a9dd 100644
              {"run_dyno", "Run a dyno sweep",
               "A full-throttle dyno sweep of a private copy of the open build from one engine speed to another (rpm): "
 diff --git a/assistant/src/Tools.cpp b/assistant/src/Tools.cpp
-index a534a71..07c24f5 100644
+index a534a71..42c0b6e 100644
 --- a/assistant/src/Tools.cpp
 +++ b/assistant/src/Tools.cpp
-@@ -351,23 +351,24 @@ namespace tee::assistant
-         bool resolveBuild(const files::BuildLibrary& library, const Fields& fields, const std::string& asked,
+@@ -352,22 +352,31 @@ namespace tee::assistant
                            std::string& found, std::string& why)
          {
+             std::vector<std::string> matches;
+-            // by the file's own name, or by the name as list_builds shows it (fileText): one whose name lost
+-            // characters there is loaded by what Claude was shown. A name with bytes that are not text keeps its
+-            // refusal below (U+FFFD can never be typed back to the file).
+-            for (const files::WholeBuild& b : library.wholeBuilds(fields))
+-                if (lower(b.name) == lower(asked)
+-                    || (asked.find("\xEF\xBF\xBD") == std::string::npos && lower(fileText(b.name)) == lower(asked)))
+-                    matches.push_back(b.name);
++            const std::vector<files::WholeBuild> whole = library.wholeBuilds(fields);
++            // the exact name first: a file whose real name holds U+FFFD as a character loads by it (R, 21 Dec)
++            const bool lossy = asked.find("\xEF\xBF\xBD") != std::string::npos;
++            if (lossy)
++                for (const files::WholeBuild& b : whole)
++                    if (b.name == asked)
++                        matches.push_back(b.name);
 +            // a file whose name is not valid text is listed with U+FFFD where its bad bytes are (fileText here; on
-+            // Windows the library itself names a lone surrogate so): that name is never one the library can open by,
-+            // so it is refused in these words before any match, on every system (B's v2, 21 Dec)
-+            if (asked.find("\xEF\xBF\xBD") != std::string::npos)
++            // Windows the library names a lone surrogate so): when no file has that name exactly, it is refused in these
++            // words, on every system (B's v2, 21 Dec)
++            if (lossy && matches.empty())
 +            {
 +                why = "a build whose file name is not valid text cannot be loaded by name: ask the owner to rename its "
 +                      "file (it shows here with a replacement mark where the bad bytes are)";
 +                return false;
 +            }
-             std::vector<std::string> matches;
-             // by the file's own name, or by the name as list_builds shows it (fileText): one whose name lost
--            // characters there is loaded by what Claude was shown. A name with bytes that are not text keeps its
--            // refusal below (U+FFFD can never be typed back to the file).
++            // otherwise by the file's own name, or by the name as list_builds shows it (fileText): one whose name lost
 +            // characters there is loaded by what Claude was shown
-             for (const files::WholeBuild& b : library.wholeBuilds(fields))
--                if (lower(b.name) == lower(asked)
--                    || (asked.find("\xEF\xBF\xBD") == std::string::npos && lower(fileText(b.name)) == lower(asked)))
-+                if (lower(b.name) == lower(asked) || lower(fileText(b.name)) == lower(asked))
-                     matches.push_back(b.name);
++            if (!lossy)
++                for (const files::WholeBuild& b : whole)
++                    if (lower(b.name) == lower(asked) || lower(fileText(b.name)) == lower(asked))
++                        matches.push_back(b.name);
              if (matches.empty())
              {
 -                // a file whose name is not valid text is listed with U+FFFD where its bad bytes are (dumpText): that
@@ -127,22 +141,35 @@ index a534a71..07c24f5 100644
                  return false;
              }
              if (matches.size() > 1)
-@@ -807,8 +808,22 @@ namespace tee::assistant
+@@ -806,9 +815,35 @@ namespace tee::assistant
+                     return Reply::failed("a control is being moved in the app; nothing was changed: try again");
                  }
                  json done = json::array();
++                const std::uint64_t stepBefore = build.undoStep();
                  build.beginGesture();
 +                // the gesture ends however this job ends: a throw part-way (the inbox answers it) must not leave it
-+                // open, or every later batch waits on "a control is being moved" and the owner's edits join it
++                // open (every later batch would wait on "a control is being moved", the owner's edits joining it), and
++                // the batch is all or none on a fault too: what it made is taken back (R, 21 Dec). Nothing leaves here.
 +                struct EndGesture
 +                {
 +                    Build& build;
++                    std::uint64_t before;
 +                    bool open = true;
 +                    ~EndGesture()
 +                    {
-+                        if (open)
++                        if (!open)
++                            return;
++                        try
++                        {
 +                            build.endGesture();
++                            if (build.undoStep() != before)
++                                build.undo();
++                        }
++                        catch (...)
++                        {
++                        }
 +                    }
-+                } guard{build};
++                } guard{build, stepBefore};
                  for (const Change& c : changes)
                  {
 +                    if (host_.fault)
@@ -150,7 +177,7 @@ index a534a71..07c24f5 100644
                      const json before = currentOf(build, *c.f);
                      if (numberArray(*c.f))
                          for (std::size_t i = 0; i < c.values.size(); ++i)
-@@ -824,6 +839,7 @@ namespace tee::assistant
+@@ -824,6 +859,7 @@ namespace tee::assistant
                      done.push_back(std::move(one));
                  }
                  const std::uint64_t had = build.undoStep();
@@ -158,7 +185,7 @@ index a534a71..07c24f5 100644
                  build.endGesture();
                  const std::uint64_t step = build.undoStep();
                  json out = {{"changed", std::move(done)}, {"figures", kFiguresAfterChange}};
-@@ -1023,14 +1039,26 @@ namespace tee::assistant
+@@ -1023,14 +1059,26 @@ namespace tee::assistant
                  if (taken)
                      return Reply::failed("a build named \"" + name + "\" exists; choose a new name (nothing is overwritten)");
                  std::string err;
@@ -189,7 +216,7 @@ index a534a71..07c24f5 100644
                  json out = {{"saved", name}};
                  if (withNotes)
                      out["notes"] = "saved with the build";
-@@ -1139,7 +1167,12 @@ namespace tee::assistant
+@@ -1139,7 +1187,12 @@ namespace tee::assistant
                      host_.engine.release(token);
                  return Reply::of(nullptr);
              });
@@ -253,7 +280,7 @@ index e3a96c3..090711c 100644
              for (int i = 0; i < 6; ++i)
                  frame();
 diff --git a/tests/assistant/ToolsTest.cpp b/tests/assistant/ToolsTest.cpp
-index 5ba43ac..0e00b09 100644
+index 5ba43ac..4db3954 100644
 --- a/tests/assistant/ToolsTest.cpp
 +++ b/tests/assistant/ToolsTest.cpp
 @@ -13,6 +13,7 @@
@@ -264,7 +291,15 @@ index 5ba43ac..0e00b09 100644
  #include <filesystem>
  #include <fstream>
  #include <future>
-@@ -1808,3 +1809,96 @@ TEST_CASE("assistant: the file-text filter keeps what is shown and nothing else"
+@@ -1242,6 +1243,7 @@ TEST_CASE("assistant: save_build_as writes the notes given with the build, keeps
+     const Result saved = rig.call("save_build_as", {{"name", "fit notes"}, {"notes", given}});
+     INFO(saved.text());
+     REQUIRE_FALSE(saved.isError);
++    CHECK(rig.build().notes == given);   // a save that is done keeps them on the open build (R, 21 Dec: the guard)
+     // in the file, as the library reads it back
+     files::BuildSummary s;
+     REQUIRE(rig.library->summary("fit notes", s));
+@@ -1808,3 +1810,110 @@ TEST_CASE("assistant: the file-text filter keeps what is shown and nothing else"
      CHECK(fileText("e" + acute + acute + acute + acute + acute + "x") == "e" + acute + acute + acute + "x");
      CHECK(fileText("e" + acute + acute + acute + acute + "o" + acute) == "e" + acute + acute + acute + "o" + acute);
  }
@@ -278,6 +313,10 @@ index 5ba43ac..0e00b09 100644
 +    json changes = json::array();
 +    for (int i = 0; i < 2; ++i)
 +        changes.push_back({{"path", shortPath(*fields[i].first)}, {"value", fields[i].second}});
++    const std::string firstPath = fields[0].first->path;
++    const double firstWas = rig.build().get(firstPath);
++    const std::uint64_t stepWas = rig.build().undoStep();
++    REQUIRE(firstWas != fields[0].second);
 +    int seen = 0;
 +    rig.fault = [&seen](const char* where) {
 +        if (std::string(where) == "set_fields: before a change" && ++seen == 2)
@@ -288,6 +327,8 @@ index 5ba43ac..0e00b09 100644
 +    REQUIRE(r.isError);
 +    CHECK(r.value["error"].get<std::string>().find("it may be partly done") != std::string::npos);
 +    CHECK_FALSE(rig.build().gestureOpen());   // closed by the guard, not left for good
++    CHECK(rig.build().get(firstPath) == firstWas);   // all or none on a fault too: the first change taken back (R)
++    CHECK(rig.build().undoStep() == stepWas);        // and no undo step left by it
 +    rig.fault = nullptr;
 +    const Result next = rig.call("set_fields", {{"changes", {{{"path", shortPath(*fields[2].first)}, {"value", fields[2].second}}}}});
 +    INFO(next.text());
@@ -335,19 +376,27 @@ index 5ba43ac..0e00b09 100644
 +    CHECK(released.load() == 7);
 +}
 +
-+TEST_CASE("assistant: a name holding U+FFFD is refused in words before any match, on every system (B's v2, 21 Dec)",
++TEST_CASE("assistant: a name holding U+FFFD loads by its exact name, and is refused in words when no file has it (21 Dec)",
 +          "[assistant][sharedsim]")
 +{
 +    Rig rig("fffd-name");
 +    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "plain"}}).isError);
 +    const std::string text = readAll(rig.user / "plain.json");
-+    // a file whose own name holds U+FFFD (valid text on Linux and macOS; how the library names a lone surrogate on
-+    // Windows): refused as a name that cannot be opened by, never loaded by a raw match
-+    std::ofstream(rig.user / utf8Path("v8\xEF\xBF\xBDname.json"), std::ios::binary) << text;
-+    const Result r = rig.call("load_build", {{"name", "v8\xEF\xBF\xBDname"}});
-+    INFO(r.text());
-+    CHECK(r.isError);
-+    CHECK(r.value["error"].get<std::string>().find("not valid text") != std::string::npos);
++    // a file whose real name holds U+FFFD as a character: it loads by that exact name (R, 21 Dec)
++    std::ofstream(rig.user / utf8Path("caf\xEF\xBF\xBD build.json"), std::ios::binary) << text;
++    {
++        const Result r = rig.call("load_build", {{"name", "caf\xEF\xBF\xBD build"}});
++        INFO(r.text());
++        CHECK_FALSE(r.isError);
++    }
++    // a name with U+FFFD that no file has exactly (the lossy name of a file whose name is not text; on Windows a lone
++    // surrogate's): refused in its words, never matched by its shown form (B's v2)
++    {
++        const Result r = rig.call("load_build", {{"name", "v8\xEF\xBF\xBDname"}});
++        INFO(r.text());
++        CHECK(r.isError);
++        CHECK(r.value["error"].get<std::string>().find("not valid text") != std::string::npos);
++    }
 +}
 +
 +TEST_CASE("assistant: predict_curve says how long it may take, as its bound is", "[assistant]")

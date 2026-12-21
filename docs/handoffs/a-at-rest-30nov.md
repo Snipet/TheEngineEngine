@@ -331,3 +331,12 @@ may be partly done", resolveBuild refusing a name with U+FFFD before any match, 
 (:1849), engine words (:1871/:1872), U+FFFD (:1890/:1891), McpLink's words (McpTest.cpp:913), the chat's words
 (ChatTest.cpp:955), the description (ToolsTest.cpp:1902). Run on 7707c20 (on dc68fc63): the assistant set 53/53; the
 whole default tier 730/730 (the trial's 729 and the new description case), 14:05:14-14:24:19 UTC; lint ok (623).
+
+### 21 Dec, 14:5x: a-fault-guards.patch refreshed on R's read (one medium, one low, one gap; ruled as R proposed)
+
+sha256 e89c331a43be3ee50d76b4ca8548a59fb2612fd9c6033e5d410517d676533fb9; one commit, `git am --3way` clean on dc68fc63. (1) set_fields' guard also takes the batch back on a fault
+(undo when the undo step moved; nothing leaves the destructor): all or none (break: the take-back off, ToolsTest.cpp
+:1837 the first field not back, :1838 an undo step left). (2) resolveBuild: the exact raw name first; the U+FFFD refusal
+only when no file has it exactly (break: the refusal before the exact name, :1897 "caf<U+FFFD> build" refused). (3) the
+notes case checks a save that is done keeps the given notes (R's mutation, `giveBack.saved = true` removed: :1246).
+Run on 3029c4a (on dc68fc63): the assistant set 53/53; the whole default tier 730/730, -14:55:47 UTC; lint ok (623).
