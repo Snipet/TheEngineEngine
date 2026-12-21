@@ -133,8 +133,9 @@ ended 18:01 UTC):
 
 **A finding, to the lead and to M:** M's statement was "nothing at the default", having measured the 17 shipped builds,
 where only first.json moved. But the ten archetypes above state `voices.model` "Voices" and `fuel.direct` 1 (read from the
-build files), so their sound under the cut changes too. That is the change M intends; it is 10 builds more than said. M is
-asked to confirm it is audio only.
+build files), so their sound under the cut changes too. That is the change M intends; it is 10 builds more than said. **M confirmed (18:02):** the 11 are exactly the builds in content/ with
+voices.model Voices and direct injection, all intended, and the change is audio only by the code. On my side, the final
+speed printed for each of the 306 runs is identical before and after M's commit, the 11 included. M corrects M's page.
 
 **Item 19 (K's k-item19-029.patch, e9a623a5):** applies after step 5 in my tree (sim tree 159aa01e). Item 20 then
 conflicts at engine.fm:1015, and N2 is rebasing on it. Its own `[.simhash]` is running.
