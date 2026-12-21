@@ -100,14 +100,14 @@ level at peak power dB: median -0.030, median |.| 0.060; five largest:
 
 ## The hold, per build (its counters over the start, 4 s of idle and 4 s at peak power)
 
-- It acts on **80 of 83**: a median of 30 samples in 4 cycles over the run.
+- It acts on **80 of 83**: a median of 30 samples in 29 cycles over the run (cycles corrected 21:42, below).
 - With the passes (valveSolve 0) it never acts, on any of the 83.
 - The largest crossings it took off:
-  - largest crossing 274.68 Pa, 3019 samples in 175 cycles  archetypes/rotary-twin-13.json
-  - largest crossing 227.84 Pa, 4119 samples in 138 cycles  parts/engines/rotary-twin-13.json
-  - largest crossing 95.82 Pa, 411 samples in 20 cycles  combo/findings/x029-rotary-tiny-primary.json
-  - largest crossing 45.39 Pa, 143 samples in 61 cycles  parts/engines/rotary-twin-na-side-port.json
-  - largest crossing 42.38 Pa, 153 samples in 56 cycles  archetypes/rotary-twin-na-side-port.json
+  - largest crossing 274.68 Pa, 3019 samples in 360 cycles  archetypes/rotary-twin-13.json
+  - largest crossing 227.84 Pa, 4119 samples in 371 cycles  parts/engines/rotary-twin-13.json
+  - largest crossing 95.82 Pa, 411 samples in 78 cycles  combo/findings/x029-rotary-tiny-primary.json
+  - largest crossing 45.39 Pa, 143 samples in 97 cycles  parts/engines/rotary-twin-na-side-port.json
+  - largest crossing 42.38 Pa, 153 samples in 95 cycles  archetypes/rotary-twin-na-side-port.json
 - The rotaries hold the most: a small clearance volume with the exhaust port open.
 - Per build: heldSamples1, heldCycles1 and heldLargestCrossing1_Pa in the CSV.
 
@@ -251,8 +251,29 @@ The lead ruled at 21:22: one hold lands, N1's `n1-exhaust-hold-029`. **Measured 
 this stack's tree before my hold, gives bit-identical probe hashes to `g-item17-hold-029` on **83 of 83**. So the table above is
 N1's hold by measurement, not just by reading the code path.
 
-The counters the lead asked for come on top of N1's file as `patches/g-hold-telemetry-029.patch`, one commit (sha256 75f39b66…).
+The counters the lead asked for come on top of N1's file as `patches/g-hold-telemetry-029.patch`, one commit (sha256 75f39b66…, refiled 21:42 as 8af7c3b6… with the cycle count fixed, below).
 These are counters only: nothing reads them back, so every sample is as N1's file gives it. The commit adds the cycles held and
 the largest crossing to N1's `heldFlowE`, sums them in tel.exhaust.valveHeld, valveHeldCycles and valveHeldMax, and adds the
 X-060 case's assert. At the V8's top point (8700 rpm) they read 24 samples in 4 cycles and 14.57 Pa, as on my hold. With
 valveSolve 0 they read 0.
+
+## Correction: the cycles column (written 21:42 UTC by date -u)
+
+**The cycle counts above were wrong until this section.** N1 read the counter at 21:38 and found that it counted jumps in
+crank phase between holds, not cycles. It started at −1000°, so the first hold's circular distance came out negative and
+the first cycle was never counted. After that, a hold at the same overlap angle in the next cycle was 0° away and not
+counted either. The same code was in my hold, so the table's "cycles" (CSV column heldCycles1, and the figures above)
+undercounted.
+
+The counter now counts as N1 proposed: once per exhaust event, cleared at the valve's opening (`evoNow`). The 83 builds
+were re-run on N1's hold with the fixed counters:
+- **Hashes:** unchanged on 83 of 83. The samples held and the largest crossing are unchanged on 83 of 83.
+- **Cycles:** the median over the 83 is now **29** (was 4). Over the 80 builds where the hold acts it is 31 (was 4.5).
+  No build reads more cycles than samples, and none of the 80 reads 0.
+- **Rotaries:** rotary-twin-13 reads 360 cycles (was 175).
+- **CSV:** heldCycles1 rewritten from the re-run (sha256 c81add18…). No other column changed.
+- **The V8's top point:** still reads 24 samples in 4 cycles. That run is short, and every one of its holds lands in a
+  different exhaust event under either counter.
+
+The X-060 case now also checks 0 < cycles ≤ samples, and 0 with the passes. It would not have caught this bug on the V8,
+which reads 4 either way. The refiled `g-hold-telemetry-029.patch` (sha256 8af7c3b6…) carries the fix. The full exhaust suite passed (52 cases) on the first filing; it has not been re-run on the refiled one, where only the counter and the case changed.
