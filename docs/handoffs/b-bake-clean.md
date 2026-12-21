@@ -1,3 +1,71 @@
+# B: a build dirty only from the bake is clean (the lead's ruling, 30 Nov) — REFRESHED ON THE MERGED LINE (21 Dec, 22:46 UTC)
+
+**`docs/handoffs/patches/b-bake-clean-029.patch`: 22181 bytes, sha256 `075f96f752b9aaeacd2414c5c660a475a3394a5a7d0cbc607dc5fb744cf081e8`.** Two commits on fc2618ce (the
+working branch's tip, code 26fc1e55): 696a34e0, b0745614. Plain `git am` applies it there, giving the tree
+the tier ran on. Not pushed as code: on the lead's word, after VER's read.
+
+Why now: the lead's question of 21 Dec (docs/handoffs/b-rebake-unsaved.md). After any update that moves the
+simulator's source, a person's own saved build is re-baked on open, and today it then reads as unsaved edits though
+nobody changed it. Closing quietly keeps it as "Unsaved changes", and the next launch opens that copy, not the person's
+file. The simulator window is that very event, so the lead wants this before it, or inside it before P's bake.
+
+## What changed from the parked version (8094e851, on 043a8af2)
+
+- **Rebased on the merged line.** One conflict: app/Offline.cpp, where the bake's hook and GARAGE's current-curve
+  wiring (b-power-source) both enter Kept's constructor body. Both are kept.
+- **The new condition:** absorbBake also asks the fields' sources unchanged since the mark (`build_.sourcesText() ==
+  clean_.sources`), since the clean mark carries them (c-sources-shell-mark).
+- **The cases** (tests/shell/app/GarageLoadTest.cpp), each opening a build whose knock table is stale for this program,
+  as every saved build is after an update, and each waiting out a real bake (some 17 s):
+  - re-baked, it reads clean: no star, GARAGE's card not unsaved and its words not "of the unsaved edits", GARAGE's
+    LOAD asks nothing; and THE CLOSE (the lead's (2)): CloseGuard with app::keepUnsaved, as app/Main.cpp makes it,
+    keeps nothing (no "Unsaved changes" file), and the document is still the person's own file (what Main.cpp then
+    remembers as lastBuild);
+  - the owner's edit plus the bake: unsaved, LOAD asks, and a save writes the baked tables;
+  - a field's source changed alone (no value moved): unsaved through the bake's write, and STILL unsaved when the
+    source is taken back. The bake wrote while the build was unsaved, so its tables are not the file's; they ride with
+    the next save, as with any edit of the owner's. (As first written, this case passed with the condition taken out,
+    because dirty() compares the sources by itself; its last step is what the condition decides.)
+  - [nightly] an edit undone before the bake writes: clean after it.
+- **The entry:** the three by-day cases are shell.app.bake ("[garage][bake]~[undo]~[nightly]~[pilot]"); shell.app.garage
+  leaves them out, since three bakes in it would pass its 90 s. All 53 app cases are each in one entry.
+- The load_build half is read, not run: the assistant asks over the same document's dirty(), which these cases show
+  false.
+
+## The proofs (the lead's (1) to (3))
+
+1. **The proof by the finding.** On the tip, with one comment line appended to sim/engine.fm (the key moves, no value):
+   GarageCurveTest.cpp:151, "GARAGE's card of the current build is DYNO's predicted curve", FAILS without the patch
+   ("predicted, to 6,500 rpm, of the unsaved edits") and PASSES with it. With the line taken away, it passes both ways.
+   (Run from the build tree: the library finds content/ beside the program.)
+2. **The close:** the re-baked case's close, above.
+3. **The breaks**, each run and restored:
+   - absorbBake taken out: (1) fails at GarageCurveTest.cpp:151, and the re-baked case at GarageLoadTest.cpp :273,
+     :274, :275 (dirty, the star, unsaved), :298, :299, :300 (a copy kept as "Unsaved changes", the document no longer
+     the person's file) and :309, :310 (LOAD asks);
+   - the sources condition taken out: the source case fails at :377.
+
+## The tier (the lead's (4)): first run on exactly fc2618ce + the two, on FRESH directories, the CI way
+
+Linux x64, this container: no libcurl, so TransportTest's six are not built. Lint clean (628 sources).
+- Dev tree configured from empty (`cmake --preset dev -B fresh-dev`), no warning from our code;
+  `ctest -LE nightly -j4`: 748 of 748.
+- App tree configured from empty with CI's lines (release preset, app on, tools off, tests on): no warning from our
+  code (71, all bgfx's third-party shader tools).
+  - The window step: 17 of 17.
+  - `ctest -R '^shell\.' -LE '^nightly$' -j4`: 29 of 29. The entries: cases 50.8 s, window 58.0 s, assistant 73.3 s,
+    bake 64.1 s, garage 72.5 s, pilot 67.5 s.
+  - shell.app.cases.nightly: 1 of 1.
+
+## Read for Windows and macOS
+
+- No platform code. The cases hold no pointer across a tick beyond the rig's own document.
+- No statics; no M_PI.
+
+---
+
+# The parked version (superseded)
+
 # B: a build dirty only from the bake is clean (the lead's ruling, 30 Nov) — AT REST
 
 STOPPED at the owner's word (the lead, 02:22). It is not landed. It LANDS AFTER C's host change (the bake's writes
