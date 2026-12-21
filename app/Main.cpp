@@ -1548,6 +1548,14 @@ namespace
             // the frames asked for, and until the script's end when there is one: a machine that draws slowly (a
             // software GPU) and one that draws fast both get the script's whole story into the last picture.
             const auto scriptRuns = [&] {
+                // An await past its bound ends here too: the frame's work reads it only while a window ticks, and
+                // one begun before the window went down (minimised, nothing detached) would never be read again.
+                if (scriptStarted && scriptClock.awaiting != nullptr)
+                {
+                    const double run = static_cast<double>(SDL_GetTicksNS() - began) * 1e-9;
+                    if (run - scriptClock.since > scriptClock.awaiting->b)
+                        awaitScript(run);
+                }
                 return !scriptStarted || scriptClock.awaiting != nullptr
                        || (script.end >= 0.0
                            && scriptClock.time(static_cast<double>(SDL_GetTicksNS() - began) * 1e-9) < script.end);
@@ -1710,6 +1718,14 @@ namespace
             SDL_RemoveTimer(minimise.timer);
         if (shown.assistant != nullptr)
             shown.assistant->setWake({});   // the window's loop is over: a post now has nothing to wake
+        // an await the run ended before it did (the window closed first): neither held nor failed, so failed
+        if (const app::ScriptEvent* e = scriptClock.awaiting)
+        {
+            ++scriptCheckCount;
+            ++scriptFailures;
+            std::fprintf(stderr, "FAILED: script line %d: %s %s %g within %g s, and the run ended first\n", e->line,
+                         e->name.c_str(), e->op.c_str(), e->a, e->b);
+        }
         if (scriptCheckCount > 0)
             std::printf("checks: %d, %d failed\n", scriptCheckCount, scriptFailures);
         if (scriptFailures > 0)

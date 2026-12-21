@@ -430,6 +430,16 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
+    # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
+    # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
+    # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.
+    add_test(NAME shell.window.await.minimised
+      COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> --engine tone --frames 1
+              --minimise-after 5 --script "${_scripts}/await-minimised.txt"
+      WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+    set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 1 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
