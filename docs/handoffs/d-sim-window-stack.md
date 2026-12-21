@@ -144,3 +144,18 @@ conflicts at engine.fm:1015, and N2 is rebasing on it. Its own `[.simhash]` is r
 −0.01 % peak torque and −0.28 % peak power; 19 builds move over 1 %, the largest the boxer turbo four (+5.4 % peak power)
 and the big-bore 7.0 V8 (−2.8 %). No stall, restart or invalid point; knock-limited points ±1 on four builds. It lands
 only when the lead has read it.
+
+## Items 19 and 20 in their place (21 Dec, 18:1x UTC)
+
+- **k-item19-029.patch** (K, e9a623a5), 4 commits, after G's (iii): applies; sim tree 159aa01e. GearsTest (K's run): 16 cases,
+  9965 assertions, pass.
+  - `[.simhash]` against step 5: **0 of 306.** The null run is 3 s free (idle, full pedal, lift); no governed diesel
+    reaches its cap in it, and the mend (B) moves only the limiter, the shift points and what is shown. So this is a null
+    by this measure, not a proof that the cap is inert; GearsTest covers the cap.
+- **n2-item20-029.patch** (N2, c8666371), 1 commit, after item 19: applies.
+  - `[.simhash]` against item 19: **exactly the six governed reference-boost diesels** (diesel-marine-v12,
+    diesel-mechanical-classic, diesel-pickup-tuned, diesel-v8-truck, truck-15l-six, truck-15l-six-bobtail).
+  - N2's figures: the V8 truck at 1200 rpm, 2703.06 N m / 106.0 kPa with item 19 + (B), and 3137.3 / 140.0 with item 20
+    (+16.1 %). The case passes with item 20 (0.984) and fails without it (0.841).
+- M's fuel-cut and D2's flag apply after them. **The whole stack, 19 commits on 694da7ce: lint ok (633 sources).**
+- **Left for the window:** item 17 refreshed on stage 2 (G); N1's bound on the intake valve (on item 17); P's re-bake last.
