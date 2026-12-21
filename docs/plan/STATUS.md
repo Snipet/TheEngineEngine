@@ -58,6 +58,13 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 22:16 UTC: `main`'s own run on 7828a411 is green on Linux (753), macOS (752) and Windows (743); its builds are
+the ones to try by hand.** The simulator window is assembled and measured on today's tip (the lead's run: 756 of
+759) and waits for two fixes found by that run: the interface's redline for three governed diesels (it would show
+100 to 470 rpm more than the engine reaches), and a defect older than today: after any update that changes the
+simulator, a saved build reads as unsaved and the next launch opens a kept copy instead of the person's file (read
+from the code, not run; its cure was ruled on 30 Nov and is being refreshed).
+
 **21 Dec 21:36 UTC: `main` HAS MOVED A THIRD TIME TODAY: c5324171 -> 7828a411 (21:35 UTC, a fast-forward).** It gained
 the rest of the sources window: DYNO marks the points the rev limiter (or a diesel's governor) held, and holds a
 turbo engine's step until its turbo has settled; the predicted curve now reaches to 100 rpm under the redline;

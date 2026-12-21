@@ -1,0 +1,284 @@
+From cfacff54797c87882c16242b29f697393a2cb072 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 22:25:23 +0000
+Subject: [PATCH] ui: revLimitOf takes a diesel governor's cap (item 19):
+ ENGINE, TUNE, CAR and DYNO quote its high idle
+
+The model (sim/ecu/ecu.fm redlineFor, item 19) caps a governed diesel's redline at its governor's high idle: the
+stated High idle, else the Rated speed x (1 + droop, at least 0.5 %); never raised by it, not held up by the idle
+floor, and a spark build's governor field caps nothing. revLimitOf was the interface's copy without the cap: R1 read
+three shipped diesels 120 to 470 rpm past the model (marine v12, mechanical classic, v8 truck).
+
+RevLimit gains a mark on the existing source: capped, capFromRated, and uncapped (the redline before the cap, the
+model's redRef). ENGINE's sidebar says "Governed to" with the governor's high idle and the redline as never reached;
+TUNE's ECU note says the same; CAR's gearing limit and DYNO's limited points take the figure as they did.
+
+R1 gains six edited states on the truck (rated speed and droop; droop 0.10; a High idle; one above the redline; one
+under the idle floor; the truck made spark) and the sidebar's words; R4 reads TUNE's note on the truck.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQaoxE3tRGwUcwpU2G
+---
+ tests/ui/build/EngineSidebarTests.cpp | 64 ++++++++++++++++++++++++---
+ ui/views/engine/EngineModel.cpp       | 34 +++++++++++---
+ ui/views/engine/EngineModel.h         | 11 ++++-
+ ui/views/engine/EngineSidebar.cpp     | 13 ++++++
+ ui/views/tune/TuneWorkspace.cpp       |  8 +++-
+ 5 files changed, 113 insertions(+), 17 deletions(-)
+
+diff --git a/tests/ui/build/EngineSidebarTests.cpp b/tests/ui/build/EngineSidebarTests.cpp
+index 0ef790f2..b74c1578 100644
+--- a/tests/ui/build/EngineSidebarTests.cpp
++++ b/tests/ui/build/EngineSidebarTests.cpp
+@@ -549,9 +549,12 @@ namespace
+ 
+     // R1, the redline as the model works it (docs/handoffs/u2-rev-limits.md): revLimitOf(doc).rpm against the model's
+     // own ecu.redRpm on every shipped build, and on edited states: ECU model 0 and 1 with a limiter speed, your own
+-    // engine with and without its Redline, a trim that sinks it under the idle floor, a limiter under its floor.
++    // engine with and without its Redline, a trim that sinks it under the idle floor, a limiter under its floor; and a
++    // diesel's governor (item 19): a High idle stated, a Rated speed and droop only, a cap above the redline (never
++    // raises it), a cap under the idle floor (the floor does not hold it up), a governor on a spark build (no cap).
+     // Fails under: the limiter read under ECU model 0; the trim added to the limiter; a diesel's hold dropped (the
+-    // diesels among the shipped builds); the idle floor dropped (the edited trim).
++    // diesels among the shipped builds); the idle floor dropped (the edited trim); the governor's cap dropped (the
++    // governed diesels among the shipped builds, and the edited governor).
+     BUILD_TEST(engineRedlineTest, "build.engine.redline")
+     {
+         tee::ui::FieldDoc& doc = *rig.doc;
+@@ -561,7 +564,7 @@ namespace
+             if (i >= 0)
+                 doc.set(i, v);
+         };
+-        int checked = 0, diesels = 0, floored = 0;
++        int checked = 0, diesels = 0, floored = 0, capped = 0;
+         std::set<int> sources;
+         const auto check = [&](const std::string& what) {
+             const Model m(rig);
+@@ -574,6 +577,7 @@ namespace
+             ++checked;
+             diesels += r.source == en::RevSource::diesel;
+             floored += r.floored;
++            capped += r.capped;
+             sources.insert(static_cast<int>(r.source));
+             return r;
+         };
+@@ -594,7 +598,7 @@ namespace
+             }
+             check(std::filesystem::relative(file, TEE_UI_BUILDS_DIR).string());
+         }
+-        const int shipped = checked;
++        const int shipped = checked, cappedShipped = capped;
+         // the edited states, on a listed Inline 4 (7000 rpm)
+         if (!load(rig, "boost/turbo-four.json"))
+             return 0;
+@@ -622,10 +626,47 @@ namespace
+         CHECK(check("own engine, Redline 6800").source == en::RevSource::ownRedline);
+         set("ecu.limiter.speed", 6600.0 * rpm);
+         CHECK(check("own engine, Redline 6800, limiter 6600 under Maps").source == en::RevSource::limiter);
++        // a diesel's governor (item 19), on the shipped truck: Electronic, Rated speed 199 rad/s, droop 0.06, no High
++        // idle; its redline 2343 rpm, its high idle 199 x 1.06 = 2014 rpm
++        if (!load(rig, "diesel-v8-truck.json"))
++            return 0;
++        const en::RevLimit truck = check("truck: Rated speed and droop");
++        CHECK(truck.capped && truck.capFromRated && truck.rpm < truck.uncapped - 100.0);
++        {
++            // ENGINE says the governor's high idle, not a redline the engine never reaches
++            const std::string page = en::sidebarPage(doc, rig.units, en::SidebarPart::all);
++            const std::size_t at = page.find("Governed to");
++            CHECK_MSG(at != std::string::npos && page.find("its Rated speed + 6.0 % droop") != std::string::npos
++                          && page.find("is never reached") != std::string::npos && page.find("result \"Redline\"") == std::string::npos,
++                      page.substr(0, 900));
++            if (at != std::string::npos)
++                std::printf("  the truck's sidebar: %s\n", page.substr(at, 260).c_str());
++        }
++        set("ecu.droop", 0.10);
++        const en::RevLimit droop = check("truck: Rated speed, droop 0.10");
++        CHECK(droop.capped && droop.capFromRated && std::fabs(droop.rpm - 199.0 * 1.10 / rpm) < 1.0);
++        set("ecu.highIdle", 220.0);
++        const en::RevLimit high = check("truck: High idle 220 rad/s");
++        CHECK(high.capped && !high.capFromRated && std::fabs(high.rpm - 220.0 / rpm) < 1.0);
++        set("ecu.highIdle", 300.0);
++        const en::RevLimit above = check("truck: High idle 300 rad/s, above the redline");
++        CHECK(!above.capped && above.rpm == above.uncapped && above.rpm < 300.0 / rpm);
++        set("ecu.highIdle", 150.0);
++        set("engine.redlineTrim", -5000.0);
++        set("ecu.governor", 0.0);
++        const en::RevLimit floor = check("truck: no governor, trim -5000: the idle + 1500");
++        CHECK(floor.floored && !floor.capped);
++        set("ecu.governor", 2.0);
++        const en::RevLimit under = check("truck: High idle 150 rad/s, under the idle floor");
++        CHECK(under.capped && !under.floored && std::fabs(under.rpm - 150.0 / rpm) < 1.0 && under.rpm < floor.rpm - 100.0);
++        set("fuel.kind", 0.0);
++        const en::RevLimit spark = check("truck made spark, governor and High idle 150 kept");
++        CHECK(!spark.capped && spark.rpm > 150.0 / rpm + 100.0);
+         CHECK_MSG(diesels > 0, "no diesel among the shipped builds: the diesel's hold is not read");
++        CHECK_MSG(cappedShipped > 0, "no governed diesel among the shipped builds: the governor's cap is not read");
+         std::printf("  %d shipped builds (%d files not whole builds) and %d edited states: revLimitOf is the model's "
+-                    "ecu.redRpm; %d diesels, %d floored, %zu sources\n",
+-                    shipped, notBuilds, checked - shipped, diesels, floored, sources.size());
++                    "ecu.redRpm; %d diesels, %d floored, %d held by a governor (%d shipped), %zu sources\n",
++                    shipped, notBuilds, checked - shipped, diesels, floored, capped, cappedShipped, sources.size());
+         return 0;
+     }
+ 
+@@ -634,8 +675,9 @@ namespace
+     // listed Inline 4 (7000 rpm) under the reference ECU, a limiter speed of 6600 is not read by the engine: CAR's stage
+     // (its gearing chart's limit and each gear's speed there) is the same as with none, and TUNE has no row for it and
+     // says where the engine cuts; under Maps the same 6600 is the redline: CAR's stage changes, TUNE says so.
++    // A governed diesel: TUNE says its governor's high idle (item 19).
+     // Fails under: CarWorkspace::limiter() taking ecu.limiter.speed whenever it is set (today's); TUNE's sectionOmits
+-    // not leaving the row out under the reference ECU.
++    // not leaving the row out under the reference ECU; the governor's cap dropped.
+     BUILD_TEST(engineRedlineViewsTest, "build.engine.redline.views")
+     {
+         tee::ui::FieldDoc& doc = *rig.doc;
+@@ -677,6 +719,14 @@ namespace
+                       && m.find("UNUSED") != std::string::npos,
+                   m);
+         std::printf("  turbo-four, limiter speed 6600: under the reference ECU CAR's stage as with none, TUNE: \"%s\"\n", ref.c_str());
++        // a governed diesel (item 19): TUNE says its governor's high idle, 2014 rpm warm, and not the redline it never
++        // reaches
++        if (!load(rig, "diesel-v8-truck.json"))
++            return 0;
++        const std::string gov = tuneSays(nullptr);
++        CHECK_MSG(gov.find("GOVERNOR HOLDS IT AT ITS HIGH IDLE, 2014") != std::string::npos && gov.find("NEVER REACHED") != std::string::npos,
++                  gov);
++        std::printf("  diesel-v8-truck, TUNE: \"%s\"\n", gov.c_str());
+         return 0;
+     }
+ }
+diff --git a/ui/views/engine/EngineModel.cpp b/ui/views/engine/EngineModel.cpp
+index ce98fc91..5efa0ebd 100644
+--- a/ui/views/engine/EngineModel.cpp
++++ b/ui/views/engine/EngineModel.cpp
+@@ -633,13 +633,35 @@ namespace tee::ui::engine
+             r.trim = 0.0;
+             r.rpm = std::max(r.base, idleRpm + 200.0);
+             r.floored = r.base < idleRpm + 200.0;
+-            return r;
+         }
+-        const double trim = num(doc, "engine.redlineTrim");
+-        r.base = red;
+-        r.trim = std::isfinite(trim) ? trim : 0.0;
+-        r.rpm = std::max(red + r.trim, idleRpm + 1500.0);
+-        r.floored = red + r.trim < idleRpm + 1500.0;
++        else
++        {
++            const double trim = num(doc, "engine.redlineTrim");
++            r.base = red;
++            r.trim = std::isfinite(trim) ? trim : 0.0;
++            r.rpm = std::max(red + r.trim, idleRpm + 1500.0);
++            r.floored = red + r.trim < idleRpm + 1500.0;
++        }
++        r.uncapped = r.rpm;
++        // and a diesel's governor caps it at its high idle (item 19): the stated High idle, else the Rated speed times
++        // 1 + droop (at least 0.5 %); none stated, no cap (heavy.fm's own fallback would read this rule back). Only
++        // ever lower, and the floor does not hold it up.
++        const double gov = num(doc, "ecu.governor");
++        if (std::isfinite(fuel) && std::lround(fuel) != 0 && std::isfinite(gov) && std::lround(gov) != 0)
++        {
++            const double highIdle = num(doc, "ecu.highIdle"), rated = num(doc, "ecu.ratedSpeed"), droop = num(doc, "ecu.droop");
++            const bool fromRated = !(std::isfinite(highIdle) && highIdle > 0.0);
++            const double high = !fromRated ? highIdle
++                                : std::isfinite(rated) && rated > 0.0 ? rated * (1.0 + std::max(std::isfinite(droop) ? droop : 0.0, 0.005))
++                                                                      : 0.0;
++            if (high > 0.0 && high * kRadPerSecToRpm < r.rpm)
++            {
++                r.rpm = high * kRadPerSecToRpm;
++                r.capped = true;
++                r.capFromRated = fromRated;
++                r.floored = false;
++            }
++        }
+         return r;
+     }
+ 
+diff --git a/ui/views/engine/EngineModel.h b/ui/views/engine/EngineModel.h
+index 8e98a2aa..69b35ee0 100644
+--- a/ui/views/engine/EngineModel.h
++++ b/ui/views/engine/EngineModel.h
+@@ -211,7 +211,10 @@ namespace tee::ui::engine
+     // the limiter IS the redline (at least the idle + 200 rpm); otherwise the base and the trim (at least the idle + 1500),
+     // the base being your own engine's Redline (or its pistons' 25 m/s, a diesel's 13.5) or the listed layout's (a
+     // diesel's held by its stroke). The floor stands on the idle, which a cold engine raises (core/heat.fm coldIdle): give
+-    // the coolant's temperature (K) for that; none (NaN): warm, as the engine runs once it has warmed.
++    // the coolant's temperature (K) for that; none (NaN): warm, as the engine runs once it has warmed. A diesel's governor
++    // (TUNE's Diesel governor, with a High idle or a Rated speed stated) caps it at the governed high idle, the most the
++    // engine turns (ecu.fm redlineFor, item 19): never raised by it, and not held up by the idle floor. A spark build's
++    // governor field caps nothing.
+     enum class RevSource { none, limiter, ownRedline, ownPistonSpeed, layout, diesel };
+     struct RevLimit
+     {
+@@ -219,7 +222,11 @@ namespace tee::ui::engine
+         double rpm = kNaN;          // what the engine runs to
+         double base = kNaN;         // rpm: the limiter's speed (limiter), or the base the trim is added to
+         double trim = 0.0;          // rpm: engine.redlineTrim, added under every source but the limiter
+-        bool floored = false;       // the idle floor lifted it (then it moves with the idle: higher while cold)
++        bool floored = false;       // the idle floor lifted it (then it moves with the idle: higher while cold); never
++                                    // when capped
++        bool capped = false;        // a diesel's governor holds it: rpm is the governor's high idle, not the redline
++        bool capFromRated = false;  // capped, the high idle from the rated speed x (1 + droop): no High idle stated
++        double uncapped = kNaN;     // rpm: the redline the source and floor give, before any cap (ecu.fm redRef)
+         std::string layout;         // the listed layout the base (or a custom engine) comes from
+         bool known() const noexcept { return std::isfinite(rpm) && rpm > 0.0; }
+     };
+diff --git a/ui/views/engine/EngineSidebar.cpp b/ui/views/engine/EngineSidebar.cpp
+index 408b4f09..ac527b80 100644
+--- a/ui/views/engine/EngineSidebar.cpp
++++ b/ui/views/engine/EngineSidebar.cpp
+@@ -633,6 +633,18 @@ namespace tee::ui::engine
+             if (r.floored)
+                 from += r.source == RevSource::limiter ? " At least the idle + 200 rpm." : " At least the idle + 1500 rpm "
+                                                                                            "(higher while cold).";
++            // a diesel's governor holds it under that (item 19): the figure is its high idle, and the redline above it is
++            // said as one the engine never reaches
++            if (r.capped)
++            {
++                char d[48];
++                const double droop = get(doc, "ecu.droop");
++                std::snprintf(d, sizeof d, "%.1f", 100.0 * std::max(std::isfinite(droop) ? droop : 0.0, 0.005));
++                const std::string by = r.capFromRated ? "its Rated speed + " + std::string(d) + " % droop" : "its High idle";
++                return pages::result("Governed to", rpm(r.rpm))
++                       + pages::words("The diesel governor's high idle (TUNE, Heavy diesel): " + by + ". The redline, "
++                                      + rpm(r.uncapped) + ", is never reached: " + from);
++            }
+             return pages::result("Redline", rpm(r.rpm)) + pages::words(from);
+         }
+ 
+@@ -839,6 +851,7 @@ namespace tee::ui::engine
+             mix(r.rpm);
+             mix(r.base);
+             mix(r.trim);
++            mix(r.capped ? 1 + static_cast<int>(r.capFromRated) : 0);
+         }
+         for (int c = 0; c < kMaxCyl; ++c)
+             mix(get(doc, at("engine.pin", c)) + 7.0 * get(doc, at("engine.bank", c)) + 13.0 * get(doc, at("engine.fireRev", c)));
+diff --git a/ui/views/tune/TuneWorkspace.cpp b/ui/views/tune/TuneWorkspace.cpp
+index 0431ff9d..20ac7981 100644
+--- a/ui/views/tune/TuneWorkspace.cpp
++++ b/ui/views/tune/TuneWorkspace.cpp
+@@ -327,7 +327,11 @@ namespace tee::ui
+             if (const engine::RevLimit r = engine::revLimitOf(ctx_.doc); r.known())
+             {
+                 const std::string red = ctx_.units.format(Quantity::rotation, r.rpm / 9.5492966, 0);
+-                if (ecuModel() == 0)
++                // a diesel's governor holds it under the redline (item 19): its high idle is where it stops
++                if (r.capped)
++                    notes.push_back("THE DIESEL GOVERNOR HOLDS IT AT ITS HIGH IDLE, " + red + ": THE REDLINE, "
++                                    + ctx_.units.format(Quantity::rotation, r.uncapped / 9.5492966, 0) + ", IS NEVER REACHED.");
++                else if (ecuModel() == 0)
+                     notes.push_back("THE REFERENCE ECU CUTS AT THE REDLINE, " + red + " (ENGINE). SET MAPS FOR A LIMITER.");
+                 else if (r.source == engine::RevSource::limiter)
+                     notes.push_back("LIMITER SPEED IS THE REDLINE, " + red + ": ENGINE'S REDLINE AND TRIM UNUSED.");
+@@ -343,7 +347,7 @@ namespace tee::ui
+         {
+             const engine::RevLimit r = engine::revLimitOf(ctx_.doc);
+             DrawKey k;
+-            k.mix(ecuModel()).mix(static_cast<int>(r.source)).mix(std::isfinite(r.rpm) ? static_cast<std::int64_t>(std::llround(r.rpm)) : -1);
++            k.mix(ecuModel()).mix(static_cast<int>(r.source)).mix(r.capped).mix(std::isfinite(r.rpm) ? static_cast<std::int64_t>(std::llround(r.rpm)) : -1);
+             // the rows left out follow the ECU model, the fuel's kind and model (and the pops note the exhaust's model)
+             const tune::RowsState rs = tune::rowsState(ctx_.doc);
+             const int ex = ctx_.doc.find("exhaust.model");
+-- 
+2.43.0
+
