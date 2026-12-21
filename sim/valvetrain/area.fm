@@ -37,8 +37,11 @@ module Head
     float qEx;
     float kIn;          // the low-lift curtain's share of the base form's slope (1: 0.73 of pi d L; below)
     float kEx;
+    int heldAtBore;     // a stated valve wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's
 
-    // valves: 2 to 5 a cylinder; dIn, dEx: 0 to choose from the bore
+    // valves: 2 to 5 a cylinder; dIn, dEx: 0 to choose from the bore. A stated valve is never used wider than the bore
+    // (the owner's ruling of 21 Dec: "Cap valves and runners at the bore"; per valve, so a head's several are each held):
+    // the Spec keeps what was stated, the head uses the bore, heldAtBore says so (tel.valve.heldAtBore)
     void setup(int valves, float bore, float dInSpec, float dExSpec, float qInSpec, float qExSpec)
     {
         const int v = valves < 2 ? 2 : (valves > 5 ? 5 : valves);
@@ -66,8 +69,9 @@ module Head
             fi = 0.32f;
             fe = 0.33f;
         }
-        dIn = dInSpec > 0.0f ? dInSpec : fi * bore;
-        dEx = dExSpec > 0.0f ? dExSpec : fe * bore;
+        dIn = dInSpec > 0.0f ? fminf(dInSpec, bore) : fi * bore;
+        dEx = dExSpec > 0.0f ? fminf(dExSpec, bore) : fe * bore;
+        heldAtBore = (dInSpec > bore ? 1 : 0) + (dExSpec > bore ? 2 : 0);
         qIn = qInSpec > 0.0f ? qInSpec : 1.0f;
         qEx = qExSpec > 0.0f ? qExSpec : 1.0f;
         // The low-lift curtain's coefficient by the head's valves (card N1, 25 Nov; the lead's ruling on the table).

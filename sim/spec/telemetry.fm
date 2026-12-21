@@ -343,6 +343,7 @@ module ValveTel
     float benchLift [[ui::label("Bench lift")]] [[ui::quantity("length")]] [16];
     float benchIntake [[ui::label("Intake flow at 28 in")]] [[ui::quantity("flow")]] [16];
     float benchExhaust [[ui::label("Exhaust flow at 28 in")]] [[ui::quantity("flow")]] [16];
+    int heldAtBore [[ui::label("Valves held at the bore")]] [[ui::help("Stated valves wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's; 0 none")]];
 };
 
 // tel.intake: card E's induction
@@ -352,7 +353,7 @@ module IntakeTel
     float ripple [[ui::label("Manifold ripple")]] [[ui::quantity("pressure")]] [[ui::help("Peak to peak over the last cycle")]];
     float runnerLength [[ui::label("Runner length")]] [[ui::quantity("length")]];
     float box [[ui::label("Air box")]] [[ui::quantity("pressure")]] [[ui::help("Over the air outside (model 1)")]];
-    int boreRaised [[ui::label("Bores raised")]] [[ui::help("Stated bores under their least, raised to it: 1 the runners (8 mm), 2 the snorkel (10 mm); 0 none")]];
+    int boreRaised [[ui::label("Bores raised")]] [[ui::help("Stated bores under their least, raised to it: 1 the runners (8 mm), 2 the snorkel (10 mm); 4 the runners held at the cylinder's bore (wider than it); 0 none")]];
 };
 
 module Telemetry

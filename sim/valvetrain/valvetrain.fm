@@ -313,8 +313,10 @@ module Valvetrain
                 t->evc = vtWrap(cyl[0].evo + cyl[0].edur, cycNow);
             }
             t->active = (1 << nCyl) - 1;
+            t->heldAtBore = 0;
             return;
         }
+        t->heldAtBore = lab.head.heldAtBore;
         t->inPhaseTarget = lab.phIn.target;
         t->inPhase = lab.phIn.phase;
         t->exPhaseTarget = lab.phEx.target;

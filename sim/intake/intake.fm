@@ -93,6 +93,7 @@ module Intake
     // nowhere, left out): throttle and valves then agree over whole cycles. The waves are as before.
     float mValves;
     int haveValves;
+    int runnerHeld;     // 1: the stated runner bore is wider than the cylinder's, used at the bore
     float mStiff;       // what the valves took that the runners were not given (kg/s), followed over 20 ms
     float heatRise;
     int seenSettle;     // spec.intake.heatSettle as last acted on
@@ -208,13 +209,15 @@ module Intake
 
     void runners(int np, float bike, float bore, float rate)
     {
+        runnerHeld = model == 1 && spec->runnerBore > bore ? 1 : 0;
         float aRun = 0.9f * 0.27f * 0.785398f * bore * bore / 0.62f;
         float lRun = bike > 0.5f ? 0.16f : 0.30f;
         if (model == 1)
         {
             if (spec->runnerBore > 0.0f)
             {
-                const float dRun = statedBore(spec->runnerBore, kRunnerBoreFloor);
+                // (never wider than the cylinder's bore: the owner's ruling of 21 Dec; tel.intake.boreRaised's 4)
+                const float dRun = fminf(statedBore(spec->runnerBore, kRunnerBoreFloor), bore);
                 aRun = 0.785398f * dRun * dRun;
             }
             len.setup(spec->runnerLength > 0.0f ? spec->runnerLength : lRun,
@@ -424,7 +427,7 @@ module Intake
         t->runnerLength = run[0].len;
         t->box = model == 1 ? box.p : 0.0f;
         t->boreRaised = model == 1 ? (spec->runnerBore > 0.0f && spec->runnerBore < kRunnerBoreFloor ? 1 : 0)
-                                         + (spec->snorkelBore > 0.0f && spec->snorkelBore < kSnorkelBoreFloor ? 2 : 0)
+                                         + (spec->snorkelBore > 0.0f && spec->snorkelBore < kSnorkelBoreFloor ? 2 : 0) + 4 * runnerHeld
                                    : 0;
     }
 };

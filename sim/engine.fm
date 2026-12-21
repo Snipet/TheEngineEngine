@@ -1985,6 +1985,13 @@ module Engine
         tel.engine.hysteresis = vt.hysteresis();               // (N1, for C's dyno: a held point approached from below)
         tel.engine.latched = vt.latched(crank.omega);
         intk.telemetry(&tel.intake);
+        if (cycleUse != 0)
+        {
+            // (a two-stroke breathes through its ports, never the valve head or the runners: the bore cap's bits are
+            // not its own, T's read of 21 Dec)
+            tel.valve.heldAtBore = 0;
+            tel.intake.boreRaised = tel.intake.boreRaised & 3;
+        }
         hd.telemetry(&tel.ecu, &comb.diesel, fuelUse, spec.fuel.model);      // card D2: the smoke number, the diesel's measures
     }
 
