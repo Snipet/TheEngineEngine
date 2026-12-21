@@ -1,0 +1,292 @@
+From c62efca4a524addacf52bbe560edc12184aea932 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 19:47:34 +0000
+Subject: [PATCH] host: Build::change journals first, so a throw inside an edit
+ leaves the value, its source and the journal untouched
+
+VER's LOW note to abandonGesture (21 Dec), ruled a cure by the lead: its guarantee covered a throw between changes; a
+throw inside change() after the value was set and sent and before the journal push (an allocation failing: the
+change's copies, the source's, the gesture's or the undo stack's room) left one value changed and unjournaled.
+- change() now makes everything that can throw first (the Change with its copies, the source path and entry, room
+  reserved in the gesture or on the undo stack, the step's vector), then sets the value, drops the redo, removes the
+  source and records the change, none of which throws, and sends last. A throw in the send leaves the change made and
+  journaled: undo or abandonGesture takes it back and sends again (Build.h says so beside abandonGesture).
+- tests/host/Alloc.cpp's operator new (Linux and macOS, not under ThreadSanitizer) gains
+  AllocationCounter::failThisThreadAfter(n): the n-th allocation from now on this thread throws std::bad_alloc, once.
+The case [build][undo]: every allocation of one edit (of a field with a source, so its entry is copied) made to fail
+in turn, outside a gesture and inside one: allocations 1 to 5 each fail once in each, and after each the value, the
+saved file (the source with it), undoStep and redoStep are as before; the edit that then goes through is one step,
+taken back whole. On Windows and under TSan it says it is skipped. Against the old change(): BuildTest.cpp:366, :367,
+:369 fail (the value changed, the file and the redo with it), and :401 to :405 after.
+Found beside it, left as it is: Build::fieldOf is noexcept and builds "spec." + a short path, so an allocation failing
+there terminates (before any change is made: nothing is left half done). The case uses the full path.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Build.h |  4 +++
+ host/src/Build.cpp       | 73 +++++++++++++++++++++++++++++-----------
+ tests/host/Alloc.cpp     | 10 ++++++
+ tests/host/BuildTest.cpp | 65 +++++++++++++++++++++++++++++++++++
+ tests/host/Support.h     |  3 ++
+ 5 files changed, 135 insertions(+), 20 deletions(-)
+
+diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
+index e8061354..dc76336a 100644
+--- a/host/include/tee/Build.h
++++ b/host/include/tee/Build.h
+@@ -125,6 +125,10 @@ namespace tee
+         // True when it took something back or a gesture was open (an empty one: nothing to put back); false when there
+         // was nothing it may take back (a step made outside a gesture, or one another action followed: undo() is the
+         // owner's way to those). Step ids are never reused: the next step's id is past the abandoned one.
++        // What it covers: a throw between changes, and a throw inside one, since each change journals first (its
++        // copies and its room in the gesture or on the undo stack made before the value is set: a failed allocation
++        // there leaves the value, its source and the journal as they were). A throw in the send to the simulator, after
++        // the change is journaled, leaves it made: this takes it back and sends again.
+         bool abandonGesture();
+ 
+         // ---- files ----------------------------------------------------------------------------------------------
+diff --git a/host/src/Build.cpp b/host/src/Build.cpp
+index 56cafc33..736dad1b 100644
+--- a/host/src/Build.cpp
++++ b/host/src/Build.cpp
+@@ -419,51 +419,84 @@ namespace tee
+         std::vector<double>& now = values_[static_cast<std::size_t>(field)];
+         if (now == after)
+             return;
++        // The journal first: everything that can throw (an allocation: the change's copies, its source's, room for it
++        // in the gesture or on the undo stack) before anything is changed, so a throw leaves the value, its source, the
++        // undo and redo stacks and the open gesture as they were (the lead's ruling, 21 Dec, on VER's note to
++        // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
++        // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
++        // abandonGesture, takes it back and sends again.
+         Change c{field, now, after, {}, std::nullopt, std::nullopt};
+-        now = std::move(after);
+-        send(field);
+-        dropRedo();
+         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
+         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
+-        const std::string path = sourcePathOf(f);
+-        if (const auto at = sources_.find(path); at != sources_.end())
++        std::string path = sourcePathOf(f);
++        const auto at = sources_.find(path);
++        if (at != sources_.end())
+         {
+-            c.sourcePath = path;
++            c.sourcePath = std::move(path);
+             c.sourceBefore = at->second;
+-            sources_.erase(at);
+         }
++        Change* merge = nullptr;       // this gesture's change of the same field, which this one joins
++        Change* sourceHad = nullptr;   // or of the same source, wherever it was first recorded
++        std::vector<Change> step;      // outside a gesture: the step this change is
+         if (gestureDepth_ > 0)
+         {
++            gesture_.reserve(gesture_.size() + 1);   // (before the pointers into it)
+             // a source has one change in a gesture, wherever it was first recorded (this field's change, or a tool's
+             // setSource between two sets: X's F1, 10 Dec): its before the gesture's start, its after the last write
+             if (!c.sourcePath.empty())
+                 for (Change& had : gesture_)
+                     if (had.sourcePath == c.sourcePath)
+                     {
+-                        had.sourceAfter = std::nullopt;
+-                        c.sourcePath.clear();
+-                        c.sourceBefore.reset();
++                        sourceHad = &had;
+                         break;
+                     }
+             for (Change& had : gesture_)
+                 if (had.field == field)
+                 {
+-                    had.after = c.after;
+-                    if (!c.sourcePath.empty())   // (none of this gesture's changes had it: this one starts it)
+-                    {
+-                        had.sourcePath = c.sourcePath;
+-                        had.sourceBefore = c.sourceBefore;
+-                        had.sourceAfter = std::nullopt;
+-                    }
+-                    return;
++                    merge = &had;
++                    break;
+                 }
+-            gesture_.push_back(std::move(c));
+         }
+         else
+         {
+-            undo_.push_back({std::move(c)});
++            step.reserve(1);
++            undo_.reserve(undo_.size() + 1);
++            undoIds_.reserve(undoIds_.size() + 1);
++        }
++
++        // nothing below throws but the send
++        now = std::move(after);
++        dropRedo();
++        if (at != sources_.end())
++            sources_.erase(at);
++        if (gestureDepth_ > 0)
++        {
++            if (sourceHad != nullptr)
++            {
++                sourceHad->sourceAfter = std::nullopt;
++                c.sourcePath.clear();
++                c.sourceBefore.reset();
++            }
++            if (merge != nullptr)
++            {
++                merge->after.swap(c.after);
++                if (!c.sourcePath.empty())   // (none of this gesture's changes had it: this one starts it)
++                {
++                    merge->sourcePath = std::move(c.sourcePath);
++                    merge->sourceBefore = std::move(c.sourceBefore);
++                    merge->sourceAfter = std::nullopt;
++                }
++            }
++            else
++                gesture_.push_back(std::move(c));
++        }
++        else
++        {
++            step.push_back(std::move(c));
++            undo_.push_back(std::move(step));
+             undoIds_.push_back(nextStep_++);
+         }
++        send(field);
+     }
+ 
+     void Build::beginGesture()
+diff --git a/tests/host/Alloc.cpp b/tests/host/Alloc.cpp
+index ae7f2fef..3c1b7102 100644
+--- a/tests/host/Alloc.cpp
++++ b/tests/host/Alloc.cpp
+@@ -23,6 +23,7 @@
+ namespace
+ {
+     thread_local bool tCounting = false;
++    thread_local long tFailIn = 0;   // failThisThreadAfter's: the allocations left before the one that throws
+     std::atomic<long> gCount{0};
+ 
+     void freeAligned(void* p) noexcept
+@@ -38,6 +39,8 @@ namespace
+     {
+         if (tCounting)
+             gCount.fetch_add(1, std::memory_order_relaxed);
++        if (tFailIn > 0 && --tFailIn == 0)
++            throw std::bad_alloc();
+         if (n == 0)
+             n = 1;
+         void* p = nullptr;
+@@ -77,6 +80,11 @@ namespace tee::test
+     {
+         return true;
+     }
++
++    void AllocationCounter::failThisThreadAfter(long n) noexcept
++    {
++        tFailIn = n > 0 ? n : 0;
++    }
+ #else
+     void AllocationCounter::countThisThread(bool) noexcept {}
+ 
+@@ -89,6 +97,8 @@ namespace tee::test
+     {
+         return false;
+     }
++
++    void AllocationCounter::failThisThreadAfter(long) noexcept {}
+ #endif
+ } // namespace tee::test
+ 
+diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
+index 17a47ae5..c6d561a3 100644
+--- a/tests/host/BuildTest.cpp
++++ b/tests/host/BuildTest.cpp
+@@ -341,6 +341,71 @@ TEST_CASE("an abandoned gesture is taken back with no step and no redo of it; th
+     }
+ }
+ 
++// Build::change journals first (the lead's ruling, 21 Dec, on VER's note to abandonGesture): an allocation that fails in
++// it, wherever it falls, leaves the value, its source, the undo and redo steps and the open gesture as they were.
++// Every allocation of one edit made to fail in turn (Alloc.cpp's failThisThreadAfter), outside a gesture and inside.
++TEST_CASE("an allocation that fails in an edit leaves the value, its source and the journal untouched", "[build][undo]")
++{
++    if (!tee::test::AllocationCounter::available())
++        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
++    const auto sim = standinSim();
++    Build b(sim->fields());
++    const double idle = b.get("engine.idle");
++    REQUIRE(b.setSource("engine.idle", Build::FieldSource{"the maker's sheet, its page on the idle speed", "published"}));
++    b.set("engine.redline", 700);
++    for (const bool inGesture : {false, true})
++    {
++        INFO((inGesture ? "inside a gesture" : "outside a gesture"));
++        b.set("engine.redline", 720);
++        REQUIRE(b.undo());   // a redo to keep
++        const std::uint64_t onTop = b.undoStep(), toRedo = b.redoStep();
++        const std::string saved = b.save();
++        const auto untouched = [&](long n)
++        {
++            INFO("the allocation that failed: " << n);
++            CHECK(b.get("engine.idle") == idle);
++            CHECK(b.save() == saved);   // the source with it
++            CHECK(b.undoStep() == onTop);
++            CHECK(b.redoStep() == toRedo);
++        };
++        if (inGesture)
++            b.beginGesture();
++        int failed = 0;
++        bool done = false;
++        for (long n = 1; n < 200 && !done; ++n)
++        {
++            bool threw = false;
++            tee::test::AllocationCounter::failThisThreadAfter(n);
++            try
++            {
++                b.set("spec.engine.idle", idle + 10);   // (the full path: fieldOf, noexcept, builds "spec." + a short one)
++            }
++            catch (const std::bad_alloc&)
++            {
++                threw = true;
++            }
++            tee::test::AllocationCounter::failThisThreadAfter(0);
++            if (threw)
++            {
++                ++failed;
++                untouched(n);
++            }
++            else
++                done = true;
++        }
++        REQUIRE(done);
++        CHECK(failed > 0);   // the edit allocates: each of its allocations failed once
++        CHECK(b.get("engine.idle") == idle + 10);
++        if (inGesture)
++            b.endGesture();
++        CHECK(b.undoStep() != onTop);
++        REQUIRE(b.undo());   // the edit that went through is one step, taken back whole, its source with it
++        CHECK(b.get("engine.idle") == idle);
++        CHECK(b.save() == saved);
++        CHECK(b.undoStep() == onTop);
++    }
++}
++
+ TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")
+ {
+     const auto sim = standinSim();
+diff --git a/tests/host/Support.h b/tests/host/Support.h
+index 38f11616..b7094465 100644
+--- a/tests/host/Support.h
++++ b/tests/host/Support.h
+@@ -25,6 +25,9 @@ namespace tee::test
+         static void countThisThread(bool on) noexcept;
+         static long count() noexcept;
+         static bool available() noexcept;
++        // The n-th allocation from now on this thread throws std::bad_alloc, once (n <= 0: none): a throw where the
++        // code under test allocates, to see what it leaves (Build::change: journal first). Where available().
++        static void failThisThreadAfter(long n) noexcept;
+     };
+ 
+     inline std::filesystem::path standin()
+-- 
+2.43.0
+

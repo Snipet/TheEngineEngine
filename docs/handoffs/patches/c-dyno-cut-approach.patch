@@ -1,0 +1,246 @@
+From deaf0e4a9ec0a0c2efa356036ab968022fc74673 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 19:44:14 +0000
+Subject: [PATCH] host: the stepped dyno reaches a step near the cut from close
+ below, as the predictor's top point is
+
+VER's LOW note (21 Dec), ruled a cure by the lead. At the redline less 100 rpm the limiter's hold depends on the
+approach, not the speed: a held step reached by a big step up overshoots (a PI's zero: some 13.5 % of the step) into the
+cut and the limiter's hysteresis holds it, where a rising sweep and the predictor's top point read it unlimited.
+- The dyno's probe of the engine (a second on the dyno before the timeline is planned, which already read
+  tel.engine.hysteresis) also reads tel.engine.redline: the cut, the layout's moved by the dials.
+- A step within 300 rpm of it is let down to 200 rpm under it, or to the step before where that is lower, held 0.3 s,
+  and ramped up into it at the predictor's 100 rad/s^2: on the planned steps' path and on the held turbo path alike. A
+  build with hysteresis keeps its own approach (a tenth under). Further from the cut, as before.
+- Where the cut still holds a step, DynoPoint::limited says so (the turbo step past the limiter: still marked).
+- Predict.h's topPointRpm and Dyno.h's steps note say that the limiter's act at the top depends on the approach, and
+  that both tools reach it from close below.
+The case [engine][sim][dyno]: the V12 (v12-65, redline 8900) held at 8800 rpm from the warm-up's 150 rad/s. Without
+this it reads the cut's -203.7 N m, limited, against the predictor's 635.2 unlimited (EngineTest.cpp:907, :908 fail);
+with it 633.5, unmarked, 0.26 % off. Tried beside it, not in the case: the rally five and the twin-turbo six at 6900
+(the held turbo path), 388.1 against 387.3 and 439.1 against 434.7, unmarked.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/Dyno.h    |  7 ++++
+ host/include/tee/Predict.h |  4 ++
+ host/src/Dyno.cpp          | 79 +++++++++++++++++++++++++++++++-------
+ tests/host/EngineTest.cpp  | 37 ++++++++++++++++++
+ 4 files changed, 113 insertions(+), 14 deletions(-)
+
+diff --git a/host/include/tee/Dyno.h b/host/include/tee/Dyno.h
+index d10984a9..13fdab0c 100644
+--- a/host/include/tee/Dyno.h
++++ b/host/include/tee/Dyno.h
+@@ -61,6 +61,13 @@ namespace tee
+         // reached as an upward sweep reaches it, whatever the order: let down to a tenth under the lower of it and the
+         // step before, held 0.3 s, then ramped up into it at 100 rad/s^2, as the predictor's points are. A build
+         // without such a part runs as before, bit for bit.)
++        // (A step within 300 rpm of the cut, tel.engine.redline, is reached from close below, as the predictor's top
++        // point is: let down to 200 rpm under it, or to the step before where that is lower, held 0.3 s, then ramped up
++        // into it at 100 rad/s^2. Whether the limiter acts there depends on how the step is reached, not on its speed
++        // alone: a big step up overshoots into the cut and the limiter's hysteresis holds it (VER, 21 Dec: the V12 at
++        // 8800 rpm, its redline 8900, stepped from 150 rad/s read the cut's -204 N m; reached so, 633.5 against the
++        // predictor's 635.2). Where the cut still holds a step, DynoPoint::limited says so. Further from the cut, as
++        // before, bit for bit.)
+         // (Where the build has a turbine, spec.boost.kind Turbo, Twin or Quad, a held step is measured only once the
+         // turbo's shaft has settled, the exhaust's heat settled again on it. The shaft and the heat feed each other near
+         // the boost's threshold, so a step's settles in its first half second land on a shaft not yet spooled, and the
+diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
+index dfd76a75..4e3b0b55 100644
+--- a/host/include/tee/Predict.h
++++ b/host/include/tee/Predict.h
+@@ -66,6 +66,10 @@ namespace tee
+         // under its dyno's 199 kW at 6663: the peak read 4 % low, "at the curve's last point"). On a boosted build it
+         // is not called settled before boostHuntSeconds, so a hunting boost there is seen and said (VER, 17 Dec: it
+         // settled in 29 cycles and, held longer, swung 254 to 304 N m). 0: none (the bakes: their grids are their own).
++        // Whether the limiter acts there depends on how the point is reached, not on its speed alone: a big step up in
++        // the set speed overshoots into the cut and the limiter's hysteresis holds it (VER, 21 Dec: the economy four's
++        // top point is dropped from a grid ending at 6133 rpm, though its 6500 measures 133.9 N m reached from 6300).
++        // The stepped dyno reaches a step near the cut the same way, from close below (Dyno.h, DynoPlan::steps).
+         double topPointRpm = 100.0;
+         std::vector<double> speeds;   // rad/s, ascending: these speeds instead of from, to and points (a bake's own)
+         double pedal = 1.0;           // the throttle, 0 to 1
+diff --git a/host/src/Dyno.cpp b/host/src/Dyno.cpp
+index 95b8049b..2e7ab369 100644
+--- a/host/src/Dyno.cpp
++++ b/host/src/Dyno.cpp
+@@ -35,19 +35,31 @@ namespace tee
+         // switch today), read off a second of a host of its own: the key on and the absorber at `from`, as the run starts
+         // (the valvetrain takes its Spec once the engine turns; at rest it says 0). The run's own host is untouched, so a
+         // build without one runs bit for bit as before. False with a program that does not say
+-        bool hasHysteresis(const std::shared_ptr<Sim>& sim, const Build& build, const LoadOptions& load, double from,
+-                           int mode)
++        // What the steps' approach needs to know of the engine before its timeline is planned, from a second of it
++        // on the dyno: whether a part with hysteresis is fitted (tel.engine.hysteresis), and the speed its limiter
++        // cuts at (tel.engine.redline: the layout's, moved by the dials; 0 where the program has no such field).
++        struct Probe
+         {
+-            if (sim->fields().find("tel.engine.hysteresis") == nullptr)
+-                return false;
++            bool hysteresis = false;
++            double redline = 0.0;   // rad/s
++        };
++
++        Probe probeEngine(const std::shared_ptr<Sim>& sim, const Build& build, const LoadOptions& load, double from,
++                          int mode)
++        {
++            Probe result;
++            const bool hasH = sim->fields().find("tel.engine.hysteresis") != nullptr;
++            const bool hasR = sim->fields().find("tel.engine.redline") != nullptr;
++            if (!hasH && !hasR)
++                return result;
+             SimHost probe;
+             std::string error;
+             if (!probe.attach(sim, load, error))
+-                return false;
++                return result;
+             Build copy(sim->fields());
+             std::vector<std::string> warnings;
+             if (!copy.load(build.save(), BuildPart::Whole, warnings, error))
+-                return false;
++                return result;
+             copy.attach(&probe);
+             Timeline t;
+             t.rate = load.sampleRate;
+@@ -64,17 +76,23 @@ namespace tee
+             t.sort();
+             RunOptions options;
+             options.keepAudio = false;
+-            options.telemetry = {"engine.hysteresis"};
++            if (hasH)
++                options.telemetry.push_back("engine.hysteresis");
++            if (hasR)
++                options.telemetry.push_back("engine.redline");
+             RunResult run;
+             const bool ran = runTimeline(probe, copy, t, options, run, error);
+             copy.attach(nullptr);
+             if (!ran || run.rowCount() == 0)
+-                return false;
+-            const int c = run.column("engine.hysteresis");
++                return result;
++            const int c = hasH ? run.column("engine.hysteresis") : -1;
+             for (std::size_t r = 0; c >= 0 && r < run.rowCount(); ++r)
+                 if (run.at(r, static_cast<std::size_t>(c)) >= 0.5)
+-                    return true;
+-            return false;
++                    result.hysteresis = true;
++            const int rc = hasR ? run.column("engine.redline") : -1;
++            if (rc >= 0)
++                result.redline = run.at(run.rowCount() - 1, static_cast<std::size_t>(rc));
++            return result;
+         }
+     } // namespace
+ 
+@@ -203,9 +221,21 @@ namespace tee
+         if (plan.warm)
+             load.hold = warmEngine();
+         // (asked before the run's host exists: a program compiled with the checks plays for one host at a time)
+-        const bool hysteresis = !plan.steps.empty()
+-                                && hasHysteresis(sim, build, load, plan.from,
+-                                                 plan.chassis ? kModeDynoChassis : kModeDynoEngine);
++        const Probe probed = plan.steps.empty()
++                                 ? Probe{}
++                                 : probeEngine(sim, build, load, plan.from,
++                                               plan.chassis ? kModeDynoChassis : kModeDynoEngine);
++        const bool hysteresis = probed.hysteresis;
++        // A step near the cut (within 300 rpm of the redline) is reached as the predictor's top point is, from close
++        // below: a big step up in the set speed overshoots (a PI's zero: some 13.5 % of the step) into the cut, and the
++        // limiter's hysteresis then holds it there (VER, 21 Dec: the V12 at 8800 rpm, its redline 8900, stepped from the
++        // warm-up's 150 rad/s read -204 N m, the cut's, where the predictor reads 635 unlimited; the twin-turbo six
++        // and the rally five at 6900 likewise). So such a step is let down to 200 rpm under it, or the step before
++        // where that is lower, and ramped up into it at the predictor's 100 rad/s^2. Where the cut still holds it, the
++        // mark says so (DynoPoint::limited). A step further from the cut is set as before, bit for bit.
++        constexpr double kRpm = 3.14159265358979323846 / 30.0;
++        const auto nearCut = [&](double s) { return probed.redline > 0.0 && s >= probed.redline - 300.0 * kRpm; };
++        const auto cutLow = [&](double s, double previous) { return std::min(s - 200.0 * kRpm, previous); };
+         SimHost host;
+         if (!host.attach(sim, load, error))
+             return false;
+@@ -289,6 +319,16 @@ namespace tee
+             double previous = plan.from;
+             for (const double s : steps)
+             {
++                if (!hysteresis && nearCut(s))
++                {
++                    const double low = cutLow(s, previous);
++                    constexpr double kRate = 100.0;   // rad/s^2, the predictor's
++                    at(time, "dynoRate", 0.0);
++                    at(time, "dynoSpeed", low);
++                    at(time + 0.3, "dynoRate", kRate);
++                    time += 0.3 + (s - low) / kRate;
++                    at(time, "dynoRate", 0.0);
++                }
+                 if (hysteresis)
+                 {
+                     // A part with hysteresis holds its state across a band of speed, so a held step would read the
+@@ -454,6 +494,17 @@ namespace tee
+                     double holdFrom = 0.0;
+                     if (round == 0)
+                     {
++                        if (!hysteresis && nearCut(s))
++                        {
++                            // near the cut: as the planned steps (above)
++                            const double low = cutLow(s, previous);
++                            constexpr double kRate = 100.0;
++                            segAt(holdFrom, "dynoRate", 0.0);
++                            segAt(holdFrom, "dynoSpeed", low);
++                            segAt(holdFrom + 0.3, "dynoRate", kRate);
++                            holdFrom += 0.3 + (s - low) / kRate;
++                            segAt(holdFrom, "dynoRate", 0.0);
++                        }
+                         if (hysteresis)
+                         {
+                             // as the planned steps (above)
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 75891551..8287981f 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -871,6 +871,43 @@ TEST_CASE("the stepped dyno's held turbo step past the rev limiter is marked lim
+     CHECK(p.limited);
+ }
+ 
++// A step near the cut is approached as the predictor's top point is, from close below (VER, 21 Dec: at the redline less
++// 100 rpm a step reached by a big step up overshot into the cut and was held there by the limiter's hysteresis, on three
++// of five builds, where a rising sweep and the predictor's top point read it unlimited): the V12 at 8800 rpm, stepped
++// from 8000, its redline 8900. The mark stays right where the cut holds a step (the turbo step past it, above).
++TEST_CASE("the stepped dyno's step near the cut, reached from far below, reads it unlimited as the predictor's top point "
++          "does: the V12 at 8800 rpm",
++          "[engine][sim][dyno]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/v12-65.json",
++                           BuildPart::Whole, warnings, error));
++    constexpr double kRpm = 3.14159265358979 / 30.0;
++    DynoPlan plan;
++    plan.steps = {8800.0 * kRpm};
++    DynoCurve curve;
++    REQUIRE(runDyno(sim, build, plan, curve, error));
++    INFO(error);
++    REQUIRE(curve.points.size() == 1);
++    const DynoPoint& top = curve.points[0];
++    PredictOptions options;
++    options.speeds = {8800.0 * kRpm};
++    PredictCurve predicted;
++    REQUIRE(predictCurve(sim, build, options, predicted, error));
++    REQUIRE(predicted.points.size() == 1);
++    const PredictPoint& p = predicted.points[0];
++    CAPTURE(top.speed / kRpm, top.torque, top.limited, p.torque, p.limited);
++    REQUIRE_FALSE(p.limited);
++    CHECK_FALSE(top.limited);
++    CHECK(std::fabs(top.torque - p.torque) < 0.03 * p.torque);
++}
++
+ TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1796 rpm, inside the boost's "
+           "threshold, reads the long hold's 384 N m",
+           "[engine][sim][dyno][nightly]")
+-- 
+2.43.0
+
