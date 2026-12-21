@@ -306,4 +306,4 @@ samples per cycle.
 - **The result:** with the refiled counter, both cases pass (118 assertions). With the first filing's, both fail, each
   on the quarter.
 - **The patch:** refiled as `g-hold-telemetry-029.patch` (sha256 212a0243…, commit d0e7c764 on N1's hold).
-- **The suite:** the full exhaust suite on that binary is running; its count follows.
+- **The suite:** the full exhaust suite on that binary passes: 53 test cases, 20721 assertions, 0 failed (22:05 by date -u).
