@@ -79,6 +79,9 @@ namespace tee::app
         // The options each card's curve is predicted with: DYNO's predicted curve's own (PredictOptions{}: to the
         // redline less its margin, steady, warm), on one thread (the same curve whatever the threads, Predict.h).
         static PredictOptions curveOptions();
+        // The options the cards' predictor was MADE with (its PredictService's own); nullptr before the first card is
+        // asked for. A test reads the wiring through it, not only curveOptions()'s value (VER's mutation, 21 Dec).
+        const PredictOptions* cardOptions() const noexcept;
         void wanted(const std::vector<std::string>& inView) override;
         // How many curves the library has asked its predictor for (a test's reading: it does not grow while GARAGE is
         // not shown).
