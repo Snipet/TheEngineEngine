@@ -11,9 +11,15 @@
 //                part is read by Build::loadFile with it.
 //   save, saveAs, duplicate, remove   in the user's folder only; a shipped build is never written or deleted.
 //   revert       the document's file read again; unsaved: its dirty flag; notes: Build::notes.
-//   curves       each whole build's predicted torque and power, made one at a time in the background by a
-//                tee::DynoService of its own (never the audio thread), cached by the build's hash; empty until made,
-//                and while the program cannot be put on a dyno (it says why: error()).
+//   curves       each whole build's predicted torque and power: the one source for a build's power (the owner's 5.1, the
+//                lead's ruling, 10 Dec), the predictor with the default PredictOptions (1,000 rpm, or idle, to the
+//                redline less 300; steady, warm, settled), as DYNO shows it and Claude's predict returns it. The
+//                current build's is DYNO's predicted curve itself (setCurrent), the document's values as they stand;
+//                every other build's is the same predictor on its file, made one at a time in the background by a
+//                tee::PredictService of its own (one thread: the same curve, less of the machine), never while DYNO's
+//                own prediction runs, cached by the build's hash for the program it was made on and made again when
+//                the program changes (a QUALITY change, a new program); empty until made, and while the program cannot
+//                be predicted (it says why: curveError()).
 //
 // The folders are read again every few seconds (and at once after this class writes), so a file copied in by hand
 // appears. UI thread only.
@@ -35,7 +41,8 @@
 namespace tee
 {
     class Sim;
-    class DynoService;
+    class PredictService;
+    struct PredictOptions;
 }
 
 namespace tee::app
@@ -68,6 +75,26 @@ namespace tee::app
         bool unsaved() const override;
         std::string notes() const override;
         void setNotes(const std::string& text) override;
+        void prefer(const std::string& id) override;
+        // The options each card's curve is predicted with: DYNO's predicted curve's own (PredictOptions{}: to the
+        // redline less its margin, steady, warm), on one thread (the same curve whatever the threads, Predict.h).
+        static PredictOptions curveOptions();
+        void wanted(const std::vector<std::string>& inView) override;
+        // How many curves the library has asked its predictor for (a test's reading: it does not grow while GARAGE is
+        // not shown).
+        std::uint64_t curvesAsked() const noexcept { return curvesAsked_; }
+        const std::string& lastAsked() const noexcept { return lastAsked_; }   // the card (its id) asked for last
+
+        // The current build's curve, DYNO's prediction (ServiceDyno::predicted while its predictedFor is the document's
+        // hash): `curve` answers for a hash (nullptr: none for it yet), `revision` moves when it changes, `busy` while
+        // DYNO's own prediction runs (the library's waits for it). Unset: the current build's curve is the library's own.
+        struct Current
+        {
+            std::function<const ui::DynoTrace*(std::uint64_t hash)> curve;
+            std::function<std::uint64_t()> revision;
+            std::function<bool()> busy;
+        };
+        void setCurrent(Current current);
 
         // Read the folders again now.
         void rescan();
@@ -100,12 +127,20 @@ namespace tee::app
         std::uint64_t docHash_ = 0;
         std::filesystem::path docFile_;
         bool docDirty_ = false;
-        // the curves
-        std::unique_ptr<DynoService> dyno_;
+        // the curves: for the program `sim_` (all dropped when it changes)
+        void takeProgram();
+        std::unique_ptr<PredictService> predict_;
         std::map<std::uint64_t, ui::DynoTrace> curves_;
-        std::uint64_t askedFor_ = 0;
+        std::uint64_t askedFor_ = 0, asked_ = 0;
         bool asking_ = false;
         std::string curveError_;
+        Current current_;
+        std::uint64_t currentSeen_ = 0;
+        std::string preferred_;           // the chosen card's id: its curve asked for first
+        std::vector<std::string> inView_; // the cards in view, when GARAGE last said it was shown
+        std::uint64_t ticks_ = 0, wantedAt_ = 0, curvesAsked_ = 0;
+        bool everWanted_ = false;
+        std::string lastAsked_;
     };
 }
 

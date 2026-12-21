@@ -9,6 +9,7 @@
 
 #include <funkgui/widgets/Scroll.h>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 #include <string>
@@ -26,6 +27,48 @@ namespace
     namespace garage = tee::ui::garage;
 
     GarageWorkspace& garageOf(StageRig& rig) { return dynamic_cast<GarageWorkspace&>(*rig.ws); }
+
+    // No glyph of a card touches its curve (the source line over the small power curve: the lead found the Tow Diesel's
+    // curve through "predicted, to 4,000 rpm" at 1x). Each area or segment inside a card (the curve's stroke and fill;
+    // a segment's box with its half width round it) against each glyph inside the same card (its box less a pixel, as
+    // textFaults reads glyphs).
+    std::string cardTextOnCurve(const funkgui::PrimList& prims, GarageWorkspace& g)
+    {
+        for (int k = 0; k < static_cast<int>(g.shown().size()); ++k)
+        {
+            const funkgui::Rect r = g.cardRect(k);
+            if (r.isEmpty())
+                continue;
+            const auto inside = [&r](float x0, float y0, float x1, float y1) {
+                return x0 >= r.x && x1 <= r.right() && y0 >= r.y && y1 <= r.bottom();
+            };
+            for (const funkgui::Prim& s : prims.prims)
+            {
+                // the curve: its stroke and its fill are areas (Canvas::polyline, areaStrip); a segment likewise
+                const int kind = static_cast<int>(s.d2[2] + 0.5f);
+                if (kind != static_cast<int>(funkgui::PrimKind::segment) && kind != static_cast<int>(funkgui::PrimKind::area))
+                    continue;
+                const float hw = s.d2[0] + s.d2[1];   // the stroke's half width and its soft edge
+                const float sx0 = std::min(s.x0, s.x1) - hw, sx1 = std::max(s.x0, s.x1) + hw;
+                const float sy0 = std::min(s.y0, s.y1) - hw, sy1 = std::max(s.y0, s.y1) + hw;
+                if (!inside(sx0, sy0, sx1, sy1) || sy1 - sy0 < 0.5f)
+                    continue;   // not this card's; a level hairline (the curve's floor) runs under no glyph
+                for (const funkgui::Prim& t : prims.prims)
+                {
+                    if (static_cast<int>(t.d2[2] + 0.5f) != static_cast<int>(funkgui::PrimKind::text))
+                        continue;
+                    const float gx0 = t.x0, gy0 = t.y0, gx1 = t.x1, gy1 = t.y1;   // the glyph's whole cell
+                    if (!inside(gx0, gy0, gx1, gy1))
+                        continue;
+                    if (gx0 < sx1 && gx1 > sx0 && gy0 < sy1 && gy1 > sy0)
+                        return "card " + std::to_string(k) + ": its curve's stroke at " + std::to_string(static_cast<int>(sx0))
+                               + "," + std::to_string(static_cast<int>(sy0)) + " runs through a glyph at "
+                               + std::to_string(static_cast<int>(t.x0)) + "," + std::to_string(static_cast<int>(t.y0));
+                }
+            }
+        }
+        return {};
+    }
 
     // Presses the control whose accessible title is `title` (a button by its words); false when none is shown.
     bool press(StageRig& rig, const std::string& title)
@@ -80,8 +123,17 @@ namespace
         rig.host->click(r.centreX(), r.centreY());
         rig.settle();
         CHECK(g.chosen() == named(g, "Big Block")->id);
+        // every card's source line ends 3 px over its curve's box (U5's rule; the drawing reads the same cardFoot)
+        for (int k = 0; k < static_cast<int>(garageOf(rig).shown().size()); ++k)
+        {
+            const GarageWorkspace::CardFoot f = GarageWorkspace::cardFoot(garageOf(rig).cardRect(k));
+            CHECK(f.source.bottom() + 3.0f <= f.curve.y + 1e-3f);
+            CHECK(f.curve.h > 0.0f);
+        }
+        CHECK_MSG(cardTextOnCurve(TEE_DRAW(*rig.host), garageOf(rig)).empty(), "2x: " + cardTextOnCurve(TEE_DRAW(*rig.host), garageOf(rig)));
         golden("garage.stage", *rig.host);
         StageRig one(tee::ui::makeGarageWorkspace, 1100, 700, 1.0f);
+        CHECK_MSG(cardTextOnCurve(TEE_DRAW(*one.host), garageOf(one)).empty(), "1x: " + cardTextOnCurve(TEE_DRAW(*one.host), garageOf(one)));
         golden("garage.stage.dpi1", *one.host);
         // Every card is listed for a screen reader.
         int cards = 0;
@@ -228,6 +280,8 @@ namespace
                 }
                 std::string why = tee::test::u5::textFaults(TEE_DRAW(*rig.host), { 0.0f, 0.0f, st.w, st.h }, {});
                 CHECK_MSG(why.empty(), tag + " cards: " + why);
+                why = cardTextOnCurve(TEE_DRAW(*rig.host), g);
+                CHECK_MSG(why.empty(), tag + (dpi == 1.0f ? " 1x" : " 2x") + " cards: " + why);
                 golden("garage.frame." + tag + (dpi == 1.0f ? ".dpi1" : ""), *rig.host);
                 g.compareWith(named(g, "Hot Six")->id);
                 rig.settle();

@@ -104,6 +104,14 @@ namespace
                 const int w = tee::test::u4::stageW(window), h = tee::test::u4::stageH(window);
                 StageRig rig(factoryOf(row), w, h, dpi, row == 1 ? 0.0 : 4.6);
                 prepare(row, rig, w, h);
+                if (row == 0)
+                {
+                    // the cursor's card says each row's short name whole, at both stage sizes (the lead found
+                    // "Predicted, t." and "Before last." when it took the list's long names)
+                    (void)TEE_DRAW(*rig.host);   // (prepare put the cursor on the plot)
+                    CHECK_MSG(!tee::ui::dynoReadoutClipped(*rig.ws),
+                              std::string("a name cut in the cursor's card, ") + (window == 1100 ? "stage" : "large"));
+                }
                 golden(std::string(name) + (window == 1100 ? ".stage" : ".large") + (dpi > 1.5f ? "" : ".dpi1"), *rig.host);
             }
         const int w = tee::test::u4::stageW(1100), h = tee::test::u4::stageH(1100);
@@ -167,14 +175,22 @@ namespace
         const funkgui::Rect nameR = tee::ui::dynoControl(*rig.ws, "name"), copyR = tee::ui::dynoControl(*rig.ws, "copy");
         const float nameX = nameR.centreX(), nameY = nameR.centreY();
         rig.host->click(nameX, nameY);
+        const std::string sourceBefore = tee::ui::dynoRowSource(*rig.ws, 0);
         TYPE_TEXT(*rig.host, "Base pull\n");
         rig.settle();
         picture("dyno.renamed", *rig.host);
+        // renamed by the person, it still says what made it (the source is the row's, never its name's)
+        CHECK(tee::ui::dynoRowName(*rig.ws, 0) == "Base pull");
+        CHECK_MSG(sourceBefore.rfind("measured: sweep ", 0) == 0, sourceBefore);
+        CHECK(tee::ui::dynoRowSource(*rig.ws, 0) == sourceBefore);
         // Copy CSV.
         rig.host->click(copyR.centreX(), copyR.centreY());
         const std::string csv = rig.host->clipboardText();
-        CHECK_MSG(csv.rfind("speed_rad_s,rpm,torque_N_m,power_kW,boost.pressure", 0) == 0, csv.substr(0, 80));   // then knock's columns, when said
-        CHECK(std::count(csv.begin(), csv.end(), '\n') == 1 + static_cast<long>(rig.demo.engine.run(0).speed.size()));
+        // its source first ("# source: measured: sweep ..."), so a file kept away from the app says what it is
+        CHECK_MSG(csv.rfind("# source: " + sourceBefore + "\n", 0) == 0, csv.substr(0, 120));
+        const std::string table = csv.substr(csv.find('\n') + 1);
+        CHECK_MSG(table.rfind("speed_rad_s,rpm,torque_N_m,power_kW,boost.pressure", 0) == 0, table.substr(0, 80));   // then knock's columns, when said
+        CHECK(std::count(table.begin(), table.end(), '\n') == 1 + static_cast<long>(rig.demo.engine.run(0).speed.size()));
         // Stop: a second run ended early lands nothing in the demo.
         rig.host->click(sx, sy);
         CHECK(rig.demo.engine.running());
@@ -474,10 +490,11 @@ namespace
         run();
         CHECK(rig.demo.engine.runCount() == 2);
         CHECK(rig.demo.engine.run(0).settled == 1 && rig.demo.engine.run(1).settled == 0);
-        // The newest run (cold walls) is chosen: its CSV says so on its first line.
+        // The newest run (cold walls) is chosen: its CSV says so on the line after its source (what made it, first).
         press("copy");
         const std::string csv = rig.host->clipboardText();
-        CHECK_MSG(csv.rfind("# exhaust cold walls\nspeed_rad_s,", 0) == 0, csv.substr(0, 60));
+        CHECK_MSG(csv.rfind("# source: measured: steps, ", 0) == 0, csv.substr(0, 60));
+        CHECK_MSG(csv.find("\n# exhaust cold walls\nspeed_rad_s,") != std::string::npos, csv.substr(0, 120));
         for (const int window : { 1100, 1600 })
             for (float dpi : { 2.0f, 1.0f })
             {
@@ -607,6 +624,14 @@ namespace tee::test::u4
     // The text check, for the other U4 test files.
     std::vector<std::string> textClashesOf(const funkgui::PrimList& list, float w, float h) { return textClashes(list, w, h); }
 
+    // A row's source: its words begin with `head` and end with `tail` (the owner's 5.1: "predicted: steady, warm, to
+    // 6,500 rpm", "measured: sweep 600 rpm/s, 1,500 to 7,000 rpm"; the figures are the plan's and the build's).
+    bool named(const std::string& name, const std::string& head, const std::string& tail)
+    {
+        return name.size() >= head.size() + tail.size() && name.compare(0, head.size(), head) == 0
+               && name.compare(name.size() - tail.size(), tail.size(), tail) == 0;
+    }
+
     // The fuel (TUNE's control; the demo's fields from TUNE's hook): a change of grade with the curve it moves names the
     // predicted curve and the one before the last edit each with its fuel; a run carries the fuel it ran on in its name,
     // so runs on two fuels stay held side by side.
@@ -626,11 +651,15 @@ namespace tee::test::u4
         };
         wait();
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted", tee::ui::dynoRowName(*rig.ws, -2));
+        // what made each curve, fixed beside the name (the owner's 5.1)
+        CHECK_MSG(named(tee::ui::dynoRowSource(*rig.ws, -2), "predicted: steady, warm, to ", " rpm"),
+                  tee::ui::dynoRowSource(*rig.ws, -2));
         // A run on Premium.
         const funkgui::Rect start = tee::ui::dynoControl(*rig.ws, "start");
         rig.host->click(start.centreX(), start.centreY());
         wait();
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 0) == "Engine 1, Premium (91)", tee::ui::dynoRowName(*rig.ws, 0));
+        CHECK_MSG(named(tee::ui::dynoRowSource(*rig.ws, 0), "measured: sweep ", " rpm"), tee::ui::dynoRowSource(*rig.ws, 0));
         // Regular, with the compression the demo's curve answers to (the demo does not model the fuel).
         doc.beginGesture();
         doc.set(grade, 0.0);
@@ -638,6 +667,7 @@ namespace tee::test::u4
         doc.endGesture();
         wait();
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted, Regular (87)", tee::ui::dynoRowName(*rig.ws, -2));
+        CHECK_MSG(tee::ui::dynoRowSource(*rig.ws, -1) == "predicted, before the last edit", tee::ui::dynoRowSource(*rig.ws, -1));
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -1) == "Before, Premium (91)", tee::ui::dynoRowName(*rig.ws, -1));
         rig.host->click(start.centreX(), start.centreY());
         wait();
@@ -645,6 +675,15 @@ namespace tee::test::u4
         picture("dyno.fuel", *rig.host);
         for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
             CHECK_MSG(false, clash);
+        // The cursor's card over these rows (the verifier's read, 17 Dec: dyno.stage holds only "Before last edit"): the
+        // fuel-named predicted curve and the runs "Engine N, <fuel>" each say their short name whole ("Predicted",
+        // "Engine 1"), where the list's long ones would be cut.
+        rig.host->move(1100.0f * 0.45f, 700.0f * 0.4f);
+        rig.settle();
+        (void)TEE_DRAW(*rig.host);
+        CHECK_MSG(!tee::ui::dynoReadoutClipped(*rig.ws), "a fuel-named row's name cut in the cursor's card");
+        rig.host->move(-10.0f, -10.0f);
+        rig.settle();
         // An edit that is not the fuel: the plain words again.
         doc.beginGesture();
         doc.set(comp, doc.get(comp) + 0.5);

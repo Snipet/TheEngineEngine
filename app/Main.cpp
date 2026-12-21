@@ -1347,6 +1347,11 @@ namespace
             };
             shown.window->showMain = [&window, &bringForward] { bringForward(window); };
         }
+        // A click on the window while another application is in front both brings it forward and acts (a press, a drag):
+        // SDL's default drops that first click silently, which is what a person or a screen-control agent clicking the
+        // window from behind met (the owner's report 7.5). Read by SDL at each click, on every platform (U5's,
+        // docs/plan/accessibility.md section 6).
+        SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
         std::string why;
         window = app.open(hooked, std::move(windowOptions));
         if (window == nullptr)
@@ -1504,6 +1509,8 @@ namespace
             std::printf("renderer: %s (video driver %s)\n", d.renderer.c_str(), d.videoDriver.c_str());
             std::printf("window: %d x %d logical px, %d x %d pixels, scale %.3f (display scale %.3f)\n", d.logicalW,
                         d.logicalH, d.physW, d.physH, d.scale, d.displayScale);
+            // the first click from behind both raises the window and acts (SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, above)
+            std::printf("click-through: %s\n", SDL_GetHintBoolean(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, false) ? "on" : "off");
             std::printf("engine: %s%s\n", engine.name.c_str(), engine.error.empty() ? "" : " (it did not start)");
             if (engine.sim != nullptr)
             {

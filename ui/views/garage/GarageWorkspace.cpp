@@ -265,6 +265,8 @@ namespace tee::ui
             chosen_ = id;
             armed_.clear();
             message_.clear();
+            if (lib_ != nullptr)
+                lib_->prefer(id);   // its curve first
             relayout();
         }
     }
@@ -390,6 +392,18 @@ namespace tee::ui
     // ---- time -------------------------------------------------------------------------------------------------------
     void GarageWorkspace::step(float dt)
     {
+        // shown: the library may make curves, the cards in view after the chosen one (step runs only while shown)
+        if (lib_ != nullptr)
+        {
+            std::vector<std::string> inView;
+            for (int k = 0; k < static_cast<int>(shown_.size()); ++k)
+            {
+                const Rect r = cardRect(k);
+                if (!r.isEmpty() && r.bottom() > grid_.y && r.y < grid_.bottom())
+                    inView.push_back(lib_->builds()[static_cast<std::size_t>(shown_[static_cast<std::size_t>(k)])].id);
+            }
+            lib_->wanted(inView);
+        }
         // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
         if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
         {
@@ -670,6 +684,9 @@ namespace tee::ui
             it.title = b.name;
             it.description = std::string(garage::partWord(b.part)) + ". " + garage::sentence(b, ctx_.doc)
                            + (b.current ? ". The current build" : "");
+            if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
+                it.description += ". Its power: " + source
+                                  + (garage::peakAtTop(b.curve) ? ", its peak at the top of the range" : "");
             it.checkable = true;
             it.checked = b.id == chosen_;
             it.visible = !it.bounds.isEmpty() && it.bounds.bottom() > grid_.y && it.bounds.y < grid_.bottom();
@@ -678,6 +695,17 @@ namespace tee::ui
     }
 
     // ---- drawing ----------------------------------------------------------------------------------------------------
+    GarageWorkspace::CardFoot GarageWorkspace::cardFoot(const Rect& r)
+    {
+        // The source line's box (kUnit: 10 px on a 1.4 line, 14 px) ends 3 px over the curve's box, which the curve
+        // never leaves (its points are clamped into it): no curve reaches the words, at any density (U5's lines).
+        const float x = r.x + look::kPad, w = r.w - 2 * look::kPad;
+        CardFoot f;
+        f.source = { x, r.bottom() - 47.0f, w, 14.0f };
+        f.curve = { x, f.source.bottom() + 3.0f, w, r.bottom() - 10.0f - (f.source.bottom() + 3.0f) };
+        return f;
+    }
+
     void GarageWorkspace::drawCard(Canvas& c, const look::Palette& p, const BuildSummary& b, const Rect& r) const
     {
         const bool chosen = b.id == chosen_;
@@ -709,16 +737,27 @@ namespace tee::ui
         const auto peak = [&](float at, const char* label, Quantity q, const DynoTrace::Peak& pk) {
             look::readout(c, p, at, y, label, std::isfinite(pk.value) ? u.number(q, pk.value, 0) : "-", u.unit(q).name,
                           look::kNumberS);
-            const std::string sp = std::isfinite(pk.speed) ? "at " + look::num(pk.speed * kRpmPerRad) + " rpm" : "";
-            c.text(sp.c_str(), at, y + 32.0f, look::kUnit, p.label);
+            const std::string sp = !std::isfinite(pk.speed) ? std::string()
+                                   : q == Quantity::power && garage::peakAtTop(b.curve)
+                                       ? std::string("top of the range")   // the curve cut short, still rising (the
+                                                                            // half card holds no more; the a11y says it whole)
+                                       : "at " + look::num(pk.speed * kRpmPerRad) + " rpm";
+            c.text(fit(c, sp, look::kUnit, w * 0.5f - 4.0f).c_str(), at, y + 32.0f, look::kUnit, p.label);
         };
         if (b.part == Part::whole || b.part == Part::engine)
         {
             peak(x, "TORQUE", Quantity::torque, tq);
             peak(x + w * 0.5f, "POWER", Quantity::power, pw2);
         }
-        // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power.
-        const Rect sl{ x, r.bottom() - 34.0f, w, 24.0f };
+        // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power;
+        // over it, what the curve is ("predicted, to 6,500 rpm": the owner's 5.1, every figure says its source).
+        // The source line's box (kUnit: 10 px on a 1.4 line, 14 px) ends 3 px over the curve's box, which the curve
+        // never leaves (its points are clamped into it; the stroke's half width and the edge's softening are under
+        // 2 px): no curve reaches the words, at any density (the card's height is the same on every stage).
+        const CardFoot foot = cardFoot(r);
+        const Rect sl = foot.curve;
+        if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
+            c.text(fit(c, source, look::kUnit, w).c_str(), x, foot.source.y, look::kUnit, p.dim);
         double most = 1.0;
         for (const BuildSummary& o : lib_->builds())
             most = std::max(most, std::isfinite(peakPower(o)) ? peakPower(o) : 0.0);

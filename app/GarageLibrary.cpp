@@ -6,7 +6,7 @@
 #include "app/host/HostSources.h"
 
 #include "tee/Build.h"
-#include "tee/Dyno.h"
+#include "tee/Predict.h"
 #include "tee/Fields.h"
 
 #include <algorithm>
@@ -71,7 +71,7 @@ namespace tee::app
 
     GarageLibrary::~GarageLibrary()
     {
-        dyno_.reset();      // its worker joined here, before the program it holds a share of is let go
+        predict_.reset();   // its workers joined here, before the program they hold a share of is let go
     }
 
     void GarageLibrary::rescan()
@@ -137,6 +137,7 @@ namespace tee::app
         docHash_ = doc.hash();
         docFile_ = document_.file();
         docDirty_ = document_.dirty();
+        currentSeen_ = current_.revision ? current_.revision() : 0;
         builds_.clear();
         for (const Entry& e : entries_)
         {
@@ -159,7 +160,12 @@ namespace tee::app
                     if (f.block == "spec" && f.section >= 0 && !f.hidden && f.kind != FieldKind::Rev)
                         b.values.push_back({ f.path.substr(5), doc.values(static_cast<int>(i)) });
                 }
-                if (const auto it = curves_.find(docHash_); it != curves_.end())
+                if (current_.curve)
+                {
+                    if (const ui::DynoTrace* t = current_.curve(docHash_); t != nullptr)
+                        b.curve = *t;
+                }
+                else if (const auto it = curves_.find(docHash_); it != curves_.end())
                     b.curve = it->second;
             }
             else
@@ -173,30 +179,92 @@ namespace tee::app
         ++revision_;
     }
 
+    void GarageLibrary::setCurrent(Current current)
+    {
+        current_ = std::move(current);
+        summarise();
+    }
+
+    void GarageLibrary::prefer(const std::string& id)
+    {
+        preferred_ = id;
+        // the chosen card's curve at once: the one being made for another card is given up (asked again later; the
+        // service's next request cancels it)
+        if (const Entry* e = find(id); e != nullptr && asking_ && e->hash != 0 && e->hash != askedFor_
+                                         && curves_.count(e->hash) == 0 && !(current_.curve && e->hash == docHash_))
+            asking_ = false;
+    }
+
+    void GarageLibrary::wanted(const std::vector<std::string>& inView)
+    {
+        inView_ = inView;
+        wantedAt_ = ticks_;
+        everWanted_ = true;
+    }
+
+    void GarageLibrary::takeProgram()
+    {
+        // the program asked for each tick (a background compile; a QUALITY change or a new program plays another):
+        // another program's curves are another program's, all made again
+        if (!simLater_)
+            return;
+        std::shared_ptr<Sim> now = simLater_();
+        if (!now || now == sim_)
+            return;
+        predict_.reset();
+        sim_ = std::move(now);
+        curves_.clear();
+        asking_ = false;
+        askedFor_ = 0;
+        curveError_.clear();
+        summarise();
+    }
+
+    PredictOptions GarageLibrary::curveOptions()
+    {
+        PredictOptions options;
+        options.threads = 1;    // the same curve whatever the threads (Predict.h), less of the machine
+        return options;
+    }
+
     void GarageLibrary::askNextCurve()
     {
-        if (!sim_ && simLater_)
-            sim_ = simLater_();
         if (!sim_ || asking_ || !curveError_.empty())
             return;
+        // only while GARAGE is shown (it says so each frame: wanted); a request in flight finishes, no new one starts
+        if (!everWanted_ || ticks_ > wantedAt_ + 2)
+            return;
+        // DYNO's own prediction first (the owner's edit): the library's waits while it runs
+        if (current_.busy && current_.busy())
+            return;
+        // the chosen card's first, then those in view, then the rest in the library's order
+        std::vector<const Entry*> order;
+        if (const Entry* chosen = find(preferred_); chosen != nullptr)
+            order.push_back(chosen);
+        for (const std::string& id : inView_)
+            if (const Entry* e = find(id); e != nullptr)
+                order.push_back(e);
         for (const Entry& e : entries_)
+            order.push_back(&e);
+        for (const Entry* ep : order)
         {
-            if (e.hash == 0 || curves_.count(e.hash) != 0)
+            const Entry& e = *ep;
+            // the current build's is DYNO's (setCurrent), while the document is the file as it stands
+            if (e.hash == 0 || curves_.count(e.hash) != 0 || (current_.curve && e.hash == docHash_))
                 continue;
-            if (!dyno_)
-                dyno_ = std::make_unique<DynoService>(sim_);
+            if (!predict_)
+            {
+                predict_ = std::make_unique<PredictService>(sim_, curveOptions());
+            }
             tee::Build scratch(document_.build().fields());
             std::vector<std::string> warnings;
             std::string error;
             if (!scratch.loadFile(e.file, BuildPart::Whole, warnings, error))
                 continue;
-            DynoCurve cached;
             askedFor_ = e.hash;
-            if (dyno_->request(scratch, DynoPlan{}, cached))
-            {
-                curves_[e.hash] = ui::ServiceDyno::traceOf(cached, "predicted");
-                continue;
-            }
+            asked_ = predict_->request(scratch);
+            ++curvesAsked_;
+            lastAsked_ = e.file.string();
             asking_ = true;
             return;
         }
@@ -204,24 +272,29 @@ namespace tee::app
 
     void GarageLibrary::tick(float dt)
     {
+        ++ticks_;
+        takeProgram();
         sinceScan_ += std::max(0.0f, dt);
         if (sinceScan_ >= kRescanSeconds)
             rescan();
         else if (document_.build().hash() != docHash_ || document_.file() != docFile_ || document_.dirty() != docDirty_)
             summarise();
-        if (dyno_ && asking_)
+        else if (current_.revision && current_.revision() != currentSeen_)
+            summarise();   // DYNO's curve for the current build moved
+        if (predict_ && asking_)
         {
-            DynoCurve curve;
-            if (dyno_->take(curve))
+            PredictCurve curve;
+            while (predict_->take(curve))
+                if (curve.request == asked_ && curve.refined)
+                {
+                    asking_ = false;
+                    curves_[askedFor_] = ui::ServiceDyno::traceOf(curve, "predicted");
+                    summarise();
+                }
+            if (asking_ && !predict_->busy() && !predict_->error().empty())
             {
                 asking_ = false;
-                curves_[askedFor_] = ui::ServiceDyno::traceOf(curve, "predicted");
-                summarise();
-            }
-            else if (!dyno_->busy() && !dyno_->error().empty())
-            {
-                asking_ = false;
-                curveError_ = dyno_->error();     // the program cannot be put on a dyno: no more asking
+                curveError_ = predict_->error();     // the program cannot be predicted: no more asking
                 ++revision_;
             }
         }
