@@ -1,4 +1,4 @@
-From f28e3d134dc31890dfe01194fa95e280e2a217bf Mon Sep 17 00:00:00 2001
+From 44fa428d1a2aa4338d2361ef037a957ca6df6b12 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 18 Dec 2026 01:34:34 +0000
 Subject: [PATCH] tests/assistant: assistant.sim prints each case's seconds as
@@ -12,6 +12,7 @@ kill is the one missing from the printed list.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSJzVubFzZDhUckKiU
+(cherry picked from commit f28e3d134dc31890dfe01194fa95e280e2a217bf)
 ---
  tests/assistant/CMakeLists.txt | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
