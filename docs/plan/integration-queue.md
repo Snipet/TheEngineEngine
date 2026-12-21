@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 16:47 UTC (the lead, by `date -u`). THE TIP THAT JUDGES THE FIRST ROUND AND THE SOURCES WINDOW's FIRST PART IS
+694da7ce (FLK's four on top, `[soak]`). NO CODE IS PUSHED UNTIL ITS THREE VERDICTS ARE READ. The next sim window is
+being prepared beside it: the bore cap's four readers and the integrator were asked at 16:47.**
+
+- **FLK's four, as pushed** (the file c8e2e875, read by the lead: GO; what landed is the file's four on the tip, the
+  code tree the same): 9ea2f67e (16:18; the exit status on the trial's seven patterns, `fullscreen` and `drop-dirty`
+  awaited), e0d3d680 (an await ends at its bound even when no window ticks, and one the run outlives fails; the new
+  window test `shell.window.await.minimised`, which before ended "ok" with the await never read), c81b4875
+  (`Script.h` wrapped), 694da7ce (16:25; `shell.window.open`'s drops each awaited: it failed 1 in 10 under load in
+  FLK's tree, a drop refused while a build was still opening, which is the application's rule and not a fault).
+  FLK's runs on that tree: the window step 17 of 17, the nightly window tests 9 of 9.
+- **Each push took the waiting jobs of the one before** (the workflow's rule). What ran to its end, the steward's
+  reads: fb057d65 (C's six) linux-x64 750 of 750 with C's and X's sources cases; e79e7441 (A's two) macos-arm64 730
+  of 730 and windows-x64 721 of 721; 9ea2f67e linux-x64 750 of 750 with the window step 16 of 16. e3cd5849's three
+  jobs and its long run never ran: 694da7ce's took their places, and holds everything under it.
+- **The long runs:** 4da3ea64's (started by the fast-forward, unforeseen) in progress since 15:26; 694da7ce's waits
+  behind it and judges `host/` as C changed it, B's mark and FLK's night patterns together.
+- **`main` moves to 694da7ce's line when** its three platforms are green and its long run reads right. Then the rest
+  of the sources window, on the lead's word and one push at a time while runners are short: C's dyno four (VER's
+  GOs), B's power source (the sixth; VER's GO), C's `Build::abandonGesture` and A's guard on it.
+- **THE NEXT SIM WINDOW, prepared now and opened when the sources window has closed:** the integrator restates its
+  list and order on the merged line and re-runs the bore cap there (the null, its case and break, the nightly's fuzz).
+  The cap's readers, asked at 16:48, each to answer the lead and the integrator: N1 (the runners; the valve head, as
+  the one who committed `valve.model` 1's geometry; whether "per valve at the bore" is the right cap for a four-valve
+  head), G (stage 2 in the same lines, rebased on the cap), X (the fuzz's reach with the model capping; X-089's line
+  out and the reduction kept as a regression; its own run of the nightly's four fuzz tests), T (whether a two-stroke
+  reads any capped value; its like fields). Any change under `sim/` moves every bake key: ONE re-bake by P at the
+  window's end.
+
 **21 Dec, 16:10 UTC (the lead, by `date -u`). `main`'s OWN RUN ON 4da3ea64 IS GREEN ON THE THREE** (run 50832450213, ended
 16:09; the steward's reads of Windows and macOS, and the lead's of the three logs): linux-x64 729 of 729 with the
 window step 16 of 16; macos-arm64 728 of 728; windows-x64 719 of 719; the application's lines ok on each (Vulkan,
