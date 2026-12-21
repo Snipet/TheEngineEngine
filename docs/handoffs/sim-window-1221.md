@@ -39,10 +39,15 @@ git push origin HEAD:claude/awesome-gates-ntdb58                                
 - Report from the push's own output line. Read `date -u` before you stamp.
 - (Corrected 23:08: `git rev-parse --short=8` takes one revision at a time; the line above was wrong as first
   written. Found by U2, M, D2 and G in their rehearsals.)
-- **X's steps (2, 23, 25) are pushed by the lead**, at X's request (23:01): X's owner's rule asks a green whole tier
-  before every push X makes, and every tip before the bake is red by the key. The commits stay X's as filed (author
-  and message unchanged); X checks each step's four trees and lint beside the lead. The lead's own whole tier on the
-  complete code state (the 25 on e22b5cff): 759 of 760, the one red `host.sim.bakes`.
+- **HELD AT STEP 1 (23:19).** The window was called at 23:08. The integrator's session pushes nothing under `sim/`
+  without the owner's permission in that session (the last one covered the twelve of 17 Dec), so steps 1 and 10
+  wait for the owner; X's owner's rule asks a green whole tier before every push X makes, and every tip before the
+  bake is red by the key, so steps 2, 23 and 25 wait for X's owner too. **Nobody carries another session's step
+  around its owner's rule**, the lead included: the lead offered at 23:08 to push X's three and withdrew it at
+  23:28, before anything was pushed. With the owner's word in the integrator's session, the one push of all 25 by
+  the integrator (as on 17 Dec) needs no other session to push.
+- The lead's own whole tier on the complete code state (the 25 on e22b5cff): 759 of 760, the one red
+  `host.sim.bakes`.
 
 ## The steps
 

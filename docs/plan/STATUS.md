@@ -58,6 +58,16 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 23:30 UTC: the simulator window is ready and waits for one permission.** Both fixes it waited for are
+done: the interface shows a governed diesel's real top speed, and a saved build no longer reads as unsaved after an
+update re-bakes its tables (on the branch, checked by two independent reads; `main` gets it when its Windows run is
+green). All 25 commits of the window are filed as numbered files with a check value after each, every owner has
+rehearsed its own, and the lead's run of everything together passes 759 of 760 (the one failure is the stale-table
+check that the bake clears). The window was called at 23:08 and stopped at its first step: the integrator's session
+may not push simulator code without the owner's permission given in that session, and one other session's own rule
+stops it pushing onto a tree that is red until the bake. Nobody pushes around either rule. Nothing under `sim/` has
+been pushed.
+
 **21 Dec 22:16 UTC: `main`'s own run on 7828a411 is green on Linux (753), macOS (752) and Windows (743); its builds are
 the ones to try by hand.** The simulator window is assembled and measured on today's tip (the lead's run: 756 of
 759) and waits for two fixes found by that run: the interface's redline for three governed diesels (it would show
