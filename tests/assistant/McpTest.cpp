@@ -1035,15 +1035,24 @@ TEST_CASE("assistant: a whole build whose file name is not UTF-8 is listed repla
         std::ofstream out(folder / (stem + ".json"));
         out << build.dump(2);
     }
-    // The file system decides whether such a name exists at all (APFS, for one, refuses a name that is not UTF-8):
-    // made only if the folder now holds an entry of exactly those bytes.
+    // The file system decides whether such a name exists at all (APFS, for one, refuses a name that is not UTF-8;
+    // NTFS holds UTF-16, so on Windows the byte goes through the ANSI code page and the file is "v8ÿ", valid text):
+    // made only if the folder now holds an entry whose name, as UTF-8 bytes, is exactly those bytes.
     bool made = false;
     std::error_code ec;
     for (const fs::directory_entry& e : fs::directory_iterator(folder, ec))
-        made = made || e.path().filename().string() == stem + ".json";
+    {
+        const std::u8string u = e.path().filename().u8string();
+        made = made || std::string(u.begin(), u.end()) == stem + ".json";
+    }
     if (!made)
     {
-        WARN("this file system refuses a name that is not UTF-8: nothing to list (" << folder.string() << ")");
+        // (On Windows such a name cannot exist: NTFS holds names as UTF-16, so bytes that are not UTF-8 become a valid
+        // name on their way in. Its Windows-shaped twin, a name holding a lone surrogate, is B's case in
+        // tests/shell/BuildFilesTest.cpp, with b-file-names-utf8.)
+        WARN("this file system has no name of bytes that are not UTF-8 (NTFS holds UTF-16; APFS refuses them): nothing "
+             "to list here; on Windows the same fault is a name with a lone surrogate (B's case) ("
+             << folder.string() << ")");
         return;
     }
     const std::vector<json> listed = rig.allBuilds();

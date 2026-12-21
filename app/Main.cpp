@@ -460,7 +460,7 @@ namespace
                 std::string error;
                 if (shown.document->open(launch.file, BuildPart::Whole, warnings, error))
                 {
-                    std::printf("file: %s, %s (%s)\n", launch.what, launch.file.string().c_str(),
+                    std::printf("file: %s, %s (%s)\n", launch.what, files::utf8(launch.file).c_str(),
                                 shown.document->dirty() ? "with unsaved changes" : "clean");
                     // a first launch's hand-hold: the first build's notes on the frame's TRY FIRST card (U1's), until
                     // it is closed once (the settings remember that); the console gets their first line
@@ -472,7 +472,7 @@ namespace
                     }
                 }
                 else
-                    std::fprintf(stderr, "file: %s (%s) did not open: %s\n", launch.what, launch.file.string().c_str(),
+                    std::fprintf(stderr, "file: %s (%s) did not open: %s\n", launch.what, files::utf8(launch.file).c_str(),
                                  error.c_str());
             }
             else if (launch.what[0] != '\0')
@@ -912,7 +912,7 @@ namespace
             }
             const std::string pad = sdlInput.gamepadName();
             std::printf("gamepad: %s\n", pad.empty() ? "none" : pad.c_str());
-            std::printf("settings: %s (%s)\n", settings::file().string().c_str(),
+            std::printf("settings: %s (%s)\n", files::utf8(settings::file()).c_str(),
                         remembered.found ? "read" : "not there: the defaults");
             host.close();
             return 0;
@@ -1001,15 +1001,15 @@ namespace
             const std::string name = shown.document->build().name;
             if (shown.library->save(*shown.document, "Unsaved changes", notKept))
             {
-                std::printf("file: the build's unsaved changes are kept in %s\n", shown.document->file().string().c_str());
-                now.lastBuild = shown.document->file().string();
+                std::printf("file: the build's unsaved changes are kept in %s\n", files::utf8(shown.document->file()).c_str());
+                now.lastBuild = files::utf8OrEmpty(shown.document->file());
             }
             else
                 std::fprintf(stderr, "file: the build's unsaved changes were lost: %s\n", notKept.c_str());
             shown.document->build().name = name;
         }
         else if (shown.document != nullptr && !shown.document->file().empty())
-            now.lastBuild = shown.document->file().string();
+            now.lastBuild = files::utf8OrEmpty(shown.document->file());
         if (shown.document != nullptr)
             now.recentBuilds = shown.document->recent().save();
 

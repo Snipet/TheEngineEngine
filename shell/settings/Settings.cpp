@@ -15,6 +15,14 @@ namespace tee::settings
 
     namespace
     {
+        // a path in words, UTF-8 on every system (path::string() is the ANSI code page on Windows, and throws on a
+        // character it cannot map: files::utf8's rule, here without the files library)
+        std::string utf8Of(const fs::path& p)
+        {
+            const std::u8string u = p.u8string();
+            return std::string(u.begin(), u.end());
+        }
+
         fs::path fromEnvironment(const char* name)
         {
             const char* value = std::getenv(name);
@@ -298,8 +306,8 @@ namespace tee::settings
             aside += ".bad" + std::to_string(n);
         }
         fs::rename(path, aside, ec);
-        loaded.note = path.string() + ": " + why + "; "
-                      + (ec ? "it could not be moved aside, and is left as it is" : "it was moved to " + aside.string())
+        loaded.note = utf8Of(path) + ": " + why + "; "
+                      + (ec ? "it could not be moved aside, and is left as it is" : "it was moved to " + utf8Of(aside))
                       + ", and the defaults are used";
         return loaded;
     }
@@ -318,7 +326,7 @@ namespace tee::settings
             out.flush();
             if (!out)
             {
-                why = "cannot write " + beside.string();
+                why = "cannot write " + utf8Of(beside);
                 fs::remove(beside, ec);
                 return false;
             }
@@ -326,7 +334,7 @@ namespace tee::settings
         fs::rename(beside, path, ec);
         if (ec)
         {
-            why = "cannot put " + path.string() + " in place: " + ec.message();
+            why = "cannot put " + utf8Of(path) + " in place: " + ec.message();
             fs::remove(beside, ec);
             return false;
         }

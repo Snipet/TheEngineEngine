@@ -19,11 +19,38 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace tee::files
 {
     namespace fs = std::filesystem;
+
+    // A file's name as text, and text as a file's name: UTF-8 on every system (C++20's u8string). path::string() and
+    // generic_string() are the system's narrow encoding: on Windows the ANSI code page, which THROWS (system_error) on a
+    // character it cannot map, such as a Greek letter under code page 1252, a zero-width space, or an emoji; and
+    // fs::path(std::string) reads the bytes in that code page, so a UTF-8 name becomes another file's. Every place in
+    // the shell where a file's name becomes words (a list, a message, the settings) or words become a file's name (a
+    // build's name, the chooser's result, the remembered build) goes through these.
+    //
+    // NONE OF THEM THROWS (the lead, 21 Dec). The standard ones do on Windows: fs::path(std::u8string) on text that is
+    // not UTF-8 (a remembered build written by the old code in the code page: "Jos\xE9"), path::u8string() on a name
+    // that is not UTF-16 (NTFS allows a lone surrogate). On Linux and macOS a name is bytes, which may not be UTF-8.
+    //   pathOf    text that is not UTF-8: the EMPTY path, which every caller takes for "no such file" in its own words
+    //   nameText  a name that cannot be UTF-8: false (the library does not offer that file as a build: it would not
+    //             open by any name it could show)
+    //   utf8      the same, never failing: such a name in words is kNotText (for a message, never a name to look up)
+    std::string utf8(const fs::path& p);            // the path as UTF-8, its separators the system's
+    std::string utf8Generic(const fs::path& p);     // the same with '/' between folders on every system
+    bool nameText(const fs::path& p, std::string& out, bool generic = false);
+    std::string utf8OrEmpty(const fs::path& p);     // the name as UTF-8, or "" when it is not text (a name to keep)
+    fs::path pathOf(const std::string& utf8);       // UTF-8 text as a path; not UTF-8: the empty path
+    bool isUtf8(const std::string& text);           // well-formed UTF-8 (no overlong form, surrogate or code over U+10FFFF)
+    // The conversions written out, tested on every platform (Windows' own names are UTF-16): false when the input is not
+    // text (a lone surrogate; bytes that are not UTF-8), `out` then holding U+FFFD in each such place.
+    bool utf16ToUtf8(std::u16string_view in, std::string& out);
+    bool bytesToUtf8(std::string_view in, std::string& out);
+    inline constexpr const char* kNotText = "(a name that is not text)";
 
     class RecentFiles
     {
@@ -161,6 +188,8 @@ namespace tee::files
 
     // The summary of the build in `file` (false: not a build this can read).
     bool readSummary(const fs::path& file, BuildSummary& out);
+    // A file in a builds folder whose name is not text is not offered as a build: said once a run, on the console.
+    void notTextOnce(const fs::path& folder);
 
     // What a build's file sets: the indexes (in fields.all()) of the Spec fields it gives a value for, in the Spec's
     // order, and the part it holds: its "part" when it says one (`declared` true), else the smallest part whose

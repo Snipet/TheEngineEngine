@@ -3093,6 +3093,160 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 12:19 UTC (the lead, by `date -u`). THE WINDOWS RUNNER CONFIRMS THE DIAGNOSIS OF 18 DEC: A's MEND ANSWERS IN
+WORDS WHERE THE APP HUNG, AND THE WORDS ARE THE CODE PAGE's. THE RE-PIN IS ON THE TRIAL BRANCH (ebf6e0ad). Next:
+B's file names, on the lead's word.**
+
+- **Run 50793328321 on 3289824d (A's Inbox mend and `-d yes`), the steward's reads:** linux-x64 648 of 648
+  (`assistant.sim` 87.4 s); macos-arm64 647 of 647 (114.7 s); **windows-x64 637 of 638, RED AS EXPECTED:
+  `assistant.sim` failed in 144.7 s (it had hung to 600 s): 62 cases, 60 passed, and the two that fail are the two
+  named on 18 Dec (`ToolsTest.cpp:1716` and `:1754`, the TEST_CASE lines), both with the answer "an error inside
+  the app stopped this (No mapping for the Unicode character exists in the target multi-byte code page.); it may be
+  partly done: read the state back before going on".** So both halves of A's diagnosis hold on the machine that
+  could show them: the library's conversion throws there, and the job loop now answers and goes on. The slowest
+  cases on Windows, by `-d yes`: 15.6, 12.2, 12.0, 11.3 and 7.2 s: none near 30 s.
+- **A's one-case test change is in (2fccc65, 12:00):** `tests/assistant/McpTest.cpp` alone (the lead read the patch
+  and what landed). Run 50795885679.
+- **The re-pin on `claude/funkgui-029`: ebf6e0ad (11:59), pushed by the lead** after its own proof (the dev tree
+  718 of 718, no golden changed; a tree from an empty directory the way CI builds, 996 steps and no warning, the
+  window step 16 of 16, the nightly window tests 9 of 9). Run 50795677910: its macos-arm64 job was cancelled
+  unacquired at 12:14:30 with no step run (the third time GitHub has done so); the lead starts it again when the
+  run's other two jobs have ended.
+- **The steward's `k-testlog-always.patch` (4d67bd4f; `build.yml` only):** the fast tier's test log kept on every
+  job, green or red, so that each case's seconds are readable on Windows and macOS. RULED in; after B's and FLK's.
+- **C's list for the window after the sources window (RULED):** a guard on `Build::load`'s gesture; the `.writing`
+  temporary removed on every way out; `_wgetenv` for the owner's folder on Windows, as its own commit (B the same
+  for the shell's settings).
+- **A's list for the head of its next stack (RULED, one commit, R reading):** set_fields' gesture closed by a guard
+  when a field's write throws (with A's catch that state is reachable); save_build_as's notes guard; the engine's
+  words; the two older "nothing more was done" (`Chat.cpp:917`, `McpLink.cpp:472`) made the new words.
+- **B's refresh: the lead's 11:28 "a file whose name is not text is skipped" is NARROWED to GARAGE's own scan**:
+  `wholeBuilds` keeps such a file under a lossy name that never throws, because A's reviewed case X-063
+  (`McpTest.cpp:1023`) has list_builds show it with a note and load_build refuse it in words; that is the better
+  behaviour and it stands.
+
+**21 Dec, 11:52 UTC (the lead, by `date -u`). A's INBOX MEND IS IN (3289824, 11:44); B's FILE NAMES ARE READ AND BEING
+HARDENED; THE BORE CAP IS DESIGNED AND CURES X-089's ENGINE; THE RE-PIN IS PROVED IN THE DEV TREE. Next push: A's
+one-case test change, then B's, each on the lead's word.**
+
+- **A's push, read by the lead after it landed (03a4f88..3289824):** outside docs exactly `assistant/src/Inbox.cpp`,
+  `assistant/include/tee/assistant/Inbox.h`, `tests/assistant/InboxTest.cpp` and `tests/assistant/CMakeLists.txt`
+  (`-d yes` on `assistant.sim`). `Inbox::drain` catches what a job throws and finishes its ticket with "an error
+  inside the app stopped this (<what it said>); it may be partly done: read the state back before going on" (THE
+  LEAD's WORDS: the first form, "nothing more was done", read as "nothing was done", and a job that throws may be
+  partly done); its words are filtered, cut at 200 bytes and held back when they name a path. The case failed
+  first at `InboxTest.cpp:281` and `:285`. A's tier on it: 648 of 648. Run 50793328321: on Windows `:1715` and
+  `:1753` are EXPECTED RED by the library's named fault, in seconds, until B's lands. Owed by A after it: which jobs
+  an exception can leave half done.
+- **B's `b-file-names-utf8.patch` (adccc8b5, two commits), read by the lead, by C (GO on the host commit) and by A
+  (GO from the assistant's side).** WHAT A PERSON SAW ON `main` (B, by reading; the lead agrees): GARAGE's library
+  is made at every launch and nothing catches the conversion's throw, so ON WINDOWS THE APPLICATION ENDS AT START,
+  every launch, while a build file named outside the code page is in the owner's builds folder; a remembered build
+  so named fails earlier still (`app/Main.cpp:426`). Sent back for ONE hole of the same family: on Windows
+  `fs::path(std::u8string)` throws on text that is not UTF-8 (a settings file written by the old code in the code
+  page) and `u8string()` throws on a name that is not valid UTF-16 (a lone surrogate): both helpers must never
+  throw, with a Windows-only case for the half Linux cannot show. A's own `McpTest.cpp:1043` (a name of bytes that
+  are not UTF-8, which NTFS cannot hold) would go red on Windows WITH B's patch: `a-badstem-utf8`, one test commit,
+  goes in just before B's.
+- **C, for its window (posted as files, not pushed):** `c-path-text.patch` (44f06960: one helper that never throws,
+  the conversions written out and tested on every platform, each site under `host/` and `tools/` on it) and
+  `c-tools-utf8-manifest.patch` (7ede4086: the UTF-8 code-page manifest for each tool, RULED over wide arguments);
+  the whole stack (B's two, C's four, these two) 660 of 660 on C's machine. Also for later, not ruled: the profile's
+  folder read through `getenv` (`Build.cpp:1207`, and the shell's settings): `_wgetenv`, or the manifests.
+- **THE BORE CAP (the owner's ruling of 11:14), the integrator's design and scratch patch
+  (`docs/handoffs/bore-cap.md`, `i-bore-cap.patch` ff215ef7, for the next sim window):** predictions written first.
+  306 build files read: none has a valve or runner over its bore (the widest, big-bore-70's intake valve, is 0.534
+  of it), so no shipped engine moves; the null holds (306 builds, 0 differ); **X-089's engine does NOT diverge with
+  the cap** (the reduction; `corners 200` at 110 kPa; drives 200 to 215 at both pressures: 32 of 32 ok), against
+  the integrator's own prediction, which it reports as wrong. So X-089's line leaves the table when the cap lands;
+  N1's cure of the loop is still owed, the reduction kept as a regression. The cap sits in `Head::setup` (per
+  valve) and after the runner's 8 mm floor; bits `valve.heldAtBore` and `intake.boreRaised`'s 4. The exhaust's
+  primaries have a like field and no like case: said, not capped. Readers owed before the window: N1, the valve
+  model's owner, X, T (does a two-stroke read the head?).
+- **The re-pin (FunkGui `main`, 517c1de), the lead's trees:** the fresh clone's git tree equals the trial clone's
+  (50b42e01; only our own stamp file differs); the dev tree built with no warning; `tee-ui-tests` 0 of 92,
+  `tee-view-tests` 0 of 218, `ctest --preset dev` 718 of 718, no golden changed. The tree built the way CI builds,
+  with the window step and the nightly window tests, is running; the push follows it.
+
+**21 Dec, 11:35 UTC (the lead, by `date -u`). THE OWNER: "FunkGui 0.29.0 has merged into main" (about 11:33). VERIFIED;
+THE TRIAL BRANCH IS BEING RE-PINNED; ITS ROAD TO `main` IS SET BELOW. Nothing changes for today's gap.**
+
+- **Verified by the lead (GitHub's API, 11:33):** FunkGui's pull request 39 is merged (11:32:57 UTC) as the merge
+  commit 517c1deb55e5f6cb6975a740b4b1221cc30241ab, which is FunkGui's `main`; compared with the trial pin's commit
+  4195214 it is one commit ahead (the merge) and NO FILE differs. No tag v0.29.0 exists yet (the newest is v0.28.0).
+- **The re-pin, the lead's, on `claude/funkgui-029` only, as the brief has it** ("When pull request 39 is merged,
+  re-pin to the commit of FunkGui's `main` and say so in the pin's comment"): both pins (`cmake/TeePins.cmake`,
+  COMMIT 517c1de and VERSION 0.29.0; `ui/CMakeLists.txt`'s `TEE_UI_FUNKGUI_COMMIT`), the comment saying it is
+  `main`'s and that the tree is the trial pin's. Being proved in the lead's trees before the push (a fresh clone at
+  the merge commit compared file by file with the trial's; the dev tree's tests; a fresh tree the way CI builds
+  with the window step and the nightly window tests); then CI on the three platforms.
+- **The road to `main` for the adoption (phases 0 and 1, and the GARAGE pilot, which is off unless asked for):**
+  (1) today's gap lands on this branch (A's Inbox mend, B's file names, FLK's three, B's bakeundo split) and `main`
+  moves; (2) THE LEAD MERGES THIS BRANCH INTO THE TRIAL BRANCH and proves it there. Known to conflict: two test
+  files (`tests/ui/CMakeLists.txt`, `tests/ui/views/AirTests.cpp`), FLK's runner against the trial's `app/Main.cpp`
+  and `app/Script.h` (its resolution is `flk-trial-merge-resolution.patch`), B's file names against the trial's
+  `app/` (FG2's and FG2b's work in the same functions), and `tests/shell/CMakeLists.txt` twice (FLK's exit-status
+  patterns against FG2's "ended, exit N"; B's three app entries against the pilot's). FG2 and B are asked for the
+  resolutions in their files; the merge and its proof are the lead's; (3) the merged trial green on the three
+  platforms, its window step and nightly window tests, and a soak; (4) this branch fast-forwards to it, and `main`
+  after it. THEN the sources window, on the merged line. Phase 2 beyond the pilot still waits for the owner's five
+  answers.
+- **What the merge also brings to `main`:** the application's UTF-8 manifest on Windows (FG2b), which by itself
+  stops the code page's conversions from throwing on Windows 10 1903 and later.
+
+**21 Dec, 11:15 UTC (the lead, by `date -u`). THE OWNER's RULING ON THE RANGES: "Cap valves and runners at the bore"**
+(given at about 11:14, in answer to the lead's list of what is theirs; the fourth item: "A valve or runner wider
+than the cylinder's bore. Allow it or cap it").
+
+- **What it settles:** an intake or exhaust valve's diameter, and an intake runner's bore, are never used wider than
+  the cylinder's bore. The cap is THE BORE: not the integrator's proposed fractions (0.55 and 0.45 of the bore for
+  the valves, a lift of 0.35 of the valve), which stay a proposal and are NOT ruled by this word; nor a cap on the
+  lift, which the owner did not name.
+- **The form, the lead's ruling under it (as the bores' 10 mm floor already works):** the stated value is kept in the
+  Spec and the build file, the value USED is capped at the bore, and the engine says so (a telemetry bit, as
+  `boreRaised` does), so that the inspector can tell a person their valve or runner is held at the bore. No file is
+  rewritten. Fields: `valve.dIn`, `valve.dEx`, `intake.runnerBore`. Whether the exhaust's primaries have a like
+  field and a like case is for the integrator to SAY, not to cap: the owner's word names valves and runners.
+- **It is a change under `sim/`: the next sim window's**, the integrator's, with X reading it for the fuzz and N1 and
+  the valve model's owner for their files. Owed first, as a design note with predictions before any measurement:
+  (1) every shipped build and archetype read for a valve or runner wider than its bore (the prediction: none; if
+  one exists it is named and comes to the lead before anything else); (2) the null: where nothing is over the bore
+  the engine is bit-identical, so no baked VALUE moves (the keys move with any change under `sim/`); (3) X-089's
+  reduced build and `corners 200` with the cap: do they still diverge with the valve and the runner AT the bore?
+  (the integrator's own word: a legal geometry near the caps can still have shut plates and a small impedance; if
+  so the cap does not replace N1's cure and X-089's line stays; if not, the line leaves the table the day the cap
+  lands, and N1's cure is still owed for the loop itself); (4) what the fuzz does (it keeps drawing inside the
+  declared ranges; the model caps); (5) what the inspector shows (the UI's, after the window).
+
+**21 Dec, 11:03 UTC (the lead, by `date -u`). THE FIRST HOUR: THE LEAD's READ OF FLK's THREE IS IN (GO); THE FILE-NAME
+FAULT REACHES `host/`; ONE NAMED EXCEPTION TO ITS FREEZE; C's LIST FOR ITS WINDOW. No code pushed yet.**
+
+- **FLK's three patch files, read by the lead (sums 9308fc7a, 98e2dfcf, 51908014): GO.** The Driver's hold: the
+  press frame is not counted, each frame while the key itself is down counts whole, the release frame and frames
+  held by the latch or the crank count the clamped dt; `startHeld_` is still reset at the press (`Driver.cpp:358`),
+  and at an even frame rate the total is what it was. The runner: a check is read before any LATER-TIMED line acts
+  (lines at the SAME time as a check still act with it: scripts give them distinct times); an `await` stands the
+  script's clock and is read after the frame; tee-headless refuses it with a failed check. The exit status: the
+  runner's last line, and ten patterns ending on it. FLK's tree was not reclaimed; it is merged with the tip and
+  building; it goes third.
+- **The nightly soaks, read (the steward and the lead's own look at 19 Dec's log):** 18 and 19 Dec red at the
+  window's nightly step by `shell.window.edits` LINE 22 alone, the long tier whole (229 of 229) both nights; 20 Dec
+  green. FLK's mend is that line's cure.
+- **B's `b-file-names-utf8`: the same conversion is in `host/src/Build.cpp`** (the lead read it): `Build::saveFile`
+  makes its temporary by `file.string() + ".writing"` (:886), which throws on Windows for every such name, so Save
+  As cannot work there whatever shell/ does; `loadFile`'s words and the nameless build's name (:866, :873, :877) and
+  `Presets::list` (:948) use `generic_string()`. **RULED: one exception to `host/`'s freeze, by name:** those three
+  functions, the conversions only, as a commit of its own in B's patch; C reads that commit; B's push carries
+  `[soak]` because it touches `host/`; anything else under `host/`, `tools/` or `sim/` is listed and not changed.
+- **C's list (61 conversions under `host/` and `tools/`), for a FIFTH commit of the sources window
+  (`c-path-text.patch`: one helper, the temporaries built as paths, a Windows case):** throwing on the normal path:
+  the bake cache's write (`Bake.cpp:1453`, the full path under the user's profile: A PROFILE NAME OUTSIDE THE CODE
+  PAGE BREAKS EVERY CACHED TABLE's WRITE), the program watcher's key (`Reload.cpp:84`, the install path), names
+  from a file's stem on the load path (Scenario, EnginePlayer, Validation, Timeline), and the tools' output names;
+  throwing only on an error path: Wav (11), Replay, and others. The tools' `char** argv` on Windows is its own item
+  (a UTF-8 manifest or wide arguments): to be ruled with B, whose tee-headless has the same point; the trial branch
+  has the manifest for the application, `main` has none.
+
 **21 Dec, 10:58 UTC (the lead, by `date -u`). THE WORK RESUMES, BY THE OWNER's WORD: "Continue where you left off".
 The order is the one written at the stop on 18 Dec. STILL: no code push without the lead's word "push" to that
 session; `sim/`, `host/`, `tools/` and the baked tables frozen until the sources window.**

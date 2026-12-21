@@ -15,6 +15,18 @@
 
 namespace tee
 {
+    namespace
+    {
+        // A file's name in words, UTF-8 with '/' between folders on every system. path::generic_string() is the
+        // system's narrow encoding: on Windows the ANSI code page, which throws on a character it cannot map (a Greek
+        // letter under code page 1252, a zero-width space). On Linux and macOS the two are the same bytes.
+        std::string utf8Name(const std::filesystem::path& p)
+        {
+            const std::u8string u = p.generic_u8string();
+            return std::string(u.begin(), u.end());
+        }
+    }
+
     using nlohmann::ordered_json;
 
     namespace
@@ -863,18 +875,18 @@ namespace tee
         std::ifstream in(file, std::ios::binary);
         if (!in)
         {
-            error = file.generic_string() + ": cannot be read";
+            error = utf8Name(file) + ": cannot be read";
             return false;
         }
         std::ostringstream text;
         text << in.rdbuf();
         if (!load(text.str(), part, warnings, error))
         {
-            error = file.generic_string() + ": " + error;
+            error = utf8Name(file) + ": " + error;
             return false;
         }
         if (name.empty() && part == BuildPart::Whole)
-            name = file.stem().generic_string();
+            name = utf8Name(file.stem());
         return true;
     }
 
@@ -883,20 +895,21 @@ namespace tee
         std::error_code ec;
         if (file.has_parent_path())
             std::filesystem::create_directories(file.parent_path(), ec);
-        const std::filesystem::path temporary = file.string() + ".writing";
+        std::filesystem::path temporary = file;   // (a path's own +=: never through the narrow encoding)
+        temporary += ".writing";
         {
             std::ofstream out(temporary, std::ios::binary);
             out << save(part);
             if (!out)
             {
-                error = file.generic_string() + ": cannot be written";
+                error = utf8Name(file) + ": cannot be written";
                 return false;
             }
         }
         std::filesystem::rename(temporary, file, ec);
         if (ec)
         {
-            error = file.generic_string() + ": " + ec.message();
+            error = utf8Name(file) + ": " + ec.message();
             return false;
         }
         return true;
@@ -945,7 +958,7 @@ namespace tee
                 continue;
             for (const auto& entry : std::filesystem::directory_iterator(dir, ec))
                 if (entry.path().extension() == ".json")
-                    here.push_back({entry.path().stem().generic_string(), entry.path(), isUser});
+                    here.push_back({utf8Name(entry.path().stem()), entry.path(), isUser});
             std::sort(here.begin(), here.end(), [](const PresetEntry& x, const PresetEntry& y) { return x.name < y.name; });
             out.insert(out.end(), here.begin(), here.end());
         }

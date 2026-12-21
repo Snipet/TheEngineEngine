@@ -58,6 +58,20 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 11:35 UTC: THE OWNER: "FunkGui 0.29.0 has merged into main".** Verified: FunkGui's pull request 39 merged
+at 11:32 UTC; FunkGui's `main` is that merge (517c1de) and not one file differs from the commit the trial branch
+pinned. The trial branch is being re-pinned to it (the lead's change; being proved before it is pushed). The trial
+can now reach `main`, and it will, by a checkpoint: today's fixes land and `main` moves; the lead merges the
+working branch into the trial branch and proves the result on the three platforms with a long run; then the working
+branch and `main` take it. That brings phases 0 and 1 of the adoption and the new GARAGE (off unless asked for) to
+`main`. The rest of phase 2 still waits for the owner's five answers.
+
+**21 Dec 11:15 UTC: THE OWNER: "Cap valves and runners at the bore".** Settled: a valve's diameter and an intake
+runner's bore are never used wider than the cylinder's bore. The value a person types is kept; the engine uses the
+bore and says so. It goes in with the next simulator window (the integrator's design first, with what it does to
+the stress-test engine of X-089). The four other questions of the owner's list are open: FunkGui's pull request 39,
+the five phase 2 questions, a try by hand on a Mac and on Windows.
+
 **21 Dec 10:58 UTC: RESUMED, on the owner's word ("Continue where you left off").** Everything was found as it was
 left: `main` at 8075f4b5 and green; the working branch two pushes ahead with the assistant's nine red on Windows;
 the FunkGui trial branch frozen, and FunkGui's own pull request 39 still an open draft (so the trial still cannot

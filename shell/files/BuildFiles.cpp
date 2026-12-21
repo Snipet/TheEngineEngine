@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <fstream>
 #include <map>
 #include <sstream>
@@ -13,6 +14,185 @@
 
 namespace tee::files
 {
+    // ---- UTF-8 names (BuildFiles.h) -----------------------------------------------------------------------------
+    bool isUtf8(const std::string& text)
+    {
+        const auto* b = reinterpret_cast<const unsigned char*>(text.data());
+        const std::size_t n = text.size();
+        for (std::size_t i = 0; i < n;)
+        {
+            const unsigned char c = b[i];
+            if (c < 0x80)
+            {
+                ++i;
+                continue;
+            }
+            std::size_t len = 0;
+            std::uint32_t cp = 0, least = 0;
+            if ((c & 0xE0) == 0xC0)
+            {
+                len = 2;
+                cp = c & 0x1F;
+                least = 0x80;
+            }
+            else if ((c & 0xF0) == 0xE0)
+            {
+                len = 3;
+                cp = c & 0x0F;
+                least = 0x800;
+            }
+            else if ((c & 0xF8) == 0xF0)
+            {
+                len = 4;
+                cp = c & 0x07;
+                least = 0x10000;
+            }
+            else
+                return false;
+            if (i + len > n)
+                return false;
+            for (std::size_t k = 1; k < len; ++k)
+            {
+                if ((b[i + k] & 0xC0) != 0x80)
+                    return false;
+                cp = (cp << 6) | (b[i + k] & 0x3F);
+            }
+            if (cp < least || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF))
+                return false;
+            i += len;
+        }
+        return true;
+    }
+
+    namespace
+    {
+        void put(std::string& out, std::uint32_t cp)
+        {
+            if (cp < 0x80)
+                out += static_cast<char>(cp);
+            else if (cp < 0x800)
+            {
+                out += static_cast<char>(0xC0 | (cp >> 6));
+                out += static_cast<char>(0x80 | (cp & 0x3F));
+            }
+            else if (cp < 0x10000)
+            {
+                out += static_cast<char>(0xE0 | (cp >> 12));
+                out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+                out += static_cast<char>(0x80 | (cp & 0x3F));
+            }
+            else
+            {
+                out += static_cast<char>(0xF0 | (cp >> 18));
+                out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
+                out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+                out += static_cast<char>(0x80 | (cp & 0x3F));
+            }
+        }
+        constexpr std::uint32_t kReplacement = 0xFFFD;
+    }
+
+    bool utf16ToUtf8(std::u16string_view in, std::string& out)
+    {
+        out.clear();
+        bool text = true;
+        for (std::size_t i = 0; i < in.size(); ++i)
+        {
+            const std::uint32_t u = in[i];
+            if (u >= 0xD800 && u <= 0xDBFF && i + 1 < in.size() && in[i + 1] >= 0xDC00 && in[i + 1] <= 0xDFFF)
+            {
+                put(out, 0x10000 + ((u - 0xD800) << 10) + (static_cast<std::uint32_t>(in[i + 1]) - 0xDC00));
+                ++i;
+            }
+            else if (u >= 0xD800 && u <= 0xDFFF)   // a surrogate alone
+            {
+                put(out, kReplacement);
+                text = false;
+            }
+            else
+                put(out, u);
+        }
+        return text;
+    }
+
+    bool bytesToUtf8(std::string_view in, std::string& out)
+    {
+        out.clear();
+        bool text = true;
+        for (std::size_t i = 0; i < in.size();)
+        {
+            // the longest well-formed sequence here, else one byte replaced
+            std::size_t len = 1;
+            const auto c = static_cast<unsigned char>(in[i]);
+            if (c >= 0x80)
+                len = (c & 0xE0) == 0xC0 ? 2 : (c & 0xF0) == 0xE0 ? 3 : (c & 0xF8) == 0xF0 ? 4 : 0;
+            if (len == 1)
+            {
+                out += in[i++];
+                continue;
+            }
+            if (len != 0 && i + len <= in.size() && isUtf8(std::string(in.substr(i, len))))
+            {
+                out.append(in.substr(i, len));
+                i += len;
+                continue;
+            }
+            put(out, kReplacement);
+            text = false;
+            ++i;
+        }
+        return text;
+    }
+
+    bool nameText(const fs::path& p, std::string& out, bool generic)
+    {
+#ifdef _WIN32
+        // Windows' own name is UTF-16: converted by hand (path::u8string() throws on a lone surrogate)
+        std::wstring w = p.native();
+        if (generic)
+            std::replace(w.begin(), w.end(), L'\\', L'/');
+        const bool text = utf16ToUtf8(std::u16string_view(reinterpret_cast<const char16_t*>(w.data()), w.size()), out);
+#else
+        // a name is bytes here
+        const bool text = bytesToUtf8(generic ? p.generic_string() : p.native(), out);
+#endif
+        if (!text)
+            out.clear();
+        return text;
+    }
+
+    std::string utf8(const fs::path& p)
+    {
+        std::string out;
+        return nameText(p, out) ? out : std::string(kNotText);
+    }
+
+    std::string utf8OrEmpty(const fs::path& p)
+    {
+        std::string out;
+        return nameText(p, out) ? out : std::string();
+    }
+
+    std::string utf8Generic(const fs::path& p)
+    {
+        std::string out;
+        return nameText(p, out, true) ? out : std::string(kNotText);
+    }
+
+    fs::path pathOf(const std::string& utf8)
+    {
+        if (!isUtf8(utf8))
+            return fs::path();
+        try
+        {
+            return fs::path(std::u8string(utf8.begin(), utf8.end()));
+        }
+        catch (...)
+        {
+            return fs::path();
+        }
+    }
+
     // ---- RecentFiles --------------------------------------------------------------------------------------------
     namespace
     {
@@ -53,7 +233,8 @@ namespace tee::files
     {
         std::vector<std::string> out;
         for (const fs::path& f : files_)
-            out.push_back(f.string());
+            if (std::string text; nameText(f, text))   // (a name that is not text is not kept: it names no file again)
+                out.push_back(std::move(text));
         return out;
     }
 
@@ -61,7 +242,7 @@ namespace tee::files
     {
         files_.clear();
         for (auto it = files.rbegin(); it != files.rend(); ++it)
-            add(fs::path(*it));
+            add(pathOf(*it));
     }
 
     // ---- BuildFile ----------------------------------------------------------------------------------------------
@@ -100,7 +281,7 @@ namespace tee::files
         {
             file_ = file;
             if (build_.name.empty())
-                build_.name = file.stem().string();
+                build_.name = utf8(file.stem());
             markClean();
         }
         recent_.add(file);
@@ -119,6 +300,11 @@ namespace tee::files
 
     bool BuildFile::saveAs(const fs::path& given, BuildPart part, std::string& error)
     {
+        if (given.empty())
+        {
+            error = "no file is named (a name that is not text names none)";
+            return false;
+        }
         fs::path file = given;
         if (!file.has_extension())
             file += ".json";
@@ -138,11 +324,44 @@ namespace tee::files
 
     std::string BuildFile::title() const
     {
-        std::string t = build_.name.empty() ? (file_.empty() ? std::string("Untitled") : file_.stem().string()) : build_.name;
+        std::string t = build_.name.empty() ? (file_.empty() ? std::string("Untitled") : utf8(file_.stem())) : build_.name;
         return dirty() ? t + " *" : t;
     }
 
     // ---- the library --------------------------------------------------------------------------------------------
+    namespace
+    {
+        // A whole build's listed name, never throwing (the lead, 21 Dec): the file's own name when it is text. One that
+        // is not stays listed for the assistant (card A's X-063: shown with U+FFFD and a note, and load_build says why
+        // it cannot load it): on Linux and macOS as its own bytes, which the assistant's text filter marks with U+FFFD
+        // itself, exactly as before; on Windows, whose name is UTF-16 and cannot be those bytes, made by hand with
+        // U+FFFD for each lone surrogate (files::utf16ToUtf8).
+        std::string listedName(const fs::path& stem, bool generic)
+        {
+#ifdef _WIN32
+            std::wstring w = stem.native();
+            if (generic)
+                std::replace(w.begin(), w.end(), L'\\', L'/');
+            std::string out;
+            utf16ToUtf8(std::u16string_view(reinterpret_cast<const char16_t*>(w.data()), w.size()), out);
+            return out;
+#else
+            return generic ? stem.generic_string() : stem.native();
+#endif
+        }
+    }
+    // A file in a builds folder whose name is not text (files::nameText) is not offered as a build: said once on the
+    // console, with its folder, for the person who wonders where it went.
+    void notTextOnce(const fs::path& folder)
+    {
+        static bool said = false;   // (a plain flag: nothing to destroy)
+        if (said)
+            return;
+        said = true;
+        std::fprintf(stderr, "builds: a file in %s whose name is not text (UTF-8) is not listed: rename it to list it\n",
+                     utf8(folder).c_str());
+    }
+
     bool readSummary(const fs::path& file, BuildSummary& out)
     {
         std::ifstream in(file, std::ios::binary);
@@ -154,7 +373,7 @@ namespace tee::files
         if (!j.is_object() || j.value("format", std::string()) != "tee-build")
             return false;
         out.file = file;
-        out.name = file.stem().string();
+        out.name = listedName(file.stem(), false);   // never thrown over (its use decides whether to offer it)
         out.title = j.value("name", std::string());
         out.notes = j.value("notes", std::string());
         out.part = j.value("part", std::string());
@@ -185,6 +404,11 @@ namespace tee::files
             why = "a build's name is 1 to 120 characters";
             return false;
         }
+        if (!isUtf8(name))
+        {
+            why = "a build's name is text (UTF-8)";
+            return false;
+        }
         for (const char c : name)
             if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|'
                 || static_cast<unsigned char>(c) < 32)
@@ -211,6 +435,12 @@ namespace tee::files
             {
                 if (!e.is_regular_file(ec) || e.path().extension() != ".json")
                     continue;
+                // a name that is not text is not offered here (GARAGE's rule: a card is opened by its id)
+                if (std::string text; !nameText(e.path().stem(), text))
+                {
+                    notTextOnce(dir);
+                    continue;
+                }
                 BuildSummary s;
                 if (!readSummary(e.path(), s) || !s.part.empty())
                     continue;
@@ -234,7 +464,7 @@ namespace tee::files
         const auto first = relative.begin();
         if (first == relative.end())
             return false;
-        const std::string top = first->string();
+        const std::string top = utf8(*first);
         return std::any_of(std::begin(kFixtureFolders), std::end(kFixtureFolders),
                            [&](const char* f) { return top == f; });
     }
@@ -262,12 +492,12 @@ namespace tee::files
                     continue;
                 fs::path stem = rel;
                 stem.replace_extension();
-                shipped.push_back({ stem.generic_string(), it->path(), false });
+                shipped.push_back({ listedName(stem, true), it->path(), false });
             }
         if (!user_.empty() && fs::is_directory(user_, ec))
             for (const fs::directory_entry& e : fs::directory_iterator(user_, ec))
                 if (e.is_regular_file(ec) && e.path().extension() == ".json" && whole(e.path()))
-                    user.push_back({ e.path().stem().string(), e.path(), true });
+                    user.push_back({ listedName(e.path().stem(), false), e.path(), true });
         const auto byName = [](const WholeBuild& a, const WholeBuild& b) { return a.name < b.name; };
         std::sort(shipped.begin(), shipped.end(), byName);
         std::sort(user.begin(), user.end(), byName);
@@ -300,7 +530,7 @@ namespace tee::files
                 const std::string part = name.substr(at, slash - at);
                 if (part == ".." || !validName(part, reason))
                     return fail("'" + name + "' is not a build's name: " + (part == ".." ? std::string("no '..'") : reason));
-                rel /= part;
+                rel /= pathOf(part);
                 at = slash + 1;
             }
             if (isFixture(rel))
@@ -315,15 +545,15 @@ namespace tee::files
         }
         if (!validName(name, reason))
             return fail("'" + name + "' is not a build's name: " + reason);
-        if (!user_.empty() && fs::is_regular_file(user_ / (name + ".json"), ec))
+        if (!user_.empty() && fs::is_regular_file(user_ / pathOf(name + ".json"), ec))
         {
             user = true;
-            return user_ / (name + ".json");
+            return user_ / pathOf(name + ".json");
         }
-        if (!shipped_.empty() && fs::is_regular_file(shipped_ / (name + ".json"), ec))
+        if (!shipped_.empty() && fs::is_regular_file(shipped_ / pathOf(name + ".json"), ec))
         {
             user = false;
-            return shipped_ / (name + ".json");
+            return shipped_ / pathOf(name + ".json");
         }
         return fail("no build named '" + name + "'");
     }
@@ -369,7 +599,7 @@ namespace tee::files
         }
         const std::string was = file.build().name;
         file.build().name = name;
-        if (!file.saveAs(user_ / (name + ".json"), BuildPart::Whole, error))
+        if (!file.saveAs(user_ / pathOf(name + ".json"), BuildPart::Whole, error))
         {
             file.build().name = was;
             return false;
@@ -388,7 +618,7 @@ namespace tee::files
             error = "no build named '" + name + "'";
             return false;
         }
-        const fs::path to = user_ / (as + ".json");
+        const fs::path to = user_ / pathOf(as + ".json");
         std::error_code ec;
         if (fs::exists(to, ec))
         {
@@ -401,7 +631,7 @@ namespace tee::files
         nlohmann::json j = nlohmann::json::parse(text.str(), nullptr, false);
         if (!j.is_object())
         {
-            error = from.string() + " is not a build";
+            error = utf8(from) + " is not a build";
             return false;
         }
         j["name"] = as;
@@ -410,7 +640,7 @@ namespace tee::files
         out << j.dump(2) << "\n";
         if (!out)
         {
-            error = "cannot write " + to.string();
+            error = "cannot write " + utf8(to);
             return false;
         }
         return true;
@@ -433,7 +663,7 @@ namespace tee::files
         std::error_code ec;
         if (!fs::remove(f, ec))
         {
-            error = "cannot delete " + f.string() + (ec ? ": " + ec.message() : std::string());
+            error = "cannot delete " + utf8(f) + (ec ? ": " + ec.message() : std::string());
             return false;
         }
         return true;
@@ -446,7 +676,7 @@ namespace tee::files
             std::ifstream in(file, std::ios::binary);
             if (!in)
             {
-                error = "cannot read " + file.string();
+                error = "cannot read " + utf8(file);
                 return false;
             }
             std::stringstream text;
@@ -454,7 +684,7 @@ namespace tee::files
             j = nlohmann::json::parse(text.str(), nullptr, false);
             if (!j.is_object() || j.value("format", std::string()) != "tee-build")
             {
-                error = file.string() + " is not a build";
+                error = utf8(file) + " is not a build";
                 return false;
             }
             return true;
@@ -478,7 +708,7 @@ namespace tee::files
         {
             if (!partFromName(j.value("part", std::string()), out.part))
             {
-                error = file.string() + ": its \"part\" is none of whole, engine, car, tune";
+                error = utf8(file) + ": its \"part\" is none of whole, engine, car, tune";
                 return false;
             }
             out.declared = true;
@@ -560,7 +790,7 @@ namespace tee::files
         std::error_code ec;
         if (fs::exists(to, ec))
         {
-            error = to.string() + " is there already";
+            error = utf8(to) + " is there already";
             return false;
         }
         j["name"] = newName;
@@ -570,7 +800,7 @@ namespace tee::files
         out << j.dump(2) << "\n";
         if (!out)
         {
-            error = "cannot write " + to.string();
+            error = "cannot write " + utf8(to);
             return false;
         }
         return true;
