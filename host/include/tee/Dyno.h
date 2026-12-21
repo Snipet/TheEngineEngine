@@ -61,6 +61,13 @@ namespace tee
         // reached as an upward sweep reaches it, whatever the order: let down to a tenth under the lower of it and the
         // step before, held 0.3 s, then ramped up into it at 100 rad/s^2, as the predictor's points are. A build
         // without such a part runs as before, bit for bit.)
+        // (A step within 300 rpm of the cut, tel.engine.redline, is reached from close below, as the predictor's top
+        // point is: let down to 200 rpm under it, or to the step before where that is lower, held 0.3 s, then ramped up
+        // into it at 100 rad/s^2. Whether the limiter acts there depends on how the step is reached, not on its speed
+        // alone: a big step up overshoots into the cut and the limiter's hysteresis holds it (VER, 21 Dec: the V12 at
+        // 8800 rpm, its redline 8900, stepped from 150 rad/s read the cut's -204 N m; reached so, 633.5 against the
+        // predictor's 635.2). Where the cut still holds a step, DynoPoint::limited says so. Further from the cut, as
+        // before, bit for bit.)
         // (Where the build has a turbine, spec.boost.kind Turbo, Twin or Quad, a held step is measured only once the
         // turbo's shaft has settled, the exhaust's heat settled again on it. The shaft and the heat feed each other near
         // the boost's threshold, so a step's settles in its first half second land on a shaft not yet spooled, and the

@@ -35,19 +35,31 @@ namespace tee
         // switch today), read off a second of a host of its own: the key on and the absorber at `from`, as the run starts
         // (the valvetrain takes its Spec once the engine turns; at rest it says 0). The run's own host is untouched, so a
         // build without one runs bit for bit as before. False with a program that does not say
-        bool hasHysteresis(const std::shared_ptr<Sim>& sim, const Build& build, const LoadOptions& load, double from,
-                           int mode)
+        // What the steps' approach needs to know of the engine before its timeline is planned, from a second of it
+        // on the dyno: whether a part with hysteresis is fitted (tel.engine.hysteresis), and the speed its limiter
+        // cuts at (tel.engine.redline: the layout's, moved by the dials; 0 where the program has no such field).
+        struct Probe
         {
-            if (sim->fields().find("tel.engine.hysteresis") == nullptr)
-                return false;
+            bool hysteresis = false;
+            double redline = 0.0;   // rad/s
+        };
+
+        Probe probeEngine(const std::shared_ptr<Sim>& sim, const Build& build, const LoadOptions& load, double from,
+                          int mode)
+        {
+            Probe result;
+            const bool hasH = sim->fields().find("tel.engine.hysteresis") != nullptr;
+            const bool hasR = sim->fields().find("tel.engine.redline") != nullptr;
+            if (!hasH && !hasR)
+                return result;
             SimHost probe;
             std::string error;
             if (!probe.attach(sim, load, error))
-                return false;
+                return result;
             Build copy(sim->fields());
             std::vector<std::string> warnings;
             if (!copy.load(build.save(), BuildPart::Whole, warnings, error))
-                return false;
+                return result;
             copy.attach(&probe);
             Timeline t;
             t.rate = load.sampleRate;
@@ -64,17 +76,23 @@ namespace tee
             t.sort();
             RunOptions options;
             options.keepAudio = false;
-            options.telemetry = {"engine.hysteresis"};
+            if (hasH)
+                options.telemetry.push_back("engine.hysteresis");
+            if (hasR)
+                options.telemetry.push_back("engine.redline");
             RunResult run;
             const bool ran = runTimeline(probe, copy, t, options, run, error);
             copy.attach(nullptr);
             if (!ran || run.rowCount() == 0)
-                return false;
-            const int c = run.column("engine.hysteresis");
+                return result;
+            const int c = hasH ? run.column("engine.hysteresis") : -1;
             for (std::size_t r = 0; c >= 0 && r < run.rowCount(); ++r)
                 if (run.at(r, static_cast<std::size_t>(c)) >= 0.5)
-                    return true;
-            return false;
+                    result.hysteresis = true;
+            const int rc = hasR ? run.column("engine.redline") : -1;
+            if (rc >= 0)
+                result.redline = run.at(run.rowCount() - 1, static_cast<std::size_t>(rc));
+            return result;
         }
     } // namespace
 
@@ -203,9 +221,21 @@ namespace tee
         if (plan.warm)
             load.hold = warmEngine();
         // (asked before the run's host exists: a program compiled with the checks plays for one host at a time)
-        const bool hysteresis = !plan.steps.empty()
-                                && hasHysteresis(sim, build, load, plan.from,
-                                                 plan.chassis ? kModeDynoChassis : kModeDynoEngine);
+        const Probe probed = plan.steps.empty()
+                                 ? Probe{}
+                                 : probeEngine(sim, build, load, plan.from,
+                                               plan.chassis ? kModeDynoChassis : kModeDynoEngine);
+        const bool hysteresis = probed.hysteresis;
+        // A step near the cut (within 300 rpm of the redline) is reached as the predictor's top point is, from close
+        // below: a big step up in the set speed overshoots (a PI's zero: some 13.5 % of the step) into the cut, and the
+        // limiter's hysteresis then holds it there (VER, 21 Dec: the V12 at 8800 rpm, its redline 8900, stepped from the
+        // warm-up's 150 rad/s read -204 N m, the cut's, where the predictor reads 635 unlimited; the twin-turbo six
+        // and the rally five at 6900 likewise). So such a step is let down to 200 rpm under it, or the step before
+        // where that is lower, and ramped up into it at the predictor's 100 rad/s^2. Where the cut still holds it, the
+        // mark says so (DynoPoint::limited). A step further from the cut is set as before, bit for bit.
+        constexpr double kRpm = 3.14159265358979323846 / 30.0;
+        const auto nearCut = [&](double s) { return probed.redline > 0.0 && s >= probed.redline - 300.0 * kRpm; };
+        const auto cutLow = [&](double s, double previous) { return std::min(s - 200.0 * kRpm, previous); };
         SimHost host;
         if (!host.attach(sim, load, error))
             return false;
@@ -289,6 +319,16 @@ namespace tee
             double previous = plan.from;
             for (const double s : steps)
             {
+                if (!hysteresis && nearCut(s))
+                {
+                    const double low = cutLow(s, previous);
+                    constexpr double kRate = 100.0;   // rad/s^2, the predictor's
+                    at(time, "dynoRate", 0.0);
+                    at(time, "dynoSpeed", low);
+                    at(time + 0.3, "dynoRate", kRate);
+                    time += 0.3 + (s - low) / kRate;
+                    at(time, "dynoRate", 0.0);
+                }
                 if (hysteresis)
                 {
                     // A part with hysteresis holds its state across a band of speed, so a held step would read the
@@ -454,6 +494,17 @@ namespace tee
                     double holdFrom = 0.0;
                     if (round == 0)
                     {
+                        if (!hysteresis && nearCut(s))
+                        {
+                            // near the cut: as the planned steps (above)
+                            const double low = cutLow(s, previous);
+                            constexpr double kRate = 100.0;
+                            segAt(holdFrom, "dynoRate", 0.0);
+                            segAt(holdFrom, "dynoSpeed", low);
+                            segAt(holdFrom + 0.3, "dynoRate", kRate);
+                            holdFrom += 0.3 + (s - low) / kRate;
+                            segAt(holdFrom, "dynoRate", 0.0);
+                        }
                         if (hysteresis)
                         {
                             // as the planned steps (above)

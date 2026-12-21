@@ -66,6 +66,10 @@ namespace tee
         // under its dyno's 199 kW at 6663: the peak read 4 % low, "at the curve's last point"). On a boosted build it
         // is not called settled before boostHuntSeconds, so a hunting boost there is seen and said (VER, 17 Dec: it
         // settled in 29 cycles and, held longer, swung 254 to 304 N m). 0: none (the bakes: their grids are their own).
+        // Whether the limiter acts there depends on how the point is reached, not on its speed alone: a big step up in
+        // the set speed overshoots into the cut and the limiter's hysteresis holds it (VER, 21 Dec: the economy four's
+        // top point is dropped from a grid ending at 6133 rpm, though its 6500 measures 133.9 N m reached from 6300).
+        // The stepped dyno reaches a step near the cut the same way, from close below (Dyno.h, DynoPlan::steps).
         double topPointRpm = 100.0;
         std::vector<double> speeds;   // rad/s, ascending: these speeds instead of from, to and points (a bake's own)
         double pedal = 1.0;           // the throttle, 0 to 1
