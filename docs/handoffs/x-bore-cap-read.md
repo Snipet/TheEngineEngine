@@ -217,7 +217,23 @@ n1-itb-books-noi17 (aa79a3d9), x-089-cure: 24 commits.
 - **The four nightly fuzz tests:** 4 of 4.
 - **Build:** no warnings.
 
-**Without the books** (the tip at x-089-bound: tree 30938c4f, sim 04ff1950): see the last section, when it ends.
+**Without the books** (the tip at x-089-bound: tree 30938c4f, sim 04ff1950):
+- **The matrix:** 13 failed of 384, the same row and drives as on the item-17 stack (valves 5, portIn 2, bore/stroke 2;
+  drives 200, 205, 206, 207, 208 and 214 at 101325, and 200, 205, 206, 207, 208, 211 and 214 at 110000).
+- **The cases** (the fast one and the multi-valve case's 24 rows): pass.
+
+**combo.fast-2's seconds, alone on the machine (22:11):**
+
+| run | the shard, ctest | the shard without the case | the case alone, in its own process |
+|---|---|---|---|
+| 1 | 62.0 s | 65.8 s | 15.1 s |
+| 2 | 57.6 s | 57.7 s | 15.1 s |
+
+- **The case alone:** 15.1 s, which includes the program's compile (about 6.6 s).
+- **In the shard,** which compiles once, its share is about 8 s. That is within the shard's run-to-run noise here
+  (4 to 8 s).
+- **Against the 30 s rule:** the case is under 30 s alone. The shard was already over 30 s before it: 58 to 66 s
+  without it on this machine.
 
 ## X-060 on item 17's pair: a rate, not a draw
 
