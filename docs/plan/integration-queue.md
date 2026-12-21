@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 15:18 UTC (the lead, by `date -u`). THE MERGED LINE IS GREEN IN FULL: dc68fc63 on Linux, macOS, Windows AND in
+its long run. RULED, and it changes the lead's own order of 13:55: `main` moves ONCE, to the merged line, now; not
+first to this branch's tip and then again.**
+
+- **The trial's long run (run 50815828903, job 156825506107, on dc68fc63): GREEN** (the steward's read, and the
+  lead's of the log): the Test step **233 of 233** in 4536 s, the four `combo.switch` shards skipped as every night;
+  against `Known.h` nothing unlisted, corners 200 "ok (known findings only)"; the gauge 5548 against its line of
+  5990; **the nightly window tests 9 of 9, `shell.window.edits` passed in 59.7 s** (FLK's `await`, through the merge).
+- **The two lines' frozen trees are the same trees:** `sim/`, `host/`, `tools/` and `content/` at a0667867 and at
+  dc68fc63 have the same tree ids (the lead's check). So the long tier that judged dc68fc63 judged B's change under
+  `host/` on this branch too.
+- **Why one move and not two.**
+  - The merged line is proved whole: three platforms and the long run, on one commit.
+  - a0667867 is its ancestor and is green on the three by itself (run 50812129525): the judgement "by itself" that
+    the two moves were for has been made, on this branch.
+  - A fast-forward gives `main` the same history either way; only where `main` rests in between differs.
+  - What the first move waited for, FLK's long run on 9ca5572b (50807839608), has been in its Test step since 13:33
+    on what reads as another slow runner. What only it can still say is how the nightly window tests of the 0.28
+    application do with the mend; the move supersedes that application on `main`, and on the merged line that test
+    passed at night. **It is read when it ends and recorded here whatever it says; a red in it that is not known is
+    mended forward on the merged line.** Nobody cancels it.
+- **How.** The lead merges this branch's docs (nothing but docs since 9716ab52: 19 files) into the trial's dc68fc63:
+  a merge commit that differs from dc68fc63 by docs alone, so it starts no run on the trial and carries dc68fc63's
+  verdicts. This branch fast-forwards to it; `main` fast-forwards to it. Each of the two pushes starts its own run
+  of the three platforms: a confirmation, not the proof.
+- **After the move this branch is the merged line and takes code again, on the lead's word, in this order:** the
+  first round (B's two trial commits, 8c96a314; A's fault guards, e89c331a, R's GO), then the sources window by C's
+  table. `claude/funkgui-029` stays where it is as the record of the trial.
+
 **21 Dec, 14:30 UTC (the lead, by `date -u`). BOTH LINES ARE GREEN ON THE THREE PLATFORMS: this branch's tip a0667867, and
 the merge on the trial branch dc68fc63. Each waits only for its long run. Nothing has moved yet.**
 
