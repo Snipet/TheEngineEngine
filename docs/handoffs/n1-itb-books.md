@@ -91,3 +91,57 @@ plates let in over the same phase:
   - changes of kind (stall, hunt, an idle to re-set);
   - the five largest and the medians, and in words what a rider would hear;
   - the other 284 builds identical by `[.simhash]`.
+
+## 4. The patch and its table (written 19:2x UTC by `date -u`)
+
+**`docs/handoffs/patches/n1-itb-books-029.patch`** is one commit on the stack, after n1-x089-bound-029. It touches
+`sim/intake/intake.fm` (`Intake::given`), `sim/engine.fm` (each port's (g − 1) q summed beside its g q) and the case
+(`tests/sim/intake/ItbBooksTest.cpp` with `itbbooks.fm`). It applies to a fresh stack, and lint is ok (636 sources).
+
+- **The case.** One runner with its plates or throttle shut and no bypass, and a valve exchanging a zero-mean flow made
+  in the harness.
+  - With ITBs the runner's mean ends within 2 % of the air its plate draws from. Before the patch it sat 9 % over, at
+    110.6 kPa. What remains, 1.3 % under, is the shut plate's own orifice rectifying the ripple: its flow goes as the root
+    of its difference.
+  - With a plenum, the plenum gives up what the runner was given, 1.2 % apart.
+  - Without the patch it fails at :30.
+- **The null.** `[.simhash]` with the parts, against the stack with the bound: exactly the 22 ITB builds move, and the
+  other 284 are identical.
+- **X-089's last 13** (X's row: 5 valves, `portIn` 2, bore/stroke 2, both pressures) now pass, and `tee-tests-intake`
+  passes whole.
+
+**The table: the 22 ITB builds, the stack with the bound against the same with this patch, in one binary.**
+
+The measures are G's probe (`docs/handoffs/probes/`): the predictor's peaks, a start and 4 s of idle, and the
+fixed-gain true level. A second probe of mine adds the start, a free-rev blip to 0.85 of the redline (1.5 s at most),
+and a 2 s lift.
+
+| measure | median | median of the size | the largest |
+|---|---|---|---|
+| peak torque | −0.28 % | 0.67 % | x022's finding −2.0 %, supersport 600 +1.7 %, v4-bigbang −1.4 % |
+| peak power | +0.32 % | 0.52 % | x022's finding −8.1 %; of the shipped, bike-single +2.9 %, twin-180 +2.6 % |
+| idle speed | −0.8 rpm | 2.9 rpm | vtwin-90 −7.2 rpm, triple −7.1, x022 −7.0, i4-crossplane −6.7, single +6.6 |
+| idle manifold | −0.07 kPa | 0.11 kPa | twin-180 −0.60 kPa, single −0.38 |
+| idle level | +0.07 dB | 0.10 dB | supersport 600 +1.95 dB, twin-360 +0.79 dB |
+| level at peak power | −0.01 dB | 0.03 dB | twin-180 −0.59 dB |
+| overrun manifold, lowest | −3.4 kPa | 3.4 kPa | naked-twin 15.5 → 8.0 kPa (the floor), v4-screamer 33.1 → 25.7 |
+| overrun manifold, mean of the lift | −3.6 kPa | 3.6 kPa | i4-600 42.3 → 36.2 kPa, v4-screamer 38.1 → 33.1 |
+| overrun level | 0.0 dB | 0.08 dB | supersport 600 +0.9 dB, cruiser −0.5 dB |
+| time to fire | 0 | 0 | none moves |
+
+- **The peak speeds move on flat curves.** vtwin-90's torque peak goes from 2927 to 7245 rpm and i4-crossplane's from
+  9191 to 5809. The curves are flat within their ripple, and the peak's place moves; the torque at it moves under 1.5 %.
+- **The fuel cut's entry and exit, and the pops.**
+  - The 22 run the reference ECU, and none cut its fuel on these lifts: `engine.firing` never fell to 0 in either
+    tree.
+  - No pop or after-fire was made in either tree.
+  - So neither moves, and there is nothing to show.
+- **Changes of kind: none.** No build stalls, hunts, faults or fails to fire that didn't before.
+- **What a rider would hear.**
+  - At idle, nothing for most. The supersport 600 is 2 dB louder at idle and 1 dB louder on the lift. Its runners no
+    longer hold the phantom air, so its plates draw harder at the same idle speed.
+  - On the lift, the runners now pull a deeper vacuum, by some 3.5 kPa. That is what a closed-throttle overrun on ITBs
+    does without the phantom air, and the engines come down about as before (the end speed after 2 s moves a median
+    25 rpm).
+- **Calibration (the lead's (3)).** No shipped ITB idle was set against this: see section 2. Nothing in content needs
+  re-setting by these numbers.
