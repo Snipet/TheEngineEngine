@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 17:47:30 +0000
+Subject: [PATCH] scripts: lint-air.allow follows item 15 stage 2: the
+ steepening's numerator and Duct's guard in; the pipes' one-atmosphere lines
+ out
+
+G's stage 2 gives every Duct the outside (its z, rho and nu, and the
+steepening's denominator), so the "Stage 2" section's six lines are gone
+from the code: nu, z, rho, the old xf line, the passes' gk line and
+slots.fm's kap rescale. In: the xf line as it now reads (its 101325
+numerator cancels steep = 0.87 / 101325, the pair G's (b) keeps) and
+duct.fm's guard written twice (Valve's and Duct's). No allow entry is left
+without its line.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgTFpHiA9YGryQgFytL
+---
+ scripts/lint-air.allow | 12 +++---------
+ 1 file changed, 3 insertions(+), 9 deletions(-)
+
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+index b73a26b2..9b3f457e 100644
+--- a/scripts/lint-air.allow
++++ b/scripts/lint-air.allow
+@@ -14,6 +14,7 @@ sim/ecu/ecu.fm	// builds this part alone), reads as the reference's 101325
+ sim/ecu/ecu.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+ sim/exhaust/duct.fm	// builds this part alone), reads as the reference's 101325
+ sim/exhaust/duct.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
++sim/exhaust/duct.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+ sim/exhaust/exhaust.fm	// builds this part alone), reads as the reference's 101325
+ sim/exhaust/exhaust.fm	float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+ sim/exhaust/slots.fm	// builds this part alone), reads as the reference's 101325
+@@ -37,7 +38,7 @@ sim/spec/telemetry.fm	float tsCrankcase [[ui::label("Crankcase")]] [[ui::quantit
+ sim/spec/telemetry.fm	[[ui::help("Through the compressor, at 101325 Pa and 293.15 K")]] [4];
+ sim/combustion/combustion.fm	// the reference's 101325. Read by a diesel's start (chargeDiesel's kStart)
+ 
+-# A reference (G's (b), d-air-pressure-design.md section 1): the steepening's coefficient 0.87 / 101325 stays, the pair cancels
++# A reference (G's (b), d-air-pressure-design.md section 1): the steepening's coefficient 0.87 / 101325 stays, the pair cancels (the 101325 in duct.fm's xf numerator cancels it since stage 2)
+ sim/exhaust/exhaust.fm	prim[i].steep = 0.87f / 101325.0f;
+ sim/exhaust/exhaust.fm	sec[k].steep = 0.87f / 101325.0f;
+ sim/exhaust/exhaust.fm	pipe[k].steep = 0.87f / 101325.0f;
+@@ -46,14 +47,7 @@ sim/exhaust/slots.fm	q->steep = 0.87f / 101325.0f;
+ sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
+ sim/exhaust/slots.fm	p->steep = 0.87f / 101325.0f;
+ sim/exhaust/slots.fm	mp->steep = 0.87f / 101325.0f;
+-
+-# Stage 2 (G's (a)): the pipes' impedance, density and viscosity, the steepening's absolute pressure, the valve's gk, the muffler's rho rescale: to take the outside with every Duct
+-sim/exhaust/duct.fm	const float nu = mu / (101325.0f / (287.0f * t));
+-sim/exhaust/duct.fm	z = 1.4f * 101325.0f / (c * a);            // rho c = gamma p / c
+-sim/exhaust/duct.fm	rho = 1.35f * 101325.0f / (c * c);
+-sim/exhaust/duct.fm	const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(101325.0f + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
+-sim/exhaust/duct.fm	const float gk = 0.59f * z / (1.4f * 101325.0f);             // (gamma + 1)/4 over rho c^2, times z: per m^3/s
+-sim/exhaust/slots.fm	kap = lossKap(kO, mp->rho * pB / 101325.0f, f * aPipe) * (2.0f / (t * t));
++sim/exhaust/duct.fm	const float xf = fminf(fmaxf(steep * (nearIn - mInF) * 101325.0f / fmaxf(outside() + 2.0f * mInF, 50000.0f), -0.6f), 1.0f);
+ 
+ # Boost model 0's absolute boost (N2's null): stays
+ sim/boost/boost.fm	return model == 1 ? mach.pressure() : 101325.0f + 100000.0f * boost;

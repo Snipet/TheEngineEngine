@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:42:04 +0000
+Subject: [PATCH] two-stroke: the column by the port is a volume of the
+ header's gas at the stated air (item 15 stage 2): lastCap scales by the
+ outside's ratio
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSsS8RRTWd4EdBgNmc
+---
+ scripts/lint-air.allow          |  4 ++++
+ sim/core/twostroke/cylinder2.fm | 10 +++++++---
+ 2 files changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/scripts/lint-air.allow b/scripts/lint-air.allow
+index 24676832..010bbc08 100644
+--- a/scripts/lint-air.allow
++++ b/scripts/lint-air.allow
+@@ -82,3 +82,7 @@ sim/combustion/combustion.fm	const float lnAir = logf(outside() / 101325.0f);
+ 
+ # A calibration (D2 to confirm): a mechanical pump's full fuel, set at 101325 plus its boost
+ sim/combustion/heavy.fm	fuelFull = 0.75f / 14.5f * (101325.0f + spec->fuelBoost) / (287.0f * 320.0f) * (vTotal / (float)nCyl) * 0.92f;
++
++# A judgement's density at the reference, scaled by the outside's ratio (T, item 15 stage 2): the two-stroke's column by
++# the port is a volume of the header's gas, whose mean is the outside; 1.0 exactly at 101325, so the default's bits stay
++sim/core/twostroke/cylinder2.fm	lastCap = capVol * 1.18f * (pAir / 101325.0f);  // (the header's mean is the outside: item 15)
+diff --git a/sim/core/twostroke/cylinder2.fm b/sim/core/twostroke/cylinder2.fm
+index 9d831bfb..0afe75b5 100644
+--- a/sim/core/twostroke/cylinder2.fm
++++ b/sim/core/twostroke/cylinder2.fm
+@@ -69,7 +69,8 @@ module TwoStrokeCylinder
+     float exFresh;
+     float lastMass;     // the gas that left last, by the port (kg, at most `lastCap`), and its fresh share: what the
+     float lastFresh;    // pipe pushes back first (the last out is the first back, as a column of gas in the header is)
+-    float lastCap;
++    float lastCap;      // (kg: the column's volume, capVol, of gas at the stated air's density; item 15)
++    float capVol;       // the column's volume (m^3): a tenth of the swept volume, judgement
+     float freshSpark;   // the fresh charge when the spark lit it
+     // state: the crankcase
+     float pc;
+@@ -259,8 +260,10 @@ module TwoStrokeCylinder
+         hA0 = 260.0f * (2.0f * sc.area + 3.14159265f * boreIn * 0.5f * strokeIn);
+         lhv = 43.0e6f;
+         tWall = 450.0f;
+-        // (the column by the port that goes back first: the gas of a tenth of the swept volume at the air's density)
+-        lastCap = 0.1f * sc.vd * 1.18f;
++        // (the column by the port that goes back first: a tenth of the swept volume of the header's gas, at the air's
++        // density: 1.18 kg/m^3 at the reference's 1 atm (299 K), scaled to the outside in the step)
++        capVol = 0.1f * sc.vd;
++        lastCap = capVol * 1.18f;
+     }
+ 
+     // At rest, everything at the air outside, the cylinder full of fresh air
+@@ -472,6 +475,7 @@ module TwoStrokeCylinder
+             // the column by the port: this sample's gas on top
+             const float f = dmE > 1.0e-15f ? outFresh / dmE : 0.0f;
+             const float mNew = lastMass + dmE;
++            lastCap = capVol * 1.18f * (pAir / 101325.0f);  // (the header's mean is the outside: item 15)
+             lastFresh = (lastFresh * lastMass + f * dmE) / fmaxf(mNew, 1.0e-15f);
+             lastMass = fminf(mNew, lastCap);
+         }

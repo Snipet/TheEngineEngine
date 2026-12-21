@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 12:55:27 +0000
+Subject: [PATCH] sim: ecu: a stated governor caps the redline at its high idle
+ (X-057, item 19)
+
+redlineFor floored every reference ECU's redline at the idle + 1500 and took
+the layout's base over it, so three governed diesels stated redlines their
+governors never let them reach: diesel-v8-truck 2331 rpm against its high idle
+of 2014, diesel-mechanical-classic 2365 against 2268, diesel-marine-v12 2361
+against 1890. By the lead's ruling, a stated governor (ecu.ratedSpeed or
+ecu.highIdle) caps the redline at the governed high idle, as heavy.fm computes
+it. It never raises it, and the floor does not hold it up. Only a stated
+governor counts, since heavy.fm's own fallback reads the redline back.
+
+Every shipped build as built, driven through three upshifts and a downshift:
+those three move to 2014.3, 2267.9 and 1890.0 rpm. The other 45 are
+bit-identical, among them both 15 L trucks (2175, under 2226), the tuned pickup
+and the three ecu.model 1 diesel archetypes (their limiter speeds sit just
+under their high idles).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ sim/ecu/ecu.fm | 17 ++++++++++++-----
+ 1 file changed, 12 insertions(+), 5 deletions(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 6668e9d8..64a73358 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -124,13 +124,20 @@ module Ecu
+     }
+ 
+     // The redline (rpm) from the layout's and the dial's: the reference's, at least the idle + 1500; under ecu.model 1 a
+-    // stated limiter's speed (at least the idle + 200), where a diesel's governor takes its fuel back. One rule for every
+-    // reader: the engine's configure (the car's gearing and launch take it there), sense, and model 1's control
++    // stated limiter's speed (at least the idle + 200), where a diesel's governor takes its fuel back. A stated governor
++    // (a rated speed or a high idle) caps it at the governed high idle, the most the engine can turn, as heavy.fm
++    // computes it: it never raises it, and the floor does not hold the cap up (item 19, the lead's ruling of 27 Nov: "a
++    // stated redline is a speed the engine reaches". The idle + 1500 put three governed diesels' redlines 120 to 470 rpm
++    // past their governors, a band and lights the engine never saw). One rule for every reader: the engine's configure
++    // (the car's gearing and launch take it there), sense, and model 1's control
+     float redlineFor(float base)
+     {
+-        if (model1() && spec->limiter.speed > 0.0f)
+-            return fmaxf(spec->limiter.speed * 9.5492966f, idleRpm + 200.0f);
+-        return fmaxf(base, idleRpm + 1500.0f);
++        const float red = model1() && spec->limiter.speed > 0.0f ? fmaxf(spec->limiter.speed * 9.5492966f, idleRpm + 200.0f)
++                                                                  : fmaxf(base, idleRpm + 1500.0f);
++        // (only from a stated governor: heavy.fm's own fallback, the redline times 1 + droop, would read this rule back)
++        const float high = spec->highIdle > 0.0f ? spec->highIdle
++                                                 : (spec->ratedSpeed > 0.0f ? spec->ratedSpeed * (1.0f + fmaxf(spec->droop, 0.005f)) : 0.0f);
++        return high > 0.0f ? fminf(red, high * 9.5492966f) : red;
+     }
+ 
+     // The speed a key asks for: across the keyboard from idle (C2) to the redline (C6), or (DRIVE PITCH) the speed at

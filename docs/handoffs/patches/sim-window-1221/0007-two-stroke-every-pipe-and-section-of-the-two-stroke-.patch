@@ -1,0 +1,84 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:47:03 +0000
+Subject: [PATCH] two-stroke: every pipe and section of the two-stroke is
+ handed the outside (item 15 stage 2): the walk of pAmb finds none at 0
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSsS8RRTWd4EdBgNmc
+---
+ sim/core/twostroke/chamber.fm   | 13 +++++++++----
+ sim/core/twostroke/twostroke.fm |  8 ++++----
+ 2 files changed, 13 insertions(+), 8 deletions(-)
+
+diff --git a/sim/core/twostroke/chamber.fm b/sim/core/twostroke/chamber.fm
+index 10b075b7..bdf26ee9 100644
+--- a/sim/core/twostroke/chamber.fm
++++ b/sim/core/twostroke/chamber.fm
+@@ -69,6 +69,15 @@ module ExpansionChamber
+         ready = 1;
+     }
+ 
++    // The outside's pressure (Pa) to the pipe and every section it may use (item 15): read at their next set (build,
++    // retune)
++    void air(float p)
++    {
++        pAmb = p;
++        for (int i = 0; i < TS_MAX_SEG; ++i)
++            seg[i].pAmb = p;
++    }
++
+     void release()
+     {
+         if (ready != 0)
+@@ -79,7 +88,6 @@ module ExpansionChamber
+ 
+     void section(int i, float len, float d, float cIn)
+     {
+-        seg[i].pAmb = pAmb;
+         seg[i].set(fminf(len, 0.98f), d, 0.78539816f * d * d, cIn, rate);
+         seg[i].pack(0.0f, 0.0f, 0.0f, 0.0f, rate);
+         seg[i].extra(0.0f, 1.0f, rate);
+@@ -191,10 +199,7 @@ module ExpansionChamber
+     {
+         c = cIn;
+         for (int i = 0; i < n; ++i)
+-        {
+-            seg[i].pAmb = pAmb;
+             seg[i].set(seg[i].len, seg[i].diam, seg[i].area, c, rate);
+-        }
+         losses();
+     }
+ 
+diff --git a/sim/core/twostroke/twostroke.fm b/sim/core/twostroke/twostroke.fm
+index 7b720b2a..60720ac3 100644
+--- a/sim/core/twostroke/twostroke.fm
++++ b/sim/core/twostroke/twostroke.fm
+@@ -125,11 +125,12 @@ module TwoStroke
+ 
+     void reset(const EngineSpec* s, float theta, float pAir, float tAir)
+     {
++        for (int c = 0; c < TS_MAX_CYL; ++c)
++            ch[c].air(pAir);       // (item 15: every pipe, the ones this engine leaves unused too)
+         for (int c = 0; c < n; ++c)
+         {
+             cy[c].reset(angleOf(c, theta), pAir, tAir);
+             cy[c].exhaustEdge(exDur);
+-            ch[c].pAmb = pAir;
+             ch[c].build(s, cSet);
+             pPort[c] = 0.0f;
+         }
+@@ -194,11 +195,10 @@ module TwoStroke
+         {
+             cSet = cNow;
+             pSet = pAirSeen;
++            for (int c = 0; c < TS_MAX_CYL; ++c)
++                ch[c].air(pSet);
+             for (int c = 0; c < n; ++c)
+-            {
+-                ch[c].pAmb = pSet;
+                 ch[c].retune(cSet);
+-            }
+         }
+         const float k16 = 1.0f - expf(-d16 / 0.05f);
+         for (int c = 0; c < n; ++c)

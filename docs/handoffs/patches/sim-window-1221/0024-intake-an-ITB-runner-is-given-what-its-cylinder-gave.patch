@@ -1,0 +1,238 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 19:15:25 +0000
+Subject: [PATCH] intake: an ITB runner is given what its cylinder gave; the
+ valve's stiffening's rectified mean is given back (card N1)
+
+A valve gives its runner g q (duct.fm's Valve: the simple wave's pressure for a flow, g = 1 + gk q) while the cylinder
+books q. The difference, gk q^2, is never negative, so the flow's back and forth is rectified into volume no cylinder
+gave. With a plenum, the plenum gives it up every sample (mStiff). With ITBs each runner's far end is its plate, which
+answers only the pressure, so the excess stayed:
+- 1.4 to 6.5 % of a shipped ITB engine's air at closed-throttle idle, and 20 to 35 % on the overrun (four builds
+  measured on the stack), vented by the bypass and the blip;
+- in X-089's last 13 runs (5 valves a cylinder at the bore, portIn 2, bore/stroke 2, the conserving cylinder), 17
+  times what the cylinders took while cranking with the plates shut, until the runners pumped to 540 kPa and diverged.
+
+Intake::given now takes the excess's mean over 20 ms (the plenum's own time) back where it was given, with ITBs only;
+the stiffening's waves are kept. Engine sums each port's (g - 1) q beside its g q. Without ITBs it returns g q, to the
+bit.
+
+The case (ItbBooksTest): one runner, its plates or throttle shut, no bypass, a valve exchanging a zero-mean flow made
+in itbbooks.fm. With ITBs the runner's mean ends within 2 % of the air its plate draws from (without this, 9 % over:
+110.6 kPa). With a plenum, the plenum gives up what the runner was given (1.2 % apart). Without this, it fails at :30.
+
+On the stack with n1-x089-bound-029:
+- [.simhash] with the parts: exactly the 22 ITB builds move, and the other 284 are identical;
+- X's 13 pass;
+- tee-tests-intake passes whole.
+The table on the 22: docs/handoffs/n1-itb-books.md.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/engine.fm                     |  5 ++-
+ sim/intake/intake.fm              | 22 ++++++++++-
+ tests/sim/intake/ItbBooksTest.cpp | 39 +++++++++++++++++++
+ tests/sim/intake/itbbooks.fm      | 65 +++++++++++++++++++++++++++++++
+ 4 files changed, 129 insertions(+), 2 deletions(-)
+ create mode 100644 tests/sim/intake/ItbBooksTest.cpp
+ create mode 100644 tests/sim/intake/itbbooks.fm
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index aa28454a..286b9dc4 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -1364,11 +1364,13 @@ module Engine
+         float qe[MAX_PORTS];
+         float qeLet[MAX_PORTS];     // (card G: the volume each port's valves let out, without the simple wave's gain)
+         float qi[MAX_PORTS];
++        float qx[MAX_PORTS];    // (each runner's stiffening excess: card N1's ITB books, Intake::given)
+         for (int i = 0; i < np; ++i)
+         {
+             qe[i] = 0.0f;
+             qeLet[i] = 0.0f;
+             qi[i] = 0.0f;
++            qx[i] = 0.0f;
+         }
+         float torque = 0.0f;
+         float dps = 0.0f;
+@@ -1430,6 +1432,7 @@ module Engine
+             qe[pi] += cy->qEa;
+             qeLet[pi] += cy->qE;
+             qi[pi] += cy->qIa;
++            qx[pi] += cy->qIa - cy->qI;
+             airValves -= (double)(cy->mI * dt);
+             intk.mValves += cy->mI;                     // (N1, for card E: the plenum gives up the valves' own mass)
+             gasExhaust -= (double)(cy->mE * dt);
+@@ -1474,7 +1477,7 @@ module Engine
+         exh.stepLet(qe, qeLet, np);       // (exhaust.model 1: the pipes given the valves' mean flow, card G's; with boost.model 1 the builder runs, its collectors ending in the turbines' housings)
+         float rNear[MAX_PORTS];
+         for (int i = 0; i < np; ++i)
+-            rNear[i] = intk.run[i].near + intk.run[i].z * qi[i];
++            rNear[i] = intk.run[i].near + intk.run[i].z * intk.given(i, qi[i], qx[i], dt);
+         // (boost.model 1: the boost's volume read each sample, as the intake draws from it each sample: with a small
+         // volume behind runner throttles it moved far in the 16 samples between control ticks, X-022; N1's line)
+         if (spec.boost.model != 0)
+diff --git a/sim/intake/intake.fm b/sim/intake/intake.fm
+index 34b31f5a..59f0ed94 100644
+--- a/sim/intake/intake.fm
++++ b/sim/intake/intake.fm
+@@ -93,7 +93,8 @@ module Intake
+     // nowhere, left out): throttle and valves then agree over whole cycles. The waves are as before.
+     float mValves;
+     int haveValves;
+-    int runnerHeld;     // 1: the stated runner bore is wider than the cylinder's, used at the bore
++    int runnerHeld;
++    float sMean[MAX_PORTS];    // ITBs: each runner's stiffening excess, (g - 1) q of its valves, over 20 ms (m^3/s)     // 1: the stated runner bore is wider than the cylinder's, used at the bore
+     float mStiff;       // what the valves took that the runners were not given (kg/s), followed over 20 ms
+     float heatRise;
+     int seenSettle;     // spec.intake.heatSettle as last acted on
+@@ -133,6 +134,8 @@ module Intake
+         // the model and the throttle's kind: here, under the fade
+         model = haveSpec != 0 && spec->model == 1 ? 1 : 0;
+         itbs = model == 1 && spec->throttleKind == 1 ? 1 : 0;
++        for (int i = 0; i < MAX_PORTS; ++i)
++            sMean[i] = 0.0f;
+         box.clear();
+         len.reset();
+         pEnds = outside();
+@@ -263,6 +266,23 @@ module Intake
+             run[i].read();
+     }
+ 
++    // What a runner is given at its valves' end: qa, their g q (the pipe's stiffening, duct.fm's Valve: the simple wave's
++    // pressure for the flow), of which qx = (g - 1) q is beyond what the cylinders booked. Its square term, gk q^2, is
++    // never negative, so the flow's back and forth is rectified into volume no cylinder gave. With a plenum the plenum
++    // gives it up (mStiff above, the same books); with ITBs each runner's far end is its plate, which answers only the
++    // pressure, and the excess stayed: some 1.4 to 6.5 % of a shipped ITB engine's air at closed-throttle idle and 20 to
++    // 35 % on the overrun, vented by the bypass and the blip, and with five valves a cylinder at the bore, the plates
++    // shut while cranking, 17 times what the cylinders took, until the runners pumped up and the engine diverged
++    // (card N1, 21 Dec; docs/handoffs/n1-itb-books.md). So with ITBs the excess's mean over 20 ms (the plenum's own
++    // time) is given back where it was given, the stiffening's waves kept. Without ITBs: qa as before, to the bit
++    float given(int i, float qa, float qx, float dt)
++    {
++        if (itbs == 0)
++            return qa;
++        sMean[i] += (qx - sMean[i]) * fminf(dt / 0.02f, 1.0f);
++        return qa - sMean[i];
++    }
++
+     void plenum(int np, float* rNear, int fuelUse, float throttle, float bypass, float dt)
+     {
+         if (model == 1)
+diff --git a/tests/sim/intake/ItbBooksTest.cpp b/tests/sim/intake/ItbBooksTest.cpp
+new file mode 100644
+index 00000000..d6b80a24
+--- /dev/null
++++ b/tests/sim/intake/ItbBooksTest.cpp
+@@ -0,0 +1,39 @@
++// tests/sim/intake/ItbBooksTest.cpp: the ITB runners' books (card N1, 21 Dec; docs/handoffs/n1-itb-books.md). A valve
++// gives its runner g q, the pipe's stiffening, while the cylinder books q; the difference, gk q^2, is never negative, so
++// a flow that goes back and forth with no net gives the runner volume no cylinder gave. One runner, its plates or its
++// throttle shut and no bypass, a valve exchanging a zero-mean flow with it (no cylinder: the flow made in itbbooks.fm),
++// so the two paths are pinned to the same books:
++// - with ITBs, Intake::given gives the excess's mean back where it was given: the runner's mean pressure ends within 2 %
++//   of the air its plate draws from (before the mend it held 9 % over it, 110.6 kPa, the phantom air against the shut
++//   plate's leak; what is left is the shut plate's own orifice, whose flow goes as the root of its difference, rectifying
++//   the ripple, 1.3 % under);
++// - with a plenum, the plenum gives up what the runner was given (mStiff): over the run, within 2 % of the excess.
++#include "sim/ecu/FmHarness.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <cmath>
++
++using tee::test::h::Fm;
++
++TEST_CASE("ITB books: a shut runner's valve exchanging a zero-mean flow leaves it no air, with ITBs as with a plenum",
++          "[intake][itb][books]")
++{
++    Fm fm = Fm::load("intake/itbbooks.fm", "ItbBooks");
++    // 0.01 m^3/s each way at 50 Hz (a cylinder's back and forth against its shut plate at 3000 rpm), 80 periods
++    fm.call<void>("ItbBooks::run", 1, 0.01f, 50.0f, 48000.0f, 80);
++    {
++        const double p0 = fm.get("pMid"), p1 = fm.get("pEnd");   // (the plates draw from the outside, 101325 Pa)
++        INFO("ITBs: the runner's mean " << p0 << " Pa at the middle, " << p1 << " at the end; the valve's excess " << fm.get("excess") * 1e6
++                                        << " mg");
++        CHECK(fm.get("excess") > 0.0);
++        CHECK(std::fabs(p1 - 101325.0) < 0.02 * 101325.0);
++    }
++    fm.call<void>("ItbBooks::run", 0, 0.01f, 50.0f, 48000.0f, 80);
++    {
++        const double ex = fm.get("excess"), gv = fm.get("given");
++        INFO("plenum: the valve's excess " << ex * 1e6 << " mg, the plenum gave up " << gv * 1e6 << " mg");
++        CHECK(ex > 0.0);
++        CHECK(std::fabs(gv - ex) < 0.02 * ex);
++    }
++}
+diff --git a/tests/sim/intake/itbbooks.fm b/tests/sim/intake/itbbooks.fm
+new file mode 100644
+index 00000000..b6f1827b
+--- /dev/null
++++ b/tests/sim/intake/itbbooks.fm
+@@ -0,0 +1,65 @@
++// itbbooks.fm: one intake runner and its valve, the valve's flow made here (no cylinder), stepped as Engine steps them:
++// what tests/sim/intake/ItbBooksTest.cpp reads (card N1, the ITB runners' books).
++#include "intake/intake.fm"
++
++module ItbBooks
++{
++    IntakeSpec s;
++    Intake intk;
++    float pMid;         // the runners' mean pressure (pEnds) at the end of the middle period and of the last
++    float pEnd;
++    double excess;      // kg: what the valve gave its runner beyond the cylinder's books, (g - 1) q, at the plenum's density
++    double given;       // kg: what the plenum gave up for it (its mStiff over the run)
++
++    // One port. itb 1: a throttle body in the runner, 0: a plenum; the plates or the throttle shut (no bypass). The
++    // valve exchanges q = a sin(2 pi f t) with its runner (m^3/s, out of the valve positive: zero mean), and gives it
++    // g q with g = 1 + gk q, as duct.fm's Valve gives a pipe; the cylinder's books are q. `periods` of the flow at `rate`
++    void run(int itb, float a, float f, float rate, int periods)
++    {
++        s.model = 1;
++        s.throttleKind = itb;
++        s.runnerBore = 0.04f;
++        s.runnerLength = 0.3f;
++        intk.setup(rate);
++        intk.apply(&s);
++        intk.aThrottle = 1.0e-3f;
++        intk.aBypass = 0.0f;
++        intk.vPlenum = 4.0e-3f;
++        intk.tAir = 300.0f;
++        intk.pPlenum = 101325.0f;
++        intk.pBox = 101325.0f;      // (what the plates and the throttle draw from: the air outside, as Engine sets it)
++        intk.mPlenum = intk.pPlenum * intk.vPlenum / (287.0f * intk.tAir);
++        intk.mStiff = 0.0f;
++        intk.clear();
++        const float d16 = 16.0f / rate;
++        intk.control(d16, 100.0f, 5.0e-4f, 0.12f);
++        intk.runners(1, 0.0f, 0.08f, rate);
++        const float dt = 1.0f / rate;
++        const float z = intk.run[0].z;
++        const float gk = 0.59f * z / (1.4f * 101325.0f);
++        const int per = (int)(rate / f);
++        float rNear[1];
++        pMid = 0.0f;
++        excess = 0.0;
++        given = 0.0;
++        for (int i = 0; i < per * periods; ++i)
++        {
++            if ((i & 15) == 0)
++                intk.control(d16, 100.0f, 5.0e-4f, 0.12f);
++            intk.read(1);
++            const float q = a * sinf(6.2831853f * f * (float)i * dt);
++            const float qa = fminf(1.0f + gk * q, 1.6f) * q;
++            const float rho = intk.pPlenum / (287.0f * intk.tAir);
++            rNear[0] = intk.run[0].near + z * intk.given(0, qa, qa - q, dt);
++            intk.mValves = q * rho;
++            intk.haveValves = 1;
++            intk.plenum(1, rNear, 0, 0.0f, 0.0f, dt);
++            intk.mValves = 0.0f;
++            excess += (double)((qa - q) * rho * dt);
++            given += (double)(-intk.mStiff * dt);
++            if (i == per * (periods / 2) - 1)
++                pMid = intk.pPlenum;
++        }
++        pEnd = intk.pPlenum;
++    }
++};

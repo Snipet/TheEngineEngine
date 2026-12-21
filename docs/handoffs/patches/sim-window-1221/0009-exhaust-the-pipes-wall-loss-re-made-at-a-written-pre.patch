@@ -1,0 +1,74 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 16:57:26 +0000
+Subject: [PATCH] exhaust: the pipes' wall loss re-made at a written pressure;
+ commit 10's case reads the pipes' gas (item 15 stage 2, the lead's ruling of
+ 10 Dec)
+
+Duct::set runs on every 16-sample step (Engine::control16's pipes()), so the
+impedance and density already follow a pressure written while running. The wall's
+viscosity, cached by the pipe's geometry, did not: its key now holds the outside
+(pWall). Commit 10's running-write case reads a header's and an intake runner's
+z, rho and pWall two blocks after the write.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ sim/exhaust/duct.fm        |  4 +++-
+ tests/sim/core/AirTest.cpp | 14 ++++++++++++++
+ 2 files changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/sim/exhaust/duct.fm b/sim/exhaust/duct.fm
+index 0cdf3373..2b3042a0 100644
+--- a/sim/exhaust/duct.fm
++++ b/sim/exhaust/duct.fm
+@@ -138,6 +138,7 @@ module Duct
+     float lWall;        // loss depends on: the integrator's diff of the two init routes, 25 Nov: first.json written
+     float dWall;        // over the V8 kept the V8's runners' wall, the same length and sound speed at another bore)
+     float rWall;
++    float pWall;        // and the outside's pressure its viscosity was taken at (item 15 stage 2: a written pressure re-makes it)
+     int wallWhole;      // 1: the whole key, where a part runs a model of its own; 0 (as made): the reference's key, the
+                         // sound speed and length alone (sim/ref/pipes.fm's, its fault of load order kept), so that a
+                         // part's model 0 is the reference on every route. Its owner sets it; reset leaves it
+@@ -315,6 +316,7 @@ module Duct
+     // alpha = sqrt(pi nu f) (1 + (gamma - 1) / sqrt(Pr)) / (a c) nepers a metre, as shelves
+     void wall(float rate)
+     {
++        pWall = outside();
+         cWall = c;
+         lWall = len;
+         dWall = diam;
+@@ -352,7 +354,7 @@ module Duct
+         rho = 1.35f * outside() / (c * c);
+         rateD = rate;
+         setDelay(len * rate / c);
+-        if (fabsf(c - cWall) > 1.5f || fabsf(len - lWall) > 0.001f
++        if (fabsf(c - cWall) > 1.5f || fabsf(len - lWall) > 0.001f || outside() != pWall
+             || (wallWhole != 0 && (fabsf(diam - dWall) > 1.0e-5f || rate != rWall)))
+             wall(rate);
+         if (rate != rateK)
+diff --git a/tests/sim/core/AirTest.cpp b/tests/sim/core/AirTest.cpp
+index 55f9a2af..ac55ba4b 100644
+--- a/tests/sim/core/AirTest.cpp
++++ b/tests/sim/core/AirTest.cpp
+@@ -110,6 +110,20 @@ TEST_CASE("item 15: a pressure written while running reaches every part within a
+                 "against %.9g before\n", read, kThin, b.field("ecu.state"), b.field("cyl[0].bias"), bias);
+     CHECK(b.field("ecu.state") == 2.0);
+     CHECK(b.field("cyl[0].bias") == bias);
++    // The pipes' gas follows too (item 15 stage 2; the lead's ruling of 10 Dec, the case extended): Duct::set, run on every
++    // 16-sample step (Engine::control16's pipes()), takes the impedance and density at the outside, and the wall's
++    // viscosity is re-made at it (pWall): a header and an intake runner, two blocks after the write
++    for (const char* d : {"exh.prim[0]", "intk.run[0]"})
++    {
++        const std::string s(d);
++        const double c = b.field(s + ".c"), a = b.field(s + ".area");
++        const double pz = b.field(s + ".z") * c * a / 1.4, pr = b.field(s + ".rho") * c * c / 1.35;
++        std::printf("item 15 stage 2: %s at %.0f Pa: z says %.1f Pa, rho %.1f Pa, the wall's %.1f Pa\n", d, kThin, pz, pr,
++                    b.field(s + ".pWall"));
++        CHECK(std::fabs(pz - kThin) < 1.0e-4 * kThin);
++        CHECK(std::fabs(pr - kThin) < 1.0e-4 * kThin);
++        CHECK(b.field(s + ".pWall") == kThin);
++    }
+ }
+ 
+ TEST_CASE("item 15: a two-stroke's cylinders are handed the stated pressure", "[core][engine][air]")

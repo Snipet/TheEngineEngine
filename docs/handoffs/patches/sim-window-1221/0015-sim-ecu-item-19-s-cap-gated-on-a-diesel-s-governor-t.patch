@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 27 Nov 2026 13:05:56 +0000
+Subject: [PATCH] sim: ecu: item 19's cap gated on a diesel's governor (the
+ integrator's review); held for the next window with X-059
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
+---
+ sim/ecu/ecu.fm | 22 +++++++++++++---------
+ 1 file changed, 13 insertions(+), 9 deletions(-)
+
+diff --git a/sim/ecu/ecu.fm b/sim/ecu/ecu.fm
+index 64a73358..9e0707cf 100644
+--- a/sim/ecu/ecu.fm
++++ b/sim/ecu/ecu.fm
+@@ -124,19 +124,23 @@ module Ecu
+     }
+ 
+     // The redline (rpm) from the layout's and the dial's: the reference's, at least the idle + 1500; under ecu.model 1 a
+-    // stated limiter's speed (at least the idle + 200), where a diesel's governor takes its fuel back. A stated governor
+-    // (a rated speed or a high idle) caps it at the governed high idle, the most the engine can turn, as heavy.fm
+-    // computes it: it never raises it, and the floor does not hold the cap up (item 19, the lead's ruling of 27 Nov: "a
+-    // stated redline is a speed the engine reaches". The idle + 1500 put three governed diesels' redlines 120 to 470 rpm
+-    // past their governors, a band and lights the engine never saw). One rule for every reader: the engine's configure
+-    // (the car's gearing and launch take it there), sense, and model 1's control
++    // stated limiter's speed (at least the idle + 200), where a diesel's governor takes its fuel back. A diesel's stated
++    // governor (ecu.governor, with a rated speed or a high idle) caps it at the governed high idle, the most the engine
++    // can turn, as heavy.fm computes it: it never raises it, and the floor does not hold the cap up (item 19, the lead's
++    // ruling of 27 Nov: "a stated redline is a speed the engine reaches". The idle + 1500 put three governed diesels'
++    // redlines 120 to 470 rpm past their governors, a band and lights the engine never saw). One rule for every reader:
++    // the engine's configure (the car's gearing and launch take it there), sense, and model 1's control
+     float redlineFor(float base)
+     {
+         const float red = model1() && spec->limiter.speed > 0.0f ? fmaxf(spec->limiter.speed * 9.5492966f, idleRpm + 200.0f)
+                                                                   : fmaxf(base, idleRpm + 1500.0f);
+-        // (only from a stated governor: heavy.fm's own fallback, the redline times 1 + droop, would read this rule back)
+-        const float high = spec->highIdle > 0.0f ? spec->highIdle
+-                                                 : (spec->ratedSpeed > 0.0f ? spec->ratedSpeed * (1.0f + fmaxf(spec->droop, 0.005f)) : 0.0f);
++        // (a diesel's governor only, the one heavy.fm runs: a spark build that copied a diesel's rated speed has no
++        // governor to hold it. And only from a stated rated speed or high idle: heavy.fm's own fallback, the redline
++        // times 1 + droop, would read this rule back)
++        const bool governed = fuelSpec->kind != 0 && spec->governor != 0;
++        const float high = !governed ? 0.0f
++                           : (spec->highIdle > 0.0f ? spec->highIdle
++                              : (spec->ratedSpeed > 0.0f ? spec->ratedSpeed * (1.0f + fmaxf(spec->droop, 0.005f)) : 0.0f));
+         return high > 0.0f ? fminf(red, high * 9.5492966f) : red;
+     }
+ 
