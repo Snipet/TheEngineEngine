@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 11:03 UTC (the lead, by `date -u`). THE FIRST HOUR: THE LEAD's READ OF FLK's THREE IS IN (GO); THE FILE-NAME
+FAULT REACHES `host/`; ONE NAMED EXCEPTION TO ITS FREEZE; C's LIST FOR ITS WINDOW. No code pushed yet.**
+
+- **FLK's three patch files, read by the lead (sums 9308fc7a, 98e2dfcf, 51908014): GO.** The Driver's hold: the
+  press frame is not counted, each frame while the key itself is down counts whole, the release frame and frames
+  held by the latch or the crank count the clamped dt; `startHeld_` is still reset at the press (`Driver.cpp:358`),
+  and at an even frame rate the total is what it was. The runner: a check is read before any LATER-TIMED line acts
+  (lines at the SAME time as a check still act with it: scripts give them distinct times); an `await` stands the
+  script's clock and is read after the frame; tee-headless refuses it with a failed check. The exit status: the
+  runner's last line, and ten patterns ending on it. FLK's tree was not reclaimed; it is merged with the tip and
+  building; it goes third.
+- **The nightly soaks, read (the steward and the lead's own look at 19 Dec's log):** 18 and 19 Dec red at the
+  window's nightly step by `shell.window.edits` LINE 22 alone, the long tier whole (229 of 229) both nights; 20 Dec
+  green. FLK's mend is that line's cure.
+- **B's `b-file-names-utf8`: the same conversion is in `host/src/Build.cpp`** (the lead read it): `Build::saveFile`
+  makes its temporary by `file.string() + ".writing"` (:886), which throws on Windows for every such name, so Save
+  As cannot work there whatever shell/ does; `loadFile`'s words and the nameless build's name (:866, :873, :877) and
+  `Presets::list` (:948) use `generic_string()`. **RULED: one exception to `host/`'s freeze, by name:** those three
+  functions, the conversions only, as a commit of its own in B's patch; C reads that commit; B's push carries
+  `[soak]` because it touches `host/`; anything else under `host/`, `tools/` or `sim/` is listed and not changed.
+- **C's list (61 conversions under `host/` and `tools/`), for a FIFTH commit of the sources window
+  (`c-path-text.patch`: one helper, the temporaries built as paths, a Windows case):** throwing on the normal path:
+  the bake cache's write (`Bake.cpp:1453`, the full path under the user's profile: A PROFILE NAME OUTSIDE THE CODE
+  PAGE BREAKS EVERY CACHED TABLE's WRITE), the program watcher's key (`Reload.cpp:84`, the install path), names
+  from a file's stem on the load path (Scenario, EnginePlayer, Validation, Timeline), and the tools' output names;
+  throwing only on an error path: Wav (11), Replay, and others. The tools' `char** argv` on Windows is its own item
+  (a UTF-8 manifest or wide arguments): to be ruled with B, whose tee-headless has the same point; the trial branch
+  has the manifest for the application, `main` has none.
+
 **21 Dec, 10:58 UTC (the lead, by `date -u`). THE WORK RESUMES, BY THE OWNER's WORD: "Continue where you left off".
 The order is the one written at the stop on 18 Dec. STILL: no code push without the lead's word "push" to that
 session; `sim/`, `host/`, `tools/` and the baked tables frozen until the sources window.**
