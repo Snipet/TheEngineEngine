@@ -335,3 +335,26 @@ lead's ruling. Item 17's pair runs the same way when it is filed.
   heat's share peaks where the torque does, and the cylinder's gas keeps air's properties whatever burned in it.
 - These two are red on the base and at the tip alike. They are not stale bake keys. They are the cylinder's physics,
   card D's (mine), not this window's.
+
+### stack8 / stack9: K's refreshed item 19 and U2's mend (21 Dec, 22:4x–23:0x UTC)
+
+stack7 held k-item19-029.patch from before K's refresh, which is why it failed core at :189 and :190. Rebuilt with the
+refreshed file (847d0d5d, way (b): each capped diesel against its uncapped twin) and u2-item19-revlimit.patch:
+- **stack8** (U2's mend on top) and **stack9** (U2's mend straight after item 19) give the same final tree, 511cd36a,
+  on 694da7ce. The sim tree is 9be9960e, unchanged: the refresh and the mend are tests and ui only.
+- core: 78 cases, all passed (K's twin case included). combo [fast] 25/25. lint ok (635).
+- `tee-ui-build-tests`:
+  - green at the tip;
+  - green at the mend's own step in stack9 (after item 19, before item 20);
+  - **red without the mend**: EngineSidebarTests.cpp:573, revLimitOf against the model on the three governed diesels
+    (marine v12 2361.5 / 1890.0, mechanical classic 2364.9 / 2267.9, V8 truck 2343.3 / 2014.3).
+  This is the lead's attribution (item 19 against U2's R1 case), measured independently.
+
+### The window (sim-window-1221.md)
+
+- Step 1 (file 0001, my bore cap) was prepared on the branch's tip 334ad337 in a scratch worktree:
+  - commit 53d89dea, the same change as my cap v2;
+  - trees sim c5ab86a7, tests 6b3af0ab, ui 19d981af, scripts 36585885 (row 1);
+  - lint ok.
+- **Not pushed.** My session's rule needs the owner's permission for anything under sim/, and it hasn't been given for
+  this window. The lead holds the window at step 1 (23:28) until the owner's word in this session.
