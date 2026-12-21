@@ -3093,6 +3093,41 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 16:07 UTC (the lead, by `date -u`). THE SOURCES WINDOW's FIRST PART IS ON THIS BRANCH: C's six (fb057d65) and B's
+shell mark (e3cd5849, `[soak]`). `main`'s own run on 4da3ea64 is green on Windows and macOS, Linux still running.**
+
+- **`main`'s run 50832450213 on 4da3ea64** (the steward's reads): windows-x64 719 of 719 (Direct3D 11; the manifest
+  line), macos-arm64 728 of 728 (Metal; the wake answered); linux-x64 in progress. `main` soaks nothing, by the
+  workflow's rule.
+- **This branch's run 50832438138 on 4da3ea64: GREEN ON THE THREE** (Linux 729 of 729 with the window step 16 of 16,
+  macOS 728, Windows 719).
+  - **NOT FORESEEN BY THE LEAD: that push started a long run too.** The workflow soaks a push when "one of the
+    commits it brings has `[soak]`" (`build.yml`, header and line 157), and the fast-forward brought dc68fc63, whose
+    message carries it. The long run on 4da3ea64 has been in progress since 15:26:46 in this branch's soak group. It
+    judges again code already judged (dc68fc63's long run), and until it ends, at about 17:00 to 17:20, the long run
+    asked for by B's mark waits behind it. Nobody cancels it. **For the next time: a fast-forward that brings a
+    `[soak]` commit soaks again; say so before the push.**
+- **The first round, complete but for FLK's:** B's 6ceec2b1 and 904ac166; A's bf1e8164 and e79e7441 (tee-mcp 0.2.7).
+  FLK's window-test patterns (4967cb4d) had my word at 15:22 and are not pushed at 16:07; they missed the mark's long
+  run and are judged at night by the nightly instead.
+- **The sources window, first part:**
+  - **C's six, fb057d65 (15:55)**: `c-sources-029` (four commits), `c-path-text-029`, `c-tools-utf8-manifest-029`.
+    C's tier on them over the tip: 744 of 744. **What landed is the three files:** the lead applied them to 2fde43ba
+    in a scratch tree and the tree is fb057d65's, id for id (ebbbb02b). 32 files: `host/`, `tools/`, `tests/host`,
+    `build.yml`, two pages of the manual.
+  - **B's shell mark, e3cd5849 (16:07), with `[soak]`**: `shell/files/BuildFiles.cpp`, `.h` and its test; the
+    break's lines restated in the message (`BuildFilesTest.cpp:135`, `:142`). B's runs: the shell tests of both trees.
+  - **Next, after e3cd5849's three verdicts, on the lead's word:** `c-dyno-limited-029`, U4's restated checks,
+    `c-dyno-shaft-029`, `c-predict-top-029`; then `b-power-source-029` (the sixth; **VER's GO, 16:00**: the base
+    fails no golden, exactly the fourteen move, DYNO's five are the fifth's byte for byte, GARAGE's nine differ by
+    the text fingerprint and by the base's own counts; VER's mutation fails `GarageCurveTest.cpp:270`, `:271`,
+    `:277`; a note on test time: the 9,000 rpm case took 29.6 s on VER's slow box); then `c-build-abandon-029`
+    (`[soak]`), and A's guard using it.
+- **The steward's corrections and restatement (taken):** EPYC 7763 is a known runner class, not a new one, so the
+  nightly of 21 Dec ran at that class's ordinary speed; from the night of 22 Dec the long run's scaled wall is read
+  against 5444 with the line at 6344 (`docs/testing.md`, 2fde43ba); a `shell.window.edits` failure at night is now a
+  difference, since FLK's `await` is in.
+
 **21 Dec, 15:36 UTC (the lead, by `date -u`). FLK's LONG RUN, THE ONE `main` DID NOT WAIT FOR, IS GREEN. The first round
 is on this branch but for FLK's patterns: the tip's code is e79e7441.**
 
