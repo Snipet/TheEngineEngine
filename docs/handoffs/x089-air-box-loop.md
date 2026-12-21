@@ -29,6 +29,50 @@ This page is the design for the next sim window. Nothing under sim/ is pushed. E
 > - The cure belongs in cylinder.fm's valve step (the integrator's file) and duct.fm's Valve (G's): a step bounded by the
 >   fill time, or the valve's flow solved with the cylinder. The lead rules whose it is.
 
+## 0. N1's correction, in my own words (21 Dec, written 17:2x UTC by `date -u`)
+
+I named the wrong mechanism twice today before measuring the right one. My two messages reached the lead at 17:01 and
+17:13 UTC; the stamps I put on them ("17:1x", "17:4x") were guesses, not the clock, and they are wrong. All of this was
+measured on the pre-cap tree (36f32848, `tee-fuzz` and hidden run-only probes built there, scratch tallies in
+cylinder.fm, nothing kept) and on the same tree with i-bore-cap.patch.
+
+**What the reduction is.** It is not a 50 cc single at 32 mm, as section 1 below says. Its eight fields leave the
+layout at its default: **eight cylinders of 30 cc each** (the swept volume's floor), **bore 33.7 mm**, with an 80 mm
+intake valve at 20 mm lift. (Corner 200's whole build is the 32 mm single; the reduction is not.)
+
+**What it is not.**
+- Not the air box and the plates: with `intake.trumpets` 1 (no box in the plates' loop) it still fails, 1079 restarts,
+  at rest at 2.70 s. On paper that loop's gain per sample is about 0.01: a plate's flow slope is at most 1 / z at zero
+  difference (the runner's impedance is in itb.fm's quadratic), times the box's trapezoidal step at 2 L.
+- Not the ITB path's books (my second guess): through the first 0.43 s of cranking the intake valves of the cylinders
+  I first looked at passed no flow at all while the runners' mean rose. The rise was the other cylinders' runners.
+
+**What it is: the cylinder's own explicit step at the intake valve.**
+- Measured: the largest share of its own mass a cylinder's intake moves in one sample. In the reduction while cranking:
+  0.0085 at 11 ms, 0.086 at 43 ms, **1.43 at 75 ms**, then 3.56 and more (one cylinder held 0.5 mg at 2411 K while its
+  valve passed 0.67 m^3/s). Past 1, the flow overshoots equilibrium within a sample, the cylinder rings sample to
+  sample and diverges; the runners and the box only follow.
+- Arithmetic: clearance volume about 3.3 cc against Cd A about 2e-3 m^2 at c about 350 m/s gives a fill time
+  V / (Cd A c) of about 4.5 µs against a sample of 20.8 µs, 4.6 times over.
+- The cap cures it by area: held at the 33.7 mm bore the valve's area falls to 0.18 of the stated, about 0.8 of a sample.
+  Not by anything about the runner.
+- **What tips it past 1 is the backflow-conserving cylinder, not Woschni's walls.** Wall heat 1 switches both on
+  (`Engine::physicalCylinder`). Separated by hand: wall heat 1 with `conserve` forced 0, the largest share 0.646, passes;
+  wall heat 0 with `conserve` forced 1, 43.3, diverges; as built, 1 and 1, 36.2; 0 and 0, 0.632.
+- **The shipped builds:** over all 306 (start, 0.7 s at full throttle, the lift), the largest intake share is 0.063
+  (bike-v4-screamer; flat-plane-v8-45 0.062; v12-65 0.052), the median 0.016: sixteen times under the line.
+- **The exhaust valve** (solveE, the same explicit form): a variant of the reduction with a 70 mm exhaust valve at 20 mm
+  lift instead (the intake left at its default) passes drives 200 to 203; its exhaust share is 0.014 cranking and 0.024
+  firing. The shipped builds' exhaust share: a rescan of the 306 is running (added when it ends).
+
+**The cure** (the lead's ruling, 17:15): a per-sample bound on the valve's flow at the flow that brings the cylinder to
+the pipe's pressure within the step, either way: a physical limit with no fitted number, which binds on no shipped build.
+It goes on top of item 17 (the integrator ran the reduction with item 17 and no cap: it still fails, 1085 restarts at
+2.64 s; item 17's converged solve is the exhaust's only). Its case: one cylinder whose valve's fill time is shorter than
+a sample, against a runner, the difference across the valve never changing sign in one sample nor growing, failing
+before the bound with or without the cap; and a fuzz regression of this family that the cap cannot rescue. The implicit
+cylinder (one Newton step on the cylinder's pressure in the valve's solve) stays here as the alternative.
+
 ## 1. The mechanism, as measured
 
 **The build** (`tee-fuzz --seed 200 --corners --dump`; the lead's reduce leaves eight fields):
