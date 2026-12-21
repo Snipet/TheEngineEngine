@@ -3093,6 +3093,33 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 21:36 UTC (the lead, by `date -u`). `main` HAS MOVED: c5324171 -> 7828a411 (21:35:37 UTC, a fast-forward, not
+forced; both branches read back from the remote at 7828a411). The sources window is whole on `main`. The window for
+code is open again for what is next in line; the simulator window's gate is below.**
+
+- **What judged the tip before the move.** Run 50895625359 on 26fc1e55, the three logs read by the lead: linux-x64
+  753 of 753 with the window step 17 of 17; macos-arm64 752 of 752; **windows-x64 743 of 743** (ended 21:34:35;
+  no failed line: B's mend of the audio test holds where it failed). The long run on 482531fb green (the entry
+  below), and the trees of `sim`, `host`, `tools`, `content` at the tip are 482531fb's. Above 26fc1e55 the tip has
+  documents only (15 commits; the non-document diff is empty).
+- **What `main` gained** (c5324171..7828a411): C's rest of the sources window (the engine dyno's runner marks a
+  point the limiter held; the stepped dyno holds a turbo's step until its shaft settles; the predicted curve's top
+  point at the redline less 100 rpm; `Build::abandonGesture`); A's guard on it (a batch that faults part-way leaves
+  no step and no redo); B's power source (GARAGE's cards are the predictor's, every power figure says its source,
+  the click on a window from behind acts; 14 goldens moved by design, each named in `b-power-source.md`), its
+  wiring check, and the audio test's waits.
+- **`main`'s own run is 50904730584** (queued 21:35:40). The lead reads its three logs; `main` soaks nothing.
+- **Reds on the way, none re-run:** e5f43988's Windows (an old test's fixed 100 ms sleep) mended forward by
+  26fc1e55; c3e4b216's macOS job was cancelled unacquired when 26fc1e55 replaced it in the queue (no step ran), and
+  26fc1e55's macOS covers its tree's successor.
+- **Next in line.** (1) The simulator window, when its gate is met: X's own word on the 384 on the stack without
+  item 17; the integrator's attribution of `ui.build.engine (redline.views)` and its suites at each step that moves
+  a value; then the pushes in the integrator's order, each owner its own on the lead's word unless the owner says
+  the integrator pushes; P's re-bake last. Item 17 only as a pair with N1's exhaust hold and G's counters
+  (`g-hold-telemetry-029.patch`), at this window's end or the next. (2) The host window after it
+  (`c-dyno-cut-approach`, `c-build-journal-first`). One push at a time: a code push goes only when the tip before
+  it has its three jobs started.
+
 **21 Dec, 21:29 UTC (the lead, by `date -u`). THE LONG RUN ON THE SOURCES WINDOW'S HOST COMMIT, 482531fb, IS GREEN. The
 tip to judge is 26fc1e55 (B's mend of the audio test): Linux and macOS are green, Windows is running. `main` moves
 when Windows is in. No code is pushed until then.**
