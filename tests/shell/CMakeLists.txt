@@ -452,11 +452,18 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/flat-plane-v8-45.json" "${_open_dir}/flat-plane-v8-45.json" COPYONLY)
     configure_file("${PROJECT_SOURCE_DIR}/content/builds/archetypes/diesel-20-common-rail.json" "${_open_dir}/diesel-20-common-rail.json" COPYONLY)
     file(WRITE "${_open_dir}/notes.txt" "not a build\n")
-    # (each build dropped is waited for in the document before the next drop, and the last before the end: one build
-    # opens at a time, so a drop that comes while one is still opening is refused, which a loaded machine showed)
+    # (each build dropped is waited for in the document before the next drop, and the last before the end. And the
+    # script's drops must be three BATCHES: a script's `drop` pushes SDL's DROP_FILE alone, and with no DROP_COMPLETE a
+    # batch ends at the top of the next frame's work, so two drops fired in one frame's script loop reach ONE
+    # openDropped, which opens the first build and says "one build opens at a time: not opened: <the rest>". When a
+    # frame ran longer than 0.2 s (a slow runner, 21 Dec) notes.txt and the diesel did that. The expect after
+    # notes.txt's drop ends that frame's script loop, since the next line is later-timed, so the diesel's drop is
+    # pushed in a later frame, whatever the frame rate. FG2's reading of the route and FG2's mend; what the loaded
+    # machine showed for the V8 and notes.txt was the same batching.)
     file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json\n"
                                         "0.20  await param engine.cylinders == 8 within 10\n"
                                         "0.40  drop ${_open_dir}/notes.txt\n"
+                                        "0.40  expect param engine.cylinders == 8\n"
                                         "0.60  drop app ${_open_dir}/diesel-20-common-rail.json\n"
                                         "0.60  await param engine.cylinders == 4 within 10\n1.00  end\n")
     add_test(NAME shell.window.open
