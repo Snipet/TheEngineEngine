@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 15:20 UTC (the lead, by `date -u`). `main` HAS MOVED: 8075f4b5 -> 4da3ea64 at 15:19:27 UTC, a fast-forward of
+284 commits. `main`, this branch and `claude/funkgui-029` are one commit. FunkGui 0.29.0's phases 0 and 1 and the
+GARAGE pilot (off unless `--pilot garage` is given) are on `main`, with every fix of 21 Dec.**
+
+- **4da3ea64** is the lead's merge of this branch's docs (9510bbc1) into the trial's dc68fc63. Checked before the
+  push: it differs from dc68fc63 by 19 files, all under `docs/`; the trees of `sim`, `host`, `tools`, `content`,
+  `app`, `ui`, `shell`, `assistant`, `tests`, `cmake`, `.github` and `scripts` are dc68fc63's. So it carries
+  dc68fc63's verdicts: linux-x64 729 of 729 with the window step 16 of 16, macos-arm64 728 of 728, windows-x64 719
+  of 719 (run 50815828903), and the long run 233 of 233 with the nightly window tests 9 of 9.
+- **The three pushes, in order, none forced:** `claude/funkgui-029` at 15:19:14 (docs alone: no run started, as
+  meant); this branch at 15:19:16 (from 9510bbc1); `main` at 15:19:27 (from 8075f4b5; the remote was read first, and
+  8075f4b5 is an ancestor). Runs: 50832438138 on this branch and 50832450213 on `main`, both on 4da3ea64: a
+  confirmation of each ref, not the proof.
+- **The pin on `main`:** FunkGui at 517c1de, the merge of its pull request 39 on FunkGui's own `main` (version
+  0.29.0), as the owner's brief asks; by commit, since FunkGui has no `v0.29.0` tag yet.
+- **What was and was not run, for the owner's brief:** the application ran for real in CI on the three platforms at
+  dc68fc63 (Vulkan on Linux under Xvfb with a software driver, Metal on macOS, Direct3D 11 on Windows; its lines
+  ok, no fault, no key lost; the wake on Linux and macOS; the resize sweep). NOT run by anyone: a person's hand on a
+  real Mac or Windows machine (drag-resize, F1, F11, SCOPE's own window, Open With, a dropped file); a real GPU on
+  Linux; the pilot beyond its tests and `tee-pilot`'s pictures.
+- **Still to read:** FLK's long run 50807839608 on 9ca5572b (in its Test step since 13:33, a slow runner). Recorded
+  here when it ends, whatever it says.
+- **This branch takes code again, on the lead's word. THE FIRST ROUND (given 15:20):** B's two trial commits
+  (8c96a314), then A's fault guards (e89c331a), minutes apart, no `[soak]`; the tip after A's is the one judged.
+  **THEN THE SOURCES WINDOW**, by C's table (`docs/handoffs/c-build-sources.md`): C's `c-sources`, `c-path-text` and
+  `c-tools-utf8-manifest` in one push, B's shell mark after them carrying `[soak]`; then, after that tip's verdicts,
+  `c-dyno-limited`, U4's restated checks, `c-dyno-shaft`, `c-predict-top`; B's power source (sixth version) after
+  VER's read; C's call on `Build` that takes a gesture back with no redo, for A's guard.
+
 **21 Dec, 15:18 UTC (the lead, by `date -u`). THE MERGED LINE IS GREEN IN FULL: dc68fc63 on Linux, macOS, Windows AND in
 its long run. RULED, and it changes the lead's own order of 13:55: `main` moves ONCE, to the merged line, now; not
 first to this branch's tip and then again.**

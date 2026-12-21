@@ -207,3 +207,7 @@ the three logs (00:39 UTC, 18 Dec).** What ran, and where:
   does not wait for the engine's compile); not a FunkGui finding. FG2's read, 21 Dec.
 - **Still not run by anyone:** a person's hand on a real Mac or Windows machine (drag-resize, F1, F11, SCOPE's own
   window, Open With, a dropped file with an accented name).
+- **On `main` since 15:19 UTC, 21 Dec:** dc68fc63 was green on the three platforms (729, 728, 719) and in its long
+  run (233 of 233; nightly window 9 of 9). `main`, the working branch and `claude/funkgui-029` were fast-forwarded
+  to 4da3ea64 (dc68fc63 with the working branch's docs). Phases 0 and 1 are done and on `main`; the pilot is on
+  `main` and off by default; phase 2 beyond the pilot has not started and waits for the owner's five answers.

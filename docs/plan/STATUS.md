@@ -58,6 +58,16 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 15:20 UTC: `main` HAS MOVED TO THE MERGED LINE: 8075f4b5 -> 4da3ea64 (15:19 UTC, a fast-forward).** `main` now
+holds FunkGui 0.29.0 (pinned to the merge of its pull request 39 on FunkGui's own `main`), phases 0 and 1 of the
+adoption, the new GARAGE as a pilot that is off unless asked for (`--pilot garage`), and every fix of today: the
+assistant answers in words when a job inside the app throws; file names outside the Windows code page; the flaky
+window test's mend; the bake-undo test's timing; the test log kept on every job. Proved before the move on the commit
+whose code it is (dc68fc63): Linux 729 of 729, macOS 728 of 728, Windows 719 of 719, and the long run 233 of 233
+with the nightly window tests 9 of 9. Not run by anyone: a person's hand on a real Mac or Windows machine. The
+working branch takes code again: a first round of three small commits, then the sources window. The rest of phase 2
+still waits for the owner's five answers.
+
 **21 Dec 14:30 UTC: both lines are green on Linux, macOS and Windows; each waits only for its long run.** The working
 branch's tip (a0667867): 653, 652 and 643 tests. The merge on the trial branch (dc68fc63, FunkGui 0.29.0): 729, 728
 and 719, the application running on Vulkan, Metal and Direct3D 11, and the Linux test that was red before the merge
