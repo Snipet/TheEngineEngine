@@ -223,3 +223,87 @@ and the same with the ITB books; valveSolve at its default 1).
 - The straight six's knock-limited points are 4 on both.
 - **Where N1's table gives the same build and measure, the two measurements agree to the printed digit.**
 - The overrun's manifold (N1's second probe) was not re-measured.
+
+## The restack without item 17 (the lead's ruling of 21 Dec 20:05 UTC)
+
+Item 17 lands only with the cylinder's hold on the exhaust side (G and N1), last. Everything else is stacked first.
+D's scratch branch **stack6** (/home/user/i15). The first eight steps are the same commits as stack5. Then N1's two
+commits and X's test commit are cherry-picked straight onto D2's commit b318d675; **all three apply clean**.
+
+| # | step | commit on stack6 | `[.simhash]` against the step before |
+|---|---|---|---|
+| 1 | the bore cap | 0fa34260 | 0 |
+| 2 | item 15 stage 2 (G, T) + D's lint-air.allow | …21560d08 | 0 |
+| 3 | N1's overrun mends (i), (ii) | ceaa34b9 | 0 |
+| 4 | G's (iii) | 5bf20fbe | 0 |
+| 5 | item 19 (K, 4 commits) | be09dbde | 0 (the 3 s run doesn't reach a governed cap) |
+| 6 | item 20 (N2) | b02150d9 | the 6 governed diesels |
+| 7 | M's fuel cut | ed85a336 | 11, audio only |
+| 8 | D2's droop flag | b318d675 | 0 |
+| 9 | N1's INTAKE bound, without item 17 | d2057fd6 | **0 of 306** |
+| 10 | N1's ITB books, without item 17 | 1b425137 | **22 of 306: the same 22 builds as on item 17** |
+| 11 | X's test commit (X-089 leaves Known.h) | 4ef454db | tests only |
+| — | item 17 + the exhaust hold | not filed yet | — |
+
+Predictions, written before measuring: 0, the same 22, and the tip against stack5's tip exactly item 17's 83. **All
+three held.**
+- The tip of stack6 against the tip of stack5 (which had item 17 under N1's two commits): **83 of 306**. This is exactly
+  item 17's 83 set (the old order and the 029 order). Two of the 83 are also in the ITB 22:
+  straight-six-32-high-rev (archetype and part).
+- The X-089 cases on stack6, by tee-fuzz on the frozen tree: the reduction (seed 200) and corner 200 under drives 200,
+  203, 204 and 215, at 110 kPa and at 101325. **All 9 ok.** So without item 17, the cap and N1's intake bound hold X-089.
+- lint ok (635 sources: item 17's test leaves with it).
+
+### Suites on stack6 (21 Dec 20:2x UTC)
+
+- Passed: intake, diesel, boost, calib-boost, ecu, sound, twostroke, bike.
+- combustion: 2 failed **as expected** (its [!shouldfail] cases).
+- **core: 6 failed.** All 6 are in GearsTest.cpp:189 and :190, in "Item 19's mend: the capped diesels' air path is the
+  uncapped one's" (K's case, from be09dbde).
+  - The case pins each capped diesel's torque and boost at 1200 rpm, full pedal, to values measured before item 20.
+  - Item 20 moves exactly that air path: it matches a governed diesel's reference turbo at its rated speed.
+  - Measured with the same binary on the frozen trees:
+
+| tree | diesel-v8-truck | diesel-mechanical-classic | diesel-marine-v12 | the case |
+|---|---|---|---|---|
+| item 19 (ky-k19) | 2125.57 N m, 163973 Pa | 1618.72, 150146 | 2145.16, 149193 | passes |
+| item 20 (ky-n20) | 2382.02, 183628 | 1712.54, 157738 | 2488.95, 169313 | fails 6 |
+| stack6's tip | 2382.02, 183628 | 1712.54, 157738 | 2488.95, 169313 | fails 6 |
+
+  - The failure comes from item 20 against item 19's case. **It was on stack5 too**: the [.simhash] chain can't see it,
+    and I didn't run the core suite at step 6. It is not made by the restack.
+  - The case's claim (the cap doesn't move the air path) still holds on item 20; only its pinned numbers are pre-item-20.
+    Two ways to mend it, for the owners (K, N2) and the lead:
+    - re-pin the three pairs to item 20's values (above) in item 20's commit;
+    - or make the case pair each diesel with its own uncapped twin on the same tree.
+- valvetrain (18 cases) and exhaust (44 cases): passed.
+- combo: its full suite runs longer than my 30-minute limit, so it was not run whole. Run alone, and passed:
+  - X-089's reduction case (8 assertions);
+  - the nightly X-089 case (67 assertions);
+  - [fast-1], which holds the silent-Known.h count after X's commit (13 cases, 216 assertions).
+  X's 384 + 128 acceptance runs on stack6 follow from X.
+
+### stack7: the stack from the filed patches (21 Dec, 21:2x UTC)
+
+X withdrew x-089-after-cap.patch and filed three test commits in its place (tests/sim/combo only):
+x-089-cap after the cap, x-089-bound after the bound, and x-089-cure after the books. N1 filed the -noi17 patches.
+D's **stack7** is built from the files on the branch, in X's order:
+
+> 694da7ce, the cap, x-089-cap, item 15 stage 2 … D2 (the same commits as stack6), n1-x089-bound-noi17, x-089-bound,
+> n1-itb-books-noi17, x-089-cure.
+
+That is **24 commits**.
+
+- **The whole tree is 6a4279f7, the same as X's built tree, to the bit.** The sim tree is 9be9960e. It equals stack6's,
+  where I cherry-picked N1's -029 commits, so N1's -noi17 sim is byte-identical to my picks.
+- lint ok (635 sources). combo [fast]: 25 cases, 310 assertions, passed.
+- The three X-089 combo cases pass: the reduction (8 assertions), the reduction and corner 200 (67), and the
+  multi-valve heads at the bore (336).
+- **X's matrix, without item 17:**
+  - X: the stack with the bound fails 13 of 384; with the books 0.
+  - N1, on base + bound + books: 384 of 384 ok.
+- Still open:
+  - item 19's pinned case against item 20 (core, 6 checks; above);
+  - item 17 with the exhaust hold, last;
+  - the owner's word on the push;
+  - P's re-bake.
