@@ -725,6 +725,12 @@ jobs:
             "$TEE_SCCACHE" --show-stats || true
             "$TEE_SCCACHE" --stop-server > /dev/null || true
             du -sh "$SCCACHE_DIR" || true
+            # the tools' UTF-8 code page (tools/windows/utf8.manifest), shown on one of them
+            if [ $rc -eq 0 ]; then
+              tool="build-$PRESET/bin/tee-validate.exe"
+              if grep -aq '<activeCodePage' "$tool"; then echo "manifest: tee-validate.exe carries the UTF-8 code page"
+              else echo "manifest: FAILED: tee-validate.exe carries no activeCodePage"; rc=1; fi
+            fi
             exit $rc
           fi
           [ "$RUNNER_OS" = Linux ] || ccache -z   # Linux zeroed them before its first build

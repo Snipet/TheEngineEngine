@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- tools/windows/utf8.manifest: each tool on Windows (tools/CMakeLists.txt) takes UTF-8 as its narrow ("ANSI") code
+     page, so that a name outside the system's code page given on the command line arrives as UTF-8 in argv (the
+     runtime converts the command line with that code page), and a path's narrow forms read and write UTF-8 too.
+     Windows 10 1903 (build 18362) and later; an older Windows ignores it, and there tee::pathText (tee/PathText.h)
+     still carries every name the code page has. The same text as the application's app/windows/utf8.manifest. -->
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">UTF-8</activeCodePage>
+    </windowsSettings>
+  </application>
+</assembly>
