@@ -1,4 +1,4 @@
-From 0edf0eb0350cd8c6c93c982b88928b96c5519dfa Mon Sep 17 00:00:00 2001
+From 689f645d3d4689c19dba6917199da6d25141b9c2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 12:55:27 +0000
 Subject: [PATCH 1/4] sim: ecu: a stated governor caps the redline at its high
@@ -59,7 +59,7 @@ index 6668e9d8..64a73358 100644
 2.43.0
 
 
-From d15c63945f20733114adb1787efb57a0e5224208 Mon Sep 17 00:00:00 2001
+From cb82cc4c0c467cf7186b82cd4b8a624659f4de3a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 27 Nov 2026 13:05:56 +0000
 Subject: [PATCH 2/4] sim: ecu: item 19's cap gated on a diesel's governor (the
@@ -112,7 +112,7 @@ index 64a73358..9e0707cf 100644
 2.43.0
 
 
-From a080e6171ab70a80d9d343dd21988804ae4f36c0 Mon Sep 17 00:00:00 2001
+From 35f55de51833ad0359919831ec7fbc3b58394961 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 22:31:28 +0000
 Subject: [PATCH 3/4] tests/core: X-057's case passes with item 19's cap, and
@@ -180,7 +180,7 @@ index 967e9d1f..6eba8d41 100644
 2.43.0
 
 
-From 109d4d5233bb10f7896f4589b5378c4539b233bb Mon Sep 17 00:00:00 2001
+From 661575e9d8c9541b8aad07fac62d6fd04c77f28d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 10 Dec 2026 23:20:10 +0000
 Subject: [PATCH 4/4] sim: item 19's mend (B): the cap moves the limiter, the
@@ -204,14 +204,15 @@ the marine V12's final drive (car.model 0 gears itself from the redline) equal t
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgPuDhrgAnggttDA8nH
 ---
- sim/combustion/combustion.fm |  4 +--
- sim/ecu/ecu.fm               |  9 ++++++-
- sim/engine.fm                | 24 +++++++++---------
- sim/vehicle/car.fm           | 15 ++++++-----
- sim/vehicle/vehicle.fm       | 23 ++++++++++-------
- tests/sim/core/GearsTest.cpp | 49 ++++++++++++++++++++++++++++++++++++
- tests/sim/vehicle/rig.fm     |  4 +--
- 7 files changed, 96 insertions(+), 32 deletions(-)
+ sim/combustion/combustion.fm |  4 +-
+ sim/ecu/ecu.fm               |  9 ++++-
+ sim/engine.fm                | 24 ++++++------
+ sim/vehicle/car.fm           | 15 +++++---
+ sim/vehicle/vehicle.fm       | 23 ++++++-----
+ tests/sim/core/Engine.h      |  8 +++-
+ tests/sim/core/GearsTest.cpp | 75 ++++++++++++++++++++++++++++++++++++
+ tests/sim/vehicle/rig.fm     |  4 +-
+ 8 files changed, 129 insertions(+), 33 deletions(-)
 
 diff --git a/sim/combustion/combustion.fm b/sim/combustion/combustion.fm
 index 9cf6831d..079ea00b 100644
@@ -497,41 +498,100 @@ index e707d988..d1618134 100644
          dirty = true;
      }
  
+diff --git a/tests/sim/core/Engine.h b/tests/sim/core/Engine.h
+index 28778dc5..3a62889a 100644
+--- a/tests/sim/core/Engine.h
++++ b/tests/sim/core/Engine.h
+@@ -10,6 +10,7 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <filesystem>
++#include <map>
+ #include <memory>
+ #include <string>
+ #include <vector>
+@@ -48,7 +49,10 @@ namespace tee::test::core
+             return p;
+         }
+ 
+-        explicit Bench(const std::string& build, bool fresh = false)
++        explicit Bench(const std::string& build, bool fresh = false) : Bench(build, {}, fresh) {}
++
++        // The build with some of its Spec fields set first (by Spec path, "ecu.highIdle"), as its file would state them
++        Bench(const std::string& build, const std::map<std::string, double>& set, bool fresh = false)
+         {
+             std::string errors;
+             player_ = shared(fresh);
+@@ -60,6 +64,8 @@ namespace tee::test::core
+             REQUIRE(ok);
+             if (std::getenv("TEE_CORE_WARN") != nullptr && !warnings.empty())
+                 std::printf("%s: %s\n", build.c_str(), warnings.c_str());
++            for (const auto& [path, value] : set)
++                b.values[path] = {value};
+             applyBuild(*player_, b);
+         }
+ 
 diff --git a/tests/sim/core/GearsTest.cpp b/tests/sim/core/GearsTest.cpp
-index 6eba8d41..d58db3a7 100644
+index 6eba8d41..652e727d 100644
 --- a/tests/sim/core/GearsTest.cpp
 +++ b/tests/sim/core/GearsTest.cpp
-@@ -161,3 +161,52 @@ TEST_CASE("X-057: the three governed builds' redline is their high idle", "[core
+@@ -161,3 +161,78 @@ TEST_CASE("X-057: the three governed builds' redline is their high idle", "[core
          CHECK(b.field("ecu.redRpm") < hi);
      }
  }
 +
 +// Item 19's mend (B) (the lead's ruling, 10 Dec 22:37; N2's X-059 read): the cap moves the limiter and what is shown,
 +// nothing in the air. The reference boost's flow scale (engine.fm's mRef) and the voices read the redline BEFORE the
-+// cap (ecu.redRef), so each capped diesel's torque and boost at 1200 rpm, full pedal, 2 s settled, is what it was
-+// before item 19: measured on 3605efe7 + item 15 without item 19 (dyno and manifold means over 0.5 s after the 2 s).
-+// Reading the capped redline there moves them by several per cent (N2's measure: the truck 2703 -> 3030 N m).
-+TEST_CASE("Item 19's mend: the capped diesels' air path is the uncapped one's", "[core][engine][gears]")
++// cap (ecu.redRef). Stated as that property, not as numbers (the lead's ruling of 21 Dec 21:12: item 20 moves this air
++// path by design): each capped diesel against its uncapped twin on the same tree, the same build with its high idle
++// stated far past its redline so that no cap binds (redRpm = redRef). At 1200 rpm, full pedal, 2 s settled, dyno and
++// manifold means over 0.5 s: the twin's boost within 0.5 % and its torque within 0.8 %. With the mend taken out (the
++// air path reading the capped redline) the three move apart by 1.3 to 11.6 % in torque and 1.5 to 9.6 % in boost; with
++// it they agree within 0.52 % and 0.10 % (item 19's tree and item 20's; the torque's rest is the mechanical governors'
++// own droop, which the raised high idle stretches).
++namespace
 +{
-+    struct Before { const char* build; double torque, boost; };
-+    for (const Before& w : {Before{"diesel-v8-truck", 2125.5747, 163973.50}, Before{"diesel-mechanical-classic", 1618.7224, 150145.60},
-+                            Before{"diesel-marine-v12", 2145.1601, 149192.76}})
++    struct AirAt1200 { double torque = 0.0, boost = 0.0, redRpm = 0.0; };
++
++    AirAt1200 airAt1200(Bench& b)
 +    {
-+        Bench b(w.build);
 +        b.start();
 +        b.ctl().mode = 2;
 +        b.ctl().throttle = 1.0f;
 +        b.ctl().dynoSpeed = float(1200.0 / kRpm);
 +        b.play(2.0);
-+        double tq = 0.0, pb = 0.0, n = 0.0;
-+        b.play(0.5, [&] { tq += b.tel("engine.dynoTorque"); pb += b.tel("engine.manifold"); n += 1.0; });
-+        tq /= n;
-+        pb /= n;
-+        std::printf("Item 19 mend %s: 1200 rpm full pedal, dyno %.2f N m, manifold %.0f Pa; ecu.redRpm %.1f, ecu.redRef %.1f\n",
-+                    w.build, tq, pb, b.field("ecu.redRpm"), b.field("ecu.redRef"));
-+        CHECK(b.field("ecu.redRef") > b.field("ecu.redRpm"));
-+        CHECK(std::abs(tq - w.torque) <= 0.002 * w.torque);
-+        CHECK(std::abs(pb - w.boost) <= 0.002 * std::max(w.boost, 1000.0));
++        AirAt1200 a;
++        double n = 0.0;
++        b.play(0.5, [&] { a.torque += b.tel("engine.dynoTorque"); a.boost += b.tel("engine.manifold"); n += 1.0; });
++        a.torque /= n;
++        a.boost /= n;
++        a.redRpm = b.field("ecu.redRpm");
++        return a;
++    }
++}
++
++TEST_CASE("Item 19's mend: the capped diesels' air path is the uncapped one's", "[core][engine][gears]")
++{
++    for (const char* build : {"diesel-v8-truck", "diesel-mechanical-classic", "diesel-marine-v12"})
++    {
++        AirAt1200 capped, twin;
++        double rated = 0.0;
++        {
++            Bench b(build);
++            capped = airAt1200(b);
++            rated = b.field("spec.ecu.ratedSpeed");
++        }
++        {
++            Bench b(build, {{"ecu.highIdle", 4.0 * rated}});
++            twin = airAt1200(b);
++        }
++        std::printf("Item 19 mend %s: 1200 rpm full pedal, capped %.2f N m %.0f Pa (redRpm %.1f), twin %.2f N m %.0f Pa "
++                    "(redRpm %.1f): torque %+.3f %%, boost %+.3f %%\n",
++                    build, capped.torque, capped.boost, capped.redRpm, twin.torque, twin.boost, twin.redRpm,
++                    100.0 * (twin.torque - capped.torque) / capped.torque, 100.0 * (twin.boost - capped.boost) / capped.boost);
++        CHECK(capped.redRpm < twin.redRpm - 50.0);   // the cap binds on the build and not on its twin
++        CHECK(std::abs(twin.boost - capped.boost) <= 0.005 * capped.boost);
++        CHECK(std::abs(twin.torque - capped.torque) <= 0.008 * capped.torque);
 +    }
 +}
 +
