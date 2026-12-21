@@ -57,6 +57,45 @@ namespace
             report(v, name, "fuzz", corners ? "corners" : "random");
         }
     }
+
+    // X-089's builds, run as the fuzz runs a seed (its drive, its judge, its report). The values given; every other
+    // field at the seed's corner (corner) or at its default (the reduction's "the rest at its default")
+    std::vector<Value> x089(const std::vector<Value>& set, bool corner)
+    {
+        std::vector<Value> spec;
+        if (corner)
+            spec = randomSpec(200, true);
+        else
+            for (const Field& f : fuzzFields())
+                spec.push_back({f.path, f.def});
+        for (const Value& v : set)
+        {
+            bool found = false;
+            for (Value& x : spec)
+                if (x.path == v.path)
+                {
+                    x.value = v.value;
+                    found = true;
+                }
+            REQUIRE(found);
+        }
+        return spec;
+    }
+
+    void x089Play(const std::vector<Value>& spec, std::uint64_t drive, double seconds, const std::string& name)
+    {
+        Times tm;
+        tee::test::Scenario sc = fuzzScenario(spec, drive, seconds, tm);
+        const tee::test::Run r = sc.run(tm.end);
+        report(judgeFuzz(r, tm), name + ", drive " + std::to_string(drive), "fuzz", "corners");
+    }
+
+    // The lead's eight-field reduction of corners 200 (docs/handoffs/patches/x-089-reduced-build.json): 50 cc on the
+    // default layout's eight cylinders (each at the 30 cc floor, a 33.7 mm bore), individual throttle plates, an 80 mm
+    // runner and an 80 mm intake valve at 20 mm lift (used at the bore since the owner's cap of 21 Dec)
+    const std::vector<Value> kX089Reduced = {
+        {"engine.displacement", 5e-05}, {"engine.wallHeat", 1},   {"valve.model", 1},          {"valve.dIn", 0.08},
+        {"valve.inLift", 0.02},         {"intake.model", 1},      {"intake.throttleKind", 1}, {"intake.runnerBore", 0.08}};
 } // namespace
 
 TEST_CASE("fuzz: random Spec seed 2 (the one that once crashed) with six seconds of random driving", "[fast][fast-1][combo][fuzz]")
@@ -106,4 +145,32 @@ TEST_CASE("nightly fuzz: seeds 250 to 299 random and at the corners for ten seco
 {
     fuzz(250, 50, 10.0, false, false);
     fuzz(250, 50, 10.0, true, false);
+}
+
+// X-089 (corners 200; N1's measure of 21 Dec: the cylinder's explicit step at the intake valve. A small cylinder whose
+// valve fills it in less than a sample, V/(Cd A c) under dt, moves more than its own mass in one sample and diverges;
+// an 80 mm valve at 20 mm lift on the reduction's 30 cc cylinders). The owner's cap (21 Dec: valves and runners used at
+// most at the bore) keeps these builds under it by area, so they pass with it and stay as its regression. Its line
+// stays in Known.h, restated: a multi-valve head with every valve at the bore crosses it again (X's matrix, 21 Dec),
+// which is the cure's to close. Without the cap the reduction diverged at 2.64 s under seed 200's drive (1085
+// restarts); corner 200 at 101325 Pa at 11.44 s under drives 203, 204 and 215.
+TEST_CASE("fuzz: X-089's eight-field reduction under seed 200's drive for three seconds (it diverged at 2.64 s)",
+          "[fast][fast-2][combo][fuzz]")
+{
+    x089Play(x089(kX089Reduced, false), 200, 3.0, "x089 reduction");
+}
+
+TEST_CASE("nightly fuzz: X-089's reduction and corner 200 under their drives and the corner with its valve and runner under its bore",
+          "[nightly][fuzz-long]")
+{
+    for (const std::uint64_t drive : {200u, 203u, 204u, 215u})
+        x089Play(x089(kX089Reduced, false), drive, 12.0, "x089 reduction");
+    for (const std::uint64_t drive : {203u, 204u, 215u})
+        x089Play(x089({{"env.pressure", 101325.0}}, true), drive, 12.0, "x089 corners 200 at 101325 Pa");
+    // the integrator's watch on the exhaust (bore-cap.md section 5): the corner's own 120 mm primaries on its 31.7 mm
+    // bore (a single), with the valve and the runner stated under the bore (30 mm), so that no cap is taken; at the corner's
+    // 110 kPa
+    for (std::uint64_t drive = 200; drive <= 215; ++drive)
+        x089Play(x089({{"valve.dIn", 0.03}, {"intake.runnerBore", 0.03}}, true), drive, 10.0,
+                 "x089 corners 200 under the bore");
 }
