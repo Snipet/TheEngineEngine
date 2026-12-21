@@ -30,8 +30,7 @@ it makes is yours to undo. macOS and Linux; Windows has neither in this version.
      call was stopped and may be partly done, and reads the build back before going on. A change of several fields
      that fails part-way is taken back whole, and a save that fails leaves the build's notes as they were. On
      Windows, builds whose file names hold letters outside your system's code page (Japanese, say) are listed and
-     load. A failed change can still come back with the app's Redo: after Claude says a change was stopped, do not
-     press Redo for it.
+     load.
    - **With an older extension**, Claude Desktop can show the extension with no tools ("no_tools") if it started
      before the app was open with Allow on. The app's SETTINGS then still says "Connected". Install the 0.2.4
      extension. Until then, open the app and turn Allow on first, then quit and reopen Claude Desktop.

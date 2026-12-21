@@ -245,6 +245,7 @@ namespace tee::ui
             names_.emplace_back(n);
         values_.assign(names_.size(), 0.0);
         predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
+        predicted_.source = dynoPredictedSource(predicted_);
         update();
         seenRevision_ = doc_ != nullptr ? doc_->revision() : 0;
     }
@@ -300,7 +301,9 @@ namespace tee::ui
             {
                 before_ = predicted_;
                 before_.name = "before";
+                before_.source = "predicted, before the last edit";
                 predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
+                predicted_.source = dynoPredictedSource(predicted_);
             }
         }
         if (runLeft_ > 0.0)
@@ -322,6 +325,7 @@ namespace tee::ui
             DynoTrace r = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3) * runPlan_.pedal,
                                    runPlan_.name.empty() ? "Run " + std::to_string(runs_.size() + 1) : runPlan_.name);
             r.settled = runPlan_.steps.empty() ? -1 : runPlan_.settleExhaust ? 1 : 0;   // as card C's runner says it
+            r.source = dynoMeasuredSource(runPlan_);   // what it measured, fixed (the name is the person's)
             runs_.push_back(std::move(r));
             ++dynoRevision_;
         }

@@ -114,6 +114,10 @@ namespace tee::ui
     struct DynoTrace
     {
         std::string name;                        // "predicted", "before", a run's name
+        // What made it, fixed (the owner's 5.1: every figure says its source; never in the name, which a person may
+        // rename): "measured: sweep 600 rpm/s, 1,500 to 7,000 rpm", "measured: steps, 1,500 to 7,000 rpm",
+        // "predicted: steady, warm, to 6,500 rpm", "predicted, before the last edit"; "" when not said.
+        std::string source;
         std::vector<double> speed, torque, power;
         std::vector<std::string> fields;         // more telemetry at each point, by name
         std::vector<std::vector<double>> values; // values[f][point]
@@ -228,6 +232,30 @@ namespace tee::ui
         int gear = 0;                // a chassis run's gear (0: the one the car is in)
         bool settleExhaust = true;   // a stepped run: settle the exhaust's walls at each step (DynoPlan::settleExhaust)
     };
+
+    // The words a trace's source takes (DynoTrace::source; the owner's 5.1): a run's from its request ("measured: sweep
+    // 600 rpm/s, 1,500 to 7,000 rpm", "measured: steps, 1,500 to 7,000 rpm"), a prediction's from its speeds
+    // ("predicted: steady, warm, to 6,500 rpm": the range asked, whose top points a limiter may have cut).
+    inline std::string dynoRpmWords(double radPerSecond)
+    {
+        const long r = std::lround(radPerSecond * 30.0 / 3.14159265358979323846);
+        std::string n = std::to_string(r);
+        if (r >= 1000)
+            n.insert(n.size() - 3, ",");
+        return n;
+    }
+    inline std::string dynoMeasuredSource(const DynoRequest& r)
+    {
+        if (!r.steps.empty())
+            return "measured: steps, " + dynoRpmWords(r.steps.front()) + " to " + dynoRpmWords(r.steps.back()) + " rpm";
+        return "measured: sweep " + dynoRpmWords(r.rate) + " rpm/s, " + dynoRpmWords(r.from) + " to " + dynoRpmWords(r.to)
+               + " rpm";
+    }
+    inline std::string dynoPredictedSource(const DynoTrace& t)
+    {
+        return t.speed.empty() ? std::string("predicted: steady, warm")
+                               : "predicted: steady, warm, to " + dynoRpmWords(t.speed.back()) + " rpm";
+    }
 
     // The predicted curve of the build as it stands (card C's dyno runner, in the background, a moment after each
     // edit), the one before it (the ghost), and the runs a person made. tick() is the frame's, once a frame, on the UI

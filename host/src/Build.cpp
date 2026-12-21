@@ -422,8 +422,7 @@ namespace tee
         Change c{field, now, after, {}, std::nullopt, std::nullopt};
         now = std::move(after);
         send(field);
-        redo_.clear();
-        redoIds_.clear();
+        dropRedo();
         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
         const std::string path = sourcePathOf(f);
@@ -469,6 +468,8 @@ namespace tee
 
     void Build::beginGesture()
     {
+        if (gestureDepth_ == 0)
+            forgetEnded();   // (a new gesture: the one before is no longer "just ended", and its held redo is not this one's)
         ++gestureDepth_;
     }
 
@@ -476,22 +477,44 @@ namespace tee
     {
         if (gestureDepth_ == 0)
             return;
-        if (--gestureDepth_ == 0 && !gesture_.empty())
+        if (--gestureDepth_ > 0)
+            return;
+        if (!gesture_.empty())
         {
             undo_.push_back(std::move(gesture_));
+            endedStep_ = nextStep_;
             undoIds_.push_back(nextStep_++);
-            gesture_.clear();
+            gesture_.clear();   // (the held redo stays held: abandonGesture may still take this step back)
         }
+        else
+            forgetEnded();
     }
 
-    bool Build::undo()
+    bool Build::abandonGesture()
     {
-        if (undo_.empty())
+        if (gestureDepth_ > 0)
+        {
+            revert(gesture_);
+            gesture_.clear();
+            restoreRedo();
+            return true;
+        }
+        if (endedStep_ == 0 || undoIds_.empty() || undoIds_.back() != endedStep_)
+        {
+            forgetEnded();
             return false;
-        std::vector<Change> step = std::move(undo_.back());
+        }
+        const std::vector<Change> step = std::move(undo_.back());
         undo_.pop_back();
-        redoIds_.push_back(undoIds_.back());
         undoIds_.pop_back();
+        revert(step);
+        restoreRedo();
+        endedStep_ = 0;
+        return true;
+    }
+
+    void Build::revert(const std::vector<Change>& step)
+    {
         for (auto it = step.rbegin(); it != step.rend(); ++it)
         {
             if (it->field >= 0)
@@ -502,6 +525,55 @@ namespace tee
             if (!it->sourcePath.empty())
                 putSource(it->sourcePath, it->sourceBefore);
         }
+    }
+
+    void Build::dropRedo()
+    {
+        if (gestureDepth_ > 0)
+        {
+            if (!redoHeld_)
+            {
+                heldRedo_ = std::move(redo_);
+                heldRedoIds_ = std::move(redoIds_);
+                redoHeld_ = true;
+            }
+        }
+        else
+            forgetEnded();   // (an edit outside a gesture: the gesture before is no longer on top untouched)
+        redo_.clear();
+        redoIds_.clear();
+    }
+
+    void Build::restoreRedo()
+    {
+        if (redoHeld_)
+        {
+            redo_ = std::move(heldRedo_);
+            redoIds_ = std::move(heldRedoIds_);
+        }
+        heldRedo_.clear();
+        heldRedoIds_.clear();
+        redoHeld_ = false;
+    }
+
+    void Build::forgetEnded()
+    {
+        endedStep_ = 0;
+        heldRedo_.clear();
+        heldRedoIds_.clear();
+        redoHeld_ = false;
+    }
+
+    bool Build::undo()
+    {
+        if (undo_.empty())
+            return false;
+        forgetEnded();
+        std::vector<Change> step = std::move(undo_.back());
+        undo_.pop_back();
+        redoIds_.push_back(undoIds_.back());
+        undoIds_.pop_back();
+        revert(step);
         redo_.push_back(std::move(step));
         return true;
     }
@@ -510,6 +582,7 @@ namespace tee
     {
         if (redo_.empty())
             return false;
+        forgetEnded();
         std::vector<Change> step = std::move(redo_.back());
         redo_.pop_back();
         undoIds_.push_back(redoIds_.back());
@@ -590,8 +663,7 @@ namespace tee
         if (before == after)
             return;
         putSource(path, after);
-        redo_.clear();
-        redoIds_.clear();
+        dropRedo();
         if (gestureDepth_ > 0)
         {
             // joins this gesture's change of the same source (a field's set removed it: the tool's entry replaces that)
@@ -770,6 +842,7 @@ namespace tee
             undoIds_.clear();
             redoIds_.clear();
             gesture_.clear();
+            forgetEnded();
         }
         attach(host_);
     }

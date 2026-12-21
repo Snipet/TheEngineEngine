@@ -61,6 +61,29 @@ namespace tee
         // reached as an upward sweep reaches it, whatever the order: let down to a tenth under the lower of it and the
         // step before, held 0.3 s, then ramped up into it at 100 rad/s^2, as the predictor's points are. A build
         // without such a part runs as before, bit for bit.)
+        // (Where the build has a turbine, spec.boost.kind Turbo, Twin or Quad, a held step is measured only once the
+        // turbo's shaft has settled, the exhaust's heat settled again on it. The shaft and the heat feed each other near
+        // the boost's threshold, so a step's settles in its first half second land on a shaft not yet spooled, and the
+        // two creep up together over minutes: first.json at 1796 rpm read 239 N m after the default 0.6 s and 266 after
+        // 30 s against 384 held with a settle at 12 s (card N1). The step is held in rounds: each until the shaft's mean
+        // over the last second (tel.boost.shaftSpeed, summed over its turbines) is within shaftDrift of its mean over
+        // the second before, two seconds at least (`settle` at least in the first); then the heat settled again and
+        // another round, until a round ends with the shaft's two-second mean within 3 % of the round before's (its swing
+        // near the threshold +-1.3 %, a settle's move there +29 %); then measured.
+        // The settle stands in for minutes of the heat's own approach and does not bias the point: first.json at 1733 rpm
+        // reads 272.5 N m at 41.2 kPa held (271.0 stepped from 1000 rpm), and the same point held five minutes with no
+        // settle anywhere 271.6 to 272.7 reached from above, 271.2 from below after some four minutes (253 at 95 s, the
+        // 6 % of a 90 s hold is its climb, not the settle's bias).
+        // shaftMostSeconds in all at most: a step that reaches it is measured as it stands, DynoPoint::spooling.
+        //   - shaftDrift 0.005: the predictor's rule for the boost (Predict.cpp, boostSteady: 1 % a cycle on the boost's
+        //     pressure), on the shaft, which leads the pressure, at half that over a second;
+        //   - shaftMostSeconds 40: N1's 20 s and 40 s holds agreeing at 1503 rpm (224.0 and 225.4 N m), and 1796 rpm's
+        //     384 reached by 20 s. Here 1796 rpm reads 383.4 N m after 31.6 s held, 1503 rpm 224.6 after 6.1 s.
+        // Each round runs as a timeline of its own, from the state the one before left. A build without a turbine, and
+        // every sweep, runs as before, bit for bit (economy four, V12 and two-stage steps, economy and turbo four sweeps:
+        // the CSVs byte-identical).)
+        double shaftDrift = 0.005;
+        double shaftMostSeconds = 40.0;
         std::string torque = "engine.torque";   // the tel field the absorbed torque is read from
         std::vector<std::string> fields;        // more tel fields at each point: "boost.pressure", "engine.manifold"
         double sampleRate = 48000.0;
@@ -83,6 +106,14 @@ namespace tee
         // least and most retard over the span
         bool knockLimited = false;
         double retardMin = 0.0, retardMax = 0.0;
+        // The rev limiter (tel.engine.flags' FLAG_LIMITER: a cut, a soft band's retard, a diesel's governor) acted in
+        // the point's span: its torque is the cut's, no measure of the engine (PredictPoint::limited's meaning). A
+        // sweep run past the limiter draws these as a false drop unless they are marked (U4, 10 Dec).
+        bool limited = false;
+        // A step on a build with a turbine whose shaft had not settled by DynoPlan::shaftMostSeconds: measured all the
+        // same, a torque that is no steady state (as the predictor's PredictPoint::boostHunting says of its point)
+        bool spooling = false;
+        double heldSeconds = 0.0;      // a held step's hold before its measure, its rounds' in all; 0 for a planned step
     };
 
     struct DynoCurve

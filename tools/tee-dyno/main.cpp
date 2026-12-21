@@ -112,7 +112,8 @@ namespace
             else if (p.knockRetard > 0.0)
                 std::printf("  knock %.1f deg", p.knockRetard);
             if (p.boostHunting)
-                std::printf("  boost hunting (a mean over windows)");
+                std::printf("  boost hunting (a mean over windows: torque %.1f to %.1f N m, boost swing %.1f kPa)",
+                            p.torqueMin, p.torqueMax, p.boostSpread / 1000.0);
             if (p.limited)
                 std::printf("  LIMITER (the cut's torque, no measure)");
             for (std::size_t k = 0; k < p.fields.size() && k < options.fields.size(); ++k)
@@ -276,6 +277,8 @@ int main(int argc, char** argv)
             ok = number(predictOptions.knockMostSeconds);
         else if (args.is("--redline-margin"))
             ok = number(predictOptions.redlineMarginRpm);
+        else if (args.is("--top-point"))
+            ok = number(predictOptions.topPointRpm);   // rpm under the redline; 0: none
         else if (args.is("--warmup-seconds"))
             ok = number(predictOptions.warmupSeconds);
         else if (args.is("--tolerance"))
@@ -478,9 +481,17 @@ int main(int argc, char** argv)
         std::printf("%s\n", curve.settled ? "the exhaust's heat settled at each step (steady state)"
                                            : "the exhaust's heat not settled: a step's first seconds, its walls warming");
         for (const tee::DynoPoint& p : curve.points)
-            if (p.knockLimited)
-                std::printf("  %.0f rpm knock-limited: retard %.1f to %.1f deg over its span\n",
-                            p.speed * 60.0 / (2.0 * 3.141592653589793), p.retardMin, p.retardMax);
+            {
+                if (p.knockLimited)
+                    std::printf("  %.0f rpm knock-limited: retard %.1f to %.1f deg over its span\n",
+                                p.speed * 60.0 / (2.0 * 3.141592653589793), p.retardMin, p.retardMax);
+                // a step on a build with a turbine is held until the shaft settles (DynoPlan::shaftDrift)
+                if (p.spooling)
+                    std::printf("  %.0f rpm: the turbo's shaft still moving after %.0f s (no steady state)\n",
+                                p.speed * 60.0 / (2.0 * 3.141592653589793), p.heldSeconds);
+                else if (p.heldSeconds > 0.0)
+                    std::printf("  %.0f rpm held %.1f s\n", p.speed * 60.0 / (2.0 * 3.141592653589793), p.heldSeconds);
+            }
         std::printf("%zu points, %.1f s simulated in %.2f s: %.1f times real time; %s\n", curve.points.size(),
                     curve.simulatedSeconds, curve.wallSeconds, curve.realTime(), csv.c_str());
     }

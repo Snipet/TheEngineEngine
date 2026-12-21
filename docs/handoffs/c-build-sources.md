@@ -510,3 +510,30 @@ Who uses it:
 The cases are six sections [build][undo] in tests/host/BuildTest.cpp, and four hand-breaks fail them; the commit message names the lines.
 
 **Measured:** the whole default tier on the stack plus this commit gave "100% tests passed, 0 tests failed out of 745" (744 plus this case). Build clean; lint ok.
+
+## For the host window after the simulator window: VER's two LOW notes, as cures (21 Dec, 20:02 UTC)
+
+Two commits on cc23135f, which is docs over the sources window's tip 482531fb. Each is its own patch file, and they apply in this order with plain `git am`. Both need [soak] (host). The lead rules when they land.
+
+| # | File | sha256 | Areas |
+|---|---|---|---|
+| 1 | docs/handoffs/patches/c-dyno-cut-approach.patch | `40405db6d0be79c8e73cd0647c03ae3fdb20e7d347aeed96d198ed577f03a2af` | host (Dyno.cpp, Dyno.h, Predict.h), tests/host |
+| 2 | docs/handoffs/patches/c-build-journal-first.patch | `96731b8b3951cceba14082bd4bf16b82fd58e17473b8a7eb2f551d0f7aed109d` | host (Build.cpp, Build.h), tests/host (Alloc.cpp, Support.h, BuildTest.cpp) |
+
+**1. The stepped dyno reaches a step near the cut from close below, as the predictor's top point is.**
+- The dyno's probe now reads tel.engine.redline beside tel.engine.hysteresis. The probe is the second on the dyno it already ran before planning the timeline.
+- A step within 300 rpm of the redline is let down to 200 rpm under it, or to the step before where that is lower. It is held 0.3 s, then ramped up at 100 rad/s², on both the planned path and the held turbo path.
+- Further from the cut, steps run as before. Where the cut still holds a step, DynoPoint::limited marks it.
+- Predict.h's topPointRpm and Dyno.h's steps note each say that the limiter's act at the top depends on the approach.
+- **Case:** the V12 (v12-65, redline 8900 rpm) at 8800 rpm, stepped from the warm-up's 150 rad/s. Without the cure it reads the cut's −203.7 N m, limited, against the predictor's 635.2 (EngineTest.cpp:907 and :908 fail). With it, 633.5, unmarked.
+- **Tried beside the case:** the rally five and the twin-turbo six at 6900 rpm read 388.1 against 387.3, and 439.1 against 434.7, both unmarked.
+
+**2. Build::change journals first.**
+- Every allocation comes before the value is set: the change's copies, the source's entry, and room in the gesture or on the undo stack. A throw there leaves the value, its source and the journal untouched.
+- A throw in the send to the simulator leaves the change made and journaled. Undo or abandonGesture takes it back. Build.h says this beside abandonGesture.
+- **Test hook:** tests/host/Alloc.cpp's operator new (Linux and macOS, not TSan) gains AllocationCounter::failThisThreadAfter(n).
+- **Case:** every allocation of one edit is made to fail in turn, outside a gesture and inside one; allocations 1–5 each fail once in each. After each, the value, the saved file, undoStep and redoStep are unchanged.
+- **Against the old change():** BuildTest.cpp:366, :367 and :369 fail, and :401–:405 after.
+- **Found and left as it is:** Build::fieldOf is noexcept and builds "spec." + a short path, so an allocation failing there terminates. That happens before any change, so nothing is left half done.
+
+**Measured:** the whole default tier on the two commits over cc23135f: "100% tests passed, 0 tests failed out of 748" (747 before, plus the allocation case; the V12 case runs inside the grouped host.sim.cases entry), 12m15s. Lint ok, build clean.

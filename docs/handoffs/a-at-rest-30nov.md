@@ -353,3 +353,13 @@ word) and will be a later version.
 **Redo, said once and true:** after a change of several fields that fails part-way, the guard takes it back with Undo,
 so the app's Redo can bring the half-made change back until the host gives a take-back that leaves no redo (asked of
 C); the manual tells the owner not to press Redo for a change Claude says was stopped.
+
+### 21 Dec, 19:2x: the batch abandoned, not undone (C's Build::abandonGesture, 482531fb)
+
+`patches/a-abandon-gesture.patch`: one commit, `git am --3way` clean on 69681a71; sha256 0b8695cf4f30a3c76ca8bc81703481e9a479bfa3c04e200842c7f90d2f3f1959. set_fields' guard calls
+`abandonGesture(); endGesture();` in place of `endGesture(); undo();`: a batch that faults part-way leaves no step and no
+redo of it, and the owner's redo stack is as it was. The case holds an owner's undone edit on the redo stack: after the
+fault Redo brings that back and nothing of the batch (break: the old undo, ToolsTest.cpp:1849/:1852/:1853). The
+manual's "do not press Redo" sentence is removed (no longer true), and so is the same sentence's truth on this page
+(the 15:3x entry above): a failed batch can no longer come back with Redo once this lands. Run: the assistant set
+53/53 on the commit over 482531fb; lint ok (627).

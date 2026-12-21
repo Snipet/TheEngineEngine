@@ -44,6 +44,7 @@ namespace tee::ui
             t.knock.push_back(p.knockLimited ? 1 : 0);
             t.retardMin.push_back(p.retardMin);
             t.retardMax.push_back(p.retardMax);
+            t.limited.push_back(p.limited ? 1 : 0);   // the runner's word (U4's DYNO yields to it)
             for (std::size_t f = 0; f < t.values.size(); ++f)
                 t.values[f].push_back(f < p.fields.size() ? p.fields[f] : 0.0);
         }
@@ -92,6 +93,7 @@ namespace tee::ui
         {
             quiet_ = 0.0;
             request_ = predict_.request(build_);
+            requestedHash_ = build_.hash();
             ++requests_;
             ++revision_;
         }
@@ -108,10 +110,13 @@ namespace tee::ui
                 {
                     before_ = lastRefined_;
                     before_.name = "before";
+                    before_.source = "predicted, before the last edit";
                 }
                 refinedFor_ = request_;
             }
             predicted_ = traceOf(curve, "predicted", predict_.options().fields);
+            predicted_.source = dynoPredictedSource(predicted_);
+            predictedFor_ = requestedHash_;
             refined_ = curve.refined;
             if (refined_)
                 lastRefined_ = predicted_;
@@ -131,6 +136,7 @@ namespace tee::ui
                 if (!run.cancelled)
                 {
                     runs_.push_back(traceOf(run, runName_));
+                    runs_.back().source = runSource_;
                     if (!runStepped_)
                         runs_.back().settled = -1;   // a sweep: its walls are not said
                 }
@@ -158,10 +164,12 @@ namespace tee::ui
         runStepped_ = !r.steps.empty();
         // r.gear: DynoPlan has no gear yet (card C); a chassis run is in the car's gear.
         runName_ = r.name.empty() ? "Run " + std::to_string(runs_.size() + 1) : r.name;
+        runSource_ = dynoMeasuredSource(r);   // what it measured, fixed: the name is the person's
         tee::DynoCurve cached;
         if (runner_->request(build_, p, cached))
         {
             runs_.push_back(traceOf(cached, runName_));
+            runs_.back().source = runSource_;
             if (!runStepped_)
                 runs_.back().settled = -1;
             running_ = false;

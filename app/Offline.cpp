@@ -178,6 +178,16 @@ namespace tee::app
                                      return asker != nullptr ? asker->waitingOn() : std::string();
                                  }})
                 {
+                    // GARAGE's card of the current build is DYNO's predicted curve itself (the owner's 5.1: one source
+                    // for a build's power), while that curve is of the document as it stands
+                    garage.setCurrent({ [this](std::uint64_t hash) -> const ui::DynoTrace* {
+                                           const ui::ServiceDyno* s = dyno.service();
+                                           return s != nullptr && s->predictedFor() == hash && !s->predicted().empty()
+                                                      ? &s->predicted() : nullptr;
+                                       },
+                                        [this] { return dyno.revision(); },
+                                        [this] { const ui::ServiceDyno* s = dyno.service();
+                                                 return s != nullptr && s->predictor().busy(); } });
                 }
                 ui::BuildDoc doc;
                 ui::Units units;
@@ -413,6 +423,7 @@ namespace tee::app
                 frame->mountChat(std::move(chat));
             }
            #endif
+            shown.dynoPredicted = [kept]() -> const ui::DynoTrace& { return kept->dyno.predicted(); };
             shown.waitForDyno = [kept](double seconds, std::string& error) {
                 const bool got = waitForCurve(kept->dyno, seconds);
                 error = kept->dyno.error();

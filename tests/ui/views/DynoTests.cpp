@@ -104,6 +104,14 @@ namespace
                 const int w = tee::test::u4::stageW(window), h = tee::test::u4::stageH(window);
                 StageRig rig(factoryOf(row), w, h, dpi, row == 1 ? 0.0 : 4.6);
                 prepare(row, rig, w, h);
+                if (row == 0)
+                {
+                    // the cursor's card says each row's short name whole, at both stage sizes (the lead found
+                    // "Predicted, t." and "Before last." when it took the list's long names)
+                    (void)TEE_DRAW(*rig.host);   // (prepare put the cursor on the plot)
+                    CHECK_MSG(!tee::ui::dynoReadoutClipped(*rig.ws),
+                              std::string("a name cut in the cursor's card, ") + (window == 1100 ? "stage" : "large"));
+                }
                 golden(std::string(name) + (window == 1100 ? ".stage" : ".large") + (dpi > 1.5f ? "" : ".dpi1"), *rig.host);
             }
         const int w = tee::test::u4::stageW(1100), h = tee::test::u4::stageH(1100);
@@ -167,14 +175,22 @@ namespace
         const funkgui::Rect nameR = tee::ui::dynoControl(*rig.ws, "name"), copyR = tee::ui::dynoControl(*rig.ws, "copy");
         const float nameX = nameR.centreX(), nameY = nameR.centreY();
         rig.host->click(nameX, nameY);
+        const std::string sourceBefore = tee::ui::dynoRowSource(*rig.ws, 0);
         TYPE_TEXT(*rig.host, "Base pull\n");
         rig.settle();
         picture("dyno.renamed", *rig.host);
+        // renamed by the person, it still says what made it (the source is the row's, never its name's)
+        CHECK(tee::ui::dynoRowName(*rig.ws, 0) == "Base pull");
+        CHECK_MSG(sourceBefore.rfind("measured: sweep ", 0) == 0, sourceBefore);
+        CHECK(tee::ui::dynoRowSource(*rig.ws, 0) == sourceBefore);
         // Copy CSV.
         rig.host->click(copyR.centreX(), copyR.centreY());
         const std::string csv = rig.host->clipboardText();
-        CHECK_MSG(csv.rfind("speed_rad_s,rpm,torque_N_m,power_kW,boost.pressure", 0) == 0, csv.substr(0, 80));   // then knock's columns, when said
-        CHECK(std::count(csv.begin(), csv.end(), '\n') == 1 + static_cast<long>(rig.demo.engine.run(0).speed.size()));
+        // its source first ("# source: measured: sweep ..."), so a file kept away from the app says what it is
+        CHECK_MSG(csv.rfind("# source: " + sourceBefore + "\n", 0) == 0, csv.substr(0, 120));
+        const std::string table = csv.substr(csv.find('\n') + 1);
+        CHECK_MSG(table.rfind("speed_rad_s,rpm,torque_N_m,power_kW,boost.pressure", 0) == 0, table.substr(0, 80));   // then knock's columns, when said
+        CHECK(std::count(table.begin(), table.end(), '\n') == 1 + static_cast<long>(rig.demo.engine.run(0).speed.size()));
         // Stop: a second run ended early lands nothing in the demo.
         rig.host->click(sx, sy);
         CHECK(rig.demo.engine.running());
@@ -474,10 +490,11 @@ namespace
         run();
         CHECK(rig.demo.engine.runCount() == 2);
         CHECK(rig.demo.engine.run(0).settled == 1 && rig.demo.engine.run(1).settled == 0);
-        // The newest run (cold walls) is chosen: its CSV says so on its first line.
+        // The newest run (cold walls) is chosen: its CSV says so on the line after its source (what made it, first).
         press("copy");
         const std::string csv = rig.host->clipboardText();
-        CHECK_MSG(csv.rfind("# exhaust cold walls\nspeed_rad_s,", 0) == 0, csv.substr(0, 60));
+        CHECK_MSG(csv.rfind("# source: measured: steps, ", 0) == 0, csv.substr(0, 60));
+        CHECK_MSG(csv.find("\n# exhaust cold walls\nspeed_rad_s,") != std::string::npos, csv.substr(0, 120));
         for (const int window : { 1100, 1600 })
             for (float dpi : { 2.0f, 1.0f })
             {
@@ -607,6 +624,14 @@ namespace tee::test::u4
     // The text check, for the other U4 test files.
     std::vector<std::string> textClashesOf(const funkgui::PrimList& list, float w, float h) { return textClashes(list, w, h); }
 
+    // A row's source: its words begin with `head` and end with `tail` (the owner's 5.1: "predicted: steady, warm, to
+    // 6,500 rpm", "measured: sweep 600 rpm/s, 1,500 to 7,000 rpm"; the figures are the plan's and the build's).
+    bool named(const std::string& name, const std::string& head, const std::string& tail)
+    {
+        return name.size() >= head.size() + tail.size() && name.compare(0, head.size(), head) == 0
+               && name.compare(name.size() - tail.size(), tail.size(), tail) == 0;
+    }
+
     // The fuel (TUNE's control; the demo's fields from TUNE's hook): a change of grade with the curve it moves names the
     // predicted curve and the one before the last edit each with its fuel; a run carries the fuel it ran on in its name,
     // so runs on two fuels stay held side by side.
@@ -626,11 +651,15 @@ namespace tee::test::u4
         };
         wait();
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted", tee::ui::dynoRowName(*rig.ws, -2));
+        // what made each curve, fixed beside the name (the owner's 5.1)
+        CHECK_MSG(named(tee::ui::dynoRowSource(*rig.ws, -2), "predicted: steady, warm, to ", " rpm"),
+                  tee::ui::dynoRowSource(*rig.ws, -2));
         // A run on Premium.
         const funkgui::Rect start = tee::ui::dynoControl(*rig.ws, "start");
         rig.host->click(start.centreX(), start.centreY());
         wait();
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 0) == "Engine 1, Premium (91)", tee::ui::dynoRowName(*rig.ws, 0));
+        CHECK_MSG(named(tee::ui::dynoRowSource(*rig.ws, 0), "measured: sweep ", " rpm"), tee::ui::dynoRowSource(*rig.ws, 0));
         // Regular, with the compression the demo's curve answers to (the demo does not model the fuel).
         doc.beginGesture();
         doc.set(grade, 0.0);
@@ -638,6 +667,7 @@ namespace tee::test::u4
         doc.endGesture();
         wait();
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted, Regular (87)", tee::ui::dynoRowName(*rig.ws, -2));
+        CHECK_MSG(tee::ui::dynoRowSource(*rig.ws, -1) == "predicted, before the last edit", tee::ui::dynoRowSource(*rig.ws, -1));
         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -1) == "Before, Premium (91)", tee::ui::dynoRowName(*rig.ws, -1));
         rig.host->click(start.centreX(), start.centreY());
         wait();
@@ -645,6 +675,15 @@ namespace tee::test::u4
         picture("dyno.fuel", *rig.host);
         for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
             CHECK_MSG(false, clash);
+        // The cursor's card over these rows (the verifier's read, 17 Dec: dyno.stage holds only "Before last edit"): the
+        // fuel-named predicted curve and the runs "Engine N, <fuel>" each say their short name whole ("Predicted",
+        // "Engine 1"), where the list's long ones would be cut.
+        rig.host->move(1100.0f * 0.45f, 700.0f * 0.4f);
+        rig.settle();
+        (void)TEE_DRAW(*rig.host);
+        CHECK_MSG(!tee::ui::dynoReadoutClipped(*rig.ws), "a fuel-named row's name cut in the cursor's card");
+        rig.host->move(-10.0f, -10.0f);
+        rig.settle();
         // An edit that is not the fuel: the plain words again.
         doc.beginGesture();
         doc.set(comp, doc.get(comp) + 0.5);
@@ -726,6 +765,147 @@ namespace tee::test::u4
             CHECK_MSG(t->limitedAt(i) == engine.run(0).limitedAt(i), std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm");
         CHECK(!engine.run(0).limited.empty());
         picture("dyno.limiter", host);
+        return 0;
+    }
+
+    // DYNO's own rule for a runner that marks nothing (the host's runner marks since C's DynoPoint::limited, and the
+    // demo's always did, so neither reaches it): a stand-in runner with no marks, on a document the rule can answer
+    // (the demo's, the Spec's ECU on Maps, its limiter stated at 6,000 rpm). DYNO marks the run's points at or past the
+    // limiter the build had at the run's start; a later edit does not move them. And the legend's words: a petrol's
+    // "LIMITER, NOT MEASURED", a diesel's "GOVERNOR, FUEL HELD BACK" (fuel.kind).
+    struct SilentRunner final : tee::ui::DynoSource
+    {
+        void tick(float dt) override
+        {
+            if (left_ <= 0.0f)
+                return;
+            left_ -= dt;
+            if (left_ > 0.0f)
+                return;
+            tee::ui::DynoTrace t;
+            t.name = req_.name;
+            for (double w = req_.from; w <= req_.to + 1e-6; w += 100.0 * tee::ui::chart::kRpm)
+            {
+                const double rpm = w / tee::ui::chart::kRpm;
+                const double tq = 400.0 - 0.00002 * (rpm - 4000.0) * (rpm - 4000.0);
+                t.speed.push_back(w);
+                t.torque.push_back(tq);
+                t.power.push_back(tq * w);
+            }
+            runs_.push_back(std::move(t));   // no `limited`: this runner marks nothing
+            ++revision_;
+        }
+        const tee::ui::DynoTrace& predicted() const override { return none_; }
+        const tee::ui::DynoTrace& before() const override { return none_; }
+        bool busy() const override { return false; }
+        double progress() const override { return 0.0; }
+        std::uint64_t revision() const override { return revision_; }
+        int runCount() const override { return static_cast<int>(runs_.size()); }
+        const tee::ui::DynoTrace& run(int i) const override { return runs_[static_cast<std::size_t>(i)]; }
+        bool startRun(const tee::ui::DynoRequest& r) override
+        {
+            req_ = r;
+            left_ = 0.5f;
+            ++revision_;
+            return true;
+        }
+        bool running() const override { return left_ > 0.0f; }
+
+        tee::ui::DynoRequest req_;
+        float left_ = 0.0f;
+        std::uint64_t revision_ = 1;
+        std::vector<tee::ui::DynoTrace> runs_;
+        tee::ui::DynoTrace none_;
+    };
+
+    VIEW_TEST(testDynoLimiterOwn, "dyno.limiter.own")
+    {
+        std::vector<tee::ui::FieldInfo> fields = tee::ui::demoFields(tee::ui::DemoHooks::none());
+        const auto add = [&fields](const char* path, tee::ui::FieldKind kind, double lo, double hi, double def,
+                                   std::vector<std::string> choices = {}) {
+            tee::ui::FieldInfo f;
+            f.path = path;
+            f.kind = kind;
+            f.min = lo;
+            f.max = hi;
+            f.def = def;
+            f.label = path;
+            f.choices = std::move(choices);
+            fields.push_back(f);
+        };
+        for (tee::ui::FieldInfo& f : fields)
+            if (f.path == "engine.layout")   // the demo's short names, as the Spec's (sim/core/layouts.fm)
+            {
+                f.choices = { "V8 crossplane" };
+                f.min = f.max = f.def = 0.0;
+            }
+        add("engine.custom", tee::ui::FieldKind::toggle, 0.0, 1.0, 0.0);
+        add("engine.displacement", tee::ui::FieldKind::number, 0.0005, 0.01, 0.005);
+        add("ecu.model", tee::ui::FieldKind::choice, 0.0, 1.0, 1.0, { "Reference", "Maps" });
+        add("ecu.limiter.speed", tee::ui::FieldKind::number, 0.0, 12000.0 * tee::ui::chart::kRpm, 6000.0 * tee::ui::chart::kRpm);
+        tee::ui::MemoryDoc doc(fields);
+        tee::ui::DemoEngine engine(&doc, tee::ui::DemoHooks::none());
+        SilentRunner runner;
+        tee::ui::Units units;
+        tee::ui::Selection selection;
+        tee::AppServices app{ [](const tee::PanelControls&) {}, [] { return tee::ControlsFrame{}; },
+                              [] { return std::string("no audio"); } };
+        tee::ui::WorkspaceContext ctx{ doc, engine, engine, runner, units, selection, app };
+        const tee::ui::engine::RevLimit lim = tee::ui::engine::revLimitOf(doc);
+        CHECK_MSG(lim.known() && std::fabs(lim.rpm - 6000.0) < 1.0, std::to_string(lim.rpm));
+        std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeDynoWorkspace(ctx);
+        funkgui::HeadlessHost host(*ws, 0, 1.0f);
+        host.resize(1100, 700);
+        ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
+        const auto wait = [&] {
+            for (int i = 0; i < 60; ++i)
+            {
+                runner.tick(1.0f / 60.0f);
+                host.tick(1);
+            }
+        };
+        wait();
+        CHECK(tee::ui::dynoLimitedWords(*ws) == "LIMITER, NOT MEASURED");
+        const funkgui::Rect start = tee::ui::dynoControl(*ws, "start");
+        host.click(start.centreX(), start.centreY());
+        wait();
+        CHECK(runner.runCount() == 1);
+        const tee::ui::DynoTrace* t = tee::ui::dynoRowTrace(*ws, 0);
+        CHECK(t != nullptr && runner.runCount() == 1 && runner.run(0).limited.empty());
+        if (t == nullptr || runner.runCount() != 1)
+            return 0;
+        const double cut = lim.rpm * tee::ui::chart::kRpm;
+        CHECK(t->speed.back() > cut);
+        int past = 0;
+        for (std::size_t i = 0; i < t->speed.size(); ++i)
+        {
+            const bool beyond = t->speed[i] >= cut - tee::ui::chart::kRpm;
+            past += beyond ? 1 : 0;
+            CHECK_MSG(t->limitedAt(i) == beyond, std::to_string(t->speed[i] / tee::ui::chart::kRpm) + " rpm");
+        }
+        CHECK(past > 0);
+        CHECK(t->peakTorque().speed < cut && t->peakPower().speed < cut);
+        picture("dyno.limiter.own", host);
+        // A later edit of the limiter does not move the run's marks.
+        doc.beginGesture();
+        doc.set(doc.find("ecu.limiter.speed"), 5000.0 * tee::ui::chart::kRpm);
+        doc.endGesture();
+        wait();
+        int after = 0;
+        for (std::size_t i = 0; i < t->speed.size(); ++i)
+            after += tee::ui::dynoRowTrace(*ws, 0)->limitedAt(i) ? 1 : 0;
+        CHECK(after == past);
+        // The legend's words on a diesel (the demo's fuel.kind: Petrol, E85, Methanol, Diesel).
+        const int kind = doc.find("fuel.kind");
+        CHECK(kind >= 0 && doc.info(kind).choices.size() == 4 && doc.info(kind).choices[3] == "Diesel");
+        doc.beginGesture();
+        doc.set(kind, 3.0);
+        doc.endGesture();
+        wait();
+        CHECK_MSG(tee::ui::dynoLimitedWords(*ws) == "GOVERNOR, FUEL HELD BACK", tee::ui::dynoLimitedWords(*ws));
+        picture("dyno.limiter.diesel", host);
+        for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(host), 1100.0f, 700.0f))
+            CHECK_MSG(false, clash);
         return 0;
     }
 }

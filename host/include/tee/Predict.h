@@ -60,6 +60,13 @@ namespace tee
         // The top speed's margin under the redline when `to` is 0: 300 rpm, so the top point is clear of the limiter
         // (at 100 it sat on it on the economy four, v6-35-na and flat-plane-v8-45, drawing -36, -81, -155 N m)
         double redlineMarginRpm = 300.0;
+        // One more point at the redline less this when the speeds are the program's own (to 0): after the grid, measured
+        // last, and kept only when the limiter did not act in it (PredictPoint::limited) and it is valid. A peak inside
+        // the margin above is then on the curve (P's fit runs, 10 Dec: the turbo four's last point 6500 rpm, 190.8 kW,
+        // under its dyno's 199 kW at 6663: the peak read 4 % low, "at the curve's last point"). On a boosted build it
+        // is not called settled before boostHuntSeconds, so a hunting boost there is seen and said (VER, 17 Dec: it
+        // settled in 29 cycles and, held longer, swung 254 to 304 N m). 0: none (the bakes: their grids are their own).
+        double topPointRpm = 100.0;
         std::vector<double> speeds;   // rad/s, ascending: these speeds instead of from, to and points (a bake's own)
         double pedal = 1.0;           // the throttle, 0 to 1
         double tolerance = 0.01;      // two cycles in a row within this share of each other: settled
@@ -124,6 +131,10 @@ namespace tee
         // windows of the retard's sawtooth (above), whose least and most retard over them are these
         bool knockLimited = false;
         double retardMin = 0.0, retardMax = 0.0;
+        // A knock-limited or boost-hunting point's size beside its mean: its counted cycles' least and most torque over
+        // the two windows (N m), and the boost's swing over them (Pa, the most less the least; 0 without boost). 0 on a
+        // point that settled by its cycles.
+        double torqueMin = 0.0, torqueMax = 0.0, boostSpread = 0.0;
         double retardMean = 0.0;      // the mean retard over those windows (else the retard at the point's end)
         bool boostHunting = false;    // its boost hunted: the mean over windows (PredictOptions::boostHuntSeconds)
         // The rev limiter (tel.engine.flags' FLAG_LIMITER; a diesel's governor) acted in a counted cycle: the torque is

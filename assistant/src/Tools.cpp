@@ -815,15 +815,15 @@ namespace tee::assistant
                     return Reply::failed("a control is being moved in the app; nothing was changed: try again");
                 }
                 json done = json::array();
-                const std::uint64_t stepBefore = build.undoStep();
                 build.beginGesture();
                 // the gesture ends however this job ends: a throw part-way (the inbox answers it) must not leave it
                 // open (every later batch would wait on "a control is being moved", the owner's edits joining it), and
-                // the batch is all or none on a fault too: what it made is taken back (R, 21 Dec). Nothing leaves here.
+                // the batch is all or none on a fault too: abandoned (C's Build::abandonGesture), it is taken back with
+                // no step and no redo of it, and the owner's redo stack is as it was before (R, 21 Dec). Nothing leaves
+                // here.
                 struct EndGesture
                 {
                     Build& build;
-                    std::uint64_t before;
                     bool open = true;
                     ~EndGesture()
                     {
@@ -831,15 +831,14 @@ namespace tee::assistant
                             return;
                         try
                         {
+                            build.abandonGesture();
                             build.endGesture();
-                            if (build.undoStep() != before)
-                                build.undo();
                         }
                         catch (...)
                         {
                         }
                     }
-                } guard{build, stepBefore};
+                } guard{build};
                 for (const Change& c : changes)
                 {
                     if (host_.fault)

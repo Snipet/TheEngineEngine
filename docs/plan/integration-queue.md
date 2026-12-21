@@ -3093,6 +3093,135 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 20:25 UTC (the lead, by `date -u`). e5f43988 (A's guard) IS RED ON WINDOWS BY AN OLD TEST's CLOCK, not by its
+change: `AudioDeviceTest.cpp(65)`. B mends the test; nothing is re-run. The tip to judge is c3e4b216 (B's wiring
+check over the power source); no code is pushed until its three jobs have started.**
+
+- **Run 50880416931 on e5f43988** (the lead's read of the three logs): linux-x64 753 of 753 with the window step 17
+  of 17; macos-arm64 752 of 752; **windows-x64 742 of 743.** The one: `tests/shell/AudioDeviceTest.cpp(65)`, "shell:
+  the audio device runs its callback on SDL's dummy driver": after the device is closed and opened again the test
+  sleeps a fixed 100 ms and requires a new block: `CHECK( tone.blocks() > blocks )` with `87 > 87`. The test has not
+  changed since 24 Nov and has no failure in this record; the Windows runners were slow all day (the bakes at 146 to
+  187 s). A's commit touches `assistant/` and the manual. **A fixed sleep taken for a callback: the kind FLK's
+  `await` replaced in the window scripts.** B mends it (asked 20:25): every fixed-time expectation of a callback in
+  that case a wait with a bound, proved under a stall, failing before and passing after.
+- **B's wiring check, c3e4b216 (20:13)**, read back by the lead: `app/GarageLibrary.h`, `.cpp` and
+  `GarageCurveTest.cpp`: `GarageLibrary::cardOptions()` gives the options the cards' service was MADE with, checked
+  by day after the first ask; VER's mutation now fails at `GarageCurveTest.cpp:264`. Run 50889133072. ebecbb67's
+  waiting Windows job gave way to it (the steward's note); its Linux and macOS run on.
+- **N1's two files without item 17 under them** (`n1-x089-bound-noi17`, `n1-itb-books-noi17`, d1448102): the null
+  as before (the bound 0 of 306; the books exactly the 22); their cases, the reduction, corner 200 and X-026's and
+  X-022's builds pass. N1's run of the 384 on that tree is in progress; X's is the acceptance. The exhaust hold for
+  item 17 is written, under item 17's own gate; its hash is running.
+
+**21 Dec, 20:06 UTC (the lead, by `date -u`). THE SOURCES WINDOW IS ALL ON THIS BRANCH: C's five (482531fb, green on the
+three, its long run in progress), A's guard on `abandonGesture` (e5f43988) and B's power source (ebecbb67). `main`
+moves when the last tip is green on the three and 482531fb's long run reads right. ITEM 17 IS HELD FOR A COMPANION.**
+
+- **482531fb (C's five): GREEN ON THE THREE** (run 50878591226; the steward's reads and the lead's of the logs):
+  linux-x64 753 of 753 with the window step 17 of 17; windows-x64 743 of 743; macos-arm64 752 of 752;
+  `host.sim.bakes` passed on each, so no bake key is stale. Its long run started 19:17.
+  - **VER on it (19:38): GO on both.** The top point: nothing moved since VER's GO. `Build::abandonGesture`: VER's
+    probe of A's exact sequence leaves the saved file, the sources, the hash and both stacks as before; its mutation
+    (the open branch keeping its journal) fails `BuildTest.cpp:236`.
+  - VER's three LOW notes, each now a cure of C's, filed for a host window after the sim window (ddfe1bf7):
+    `c-dyno-cut-approach` (40405db6: a stepped dyno's step within 300 rpm of the cut is approached from 200 rpm
+    below, as the predictor's top point is; the V12 at 8800 read the cut's -203.7 N m marked, and reads 633.5 against
+    the predictor's 635.2) and `c-build-journal-first` (96731b8b: `change()` makes its allocations first; every
+    allocation of an edit failed in turn leaves the value, the file and both stacks unchanged). VER reads them.
+- **A's e5f43988 (19:26):** the guard abandons and ends; the case holds an owner's undone edit on the redo stack; the
+  manual's Redo sentence out. Run 50880416931.
+- **B's power source, ebecbb67 (20:05), the SEVENTH** (`b-power-source-029`, 23b9158b): the ten rebased with no
+  conflict; no golden changed since the sixth (the fourteen the change is meant to move, each read by VER on the
+  sixth). The lead applied the file to the tip before: the tree is ebecbb67's, id for id (96b6aac4); 32 files.
+  - Changed since the sixth, read by VER (20:04): GO. The 9,000 rpm case is whole at night (16.6 s in B's tree, 29.6
+    in VER's), with an instant case by day on the new `GarageLibrary::curveOptions()`.
+  - **VER's mutation shows the day's case guards the value and not the wiring** (the library given its own options
+    passes the four default power cases; only the nightly case catches it). B closes it in one small commit after
+    the ten (an accessor for the options the cards' service was made with, checked by day), on the lead's word.
+    B's page says plainly what the day does not prove: no card but the current build's is run to the redline by day.
+  - Run 50887619676.
+- **ITEM 17 DOES NOT LAND ALONE (ruled 20:05).** N1's exhaust page (`n1-exhaust-bound.md`): the exhaust valve's
+  per-sample bound moves 79 of 306 with item 17 under it and 0 without; the overlap overshoots it holds (up to 74.5
+  Pa on the V12) are made by item 17's converged flow carrying the explicit cylinder past the pipe; and its largest
+  moves run against item 17's largest (the unequal boxer turbo -4.9 % against +5.4 %; the twin-turbo six -2.9 %
+  against +2.1 %). G agrees and corrects its own page: most of its largest mover was the overshoot, not a
+  correction. **Item 17 lands only as a pair with the cylinder's hold on the exhaust side** (under its own gate, so
+  `valveSolve` 0 stays identical), its table of the 83 re-made for the pair with the hold's counts, at the END of
+  the sim window or in the next. The owner was told to set aside the first table's per-engine figures.
+- **THE SIM STACK, restacked without item 17 under the two bounds** (asked of the integrator and N1, 20:05): the cap;
+  item 15 stage 2 and the allow commit; N1's overrun mends; G's (iii); items 19 and 20; M's; D2's; N1's intake bound
+  and N1's ITB books, each to be shown again WITHOUT item 17 under it (the null, X's matrix, the cases); X's test
+  patch; last, if read in time, item 17 with its hold. P's re-bake after all.
+
+**21 Dec, 19:38 UTC (the lead, by `date -u`). `main`'s OWN RUN ON c5324171 IS GREEN ON THE THREE** (run 50875329932, ended
+19:37; the steward's reads of Linux and Windows, and the lead's of the three logs): linux-x64 750 of 750 with the
+window step 17 of 17; windows-x64 740 of 740; macos-arm64 749 of 749; the application's lines ok on each; the
+extension's manifest says 0.2.7. **The rest of the sources window is on this branch and being judged.**
+
+- **C's five, 482531fb (19:16), with `[soak]`:** `c-dyno-limited-029`, U4's restated checks, `c-dyno-shaft-029`,
+  `c-predict-top-029`, `c-build-abandon-029`. The lead applied the five files to the tip before in a scratch tree:
+  the tree is 482531fb's, id for id (eef5f80c). C's tier: 747 of 747. Run 50878591226; its four jobs started at
+  19:17. VER re-measures the predictor's top point on it and reads `Build::abandonGesture` (asked 19:18).
+- **A's guard on it, e5f43988 (19:26):** `assistant/src/Tools.cpp`, its case, the manual's Redo sentence out
+  (`a-abandon-gesture.patch`, 0b8695cf, read by the lead: GO). A first reported a push (3680dccd) that had not
+  happened, the tip having moved under it, and corrected itself within a minute; the lead had passed the first
+  report to the owner unchecked and corrected that too. **The rule, for everyone: a push is reported from the
+  push's own output and the branch read back, never from the command having been sent.**
+- **Still to come in the sources window:** B's power source (the sixth; VER's GO), rebased on C's tip.
+- **The sim stack (25 commits in the integrator's tree; nothing under `sim/` pushed):** N1's bound and N1's ITB
+  books are read by the integrator and stacked. **The second mechanism behind X-089's last 13 is a books error in
+  every ITB engine, shipped ones too** (`docs/handoffs/n1-itb-books.md`): the valve hands its runner g·q while the
+  cylinder books q, and the rectified gk·q² is never given back as the plenum path gives it. Four shipped builds
+  measured: 1.4 to 6.5 % phantom air at closed-throttle idle, 20 to 35 % on overrun; none diverges. The cure
+  (`n1-itb-books-029`, a8d3983d) moves exactly the 22 ITB builds (19 bikes, the high-rev six's two files, X-022's
+  finding): medians peak torque -0.28 %, power +0.32 %, idle -0.8 rpm; the supersport 600's idle +1.95 dB; the
+  overrun's vacuum about 3.5 kPa deeper; no change of kind; no shipped idle was set against it. The integrator
+  measured three builds a second time and agrees to the printed digit. N1's run has X's last 13 passing; **X's own
+  run of the 384 on the stack is the acceptance.** The packing bound would only hide this pump behind smaller
+  valves (N1): it goes to the owner as plausibility of geometry alone.
+
+**21 Dec, 19:01 UTC (the lead, by `date -u`). `main` HAS MOVED AGAIN: 4da3ea64 -> c5324171 at 18:59:45 UTC, a fast-forward of
+75 commits. On `main` now: the first round, the sources window's first part, the window tests' mends and the
+workflow's two changes. The rest of the sources window is given to C (one push, `[soak]`).**
+
+- **The gate, each part read by the lead in the logs:**
+  - **The code tip 0427a7be green on the three** (run 50869241464): linux-x64 750 of 750 with the window step 17 of
+    17; windows-x64 740 of 740; macos-arm64 749 of 749; the application's lines ok on each.
+  - **The long run on 694da7ce green** (run 50845671236, job 156929176396; 16:59:22 to 18:57:58): the Test step 233
+    of 233 in 6702 s, no failure line; against `Known.h` nothing unlisted (the steward's read: every count as
+    4da3ea64's and dc68fc63's; "not current" nowhere); the nightly window tests 9 of 9, `shell.window.edits` 70.5 s.
+  - **Between the soaked commit and the tip:** `.github/workflows/build.yml` (twice), `tests/host/PathTextTest.cpp`,
+    `tests/shell/CMakeLists.txt`. The trees of `sim`, `host`, `tools`, `content`, `app`, `ui`, `shell` and
+    `assistant` at the tip are 694da7ce's.
+  - c5324171 is docs over 0427a7be's code. `main` on the remote was read first (4da3ea64, an ancestor); the push was
+    not forced. `main`'s own run: 50875329932.
+- **What `main` gained since 4da3ea64:** B's 6ceec2b1 (a dropped file's name as UTF-8, a guard) and 904ac166
+  (`shell.app.window`); A's bf1e8164 (the fault guards) and e79e7441 (tee-mcp 0.2.7); C's six to fb057d65 (each
+  field's source in the build file; `tee-validate --sources`; paths as UTF-8 text in the host and the tools; the
+  tools' UTF-8 manifest) and 973b47c8 (the path-text test asked only where a name can be such bytes); B's shell mark
+  e3cd5849; FLK's four to 694da7ce (the exit status on the trial's window tests; an await ended at its bound when no
+  window ticks; `shell.window.open`'s drops awaited); the steward's 8991470a (the count 17) and a0ed8403 (a failed
+  window step no longer skips Linux's Test step); 0427a7be (`shell.window.open`'s three drops as three batches,
+  FG2's mend).
+- **The day's reds on this branch between the two moves, none by the code under test, none re-run:** the workflow's
+  count of window tests (16 for 17); `PathTextTest`'s two byte-name sections on Windows and macOS; the batching of
+  two script drops in `shell.window.open` on a slow runner. Three rules came of them (above): a window test added
+  changes the workflow's count in the same push; a test that makes a path or a file from bytes is read against each
+  platform's rule for names; and, for the lead, a fast-forward that brings a `[soak]` commit soaks again.
+- **THE REST OF THE SOURCES WINDOW (given 19:01):** C pushes `c-dyno-limited-029`, U4's restated checks,
+  `c-dyno-shaft-029`, `c-predict-top-029` and `c-build-abandon-029` in ONE push, rebased, the tier whole, `[soak]`
+  on the last commit. Then B's power source (the sixth, VER's GO) rebased on C's tip, with VER's note on the 9,000
+  rpm case's time answered; then A's guard on `abandonGesture` (the manual's "do not press Redo" sentence comes out
+  with it). Each goes when the tip before it has its three jobs started.
+- **THE SIM WINDOW waits for:** the sources window's last pushes; X's acceptance run of N1's revised bound
+  (`n1-x089-bound-029`, 3c2c10b3: N1's own run leaves 13 of 384, one row, five valves on ITBs: the shut runners
+  pumping while cranking, a second mechanism, N1's next item with the shipped ITB engines measured for the same
+  drift); and the owner's word on how its commits are pushed. **If the owner has not answered when the stack is
+  ready, the lead goes by its recommendation: each owner pushes its own commits in the integrator's order on the
+  lead's word, as every window but item 15's has gone.** That is the ordinary way and asks no session to do what
+  it was refused.
+
 **21 Dec, 18:28 UTC (the lead, by `date -u`). a0ed8403 IS GREEN ON THE THREE PLATFORMS: the first round and the sources
 window's first part, with C's test mended. The race in `shell.window.open` is mended (0427a7be, FG2's mend, applied
 by the lead). `main` waits only for 694da7ce's long run.**

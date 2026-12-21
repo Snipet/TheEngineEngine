@@ -348,7 +348,10 @@ namespace tee
             }
 
             // One point: held at `speed`, cycle after cycle until two agree or the most are run.
-            PredictPoint point(double speed, const std::atomic<bool>* cancel)
+            // `waitHunt`: on a boosted build the point is not called settled before boostHuntSeconds, so a boost that
+            // hunts there is seen (the curve's top point: VER's finding, 17 Dec, the turbo four's top point settled in
+            // 29 cycles, 0.5 s, and held longer hunted 254 to 304 N m, 21 kPa)
+            PredictPoint point(double speed, const std::atomic<bool>* cancel, bool waitHunt = false)
             {
                 const bool released = approach(speed);
                 PredictPoint p;
@@ -474,6 +477,14 @@ namespace tee
                                 p.torque = 0.5 * (last + before);
                                 p.retardMin = *std::min_element(retards.end() - static_cast<long>(2 * w), retards.end());
                                 p.retardMax = *std::max_element(retards.end() - static_cast<long>(2 * w), retards.end());
+                                // the size beside the mean: the cycles' least and most torque over the two windows,
+                                // and the boost's swing over them (a hunting point's, a knock-limited one's)
+                                p.torqueMin = *std::min_element(counted.end() - static_cast<long>(2 * w), counted.end());
+                                p.torqueMax = *std::max_element(counted.end() - static_cast<long>(2 * w), counted.end());
+                                if (hasBoost_)
+                                    p.boostSpread =
+                                        *std::max_element(boosts.end() - static_cast<long>(2 * w), boosts.end())
+                                        - *std::min_element(boosts.end() - static_cast<long>(2 * w), boosts.end());
                                 double r = 0.0;
                                 for (std::size_t i = m - 2 * w; i < m; ++i)
                                     r += retards[i];
@@ -530,7 +541,9 @@ namespace tee
                                        / 3.0
                                    <= scale;
                         const bool steady = k + 1 >= options_.minCycles && held >= options_.holdSeconds
-                                            && held >= options_.minHoldSeconds && retardSteady
+                                            && held >= options_.minHoldSeconds
+                                            && (!waitHunt || !hasBoost_ || held >= options_.boostHuntSeconds)
+                                            && retardSteady
                                             && boostSteady && noTrend && std::fabs(t - previous) <= scale;
                         if (steady && heatSettle_ && !resettled)
                         {
@@ -887,8 +900,10 @@ namespace tee
 
         // The speeds of a curve: the options' range, else the program's own idle and redline.
         bool speedsOf(const std::shared_ptr<Sim>& sim, const Build& build, const PredictOptions& options,
-                      std::vector<double>& speeds, std::string& error)
+                      std::vector<double>& speeds, std::string& error, bool* top = nullptr)
         {
+            if (top != nullptr)
+                *top = false;
             if (!options.speeds.empty())
             {
                 speeds = options.speeds;
@@ -905,7 +920,22 @@ namespace tee
                 if (from <= 0.0)
                     from = std::max(1000.0 * kFourPi / 120.0, idle);   // 1000 rpm
                 if (to <= 0.0)
+                {
                     to = redline > from ? redline - options.redlineMarginRpm * kFourPi / 120.0 : from * 6.0;
+                    // one more point between the grid's top and the redline (PredictOptions::topPointRpm), after the
+                    // grid: a peak inside the margin is then on the curve; makeCurve drops it if the limiter acted
+                    const double extra = redline - options.topPointRpm * kFourPi / 120.0;
+                    if (top != nullptr && options.topPointRpm > 0.0 && redline > from && extra > to + 1e-6)
+                    {
+                        const int n = std::max(options.points, 2);
+                        speeds.resize(static_cast<std::size_t>(n));
+                        for (int i = 0; i < n; ++i)
+                            speeds[static_cast<std::size_t>(i)] = from + (to - from) * i / (n - 1);
+                        speeds.push_back(extra);
+                        *top = true;
+                        return true;
+                    }
+                }
             }
             const int n = std::max(options.points, 2);
             speeds.resize(static_cast<std::size_t>(n));
@@ -929,16 +959,18 @@ namespace tee
             curve.key = predictKey(build, options);
 
             std::vector<double> speeds;
-            if (!speedsOf(sim, build, options, speeds, error))
+            bool top = false;   // the last speed is the top point (speedsOf): measured last, kept only unlimited
+            if (!speedsOf(sim, build, options, speeds, error, &top))
                 return false;
             const int n = static_cast<int>(speeds.size());
-            const int c = std::clamp(options.coarse, 2, n);
+            const int grid = top ? n - 1 : n;   // the grid's coarse speeds and order as without the top point
+            const int c = std::clamp(options.coarse, 2, grid);
             // the coarse ones first, then the rest from the bottom
             std::vector<int> order;
             std::vector<bool> isCoarse(static_cast<std::size_t>(n), false);
             for (int k = 0; k < c; ++k)
             {
-                const int i = static_cast<int>(std::lround(static_cast<double>(k) * (n - 1) / (c - 1)));
+                const int i = static_cast<int>(std::lround(static_cast<double>(k) * (grid - 1) / (c - 1)));
                 if (!isCoarse[static_cast<std::size_t>(i)])
                 {
                     isCoarse[static_cast<std::size_t>(i)] = true;
@@ -948,7 +980,7 @@ namespace tee
             const int coarseCount = static_cast<int>(order.size());
             for (int i = 0; i < n; ++i)
                 if (!isCoarse[static_cast<std::size_t>(i)])
-                    order.push_back(i);
+                    order.push_back(i);   // (the top point, the last speed, last of all: the grid's points as before)
 
             std::mutex mutex;
             std::vector<PredictPoint> done(static_cast<std::size_t>(n));
@@ -964,8 +996,14 @@ namespace tee
                 PredictCurve p;
                 p.key = curve.key;
                 for (int i = 0; i < n; ++i)
-                    if (have[static_cast<std::size_t>(i)])
-                        p.points.push_back(done[static_cast<std::size_t>(i)]);
+                {
+                    if (!have[static_cast<std::size_t>(i)])
+                        continue;
+                    const PredictPoint& q = done[static_cast<std::size_t>(i)];
+                    if (top && i == n - 1 && (q.limited || !q.valid))
+                        continue;   // the top point on the limiter, or faulted: no measure of the engine, left off
+                    p.points.push_back(q);
+                }
                 p.refined = final;
                 p.brake = program ? "program" : "host";
                 p.innerRate = rateInside;
@@ -1027,7 +1065,8 @@ namespace tee
                             rig.warmup(speeds);
                             started[r] = true;
                         }
-                        const PredictPoint p = rig.point(w, cancel);
+                        // the top point waits out the hunt's window on a boosted build (PredictOptions::topPointRpm)
+                        const PredictPoint p = rig.point(w, cancel, top && i == n - 1);
                         if (options.onPoint)
                             options.onPoint();
                         if (!p.valid)
@@ -1100,7 +1139,7 @@ namespace tee
         std::uint64_t h = build.hash();
         for (const double v : {static_cast<double>(o.coarse), static_cast<double>(o.points), o.from, o.to, o.pedal,
                                o.tolerance, static_cast<double>(o.minCycles), static_cast<double>(o.maxCycles),
-                               o.sampleRate, static_cast<double>(o.block), o.startSeconds, o.warm ? 1.0 : 0.0, o.warmupSeconds, o.settleExhaust ? 1.0 : 0.0, o.holdSeconds, o.brake == "host" ? 1.0 : o.brake == "program" ? 2.0 : 0.0, o.innerRate, static_cast<double>(o.fields.size()), o.minHoldSeconds, o.knockLimit, o.knockWindowSeconds, o.knockMostSeconds, o.boostHuntSeconds, static_cast<double>(o.shares), o.redlineMarginRpm})
+                               o.sampleRate, static_cast<double>(o.block), o.startSeconds, o.warm ? 1.0 : 0.0, o.warmupSeconds, o.settleExhaust ? 1.0 : 0.0, o.holdSeconds, o.brake == "host" ? 1.0 : o.brake == "program" ? 2.0 : 0.0, o.innerRate, static_cast<double>(o.fields.size()), o.minHoldSeconds, o.knockLimit, o.knockWindowSeconds, o.knockMostSeconds, o.boostHuntSeconds, static_cast<double>(o.shares), o.redlineMarginRpm, o.topPointRpm})
             h = mix(h, v);
         for (const double v : o.speeds)
             h = mix(h, v);

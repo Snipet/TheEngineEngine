@@ -99,3 +99,15 @@ is not taken from a build file.) Distance to the cited range, before and after; 
 - Closer to its cited figure: the big-bore V8's peak power, 22.7 kW over to 14.5 kW over.
 - Farther: the four-cam V8's peak torque (13.2 to 17.3 N m under) and the v6 3.5's peak power (1.4 to 3.0 kW under).
 - The economy four's and the hot hatch's speed at peak torque move far, on flat tops: missing before, missing after.
+
+## A correction (written 20:05 UTC by date -u), on N1's finding (docs/handoffs/n1-exhaust-bound.md, 858af6e4)
+
+The summary above calls the largest movers "corrections of the passes at the curve's top". For the largest, that is
+probably wrong.
+- The overshoot is item 17's own: N1's per-sample bound on the exhaust valve moves 79 builds with item 17 in, and 0
+  without it. At overlap the converged root, applied in one explicit step over a clearance volume, carries the
+  cylinder past the face pressure (a few Pa, 74.5 at most). The passes never reached that root.
+- Held by the bound, the unequal-header boxer falls 4.9 % in peak power, against item 17's +5.4 %. So most of that move
+  is the overshoot, an artifact of the step.
+- Proposed to the lead (20:06): the hold rides with item 17 under its own gate (convE), and this table is re-run with
+  it in. Until then the table's large movers are not evidence that the passes were wrong there.

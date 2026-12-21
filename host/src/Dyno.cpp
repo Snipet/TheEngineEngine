@@ -82,7 +82,8 @@ namespace tee
     {
         std::uint64_t h = 1469598103934665603ull;
         for (const double v : {chassis ? 1.0 : 0.0, from, to, rate, spacing, settle, measure, pedal, warmup, sampleRate,
-                               static_cast<double>(block), warm ? 1.0 : 0.0, settleExhaust ? 1.0 : 0.0, upward ? 1.0 : 0.0})
+                               static_cast<double>(block), warm ? 1.0 : 0.0, settleExhaust ? 1.0 : 0.0, upward ? 1.0 : 0.0,
+                               shaftDrift, shaftMostSeconds})
             h = mix(h, v);
         for (const double s : steps)
             h = mix(h, s);
@@ -261,7 +262,18 @@ namespace tee
         };
         std::vector<Window> windows;
         double end = start;
-        if (plan.steps.empty())
+        // a build with a turbine on the boost machine (boost.model 1, the model whose shaft turns): its steps held until
+        // the shaft settles, each a timeline of its own (below); the timeline here is then the warm-up alone. A turbine
+        // on the reference model (0) has no shaft (its tel.boost.shaftSpeed reads 0 always, boost.fm): a zero shaft
+        // would read steady and the step be held on nothing, so it takes the planned steps' path as before (VER's
+        // finding, 17 Dec: twelve shipped turbo builds are model 0)
+        const FieldInfo* shaft = fields.find("tel.boost.shaftSpeed");
+        const double kind = build.fieldOf("boost.kind") >= 0 ? build.get("boost.kind") : 0.0;
+        const bool machine = build.fieldOf("boost.model") >= 0 && build.get("boost.model") != 0.0;
+        const bool heldShaft = !plan.steps.empty() && shaft != nullptr && machine && kind >= 1.0 && kind <= 3.0;
+        if (heldShaft)
+            end = warmup;
+        else if (plan.steps.empty())
         {
             const double rate = std::max(1e-6, std::fabs(plan.rate)) * (plan.to >= plan.from ? 1.0 : -1.0);
             settleAt(start - 0.5 * plan.settle);   // at the sweep's start (a sweep's walls then follow the sweep)
@@ -316,6 +328,7 @@ namespace tee
             std::vector<double> fields;
             int n = 0;
             double retardMin = 1e300, retardMax = -1e300;
+            bool limited = false;   // FLAG_LIMITER in any block of its span
         };
         std::map<long, Sum> bins;
         std::vector<Sum> stepSums(windows.size());
@@ -363,6 +376,9 @@ namespace tee
                     sum->retardMin = std::min(sum->retardMin, r);
                     sum->retardMax = std::max(sum->retardMax, r);
                 }
+                // FLAG_LIMITER: the rev limiter held it here (the predictor's limiting_, Predict.cpp)
+                if (flags != nullptr && (static_cast<long>(frame.get(*flags)) & 1) != 0)
+                    sum->limited = true;
                 ++sum->n;
             }
             if (progress && time - lastProgress > 0.25)
@@ -379,6 +395,197 @@ namespace tee
             error = "the engine tripped the host's guard on the dyno: " + result.stopReason;
             return false;
         }
+        std::vector<char> spooling;
+        std::vector<double> heldFor;
+        if (heldShaft && !faulted && !result.cancelled)
+        {
+            // Each step held until the turbo's shaft has settled, from the state the step before left. The shaft and
+            // the exhaust's heat feed each other near the boost's threshold (hotter gas, more spool, more flow, hotter
+            // gas): the step's heat settles, made in its first half second as the planned steps make them, land on the
+            // flow of the shaft not yet spooled, and the two then creep up together over minutes (first.json at 1796
+            // rpm: 213 N m at the step, 266 after 30 s, 384 held with its second settle at 12 s, card N1). So, as the
+            // predictor settles its heat again once its point is steady (Predict.cpp: resettled), the step is held in
+            // rounds, each a timeline of its own: the first reaches the step (let down and ramped up where a part has
+            // hysteresis) with the step's two settles; each round holds until the shaft's mean over the last second is
+            // within DynoPlan::shaftDrift of the second before (two seconds at least, the step's `settle` at least in
+            // the first); then the heat is settled again and another round held, until a round ends with the shaft's
+            // two-second mean within 3 % of the round before's (the settle moved nothing): then the step is measured for
+            // `measure`. shaftMostSeconds in all at most: a step that reaches it is measured as it stands and marked
+            // DynoPoint::spooling.
+            std::vector<double> steps = plan.steps;
+            if (plan.upward)
+                std::sort(steps.begin(), steps.end());
+            stepSums.assign(steps.size(), Sum{});
+            spooling.assign(steps.size(), 0);
+            heldFor.assign(steps.size(), 0.0);
+            double previous = plan.from;
+            double done = result.simulatedSeconds;
+            const double total = done + static_cast<double>(steps.size()) * (plan.settle + plan.measure + 4.0);
+            // a settle that moved the shaft by less than this share moved nothing: over the shaft's own swing (+-1.3 % at
+            // first.json's 1503 rpm), a tenth of a settle that moves it (+29 % at 1796 rpm: 10101 to 13054)
+            constexpr double kShaftUnmoved = 0.03;
+            const auto shaftNow = [&](const TelemetryFrame& frame) {
+                double sum = 0.0;
+                for (std::size_t i = 0; i < shaft->count; ++i)
+                    sum += frame.get(*shaft, i);
+                return sum;
+            };
+            for (std::size_t k = 0; k < steps.size() && !faulted; ++k)
+            {
+                const double s = steps[k];
+                double heldBefore = 0.0;     // the step's hold in the rounds before this one
+                double levelBefore = -1.0;   // the shaft where the round before ended
+                bool measuring = false, measured = false;
+                for (int round = 0; !measured && !faulted; ++round)
+                {
+                    Timeline seg;
+                    seg.rate = plan.sampleRate;
+                    seg.block = plan.block;
+                    const auto segAt = [&](double time, const char* name, double value) {
+                        seg.events.push_back({time, TimelineEvent::Kind::Control, name, value, {}, 0.0});
+                    };
+                    const auto segSettle = [&](double time) {
+                        for (auto& [field, count] : settles)
+                        {
+                            count += 1.0;
+                            seg.events.push_back({time, TimelineEvent::Kind::Spec, field, count, {}, 0.0});
+                        }
+                    };
+                    double holdFrom = 0.0;
+                    if (round == 0)
+                    {
+                        if (hysteresis)
+                        {
+                            // as the planned steps (above)
+                            const double low = 0.9 * std::min(s, previous);
+                            constexpr double kRate = 100.0;
+                            segAt(holdFrom, "dynoRate", 0.0);
+                            segAt(holdFrom, "dynoSpeed", low);
+                            segAt(holdFrom + 0.3, "dynoRate", kRate);
+                            holdFrom += 0.3 + (s - low) / kRate;
+                            segAt(holdFrom, "dynoRate", 0.0);
+                        }
+                        segAt(holdFrom, "dynoSpeed", s);
+                        previous = s;
+                        segSettle(holdFrom + std::min(0.3, 0.3 * plan.settle));
+                        segSettle(holdFrom + 0.6 * plan.settle);
+                    }
+                    else
+                        segSettle(0.0);
+                    const double least = round == 0 ? std::max(plan.settle, 2.0) : 2.0;
+                    seg.seconds = holdFrom + std::max(least, plan.shaftMostSeconds - heldBefore) + plan.measure + 0.1;
+                    seg.sort();
+                    std::vector<std::pair<double, double>> shaftAt;
+                    double measureFrom = -1.0, roundEnd = -1.0, level = 0.0;
+                    RunOptions o = options;
+                    o.cancelled = [cancel, &faulted, &measured, &roundEnd] {
+                        return faulted || measured || roundEnd >= 0.0
+                               || (cancel != nullptr && cancel->load(std::memory_order_relaxed));
+                    };
+                    o.afterBlock = [&](double now, const TelemetryFrame& frame) {
+                        if (flags != nullptr && (static_cast<long>(frame.get(*flags)) & 4) != 0)
+                        {
+                            faulted = true;
+                            ++curve.faults;
+                            stepSums[k].n = 0;
+                            return;
+                        }
+                        if (!measuring)
+                        {
+                            shaftAt.emplace_back(now, shaftNow(frame));
+                            const double held = now - holdFrom;
+                            if (held < least)
+                                return;
+                            double last = 0.0, before = 0.0;
+                            int nl = 0, nb = 0;
+                            for (auto it = shaftAt.rbegin(); it != shaftAt.rend() && it->first > now - 2.0; ++it)
+                            {
+                                if (it->first > now - 1.0)
+                                {
+                                    last += it->second;
+                                    ++nl;
+                                }
+                                else
+                                {
+                                    before += it->second;
+                                    ++nb;
+                                }
+                            }
+                            last /= std::max(nl, 1);
+                            before /= std::max(nb, 1);
+                            const bool steady = std::fabs(last - before) <= plan.shaftDrift * std::fabs(last);
+                            const bool most = heldBefore + held >= plan.shaftMostSeconds;
+                            if (!steady && !most)
+                                return;
+                            // the round's level: the shaft's mean over both seconds (its swing near the threshold some
+                            // +-1.3 %, a knock-limited point's sawtooth, at 1503 rpm), against the round before's
+                            const double level2 = 0.5 * (last + before);
+                            const bool unmoved = levelBefore >= 0.0 && std::fabs(level2 - levelBefore) <= kShaftUnmoved * level2;
+                            if (steady && !unmoved && !most)
+                            {
+                                // the shaft has settled on this heat: settle the heat again (a round of its own)
+                                level = level2;
+                                roundEnd = now;
+                                return;
+                            }
+                            measuring = true;
+                            measureFrom = now;
+                            spooling[k] = steady && unmoved ? 0 : 1;
+                            heldFor[k] = heldBefore + held;
+                            return;
+                        }
+                        Sum& sum = stepSums[k];
+                        sum.speed += frame.get(*speed);
+                        sum.torque += frame.get(*torque, torqueAt);
+                        sum.fields.resize(extra.size(), 0.0);
+                        for (std::size_t e = 0; e < extra.size(); ++e)
+                            sum.fields[e] += frame.get(*extra[e], extraAt[e]);
+                        if (retard != nullptr)
+                        {
+                            const double r = frame.get(*retard);
+                            sum.retardMin = std::min(sum.retardMin, r);
+                            sum.retardMax = std::max(sum.retardMax, r);
+                        }
+                        // the rev limiter held it in its measure (FLAG_LIMITER), as the planned steps' and the sweep's
+                        if (flags != nullptr && (static_cast<long>(frame.get(*flags)) & 1) != 0)
+                            sum.limited = true;
+                        ++sum.n;
+                        if (now >= measureFrom + plan.measure)
+                            measured = true;
+                        if (progress && done + now - lastProgress > 0.25)
+                        {
+                            lastProgress = done + now;
+                            progress(std::clamp((done + now) / total, 0.0, 1.0));
+                        }
+                    };
+                    RunResult part;
+                    if (!runTimeline(host, copy, seg, o, part, error))
+                        return false;
+                    if (part.host.guardTrips > 0)
+                    {
+                        error = "the engine tripped the host's guard on the dyno: " + part.stopReason;
+                        return false;
+                    }
+                    done += part.simulatedSeconds;
+                    result.simulatedSeconds += part.simulatedSeconds;
+                    result.wallSeconds += part.wallSeconds;
+                    if (cancel != nullptr && cancel->load(std::memory_order_relaxed))
+                    {
+                        result.cancelled = true;
+                        break;
+                    }
+                    if (!measured && roundEnd < 0.0)
+                        break;   // the round ran out without a decision (it cannot, by its length): no point
+                    if (roundEnd >= 0.0)
+                    {
+                        heldBefore += roundEnd - holdFrom;
+                        levelBefore = level;
+                    }
+                }
+                if (result.cancelled)
+                    break;
+            }
+        }
         const auto point = [&](const Sum& s) {
             DynoPoint p;
             p.speed = s.speed / s.n;
@@ -392,6 +599,7 @@ namespace tee
                 p.retardMax = s.retardMax;
                 p.knockLimited = s.retardMax >= 0.5;
             }
+            p.limited = s.limited;
             curve.points.push_back(std::move(p));
         };
         if (plan.steps.empty())
@@ -401,9 +609,13 @@ namespace tee
                     point(s);
         }
         else
-            for (const Sum& s : stepSums)
-                if (s.n > 0)
-                    point(s);
+            for (std::size_t k = 0; k < stepSums.size(); ++k)
+                if (stepSums[k].n > 0)
+                {
+                    point(stepSums[k]);
+                    curve.points.back().spooling = k < spooling.size() && spooling[k] != 0;
+                    curve.points.back().heldSeconds = k < heldFor.size() ? heldFor[k] : 0.0;
+                }
         curve.simulatedSeconds = result.simulatedSeconds;
         curve.wallSeconds = result.wallSeconds;
         curve.cancelled = result.cancelled && !faulted;
