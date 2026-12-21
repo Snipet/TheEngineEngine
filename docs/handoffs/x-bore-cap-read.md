@@ -202,3 +202,79 @@ The full sums are in the files' own lines in the lead's queue message.
   `combo.fast-*` here, so their times aren't clean.
 - **If the owner rules the packing instead of N1's books:** the cure's file passes on cap + packing as well, so it can
   follow either.
+
+## The window's gate on the restacked tree without item 17 (the lead's ruling of 20:52)
+
+**The tree:** 694da7ce + i-bore-cap, x-089-cap, item15-stage2-029, i-lint-air-stage2, n1-overrun-mends, g-n1-mend-iii,
+k-item19-029, n2-item20-029, m-di-fuelcut, d2-droop-flag, n1-x089-bound-noi17 (a1d43655), x-089-bound,
+n1-itb-books-noi17 (aa79a3d9), x-089-cure: 24 commits.
+- Tip tree 6a4279f7580c2ffaafa09777120f239b2b614155, sim 9be9960e. The integrator's stack7 has the same tree.
+
+**With the books:**
+- **The 384 matrix:** 0 failed (20:54 to 21:22). Predicted 0.
+- **The three X-089 cases:** pass (8, 67 and 336 assertions).
+- **`combo.fast-1` to `-3` and `fast-tags`:** 4 of 4.
+- **The four nightly fuzz tests:** 4 of 4.
+- **Build:** no warnings.
+
+**Without the books** (the tip at x-089-bound: tree 30938c4f, sim 04ff1950): see the last section, when it ends.
+
+## X-060 on item 17's pair: a rate, not a draw
+
+**The trees:**
+- **The pair:** G's tree e59932bb, rebuilt here from the files to the same id.
+- **The base:** the gate tree above.
+
+**The draw and the counts:**
+- **The default case's draw:** my probe reproduces it, 2.0900 against the floor 1.9562 at 8700 rpm.
+- **The nudges:** 153 fixed nudges of the outside's temperature, evenly from -0.16 to +0.16 K about the archetype's
+  288.15 K; the V8's default curve at two points.
+
+| tree | top point over the floor | of 51 (every third) | 17 nudges (-0.16 to +0.16) | mean top torque |
+|---|---|---|---|---|
+| the pair | **18 of 153** | 6 | 3 | 392.14 N m |
+| the base | **28 of 153** | 9 | 3 | 396.67 N m |
+
+- **The other points:** the 1000 rpm point is never over (0 of 153 on both). The top point is settled in all 153 on
+  both trees.
+- **Against G's counts:** G's own nudges gave 13 and 19, and G's means were 392.29 and 396.48. The order is the same
+  and the means agree to 0.2 N m.
+- **My prediction** (the pair 8 to 20, the base 12 to 26, the pair under the base) held for the pair and the order, and
+  was wrong for the base: 28.
+
+**The cost:** one draw of the curve costs about 1.4 s here after the program's compile. The 153 take 3.5 min; 17 take
+28 s with the compile.
+
+**The case should state a rate in the nightly tier, and nothing about X-060 by day:**
+- **Why not by day:** 17 nudges by day would add some 21 s to host.sim.cases (the host's whole budget is 70 CPU-s). At
+  17 they barely separate the trees: at "7 or more of 17" a tree at the base's rate fails 2.4 % of the time, and a tree
+  at unhealed item 17's rate (16 of 51) is caught only 27 % of the time.
+- **The nightly case:** "X-060: the flat-plane V8's top point is over the settle floor in at most 33 of 153 nudges",
+  `[engine][sim][predict][nightly]`, 153 nudges. 34 or more fails: G's own line between a cure and none
+  (g-rarefaction-floor.md 6.1).
+
+  | a tree at the rate of | chance it fails (34 or more of 153) |
+  |---|---|
+  | the pair (18/153) | 0.02 % |
+  | the base (28/153) | 12.6 % |
+  | unhealed item 17 (16 of 51) | 99.5 % |
+  | unhealed item 17 (36 of 153) | 68 % |
+
+  The base is near the line, which is what X-060 says: the tail it names is there without the pair.
+- **By day:** the default case keeps every other check (valid, not limited, torque positive, six settled cycles, and the
+  floor on every other point of the three archetypes). The V8's top point's error is printed with its floor and not
+  judged.
+
+**The patch:** docs/handoffs/patches/x-060-rate.patch, sha256
+cefa16c7cca36c34d7cb43822606c6784bd63299edbac77091eb628f2da04f8f. One commit after g-item17-hold-029; tests/host only
+(EngineTest.cpp).
+
+**Its checks:**
+
+| tree | the day case | X-060's nightly case |
+|---|---|---|
+| the pair | passes, printing 2.090 against 1.956 | passes: 18 of 153, 921 assertions |
+| the base (the patch applied there too) | passes, printing 1.849 against 1.971 | passes: 28 of 153 |
+
+- **Lint:** ok (636 sources).
+- **Its break:** the bound at 17 fails the pair's 18. That follows from the counts and was not run as an edit.
