@@ -42,19 +42,17 @@ tee_pin(fminus
   VERSION 0.1.0-5b665d7
   LICENSE GPL-3.0-only)
 
-# FunkGui: the interface library. A TRIAL pin, on the branch claude/funkgui-029 only: the head of FunkGui's draft pull
-# request 39 on 2026-12-17 (its branch claude/cool-galileo-k5bkqe; version 0.29.0: the UI layer, desktop::App and
-# Window, media, loadable fonts), which is NOT on FunkGui's main. This pin must never reach this repository's main: were
-# that pull request squashed, the commit would stop being reachable. When it is merged, re-pin to the commit of
-# FunkGui's main and say so here, as the pin before this one did (19d06ab, main, 2026-11-24: version 0.28.0, pull
-# request 38: FunkGui::desktop, a Panel in an SDL3 window on bgfx with no JUCE). The version names the clone's folder
-# in the dependency cache, so 0.28.0's stays beside it. The pull request's head moved once that day and the pin
-# followed it (b9690f4, 11:06 UTC, to 4195214, 12:26 UTC: five commits, the resize and motion review's fixes in the
-# desktop host, the Metal layer's background, a transition an element loses, two fields more in Window::Diagnostics).
+# FunkGui: the interface library, at the commit of its main that is version 0.29.0: the UI layer (styling, flexbox,
+# style sheets), desktop::App and Window, media, loadable fonts (pull request 39, merged 2026-12-21 at 11:32 UTC). The
+# commit is the merge itself, 517c1de; its tree is the tree of the pull request's head 4195214, which this branch
+# pinned as a TRIAL from 2026-12-17 (GitHub's comparison of the two names no file), so nothing that is built changed
+# with this re-pin. The trial pin could not reach this repository's main; this one can. Pinned by commit: the tag
+# v0.29.0 is to name this commit once it exists, as with 0.28.0 before it (19d06ab, main, 2026-11-24, pull request
+# 38). The version names the clone's folder in the dependency cache, so 0.28.0's and the trial's stay beside it.
 tee_pin(funkgui
   REPOSITORY "https://github.com/Snipet/FunkGui.git"
-  COMMIT 4195214fdea23a00636704f474797ace1d3a8481      # pull request 39's head, 2026-12-17: version 0.29.0 (not on main)
-  VERSION 0.29.0-4195214
+  COMMIT 517c1deb55e5f6cb6975a740b4b1221cc30241ab      # main, 2026-12-21: version 0.29.0 (pull request 39's merge)
+  VERSION 0.29.0
   LICENSE GPL-3.0-only)
 
 # Inter: the face prose is set in (FG5: ui/kit/gui/ProseFace.h; the chat, the hover help's sentence, a build's notes),
