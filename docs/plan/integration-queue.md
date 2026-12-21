@@ -3093,6 +3093,40 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 14:30 UTC (the lead, by `date -u`). BOTH LINES ARE GREEN ON THE THREE PLATFORMS: this branch's tip a0667867, and
+the merge on the trial branch dc68fc63. Each waits only for its long run. Nothing has moved yet.**
+
+- **a0667867 (run 50812129525): GREEN ON THE THREE** (the steward's reads; the counts read again by the lead in
+  the three logs): linux-x64 653 of 653 and the window step 6 of 6; macos-arm64 652 of 652; windows-x64 643 of 643.
+  It holds A's Inbox mend and test, B's file names, FLK's three, B's bakeundo and the test log. Under it, 9ca5572b
+  (FLK's three) is green on Linux and Windows by its own run and on macOS by 1b0ca04f's (652 of 652), and 1b0ca04f
+  on Windows (643 of 643).
+  - The test log kept on every job works: about 90 kB a platform, and a green job's cases are now readable. The two
+    cases that failed on Windows before B's mend take 0.43 and 0.47 s there; X-063's 0.39 s (its 15.5 s at 12:51 was
+    the shared simulator's first use, as the steward and A both read it).
+  - Slow runners today: `shell.app.assistant` took 137 s on Linux and 162 s on Windows on the slow ones (94 to 96 s
+    on the others): over the 90 s the entries were cut to, under any limit. To B, for the window after.
+- **`main` WAITS ONLY FOR FLK's long run** (50807839608 on 9ca5572b, in progress since 13:30:21). Between 9ca5572b
+  and a0667867: two test files and `build.yml`.
+- **dc68fc63, the merge on the trial branch (run 50815828903): GREEN ON THE THREE** (the steward's reads; the lead's
+  of the three logs):
+  - linux-x64 **729 of 729**, the window step 16 of 16; `assistant.sim` passed, and the case that was red at
+    ebf6e0ad ("the owner's 2010 Fit, made end to end", `ToolsTest.cpp:950`) passed in 13.8 s: the merge cures it.
+  - macos-arm64 **728 of 728**; Metal; the five application lines ok; the wake answered.
+  - windows-x64 **719 of 719**; Direct3D 11; the five application lines ok; the resize sweep 52 of 52; "manifest:
+    TheEngineEngine.exe carries the UTF-8 code page"; `--info` says FunkGui 0.29.0.
+  - Its long run is in progress since 13:54:17, in the trial's own group.
+- **Prepared against dc68fc63, as files, nothing pushed as code:**
+  - C's sources window, rebased: seven `-029` patch files (c64e6243), six clean and U4's merged on context alone; 744
+    of 744 on the stack in C's tree. U4's second commit draws through `TEE_DRAW` in two places now (the trial's rule
+    `ui.frames.checked`; C's change, for U4 to know). No patch of the window touches `sim/`: no re-bake. The plan is
+    the table in `docs/handoffs/c-build-sources.md`. B rebases the shell mark on it.
+  - B's `b-trial-drop-utf8.patch`, second version (8c96a314; two commits: the four lines with their words restated
+    as a guard and not a proof, and `shell.app.window`, an entry of its own for the window's cases). The lead's
+    read: GO. The six tests fewer in B's tree are `TransportTest`'s real-transport cases, built only where libcurl is.
+  - A's `a-fault-guards.patch` (04583f7b; one commit: the guards on `set_fields`' gesture and `save_build_as`' notes,
+    the engine's words after a fault, the U+FFFD refusal, "up to 50 seconds"). R reads it (asked 14:25).
+
 **21 Dec, 13:57 UTC (the lead, by `date -u`). A CORRECTION OF THE LEAD's: the four trial-only lines do not throw in the
 application on the merged line; B's mend for them no longer gates. FLK and FG2 have read the merge: GO from both
 sides. From 13:54 this branch takes no code until it has taken the trial's tip.**
