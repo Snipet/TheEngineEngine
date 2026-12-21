@@ -226,7 +226,7 @@ namespace tee
                                  : probeEngine(sim, build, load, plan.from,
                                                plan.chassis ? kModeDynoChassis : kModeDynoEngine);
         const bool hysteresis = probed.hysteresis;
-        // A step near the cut (within 300 rpm of the redline) is reached as the predictor's top point is, from close
+        // A step near the cut (within DynoPlan::cutApproachRpm, 300, of the redline) is reached as the predictor's top point is, from close
         // below: a big step up in the set speed overshoots (a PI's zero: some 13.5 % of the step) into the cut, and the
         // limiter's hysteresis then holds it there (VER, 21 Dec: the V12 at 8800 rpm, its redline 8900, stepped from the
         // warm-up's 150 rad/s read -204 N m, the cut's, where the predictor reads 635 unlimited; the twin-turbo six
@@ -234,7 +234,9 @@ namespace tee
         // where that is lower, and ramped up into it at the predictor's 100 rad/s^2. Where the cut still holds it, the
         // mark says so (DynoPoint::limited). A step further from the cut is set as before, bit for bit.
         constexpr double kRpm = 3.14159265358979323846 / 30.0;
-        const auto nearCut = [&](double s) { return probed.redline > 0.0 && s >= probed.redline - 300.0 * kRpm; };
+        const auto nearCut = [&](double s) {
+            return probed.redline > 0.0 && plan.cutApproachRpm > 0.0 && s >= probed.redline - plan.cutApproachRpm * kRpm;
+        };
         const auto cutLow = [&](double s, double previous) { return std::min(s - 200.0 * kRpm, previous); };
         SimHost host;
         if (!host.attach(sim, load, error))

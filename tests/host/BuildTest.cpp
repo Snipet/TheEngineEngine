@@ -406,6 +406,159 @@ TEST_CASE("an allocation that fails in an edit leaves the value, its source and 
     }
 }
 
+// The same with the undo stack full to its room (the lead's break, 21 Dec: with the redo kept above, the stack held one
+// step in room for two, so the push allocated nothing and the reserves outside a gesture were held by no line): a new
+// build's first edit, outside a gesture (its undo stack, its ids and its step all with no room), and a new gesture's
+// first edit (the gesture with none).
+TEST_CASE("an allocation that fails in a new build's first edit, or a new gesture's, leaves everything untouched",
+          "[build][undo]")
+{
+    if (!tee::test::AllocationCounter::available())
+        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+    const auto sim = standinSim();
+    for (const bool inGesture : {false, true})
+    {
+        INFO((inGesture ? "a new gesture's first edit" : "a new build's first edit"));
+        Build b(sim->fields());
+        const double idle = b.get("engine.idle");
+        const std::string saved = b.save();
+        if (inGesture)
+            b.beginGesture();
+        int failed = 0;
+        bool done = false;
+        for (long n = 1; n < 200 && !done; ++n)
+        {
+            bool threw = false;
+            tee::test::AllocationCounter::failThisThreadAfter(n);
+            try
+            {
+                b.set("spec.engine.idle", idle + 10);
+            }
+            catch (const std::bad_alloc&)
+            {
+                threw = true;
+            }
+            tee::test::AllocationCounter::failThisThreadAfter(0);
+            if (!threw)
+            {
+                done = true;
+                break;
+            }
+            ++failed;
+            INFO("the allocation that failed: " << n);
+            CHECK(b.get("engine.idle") == idle);
+            CHECK(b.save() == saved);
+            CHECK_FALSE(b.canUndo());
+        }
+        REQUIRE(done);
+        CHECK(failed > 0);
+        if (inGesture)
+            b.endGesture();
+        REQUIRE(b.undo());
+        CHECK(b.save() == saved);
+        CHECK_FALSE(b.canUndo());
+    }
+}
+
+// endGesture makes room for its step before it closes the gesture (VER, 21 Dec: it closed the gesture and then pushed
+// the step, so a failing allocation there left the value changed, no step, and abandonGesture with nothing to take
+// back): the gesture stays open with all it holds, and abandonGesture takes it back.
+TEST_CASE("an allocation that fails as a gesture ends leaves it open, and abandonGesture takes it back", "[build][undo]")
+{
+    if (!tee::test::AllocationCounter::available())
+        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+    const auto sim = standinSim();
+    Build b(sim->fields());   // a new build: its undo stack has no room, so the step's room is an allocation
+    const double idle = b.get("engine.idle");
+    const std::string saved = b.save();
+    b.beginGesture();
+    b.set("spec.engine.idle", idle + 10);
+    bool threw = false;
+    tee::test::AllocationCounter::failThisThreadAfter(1);
+    try
+    {
+        b.endGesture();
+    }
+    catch (const std::bad_alloc&)
+    {
+        threw = true;
+    }
+    tee::test::AllocationCounter::failThisThreadAfter(0);
+    REQUIRE(threw);
+    CHECK(b.gestureOpen());            // still open, all it holds in it
+    CHECK(b.get("engine.idle") == idle + 10);
+    CHECK_FALSE(b.canUndo());
+    REQUIRE(b.abandonGesture());       // a guard's way out
+    b.endGesture();
+    CHECK_FALSE(b.gestureOpen());
+    CHECK(b.save() == saved);
+    CHECK_FALSE(b.canUndo());
+    CHECK_FALSE(b.canRedo());
+    // and the next gesture is its own, nothing of this one in it
+    b.beginGesture();
+    b.set("spec.engine.redline", 700);
+    b.endGesture();
+    REQUIRE(b.undo());
+    CHECK(b.save() == saved);
+}
+
+// Inside a gesture, an edit that joins the gesture's own change of the same field (the merge), or of the same source (a
+// tool's entry set in the gesture), likewise: a failing allocation leaves the gesture as it was (VER: not covered).
+TEST_CASE("an allocation that fails in an edit joining the gesture's change of its field or source leaves the gesture "
+          "as it was",
+          "[build][undo]")
+{
+    if (!tee::test::AllocationCounter::available())
+        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
+    const auto sim = standinSim();
+    for (const bool sameSource : {false, true})
+    {
+        INFO((sameSource ? "the same source" : "the same field"));
+        Build b(sim->fields());
+        const double idle = b.get("engine.idle");
+        REQUIRE(b.setSource("engine.idle", Build::FieldSource{"the maker's sheet, its page on the idle speed", "published"}));
+        const std::string before = b.save();
+        b.beginGesture();
+        if (sameSource)
+            REQUIRE(b.setSource("engine.idle", Build::FieldSource{"a tool's fit of the idle over many runs", "fitted"}));
+        else
+            b.set("spec.engine.idle", idle + 5);
+        const std::string inGesture = b.save();
+        const double held = b.get("engine.idle");
+        int failed = 0;
+        bool done = false;
+        for (long n = 1; n < 200 && !done; ++n)
+        {
+            bool threw = false;
+            tee::test::AllocationCounter::failThisThreadAfter(n);
+            try
+            {
+                b.set("spec.engine.idle", idle + 10);
+            }
+            catch (const std::bad_alloc&)
+            {
+                threw = true;
+            }
+            tee::test::AllocationCounter::failThisThreadAfter(0);
+            if (!threw)
+            {
+                done = true;
+                break;
+            }
+            ++failed;
+            INFO("the allocation that failed: " << n);
+            CHECK(b.get("engine.idle") == held);
+            CHECK(b.save() == inGesture);
+        }
+        REQUIRE(done);
+        CHECK(failed > 0);
+        CHECK(b.get("engine.idle") == idle + 10);
+        REQUIRE(b.abandonGesture());   // and the gesture still takes back whole, to before it
+        b.endGesture();
+        CHECK(b.save() == before);
+    }
+}
+
 TEST_CASE("the diff names what differs; the hash moves with any value and not with the name", "[build]")
 {
     const auto sim = standinSim();

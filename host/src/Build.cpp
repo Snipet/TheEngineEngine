@@ -510,6 +510,13 @@ namespace tee
     {
         if (gestureDepth_ == 0)
             return;
+        // room for the step first, as change() journals first (VER, 21 Dec): an allocation failing here leaves the
+        // gesture open with all it holds, which abandonGesture() then takes back; nothing below throws
+        if (gestureDepth_ == 1 && !gesture_.empty())
+        {
+            undo_.reserve(undo_.size() + 1);
+            undoIds_.reserve(undoIds_.size() + 1);
+        }
         if (--gestureDepth_ > 0)
             return;
         if (!gesture_.empty())
