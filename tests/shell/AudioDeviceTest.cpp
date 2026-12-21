@@ -9,9 +9,32 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdio>
+#include <functional>
 #include <string>
 
 using namespace tee;
+
+namespace
+{
+    // The dummy driver's thread gives callbacks in real time, when the machine lets it run: on a slow or loaded runner
+    // (Windows, 21 Dec: none in 100 ms after a reopen) a fixed wait says nothing. Each expectation of a callback is a
+    // wait with a bound: true as soon as `arrived`, false after `boundMs` with nothing.
+    bool waitFor(const std::function<bool()>& arrived, audio::Device& device, Uint64 boundMs = 2000)
+    {
+        const Uint64 t0 = SDL_GetTicks();
+        while (!arrived())
+        {
+            if (SDL_GetTicks() - t0 > boundMs)
+                return false;
+            SDL_Event e;
+            while (SDL_PollEvent(&e))
+                device.handleEvent(e);
+            device.pump();
+            SDL_Delay(5);
+        }
+        return true;
+    }
+}
 
 TEST_CASE("shell: the audio device runs its callback on SDL's dummy driver", "[shell][audio]")
 {
@@ -38,30 +61,34 @@ TEST_CASE("shell: the audio device runs its callback on SDL's dummy driver", "[s
     std::printf("audio device under SDL's dummy driver: %s (no real device: this says nothing about one)\n",
                 info.line().c_str());
 
-    // real time: half a second of callbacks
-    SDL_Delay(500);
-    SDL_Event e;
-    while (SDL_PollEvent(&e))
-        device.handleEvent(e);
-    device.pump();
+    // real time: callbacks until a tenth of a second's frames has played (a wait with a bound, not a fixed half second)
+    const std::uint64_t tenth = static_cast<std::uint64_t>(info.rate) / 10;
+    const bool played = waitFor([&] { return device.callbacks() > 2 && device.frames() > tenth && tone.blocks() > 2; },
+                                device);
+    INFO("callbacks " << device.callbacks() << ", frames " << device.frames() << ", blocks " << tone.blocks());
+    CHECK(played);
     CHECK(device.callbacks() > 2);
-    CHECK(device.frames() > static_cast<std::uint64_t>(info.rate) / 10);        // at least a tenth of a second's
+    CHECK(device.frames() > tenth);                                                // at least a tenth of a second's
     CHECK(device.frames() < static_cast<std::uint64_t>(info.rate) * 2);
     CHECK(device.flushToZeroSeen());
     CHECK(tone.blocks() > 2);
     CHECK(tone.largestBlock() <= device.maxBlock());
     CHECK(tone.outputPeak() > 0.0f);                        // the source was asked, and played
 
-    // closed, the callback stops
+    // closed, the callback stops. No block is in flight once close() returns: it destroys the stream, which SDL does
+    // under the stream's lock, the lock the callback runs under. So any block after this is the device's fault, not
+    // the test's timing, and a fixed wait for one that should not come is honest.
     device.close();
     CHECK_FALSE(device.isOpen());
     const long long blocks = tone.blocks();
     SDL_Delay(100);
     CHECK(tone.blocks() == blocks);
 
-    // and it opens again
+    // and it opens again: a new block comes (a wait with a bound)
     REQUIRE(device.open(request, why));
-    SDL_Delay(100);
+    const bool again = waitFor([&] { return tone.blocks() > blocks; }, device);
+    INFO("blocks before the reopen " << blocks << ", now " << tone.blocks());
+    CHECK(again);
     CHECK(tone.blocks() > blocks);
     device.close();
 }
