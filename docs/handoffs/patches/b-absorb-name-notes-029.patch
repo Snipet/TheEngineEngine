@@ -1,0 +1,110 @@
+From 9fd7cfea469d9cd3b9b87071f6d86b37e3b47890 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 23:36:56 +0000
+Subject: [PATCH] tests: the bake's write keeps a build clean only with nothing
+ unsaved before it, each of the four held by a case
+
+BuildFile::absorbBake asks the hash, the name, the notes and the fields'
+sources as marked. The app's cases (GarageLoadTest) hold the hash and
+the sources with the real bake; the name and the notes were held by no
+failing test (VER's read of b-bake-clean-029). One case in
+BuildFilesTest, a value set as the bake sets its tables, no bake: each
+of the four unsaved before the write leaves the build unsaved, and still
+once taken back. Each condition taken out fails its own line: the name
+:187, the notes :197, the sources :206, the hash :215. 6 s, in
+shell.sim.cases.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/BuildFilesTest.cpp | 74 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 74 insertions(+)
+
+diff --git a/tests/shell/BuildFilesTest.cpp b/tests/shell/BuildFilesTest.cpp
+index 247edb58..689ff802 100644
+--- a/tests/shell/BuildFilesTest.cpp
++++ b/tests/shell/BuildFilesTest.cpp
+@@ -142,6 +142,80 @@ TEST_CASE("shell: a field's source alone makes the build unsaved; its undo and a
+     CHECK(doc.dirty());
+ }
+ 
++// The bake's own write (BuildFile::absorbBake, from ServiceBake's hook in the app) keeps a build clean only when nothing was
++// unsaved just before it: the hash, the name, the notes and the fields' sources as marked. Each of the four unsaved
++// before a write: the build stays unsaved after it, and still after that change is taken back (the write happened
++// while unsaved: its tables ride with the next save). Without a part of the condition, taking that change back would
++// read clean. The write here is a value set as the bake sets its tables; the app's cases run the real bake
++// (tests/shell/app/GarageLoadTest.cpp).
++TEST_CASE("shell: the bake's write keeps a build clean only when nothing was unsaved before it",
++          "[shell][files][sharedsim]")
++{
++    const fs::path dir = freshFolder("absorb");
++    const auto sim = simulator();
++    tee::Build& build = sim->build();
++    files::BuildFile doc(build);
++    std::string error;
++    REQUIRE(doc.saveAs(dir / "baked", BuildPart::Whole, error));
++    REQUIRE_FALSE(doc.dirty());
++
++    const double bore = build.get("engine.bore");
++    double step = 0.0;
++    const auto bakeWrites = [&] {   // a value the owner did not touch, moved as by the bake: each time a new hash
++        const std::uint64_t before = build.hash();
++        step += 0.0005;
++        build.beginGesture();
++        REQUIRE(build.set("engine.bore", bore + step));
++        build.endGesture();
++        REQUIRE(build.hash() != before);
++        doc.absorbBake(before, build.hash());
++    };
++
++    SECTION("clean before the write: clean after it")
++    {
++        bakeWrites();
++        CHECK_FALSE(doc.dirty());
++    }
++    SECTION("the name unsaved: unsaved, and still once the name is back")
++    {
++        const std::string name = build.name;
++        build.name = name + " (renamed)";
++        REQUIRE(doc.dirty());
++        bakeWrites();
++        CHECK(doc.dirty());
++        build.name = name;
++        CHECK(doc.dirty());
++    }
++    SECTION("the notes unsaved: unsaved, and still once the notes are back")
++    {
++        const std::string notes = build.notes;
++        build.notes = notes + " a line of the owner's";
++        REQUIRE(doc.dirty());
++        bakeWrites();
++        CHECK(doc.dirty());
++        build.notes = notes;
++        CHECK(doc.dirty());
++    }
++    SECTION("a field's source unsaved: unsaved, and still once the source is gone")
++    {
++        REQUIRE(build.setSource("engine.compression", {"the maker's sheet", "published"}));
++        REQUIRE(doc.dirty());
++        bakeWrites();
++        CHECK(doc.dirty());
++        REQUIRE(build.removeSource("engine.compression"));
++        CHECK(doc.dirty());
++    }
++    SECTION("the hash unsaved (the owner's own value): unsaved after the write")
++    {
++        build.beginGesture();
++        REQUIRE(build.set("engine.compression", build.get("engine.compression") + 0.5));
++        build.endGesture();
++        REQUIRE(doc.dirty());
++        bakeWrites();
++        CHECK(doc.dirty());
++    }
++}
++
+ TEST_CASE("shell: the recent files: newest first, once each, at most ten, kept as text", "[shell][files]")
+ {
+     const fs::path dir = freshFolder("recent");
+-- 
+2.43.0
+

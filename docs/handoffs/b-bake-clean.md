@@ -1,4 +1,39 @@
-# B: a build dirty only from the bake is clean (the lead's ruling, 30 Nov) — REFRESHED ON THE MERGED LINE (21 Dec, 22:46 UTC)
+# B: a build dirty only from the bake is clean (the lead's ruling, 30 Nov): LANDED; the name and notes case filed (21 Dec, 23:37 UTC)
+
+## Landed, and what VER's read left (21 Dec, 23:37 UTC)
+
+b-bake-clean-029 is pushed (`c77b0162..e22b5cff`, commits e9384799 and e22b5cff), and on `main` as 1dbaddde. The
+lead read run 50919152954 on e22b5cff as green on all three platforms. VER's read was GO, with nothing to mend. One
+gap it named: no failing test held the name and notes parts of absorbBake's condition.
+
+**`docs/handoffs/patches/b-absorb-name-notes-029.patch`: 4593 bytes, sha256
+`4a1dafd35d028ce4ee38ef7df1cdce95b5b88a12ffd5db363b67e77c5ff3077e`.** One commit (9fd7cfea) on 2e6d40f5, tests
+only: tests/shell/BuildFilesTest.cpp. It is filed for the host window and is not pushed as code.
+
+The case is "shell: the bake's write keeps a build clean only when nothing was unsaved before it". It does not run
+the bake: it sets a value as the bake sets its tables, then calls absorbBake. It has five sections:
+
+- Clean before the write: clean after it.
+- One of the four parts unsaved before the write (the name, the notes, a field's source, or the owner's own value):
+  unsaved after it. For the name, the notes and the source, the build is still unsaved once that change is taken back.
+
+Each part of the condition taken out fails its own line:
+
+| Part taken out | Failing line |
+|---|---|
+| name | BuildFilesTest.cpp:187 |
+| notes | :197 |
+| sources | :206 |
+| hash | :215 |
+
+Restored, the case passes. The case takes 6 s and runs in shell.sim.cases (41.7 s with it). It adds no window test
+and no app entry, and shell.app.bake is unchanged. Lint is ok (628 sources).
+
+CI timed shell.app.bake at 121 s on Linux, 136 s on Windows and 79 s on macOS, over the 90 s mark. That is the
+cost of three real bakes, and this patch does not change it.
+
+## The refresh as filed at 22:46 (kept)
+
 
 **`docs/handoffs/patches/b-bake-clean-029.patch`: 22181 bytes, sha256 `075f96f752b9aaeacd2414c5c660a475a3394a5a7d0cbc607dc5fb744cf081e8`.** Two commits on fc2618ce (the
 working branch's tip, code 26fc1e55): 696a34e0, b0745614. Plain `git am` applies it there, giving the tree
