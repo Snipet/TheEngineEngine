@@ -3093,6 +3093,32 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 11:35 UTC (the lead, by `date -u`). THE OWNER: "FunkGui 0.29.0 has merged into main" (about 11:33). VERIFIED;
+THE TRIAL BRANCH IS BEING RE-PINNED; ITS ROAD TO `main` IS SET BELOW. Nothing changes for today's gap.**
+
+- **Verified by the lead (GitHub's API, 11:33):** FunkGui's pull request 39 is merged (11:32:57 UTC) as the merge
+  commit 517c1deb55e5f6cb6975a740b4b1221cc30241ab, which is FunkGui's `main`; compared with the trial pin's commit
+  4195214 it is one commit ahead (the merge) and NO FILE differs. No tag v0.29.0 exists yet (the newest is v0.28.0).
+- **The re-pin, the lead's, on `claude/funkgui-029` only, as the brief has it** ("When pull request 39 is merged,
+  re-pin to the commit of FunkGui's `main` and say so in the pin's comment"): both pins (`cmake/TeePins.cmake`,
+  COMMIT 517c1de and VERSION 0.29.0; `ui/CMakeLists.txt`'s `TEE_UI_FUNKGUI_COMMIT`), the comment saying it is
+  `main`'s and that the tree is the trial pin's. Being proved in the lead's trees before the push (a fresh clone at
+  the merge commit compared file by file with the trial's; the dev tree's tests; a fresh tree the way CI builds
+  with the window step and the nightly window tests); then CI on the three platforms.
+- **The road to `main` for the adoption (phases 0 and 1, and the GARAGE pilot, which is off unless asked for):**
+  (1) today's gap lands on this branch (A's Inbox mend, B's file names, FLK's three, B's bakeundo split) and `main`
+  moves; (2) THE LEAD MERGES THIS BRANCH INTO THE TRIAL BRANCH and proves it there. Known to conflict: two test
+  files (`tests/ui/CMakeLists.txt`, `tests/ui/views/AirTests.cpp`), FLK's runner against the trial's `app/Main.cpp`
+  and `app/Script.h` (its resolution is `flk-trial-merge-resolution.patch`), B's file names against the trial's
+  `app/` (FG2's and FG2b's work in the same functions), and `tests/shell/CMakeLists.txt` twice (FLK's exit-status
+  patterns against FG2's "ended, exit N"; B's three app entries against the pilot's). FG2 and B are asked for the
+  resolutions in their files; the merge and its proof are the lead's; (3) the merged trial green on the three
+  platforms, its window step and nightly window tests, and a soak; (4) this branch fast-forwards to it, and `main`
+  after it. THEN the sources window, on the merged line. Phase 2 beyond the pilot still waits for the owner's five
+  answers.
+- **What the merge also brings to `main`:** the application's UTF-8 manifest on Windows (FG2b), which by itself
+  stops the code page's conversions from throwing on Windows 10 1903 and later.
+
 **21 Dec, 11:15 UTC (the lead, by `date -u`). THE OWNER's RULING ON THE RANGES: "Cap valves and runners at the bore"**
 (given at about 11:14, in answer to the lead's list of what is theirs; the fourth item: "A valve or runner wider
 than the cylinder's bore. Allow it or cap it").
