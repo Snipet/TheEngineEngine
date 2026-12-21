@@ -50,7 +50,7 @@ The rated point itself stays clear (band 1.0 at rated) on every build.
    - Host's Predict marks a point `limited` when FLAG_LIMITER is set in a counted cycle (Predict.cpp:689, :575), and a
      bake treats a limited point as missing (Predict.h:129-131). So a governed diesel's predicted points between its
      band's start and today's reference start (1906 to 2152 rpm on the v8 truck) become limited.
-   - No shipped build carries baked data, so nothing shipped moves.
+   - No governed diesel carries baked data, so nothing shipped moves.
    - `content/validation`'s three governed archetypes: their predicted curves move only if a validation speed lies
      inside the new band. Predicted: none does (each archetype's validation ends at or under rated). tee-tests-host
      whole, before and after: the same counts.
@@ -81,14 +81,14 @@ The rated point itself stays clear (band 1.0 at rated) on every build.
   - with it: **5 cases fail, every one at EngineTest.cpp:1089**, `REQUIRE(knockLimitCurrent(build, *sim))` on the
     shipped V12 archetype's baked knock table.
   - **The cause is not the flag.** The bake's key mixes in the program's source hash (`sim->sourceHash()`,
-    Bake.cpp:923), so any change to sim/ makes that shipped bake stale, a comment's included. Every sim window's change
+    Bake.cpp:923), so any change to sim/'s source makes that shipped bake stale (by the key's construction; a comment-only change was not tried). Every sim window's change
     trips it, and P's re-bake reseats it.
   - No validation or Predict case moved. Prediction 3 was right in substance, though "the same counts" was wrong as
     written: I did not foresee the source-hash staleness.
 - **What it moves, all said:**
   - the flag (`tel.engine.flags` & 1) and the dash's lamp, on governed diesels only;
   - Predict's `limited` on a governed diesel's points inside its band (1906 rpm and up on the v8 truck, where it was
-    2152): a bake treats those as missing. No shipped build has baked data, and no validation speed lies in a band.
+    2152): a bake treats those as missing. No governed diesel carries baked data, and no validation speed lies in a band.
   - Not the sound, the speed, the torque or any other telemetry (the null).
 - **item 21 (`d2-item21-fuel-curves.patch`, 5c818ac0) is still current.**
   - It applies on the branch tip, and on 694da7ce after this patch.
