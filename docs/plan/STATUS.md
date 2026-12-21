@@ -58,6 +58,16 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 12:41 UTC: the trial branch is re-pinned to FunkGui's `main` (ebf6e0ad) and its run is NOT green.** Windows
+passed (708 of 708). Linux failed by one test, 717 of 718: the assistant's curve prediction ran out of its 20 s on
+the runner (`ToolsTest.cpp:950`). The trial branch was cut before the working branch raised that limit to 50 s, so
+the cause is the branch's age and not FunkGui; the lead checked this in the branch itself. Nothing was re-run. The
+merge of the working branch into the trial branch, already next after `main` moves, carries the fix. macOS was never
+given a runner; the lead started that one job again at 12:38. On the working branch three fixes landed this
+morning: the assistant answers in words when a job inside the app throws (it hung), its test, and file names as
+UTF-8 on Windows (an oddly named build file ended the app at start there, and Save As failed). The run on the last
+of them, with a long run beside it, is in flight.
+
 **21 Dec 11:35 UTC: THE OWNER: "FunkGui 0.29.0 has merged into main".** Verified: FunkGui's pull request 39 merged
 at 11:32 UTC; FunkGui's `main` is that merge (517c1de) and not one file differs from the commit the trial branch
 pinned. The trial branch is being re-pinned to it (the lead's change; being proved before it is pushed). The trial
