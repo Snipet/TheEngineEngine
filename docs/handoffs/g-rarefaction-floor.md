@@ -518,4 +518,11 @@ The lead's ruling of 17:24: stage 2 early, item 17 refreshed on it.
 - the V8's top point floored 0, the turbo six 228 to 0, the bracket 0 of 16000, the 70 kPa root kept.
 
 Stage 2 is a null at 101325 on all 306 builds, so item 17's figures measured without it stand: X-060 at 153,
-Q's cost, and the table of the 83 (docs/handoffs/g-item17-impact-83.csv: valveSolve 0 and 1 per build, one binary on 694da7ce + the cap + item 17; sent to the lead 17:45).
+Q's cost, and the table of the 83 (docs/handoffs/item17-impact-83.csv: valveSolve 0 and 1 per build, one binary on 694da7ce + the cap + item 17; sent to the lead 17:45).
+
+**Filed 21 Dec for the ruled order** (18:41 UTC by date -u):
+- (iii) for the new order: docs/handoffs/patches/g-n1-mend-iii-029.patch (sha256 31d8af03e7c30b9915644a8b0f2413d6f6fd83b23585441bc6dfb8300942362a). Apply with `git am` on the
+  cap + item15-stage2-029 + the integrator's allow commit + n1-overrun-mends (fc0da041). It ran in that stack's tier
+  with item 17 above it; it was not tested alone.
+- The table of the 83: docs/handoffs/item17-impact-83.csv (sha256 8a9e43e4703d07fd3295eee0a9727d068c222e7c8af20f2c93b2b2373c861380).
+- Its page, with the cited figures: docs/handoffs/item17-impact.md.
