@@ -255,6 +255,20 @@ TEST_CASE("GARAGE's cards are made only while GARAGE is shown, the chosen card's
     REQUIRE(lib != nullptr);
     // GARAGE shown: it asks (once DYNO's own prediction of the current build is made)
     REQUIRE(rig.until([&] { return lib->curvesAsked() > 0; }, 120.0) >= 0.0);
+    // and the cards' predictor was made with DYNO's predicted curve's options, to the redline (the wiring by day, at no
+    // cost: VER's mutation, the service given other options, failed only the nightly 9,000 rpm case before)
+    {
+        const PredictOptions* made = lib->cardOptions();
+        REQUIRE(made != nullptr);
+        const PredictOptions dyno;
+        CHECK(made->to == dyno.to);
+        CHECK(made->from == dyno.from);
+        CHECK(made->redlineMarginRpm == dyno.redlineMarginRpm);
+        CHECK(made->speeds.empty());
+        CHECK(made->points == dyno.points);
+        CHECK(made->pedal == dyno.pedal);
+        CHECK(made->warm == dyno.warm);
+    }
     const std::vector<std::string> ids = rig.shown.workspaces();
     int garageAt = -1, dynoAt = -1;
     for (std::size_t i = 0; i < ids.size(); ++i)

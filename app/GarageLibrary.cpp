@@ -220,6 +220,11 @@ namespace tee::app
         summarise();
     }
 
+    const PredictOptions* GarageLibrary::cardOptions() const noexcept
+    {
+        return predict_ ? &predict_->options() : nullptr;
+    }
+
     PredictOptions GarageLibrary::curveOptions()
     {
         PredictOptions options;
