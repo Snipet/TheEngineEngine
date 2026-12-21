@@ -241,6 +241,18 @@ On the pair's tree, as shipped (valveSolve 1), against valveSolve's default set 
 N1 filed `n1-exhaust-hold-029.patch` (20:30) before this one. Both have the same hold: `Cylinder::holdTo` is the same
 formula and threshold, at the same face pressure, in memoE and solveE. **Measured:** N1's patch, applied on this stack's tree
 before my hold, gives bit-identical probe hashes to `g-item17-hold-029` on 8 of the 83 (boxer turbo, rotary-twin-13,
-flat-plane V8, turbo four, straight pipes, twin-turbo six part, big-bore V8, V12). The other 75 were not re-hashed.
+flat-plane V8, turbo four, straight pipes, twin-turbo six part, big-bore V8, V12). All 83 were later re-hashed (below).
 So this table describes N1's patch as well. **I withdrew `g-item17-hold-029.patch` as a land candidate**, in favour of N1's.
 Its extra telemetry (valveHeldCycles, valveHeldMax) can follow on top if the lead asks.
+
+## Ruled, and all 83 hashed (written 21:34 UTC by date -u)
+
+The lead ruled at 21:22: one hold lands, N1's `n1-exhaust-hold-029`. **Measured on all 83 builds (not 8):** N1's patch, on
+this stack's tree before my hold, gives bit-identical probe hashes to `g-item17-hold-029` on **83 of 83**. So the table above is
+N1's hold by measurement, not just by reading the code path.
+
+The counters the lead asked for come on top of N1's file as `patches/g-hold-telemetry-029.patch`, one commit (sha256 75f39b66…).
+These are counters only: nothing reads them back, so every sample is as N1's file gives it. The commit adds the cycles held and
+the largest crossing to N1's `heldFlowE`, sums them in tel.exhaust.valveHeld, valveHeldCycles and valveHeldMax, and adds the
+X-060 case's assert. At the V8's top point (8700 rpm) they read 24 samples in 4 cycles and 14.57 Pa, as on my hold. With
+valveSolve 0 they read 0.
