@@ -3093,6 +3093,142 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 15:18 UTC (the lead, by `date -u`). THE MERGED LINE IS GREEN IN FULL: dc68fc63 on Linux, macOS, Windows AND in
+its long run. RULED, and it changes the lead's own order of 13:55: `main` moves ONCE, to the merged line, now; not
+first to this branch's tip and then again.**
+
+- **The trial's long run (run 50815828903, job 156825506107, on dc68fc63): GREEN** (the steward's read, and the
+  lead's of the log): the Test step **233 of 233** in 4536 s, the four `combo.switch` shards skipped as every night;
+  against `Known.h` nothing unlisted, corners 200 "ok (known findings only)"; the gauge 5548 against its line of
+  5990; **the nightly window tests 9 of 9, `shell.window.edits` passed in 59.7 s** (FLK's `await`, through the merge).
+- **The two lines' frozen trees are the same trees:** `sim/`, `host/`, `tools/` and `content/` at a0667867 and at
+  dc68fc63 have the same tree ids (the lead's check). So the long tier that judged dc68fc63 judged B's change under
+  `host/` on this branch too.
+- **Why one move and not two.**
+  - The merged line is proved whole: three platforms and the long run, on one commit.
+  - a0667867 is its ancestor and is green on the three by itself (run 50812129525): the judgement "by itself" that
+    the two moves were for has been made, on this branch.
+  - A fast-forward gives `main` the same history either way; only where `main` rests in between differs.
+  - What the first move waited for, FLK's long run on 9ca5572b (50807839608), has been in its Test step since 13:33
+    on what reads as another slow runner. What only it can still say is how the nightly window tests of the 0.28
+    application do with the mend; the move supersedes that application on `main`, and on the merged line that test
+    passed at night. **It is read when it ends and recorded here whatever it says; a red in it that is not known is
+    mended forward on the merged line.** Nobody cancels it.
+- **How.** The lead merges this branch's docs (nothing but docs since 9716ab52: 19 files) into the trial's dc68fc63:
+  a merge commit that differs from dc68fc63 by docs alone, so it starts no run on the trial and carries dc68fc63's
+  verdicts. This branch fast-forwards to it; `main` fast-forwards to it. Each of the two pushes starts its own run
+  of the three platforms: a confirmation, not the proof.
+- **After the move this branch is the merged line and takes code again, on the lead's word, in this order:** the
+  first round (B's two trial commits, 8c96a314; A's fault guards, e89c331a, R's GO), then the sources window by C's
+  table. `claude/funkgui-029` stays where it is as the record of the trial.
+
+**21 Dec, 14:30 UTC (the lead, by `date -u`). BOTH LINES ARE GREEN ON THE THREE PLATFORMS: this branch's tip a0667867, and
+the merge on the trial branch dc68fc63. Each waits only for its long run. Nothing has moved yet.**
+
+- **a0667867 (run 50812129525): GREEN ON THE THREE** (the steward's reads; the counts read again by the lead in
+  the three logs): linux-x64 653 of 653 and the window step 6 of 6; macos-arm64 652 of 652; windows-x64 643 of 643.
+  It holds A's Inbox mend and test, B's file names, FLK's three, B's bakeundo and the test log. Under it, 9ca5572b
+  (FLK's three) is green on Linux and Windows by its own run and on macOS by 1b0ca04f's (652 of 652), and 1b0ca04f
+  on Windows (643 of 643).
+  - The test log kept on every job works: about 90 kB a platform, and a green job's cases are now readable. The two
+    cases that failed on Windows before B's mend take 0.43 and 0.47 s there; X-063's 0.39 s (its 15.5 s at 12:51 was
+    the shared simulator's first use, as the steward and A both read it).
+  - Slow runners today: `shell.app.assistant` took 137 s on Linux and 162 s on Windows on the slow ones (94 to 96 s
+    on the others): over the 90 s the entries were cut to, under any limit. To B, for the window after.
+- **`main` WAITS ONLY FOR FLK's long run** (50807839608 on 9ca5572b, in progress since 13:30:21). Between 9ca5572b
+  and a0667867: two test files and `build.yml`.
+- **dc68fc63, the merge on the trial branch (run 50815828903): GREEN ON THE THREE** (the steward's reads; the lead's
+  of the three logs):
+  - linux-x64 **729 of 729**, the window step 16 of 16; `assistant.sim` passed, and the case that was red at
+    ebf6e0ad ("the owner's 2010 Fit, made end to end", `ToolsTest.cpp:950`) passed in 13.8 s: the merge cures it.
+  - macos-arm64 **728 of 728**; Metal; the five application lines ok; the wake answered.
+  - windows-x64 **719 of 719**; Direct3D 11; the five application lines ok; the resize sweep 52 of 52; "manifest:
+    TheEngineEngine.exe carries the UTF-8 code page"; `--info` says FunkGui 0.29.0.
+  - Its long run is in progress since 13:54:17, in the trial's own group.
+- **Prepared against dc68fc63, as files, nothing pushed as code:**
+  - C's sources window, rebased: seven `-029` patch files (c64e6243), six clean and U4's merged on context alone; 744
+    of 744 on the stack in C's tree. U4's second commit draws through `TEE_DRAW` in two places now (the trial's rule
+    `ui.frames.checked`; C's change, for U4 to know). No patch of the window touches `sim/`: no re-bake. The plan is
+    the table in `docs/handoffs/c-build-sources.md`. B rebases the shell mark on it.
+  - B's `b-trial-drop-utf8.patch`, second version (8c96a314; two commits: the four lines with their words restated
+    as a guard and not a proof, and `shell.app.window`, an entry of its own for the window's cases). The lead's
+    read: GO. The six tests fewer in B's tree are `TransportTest`'s real-transport cases, built only where libcurl is.
+  - A's `a-fault-guards.patch` (04583f7b; one commit: the guards on `set_fields`' gesture and `save_build_as`' notes,
+    the engine's words after a fault, the U+FFFD refusal, "up to 50 seconds"). R reads it (asked 14:25).
+
+**21 Dec, 13:57 UTC (the lead, by `date -u`). A CORRECTION OF THE LEAD's: the four trial-only lines do not throw in the
+application on the merged line; B's mend for them no longer gates. FLK and FG2 have read the merge: GO from both
+sides. From 13:54 this branch takes no code until it has taken the trial's tip.**
+
+- **The correction.** At 13:00 the lead wrote that `openDropped`'s three lines and `writePng`'s one "throw inside the
+  drop" on Windows, and ruled B's mend in "before that line reaches this branch or `main`". FG2's read (13:56)
+  showed what the lead had not looked for: the trial's application programs carry `app/windows/utf8.manifest`
+  (`activeCodePage` UTF-8; `tee_app_gui`: TheEngineEngine, tee-headless, tee-shell-app-tests; ef555520, 17 Dec). The
+  lead read it at dc68fc63. With it, on Windows 10 1903 and later, a path made from a narrow string and `.string()`
+  are UTF-8 in those programs, so the four lines are sound in the application itself; they are unsound only where the
+  manifest is not in effect (Windows before 1903, a program without it). **The gate is withdrawn.** The mend is still
+  wanted (one rule at every crossing, whatever the code page) and lands on the lead's word when B says "ready".
+  - What was said of `main` stands: `main` has neither the manifest nor, until it moves, B's file names.
+  - On the merged line the application therefore has both: the manifest (the trial's) and never-throwing names (B's).
+  - FG2's further places of the same kind, to B's list for the window after: `app/Main.cpp:505` (the recordings
+    folder, a wide path made narrow) with its use at `app/WindowCommands.cpp:584`; from the command line,
+    `app/Main.cpp:332`, `:734`, `:1423`, `:1682` and `app/Offline.cpp:79`, `:804` (sound only under the manifest).
+- **FLK on the merge (13:55): GO.** The trial's three events sit inside the one pump with the await; while an await
+  stands none of them fires and their times are counted on the standing clock; a check breaks the pump when the next
+  event of any kind is later-timed; tee-headless still refuses `await`; `${_exited}` is right in each pattern. One
+  nit, FLK's to mend in its next patch: two lines of `app/Script.h` are over 120 characters (the lead's resolution).
+- **FG2 on the merge (13:56): GO.** The close guard, the drop route and the detached window are as it pushed them.
+  - A note, to FLK's next patch: the run is now kept alive while an await stands, and the await is read only when a
+    window ticks; a script that awaits with the main window minimised and no detached window would never end. No test
+    does it today.
+  - **The sweep's `engine-state=nan rpm=nan` on Windows and macOS: OURS, and only the line's; not a FunkGui
+    finding.** The resize sweep waits for no compile; when it ends before the engine is ready, the closing line
+    prints values that are deliberately absent (`SimAdapter::value` while not ready). On Linux the compile is done by
+    then. The mend is the line's (a dash while not ready), FG2's, after the merged line is on `main`.
+- **RULED: from 13:54 this branch takes no code** (docs only, the lead's) **until it has fast-forwarded to the trial's
+  tip.** Code that is ready before then lands on the trial branch, on the lead's word. Asked to prepare against
+  dc68fc63, with no push: C (the sources window's stack, rebased, as `-029` patch files) and A (the next stack head,
+  one commit, R reading).
+- **CI, the steward's reads since 13:33:** FLK's 9ca5572b Linux 651 of 651, Windows 641 of 641; B's 1b0ca04f macOS
+  652 of 652 (which holds FLK's three: their macOS verdict), its entries 31, 52 and 85 s there.
+
+**21 Dec, 13:55 UTC (the lead, by `date -u`). THE WORKING BRANCH IS MERGED INTO THE TRIAL BRANCH: `claude/funkgui-029` =
+dc68fc63 (13:54), proved on Linux before the push, with `[soak]`. Its three platforms and its long run judge it now.
+Nothing of it is on this branch or `main` yet.**
+
+- **The merge commit dc68fc63** (parents ebf6e0ad and this branch's 9716ab52; tree 26dd992a; run 50815828903).
+  Seven files conflicted (the rehearsal's four, and three more from FLK's and B's pushes of today):
+  - `app/Main.cpp` (five places): the trial's shape stays (`keepUnsaved`, `unsavedKept`; its drop, window-close and
+    window-key events); FLK's script reader (`readScript`, `ScriptClock`, `await`) goes in with the trial's
+    `fullscreen` reading, by FLK's own resolution notes (0fc1c17c); file names said and remembered are UTF-8.
+  - `app/Script.h`: both lines' event kinds (`windowKey`, `drop`, `windowClose`, `await`).
+  - `tests/shell/CMakeLists.txt` (three places): B's entries by tag, each now leaving out `[pilot]`, with the trial's
+    two pilot entries beside them; FLK's exit status joined to the trial's patterns for `shell.window.first` and
+    `shell.window.info`; the trial's detached-window tests kept (they are judged by the exit code already).
+  - `tests/shell/app/BakeUndoTest.cpp`: B's quick case; the whole walk at night, through the trial's `case0`.
+  - The three under `tests/ui`, as rehearsed; and `FxTests.cpp:129` through `TEE_DRAW`, as rehearsed.
+  - Checked against the rehearsal: the merge differs from it by exactly this branch's 19 files since 37f165a9, and
+    only `app/Main.cpp`, `app/Script.h` and `tests/shell/CMakeLists.txt` depart from this branch's own change, each by
+    the lines named above.
+- **The lead's proof, Linux, before the push:** the dev tree builds with no warning; `ctest --preset dev` **729 of
+  729** (591 s); an application tree from an EMPTY directory with CI's lines, 997 steps, no warning; the window step
+  **16 of 16**; the nightly window tests **9 of 9** (`shell.window.edits` 57.5 s, with FLK's `await`). Broken once: the
+  script reader without `fullscreen` fails `shell.window.fullscreen` at the script's lines 2, 4 and 6; restored.
+  NOT run by the lead: macOS, Windows, the long tier.
+- **Measured on the merged line:** `shell.app.cases` took 89.7 s in the lead's tree under `-j4` (the trial's
+  window-state, detached and keys cases are in it): at the edge of B's 90 s. To B.
+- **Readers asked (13:55):** FLK (the script reader, the clock and the event loop as merged; then a patch that gives
+  the trial's own window tests the exit status and reads their scripts for fixed-time expects); FG2 (the same files
+  from the trial's side: the close guard, the drop route, the detached window; and the `engine-state=nan` line of
+  the sweep on Windows and macOS). B: the four lines, rebased on dc68fc63, on the lead's word.
+- **This branch's tip is a0667867's code (9716ab52 with docs):** run 50812129525 on it has Linux running, macOS and
+  Windows waiting behind B's 1b0ca04f jobs. FLK's 9ca5572b: Linux 651 of 651 and Windows 641 of 641 (the steward's
+  reads); its long run in progress since 13:30.
+- **The order from here:** (1) `main` moves to this branch's tip when a0667867 is green on three and FLK's long run
+  reads right. (2) On the trial: B's four lines; dc68fc63's (or that tip's) three platforms and the long run. (3) This
+  branch fast-forwards to the trial's tip and `main` follows: FunkGui 0.29.0's phases 0 and 1 and the pilot, off
+  unless asked for. (4) The sources window, on the merged line.
+
 **21 Dec, 13:33 UTC (the lead, by `date -u`). B's FILE NAMES ARE GREEN ON THE THREE. FLK's THREE, B's BAKEUNDO AND THE
 STEWARD's TEST LOG ARE ON THE BRANCH: the tip is a0667867. `main` waits for that tip's three jobs and FLK's long run.
 The lead starts the real merge into the trial branch now, on that tip.**

@@ -1,0 +1,1095 @@
+From 1b022487408046529cb8c9ab891a25005519235f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 11:07:09 +0000
+Subject: [PATCH] host, tools: a path as UTF-8 text (tee::pathText) wherever a
+ name became a narrow string; the temporaries built as paths
+
+The lead's ruling (21 Dec): a fifth commit of the sources window, on A's finding of 18 Dec: on Windows a path's
+narrow forms (string(), generic_string()) convert to the ANSI code page and throw for a name outside it.
+- host/include/tee/PathText.h, where shell/ and app/ can call it too: pathText (UTF-8, '/'), pathTextNative,
+  pathFromText (the inverse), withSuffix (text appended to a path's last part, as a path). On Linux and macOS these are
+  the narrow forms.
+- On the normal path, which threw: the bake cache's write (Bake.cpp: its temporary was file.string() + ".part", under
+  the user's profile, so a profile so named broke every cached table) and its scan; the program watcher's key
+  (Reload.cpp); the program's file names (Sim.cpp, Program.cpp); a preset's, a scenario's, a validation's and a
+  timeline's names from their files (Scenario.cpp, EnginePlayer.cpp, Validation.cpp, Timeline.cpp); the tools' names
+  and titles (common/Paths.h, tee-render, tee-dyno, tee-validate, tee-bench).
+- On an error path only (a failure that became an exception): Wav.cpp, Replay.cpp (the session recorder), Scenario.cpp,
+  Validation.cpp, EnginePlayer.cpp, Timeline.cpp, Program.cpp.
+- Build.cpp's loadFile, saveFile and Presets::list are B's commit (b-file-names-utf8), untouched here; they move onto
+  the helper once B's has landed. The tools' char** argv (Windows gives it in the ANSI code page) is its own item.
+Tests, a folder named in Greek and Japanese for the two that matter most to a person: the bake's cache written there
+and taken from there by a second service (7.3 s); the reloader watching such a folder sees an edit and reloads (1.4 s).
+On Linux and macOS the narrow forms are UTF-8, so these pass either way: the bite is on Windows, whose CI job runs the
+default tier.
+
+The helpers NEVER THROW (the lead's point, 21 Dec 11:28): on Windows u8string() throws on a name that is no valid UTF-16
+(NTFS allows a lone surrogate) and a path from a u8string throws on text that is no valid UTF-8. So they convert by
+themselves: pathText/pathTextNative give valid UTF-8 always, each unit that is no text as U+FFFD; pathFromText gives
+the empty path for text that is no valid UTF-8, on every platform; withSuffix appends nothing for such a suffix. Three
+cases [path] (tests/host/PathTextTest.cpp) show what Linux can: a real file named in bytes that are no UTF-8, six
+kinds of ill-formed text, and Windows' UTF-16 conversion on char16_t with lone surrogates.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
+---
+ host/include/tee/PathText.h     | 202 ++++++++++++++++++++++++++++++++
+ host/src/Bake.cpp               |   5 +-
+ host/src/EnginePlayer.cpp       |  11 +-
+ host/src/Program.cpp            |   5 +-
+ host/src/Reload.cpp             |   3 +-
+ host/src/Replay.cpp             |   5 +-
+ host/src/Scenario.cpp           |  11 +-
+ host/src/Sim.cpp                |   3 +-
+ host/src/Timeline.cpp           |   7 +-
+ host/src/Validation.cpp         |   5 +-
+ host/src/Wav.cpp                |  23 ++--
+ tests/host/EngineTest.cpp       |  49 ++++++++
+ tests/host/PathTextTest.cpp     |  96 +++++++++++++++
+ tests/host/ReplayReloadTest.cpp |  38 ++++++
+ tools/common/Paths.h            |   3 +-
+ tools/tee-bench/main.cpp        |   3 +-
+ tools/tee-dyno/main.cpp         |   3 +-
+ tools/tee-render/engine.cpp     |  13 +-
+ tools/tee-render/host.cpp       |   9 +-
+ tools/tee-render/main.cpp       |  13 +-
+ tools/tee-validate/main.cpp     |   5 +-
+ 21 files changed, 457 insertions(+), 55 deletions(-)
+ create mode 100644 host/include/tee/PathText.h
+ create mode 100644 tests/host/PathTextTest.cpp
+
+diff --git a/host/include/tee/PathText.h b/host/include/tee/PathText.h
+new file mode 100644
+index 00000000..5f266ea1
+--- /dev/null
++++ b/host/include/tee/PathText.h
+@@ -0,0 +1,202 @@
++// host/include/tee/PathText.h: a path as text, in UTF-8, on every platform; and never a throw.
++//
++// On Windows a path's narrow forms (`string()`, `generic_string()`) convert to the ANSI code page and THROW for a name
++// outside it (A's finding, 18 Dec: a user profile, a folder or a build named in Greek or Japanese). Its u8 forms
++// (`u8string()`) throw too, for a name that is not valid UTF-16 (NTFS allows a lone surrogate), and a path made from a
++// u8string throws for text that is not valid UTF-8. A path made from such text, or written into a message, a cache key
++// or a file, goes through these instead, which do their own conversions and NEVER THROW (but for memory):
++//
++//   tee::pathText(file)          the path, '/'-separated, as valid UTF-8 (a message, a key: "C:/Users/Κώστας/bakes/x.json").
++//                                A name that is no valid text (a lone surrogate on Windows, bytes that are no UTF-8 on
++//                                Linux) is written with U+FFFD (the replacement character, "�") for each unit that is
++//                                not: the words still say which file, and they are always valid UTF-8 (JSON takes them).
++//                                Such words name the file to a person; made into a path again, they name another.
++//   tee::pathTextNative(file)    the same in the platform's own separators (for a person on Windows: backslashes)
++//   tee::pathFromText(text)      a path from UTF-8 text (the inverse: a name read from a file or a setting). Text that
++//                                is not valid UTF-8 is no path: the EMPTY path, on every platform, which opens nothing
++//                                and which a caller can test (`empty()`).
++//   tee::withSuffix(file, ".part")   the path with text appended to its last part, built as a path, never via text;
++//                                a suffix that is not valid UTF-8 appends nothing.
++//
++// shell/ and app/ call these too (B's direct u8string() calls fold onto them).
++#pragma once
++
++#include <cstdint>
++#include <filesystem>
++#include <string>
++#include <string_view>
++
++namespace tee
++{
++    namespace pathtext_detail
++    {
++        inline constexpr char32_t kReplacement = 0xFFFD;
++
++        inline void appendUtf8(std::string& out, char32_t c)
++        {
++            if (c < 0x80)
++                out += static_cast<char>(c);
++            else if (c < 0x800)
++            {
++                out += static_cast<char>(0xC0 | (c >> 6));
++                out += static_cast<char>(0x80 | (c & 0x3F));
++            }
++            else if (c < 0x10000)
++            {
++                out += static_cast<char>(0xE0 | (c >> 12));
++                out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
++                out += static_cast<char>(0x80 | (c & 0x3F));
++            }
++            else
++            {
++                out += static_cast<char>(0xF0 | (c >> 18));
++                out += static_cast<char>(0x80 | ((c >> 12) & 0x3F));
++                out += static_cast<char>(0x80 | ((c >> 6) & 0x3F));
++                out += static_cast<char>(0x80 | (c & 0x3F));
++            }
++        }
++
++        // The code point that starts at text[i], and how many bytes it takes; false for an ill-formed sequence (a
++        // stray continuation byte, a truncated sequence, an overlong form, a surrogate, past U+10FFFF), of which the
++        // first byte alone is then taken (`length` 1).
++        inline bool decodeUtf8(std::string_view text, std::size_t i, char32_t& c, std::size_t& length)
++        {
++            const auto byte = [&](std::size_t k) { return static_cast<std::uint8_t>(text[k]); };
++            const std::uint8_t b0 = byte(i);
++            length = 1;
++            if (b0 < 0x80)
++            {
++                c = b0;
++                return true;
++            }
++            std::size_t n = 0;
++            char32_t min = 0;
++            if ((b0 & 0xE0) == 0xC0) { n = 1; c = b0 & 0x1F; min = 0x80; }
++            else if ((b0 & 0xF0) == 0xE0) { n = 2; c = b0 & 0x0F; min = 0x800; }
++            else if ((b0 & 0xF8) == 0xF0) { n = 3; c = b0 & 0x07; min = 0x10000; }
++            else
++                return false;
++            if (i + n >= text.size())   // (truncated: the sequence runs past the end)
++                return false;
++            for (std::size_t k = 1; k <= n; ++k)
++            {
++                const std::uint8_t b = byte(i + k);
++                if ((b & 0xC0) != 0x80)
++                    return false;
++                c = (c << 6) | (b & 0x3F);
++            }
++            if (c < min || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF))
++                return false;
++            length = n + 1;
++            return true;
++        }
++
++        inline bool validUtf8(std::string_view text)
++        {
++            char32_t c = 0;
++            std::size_t length = 0;
++            for (std::size_t i = 0; i < text.size(); i += length)
++                if (!decodeUtf8(text, i, c, length))
++                    return false;
++            return true;
++        }
++
++        // The bytes as valid UTF-8: each byte of an ill-formed sequence as U+FFFD.
++        inline std::string toValidUtf8(std::string_view text)
++        {
++            std::string out;
++            out.reserve(text.size());
++            char32_t c = 0;
++            std::size_t length = 0;
++            for (std::size_t i = 0; i < text.size(); i += length)
++                appendUtf8(out, decodeUtf8(text, i, c, length) ? c : kReplacement);
++            return out;
++        }
++
++        // UTF-16 (Windows' wchar_t, or char16_t) as UTF-8: a lone surrogate as U+FFFD.
++        template <typename Unit> std::string utf8FromUtf16(std::basic_string_view<Unit> text)
++        {
++            std::string out;
++            out.reserve(text.size());
++            for (std::size_t i = 0; i < text.size(); ++i)
++            {
++                const char32_t u = static_cast<char32_t>(static_cast<std::uint16_t>(text[i]));
++                if (u >= 0xD800 && u <= 0xDBFF && i + 1 < text.size())
++                {
++                    const char32_t v = static_cast<char32_t>(static_cast<std::uint16_t>(text[i + 1]));
++                    if (v >= 0xDC00 && v <= 0xDFFF)
++                    {
++                        appendUtf8(out, 0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00));
++                        ++i;
++                        continue;
++                    }
++                }
++                appendUtf8(out, (u >= 0xD800 && u <= 0xDFFF) ? kReplacement : u);
++            }
++            return out;
++        }
++
++        // UTF-8 as UTF-16; false (and `out` left empty) for text that is not valid UTF-8.
++        template <typename Unit> bool utf16FromUtf8(std::string_view text, std::basic_string<Unit>& out)
++        {
++            out.clear();
++            char32_t c = 0;
++            std::size_t length = 0;
++            for (std::size_t i = 0; i < text.size(); i += length)
++            {
++                if (!decodeUtf8(text, i, c, length))
++                {
++                    out.clear();
++                    return false;
++                }
++                if (c >= 0x10000)
++                {
++                    out += static_cast<Unit>(0xD800 + ((c - 0x10000) >> 10));
++                    out += static_cast<Unit>(0xDC00 + ((c - 0x10000) & 0x3FF));
++                }
++                else
++                    out += static_cast<Unit>(c);
++            }
++            return true;
++        }
++    } // namespace pathtext_detail
++
++    inline std::string pathText(const std::filesystem::path& p)
++    {
++#if defined(_WIN32)
++        const std::wstring w = p.generic_wstring();   // (UTF-16 as stored: no conversion, no throw)
++        return pathtext_detail::utf8FromUtf16(std::wstring_view(w));
++#else
++        return pathtext_detail::toValidUtf8(p.generic_string());
++#endif
++    }
++
++    inline std::string pathTextNative(const std::filesystem::path& p)
++    {
++#if defined(_WIN32)
++        return pathtext_detail::utf8FromUtf16(std::wstring_view(p.native()));
++#else
++        return pathtext_detail::toValidUtf8(p.native());
++#endif
++    }
++
++    inline std::filesystem::path pathFromText(std::string_view utf8)
++    {
++#if defined(_WIN32)
++        std::wstring w;
++        if (!pathtext_detail::utf16FromUtf8(utf8, w))
++            return {};
++        return std::filesystem::path(std::move(w));
++#else
++        if (!pathtext_detail::validUtf8(utf8))
++            return {};
++        return std::filesystem::path(std::string(utf8));
++#endif
++    }
++
++    inline std::filesystem::path withSuffix(std::filesystem::path p, std::string_view suffix)
++    {
++        p += pathFromText(suffix).native();
++        return p;
++    }
++} // namespace tee
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index dd1adb6a..7f9220ae 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -1,5 +1,6 @@
+ // host/src/Bake.cpp: the intake cam baked by a sweep of the fast dyno (Bake.h).
+ #include "tee/Bake.h"
++#include "tee/PathText.h"
+ 
+ #include <nlohmann/json.hpp>
+ #include "tee/SimHost.h"
+@@ -1414,7 +1415,7 @@ namespace tee
+             bool found = false;
+             for (std::filesystem::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+             {
+-                const std::string name = it->path().filename().string();
++                const std::string name = tee::pathText(it->path().filename());
+                 if (it->path().extension() != ".json" || name.rfind(prefix, 0) != 0)
+                     continue;
+                 const auto when = std::filesystem::last_write_time(it->path(), ec);
+@@ -1450,7 +1451,7 @@ namespace tee
+                 j["check"] = {{"speeds", baked.check.speeds}, {"torque", baked.check.torque},
+                               {"retard", baked.check.retard}, {"valid", baked.check.valid}};
+             const std::filesystem::path file = cachePath(dir, kind, baked.key);
+-            const std::filesystem::path temp = file.string() + ".part";
++            const std::filesystem::path temp = tee::withSuffix(file, ".part");   // as a path: a profile outside the code page
+             {
+                 std::ofstream out(temp, std::ios::binary);
+                 out << j.dump();
+diff --git a/host/src/EnginePlayer.cpp b/host/src/EnginePlayer.cpp
+index 754d687d..c2bd9c02 100644
+--- a/host/src/EnginePlayer.cpp
++++ b/host/src/EnginePlayer.cpp
+@@ -1,5 +1,6 @@
+ // host/src/EnginePlayer.cpp: tee::EnginePlayer, builds, engine scenarios and their render (EnginePlayer.h).
+ #include "tee/EnginePlayer.h"
++#include "tee/PathText.h"
+ #include "tee/Sim.h"
+ 
+ #include "tee/Build.h"
+@@ -560,10 +561,10 @@ namespace tee
+         const std::optional<std::string> text = readWhole(file);
+         if (!text)
+         {
+-            error = file.generic_string() + ": cannot be read";
++            error = tee::pathText(file) + ": cannot be read";
+             return false;
+         }
+-        return parseBuild(player, *text, file.filename().generic_string(), build, error, warnings, strict);
++        return parseBuild(player, *text, tee::pathText(file.filename()), build, error, warnings, strict);
+     }
+ 
+     namespace
+@@ -684,7 +685,7 @@ namespace tee
+         if (const auto name = document.find("name"); name != document.end() && name->is_string())
+             scenario.name = name->get<std::string>();
+         else
+-            scenario.name = std::filesystem::path(file).stem().generic_string();
++            scenario.name = tee::pathText(std::filesystem::path(file).stem());
+         if (const auto d = document.find("description"); d != document.end() && d->is_string())
+             scenario.description = d->get<std::string>();
+         if (const auto b = document.find("build"); b != document.end() && b->is_string())
+@@ -818,10 +819,10 @@ namespace tee
+         const std::optional<std::string> text = readWhole(file);
+         if (!text)
+         {
+-            error = file.generic_string() + ": cannot be read";
++            error = tee::pathText(file) + ": cannot be read";
+             return false;
+         }
+-        return parseEngineScenario(*text, file.filename().generic_string(), scenario, error);
++        return parseEngineScenario(*text, tee::pathText(file.filename()), scenario, error);
+     }
+ 
+     bool renderEngine(EnginePlayer& player, const EngineBuild& build, const EngineScenario& scenario,
+diff --git a/host/src/Program.cpp b/host/src/Program.cpp
+index ad4b8599..630f6561 100644
+--- a/host/src/Program.cpp
++++ b/host/src/Program.cpp
+@@ -1,5 +1,6 @@
+ // host/src/Program.cpp: tee::Program (Program.h).
+ #include "tee/Program.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/Clock.h"
+ 
+@@ -30,7 +31,7 @@ namespace tee
+             const std::filesystem::path clean = name.lexically_normal();
+             if (clean.empty() || *clean.begin() == "..")
+                 return {};
+-            return clean.generic_string();
++            return tee::pathText(clean);
+         }
+ 
+         std::optional<std::string> readWhole(const std::filesystem::path& path)
+@@ -126,7 +127,7 @@ namespace tee
+         std::error_code ec;
+         if (!std::filesystem::is_directory(directory, ec))
+         {
+-            errors = directory.generic_string() + ": error: no such directory\n";
++            errors = tee::pathText(directory) + ": error: no such directory\n";
+             return nullptr;
+         }
+         const Reader read = [&directory](const std::string& name) { return readWhole(directory / name); };
+diff --git a/host/src/Reload.cpp b/host/src/Reload.cpp
+index ed433048..0cf4dd46 100644
+--- a/host/src/Reload.cpp
++++ b/host/src/Reload.cpp
+@@ -1,5 +1,6 @@
+ // host/src/Reload.cpp: the state carried across a reload, and the watcher (Reload.h).
+ #include "tee/Reload.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/SimHost.h"
+ 
+@@ -81,7 +82,7 @@ namespace tee
+             {
+                 if (!it->is_regular_file(ec) || it->path().extension() != ".fm")
+                     continue;
+-                out[it->path().generic_string()] = {it->last_write_time(ec), it->file_size(ec)};
++                out[tee::pathText(it->path())] = {it->last_write_time(ec), it->file_size(ec)};
+             }
+             return out;
+         }
+diff --git a/host/src/Replay.cpp b/host/src/Replay.cpp
+index 157e2874..c1a4c1d0 100644
+--- a/host/src/Replay.cpp
++++ b/host/src/Replay.cpp
+@@ -1,5 +1,6 @@
+ // host/src/Replay.cpp: the session log and its replay (Replay.h).
+ #include "tee/Replay.h"
++#include "tee/PathText.h"
+ 
+ #include <nlohmann/json.hpp>
+ 
+@@ -130,7 +131,7 @@ namespace tee
+         out << json();
+         if (!out)
+         {
+-            error = file.generic_string() + ": cannot be written";
++            error = tee::pathText(file) + ": cannot be written";
+             return false;
+         }
+         return true;
+@@ -143,7 +144,7 @@ namespace tee
+         text << in.rdbuf();
+         if (!in && !in.eof())
+         {
+-            error = file.generic_string() + ": cannot be read";
++            error = tee::pathText(file) + ": cannot be read";
+             return false;
+         }
+         return parse(text.str(), log, error);
+diff --git a/host/src/Scenario.cpp b/host/src/Scenario.cpp
+index 6d0aa2ea..0aae2b83 100644
+--- a/host/src/Scenario.cpp
++++ b/host/src/Scenario.cpp
+@@ -1,5 +1,6 @@
+ // host/src/Scenario.cpp: presets and scenarios from JSON (Scenario.h).
+ #include "tee/Scenario.h"
++#include "tee/PathText.h"
+ 
+ #include <nlohmann/json.hpp>
+ 
+@@ -23,7 +24,7 @@ namespace tee
+             std::ifstream in(file, std::ios::binary);
+             if (!in)
+             {
+-                error = file.generic_string() + ": cannot be read";
++                error = tee::pathText(file) + ": cannot be read";
+                 return false;
+             }
+             std::ostringstream all;
+@@ -142,10 +143,10 @@ namespace tee
+         std::string text;
+         if (!readFile(file, text, error))
+             return false;
+-        if (!parsePreset(text, file.filename().generic_string(), preset, error))
++        if (!parsePreset(text, tee::pathText(file.filename()), preset, error))
+             return false;
+         if (preset.name.empty())
+-            preset.name = file.stem().generic_string();
++            preset.name = tee::pathText(file.stem());
+         return true;
+     }
+ 
+@@ -328,10 +329,10 @@ namespace tee
+         std::string text;
+         if (!readFile(file, text, error))
+             return false;
+-        if (!parseScenario(text, file.filename().generic_string(), scenario, error))
++        if (!parseScenario(text, tee::pathText(file.filename()), scenario, error))
+             return false;
+         if (scenario.name.empty())
+-            scenario.name = file.stem().generic_string();
++            scenario.name = tee::pathText(file.stem());
+         return true;
+     }
+ } // namespace tee
+diff --git a/host/src/Sim.cpp b/host/src/Sim.cpp
+index 34464ad7..589d6eb9 100644
+--- a/host/src/Sim.cpp
++++ b/host/src/Sim.cpp
+@@ -1,5 +1,6 @@
+ // host/src/Sim.cpp: tee::Sim (Sim.h).
+ #include "tee/Sim.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/Telemetry.h"
+ 
+@@ -43,7 +44,7 @@ namespace tee
+                     std::ifstream in(it->path(), std::ios::binary);
+                     std::ostringstream text;
+                     text << in.rdbuf();
+-                    files[std::filesystem::relative(it->path(), directory, ec).generic_string()] = text.str();
++                    files[tee::pathText(std::filesystem::relative(it->path(), directory, ec))] = text.str();
+                 }
+             return files;
+         }
+diff --git a/host/src/Timeline.cpp b/host/src/Timeline.cpp
+index 57f1e291..ea1f369c 100644
+--- a/host/src/Timeline.cpp
++++ b/host/src/Timeline.cpp
+@@ -1,5 +1,6 @@
+ // host/src/Timeline.cpp: scenarios read, played and checked (Timeline.h).
+ #include "tee/Timeline.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/Measures.h"
+ 
+@@ -164,7 +165,7 @@ namespace tee
+             return false;
+         }
+         t = Timeline{};
+-        t.name = root.value("name", std::string(std::filesystem::path(std::string(fileName)).stem().generic_string()));
++        t.name = root.value("name", std::string(tee::pathText(tee::pathFromText(fileName).stem())));
+         t.description = root.value("description", std::string());
+         t.build = root.value("build", std::string());
+         t.rate = root.value("rate", 48000.0);
+@@ -321,12 +322,12 @@ namespace tee
+         std::ifstream in(file, std::ios::binary);
+         if (!in)
+         {
+-            error = file.generic_string() + ": cannot be read";
++            error = tee::pathText(file) + ": cannot be read";
+             return false;
+         }
+         std::ostringstream text;
+         text << in.rdbuf();
+-        return parseTimeline(text.str(), file.generic_string(), timeline, error);
++        return parseTimeline(text.str(), tee::pathText(file), timeline, error);
+     }
+ 
+     bool runTimeline(SimHost& host, Build& build, const Timeline& timeline, const RunOptions& options, RunResult& result,
+diff --git a/host/src/Validation.cpp b/host/src/Validation.cpp
+index e94dcea8..87c7b55d 100644
+--- a/host/src/Validation.cpp
++++ b/host/src/Validation.cpp
+@@ -1,5 +1,6 @@
+ // host/src/Validation.cpp: validation files and their run (Validation.h).
+ #include "tee/Validation.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/Predict.h"
+ 
+@@ -95,12 +96,12 @@ namespace tee
+         std::ifstream in(file, std::ios::binary);
+         if (!in)
+         {
+-            error = file.generic_string() + ": cannot be read";
++            error = tee::pathText(file) + ": cannot be read";
+             return false;
+         }
+         std::ostringstream text;
+         text << in.rdbuf();
+-        return parse(text.str(), file.generic_string(), v, error);
++        return parse(text.str(), tee::pathText(file), v, error);
+     }
+ 
+     namespace
+diff --git a/host/src/Wav.cpp b/host/src/Wav.cpp
+index 8b282242..437e4953 100644
+--- a/host/src/Wav.cpp
++++ b/host/src/Wav.cpp
+@@ -1,5 +1,6 @@
+ // host/src/Wav.cpp: WAV files of 32-bit floats (Wav.h). Little-endian, as every system this runs on is.
+ #include "tee/Wav.h"
++#include "tee/PathText.h"
+ 
+ #include <cstdint>
+ #include <cstring>
+@@ -38,13 +39,13 @@ namespace tee
+     {
+         if (audio.left.size() != audio.right.size())
+         {
+-            error = file.generic_string() + ": the two channels differ in length";
++            error = tee::pathText(file) + ": the two channels differ in length";
+             return false;
+         }
+         const std::uint64_t dataBytes = static_cast<std::uint64_t>(audio.left.size()) * 8u;
+         if (dataBytes > 0xFFFFFF00u)
+         {
+-            error = file.generic_string() + ": too long for a WAV file (4 GB)";
++            error = tee::pathText(file) + ": too long for a WAV file (4 GB)";
+             return false;
+         }
+         std::string head;
+@@ -70,7 +71,7 @@ namespace tee
+         std::ofstream out(file, std::ios::binary | std::ios::trunc);
+         if (!out)
+         {
+-            error = file.generic_string() + ": cannot be written";
++            error = tee::pathText(file) + ": cannot be written";
+             return false;
+         }
+         out.write(head.data(), static_cast<std::streamsize>(head.size()));
+@@ -84,7 +85,7 @@ namespace tee
+         out.flush();
+         if (!out)
+         {
+-            error = file.generic_string() + ": could not be written whole";
++            error = tee::pathText(file) + ": could not be written whole";
+             return false;
+         }
+         return true;
+@@ -94,13 +95,13 @@ namespace tee
+     {
+         if (audio.left.size() != audio.right.size())
+         {
+-            error = file.generic_string() + ": the two channels differ in length";
++            error = tee::pathText(file) + ": the two channels differ in length";
+             return false;
+         }
+         const std::uint64_t dataBytes = static_cast<std::uint64_t>(audio.left.size()) * 6u;
+         if (dataBytes > 0xFFFFFF00u)
+         {
+-            error = file.generic_string() + ": too long for a WAV file (4 GB)";
++            error = tee::pathText(file) + ": too long for a WAV file (4 GB)";
+             return false;
+         }
+         std::string head;
+@@ -140,7 +141,7 @@ namespace tee
+         out.flush();
+         if (!out)
+         {
+-            error = file.generic_string() + ": cannot be written";
++            error = tee::pathText(file) + ": cannot be written";
+             return false;
+         }
+         return true;
+@@ -151,7 +152,7 @@ namespace tee
+         std::ifstream in(file, std::ios::binary);
+         if (!in)
+         {
+-            error = file.generic_string() + ": cannot be read";
++            error = tee::pathText(file) + ": cannot be read";
+             return false;
+         }
+         const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+@@ -159,7 +160,7 @@ namespace tee
+         const std::size_t size = bytes.size();
+         if (size < 12 || std::memcmp(data, "RIFF", 4) != 0 || std::memcmp(data + 8, "WAVE", 4) != 0)
+         {
+-            error = file.generic_string() + ": is not a WAV file";
++            error = tee::pathText(file) + ": is not a WAV file";
+             return false;
+         }
+         int channels = 0;
+@@ -182,7 +183,7 @@ namespace tee
+             {
+                 if (!floats || (channels != 1 && channels != 2))
+                 {
+-                    error = file.generic_string() + ": is not a WAV of 32-bit floats, mono or stereo";
++                    error = tee::pathText(file) + ": is not a WAV of 32-bit floats, mono or stereo";
+                     return false;
+                 }
+                 const std::size_t frames = length / (4u * static_cast<std::size_t>(channels));
+@@ -200,7 +201,7 @@ namespace tee
+             }
+             at += 8 + length + (length & 1u);
+         }
+-        error = file.generic_string() + ": has no samples";
++        error = tee::pathText(file) + ": has no samples";
+         return false;
+     }
+ } // namespace tee
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 1a3d34ec..9a1c46d0 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -2320,6 +2320,55 @@ TEST_CASE("the calibration bake's cache: a table baked once is taken by its key
+     }
+ }
+ 
++// A bake's cache in a folder named outside Windows' ANSI code page (A's finding, 18 Dec: on Windows a path's narrow
++// forms throw for such a name, and the app's cache is under the user's profile, so a profile so named broke every cached
++// table's write; the temporary's name was built as text, Bake.cpp: file.string() + ".part"). The table is written there,
++// by its key, and taken from there by a second service. On Linux and macOS the narrow forms are UTF-8 and this passes
++// either way: the bite is on Windows.
++TEST_CASE("the calibration bake's cache in a folder named outside the ANSI code page: written and taken", "[engine][sim][bake]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    Build build(sim->fields());
++    std::vector<std::string> warnings;
++    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/economy-four-15.json",
++                           BuildPart::Whole, warnings, error));
++    if (build.fieldOf("ecu.maps.knockLimitAuto") < 0)
++        SKIP("the program has no knock-limit table yet");
++    unbaked(build);
++    const std::string unbakedJson = build.save();
++    ScratchFolder scratch("tee-cache-names");
++    const std::filesystem::path cache = scratch.dir / std::filesystem::path(u8"bakes-\u03b5\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac-\u65e5\u672c");
++    CalibrationBakeOptions options;
++    options.debounceSeconds = 0.0;
++    options.bakeCam = false;
++    options.spark.pedals = {1.0};
++    options.spark.speeds = 2;
++    options.cacheDirectory = cache;
++    {
++        CalibrationBakeService service(sim, options);
++        bakeUntilReady(service, build, 120.0);
++        REQUIRE(service.takeAndApply(build, error));
++        INFO(error);
++    }
++    int entries = 0;
++    for (const auto& e : std::filesystem::directory_iterator(cache))
++        if (e.path().extension() == ".json")
++            ++entries;
++    CHECK(entries >= 1);   // the table, written whole under the folder's own name
++    // another service (another launch): taken from there by its key, without a measure
++    Build again(sim->fields());
++    REQUIRE(again.load(unbakedJson, BuildPart::Whole, warnings, error));
++    CalibrationBakeService service(sim, options);
++    bakeUntilReady(service, again, 60.0);
++    REQUIRE(service.takeAndApply(again, error));
++    CHECK(knockLimitCurrent(again, *sim));
++    CHECK(service.status().bakesStarted <= 1);
++}
++
+ // The owner's undo across the bake's writes (B's measure in the app, 30 Nov: Ctrl+Z took back the bake's table, not
+ // the owner's compression, and each apply after it emptied redo; the lead's ruling: a table the owner never set is not
+ // theirs to undo). Neither of the service's writes to the build is an undo step or touches redo: the set-aside (a table
+diff --git a/tests/host/PathTextTest.cpp b/tests/host/PathTextTest.cpp
+new file mode 100644
+index 00000000..3d9fa441
+--- /dev/null
++++ b/tests/host/PathTextTest.cpp
+@@ -0,0 +1,96 @@
++// tee::pathText, pathFromText and withSuffix (host/include/tee/PathText.h): a name as UTF-8 that never throws. What
++// Linux can show: a file whose name is bytes that are no UTF-8 (Linux allows any), text that is no UTF-8, and the
++// UTF-16 conversion Windows uses, on char16_t (a lone surrogate, as NTFS allows).
++#include "tee/PathText.h"
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <filesystem>
++#include <fstream>
++#include <string>
++
++namespace
++{
++    namespace fs = std::filesystem;
++    using tee::pathtext_detail::utf16FromUtf8;
++    using tee::pathtext_detail::utf8FromUtf16;
++    using tee::pathtext_detail::validUtf8;
++
++    const std::string kReplacement = "\xEF\xBF\xBD";   // U+FFFD in UTF-8
++}
++
++TEST_CASE("a name outside every code page: pathText and pathFromText carry it both ways", "[path]")
++{
++    const std::string text = "bakes/ελληνικά-日本-\xF0\x9F\x98\x80/x.json";   // Greek, Japanese, an emoji (two UTF-16 units)
++    const fs::path p = tee::pathFromText(text);
++    REQUIRE_FALSE(p.empty());
++    CHECK(tee::pathText(p) == text);
++    CHECK(tee::pathText(p.filename()) == "x.json");
++    CHECK(tee::pathText(tee::withSuffix(p, ".part")) == text + ".part");
++
++    std::u16string units;
++    REQUIRE(utf16FromUtf8(text, units));
++    CHECK(units == u"bakes/ελληνικά-日本-\U0001F600/x.json");
++    CHECK(utf8FromUtf16(std::u16string_view(units)) == text);
++}
++
++TEST_CASE("pathText never throws: a name that is no valid text reads with U+FFFD, and is valid UTF-8", "[path]")
++{
++    SECTION("UTF-16 (Windows' names): a lone surrogate, high or low, alone or at the end")
++    {
++        CHECK(utf8FromUtf16(std::u16string_view(u"a\xD800" u"b")) == "a" + kReplacement + "b");
++        CHECK(utf8FromUtf16(std::u16string_view(u"a\xDC00" u"b")) == "a" + kReplacement + "b");
++        CHECK(utf8FromUtf16(std::u16string_view(u"ab\xD83D")) == "ab" + kReplacement);
++        CHECK(utf8FromUtf16(std::u16string_view(u"\xD83D\xDE00")) == "\xF0\x9F\x98\x80");   // a pair: one emoji
++    }
++    SECTION("bytes (Linux's names): each byte of an ill-formed sequence")
++    {
++        const fs::path p = fs::path(std::string("dir/a\xFF" "b.json"));
++        const std::string words = tee::pathText(p);
++        CHECK(words == "dir/a" + kReplacement + "b.json");
++        CHECK(validUtf8(words));
++        CHECK(validUtf8(tee::pathTextNative(p)));
++    }
++#if !defined(_WIN32)
++    SECTION("a real file whose name is no UTF-8: listed, read as words, opened by its own path")
++    {
++        const fs::path dir = fs::temp_directory_path() / "tee-pathtext-bytes";
++        fs::remove_all(dir);
++        fs::create_directories(dir);
++        const fs::path file = dir / std::string("build-\xFF\xFE.json");
++        std::ofstream(file) << "{}";
++        int seen = 0;
++        for (const auto& entry : fs::directory_iterator(dir))
++        {
++            ++seen;
++            const std::string words = tee::pathText(entry.path().filename());
++            CHECK(words == "build-" + kReplacement + kReplacement + ".json");
++            CHECK(validUtf8(words));
++            CHECK(std::ifstream(entry.path()).good());   // the path itself still opens it
++        }
++        CHECK(seen == 1);
++        fs::remove_all(dir);
++    }
++#endif
++}
++
++TEST_CASE("pathFromText never throws: text that is not valid UTF-8 is the empty path", "[path]")
++{
++    for (const std::string& bad : {std::string("\xFF"), std::string("a\x80" "b"), std::string("\xC0\xAF"),   // stray, overlong
++                                  std::string("\xED\xA0\x80"),       // a surrogate written as UTF-8
++                                  std::string("ab\xE2\x82"),         // truncated
++                                  std::string("\xF4\x90\x80\x80")})  // past U+10FFFF
++    {
++        CAPTURE(bad);
++        CHECK_FALSE(validUtf8(bad));
++        CHECK(tee::pathFromText(bad).empty());
++        std::u16string units = u"left over";
++        CHECK_FALSE(utf16FromUtf8(bad, units));
++        CHECK(units.empty());
++    }
++    // a suffix that is no text appends nothing
++    CHECK(tee::pathText(tee::withSuffix(fs::path("x.json"), "\xFF")) == "x.json");
++    // and the edges that are text
++    CHECK(tee::pathFromText("").empty());
++    CHECK(tee::pathText(tee::pathFromText("\xF4\x8F\xBF\xBF")) == "\xF4\x8F\xBF\xBF");   // U+10FFFF, the last
++}
+diff --git a/tests/host/ReplayReloadTest.cpp b/tests/host/ReplayReloadTest.cpp
+index a25ba75d..c7ffa6ab 100644
+--- a/tests/host/ReplayReloadTest.cpp
++++ b/tests/host/ReplayReloadTest.cpp
+@@ -230,3 +230,41 @@ TEST_CASE("the reloader compiles an edited directory and reports clang's words f
+     CHECK_FALSE(reloadedBroken);   // neither the cut-off file nor the broken one replaced the playing program
+     CHECK(reloader.errors().find("error:") != std::string::npos);
+ }
++
++// The reloader watches a folder named outside Windows' ANSI code page (A's finding, 18 Dec: on Windows a path's narrow
++// forms throw for such a name; the watcher keyed every .fm file by its full path's generic_string(), Reload.cpp, so a
++// simulator installed under such a folder threw on the watcher's thread). An edit there is seen and reloaded. On Linux
++// and macOS the narrow forms are UTF-8 and this passes either way: the bite is on Windows.
++TEST_CASE("the reloader watches a folder named outside the ANSI code page", "[reload]")
++{
++    const std::filesystem::path dir = std::filesystem::path(TEE_SOURCE_DIR) / "out" / "tests"
++                                      / std::filesystem::path(u8"reload-\u03b5\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac-\u65e5\u672c");
++    std::filesystem::remove_all(dir);
++    std::filesystem::create_directories(dir);
++    for (const auto& entry : std::filesystem::directory_iterator(standin()))
++        std::filesystem::copy_file(entry.path(), dir / entry.path().filename());
++    SimHost host;
++    std::string error;
++    REQUIRE(host.load(dir, offline(), error));
++    INFO(error);
++    Reloader reloader(dir, {});
++    // a good edit, written whole after the watcher's first look (a size the file did not have)
++    std::this_thread::sleep_for(std::chrono::milliseconds(600));
++    {
++        std::ifstream in(dir / "engine.fm");
++        std::ostringstream text;
++        text << in.rdbuf();
++        in.close();
++        std::ofstream(dir / "engine.fm", std::ios::binary)
++            << replaced(text.str(), "const float out = loud * s;", "const float out = loud * s * 0.9f;");
++    }
++    bool reloaded = false;
++    for (int i = 0; i < 400 && !reloaded; ++i)
++    {
++        reloaded = reloader.poll(host);
++        std::this_thread::sleep_for(std::chrono::milliseconds(25));
++    }
++    CHECK(reloaded);
++    CHECK(reloader.errors().empty());
++    std::filesystem::remove_all(dir);
++}
+diff --git a/tools/common/Paths.h b/tools/common/Paths.h
+index 04e0cdd4..84b9565b 100644
+--- a/tools/common/Paths.h
++++ b/tools/common/Paths.h
+@@ -2,6 +2,7 @@
+ #pragma once
+ 
+ #include <algorithm>
++#include "tee/PathText.h"
+ #include <cstdlib>
+ #include <filesystem>
+ #include <string>
+@@ -51,7 +52,7 @@ namespace tee::tools
+         std::error_code ec;
+         for (const auto& entry : std::filesystem::directory_iterator(directory, ec))
+             if (entry.path().extension() == ".json")
+-                names.push_back(entry.path().stem().generic_string());
++                names.push_back(tee::pathText(entry.path().stem()));
+         std::sort(names.begin(), names.end());
+         return names;
+     }
+diff --git a/tools/tee-bench/main.cpp b/tools/tee-bench/main.cpp
+index bb437376..0e40a5da 100644
+--- a/tools/tee-bench/main.cpp
++++ b/tools/tee-bench/main.cpp
+@@ -8,6 +8,7 @@
+ // code a little (the cache is shared, and so may be the core), so each figure is the least of --repeat runs. The
+ // slowest call is wall time: it is what a real-time thread would have met.
+ #include "common/Paths.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/Render.h"
+ 
+@@ -318,7 +319,7 @@ int main(int argc, char** argv)
+                 if (!player)
+                 {
+                     std::fprintf(stderr, "%s\ntee-bench: the program in %s does not compile\n", errors.c_str(),
+-                                 sim.generic_string().c_str());
++                                 tee::pathText(sim).c_str());
+                     return 1;
+                 }
+                 const double c = player->program().compileCpuSeconds();
+diff --git a/tools/tee-dyno/main.cpp b/tools/tee-dyno/main.cpp
+index 46a8667d..1992598a 100644
+--- a/tools/tee-dyno/main.cpp
++++ b/tools/tee-dyno/main.cpp
+@@ -16,6 +16,7 @@
+ //            --save writes the build with it applied (ecu.maps.knockLimit, knockLimitAuto off, its key)
+ //            [--ramp A]                                     and against a slow sweep at A rad/s^2 with the same brake
+ #include "common/Paths.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/Bake.h"
+ #include "tee/Dyno.h"
+@@ -302,7 +303,7 @@ int main(int argc, char** argv)
+     {
+         if (csv.empty())
+         {
+-            const std::string stem = buildFile.empty() ? "defaults" : std::filesystem::path(buildFile).stem().generic_string();
++            const std::string stem = buildFile.empty() ? "defaults" : tee::pathText(std::filesystem::path(buildFile).stem());
+             std::filesystem::create_directories("out");
+             csv = "out/" + stem + "-dyno.csv";
+         }
+diff --git a/tools/tee-render/engine.cpp b/tools/tee-render/engine.cpp
+index 870416ac..5f78ce57 100644
+--- a/tools/tee-render/engine.cpp
++++ b/tools/tee-render/engine.cpp
+@@ -1,6 +1,7 @@
+ // tools/tee-render/engine.cpp: tee-render --engine: the simulator (sim/engine.fm) through its contract, a build and an
+ // engine scenario in (tee/EnginePlayer.h has both formats); a WAV of 32-bit floats and a CSV of the Telemetry out.
+ #include "common/Paths.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/EnginePlayer.h"
+ 
+@@ -160,10 +161,10 @@ int engineMain(int argc, char** argv)
+ 
+     if (list)
+     {
+-        std::printf("builds (%s):\n", builds.generic_string().c_str());
++        std::printf("builds (%s):\n", tee::pathText(builds).c_str());
+         for (const std::string& name : tools::namesIn(builds))
+             std::printf("  %s\n", name.c_str());
+-        std::printf("scenarios (%s):\n", scenarios.generic_string().c_str());
++        std::printf("scenarios (%s):\n", tee::pathText(scenarios).c_str());
+         for (const std::string& name : tools::namesIn(scenarios))
+         {
+             EngineScenario scenario;
+@@ -186,7 +187,7 @@ int engineMain(int argc, char** argv)
+     if (!player)
+     {
+         std::fprintf(stderr, "%s", errors.c_str());
+-        return failEngine("the simulator in " + sim.generic_string() + " does not compile");
++        return failEngine("the simulator in " + tee::pathText(sim) + " does not compile");
+     }
+     if (defaults)
+     {
+@@ -233,12 +234,12 @@ int engineMain(int argc, char** argv)
+     const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
+ 
+     const std::string stem = "engine-" + (buildName.empty() ? std::string("defaults")
+-                                                             : std::filesystem::path(buildName).stem().generic_string())
+-                             + "-" + std::filesystem::path(scenarioName).stem().generic_string();
++                                                             : tee::pathText(std::filesystem::path(buildName).stem()))
++                             + "-" + tee::pathText(std::filesystem::path(scenarioName).stem());
+     if (outName.empty())
+         outName = "out/" + stem + ".wav";
+     if (csvName.empty())
+-        csvName = outName == "-" ? "-" : std::filesystem::path(outName).replace_extension(".csv").generic_string();
++        csvName = outName == "-" ? "-" : tee::pathText(std::filesystem::path(outName).replace_extension(".csv"));
+     if (outName != "-" && !writeWav(outName, result.audio, errors))
+         return failEngine(errors);
+     if (csvName != "-")
+diff --git a/tools/tee-render/host.cpp b/tools/tee-render/host.cpp
+index cdecdfbe..e9356f28 100644
+--- a/tools/tee-render/host.cpp
++++ b/tools/tee-render/host.cpp
+@@ -2,6 +2,7 @@
+ // build (docs/formats.md, "A build") and a scenario (docs/formats.md, "A scenario": content/scenarios/) in; a WAV (32-bit
+ // float, or 24-bit with --pcm24) and a CSV of the telemetry asked for out; the scenario's assertions checked.
+ #include "common/Paths.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/Timeline.h"
+ #include "tee/Wav.h"
+@@ -157,12 +158,12 @@ int hostMain(int argc, char** argv)
+     if (buildName.empty())
+         buildName = timeline.build;
+     const std::string stem = (buildName.empty() ? std::string("defaults")
+-                                                 : std::filesystem::path(buildName).stem().generic_string())
+-                             + "-" + std::filesystem::path(scenarioName).stem().generic_string();
++                                                 : tee::pathText(std::filesystem::path(buildName).stem()))
++                             + "-" + tee::pathText(std::filesystem::path(scenarioName).stem());
+     if (outName.empty())
+         outName = "out/" + stem + ".wav";
+     if (csvName.empty())
+-        csvName = outName == "-" ? "-" : std::filesystem::path(outName).replace_extension(".csv").generic_string();
++        csvName = outName == "-" ? "-" : tee::pathText(std::filesystem::path(outName).replace_extension(".csv"));
+     removeOld(outName);
+     removeOld(csvName);
+     if (timeline.rate < 8000.0 || timeline.rate > 768000.0 || timeline.block < 1 || timeline.block > 1048576)
+@@ -175,7 +176,7 @@ int hostMain(int argc, char** argv)
+     if (!compiled)
+     {
+         std::fprintf(stderr, "%s", error.c_str());
+-        return failHost("the simulator in " + sim.generic_string() + " does not compile");
++        return failHost("the simulator in " + tee::pathText(sim) + " does not compile");
+     }
+     Build build(compiled->fields());
+     std::vector<std::string> warnings;
+diff --git a/tools/tee-render/main.cpp b/tools/tee-render/main.cpp
+index e1ff9d84..ec41cc4f 100644
+--- a/tools/tee-render/main.cpp
++++ b/tools/tee-render/main.cpp
+@@ -2,6 +2,7 @@
+ // time), a sample rate and a block size in; a WAV of 32-bit floats and a CSV of what the panel showed out.
+ // docs/formats.md describes the files; `tee-render --help` the options.
+ #include "common/Paths.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/Render.h"
+ 
+@@ -184,10 +185,10 @@ int main(int argc, char** argv)
+ 
+     if (list)
+     {
+-        std::printf("presets (%s):\n", (content / "presets").generic_string().c_str());
++        std::printf("presets (%s):\n", tee::pathText(content / "presets").c_str());
+         for (const std::string& name : tools::namesIn(content / "presets"))
+             std::printf("  %s\n", name.c_str());
+-        std::printf("scenarios (%s):\n", (content / "scenarios").generic_string().c_str());
++        std::printf("scenarios (%s):\n", tee::pathText(content / "scenarios").c_str());
+         for (const std::string& name : tools::namesIn(content / "scenarios"))
+         {
+             Scenario scenario;
+@@ -210,7 +211,7 @@ int main(int argc, char** argv)
+     if (!player)
+     {
+         std::fprintf(stderr, "%s", errors.c_str());
+-        return fail("the program in " + sim.generic_string() + " does not compile");
++        return fail("the program in " + tee::pathText(sim) + " does not compile");
+     }
+ 
+     if (defaults)
+@@ -252,12 +253,12 @@ int main(int argc, char** argv)
+         return fail(errors);
+     const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
+ 
+-    const std::string stem = std::filesystem::path(presetName).stem().generic_string() + "-"
+-                             + std::filesystem::path(scenarioName).stem().generic_string();
++    const std::string stem = tee::pathText(std::filesystem::path(presetName).stem()) + "-"
++                             + tee::pathText(std::filesystem::path(scenarioName).stem());
+     if (outName.empty())
+         outName = "out/" + stem + ".wav";
+     if (csvName.empty())
+-        csvName = outName == "-" ? "-" : std::filesystem::path(outName).replace_extension(".csv").generic_string();
++        csvName = outName == "-" ? "-" : tee::pathText(std::filesystem::path(outName).replace_extension(".csv"));
+     if (outName != "-" && !writeWav(outName, result.audio, errors))
+         return fail(errors);
+     if (csvName != "-")
+diff --git a/tools/tee-validate/main.cpp b/tools/tee-validate/main.cpp
+index 58dc875d..2eaaada9 100644
+--- a/tools/tee-validate/main.cpp
++++ b/tools/tee-validate/main.cpp
+@@ -16,6 +16,7 @@
+ //                                      for no field of this program, and a file that is no JSON (one that is JSON
+ //                                      but no build, a table's data, is passed over). Prints how many carry it.
+ #include "common/Paths.h"
++#include "tee/PathText.h"
+ 
+ #include "tee/Validation.h"
+ 
+@@ -80,7 +81,7 @@ int main(int argc, char** argv)
+         int builds = 0, notBuilds = 0, carrying = 0, faults = 0;   // (faults: one a line said)
+         for (const std::filesystem::path& f : files)
+         {
+-            const std::string name = std::filesystem::relative(f, content).generic_string();
++            const std::string name = tee::pathText(std::filesystem::relative(f, content));
+             const auto fault = [&](const std::string& why) {
+                 ++faults;
+                 std::printf("%s: %s\n", name.c_str(), why.c_str());
+@@ -193,7 +194,7 @@ int main(int argc, char** argv)
+             titles.push_back(c.title);
+             columns.push_back(std::move(columnRows));
+         }
+-        const std::string title = file.stem().generic_string() + " (" + validation.build + ")";
++        const std::string title = tee::pathText(file.stem()) + " (" + validation.build + ")";
+         std::printf("%s\n%s\n", title.c_str(), tee::validationColumns(titles, columns).c_str());
+         // a fast target that fails in any column fails the run; a column's miss of a target the reference (the first
+         // column) meets is a regression and fails it too; the rest is reported
+-- 
+2.43.0
+

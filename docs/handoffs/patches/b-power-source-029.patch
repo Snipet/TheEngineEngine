@@ -1,0 +1,2351 @@
+From 8d6fe61b01b1db2a3ce4ff0695680c8fe82bc6a3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:36:58 +0000
+Subject: [PATCH 01/10] app: GARAGE's card curves are the predictor's, the
+ current build's DYNO's own (the owner's 5.1)
+
+One source for a build's power (the lead's ruling, 10 Dec): the predictor with the default PredictOptions (1,000 rpm to
+the redline less 300, steady, warm, settled), as DYNO shows it and Claude's predict returns it. The library's cards
+were a sweep cut at 650 rad/s (DynoPlan{}: 6,207 rpm) for every build, called "predicted", keyed by the build's hash
+alone and made from the file. Now:
+- the current build's card is DYNO's predicted curve itself (ServiceDyno::predictedFor: the build's hash it is of),
+  the document's values as they stand, unsaved edits and the bake's tables included;
+- another build's is the same predictor on its file (one thread: the same curve, less of the machine), never while
+  DYNO's own prediction runs, the chosen card's first (Library::prefer gives up the one being made);
+- a new program (a QUALITY change) drops every curve and makes them again.
+A run's default name says what it measured ("Run 1, measured: sweep 600 rpm/s, 1500 to 7000 rpm"; U1's file, opened
+to B by name for this change). Shown::dynoPredicted reads DYNO's curve for a test.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/GarageLibrary.cpp       | 100 +++++++++++++++++++++++++++---------
+ app/GarageLibrary.h         |  36 ++++++++++---
+ app/Offline.cpp             |  11 ++++
+ app/Offline.h               |   7 +++
+ ui/app/host/HostSources.cpp |  13 ++++-
+ ui/app/host/HostSources.h   |   4 ++
+ 6 files changed, 139 insertions(+), 32 deletions(-)
+
+diff --git a/app/GarageLibrary.cpp b/app/GarageLibrary.cpp
+index f6cb1ea1..f8196bd7 100644
+--- a/app/GarageLibrary.cpp
++++ b/app/GarageLibrary.cpp
+@@ -6,7 +6,7 @@
+ #include "app/host/HostSources.h"
+ 
+ #include "tee/Build.h"
+-#include "tee/Dyno.h"
++#include "tee/Predict.h"
+ #include "tee/Fields.h"
+ 
+ #include <algorithm>
+@@ -71,7 +71,7 @@ namespace tee::app
+ 
+     GarageLibrary::~GarageLibrary()
+     {
+-        dyno_.reset();      // its worker joined here, before the program it holds a share of is let go
++        predict_.reset();   // its workers joined here, before the program they hold a share of is let go
+     }
+ 
+     void GarageLibrary::rescan()
+@@ -137,6 +137,7 @@ namespace tee::app
+         docHash_ = doc.hash();
+         docFile_ = document_.file();
+         docDirty_ = document_.dirty();
++        currentSeen_ = current_.revision ? current_.revision() : 0;
+         builds_.clear();
+         for (const Entry& e : entries_)
+         {
+@@ -159,7 +160,12 @@ namespace tee::app
+                     if (f.block == "spec" && f.section >= 0 && !f.hidden && f.kind != FieldKind::Rev)
+                         b.values.push_back({ f.path.substr(5), doc.values(static_cast<int>(i)) });
+                 }
+-                if (const auto it = curves_.find(docHash_); it != curves_.end())
++                if (current_.curve)
++                {
++                    if (const ui::DynoTrace* t = current_.curve(docHash_); t != nullptr)
++                        b.curve = *t;
++                }
++                else if (const auto it = curves_.find(docHash_); it != curves_.end())
+                     b.curve = it->second;
+             }
+             else
+@@ -173,30 +179,72 @@ namespace tee::app
+         ++revision_;
+     }
+ 
++    void GarageLibrary::setCurrent(Current current)
++    {
++        current_ = std::move(current);
++        summarise();
++    }
++
++    void GarageLibrary::prefer(const std::string& id)
++    {
++        preferred_ = id;
++        // the chosen card's curve at once: the one being made for another card is given up (asked again later; the
++        // service's next request cancels it)
++        if (const Entry* e = find(id); e != nullptr && asking_ && e->hash != 0 && e->hash != askedFor_
++                                         && curves_.count(e->hash) == 0 && !(current_.curve && e->hash == docHash_))
++            asking_ = false;
++    }
++
++    void GarageLibrary::takeProgram()
++    {
++        // the program asked for each tick (a background compile; a QUALITY change or a new program plays another):
++        // another program's curves are another program's, all made again
++        if (!simLater_)
++            return;
++        std::shared_ptr<Sim> now = simLater_();
++        if (!now || now == sim_)
++            return;
++        predict_.reset();
++        sim_ = std::move(now);
++        curves_.clear();
++        asking_ = false;
++        askedFor_ = 0;
++        curveError_.clear();
++        summarise();
++    }
++
+     void GarageLibrary::askNextCurve()
+     {
+-        if (!sim_ && simLater_)
+-            sim_ = simLater_();
+         if (!sim_ || asking_ || !curveError_.empty())
+             return;
++        // DYNO's own prediction first (the owner's edit): the library's waits while it runs
++        if (current_.busy && current_.busy())
++            return;
++        // the chosen card's first, then the rest in the library's order
++        std::vector<const Entry*> order;
++        if (const Entry* chosen = find(preferred_); chosen != nullptr)
++            order.push_back(chosen);
+         for (const Entry& e : entries_)
++            order.push_back(&e);
++        for (const Entry* ep : order)
+         {
+-            if (e.hash == 0 || curves_.count(e.hash) != 0)
++            const Entry& e = *ep;
++            // the current build's is DYNO's (setCurrent), while the document is the file as it stands
++            if (e.hash == 0 || curves_.count(e.hash) != 0 || (current_.curve && e.hash == docHash_))
+                 continue;
+-            if (!dyno_)
+-                dyno_ = std::make_unique<DynoService>(sim_);
++            if (!predict_)
++            {
++                PredictOptions options;
++                options.threads = 1;    // the same curve whatever the threads (Predict.h), less of the machine
++                predict_ = std::make_unique<PredictService>(sim_, options);
++            }
+             tee::Build scratch(document_.build().fields());
+             std::vector<std::string> warnings;
+             std::string error;
+             if (!scratch.loadFile(e.file, BuildPart::Whole, warnings, error))
+                 continue;
+-            DynoCurve cached;
+             askedFor_ = e.hash;
+-            if (dyno_->request(scratch, DynoPlan{}, cached))
+-            {
+-                curves_[e.hash] = ui::ServiceDyno::traceOf(cached, "predicted");
+-                continue;
+-            }
++            asked_ = predict_->request(scratch);
+             asking_ = true;
+             return;
+         }
+@@ -204,24 +252,28 @@ namespace tee::app
+ 
+     void GarageLibrary::tick(float dt)
+     {
++        takeProgram();
+         sinceScan_ += std::max(0.0f, dt);
+         if (sinceScan_ >= kRescanSeconds)
+             rescan();
+         else if (document_.build().hash() != docHash_ || document_.file() != docFile_ || document_.dirty() != docDirty_)
+             summarise();
+-        if (dyno_ && asking_)
++        else if (current_.revision && current_.revision() != currentSeen_)
++            summarise();   // DYNO's curve for the current build moved
++        if (predict_ && asking_)
+         {
+-            DynoCurve curve;
+-            if (dyno_->take(curve))
+-            {
+-                asking_ = false;
+-                curves_[askedFor_] = ui::ServiceDyno::traceOf(curve, "predicted");
+-                summarise();
+-            }
+-            else if (!dyno_->busy() && !dyno_->error().empty())
++            PredictCurve curve;
++            while (predict_->take(curve))
++                if (curve.request == asked_ && curve.refined)
++                {
++                    asking_ = false;
++                    curves_[askedFor_] = ui::ServiceDyno::traceOf(curve, "predicted");
++                    summarise();
++                }
++            if (asking_ && !predict_->busy() && !predict_->error().empty())
+             {
+                 asking_ = false;
+-                curveError_ = dyno_->error();     // the program cannot be put on a dyno: no more asking
++                curveError_ = predict_->error();     // the program cannot be predicted: no more asking
+                 ++revision_;
+             }
+         }
+diff --git a/app/GarageLibrary.h b/app/GarageLibrary.h
+index dd85c43d..b0ad34de 100644
+--- a/app/GarageLibrary.h
++++ b/app/GarageLibrary.h
+@@ -11,9 +11,15 @@
+ //                part is read by Build::loadFile with it.
+ //   save, saveAs, duplicate, remove   in the user's folder only; a shipped build is never written or deleted.
+ //   revert       the document's file read again; unsaved: its dirty flag; notes: Build::notes.
+-//   curves       each whole build's predicted torque and power, made one at a time in the background by a
+-//                tee::DynoService of its own (never the audio thread), cached by the build's hash; empty until made,
+-//                and while the program cannot be put on a dyno (it says why: error()).
++//   curves       each whole build's predicted torque and power: the one source for a build's power (the owner's 5.1, the
++//                lead's ruling, 10 Dec), the predictor with the default PredictOptions (1,000 rpm, or idle, to the
++//                redline less 300; steady, warm, settled), as DYNO shows it and Claude's predict returns it. The
++//                current build's is DYNO's predicted curve itself (setCurrent), the document's values as they stand;
++//                every other build's is the same predictor on its file, made one at a time in the background by a
++//                tee::PredictService of its own (one thread: the same curve, less of the machine), never while DYNO's
++//                own prediction runs, cached by the build's hash for the program it was made on and made again when
++//                the program changes (a QUALITY change, a new program); empty until made, and while the program cannot
++//                be predicted (it says why: curveError()).
+ //
+ // The folders are read again every few seconds (and at once after this class writes), so a file copied in by hand
+ // appears. UI thread only.
+@@ -35,7 +41,7 @@
+ namespace tee
+ {
+     class Sim;
+-    class DynoService;
++    class PredictService;
+ }
+ 
+ namespace tee::app
+@@ -68,6 +74,18 @@ namespace tee::app
+         bool unsaved() const override;
+         std::string notes() const override;
+         void setNotes(const std::string& text) override;
++        void prefer(const std::string& id) override;
++
++        // The current build's curve, DYNO's prediction (ServiceDyno::predicted while its predictedFor is the document's
++        // hash): `curve` answers for a hash (nullptr: none for it yet), `revision` moves when it changes, `busy` while
++        // DYNO's own prediction runs (the library's waits for it). Unset: the current build's curve is the library's own.
++        struct Current
++        {
++            std::function<const ui::DynoTrace*(std::uint64_t hash)> curve;
++            std::function<std::uint64_t()> revision;
++            std::function<bool()> busy;
++        };
++        void setCurrent(Current current);
+ 
+         // Read the folders again now.
+         void rescan();
+@@ -100,12 +118,16 @@ namespace tee::app
+         std::uint64_t docHash_ = 0;
+         std::filesystem::path docFile_;
+         bool docDirty_ = false;
+-        // the curves
+-        std::unique_ptr<DynoService> dyno_;
++        // the curves: for the program `sim_` (all dropped when it changes)
++        void takeProgram();
++        std::unique_ptr<PredictService> predict_;
+         std::map<std::uint64_t, ui::DynoTrace> curves_;
+-        std::uint64_t askedFor_ = 0;
++        std::uint64_t askedFor_ = 0, asked_ = 0;
+         bool asking_ = false;
+         std::string curveError_;
++        Current current_;
++        std::uint64_t currentSeen_ = 0;
++        std::string preferred_;           // the chosen card's id: its curve asked for first
+     };
+ }
+ 
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 3128bb4e..e514993e 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -178,6 +178,16 @@ namespace tee::app
+                                      return asker != nullptr ? asker->waitingOn() : std::string();
+                                  }})
+                 {
++                    // GARAGE's card of the current build is DYNO's predicted curve itself (the owner's 5.1: one source
++                    // for a build's power), while that curve is of the document as it stands
++                    garage.setCurrent({ [this](std::uint64_t hash) -> const ui::DynoTrace* {
++                                           const ui::ServiceDyno* s = dyno.service();
++                                           return s != nullptr && s->predictedFor() == hash && !s->predicted().empty()
++                                                      ? &s->predicted() : nullptr;
++                                       },
++                                        [this] { return dyno.revision(); },
++                                        [this] { const ui::ServiceDyno* s = dyno.service();
++                                                 return s != nullptr && s->predictor().busy(); } });
+                 }
+                 ui::BuildDoc doc;
+                 ui::Units units;
+@@ -413,6 +423,7 @@ namespace tee::app
+                 frame->mountChat(std::move(chat));
+             }
+            #endif
++            shown.dynoPredicted = [kept]() -> const ui::DynoTrace& { return kept->dyno.predicted(); };
+             shown.waitForDyno = [kept](double seconds, std::string& error) {
+                 const bool got = waitForCurve(kept->dyno, seconds);
+                 error = kept->dyno.error();
+diff --git a/app/Offline.h b/app/Offline.h
+index 29e9de31..ae15de88 100644
+--- a/app/Offline.h
++++ b/app/Offline.h
+@@ -31,6 +31,11 @@ namespace tee::files
+     class BuildLibrary;
+ }
+ 
++namespace tee::ui
++{
++    struct DynoTrace;
++}
++
+ namespace tee::assistant
+ {
+     class Session;
+@@ -81,6 +86,8 @@ namespace tee::app
+         // Waits up to `seconds` for the dyno's first predicted curve (a picture that should show it); false: none
+         // came (`error`: the dyno's own words), or there is no dyno. Empty function: no frame.
+         std::function<bool(double, std::string& error)> waitForDyno;
++        // DYNO's predicted curve as it stands (a test's reading: GARAGE's card of the current build is this curve)
++        std::function<const ui::DynoTrace&()> dynoPredicted;
+         // The frame's workspaces by id, and one shown (--workspace all: each pictured in turn). Empty: no frame.
+         std::function<std::vector<std::string>()> workspaces;
+         std::function<void(int)> showWorkspace;
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index 2018ed5d..91d1fb74 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -93,6 +93,7 @@ namespace tee::ui
+         {
+             quiet_ = 0.0;
+             request_ = predict_.request(build_);
++            requestedHash_ = build_.hash();
+             ++requests_;
+             ++revision_;
+         }
+@@ -113,6 +114,7 @@ namespace tee::ui
+                 refinedFor_ = request_;
+             }
+             predicted_ = traceOf(curve, "predicted", predict_.options().fields);
++            predictedFor_ = requestedHash_;
+             refined_ = curve.refined;
+             if (refined_)
+                 lastRefined_ = predicted_;
+@@ -158,7 +160,16 @@ namespace tee::ui
+         }
+         runStepped_ = !r.steps.empty();
+         // r.gear: DynoPlan has no gear yet (card C); a chassis run is in the car's gear.
+-        runName_ = r.name.empty() ? "Run " + std::to_string(runs_.size() + 1) : r.name;
++        if (r.name.empty())
++        {
++            // what it measured (the owner's 5.1: a run is never "predicted"): a sweep's rate and range, or the steps'
++            const auto rpm = [](double w) { return std::to_string(std::lround(w * 30.0 / 3.14159265358979323846)); };
++            runName_ = "Run " + std::to_string(runs_.size() + 1) + ", measured: "
++                     + (r.steps.empty() ? "sweep " + rpm(r.rate) + " rpm/s, " + rpm(r.from) + " to " + rpm(r.to) + " rpm"
++                                        : "steps, " + rpm(r.steps.front()) + " to " + rpm(r.steps.back()) + " rpm");
++        }
++        else
++            runName_ = r.name;
+         tee::DynoCurve cached;
+         if (runner_->request(build_, p, cached))
+         {
+diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
+index dda79e29..5036ec0a 100644
+--- a/ui/app/host/HostSources.h
++++ b/ui/app/host/HostSources.h
+@@ -49,6 +49,9 @@ namespace tee::ui
+         bool running() const override { return running_; }
+         void stopRun() override;
+         bool refined() const noexcept { return refined_; }   // predicted() is the refined curve
++        // The build's hash predicted() is of (0: none yet): GARAGE's card shows this curve for the current build while
++        // the document's hash is this one (the one source for a build's power, the owner's 5.1).
++        std::uint64_t predictedFor() const noexcept { return predictedFor_; }
+         const tee::PredictService& predictor() const noexcept { return predict_; }   // for ServiceBake::yieldTo
+         std::uint64_t requests() const override { return requests_; }
+ 
+@@ -69,6 +72,7 @@ namespace tee::ui
+         std::string runName_;
+         bool runStepped_ = false;   // the run under way is stepped (its walls said), else a sweep (-1)
+         std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0, refinedFor_ = 0;
++        std::uint64_t requestedHash_ = 0, predictedFor_ = 0;   // the build's hash at the request; predicted()'s
+         double quiet_ = 0.0;
+         std::uint64_t requests_ = 0;
+         bool running_ = false, first_ = true, refined_ = false;
+-- 
+2.43.0
+
+
+From 08cd68d9fba293f1c9ad5b18f34108453e41c63e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:36:58 +0000
+Subject: [PATCH 02/10] ui: every power figure says its source: the card's
+ "predicted, to N rpm", DYNO's runs "measured: ..." (the owner's 5.1)
+
+GARAGE's card: under its peaks, what its curve is ("predicted, to 6,500 rpm", ", of the unsaved edits" for the current
+build while unsaved), and a power peak at the end of a curve still rising there reads "top of the range" in place of a
+speed (the accessibility text: "its peak at the top of the range"). Choosing a card asks its curve first
+(Library::prefer). DYNO: the predicted row says its top speed ("Predicted, to 6,500 rpm"), a run what it measured
+("Engine 1, Premium (91), measured: sweep 600 rpm/s, 1,500 to 7,000 rpm", the fuel before it so a narrow list clips
+the plan, not the fuel). Labels only: no layout moved. U4's name checks in DynoTests follow the words. Goldens that
+move (text only, geometry the same) are not blessed here: docs/handoffs/b-power-source.md lists them.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/ui/views/DynoTests.cpp        | 19 ++++++++++----
+ ui/views/dyno/DynoWorkspace.cpp     | 27 ++++++++++++++++++-
+ ui/views/garage/GarageWorkspace.cpp | 18 ++++++++++---
+ ui/views/garage/Library.h           | 40 +++++++++++++++++++++++++++--
+ 4 files changed, 93 insertions(+), 11 deletions(-)
+
+diff --git a/tests/ui/views/DynoTests.cpp b/tests/ui/views/DynoTests.cpp
+index 8a105187..3cee6a78 100644
+--- a/tests/ui/views/DynoTests.cpp
++++ b/tests/ui/views/DynoTests.cpp
+@@ -607,6 +607,15 @@ namespace tee::test::u4
+     // The text check, for the other U4 test files.
+     std::vector<std::string> textClashesOf(const funkgui::PrimList& list, float w, float h) { return textClashes(list, w, h); }
+ 
++    // A row's name: its words begin with `head` and end with `tail` (the owner's 5.1: the predicted curve says its top
++    // speed, a run what it measured, each after the fuel where it says one: "Predicted, to 6,500 rpm", "Engine 1,
++    // Premium (91), measured: sweep 600 rpm/s, 1,500 to 7,000 rpm").
++    bool named(const std::string& name, const std::string& head, const std::string& tail)
++    {
++        return name.size() >= head.size() + tail.size() && name.compare(0, head.size(), head) == 0
++               && name.compare(name.size() - tail.size(), tail.size(), tail) == 0;
++    }
++
+     // The fuel (TUNE's control; the demo's fields from TUNE's hook): a change of grade with the curve it moves names the
+     // predicted curve and the one before the last edit each with its fuel; a run carries the fuel it ran on in its name,
+     // so runs on two fuels stay held side by side.
+@@ -625,23 +634,23 @@ namespace tee::test::u4
+             rig.settle();
+         };
+         wait();
+-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted", tee::ui::dynoRowName(*rig.ws, -2));
++        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, -2), "Predicted, to ", " rpm"), tee::ui::dynoRowName(*rig.ws, -2));
+         // A run on Premium.
+         const funkgui::Rect start = tee::ui::dynoControl(*rig.ws, "start");
+         rig.host->click(start.centreX(), start.centreY());
+         wait();
+-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 0) == "Engine 1, Premium (91)", tee::ui::dynoRowName(*rig.ws, 0));
++        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 0), "Engine 1, Premium (91), measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 0));
+         // Regular, with the compression the demo's curve answers to (the demo does not model the fuel).
+         doc.beginGesture();
+         doc.set(grade, 0.0);
+         doc.set(comp, doc.get(comp) - 1.0);
+         doc.endGesture();
+         wait();
+-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted, Regular (87)", tee::ui::dynoRowName(*rig.ws, -2));
++        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, -2), "Predicted, Regular (87), to ", " rpm"), tee::ui::dynoRowName(*rig.ws, -2));
+         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -1) == "Before, Premium (91)", tee::ui::dynoRowName(*rig.ws, -1));
+         rig.host->click(start.centreX(), start.centreY());
+         wait();
+-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 1) == "Engine 2, Regular (87)", tee::ui::dynoRowName(*rig.ws, 1));
++        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 1), "Engine 2, Regular (87), measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 1));
+         picture("dyno.fuel", *rig.host);
+         for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
+             CHECK_MSG(false, clash);
+@@ -658,7 +667,7 @@ namespace tee::test::u4
+         wait();
+         rig.host->click(start.centreX(), start.centreY());
+         wait();
+-        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 2) == "Engine 3, Regular (87) at 95", tee::ui::dynoRowName(*rig.ws, 2));
++        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 2), "Engine 3, Regular (87) at 95, measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 2));
+         return 0;
+     }
+ 
+diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
+index adf72466..e2eb6c62 100644
+--- a/ui/views/dyno/DynoWorkspace.cpp
++++ b/ui/views/dyno/DynoWorkspace.cpp
+@@ -29,6 +29,25 @@ namespace tee::ui
+ {
+     namespace
+     {
++        // A speed in whole rpm with a thousands comma ("6,500").
++        std::string rpmText(double radPerSecond)
++        {
++            const long r = std::lround(radPerSecond / chart::kRpm);
++            std::string n = std::to_string(r);
++            if (r >= 1000)
++                n.insert(n.size() - 3, ",");
++            return n;
++        }
++
++        // What a run measured, as its name says it (the owner's 5.1: every figure says its source): a sweep's rate and
++        // range, or the steps' range.
++        std::string measuredWords(const DynoRequest& r)
++        {
++            if (!r.steps.empty())
++                return "measured: steps, " + rpmText(r.steps.front()) + " to " + rpmText(r.steps.back()) + " rpm";
++            return "measured: sweep " + rpmText(r.rate) + " rpm/s, " + rpmText(r.from) + " to " + rpmText(r.to) + " rpm";
++        }
++
+         using funkgui::Canvas;
+         using funkgui::Col;
+         using funkgui::Rect;
+@@ -546,7 +565,12 @@ namespace tee::ui
+             // A change of fuel between the two curves: each named with its own.
+             const bool fuels = !beforeFuel_.empty() && !predictedFuel_.empty() && beforeFuel_ != predictedFuel_;
+             if (row == -2)
+-                return fuels ? "Predicted, " + predictedFuel_ : std::string("Predicted");
++            {
++                // the one source for a build's power (the owner's 5.1), with its range: steady, warm, to its top speed
++                const DynoTrace& t = ctx_.dyno.predicted();
++                const std::string to = t.speed.empty() ? std::string() : ", to " + rpmText(t.speed.back()) + " rpm";
++                return "Predicted" + (fuels ? ", " + predictedFuel_ : std::string()) + to;
++            }
+             if (row == -1)
+                 return fuels ? "Before, " + beforeFuel_ : std::string("Before last edit");
+             return row >= 0 && row < static_cast<int>(rows_.size()) ? rows_[static_cast<std::size_t>(row)].name : "-";
+@@ -615,6 +639,7 @@ namespace tee::ui
+             r.name = std::string(plan_.chassis ? "Chassis " : "Engine ") + std::to_string(rows_.size() + 1);
+             if (const std::string f = fuelName(); !f.empty())
+                 r.name += ", " + f;   // a run held per fuel: the grade it ran on in its name
++            r.name += ", " + measuredWords(r);   // what it measured, last: a narrow list clips it before the fuel
+             runTime_ = 0.0f;
+             // the limiter the build has now, kept with the run (a later edit does not move a run's marks)
+             const engine::RevLimit lim = engine::revLimitOf(ctx_.doc);
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index 06935061..aad084e5 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -265,6 +265,8 @@ namespace tee::ui
+             chosen_ = id;
+             armed_.clear();
+             message_.clear();
++            if (lib_ != nullptr)
++                lib_->prefer(id);   // its curve first
+             relayout();
+         }
+     }
+@@ -670,6 +672,9 @@ namespace tee::ui
+             it.title = b.name;
+             it.description = std::string(garage::partWord(b.part)) + ". " + garage::sentence(b, ctx_.doc)
+                            + (b.current ? ". The current build" : "");
++            if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
++                it.description += ". Its power: " + source
++                                  + (garage::peakAtTop(b.curve) ? ", its peak at the top of the range" : "");
+             it.checkable = true;
+             it.checked = b.id == chosen_;
+             it.visible = !it.bounds.isEmpty() && it.bounds.bottom() > grid_.y && it.bounds.y < grid_.bottom();
+@@ -709,16 +714,23 @@ namespace tee::ui
+         const auto peak = [&](float at, const char* label, Quantity q, const DynoTrace::Peak& pk) {
+             look::readout(c, p, at, y, label, std::isfinite(pk.value) ? u.number(q, pk.value, 0) : "-", u.unit(q).name,
+                           look::kNumberS);
+-            const std::string sp = std::isfinite(pk.speed) ? "at " + look::num(pk.speed * kRpmPerRad) + " rpm" : "";
+-            c.text(sp.c_str(), at, y + 32.0f, look::kUnit, p.label);
++            const std::string sp = !std::isfinite(pk.speed) ? std::string()
++                                   : q == Quantity::power && garage::peakAtTop(b.curve)
++                                       ? std::string("top of the range")   // the curve cut short, still rising (the
++                                                                            // half card holds no more; the a11y says it whole)
++                                       : "at " + look::num(pk.speed * kRpmPerRad) + " rpm";
++            c.text(fit(c, sp, look::kUnit, w * 0.5f - 4.0f).c_str(), at, y + 32.0f, look::kUnit, p.label);
+         };
+         if (b.part == Part::whole || b.part == Part::engine)
+         {
+             peak(x, "TORQUE", Quantity::torque, tq);
+             peak(x + w * 0.5f, "POWER", Quantity::power, pw2);
+         }
+-        // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power.
++        // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power;
++        // over it, what the curve is ("predicted, to 6,500 rpm": the owner's 5.1, every figure says its source).
+         const Rect sl{ x, r.bottom() - 34.0f, w, 24.0f };
++        if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
++            c.text(fit(c, source, look::kUnit, w).c_str(), x, sl.y - 13.0f, look::kUnit, p.dim);
+         double most = 1.0;
+         for (const BuildSummary& o : lib_->builds())
+             most = std::max(most, std::isfinite(peakPower(o)) ? peakPower(o) : 0.0);
+diff --git a/ui/views/garage/Library.h b/ui/views/garage/Library.h
+index b8526c92..3a548ef0 100644
+--- a/ui/views/garage/Library.h
++++ b/ui/views/garage/Library.h
+@@ -14,6 +14,8 @@
+ 
+ #include "app/Workspace.h"
+ 
++#include <algorithm>
++#include <cmath>
+ #include <cstdint>
+ #include <string>
+ #include <vector>
+@@ -45,10 +47,42 @@ namespace tee::ui::garage
+         bool user = false;              // the user's own (it may be saved over and deleted); else shipped
+         bool current = false;           // the build in the document now (at most one)
+         std::vector<FieldValue> values; // every field the file sets, in the Spec's order (a part's: its sections)
+-        DynoTrace curve;                // its predicted torque and power (card C's dyno runner, cached by the build's
+-                                        // hash); empty until made, and always for a car or a tune alone
++        DynoTrace curve;                // its predicted torque and power (the predictor, the one source for a build's
++                                        // power: the current build's is DYNO's own curve); empty until made, and always
++                                        // for a car or a tune alone
+     };
+ 
++    // What a card's curve is, in its words (the owner's 5.1: every figure says its source): "predicted, to 6,500 rpm"
++    // (its name and its top speed), with ", of the unsaved edits" for the current build while the document is unsaved;
++    // "" for no curve.
++    inline std::string curveSource(const BuildSummary& b, bool unsaved)
++    {
++        if (b.curve.empty() || b.curve.speed.empty())
++            return {};
++        const double top = b.curve.speed.back() * 60.0 / (2.0 * 3.14159265358979323846);
++        const long rpm = std::lround(top);
++        std::string n = std::to_string(rpm);
++        if (rpm >= 1000)
++            n.insert(n.size() - 3, ",");
++        return (b.curve.name.empty() ? std::string("predicted") : b.curve.name) + ", to " + n + " rpm"
++               + (b.current && unsaved ? ", of the unsaved edits" : "");
++    }
++
++    // The power's peak is the curve's last point and the curve still rises into it: the range cut it short, so the
++    // card says "top of the range", not a speed (a curve that turns over at its end does not).
++    inline bool peakAtTop(const DynoTrace& t)
++    {
++        const std::size_t n = std::min(t.speed.size(), t.power.size());
++        if (n < 2)
++            return false;
++        double best = -1e300;
++        std::size_t at = 0;
++        for (std::size_t i = 0; i < n; ++i)
++            if (std::isfinite(t.power[i]) && t.power[i] > best)
++                best = t.power[i], at = i;
++        return at == n - 1 && std::isfinite(t.power[n - 2]) && t.power[n - 1] > t.power[n - 2];
++    }
++
+     class Library
+     {
+     public:
+@@ -81,5 +115,7 @@ namespace tee::ui::garage
+         // The current build's notes (kept with it, saved with it).
+         virtual std::string notes() const = 0;
+         virtual void setNotes(const std::string& text) = 0;
++        // The card a person chose: its curve made before the others' (the curves come one at a time). Nothing by default.
++        virtual void prefer(const std::string& /*id*/) {}
+     };
+ }
+-- 
+2.43.0
+
+
+From 1c5a6b2bf9b43845ac2faeacb3bec26d6cd154f2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:37:05 +0000
+Subject: [PATCH 03/10] tests: GARAGE's card of the current build is DYNO's
+ predicted; a 9,000 rpm build's runs past 6,207; a QUALITY change asks again
+ (nightly)
+
+Each fails without its part (said in docs/handoffs/b-power-source.md):
+- The old 650 rad/s ceiling put back: the 9,000 rpm case fails at :195 and :196.
+- Curves kept across a new program: the QUALITY case fails at :221 and :224.
+
+The QUALITY half is a case of its own, [nightly] (the lead, 18 Dec: it held the default case at 28 s). It stops at the
+chosen card's curve asked again on the new program, not made: the same predictor makes it as above.
+
+A hidden case, [.cost], measures one card's curve by today's sweep against the predictor on one thread.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/shell/CMakeLists.txt          |   2 +-
+ tests/shell/app/GarageCurveTest.cpp | 273 ++++++++++++++++++++++++++++
+ 2 files changed, 274 insertions(+), 1 deletion(-)
+ create mode 100644 tests/shell/app/GarageCurveTest.cpp
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 6f8366cf..dc4d9e1c 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -117,7 +117,7 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/AssistantWakeTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageLoadTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/KeysTypingTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/EngineChatTest.cpp"
+     "${CMAKE_CURRENT_SOURCE_DIR}/app/BakeUndoTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/WindowStateTest.cpp"
+-    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp")
++    "${CMAKE_CURRENT_SOURCE_DIR}/app/DetachedKeysTest.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app/GarageCurveTest.cpp")
+   # SDL3 in every tree (the wake's case needs its events and timers only), not just through FunkGui::desktop below
+   target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::core SDL3::SDL3 tee_shell_sdl Catch2::Catch2WithMain)
+   tee_app_gui(tee-shell-app-tests)
+diff --git a/tests/shell/app/GarageCurveTest.cpp b/tests/shell/app/GarageCurveTest.cpp
+new file mode 100644
+index 00000000..15d5f965
+--- /dev/null
++++ b/tests/shell/app/GarageCurveTest.cpp
+@@ -0,0 +1,273 @@
++// tests/shell/app/GarageCurveTest.cpp: one source for a build's power (the owner's report 5.1; the lead's ruling, 10 Dec):
++// GARAGE's card shows the predictor's curve (the default PredictOptions: to the redline less 300, steady, warm), not a
++// sweep cut at 6,207 rpm. The current build's card is DYNO's predicted curve itself, and says so ("predicted, to N rpm",
++// "of the unsaved edits" while unsaved); another build's is the same predictor on its file, the chosen card's first;
++// a QUALITY change (another program) makes them again; a peak at a curve still rising at its end is marked. Over the
++// application's own frame (app::makePanel over the simulator), its engine and panel frames ticked.
++#include "Engine.h"
++#include "Offline.h"
++#include "Options.h"
++
++#include "files/BuildFiles.h"
++#include "input/Controls.h"
++#include "player/SimAdapter.h"
++
++#include "app/AppFrame.h"
++#include "views/garage/GarageWorkspace.h"
++#include "tee/Build.h"
++#include "tee/Dyno.h"
++#include "tee/Predict.h"
++#include "tee/SimHost.h"
++
++#include <funkgui/panel/HeadlessHost.h>
++
++#include <catch2/catch_test_macros.hpp>
++
++#include <chrono>
++#include <cstdio>
++#include <functional>
++#include <memory>
++#include <string>
++#include <thread>
++#include <vector>
++
++using namespace tee;
++
++namespace
++{
++    using Clock = std::chrono::steady_clock;
++
++    struct Rig
++    {
++        app::Options options;
++        app::Engine engine;
++        std::unique_ptr<input::Controls> controls;
++        app::Shown shown;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        ui::GarageWorkspace* garage = nullptr;
++
++        Rig()
++        {
++            options.engine = "sim";
++            options.sim = TEE_SOURCE_SIM_DIR;
++            engine = app::loadEngine(options, 48000.0);
++            REQUIRE(engine.error.empty());
++            REQUIRE(engine.sim != nullptr);
++            REQUIRE(engine.sim->waitReady(120.0));
++            controls = std::make_unique<input::Controls>(*engine.player, *engine.player);
++            shown = app::makePanel(options, engine, *controls, false);
++            REQUIRE(shown.problem.empty());
++            REQUIRE(shown.document != nullptr);
++            REQUIRE(shown.dynoPredicted);
++            host = std::make_unique<funkgui::HeadlessHost>(*shown.panel, 0, 1.0f);
++            host->tick(2);
++            const std::vector<std::string> ids = shown.workspaces();
++            for (std::size_t i = 0; i < ids.size(); ++i)
++                if (ids[i] == "garage")
++                {
++                    shown.showWorkspace(static_cast<int>(i));
++                    garage = dynamic_cast<ui::GarageWorkspace*>(&frame()->workspace(static_cast<int>(i)));
++                }
++            REQUIRE(garage != nullptr);
++            for (int i = 0; i < 5; ++i)
++                tick();   // the application's library taken in (GarageWorkspace::step)
++        }
++
++        ui::AppFrame* frame() const { return dynamic_cast<ui::AppFrame*>(shown.panel.get()); }
++
++        void tick()
++        {
++            engine.frame();
++            if (shown.frame)
++                shown.frame();
++            host->tick(1);
++            std::this_thread::sleep_for(std::chrono::milliseconds(5));
++        }
++
++        // Frames until `done`, `most` seconds at most: the seconds it took, or a negative number when it did not come.
++        double until(const std::function<bool()>& done, double most)
++        {
++            const auto t0 = Clock::now();
++            while (!done())
++            {
++                if (std::chrono::duration<double>(Clock::now() - t0).count() > most)
++                    return -1.0;
++                tick();
++            }
++            return std::chrono::duration<double>(Clock::now() - t0).count();
++        }
++
++        // The card by its id, asked anew each time (the library's list is remade as it changes).
++        const ui::garage::BuildSummary* card(const std::string& id) const
++        {
++            for (const ui::garage::BuildSummary& b : garage->library().builds())
++                if (b.id == id)
++                    return &b;
++            return nullptr;
++        }
++        const ui::garage::BuildSummary* current() const
++        {
++            for (const ui::garage::BuildSummary& b : garage->library().builds())
++                if (b.current)
++                    return &b;
++            return nullptr;
++        }
++        // The current build's card shows DYNO's predicted curve as it stands now
++        bool currentIsDynos() const
++        {
++            const ui::garage::BuildSummary* b = current();
++            const ui::DynoTrace& d = shown.dynoPredicted();
++            return b != nullptr && !d.empty() && !b->curve.empty() && b->curve.speed == d.speed && b->curve.power == d.power
++                   && b->curve.torque == d.torque;
++        }
++    };
++
++    constexpr double kOldCeiling = 650.0;   // rad/s: the sweep's fixed top (DynoPlan{}), 6,207 rpm
++}
++
++TEST_CASE("GARAGE's card of the current build is DYNO's predicted curve, and says what it is of",
++          "[app][garage][power]")
++{
++    Rig rig;
++    // a shipped whole build opened, as GARAGE's LOAD opens it: the current build
++    std::string first;
++    for (const ui::garage::BuildSummary& b : rig.garage->library().builds())
++        if (b.part == ui::garage::Part::whole && !b.user && b.id.find("first.json") != std::string::npos)
++            first = b.id;
++    REQUIRE_FALSE(first.empty());
++    std::string why;
++    REQUIRE(rig.garage->library().load(first, ui::garage::Part::whole, why));
++    REQUIRE(rig.until([&] { return rig.currentIsDynos(); }, 300.0) >= 0.0);
++    const ui::garage::BuildSummary* b = rig.current();
++    REQUIRE(b != nullptr);
++    const ui::DynoTrace& d = rig.shown.dynoPredicted();
++    CHECK(b->curve.peakPower().value == d.peakPower().value);
++    CHECK(b->curve.peakPower().speed == d.peakPower().speed);
++    CHECK(b->curve.peakTorque().value == d.peakTorque().value);
++    const std::string source = ui::garage::curveSource(*b, rig.garage->library().unsaved());
++    INFO(source);
++    CHECK(source.rfind("predicted, to ", 0) == 0);
++    CHECK(source.find("unsaved") == std::string::npos);
++
++    // the owner's edit, unsaved: the card follows DYNO's curve of the edited build, and says it is of the unsaved edits
++    Build& build = rig.shown.document->build();
++    for (const FieldInfo& f : build.fields().all())
++        if (f.path == "spec.engine.compression")
++        {
++            REQUIRE(build.set(f.path, build.get(f.path) + 0.5));
++            break;
++        }
++    REQUIRE(rig.shown.document->dirty());
++    const std::uint64_t edited = build.hash();
++    REQUIRE(rig.until([&] { return rig.currentIsDynos() && build.hash() == edited; }, 300.0) >= 0.0);
++    const std::string unsaved = ui::garage::curveSource(*rig.current(), rig.garage->library().unsaved());
++    INFO(unsaved);
++    CHECK(unsaved.rfind("predicted, to ", 0) == 0);
++    CHECK(unsaved.find("of the unsaved edits") != std::string::npos);
++}
++
++namespace
++{
++    // The 9,000 rpm build's card (two-stage-cam-20, its limiter 942.5 rad/s) chosen, and its predicted curve waited
++    // for: its id.
++    std::string chooseNineThousand(Rig& rig)
++    {
++        std::string id;
++        for (const ui::garage::BuildSummary& b : rig.garage->library().builds())
++            if (!b.current && b.part == ui::garage::Part::whole && b.id.find("two-stage-cam-20") != std::string::npos)
++                id = b.id;
++        REQUIRE_FALSE(id.empty());
++        rig.garage->choose(id);   // its curve first (Library::prefer)
++        const double took = rig.until([&] { const auto* b = rig.card(id); return b != nullptr && !b->curve.empty(); }, 300.0);
++        REQUIRE(took >= 0.0);
++        std::printf("the chosen card's predicted curve: %.1f s\n", took);
++        return id;
++    }
++}
++
++TEST_CASE("GARAGE's card of a 9,000 rpm build runs past 6,207 rpm", "[app][garage][power]")
++{
++    Rig rig;
++    const std::string id = chooseNineThousand(rig);
++    const ui::garage::BuildSummary* b = rig.card(id);
++    REQUIRE(b != nullptr);
++    CHECK(b->curve.speed.back() > kOldCeiling);              // the redline's, not the old sweep's 6,207 rpm
++    CHECK(b->curve.peakPower().speed > kOldCeiling);         // its power peaks where the engine makes it
++    CHECK(ui::garage::curveSource(*b, false).rfind("predicted, to ", 0) == 0);
++}
++
++// (the lead, 18 Dec: the QUALITY half is the soak tier's, and it stops at the curve asked again, not made: the same
++// predictor as above makes it) QUALITY to economy is another program: the curves of the one before are dropped, and the
++// chosen card's is the first asked on this one.
++TEST_CASE("GARAGE's card: a QUALITY change drops the curves and asks the chosen card's again", "[app][garage][power][nightly]")
++{
++    Rig rig;
++    const std::string id = chooseNineThousand(rig);
++    auto* lib = dynamic_cast<app::GarageLibrary*>(&rig.garage->library());
++    REQUIRE(lib != nullptr);
++    REQUIRE(rig.engine.sim != nullptr);
++    const std::uint64_t asked = lib->curvesAsked();
++    rig.engine.sim->requestQuality(1);
++    // the switch: its compile, then the new program played (the card's curve seen dropped on the way, or after)
++    bool dropped = false, switching = false;
++    const auto watch = [&] {
++        const auto* b = rig.card(id);
++        dropped = dropped || (b != nullptr && b->curve.empty());
++        switching = switching || rig.engine.sim->qualitySwitching();
++    };
++    REQUIRE(rig.until([&] { watch(); return switching && !rig.engine.sim->qualitySwitching(); }, 600.0) >= 0.0);
++    rig.until([&] { watch(); return dropped; }, 5.0);
++    CHECK(dropped);
++    // then the chosen card's curve is the first asked on the new program
++    CHECK(rig.until([&] { return lib->curvesAsked() > asked; }, 60.0) >= 0.0);
++    CHECK(lib->lastAsked() == id);
++}
++
++TEST_CASE("GARAGE's card: a peak at the end of a curve still rising there is at the top of the range", "[app][garage][power]")
++{
++    ui::DynoTrace t;
++    t.speed = { 200.0, 300.0, 400.0, 500.0 };
++    t.torque = { 100.0, 110.0, 115.0, 112.0 };
++    t.power = { 20000.0, 33000.0, 46000.0, 56000.0 };   // still rising at its end
++    CHECK(ui::garage::peakAtTop(t));
++    t.power = { 20000.0, 33000.0, 46000.0, 45000.0 };   // turned over before its end
++    CHECK_FALSE(ui::garage::peakAtTop(t));
++    t.power = { 20000.0, 33000.0, 46000.0, 46000.0 };   // flat at its end: not rising
++    CHECK_FALSE(ui::garage::peakAtTop(t));
++    t.power = { 20000.0, 46000.0, 33000.0, 30000.0 };   // a peak well inside
++    CHECK_FALSE(ui::garage::peakAtTop(t));
++}
++
++// The cost (hidden: run by name, a measurement for the page, not a check): one card's curve today (a sweep, DynoPlan{})
++// against the predictor's on one thread (PredictOptions, threads 1), on the same build and program.
++TEST_CASE("GARAGE's card: the cost of a card's curve, the old sweep against the predictor", "[.cost]")
++{
++    app::Options options;
++    options.engine = "sim";
++    options.sim = TEE_SOURCE_SIM_DIR;
++    app::Engine engine = app::loadEngine(options, 48000.0);
++    REQUIRE(engine.sim != nullptr);
++    REQUIRE(engine.sim->waitReady(120.0));
++    const std::shared_ptr<Sim> sim = engine.sim->host().sim();
++    REQUIRE(sim != nullptr);
++    for (const char* file : { "content/builds/first.json", "content/builds/archetypes/two-stage-cam-20.json" })
++    {
++        Build build(sim->fields());
++        std::vector<std::string> warnings;
++        std::string error;
++        REQUIRE(build.loadFile(std::string(TEE_SOURCE_DIR) + "/" + file, BuildPart::Whole, warnings, error));
++        auto t0 = Clock::now();
++        DynoCurve sweep;
++        REQUIRE(runDyno(sim, build, DynoPlan{}, sweep, error));
++        const double tSweep = std::chrono::duration<double>(Clock::now() - t0).count();
++        t0 = Clock::now();
++        PredictOptions o;
++        o.threads = 1;
++        PredictCurve predicted;
++        REQUIRE(predictCurve(sim, build, o, predicted, error));
++        const double tPredict = std::chrono::duration<double>(Clock::now() - t0).count();
++        std::printf("COST %s: sweep (DynoPlan{}) %.1f s, %zu points to %.0f rpm; predictor (1 thread) %.1f s, %zu points to %.0f rpm\n",
++                    file, tSweep, sweep.points.size(), sweep.points.empty() ? 0.0 : sweep.points.back().speed * 9.5493,
++                    tPredict, predicted.points.size(), predicted.points.empty() ? 0.0 : predicted.points.back().speed * 9.5493);
++    }
++}
+-- 
+2.43.0
+
+
+From f2681a977a389402a2f67fc2be245567c160c1fb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:37:05 +0000
+Subject: [PATCH 04/10] app: a click on the window from behind both raises it
+ and acts (SDL's click-through hint; U5's, the owner's 7.5)
+
+SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH set before the window opens (docs/plan/accessibility.md section 6, U5's patch, taken
+here since app/ is B's): SDL's default dropped the first click on a window not in front. --info says it
+("click-through: on"), and shell.window.info requires it; that SDL honours it at a click is a person's to see on a Mac.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/Main.cpp               | 7 +++++++
+ tests/shell/CMakeLists.txt | 5 +++--
+ 2 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 8dd0f3bf..adba61bd 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -1347,6 +1347,11 @@ namespace
+             };
+             shown.window->showMain = [&window, &bringForward] { bringForward(window); };
+         }
++        // A click on the window while another application is in front both brings it forward and acts (a press, a drag):
++        // SDL's default drops that first click silently, which is what a person or a screen-control agent clicking the
++        // window from behind met (the owner's report 7.5). Read by SDL at each click, on every platform (U5's,
++        // docs/plan/accessibility.md section 6).
++        SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
+         std::string why;
+         window = app.open(hooked, std::move(windowOptions));
+         if (window == nullptr)
+@@ -1504,6 +1509,8 @@ namespace
+             std::printf("renderer: %s (video driver %s)\n", d.renderer.c_str(), d.videoDriver.c_str());
+             std::printf("window: %d x %d logical px, %d x %d pixels, scale %.3f (display scale %.3f)\n", d.logicalW,
+                         d.logicalH, d.physW, d.physH, d.scale, d.displayScale);
++            // the first click from behind both raises the window and acts (SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, above)
++            std::printf("click-through: %s\n", SDL_GetHintBoolean(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, false) ? "on" : "off");
+             std::printf("engine: %s%s\n", engine.name.c_str(), engine.error.empty() ? "" : " (it did not start)");
+             if (engine.sim != nullptr)
+             {
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index dc4d9e1c..23622ebc 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -524,8 +524,9 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+     set_tests_properties(shell.window.detached.minimised PROPERTIES TIMEOUT 600 LABELS "shell;window;nightly" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+       FAIL_REGULAR_EXPRESSION "tee-app: FAILED|detached: FAILED|detach-minimise: FAILED")
+-    # (and FunkGui's preferences file named beside ours: app/Main.cpp's --info, FG2 step c)
++    # (and FunkGui's preferences file named beside ours: app/Main.cpp's --info, FG2 step c; and between them that the
++    # first click from behind the window acts: SDL's click-through hint, set before the window opens)
+     set_tests_properties(shell.window.info PROPERTIES
+-      PASS_REGULAR_EXPRESSION "renderer: Vulkan.*\nsettings: [^\n]+\npreferences: [^\n]+preferences\\.txt${_exited}")
++      PASS_REGULAR_EXPRESSION "renderer: Vulkan.*click-through: on\n.*settings: [^\n]+\npreferences: [^\n]+preferences\\.txt${_exited}")
+   endif()
+ endif()
+-- 
+2.43.0
+
+
+From f4bc1e12c35221dd6e3c677ad186e68ef34b4f69 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:57:10 +0000
+Subject: [PATCH 05/10] ui: GARAGE's source line clear of its curve at every
+ density (U5's lines), and a check that no card's text meets its curve
+
+The source line's box (kUnit, 14 px) ended 1 px inside the curve's box, and the library's tallest curve (the Tow
+Diesel's) reached its words at 1x (the lead's look). U5's lines: the words at r.bottom - 47, the curve's box from
+r.bottom - 30 to r.bottom - 10, 3 px clear. GarageTests' cardTextOnCurve: no glyph's cell in a card meets its curve's
+areas or segments (with their soft edge), at garage.stage (2x, 1x) and garage.framestage (both stages, both densities);
+on the layout before it fails at card 8 at every one.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/ui/views/GarageTests.cpp      | 47 +++++++++++++++++++++++++++++
+ ui/views/garage/GarageWorkspace.cpp |  8 +++--
+ 2 files changed, 53 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/views/GarageTests.cpp b/tests/ui/views/GarageTests.cpp
+index 7f10a790..6f984d7f 100644
+--- a/tests/ui/views/GarageTests.cpp
++++ b/tests/ui/views/GarageTests.cpp
+@@ -9,6 +9,7 @@
+ 
+ #include <funkgui/widgets/Scroll.h>
+ 
++#include <algorithm>
+ #include <cmath>
+ #include <vector>
+ #include <string>
+@@ -27,6 +28,48 @@ namespace
+ 
+     GarageWorkspace& garageOf(StageRig& rig) { return dynamic_cast<GarageWorkspace&>(*rig.ws); }
+ 
++    // No glyph of a card touches its curve (the source line over the small power curve: the lead found the Tow Diesel's
++    // curve through "predicted, to 4,000 rpm" at 1x). Each area or segment inside a card (the curve's stroke and fill;
++    // a segment's box with its half width round it) against each glyph inside the same card (its box less a pixel, as
++    // textFaults reads glyphs).
++    std::string cardTextOnCurve(const funkgui::PrimList& prims, GarageWorkspace& g)
++    {
++        for (int k = 0; k < static_cast<int>(g.shown().size()); ++k)
++        {
++            const funkgui::Rect r = g.cardRect(k);
++            if (r.isEmpty())
++                continue;
++            const auto inside = [&r](float x0, float y0, float x1, float y1) {
++                return x0 >= r.x && x1 <= r.right() && y0 >= r.y && y1 <= r.bottom();
++            };
++            for (const funkgui::Prim& s : prims.prims)
++            {
++                // the curve: its stroke and its fill are areas (Canvas::polyline, areaStrip); a segment likewise
++                const int kind = static_cast<int>(s.d2[2] + 0.5f);
++                if (kind != static_cast<int>(funkgui::PrimKind::segment) && kind != static_cast<int>(funkgui::PrimKind::area))
++                    continue;
++                const float hw = s.d2[0] + s.d2[1];   // the stroke's half width and its soft edge
++                const float sx0 = std::min(s.x0, s.x1) - hw, sx1 = std::max(s.x0, s.x1) + hw;
++                const float sy0 = std::min(s.y0, s.y1) - hw, sy1 = std::max(s.y0, s.y1) + hw;
++                if (!inside(sx0, sy0, sx1, sy1) || sy1 - sy0 < 0.5f)
++                    continue;   // not this card's; a level hairline (the curve's floor) runs under no glyph
++                for (const funkgui::Prim& t : prims.prims)
++                {
++                    if (static_cast<int>(t.d2[2] + 0.5f) != static_cast<int>(funkgui::PrimKind::text))
++                        continue;
++                    const float gx0 = t.x0, gy0 = t.y0, gx1 = t.x1, gy1 = t.y1;   // the glyph's whole cell
++                    if (!inside(gx0, gy0, gx1, gy1))
++                        continue;
++                    if (gx0 < sx1 && gx1 > sx0 && gy0 < sy1 && gy1 > sy0)
++                        return "card " + std::to_string(k) + ": its curve's stroke at " + std::to_string(static_cast<int>(sx0))
++                               + "," + std::to_string(static_cast<int>(sy0)) + " runs through a glyph at "
++                               + std::to_string(static_cast<int>(t.x0)) + "," + std::to_string(static_cast<int>(t.y0));
++                }
++            }
++        }
++        return {};
++    }
++
+     // Presses the control whose accessible title is `title` (a button by its words); false when none is shown.
+     bool press(StageRig& rig, const std::string& title)
+     {
+@@ -80,8 +123,10 @@ namespace
+         rig.host->click(r.centreX(), r.centreY());
+         rig.settle();
+         CHECK(g.chosen() == named(g, "Big Block")->id);
++        CHECK_MSG(cardTextOnCurve(TEE_DRAW(*rig.host), garageOf(rig)).empty(), "2x: " + cardTextOnCurve(TEE_DRAW(*rig.host), garageOf(rig)));
+         golden("garage.stage", *rig.host);
+         StageRig one(tee::ui::makeGarageWorkspace, 1100, 700, 1.0f);
++        CHECK_MSG(cardTextOnCurve(TEE_DRAW(*one.host), garageOf(one)).empty(), "1x: " + cardTextOnCurve(TEE_DRAW(*one.host), garageOf(one)));
+         golden("garage.stage.dpi1", *one.host);
+         // Every card is listed for a screen reader.
+         int cards = 0;
+@@ -228,6 +273,8 @@ namespace
+                 }
+                 std::string why = tee::test::u5::textFaults(TEE_DRAW(*rig.host), { 0.0f, 0.0f, st.w, st.h }, {});
+                 CHECK_MSG(why.empty(), tag + " cards: " + why);
++                why = cardTextOnCurve(TEE_DRAW(*rig.host), g);
++                CHECK_MSG(why.empty(), tag + (dpi == 1.0f ? " 1x" : " 2x") + " cards: " + why);
+                 golden("garage.frame." + tag + (dpi == 1.0f ? ".dpi1" : ""), *rig.host);
+                 g.compareWith(named(g, "Hot Six")->id);
+                 rig.settle();
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index aad084e5..616f6f60 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -728,9 +728,13 @@ namespace tee::ui
+         }
+         // A small power curve, on a scale common to every card (so cards compare): 0 to 8000 rpm, 0 to the most power;
+         // over it, what the curve is ("predicted, to 6,500 rpm": the owner's 5.1, every figure says its source).
+-        const Rect sl{ x, r.bottom() - 34.0f, w, 24.0f };
++        // The source line's box (kUnit: 10 px on a 1.4 line, 14 px) ends 3 px over the curve's box, which the curve
++        // never leaves (its points are clamped into it; the stroke's half width and the edge's softening are under
++        // 2 px): no curve reaches the words, at any density (the card's height is the same on every stage).
++        const float srcY = r.bottom() - 47.0f;
++        const Rect sl{ x, srcY + 14.0f + 3.0f, w, r.bottom() - 10.0f - (srcY + 17.0f) };
+         if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
+-            c.text(fit(c, source, look::kUnit, w).c_str(), x, sl.y - 13.0f, look::kUnit, p.dim);
++            c.text(fit(c, source, look::kUnit, w).c_str(), x, srcY, look::kUnit, p.dim);
+         double most = 1.0;
+         for (const BuildSummary& o : lib_->builds())
+             most = std::max(most, std::isfinite(peakPower(o)) ? peakPower(o) : 0.0);
+-- 
+2.43.0
+
+
+From ae1ff8494808b1e24fb60c8b1613681dbb190a19 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:57:10 +0000
+Subject: [PATCH 06/10] ui: DYNO's cursor card says each row's short name
+ ("Predicted", "Before", "Engine 1"); the list keeps the long one
+
+The long names (the source's words) clipped in the cursor's card ("Predicted, t.", "Before last."). The card takes the
+words before the first comma ("Before" for the curve before the last edit); dynoReadoutClipped says whether a draw cut
+a name. dyno.stage checks it at both stage sizes (with the long names it fails there, :113); it reaches only "Before
+last edit" (the verifier's read, 17 Dec), so dyno.fuel puts the cursor over "Predicted, Regular (87)" and the runs
+"Engine N, <fuel>" too: the predicted row's long name alone fails it at :684, and the runs' long names alone fail it
+there too.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/ui/views/DynoTests.cpp    | 17 +++++++++++++++++
+ ui/views/dyno/Dyno.h            |  3 +++
+ ui/views/dyno/DynoWorkspace.cpp | 20 +++++++++++++++++++-
+ 3 files changed, 39 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/DynoTests.cpp b/tests/ui/views/DynoTests.cpp
+index 3cee6a78..72c52e4c 100644
+--- a/tests/ui/views/DynoTests.cpp
++++ b/tests/ui/views/DynoTests.cpp
+@@ -104,6 +104,14 @@ namespace
+                 const int w = tee::test::u4::stageW(window), h = tee::test::u4::stageH(window);
+                 StageRig rig(factoryOf(row), w, h, dpi, row == 1 ? 0.0 : 4.6);
+                 prepare(row, rig, w, h);
++                if (row == 0)
++                {
++                    // the cursor's card says each row's short name whole, at both stage sizes (the lead found
++                    // "Predicted, t." and "Before last." when it took the list's long names)
++                    (void)TEE_DRAW(*rig.host);   // (prepare put the cursor on the plot)
++                    CHECK_MSG(!tee::ui::dynoReadoutClipped(*rig.ws),
++                              std::string("a name cut in the cursor's card, ") + (window == 1100 ? "stage" : "large"));
++                }
+                 golden(std::string(name) + (window == 1100 ? ".stage" : ".large") + (dpi > 1.5f ? "" : ".dpi1"), *rig.host);
+             }
+         const int w = tee::test::u4::stageW(1100), h = tee::test::u4::stageH(1100);
+@@ -654,6 +662,15 @@ namespace tee::test::u4
+         picture("dyno.fuel", *rig.host);
+         for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
+             CHECK_MSG(false, clash);
++        // The cursor's card over these rows (the verifier's read, 17 Dec: dyno.stage holds only "Before last edit"): the
++        // fuel-named predicted curve and the runs "Engine N, <fuel>" each say their short name whole ("Predicted",
++        // "Engine 1"), where the list's long ones would be cut.
++        rig.host->move(1100.0f * 0.45f, 700.0f * 0.4f);
++        rig.settle();
++        (void)TEE_DRAW(*rig.host);
++        CHECK_MSG(!tee::ui::dynoReadoutClipped(*rig.ws), "a fuel-named row's name cut in the cursor's card");
++        rig.host->move(-10.0f, -10.0f);
++        rig.settle();
+         // An edit that is not the fuel: the plain words again.
+         doc.beginGesture();
+         doc.set(comp, doc.get(comp) + 0.5);
+diff --git a/ui/views/dyno/Dyno.h b/ui/views/dyno/Dyno.h
+index 01f010f8..575dc3e6 100644
+--- a/ui/views/dyno/Dyno.h
++++ b/ui/views/dyno/Dyno.h
+@@ -21,6 +21,9 @@ namespace tee::ui
+     std::string dynoLimitedWords(Workspace& w);
+     // A row's trace as DYNO draws it (a run's points past its limiter marked: DynoTrace::limited); nullptr: no such row.
+     const DynoTrace* dynoRowTrace(Workspace& w, int row);
++    // Whether the last draw cut a name short in the cursor's card (each row there says its short name: "Predicted",
++    // "Before", "Engine 1"; the list beside the plot keeps the long one).
++    bool dynoReadoutClipped(Workspace& w);
+     // (U1 for U4, 26 Nov) The words the cursor says of a row's curve at a speed (SI): its knock's, the program's doubt
+     // (DynoTrace::distrustText) and its boost's ripple (rippleText), a line each; "" for an ordinary point. And the
+     // dashed rings (points the program distrusts) the last draw made on the plot.
+diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
+index e2eb6c62..6446573a 100644
+--- a/ui/views/dyno/DynoWorkspace.cpp
++++ b/ui/views/dyno/DynoWorkspace.cpp
+@@ -336,6 +336,14 @@ namespace tee::ui
+             return out;
+         }
+         int unsteadyDrawn() const noexcept { return unsteadyDrawn_; }
++        bool readoutClipped() const noexcept { return readoutClipped_; }   // the last draw cut a name in the cursor's card
++        std::string readoutName(int row) const
++        {
++            if (row == -1)
++                return "Before";
++            const std::string n = rowName(row);
++            return n.substr(0, n.find(','));
++        }
+         float plotX(double si) const { return xScale_.px(ctx_.units.toUser(Quantity::rotation, si)); }
+         double cursorSpeed() const noexcept
+         {
+@@ -447,6 +455,7 @@ namespace tee::ui
+ 
+     private:
+         mutable int unsteadyDrawn_ = 0;   // the dashed rings the last draw made (for tests)
++        mutable bool readoutClipped_ = false;   // the last draw cut a name in the cursor's card (for tests)
+         struct RowView
+         {
+             std::string name;
+@@ -939,6 +948,7 @@ namespace tee::ui
+ 
+             // The traces: the selected row last, so it is on top.
+             unsteadyDrawn_ = 0;
++            readoutClipped_ = false;
+             bool any = false;
+             std::vector<int> order;
+             for (int row : allRows())
+@@ -1263,9 +1273,12 @@ namespace tee::ui
+             {
+                 const Stroke s = strokeOf(p, l.row);
+                 chart::sample(c, cx + 10.0f, cx + 26.0f, y + 6.0f, 2.0f, s.ink, s.dash);
+-                std::string nm = rowName(l.row);
++                // the short name (the words before the first comma: "Predicted", "Engine 1"; "Before" for the curve
++                // before the last edit): the list beside the plot keeps the long one
++                std::string nm = readoutName(l.row);
+                 while (nm.size() > 3 && c.textWidth(nm.c_str(), look::kUnit) > nameW - 34.0f)
+                 {
++                    readoutClipped_ = true;
+                     nm = nm.substr(0, nm.size() - 2);
+                     while (!nm.empty() && nm.back() == ' ')
+                         nm.pop_back();
+@@ -1502,4 +1515,9 @@ namespace tee::ui
+         auto* d = dynamic_cast<DynoWorkspace*>(&w);
+         return d != nullptr ? d->traceOfRow(row) : nullptr;
+     }
++    bool dynoReadoutClipped(Workspace& w)
++    {
++        auto* d = dynamic_cast<DynoWorkspace*>(&w);
++        return d != nullptr && d->readoutClipped();
++    }
+ }
+-- 
+2.43.0
+
+
+From 35974ebfe7bf9b8ce5f8d49ddfd70aa3c9842e75 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 22:57:10 +0000
+Subject: [PATCH 07/10] app: GARAGE's cards are made only while GARAGE is
+ shown: the chosen card's, then those in view, then the rest
+
+The lead (22:15): asked on every tick whatever was shown, the library predicted the whole library after each launch and
+QUALITY change, some half an hour of one core, for a person who might never open GARAGE. GarageWorkspace tells the
+library each frame it is shown, with the cards in view (Library::wanted); the library asks only then (a request in
+flight finishes), the chosen card's first, then those in view, then the rest. The case, quick (the lead, 17 Dec: 36.5 s
+was over a default case's 30 s; now about 10 s, no curve waited for): a card chosen on DYNO gives up the curve in
+flight, and nothing is asked over 120 frames (the gate removed: it fails, :270, :271 and :277); back on GARAGE the chosen card's is
+the first asked (the chosen-first order removed: it fails, :277).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ app/GarageLibrary.cpp               | 18 +++++++++-
+ app/GarageLibrary.h                 |  9 +++++
+ tests/shell/app/GarageCurveTest.cpp | 54 +++++++++++++++++++++++++++++
+ ui/views/garage/GarageWorkspace.cpp | 12 +++++++
+ ui/views/garage/Library.h           |  4 +++
+ 5 files changed, 96 insertions(+), 1 deletion(-)
+
+diff --git a/app/GarageLibrary.cpp b/app/GarageLibrary.cpp
+index f8196bd7..39bce149 100644
+--- a/app/GarageLibrary.cpp
++++ b/app/GarageLibrary.cpp
+@@ -195,6 +195,13 @@ namespace tee::app
+             asking_ = false;
+     }
+ 
++    void GarageLibrary::wanted(const std::vector<std::string>& inView)
++    {
++        inView_ = inView;
++        wantedAt_ = ticks_;
++        everWanted_ = true;
++    }
++
+     void GarageLibrary::takeProgram()
+     {
+         // the program asked for each tick (a background compile; a QUALITY change or a new program plays another):
+@@ -217,13 +224,19 @@ namespace tee::app
+     {
+         if (!sim_ || asking_ || !curveError_.empty())
+             return;
++        // only while GARAGE is shown (it says so each frame: wanted); a request in flight finishes, no new one starts
++        if (!everWanted_ || ticks_ > wantedAt_ + 2)
++            return;
+         // DYNO's own prediction first (the owner's edit): the library's waits while it runs
+         if (current_.busy && current_.busy())
+             return;
+-        // the chosen card's first, then the rest in the library's order
++        // the chosen card's first, then those in view, then the rest in the library's order
+         std::vector<const Entry*> order;
+         if (const Entry* chosen = find(preferred_); chosen != nullptr)
+             order.push_back(chosen);
++        for (const std::string& id : inView_)
++            if (const Entry* e = find(id); e != nullptr)
++                order.push_back(e);
+         for (const Entry& e : entries_)
+             order.push_back(&e);
+         for (const Entry* ep : order)
+@@ -245,6 +258,8 @@ namespace tee::app
+                 continue;
+             askedFor_ = e.hash;
+             asked_ = predict_->request(scratch);
++            ++curvesAsked_;
++            lastAsked_ = e.file.string();
+             asking_ = true;
+             return;
+         }
+@@ -252,6 +267,7 @@ namespace tee::app
+ 
+     void GarageLibrary::tick(float dt)
+     {
++        ++ticks_;
+         takeProgram();
+         sinceScan_ += std::max(0.0f, dt);
+         if (sinceScan_ >= kRescanSeconds)
+diff --git a/app/GarageLibrary.h b/app/GarageLibrary.h
+index b0ad34de..f6279d17 100644
+--- a/app/GarageLibrary.h
++++ b/app/GarageLibrary.h
+@@ -75,6 +75,11 @@ namespace tee::app
+         std::string notes() const override;
+         void setNotes(const std::string& text) override;
+         void prefer(const std::string& id) override;
++        void wanted(const std::vector<std::string>& inView) override;
++        // How many curves the library has asked its predictor for (a test's reading: it does not grow while GARAGE is
++        // not shown).
++        std::uint64_t curvesAsked() const noexcept { return curvesAsked_; }
++        const std::string& lastAsked() const noexcept { return lastAsked_; }   // the card (its id) asked for last
+ 
+         // The current build's curve, DYNO's prediction (ServiceDyno::predicted while its predictedFor is the document's
+         // hash): `curve` answers for a hash (nullptr: none for it yet), `revision` moves when it changes, `busy` while
+@@ -128,6 +133,10 @@ namespace tee::app
+         Current current_;
+         std::uint64_t currentSeen_ = 0;
+         std::string preferred_;           // the chosen card's id: its curve asked for first
++        std::vector<std::string> inView_; // the cards in view, when GARAGE last said it was shown
++        std::uint64_t ticks_ = 0, wantedAt_ = 0, curvesAsked_ = 0;
++        bool everWanted_ = false;
++        std::string lastAsked_;
+     };
+ }
+ 
+diff --git a/tests/shell/app/GarageCurveTest.cpp b/tests/shell/app/GarageCurveTest.cpp
+index 15d5f965..a41f33dd 100644
+--- a/tests/shell/app/GarageCurveTest.cpp
++++ b/tests/shell/app/GarageCurveTest.cpp
+@@ -7,6 +7,7 @@
+ #include "Engine.h"
+ #include "Offline.h"
+ #include "Options.h"
++#include "GarageLibrary.h"
+ 
+ #include "files/BuildFiles.h"
+ #include "input/Controls.h"
+@@ -223,6 +224,59 @@ TEST_CASE("GARAGE's card: a QUALITY change drops the curves and asks the chosen
+     CHECK(lib->lastAsked() == id);
+ }
+ 
++// The cost bounded (the lead, 22:15): the library makes curves only while GARAGE is shown; on another workspace it asks
++// for none, and back on GARAGE it asks again, the chosen card's first. Quick (the lead, 17 Dec): no curve is waited for.
++// A card chosen on DYNO gives up the curve in flight (Library::prefer), so nothing but the rule holds a library back
++// from asking for it on the next frame.
++TEST_CASE("GARAGE's cards are made only while GARAGE is shown, the chosen card's first", "[app][garage][power]")
++{
++    Rig rig;
++    auto* lib = dynamic_cast<app::GarageLibrary*>(&rig.garage->library());
++    REQUIRE(lib != nullptr);
++    // GARAGE shown: it asks (once DYNO's own prediction of the current build is made)
++    REQUIRE(rig.until([&] { return lib->curvesAsked() > 0; }, 120.0) >= 0.0);
++    const std::vector<std::string> ids = rig.shown.workspaces();
++    int garageAt = -1, dynoAt = -1;
++    for (std::size_t i = 0; i < ids.size(); ++i)
++    {
++        if (ids[i] == "garage")
++            garageAt = static_cast<int>(i);
++        if (ids[i] == "dyno")
++            dynoAt = static_cast<int>(i);
++    }
++    REQUIRE(garageAt >= 0);
++    REQUIRE(dynoAt >= 0);
++    // two shipped whole cards with no curve and not the one in flight: the 9,000 rpm build, and another
++    std::string id, other;
++    for (const ui::garage::BuildSummary& b : rig.garage->library().builds())
++        if (!b.current && !b.user && b.part == ui::garage::Part::whole && b.curve.empty() && b.id != lib->lastAsked())
++        {
++            if (b.id.find("two-stage-cam-20") != std::string::npos)
++                id = b.id;
++            else if (other.empty())
++                other = b.id;
++        }
++    REQUIRE_FALSE(id.empty());
++    REQUIRE_FALSE(other.empty());
++    // another workspace, and a card chosen there: the curve in flight is given up, and no other is asked
++    rig.shown.showWorkspace(dynoAt);
++    for (int i = 0; i < 4; ++i)   // past the library's grace (two frames after GARAGE last said it wants curves)
++        rig.tick();
++    rig.garage->choose(other);
++    CHECK_FALSE(lib->makingCurves());
++    const std::uint64_t asked = lib->curvesAsked();
++    for (int i = 0; i < 120; ++i)   // a library free to ask would ask on the first frame
++        rig.tick();
++    CHECK(lib->curvesAsked() == asked);
++    CHECK_FALSE(lib->makingCurves());
++    // the 9,000 rpm card chosen, then GARAGE again: its curve is the first asked on the way back
++    rig.garage->choose(id);
++    rig.shown.showWorkspace(garageAt);
++    REQUIRE(rig.until([&] { return lib->curvesAsked() > asked; }, 60.0) >= 0.0);
++    CHECK(lib->curvesAsked() == asked + 1);
++    CHECK(lib->lastAsked() == id);
++}
++
+ TEST_CASE("GARAGE's card: a peak at the end of a curve still rising there is at the top of the range", "[app][garage][power]")
+ {
+     ui::DynoTrace t;
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index 616f6f60..eb474c67 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -392,6 +392,18 @@ namespace tee::ui
+     // ---- time -------------------------------------------------------------------------------------------------------
+     void GarageWorkspace::step(float dt)
+     {
++        // shown: the library may make curves, the cards in view after the chosen one (step runs only while shown)
++        if (lib_ != nullptr)
++        {
++            std::vector<std::string> inView;
++            for (int k = 0; k < static_cast<int>(shown_.size()); ++k)
++            {
++                const Rect r = cardRect(k);
++                if (!r.isEmpty() && r.bottom() > grid_.y && r.y < grid_.bottom())
++                    inView.push_back(lib_->builds()[static_cast<std::size_t>(shown_[static_cast<std::size_t>(k)])].id);
++            }
++            lib_->wanted(inView);
++        }
+         // a load's question answered: LOAD loads the build it was asked of; KEEP (or no answer) keeps this one
+         if (loadAsked_.valid() && loadAsked_.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+         {
+diff --git a/ui/views/garage/Library.h b/ui/views/garage/Library.h
+index 3a548ef0..7d083791 100644
+--- a/ui/views/garage/Library.h
++++ b/ui/views/garage/Library.h
+@@ -117,5 +117,9 @@ namespace tee::ui::garage
+         virtual void setNotes(const std::string& text) = 0;
+         // The card a person chose: its curve made before the others' (the curves come one at a time). Nothing by default.
+         virtual void prefer(const std::string& /*id*/) {}
++        // GARAGE is shown, with these cards in view (ids, top first): told once a frame while it is, and only then. A
++        // library that makes curves makes them only while it is told so (the lead, 10 Dec: no curve made for a person
++        // who never opens GARAGE): the chosen card's, then those in view, then the rest. Nothing by default.
++        virtual void wanted(const std::vector<std::string>& /*inView*/) {}
+     };
+ }
+-- 
+2.43.0
+
+
+From 4588dd3410ae3a6e9f11d9796d0a06e324bf35f5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:16:31 +0000
+Subject: [PATCH 08/10] ui: what made a curve is its row's, never its name:
+ DynoTrace::source, said in DYNO's list, header and CSV (U4's, ruled)
+
+U4 (22:42, ruled by the lead): a run's NAME is the person's to rename, so "measured" in the name was lost with a
+rename. Now each trace carries its source, fixed: ServiceDyno (and the demo) fills it from what made it, a run's from
+its request ("measured: sweep 600 rpm/s, 1,500 to 7,000 rpm", "measured: steps, A to B rpm"), the predicted curve's
+("predicted: steady, warm, to 6,500 rpm"), the one before the last edit ("predicted, before the last edit")
+(ui/app/Workspace.h's DynoTrace gains the field and the words; U1 told). DYNO: the names are the person's again
+("Engine 1, Premium (91)", "Predicted"), the list's line 1 cut at a whole word with "...", line 2 the peaks then the
+source in dim where it fits whole, else the selected row's source under the list; the header says the source under the
+name where the header has room; the CSV's first line is "# source: ...". The cursor card keeps the short names. U4's
+DynoTests: the names exact again, the sources checked, a rename keeps the source, the CSV and the walls' CSV say it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/ui/views/DynoTests.cpp    |  37 +++++++---
+ ui/app/Demo.cpp                 |   4 +
+ ui/app/Workspace.h              |  28 +++++++
+ ui/app/host/HostSources.cpp     |  16 ++--
+ ui/app/host/HostSources.h       |   2 +-
+ ui/views/dyno/Dyno.h            |   3 +
+ ui/views/dyno/DynoWorkspace.cpp | 126 +++++++++++++++++++++++---------
+ 7 files changed, 159 insertions(+), 57 deletions(-)
+
+diff --git a/tests/ui/views/DynoTests.cpp b/tests/ui/views/DynoTests.cpp
+index 72c52e4c..4e418c64 100644
+--- a/tests/ui/views/DynoTests.cpp
++++ b/tests/ui/views/DynoTests.cpp
+@@ -175,14 +175,22 @@ namespace
+         const funkgui::Rect nameR = tee::ui::dynoControl(*rig.ws, "name"), copyR = tee::ui::dynoControl(*rig.ws, "copy");
+         const float nameX = nameR.centreX(), nameY = nameR.centreY();
+         rig.host->click(nameX, nameY);
++        const std::string sourceBefore = tee::ui::dynoRowSource(*rig.ws, 0);
+         TYPE_TEXT(*rig.host, "Base pull\n");
+         rig.settle();
+         picture("dyno.renamed", *rig.host);
++        // renamed by the person, it still says what made it (the source is the row's, never its name's)
++        CHECK(tee::ui::dynoRowName(*rig.ws, 0) == "Base pull");
++        CHECK_MSG(sourceBefore.rfind("measured: sweep ", 0) == 0, sourceBefore);
++        CHECK(tee::ui::dynoRowSource(*rig.ws, 0) == sourceBefore);
+         // Copy CSV.
+         rig.host->click(copyR.centreX(), copyR.centreY());
+         const std::string csv = rig.host->clipboardText();
+-        CHECK_MSG(csv.rfind("speed_rad_s,rpm,torque_N_m,power_kW,boost.pressure", 0) == 0, csv.substr(0, 80));   // then knock's columns, when said
+-        CHECK(std::count(csv.begin(), csv.end(), '\n') == 1 + static_cast<long>(rig.demo.engine.run(0).speed.size()));
++        // its source first ("# source: measured: sweep ..."), so a file kept away from the app says what it is
++        CHECK_MSG(csv.rfind("# source: " + sourceBefore + "\n", 0) == 0, csv.substr(0, 120));
++        const std::string table = csv.substr(csv.find('\n') + 1);
++        CHECK_MSG(table.rfind("speed_rad_s,rpm,torque_N_m,power_kW,boost.pressure", 0) == 0, table.substr(0, 80));   // then knock's columns, when said
++        CHECK(std::count(table.begin(), table.end(), '\n') == 1 + static_cast<long>(rig.demo.engine.run(0).speed.size()));
+         // Stop: a second run ended early lands nothing in the demo.
+         rig.host->click(sx, sy);
+         CHECK(rig.demo.engine.running());
+@@ -482,10 +490,11 @@ namespace
+         run();
+         CHECK(rig.demo.engine.runCount() == 2);
+         CHECK(rig.demo.engine.run(0).settled == 1 && rig.demo.engine.run(1).settled == 0);
+-        // The newest run (cold walls) is chosen: its CSV says so on its first line.
++        // The newest run (cold walls) is chosen: its CSV says so on the line after its source (what made it, first).
+         press("copy");
+         const std::string csv = rig.host->clipboardText();
+-        CHECK_MSG(csv.rfind("# exhaust cold walls\nspeed_rad_s,", 0) == 0, csv.substr(0, 60));
++        CHECK_MSG(csv.rfind("# source: measured: steps, ", 0) == 0, csv.substr(0, 60));
++        CHECK_MSG(csv.find("\n# exhaust cold walls\nspeed_rad_s,") != std::string::npos, csv.substr(0, 120));
+         for (const int window : { 1100, 1600 })
+             for (float dpi : { 2.0f, 1.0f })
+             {
+@@ -615,9 +624,8 @@ namespace tee::test::u4
+     // The text check, for the other U4 test files.
+     std::vector<std::string> textClashesOf(const funkgui::PrimList& list, float w, float h) { return textClashes(list, w, h); }
+ 
+-    // A row's name: its words begin with `head` and end with `tail` (the owner's 5.1: the predicted curve says its top
+-    // speed, a run what it measured, each after the fuel where it says one: "Predicted, to 6,500 rpm", "Engine 1,
+-    // Premium (91), measured: sweep 600 rpm/s, 1,500 to 7,000 rpm").
++    // A row's source: its words begin with `head` and end with `tail` (the owner's 5.1: "predicted: steady, warm, to
++    // 6,500 rpm", "measured: sweep 600 rpm/s, 1,500 to 7,000 rpm"; the figures are the plan's and the build's).
+     bool named(const std::string& name, const std::string& head, const std::string& tail)
+     {
+         return name.size() >= head.size() + tail.size() && name.compare(0, head.size(), head) == 0
+@@ -642,23 +650,28 @@ namespace tee::test::u4
+             rig.settle();
+         };
+         wait();
+-        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, -2), "Predicted, to ", " rpm"), tee::ui::dynoRowName(*rig.ws, -2));
++        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted", tee::ui::dynoRowName(*rig.ws, -2));
++        // what made each curve, fixed beside the name (the owner's 5.1)
++        CHECK_MSG(named(tee::ui::dynoRowSource(*rig.ws, -2), "predicted: steady, warm, to ", " rpm"),
++                  tee::ui::dynoRowSource(*rig.ws, -2));
+         // A run on Premium.
+         const funkgui::Rect start = tee::ui::dynoControl(*rig.ws, "start");
+         rig.host->click(start.centreX(), start.centreY());
+         wait();
+-        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 0), "Engine 1, Premium (91), measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 0));
++        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 0) == "Engine 1, Premium (91)", tee::ui::dynoRowName(*rig.ws, 0));
++        CHECK_MSG(named(tee::ui::dynoRowSource(*rig.ws, 0), "measured: sweep ", " rpm"), tee::ui::dynoRowSource(*rig.ws, 0));
+         // Regular, with the compression the demo's curve answers to (the demo does not model the fuel).
+         doc.beginGesture();
+         doc.set(grade, 0.0);
+         doc.set(comp, doc.get(comp) - 1.0);
+         doc.endGesture();
+         wait();
+-        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, -2), "Predicted, Regular (87), to ", " rpm"), tee::ui::dynoRowName(*rig.ws, -2));
++        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -2) == "Predicted, Regular (87)", tee::ui::dynoRowName(*rig.ws, -2));
++        CHECK_MSG(tee::ui::dynoRowSource(*rig.ws, -1) == "predicted, before the last edit", tee::ui::dynoRowSource(*rig.ws, -1));
+         CHECK_MSG(tee::ui::dynoRowName(*rig.ws, -1) == "Before, Premium (91)", tee::ui::dynoRowName(*rig.ws, -1));
+         rig.host->click(start.centreX(), start.centreY());
+         wait();
+-        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 1), "Engine 2, Regular (87), measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 1));
++        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 1) == "Engine 2, Regular (87)", tee::ui::dynoRowName(*rig.ws, 1));
+         picture("dyno.fuel", *rig.host);
+         for (const std::string& clash : tee::test::u4::textClashesOf(TEE_DRAW(*rig.host), 1100.0f, 700.0f))
+             CHECK_MSG(false, clash);
+@@ -684,7 +697,7 @@ namespace tee::test::u4
+         wait();
+         rig.host->click(start.centreX(), start.centreY());
+         wait();
+-        CHECK_MSG(named(tee::ui::dynoRowName(*rig.ws, 2), "Engine 3, Regular (87) at 95, measured: sweep ", " rpm"), tee::ui::dynoRowName(*rig.ws, 2));
++        CHECK_MSG(tee::ui::dynoRowName(*rig.ws, 2) == "Engine 3, Regular (87) at 95", tee::ui::dynoRowName(*rig.ws, 2));
+         return 0;
+     }
+ 
+diff --git a/ui/app/Demo.cpp b/ui/app/Demo.cpp
+index 4a986ca5..eeb9d101 100644
+--- a/ui/app/Demo.cpp
++++ b/ui/app/Demo.cpp
+@@ -245,6 +245,7 @@ namespace tee::ui
+             names_.emplace_back(n);
+         values_.assign(names_.size(), 0.0);
+         predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
++        predicted_.source = dynoPredictedSource(predicted_);
+         update();
+         seenRevision_ = doc_ != nullptr ? doc_->revision() : 0;
+     }
+@@ -300,7 +301,9 @@ namespace tee::ui
+             {
+                 before_ = predicted_;
+                 before_.name = "before";
++                before_.source = "predicted, before the last edit";
+                 predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
++                predicted_.source = dynoPredictedSource(predicted_);
+             }
+         }
+         if (runLeft_ > 0.0)
+@@ -322,6 +325,7 @@ namespace tee::ui
+             DynoTrace r = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3) * runPlan_.pedal,
+                                    runPlan_.name.empty() ? "Run " + std::to_string(runs_.size() + 1) : runPlan_.name);
+             r.settled = runPlan_.steps.empty() ? -1 : runPlan_.settleExhaust ? 1 : 0;   // as card C's runner says it
++            r.source = dynoMeasuredSource(runPlan_);   // what it measured, fixed (the name is the person's)
+             runs_.push_back(std::move(r));
+             ++dynoRevision_;
+         }
+diff --git a/ui/app/Workspace.h b/ui/app/Workspace.h
+index 8176873d..ee97a457 100644
+--- a/ui/app/Workspace.h
++++ b/ui/app/Workspace.h
+@@ -114,6 +114,10 @@ namespace tee::ui
+     struct DynoTrace
+     {
+         std::string name;                        // "predicted", "before", a run's name
++        // What made it, fixed (the owner's 5.1: every figure says its source; never in the name, which a person may
++        // rename): "measured: sweep 600 rpm/s, 1,500 to 7,000 rpm", "measured: steps, 1,500 to 7,000 rpm",
++        // "predicted: steady, warm, to 6,500 rpm", "predicted, before the last edit"; "" when not said.
++        std::string source;
+         std::vector<double> speed, torque, power;
+         std::vector<std::string> fields;         // more telemetry at each point, by name
+         std::vector<std::vector<double>> values; // values[f][point]
+@@ -229,6 +233,30 @@ namespace tee::ui
+         bool settleExhaust = true;   // a stepped run: settle the exhaust's walls at each step (DynoPlan::settleExhaust)
+     };
+ 
++    // The words a trace's source takes (DynoTrace::source; the owner's 5.1): a run's from its request ("measured: sweep
++    // 600 rpm/s, 1,500 to 7,000 rpm", "measured: steps, 1,500 to 7,000 rpm"), a prediction's from its speeds
++    // ("predicted: steady, warm, to 6,500 rpm": the range asked, whose top points a limiter may have cut).
++    inline std::string dynoRpmWords(double radPerSecond)
++    {
++        const long r = std::lround(radPerSecond * 30.0 / 3.14159265358979323846);
++        std::string n = std::to_string(r);
++        if (r >= 1000)
++            n.insert(n.size() - 3, ",");
++        return n;
++    }
++    inline std::string dynoMeasuredSource(const DynoRequest& r)
++    {
++        if (!r.steps.empty())
++            return "measured: steps, " + dynoRpmWords(r.steps.front()) + " to " + dynoRpmWords(r.steps.back()) + " rpm";
++        return "measured: sweep " + dynoRpmWords(r.rate) + " rpm/s, " + dynoRpmWords(r.from) + " to " + dynoRpmWords(r.to)
++               + " rpm";
++    }
++    inline std::string dynoPredictedSource(const DynoTrace& t)
++    {
++        return t.speed.empty() ? std::string("predicted: steady, warm")
++                               : "predicted: steady, warm, to " + dynoRpmWords(t.speed.back()) + " rpm";
++    }
++
+     // The predicted curve of the build as it stands (card C's dyno runner, in the background, a moment after each
+     // edit), the one before it (the ghost), and the runs a person made. tick() is the frame's, once a frame, on the UI
+     // thread: it notices edits (the document's revision), asks for a new curve after a short quiet, and takes finished
+diff --git a/ui/app/host/HostSources.cpp b/ui/app/host/HostSources.cpp
+index 91d1fb74..1ce428f8 100644
+--- a/ui/app/host/HostSources.cpp
++++ b/ui/app/host/HostSources.cpp
+@@ -110,10 +110,12 @@ namespace tee::ui
+                 {
+                     before_ = lastRefined_;
+                     before_.name = "before";
++                    before_.source = "predicted, before the last edit";
+                 }
+                 refinedFor_ = request_;
+             }
+             predicted_ = traceOf(curve, "predicted", predict_.options().fields);
++            predicted_.source = dynoPredictedSource(predicted_);
+             predictedFor_ = requestedHash_;
+             refined_ = curve.refined;
+             if (refined_)
+@@ -134,6 +136,7 @@ namespace tee::ui
+                 if (!run.cancelled)
+                 {
+                     runs_.push_back(traceOf(run, runName_));
++                    runs_.back().source = runSource_;
+                     if (!runStepped_)
+                         runs_.back().settled = -1;   // a sweep: its walls are not said
+                 }
+@@ -160,20 +163,13 @@ namespace tee::ui
+         }
+         runStepped_ = !r.steps.empty();
+         // r.gear: DynoPlan has no gear yet (card C); a chassis run is in the car's gear.
+-        if (r.name.empty())
+-        {
+-            // what it measured (the owner's 5.1: a run is never "predicted"): a sweep's rate and range, or the steps'
+-            const auto rpm = [](double w) { return std::to_string(std::lround(w * 30.0 / 3.14159265358979323846)); };
+-            runName_ = "Run " + std::to_string(runs_.size() + 1) + ", measured: "
+-                     + (r.steps.empty() ? "sweep " + rpm(r.rate) + " rpm/s, " + rpm(r.from) + " to " + rpm(r.to) + " rpm"
+-                                        : "steps, " + rpm(r.steps.front()) + " to " + rpm(r.steps.back()) + " rpm");
+-        }
+-        else
+-            runName_ = r.name;
++        runName_ = r.name.empty() ? "Run " + std::to_string(runs_.size() + 1) : r.name;
++        runSource_ = dynoMeasuredSource(r);   // what it measured, fixed: the name is the person's
+         tee::DynoCurve cached;
+         if (runner_->request(build_, p, cached))
+         {
+             runs_.push_back(traceOf(cached, runName_));
++            runs_.back().source = runSource_;
+             if (!runStepped_)
+                 runs_.back().settled = -1;
+             running_ = false;
+diff --git a/ui/app/host/HostSources.h b/ui/app/host/HostSources.h
+index 5036ec0a..a73063c7 100644
+--- a/ui/app/host/HostSources.h
++++ b/ui/app/host/HostSources.h
+@@ -69,7 +69,7 @@ namespace tee::ui
+         std::unique_ptr<tee::DynoService> runner_;
+         DynoTrace predicted_, before_, lastRefined_;
+         std::vector<DynoTrace> runs_;
+-        std::string runName_;
++        std::string runName_, runSource_;
+         bool runStepped_ = false;   // the run under way is stepped (its walls said), else a sweep (-1)
+         std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0, refinedFor_ = 0;
+         std::uint64_t requestedHash_ = 0, predictedFor_ = 0;   // the build's hash at the request; predicted()'s
+diff --git a/ui/views/dyno/Dyno.h b/ui/views/dyno/Dyno.h
+index 575dc3e6..058b9f91 100644
+--- a/ui/views/dyno/Dyno.h
++++ b/ui/views/dyno/Dyno.h
+@@ -21,6 +21,9 @@ namespace tee::ui
+     std::string dynoLimitedWords(Workspace& w);
+     // A row's trace as DYNO draws it (a run's points past its limiter marked: DynoTrace::limited); nullptr: no such row.
+     const DynoTrace* dynoRowTrace(Workspace& w, int row);
++    // What made a row's curve (DynoTrace::source, fixed: renaming the row keeps it): "measured: sweep 600 rpm/s, 1,500
++    // to 7,000 rpm", "predicted: steady, warm, to 6,500 rpm", "predicted, before the last edit".
++    std::string dynoRowSource(Workspace& w, int row);
+     // Whether the last draw cut a name short in the cursor's card (each row there says its short name: "Predicted",
+     // "Before", "Engine 1"; the list beside the plot keeps the long one).
+     bool dynoReadoutClipped(Workspace& w);
+diff --git a/ui/views/dyno/DynoWorkspace.cpp b/ui/views/dyno/DynoWorkspace.cpp
+index 6446573a..18b7a0e7 100644
+--- a/ui/views/dyno/DynoWorkspace.cpp
++++ b/ui/views/dyno/DynoWorkspace.cpp
+@@ -29,25 +29,6 @@ namespace tee::ui
+ {
+     namespace
+     {
+-        // A speed in whole rpm with a thousands comma ("6,500").
+-        std::string rpmText(double radPerSecond)
+-        {
+-            const long r = std::lround(radPerSecond / chart::kRpm);
+-            std::string n = std::to_string(r);
+-            if (r >= 1000)
+-                n.insert(n.size() - 3, ",");
+-            return n;
+-        }
+-
+-        // What a run measured, as its name says it (the owner's 5.1: every figure says its source): a sweep's rate and
+-        // range, or the steps' range.
+-        std::string measuredWords(const DynoRequest& r)
+-        {
+-            if (!r.steps.empty())
+-                return "measured: steps, " + rpmText(r.steps.front()) + " to " + rpmText(r.steps.back()) + " rpm";
+-            return "measured: sweep " + rpmText(r.rate) + " rpm/s, " + rpmText(r.from) + " to " + rpmText(r.to) + " rpm";
+-        }
+-
+         using funkgui::Canvas;
+         using funkgui::Col;
+         using funkgui::Rect;
+@@ -305,6 +286,7 @@ namespace tee::ui
+         {
+             return row >= -2 && row < static_cast<int>(rows_.size()) ? &trace(row) : nullptr;
+         }
++        std::string sourceOfRow(int row) const { return rowSource(row); }
+         // The words the cursor says of a curve at a speed (SI): its knock's and the program's doubt, at the point nearest
+         // it when within six tenths of a step (else none).
+         static void wordsNear(const DynoTrace& t, double si, std::string& knock, std::string& unsteady, std::string& ripple)
+@@ -569,17 +551,33 @@ namespace tee::ui
+             if (!any)
+                 r.marked = DynoTrace{};
+         }
++        // What made a row's curve (DynoTrace::source: fixed, never typed over): "measured: sweep ...", "predicted: ...".
++        std::string rowSource(int row) const { return trace(row).source; }
++        // `text` cut at a whole word with "..." to `room` (never mid-word or mid-number).
++        static std::string cutAtWord(Canvas& c, const std::string& text, const funkgui::TextStyle& font, float room)
++        {
++            if (c.textWidth(text.c_str(), font) <= room)
++                return text;
++            std::string t = text;
++            while (!t.empty())
++            {
++                const std::size_t sp = t.find_last_of(' ', t.size() - 1);   // a space: never inside "1,500"
++                if (sp == std::string::npos || sp == 0)
++                    break;
++                t = t.substr(0, sp);
++                while (!t.empty() && (t.back() == ' ' || t.back() == ','))
++                    t.pop_back();
++                if (c.textWidth((t + "...").c_str(), font) <= room)
++                    return t + "...";
++            }
++            return t.empty() ? std::string() : t + "...";
++        }
+         std::string rowName(int row) const
+         {
+             // A change of fuel between the two curves: each named with its own.
+             const bool fuels = !beforeFuel_.empty() && !predictedFuel_.empty() && beforeFuel_ != predictedFuel_;
+             if (row == -2)
+-            {
+-                // the one source for a build's power (the owner's 5.1), with its range: steady, warm, to its top speed
+-                const DynoTrace& t = ctx_.dyno.predicted();
+-                const std::string to = t.speed.empty() ? std::string() : ", to " + rpmText(t.speed.back()) + " rpm";
+-                return "Predicted" + (fuels ? ", " + predictedFuel_ : std::string()) + to;
+-            }
++                return fuels ? "Predicted, " + predictedFuel_ : std::string("Predicted");
+             if (row == -1)
+                 return fuels ? "Before, " + beforeFuel_ : std::string("Before last edit");
+             return row >= 0 && row < static_cast<int>(rows_.size()) ? rows_[static_cast<std::size_t>(row)].name : "-";
+@@ -648,7 +646,8 @@ namespace tee::ui
+             r.name = std::string(plan_.chassis ? "Chassis " : "Engine ") + std::to_string(rows_.size() + 1);
+             if (const std::string f = fuelName(); !f.empty())
+                 r.name += ", " + f;   // a run held per fuel: the grade it ran on in its name
+-            r.name += ", " + measuredWords(r);   // what it measured, last: a narrow list clips it before the fuel
++            // (what it measured is the trace's source, filled from this request: never in the name, which is the
++            // person's to rename)
+             runTime_ = 0.0f;
+             // the limiter the build has now, kept with the run (a later edit does not move a run's marks)
+             const engine::RevLimit lim = engine::revLimitOf(ctx_.doc);
+@@ -665,7 +664,9 @@ namespace tee::ui
+         std::string csvOf(const DynoTrace& t) const
+         {
+             // A run says whether its exhaust walls were settled (docs/formats.md): a line before the header when known.
+-            std::string out = *t.wallsWord() != '\0' ? std::string("# exhaust ") + t.wallsWord() + "\n" : std::string();
++            // and what made it, so a file kept away from the app still says it ("# source: measured: sweep ...")
++            std::string out = !t.source.empty() ? "# source: " + t.source + "\n" : std::string();
++            out += *t.wallsWord() != '\0' ? std::string("# exhaust ") + t.wallsWord() + "\n" : std::string();
+             out += "speed_rad_s,rpm,torque_N_m,power_kW";
+             for (const std::string& f : t.fields)
+                 out += "," + f;
+@@ -799,9 +800,20 @@ namespace tee::ui
+             block("PEAK TORQUE", tq.value, Quantity::torque, tq.speed);
+             const std::string whose = upper(rowName(lead));
+             const Stroke s = strokeOf(p, lead);
+-            const float ww = c.textWidth(whose.c_str(), look::kCaps);
++            float ww = c.textWidth(whose.c_str(), look::kCaps);
+             c.text(whose.c_str(), x - ww, header_.y + 2.0f, look::kCaps, p.label);
+             chart::sample(c, x - ww, x, header_.y + 22.0f, kTorqueW, s.ink, s.dash);
++            // what made it, whole, under its name where the header has room for it beside the title (the owner's 5.1)
++            if (const std::string src = rowSource(lead); !src.empty())
++            {
++                const float sw = c.textWidth(src.c_str(), look::kUnit);
++                const float title = c.textWidth("TORQUE AND POWER AT THE CRANK", look::kTitle);
++                if (x - std::max(ww, sw) - 20.0f - header_.x >= title)
++                {
++                    c.text(src.c_str(), x - sw, header_.y + 28.0f, look::kUnit, p.dim);
++                    ww = std::max(ww, sw);
++                }
++            }
+             // The title and a sentence in what is left at the left (the sentence only where it fits whole).
+             const float room = x - ww - 20.0f - header_.x;
+             const Canvas::ClipScope clip(c, { header_.x, header_.y - 4.0f, std::max(0.0f, room), header_.h + 8.0f });
+@@ -1353,6 +1365,7 @@ namespace tee::ui
+             look::region(c, p, runsBox_, "CURVES AND RUNS");
+             const std::vector<RowHit> hits = rowLayout();
+             int listedRuns = 0;
++            std::string sourceUnder;   // the selected row's source, when its row had no room for it
+             for (const RowHit& h : hits)
+             {
+                 const int row = h.row;
+@@ -1382,10 +1395,8 @@ namespace tee::ui
+                            !shown ? p.dim : t.settled == 0 ? p.warning : p.label, funkgui::Align::right);
+                     nameRoom -= ww + 8.0f;
+                 }
+-                {
+-                    const Canvas::ClipScope clip(c, { r.x + 66.0f, r.y, std::max(0.0f, nameRoom), r.h });
+-                    c.text(rowName(row).c_str(), r.x + 66.0f, r.y + 1.0f, look::kBody, shown ? p.value : p.dim);
+-                }
++                c.text(cutAtWord(c, rowName(row), look::kBody, std::max(0.0f, nameRoom)).c_str(), r.x + 66.0f, r.y + 1.0f,
++                       look::kBody, shown ? p.value : p.dim);
+                 std::string sub;
+                 if (t.empty())
+                     sub = row == -1 ? "none yet: edit the build" : row == -2 ? "being made" : "no points";
+@@ -1395,11 +1406,53 @@ namespace tee::ui
+                     sub = ctx_.units.format(Quantity::torque, tq.value) + "   " + ctx_.units.format(Quantity::power, pw.value);
+                 }
+                 c.text(sub.c_str(), r.x + 66.0f, r.y + 14.0f, look::kUnit, shown ? p.label : p.dim);
++                // what made it, after the peaks in dim words where it fits whole; else said under the list for the
++                // selected row
++                if (const std::string src = rowSource(row); !src.empty())
++                {
++                    const float at = r.x + 66.0f + c.textWidth(sub.c_str(), look::kUnit) + 12.0f;
++                    if (at + c.textWidth(src.c_str(), look::kUnit) <= r.right() - 6.0f)
++                        c.text(src.c_str(), at, r.y + 14.0f, look::kUnit, p.dim);
++                    else if (row == selected_)
++                        sourceUnder = src;
++                }
+             }
+             const int older = static_cast<int>(rows_.size()) - listedRuns;
++            float olderW = 0.0f;
+             if (older > 0)
+-                c.text((std::to_string(older) + " older runs not listed").c_str(), rowsArea_.right(), rowsArea_.bottom() - 10.0f,
+-                       look::kUnit, p.dim, funkgui::Align::right);
++            {
++                const std::string ol = std::to_string(older) + " older runs not listed";
++                olderW = c.textWidth(ol.c_str(), look::kUnit) + 10.0f;
++                c.text(ol.c_str(), rowsArea_.right(), rowsArea_.bottom() - 10.0f, look::kUnit, p.dim, funkgui::Align::right);
++            }
++            // the selected row's source, whole, when its row had no room for it (a narrow list): on two lines at the
++            // list's foot where the rows leave them free, else one line cut at a word
++            if (!sourceUnder.empty())
++            {
++                const float room = rowsArea_.w - olderW;
++                std::vector<std::string> lines(1);
++                std::size_t at = 0;
++                while (at < sourceUnder.size())
++                {
++                    const std::size_t sp = sourceUnder.find(' ', at);
++                    const std::string word = sourceUnder.substr(at, sp == std::string::npos ? std::string::npos : sp - at);
++                    const std::string tried = lines.back().empty() ? word : lines.back() + " " + word;
++                    if (lines.back().empty() || c.textWidth(tried.c_str(), look::kUnit) <= room)
++                        lines.back() = tried;
++                    else
++                        lines.push_back(word);
++                    at = sp == std::string::npos ? sourceUnder.size() : sp + 1;
++                }
++                const float lastRow = hits.empty() ? rowsArea_.y : hits.back().rect.bottom();
++                if (lines.size() == 2 && lastRow + 4.0f <= rowsArea_.bottom() - 24.0f)
++                {
++                    c.text(lines[0].c_str(), rowsArea_.x, rowsArea_.bottom() - 22.0f, look::kUnit, p.label);
++                    c.text(lines[1].c_str(), rowsArea_.x, rowsArea_.bottom() - 10.0f, look::kUnit, p.label);
++                }
++                else
++                    c.text(cutAtWord(c, sourceUnder, look::kUnit, room).c_str(), rowsArea_.x, rowsArea_.bottom() - 10.0f,
++                           look::kUnit, p.label);
++            }
+         }
+ 
+         void drawPlan(Canvas& c, const look::Palette& p) const
+@@ -1515,6 +1568,11 @@ namespace tee::ui
+         auto* d = dynamic_cast<DynoWorkspace*>(&w);
+         return d != nullptr ? d->traceOfRow(row) : nullptr;
+     }
++    std::string dynoRowSource(Workspace& w, int row)
++    {
++        auto* d = dynamic_cast<DynoWorkspace*>(&w);
++        return d != nullptr ? d->sourceOfRow(row) : std::string();
++    }
+     bool dynoReadoutClipped(Workspace& w)
+     {
+         auto* d = dynamic_cast<DynoWorkspace*>(&w);
+-- 
+2.43.0
+
+
+From c3ea646d748706dcd3a49926f32b706202042ab5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 23:16:31 +0000
+Subject: [PATCH 09/10] ui: GARAGE's card foot in one place (the source line's
+ box 3 px over the curve's), held on every card
+
+GarageWorkspace::cardFoot gives the source line's box and the small curve's, the drawing's and the test's alike (U5's
+lines). garage.stage checks every card: the source box's bottom 3 px over the curve's top (the old layout fails it on
+all ten cards), beside the glyph-on-curve check.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/ui/views/GarageTests.cpp      |  7 +++++++
+ ui/views/garage/GarageWorkspace.cpp | 17 ++++++++++++++---
+ ui/views/garage/GarageWorkspace.h   |  6 ++++++
+ 3 files changed, 27 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/views/GarageTests.cpp b/tests/ui/views/GarageTests.cpp
+index 6f984d7f..dbbad008 100644
+--- a/tests/ui/views/GarageTests.cpp
++++ b/tests/ui/views/GarageTests.cpp
+@@ -123,6 +123,13 @@ namespace
+         rig.host->click(r.centreX(), r.centreY());
+         rig.settle();
+         CHECK(g.chosen() == named(g, "Big Block")->id);
++        // every card's source line ends 3 px over its curve's box (U5's rule; the drawing reads the same cardFoot)
++        for (int k = 0; k < static_cast<int>(garageOf(rig).shown().size()); ++k)
++        {
++            const GarageWorkspace::CardFoot f = GarageWorkspace::cardFoot(garageOf(rig).cardRect(k));
++            CHECK(f.source.bottom() + 3.0f <= f.curve.y + 1e-3f);
++            CHECK(f.curve.h > 0.0f);
++        }
+         CHECK_MSG(cardTextOnCurve(TEE_DRAW(*rig.host), garageOf(rig)).empty(), "2x: " + cardTextOnCurve(TEE_DRAW(*rig.host), garageOf(rig)));
+         golden("garage.stage", *rig.host);
+         StageRig one(tee::ui::makeGarageWorkspace, 1100, 700, 1.0f);
+diff --git a/ui/views/garage/GarageWorkspace.cpp b/ui/views/garage/GarageWorkspace.cpp
+index eb474c67..ff6047a8 100644
+--- a/ui/views/garage/GarageWorkspace.cpp
++++ b/ui/views/garage/GarageWorkspace.cpp
+@@ -695,6 +695,17 @@ namespace tee::ui
+     }
+ 
+     // ---- drawing ----------------------------------------------------------------------------------------------------
++    GarageWorkspace::CardFoot GarageWorkspace::cardFoot(const Rect& r)
++    {
++        // The source line's box (kUnit: 10 px on a 1.4 line, 14 px) ends 3 px over the curve's box, which the curve
++        // never leaves (its points are clamped into it): no curve reaches the words, at any density (U5's lines).
++        const float x = r.x + look::kPad, w = r.w - 2 * look::kPad;
++        CardFoot f;
++        f.source = { x, r.bottom() - 47.0f, w, 14.0f };
++        f.curve = { x, f.source.bottom() + 3.0f, w, r.bottom() - 10.0f - (f.source.bottom() + 3.0f) };
++        return f;
++    }
++
+     void GarageWorkspace::drawCard(Canvas& c, const look::Palette& p, const BuildSummary& b, const Rect& r) const
+     {
+         const bool chosen = b.id == chosen_;
+@@ -743,10 +754,10 @@ namespace tee::ui
+         // The source line's box (kUnit: 10 px on a 1.4 line, 14 px) ends 3 px over the curve's box, which the curve
+         // never leaves (its points are clamped into it; the stroke's half width and the edge's softening are under
+         // 2 px): no curve reaches the words, at any density (the card's height is the same on every stage).
+-        const float srcY = r.bottom() - 47.0f;
+-        const Rect sl{ x, srcY + 14.0f + 3.0f, w, r.bottom() - 10.0f - (srcY + 17.0f) };
++        const CardFoot foot = cardFoot(r);
++        const Rect sl = foot.curve;
+         if (const std::string source = garage::curveSource(b, b.current && lib_->unsaved()); !source.empty())
+-            c.text(fit(c, source, look::kUnit, w).c_str(), x, srcY, look::kUnit, p.dim);
++            c.text(fit(c, source, look::kUnit, w).c_str(), x, foot.source.y, look::kUnit, p.dim);
+         double most = 1.0;
+         for (const BuildSummary& o : lib_->builds())
+             most = std::max(most, std::isfinite(peakPower(o)) ? peakPower(o) : 0.0);
+diff --git a/ui/views/garage/GarageWorkspace.h b/ui/views/garage/GarageWorkspace.h
+index 7bfad3e1..3e04b8a6 100644
+--- a/ui/views/garage/GarageWorkspace.h
++++ b/ui/views/garage/GarageWorkspace.h
+@@ -68,6 +68,12 @@ namespace tee::ui
+         const std::string& message() const noexcept { return message_; }
+         // Where a card is (window px) while shown; empty when scrolled out or not shown.
+         funkgui::Rect cardRect(int k) const noexcept;
++        // A card's foot: the source line's box and the small curve's (U5's lines: the first ends 3 px over the second).
++        struct CardFoot
++        {
++            funkgui::Rect source, curve;
++        };
++        static CardFoot cardFoot(const funkgui::Rect& card);
+ 
+         // funkgui::Panel
+         void pointerDown(const funkgui::PointerEvent& e) override;
+-- 
+2.43.0
+
+
+From e83c98c791e2e036cc63a8ed45149f2cafc2f1aa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Dec 2026 14:47:50 +0000
+Subject: [PATCH 10/10] tests: the goldens GARAGE's and DYNO's words move, made
+ anew on the merged line (text only, and GARAGE's curve 4 px shorter)
+
+The fourteen pictures this change is meant to move, and no other (tee-view-tests all on the window's stack without
+this change: 0 of 222 failed). Each made with --bless on the merged line, after looking at its picture:
+- DYNO's five (dyno.stage, .dpi1, dyno.large, .dpi1, dyno.paper): the cursor card's short names and each run's source.
+  They are byte-identical to the fifth version's, made on the working branch.
+- GARAGE's nine (garage.stage, .dpi1, garage.large, .dpi1, garage.paper, garage.frame.small, .dpi1,
+  garage.frame.large, .dpi1): the card's source line ("predicted, to N rpm") and its curve 4 px shorter. They differ
+  from the fifth's only in the text fingerprint, because the trial line's prose face is Inter 4.0 (b1632652, d0f674cb).
+  On both lines each goes from the same geometry to the same geometry, and its counts move by the same amounts
+  (+164 statics and texts; +64 on the small frame).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPYzYByoQt6gue8ek5
+---
+ tests/ui/views/golden/dyno.large.dpi1.txt         | 6 +++---
+ tests/ui/views/golden/dyno.large.txt              | 6 +++---
+ tests/ui/views/golden/dyno.paper.txt              | 6 +++---
+ tests/ui/views/golden/dyno.stage.dpi1.txt         | 6 +++---
+ tests/ui/views/golden/dyno.stage.txt              | 6 +++---
+ tests/ui/views/golden/garage.frame.large.dpi1.txt | 8 ++++----
+ tests/ui/views/golden/garage.frame.large.txt      | 8 ++++----
+ tests/ui/views/golden/garage.frame.small.dpi1.txt | 8 ++++----
+ tests/ui/views/golden/garage.frame.small.txt      | 8 ++++----
+ tests/ui/views/golden/garage.large.dpi1.txt       | 8 ++++----
+ tests/ui/views/golden/garage.large.txt            | 8 ++++----
+ tests/ui/views/golden/garage.paper.txt            | 8 ++++----
+ tests/ui/views/golden/garage.stage.dpi1.txt       | 8 ++++----
+ tests/ui/views/golden/garage.stage.txt            | 8 ++++----
+ 14 files changed, 51 insertions(+), 51 deletions(-)
+
+diff --git a/tests/ui/views/golden/dyno.large.dpi1.txt b/tests/ui/views/golden/dyno.large.dpi1.txt
+index 700fed19..8a850e1c 100644
+--- a/tests/ui/views/golden/dyno.large.dpi1.txt
++++ b/tests/ui/views/golden/dyno.large.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 34559cfde1974c1d
+-text 853a920f02fdd1e8
+-statics 1292
++text 9c142958ccd094d2
++statics 1363
+ live 0
+-texts 618
++texts 689
+ rrects 86
+ segments 588
+ areas 0
+diff --git a/tests/ui/views/golden/dyno.large.txt b/tests/ui/views/golden/dyno.large.txt
+index fd1ef462..42e9c668 100644
+--- a/tests/ui/views/golden/dyno.large.txt
++++ b/tests/ui/views/golden/dyno.large.txt
+@@ -1,8 +1,8 @@
+ geometry 75f3696b3a62de2d
+-text be8c8325814b1726
+-statics 1292
++text e0a2061d03e5c774
++statics 1363
+ live 0
+-texts 618
++texts 689
+ rrects 86
+ segments 588
+ areas 0
+diff --git a/tests/ui/views/golden/dyno.paper.txt b/tests/ui/views/golden/dyno.paper.txt
+index 32d6c07a..12c8e9fb 100644
+--- a/tests/ui/views/golden/dyno.paper.txt
++++ b/tests/ui/views/golden/dyno.paper.txt
+@@ -1,8 +1,8 @@
+ geometry 8d3bebd45fbf93df
+-text 9eb40700a1c19cb5
+-statics 1000
++text d8f661596934c6f7
++statics 1020
+ live 0
+-texts 538
++texts 558
+ rrects 86
+ segments 376
+ areas 0
+diff --git a/tests/ui/views/golden/dyno.stage.dpi1.txt b/tests/ui/views/golden/dyno.stage.dpi1.txt
+index ca7d22a1..11fff12b 100644
+--- a/tests/ui/views/golden/dyno.stage.dpi1.txt
++++ b/tests/ui/views/golden/dyno.stage.dpi1.txt
+@@ -1,8 +1,8 @@
+ geometry 42782dd192a9883f
+-text cb480ab2a18fe456
+-statics 1000
++text ae926f645514d798
++statics 1020
+ live 0
+-texts 538
++texts 558
+ rrects 86
+ segments 376
+ areas 0
+diff --git a/tests/ui/views/golden/dyno.stage.txt b/tests/ui/views/golden/dyno.stage.txt
+index 32d6c07a..12c8e9fb 100644
+--- a/tests/ui/views/golden/dyno.stage.txt
++++ b/tests/ui/views/golden/dyno.stage.txt
+@@ -1,8 +1,8 @@
+ geometry 8d3bebd45fbf93df
+-text 9eb40700a1c19cb5
+-statics 1000
++text d8f661596934c6f7
++statics 1020
+ live 0
+-texts 538
++texts 558
+ rrects 86
+ segments 376
+ areas 0
+diff --git a/tests/ui/views/golden/garage.frame.large.dpi1.txt b/tests/ui/views/golden/garage.frame.large.dpi1.txt
+index fbc6fc4e..6a74a213 100644
+--- a/tests/ui/views/golden/garage.frame.large.dpi1.txt
++++ b/tests/ui/views/golden/garage.frame.large.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry f8daefec12cf586a
+-text 92e623b291213090
+-statics 1316
++geometry 2d0b57798e93766b
++text 67f263dd3bb020fc
++statics 1480
+ live 0
+-texts 923
++texts 1087
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.frame.large.txt b/tests/ui/views/golden/garage.frame.large.txt
+index 37987d89..d8c464d6 100644
+--- a/tests/ui/views/golden/garage.frame.large.txt
++++ b/tests/ui/views/golden/garage.frame.large.txt
+@@ -1,8 +1,8 @@
+-geometry a413fe8374de147a
+-text 0ef7850c9c172fce
+-statics 1316
++geometry c2dbe82bbd6e3243
++text 01bb3ec469424e3e
++statics 1480
+ live 0
+-texts 923
++texts 1087
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.frame.small.dpi1.txt b/tests/ui/views/golden/garage.frame.small.dpi1.txt
+index 4dc099db..8f20cc9d 100644
+--- a/tests/ui/views/golden/garage.frame.small.dpi1.txt
++++ b/tests/ui/views/golden/garage.frame.small.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry 3ac74f6fa609ce05
+-text 5598634a5bdea4af
+-statics 538
++geometry f90034754d4ce98d
++text b4a107542ff39d6d
++statics 602
+ live 0
+-texts 424
++texts 488
+ rrects 26
+ segments 44
+ areas 44
+diff --git a/tests/ui/views/golden/garage.frame.small.txt b/tests/ui/views/golden/garage.frame.small.txt
+index 57abf21e..9bc08f9a 100644
+--- a/tests/ui/views/golden/garage.frame.small.txt
++++ b/tests/ui/views/golden/garage.frame.small.txt
+@@ -1,8 +1,8 @@
+-geometry 355dcaf80870ba75
+-text 50d0e20d5ec76182
+-statics 538
++geometry 2f546ad942fe6525
++text afe3a266c3a38a14
++statics 602
+ live 0
+-texts 424
++texts 488
+ rrects 26
+ segments 44
+ areas 44
+diff --git a/tests/ui/views/golden/garage.large.dpi1.txt b/tests/ui/views/golden/garage.large.dpi1.txt
+index d7bb6192..7130df49 100644
+--- a/tests/ui/views/golden/garage.large.dpi1.txt
++++ b/tests/ui/views/golden/garage.large.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry a080e3ae62bb68c8
+-text 4765e90ec3d8d99a
+-statics 1323
++geometry a87acf7bd5c4e64b
++text cffe9927c4ac4603
++statics 1487
+ live 0
+-texts 930
++texts 1094
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.large.txt b/tests/ui/views/golden/garage.large.txt
+index 5a5c965d..706c577b 100644
+--- a/tests/ui/views/golden/garage.large.txt
++++ b/tests/ui/views/golden/garage.large.txt
+@@ -1,8 +1,8 @@
+-geometry 46c03bb55be1e8ac
+-text 1c87d550b642bf10
+-statics 1323
++geometry fd040748edd1752f
++text 03b4d92f29e4bab5
++statics 1487
+ live 0
+-texts 930
++texts 1094
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.paper.txt b/tests/ui/views/golden/garage.paper.txt
+index fef60d7b..c243c4bf 100644
+--- a/tests/ui/views/golden/garage.paper.txt
++++ b/tests/ui/views/golden/garage.paper.txt
+@@ -1,8 +1,8 @@
+-geometry abccf0a7e8dac9df
+-text dafda3795ba4ca8a
+-statics 1315
++geometry ae69ec701a8b2722
++text 3ec3411f33ba0ec9
++statics 1479
+ live 0
+-texts 922
++texts 1086
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.stage.dpi1.txt b/tests/ui/views/golden/garage.stage.dpi1.txt
+index 82dc9df7..b40cc526 100644
+--- a/tests/ui/views/golden/garage.stage.dpi1.txt
++++ b/tests/ui/views/golden/garage.stage.dpi1.txt
+@@ -1,8 +1,8 @@
+-geometry c063b9926802ac1e
+-text df3154d1c4929a2d
+-statics 1315
++geometry e629a2612dd8563b
++text e098ff4202853fba
++statics 1479
+ live 0
+-texts 922
++texts 1086
+ rrects 49
+ segments 172
+ areas 172
+diff --git a/tests/ui/views/golden/garage.stage.txt b/tests/ui/views/golden/garage.stage.txt
+index 79f8727c..82469108 100644
+--- a/tests/ui/views/golden/garage.stage.txt
++++ b/tests/ui/views/golden/garage.stage.txt
+@@ -1,8 +1,8 @@
+-geometry b80a30979a4a9815
+-text 4eafb34bc0f0d12f
+-statics 1305
++geometry 09f80793bf2cfa20
++text 029a9a9457fb0363
++statics 1469
+ live 0
+-texts 910
++texts 1074
+ rrects 51
+ segments 172
+ areas 172
+-- 
+2.43.0
+

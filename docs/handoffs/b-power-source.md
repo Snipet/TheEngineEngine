@@ -6,6 +6,53 @@ predicted and what Claude's `predict` returns. GARAGE's card shows the same, and
 The lead opened `ui/views/garage/*`, `ui/views/dyno/*` (labels only) and `ui/app/host/HostSources.*` to B for this
 change by name; U1 was told.
 
+**THE SIXTH VERSION, on the merged line (21 Dec, the lead's word at 14:41): `docs/handoffs/patches/b-power-source-029.patch`**,
+118512 bytes, sha256 `3f66574f2c781f9c86daf49f5127cea58f5cd302cd5076d2126a539cb73a5c64`. Ten commits on 6084b549, which is the window's stack on the merged trial line, in C's order:
+- dc68fc63 (the trial branch);
+- B's b-trial-drop-utf8 (2);
+- c-sources-029 (4);
+- c-sources-shell-mark-029 (1);
+- c-dyno-limited-029 (1);
+- u4-dyno-limiter-restated-029 (3).
+
+Plain `git am` applies it there and gives the tree the tier ran on. The commits are
+8d6fe61b, 08cd68d9, 1c5a6b2b, f2681a97, f4bc1e12, ae1ff849, 35974ebf, 4588dd34, c3ea646d, e83c98c7.
+
+What changed from the fifth (99caaf66):
+- **Commit 2:** DynoTests.cpp merged three-way (the trial's lines around :625).
+- **Commit 3:** tee-shell-app-tests' list of files keeps the trial's WindowStateTest.cpp and DetachedKeysTest.cpp
+  beside GarageCurveTest.cpp.
+- **Commit 4 (the click-through hint) stays whole.** B's 14:40 note said the trial already had it; that was WRONG (a
+  grep made while a trial `git am` was half-applied) and was corrected to the lead before any of this. The hint and
+  the --info line are as in the fifth. shell.window.info's pattern is the trial's (settings:, preferences:) with
+  "click-through: on" between, in print order.
+- **Commit 8:** DYNO's rename types through the trial's TYPE_TEXT; `sourceBefore` is read before it, as in the fifth.
+- **Every test frame through TEE_DRAW** (the trial's ui.frames.checked), folded into the commits that add them:
+  dyno.stage's and dyno.fuel's cursor checks (DynoTests.cpp :111, :683), and GarageTests.cpp's cardTextOnCurve checks.
+- **Commit 10, the goldens, made anew on the merged line:** the same fourteen pictures as the fifth, and no other.
+  `tee-view-tests all` on 6084b549 without this change: 0 of 222 failed. Each was blessed after looking at its picture.
+  - DYNO's five are byte-identical to the fifth's.
+  - GARAGE's nine differ from the fifth's only in the text fingerprint: the trial's prose face is Inter 4.0
+    (b1632652, d0f674cb), so the base pictures already differ between the lines. On both lines each picture goes from
+    the same geometry to the same geometry, and its counts move by the same amounts (+164 statics and texts; +64 on
+    the small frame). The change moves the same thing on both lines; nothing moved for FunkGui's sake.
+- The lines the messages cite hold on the trial's files: GarageCurveTest.cpp :195, :196, :221, :224, :270, :271,
+  :277; DynoTests.cpp :113, :684.
+
+Tier, first run on exactly 6084b549 + the ten (Linux x64, this container; app off in the dev tree; no libcurl here).
+Lint clean (626 sources).
+- Dev tree, `ctest --preset dev -j4`: 741 of 741.
+- App tree:
+  - the window step: 16 of 16;
+  - `ctest -R '^shell\.' -LE '^nightly$' -j4`: 27 of 27. The entries: shell.app.cases 48.9 s, .window 56.6 s,
+    .assistant 70.2 s, .garage 73.9 s, .pilot 50.9 s;
+  - shell.app.cases.nightly: 1 of 1.
+- The power cases by `--durations`: made-only-while-shown 10.5 s, the 9,000 rpm build 16.7 s, the current build
+  10.2 s, the top-of-range mark 0.0 s; [nightly] the QUALITY change 22.2 s.
+
+**The verifier's re-read is owed, of the sixth.** The parts changed since 8100b73f: the made-only-while-shown case's
+form and its three lines; dyno.fuel and :684; the 9,000 rpm case's split; and the merged-line resolutions above.
+
 `docs/handoffs/patches/b-power-source.patch`: ten commits, the FIFTH version (18 Dec, 01:3x UTC), with the lead's
 (a) and (b) on the 9,000 rpm case. **The verifier's re-read of the changed parts is still owed.** Those parts are:
 - the made-only-while-shown case's new form, and its three failing lines (:270, :271, :277);
