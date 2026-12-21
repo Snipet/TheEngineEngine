@@ -58,6 +58,13 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**21 Dec 23:33 UTC: `main` HAS MOVED A FOURTH TIME TODAY: 7828a411 -> 1dbaddde (23:31 UTC, a fast-forward).** It gained
+one fix: a saved build no longer reads as unsaved after an update re-bakes its tables (before, closing the
+application then kept a copy and the next launch opened that copy instead of the person's file). Proved before
+the move: green on Linux (754, the window step 17 of 17), macOS (753) and Windows (744), the lead's read of the
+three logs. `main`'s own run is 50925936028; its builds are the ones to try by hand once it is green. Nothing in the
+simulator changed.
+
 **21 Dec 23:30 UTC: the simulator window is ready and waits for one permission.** Both fixes it waited for are
 done: the interface shows a governed diesel's real top speed, and a saved build no longer reads as unsaved after an
 update re-bakes its tables (on the branch, checked by two independent reads; `main` gets it when its Windows run is

@@ -3093,6 +3093,20 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**21 Dec, 23:33 UTC (the lead, by `date -u`). `main` HAS MOVED: 7828a411 -> 1dbaddde (23:31:48 UTC, a fast-forward,
+not forced; the push's line `7828a411..1dbaddde`; read back). It gained B's `b-bake-clean-029`: a build that is
+dirty only because the bake re-baked its tables reads clean. The simulator window is still HELD AT STEP 1 (the
+entry below).**
+
+- **Proved before the move, the lead's read of the three logs of run 50919152954 on e22b5cff:** Linux 754 of 754
+  and the window step 17 of 17; macOS 753 of 753; Windows 744 of 744; no test line that did not pass in any of
+  the three. `shell.app.bake` ran on each (Linux 121 s, macOS 79 s, Windows 136 s: over B's 90 s mark on two CI
+  machines, under the test's timeout; a note for B's entry times, no fault).
+- **What moved:** two code commits (e9384799, e22b5cff: `app/`, `shell/`, `ui/app/host/`, `tests/shell`); documents
+  above them. `sim` 1ff0fce0, `host` af9a7561, `tools` b953fe4a, `content` fdbdae87: each equal to 7828a411's. No
+  `[soak]` line among the commits brought; none owed.
+- **`main`'s own run:** 50925936028 on 1dbaddde, queued 23:31:50.
+
 **21 Dec, 23:30 UTC (the lead, by `date -u`). THE SIMULATOR WINDOW WAS CALLED AT 23:08 AND IS HELD AT STEP 1: the
 integrator's push needs the owner's word in its own session. NOTHING under `sim/` is pushed. B's fix for "unsaved
 after a re-bake" is on the branch (e22b5cff) and verified three ways. The complete code state of the window: 759 of
