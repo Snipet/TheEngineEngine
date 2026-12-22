@@ -1,0 +1,33 @@
+#include "tee/EnginePlayer.h"
+#include <catch2/catch_test_macros.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <functional>
+#include <string>
+#include <vector>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+using P=tee::EnginePlayer; const int B=48;
+struct M{double step=0,jerk=0,hb=0;int at=0;};
+static M met(const std::vector<float>&x,int a,int b){M m;for(int i=std::max(2,a);i<b;i++){double d=std::fabs((double)x[i]-x[i-1]),e=std::fabs((double)x[i]-2.0*x[i-1]+x[i-2]);m.step=std::max(m.step,d);if(e>m.jerk){m.jerk=e;m.at=i;}}
+ for(int s=a;s+480<=b;s+=240){double h=0;for(int i=std::max(3,s);i<s+480;i++){double e=(double)x[i]-3.0*x[i-1]+3.0*x[i-2]-x[i-3];h+=e*e;}m.hb=std::max(m.hb,h);}return m;}
+TEST_CASE("t"){std::string root=std::getenv("TK_ROOT"),b=std::getenv("TK_B"),err,warn;double rpm=std::atof(std::getenv("TK_RPM"));P::Options o;o.directory=root+"/sim";o.sampleRate=48000;auto p=P::create(o,err);if(!p){printf("ERR %s\n",err.c_str());return;}
+ tee::EngineBuild eb;if(!tee::loadBuild(*p,root+"/content/builds/"+b+".json",eb,err,warn)){printf("ERR %s\n",err.c_str());return;}tee::applyBuild(*p,eb);
+ auto drive=[&](int i){auto&c=p->controls();c.ignition=i<48000?P::kIgnitionStart:P::kIgnitionOn;if(rpm>0&&i>=96000){c.mode=2;c.dynoSpeed=float(rpm*M_PI/30);c.dynoRate=0;c.throttle=0.5f;}};
+ const int T=48000*5,A=48000;auto run=[&](std::vector<float>&v,int from,int n,const std::function<void(int)>&w){float l[B],r[B];for(int i=0;i<n;i+=B){drive(from+i);if(w)w(i);p->process(l,r,B);v.insert(v.end(),l,l+B);}};
+ std::vector<float> base;run(base,0,T,nullptr);auto*mem=(float*)mmap(nullptr,A*4,PROT_READ|PROT_WRITE,MAP_SHARED|MAP_ANONYMOUS,-1,0);
+ auto again=[&](const std::function<void(int)>&w){fflush(stdout);if(pid_t c=fork();c==0){std::vector<float>s;run(s,T,A,w);memcpy(mem,s.data(),A*4);_exit(0);}else{int st;waitpid(c,&st,0);if(st)printf("CHILD %d\n",st);}std::vector<float>s=base;s.insert(s.end(),mem,mem+A);return s;};
+ double sp=0;p->read("tel.engine.speed",sp,err);M was=met(base,T-48000,T);printf("ENGINE %s %.0f rpm before: step %.5f jerk %.5f\n",b.c_str(),sp*9.5493,was.step,was.jerk);
+ if(std::getenv("TK_SW")){std::vector<double>J;double ws=0;double vm0=0;p->read("spec.valve.model",vm0,err);for(int k=0;k<24;k++){int at=k*5*B;auto s=again([&](int i){if(i==at)p->setSpec("valve.model",0.0,err);});M n=met(s,T+at+240,T+at+960);J.push_back(n.jerk/was.jerk);ws=std::max(ws,n.step);}auto s0=again([](int){});M nn=met(s0,T,T+7000);std::sort(J.begin(),J.end());printf("SWEEP 24 presses over 115 ms, 5 to 20 ms after each: jerk worst %.1f median %.1f x, over 1.5 x in %d; step worst %.5f; null the same stretch %.1f x\n",J.back(),J[12],(int)std::count_if(J.begin(),J.end(),[](double x){return x>1.5;}),ws,nn.jerk/was.jerk);return;}
+ if(std::getenv("TK_L")){auto s=again([&](int i){if(i==0)p->setSpec("valve.model",0.0,err);});M a=met(s,T+1440,T+24000);printf("LATE at %.2f ms:",(a.at-T)/48.0);for(int i=a.at-24;i<a.at+24;i++)printf(" %.4f",s[i]);double pk=0,pk0=0;for(int i=T+1440;i<T+A;i++)pk=std::max(pk,(double)std::fabs(s[i]));for(int i=T-48000;i<T;i++)pk0=std::max(pk0,(double)std::fabs(s[i]));printf("\nLATE peak after %.4f, before %.4f\n",pk,pk0);return;}
+ struct W{const char*n;std::vector<std::pair<std::string,double>>s;};
+ double vm=0,im=0,xm=0,bm=0;p->read("spec.valve.model",vm,err);p->read("spec.intake.model",im,err);p->read("spec.exhaust.model",xm,err);p->read("spec.voices.model",bm,err);
+ std::vector<W> ws={{"null",{}},{"valve.model",{{"valve.model",vm>0?0.:1.}}},{"intake.model",{{"intake.model",im>0?0.:1.}}},{"exhaust.model",{{"exhaust.model",xm>0?0.:1.}}},{"voices.model",{{"voices.model",bm>0?0.:1.}}}};
+ for(auto&w:ws){auto s=again([&](int i){if(i==0)for(auto&q:w.s)if(!p->setSpec(q.first,q.second,err))printf("ERR %s\n",err.c_str());});M n=met(s,T,T+1440),a=met(s,T+1440,T+A);
+  printf("W %-14s first 30 ms: step %.5f jerk %.1f x at %.2f ms, hb %.1f x | later: jerk %.1f x at %.0f ms\n",w.n,n.step,n.jerk/was.jerk,(n.at-T)/48.0,n.hb/was.hb,a.jerk/was.jerk,(a.at-T)/48.0);
+  if(std::getenv("TK_X")&&std::string(w.n)==std::getenv("TK_X")){for(int i=T+240;i<T+420;i++)printf("%.5f%s",s[i],(i-T)%12==11?"\n":" ");}}
+}
