@@ -58,6 +58,13 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 13:15 UTC: THE HOST UPDATE IS COMPLETE ON THE WORKING BRANCH** (five pushes by four sessions, each read back
+by the lead). It holds: the dyno's approach to the rev cut; an edit that fails leaves the build as it was; a
+peak's speed read as its place on a flat top, in one function every reader shares; the validation's generator and
+its report made by the code that landed; undo and redo refused in the middle of a drag (they corrupted the undo
+history); an unknown field with a dot or a bracket in its name kept, not silently dropped. Its three platforms and
+its one two-hour run are next; `main` moves to it when they are green.
+
 **22 Dec 12:38 UTC: `main`'s OWN BUILDS ARE READY TO TRY: run 51049067851 is green on Linux (760), Windows (750) and
 macOS (759), with the application packed for each** (the Mac build 53 MB, the Windows build 47 MB, in the run's
 artefacts). Nobody has run them on a real Mac or Windows machine. On the working branch since: the fixes for
