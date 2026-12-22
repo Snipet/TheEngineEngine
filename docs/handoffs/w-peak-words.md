@@ -3,16 +3,18 @@
 The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), on the lead's word of 11:26 and 11:28 UTC.
 "Measured" means I ran it, "read" means the source only, "judgement" is marked.
 
-**State (12:30 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits (`git am`; sha256 `d4a67ce5…`). **Not called ready: it does not compile until C's
-`002d46cb` (`host/include/tee/PeakPlace.h`) is on the branch.**
+**State (13:40 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits over C's `f58bfcf4` (`tee/PeakPlace.h`), by `git am`; sha256
+`b9605bb462cef51141a704a00f1926628121f6acdf4579706ac0dc7e8fecb122`. **Not called ready yet: three checks are running.**
 
-| Measured, always over a local copy of C's header | Result |
+| Measured | Result |
 |---|---|
-| The whole default tier, on the branch's code of `3e30e077`, the bridge at 530 rpm | "100% tests passed, 0 tests failed out of 773"; seven are new |
-| At 540 rpm: the words on the 84 curves, the 34 goldens (179 view tests) | nothing differs from 530 |
-| At 540, nightly: `GarageLibraryTest.cpp:216` (every shipped build's curve); `shell.app.cases.nightly` (with `GarageCurveTest.cpp:209` and `:223`); `shell.app.pilot.bake` | all pass |
-| Each of the five commits alone, on the tip with P's seven | no warning; the 179 view tests and its own cases pass |
-| The whole default tier on that merged state (the code of `b3ad94e9`), at 540 | "100% tests passed, 0 tests failed out of 774"; build no warning, lint ok (640 sources) |
+| The whole default tier over C's real header, on the branch's code of `a2c8a9a2` | "100% tests passed, 0 tests failed out of 788"; build no warning, lint ok (642 sources) |
+| The nightly cases that cover a curve's peak: `GarageLibraryTest.cpp:216`; `shell.app.cases.nightly` (with `GarageCurveTest.cpp:209`, `:223`); `shell.app.pilot.bake` | passed over my copy of the header; **running over the real one** |
+| The application's tree (`TEE_BUILD_APP=ON`) | **running** |
+| The patch on the branch's newest tip: the interface's, the assistant's and the peak's cases | applies with no conflict; **running** |
+
+Earlier, over a local copy of the header: 773 of 773 at 530 rpm, 774 of 774 at 540; nothing differs between the two widths, neither the 84 curves' words nor
+the 34 goldens; each of the five commits alone builds with no warning and passes its own cases.
 
 The commits: the shared function; GARAGE; DYNO; the ribbon; the assistant. Each moves only its own goldens.
 
@@ -162,18 +164,42 @@ fingerprint and count move; in DYNO's five the geometry does too, because the ro
 | the room ignored | :180, :181, :182 |
 | the ribbon drops "rad/s" | :163 |
 | GARAGE's card says the point | :208, :209, :210 |
+| GARAGE's card, or the pilot's, always in rpm | :214 |
 | the pilot's card says the point | :208, :209, :210 |
-| DYNO's title whole where it does not fit | :239 |
-| the fuel left in DYNO's message | :233, :234, :249 |
-| DYNO's shorter message never used | :249 |
+| DYNO's title whole where it does not fit | :243 |
+| the fuel left in DYNO's message | :237, :238, :253 |
+| DYNO's shorter message never used | :253 |
+| the open ribbon says the point | :275, :277 |
 | the assistant's bridge a count of two | `ToolsTest.cpp:631` |
 | the assistant's ends not rounded | `ToolsTest.cpp:627` |
 | `peakPlace` reads the limiter's points on a predicted curve (C's function) | `ToolsTest.cpp:620`, `:621`, `:622` |
 
-## 6. For other owners
+## 6. Which build compiles each file, and what holds each change
+
+**The dev preset compiles every file of the patch.** None is built only with `TEE_BUILD_APP=ON`:
+- `ui/app/PeakWords.*`, `ui/app/Cockpit.cpp`, `ui/views/garage/*`, `ui/views/dyno/*`: in `tee_ui_app`, so in the dev build and in the application's.
+- `assistant/src/Tools.cpp` and its header: in `tee_assistant`, in both.
+- `ui/CMakeLists.txt`: its include path reaches the application's targets too, so the application's tree is being built with the patch as well.
+- The tests: the dev build only.
+
+| Change | Held by a fact (a case) | Held by a picture alone |
+|---|---|---|
+| the words, their rounding, order, unit and shorter forms | `ui.peak.words`, `.units`, `.fit` | - |
+| both of GARAGE's cards draw them, in the chosen unit | `ui.peak.garage` | - |
+| DYNO's header, short title and landing message | `ui.peak.dyno` | where the title and the line sample stand beside wider words |
+| the ribbon, open and folded | `ui.peak.ribbon` | - |
+| the assistant's `places`; the limiter left out | `ToolsTest.cpp` | - |
+
+No colour changes: every word keeps the ink it had, and nothing here is said by an amber or by a strong ink against a faint one. "Top of the range"
+is as before, held by `GarageCurveTest.cpp`'s case on `peakAtTop`.
+
+**C's header against the local copy I had measured on** (`f58bfcf4`): `peakPlace` is the same code. `peakBridge` differs in three things: it skips speeds that
+are not finite; a width that is an exact number of steps counts them all (180 rpm gives two); the constant is `kPeakBridgeRpm`, in rpm. So the whole tier
+was run again over the real header.
+
+## 7. For other owners
 
 - **IE-1, `ui/app/AppFrame.cpp:2010`:** the folded ribbon gives its peaks `rib.w - 330` px, which leaves 10 to 30, so it can only draw
   "..." (read and worked out, not pictured).
 - **The pilot's owner, `ui/views/garage/GarageView.cpp`:** its card has no "top of the range" for a power still rising at the curve's end;
   today's card has.
-- **The host, C:** `peakPlace` on plain lists and `peakBridge` in `host/include/tee/PeakPlace.h`. The patch needs that commit.
