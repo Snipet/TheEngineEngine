@@ -106,6 +106,21 @@ host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
 end.of(*watch);
 ```
 
+## The reviewer's last gaps: tests only, filed 22 Dec, 16:49 UTC, not landed
+
+`ie1-frame-cases-2.patch`, over the four, commit `f51aeaf`, sha256 `e75ca90be80d16d058e73fa1261613f7da6b3a28cd029914a148742fd0190e6d`. One file, `tests/ui/views/HandleKeysTests.cpp`; no code changed. Its whole dev tier is running.
+
+| Case | Fails when (each broken once) |
+|---|---|
+| `frame.card.asked` | the stage is asked for a handle on a press on the open card, or on any press |
+| `frame.burst.stage` | the keyboard's loss is told to the stage by neither `closeBursts()` nor `panes_->keysLost()` |
+| `frame.tab.burst` | Tab does nothing within the half second after a wheel's step |
+| `frame.shifttab.elsewhere` | Shift+Tab goes back through the stage's stops from the inspector; from a button of the frame; with the stage in a window of its own (each) |
+| `gesture.watch.keyup` | the watch keeps a key's release to itself |
+
+- **The keyboard's loss** (VER-E's "inspector's bursts only"): that break still fails no case, rightly. `AppFrame::keysLost` reaches the stage by two lines, and with either one gone the burst still closes.
+- **A stage in a window of its own:** the rule matters only for a key that comes before the frame's next tick; after it `Panes::set` has taken the stage's keys away. The case presses at that moment.
+
 ## Filed, NOT TO LAND before the simulator's cure for the stall
 
 | `patches/` | What | Test | sha256 |
