@@ -1,0 +1,125 @@
+// tests/ui/views/PeakWordsTests.cpp: a peak's speed in words (ui/app/PeakWords.h; docs/handoffs/w-peak-words.md): the words
+// themselves on curves made by hand, then GARAGE's cards, DYNO and the ribbon drawing them.
+#include "ViewKit.h"
+
+#include "app/Look.h"
+#include "app/PeakWords.h"
+
+#include <funkgui/text/FontService.h>
+#include <funkgui/text/TextFit.h>
+
+namespace tee::test::views
+{
+    using tee::ui::DynoTrace;
+    using tee::ui::PeakStyle;
+    using tee::ui::Quantity;
+    using tee::ui::Units;
+
+    namespace
+    {
+        constexpr double kRpm = 3.14159265358979323846 / 30.0;
+
+        DynoTrace trace(double first, double step, const std::vector<double>& torque)
+        {
+            DynoTrace t;
+            for (std::size_t i = 0; i < torque.size(); ++i)
+            {
+                t.speed.push_back((first + step * static_cast<double>(i)) * kRpm);
+                t.torque.push_back(torque[i]);
+                t.power.push_back(torque[i] * t.speed.back());
+            }
+            return t;
+        }
+        std::string words(const DynoTrace& t, const Units& u = {}, PeakStyle style = PeakStyle::sentence)
+        {
+            const std::vector<std::string> w = tee::ui::peakSpeedWords(t, t.torque, u, style);
+            return w.empty() ? std::string("(none)") : w.front();
+        }
+
+        // Straight pipes on the default V8 as the predictor measured it on the interface's own grid (tee-dyno --predict,
+        // 22 Dec): torque flat from 2040 to 4120 rpm; two humps of power, 5160 and 6200, a trough 5 % down between.
+        DynoTrace straightPipes()
+        {
+            DynoTrace t;
+            t.name = "predicted";
+            const double rpm[] = { 1000, 1347, 1693, 2040, 2387, 2733, 3080, 3427, 3773, 4120, 4467, 4813, 5160, 5507, 5853, 6200, 6400 };
+            const double nm[] = { 237.1, 469.5, 479.3, 491.2, 490.8, 490.4, 496.0, 496.7, 492.5, 497.5, 485.3, 457.9, 457.1, 410.2,
+                                  392.8, 384.9, 367.7 };
+            for (int i = 0; i < 17; ++i)
+            {
+                t.speed.push_back(rpm[i] * kRpm);
+                t.torque.push_back(nm[i]);
+                t.power.push_back(nm[i] * rpm[i] * kRpm);
+            }
+            return t;
+        }
+    }
+
+    VIEW_TEST(testPeakWords, "peak.words")
+    {
+        // a sharp top: its own speed, unrounded; two points side by side are no wider than a step
+        CHECK_MSG(words(trace(3520, 500, { 200, 250, 300, 250, 200 })) == "at 4520 rpm", words(trace(3520, 500, { 200, 250, 300, 250, 200 })));
+        CHECK(words(trace(3520, 500, { 200, 250, 300, 299, 200 })) == "at 4520 rpm");
+        // a flat one: its ends, to the nearest 50 (5913 and 6807)
+        const std::string flat = words(trace(5466, 447, { 280, 316, 319, 317, 290 }));
+        CHECK_MSG(flat == "at 5900\u20136800 rpm", flat);
+        // two tops: the highest first, without "at"
+        const DynoTrace pipes = straightPipes();
+        const std::vector<std::string> pw = tee::ui::peakSpeedWords(pipes, pipes.power, {});
+        CHECK(!pw.empty() && pw.front() == "6200 or 5160 rpm");
+        // the bridge is a width: the same shape (two points under the share between two tops) is one top 435 rpm wide on
+        // a fine grid, two on the interface's
+        const std::vector<double> dip = { 200, 300, 280, 280, 299, 200 };
+        CHECK_MSG(words(trace(6000, 145, dip)) == "at 6150\u20136600 rpm", words(trace(6000, 145, dip)));
+        CHECK_MSG(words(trace(3000, 350, dip)) == "3350 or 4400 rpm", words(trace(3000, 350, dip)));
+        // the limiter's points are no part of the curve, however high
+        DynoTrace cut = trace(3520, 500, { 200, 250, 300, 250, 400 });
+        cut.limited = { 0, 0, 0, 0, 1 };
+        CHECK_MSG(words(cut) == "at 4520 rpm", words(cut));
+        // no curve, no words
+        CHECK(words(DynoTrace{}) == "(none)");
+        CHECK(tee::ui::peakPhrase("300 kW", "at 7000 rpm") == "300 kW at 7000 rpm");
+        CHECK(tee::ui::peakPhrase("251 kW", pw.front()) == "251 kW, 6200 or 5160 rpm");
+        CHECK(tee::ui::peakPhrase("- kW", "") == "- kW");
+        return 0;
+    }
+
+    VIEW_TEST(testPeakUnits, "peak.units")
+    {
+        // in the person's unit of rotation: 5913 and 6807 rpm are 619.2 and 712.8 rad/s, said to the nearest 5
+        Units u;
+        const DynoTrace flat = trace(5466, 447, { 280, 316, 319, 317, 290 }), sharp = trace(3520, 500, { 200, 250, 300, 250, 200 });
+        CHECK_MSG(words(flat, u, PeakStyle::plot) == "@ 5900\u20136800", words(flat, u, PeakStyle::plot));
+        CHECK(u.choose(Quantity::rotation, "rad/s"));
+        CHECK_MSG(words(flat, u) == "at 620\u2013715 rad/s", words(flat, u));
+        CHECK_MSG(words(sharp, u) == "at 473 rad/s", words(sharp, u));
+        CHECK_MSG(words(sharp, u, PeakStyle::plot) == "@ 473 rad/s", words(sharp, u, PeakStyle::plot));
+        return 0;
+    }
+
+    VIEW_TEST(testPeakFit, "peak.fit")
+    {
+        // less room, shorter words, each whole: 7 px a glyph here
+        const auto px = [](const std::string& s) {
+            float n = 0.0f;
+            for (const char c : s)
+                n += (static_cast<unsigned char>(c) & 0xC0u) != 0x80u ? 7.0f : 0.0f;
+            return n;
+        };
+        const DynoTrace t = trace(3000, 500, { 299, 300, 298, 200, 200, 296, 200 });   // 3000 to 4000, and 5500
+        const std::vector<std::string> w = tee::ui::peakSpeedWords(t, t.torque, {});
+        CHECK(w == std::vector<std::string>({ "3000\u20134000 or 5500 rpm", "3500 or 5500 rpm", "at 3000\u20134000 rpm", "at 3500 rpm" }));
+        CHECK(tee::ui::peakWordsWithin(w, 147.0f, px) == w[0]);
+        CHECK(tee::ui::peakWordsWithin(w, 146.0f, px) == w[1]);
+        CHECK(tee::ui::peakWordsWithin(w, 111.0f, px) == w[3]);
+        CHECK(tee::ui::peakWordsWithin(w, 10.0f, px) == w[3]);   // too narrow for any: the shortest, whole
+        CHECK(tee::ui::peakWordsWithin({}, 100.0f, px).empty());
+        // the narrowest card's half (232 px wide) holds a span and two tops in the real font
+        const auto real = [](const std::string& s) {
+            return funkgui::text::width(funkgui::FontService::get().atlas(), s.c_str(), tee::ui::look::kUnit);
+        };
+        CHECK(real("at 6600\u20137850 rpm") <= 100.0f && real("6200 or 5160 rpm") <= 100.0f);
+        CHECK(real("at 6200 or 5160 rpm") > 100.0f && real("at 6200 / 5160 rpm") > 100.0f);   // (why "at" is left out)
+        return 0;
+    }
+}
