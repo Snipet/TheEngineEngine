@@ -3,7 +3,7 @@
 The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), on the lead's word of 11:26 and 11:28 UTC.
 "Measured" means I ran it, "read" means the source only, "judgement" is marked.
 
-**State (12:09 UTC):** filed as `patches/w-peak-words.patch`, five commits (`git am`; sha256 `d4a67ce5…`). **Not called ready: it does not compile until C's
+**State (12:08 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits (`git am`; sha256 `d4a67ce5…`). **Not called ready: it does not compile until C's
 `002d46cb` (`host/include/tee/PeakPlace.h`) is on the branch**, and the whole tier is running again on the merged state.
 
 | Measured, always over a local copy of C's header | Result |
@@ -54,7 +54,7 @@ DYNO sweep has a point every 10 rad/s (95 rpm); a stepped run has one every 500 
 at 16 points one top, 5150 to 6400, over a trough 5 % down.
 
 **Why 540** (C's caution, the lead's ruling of 11:53). It is three steps of 180 rpm, and the widest fine grid's step is 176, so it is a bridge of two on all
-of them. 450 gave one on any step over 150; 530 was within 2 rpm of doing the same at 176. On the interface's grid 450, 530 and 540 read
+of them. 450 gave one on any step over 150; 530 gives two at 176, but by 2 rpm only. On the interface's grid 450, 530 and 540 read
 the same on all 84 curves measured (42 shipped builds).
 
 | 84 curves at the interface's 16 points | curves given this bridge |
