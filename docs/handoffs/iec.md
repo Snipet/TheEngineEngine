@@ -10,7 +10,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
-## State (22 Dec, 17:36 UTC)
+## State (22 Dec, 17:52 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -30,7 +30,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-band-2.patch`, tests only: VER-G's breaks that failed no test, held | **ON THE BRANCH**, `1d12150` |
 | `iec-valves-inks.patch`, tests only: what is amber, strong and faint | **ON THE BRANCH**, `98ff4f3` |
 | `iec-never-float-2.patch` (after it) | Filed 16:48, on VER-G's reading: its seven breaks held by a case, `valves.neverfloat.words`, and the reason under the cam dial. 266 of 266 view cases, lint ok, no warning, no golden moved. **The whole tier 835 of 835, the nightly cases 5 of 5** (with `iec-bench-words-2`) |
-| `iec-valves-overprints.patch` (on the branch's tip, today's stage and the pilot's) | Filed 17:31, on the lead's word of 17:16; it replaces `iec-words-apart` (the same code, and the case the lead asked for). VER-G's T2 and T13 (below). 292 of 292 view cases, `build.valves.overprint` passes, no golden moved, lint ok, no warning. **Whole tier queued.** It applies before or after everything else of mine |
+| `iec-valves-overprints.patch` (on the branch's tip, today's stage and the pilot's) | Filed 17:31, on the lead's word of 17:16; it replaces `iec-words-apart` (the same code, and the case the lead asked for). VER-G's T2 and T13 (below). 292 of 292 view cases, `build.valves.overprint` passes, no golden moved, lint ok, no warning. **Whole tier 860 of 861, the nightly cases 5 of 5.** The one red is `assistant.sim` (`tests/assistant/ToolsTest.cpp:588`, `:590`: a load answered where it should have been refused; a case on the real clock). That program holds no file of VALVES (asked of the build), and VER-G had the same case's program red on its stack; not run again. It applies before or after everything else of mine |
 | `iec-bench-words.patch`: the flow bench's two "D/4" words stand apart | **ON THE BRANCH**, `3b24d36` (16:06, on the lead's word; push "53f3c84..f1cba44"). The whole tier 803 of 803, the nightly cases 5 of 5; VER-G: GO. **The marks do not move with their words**: measured with and without the patch, five pairs of sizes, the same places |
 | `iec-bench-words-2.patch` (on the tip) | Filed 16:11. VER-G's two: a case holds each mark at a quarter of its diameter; the guard at the plot's end could never act (the fields stop at 80 and 70 mm), so it is dropped. View cases pass, no golden moved. Whole tier not run |
 | `iec-valves-short-free-2.patch` (after `iec-valves-short-free`; tests only) | Filed 16:11. VER-G's third: one degree over is said |
