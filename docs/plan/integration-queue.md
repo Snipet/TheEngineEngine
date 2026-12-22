@@ -3093,6 +3093,127 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 10:39 UTC (the lead, by `date -u`). THE HOST WINDOW IS CALLED: C HAS THE LEAD'S WORD for its four, once
+its own tier is green. Nobody else pushes code. `main` = 1dbaddde.**
+
+- **Both gates are met.** Windows of 51027313604 on the baked tip 8ea7ca74: green, 750 of 750, `host.sim.bakes`
+  passed (the steward's read of the log; the conclusion read by the lead). **The lead's own tier of the whole host
+  stack on the baked tip** (C's four, then P's seven, rebased onto 8ea7ca74 with no conflict): **767 of 767**
+  (1183 s), `host.sim.bakes` passed (90 s), build no warning, lint ok (636).
+- **X's read of the baked tip** (its own words, a fresh worktree): the 384 matrix 0 failed; X-089's three cases
+  pass (8, 67 and 336 assertions); `combo.fast-1/2/3` and `fast-tags` 4 of 4; the four nightly fuzz tests 4 of 4;
+  no warning. X holds `x-060-rate` back from G: on this base the case's curve may carry a third point (the top
+  point at the redline less 100 rpm), so the patch's "last point" and its nightly "exactly two points" no longer
+  name X-060's point; X names it by its speed and refiles.
+- **What the lead reads back after each push** (the rehearsed trees): after C's four: `host` 918eb003, `tests`
+  cef82e59, everything else as the baked tip (`sim` 9be9960e, `content` 9dae35e7, `tools` b953fe4a, `ui`
+  423416ae, `scripts` 2184115e, `app` 5ec979c5, `shell` 67b6f609). After P's seven: `content` d294b9bd, `host`
+  0ead4774, `tests` 6d08c880, `scripts` 08f0ed66. Then B's one commit under `tests/shell`.
+- **Still open on the baked tip:** the long run (ends about 12:00); macOS (no runner; the next macOS job is C's
+  push's). `main` does not move without macOS.
+- **The editing pilot, first hour.** IE-2's header is filed (`docs/handoffs/ie2-handle.md`: one `HandleSet` a
+  stage; a view says what each handle changes and where it is and draws the part and its ghost). IE-1's
+  signatures: `FieldDoc::gestureOpen()` and `abandonGesture()`, **ruled pure**, with `Build::abandonGesture`'s
+  contract; the two read-only views in the exhaust's and the air's demos answer `false` (nothing can be set
+  through them; one comment line each; the lead's word for those lines and IE-2's one glob line in
+  `ui/CMakeLists.txt`). **Ruled, keys:** a pointer drag never takes the driver's keys, during or after it;
+  Escape always reaches the handle in a drag; a press without moving opens typing, which takes the keys until
+  Enter or Escape; focus by Tab takes them and Escape gives them back. **Ruled:** the frame ignores undo and redo
+  while a gesture is open (IE-1, its own patch); `Build::undo()` has no such guard today (read by both
+  sessions): asked of C after the window.
+
+**22 Dec, 10:28 UTC (the lead, by `date -u`). THE OWNER HAS APPROVED THE EDITING PILOT. The freeze is unchanged: the
+host window waits for the lead's word (Windows of 51027313604 and the lead's tier of the stack on the baked tip);
+the pilot's packages file patches and push code only on the lead's word. `main` = 1dbaddde.**
+
+- **The question and the answer (22 Dec about 10:25 UTC).** The lead: "Shall I start the editing pilot with the
+  five recommended answers?" The owner: "Yes". So, decided, as `docs/plan/interactive-editing.md` section 8
+  recommends: (1) the cylinder in ENGINE is the pilot's goal, the cams' handles finished first as its groundwork;
+  (2) when a size is dragged the sound follows the hand (N1's in-place cure, the next simulator window), the pilot
+  starting with "on release" only if the cure is not there when the cylinder's handles are; (3) a listed engine
+  stays a listed engine at its new size; (4) dimensions are always drawn, thin; (5) the right column's room goes
+  to the drawing, the sheet one press away, the dyno curve where it is. The estimate the owner was shown: four to
+  five working days, something to try after about two (a judgement from GARAGE's one case).
+- **The packages, their paths (no overlap) and their sessions.** New implementation sessions run on the model the
+  owner named on 22 Dec.
+  - **IE-1**, `ui/kit/bind/**`, `ui/app/**` and their tests: `FieldDoc` gains the gesture taken back and "is a
+    gesture open" (first, as a patch IE-2 builds on); the "before" curve from when the gesture began; the keys a
+    focused handle takes; fault 2's cure as a SEPARATE patch that does not land before fault 1's.
+    `session_01LFAGgQTQxKcHy5oqJpr6UJ` (10:28).
+  - **IE-2**, `ui/kit/handles/**` (new), `ui/kit/inspect/**` and their tests: the shared handle (hit test, drag,
+    Shift, typing, focus, tag, ghost, Escape, the limit said, Delete, the slider's accessibility data) and the
+    typing box taken out of `FieldInspector`. Its header is filed first (`docs/handoffs/ie2-handle.md`). Session V,
+    the plan's author (`session_01LFAGgRSd7Qa5fMp4QsN58J`), its "documents only" lifted for those paths alone.
+  - **The cams**, `ui/views/valves/**` and its tests: started when IE-2's header is filed.
+  - **IE-3**, `ui/views/engine/**`, a new `tests/ui/views/EngineEditTests.cpp`, the window test under
+    `tests/shell/**` with CI's count 17 to 18 in the same push, behind `--pilot engine`: after the cams.
+  - **IE-0, the host's hold: RULED NOT BUILT NOW.** With answer (2) and N1's estimate (about a working session for
+    the in-place cure, with rest rules for what is still remade), the hold would be thrown away. It is decided
+    when the cylinder's handles exist: N1's cure on the branch, no hold; not there, the hold then.
+- **N1's design is accepted** (`n1-geometry-in-place.md`, revised 10:21): in place: bore, stroke, rod, the three
+  masses, the flywheel's inertia, `place[]`, a rotary's port edges, and the displacement dial (in, because of answer
+  3); remade: counts, banks, pins, firing, 0.15 s after the last change and at the latest 0.5 s after the first
+  unremade one; the two-stroke's pipe remade alone if `twostroke.fm` allows it (N1 says before building). Its
+  predictions are written before the runs (a single change of bore by 3 %: the lowest idle within 5 %, the level
+  within 3 dB, settled in under a second; the equality case to the bit; 0 of 306 moved). It rides the next
+  simulator window with item 17's pair and one bake.
+- **Every pilot patch:** no golden moves (the default stage is untouched; new `engine.edit.*` files only); each
+  cure broken once to see its test fail; the lead builds it and breaks it once more before its word.
+- **The host window's owners are ready or preparing:** B ready (its case passes on the baked tree, 40 assertions;
+  each of `absorbBake`'s four conditions out fails its own line); P preparing (C's four and its seven apply from
+  the filed patches with no hunk moved; its tier and the page end to end are running); C not yet heard.
+
+**22 Dec, 10:19 UTC (the lead, by `date -u`). THE BAKED TIP IS GREEN ON LINUX; macOS HAD NO RUNNER, TWICE. THE HOST
+WINDOW IS PREPARED AND WAITS FOR THE LEAD'S WORD; nothing else may push code. `main` = 1dbaddde.**
+
+- **The baked tip 8ea7ca74, run 51027313604.** Linux: green, 760 of 760, `host.sim.bakes` passed, the window step
+  17 of 17, lint ok (the steward's read of the log; the job's conclusion read by the lead). **The lead's own whole
+  tier on 8ea7ca74: 760 of 760** (1222 s; `host.sim.bakes` 92 s, `shell.app.garage` 83 s; build no warning, lint
+  ok). P's on the baked commit before its push: 754 of 754. Windows started 10:02:35; the long run in flight.
+- **macOS, job 157542194916: never given a runner**, cancelled by GitHub at 10:08:52 after 15 minutes ("The job
+  was not acquired by Runner of type hosted even after multiple attempts", its capacity notice), no step run: the
+  second today (the unbaked tip's at 09:37:00). **The lead tried to start it again at 10:09:23 by the standing
+  rule; GitHub refused: "The workflow run containing this job is already running"** (HTTP 403). A job can be
+  started again only when its run has ended, and this run ends with the long run, about 12:00. Nothing was
+  re-run, nothing cancelled, nothing pushed to kick it.
+- **RULED: the host window does not wait for `main`.** The reason is macOS alone: the next code push is the next
+  macOS job, two hours sooner than a restart. The order of 22 Dec stands: C's four in one push (dyno cut, journal
+  first, endGesture, peakPlace), then P's seven (the generator's four, the page, the row's two), then B's test.
+  Each owner pushes its own, once, no force, on the lead's word; each push that changes `host/` carries `[soak]`
+  alone on a line in its last commit's message (the filed patches carry none; the trees stay the filed ones, and
+  the lead reads them back). **The gate for C's word:** Windows of 51027313604 green, and the lead's own tier of the
+  whole stack on the baked tip green (running: the 11 commits rebased onto 8ea7ca74 with no conflict; `sim`
+  9be9960e and `tools` b953fe4a unchanged, so no bake key moves). **A push goes when the push before it has Linux
+  and Windows started and macOS started or cancelled unacquired.**
+- **`main` moves** to 8ea7ca74 if its macOS job, started again after the run ends, is green with the long run
+  green; or, if a later tip gets all three and its long run first, to that tip (the precedent of 10 Dec). Whichever
+  comes first; never without macOS.
+- **The owner's direction of 22 Dec (editing the engine on its drawing): the plan is filed and goes to the owner
+  now.** `docs/plan/interactive-editing.md` (383 lines) and `interactive-editing-inventory.md` (445 values, a row
+  each), with a private page of pictures and a working sketch (its link is not in the repository). Nothing is
+  built before the owner has answered its five questions. Its figures, by V's labels: 445 values (measured); 165 on
+  the drawing, 168 beside the part, 112 a list (judgement); 354 heard at once, 27 rebuild the exhaust under a
+  fade, 64 remake the engine (measured); the pilot: ENGINE's cylinder behind `--pilot engine`, the cams' handles
+  first as its groundwork, five packages, four to five working days (judgement, from GARAGE's one case).
+- **Two faults in today's application, both OLDER than the window** (V measured both on `main`'s tree 1dbaddde and
+  on the tip, the same; the lead read the lines: `engine.fm:948` on `main`, `:967` on the tip, `geoSig != geoUsed`
+  with no rest; `AppFrame.cpp` unchanged between them). `docs/handoffs/v-drag-defects.md` has the numbers and the
+  scripts. (1) A drag of rod length, bore, stroke, a mass or the flywheel's inertia stalls the running engine (a
+  one-second drag ends stopped; a single change of bore by 3 % drops the roadster's idle from 860 to 405 rpm).
+  **The cause, N1's reading and the lead's: what `configure()` does to a running engine** (each cylinder set up
+  again mid-cycle, `exh.clear()`, `intk.clear()`), not the missing wait. **RULED: N1's, an item of the next
+  simulator window, a design first**: `docs/handoffs/n1-geometry-in-place.md` (filed 10:15): geometry that keeps
+  the layout changes in place, smoothed; counts, banks, pins and firing are remade after a rest; the test is V's
+  scripted drag with the predictions written first. N1 has the lead's word for the patch on G's item-17 stack,
+  nothing pushed. (2) A drag of BORE or STROKE in the right-side editor stops after 3 px (`AppFrame.cpp:2104`
+  rebuilds the page under the hand): the frame's; it does not land before a cure for (1). Also on V's page: a
+  two-stroke's silencer that is not fitted cannot be fitted by hand; `unfitBy()` in `Bake.cpp` does not list
+  `engine.stroke` (read only). `docs/parameters.md` was 20 fields behind and is made again (7dc6c4ad, V).
+- **Item 17's pair, for the next simulator window** (the owner's "Allow the shift"): G has the six commits on
+  8ea7ca74 (item 17's three, N1's hold, the counters, X's rate; two needed `--3way`, no line changed, G's read);
+  the 83 builds are being measured again; a few hours. FunkGui findings M-15 (no angled text) and M-16 (no dashed
+  line) are written by V into the findings file: findings only, rule 1.
+
 **22 Dec, 09:59 UTC (the lead, by `date -u`). THE OWNER HAS DECIDED: item 17's pair may shift the shipped figures. It is
 prepared now, as patches, for the NEXT simulator window; nothing of it is pushed. The baked tip 8ea7ca74 is being
 judged (run 51027313604); everything stays frozen until then.**

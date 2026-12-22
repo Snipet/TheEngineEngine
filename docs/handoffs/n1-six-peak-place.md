@@ -97,9 +97,11 @@ books) and about 1 % more (the bake's cam at 7700 rpm). The engine still pulls t
 
 ## (3) A plan for the six's four misses, done once, after item 17's pair
 
-The six is in both sets: the books (this window) and item 17 with its exhaust hold (79 builds). With item 17 in, G's probe read
-229.8 kW at 7700 rpm on its own grid, against 225.8 at 7694 on this page's without it: about 2 % at the top, two
-grids apart. So the plan below runs once, on the tree with the pair, after its bake.
+The six is in both sets: the books (this window) and item 17 with its exhaust hold (79 builds). (Corrected 22 Dec 10:07 UTC: I first
+wrote "about 2 % at the top" here, from G's 12-point probe against this page's 48-point grid: two grids, which this
+page shows cannot be compared. Measured on the same grids, on 8ea7ca74's baked content, item 17's pair moves the six's
+peak power by −0.2 to −0.6 % and its peak torque under 0.3 %; the peak's place does not move on any of the three
+grids. No row changes side.) So the plan below runs once, on the tree with the pair, after its bake.
 
 The misses (P's table, after): peak power 224.8 kW (245 to 260), peak torque 321.4 N m (355 to 375), speed at peak
 torque 6469 rpm (4600 to 5200), speed at peak power (7600 to 8000; this page).

@@ -1,0 +1,389 @@
+# IE-2: the shared handle, its header (session V, 22 Dec 2026)
+
+*The design of `ui/kit/handles/`, for the cams' package, IE-3 and IE-1 to read before it is built. The plan is
+[interactive-editing.md](../plan/interactive-editing.md), section 3. **State: both headers and the examples below compile against
+today's kit (Linux, clang); nothing behind them is written or tested yet.** The headers' text at the end is the design; if building it changes
+them, this page changes in the same push and the packages are told.*
+
+## In short
+
+- One `HandleSet` a stage, an `Item` the workspace makes, lying over the whole stage. It takes a press only on a grip or a
+  number. Every other press is the workspace's, as today.
+- The view says **what** a handle changes (once) and **where** it is (every `step()`). The view keeps drawing the part, and
+  the part as it was. The set does everything else.
+- Undo steps, Escape, Shift, steps, stops, typing, keys, wheel and accessibility need no code in a view.
+
+## For the cams (`ui/views/valves/**`)
+
+Today's `handleAt`, `dragTo`, `drag_` and their pointer overrides go; `handlePoint` becomes the `grip` given to `place()`.
+
+```cpp
+// the peak: across the centreline, up and down the lift; typed "110 x 8.6"
+peak = handles->add({ .name = "Intake cam", .x = centre, .y = lift, .grip = GripShape::ring, .taken = [this] { select("valve.intake"); } });
+// each step():
+handles->place(peak, { .grip = handlePoint(inPeak), .xPerPx = degreesPerPx, .yPerPx = -metresPerPx, .number = above });
+```
+
+- **A value that writes two fields** (the seat duration with the 1 mm duration; a port's duration from either mark; a free valve's
+  peak, which moves both its ends) is a `HandleValue` of the view's own: `info` says how it reads, `get` and `set` do the work. `set` is
+  called inside the open gesture, so both writes are one undo step.
+- **Stage A or B:** `get` and `set` ask which stage is engaged each time. Do not change stage under a held handle: ask `held()`.
+- **The lift axis** stays still while `held() >= 0`, as it does today while `drag_ >= 0`.
+- **Two grips close together** (the exhaust's closing and the intake's opening seat): the nearest takes the press, as today.
+- **The room to the piston** is a `doubt`, not a stop.
+
+## For the cylinder (`ui/views/engine/**`)
+
+```cpp
+bore = handles->add({ .name = "Bore", .x = boreValue, .pair = strokeValue,          // "86 x 86"
+                      .doubt = [this] { return warningsOf(EF::bore); }, .readout = [this] { return sizes(); } });
+handles->place(bore, { .grip = { wallX, y }, .xPerPx = 2.0 / k, .number = below,     // both walls move: 2 / k
+                       .a = left, .b = right, .fromA = leftWall, .fromB = rightWall });
+```
+
+- **An engine of your own:** `fieldValue(doc, "engine.bore")`. **A listed engine** keeps its place in the list (the owner's answer 3):
+  a `HandleValue` whose `get` works the bore out of the displacement and the ratio, and whose `set` writes those two.
+- **Compression** uses `read`: the clearance is some 9 mm, so the view gears the pointer to it.
+- **The scale** `k` is kept while `held() >= 0`, and refitted after.
+- **Dimensions always drawn, thin** (answer 4): give `a` and `b`; the set draws the line, its arrows and the number at rest.
+- **The simulator's own size:** `fieldValue` treats 0 as a value. A field where 0 means derived gets `derived` from the view, which knows the
+  size in use (`cylinderOf`).
+- **The sound on release**, if N1's cure is late, is not the handle's: it writes as the hand moves, always.
+
+## For IE-1 (`ui/kit/bind/**`, `ui/app/**`)
+
+1. **`FieldDoc`, the names I build on:** `virtual bool abandonGesture()` and `virtual bool gestureOpen() const`, meaning what
+   `tee::Build`'s do. After an abandon in an open gesture the gesture stays open and still owes its `endGesture()`. `MemoryDoc` needs both, with the redo steps
+   put back: my tests run on it.
+2. **The keys need nothing new from the frame, as far as I read.** A handle reached by Tab answers `takesAllKeys()`, and
+   `keysToTextIn` already asks the workspace's focused item that. One thing to show in a test: Escape reaches the stage's item
+   while a pointer drag is held.
+3. **Undo while a gesture is open** (read, not run): `Build::undo()` has no guard for it (`host/src/Build.cpp:567`), where
+   `MemoryDoc::undo()` does nothing (`Fields.cpp:168`). Cmd+Z in mid-drag would take back the step before, and the open drag would then
+   record values from under it. I would have the frame ignore undo and redo while `gestureOpen()`.
+4. Fault 2's cure and the "before" curve as in the plan; nothing in the handle depends on them.
+
+## What I need outside my paths
+
+One line in `ui/CMakeLists.txt`: the kit's sources are globbed by directory, and `kit/handles/` is not in the list. After the `kit/inspect` line:
+
+```cmake
+"${TEE_UI_DIR}/kit/handles/*.cpp" "${TEE_UI_DIR}/kit/handles/*.h"
+```
+
+## Decided here, to object to now
+
+- **A press on a handle does not take the driver's keys; a Tab to it does.** So a person can drag the bore and rev the engine, and a
+  person without a mouse can still edit. Escape gives the keys back.
+- **Steps are round in the unit shown:** 1 mm, 0.05 in. With Shift a tenth of that.
+- **A drag is relative.** The grip does not jump to the pointer.
+- **Two values at most on a handle**, one along each axis, plus one paired by typing.
+- **At most 31 handles a stage**, two accessibility ids each of an item's 64.
+
+## Left out of the first build
+
+- The ring on a part the assistant has changed: the document does not say who wrote a value.
+- Numbers along a vertical line, and dashed ghosts: FunkGui's M-15 and M-16.
+
+## The headers
+
+`ui/kit/handles/Handles.h`:
+
+```cpp
+// ui/kit/handles/Handles.h: the handles on a drawing (package IE-2; docs/plan/interactive-editing.md section 3): a part
+// is changed by taking hold of it, its number beside it.
+//
+// One HandleSet a stage: an Item (kit/gui/Items.h) the workspace makes and that lies over its whole stage, holding every
+// handle the stage has. It takes a press only on a grip or a number; anywhere else the press is the workspace's, as before.
+//
+//   In the constructor:  handles_ = &make<HandleSet>(ctx_.doc, ctx_.units);
+//                        boreH_ = handles_->add({ .name = "Bore", .x = fieldValue(ctx_.doc, bore) , .pair = strokeH });
+//   In layout():         handles_->setPlace(stage, true);
+//   Each step():         handles_->place(boreH_, { .grip = { wallX, y }, .xPerPx = 2.0 / k, .number = {...}, ... });
+//   While drawing:       if (handles_->held() == boreH_)  the scale is kept, and before(boreH_) is the old outline
+//
+// WHAT A VIEW SAYS   what a handle changes (one value, or one along x and another along y), and each frame where it is
+//                    and how much a pixel is worth there. The view draws the part, and the part as it was (the ghost).
+// WHAT THE SET DOES  hit test (the nearest grip), hover, cursor, drag, steps, Shift, limits, the wheel, typing, keys, focus,
+//                    undo steps, Escape, Delete, the number and dimension line, words while it moves, accessibility.
+//
+// THE POINTER. A drag is relative: the value moves by the pointer's travel times what a pixel is worth, so taking hold never
+// moves the part. It lands on round steps of the unit shown (whole millimetres; 0.05 in); with Shift the travel is geared
+// ten to one and lands on a tenth of the step. One drag is one step of undo. Escape puts everything back, leaves no step, and
+// the rest of that press does nothing. A press that does not move 3 px types the value, as does a press on the number. The wheel
+// over a grip or its number steps it; a burst is one undo step until it rests half a second.
+//
+// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on. Reached by Tab a handle takes the
+// keys as a text field does (Item::takesAllKeys), because the arrows and digits are the driver's pedals and gears; Escape
+// gives them back. A handle focused by a press does not take them: the engine can still be driven. Left and Right step x, Up and
+// Down step y (either pair a handle of one value); Shift: a tenth. Enter types, a digit begins typing with itself; Tab in
+// the typing keeps it and goes to the handle's second value, then to the next handle; Delete puts the default back.
+//
+// TYPING is the inspector's (kit/inspect/ValueEdit.h): in the unit shown or one it names, refused in words and never
+// clamped. "86 x 86" (or "86x86", "86 mm x 3.386 in") sets a handle's value and its pair in one step, both or neither.
+//
+// 0 MEANS THE SIMULATOR'S OWN, where a value says so (HandleValue::derived): the number shown is the size in use, dim, with
+// the word DERIVED; a drag starts from it and states it; Delete gives it back.
+//
+// LIMITS. A stop (Stops) is never passed by a drag, a step or the wheel: the handle stays there, its edge hatched, its reason
+// said. A typed value past a stop is refused with the same reason. A doubt is amber words and stops nothing.
+//
+// Nothing moves that a hand does not move: at rest the set is settled and its draw key stands still. UI thread only.
+#pragma once
+
+#include "kit/bind/Fields.h"
+#include "kit/bind/Units.h"
+#include "kit/inspect/ValueEdit.h"
+#include "kit/widgets/Widget.h"
+
+#include <cstdint>
+#include <functional>
+#include <limits>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace tee::ui
+{
+    // What a value may not pass now, SI, and why ("a valve is used at the bore at most"): beside its field's own range,
+    // which always holds. It is asked at every use, so it may follow other fields.
+    struct Stops
+    {
+        double lo = -std::numeric_limits<double>::infinity(), hi = std::numeric_limits<double>::infinity();
+        std::string loWhy, hiWhy;
+    };
+
+    // One value a handle changes. Usually a field (fieldValue); or one the view works out and writes to several fields (a
+    // listed engine's bore: its displacement and its bore over stroke; a cam's seat duration with its 1 mm duration): then
+    // `info` says how it reads (label, quantity, range, default, decimals) and `set` writes what it must. `set` is called inside
+    // the set's gesture and opens none of its own.
+    struct HandleValue
+    {
+        FieldInfo info;
+        std::function<double()> get;                      // SI, as stored (0 where that means derived)
+        std::function<void(double si)> set;
+        ValueRule accepts;                                // empty: every value in range
+        std::function<Stops()> stops;                     // empty: the range alone
+        std::function<double()> derived;                  // the size in use while the stored value is 0; empty: 0 is a value
+        std::function<void()> toDefault;                  // Delete; empty: set(info.def)
+        double step = 0.0;                                // SI, a plain step before it is made round in the unit shown; 0:
+                                                          // by the quantity (length 1 mm, angle 1 deg, ratio 0.1, else a
+                                                          // hundredth of the range)
+
+        bool valid() const noexcept { return static_cast<bool>(get) && static_cast<bool>(set); }
+    };
+    // The field `path` of the document (its range, rule, default and label); not valid() when the document has none, and a
+    // handle of it is never shown.
+    HandleValue fieldValue(FieldDoc& doc, std::string_view path);
+
+    enum class GripShape : std::uint8_t
+    {
+        bar,      // across the way it goes: a wall, a mark
+        ring,     // both ways: a cam's peak
+        tab,      // a small square: a seat mark
+        none,     // the number alone (its press types, its drag moves)
+    };
+
+    struct HandleDef
+    {
+        std::string name;                                 // "Bore": said while it moves, and to a screen reader
+        HandleValue x, y;                                 // along the screen's x and y; one may be left empty
+        std::optional<HandleValue> pair;                  // the second number of "86 x 86"; empty: y, when both are there
+        GripShape grip = GripShape::bar;
+        // Another way to read the pointer, for a round or a geared drag (a crank pin about its circle; compression by the
+        // clearance): the value (SI) for the pointer now, from the value and the pointer when it was taken. It drives x (y when
+        // x is empty), and xPerPx is not used. Shift, steps and limits hold as for the rest.
+        std::function<double(double from, funkgui::Point taken, funkgui::Point now)> read;
+        std::function<std::string()> doubt;               // amber words now; "" none
+        std::function<void()> taken;                      // a press or a Tab took it (the view selects the part)
+        // Lines under the name and value while it is held: what else follows ({ "Size", "2.00 L" }).
+        std::function<std::vector<std::pair<std::string, std::string>>()> readout;
+    };
+
+    // Where a handle is now, in window px. What a pixel is worth is signed: the wall at the right of a bore that is drawn k px
+    // a metre is 2 / k along x (both walls move), a stroke's bottom mark 1 / k along y.
+    struct HandlePlace
+    {
+        funkgui::Point grip{};
+        double xPerPx = 0.0, yPerPx = 0.0;                // SI a px
+        bool shown = true;
+        bool lit = false;                                 // drawn in the accent though not touched (a selected part's)
+        // The number's place (its box's centre); its box is as wide as its text. No number: numberShown false.
+        funkgui::Point number{};
+        bool numberShown = true;
+        // A dimension: a thin line with arrows between two points, always drawn; the number lies on it. a == b: none. The
+        // witness lines run from `fromA` and `fromB` to its ends (equal to a and b: none).
+        funkgui::Point a{}, b{}, fromA{}, fromB{};
+        // Which way the words while it is held go from the grip: they keep to the stage.
+        int wordsSide = 1;                                // 1 right, -1 left
+    };
+
+    class HandleSet final : public Widget
+    {
+    public:
+        static constexpr int kMost = 31;                  // two accessibility ids each, of an item's 64
+        static constexpr float kReach = 11.0f;            // px from a grip a press still takes it
+        static constexpr float kTakes = 3.0f;             // px the pointer moves before a press is a drag
+
+        HandleSet(uint32_t id, FieldDoc& doc, const Units& units);
+
+        // A handle, its index (Tab's order). -1 past kMost, or when neither value is valid.
+        int add(HandleDef def);
+        void place(int handle, const HandlePlace& where); // every step(); a handle never placed is not shown
+        int count() const noexcept;
+
+        // ---- what a view draws by ------------------------------------------------------------------------------------------
+        int held() const noexcept;                        // the handle a drag holds, -1: none. While there is one the view keeps
+                                                          // its scale, whatever the values say
+        double before(int handle, bool y = false) const;  // the value (the size in use) when the drag began: the ghost's; NaN
+                                                          // when it is not held
+        int hot() const noexcept;                         // held, else under the pointer, else focused by the keyboard; -1
+
+        // ---- for tests and probes --------------------------------------------------------------------------------------------
+        int focused() const noexcept;
+        bool typing() const noexcept;
+        const std::string& typed() const noexcept;
+        std::string said() const;                         // the refusal or limit as it is said now, "" none
+        std::string numberText(int handle) const;         // "86.0 mm"; "33.0 mm" with derivedNow() when it is the simulator's
+        bool derivedNow(int handle, bool y = false) const;
+        funkgui::Rect gripRect(int handle) const;
+        funkgui::Rect numberRect(int handle) const;
+        // The plain and the fine step now, SI: round in the unit shown.
+        double stepOf(int handle, bool fine, bool y = false) const;
+
+        // Item
+        bool contains(funkgui::Point p) const override;   // a grip or a number, never the drawing between
+        funkgui::Point centre() const override;
+        void draw(funkgui::Canvas& c, const funkgui::Theme& th, bool focusRing) const override;
+        funkgui::Cursor cursorAt(funkgui::Point p) const override;
+        void pointerMove(const funkgui::PointerEvent& e) override;
+        void pointerExit() override;
+        void pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController& g, funkgui::HostServices& h) override;
+        void pointerDrag(const funkgui::PointerEvent& e, funkgui::GestureController& g) override;
+        void pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController& g) override;
+        bool wheel(const funkgui::WheelEvent& e, funkgui::GestureController& g, double now) override;
+        bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
+        bool takesAllKeys() const override;               // typing, or a handle reached by Tab
+        void keysLost() override;                         // an open burst ends
+        void focusChanged(bool focused) override;
+        bool edit(EditCommand cmd, bool fine) override;   // a game controller's
+        void accessibility(std::vector<funkgui::A11yItem>& out) const override;
+        bool a11yAction(uint32_t id, funkgui::A11yAction a, double v, funkgui::GestureController& g) override;
+        bool help(std::string& title, std::string& body, funkgui::Rect& anchor) const override;
+        int helpPart() const override;
+        uint64_t drawKey() const override;
+        bool settled() const override;
+
+    protected:
+        void step(float dt) override;
+        const char* kind() const override { return "handles"; }
+
+    private:
+        struct Handle
+        {
+            HandleDef def;
+            HandlePlace at;
+            bool placed = false;
+        };
+        enum class Mode : std::uint8_t { rest, pressed, held, spent };   // spent: put back by Escape, the press not over
+
+        const HandleValue& value(int handle, bool y) const;
+        bool has(int handle, bool y) const;
+        bool shownNow(int handle) const;
+        int at(funkgui::Point p, bool& onNumber) const;
+        double inUse(int handle, bool y) const;           // the stored value, or the derived one while it is 0
+        // `to` kept off the stops and on the document's rule; false: nothing to write (said why).
+        bool write(int handle, bool y, double to);
+        double onStep(int handle, bool y, double si, bool fine) const;
+        void nudge(int handle, bool y, int dir, bool fine);
+        void openBurst(int handle);
+        void closeBurst();
+        void giveBack(int handle, bool y);                // Delete
+        void takeBack();                                  // Escape in a drag
+        void beginTyping(int handle, bool y);
+        bool keep();                                      // the typed text written; false: refused, the typing stays
+        bool move(int dir);                               // the focus to the next shown handle; false past the end
+
+        FieldDoc& doc_;
+        const Units& units_;
+        std::vector<Handle> handles_;
+        Mode mode_ = Mode::rest;
+        int held_ = -1, focus_ = -1, over_ = -1;
+        bool keyed_ = false;                              // the focus came by the keyboard
+        bool pressNumber_ = false;
+        funkgui::Point taken_{};
+        double from_[2]{};                                // what the drag began with, the size in use
+        int burst_ = -1;
+        float burstRest_ = 0.0f;
+        ValueEdit edit_;
+        int typing_ = -1;
+        bool typingY_ = false;
+        std::string said_;
+        int saidOf_ = -1, stopped_ = 0;                   // which handle; -1 at its low stop, 1 at its high one
+        bool stoppedY_ = false;
+    };
+}
+```
+
+`ui/kit/inspect/ValueEdit.h` (taken out of `FieldInspector`, which will use it; no behaviour of the rows changes):
+
+```cpp
+// ui/kit/inspect/ValueEdit.h: a field's value typed (package IE-2, taken out of FieldInspector so that the inspector's
+// rows and the handles on a drawing (kit/handles/) type a value by one rule):
+//
+//   valueNumber, valueUnit, valueRange   the figure as shown ("86.0"), its unit ("mm"), its range ("0.0 to 250.0 mm")
+//   storedNumber                         the shortest text of at most nine figures that reads back to the stored number:
+//                                        what typing begins with, so that Enter on it untouched writes nothing
+//   readValue                            typed text to SI: in the shown unit or one it names ("86", "86 mm", "3.386 in"), a
+//                                        choice by its name or number; refused in words when it is no value of the
+//                                        field's, out of its range, or one `accepts` does not take; never clamped
+//   ValueEdit                            the line being typed: begun with the stored figure all selected, its keys, read
+//
+// Nothing here writes: its owner does, inside its own gesture. UI thread only.
+#pragma once
+
+#include "kit/bind/Fields.h"
+#include "kit/bind/Units.h"
+
+#include <funkgui/text/LineEdit.h>
+
+#include <functional>
+#include <string>
+#include <string_view>
+
+namespace tee::ui
+{
+    std::string valueNumber(const FieldInfo& f, double si, const Units& units);
+    std::string valueUnit(const FieldInfo& f, const Units& units);
+    std::string valueRange(const FieldInfo& f, const Units& units);
+    std::string storedNumber(const FieldInfo& f, double si, const Units& units);
+
+    // The document's own rule beyond the range (FieldDoc::accepts); empty: every value in range is taken.
+    using ValueRule = std::function<bool(double si, std::string* why)>;
+    // False, `si` untouched, with a sentence in `refusal`.
+    bool readValue(const FieldInfo& f, std::string_view text, const Units& units, const ValueRule& rule, double& si,
+                   std::string& refusal);
+
+    class ValueEdit
+    {
+    public:
+        static constexpr int kMaxChars = 24;
+
+        void begin(std::string stored);                  // all of it selected
+        void end() noexcept { open_ = false; }
+        bool open() const noexcept { return open_; }
+        // Left as it began: its owner writes nothing.
+        bool untouched() const noexcept { return line_.buffer == from_; }
+        const std::string& text() const noexcept { return line_.buffer; }
+        const funkgui::text::LineEdit& line() const noexcept { return line_; }
+        void selectAll() noexcept;
+        // A key that edits the line, Cmd or Ctrl + A among them. Enter, Escape and Tab are its owner's: false.
+        bool key(const funkgui::KeyEvent& e);
+
+    private:
+        funkgui::text::LineEdit line_;
+        std::string from_;
+        bool open_ = false;
+    };
+}
+```
