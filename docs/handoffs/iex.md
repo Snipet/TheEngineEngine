@@ -2,7 +2,7 @@
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
 and its tests. Sixteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 17:53 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+State at 18:23 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -38,7 +38,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | AIR's two-strokes | Nothing: the five held beside the simulator | with the one function's | with the one function's |
 | the one function | 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | **837 of 837** on `67e76cf` (816 of 816 on `f47c2a0`): the five waiting patches as filed (count, cases, AIR, two-strokes, this) | **18 of 18** |
-| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one: queued | after it |
+| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one with the five, on `7c67c08`: **864 of 865** | **18 of 18** |
 | SCOPE's valve marks | Nothing today; right marks once the Scope records a second event | over S1's six: **839 of 840**, the red is `host.sim.bakes`, five cases at `EngineTest.cpp:1344`: S1's own, expected until the tables are baked again (same without this patch: s1-seat-duration.md, ver-s.md) | **5 of 5** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
@@ -230,7 +230,7 @@ Each seen in the application first, then with the patch, at the builds and the s
   sees fewer than a hundred inked glyphs.
 - **Refiled: the names jumped (VER-G's question).** The first filing chose each place anew every frame. Ten seconds of the running simulator replayed into the page: steady at idle, but at full throttle, where the two points slide past each other, about **100
   jumps** on `twin-turbo-hot-vee-v8-40`, 65 on `straight-six-twin-turbo-30`. A name keeps its place now while that is free, and one driven from it goes over its point (the second's: under): **one move** each. (That replay was made with one rule more in it, which
-  decided nothing and is out.) Held by `ui.build.overprint.steady`: past each other along the flow, along the ratio, and apart. VER-G's sweep of all 306 builds at five sizes over the first filing: the three gone, no new row; not run over this one.
+  decided nothing and is out.) Held by `ui.build.overprint.steady`: past each other along the flow, along the ratio, and apart. VER-G's sweep of all 306 builds at five sizes, over both filings: the three gone, no new row; and its 47 "twin" builds at full throttle, none. (At first, before a point drives a name out, two points side by side have 1 to the left and 2 to the right.)
 - **Broken once each,** ten ways, all failing: the place not kept; no step aside; TURBINES as it was; the names as they were; the words, the other name, the titles, the column of numbers or the points not asked; a point off the card named.
 - **The one red, named and not run again:** `assistant.sim`, "a load's two jobs wait two jobs and one gesture at most, whatever the frames do", `ToolsTest.cpp:588` and `:590`: the load went through where it should have run out of time. None of these patches touches `assistant/` or `host/`.
   The case goes by real seconds, and I was building in two other trees beside it. By reading only: the frame that puts the question may serve the second job too, if the answer is back before that frame ends.
