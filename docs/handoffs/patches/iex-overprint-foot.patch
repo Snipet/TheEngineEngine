@@ -1,0 +1,37 @@
+From 5c12e6c059d612a72cef59ce4bc3b97790602fdf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 21:22:55 +0000
+Subject: [PATCH] tests: a compressor's point under the map's foot is off the
+ map
+
+ui.build.overprint.near asks that a point on the map is never without its name. It counted a point as off the map only to the
+left (air pushed back). On the simulator window's tables rotary-twin-13 has, for one frame of a throttle's blip, a pressure
+ratio of 0.81: its point is some 19 px under the map's foot, among the axis's numbers, where no name has room. Now a ratio
+of 0.9 or less is off the map too. With four of a name's eight places the case still fails, with two its nightly form too.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/OverprintTests.cpp | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+index e7c6fac..3282672 100644
+--- a/tests/ui/build/OverprintTests.cpp
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -613,8 +613,10 @@ namespace
+                         }
+                         ++seen;
+                     }
+-                // (air pushed back through a compressor is off the map, to its left)
+-                nameless += !found && run.get("tel.boost.flow[0]") >= 0.0 && run.get("tel.boost.flow[1]") >= 0.0;
++                // (air pushed back through a compressor is off the map, to its left; one that lowers the pressure, as for a frame of a
++                // blip, is under the map's foot, a ratio of 1: by 0.1 it is among the axis's numbers)
++                const auto onMap = [&](const char* n) { return run.get(std::string("tel.boost.flow[") + n + "]") >= 0.0 && run.get(std::string("tel.boost.ratio[") + n + "]") > 0.9; };
++                nameless += !found && onMap("0") && onMap("1");
+             }
+             const std::string at = std::string(file) + (sketch ? ", the page's own map: " : ": ");
+             CHECK_MSG(worst <= 20.0f, at + "a name " + std::to_string(worst) + " px from its point");
+-- 
+2.43.0
+

@@ -1,0 +1,37 @@
+From f1593c3e368b44691c97106d0e969b4bc71fa5bd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 21:06:33 +0000
+Subject: [PATCH] tests: the overprint cases in a CTest entry of their own,
+ ui.build.overprint
+
+ui.build is one entry with a cap of 90 s on CI, some 1.5 times slower than here. With the overprint cases it took 64 s here;
+without them 48 s, and they take 23 s by themselves (each entry compiles the simulator once, some 6 s). The group is made as
+build.engine's and build.tune's are. All 37 cases still run in the default tier, 32 and 5; the long .near.pictures alone,
+nightly, as before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/CMakeLists.txt | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 7e9abb1..5756db4 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -151,8 +151,10 @@ if(TARGET tee_ui_build)
+   # Groups of their own (the lead's ruling, 29 Nov: U2's ENGINE sidebar cases brought ui.build to 29.4 s of its 30 s
+   # cap): each prefix's cases run as ui.<prefix> and ui.build leaves them out, once a case of the group exists.
+   # (build.tune: TUNE's rows, T1 (a), some 17 s, default tier. build.tunenightly: T1 (b), each of TUNE's shown rows
+-  # moved alone on the model, some 400 s: nightly only. The lead's ruling of 10 Dec 21:32; U2's, put to J2.)
+-  set(TEE_BUILD_GROUPS "build.engine" "build.tune" "build.tunenightly")
++  # moved alone on the model, some 400 s: nightly only. The lead's ruling of 10 Dec 21:32; U2's, put to J2.
++  # build.overprint: no word over another on EXHAUST and AIR, some 23 s; the lead's ruling of 22 Dec, ui.build being near
++  # the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
++  set(TEE_BUILD_GROUPS "build.engine" "build.tune" "build.tunenightly" "build.overprint")
+   set(_tee_build_except "")
+   foreach(_g IN LISTS TEE_BUILD_GROUPS)
+     set(_has FALSE)
+-- 
+2.43.0
+

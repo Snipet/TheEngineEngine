@@ -28,6 +28,8 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
+| `iex-overprint-group.patch` (`tests/ui/CMakeLists.txt`, granted) | `iex-air-small-2`; in the same push as the overprints and the two small ones | `6eb6319e4b931649809d3dca4d10b2c4cbe7859a7c7e0c6a171d6db5db1d05cf` |
+| `iex-overprint-foot.patch` (tests only) | `iex-air-small-2`; in the same push | `8ffb737b3e266f05b8e7bb6b308c3671af037b27b38f9cfd0ba01aacaeec9c61` |
 | `iex-air-mismatch.patch` | `iex-air-small-2`, or after the pilot's | `b168e84b09588c3bc4d93e47985efff7a755d073e490c9dacab8d5a0fe2b2b24` |
 | `iex-air-vanes.patch` | `iex-air-mismatch`, over the whole queue; last of all | `d3dabf398c7e27b2bbb1e7ac59db770d44d8cad0326742d92f53df9da35da5d4` |
 
@@ -38,10 +40,10 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | crossover | 24 turbo builds have their crossover after the main pipes: an intended correction. **On the branch: `4628e6f`, 13:17 UTC** | **763 of 763**, its own and the custom engine's among them | **8 of 8** |
 | title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction. **On the branch: `d018347`, 13:17 UTC** | **765 of 765** | **8 of 8** |
 | custom cases | **On the branch: `7599239`, 18:50 UTC.** Nothing: the reviewer's breaks, each held; two questions the title asked for nothing are gone | with AIR's: **768 of 768** | **10 of 10** |
-| cylinder count | SCOPE, TUNE and the engine brake's lamp right on eight shipped builds: an intended correction | **787 of 787** alone; with the one function's | **15 of 15** |
+| cylinder count | **On the branch: `d1a7c7a`, 21:03 UTC.** SCOPE, TUNE and the engine brake's lamp right on eight shipped builds: an intended correction | **787 of 787** alone; with the one function's | **15 of 15** |
 | AIR | **On the branch: `e435dd0`, 18:50 UTC.** 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
-| AIR's two-strokes | Nothing: the five held beside the simulator | with the one function's | with the one function's |
-| the one function | 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | **837 of 837** on `67e76cf` (816 of 816 on `f47c2a0`): the five waiting patches as filed (count, cases, AIR, two-strokes, this) | **18 of 18** |
+| AIR's two-strokes | **On the branch: `bed4059`, 21:03 UTC.** Nothing: the five held beside the simulator | with the one function's | with the one function's |
+| the one function | **On the branch: `73bed25`, 21:03 UTC.** 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | **837 of 837** on `67e76cf` (816 of 816 on `f47c2a0`): the five waiting patches as filed (count, cases, AIR, two-strokes, this) | **18 of 18** |
 | overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one with the five, on `7c67c08`: **864 of 865**, the same red. The filing as it stands, with the five, on `1479e36`: **876 of 876** | **19 of 19** |
 | SCOPE's valve marks | Nothing today; right marks once the Scope records a second event | over S1's six: **839 of 840**, the red is `host.sim.bakes`, five cases at `EngineTest.cpp:1344`: S1's own, expected until the tables are baked again (same without this patch: s1-seat-duration.md, ver-s.md) | **5 of 5** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
@@ -51,7 +53,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | pilot, names | Nothing without the switch: the pilot's golden of the V16 with its new name | the pilot's five over the five waiting patches and IE-1's three, on `c7e9839`: **851 of 851** | **10 of 10** |
 | AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue of ten on `3294ec2`: **914 of 914** | **19 of 19** |
 | AIR, small, second | In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | **19 of 19** |
-| AIR, mismatch | In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: running | after it |
+| AIR, mismatch | In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red was mine, `ui.build.overprint.near.pictures`, mended by `iex-overprint-foot`, below |
 | AIR, vanes | VANES and its opening said at the frame's smallest size: an intended correction, four goldens made again | the whole queue on the baked tip: to run after the one above | after it |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
@@ -290,6 +292,17 @@ The two left above, ruled in by the lead. Seen before and after at 640 x 440 wit
 - **Tests:** `ui.air.mismatch` asks that no word is off its card; `ui.air.cards`, 0.2 s, asks it at 41 heights, four widths and none to six warnings, and that no words meet and the valves' card keeps its words. This also covers what the second small patch left out (from 600 high up, with warnings).
 - **Broken nine ways, all failing.** One was not caught at first: the bottle beside a lamp that says ON meets nothing, beside ARMED it does; the sweep has both now.
 - **Seen here, mended next:** the frame's smallest size did not say VANES at all on a turbo that has them: the map's column has no room for the drawing and leaves it out.
+
+### The nightly red on the baked tip (`iex-overprint-foot.patch`)
+
+`ui.build.overprint.near.pictures`: `rotary-twin-13` had one frame of 1,290 with "a point on the map and no name". The case passed before the simulator window and not after: the engine takes another path. In that frame, in a throttle's blip, the first compressor's ratio is 0.81: its point is some 19 px **under** the map's foot, among the axis's numbers. The drawing did as its rule says; the case knew only of points off the map's left. Now a ratio of 0.9 or less is off the map to it. It still fails with four of a name's eight places, and its nightly form with two. **So one case of mine did move by the window,** a nightly one; the statement above is of the default tier.
+
+### The overprint cases' own entry (`iex-overprint-group.patch`)
+
+| Here, one at a time, a nightly run beside | Before | After |
+|---|---|---|
+| `ui.build` | 64 s, 37 cases | 48 s, 32 cases |
+| `ui.build.overprint` | none | 23 s, 5 cases |
 
 ### VANES said (`iex-air-vanes.patch`)
 
