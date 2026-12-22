@@ -3093,6 +3093,34 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 11:24 UTC (the lead, by `date -u`). B's MEND OF THE NIGHTLY CASE IS ON THE BRANCH: tip a418911a (11:23). C's WORD
+IS RENEWED for its four with `[soak]`; then P, then B's own commit. Nobody else pushes code. `main` = 1dbaddde.**
+
+- **B's push, read back by the lead:** `055176ce..a418911a`; one commit; the only file changed outside documents
+  since the baked tip is `tests/shell/frame/GarageLibraryTest.cpp` (+17, -1); no `[soak]` line; `sim` 9be9960e,
+  `content` 9dae35e7, `host` af9a7561, `tools` b953fe4a, `ui` 423416ae, `scripts` 2184115e, `app` 5ec979c5,
+  `shell` 67b6f609 as the baked tip; `tests` 73fd79f6. The diff, read: `lib.wanted({})` before each tick (GARAGE
+  shown with no card in view: the library's own order), and a new first half: a library ticked 50 times and never
+  wanted asks for no curve and makes none.
+- **B's runs** (its words): the case as it was fails at `:244` after 70 s (the long run's failure reproduced);
+  mended it passes, 274 assertions, 15.3 s through ctest; the gate taken out (`app/GarageLibrary.cpp:240`) fails
+  the new half at `:237` and `:238`; lint ok; the frame's fast cases 40 of 40. The sweep: two test files build a
+  `GarageLibrary`; the three other nightly cases that reach one show GARAGE through their Rig and need nothing.
+  The lead runs the case in its own tree when it is free.
+- **Run 51044969449 on a418911a:** Linux and Windows started 11:23:42; macOS waits behind the one in flight
+  (8ea7ca74's, attempt 2, running since 11:19:27) and will be replaced by C's push's: **ruled no loss: the change
+  is a nightly case the fast tier does not run on any platform.**
+- **The order now:** C (fetch, merge a418911a, its four, `[soak]`): its long run judges B's case on CI. Then P's
+  seven and the page. Then B's `b-absorb-name-notes`. Each on the lead's word, read back.
+- **IE-2's handle is filed** (`patches/ie2-handle.patch`, on IE-1's first patch): by its own report 771 of 771
+  with a stand-in for IE-1's two calls, 21 behaviours each broken once (one first missed, its test strengthened),
+  the keyboard alone through "86 x 86"; not run on macOS, Windows or in a real window. Confirmed outside its
+  paths: one `#include` in `tests/ui/Tests.cpp` and the glob and test lines. VER-E reads it; the lead builds and
+  breaks it before any word. IE-C's third patch is filed (`iec-valves-bench-cap.patch`, 43033276…: on a 60 mm
+  bore a 75 mm intake was drawn flowing 0.261 m^3/s where one at the bore flows 0.172); its second is refiled
+  (94e601b7…: the release's case, a drag starting at 3 px as the rows' and the handle's do, the ramps read one
+  way); its first patch's tier: 764 of 764.
+
 **22 Dec, 11:20 UTC (the lead, by `date -u`). THE LONG RUN ON THE BAKED TIP IS RED BY ONE STALE NIGHTLY CASE; macOS
 HAS A RUNNER AT LAST. C's WORD IS SUSPENDED: B mends the case first. Nobody pushes code but B, on the lead's word.
 `main` = 1dbaddde.**
