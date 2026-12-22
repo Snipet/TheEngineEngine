@@ -5,10 +5,11 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 | Patch | Verdict |
 |---|---|
-| `iec-valves-pilot.patch` | **GO WITH** `ie1-shift-tab.patch` landed before a person is given the pilot; four cases that may follow |
-| `iec-valves-band.patch` | **GO WITH** `ie1-shift-tab.patch` landed before a person is given the pilot; three cases asked for (MEDIUM), which may follow |
-| `ie3-engine-pilot.patch` | **GO WITH** `ie1-shift-tab.patch` landed before a person is given the pilot; two cases asked for (MEDIUM), which may follow |
-| `ieh-head-below.patch` | Not judged here: none of the three stages calls it (READ). It comes with `iec-valves-head.patch` |
+| `iec-valves-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; four cases that may follow |
+| `iec-valves-band.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; three cases asked for (MEDIUM), which may follow |
+| `ie3-engine-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; the two cases asked for are filed and hold (section 7) |
+| `iec-valves-head.patch` | No fault found; **no verdict before the whole tier with it ends** (running) |
+| `iec-second-lobe.patch` | The same |
 
 ## The two stacks
 
@@ -17,11 +18,11 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | Base | `246e663d` | `358deb78` |
 | Under the stages | IE-1's seven, IE-2's four | IE-1's twelve (the eight, then `ie1-bursts-chat-window`, `ie1-frame-cases`, `ie1-gesture-closed`, `ie1-shift-tab`), IE-2's five and `ie2-tab-case` |
 | The stages | `iec-valves-pilot` `d8512991`, `iec-valves-band` `cf63fdb1`, `ie3-engine-pilot` `8e7d5f6f` | the same three |
-| Builds, both trees | no warning from our code | dev: no warning; the application's: **building** |
+| Builds, both trees | no warning from our code | no warning from our code |
 | Lint | ok (659 sources) | ok (663 sources) |
-| Whole default tier | **851 of 851** | **running, no count yet** |
-| Window tests | **17 of 17**, and see below | **not run yet** |
-| Nightly | 6 of 6: `shell.workspace.engine`, `.valves`, `ui.build.reverse`, `ui.frame.pictures`, `ui.build.inspect.pictures`, `ui.stages.help.pictures` | **not run yet** |
+| Whole default tier | **851 of 851** | **861 of 861** |
+| Window tests | **17 of 17**, and see below | **17 of 17** |
+| Nightly | 6 of 6: `shell.workspace.engine`, `.valves`, `ui.build.reverse`, `ui.frame.pictures`, `ui.build.inspect.pictures`, `ui.stages.help.pictures` | the same 6 of 6 |
 
 All MEASURED. The three stages were built together, not each alone. Every hash is on its author's page.
 
@@ -126,12 +127,45 @@ The lead's rule: an amber, or a strong against a faint, that a person relies on 
 | The ghost of the lobe in its own cam's ink | `ValvesWorkspace.cpp:1254` | IE-C |
 | B / S, ROD / S, PISTON SPEED in amber | `EngineWorkspace.cpp:1343`, `:1345`, `:1347` | IE-3 |
 
-What **is** held is the words (`doubted()`, `said()`, `valvesWarnings()`). The three ENGINE figures have no words of their own beside them, only the ink. A derived size is dim **and** says "derived". I did not break the inks of the dimension lines at rest,
+**IE-3's three are held since 14:38** (section 7). What was held is the words (`doubted()`, `said()`, `valvesWarnings()`). The three ENGINE figures have no words of their own beside them, only the ink. A derived size is dim **and** says "derived". I did not break the inks of the dimension lines at rest,
 of the parked lobe, or of STAGE B's reason (`EngineWorkspace.cpp`, the cam's `stg.why`).
 
-## 5. Not shown
+## 5. `iec-valves-head.patch`
 
-macOS and Windows; a real window with a real pointer dragging a pilot's handle (no window test does); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each of the three without the others.
+- **Taken:** `dda7b928`, over IE-H's three (`fed244b1`, `fa3f7576`, `a1f609ce`), on the second stack. So `ieh-head-below.patch` is called by a stage here, and by no other.
+- **View cases** (`ui.valves.*`, `ui.engine.*`, without the pictures), unbroken: 81 of 81.
+- **The application, repeated by me** (the 2.0 L turbo four at idle, `--pilot valves`): the intakes' rim 20 px in over 1.5 s: 33.8 to 24.0 mm sent, 740 to 774 rpm in the drag, 739 to 758 after it, no fault: the page's figures. And pulled 150 px out: it stops at
+  80.0 mm, the field's range, not at this engine's bore of 82.5; both stop and "valves touch, seen flat" in amber; 726 to 774 rpm. *Three checks of my two scripts failed, by my own wrong expectations:* a stored 0.028 asked for with `==`, and the bore expected
+  as the stop.
+- **The eleven pictures, each looked at by me** (an agent, not a person). The eight blessed again: the four small ones have the HEAD tab and nothing else new; the four large ones have the HEAD panel, a smaller ring and a shorter bench. The derived sizes are dim, and the words
+  say so. The three new ones show what the page says. In `.head.held` the words cover much of the exhausts and part of the panel's own sentences while a rim is in the hand (LOW: the part in the hand and the sizes stay clear).
+
+| My break (`ValvesWorkspace.cpp`) | Result |
+|---|---|
+| 1563, the ghost on the other kind; 898, the words over the hand; 882, "of the bore" by another number | `valves.edit.head.look` (golden), each |
+| 2158, a panel of its own where it does not fit | `valves.edit.head.place` 109; `.a11y` |
+| 874, touching not said at the handle | `valves.edit.head.touch` 239 |
+| 865, a valve stated over the bore does not come away at once; 2159, dragged to 0 | `valves.edit.head.stops` 218; 187 |
+| 872, taking a rim selects the cam; 1187, the tabs' row selects the head | `valves.edit.head.drag` 158; `.place` 83 |
+| 330, a rim under the pointer lights the intake cam | **NO TEST FAILS** |
+| 848, the field's range on a big bore no longer a stop | **NO TEST FAILS**: the handle's own range stops it there with other words ("the most it takes"), so these lines say nothing a person sees |
+| 897, the exhaust's pixel with the wrong sign | **NO TEST FAILS**: it is read only for which side the hatched edge stands |
+
+LOW, all three.
+
+## 6. `iec-second-lobe.patch` (today's stage)
+
+- **Taken:** `960f8e3d`. **`valves.lab` before and after, looked at and compared pixel by pixel:** nothing differs but the small lobe at the cycle's two ends: steeper, flat at its top, shorter. That is the reason given.
+- **Breaks, 4 of 4 caught:** the greater of the two flanks, and the lobe a cam again (`build.lobe.free` 80, 91, and `valves.lab`); a short free event drawn as asked, and a degree too short (`build.lobe.free` 80, 91). The case compares with the simulator's own shapes.
+
+## 7. IE-3's answer to my gaps: three patches, tests only
+
+`ie3-engine-inks` (`8250e34f`), `ie3-gesture-watch` (`8e8e3c5f`), `ie3-reviewer-cases` (`113bbf5a`): each of my six breaks (B / S, ROD / S and PISTON SPEED never amber; ft/min under "m/s"; the unset stroke; the hold) was made
+again over them, and **each now fails**: `engine.edit.inks` 795 (three), `.units` 746, `.keys` 481, `.hold` 301. The gaps of section 3 are closed.
+
+## 8. Not shown
+
+macOS and Windows; a real window with a real pointer dragging a pilot's handle (no window test does); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
 *How the breaks were run:* on the first stack, each alone, rebuilt, over the `ui.valves.*`, `ui.engine.*` and `ui.frame.*` cases without the pictures; the shared handle's own nineteen were not built in that tree, so they are not in these results, except for `amberOn`, run over all 142.
-The same cases pass unbroken. Three breaks that the compiler refused were made again another way.
+The same cases pass unbroken. Three breaks that the compiler refused were made again another way. Those of sections 5 and 6 were run on the second stack with the head's four patches and the second lobe, over the same cases and `build.lobe.free`.
