@@ -13,17 +13,21 @@
 //   ui.engine.edit.frame        in the application's frame: no card over the drawing, the driver keeps the keys
 //   ui.engine.edit.said         every limit of the plan's row reached and said; the doubts
 //   ui.engine.edit.a11y         four sliders, named, that move
+//   ui.engine.edit.inks         each amber figure and each dim size by its ink, on both themes (a golden records no colour)
 //   ui.engine.edit.arithmetic   a listed engine's size: two fields, one step, read back as written (86 x 86 exactly)
 //   ui.engine.edit.limits       every stop is where the simulator would hold the size silently, and says why
 //   ui.engine.edit.figures      the piston speed follows the stroke at once
 #include "ViewKit.h"
 
+#include "app/Look.h"
 #include "app/ViewWorkspace.h"
 #include "views/engine/CylinderEdit.h"
 #include "views/engine/EngineModel.h"
 #include "views/engine/EngineWorkspace.h"
 
 #include "kit/handles/Handles.h"
+
+#include <funkgui/canvas/Prim.h>
 
 namespace tee::test::u2
 {
@@ -68,6 +72,8 @@ namespace
         add("engine.bore", 0.0, 0.25, 0.0, "Bore", Quantity::length);
         add("engine.stroke", 0.0, 0.25, 0.0, "Stroke", Quantity::length);
         add("engine.rodLength", 0.0, 0.6, 0.0, "Rod length", Quantity::length);
+        if (demo.find("engine.redlineSpeed") < 0)
+            add("engine.redlineSpeed", 0.0, 2000.0, 0.0, "Redline", Quantity::rotation);
         if (demo.find("engine.redlineTrim") < 0)
             add("engine.redlineTrim", -3000.0, 3000.0, 0.0, "Redline trim", Quantity::none);
         for (int i = 0; i < 4; ++i)   // a four's pins and firing turns
@@ -637,6 +643,90 @@ namespace
             en::writeSize(h.rig.doc, 0.086, 0.100);
             h.rig.host->tick(1);
             CHECK_MSG(h.set().doubted(kStroke).find("30 m/s") != std::string::npos, h.set().doubted(kStroke));
+        }
+        return 0;
+    }
+
+    // The letters drawn in `ink` whose middle is in `r`, on that host as it stands.
+    int lettersIn(funkgui::HeadlessHost& host, const funkgui::Rect& r, funkgui::Col ink)
+    {
+        const std::uint32_t packed = static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8
+                                   | static_cast<std::uint32_t>(ink.b) << 16 | 0xFF000000u;
+        int n = 0;
+        for (const funkgui::Prim& p : TEE_DRAW(host).prims)
+            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && p.c0 == packed
+                && r.contains({ (p.x0 + p.x1) * 0.5f, (p.y0 + p.y1) * 0.5f }))
+                ++n;
+        return n;
+    }
+
+    // A golden records shapes and text and no colour, so what an ink says is held here, on graphite and on paper: a figure in
+    // doubt is amber, that one and no other, and in the strong ink when it is well; a size the simulator works out is dim and
+    // a stated one is not; the section's title takes the accent while it is selected.
+    VIEW_TEST(testEngineEditInks, "engine.edit.inks")
+    {
+        struct State
+        {
+            const char* what;
+            double bore, stroke, rod, limiter;   // the limiter's speed, rpm; 0: the redline of its own pistons
+            bool ratio, shortRod, fast;
+        };
+        const State states[] = {
+            { "well", 0.086, 0.086, 0.143, 0.0, false, false, false },
+            { "stroke over bore", 0.110, 0.050, 0.100, 0.0, true, false, false },
+            { "a short rod", 0.086, 0.086, 0.115, 0.0, false, true, false },
+            { "a fast piston", 0.086, 0.086, 0.143, 11000.0, false, false, true },
+        };
+        for (int theme = 0; theme < 2; ++theme)
+        {
+            const funkgui::Theme& th = funkgui::Theme::byIndex(theme);
+            const tee::ui::look::Palette p = tee::ui::look::Palette::of(th);
+            const tee::ui::Look l = tee::ui::Look::of(th);
+            for (const State& k : states)
+            {
+                EditRig rig(tee::ui::makeEnginePilotWorkspace, true, FrameSize::large);
+                rig.set("engine.rodLength", k.rod);
+                rig.set("engine.redlineSpeed", k.limiter / 9.5492966);
+                en::writeSize(rig.doc, k.bore, k.stroke);
+                funkgui::HeadlessHost host(*rig.ws, theme, 1.0f);
+                host.resize(1600, 1000);
+                rig.ws->place(tee::ui::AppFrame::stageFor(1600, 1000));
+                host.tick(60);
+                // the four figures' numbers, under their labels (EngineWorkspace::drawFigures)
+                const funkgui::Rect panel = tee::ui::enginePanels(*rig.ws)[1];
+                const float x = panel.x + 12.0f, w = (panel.w - 24.0f) * 0.25f, y = panel.bottom() - 50.0f;
+                const funkgui::Rect at[] = { { x, y, w * 1.1f, 30.0f }, { x + w * 1.1f, y, w * 0.85f, 30.0f },
+                                             { x + w * 1.95f, y, w * 0.85f, 30.0f }, { x + w * 2.8f, y, w * 1.2f, 30.0f } };
+                const bool amber[] = { false, k.ratio, k.shortRod, k.fast };
+                const char* names[] = { "size", "bore over stroke", "rod over stroke", "piston speed" };
+                for (int i = 0; i < 4; ++i)
+                {
+                    const std::string tag = std::string("theme ") + std::to_string(theme) + ", " + k.what + ", " + names[i] + ": ";
+                    const int warn = lettersIn(host, at[i], p.warning), strong = lettersIn(host, at[i], p.value);
+                    CHECK_MSG(amber[i] ? warn == 4 && strong == 0 : warn == 0 && strong == 4,
+                              tag + std::to_string(warn) + " letters amber, " + std::to_string(strong) + " strong");
+                }
+            }
+            // a listed engine's rod is dim, its bore is not; your own engine's stated rod is not
+            for (const bool own : { true, false })
+            {
+                EditRig rig(tee::ui::makeEnginePilotWorkspace, own, FrameSize::large);
+                funkgui::HeadlessHost host(*rig.ws, theme, 1.0f);
+                host.resize(1600, 1000);
+                rig.ws->place(tee::ui::AppFrame::stageFor(1600, 1000));
+                host.tick(60);
+                const tee::ui::HandleSet& set = *tee::ui::engineHandles(*rig.ws);
+                const std::string tag = std::string("theme ") + std::to_string(theme) + (own ? ", own" : ", listed");
+                const funkgui::Rect rod = set.numberRect(kRod), bore = set.numberRect(kBore);
+                CHECK_MSG((lettersIn(host, rod, l.dim) > 0) == !own && (lettersIn(host, rod, l.text) > 0) == own, tag + ": the rod's ink");
+                CHECK_MSG(lettersIn(host, bore, l.dim) == 0 && lettersIn(host, bore, l.text) > 0, tag + ": the bore's ink");
+                // the title, in the accent while the section is selected
+                const funkgui::Rect panel = tee::ui::enginePanels(*rig.ws)[1], title{ panel.x, panel.y, panel.w, 24.0f };
+                CHECK_MSG(lettersIn(host, title, p.selected) == 0, tag + ": selected before anything is");
+                rig.demo.selection.select("engine.bore");
+                host.tick(2);
+                CHECK_MSG(lettersIn(host, title, p.selected) > 10, tag + ": the selected section's title");
+            }
         }
         return 0;
     }
