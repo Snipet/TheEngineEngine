@@ -1,31 +1,64 @@
-From ebeb8c547870862d423eb031382b0f39442e5b4c Mon Sep 17 00:00:00 2001
+From 87064e53b560314a5bd3684ad7bcb8667fae8f10 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 19:53:35 +0000
 Subject: [PATCH] tests/ui: no word lies over another, on every page over the
  shipped builds
 
-UNFINISHED, NOT TO LAND: its first run is going, and kMeant's one entry is not
-filled in. It is red until every place on VER-G's list is mended.
+The stages' text checks run over the demo engine, which has no second axle, no W
+and no cold oil: fourteen places where two words lay over one another passed them
+all (VER-G's probe, docs/handoffs/ver-g.md, section 10). This looks at every
+build under content/builds with its engine started, idling and at full throttle,
+on the eleven pages at five window sizes; idling in imperial units too; at LISTEN
+from seven cameras, the engine heard from each; the stages' small buttons pressed
+on some. Words hidden by something opaque count (a box over another's name), but
+TUNE's notice over a map not baked, which is meant. What it does not look at is
+named at its head (the reviewer's list, docs/handoffs/ver-e.md, section 9).
 
-Every build under content/builds with its engine started, idling and at full
-throttle, on the eleven pages at five window sizes; imperial units; LISTEN from
-seven cameras, the engine heard from each; the stages' small buttons on some.
-Words hidden by something opaque count too. Nightly, in six parts:
-ui.frame.text.over.1.pictures to .6.pictures; frame.text.over is ui.build's.
+Nightly, in six parts: ui.frame.text.over.1.pictures to .6.pictures. A quick one
+over four builds, frame.text.over, is ui.build's.
+
+NOT TO LAND before every place on VER-G's list is mended: it is red until then.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- tests/ui/build/TextOverTests.cpp | 238 +++++++++++++++++++++++++++++++
- 1 file changed, 238 insertions(+)
+ tests/ui/TextInk.h               |   7 +-
+ tests/ui/build/TextOverTests.cpp | 239 +++++++++++++++++++++++++++++++
+ 2 files changed, 245 insertions(+), 1 deletion(-)
  create mode 100644 tests/ui/build/TextOverTests.cpp
 
+diff --git a/tests/ui/TextInk.h b/tests/ui/TextInk.h
+index 269ecb07..73f7f7ac 100644
+--- a/tests/ui/TextInk.h
++++ b/tests/ui/TextInk.h
+@@ -44,6 +44,7 @@ namespace tee::test
+         std::string a, b;
+         float px = 0.0f, x = 0.0f, y = 0.0f;   // the deepest place
+         int pairs = 0;
++        bool hidden = true;                     // every such place is covered by something opaque
+         std::string words() const
+         {
+             char buf[80];
+@@ -159,8 +160,12 @@ namespace tee::test
+                             continue;   // (each two once; in one word, the later letter over the earlier)
+                         const float x0 = std::max(g.x0, k.x0), x1 = std::min(g.x1, k.x1), y0 = std::max(g.y0, k.y0), y1 = std::min(g.y1, k.y1);
+                         const float edge = g.texel + k.texel, deep = std::min(x1 - x0, y1 - y0);
+-                        if (deep <= edge || (!covered && hidden(g, k, x0, y0, x1, y1)))
++                        if (deep <= edge)
+                             continue;
++                        const bool under = hidden(g, k, x0, y0, x1, y1);
++                        if (under && !covered)
++                            continue;
++                        found.hidden = found.hidden && under;
+                         ++found.pairs;
+                         if (deep > found.px)
+                             found.px = deep, found.x = x0, found.y = y0;
 diff --git a/tests/ui/build/TextOverTests.cpp b/tests/ui/build/TextOverTests.cpp
 new file mode 100644
-index 00000000..60ec0e26
+index 00000000..954fefac
 --- /dev/null
 +++ b/tests/ui/build/TextOverTests.cpp
-@@ -0,0 +1,238 @@
+@@ -0,0 +1,239 @@
 +// tests/ui/build/TextOverTests.cpp: no word lies over another, on any page, at any of five window sizes, over the shipped
 +// builds with their engines started (IE-1; the lead's ruling, 22 Dec, on VER-G's probe: docs/handoffs/ver-g.md, section 10).
 +// The stages' own text checks run over the demo engine, which has no second axle, no W and no cold oil: they saw none of
@@ -60,9 +93,10 @@ index 00000000..60ec0e26
 +    struct Size { int w, h; };
 +    constexpr Size kSizes[] = { { 1100, 700 }, { 1280, 800 }, { 1440, 900 }, { 1600, 1000 }, { 1920, 1080 } };
 +
-+    // Words meant to lie under or over others: a notice of TUNE's, opaque, over the map.
++    // Words meant to hide others: TUNE's notice over a map not baked yet, opaque, over the map's numbers (its lines, as they
++    // break at each width). Only where they do hide them.
 +    struct Meant { const char* page; const char* words; };
-+    constexpr Meant kMeant[] = { { "tune", "@NOTICE@" } };
++    constexpr Meant kMeant[] = { { "tune", "NOTBAKED:" }, { "tune", "itsstateisoverthemap" } };
 +
 +    std::string only(const char* variable)
 +    {
@@ -86,7 +120,7 @@ index 00000000..60ec0e26
 +            ++frames;
 +            for (const tee::test::InkOver& o : tee::test::textOver(list, true))
 +            {
-+                if (std::any_of(std::begin(kMeant), std::end(kMeant), [&](const Meant& m) {
++                if (o.hidden && std::any_of(std::begin(kMeant), std::end(kMeant), [&](const Meant& m) {
 +                        return page.rfind(m.page, 0) == 0 && (o.a.find(m.words) != std::string::npos || o.b.find(m.words) != std::string::npos);
 +                    }))
 +                    continue;

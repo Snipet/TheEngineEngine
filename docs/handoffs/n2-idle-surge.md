@@ -221,3 +221,38 @@ fixes A/L ≈ 1.4e-3 m, and B then depends on L alone:
   well below critical. By Greitzer's reading that is rotating stall, not surge.
 
 Reading the model's own inducer area and compressor-side duct length decides between them. That read is next.
+
+## 8. B from the model's own sizes (measured; corrects §6 and §7)
+
+**Method.** In a scratch copy of the sim, the matched compressor's inducer annulus and tip radius were exported in
+place of two mismatch read-outs. Only the telemetry write changed (sim/boost/boost.fm:528, 530); the physics was
+untouched, and the branch's sim was not edited. The copy ran through `tee-validate --sim`, p-idle-warm, 8-14 s. The
+duct is the model's own law (compressor.fm:42, 92-94): length 10 inducer diameters + 0.2 m, area the annulus. The
+charge volume splits 0.4 into the charge pipe v1 and 0.6 into v2, with the intercooler duct (A/L = 0.01 m) between
+them (machine.fm:630-636).
+
+| build | inducer d | duct L | A/L | tip r | U at idle | lossless modes of the charge path | B (Vp the whole volume) | oscillation (VER) |
+|---|---|---|---|---|---|---|---|---|
+| pickup 6.7 | 64.7 mm | 0.847 m | 3.53e-3 m | 43.6 mm | 106 m/s | 26.6, 104 Hz | **0.35** (0.22 for v1 alone) | 17.85 Hz, self-excited |
+| 2.0 CR | 39.2 mm | 0.592 m | 1.86e-3 m | 26.5 mm | 62 m/s | 36.9, 187 Hz | **0.22** | 26.6 Hz, locked to the firing |
+
+The modes come from the four-state lossless system (compressor-duct flow, v1, intercooler-duct flow, v2), a = 347 m/s,
+with no map slope and no engine draw. They are arithmetic on measured sizes, not a run.
+
+**Read:**
+- **§6 was wrong.** It assumed a 35 mm tip and a passage volume Vc of 0.2-0.4 L. The model's duct holds A·L = 2.5 L on
+  the pickup. B sits at 0.2-0.35, **well below** Greitzer's ~0.8 (MIT 16.50 lec. 25: below it, "rotating stall"; above
+  it, surge), not at the critical value. VER's example (B ≈ 0.27) was the nearer one.
+- **The pickup's 17.85 Hz** is 0.67 of the lowest lossless mode (26.6 Hz). A self-excited cycle on a positive-slope
+  line runs at or below the Helmholtz frequency, so this fits a limit cycle of the charge path's first mode.
+- **The 2.0 CR** is driven at its firing rate (26.6 Hz), below its own first mode (36.9 Hz). That fits "always loud" at
+  every stated air: a forced response, not a coin.
+- **What this means for the mend (b)** ("the low-speed line flat below critical B"): at B 0.2-0.35, a real stage would
+  show rotating stall, a part-span cell with a small loss of pressure rise, not reverse flow through the whole duct.
+  The model is one-dimensional and cannot show rotating stall, so at these B its reverse flow is the model's artefact.
+  That supports flattening the line below critical B. The ruling stands: it waits for the diesel idle's level and
+  lands with it.
+
+**Also measured, not explained:** on this scratch sim the pickup ran in its quiet state (shaft 2281 rad/s). The base
+sim ran loud (2426). Only two telemetry writes differ. That is the coin again (§1: 5 Pa or 0.1 s flips it), now
+flipped by a change that touches no physics. Possibly the compiled order or the floats differ; not traced.

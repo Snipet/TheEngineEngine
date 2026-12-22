@@ -22,7 +22,12 @@
 | `ie2-shift-tab-in.patch` | `fba483db…` | **GO** |
 | `ie2-wheel-cases.patch` | `37abbf6f…` | **GO** |
 | `ie1-overprints.patch`, four commits | `31b30d11…` | **GO**, each of the four; LISTEN's with `ie1-overprints-2` in the same push |
-| `ie1-text-over.patch` | `048d4926…` | read only: section 9, five things it does not see |
+| `ie1-tune-lamp.patch` | `3e095f82…` | **GO WITH** `ie1-tune-lamp-2`, not without it |
+| `ie1-tune-lamp-2.patch` | `d20e7bc7…` | **GO** |
+| `ie1-overprints-2.patch` | `6fe1b983…` | **GO** |
+| `ie1-over-cases.patch` | `21cc9b6e…` | **GO** |
+| `ie1-listen-bike.patch` | `2f66626e…` | **NO-GO as filed**: a source's label is lost (section 10) |
+| `ie1-text-over.patch` | first `048d4926…` (section 9); refiled `353cfcd4…` | READ, right; not run by me; it waits for the open rows |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -348,3 +353,45 @@ one view that the application does not show. With the listener moving there is n
 
 **What 1 and 2 hide today: nothing (MEASURED).** VER-G's probe with both rules added, all pages, 306 builds, 18,976 frames, over IE-1's three patches: no two texts of one style, and one covered row, a notice of TUNE's that lies over the map on purpose.
 Without the patches the same probe names CAR's hidden REAR on 17 builds, so it does see. The other rows it gives are VER-G's own, still open.
+
+## 10. IE-1's five after `ie1-overprints` (verdicts 20:27 UTC)
+
+**GO for `ie1-tune-lamp` with `ie1-tune-lamp-2`, `ie1-overprints-2` and `ie1-over-cases`. NO-GO for `ie1-listen-bike` as filed.** Order: the page's.
+
+### Applied and run
+
+- On `ie1-overprints` over the tip `112c1e17`, in the page's order: no conflict. No warning, lint ok, no golden changed but the one of section 8.
+- `ie1-tune-lamp` and `ie1-overprints-2`: the default tier 866 of 866, nightly 18 of 18 (those of section 8), the application's tree 17 of 17.
+- All five: 866 of 866, 18 of 18, 17 of 17. No changed `.cpp` is compiled only in the application's tree. `host.timing` last and alone each time.
+- **The four without `ie1-listen-bike`:** no warning; 402 of 402 interface cases (all but the `ui.build` parts for TUNE and ENGINE). The whole tier, nightly and the application's tree not run so.
+- **Not run:** the five on the day's later tip; macOS, Windows, a real window.
+- **LISTEN before and after `ie1-overprints` with `-2`, over all 306 builds** (TUNNEL and GARAGE, every camera, five sizes, the engine following: 24,480 views): no two words meet that did not before; no ring's number lost; the garage's
+  name over FRONT, 8 views, and `TUNNEL WALL` over a number, 42, gone.
+
+### `ie1-tune-lamp`: my own miss
+
+I had called it "READ, right". IE-1 found that with it alone the long words fit no lamp in any window, so the limiter's speed is never shown (seen since in my own run). `ie1-tune-lamp-2` gives words that fit: from 1440 wide "spark cut 7000", and five digits too
+("spark cut 10000", `bike-naked-twin`).
+
+### `ie1-listen-bike`: what is wrong, and what is right
+
+- **MEDIUM, MEASURED, seen in a picture.** `bike-naked-twin`, STREET from the TAILPIPE, 1100 wide: "ENGINE, TURBO, TYRES, TANK, -53 dB" stood whole and is no longer drawn. From the DRIVER and the TRACKSIDE there it is cut to "ENGINE, TURBO, TYR"; it was whole.
+  READ: a source's label now prefers a place that is whole; the exhaust's, whose last letter was cut, takes the engine's, and that one, with no free place, is dropped in silence.
+- **LOW, JUDGEMENT.** The listener's word may stand up to 54 px off its point with no line to it: 247 of 4,000 views by more than 25 px, 158 of them ordinary cars from the ENGINE BAY.
+- **Right, MEASURED (20 builds, 4,300 scenes):** no word over another; the listener's word whole in 137 views where the plan's edge cut it, cars among them (I told the lead 155: a miscount). At most 4 changes of place in 6 s of hard revving, on four motorcycles (2 before).
+
+### Broken by me
+
+- **The ten of section 8, put back on `ie1-over-cases`: nine caught.** The tenth, the axles' shortest title left blank, is in a branch that no size or build I looked at reaches.
+- **Nine on the new patches:** two caught (a ring numbered at its foot first; the limiter's speed not said), two did not build and were not redone, as those lines will change. **Not caught, each line followed, the code right:**
+
+| Broken | Weight |
+|---|---|
+| CAR's `*` also where the build states the split | LOW: the case looks at a build that does not |
+| TUNE's shorter word never used, "on" in its place | LOW |
+| `ie1-listen-bike`: the farthest free place taken, not the nearest; a place past the plan's top or foot; the word not drawn when no place is good | LOW each; the first should be held when it is refiled |
+
+### `ie1-text-over`, refiled (READ)
+
+It counts covered words, compares the letters within a word, hears LISTEN from seven cameras with the engine following, looks at imperial units, and names at its head what it does not look at. That answers points 1, 2, 3 and part of 5 of section 9; point 4 is with the `over.*` cases.
+One thing to know: the stages' buttons are still pressed without the engine following, so a row that comes only from LISTEN with a camera "pressed" may be a view the application does not show. LOW.
