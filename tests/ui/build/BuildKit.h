@@ -10,6 +10,7 @@
 #pragma once
 
 #include "Frames.h"
+#include "GestureWatch.h"
 #include "HostKeys.h"
 
 #include "app/AppFrame.h"
@@ -50,6 +51,8 @@ namespace tee::test::build
         NoTelemetry telemetry;
         std::filesystem::path user = std::filesystem::path(TEE_UI_OUT_DIR) / "builds";
         std::unique_ptr<tee::ui::AppFrame> frame;
+        // No script leaves a gesture open (GestureWatch.h): the runner calls its finish() after each case.
+        std::unique_ptr<tee::test::GestureWatch> watch;
         std::unique_ptr<funkgui::HeadlessHost> host;
 
         // sim/ compiled once for the run (the costly part: about 6.6 CPU-s), then reset() before each case.
@@ -72,6 +75,7 @@ namespace tee::test::build
         void reset()
         {
             host.reset();
+            watch.reset();
             frame.reset();
             doc.reset();
             build.reset();
@@ -81,7 +85,9 @@ namespace tee::test::build
             doc = std::make_unique<tee::ui::BuildDoc>(*build);
             frame = std::make_unique<tee::ui::AppFrame>(*doc, units, telemetry,
                                                         tee::ui::buildServices(*build, TEE_UI_BUILDS_DIR, user, {}));
-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
+            watch = std::make_unique<tee::test::GestureWatch>(
+                *frame, *doc, [](const std::string& why) { failAt(__FILE__, __LINE__, why); });
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
             host->tick(10);
         }
     };

@@ -57,7 +57,9 @@ namespace
         int fullScreens = 0;    // FrameServices::toggleFullScreen's calls (FG4: F11)
         bool full = false;
         std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
         std::unique_ptr<funkgui::HeadlessHost> host;
+        tee::test::GestureWatch::End end;
 
         // `own`: the frame over U1's own slots: every workspace but DRIVE a placeholder under an id no package registers
         // ("own-air"), so these tests and goldens do not move when another package's stage lands or changes. Not own:
@@ -144,7 +146,9 @@ namespace
                 sl.id = idOf(sl.id);
             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(s), &demo.engine, &demo.engine,
                                                std::move(slots), w, h);
-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, dpi);
+            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, dpi);
+            end.of(*watch);
             host->tick(60);
         }
         void showWorkspace(const std::string& id)
@@ -2243,7 +2247,9 @@ namespace
     {
         tee::ui::DemoRig demo{ 4.6, false };
         std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
         std::unique_ptr<funkgui::HeadlessHost> host;
+        tee::test::GestureWatch::End end;
         SeamRig()
         {
             demo.engine.hold(true);
@@ -2259,7 +2265,9 @@ namespace
             std::vector<tee::ui::WorkspaceSlot> slots{ engine, car };
             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, tee::ui::FrameServices{}, &demo.engine,
                                                &demo.engine, std::move(slots), 1280, 800);
-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
+            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
+            end.of(*watch);
             frame->show(frame->find("engine"));
             host->tick(10);
         }
