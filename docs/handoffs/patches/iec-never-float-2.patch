@@ -1,4 +1,4 @@
-From 2ff7b7fa88da4a446e9a928c4ebd4db9752170ba Mon Sep 17 00:00:00 2001
+From 3155fbca280a7634be2331f595eb4073011fb010 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 16:43:22 +0000
 Subject: [PATCH] ui/views/valves: never floating under the cam dial says so;
@@ -9,7 +9,7 @@ the page said "SPRING RATE 0", half the reason, or nothing.
 
 valves.neverfloat.words holds what the reviewer's breaks passed: a margin amber from 500 rpm down and not above, a low
 float speed read as a speed, each reason by its own words, the reason clear of CYLINDERS by whole letters (the text
-check used elsewhere lets an overprint of some 4 px through), no unit after "never", a rate of 0 said with no telemetry.
+check used elsewhere lets a small overprint through), no unit after "never", a rate of 0 said with no telemetry.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
@@ -19,7 +19,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
  2 files changed, 92 insertions(+), 1 deletion(-)
 
 diff --git a/tests/ui/views/ValvesTests.cpp b/tests/ui/views/ValvesTests.cpp
-index 251d8ce..df2cab0 100644
+index 065ca46..3236cb8 100644
 --- a/tests/ui/views/ValvesTests.cpp
 +++ b/tests/ui/views/ValvesTests.cpp
 @@ -13,6 +13,9 @@
@@ -32,7 +32,7 @@ index 251d8ce..df2cab0 100644
  namespace
  {
      using namespace tee::test::views;
-@@ -808,3 +811,89 @@ namespace
+@@ -799,3 +802,89 @@ namespace
          return 0;
      }
  }
@@ -123,7 +123,7 @@ index 251d8ce..df2cab0 100644
 +    }
 +}
 diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
-index b1b509b..86eac00 100644
+index f333e92..342f3c7 100644
 --- a/ui/views/valves/ValvesWorkspace.cpp
 +++ b/ui/views/valves/ValvesWorkspace.cpp
 @@ -1191,7 +1191,9 @@ namespace tee::ui

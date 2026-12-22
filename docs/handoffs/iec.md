@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 16:51 UTC)
+## State (22 Dec, 17:04 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -16,7 +16,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-lobe-short-ramp.patch` (on today's stage, and as it is after the pilot and the band) | Filed, **not to land alone**: in the same step as S1's `s1-short-ramp`, on the lead's word. 232 of 232 view cases on today's stage, no golden moved |
 | `iec-lobe-short-ramp-pilot.patch` (after the one above, only where the band is on the branch) | Filed: one case's figures, S1's own |
 | `iec-second-lobe.patch`: the second exhaust lobe drawn as the free valve it is | **ON THE BRANCH**, `6a64d14` (15:50, on the lead's word; push "9722339..9a06187"). The whole tier 789 of 789, the nightly cases 5 of 5; VER-G: GO |
-| `iec-never-float.patch` (on the branch's tip, TODAY'S stage) | Filed 16:01. **A fault in today's application**: "NEAR FLOAT -1257 rpm" in amber on engines whose valves never float (below). 264 of 264 view cases, no golden moved, lint ok, no warning. **The whole tier 833 of 833, the nightly cases 5 of 5** |
+| `iec-never-float.patch`: valves that never float say "never" | **ON THE BRANCH**, `7172db8` (16:59, on the lead's word; push "3b14c4c..02b0a29", the second try: the first was refused because another push came first). The whole tier 833 of 833, the nightly cases 5 of 5; VER-G: GO |
 | `iec-shift-tab.patch` (after the second lobe; needs IE-1's `ie1-shift-tab` and `ie1-gesture-closed` and IE-2's `ie2-shift-tab-in`) | **Refiled 15:19**: IE-2's patch mends it in the shared set, so my loop is gone and one argument stands in its place, `focusByKey(..., step)`. Without it `valves.edit.keys` fails. The case, and IE-1's watch in my rigs, stay |
 | `iec-valves-head-2.patch` (after that) | Filed 15:19. VER-G's three LOWs on the head: a branch that did nothing is dropped, two breaks held by cases |
 | `iec-valves-short-free.patch` (after that) | Filed 14:41. Amber, no stop: "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH", for a free valve shorter than its two flanks and a degree, on S1's suggestion |
@@ -35,10 +35,13 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 `ie1-f6` and `ie1-card-on-handle` of IE-1's. `ie1-shift-in-a-drag` and `ie1-card-on-handle` as refiled at `ac8a6f5f` (a1ce298b, 527815e7); the pilot's tier ran on them as
 filed before, which differ by a line in `app/` only; the VALVES, handle, card and F6 cases (52 of 52) and the application's runs are on the new ones.
 
+**THE PILOT'S LANDING, prepared at 17:04 on `02b0a29`** (IE-1's twelve, IE-2's four, never-float): `iec-valves-pilot` d8512991, `iec-valves-band` cf63fdb1, `iec-valves-band-2` 023da6db, `iec-valves-inks` 7b7b4b93 apply in that order as filed, build with no warning, lint ok (663), **291 of 291 view cases**; the only goldens touched are the pilot's eight new ones.
+The application's two runs on it: the idle drag 9 of 9 checks, the roadster past the band 5 of 5 (187 and 151), no fault. Whole tier not run on this exact stack.
+
 **With IE-1's eighth** (`ie1-table-left`, 1022e911): checked at 14:07 on `c36f9af`. IE-1's eight, IE-2's four, the pilot, the band, the second lobe, IE-H's two, the head's stage and the two for short ramps apply in that order with `git am`, and build.
 284 of the 286 view cases pass; the two others are the head's, for the pilot's own pictures (below). `build.lobe.law` fails there, as it must on today's simulator. The whole tier has not been run with the eighth.
 
-**FOR THE INTEGRATOR, the simulator window's one push: my files in it.** `iec-never-float` (4b4519fc) must be on the branch before; if it is not, it goes first. `iec-never-float-2` and `iec-bench-words-2` may be there or not: both lists apply either way. Then ONE of these two lists, by whether `iec-valves-pilot` is on the branch. All lines are patch files under `docs/handoffs/patches/`, applied with `git am` in this order; they touch only `ui/views/valves/` and `tests/ui/`, so they may go before or after S1's ten.
+**FOR THE INTEGRATOR, the simulator window's one push: my files in it.** `iec-never-float` (4b4519fc) is on the branch (`7172db8`). `iec-never-float-2` and `iec-bench-words-2` may be there or not: both lists apply either way. Then ONE of these two lists, by whether `iec-valves-pilot` is on the branch. All lines are patch files under `docs/handoffs/patches/`, applied with `git am` in this order; they touch only `ui/views/valves/` and `tests/ui/`, so they may go before or after S1's ten.
 
 | | THE PILOT IS NOT ON THE BRANCH | THE PILOT, THE BAND AND THE REST OF ITS ORDER ARE |
 |---|---|---|
@@ -99,7 +102,7 @@ aa42219c22620a2bc641291dc9f239ad7076673b1462968df0d241822b9e5bc3  iec-shift-tab.
 6f64b2adb74a949b7250bef29507709fc63aa7dc55d0f93937f9cfae3ca78059  iec-bench-words.patch
 3654380136713b56c19825df9791f55fff680b9ff46a4f685637cfd4e5b27f3f  iec-valves-head-2.patch
 4b4519fc98e67fbc075486aca0dc53feb0f40a4ba8118f89dbb8c3f2a84a984d  iec-never-float.patch
-6df6c889c4e3f6114bae3e51ae3c79893980ac94ac3369643d47b624a3939152  iec-never-float-2.patch
+41063d64594896335cb58bd7a1c68d042852c3344ff30353a8cf50dbae057c0a  iec-never-float-2.patch   (its message only: it replaces 6df6c889)
 b90dac7f0bea286baf5aa20b7337d045b580009607aeb362a986f2c098e8a4f2  iec-free-valve-float.patch
 89d5187e3c37e0c07faf33af2ee7d985b3867f3dee7a6f5581dd2477a1b2d98e  iec-bench-words-2.patch
 640a748c9e2222c0a00e2b27f43f7ed8bcd52d377617f22d4169db29a2db1896  iec-valves-short-free-2.patch
