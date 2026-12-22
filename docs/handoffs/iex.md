@@ -1,8 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Fourteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 15:40 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Fifteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
+State at 16:08 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -24,6 +24,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
 | `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
 | `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
+| `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -41,6 +42,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
 | pilot, third | Nothing without the switch. The drawing's scale in the unit chosen | its exhaust cases only | not run |
 | pilot, gesture | Nothing: a case fails that leaves a gesture open | the pilot's four on the tip of 14:45, over IE-1's three: **816 of 816** | **10 of 10** |
+| pilot, names | Nothing without the switch: the pilot's golden of the V16 with its new name | the pilot's five over the five waiting patches and IE-1's three: queued | after it |
 
 No existing golden moved in the five with a count. Silencer, custom engine, crossover and pilot as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
 `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
@@ -268,6 +270,10 @@ A golden of the pilot's own (`exhaust.scale.tt-v8-x`, on no branch yet) has that
 
 **VER-F's two LOWs on it** (`iex-pilot-third.patch`): with inches chosen the scale still said "1 px = 1.2 mm" (now "1 px = 0.047 in"; in millimetres as it was, no golden moves), and the narrowing was held for a turbo a bank only.
 Each put back fails `ui.exhaust.scale.numbers`, at `ExhaustScaleTests.cpp:478` and :486. Left: the ruler under the whole system is in metres whatever the unit.
+
+**One golden of the pilot's moves with the one function (VER-F; this page did not name it):** `exhaust.scale.v16`, whose title says "V16" for "16 cylinders". Its text alone; the geometry is the same. On no branch yet.
+`iex-pilot-names.patch` makes it again, so it goes last, over both; without it `ui.exhaust.scale.goldens` fails wherever the two are together. It also holds the scale in inches to its three places
+(`ExhaustScaleTests.cpp:487`; to one place it failed nothing).
 
 **IE-1's gesture watch** is in the pilot's rig (`iex-pilot-gesture.patch`): a press made to open a gesture and not close it fails `ui.exhaust.scale.live` and `.select` (`ExhaustScaleTests.cpp:160`).
 The pilot's four apply in order on the branch's tip of 14:45, over `ie1-bursts-chat-window`, `ie1-frame-cases` and `ie1-gesture-closed`; the exhaust and gesture cases pass there.
