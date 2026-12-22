@@ -3126,6 +3126,24 @@ AT STEP 1 for the owner's word; `main` = 1dbaddde.**
      reason.
   6. **Not now:** C's drift test in the settle (it changes predicted numbers: a key version, a null over the
      shipped builds, a window of its own). C measures it on the 17 NA archetypes first, as documents.
+- **Amended 00:39, on P's sections (7) and (8)** (2324a38f, read by the lead):
+  - **The span's shape:** contiguous around the highest point, bridging gaps of up to two points. Contiguous alone
+    lets one rough point split a flat top (the six's flip comes back: 15 misses, 6 unstable); "every point within
+    2 %", which the counts above were measured on, can reach a separate hump; bridging two gives 15 misses of 34
+    and 4 unstable of 68, and stops at a separate hump. So the rule's counts on the 34 NA rows are **15 and 4**.
+  - **The narrow bands** (ten rows): every source is one maker's rated speed with a margin, so each names the
+    peak's own place. Seven read the same under the point and the rule; two flip with the grid under the point
+    and are steady under the rule (big-block-74's torque in; the six's power out). They stay on the rule, with
+    that note. **One exception: pushrod-v6-38's power**, a steady miss under the point (4680 against 5000 to
+    5400) that the rule would pass by a plateau 2.2 times its band: it stays on the point, a miss, with a note.
+    A change of measure does not turn a steady miss against a maker's rated speed into a pass by width.
+  - **The 28 boosted and diesel rows** (the step dyno, 14 runs): today's point misses 14, the rule 12; two rows
+    go from out to in (boxer-four-turbo-unequal's torque, inline-five-turbo-rally's torque), neither by width; no
+    row that passes today fails.
+  - P's own finding: all 17 NA torque rows' source text carries a sentence meant for the boosted builds; it goes
+    in P's next content push and changes no band.
+- **The lead's whole tier on the host window's first three patches over the simulator window's 25:** **763 of
+  764** (824 s), the one red `host.sim.bakes` (the key); build no warning, lint ok.
 - **Order for the host window, as it stands:** `c-dyno-cut-approach`, `c-build-journal-first`,
   `c-endgesture-reserve` (refiled 00:22, b7d59567...: the lead's break of 23:51, `undo_.reserve` out of `change()`,
   now fails `BuildTest.cpp:449`, `:450`, `:457`, the lead's run; C's breaks of the other three reserves in its
