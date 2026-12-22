@@ -617,4 +617,4 @@ condition, passed from `configure()`, which knows `ecu.state`.
 **The listener:** `probes/s1-switch-tick.cpp.txt`: a running engine copied by `fork` at 5 s, so each press and the null start from the same state. It prints the largest step between samples, the largest second difference, and the 10 ms high-band energy (third
 differences). 48 kHz, the left channel only. **Nobody has listened. Not tried:** a car in gear, other cameras, a change of layout or size.
 
-*Correction to my own first idea:* I took the lift law changing under an open valve to be a candidate, as the lead did. It is not: the same step comes from switches that touch no valve.
+**Of the two candidates in the lead's question,** the lift law changing under an open valve is not it: the same step comes from switches that touch no valve. The fade's end is.
