@@ -239,7 +239,7 @@ The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: th
 
 **Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
-## The held page on the cured simulator: NOT TO LAND before the second window's glide (measured 22 Dec, 23:10 UTC)
+## The held page on the cured simulator: NOT TO LAND before the second window's glide (measured 22 Dec, 23:08 UTC)
 
 The stall's cure is on the branch (`56f5bc32`). The patch applies on the tip as filed (`d1fb516` locally); `build.page.held` passes. **In the application** (`tee-headless`, Linux, `twin-cam-roadster-18` idling, 1600x1000, V's script: the Bore row dragged 45 px in 0.75 s from 4.0 s; a run with no hand beside it):
 
