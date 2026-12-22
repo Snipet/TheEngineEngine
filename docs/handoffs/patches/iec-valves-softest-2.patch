@@ -1,0 +1,33 @@
+From ab9716a4b406b4bb0321b3df73c1b3bb78bb541e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 20:44:31 +0000
+Subject: [PATCH] tests/ui/views: the band's soft end is held to the solver's
+ floor, both ways
+
+valves.band compared the band's least with a table rounded to a thousandth, so
+a band softer by up to some half a thousandth passed. It asks now that the lobe at the
+least is made as asked to 0.01 degree: a band softer by 0.0002 fails it, and
+one harder by 0.0002 fails the ramp's k, which was there.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesHandleTests.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
+index d78ad31..eda20b4 100644
+--- a/tests/ui/views/ValvesHandleTests.cpp
++++ b/tests/ui/views/ValvesHandleTests.cpp
+@@ -1010,6 +1010,8 @@ namespace
+             l.centre = 470.0;
+             l.build();
+             CHECK_MSG(std::fabs(l.k - std::exp(-3.0)) < 1e-3 && !l.remade(), which + ", k " + std::to_string(l.k));
++            // and what is made there is what was asked, not a cam the flag's tolerance lets by
++            CHECK_MSG(std::fabs(l.made1mm - l.dur1mm) < 0.01, which + ": asked " + std::to_string(l.dur1mm) + ", made " + std::to_string(l.made1mm));
+         }
+         return 0;
+     }
+-- 
+2.43.0
+

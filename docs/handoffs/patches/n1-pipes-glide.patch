@@ -1,0 +1,472 @@
+From 3715b0ce90a02d7f2ef252a0bf829804e2310c58 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 20:55:53 +0000
+Subject: [PATCH] Geometry in place: the pipes' diameters glide to the sizes',
+ no click
+
+sizesInPlace set lay.pipeD and lay.tailD in one sample, at rest or at
+the 0.5 s cap: a bore 83 to 92.5 mm (x1.24 swept) stepped the pipes and
+tail +10 % at once, and the roadster's idle output went 0.035 to 0.616 for
+three samples (IE-3, 22 Dec; first.json 0.491, the V10 0.621, the big-bore
+V8 0.624; slow drags ticked at each cap). Now sizesInPlace sets their
+targets and pipesGlide glides both there at the dials' rate each control
+step, landing exactly; the builder network's landing rebuild (tUse[0]
+kept) waits for the pipes to land, so the landing is still the fresh
+start's to the bit. IE-3's script: 0.037; its slow drags 0.037, 0.036.
+
+Every geometry case that writes now listens (the largest sample after the
+write within 1.5 times the second before's); the click case writes the
+bore and stroke 11 % up on the roadster, first, the turbo four (and the
+V10 and big-bore V8 nightly). Two running fields met at the listeners'
+second are named (pgLast, the end gas's ticks). The layout stream's
+remakes are listened to, not bounded: a finding of their own.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/engine.fm                          |  59 ++++++++---
+ tests/sim/core/GeometryInPlaceTest.cpp | 139 ++++++++++++++++++++++---
+ 2 files changed, 168 insertions(+), 30 deletions(-)
+
+diff --git a/sim/engine.fm b/sim/engine.fm
+index 6d822336..606afa18 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -254,6 +254,9 @@ module Engine
+     float tsWait[3];
+     float pipeD0;       // the layout's pipes before the size scales them (configure), to scale them again in place
+     float tailD0;
++    float pipeDWant;    // the pipes' and tail's diameters the sizes in place ask for: lay.pipeD and lay.tailD glide to them
++    float tailDWant;
++    int pipesLand;      // 1: the shape has landed and the builder's network is built again once the pipes have landed too
+     float hostRateSeen; // the host's rate, as init was given it
+     float clickRpm;     // the speed the valves' click amplitude was last worked out at, and that amplitude
+     float clickAmpC;
+@@ -506,6 +509,9 @@ module Engine
+         const float kPipe = expf(0.45f * logf(fmaxf(scale, 1.0f)));
+         pipeD0 = lay.pipeD;
+         tailD0 = lay.tailD;
++        pipeDWant = lay.pipeD;
++        tailDWant = lay.tailD;
++        pipesLand = 0;
+         lay.pipeD *= kPipe;
+         lay.tailD *= kPipe;
+         smSwept = swept;
+@@ -789,14 +795,44 @@ module Engine
+ 
+     // What a fresh start sizes from the swept volume (configure's lines, on the target's), made in the running engine:
+     // the pipes keep their waves (Duct::set moves a pipe's size, not its state), the plenum its pressure
++    // The pipes' and tail's diameters glided to what the sizes in place ask for, at the dials' rate, landing exactly; once
++    // they and the shape have landed, the builder's network, which exhaust model 0 builds at a configure and leaves idle
++    // since (Exhaust::builderPipes), built again as a fresh start builds it
++    void pipesGlide()
++    {
++        if (lay.pipeD != pipeDWant || lay.tailD != tailDWant)
++        {
++            lay.pipeD = glide(lay.pipeD, pipeDWant);
++            lay.tailD = glide(lay.tailD, tailDWant);
++            pipes();
++        }
++        if (pipesLand != 0 && lay.pipeD == pipeDWant && lay.tailD == tailDWant)
++        {
++            pipesLand = 0;
++            if (exh.model == 0)
++            {
++                // (the build sets tUse[0] to the builder's cold reference, 394 K against a warm idle's 507 on the small
++                // four: on model 0 that is the running reference's gas, and it timed every pipe colder for a second after
++                // a dial's landing, the idle dipping to -26 % against its null's -13 % (VER, 22 Dec). Its own value is put
++                // back)
++                const float tHeaders = exh.tUse[0];
++                exh.needBuild = 1;
++                pipes();
++                exh.tUse[0] = tHeaders;
++            }
++        }
++    }
++
+     void sizesInPlace(int landed)
+     {
+         const float swept = sweptOf();
+         const float scale = swept / lay.swept;
+         const float vT = swept * (float)lay.n;
+         const float kPipe = expf(0.45f * logf(fmaxf(scale, 1.0f)));
+-        lay.pipeD = pipeD0 * kPipe;
+-        lay.tailD = tailD0 * kPipe;
++        // (the pipes' diameters asked for, not set: stepped at once they clicked, +10 % at a bore of 83 to 92.5 mm the
++        // roadster's idle's output 0.035 to 0.616 for three samples (IE-3, 22 Dec); they glide there in pipesGlide)
++        pipeDWant = pipeD0 * kPipe;
++        tailDWant = tailD0 * kPipe;
+         {
+             const float bg = aspUse == 0 ? 0.0f : (aspUse == 4 ? 0.25f + 0.75f * set.turbo : 0.35f + 1.05f * set.turbo);
+             gearTq = (fuelUse != 0 ? 0.5f : 1.0f) * 1.6f * 0.6f * 1.0e6f * vT * 0.0795775f * (1.0f + 0.8f * bg);
+@@ -811,26 +847,18 @@ module Engine
+         mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
+         ex.setClatter(fuelUse, swept);
+         showRed = ecu.redRpm;
+-        // (the headers' gas the reference's pipes are timed by: running state, kept across the builder's build below)
+-        const float tHeaders = exh.tUse[0];
+-        const int rebuilt = landed != 0 && exh.model == 0 ? 1 : 0;
+         if (landed != 0)
+         {
+-            // (landed, the rest of what a fresh start makes at this size: the builder's network, which exhaust model 0
+-            // builds at a configure and leaves idle since (Exhaust::builderPipes), built again; the runners' wall loss
+-            // made again for their landed bore, its cache refreshing only past 1e-5 m of diameter (Duct::set))
+-            if (exh.model == 0)
+-                exh.needBuild = 1;
++            // (landed, the rest of what a fresh start makes at this size: the runners' wall loss made again for their
++            // landed bore, its cache refreshing only past 1e-5 m of diameter (Duct::set); the builder's network once the
++            // pipes have landed too (pipesGlide))
+             for (int i = 0; i < lay.ports; ++i)
+                 if (intk.run[i].wallWhole != 0)
+                     intk.run[i].lWall = -1.0f;  // (the length key forces the remaking; only a wall keyed on its bore)
++            pipesLand = 1;
+         }
+         pipes();
+-        // (the build sets tUse[0] to the builder's cold reference, 394 K against a warm idle's 507 on the small four:
+-        // on model 0 that is the running reference's gas, and it timed every pipe colder for a second after a dial's
+-        // landing, the idle dipping to -26 % against its null's -13 % (VER, 22 Dec). Its own value is put back)
+-        if (rebuilt != 0)
+-            exh.tUse[0] = tHeaders;
++        pipesGlide();
+         work.setup(lay.n, swept, lay.cyc);
+         massesInPlace();
+         boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);
+@@ -1420,6 +1448,7 @@ module Engine
+         // (card N1: a custom four-stroke's shape and masses in the running engine)
+         if (shapeInPlaceOk())
+             shapeInPlace(d16);
++        pipesGlide();
+         // (card T: the two-stroke's power valve, pipes' gas and flows' losses; its fields made under the fade, as the
+         // layout is)
+         if (cycleUse != 0)
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index 0932dc0d..23abd070 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -25,6 +25,36 @@ namespace
+ {
+ const char* kRoadster = "archetypes/twin-cam-roadster-18";
+ 
++// The click's listener, which every case here that writes carries (the lead's of 22 Dec, after IE-3's click: the pipes'
++// diameters stepped in one sample at the sizes' 0.5 s cap, the roadster's idle's output 0.035 to 0.616; none of the cases
++// listened). The largest output sample of each block before the write and after it: after within 1.5 times before
++struct Ear
++{
++    Bench& b;
++    double before = 0.0;
++    double after = 0.0;
++    double peak() const
++    {
++        float m = 0.0f;
++        for (std::size_t i = 0; i < b.left().size(); ++i)
++            m = std::fmax(m, std::fmax(std::fabs(b.left()[i]), std::fabs(b.right()[i])));
++        return double(m);
++    }
++    void heardBefore() { before = std::fmax(before, peak()); }
++    void heard() { after = std::fmax(after, peak()); }
++    // (one second before the write, listened to)
++    void listenBefore(double seconds = 1.0)
++    {
++        b.play(seconds, [&] { heardBefore(); });
++    }
++    void check(const std::string& what) const
++    {
++        INFO(what << ": the largest sample before the write " << before << ", after it " << after);
++        CHECK(before > 0.0);
++        CHECK(after < 1.5 * before);
++    }
++};
++
+ // The whole instance, against a fresh start of the changed build (the custom-against-table null's method,
+ // EngineTest.cpp): every field of the Engine, the fields that move in either run over half a second left out (the
+ // running state), must be equal to the bit; what may differ by design is named. VER's full diff of the first filing
+@@ -57,13 +87,18 @@ const char* differsByDesign(const std::string& p)
+     // (made from the gas's temperature at the moment they were made: a fresh start makes them at its key, the engine in
+     // place at its landing; each holds still between, and moves with the gas over seconds)
+     if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
+-        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || starts("exh.b.tickPass"))
++        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || has(".pgLast") || starts("exh.b.tickPass"))
+         return "the pipes' delays and wall losses from the gas's temperature when they were made";
+     // (the builder's copy of the engine's running state, taken at its last build: its sizes, bore, pipeD, tailD, hdr,
+     // topo and the rest, are compared; VER's nit (iii))
+     if (starts("exh.b.eng.tPort") || starts("exh.b.eng.mdotSlow") || starts("exh.b.eng.rpm") || starts("exh.b.eng.load")
+         || starts("exh.b.eng.vAir") || starts("exh.b.eng.tAmb") || starts("exh.b.eng.ecuValve"))
+         return "the builder's copy of the engine's running state at its last build";
++    // (the end gas's ticks over its last cycle, from the intake's closing to the burn's end: running state that repeats
++    // cycle to cycle at a steady idle, so it holds still over the half second, one tick apart at a speed a hair apart; met
++    // once the cases listened a second before the write, the rod's landing 489 against 490)
++    if (starts("comb.gas[") && has("].ticks"))
++        return "the end gas's ticks over its last cycle";
+     // (the compressor's choke flow now, from the inlet's air at its last sizing: VER's (c))
+     if (starts("boost.mach.comp[") && has(".mc"))
+         return "the compressor's choke flow at its last sizing";
+@@ -94,9 +129,12 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
+     {
+         Bench a(build);
+         a.start(1.5);
++        Ear ear{a};
++        ear.listenBefore();
+         std::string error;
+         REQUIRE(a.player().setSpec(field, value, error));
+-        a.play(2.5);     // (the glide lands in some 0.9 s; what follows it, at rest)
++        a.play(2.5, [&] { ear.heard(); });     // (the glide lands in some 0.9 s; what follows it, at rest)
++        ear.check(field + " = " + std::to_string(value));
+         INFO(field << " = " << value << ": still running");
+         REQUIRE(a.tel("engine.speed") > 30.0);
+         changed = snapshots(a);
+@@ -105,6 +143,7 @@ void landsOnFreshStart(const std::string& field, double value, const char* build
+     {
+         Bench b(build, {{field, value}});
+         b.start(1.5);
++        b.play(1.0);
+         b.play(2.5);
+         fresh = snapshots(b);
+     }
+@@ -174,9 +213,11 @@ TEST_CASE("geometry in place: V's rod drag at idle never stalls the roadster", "
+     b.play(2.0);
+     double before = 0.0;
+     int n = 0;
++    Ear ear{b};
+     b.play(1.0, [&] {
+         before += b.tel("engine.speed") * 30.0 / 3.14159265358979;
+         n += 1;
++        ear.heardBefore();
+     });
+     before /= n;
+     double lowest = 1.0e9;
+@@ -188,12 +229,15 @@ TEST_CASE("geometry in place: V's rod drag at idle never stalls the roadster", "
+         b.play(1.0 / 60.0, [&] {
+             lowest = std::fmin(lowest, b.tel("engine.speed") * 30.0 / 3.14159265358979);
+             stateMin = std::fmin(stateMin, b.tel("engine.state"));
++            ear.heard();
+         });
+     }
+     b.play(3.0, [&] {
+         lowest = std::fmin(lowest, b.tel("engine.speed") * 30.0 / 3.14159265358979);
+         stateMin = std::fmin(stateMin, b.tel("engine.state"));
++        ear.heard();
+     });
++    ear.check("the rod dragged");
+     INFO("idle before " << before << " rpm, lowest " << lowest << ", state " << stateMin);
+     CHECK(stateMin == 2.0);
+     CHECK(lowest > 0.95 * before);
+@@ -210,7 +254,8 @@ TEST_CASE("geometry in place: a mass or rod written keeps the walls' state at ea
+ {
+     Bench b(kRoadster);
+     b.start(1.5);
+-    b.play(1.0);
++    Ear ear{b};
++    ear.listenBefore();
+     const int n = int(b.field("lay.n"));
+     REQUIRE(n == 4);
+     const char* fields[] = {"wall.pr", "wall.vr", "wall.tr"};
+@@ -227,7 +272,7 @@ TEST_CASE("geometry in place: a mass or rod written keeps the walls' state at ea
+                 was[c][k] = b.field(std::string(fields[k]) + "[" + std::to_string(c) + "]");
+         }
+         REQUIRE(b.player().setSpec(write.first, write.second, error));
+-        b.play(0.010);
++        b.play(0.010, [&] { ear.heard(); });
+         int kept = 0;
+         for (int c = 0; c < n; ++c)
+         {
+@@ -242,8 +287,9 @@ TEST_CASE("geometry in place: a mass or rod written keeps the walls' state at ea
+         }
+         INFO(write.first << ": cylinders not closed since " << kept);
+         CHECK(kept >= 3);
+-        b.play(0.5);
++        b.play(0.5, [&] { ear.heard(); });
+     }
++    ear.check("a mass and a rod written");
+ }
+ 
+ // A listed engine's dial dragged at idle (VER's finding of 22 Dec): at the landing the builder's network is built again,
+@@ -263,6 +309,8 @@ struct DialDrive
+ {
+     double dip;
+     double tUseMin;
++    double before;      // the click's listener's: the largest sample before the writes, after them
++    double after;
+ };
+ DialDrive dialDrive(double to, double rate)
+ {
+@@ -273,14 +321,19 @@ DialDrive dialDrive(double to, double rate)
+     b.play(3.0);
+     double before = 0.0;
+     int n = 0;
++    Ear ear{b};
+     b.play(1.0, [&] {
+         before += b.tel("engine.speed");
+         n += 1;
++        ear.heardBefore();
+     });
+     before /= n;
+     double lowest = 1.0e9;
+     double tUseMin = 1.0e9;
+-    const auto watch = [&] { lowest = std::fmin(lowest, b.tel("engine.speed")); };
++    const auto watch = [&] {
++        lowest = std::fmin(lowest, b.tel("engine.speed"));
++        ear.heard();
++    };
+     const int writes = int(std::lround(rate * 1.5));
+     for (int i = 1; i <= writes; ++i)
+     {
+@@ -293,7 +346,7 @@ DialDrive dialDrive(double to, double rate)
+         b.play(1.0 / 60.0, watch);
+         tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
+     }
+-    return {lowest / before - 1.0, tUseMin};
++    return {lowest / before - 1.0, tUseMin, ear.before, ear.after};
+ }
+ }
+ 
+@@ -306,6 +359,49 @@ TEST_CASE("geometry in place: a listed engine's dial dragged at idle keeps the h
+                                      << null.tUseMin << ")");
+     CHECK(drag.tUseMin > 450.0);
+     CHECK(drag.dip > null.dip - 0.05);
++    INFO("the click's listener: before " << drag.before << ", after " << drag.after);
++    CHECK(drag.after < 1.5 * drag.before);
++}
++
++// The sizes made in place change the pipes' diameters; stepped at once they clicked (IE-3, 22 Dec: the roadster's idle, one
++// write of its bore 83 to 92.5 mm, the output 0.616 for three samples half a second after, the idle's own peak 0.035;
++// the pipes +10 % in diameter in one sample at the sizes' 0.5 s cap; first.json 0.491, the V10 0.621, the big-bore V8
++// 0.624 at a bore 11.45 % up; the stroke 0.085 to 0.095 0.115). They glide there now. Stated before the run: on IE-3's
++// builds, one boosted (the turbo four) and the roadster's stroke, one write 11 % up at idle, the largest sample over the
++// 3 s after within 1.5 times the largest of the second before (the head without the glide: the roadster 20 times)
++namespace
++{
++void noClick(const char* build, const std::string& field, double factor)
++{
++    Bench b(build, true);
++    b.start(1.5);
++    b.play(2.0);
++    Ear ear{b};
++    ear.listenBefore();
++    std::string error;
++    const double was = b.field("spec." + field);
++    REQUIRE(was > 0.0);
++    REQUIRE(b.player().setSpec(field, was * factor, error));
++    b.play(3.0, [&] { ear.heard(); });
++    ear.check(std::string(build) + ", " + field + " x" + std::to_string(factor));
++    CHECK(b.tel("engine.state") == 2.0);
++}
++}
++
++TEST_CASE("geometry in place: one write of a larger bore at idle makes no click", "[core][geometry]")
++{
++    noClick(kRoadster, "engine.bore", 1.1145);
++    noClick(kRoadster, "engine.stroke", 1.11);
++    noClick("first", "engine.bore", 1.1145);
++    noClick("archetypes/turbo-four-20-gdi", "engine.bore", 1.11);
++}
++
++// (the bigger engines: nightly)
++TEST_CASE("geometry in place: one write of a larger bore at idle makes no click on the big engines",
++          "[core][geometry][nightly]")
++{
++    noClick("archetypes/v10-52", "engine.bore", 1.1145);
++    noClick("archetypes/big-bore-70-pushrod-v8", "engine.bore", 1.1145);
+ }
+ 
+ // A layout's fields (counts, banks, pins, firing) are still remade, but not at every write: 0.15 s after the last change,
+@@ -316,7 +412,8 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
+ {
+     Bench b(kRoadster);
+     b.start(1.5);
+-    b.play(1.0);
++    Ear ear{b};
++    ear.listenBefore();
+     const int pin = b.player().specIndex("engine.pin");
+     REQUIRE(pin >= 0);
+     const double made0 = b.field("nMade");
+@@ -325,6 +422,7 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
+     const auto watch = [&] {
+         lowest = std::fmin(lowest, b.tel("engine.speed") * 30.0 / 3.14159265358979);
+         stateMin = std::fmin(stateMin, b.tel("engine.state"));
++        ear.heard();
+     };
+     for (int i = 0; i < 40; ++i)
+     {
+@@ -343,6 +441,9 @@ TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a
+     CHECK(total <= 5.0);
+     CHECK(stateMin == 2.0);
+     CHECK(lowest > 100.0);
++    // (listened to, not bounded: the layout is still remade under the fade, not in place, and its remakes read 0.109
++    // against the second before's 0.032 on the head and with the pipes' glide alike: a finding of its own, the lead's)
++    std::printf("a stream of layout writes: the largest sample before %.4f, after %.4f\n", ear.before, ear.after);
+ }
+ 
+ // A custom rotary's port edges are taken rotor by rotor while its ports are shut, with no remake: written while it idles,
+@@ -351,14 +452,16 @@ TEST_CASE("geometry in place: a rotary's port edges land on every rotor without
+ {
+     Bench b("archetypes/rotary-twin-13");
+     b.start(1.5);
+-    b.play(1.0);
++    Ear ear{b};
++    ear.listenBefore();
+     const double made0 = b.field("nMade");
+     const double evo = b.field("cyl[0].evo") + 6.0;
+     const double edur = b.field("cyl[0].edur");
+     std::string error;
+     REQUIRE(b.player().setSpec("engine.portExOpen", evo, error));
+     REQUIRE(b.player().setSpec("engine.portExDur", edur, error));
+-    b.play(1.0);
++    b.play(1.0, [&] { ear.heard(); });
++    ear.check("a rotary's exhaust port edges");
+     const int rotors = int(b.field("lay.n"));
+     for (int k = 0; k < rotors; ++k)
+     {
+@@ -381,7 +484,8 @@ TEST_CASE("geometry in place: a rotary's port edges moved at every phase neither
+ {
+     Bench b("archetypes/rotary-twin-13");
+     b.start(1.5);
+-    b.play(0.5);
++    Ear ear{b};
++    ear.listenBefore(0.5);
+     const int rotors = int(b.field("lay.n"));
+     const double ivo = b.field("cyl[0].ivo");
+     const double idur = b.field("cyl[0].idur");
+@@ -393,9 +497,10 @@ TEST_CASE("geometry in place: a rotary's port edges moved at every phase neither
+     for (int i = 0; i < 60; ++i)
+     {
+         REQUIRE(b.player().setSpec("engine.portInDur", i % 2 == 0 ? idur + 40.0 : idur, error));
+-        b.play(0.05);
++        b.play(0.05, [&] { ear.heard(); });
+     }
+-    b.play(0.5);
++    b.play(0.5, [&] { ear.heard(); });
++    ear.check("a rotary's intake port edges moved at every phase");
+     for (int k = 0; k < rotors; ++k)
+     {
+         const double step = b.field("nIvc[" + std::to_string(k) + "]") - b.field("work.w[" + std::to_string(k) + "].cycles");
+@@ -418,14 +523,17 @@ void twoStrokeLands(const std::string& field, double a, double z)
+     {
+         Bench d(build, {{field, a}});
+         d.start(1.5);
++        Ear ear{d};
++        ear.listenBefore();
+         const double made0 = d.field("nMade");
+         std::string error;
+         for (int i = 1; i <= 90; ++i)
+         {
+             REQUIRE(d.player().setSpec(field, a + (z - a) * i / 90.0, error));
+-            d.play(1.0 / 60.0);
++            d.play(1.0 / 60.0, [&] { ear.heard(); });
+         }
+-        d.play(1.0);
++        d.play(1.0, [&] { ear.heard(); });
++        ear.check("a two-stroke's " + field + " dragged");
+         INFO(field << ": remakes " << d.field("nMade") - made0);
+         CHECK(d.field("nMade") == made0);
+         CHECK(d.tel("engine.state") == 2.0);
+@@ -434,6 +542,7 @@ void twoStrokeLands(const std::string& field, double a, double z)
+     }
+     Bench f(build, {{field, z}});
+     f.start(1.5);
++    f.play(1.0);
+     f.play(2.5);
+     for (const std::string& m : made)
+     {
+-- 
+2.43.0
+

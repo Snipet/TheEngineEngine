@@ -1,4 +1,4 @@
-From 25f9ab431d6280ec9ef9202999056cc432fd3028 Mon Sep 17 00:00:00 2001
+From cea9cde302d78ff810e7591afdb9803bff86fa2e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 19:39:53 +0000
 Subject: [PATCH] app: a script's line that cannot do what it says fails the
@@ -24,9 +24,9 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
  tests/shell/CMakeLists.txt              |  8 +++++-
  tests/shell/FilesTest.cpp               | 12 ++++++++
  tests/shell/LaunchTest.cpp              |  5 ++--
- tests/shell/scripts/await-minimised.txt |  2 ++
+ tests/shell/scripts/await-minimised.txt |  4 +++
  tests/shell/scripts/says.txt            | 11 +++++++
- 12 files changed, 123 insertions(+), 47 deletions(-)
+ 12 files changed, 125 insertions(+), 47 deletions(-)
  create mode 100644 tests/shell/scripts/says.txt
 
 diff --git a/app/Launch.cpp b/app/Launch.cpp
@@ -335,7 +335,7 @@ index 6c1bcbe..f1dfb22 100644
    that names only what the test is about passes a run that said FAILED. So either give no pattern (the exit code judges), or
    end the pattern with the verdict: `tee-app: ok` (in the window, with `${_exited}` after it) or `tee-offline: ok`.
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index 03478c2..c143238 100644
+index 03478c2..9189322 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
 @@ -99,6 +99,12 @@ add_test(NAME shell.headless.short
@@ -356,7 +356,7 @@ index 03478c2..c143238 100644
      set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
        ENVIRONMENT "SDL_AUDIODRIVER=dummy"
 -      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 2 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
-+      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: pointer does nothing in the window\n.*FAILED: script line 6 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 4 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
++      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: pointer does nothing in the window\nFAILED: script line 6: no simulator [^\n]+\nFAILED: script line 7: no document to open [^\n]+\n.*FAILED: script line 8 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 6 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
      # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
      # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
      # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
@@ -406,15 +406,17 @@ index 9768f96..5961e09 100644
  }
  
 diff --git a/tests/shell/scripts/await-minimised.txt b/tests/shell/scripts/await-minimised.txt
-index c097a85..afeea6f 100644
+index c097a85..2c0b175 100644
 --- a/tests/shell/scripts/await-minimised.txt
 +++ b/tests/shell/scripts/await-minimised.txt
-@@ -1,6 +1,8 @@
+@@ -1,6 +1,10 @@
  # An await begun while the window ticks, then the window minimised with nothing detached (FG2's note, 21 Dec): no
  # frame's work reads the await any more, so the run's own loop must end it at its bound, failed, and the run end.
  # shell.window.await.minimised: the tone (ready at once), its window minimised after 5 frames (--minimise-after).
-+0.00  set nosuch 1                      # before it, two lines the window cannot do: failed by their numbers
++0.00  set nosuch 1                      # before it, four lines this window cannot do: failed by their numbers
 +0.00  pointer move 1 1
++0.00  quality economy                   # (the tone: no simulator, and no document)
++0.00  open content/builds/v8.json
  0.00  await rpm > 100000 within 1
  # (and a line after it that no frame is there to read: the run ends some 10 s past the script's end, and counts it failed)
  2.00  expect rpm >= 0

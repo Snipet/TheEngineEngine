@@ -562,6 +562,54 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
 - **The rise's cause (10) and VER's books agree:** the jump does no work that matters (VER: under 0.04 % of the crank's
   at idle). The cause was the walls.
 
+## (12) The click at the sizes (IE-3's finding, 22 Dec evening; the mend `n1-pipes-glide.patch`)
+
+- **The fact (IE-3):** the roadster at idle, one write of its bore 0.083 → 0.0925. At 5.504 s, half a second after
+  the write, the output jumps to 0.616 for 3 samples; the idle's own peak is 0.035. The old simulator makes no click.
+- **The commit, bisected by each stage's `sim/` under `--sim`** (the largest sample after the write):
+
+  | stage | largest sample |
+  |---|---|
+  | old | 0.079 |
+  | the pair alone | 0.089 |
+  | `266e96c8` (geometry in place) | 0.124 at 5.5043 s |
+  | `a10cda87` (the walls) | 0.616 |
+  | `7888cc8c` | 0.616 |
+  | 56f5bc32's sim | 0.166 |
+
+  It is born in `266e96c8`. Why the walls commit makes it louder is not separated. My reading, not measured: the
+  same step lands on a different flow in the pipe.
+- **The cause, by ablation:** `sizesInPlace` set `lay.pipeD` and `lay.tailD` (their reference × the swept scale^0.45)
+  in one sample. It runs at rest, or at the 0.5 s cap while the shape still glides; an 11 % bore step takes ~0.55 s to
+  land, so the cap fired. Without that resize: 0.037 on `7888cc8c` and 0.040 on `266e96c8`. Without the
+  throttle/plenum resize, or without `massesInPlace`: 0.616, unchanged. IE-3, one line at a time: the tail's
+  diameter carries most of it (0.090 with that line alone out).
+  - A smaller bore never moves them, because the scale is floored at 1.
+  - The old simulator made the same change under the remake's fade, which hid it.
+- **The mend:** `sizesInPlace` sets the targets, and `pipesGlide()` glides both diameters there at the dials' rate each
+  control step, landing exactly. The builder network's landing rebuild (with `tUse[0]` kept, (11)) waits until the
+  pipes have landed, so the landing is still the fresh start's to the bit.
+  - IE-3's script: 0.037.
+  - IE-3's slow drags, over 2 s and 4 s: 0.037 and 0.036, against the head's 0.047 and 0.184.
+- **The listener:** every geometry case that writes now hears the output. The largest sample after the write must
+  stay within 1.5 times the largest of the second before. The click case writes the bore and the stroke 11 % up:
+  - fast: on the roadster, `first` and the turbo four;
+  - nightly: on the V10 and the big-bore V8.
+
+  On the head it fails (the roadster ×20, the V10 0.642 against 0.047). With the mend, all 13 geometry cases pass.
+- **Two running fields met once the cases listened a second before the write** (the same on the head and on
+  `7888cc8c`), named with their reasons:
+  - `exh.b.net.d[].pgLast`, the pass gain cached with `pgIn`;
+  - `comb.gas[].ticks`, the end gas's tick count over its last cycle.
+- **A finding of its own, not mended:** the layout stream's remakes (under the fade, not this path) read 0.109 against
+  0.032 before, on the head and with the mend alike. That case prints its listener rather than bounding it. Whether
+  the old simulator did the same is not measured.
+- **Not done here:** the throttle's area and the plenum stay one-step. On the roadster they do not click. The 29-build
+  table (bore ±5/10/20 %, stroke −10/+10/+20 %, head against mend) answers it for the rest, and follows.
+- **The patch:** `patches/n1-pipes-glide.patch` on the branch head `b0141095` (sim `c1029b6e`, tests `9e6a84d0`),
+  sha256 `ca84c5c35eb2737a287de1d161583004588f75b89308bc1ddffe9ea477d4bec1`. It is under `sim/`, so every bake key
+  moves.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
