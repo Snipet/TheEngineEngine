@@ -100,12 +100,11 @@ TEST_CASE("shell: the recorder writes what was played, sample for sample", "[she
     CHECK_FALSE(recorder.recording());
 }
 
-// The recordings go under the person's own folder, whose name may hold any letter. Before, the folder and the file were
-// narrow strings made by path::string() and opened by std::fopen, both the ANSI code page on Windows: "\xCE\x94" (a
-// Greek letter) throws there under code page 1252, and an accent the page does not hold names another folder. ONLY A
-// WINDOWS RUNNER SHOWS THAT, and in this program: it carries no app/windows/utf8.manifest, as the application does (which
-// makes the code page UTF-8 on Windows 10 1903 and later). On Linux and macOS a narrow name is the file's own bytes, so
-// what keeps the rule there is the first two checks: a path goes in, and stays one down to the open.
+// A recording's folder and file are paths down to the open. Before, they were narrow strings, by path::string() and
+// std::fopen, both the ANSI code page on Windows: this Greek name throws there under code page 1252. That is this
+// program's to show, on a Windows runner (it carries no app/windows/utf8.manifest). In the application no person met it:
+// its folder comes from getenv (Presets::userDirectory), which has already lost what the code page does not hold. On
+// Linux and macOS a narrow name is the file's own bytes: what keeps the rule there is the first two checks.
 TEST_CASE("shell: a recording in a folder named outside the ANSI code page is written there, and said as it is",
           "[shell][audio]")
 {

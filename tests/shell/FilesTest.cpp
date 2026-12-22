@@ -212,7 +212,7 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
                              "1.5 expect engine.state == 2\n"
                              "1.6 expect param size >= 6\n"
                              "3.0 end\n"
-                             "9.0 key w down\n",
+                             "\n# (a comment after the end is no line)\n",
                              s, why));
     CHECK(s.end == 3.0);
     REQUIRE(s.events.size() == 11);
@@ -244,12 +244,40 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
     CHECK((s.events[0].files == std::vector<std::string>{ "out/a.json", "b.txt" } && s.events[0].a == 0.0));
     CHECK((s.events[1].files == std::vector<std::string>{ "c.txt", "out/d.json", "e.txt" } && s.events[1].a == 1.0));
     CHECK_FALSE(app::parseScript("0.5 drop app\n", s, why));
+    // a name with a space is one word in quotes, for every verb that takes a file; a # inside them is the name's
+    REQUIRE(app::parseScript("0.5 drop \"my build #2.json\" b.txt # said\n0.6 open \"a b.json\"\r\n0.7 drop app \"c d.json\"#x\n",
+                             s, why));
+    REQUIRE(s.events.size() == 3);
+    CHECK(s.events[0].files == std::vector<std::string>{ "my build #2.json", "b.txt" });
+    CHECK(s.events[1].name == "a b.json");
+    CHECK((s.events[2].files == std::vector<std::string>{ "c d.json" } && s.events[2].a == 1.0));
+    CHECK_FALSE(app::parseScript("0.5 key w down\n0.6 drop \"my build.json\n", s, why));
+    CHECK(why.find("line 2") != std::string::npos);
+    CHECK_FALSE(app::parseScript("0.6 drop \"my\"build.json\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 drop\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 drop window out/a.json\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 key w down\n1.0 dance\n", s, why));
     CHECK(why.find("line 2") != std::string::npos);
     CHECK_FALSE(app::parseScript("soon key w down\n", s, why));
     CHECK_FALSE(app::parseScript("1 expect rpm ~ 3\n", s, why));
+
+    // a line after the end is refused, with its number (it was dropped in silence)
+    CHECK_FALSE(app::parseScript("0.5 end\n0.8 expect rpm >= 0\n", s, why));
+    CHECK(why.find("line 2") != std::string::npos);
+
+    // how much of it a run has done: a tap is one line of two events, a check read is one to make, the end is no line
+    REQUIRE(app::parseScript("0.1 tap e 0.3\n0.2 expect rpm > 0\n0.5 await rpm > 0 within 1\n0.6 print\n0.7 end\n", s, why));
+    REQUIRE(s.events.size() == 6);
+    app::ScriptCount c = app::countScript(s, 0);
+    CHECK((c.lines == 4 && c.linesRun == 0 && c.checks == 2));
+    CHECK(c.unrun == std::vector<int>{ 1, 2, 3, 4 });
+    c = app::countScript(s, 2);                             // the tap's down and the expect: its up is still to come
+    CHECK((c.linesRun == 1 && c.unrun == std::vector<int>{ 1, 3, 4 }));
+    c = app::countScript(s, 5);
+    CHECK((c.linesRun == 4 && c.unrun.empty()));            // all but the end
+    CHECK(app::sayScriptDone(s, 5, 2) == 0);
+    CHECK(app::sayScriptDone(s, 4, 2) == 1);                // the print never run
+    CHECK(app::sayScriptDone(s, 6, 1) == 1);                // every line read, a check not made
 
     const app::Script d = app::defaultScript(10.0);
     CHECK(d.end == 10.0);
@@ -383,4 +411,15 @@ TEST_CASE("shell: a bare path is the build to open, and options that would do no
     CHECK_FALSE(parse({ "--resize-quick" }, why).first);
     CHECK(why.find("--resize-quick") != std::string::npos);
     CHECK(parse({ "--resize-sweep", "out/r", "--resize-quick" }, why).first);
+}
+
+// --workspace all's pictures (app/Offline.cpp): the name stays a path. Before, it went through path::string(), which
+// throws on this one where the code page is not UTF-8 (a Windows runner's to show).
+TEST_CASE("app: each workspace's picture is named after --shot's, whatever its letters", "[shell][app]")
+{
+    namespace fs = std::filesystem;
+    const fs::path dir(u8"out/Jos\u00E9");
+    CHECK(app::workspacePicture(dir / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1.png"), "garage")
+          == dir / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1-garage.png"));
+    CHECK(app::workspacePicture("frame.png", "dyno") == fs::path("frame-dyno.png"));
 }

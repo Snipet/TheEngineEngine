@@ -4,14 +4,18 @@
 // - a close keeps unsaved changes at the request and closes; only a keep that fails is refused and asks through the
 //   frame's own dialog (Shown::ask: AppFrame::ask): CLOSE ANYWAY closes, CANCEL keeps the window, a second close while it
 //   is open closes; a clean build, a window nobody sees and a frame gone close at once;
-// - files dropped on the window (WindowCommands::openDropped, where the application is built): the first build file
+// - files dropped on the window (WindowCommands::openDropped): the first build file
 //   opens as File, Open opens one; anything else is said and not opened.
 #include "Engine.h"
 #include "Offline.h"
 #include "Options.h"
 #include "WindowState.h"
 #if defined(TEE_TEST_WINDOW_COMMANDS)
+ #include "Script.h"
  #include "WindowCommands.h"
+ #include "audio/AudioDevice.h"
+ #include "audio/Recorder.h"
+ #include <SDL3/SDL.h>
 #endif
 
 #include "files/BuildFiles.h"
@@ -32,6 +36,7 @@
 #include <string>
 #include <thread>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 using namespace tee;
@@ -272,7 +277,7 @@ TEST_CASE("app: a close with no dialog to ask closes at once", "[shell][app][win
 
 #if defined(TEE_TEST_WINDOW_COMMANDS)
 TEST_CASE("app: a build file dropped on the window opens as File, Open opens one; another file is said",
-          "[shell][app][window-state]")
+          "[shell][app][window-commands]")
 {
     Rig rig;
     files::BuildFile& doc = *rig.shown.document;
@@ -358,7 +363,7 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
 // not a proof: it keeps the names said exactly. What fails before on any platform is the helpers' rule, which
 // tests/shell/BuildFilesTest.cpp proves ("names that are not text: no path, no build, nothing thrown").
 TEST_CASE("app: files dropped with names outside the ANSI code page: the build opens, each name said as it is",
-          "[shell][app][window-state]")
+          "[shell][app][window-commands]")
 {
     Rig rig;
     files::BuildFile& doc = *rig.shown.document;
@@ -410,6 +415,82 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
     commands.openDropped({ textText }, "the window's close question is open");
     REQUIRE(said.size() == 1);
     CHECK(said.front() == "file: " + textName + " not opened: the window's close question is open");
+}
+
+// A script's `drop` line is one drop, whatever it names: SDL's three kinds of event in its order, every file among them,
+// and two lines are two drops (app/Main.cpp pushes them; shell.window.open reads the whole route in a window).
+TEST_CASE("app: a script's drop line is one drop of all its files, as SDL delivers one", "[shell][app][window-commands]")
+{
+    app::Script s;
+    std::string why;
+    REQUIRE(app::parseScript("0.5 drop a.txt b.txt c.txt\n0.5 drop app d.txt\n", s, why));
+    REQUIRE(s.events.size() == 2);
+    std::vector<std::vector<std::string>> drops;
+    std::vector<std::string> now;
+    for (const app::ScriptEvent& line : s.events)
+    {
+        const std::uint32_t window = line.a != 0.0 ? 0u : 7u;
+        const std::vector<SDL_Event> events = app::dropEvents(line.files, window);
+        REQUIRE(events.size() == line.files.size() + 2);
+        CHECK(events.front().type == SDL_EVENT_DROP_BEGIN);
+        for (const SDL_Event& e : events)
+        {
+            CHECK(e.drop.windowID == window);
+            if (e.type == SDL_EVENT_DROP_FILE)
+                now.emplace_back(e.drop.data);
+            else if (e.type == SDL_EVENT_DROP_COMPLETE)
+                drops.push_back(std::exchange(now, {}));
+        }
+    }
+    CHECK(drops == std::vector<std::vector<std::string>>{ { "a.txt", "b.txt", "c.txt" }, { "d.txt" } });
+}
+
+// The audio menu's Record, chosen as a person does (SDL's dummy driver plays): a file of the take appears in the folder
+// the commands were given, made if it is not there, its name said as it is; chosen again, it stops, and the file is whole.
+TEST_CASE("app: the audio menu records into the folder it was given, and says the file", "[shell][app][window-commands]")
+{
+    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
+    const fs::path under = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "menu-record";
+    std::error_code ec;
+    fs::remove_all(under, ec);
+    const fs::path folder = under / files::pathOf("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1") / "recordings";   // "Δέλτα"
+
+    Rig rig(false, "tone");
+    audio::Recorder recorder;
+    audio::RecordingSource tap(*rig.engine.player, recorder);
+    audio::Device device(tap);
+    std::string why;
+    REQUIRE(device.open({}, why));
+    std::vector<std::string> said;
+    app::WindowCommands::Context ctx;
+    ctx.device = &device;
+    ctx.recorder = &recorder;
+    ctx.recordFolder = folder;
+    ctx.say = [&said](const std::string& line) { said.push_back(line); };
+    app::WindowCommands commands(std::move(ctx));
+    commands.attach(rig.host.get());
+
+    commands.audioMenu();
+    REQUIRE(rig.host->chooseMenuItem("Record the output to a file"));
+    REQUIRE(recorder.recording());
+    const auto until = Clock::now() + std::chrono::seconds(10);
+    while (recorder.written() == 0 && Clock::now() < until)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    commands.audioMenu();
+    REQUIRE(rig.host->chooseMenuItem("Stop recording"));
+    CHECK_FALSE(recorder.recording());
+    CHECK(recorder.written() > 0);
+
+    std::vector<fs::path> made;
+    for (const auto& e : fs::directory_iterator(folder))
+        made.push_back(e.path());
+    REQUIRE(made.size() == 1);
+    CHECK(made.front().extension() == ".wav");
+    CHECK(fs::file_size(made.front()) == 58 + recorder.written() * 8);
+    REQUIRE(said.size() == 2);
+    CHECK(said.front() == "record: writing " + files::utf8(made.front()));
+    CHECK(said.back() == "record: stopped, " + std::to_string(recorder.written()) + " frames");
+    device.close();
 }
 #endif
 

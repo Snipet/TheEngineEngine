@@ -347,7 +347,7 @@ namespace
                               [this] {
                                   if (clockThrows)
                                       throw std::runtime_error("a fault in the app");
-                                  return rig.clock;
+                                  return rig.clock.load();
                               },
                               McpLinkOptions{dir, user, "0.2.0", {}})
         {
@@ -587,7 +587,7 @@ TEST_CASE("assistant: shutting down with a call waiting on the frame cancels it 
     Rig rig("mcp-shutdown");
     auto session = std::make_unique<Session>(SessionParts{
         *rig.file, *rig.library, [&]() -> SimHost* { return &rig.sim->host(); },
-        [&] { return rig.sim->host().sim(); }, [&] { return rig.clock; }, nullptr, nullptr, McpLinkOptions{dir, -1, "0.2.0", {}}});
+        [&] { return rig.sim->host().sim(); }, [&] { return rig.clock.load(); }, nullptr, nullptr, McpLinkOptions{dir, -1, "0.2.0", {}}});
     std::string why;
     REQUIRE(session->allowDesktop(true, why));
     CHECK(session->desktopAllowed());
@@ -659,7 +659,7 @@ TEST_CASE("assistant: the switch off is the shipped default and costs nothing: n
     {
         // as the app's frame makes it (app/Offline.cpp, Kept), the switch off
         Session session(SessionParts{*rig.file, *rig.library, [&]() -> SimHost* { return &rig.sim->host(); },
-                                     [&] { return rig.sim->host().sim(); }, [&] { return rig.clock; }, nullptr, nullptr,
+                                     [&] { return rig.sim->host().sim(); }, [&] { return rig.clock.load(); }, nullptr, nullptr,
                                      McpLinkOptions{dir.string(), -1, "0.2.0", {}}});
         for (int i = 0; i < 30; ++i)
         {
@@ -683,7 +683,7 @@ TEST_CASE("assistant: the switch off is the shipped default and costs nothing: n
     {
         Rig asked("mcp-noask");
         Tools tools(Host{asked.inbox, *asked.file, *asked.library, [&]() -> SimHost* { return &asked.sim->host(); },
-                         [&] { return asked.sim->host().sim(); }, [&] { return asked.clock; }, nullptr, Limits{}, nullptr});
+                         [&] { return asked.sim->host().sim(); }, [&] { return asked.clock.load(); }, nullptr, Limits{}, nullptr});
         const auto fields = asked.settable(1);
         asked.build().set(fields[0].first->path, fields[0].second);
         REQUIRE(asked.file->dirty());
@@ -724,7 +724,7 @@ TEST_CASE("assistant: the status line counts the field changes Claude made, not 
     Rig rig("mcp-status");
     rig.inbox.close();
     Session session(SessionParts{*rig.file, *rig.library, [&]() -> SimHost* { return &rig.sim->host(); },
-                                 [&] { return rig.sim->host().sim(); }, [&] { return rig.clock; }, nullptr, nullptr,
+                                 [&] { return rig.sim->host().sim(); }, [&] { return rig.clock.load(); }, nullptr, nullptr,
                                  McpLinkOptions{held.path, -1, "0.2.0", {}}});
     std::string why;
     REQUIRE(session.allowDesktop(true, why));
@@ -755,7 +755,7 @@ TEST_CASE("assistant: the session's limits never read the frame's clock (X-064)"
                                  [&] { return rig.sim->host().sim(); },
                                  [&] {
                                      ++reads;
-                                     return rig.clock;
+                                     return rig.clock.load();
                                  },
                                  nullptr, nullptr, McpLinkOptions{held.path, -1, "0.2.0", {}}});
     std::string why;
@@ -885,7 +885,7 @@ TEST_CASE("assistant: tee-mcp in Claude Desktop's bare environment reaches the a
     Rig rig("mcp-bare");
     Drivers drivers;
     Cards cards;
-    McpLink link(*rig.tools, drivers, cards, [&] { return rig.clock; }, McpLinkOptions{"", -1, "0.2.0", base});
+    McpLink link(*rig.tools, drivers, cards, [&] { return rig.clock.load(); }, McpLinkOptions{"", -1, "0.2.0", base});
     Bridge bridge({"--base", base}, true);
     const json init = bridge.ask(&rig, 1, "initialize", {{"protocolVersion", "2025-11-25"}}, 10.0);
     REQUIRE(init.contains("result"));

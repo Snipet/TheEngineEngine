@@ -119,6 +119,12 @@ namespace tee::app
         return firstWith(candidates, probe);
     }
 
+    std::string noSimWords(const std::string& entry, const fs::path& beside)
+    {
+        return "no sim/" + entry + " beside the executable (" + files::utf8(beside)
+               + "): the simulator's source is missing. --sim DIR names another place.";
+    }
+
     fs::path findContent()
     {
         std::vector<fs::path> candidates{ fromEnvironment("TEE_CONTENT_DIR") };
@@ -218,8 +224,7 @@ namespace tee::app
             const std::string entry = o.engine == "sim" ? "engine.fm" : "ref/program.fm";
             if (e.simDir.empty())
                 e.error = o.sim.empty()
-                    ? "no sim/" + entry + " beside the executable (" + files::utf8(executableDir())
-                          + "): the simulator's source is missing. --sim DIR names another place."
+                    ? noSimWords(entry, executableDir())
                     : "no " + entry + " in " + o.sim;
             else if (o.engine == "sim")
             {

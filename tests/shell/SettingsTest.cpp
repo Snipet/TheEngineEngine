@@ -145,3 +145,28 @@ TEST_CASE("shell: a settings file that is not ours is moved aside and the defaul
     CHECK_FALSE(reason.empty());
     CHECK(settings::parse(settings::toJson({}), parsed, reason));
 }
+
+// The words about a settings file in a folder whose name is not text: said, nothing thrown. Before, path::u8string()
+// threw on Windows for a name that is not UTF-16 (a lone surrogate, which NTFS allows): a Windows runner's to show. macOS
+// refuses such a name, and the case then warns and stops.
+TEST_CASE("shell: a settings file that is not ours, in a folder whose name is not text, is moved aside and said",
+          "[shell][settings]")
+{
+    const fs::path dir = freshFolder("settings-not-text");
+#ifdef _WIN32
+    const fs::path odd = dir / fs::path(std::wstring(L"odd\xD800"));
+#else
+    const fs::path odd = dir / fs::path(std::string("odd\xE9"));
+#endif
+    std::error_code ec;
+    if (!fs::create_directories(odd, ec) || ec)
+    {
+        WARN("this file system refuses a name that is not text: nothing to show here");
+        return;
+    }
+    write(odd / "settings.json", "this is not JSON {");
+    const settings::Loaded l = settings::load(odd / "settings.json");
+    CHECK(l.found);
+    CHECK(l.note.find("the defaults are used") != std::string::npos);
+    CHECK(fs::exists(odd / "settings.json.bad"));
+}

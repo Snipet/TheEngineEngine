@@ -117,7 +117,7 @@ namespace tee::test
         std::unique_ptr<files::BuildFile> file;
         std::unique_ptr<files::BuildLibrary> library;
         Inbox inbox;
-        double clock = 0.0;                     // the simulated clock: frames / 60
+        std::atomic<double> clock{0.0};         // the simulated clock: frames / 60 (atomic: a call's worker reads it too)
         long frames = 0;
         std::vector<float> left = std::vector<float>(kFrame), right = std::vector<float>(kFrame);
         fs::path user;
@@ -133,6 +133,7 @@ namespace tee::test
         std::atomic<bool> othersBusy{false};    // the app's own heavy work (the ribbon's curve, the bake), as a test sets it
         std::function<bool()> busyToo;          // and a real service's busy flag, when a case has one
         std::function<void(const char*)> fault; // Host::fault: a case makes it throw at a named point inside a job
+        std::function<void(double)> jobGiven;   // Host::jobGiven, on the caller's thread: set before the call
 
         // `now`: the tools' real clock (Host::now); empty: this rig's simulated clock, which the frames step.
         // `engine`: the start key (a test's fake); empty, no engine.
@@ -156,7 +157,7 @@ namespace tee::test
                       *library,
                       [this]() -> SimHost* { return sim->ready() ? &sim->host() : nullptr; },
                       [this]() { return sim->ready() ? sim->host().sim() : std::shared_ptr<Sim>(); },
-                      now ? std::move(now) : std::function<double()>([this]() { return clock; }),
+                      now ? std::move(now) : std::function<double()>([this]() { return clock.load(); }),
                       [this](const std::string& q, std::shared_ptr<const std::atomic<bool>> withdrawn) {
                           questions.push_back(q);
                           withdrawals.push_back(std::move(withdrawn));
@@ -175,6 +176,10 @@ namespace tee::test
                       [this](const char* where) {
                           if (fault)
                               fault(where);
+                      },
+                      [this](double seconds) {
+                          if (jobGiven)
+                              jobGiven(seconds);
                       }};
             tools = std::make_unique<Tools>(host);
             for (int i = 0; i < 6; ++i)

@@ -47,6 +47,9 @@ namespace tee::app
     // bundle: Contents/Resources). Empty when none of them has ref/program.fm.
     std::filesystem::path findSim(const Options&);
 
+    // The words when sim/ is not there: `entry` ("engine.fm") was looked for beside the executable, in `beside`.
+    std::string noSimWords(const std::string& entry, const std::filesystem::path& beside);
+
     // content/ the same way (TEE_CONTENT_DIR): where the presets are. Empty when there is none.
     std::filesystem::path findContent();
 

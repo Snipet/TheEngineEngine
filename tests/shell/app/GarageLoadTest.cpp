@@ -111,8 +111,8 @@ namespace
             return {};
         }
 
-        // Frames until the bake has nothing left to do and the build has not changed for `quiet` seconds (`most` at the
-        // most): true when settled.
+        // Frames until nothing is waited on and the build has not changed, both for `quiet` seconds together (`most` at
+        // the most): true when settled.
         bool settle(double most = 600.0, double quiet = 3.0)
         {
             using C = std::chrono::steady_clock;
@@ -128,7 +128,11 @@ namespace
                     h = shown.document->build().hash();
                     since = C::now();
                 }
-                if (frame()->waitingOn().empty() && std::chrono::duration<double>(C::now() - since).count() > quiet)
+                // (anything waited on restarts the stillness, as BakeUndoTest's: a bake that has finished waits a tick to
+                // be taken in, with the build still through the whole bake)
+                if (!frame()->waitingOn().empty())
+                    since = C::now();
+                else if (std::chrono::duration<double>(C::now() - since).count() > quiet)
                     return true;
             }
             return false;

@@ -53,14 +53,16 @@ namespace
     bool next(Uint32 type, int ms, SDL_Event& e)
     {
         const auto until = Clock::now() + std::chrono::milliseconds(ms);
-        while (Clock::now() < until)
+        for (;;)
         {
+            const bool last = Clock::now() >= until;   // the clock before the look: an event queued in time is always seen
             SDL_PumpEvents();
             if (SDL_PeepEvents(&e, 1, SDL_GETEVENT, type, type) == 1)
                 return true;
+            if (last)
+                return false;
             SDL_Delay(1);
         }
-        return false;
     }
 }
 
@@ -88,11 +90,30 @@ TEST_CASE("the assistant's wake: one event pending, taken, and again a little la
     CHECK(wake.take(e));
 
     // again(): not at once, about kAgainMs on, one timer however often asked
-    const auto asked = Clock::now();
-    wake.again();
-    wake.again();
-    CHECK(wake.againPending());
-    CHECK(queued(wake.type()) == 0);
+    // (the two asks and the looks after them say something only if all came before the timer could fire: when this
+    // thread was held up for longer than that, the round is let go and asked anew)
+    auto asked = Clock::now();
+    bool pending = false, inTime = false;
+    int early = 0;
+    for (int round = 0; round < 50 && !inTime; ++round)
+    {
+        if (round > 0)
+        {
+            SDL_Delay(app::AssistantWake::kAgainMs);
+            while (next(wake.type(), 200, e) || wake.againPending())
+                wake.take(e);
+        }
+        asked = Clock::now();
+        wake.again();
+        SDL_Delay(25);   // apart, so that a second timer would bring an event of its own after the first is taken
+        wake.again();
+        pending = wake.againPending();
+        early = queued(wake.type());
+        inTime = Clock::now() - asked < std::chrono::milliseconds(app::AssistantWake::kAgainMs - 5);
+    }
+    REQUIRE(inTime);
+    CHECK(pending);
+    CHECK(early == 0);
     REQUIRE(next(wake.type(), 5000, e));   // the timer fired at all (bounded generously: a loaded runner is late, X-067)
     const double ms = std::chrono::duration<double, std::milli>(Clock::now() - asked).count();
     CHECK(ms >= 50.0);

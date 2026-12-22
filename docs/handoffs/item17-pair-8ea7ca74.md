@@ -370,6 +370,8 @@ from 1.0 s to 14 s.
 - **The pair does not make this idle quieter.** The base already flipped this coin on 5 Pa of air. The shipped guard figure
   landed "surging".
 
+**The other knobs (19:32 UTC by date -u):** 5 Pa of air is one of three knobs that flip this coin. VER, measuring independently, flips it on the base and on the pair alike by moving the key's release 0.1 s; both trees give exactly the same two values, and the ten decibels sit in a 17.8 Hz line that is no engine order. VER's table went to the lead on 22 Dec; it is not on a page in docs/handoffs as of 19:32. N2 reads the flag as reverse flow through a nearly stopped compressor (machine.fm:1428), with the diesel 2.0 always in the loud state: `docs/handoffs/n2-idle-surge.md`. The lead's ruling (19:30): the pair stands as filed; the diesels' idle sound goes to the next window.
+
 **Which is the right physics (read, not measured):** a light diesel's compressor surging steadily at warm idle, at a
 pressure ratio of about 1.09, is not what a pickup sounds like at idle. The non-surging idle reads as the truer one. The
 fault is that the idle's operating point sits on the surge line, a boost-model matter (N2's), not the valve's. **The
