@@ -596,6 +596,41 @@ TEST_CASE("assistant: a turn's limits hold, and one driver at a time", "[assista
     CHECK_FALSE(drivers.held());
 }
 
+TEST_CASE("assistant: a curve's peaks leave the limiter's points out, and a flat top is said as its places", "[assistant]")
+{
+    constexpr double rpm = 3.14159265358979323846 / 30.0;
+    const auto curveOf = [](std::vector<std::pair<double, double>> points) {
+        PredictCurve c;
+        for (const auto& [n, nm] : points)
+        {
+            PredictPoint p;
+            p.speed = n * rpm;
+            p.torque = nm;
+            p.power = p.torque * p.speed;
+            c.points.push_back(p);
+        }
+        return c;
+    };
+    // a point the limiter acted on, and one a fault made invalid, both higher than the engine's own peak: neither is read
+    PredictCurve c = curveOf({{2000, 200}, {3000, 250}, {4000, 300}, {5000, 250}, {6000, 400}, {7000, 500}});
+    c.points[4].limited = true;
+    c.points[5].valid = false;
+    json p = peaksOf(c);
+    INFO(p.dump());
+    CHECK(p["peakTorque"] == json({{"Nm", 300.0}, {"rpm", 4000.0}, {"places", json::array({json({{"rpm", 4000.0}})})}}));
+    CHECK(p["peakPower"]["rpm"] == 5000.0);
+    CHECK(p["peakPower"]["kW"] == 130.9);
+    // a flat top is a range, to the nearest 50 rpm; the highest point's speed stays beside it
+    p = peaksOf(curveOf({{5466, 280}, {5913, 316}, {6360, 319}, {6807, 317}, {7254, 290}}));
+    INFO(p.dump());
+    CHECK(p["peakTorque"]["rpm"] == 6360.0);
+    CHECK(p["peakTorque"]["places"] == json::array({json({{"from_rpm", 5900.0}, {"to_rpm", 6800.0}})}));
+    // two tops, the highest first, on a grid as coarse as the interface's (350 rpm)
+    p = peaksOf(curveOf({{3000, 200}, {3350, 300}, {3700, 280}, {4050, 280}, {4400, 299}, {4750, 200}}));
+    INFO(p.dump());
+    CHECK(p["peakTorque"]["places"] == json::array({json({{"rpm", 3350.0}}), json({{"rpm", 4400.0}})}));
+}
+
 TEST_CASE("assistant: the curves run on a private copy, and the document and the engine playing are untouched",
           "[assistant][sharedsim]")
 {
@@ -608,6 +643,8 @@ TEST_CASE("assistant: the curves run on a private copy, and the document and the
     CHECK(r.value["points"].size() >= 4);
     CHECK(r.value["peakTorque"]["Nm"].get<double>() > 50.0);
     CHECK(r.value["peakPower"]["kW"].get<double>() > 20.0);
+    CHECK(r.value["peakTorque"]["places"].size() >= 1);
+    CHECK(r.value["peakPower"]["places"].size() >= 1);
     CHECK(rig.build().hash() == hash);
     CHECK(rig.build().undoStep() == step);
     // cancelled: answers at once, nothing made
