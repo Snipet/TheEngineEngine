@@ -30,8 +30,9 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-pilot-third`, `-gesture`, `-names` (`a8fc3d8e…`, `0b4dab48…`, `7aa14934…`) | **GO**; `-names` whenever the pilot and `iex-engine-named` are both in |
 | `m3-script-whole.patch` (`40a0ffb9…`) with `m3-script-held.patch` (`78214d18…`) | **GO** for the two together; `-held` after `m3-names-rest` |
 | `m3-testing-doc.patch` (refiled `ad206ed9…`) | **GO** |
-| `h2-load-waits-2.patch` (`7cd4c0b4…`) | **GO** |
-| `iex-overprints.patch` (`03c3e3ea…`) | **GO** |
+| H2's load's waits as `7cd4c0b4…` (then `h2-load-waits-2`; its author has it now as `-3`, `7b7e74f1…`) | **GO** for what I ran; `-3` to be compared |
+| `h2-load-waits-2.patch` as landed (`5ecde629…`, `e446c99b`) | after the fact, not read yet |
+| `iex-overprints.patch` | first filing (`03c3e3ea…`): **GO withdrawn**, it is replaced and had a fault I missed (section 26). `b3997f07…`: not read yet |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -447,7 +448,7 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - `m3-testing-doc` says what I measured. Its new rule, that a pass pattern must end with the verdict, is right: ctest reads no exit code beside a pattern.
 - **Not run:** Windows, macOS. **Colour:** nothing here is drawn.
 
-## 25. `h2-load-waits-2.patch`: GO
+## 25. H2's load's waits, as filed `7cd4c0b4…`: GO
 
 - **Taken:** sha256 `7cd4c0b4…`, over the 21 of section 24 and `iex-overprints`. No warning, lint ok (681 sources), **the whole default tier 911 of 911**. The dev tree compiles every file.
 - **Not tests only by its files:** five lines of `Tools.cpp` and a hook in `Tools.h`, `Host::jobGiven`, empty in the app. No behaviour changes (READ).
@@ -476,7 +477,10 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
   - A margin that only a pause somewhere else would cross is not found by this.
 - LOW, READ: in the rig, `get_status` reads the frame's plain `clock` on the worker while the frame's thread writes it. The app's clock is real.
 
-## 26. `iex-overprints.patch`: GO
+## 26. `iex-overprints.patch`, its first filing: the GO withdrawn
+
+- **A fault I missed:** each compressor's name took its place anew every frame, so at full throttle it jumped, about 100 times in ten seconds (the lead's figure). I swept still points and never a moving one. The filing `b3997f07…` cures it;
+  what follows is of the first.
 
 - **Taken:** sha256 `03c3e3ea…`, two commits, clean over the 21. The tier of section 25. Nightly 7 of 7: `shell.workspace.air`, `.exhaust` and `.garage`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`,
   `ui.build.reverse`. No golden moves.
