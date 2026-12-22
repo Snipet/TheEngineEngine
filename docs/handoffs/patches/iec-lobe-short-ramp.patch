@@ -1,0 +1,146 @@
+From 752f089267a15d071ec58243c142e129f764c8bd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:36:35 +0000
+Subject: [PATCH] ui/views/valves: the lobe drawn for ramps too short is the
+ one the simulator now makes
+
+NOT TO LAND ALONE: it goes in the same step as sim/valvetrain/cam.fm's change
+(s1-short-ramp.patch), which gives a cam asked for ramps shorter than its lobe
+can have the sharpest ramp worth having, where it ran to the solver's ceiling:
+240 over 225 at 8.6 mm is then made at 222.65 degrees and not 218.1.
+
+Lobe::build takes the same branch, so the curve drawn stays the curve the engine
+runs. Only a cam that is not made as asked comes there, and no shipped one is.
+
+Test: build.lobe.law, the drawn lobe against the simulator's own CamShape,
+compiled and called: fourteen cams, the ramp, the span and the lift through the
+event. It fails with either change alone.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/build/LobeLawTests.cpp | 68 +++++++++++++++++++++++++++++++++
+ ui/views/valves/ValvesModel.cpp | 36 +++++++++++++++++
+ 2 files changed, 104 insertions(+)
+ create mode 100644 tests/ui/build/LobeLawTests.cpp
+
+diff --git a/tests/ui/build/LobeLawTests.cpp b/tests/ui/build/LobeLawTests.cpp
+new file mode 100644
+index 0000000..e53eeb1
+--- /dev/null
++++ b/tests/ui/build/LobeLawTests.cpp
+@@ -0,0 +1,68 @@
++// tests/ui/build/LobeLawTests.cpp: the lobe VALVES draws is the one the engine runs (package IE-C): Lobe::build
++// (ui/views/valves/ValvesModel.cpp) against sim/valvetrain/cam.fm's CamShape, the simulator's own code compiled and called.
++//
++//   ui.build.lobe.law   lobes made as asked, and lobes whose ramps cannot be made (docs/handoffs/s1-seat-duration.md): the
++//                       ramp's k, the span and the lift through the event, the same in both. A change to the one's solve
++//                       without the other's fails here.
++#include "build/BuildKit.h"
++
++#include "views/valves/ValvesModel.h"
++
++#include "tee/Instance.h"
++#include "tee/Program.h"
++#include "tee/Schema.h"
++
++#include <algorithm>
++#include <cmath>
++#include <string>
++
++namespace
++{
++    BUILD_TEST(lobeLawTest, "build.lobe.law")
++    {
++        tee::Program& prog = rig.sim->program();
++        std::string error;
++        const auto schema = tee::Schema::of(prog.fminus(), "CamShape", error);
++        CHECK_MSG(schema != nullptr, error);
++        const auto* module = prog.fminus().module("CamShape");
++        auto* request = prog.function<void(void*, float, float, float, float, float)>("CamShape::request", error);
++        auto* build = prog.function<void(void*)>("CamShape::build", error);
++        auto* lift01 = prog.function<float(void*, float)>("CamShape::lift01", error);
++        CHECK_MSG(module != nullptr && request != nullptr && build != nullptr && lift01 != nullptr, error);
++        if (schema == nullptr || module == nullptr || request == nullptr || build == nullptr || lift01 == nullptr)
++            return 0;
++        struct Cam
++        {
++            double seat, oneMm, lift, fat;
++        };
++        for (const Cam& m : { // as asked: the roadster, the big block, a race lobe, a full one
++                              Cam{ 240, 204, 8.6, 0.5 }, Cam{ 275.9, 239.1, 11.7, 0.5 }, Cam{ 300, 268, 14, 0.7 }, Cam{ 240, 230, 10, 1 },
++                              // ramps gentler than there are
++                              Cam{ 264, 204, 8.6, 0.5 }, Cam{ 300, 204, 8.6, 0.5 }, Cam{ 240, 190, 10, 0 },
++                              // steeper than there are: at the edge, past it, far past it; and a pointed lobe under its peak
++                              Cam{ 240, 222.5, 8.6, 0.5 }, Cam{ 240, 223, 8.6, 0.5 }, Cam{ 240, 225, 8.6, 0.5 }, Cam{ 216, 204, 8.6, 0.5 },
++                              Cam{ 240, 238, 8.6, 0.5 }, Cam{ 240, 209, 8.6, 0 }, Cam{ 240, 210, 10, 0 } })
++        {
++            tee::Instance cam(*module);
++            request(cam.data(), static_cast<float>(m.seat), static_cast<float>(m.oneMm), static_cast<float>(m.lift * 1e-3), 470.0f, static_cast<float>(m.fat));
++            build(cam.data());
++            tee::ui::valves::Lobe drawn;
++            drawn.durSeat = m.seat;
++            drawn.dur1mm = m.oneMm;
++            drawn.lift = m.lift * 1e-3;
++            drawn.centre = 470.0;
++            drawn.fat = m.fat;
++            drawn.build();
++            const std::string which = std::to_string(m.seat) + " / " + std::to_string(m.oneMm) + " at " + std::to_string(m.lift) + " mm, " + std::to_string(m.fat);
++            double k = 0.0, span = 0.0;
++            CHECK_MSG(cam.read(*schema, "k", k, error) && cam.read(*schema, "span", span, error), error);
++            CHECK_MSG(std::fabs(drawn.span - span) < 0.1, which + ": a span of " + std::to_string(drawn.span) + " drawn, " + std::to_string(span) + " run");
++            double worst = 0.0;
++            for (double s = 0.0; s <= 0.5 * span; s += 0.5)
++                worst = std::max(worst, std::fabs(drawn.lift01(drawn.centre - 0.5 * span + s) - static_cast<double>(lift01(cam.data(), static_cast<float>(s)))));
++            CHECK_MSG(worst * m.lift < 0.005, which + ": the drawn lift is " + std::to_string(worst * m.lift) + " mm off the one run (k "
++                                                  + std::to_string(drawn.k) + " drawn, " + std::to_string(k) + " run)");
++        }
++        return 0;
++    }
++}
+diff --git a/ui/views/valves/ValvesModel.cpp b/ui/views/valves/ValvesModel.cpp
+index f388a6d..00f9768 100644
+--- a/ui/views/valves/ValvesModel.cpp
++++ b/ui/views/valves/ValvesModel.cpp
+@@ -63,2 +63,38 @@ namespace tee::ui::valves
+         k = std::exp(0.5 * (lo + hi));
++        // Asked for more than the solve could follow, the simulator takes the sharpest ramp worth having (cam.fm build: the
++        // share rises with k only up to a peak), or the k under it that makes what was asked.
++        const auto share = [&](double logK) { return (1.0 - 2.0 * riseTo(h1, p, std::exp(logK))) / (1.0 - 2.0 * riseTo(hs, p, std::exp(logK))); };
++        // (Only where a 1 mm duration is stated: the ramp above for a build without one is the reference's, and stays)
++        if (const double made = share(std::log(k)); std::isfinite(dur1mm) && made < want && want - made >= 0.002)
++        {
++            double top = 0.0;
++            for (double x = 0.0, best = 0.0; x <= 4.0; x += 0.25)   // a coarse look, then thirds about the best
++                if (const double s = share(x); s > best)
++                {
++                    best = s;
++                    top = x;
++                }
++            double a = std::max(top - 0.25, 0.0), b = std::min(top + 0.25, 4.0);
++            for (int i = 0; i < 8; ++i)
++            {
++                const double x = a + (b - a) / 3.0, y = b - (b - a) / 3.0;
++                if (share(x) < share(y))
++                    a = x;
++                else
++                    b = y;
++            }
++            top = 0.5 * (a + b);
++            if (share(top) > want)
++            {
++                a = -3.0;
++                b = top;
++                for (int i = 0; i < 24; ++i)
++                {
++                    const double mid = 0.5 * (a + b);
++                    (share(mid) < want ? a : b) = mid;
++                }
++                top = 0.5 * (a + b);
++            }
++            k = std::exp(top);
++        }
+         kNorm = 1.0 / (1.0 - std::exp(-k * k));
+-- 
+2.43.0
+
