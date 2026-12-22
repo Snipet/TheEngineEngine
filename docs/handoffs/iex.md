@@ -28,6 +28,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 | `iex-air-small-2.patch` | `iex-air-small`; last of all | `53d0b529516d9e778dbc98c71ced1248a1064149021b24e81d44bc1918e0f6ea` |
+| `iex-air-mismatch.patch` | `iex-air-small-2`, or after the pilot's | `b168e84b09588c3bc4d93e47985efff7a755d073e490c9dacab8d5a0fe2b2b24` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -48,7 +49,8 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | pilot, gesture | Nothing: a case fails that leaves a gesture open | the pilot's four on the tip of 14:45, over IE-1's three: **816 of 816** | **10 of 10** |
 | pilot, names | Nothing without the switch: the pilot's golden of the V16 with its new name | the pilot's five over the five waiting patches and IE-1's three, on `c7e9839`: **851 of 851** | **10 of 10** |
 | AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue of ten on `3294ec2`: **914 of 914** | **19 of 19** |
-| AIR, small, second | In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip: running | after it |
+| AIR, small, second | In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | running |
+| AIR, mismatch | In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: running | after it |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
 
@@ -276,6 +278,20 @@ The two left above, ruled in by the lead. Seen before and after at 640 x 440 wit
 - **The cases ask by name now.** `ui.build.overprint.small`, `.exhaust` and `.air` asked only that nothing meets, which leaving a word out would satisfy (CHOKE left out, for one). They read the frame's glyphs back into words. `.small` has the engine running, and also asks that no word stands off its card, is cut by a clip, or is under the stub: some 8 to 9 s here with the simulator's compiling; `.air` some 10 to 11 beside other work (3.6 s of its own before).
 - **Refiled, the test only, for VER-F's list** of words that could go from the first patch and the overprints with no case failing. CHOKE, "A SKETCH", kg/s and TURBINES were held by the first filing of this one; the refiling adds the speed lines' numbers, the efficiency and "no operating point yet" (from 600 high, where there is room), and the ratio's numbers wherever they are thinned. Each taken out once: each fails.
 - **Not held:** from 600 high up, with warnings, words off their cards are not asked about: that is the frame's fault above.
+
+### The frame's own (`iex-air-mismatch.patch`)
+
+- **The fault, measured:** at 1100 x 700 with four warnings, anti-lag and nitrous, the bottle's line stood **12.6 px off its card** (its ink), and the golden `air.mismatch` held it so.
+- **The cure:** the two lamps' lines close up and the bottle stands beside its lamp; the bars and the valves stay. A card lower still takes the low window's plainer forms.
+- **The golden `air.mismatch` is made again,** for this alone. Old picture beside new: they differ on that card only. No other golden moves (318 view cases of 318).
+- **Tests:** `ui.air.mismatch` asks that no word is off its card; `ui.air.cards`, 0.2 s, asks it at 41 heights, four widths and none to six warnings, and that no words meet and the valves' card keeps its words. This also covers what the second small patch left out (from 600 high up, with warnings).
+- **Broken nine ways, all failing.** One was not caught at first: the bottle beside a lamp that says ON meets nothing, beside ARMED it does; the sweep has both now.
+- **Seen, not mended:** the frame's smallest size does not say VANES at all on a turbo that has them: the map's column has no room for the drawing and leaves it out.
+
+### On the simulator window's tip (`5f798bb`, the tables baked)
+
+The queue applies in the lead's order, and with the three overprint patches together before the pilot's; lint 0. **No case and no golden of EXHAUST's or AIR's moves by the window:** 317 of 317 view cases, 22 of 22 build cases of the two stages and the engine's name.
+
 - **Broken once each,** fourteen ways of this patch and four of the first again, all failing. Three were not caught at first, each a blindness of the case, mended: the engine gave no temperatures, so there was no digit to cover; touching is not meeting; a glyph cut at its foot read as whole.
 
 

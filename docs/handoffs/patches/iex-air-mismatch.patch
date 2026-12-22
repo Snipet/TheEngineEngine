@@ -1,0 +1,242 @@
+From 4eb293f10fd30dd546dcd49d0dd3d61171af4277 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 20:40:17 +0000
+Subject: [PATCH] AIR: the nitrous bottle's line back on its card with four
+ warnings; air.mismatch made again
+
+In the frame at 1100 x 700, with four of the charge system's warnings and both anti-lag and nitrous, the valves' card was
+shorter than what it had to show: the bottle's line stood 12.6 px off its card (its ink, measured), and the golden held it so.
+
+- Where the card is too low for the whole, the lamps' lines close up (16 px apart, not 34) and the bottle stands beside its
+  lamp's word; only where that is not enough do the low window's plainer forms come, now at any height of stage.
+- The golden air.mismatch is made again for this reason and no other: nothing but that card's nitrous line, its bottle and
+  the card's height moved. No other golden moves.
+- air.mismatch asks that no word is off its card; air.cards asks it, that no words meet, and that the valves' card keeps
+  its words, at 41 heights, four widths and none to six warnings.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/views/AirTests.cpp            | 74 ++++++++++++++++++++++++++
+ tests/ui/views/golden/air.mismatch.txt |  4 +-
+ ui/views/air/AirWorkspace.cpp          | 31 +++++++----
+ 3 files changed, 96 insertions(+), 13 deletions(-)
+
+diff --git a/tests/ui/views/AirTests.cpp b/tests/ui/views/AirTests.cpp
+index 9454e95..d21e021 100644
+--- a/tests/ui/views/AirTests.cpp
++++ b/tests/ui/views/AirTests.cpp
+@@ -8,6 +8,8 @@
+ #include "views/air/AirModel.h"
+ #include "views/air/AirWorkspace.h"
+ 
++#include <funkgui/text/FontAtlasSdf.h>
++
+ #include <algorithm>
+ #include <array>
+ #include <cstring>
+@@ -344,6 +346,33 @@ namespace
+     // The Scope's map, as card F's simulator sends it, is drawn in place of the mirror of its arithmetic: here a map
+     // made from other sizes (a larger wheel), so the picture must differ from the mirror's; its trail is the
+     // simulator's ring (newest at boostTrailAt - 1). Without the arrays, the mirror again.
++    // How far the ink of any word under the cards' top stands out of its card, px (0 or less: none does): a glyph's ink is its
++    // quad less the seven texels of padding the atlas gives it a side.
++    float inkOffCard(const funkgui::PrimList& frame, float w)
++    {
++        const auto is = [](const funkgui::Prim& p, funkgui::PrimKind k) { return static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(k); };
++        std::vector<const funkgui::Prim*> cards;
++        float top = 1e9f;
++        for (const funkgui::Prim& p : frame.prims)
++            if (is(p, funkgui::PrimKind::rrect) && p.x1 - p.x0 > 200.0f && p.x1 - p.x0 < w - 200.0f && p.y1 - p.y0 > 24.0f)
++            {
++                cards.push_back(&p);
++                top = std::min(top, p.y0);
++            }
++        CHECK_MSG(cards.size() == 2, std::to_string(cards.size()) + " cards seen");
++        float most = -1e9f;
++        for (const funkgui::Prim& t : frame.prims)
++            if (is(t, funkgui::PrimKind::text) && t.y0 > top)
++            {
++                const float pad = 7.0f * (t.x1 - t.x0) / ((t.e0[0] - t.d0[0]) * funkgui::FontAtlasSdf::kAtlasW);
++                float out = 1e9f;
++                for (const funkgui::Prim* c : cards)
++                    out = std::min(out, std::max({ c->x0 - t.x0 - pad, t.x1 - pad - c->x1, c->y0 - t.y0 - pad, t.y1 - pad - c->y1 }));
++                most = std::max(most, out);
++            }
++        return most;
++    }
++
+     // Card N2's mismatch: the cooler, the gate's spring, the charge pipes and the compressor's size, each an amber outline on its part and a
+     // line of words under the row (no bits: nothing); every text clear of every other at the frame's narrowest stage.
+     VIEW_TEST(testAirMismatch, "air.mismatch")
+@@ -364,6 +393,9 @@ namespace
+         CHECK(rig.ws->drawKey() != k);
+         const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
+         CHECK_MSG(hits.empty(), hits);
++        // four lines of warnings leave the cards 230 px: every word on its card still
++        const float off = inkOffCard(TEE_DRAW(*rig.host), st.w);
++        CHECK_MSG(off <= 0.0f, "a word " + std::to_string(off) + " px off its card");
+         golden("air.mismatch", *rig.host);
+         // the bits cleared: the row as it was
+         rig.demo.engine.set("boost.mismatch", 0.0);
+@@ -374,6 +406,48 @@ namespace
+         return 0;
+     }
+ 
++    // The same card at every height a window of the frame or of its own gives it, narrow and wide, with and without the warnings: no word
++    // off its card and none over another (the lamps' lines close up first, then the valves' card gives up its bars).
++    VIEW_TEST(testAirCards, "air.cards")
++    {
++        for (const int w : { 640, 696, 1000, 1240 })
++        {
++            AirRig rig("turbo4", w, 412, 1.0f);
++            for (const double bits : { 0.0, 3.0, 15.0, 159.0 })
++            {
++                rig.demo.engine.set("boost.mismatch", bits);
++                rig.demo.engine.set("boost.flags", bits == 3.0 ? 0.0 : 32.0);   // (the nitrous armed, the longer word; else on)
++                for (int h = 412; h <= 900; h += 12)
++                {
++                    rig.host->resize(w, h);
++                    rig.ws->place({ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h) });
++                    rig.host->tick(2);
++                    const float off = inkOffCard(TEE_DRAW(*rig.host), static_cast<float>(w));
++                    const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
++                    // (nor a word left out for it: the valves' card's titles, names and numbers are 92 signs at the least; with four
++                    // warnings and more on a low card some give way)
++                    const auto& prims = TEE_DRAW(*rig.host).prims;
++                    float left = 0.0f, top = 1e9f;
++                    for (const funkgui::Prim& q : prims)
++                        if (static_cast<int>(q.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect) && q.x1 - q.x0 > 200.0f && q.x1 - q.x0 < static_cast<float>(w) - 200.0f
++                            && q.y1 - q.y0 > 24.0f && q.x0 > left)
++                        {
++                            left = q.x0;
++                            top = q.y0;
++                        }
++                    const auto signs = std::count_if(prims.begin(), prims.end(), [&](const funkgui::Prim& q) {
++                        return static_cast<int>(q.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && q.x0 > left && q.y0 > top;
++                    });
++                    CHECK_MSG(signs >= 92 || (bits > 3.0 && h < 574), std::to_string(w) + " x " + std::to_string(h) + ", warnings " + std::to_string(static_cast<int>(bits)) + ": "
++                                                                          + std::to_string(signs) + " signs on the valves' card");
++                    CHECK_MSG(off <= 0.0f && hits.empty(), std::to_string(w) + " x " + std::to_string(h) + ", warnings " + std::to_string(static_cast<int>(bits)) + ": "
++                                                               + std::to_string(off) + " px off; " + hits);
++                }
++            }
++        }
++        return 0;
++    }
++
+     // (U1 for U3, 26 Nov) The two mismatch bits that had no words: 16, the turbines' nozzle far from the build's design
+     // point's, and 128, card N2's turbo with no exhaust feeding it. Each on the demo's telemetry: its bit set, its line
+     // shown (with its values for 16); cleared, gone.
+diff --git a/tests/ui/views/golden/air.mismatch.txt b/tests/ui/views/golden/air.mismatch.txt
+index 38c2864..e0dcc38 100644
+--- a/tests/ui/views/golden/air.mismatch.txt
++++ b/tests/ui/views/golden/air.mismatch.txt
+@@ -1,5 +1,5 @@
+-geometry 10a139cc55a869d7
+-text 9a0334b478a5a56d
++geometry ef602176a88795a7
++text 3c0c9407b298fdf1
+ statics 1359
+ live 0
+ texts 812
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index ff5fc01..94dc183 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -427,11 +427,16 @@ namespace tee::ui
+             boostBelow_ = colW - 12.0f - 190.0f - 18.0f < 90.0f;   // the boost's bars beside the valves, or under them
+             float vh = 34.0f + (b.charger == Charger::none ? 20.0f : 96.0f + (boostBelow_ ? 52.0f : 0.0f)) + (extras ? 44.0f : 0.0f) + 12.0f
+                      + (b.antiLag && b.nitrous && colW < 330.0f ? 34.0f : 0.0f);
+-            // a card with no room for all of that, on a stage lower than the frame's lowest: the valves drawn, and a line of words for each of the rest; or lines alone
++            // a card with no room for all of that: the lamps' lines closed up (snug), if that is enough; else the valves drawn, and a line of words for each of the rest; or lines alone
+             const int extra = (b.antiLag ? 1 : 0) + (b.nitrous ? 1 : 0), valves = (b.charger == Charger::turbo ? 1 : 0) + (b.blowOff != 0 ? 1 : 0);
+             const float drawn = 30.0f + 78.0f + kLine * static_cast<float>(1 + extra) + 6.0f;
+-            valveCard_ = b.charger == Charger::none || vh <= avail || s.h >= kFrameLow ? ValveCard::whole : drawn <= avail ? ValveCard::drawn : ValveCard::lines;
+-            if (valveCard_ != ValveCard::whole)
++            const float snug = 34.0f + 96.0f + (boostBelow_ ? 52.0f : 0.0f) + 12.0f + kLampLine * static_cast<float>(extra - 1) + 14.0f;
++            valveCard_ = b.charger == Charger::none || vh <= avail ? ValveCard::whole : extra > 0 && snug <= avail ? ValveCard::snug
++                       : drawn <= avail ? ValveCard::drawn : ValveCard::lines;
++            const bool low = valveCard_ == ValveCard::drawn || valveCard_ == ValveCard::lines;
++            if (valveCard_ == ValveCard::snug)
++                vh = snug;
++            else if (low)
+                 vh = valveCard_ == ValveCard::drawn ? drawn : 30.0f + kLine * static_cast<float>(valves + 1 + extra) + 6.0f;
+             else if (boostTrace_ && b.charger != Charger::none && avail - vh >= traceH)
+                 vh += traceH;
+@@ -448,7 +453,7 @@ namespace tee::ui
+             gateR_ = { valveR_.x + 12.0f, valveR_.y + 30.0f, 84.0f, 82.0f };
+             bovR_ = { gateR_.right() + 10.0f, gateR_.y, 84.0f, 82.0f };
+             Rect antiLagR{}, nitrousR{};
+-            if (valveCard_ != ValveCard::whole)
++            if (low)
+             {
+                 Rect next{ valveR_.x + 12.0f, valveR_.y + (valveCard_ == ValveCard::drawn ? 108.0f : 30.0f), valveR_.w - 24.0f, kLine };
+                 const auto take = [&next, this] {
+@@ -471,7 +476,7 @@ namespace tee::ui
+                 hits_.push_back({ gateR_, "boost.gate", b.externalGate ? "EXTERNAL WASTEGATE" : "WASTEGATE" });
+             if (b.blowOff != 0)
+                 hits_.push_back({ bovR_, "boost.blowOff", "BLOW-OFF VALVE" });
+-            if (valveCard_ != ValveCard::whole)
++            if (low)
+             {
+                 if (antiLagR.w > 0.0f)
+                     hits_.push_back({ antiLagR, "boost.antiLag", "ANTI-LAG" });
+@@ -485,7 +490,7 @@ namespace tee::ui
+             if (b.nitrous)
+             {
+                 const bool own = !b.antiLag || valveR_.w >= 330.0f;
+-                const float nx = own && b.antiLag ? valveR_.x + 140.0f : valveR_.x + 10.0f, ny = own ? ly : ly + 34.0f;
++                const float nx = own && b.antiLag ? valveR_.x + 140.0f : valveR_.x + 10.0f, ny = own ? ly : ly + (valveCard_ == ValveCard::snug ? kLampLine : 34.0f);
+                 hits_.push_back({ { nx, ny - 8.0f, std::min(150.0f, valveR_.right() - nx - 4.0f), 18.0f }, "boost.nitrous", "NITROUS" });
+             }
+         }
+@@ -1534,7 +1539,7 @@ namespace tee::ui
+         {
+             const AirBuild& b = build_;
+             const Rect in = look::region(c, p, valveR_, b.charger == Charger::none ? "EXTRAS" : "GATE AND BLOW-OFF");
+-            if (valveCard_ != ValveCard::whole)
++            if (valveCard_ == ValveCard::drawn || valveCard_ == ValveCard::lines)
+             {
+                 valveLines(c, p);
+                 return;
+@@ -1570,7 +1575,7 @@ namespace tee::ui
+                     look::readout(c, p, x, y + 48.0f, "TARGET", pres(target), {}, look::kNumberS);
+                 const float ty = std::max(below + 24.0f, (b.antiLag || b.nitrous)
+                                                              ? lampY() + (b.antiLag && b.nitrous && valveR_.w < 330.0f ? 68.0f : 34.0f) : 0.0f);
+-                if (boostTrace_)
++                if (boostTrace_ && valveCard_ == ValveCard::whole)
+                     trace(c, p, { in.x, ty, in.w, valveR_.bottom() - 12.0f - ty }, false, scale, target, p.hot,
+                       "BOOST, THE TARGET DOTTED");
+             }
+@@ -1586,12 +1591,15 @@ namespace tee::ui
+                 const double on = std::isfinite(fl) ? ((static_cast<int>(fl) & 32) != 0 ? 1.0 : 0.0) : std::nan("");
+                 const bool own = !b.antiLag || valveR_.w >= 330.0f;
+                 const float x = own && b.antiLag ? valveR_.x + 142.0f : valveR_.x + 12.0f;
+-                const float nly = own ? ly : ly + 34.0f;
++                const bool snug = valveCard_ == ValveCard::snug;
++                const float nly = own ? ly : ly + (snug ? kLampLine : 34.0f);
+                 const float w = look::lamp(c, p, x, nly, std::isfinite(on) && on > 0.5 ? "NITROUS ON" : "NITROUS ARMED",
+                                            std::isfinite(on) && on > 0.5, p.cold);
+                 char t[48];
+                 std::snprintf(t, sizeof t, "A %s BOTTLE", ctx_.units.format(Quantity::mass, b.nitrousBottle).c_str());
+-                c.text(t, x + 15.0f, nly + 9.0f, look::kUnit, p.label);
++                // (snug: beside its lamp's word, not under it, but where the other lamp has the line too)
++                const bool beside = snug && !(own && b.antiLag);
++                c.text(t, beside ? valveR_.right() - 12.0f - c.textWidth(t, look::kUnit) : x + 15.0f, beside ? nly - 5.0f : nly + 9.0f, look::kUnit, p.label);
+                 (void)w;
+             }
+             if (!b.antiLag && !b.nitrous && b.charger == Charger::none)
+@@ -1680,7 +1688,8 @@ namespace tee::ui
+         static constexpr float kWarnLine = 16.0f;
+         static constexpr float kFrameLow = 574.0f;   // the frame's lowest stage: only a detached window's is lower
+         static constexpr float kLine = 13.0f;   // a line of a low card (columnLines, valveLines)
+-        enum class ValveCard { whole, drawn, lines } valveCard_ = ValveCard::whole;
++        static constexpr float kLampLine = 16.0f;   // from one lamp to the next on a snug card
++        enum class ValveCard { whole, snug, drawn, lines } valveCard_ = ValveCard::whole;
+         Rect boostLine_{}, antiLagLine_{}, nitrousLine_{};
+         double redSeen_ = 0.0;   // the simulator's redline the build was resolved with (rpm; 0: none)
+         // tel.engine.redline (rad/s) in rpm, 0 when absent
+-- 
+2.43.0
+
