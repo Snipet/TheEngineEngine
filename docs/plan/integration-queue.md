@@ -3109,6 +3109,12 @@ with P. Patches only; the simulator window is still HELD AT STEP 1; `main` = 1db
   test, back with P for a case at the edge on each side, refiled. P's own breaks, in its words: no centre test
   `ValidationTest.cpp:101`; the highest point read as before `:51`, `:52`, `:100`, `:101`, `:117`, `:118`, `:133`;
   no reach test `:134`.
+- **Closed 02:20: `p-peak-place-row` refiled** (a474487a..., 02:16). Against the first filing it differs in two
+  files: the test (+16 lines: "the slack is half the band's width on each side", a centre on the edge passes, one
+  1 rpm past it fails, on each side) and `Validation.cpp` (a local constant in place of `M_PI`). The lead's tree,
+  the refiled patch in place of the first: `[validation]` 93 assertions pass; **the lead's break repeated (the
+  slack a whole band): `ValidationTest.cpp:148` and `:150` fail**; restored, pass; lint ok. The whole tier above
+  ran on the first filing; P's own tier on the refiled one: 755 of 755 on its base.
 - **The page end to end, P's run** (20 min): 31 archetypes, 878 targets, 108 missed (the shipped page: 110 of
   847; the 31 more targets are the limiter guards put back). NA speed rows 16 of 34 (the rule's 15 and
   pushrod-v6-38's power held to the point). Speed rows that leave the misses: big-bore-70's torque (at its
