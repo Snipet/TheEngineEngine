@@ -353,6 +353,80 @@ equal a fresh start's.
   under 1 h together. That is inside the estimate; the two-stroke was smaller than feared (`twostroke.fm`'s
   `cy[c].setup()` leaves the gas, and `ch[c].build()` clears only its own pipe).
 
+## (8) VER's five, answered (`ver-n1-geometry-in-place.md`; the refile, 22 Dec afternoon)
+
+1. **The `combo.fast-1` red (`nMade`).**
+   - Mended: the counter now counts only remakes under the fade (the `cutWant` branch), what a running engine pays
+     for. A configure while stopped is not one, and nothing of it is heard: a stopped engine has no fade, so there is
+     no second fade.
+   - Why my tier did not show it first: I filed at 11:45 on the fast core tier, the geometry cases and the hash, with
+     the whole tier still running. The whole tier then showed it, and I mended and refiled (6c7d2fce) before VER's
+     page reached me. `combo.fast-1` passes on the refile.
+2. **The slow rates' dip, and its cause.**
+   - Reproduced on VER's bench: engine dyno at 2500 rpm, throttle 0.4. Bore, stroke and rod at 4 and 2 writes a
+     second dipped −4.3 to −5.0 %, against the null's −1.6 %.
+   - **VER's judgement on the cause, the sizes stepped at rest, is not it.** Cutting each part of the sizing in turn
+     (the boost machine, the plenum's mass, `pipes()`, `work`, the ECU's bases, the masses) left the dip unchanged at
+     −4.3 % on the rod. The rod moves no size at all.
+   - **The cause, bisected: `valves()`.** Without it the slow rod drag sat on its null.
+     - `Valvetrain::events()` sets each cylinder's `sparkAt` and `burnDur` to the reference's 20° and 50°.
+     - Combustion sets them once a cycle (`combustion.fm:191`, `:479`).
+     - Called mid-cycle in the running engine, a cylinder whose spark was already set fires late or not at all: a
+       one-cycle dip.
+     - Slow steps showed it because each large step's glide calls `valves()` many times over its course.
+   - **Mended:**
+     - `valvesInPlace()` keeps each cylinder's spark and burn across `valves()`. The valves' areas still follow the
+       bore; the event angles stay the cam dial's and the Lab's own.
+     - A rod alone no longer calls `valves()`.
+   - **After, VER's bench:** every drive within 0.2 points of its null. Bore, stroke and rod at 60, 10, 4 and 2
+     writes a second read −1.5 to −1.8 %, against −1.6 %.
+   - **The sizes do not need to glide.** They never caused the dip, and they step once at landing.
+   - **Still missed: the rod at idle,** 133 → 170 mm over 1.5 s, −6.0 % at 60 a second and −5.5 % at 2, against "within
+     5 %" (null −2.4 %).
+     - It does not depend on the rate.
+     - It ends where a fresh start with that rod idles: 846 rpm at 8 s, still settling, against a fresh start's 849.
+     - Its cause is not established: a transition while a 28 % longer rod glides in. My guess is the idle loop
+       answering the change of torque, but that is not measured. Stated as missed.
+   - **Not mine, named for the lead:** the existing BORE/STROKE dial (`smBs`) and cam dial (`smCam`) call `valves()`
+     the same way. Their slow drags would reset a cylinder's spark mid-cycle too. That is a pre-existing defect of
+     those dials, not changed here.
+3. **The whole instance, not 42 fields.**
+   - The equality case now compares every field of the Engine, in place against a fresh start. Fields that move in
+     either run over 0.5 s are left out (the custom-against-table null's method).
+   - **Mended:**
+     - VER's (a): on exhaust model 0, the builder's network is built again at landing (`needBuild`).
+     - VER's (b): every runner wall keyed on its bore is remade at landing (`lWall`).
+     - Found by the whole diff: `massesInPlace()` set the moving masses' inertia on a listed engine, whose crank never
+       reads it. It now does so only on a custom engine.
+   - **Named, each with its reason in the case:**
+     - the Spec's revision counts and the boost machine's;
+     - counts since the configure: the floors, the hold;
+     - the start's records;
+     - the ECU's records and its slow target;
+     - the Scope's idle filters;
+     - what is made from the gas's temperature when made: the pipes' delays, the wall losses, the builder network's
+       temperature terms;
+     - the compressor's choke flow (VER's (c)).
+   - **Result:**
+
+     | case | fields apart | moving | named | unexplained |
+     |---|---|---|---|---|
+     | roadster, bore 0.086 (exhaust model 1) | 1464 | 1403 | 61 | **0** |
+     | small four, dial 1.8 L (model 0) | 1309 | 1262 | 47 | **0** |
+
+     The stroke, rod, masses and flywheel run nightly on the same comparison.
+4. **The two mutations.**
+   - **M3 (the rotary's guard):** a new case. A rotary's intake duration is moved 40° and back at 20 writes a second
+     for 3 s, landing at every phase, and each rotor's intake closings (`nIvc`) must stay in step with its cycles
+     (`work.w[k].cycles`).
+     - With the guard: every rotor within its sampling's ±1.
+     - With M3: rotor faces drift by 2, one to −1. The case fails, as it should.
+   - **M5 (the two-stroke's `exhaustEdge`):** confirmed equivalent in effect. `TwoStroke::control16` calls
+     `exhaustEdge(exDur)` on every cylinder every 16 samples, so without my call the edge is wrong for at most one
+     block. Kept, since it closes that one block.
+5. **Test time.** Every geometry case now shares one player per process (no `fresh`): one compile, not one a case.
+   The fast cases took 29 s in all on this box, against VER's 90 s.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on
