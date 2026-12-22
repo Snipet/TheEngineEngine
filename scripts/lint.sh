@@ -46,6 +46,10 @@
 #      scripts/lint-air.allow names it, with its reason (scripts/lint-air.py; item 15, 10 Dec): every reader of the
 #      outside's pressure takes it from the Spec through its part's outside(), and a 101325 pasted back reads a fixed
 #      air that nothing at the default can see. The list is also stage 2's worklist.
+#  13. content/validation/archetypes/generate.py writes its 31 files as they are, byte for byte (`--check`: to a
+#      scratch directory, compared; 2 s). The files are the truth: a hand edit to one goes into the generator in the
+#      same commit (a810e825 and 1ece2054 edited the sound guards by hand on 29 Nov, and the generator would have
+#      undone them until 22 Dec). TEE_LINT_GENERATORS=0 skips it.
 #
 # Our files are the ones git knows (the dependencies are not in the checkout).
 set -euo pipefail
@@ -219,6 +223,13 @@ if [ "${TEE_LINT_TELEMETRY:-1}" != 0 ]; then
     fi
   else
     echo "lint: no build tree with tee-tests-combo: the first-block telemetry check skipped"
+  fi
+fi
+
+# ---- 13. the validation targets' generator writes the files as they are -------------------------------------------
+if [ "${TEE_LINT_GENERATORS:-1}" != 0 ] && command -v python3 > /dev/null; then
+  if ! out=$(python3 content/validation/archetypes/generate.py --check 2>&1); then
+    say "$out"
   fi
 fi
 

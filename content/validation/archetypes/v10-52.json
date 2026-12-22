@@ -228,7 +228,7 @@
         733.0
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (makers' figures, firm): 5204 cc: 6000 to 7000 rpm (a turbocharged engine's plateau: its whole span); looked up: en.wikipedia.org/wiki/Audi_R8_(Type_42) (386-412 kW at 8000, 530-540 N m at 6500); en.wikipedia.org/wiki/Lamborghini_Gallardo (LP560-4 412 kW, 540 N m); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (makers' figures, firm): 5204 cc: 6000 to 7000 rpm; looked up: en.wikipedia.org/wiki/Audi_R8_(Type_42) (386-412 kW at 8000, 530-540 N m at 6500); en.wikipedia.org/wiki/Lamborghini_Gallardo (LP560-4 412 kW, 540 N m); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {

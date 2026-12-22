@@ -1,4 +1,4 @@
-From ccb087ee08221aa3337f135759e5ee31501dc6e2 Mon Sep 17 00:00:00 2001
+From 3c7d3c066c3f565f4ec7d8932c196a41fa7b4d93 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:31:15 +0000
 Subject: [PATCH] ui/views/valves: the cam lobes on the shared handle, behind
@@ -29,7 +29,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
  app/Options.cpp                               |   2 +-
- tests/ui/views/ValvesHandleTests.cpp          | 443 +++++++++++++++++-
+ tests/ui/views/ValvesHandleTests.cpp          | 470 +++++++++++++++++-
  tests/ui/views/golden/valves.edit.large.b.txt |  11 +
  .../views/golden/valves.edit.large.held.txt   |  11 +
  tests/ui/views/golden/valves.edit.large.txt   |  11 +
@@ -38,10 +38,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
  tests/ui/views/golden/valves.edit.small.txt   |  11 +
  ui/views/valves/ValvesModel.cpp               |  10 +-
  ui/views/valves/ValvesModel.h                 |   4 +-
- ui/views/valves/ValvesWorkspace.cpp           | 376 +++++++++++++--
+ ui/views/valves/ValvesWorkspace.cpp           | 376 ++++++++++++--
  ui/views/valves/ValvesWorkspace.h             |   6 +
  ui/views/valves/pilot.h                       |   1 +
- 13 files changed, 843 insertions(+), 65 deletions(-)
+ 13 files changed, 870 insertions(+), 65 deletions(-)
  create mode 100644 tests/ui/views/golden/valves.edit.large.b.txt
  create mode 100644 tests/ui/views/golden/valves.edit.large.held.txt
  create mode 100644 tests/ui/views/golden/valves.edit.large.txt
@@ -64,10 +64,10 @@ index 5ef4849..6368118 100644
               "  --sim DIR              the folder that holds engine.fm and ref/ (default: sim/ beside the executable)\n"
               "  --preset NAME|FILE     a preset of content/ref/presets (the simulator: a build of content/builds),\n"
 diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
-index f175f87..5591356 100644
+index f175f87..7fbd685 100644
 --- a/tests/ui/views/ValvesHandleTests.cpp
 +++ b/tests/ui/views/ValvesHandleTests.cpp
-@@ -15,10 +15,27 @@
+@@ -15,10 +15,28 @@
  //   valves.handles.stage    the engine changes stage under the hand: the drag stays in the fields it was taken on
  //   valves.handles.pedals   in the frame: the driver's keys stay the driver's during and after a pointer drag
  //
@@ -91,11 +91,12 @@ index f175f87..5591356 100644
  // held to half a step: half a degree, 0.05 mm of lift.
  #include "ViewKit.h"
  
++#include "app/ViewWorkspace.h"
 +#include "kit/handles/Handles.h"
  #include "views/engine/EngineModel.h"
  #include "views/valves/ValvesDemo.h"
  #include "views/valves/ValvesModel.h"
-@@ -26,6 +43,11 @@
+@@ -26,6 +44,11 @@
  
  #include <map>
  
@@ -107,7 +108,7 @@ index f175f87..5591356 100644
  namespace
  {
      using namespace tee::test::views;
-@@ -35,16 +57,18 @@ namespace
+@@ -35,16 +58,18 @@ namespace
      {
          const char* name;
          tee::ui::WorkspaceFactory make;
@@ -128,7 +129,7 @@ index f175f87..5591356 100644
  
      // The demo's build with the valvetrain lab's fields, alone on a stage of its own; time stands still.
      struct Rig
-@@ -70,8 +94,8 @@ namespace
+@@ -70,8 +95,8 @@ namespace
          explicit Rig(tee::ui::WorkspaceFactory make, Kind kind = Kind::stageA) : doc(fields()), engine(&doc, true)
          {
              engine.setTime(4.6);
@@ -139,7 +140,7 @@ index f175f87..5591356 100644
              {
                  set("valve.inKind", 1.0);
                  set("valve.exKind", 1.0);
-@@ -101,10 +125,10 @@ namespace
+@@ -101,10 +126,10 @@ namespace
          for (int h = inPeak; h <= exClose; ++h)
          {
              Rig rig(stage.make, kind);
@@ -152,7 +153,7 @@ index f175f87..5591356 100644
              const std::string freeOpen = intake ? "valve.freeInOpen" : "valve.freeExOpen", freeClose = intake ? "valve.freeInClose" : "valve.freeExClose";
              // the scales, from where the marks stand: the seat marks are the duration apart, the peak its lift above them
              const funkgui::Point open = rig.at(intake ? inOpen : exOpen), close = rig.at(intake ? inClose : exClose), peak = rig.at(intake ? inPeak : exPeak);
-@@ -172,6 +196,7 @@ namespace
+@@ -172,6 +197,7 @@ namespace
          for (const Stage& s : stages())
              for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves })
                  dragEach(s, k);
@@ -160,7 +161,7 @@ index f175f87..5591356 100644
          return 0;
      }
  
-@@ -207,9 +232,9 @@ namespace
+@@ -207,9 +233,9 @@ namespace
                  return rig.doc.steps() != rig.steps0;
              };
              CHECK_MSG(moved(0.0f, -9.0f, inPeak), s.name);
@@ -172,7 +173,7 @@ index f175f87..5591356 100644
              // the exhaust's closing brought to 8 px after the intake's opening: a press between them is the nearer's
              for (const bool nearIntake : { true, false })
              {
-@@ -398,3 +423,405 @@ namespace
+@@ -398,3 +424,431 @@ namespace
          return 0;
      }
  }
@@ -319,6 +320,32 @@ index f175f87..5591356 100644
 +            rig.host->drag(p.x, p.y, p.x + 18.0f, p.y, 4);   // the next press is a drag again
 +            CHECK_MSG(rig.doc.steps() == steps + 1, at);
 +        }
++        // in the frame, where a press on a part opens the frame's card and Escape closes it: in a drag it is the drag's first
++        tee::ui::DemoRig demo;
++        tee::ui::FrameServices services;
++        services.app = demo.app;
++        std::string why;
++        tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
++                                tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
++        CHECK_MSG(why.empty(), why);
++        funkgui::HeadlessHost host(frame, 0, 1.0f);
++        frame.show(frame.find("valves"));
++        host.tick(10);
++        tee::ui::HandleSet* set = tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
++        CHECK(set != nullptr);   // `--pilot valves` gives the stage with the handles
++        if (set == nullptr)
++            return 0;
++        const int f = demo.doc.find("valve.inCentre");
++        const double was = demo.doc.get(f);
++        const funkgui::Point p = tee::ui::valvesHandle(frame.workspace(frame.find("valves")), inPeak);
++        host.press(p.x, p.y);
++        host.moveTo(p.x + 18.0f, p.y, 4);
++        host.tick(5);
++        CHECK(demo.doc.get(f) > was + 5.0 && set->held() >= 0);
++        PRESS_KEYS(host, "escape");
++        CHECK(demo.doc.get(f) == was);
++        host.release();
++        CHECK(demo.doc.get(f) == was && demo.doc.steps() == 0);
 +        return 0;
 +    }
 +

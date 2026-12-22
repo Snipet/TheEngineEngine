@@ -198,8 +198,9 @@
         565.5
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (makers' figures of the 1990s, firm): 3791 cc: 5000 to 5400 rpm; looked up: 3800wiki.com/overview (153 kW at 5200, 312 N m at 4000); Wikipedia's GM 3800 (205 hp, 230 lb ft); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
-      "basis": "judgement"
+      "source": "published figures of its kind (makers' figures of the 1990s, firm): 3791 cc: 5000 to 5400 rpm; looked up: 3800wiki.com/overview (153 kW at 5200, 312 N m at 4000); Wikipedia's GM 3800 (205 hp, 230 lb ft); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS); read at the curve's highest point (\"place\": \"point\"), not its place: its plateau within 2 % spans 4388 to 5263 rpm, 2.2 times this band, and passes only by its width (the lead, 22 Dec 00:40)",
+      "basis": "judgement",
+      "place": "point"
     },
     {
       "name": "Peak torque",
@@ -228,7 +229,7 @@
         439.8
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (makers' figures of the 1990s, firm): 3791 cc: 3800 to 4200 rpm (a turbocharged engine's plateau: its whole span); looked up: 3800wiki.com/overview (153 kW at 5200, 312 N m at 4000); Wikipedia's GM 3800 (205 hp, 230 lb ft); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (makers' figures of the 1990s, firm): 3791 cc: 3800 to 4200 rpm; looked up: 3800wiki.com/overview (153 kW at 5200, 312 N m at 4000); Wikipedia's GM 3800 (205 hp, 230 lb ft); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {

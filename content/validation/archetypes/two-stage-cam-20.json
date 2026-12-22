@@ -228,7 +228,7 @@
         837.8
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (makers' figures, looked up): 1997 cc: 7000 to 8000 rpm (a turbocharged engine's plateau: its whole span); looked up: en.wikipedia.org/wiki/Honda_F20C_engine (JDM 184 kW at 8300, 218 N m at 7500; US 179 kW, 210 N m); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (makers' figures, looked up): 1997 cc: 7000 to 8000 rpm; looked up: en.wikipedia.org/wiki/Honda_F20C_engine (JDM 184 kW at 8300, 218 N m at 7500; US 179 kW, 210 N m); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {

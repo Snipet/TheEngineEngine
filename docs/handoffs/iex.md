@@ -1,8 +1,39 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. One patch filed, no code pushed.
-State at 11:22 UTC. The sketch is a private page; the lead has its link.*
+and its tests. Three patches filed, no code pushed.
+State at 11:59 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+
+## Patches (`patches/`)
+
+Apply in this order with `git am`; each also stands on its own base. The reviewer is VER-F.
+
+| Patch | Base | sha256 |
+|---|---|---|
+| `iex-silencer-by-hand.patch` | `7cd7f10` | `7222d3f65430aae348b46f2b09791ec294b1591808fede9f0a2f0f7b698944c8` |
+| `iex-custom-engine.patch` | `055176c` | `42cc622964e859e8c8b5a7ece7b53b752b7293a1abb69d5c5a0be46f9fc9385c` |
+| `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
+
+| Patch | What a person sees | Whole default tier | Nightly |
+|---|---|---|---|
+| silencer | A two-stroke's silencer can be fitted by hand | **761 of 761**, its one test among them | **8 of 8** |
+| custom engine | 28 builds drawn as the engine they are: an intended correction (fault 1) | **762 of 762**, its two among them | **8 of 8** |
+| pilot | Nothing without `--pilot exhaust` | running | after its tier |
+
+No existing golden moved in the first two. The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
+`ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
+
+All build with no warning; lint ok.
+
+## For the handles' step: the first grab must switch the builder on
+
+On 186 of the 300 four-stroke builds the builder is off (`exhaust.model` 0 and `boost.model` 0). There the simulator reads only the four dials, and **a stated length or bore does
+nothing**. So the first grab of any pipe says so and sets `exhaust.model` to Builder, with the size, in one undo step. At its defaults that is the same sound to
+the bit (read, `docs/models/exhaust.md`). Almost nothing is stated today: no shipped build states a primary's or a main pipe's length, so nearly every number starts faint.
+
+**What ALL FOUR shows** (the rule for that step): the stated length where all have the same one ("600, built 564 to 636"); where the stated ones differ, the range ("550 to 620"), a drag moving
+each by the same amount and a typed number setting all. The 6 % is `exhaust.primSpread`'s default (`sim/spec/exhaust.fm`, "Primary differences"), applied at `slots.fm:1088`:
+in the ports' order -6, 0, +6, -3, +3 %, and again.
 
 ## In short
 
@@ -65,16 +96,10 @@ Read in `sim/exhaust/slots.fm` (`shape()`) unless said. L is the layout's table 
 **Measured:** the program run on every shipped build (306, of them 300 four-strokes; the builder switched on where a build has it off) and each pipe's length and
 bore read out, against this table worked in a script. Within 0.2 % (primaries, collectors' pipes, main, tail, the muffler's path) on 283. The other 17: 12 have the older boost model's
 narrowed collector pipe; three state a bore under 10 mm, which the loader refused in my probe; two are custom geometries the simulator refuses, so the
-layout dial's engine runs. (Four builds agree only with the engine started: the dials' smoothing does not run while it is stopped.) Not checked: the stub, the neck, tips, steps, gate pipes.
+layout dial's engine runs. (Four builds agree only with the engine started: the dials' smoothing does not run while it is stopped.) The stub, the neck, tips and steps were checked later, with the pilot.
 
 **The range on shipped builds** (computed): port 1 to the tail 1.5 m (superbike) to 7.3 m (a truck's stack), the median 5.1 m; primaries 0.21 to 1.21 m;
 main pipes 0.23 to 4.85 m and 45 to 124 mm.
-
-## Two things a handle will meet
-
-- **On 186 of the 300 four-stroke builds the builder is off** (`exhaust.model` 0 and `boost.model` 0). There the simulator reads only the four dials, and a stated primary length does
-  nothing. So the first grab must also set the model to Builder. At its defaults that is the same sound to the bit (read, `docs/models/exhaust.md`).
-- **Almost nothing is stated today:** no shipped build states a primary's or main pipe's length. Nearly every number will start dim, as derived.
 
 ## Two faults in today's stage
 
@@ -83,7 +108,32 @@ main pipes 0.23 to 4.85 m and 45 to 124 mm.
    custom; on 28 the drawing is another engine's, among them `v16-45`, `w12`, `rotary-3`, `bike-triple` and the V-twins. Computed from both rules;
    seen in the application on `v16-45`, which shows eight primaries and "V8 crossplane, 8 into 2". It also reads `engine.cycle` without
    `engine.custom`, where the simulator needs both.
-2. **The H-pipe.** `crossKind` is H by default and the Crossover dial is 0 by default, so the usual dual system has a tube of 2 mm. The stage draws it at 8 px, labelled H-PIPE.
+2. **The H-pipe**: the next section.
+
+**Fault 1's cure** (`iex-custom-engine.patch`, ruled by the lead): `resolveExhaust()` now follows `customLayout()`: the custom engine's ports, banks and firing; the table's header split kept, or made
+anew for a bank of cylinders with twin turbos; a refused geometry left to the dial's engine. The line under the title says "16 cylinders" where the layout's name does not fit.
+- **Checked on all 300 four-stroke builds:** the interface's own code joins every primary to the collector the running simulator joins it to, and has as many sides.
+- **Tests:** `ui.exhaust.custom`, `ui.exhaust.custom.stage` (the V16's sixteen primaries pressed at both stages). Broken once each, in `ExhaustModel.cpp`, failing in `ExhaustCustomTests.cpp`:
+  the call at 369 (:115, :117, :165), the refusal at 99 (:134), the kept split at 108 (:116), twins at 119 (:124) and 122 (:126), the topology at 125 (:116), the name at 211 (:117).
+
+## Two more faults in today's stage, not mended
+
+1. **The crossover behind turbines.** Where a side's collectors end in turbine housings the simulator puts the crossover after the main pipes, whatever `crossAt` says (`slots.fm:543` and `:544`:
+   "a crossover there sits after the main pipes"). Today's stage draws it at the head.
+   - **24 of the 300 four-stroke builds** (measured: the running simulator has a pipe after the crossover, the field says Head), all with an H of about 2 mm: the flat-plane, hot-vee and pickup twin-turbo
+     engines, the twin-turbo straight six, `boost/twin-turbo-v8`, `combo/pack/turbo-v8-dual-all`, a fixture, their parts and every part in `parts/turbos`.
+   - **The cure is one line** in `resolveExhaust()`: `crossAt` is 1 where `boost.model` is the machine's and there are turbines. The pilot has that rule (`ExhaustSizes.cpp:105`), and it agrees with the simulator on
+     which of the 300 builds have the pipe. The demo has no `boost.model`, so I expect no golden to move (not tried). It would go on top of `iex-custom-engine`, which names the field.
+2. **A rotary with `engine.cycle` at two-stroke** gets a two-stroke's pipe. The simulator runs a rotary as itself, and takes the cycle only from a custom engine (`twoStrokeRuns()` in `ui/views/engine/EngineModel.cpp` has the rule).
+   One shipped build, a test fixture: `combo/findings/x025-two-stroke-rotary-silent`.
+
+## The H-pipe nobody opened: a question for the exhaust's owner and content's
+
+- **Measured:** 211 of the 300 builds have an H. On 208 its bore is 1.4 to 3.8 mm; on the other three 61 and 66 mm.
+- **Why (read):** `crossKind` is H by default and `crossover`, the dial, 0 (`sim/spec/exhaust.fm`). With no `crossD` the H's area is the dial's share of the pipe's, 0.001 at least
+  (`slots.fm:1577`): 3 % of the pipe's bore. The 10 mm floor is for stated bores only.
+- **Today's stage** draws it 8 px wide, as wide as the collector's pipe, and calls it H-PIPE. The pilot draws it at its bore with its number ("H-PIPE 250 x 2.0").
+- **To decide, by its owners:** no crossover as the default, an open H, or a closed one drawn as closed. Nothing is changed here.
 
 ## What a to-scale drawing has to solve, and what I would do
 
@@ -106,17 +156,39 @@ Pipes after the header are pulled for length in the whole system, and their bore
 **Behind the switch.** As the cams' package: the same `ExhaustWorkspace`, a second factory named in `ui/views/exhaust/pilot.h`, and a new layout and drawing in files of
 their own. The heat tints, temperatures, pressure traces, selection and pages are shared. Without the pilot no line that runs today changes.
 
-## For the lead to rule
+## The pilot, as built (`iex-pilot-to-scale.patch`)
 
-1. **The two drawings**, as sketched?
-2. **Which number stands on a primary?** 600 stated is built 564 on cylinder 1. I would show the field's 600, so that it agrees with the panel, draw the pipe at 564, and say "built 564" beside it.
-3. **The wrong engine (fault 1): mend it in today's stage too?** It changes what a person sees by default, so I will not do it unasked. The pilot would read the right one either way.
-   I would file it as a small patch of its own; the demo's builds have no `engine.custom`, so I expect no golden to move (not tried).
-4. **The H-pipe:** in the pilot I would draw it at its real bore with its number. Whether a new build's H should be open is a question for the content's or the simulator's owner.
+One class, two factories, as the cams' package has it. `ExhaustSizes` works out the sizes, `ExhaustScale` lays the two drawings out and draws them; the workspace adds what is live.
+
+- **Shared with today's stage:** the build's reading, the tints, the temperatures, SLOW, the parts to press and their pages, the ends with their levels, the bypass's valve, the pressures.
+- **Numbers:** strong where stated, faint where derived, in the person's unit. "600 x 38  built 564" where the spread makes a stated length another.
+- **Said in words at the foot:** bends and the car are not drawn; joints, turbines and converters have no length; a packed shell's size is not known; a three-pass is shown unfolded; an external wastegate's pipe is left out.
+- **Not to scale, by need:** an H longer than the lanes are apart is drawn at their distance (its number is right). A pipe under one px is drawn one px wide.
+- **Not in it:** the heads (a layout is chosen in ENGINE) and the glow and flame. A two-stroke's stage is today's.
+- **Behind turbines** its crossover stands after the main pipes, as the simulator's does.
+
+**Checked against the simulator with the interface's own code:** 5,342 pipes on the 300 builds. All agree within 0.2 % but the collectors' pipes of the 12 builds with the older boost model,
+which the lead ruled are drawn unnarrowed. (Five builds agree only with the engine started.) The stub, the neck and its chamber, tips, a step, a bottle, a bypass and a log manifold are compared in a test,
+over three systems made to have them. **Not checked:** the external wastegate's pipe, which is not drawn.
+
+**Tests** (`ExhaustScaleTests.cpp`): `ui.exhaust.scale.sizes`, `.true`, `.numbers`, `.select`, `.goldens`, `.pilot`. Each break fails:
+
+| Broken (line) | Fails |
+|---|---|
+| `ExhaustSizes.cpp` 83 the primary's bore; 73 the pipes' growth with the engine; 126 the stub | `.sizes` |
+| 105 the crossover behind turbines | `.numbers` |
+| `ExhaustScale.cpp` 135 a bore off its scale; 191 room for a short pipe's number; 204 drawn as stated and not as built | `.true` |
+| 160 "built"; 31 strong and faint | `.numbers` |
+| `ExhaustWorkspace.cpp` 443 a two-stroke's stage; 1531 the switch | `.pilot` |
+
+**New goldens, `exhaust.scale.*`:** `na4-421` (a 4-2-1), `tt-v8-x` (turbines, an X, valves; small stage), `sc-v8-180` (crossed headers, an H), `single-stack` (no chain), `everything`, `stubs`, `merges` (every
+part between them), `v16` (the tightest stage), `dpi2`, `paper`.
+
+**`--pilot exhaust` works unlisted:** the help's line (`app/Options.cpp:364`) names GARAGE. EXHAUST is added on top of IE-3's line when this pilot's turn comes (the lead's ruling).
 
 ## Not run, not known
 
-No window, no macOS or Windows. The pictures of today's stage are `tee-headless`'s, the software rasteriser's. The sketch is not the application's drawing.
+No window, no macOS or Windows. The pictures of today's stage are `tee-headless`'s, the software rasteriser's.
 
 ## The two-stroke's silencer, for today's stage
 
@@ -128,4 +200,4 @@ pipe is all header and has no stinger to press. The sizes stay on the silencer's
 - **In the application** (`tee-headless`, the mx125 with its silencer taken off in a scratch copy): the stinger pressed, the row turned to Packed by the wheel, and the
   simulator had `engine.tsSilencer` 1. The row's menu was not tried: the headless application does not show a host's menus.
 - **What a person sees change:** one more row on those two pages and on their cards.
-- **State:** builds with no warning, lint ok (636). **The whole default tier is running: no count yet.**
+- **State:** builds with no warning, lint ok (636), the whole default tier 761 of 761.
