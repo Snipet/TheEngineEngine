@@ -3093,6 +3093,27 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 00:55 UTC (the lead, by `date -u`). P's FINDING: the validation targets' generator had fallen behind its 31
+files; mended as a patch, verified by the lead. Patches only; the simulator window is still HELD AT STEP 1;
+`main` = 1dbaddde.**
+
+- **The finding** (`p-validation-generator.md`, a17c9a06): `content/validation/archetypes/generate.py`, run today,
+  would rewrite all 31 files: it had lost three rows that session L put into the files by hand on 29 Nov
+  (a810e825: the free-rev guard 0.2 -> 0.08 and the idle guard -40 -> -46 dB; 1ece2054: "Sound: the limiter a
+  guard on a floored free rev"). P did not regenerate. The builds' twin (`content/builds/archetypes/generate.py`)
+  reproduces its files today (P's run: `git status` empty after it).
+- **`p-validation-generator.patch`** (ba10c55b..., four commits, for the host window), the lead's run on a scratch
+  tree at the tip: (1) the generator alone changes, and `generate.py --check` then says "31 validations: the
+  generator writes the files as they are"; (2) lint rule 13 runs that check (`scripts/lint.sh` and the option):
+  **the lead's breaks, one restored row removed and then one value changed (-13.5 -> -13.0): the check and the
+  lint each exit 1, "31 of 31 differ"**; restored, both 0; (3) 17 files, each changed line differing from its old
+  one by the one removed sentence " (a turbocharged engine's plateau: its whole span)" and nothing else; (4)
+  pushrod-v6-38's row gains `"place": "point"` (and its note), one file. Lint ok at the patch's tip.
+- **`p-peak-place-page.patch`** (005523cf..., one commit on it): the page's side of the rule (15 misses, 4
+  unstable on P's 102 curves; with pushrod-v6-38 held to the point the page shows 16 of 34). Not run end to end
+  by P; not run by the lead. The tee-validate side waits on C's refiled `c-peak-place.patch` (the one on the
+  branch, 4a216b7b..., has a single span and no bridge: filed before the two amendments reached C).
+
 **22 Dec, 00:25 UTC (the lead, by `date -u`). RULED: how a speed at peak is read where the top is flat. Patches only, for
 the host window; nothing is pushed under `host/`, `tools/` or `ui/` for it now. The simulator window is still HELD
 AT STEP 1 for the owner's word; `main` = 1dbaddde.**
