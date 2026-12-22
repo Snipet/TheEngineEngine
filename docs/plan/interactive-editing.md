@@ -17,7 +17,7 @@ code) or is **judgement**.*
 - **It extends something the application already does.** Four places are dragged on the stage today; each lacks something
   the others have. The pilot makes the one handle all of them can use.
 - **The sound should follow your hand.** For most values it does already. For bore, stroke and rod it needs a change to the
-  simulator, not yet designed. Until then a new size is heard when you let go, with a stumble of up to about a second (section 3).
+  simulator, designed but not built. Until then a new size is heard when you let go, with a stumble of up to about a second (section 3).
 - **One repair comes first.** Dragging a rod's length today stalls the engine. The pilot's hold cures it for drags; the
   simulator's owner has the better cure.
 - **Five questions are yours**, in section 8, each with the answer I would give.
@@ -130,7 +130,7 @@ In all three the drawing and the worked-out figures follow the hand, and the pre
 
 | | What you hear | What it needs | State |
 |---|---|---|---|
-| **1. As your hand moves** | The engine growing under your hand, with no gap | **N1's cure, in place:** a change that keeps the layout (bore, stroke, rod, masses, inertia) is made in the running engine, smoothed, as compression and the bore/stroke dial are. A simulator window | **Not designed or measured yet.** Whether it is free of a dip is its test, not a promise |
+| **1. As your hand moves** | The engine growing under your hand, with no gap | **N1's cure, in place:** a change that keeps the layout (bore, stroke, rod, masses, inertia) is made in the running engine, smoothed, as compression and the bore/stroke dial are. A simulator window | Designed ([n1-geometry-in-place.md](../handoffs/n1-geometry-in-place.md), 22 Dec), **not built or measured.** It predicts the idle within 10 % and never a stop |
 | **2. When your hand pauses** | A stumble at each pause of 0.15 s, and at the end | **V's cure, the rest:** the wait displacement has. A small simulator change, also in a window | Not built. A slow drag in whole steps can pause at every step, and stumble at each |
 | **3. When you let go** | The old engine throughout the drag, then one stumble | The host holds these values back until the drag ends. No simulator change | Not built |
 
@@ -145,6 +145,10 @@ remake the engine, after a rest.
 
 That such a change can be clean is shown by a neighbour: the bore/stroke dial of a listed engine is smoothed in place today, and its
 drag cannot be told from no drag (measured). It keeps the cylinder's volume, though, which a real change of bore does not.
+
+**What N1's design leaves out (read):** the displacement dial. An engine from the layout list is sized by it, so taking such an engine's
+bore would still be one remake, at rest, unless the dial follows in a later item or the engine becomes your own (question 3). Bank angles, pins
+and firing are remade by nature, once per drag.
 
 **I would pick 1 as the goal, and ship the pilot with 3.** 1 is the only one that lets you hear the engine change as you shape it,
 which is the point of taking hold of it. Until the simulator has it, 3 gives one stumble a drag where 2 gives several, and needs no window. When the
@@ -241,7 +245,7 @@ taken out so both use it. Each stage says where its handles are. VALVES and LIST
 
 **The simulator, in a later window, and nothing in the pilot waits for it.** Two cures are on the table:
 - **N1's, in place** (its owner's): what keeps the layout is changed in the running engine, smoothed. You hear the engine
-  change under your hand. Not designed or measured yet.
+  change under your hand. Designed, not built or measured.
 - **V's, the rest**: a remake only after 0.15 s of stillness. It stops a fast drag from stalling the engine, and each remake
   still stumbles. It remains right for what must be remade: a layout, a count, a two-stroke's ports until they too can change in place.
 
@@ -345,11 +349,12 @@ These are the files each could move. A package lists the ones that did, one reas
 1. **Is the cylinder in ENGINE the right goal for the pilot?** I would say yes, with the cams' handles finished first as its
    groundwork: a day more in all, and you see something after about two.
 2. **When you drag the bore, when should the sound change?** **As your hand moves** (my pick): it needs a simulator
-   change that is not designed yet. **When your hand pauses**: a stumble each time, and a smaller simulator change. **Only when you let
+   change that is designed and not built. **When your hand pauses**: a stumble each time, and a smaller simulator change. **Only when you let
    go**: one stumble, and no simulator change. If you choose the first, the pilot ships with the third and gains the live
    sound when the simulator has it.
 3. **You take the bore of an engine from the layout list. Should it stay that engine?** I would keep it, with its new size.
-   The other way is to turn it into MY OWN ENGINE at the first grab.
+   The other way is to turn it into MY OWN ENGINE at the first grab;
+   the live sound of question 2 would then reach it sooner.
 4. **Should dimensions always be drawn, or only when the pointer is near?** I would draw them always, thin, as on an
    engineering drawing: you see at once what can be taken hold of.
 5. **What takes the right column's place when a workspace no longer needs it?** I would give the room to the drawing and

@@ -49,7 +49,7 @@ angles. A two-stroke's own fields do the same through `two.signature()`, further
 sets each cylinder up again in mid-cycle, puts its charge to the plenum's or the outside's air, and runs `exh.clear()` and
 `intk.clear()` (lines 525 and 526): about a cycle's torque and the manifold's state lost each time.
 
-**Two cures.** *N1's, in place, not designed or measured yet:* geometry that keeps the layout (rod, bore, stroke, masses, inertia)
+**Two cures.** *N1's, in place ([n1-geometry-in-place.md](n1-geometry-in-place.md); designed, not built or measured):* geometry that keeps the layout (rod, bore, stroke, masses, inertia)
 changes in the running engine, smoothed, as compression (`smCR`, line 980) and the bore/stroke dial (`smBs`, line 988) do;
 `configure()` stays for a new layout, count, fuel or aspiration, with a rest. Its test: the drags below, the idle held within a stated dip, never state 0.
 It is the only one of the two that also removes the single change's dip.
