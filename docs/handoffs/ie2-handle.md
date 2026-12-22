@@ -2,7 +2,7 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 11:43 UTC)
+## State (22 Dec, 12:31 UTC)
 
 Not pushed as code. Three patches, a commit each for `git am` (which gives exactly the tree tested here), in this order, over IE-1's mended `patches/ie1-fielddoc-gesture.patch`; base `d1e3566c`:
 
@@ -13,9 +13,12 @@ Not pushed as code. Three patches, a commit each for `git am` (which gives exact
 | `ie2-rows-press.patch` | The inspector's rows open theirs at the press too, Shift in mid-scrub gears what follows, and the place let go of is written | `094b1322be51be44c616835b7868ed415a0499a544844c12aeb7f7b975fcc392` |
 
 - **The first patch:** the whole default tier, 771 of 771, at `f789f6c1` with a stand-in for IE-1's part.
-- **All three, on IE-1's mended patch:** the sixteen `handle.*` cases and `inspect.scrub` pass, lint ok. **The whole tier is running: no count yet.**
-- **Nightly cases that cover this** (rows, typing, the page around them), run after the tier: `ui.build.inspect.pictures`, `ui.build.rows.pictures`,
-  `ui.build.rows.focus.pictures`, `ui.build.tunenightly`, `ui.build.reverse`, `shell.app.cases.nightly`. No result yet.
+- **All three, on IE-1's mended patch: the whole default tier, 783 of 783**, 1345 s, Linux dev, no warning, no golden moved, lint ok.
+- **Nightly, on the same files: six of six:** `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`,
+  `ui.build.tunenightly`, `ui.build.reverse`, `shell.app.cases.nightly`.
+- **`ie2-burst.patch`: EARLY, SAVED HERE, NOT TO LAND YET.** Over the three and IE-1's six as filed at 12:08. Its three `handle.frame.*` cases fail
+  until IE-1's refile; no whole tier. It answers the reviewer's four of 12:21: an undo in a burst, a wheel step beside another drag, a
+  trackpad's small events, a drag brought back to where it began. It will be filed again.
 - **Not run:** the first two patches without the third; macOS, Windows, a real window, a person's hand. The keyboard is tested alone (`handle.keys`: "86 x 86", arrows, Shift, Delete, both values, the next
   handle, Escape).
 - The pictures of `handle.picture` go to `out/ui/handles.png`; look at them, they are no golden.
@@ -127,6 +130,8 @@ Each is a choice a person could want the other way.
 - A refused number is dropped if you click elsewhere.
 - Escape in a drag puts everything back, and the rest of that drag does nothing.
 - The wheel over a handle or its number changes it.
+- The wheel changes a handle that merely lies under the pointer. A trackpad moves it a step for each 100 points of a swipe. On the Mac a plain
+  mouse wheel is reported like a trackpad and may need several clicks a step (read in FunkGui, not tried).
 - Delete gives the default, or the simulator's own size where there is one.
 - The words while you drag stand beside the handle, over the drawing.
 - A size the simulator works out is written dim, with the word "derived".
