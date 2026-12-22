@@ -106,3 +106,87 @@ flow minimum (negative means reverse flow) and its ratio.
 - A sourced citation for Greitzer's B and its critical value (§2.6).
 - Cruise.
 - The idle at cold.
+
+## 5. Item (3), the before half: all 31 archetypes' warm idles, and the sourced relation (22 Dec 19:25 UTC)
+
+p-idle-warm, 8-14 s, base sim 9be9960e. The mix's rms, and each source at the listener (sound.srcLevel, dB). The bay
+open slot carries the turbo or supercharger, the starter and the combustion.
+
+| archetype | mix rms | tail 0 | tail 1 | intake | bay | bay open |
+|---|---|---|---|---|---|---|
+| air-cooled-flat-six-36 | −32.6 | −19.0 | −13.6 | −86.3 | −71.8 | −200 |
+| big-block-74-pushrod-v8 | −29.8 | −14.5 | −9.1 | −96.9 | −90.0 | −200 |
+| big-bore-70-pushrod-v8 | −25.0 | −7.4 | −1.9 | −97.8 | −90.3 | −200 |
+| boxer-four-turbo-unequal | −35.1 | −21.5 | | −108.0 | −88.9 | −89.7 |
+| **diesel-20-common-rail** | **−43.5** | −42.3 | | −59.3 | −84.4 | **−36.4** |
+| economy-four-15 | −37.2 | −24.1 | | −100.3 | −88.6 | −200 |
+| flat-plane-v8-39-twin-turbo | −27.7 | −13.0 | −7.6 | −106.6 | −72.3 | −89.6 |
+| flat-plane-v8-45 | −25.4 | −8.3 | −2.6 | −92.2 | −70.0 | −200 |
+| four-cam-v8-50 | −32.7 | −17.4 | −12.0 | −99.8 | −87.1 | −200 |
+| hot-hatch-16-16v | −35.9 | −23.0 | | −100.7 | −88.3 | −200 |
+| inline-five-turbo-rally | −30.7 | −13.5 | | −108.0 | −86.0 | −78.4 |
+| kei-660-triple-turbo | −44.8 | −34.1 | | −109.5 | −87.5 | −90.6 |
+| **pickup-diesel-67-inline-six** | **−42.7** (quiet state −53.1) | −47.6 | | −53.4 | −79.0 | **−32.4** (quiet −45.0) |
+| pushrod-v6-38 | −34.0 | −21.7 | −16.4 | −97.6 | −91.7 | −200 |
+| rotary-twin-13 | −42.3 | −31.4 | | −110.5 | −77.1 | −91.4 |
+| rotary-twin-na-side-port | −30.7 | −12.0 | | −101.0 | −74.9 | −200 |
+| small-block-57-carb | −36.3 | −22.8 | | −100.7 | −91.0 | −200 |
+| straight-six-32-high-rev | −29.6 | −11.3 | | −86.8 | −87.2 | −200 |
+| straight-six-twin-turbo-30 | −36.4 | −26.5 | −21.1 | −107.3 | −88.3 | −88.0 |
+| supercharged-v8-62 | −30.7 | −17.0 | −11.6 | −96.0 | −89.2 | −61.1 |
+| three-cylinder-10-turbo | −40.4 | −30.3 | | −108.0 | −87.4 | −89.1 |
+| **tractor-15-inline-six** | **−44.3** | −35.2 | | −52.0 | −79.2 | **−42.2** |
+| turbo-four-20-gdi | −36.8 | −23.6 | | −108.1 | −84.9 | −89.4 |
+| twin-cam-roadster-18 | −35.5 | −21.7 | | −100.3 | −87.1 | −200 |
+| twin-turbo-hot-vee-v8-40 | −35.6 | −24.2 | −18.1 | −111.6 | −87.6 | −93.1 |
+| two-stage-cam-20 | −32.1 | −15.7 | | −99.6 | −85.8 | −200 |
+| v10-52 | −28.9 | −19.0 | −13.7 | −94.8 | −71.4 | −200 |
+| v12-65 | −22.6 | −3.2 | +2.3 | −103.0 | −81.2 | −200 |
+| v6-35-na | −33.3 | −20.8 | −15.5 | −98.5 | −90.0 | −200 |
+| v6-35-twin-turbo-pickup | −35.0 | −23.2 | −17.9 | −107.1 | −88.4 | −88.1 |
+| vr6-28 | −35.3 | −21.4 | | −100.8 | −89.8 | −200 |
+
+**What it shows:**
+- On every naturally aspirated petrol build the bay-open slot is silent (−200), so a diesel's combustion noise is in
+  the model, in that slot.
+- For the three diesels it is the loudest source at idle.
+- The 2.0 CR's tailpipe alone reads −42.3, so stopping its oscillation cannot take its mix 8-12 dB down, as §4
+  predicted. A few dB at most; to be measured after (b). The prediction is withdrawn.
+
+**The sourced relation:**
+- SAE 790442, "A survey of passenger car noise levels" (1979, 18 cars, the abstract):
+  https://saemobilus.sae.org/papers/a-survey-passenger-car-noise-levels-790442. It says "idle and low speed noise
+  levels are increased significantly in the case of the diesel engine".
+- A TU München psychoacoustic study of idling cars recorded at 1 m beside the front wheel: the petrol car makes about
+  65 % of the loudness of the diesels, roughly 6 phon less. This is from a search summary. It is one of
+  https://mediatum.ub.tum.de/doc/1138314/1138314.pdf or https://mediatum.ub.tum.de/doc/1138271/document.pdf; I have
+  not opened either or confirmed which.
+- So a real diesel idles louder than a petrol of like size. The model's are quieter:
+  - the pickup's quiet state −53.1 against the petrol sixes' −29.6 to −36.4;
+  - the 2.0 CR −43.5 against the petrol 2.0s' −35 to −37.
+
+**So mend (b) alone takes both diesels further the wrong way.** The oscillation has stood in for a diesel idle that
+is too quiet. The guard "the idle is audible" can only be re-set on a sourced level once a diesel's own idle sound
+(its combustion in the bay-open slot, its tailpipe) meets the sourced relation. That is the combustion's or the
+sound's owner's, not the boost's. Proposed to the lead: (a) as ruled; (b) to land with that, so the owner never
+hears a diesel idle quieter than today.
+
+## 6. Greitzer's B, read (not recalled)
+
+MIT OpenCourseWare 16.50, Introduction to Propulsion Systems (Spring 2012), lecture 25, p. 5, citing E. Greitzer,
+J. Eng. Power 98(2) (1976):
+https://ocw.mit.edu/courses/16-50-introduction-to-propulsion-systems-spring-2012/6242f54646f5274f1b7d809400e6fe00_MIT16_50S12_lec25.pdf
+
+- **The formula:** "B = (ωr / 2a) √(Vp / Vc), where a is the speed of sound in the burner, Vp is the 'plenum' volume
+  (mainly the burner volume) and Vc is the volume in the compressor flow passages."
+- **The threshold:** "In a single-stage compressor, values of B below ~ 0.8 lead to rotating stall, while higher
+  values lead to surge."
+- Bühler et al. (https://core.ac.uk/download/237153506.pdf, from the search summary) give about 0.7 in Greitzer's
+  original rig, varying with the setup.
+
+**The pickup's idle** (an estimate):
+- Vp = 13.4 L (its charge volume); a ≈ 347 m/s; tip speed ≈ 85 m/s (2426 rad/s on an assumed 35 mm tip radius: the
+  matched wheel is not exported).
+- B ≈ 0.7 to 1.0 for Vc 0.4 to 0.2 L. Vc is unsourced.
+- So the idle sits **at** the critical B, not well below it as §2.6 recalled. That fits the knife edge. A gate on B
+  would act right there, so its outcome hangs on Vc's source and on the wheel's real size.
