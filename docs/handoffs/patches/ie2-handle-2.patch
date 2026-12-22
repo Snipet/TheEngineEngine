@@ -1,5 +1,5 @@
 diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
-index 04cd4a85..e0386149 100644
+index 04cd4a85..5a1190d0 100644
 --- a/tests/ui/CMakeLists.txt
 +++ b/tests/ui/CMakeLists.txt
 @@ -54,7 +54,7 @@ set(TEE_UI_TESTS
@@ -7,12 +7,12 @@ index 04cd4a85..e0386149 100644
    textfield.draft look.error page.array.narrow
    # IE-2
 -  handle.drag handle.shift handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
-+  handle.drag handle.shift handle.press handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
++  handle.drag handle.shift handle.press handle.release handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
    # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
    frame.rejected
    # FG4: keys
 diff --git a/tests/ui/HandleTests.inc b/tests/ui/HandleTests.inc
-index b0fb5933..c34edf74 100644
+index b0fb5933..c0d0f40f 100644
 --- a/tests/ui/HandleTests.inc
 +++ b/tests/ui/HandleTests.inc
 @@ -103,7 +103,7 @@
@@ -24,10 +24,20 @@ index b0fb5933..c34edf74 100644
          r.host.moveTo(307, 203);
          CHECK(r.set->held() == r.bore && r.doc.depth() == 1);
          CHECK_NEAR(r.get("engine.bore"), 0.088, 0.0);    // 83.3 + 5, on the millimetre, to the bit
-@@ -150,6 +150,159 @@
-         return 0;
-     }
- 
+@@ -146,7 +146,215 @@
+         e.x = 312;
+         r.board.pointerDrag(e);
+         CHECK_NEAR(r.get("engine.bore"), 0.0857, 0.0);
++        e.mods.shift = false;                            // let go of: what is there stays, and from there on whole ones
++        r.board.pointerDrag(e);
++        CHECK_NEAR(r.get("engine.bore"), 0.0857, 0.0);
++        e.x = 314;
++        r.board.pointerDrag(e);
++        CHECK_NEAR(r.get("engine.bore"), 0.088, 0.0);    // 85.7 + 2
++        r.host.release();
++        return 0;
++    }
++
 +    // The gesture opens at the press (the lead's ruling, 22 Dec 11:16: a Shift pressed then is the drag's, not the driver's
 +    // clutch), closes empty when nothing moved and before the typing opens, and a Shift that came before the first move gears
 +    // all of the travel.
@@ -58,7 +68,7 @@ index b0fb5933..c34edf74 100644
 +        e.mods.shift = true;
 +        r.board.pointerDrag(e);
 +        CHECK_NEAR(r.get("engine.bore"), 0.0843, 0.0);
-+        r.host.release();
++        r.board.pointerUp(e);                            // (the host's own release is where its last move was)
 +        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0);
 +        // a handle that goes while it is pressed leaves no gesture open, and its release types nothing
 +        r.host.press(300, 200);
@@ -67,8 +77,57 @@ index b0fb5933..c34edf74 100644
 +        r.set->place(r.bore, gone);
 +        r.host.tick(1);
 +        CHECK(r.doc.depth() == 0);
-+        r.host.release();
+         r.host.release();
 +        CHECK(!r.set->typing() && r.doc.depth() == 0);
++        return 0;
++    }
++
++    // Where the hand lets go is written, in the same step, though no move reported it; a press the window takes away
++    // (Board::closeGestures: an empty event at (0, 0)) is no place, and types nothing.
++    TEST(testHandleRelease, "handle.release")
++    {
++        HandleRig r;
++        const auto let = [&r](float x, float y, bool shift = false) {
++            funkgui::PointerEvent e;
++            e.x = x;
++            e.y = y;
++            e.mods.shift = shift;
++            r.board.pointerUp(e);
++        };
++        int steps = r.doc.steps();
++        r.host.press(300, 200);
++        r.host.moveTo(308, 200);
++        let(320, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.103, 0.0);    // 83.3 + 20
++        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0 && !r.set->typing());
++        r.put("engine.bore", 0.080);
++        steps = r.doc.steps();
++        r.host.press(300, 200);                          // and with no move at all
++        let(320, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.100, 0.0);
++        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0 && !r.set->typing());
++        r.put("engine.bore", 0.080);
++        steps = r.doc.steps();
++        r.host.press(300, 200);
++        r.host.moveTo(310, 200);
++        r.board.closeGestures();                         // the window lost the pointer: the last real move's value
++        CHECK_NEAR(r.get("engine.bore"), 0.090, 0.0);
++        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0 && r.set->held() < 0);
++        steps = r.doc.steps();
++        r.host.press(300, 200);
++        r.board.closeGestures();
++        CHECK_NEAR(r.get("engine.bore"), 0.090, 0.0);
++        CHECK(r.doc.steps() == steps && r.doc.depth() == 0 && !r.set->typing());
++        // a tenth found under Shift stays when Shift is let go before the hand
++        r.host.press(300, 200);
++        funkgui::PointerEvent e;
++        e.x = 307;
++        e.y = 200;
++        e.mods.shift = true;
++        r.board.pointerDrag(e);
++        CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
++        let(307, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
 +        return 0;
 +    }
 +
@@ -178,14 +237,11 @@ index b0fb5933..c34edf74 100644
 +        r.set->place(r.bore, p);
 +        r.host.tick(1);
 +        CHECK(!r.set->takesAllKeys() && r.doc.depth() == 0);
-+        return 0;
-+    }
-+
-     // Escape in mid-drag: everything back, no undo step, the redo steps kept, and the rest of that press does nothing.
-     TEST(testHandleEscape, "handle.escape")
-     {
+         return 0;
+     }
+ 
 diff --git a/ui/kit/handles/Handles.cpp b/ui/kit/handles/Handles.cpp
-index bb87cf00..a0c683b7 100644
+index bb87cf00..4056b80e 100644
 --- a/ui/kit/handles/Handles.cpp
 +++ b/ui/kit/handles/Handles.cpp
 @@ -133,6 +133,7 @@ namespace tee::ui
@@ -254,15 +310,28 @@ index bb87cf00..a0c683b7 100644
          const Point p{ e.x, e.y };
          const int i = at(p, pressNumber_);
          if (typing_ >= 0)
-@@ -382,6 +393,7 @@ namespace tee::ui
+@@ -382,12 +393,14 @@ namespace tee::ui
              return;
          focus_ = held_ = i;
          mode_ = Mode::pressed;
++        lost_ = false;
 +        doc_.beginGesture();                             // at the press: a Shift from now on is this drag's
          taken_ = p;
          Handle& h = handles_[static_cast<std::size_t>(i)];
          perPx_[0] = h.at.xPerPx;
-@@ -401,8 +413,8 @@ namespace tee::ui
+         perPx_[1] = h.at.yPerPx;
+         for (const bool y : { false, true })
+-            from_[y ? 1 : 0] = base_[y ? 1 : 0] = has(i, y) ? inUse(i, y) : kNaN;
++            from_[y ? 1 : 0] = rest_[y ? 1 : 0] = base_[y ? 1 : 0] = has(i, y) ? inUse(i, y) : kNaN;
+         anchor_ = p;
+         fine_ = e.mods.shift;
+         if (h.def.taken)
+@@ -397,12 +410,13 @@ namespace tee::ui
+     void HandleSet::pointerDrag(const funkgui::PointerEvent& e, funkgui::GestureController&)
+     {
+         const Point p{ e.x, e.y };
++        lost_ = false;
+         if (mode_ == Mode::pressed)
          {
              if (std::fabs(p.x - taken_.x) < kTakes && std::fabs(p.y - taken_.y) < kTakes)
                  return;
@@ -272,8 +341,39 @@ index bb87cf00..a0c683b7 100644
          }
          if (mode_ != Mode::held || held_ < 0)
              return;
-@@ -450,9 +462,9 @@ namespace tee::ui
+@@ -420,6 +434,9 @@ namespace tee::ui
+             const double y = has(held_, true) ? raw(true, fine_) : kNaN;
+             base_[0] = x;
+             base_[1] = y;
++            for (const bool v : { false, true })
++                if (has(held_, v))
++                    rest_[v ? 1 : 0] = inUse(held_, v);
+             anchor_ = p;
+             fine_ = e.mods.shift;
+         }
+@@ -430,9 +447,9 @@ namespace tee::ui
+         {
+             if (!has(held_, y) || (d.read && y && has(held_, false)))
+                 continue;
+-            const double to = raw(y, fine_), was = from_[y ? 1 : 0];
+-            // taking hold never moves it: within half a step of where it was, it is where it was
+-            write(held_, y, std::fabs(to - was) < 0.5 * stepOf(held_, fine_, y) ? was : onStep(held_, y, to, fine_));
++            const double to = raw(y, fine_), half = 0.5 * stepOf(held_, fine_, y), was = from_[y ? 1 : 0], at = rest_[y ? 1 : 0];
++            // taking hold never moves it: within half a step of where it was, it is where it was; nor does Shift let go of
++            write(held_, y, std::fabs(to - at) < half ? at : std::fabs(to - was) < half ? was : onStep(held_, y, to, fine_));
+             if (!said_.empty())
+             {
+                 told = said_;
+@@ -446,13 +463,16 @@ namespace tee::ui
+         stoppedY_ = toldY;
+     }
+ 
+-    void HandleSet::pointerUp(const funkgui::PointerEvent&, funkgui::GestureController&)
++    void HandleSet::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController& g)
      {
++        const bool lost = lost_;                         // Board::closeGestures ends a press with an empty event, at (0, 0)
++        if (!lost)
++            pointerDrag(e, g);                           // where the hand let go, whether a move reported it or not
          const Mode was = std::exchange(mode_, Mode::rest);
          const int h = std::exchange(held_, -1);
 -        if (was == Mode::held)
@@ -281,11 +381,11 @@ index bb87cf00..a0c683b7 100644
 -        else if (was == Mode::pressed && shownNow(h))
 +        if (was == Mode::pressed || was == Mode::held)
 +            doc_.endGesture();                           // before the typing opens; empty, it leaves no step
-+        if (was == Mode::pressed && takes(h))
++        if (was == Mode::pressed && !lost && takes(h))
          {
              // a press on the second value's part of the number types that one
              bool y = !has(h, false);
-@@ -535,17 +547,19 @@ namespace tee::ui
+@@ -535,17 +555,19 @@ namespace tee::ui
          if (burst_ >= 0 && (burstRest_ += std::max(dt, 0.0f)) >= kBurstRest)
              closeBurst();
          // a handle that went while it was held or typed: what it did is kept
@@ -308,7 +408,7 @@ index bb87cf00..a0c683b7 100644
              over_ = -1;
      }
      bool HandleSet::settled() const { return Widget::settled() && burst_ < 0; }
-@@ -613,15 +627,25 @@ namespace tee::ui
+@@ -613,15 +635,25 @@ namespace tee::ui
              return refused(why);
          if (!second.empty() && !readValue(other->info, second, units_, other->accepts, b, why))
              return refused((other->info.label.empty() ? std::string() : other->info.label + ": ") + why);
@@ -337,7 +437,7 @@ index bb87cf00..a0c683b7 100644
              why = stopped(v, a);
              if (why.empty())
                  if (why = stopped(*other, b); !why.empty() && !other->info.label.empty())
-@@ -634,13 +658,13 @@ namespace tee::ui
+@@ -634,13 +666,13 @@ namespace tee::ui
      }
  
      // ---- keys ----------------------------------------------------------------------------------------------------------------------
@@ -353,7 +453,7 @@ index bb87cf00..a0c683b7 100644
              {
                  focus_ = i;
                  keyed_ = true;
-@@ -662,7 +686,7 @@ namespace tee::ui
+@@ -662,7 +694,7 @@ namespace tee::ui
              focus_ = -1;
              keyed_ = true;
              for (int i = 0; i < count() && focus_ < 0; ++i)
@@ -362,7 +462,17 @@ index bb87cf00..a0c683b7 100644
                      focus_ = i;
              return;
          }
-@@ -682,7 +706,7 @@ namespace tee::ui
+@@ -677,12 +709,16 @@ namespace tee::ui
+         keyed_ = false;
+     }
+ 
+-    void HandleSet::keysLost() { closeBurst(); }
++    void HandleSet::keysLost()
++    {
++        closeBurst();
++        lost_ = mode_ == Mode::pressed || mode_ == Mode::held;
++    }
+ 
      bool HandleSet::key(const funkgui::KeyEvent& e, funkgui::GestureController&)
      {
          using funkgui::Key;
@@ -371,7 +481,7 @@ index bb87cf00..a0c683b7 100644
          {
              if (e.key != Key::escape)
                  return false;
-@@ -728,7 +752,7 @@ namespace tee::ui
+@@ -728,7 +764,7 @@ namespace tee::ui
              saidOf_ = -1;
              return edit_.key(e);
          }
@@ -380,7 +490,7 @@ index bb87cf00..a0c683b7 100644
              return false;
          const bool chord = e.mods.cmd || e.mods.ctrl || e.mods.alt;
          switch (e.key)
-@@ -773,7 +797,7 @@ namespace tee::ui
+@@ -773,7 +809,7 @@ namespace tee::ui
              edit_.end();
              return true;
          }
@@ -389,7 +499,7 @@ index bb87cf00..a0c683b7 100644
              return false;
          const auto steps = [&](int n) {
              const bool y = !has(focus_, false);
-@@ -988,7 +1012,8 @@ namespace tee::ui
+@@ -988,7 +1024,8 @@ namespace tee::ui
                  const HandleValue& v = value(i, y);
                  funkgui::A11yItem it;
                  it.id = id_ + static_cast<uint32_t>(2 * i + (y ? 1 : 0));
@@ -399,7 +509,7 @@ index bb87cf00..a0c683b7 100644
                  it.bounds = gripRect(i).isEmpty() ? numberRect(i) : gripRect(i);
                  it.title = has(i, !y) && !v.info.label.empty() ? d.name + ", " + v.info.label : d.name;
                  const std::string unit = valueUnit(v.info, units_);
-@@ -998,6 +1023,11 @@ namespace tee::ui
+@@ -998,6 +1035,11 @@ namespace tee::ui
                  if (d.doubt)
                      if (const std::string s = d.doubt(); !s.empty())
                          it.help += (it.help.empty() ? "" : " ") + s;
@@ -411,7 +521,7 @@ index bb87cf00..a0c683b7 100644
                  it.v = toUser(v.info, inUse(i, y), units_);
                  it.lo = toUser(v.info, v.info.min, units_);
                  it.hi = toUser(v.info, v.info.max, units_);
-@@ -1011,7 +1041,7 @@ namespace tee::ui
+@@ -1011,7 +1053,7 @@ namespace tee::ui
          using funkgui::A11yAction;
          const int k = static_cast<int>(id) - static_cast<int>(id_), i = k / 2;
          const bool y = k % 2 != 0;
@@ -420,7 +530,7 @@ index bb87cf00..a0c683b7 100644
              return false;
          switch (a)
          {
-@@ -1035,7 +1065,7 @@ namespace tee::ui
+@@ -1035,7 +1077,7 @@ namespace tee::ui
      bool HandleSet::help(std::string& title, std::string& body, Rect& anchor) const
      {
          const int i = hot();
@@ -429,7 +539,7 @@ index bb87cf00..a0c683b7 100644
              return false;
          const HandleValue& v = value(i, !has(i, false));
          title = handles_[static_cast<std::size_t>(i)].def.name;
-@@ -1052,7 +1082,7 @@ namespace tee::ui
+@@ -1052,7 +1094,7 @@ namespace tee::ui
          k.mix(typing_).mix(typingY_).mix(edit_.text()).mix(edit_.line().caret).mix(edit_.line().allSelected);
          k.mix(said_).mix(saidOf_).mix(stopped_);
          for (const Handle& h : handles_)
@@ -439,20 +549,23 @@ index bb87cf00..a0c683b7 100644
          return k.h;
      }
 diff --git a/ui/kit/handles/Handles.h b/ui/kit/handles/Handles.h
-index 5ae1ba25..9acbe1a3 100644
+index 5ae1ba25..4df0884c 100644
 --- a/ui/kit/handles/Handles.h
 +++ b/ui/kit/handles/Handles.h
-@@ -16,7 +16,8 @@
+@@ -16,8 +16,10 @@
  //                    undo steps, Escape, Delete, the number and dimension line, words while it moves, accessibility.
  //
  // THE POINTER. A drag is relative: the value moves by the pointer's travel times what a pixel is worth, so taking hold never
 -// moves the part. It lands on round steps of the unit shown (whole millimetres; 0.05 in); with Shift the travel is geared
+-// ten to one and lands on a tenth of the step. One drag is one step of undo. Escape puts everything back, leaves no step, and
 +// moves the part. Its gesture opens at the press (so that a Shift pressed before the first move is already the drag's, not
-+// the driver's clutch; a press that changes nothing leaves no undo step). It lands on round steps of the unit shown (whole millimetres; 0.05 in); with Shift the travel is geared
- // ten to one and lands on a tenth of the step. One drag is one step of undo. Escape puts everything back, leaves no step, and
++// the driver's clutch; a press that changes nothing leaves no undo step). It lands on round steps of the unit shown (whole
++// millimetres; 0.05 in); with Shift the travel is geared ten to one and lands on a tenth of the step. The place where the hand
++// lets go counts, whether a move reported it or not. One drag is one step of undo. Escape puts everything back, leaves no step, and
  // the rest of that press does nothing. A press that does not move 3 px types the value, as does a press on the number. The wheel
  // over a grip or its number steps it; a burst is one undo step until it rests half a second.
-@@ -99,6 +100,12 @@ namespace tee::ui
+ //
+@@ -99,6 +101,12 @@ namespace tee::ui
          std::string name;                                 // "Bore": said while it moves, and to a screen reader
          HandleValue x, y;                                 // along the screen's x and y; one may be left empty
          std::optional<HandleValue> pair;                  // the second number of "86 x 86"; empty: y, when both are there
@@ -465,7 +578,7 @@ index 5ae1ba25..9acbe1a3 100644
          GripShape grip = GripShape::bar;
          // Another way to read the pointer, for a round or a geared drag (a crank pin about its circle; compression by the
          // clearance): the value (SI) for the pointer now, from the value and the pointer when it was taken. It drives x (y when
-@@ -117,6 +124,8 @@ namespace tee::ui
+@@ -117,6 +125,8 @@ namespace tee::ui
          funkgui::Point grip{};
          double xPerPx = 0.0, yPerPx = 0.0;                // SI a px
          bool shown = true;
@@ -474,7 +587,16 @@ index 5ae1ba25..9acbe1a3 100644
          bool lit = false;                                 // drawn in the accent though not touched (a selected part's)
          // The number's place (its box's centre); its box is as wide as its text. No number: numberShown false.
          funkgui::Point number{};
-@@ -145,6 +154,8 @@ namespace tee::ui
+@@ -132,7 +142,7 @@ namespace tee::ui
+     {
+     public:
+         static constexpr int kMost = 31;                  // two accessibility ids each, of an item's 64
+-        static constexpr float kReach = 11.0f;            // px from a grip a press still takes it
++        static constexpr float kReach = 11.0f;            // px from a grip's edge a press still takes it
+         static constexpr float kTakes = 3.0f;             // px the pointer moves before a press is a drag
+ 
+         HandleSet(uint32_t id, FieldDoc& doc, const Units& units);
+@@ -145,6 +155,8 @@ namespace tee::ui
          // ---- what a view draws by ------------------------------------------------------------------------------------------
          int held() const noexcept;                        // the handle a drag holds, -1: none. While there is one the view keeps
                                                            // its scale, whatever the values say
@@ -483,7 +605,7 @@ index 5ae1ba25..9acbe1a3 100644
          double before(int handle, bool y = false) const;  // the value (the size in use) when the drag began: the ghost's; NaN
                                                            // when it is not held
          int hot() const noexcept;                         // held, else under the pointer, else focused by the keyboard; -1
-@@ -154,6 +165,7 @@ namespace tee::ui
+@@ -154,6 +166,7 @@ namespace tee::ui
          bool typing() const noexcept;
          const std::string& typed() const noexcept;
          std::string said() const;                         // the refusal or limit as it is said now, "" none
@@ -491,7 +613,16 @@ index 5ae1ba25..9acbe1a3 100644
          std::string numberText(int handle) const;         // "86.0 mm"; "33.0 mm" with derivedNow() when it is the simulator's
          bool derivedNow(int handle, bool y = false) const;
          funkgui::Rect gripRect(int handle) const;
-@@ -200,6 +212,7 @@ namespace tee::ui
+@@ -174,7 +187,7 @@ namespace tee::ui
+         bool wheel(const funkgui::WheelEvent& e, funkgui::GestureController& g, double now) override;
+         bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
+         bool takesAllKeys() const override;               // typing, or a handle reached by Tab
+-        void keysLost() override;                         // an open burst ends
++        void keysLost() override;                         // an open burst ends; a press's end after it is no hand's
+         void focusChanged(bool focused) override;
+         bool edit(EditCommand cmd, bool fine) override;   // a game controller's
+         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
+@@ -200,6 +213,7 @@ namespace tee::ui
          const HandleValue& value(int handle, bool y) const;
          bool has(int handle, bool y) const;
          bool shownNow(int handle) const;
@@ -499,3 +630,15 @@ index 5ae1ba25..9acbe1a3 100644
          int at(funkgui::Point p, bool& onNumber) const;
          double inUse(int handle, bool y) const;           // the stored value, or the derived one while it is 0
          // `to` kept off the stops and on the document's rule; false: nothing to write (said why).
+@@ -225,9 +239,11 @@ namespace tee::ui
+         bool pressNumber_ = false;
+         funkgui::Point taken_{};
+         double from_[2]{};                                // what the drag began with, the size in use
++        double rest_[2]{};                                // where it stays within half a step: from_, or what Shift found
+         double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then
+         funkgui::Point anchor_{};
+         bool fine_ = false;
++        bool lost_ = false;                               // the pointer was taken away: the release to come has no place
+         int burst_ = -1;
+         float burstRest_ = 0.0f;
+         ValueEdit edit_;
