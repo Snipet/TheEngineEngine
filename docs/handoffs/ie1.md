@@ -1,8 +1,7 @@
 # IE-1: the interface under the handles (22 Dec 2026)
 
-**ALL SEVEN: MENDED, 22 Dec, 13:12 UTC.** `ie1-shift-in-a-drag` and `ie1-card-on-handle` are refiled with new sums; the other five are as filed at `62bae864`.
-Apply in this order with `git am`; **they land together, in one
-push:** none of them was built or tested without those after it. Base `a9f28d6`; they applied in order on the tip `512be608`.
+**THE EIGHTH IS FILED, 22 Dec, 13:49 UTC: `ie1-table-left`, ITS WHOLE DEV TIER RUNNING, NO COUNT YET.** The seven are as filed at `ac8a6f5f` (MENDED). Apply in this order with `git am`;
+**all eight land in one push** (the lead's ruling, 13:49): none of them was built or tested without those after it. Base `a9f28d6`; all eight applied in order on the tip `246e663d`.
 
 | # | `patches/` | What | sha256 |
 |---|---|---|---|
@@ -13,8 +12,29 @@ push:** none of them was built or tested without those after it. Base `a9f28d6`;
 | 5 | `ie1-f6.patch` | F6 moves the keyboard between the inspector and the stage | `ca3523b7da543c3014113adf5a7dc26762ff8c2ac0bae801d7c51eeae6eabefb` |
 | 6 | `ie1-shift-in-a-drag.patch` | A Shift pressed in a drag is the drag's, not the clutch's (`app/`, on the lead's word) | `a1ce298bb23662be2c34903b272314ec08547a47b615ca3b37a122d26ba56fcd` |
 | 7 | `ie1-card-on-handle.patch` | A press that a handle takes opens no card (`Workspace::onHandle`) | `527815e72c85bcc3ed4fd6cfef6f15afbacb88c1a3c0e8f12f1ee3dabf632830` |
+| 8 | `ie1-table-left.patch` | A page gone within half a second of a step on it no longer kills undo | `1022e911da4e140f8dc0f2e45d78e23405057c10c023ae78302bb89ca9132196` |
 
-### What was built and run, on `ed4d00f` (the seven, exactly as filed; Linux)
+### The eighth, `ie1-table-left`
+
+A burst of steps on a row or a table is a gesture until half a second of rest, and closes in its owner's own tick. When the page goes first, nobody closes it, and undo is broken for the rest
+of the session. **This is in today's application, not from the seven** (VER-E measured the base; the files are the same on `main`): without a guard undo takes back older steps, with one it
+does nothing. The host's guard is on the branch since `fecf6ce0`. The frame now closes the inspector's bursts before it leaves a page or makes the pages again.
+
+| How the page goes | Before (measured) | Case |
+|---|---|---|
+| A notch of the wheel, or a controller's step, on the cylinders, the displacement or the bore: the step itself makes the page again (VER-E's finding) | open for good | `build.row.remade` |
+| A table stepped by a controller, then left: back, another page, another workspace, the settings | open for good | `build.table.left` |
+
+Broken once each: `makeInspector` without the call fails `build.row.remade` and two ways of `build.table.left`; `showInspectorPage` without it, the other two.
+
+**Other ways a page or a panel can go, by reading; no case tries these after a burst:** the units changed, a selection, an action's row: all go through `makeInspector`, covered. The stage's
+own bursts when another workspace is shown: `Panes::set` calls `closeGestures()` on a pane that leaves. The part's card closed: a hidden item is still ticked, so the burst rests. **Not covered:** the
+chat opened without the pointer (by the keyboard, or an accessibility press) within the half second: the row's page is not ticked until the chat closes, and undo waits until then. The window minimised in the
+half second: the same, until it is back. The window's quit: nothing is lost but the step. A stage's item destroyed with its burst open: its owner's (the lead asks IE-2).
+
+**Run so far, on the eight (`15c5cab`, the same tree as filed):** the application's tree built, its window tests **17 of 17**. The whole dev tier is running.
+
+### What was built and run on the seven alone, `ed4d00f` (exactly as filed; Linux)
 
 | Build | What ran | Result |
 |---|---|---|
