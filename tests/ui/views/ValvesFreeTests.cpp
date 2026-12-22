@@ -70,7 +70,10 @@ namespace
                 CHECK(page("valve.intake").find("color=yellow") == std::string::npos);
                 CHECK((page("valve.intake").find("crank") != std::string::npos) == freeIn);   // the flanks' unit, in words
                 // a free valve's own events are on its page
-                CHECK_MSG((page("valve.intake").find(" valve.freeInOpen ") != std::string::npos) == freeIn, std::to_string(free));
+                for (const char* p : { "valve.freeInOpen", "valve.freeInClose", "valve.freeFlank" })
+                    CHECK_MSG((page("valve.intake").find(" " + std::string(p) + " ") != std::string::npos) == freeIn, std::string(p) + ", free " + std::to_string(free));
+                for (const char* p : { "valve.freeExOpen", "valve.freeExClose", "valve.freeFlank" })
+                    CHECK_MSG((page("valve.exhaust").find(" " + std::string(p) + " ") != std::string::npos) == freeEx, std::string(p) + ", free " + std::to_string(free));
                 // what still works stays: the actuation, to go back, and the lift
                 for (const char* p : { "valve.inKind", "valve.inLift" })
                     CHECK_MSG(page("valve.intake").find(" " + std::string(p) + " ") != std::string::npos, p);
@@ -136,6 +139,16 @@ namespace
             CHECK_MSG(why.empty(), std::to_string(in) + ", " + std::to_string(ex) + ": " + why);
             return funkgui::fingerprint(TEE_DRAW(*rig.host)).text;
         };
+        // the dim letters of the springs' panel: its reason, and "OUTLINED: MAY REST"
+        const auto dim = [&] {
+            const funkgui::Col c = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).dim;
+            const uint32_t ink = static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+            const funkgui::Rect live = tee::ui::valvesPanels(*rig.ws)[4];
+            std::size_t n = 0;
+            for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
+                n += static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && g.c0 == ink && live.contains({ g.x0, g.y0 });
+            return n;
+        };
         // the one that floats first is the one shown
         const auto exhaust = say(9000.0, 8000.0);
         CHECK(say(9500.0, 8000.0) == exhaust);          // the intake's is not
@@ -153,6 +166,15 @@ namespace
         for (const char* p : { "valve.inKind", "valve.exKind" })
             rig.demo.doc.set(rig.demo.doc.find(p), 0.0);
         CHECK(say(0.0, 0.0) != free);
+        // one free and the other on a cam with no spring: the reason is the spring's, not that there is no cam
+        const std::size_t spring = dim();
+        for (const char* p : { "valve.inKind", "valve.exKind" })
+        {
+            rig.demo.doc.set(rig.demo.doc.find(p), 1.0);
+            say(0.0, 0.0);
+            CHECK_MSG(dim() == spring, std::string(p) + " free alone: " + std::to_string(dim()) + " letters of the reason, " + std::to_string(spring) + " with no spring");
+            rig.demo.doc.set(rig.demo.doc.find(p), 0.0);
+        }
         CHECK(tee::ui::valvesWarnings(*rig.ws).empty());
         return 0;
     }

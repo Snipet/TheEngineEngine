@@ -63,6 +63,21 @@ namespace
             CHECK_MSG(worst * m.lift < 0.005, which + ": the drawn lift is " + std::to_string(worst * m.lift) + " mm off the one run (k "
                                                   + std::to_string(drawn.k) + " drawn, " + std::to_string(k) + " run)");
         }
+        // A lobe with no 1 mm duration stated is no cam of the simulator's to match (it always has one): it keeps the
+        // reference's ramp as the solve leaves it, and is never the one made for ramps too short.
+        for (const double fat : { 0.0, 0.5, 1.0 })
+        {
+            tee::ui::valves::Lobe none;
+            none.durSeat = 60.0;
+            none.lift = 0.002;
+            none.centre = 470.0;
+            none.fat = fat;
+            none.build();
+            tee::ui::valves::Lobe stated = none;
+            stated.dur1mm = none.durSeat * 212.0 / 231.0;   // the same ratio, asked for: too short a ramp for this lobe
+            stated.build();
+            CHECK_MSG(stated.k < 10.0 && none.k > 50.0, "fatness " + std::to_string(fat) + ": k " + std::to_string(none.k) + " with none stated, " + std::to_string(stated.k) + " stated");
+        }
         return 0;
     }
 }
