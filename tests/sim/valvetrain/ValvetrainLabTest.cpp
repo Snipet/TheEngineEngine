@@ -1174,3 +1174,51 @@ TEST_CASE("a valve set free, back on its cam, and free again is free the second 
         CHECK(cam.get("changed") == 0.0);
     }
 }
+
+TEST_CASE("float: the bounce is on the valve that floats, though the other stops as it starts", "[valvetrain][float]")
+{
+    // The tails were made again when the lobes' severities had moved by their sum: an edit that swaps a floating intake's lobe
+    // with the exhaust's (valves of one size) left the bounce on the intake
+    V8Lab v;
+    const auto lobes = [&](bool intakeFloats) {
+        for (const auto& [side, sharp] : {std::pair{std::string("in"), intakeFloats}, std::pair{std::string("ex"), !intakeFloats}})
+        {
+            v.spec.set(side + "DurSeat", sharp ? 224.0 : 285.0);
+            v.spec.set(side + "Dur1mm", sharp ? 208.0 : 247.0);
+            v.spec.set(side + "Lift", 0.0100);
+        }
+    };
+    v.spec.set("springRate", 60000.0);
+    v.spec.set("springPreload", 500.0);
+    v.spec.set("dIn", 0.045);
+    v.spec.set("dEx", 0.045);
+    lobes(true);
+    v.start();
+    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
+    const float omega = 610.0f;
+    const auto run = [&] {
+        for (int i = 0; i < 400; ++i)
+        {
+            v.theta = std::fmod(v.theta + omega * 16.0f / 96000.0f * 57.2957795f, 720.0f);
+            v.angles();
+            control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+        }
+    };
+    for (const bool intakeFloats : {true, false, true})
+    {
+        lobes(intakeFloats);
+        v.lab.call<void>("apply", v.spec.data(), 0);
+        run();
+        INFO((intakeFloats ? "the intake" : "the exhaust") << " floats: severities " << v.lab.get("flt.sevIn") << ", " << v.lab.get("flt.sevEx"));
+        REQUIRE((v.lab.get("flt.sevIn") > 0.1) == intakeFloats);
+        REQUIRE((v.lab.get("flt.sevEx") > 0.1) == !intakeFloats);
+        for (int c = 0; c < 8; ++c)
+        {
+            const auto tail = [&](const char* use) {
+                return v.lab.get("tab[" + std::to_string(static_cast<int>(v.lab.get(use + std::to_string(c) + "]"))) + "].tailDeg");
+            };
+            CHECK((tail("useIn[") > 0.0) == intakeFloats);
+            CHECK((tail("useEx[") > 0.0) == !intakeFloats);
+        }
+    }
+}
