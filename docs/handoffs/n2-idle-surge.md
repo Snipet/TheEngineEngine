@@ -190,3 +190,17 @@ https://ocw.mit.edu/courses/16-50-introduction-to-propulsion-systems-spring-2012
 - B ≈ 0.7 to 1.0 for Vc 0.4 to 0.2 L. Vc is unsourced.
 - So the idle sits **at** the critical B, not well below it as §2.6 recalled. That fits the knife edge. A gate on B
   would act right there, so its outcome hangs on Vc's source and on the wheel's real size.
+
+## 7. VER's 17.8 Hz beside the B estimate (22 Dec, arithmetic, no new run)
+
+VER's channels show the pickup's idle oscillation at **17.8 Hz**. That is not an engine order (the firing rate here is
+37 Hz). If it is the charge system's Helmholtz mode, Greitzer's own terms give the following. The model's compressor
+duct length L and area A are not exported, so this checks consistency only. It is not a measure of B.
+- ω_H = a √(A / (Vp L)), and B = U / (2 ω_H L) (the same B as §6, with Vc = A L).
+- With f = 17.8 Hz, Vp = 13.4 L and a ≈ 347 m/s: A/L = ω_H² Vp / a² ≈ 1.39e-3 m.
+- With B at 0.7 to 1.0 and U ≈ 85 m/s, L = U / (2 B ω_H) = 0.54 to 0.38 m. Then Vc = (A/L) L² = 0.41 to 0.20 L, which is
+  the same Vc range §6 needed for B 0.7 to 1.0.
+
+So the frequency is consistent with a Helmholtz mode of the 13.4 L charge volume and with B at the critical value. It
+does not prove either: a deep surge cycle runs slower than the Helmholtz frequency, and L is not read from the model.
+The next step is to read the model's own compressor-to-plenum length and area, which pins B with no Vc source needed.
