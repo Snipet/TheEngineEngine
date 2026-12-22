@@ -25,6 +25,9 @@ namespace tee::test
         static void countThisThread(bool on) noexcept;
         static long count() noexcept;
         static bool available() noexcept;
+        // The n-th allocation from now on this thread throws std::bad_alloc, once (n <= 0: none): a throw where the
+        // code under test allocates, to see what it leaves (Build::change: journal first). Where available().
+        static void failThisThreadAfter(long n) noexcept;
     };
 
     inline std::filesystem::path standin()

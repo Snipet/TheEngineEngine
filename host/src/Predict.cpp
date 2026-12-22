@@ -1353,4 +1353,75 @@ namespace tee
             revision_.fetch_add(1);
         }
     }
+    PeakPlace peakPlace(const std::vector<double>& speeds, const std::vector<double>& values, double share, int bridge)
+    {
+        PeakPlace place;
+        std::vector<std::size_t> read;   // the points that are points
+        for (std::size_t i = 0; i < speeds.size() && i < values.size(); ++i)
+            if (std::isfinite(speeds[i]) && std::isfinite(values[i]))
+                read.push_back(i);
+        if (read.empty())
+            return place;
+        std::size_t top = 0;   // into `read`
+        for (std::size_t k = 1; k < read.size(); ++k)
+            if (values[read[k]] > values[read[top]])
+                top = k;
+        place.found = true;
+        place.value = values[read[top]];
+        place.speed = speeds[read[top]];
+        const double floor = place.value - std::fabs(place.value) * std::max(0.0, share);
+        const std::size_t gap = static_cast<std::size_t>(std::max(0, bridge));
+        // the points within the share, in turn; a span ends where more than `bridge` points in a row are under it
+        std::size_t topSpan = 0;
+        bool open = false;
+        std::size_t last = 0;   // into `read`: the span's last point within the share so far
+        for (std::size_t k = 0; k < read.size(); ++k)
+        {
+            const double v = values[read[k]];
+            if (v < floor)
+                continue;
+            if (!open || k - last - 1 > gap)
+            {
+                place.spans.push_back(PeakSpan{});
+                PeakSpan& s = place.spans.back();
+                s.from = speeds[read[k]];
+                s.value = v;
+                s.speed = speeds[read[k]];
+                s.openBelow = k == 0;
+                open = true;
+            }
+            PeakSpan& s = place.spans.back();
+            s.to = speeds[read[k]];
+            ++s.points;
+            if (v > s.value)
+            {
+                s.value = v;
+                s.speed = speeds[read[k]];
+            }
+            if (k == top)
+                topSpan = place.spans.size() - 1;
+            s.openAbove = k + 1 == read.size();
+            last = k;
+        }
+        for (PeakSpan& s : place.spans)
+            s.centre = 0.5 * (s.from + s.to);
+        // the highest point's first; the others by their own highest, the higher first
+        std::rotate(place.spans.begin(), place.spans.begin() + static_cast<std::ptrdiff_t>(topSpan),
+                    place.spans.begin() + static_cast<std::ptrdiff_t>(topSpan) + 1);
+        std::stable_sort(place.spans.begin() + 1, place.spans.end(),
+                         [](const PeakSpan& a, const PeakSpan& b) { return a.value > b.value; });
+        return place;
+    }
+
+    PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share, int bridge)
+    {
+        std::vector<double> speeds, values;
+        for (const PredictPoint& p : curve.points)
+            if (p.valid && !p.limited)
+            {
+                speeds.push_back(p.speed);
+                values.push_back(quantity == PeakOf::torque ? p.torque : p.power);
+            }
+        return peakPlace(speeds, values, share, bridge);
+    }
 } // namespace tee

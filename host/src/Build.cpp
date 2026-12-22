@@ -419,51 +419,84 @@ namespace tee
         std::vector<double>& now = values_[static_cast<std::size_t>(field)];
         if (now == after)
             return;
+        // The journal first: everything that can throw (an allocation: the change's copies, its source's, room for it
+        // in the gesture or on the undo stack) before anything is changed, so a throw leaves the value, its source, the
+        // undo and redo stacks and the open gesture as they were (the lead's ruling, 21 Dec, on VER's note to
+        // abandonGesture). Then the value set, the redo dropped and the source removed, none of which throws; then the
+        // value sent. A throw in the send (the host's bytes) leaves the change made and journaled: undo, or
+        // abandonGesture, takes it back and sends again.
         Change c{field, now, after, {}, std::nullopt, std::nullopt};
-        now = std::move(after);
-        send(field);
-        dropRedo();
         // a person's edit of a field removes its source (the owner has decided it): in this same step, so undo puts it
         // back with the value; a tool sets its own after, in its gesture (changeSource joins this change)
-        const std::string path = sourcePathOf(f);
-        if (const auto at = sources_.find(path); at != sources_.end())
+        std::string path = sourcePathOf(f);
+        const auto at = sources_.find(path);
+        if (at != sources_.end())
         {
-            c.sourcePath = path;
+            c.sourcePath = std::move(path);
             c.sourceBefore = at->second;
-            sources_.erase(at);
         }
+        Change* merge = nullptr;       // this gesture's change of the same field, which this one joins
+        Change* sourceHad = nullptr;   // or of the same source, wherever it was first recorded
+        std::vector<Change> step;      // outside a gesture: the step this change is
         if (gestureDepth_ > 0)
         {
+            gesture_.reserve(gesture_.size() + 1);   // (before the pointers into it)
             // a source has one change in a gesture, wherever it was first recorded (this field's change, or a tool's
             // setSource between two sets: X's F1, 10 Dec): its before the gesture's start, its after the last write
             if (!c.sourcePath.empty())
                 for (Change& had : gesture_)
                     if (had.sourcePath == c.sourcePath)
                     {
-                        had.sourceAfter = std::nullopt;
-                        c.sourcePath.clear();
-                        c.sourceBefore.reset();
+                        sourceHad = &had;
                         break;
                     }
             for (Change& had : gesture_)
                 if (had.field == field)
                 {
-                    had.after = c.after;
-                    if (!c.sourcePath.empty())   // (none of this gesture's changes had it: this one starts it)
-                    {
-                        had.sourcePath = c.sourcePath;
-                        had.sourceBefore = c.sourceBefore;
-                        had.sourceAfter = std::nullopt;
-                    }
-                    return;
+                    merge = &had;
+                    break;
                 }
-            gesture_.push_back(std::move(c));
         }
         else
         {
-            undo_.push_back({std::move(c)});
+            step.reserve(1);
+            undo_.reserve(undo_.size() + 1);
+            undoIds_.reserve(undoIds_.size() + 1);
+        }
+
+        // nothing below throws but the send
+        now = std::move(after);
+        dropRedo();
+        if (at != sources_.end())
+            sources_.erase(at);
+        if (gestureDepth_ > 0)
+        {
+            if (sourceHad != nullptr)
+            {
+                sourceHad->sourceAfter = std::nullopt;
+                c.sourcePath.clear();
+                c.sourceBefore.reset();
+            }
+            if (merge != nullptr)
+            {
+                merge->after.swap(c.after);
+                if (!c.sourcePath.empty())   // (none of this gesture's changes had it: this one starts it)
+                {
+                    merge->sourcePath = std::move(c.sourcePath);
+                    merge->sourceBefore = std::move(c.sourceBefore);
+                    merge->sourceAfter = std::nullopt;
+                }
+            }
+            else
+                gesture_.push_back(std::move(c));
+        }
+        else
+        {
+            step.push_back(std::move(c));
+            undo_.push_back(std::move(step));
             undoIds_.push_back(nextStep_++);
         }
+        send(field);
     }
 
     void Build::beginGesture()
@@ -477,6 +510,13 @@ namespace tee
     {
         if (gestureDepth_ == 0)
             return;
+        // room for the step first, as change() journals first (VER, 21 Dec): an allocation failing here leaves the
+        // gesture open with all it holds, which abandonGesture() then takes back; nothing below throws
+        if (gestureDepth_ == 1 && !gesture_.empty())
+        {
+            undo_.reserve(undo_.size() + 1);
+            undoIds_.reserve(undoIds_.size() + 1);
+        }
         if (--gestureDepth_ > 0)
             return;
         if (!gesture_.empty())

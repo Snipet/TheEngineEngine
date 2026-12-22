@@ -42,6 +42,148 @@ namespace
     }
 } // namespace
 
+// peakPlace (the lead's ruling, 22 Dec): the peak said with its span. Curves made by hand, no simulator.
+namespace
+{
+    PredictCurve handCurve(const std::vector<double>& rpm, const std::vector<double>& torque)
+    {
+        PredictCurve c;
+        for (std::size_t i = 0; i < rpm.size(); ++i)
+        {
+            PredictPoint p;
+            p.speed = rpm[i] * 3.14159265358979 / 30.0;
+            p.torque = torque[i];
+            p.power = p.torque * p.speed;
+            c.points.push_back(p);
+        }
+        return c;
+    }
+
+    double rpmOf(double w)
+    {
+        return w * 30.0 / 3.14159265358979;
+    }
+}
+
+TEST_CASE("peakPlace: a flat top is a span, a peaked one a speed, a plateau at the curve's end open", "[predict]")
+{
+    SECTION("a flat top: every point within 2 % is in the span, the highest's speed kept beside it")
+    {
+        // the six's kind: power within 1 % from 6600 to 7800 rpm, its highest at 7400 by a hair
+        const PredictCurve c = handCurve({6000, 6200, 6600, 7000, 7400, 7800, 8000},
+                                         {300.0, 300.0, 309.0, 292.0, 278.0, 262.0, 240.0});
+        // powers: 188.5, 194.8, 213.6, 214.0, 215.4, 214.0, 201.1 kW
+        const PeakPlace pw = peakPlace(c, PeakOf::power);
+        REQUIRE(pw.found);
+        CHECK(std::round(rpmOf(pw.speed)) == 7400);
+        CHECK(pw.value == c.points[4].power);
+        REQUIRE(pw.spans.size() == 1);
+        const PeakSpan& s = pw.spans[0];
+        CHECK(std::round(rpmOf(s.from)) == 6600);
+        CHECK(std::round(rpmOf(s.to)) == 7800);
+        CHECK(std::round(rpmOf(s.centre)) == 7200);
+        CHECK(s.points == 4);
+        CHECK(s.speed == pw.speed);
+        CHECK_FALSE(s.openBelow);
+        CHECK_FALSE(s.openAbove);
+    }
+    SECTION("a peaked curve: one speed, the span its own point")
+    {
+        const PredictCurve c = handCurve({2000, 3000, 4000, 5000, 6000}, {200.0, 240.0, 280.0, 250.0, 220.0});
+        const PeakPlace tq = peakPlace(c, PeakOf::torque);
+        REQUIRE(tq.found);
+        CHECK(std::round(rpmOf(tq.speed)) == 4000);
+        REQUIRE(tq.spans.size() == 1);
+        CHECK(tq.spans[0].from == tq.speed);
+        CHECK(tq.spans[0].to == tq.speed);
+        CHECK(tq.spans[0].centre == tq.speed);
+        CHECK(tq.spans[0].points == 1);
+    }
+    SECTION("a plateau cut by the curve's end: open above; the limiter's point is no point, an invalid one neither")
+    {
+        PredictCurve c =
+            handCurve({4500, 5000, 5500, 6000, 6500, 7000, 7100}, {150.0, 200.0, 230.0, 229.0, 228.5, 229.5, -150.0});
+        c.points[6].limited = true;   // the top point on the cut: not a point of the curve
+        c.points[0].valid = false;    // (and one the simulator's fault made invalid)
+        const PeakPlace tq = peakPlace(c, PeakOf::torque);
+        REQUIRE(tq.found);
+        CHECK(std::round(rpmOf(tq.speed)) == 5500);
+        REQUIRE(tq.spans.size() == 1);
+        CHECK(std::round(rpmOf(tq.spans[0].from)) == 5500);
+        CHECK(std::round(rpmOf(tq.spans[0].to)) == 7000);
+        CHECK(tq.spans[0].points == 4);
+        CHECK(tq.spans[0].openAbove);         // 7000 the last point read: the plateau may go on past the curve
+        CHECK_FALSE(tq.spans[0].openBelow);   // 5000's 200 N m under the floor closes it below
+    }
+    SECTION("no point to read: not found; the plain lists skip what is not finite")
+    {
+        const PeakPlace none = peakPlace(PredictCurve{}, PeakOf::power);
+        CHECK_FALSE(none.found);
+        CHECK(none.spans.empty());
+        const PeakPlace p = peakPlace({100.0, 200.0, 300.0}, {std::nan(""), 5.0, 4.95});
+        REQUIRE(p.found);
+        CHECK(p.speed == 200.0);
+        REQUIRE(p.spans.size() == 1);
+        CHECK(p.spans[0].from == 200.0);
+        CHECK(p.spans[0].to == 300.0);
+        CHECK(p.spans[0].openBelow);
+        CHECK(p.spans[0].openAbove);
+    }
+}
+
+// The lead's amendments (22 Dec, on P's measures): a span bridges gaps of up to two points under the share, and every
+// span within the share is returned, the highest point's first.
+TEST_CASE("peakPlace: one rough point does not split a top; a hump past the bridge is a span of its own, in order",
+          "[predict]")
+{
+    SECTION("a flat top split by one rough point reads as one span (N1's 7388, 4 % under both neighbours)")
+    {
+        const PredictCurve c =
+            handCurve({5000, 5500, 6000, 6500, 7000, 7500, 8000}, {250.0, 296.0, 300.0, 288.0, 299.0, 297.0, 260.0});
+        const PeakPlace tq = peakPlace(c, PeakOf::torque);
+        REQUIRE(tq.spans.size() == 1);
+        CHECK(std::round(rpmOf(tq.spans[0].from)) == 5500);
+        CHECK(std::round(rpmOf(tq.spans[0].to)) == 7500);
+        CHECK(tq.spans[0].points == 4);   // the rough point bridged, not counted
+        // contiguous alone (bridge 0) splits it: the highest's half first
+        const PeakPlace split = peakPlace(c, PeakOf::torque, kPeakShare, 0);
+        REQUIRE(split.spans.size() == 2);
+        CHECK(std::round(rpmOf(split.spans[0].to)) == 6000);
+        CHECK(std::round(rpmOf(split.spans[1].from)) == 7000);
+    }
+    SECTION("a separate lower hump more than two points away is not reached: a span of its own, after")
+    {
+        const PredictCurve c = handCurve({2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000},
+                                         {290.0, 295.0, 240.0, 230.0, 235.0, 250.0, 300.0, 298.0, 270.0});
+        const PeakPlace tq = peakPlace(c, PeakOf::torque);
+        REQUIRE(tq.spans.size() == 2);
+        CHECK(std::round(rpmOf(tq.spans[0].from)) == 5000);
+        CHECK(std::round(rpmOf(tq.spans[0].to)) == 5500);
+        CHECK(std::round(rpmOf(tq.spans[1].from)) == 2500);
+        CHECK(std::round(rpmOf(tq.spans[1].to)) == 2500);
+        CHECK(tq.spans[1].value == 295.0);
+    }
+    SECTION("two humps and a trough: two spans, the highest's first; their heights swapped, the same two the other way")
+    {
+        const std::vector<double> rpm = {3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000};
+        const PredictCurve lowerHigh = handCurve(rpm, {296.0, 300.0, 297.0, 270.0, 260.0, 265.0, 298.0, 299.0, 280.0});
+        const PredictCurve upperHigh = handCurve(rpm, {296.0, 299.0, 297.0, 270.0, 260.0, 265.0, 298.0, 300.0, 280.0});
+        const PeakPlace a = peakPlace(lowerHigh, PeakOf::torque), b = peakPlace(upperHigh, PeakOf::torque);
+        REQUIRE(a.spans.size() == 2);
+        REQUIRE(b.spans.size() == 2);
+        CHECK(std::round(rpmOf(a.speed)) == 3500);
+        CHECK(std::round(rpmOf(a.spans[0].from)) == 3000);
+        CHECK(std::round(rpmOf(a.spans[0].to)) == 4000);
+        CHECK(std::round(rpmOf(a.spans[1].from)) == 6000);
+        CHECK(std::round(rpmOf(a.spans[1].to)) == 6500);
+        CHECK(std::round(rpmOf(b.speed)) == 6500);
+        CHECK(b.spans[0].from == a.spans[1].from);
+        CHECK(b.spans[0].to == a.spans[1].to);
+        CHECK(b.spans[1].from == a.spans[0].from);
+        CHECK(b.spans[1].to == a.spans[0].to);
+    }
+}
+
 TEST_CASE("predicted points are the stand-in's torque law, between its idle and its redline", "[predict]")
 {
     const auto sim = standinSim();
