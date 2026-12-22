@@ -169,7 +169,7 @@ namespace tee::ui
                 return true;   // from handle to handle
             const int step = e.mods.shift ? -1 : 1, last = static_cast<int>(stops.size()) - 1;
             for (int at = on == stops.end() ? (step > 0 ? 0 : last) : static_cast<int>(on - stops.begin()) + step; at >= 0 && at <= last; at += step)
-                if (focusByKey(stops[static_cast<std::size_t>(at)]))
+                if (focusByKey(stops[static_cast<std::size_t>(at)], step))
                     return true;
             setFocus(-1);
             return false;      // past the stage's last: the frame's turn
