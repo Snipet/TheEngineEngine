@@ -1,4 +1,4 @@
-From fd4491e72d6ab68976d6071900babe3355263ba2 Mon Sep 17 00:00:00 2001
+From 9bb0a4f55adb0563eb3eb90d38e769265de4ea58 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:42:54 +0000
 Subject: [PATCH] listen: a value that is not a number is told as a fault and
@@ -14,21 +14,38 @@ setup uses too) and stays silent for 0.1 s, over the breath of a stopped engine 
 glides from part to part behind a min, a max or a comparison (the compressor's level, the auto level's memories, the
 camera's distance) is summed once a part and told the same way. The hall's sway and the Reference listener's delays
 no longer index outside their lines when they are not numbers (either crashed the process). A source left out of the
-mix because it is not finite is counted: tel.sound.dropped.
+mix because it is not finite is counted: tel.sound.dropped,
+appended last. What reads tel.sound reads it by name: the interface's LISTEN, Scope and status line, the assistant's
+list (Tools.cpp:294), content/validation; a run's columns come from the schema (EnginePlayer.cpp:254). None counts.
 
 None has been seen to arise by itself: they were planted. Not a bit of the sound changes without one.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
 ---
+ docs/models/listen.md               |   3 +-
  sim/listen/hall.fm                  |   6 +-
  sim/listen/listen.fm                | 194 ++++++++++++++++++++-------
  sim/listen/scene.fm                 |   2 +-
  sim/spec/telemetry.fm               |   1 +
  tests/sim/listen/NotANumberTest.cpp | 200 ++++++++++++++++++++++++++++
- 5 files changed, 354 insertions(+), 49 deletions(-)
+ 6 files changed, 356 insertions(+), 50 deletions(-)
  create mode 100644 tests/sim/listen/NotANumberTest.cpp
 
+diff --git a/docs/models/listen.md b/docs/models/listen.md
+index 00e5aa3..1975052 100644
+--- a/docs/models/listen.md
++++ b/docs/models/listen.md
+@@ -147,7 +147,8 @@ build alone (0.116, -18.7 dB): that build is some 20 dB louder than a typical on
+ dB under the reference's mix (P's measure, 20:10). Then a limiter at 0.7 whose attack is the sample (no sample leaves
+ it above 0.7) and whose release is 250 ms; a soft ceiling past 0.75 toward 0.95, a guard; and a clamp at 0.99 after
+ the resampler, whose ripple on a limited peak measures 0.73 to 0.75 (48 kHz). `tel.sound.limiter` is the deepest
+-reduction over the last 0.4 s; `tel.sound.ceilingParts` counts the parts the ceiling bent. X-004 (a turbo six's
++reduction over the last 0.4 s; `tel.sound.ceilingParts` counts the parts the ceiling bent. `tel.sound.dropped` counts the
++samples of a source that were not a number, or absurd, and were left out of the mix: 0 unless a part of the engine failed. X-004 (a turbo six's
+ launch with eight switches on): no guard trip. Between the compressor and the limiter sits the level: since the owner's
+ ruling of 27 Nov ("true levels with a fixed gain") true levels by default (`spec.sound.autoLevel` 0), one fixed staging
+ of +3.7 dB for every build, camera and distance, a level match at one named point (first.json at the default camera,
 diff --git a/sim/listen/hall.fm b/sim/listen/hall.fm
 index 5d5389c..0ed4776 100644
 --- a/sim/listen/hall.fm
@@ -416,7 +433,7 @@ index 8e1ad08..10f8dd2 100644
  // tel.valve: card E's valvetrain (model 1; at model 0 the events are the CAM dial's, the rest 0)
 diff --git a/tests/sim/listen/NotANumberTest.cpp b/tests/sim/listen/NotANumberTest.cpp
 new file mode 100644
-index 0000000..9fb798c
+index 0000000..63ab48c
 --- /dev/null
 +++ b/tests/sim/listen/NotANumberTest.cpp
 @@ -0,0 +1,200 @@
@@ -529,7 +546,7 @@ index 0000000..9fb798c
 +            // and in the next 0.09 s (the engine, put at rest with cold air in hot cylinders, breathes out once: up to
 +            // 0.6 of full scale in the Reference listener, were it heard), then nothing left sounding,
 +            CHECK(run(0.09) == 0.0);
-+            CHECK(run(0.3) < 0.25 * idle);
++            CHECK(run(0.41) < 0.25 * idle);
 +            CHECK(b.field("faultNow") == 0.0);
 +            const double again = start();
 +            CHECK(again > 0.3 * idle);              // and the key starts it again, as loud as it was

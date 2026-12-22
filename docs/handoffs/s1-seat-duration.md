@@ -701,6 +701,12 @@ block 17.8, V10 4.4, the same with the patch).
 
 **What it does not mend:** a constant worked out at setup (`kGlide`, `kEx`, a filter's coefficient) is told and silent on every call, for nothing writes it again. A value that is finite but absurd (1e18 planted) still comes out at 0.99 and is not told.
 
-**Broken once each (the case that fails without it):** the resampler's pass, the call of `rest()`, the hall's lines, the resampler's rings, the place's level, the note taken in `finish`, the sum of what is held, the two indexes, the count, the silence, the camera's stage. All tried fail but three: the place's level failed no case until one was added that reads the store back (not run again since); the silence and the camera's stage are still to run; the note in `finish` was broken wrongly the first time and is to run again.
+**Who reads the new field:** everything found reads `tel.sound` by name or path, and nothing by count or place (read, not run; C, the host's owner, says the same of the host). **It does not reach a person yet:** showing `dropped` on LISTEN's page or the status line is a later matter, for the interface.
 
-**Counts:** 306 builds hashed, 0 differ. The rig's 15 cases pass, and the six new ones. **The full tier and the listener's nightly cases are running** as this is written (22:53 UTC); VER-S's sweep has not been run on it.
+**Where it could come from:** no such value has been seen to arise by itself; every one here was planted. Looked at (read): each source is checked as it enters Places (`finite()`), the Reference listener checks none, and the stores after that are fed by the listener alone.
+
+**Swept as well:** one element, and the last, of every number the listener holds that a path reaches (516), at 48 and 96 kHz in both listeners. None crashes, none is loud. Those that stay bad and untold are not in use then (the other listener's filters, the other camera's): they are told when first heard (read, not swept).
+
+**Broken once each, and a case fails for every one:** the resampler's pass, the call of `rest()`, the hall's lines, the resampler's rings, the place's level, the limiter's look-ahead, the camera's stage, the note taken in `finish`, the sum of what is held, the two indexes, the hall's sway put back, the count, the 0.1 s of silence.
+
+**Counts, 22 Dec 23:18 UTC:** 306 builds hashed, 0 differ. Full tier 985 of 986: the one red is `host.sim.bakes`, the bake key, as at every change of `sim/`. The listener's nightly cases 7 of 7. After the tier one case was made stricter (silence held over the half second after a fault) and run alone: 6 of 6.
