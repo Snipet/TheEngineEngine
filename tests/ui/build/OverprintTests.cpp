@@ -22,11 +22,12 @@
 
 #include <funkgui/canvas/Prim.h>
 #include <funkgui/text/FontAtlasSdf.h>
+#include <funkgui/text/FontService.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -68,6 +69,99 @@ namespace
                     where = std::to_string(over) + " px at " + std::to_string(static_cast<int>(a.x0)) + ", " + std::to_string(static_cast<int>(a.y0));
                 }
             }
+        return most;
+    }
+
+    // What a frame says, its spaces left out, in the order it is drawn: each glyph read back by its place in the atlas.
+    std::string said(const funkgui::PrimList& frame)
+    {
+        using At = std::array<float, 4>;   // both its corners there: a glyph cut by a clip is none of them, and reads '?'
+        static const std::map<At, char> letters = [] {
+            std::map<At, char> out;
+            funkgui::Canvas c(funkgui::FontService::get().atlas());
+            funkgui::FrameInfo info;
+            info.logicalW = 100;
+            info.logicalH = 100;
+            for (char ch = '!'; ch <= '~'; ++ch)
+            {
+                c.begin(info);
+                c.text(std::string(1, ch).c_str(), 20.0f, 20.0f, tee::ui::look::kCaps, funkgui::Col{ 255, 255, 255, 255 });
+                for (const funkgui::Prim& p : c.end().prims)
+                    out[{ p.d0[0], p.d0[1], p.e0[0], p.e0[1] }] = ch;
+            }
+            return out;
+        }();
+        std::string out;
+        for (const funkgui::Prim& p : frame.prims)
+            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text))
+            {
+                const auto it = letters.find({ p.d0[0], p.d0[1], p.e0[0], p.e0[1] });
+                out += it == letters.end() ? '?' : it->second;
+            }
+        return out;
+    }
+    // The first of the words that must be there and is not ("": all are).
+    std::string missing(const std::string& text, const std::vector<std::string>& words)
+    {
+        for (const std::string& w : words)
+            if (text.find(w) == std::string::npos)
+                return w;
+        return {};
+    }
+    // The map's own numbers a frame lacks ("": none): the ratio's on its axis, then, between "kg/s" and SURGE as they are drawn,
+    // the efficiency and the speed lines' (three or more in thousands).
+    std::string unnumbered(const std::string& text)
+    {
+        const std::size_t unit = text.rfind("kg/s"), surge = text.find("SURGE", unit);
+        if (unit == std::string::npos || surge == std::string::npos)
+            return "kg/s before SURGE";
+        const std::string on = text.substr(unit + 4, surge - unit - 4), axis = text.substr(unit - std::min<std::size_t>(unit, 40), std::min<std::size_t>(unit, 40));
+        return axis.find("1.00") == std::string::npos || axis.find("2.00") == std::string::npos ? "ratio's numbers"
+             : on.find('%') == std::string::npos ? "efficiency on the map"
+             : std::count(on.begin(), on.end(), 'k') < 3 ? "three speed lines' numbers" : "";
+    }
+    // The most any glyph under the cards' top stands out of the card it is on, or of the window, px (0 or less: none).
+    float offCard(const funkgui::PrimList& frame, float w)
+    {
+        std::vector<const funkgui::Prim*> cards;
+        float top = 1e9f;
+        for (const funkgui::Prim& p : frame.prims)
+            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect) && p.x1 - p.x0 > 200.0f && p.x1 - p.x0 < w - 200.0f && p.y1 - p.y0 > 24.0f)
+            {
+                cards.push_back(&p);
+                top = std::min(top, p.y0);
+            }
+        CHECK_MSG(cards.size() == 2, std::to_string(cards.size()) + " cards seen");
+        float most = -1.0f;
+        for (const Glyph& g : inkOf(frame))
+        {
+            if (g.y0 < top)
+                continue;
+            float out = 1e9f;
+            for (const funkgui::Prim* p : cards)
+                out = std::min(out, std::max({ p->x0 - g.x0, g.x1 - p->x1, p->y0 - g.y0, g.y1 - p->y1 }));
+            most = std::max(most, out);
+        }
+        return most;
+    }
+
+    // The most of a glyph's ink over the cards that an upright bar drawn after it (the blow-off valve's stub) covers, px (-1: none).
+    float mostCovered(const funkgui::PrimList& frame)
+    {
+        float most = -1.0f;
+        const auto is = [](const funkgui::Prim& p, funkgui::PrimKind k) { return static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(k); };
+        for (std::size_t i = 0; i < frame.prims.size(); ++i)
+        {
+            const funkgui::Prim& b = frame.prims[i];
+            if (!is(b, funkgui::PrimKind::segment) || b.x1 - b.x0 > 14.0f || b.y1 - b.y0 < 30.0f)
+                continue;
+            for (std::size_t j = 0; j < i; ++j)
+                if (const funkgui::Prim& t = frame.prims[j]; is(t, funkgui::PrimKind::text))
+                {
+                    const float pad = 7.0f * (t.x1 - t.x0) / ((t.e0[0] - t.d0[0]) * funkgui::FontAtlasSdf::kAtlasW);
+                    most = std::max(most, std::min(std::min(b.x1 - 1.0f, t.x1 - pad) - std::max(b.x0 + 1.0f, t.x0 + pad), std::min(b.y1, t.y1 - pad) - std::max(b.y0, t.y0 + pad)));
+                }
+        }
         return most;
     }
 
@@ -157,6 +251,8 @@ namespace
                     stage.size(w, h);
                     std::string where;
                     CHECK_MSG(mostOver(stage.ink(), where) <= 0.0f, std::string(file) + " at " + std::to_string(w) + " x " + std::to_string(h) + ": " + where);
+                    const std::string text = said(TEE_DRAW(*stage.host)), lost = missing(text, { "TURBINES", text.find("CONVERTER") == std::string::npos ? "HIGH-FLOW" : "CONVERTER" });
+                    CHECK_MSG(lost.empty(), std::string(file) + " at " + std::to_string(w) + " x " + std::to_string(h) + ": no " + lost);
                 }
         }
         return 0;
@@ -164,6 +260,7 @@ namespace
 
     BUILD_TEST(testOverprintAir, "build.overprint.air")
     {
+        int looks = 0;
         for (const char* file : { "archetypes/twin-turbo-hot-vee-v8-40.json", "archetypes/rotary-twin-13.json" })
         {
             if (!load(rig, file))
@@ -181,6 +278,9 @@ namespace
                     std::string where;
                     CHECK_MSG(mostOver(stage.ink(), where) <= 0.0f, std::string(file) + " at " + std::to_string(w) + " x " + std::to_string(h) + ", working at "
                                                                         + std::to_string(f1) + " kg/s, " + std::to_string(r1) + ": " + where);
+                    // (read back now and then: it costs more than the drawing)
+                    const std::string lost = looks++ % 32 == 0 ? missing(said(TEE_DRAW(*stage.host)), { "COMPRESSORMAP", "SURGE", "CHOKE", "kg/s", "TURBO2" }) : "";
+                    CHECK_MSG(lost.empty(), std::string(file) + " at " + std::to_string(w) + " x " + std::to_string(h) + ": no " + lost);
                     const float onDot = mostOnDots(TEE_DRAW(*stage.host));
                     CHECK_MSG(onDot <= 0.5f, std::string(file) + ", working at " + std::to_string(f1) + " kg/s, " + std::to_string(r1) + ": a name "
                                                  + std::to_string(onDot) + " px over a dot");
@@ -317,50 +417,91 @@ namespace
     // and the map still says what it is.
     BUILD_TEST(testOverprintSmall, "build.overprint.small")
     {
-        for (const char* file : { "archetypes/twin-turbo-hot-vee-v8-40.json", "archetypes/inline-five-turbo-rally.json", "archetypes/tractor-15-inline-six.json",
-                                  "archetypes/supercharged-v8-62.json", "archetypes/v12-65.json" })
+        // each build, and what must be there by name whatever the size, once the engine runs
+        const std::vector<std::string> onMap{ "COMPRESSORMAP", "ASKETCH", "SURGE", "CHOKE", "kg/s", "1.90", "0.150", "71", "DRIVE1.23", "SHAFT", "BOOST", "TARGET", "OPEN47%" };
+        struct Case
         {
-            if (!load(rig, file))
+            const char* file;
+            std::vector<std::string> words;
+            bool map;
+        };
+        for (const Case& k : { Case{ "archetypes/twin-turbo-hot-vee-v8-40.json", { "TURBO2", "WASTEGATE", "LIFT12%" }, true },
+                               Case{ "archetypes/inline-five-turbo-rally.json", { "ANTI-LAGARMED", "LIFT12%" }, true },
+                               Case{ "archetypes/tractor-15-inline-six.json", { "VANES64%" }, true },
+                               Case{ "archetypes/supercharged-v8-62.json", { "TWIN-SCREW", "PULLEYRATIO", "BYPASS", "POWERITTAKES", "LIFT12%", "BOOST", "TARGET" }, false },
+                               Case{ "archetypes/v12-65.json", { "MANIFOLDPRESSURE", "VACUUM", "EXTRAS" }, false } })
+        {
+            if (!load(rig, k.file))
                 continue;
             Stage stage(rig, tee::ui::makeAirWorkspace);
             tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx));
             funkgui::HeadlessHost host(window, 0, 1.0f);
-            std::set<std::string> met, unnamed;
-            const funkgui::Col ink = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).warning;
-            const std::uint32_t amber = ink.r | static_cast<std::uint32_t>(ink.g) << 8 | static_cast<std::uint32_t>(ink.b) << 16 | static_cast<std::uint32_t>(ink.a) << 24;
-            const bool map = std::string(file).find("supercharged") == std::string::npos && std::string(file).find("v12") == std::string::npos;
-            std::string first;
-            bool warned = false;
-            const auto look = [&](int w, int h) {
-                host.resize(w, h);
-                host.tick(2);
-                std::string where;
-                const funkgui::PrimList& frame = TEE_DRAW(host);
-                // (nor is a word lost for it: SURGE, five letters of amber, stands on every map)
-                if (map && !warned && std::count_if(frame.prims.begin(), frame.prims.end(), [&](const funkgui::Prim& t) {
-                        return static_cast<int>(t.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && t.c0 == amber;
-                    }) < 5)
-                    unnamed.insert(std::to_string(w) + "x" + std::to_string(h));
-                if (mostOver(inkOf(frame), where) > 0.0f && met.insert(std::to_string(w) + "x" + std::to_string(h)).second && first.empty())
-                    first = std::to_string(w) + " x " + std::to_string(h) + ": " + where;
-            };
-            // no operating point yet; two; and with every warning of a mismatched charge system, a line each off the map's height
-            for (const char* with : { "nothing", "points", "warnings" })
+            std::vector<std::string> words = k.words;
+            if (k.map)
+                words.insert(words.end(), onMap.begin(), onMap.end());
+            // no operating point yet; the engine running; surging; and with every warning of a mismatched charge system, a line
+            // each off the cards' height, where the numbers may give way but none stands half on its card
+            for (const std::string with : { "nothing", "running", "surging", "warnings" })
             {
-                if (with[0] == 'p')
-                    for (const auto& [name, v] : { std::pair{ "boost.flow[0]", 0.15 }, std::pair{ "boost.ratio[0]", 1.9 }, std::pair{ "boost.flow[1]", 0.13 }, std::pair{ "boost.ratio[1]", 1.8 } })
+                if (with == "running")
+                    for (const auto& [name, v] : { std::pair{ "boost.flow[0]", 0.15 }, std::pair{ "boost.ratio[0]", 1.9 }, std::pair{ "boost.flow[1]", 0.13 }, std::pair{ "boost.ratio[1]", 1.8 },
+                                                   std::pair{ "boost.efficiency[0]", 0.71 }, std::pair{ "boost.shaftSpeed[0]", 10e3 }, std::pair{ "boost.shaftSpeed[1]", 9.8e3 },
+                                                   std::pair{ "boost.drive[0]", 1.23 }, std::pair{ "boost.vanes[0]", 0.64 }, std::pair{ "boost.gate[0]", 0.47 }, std::pair{ "boost.blowOffValve", 0.12 },
+                                                   std::pair{ "boost.pressure", 104.1e3 }, std::pair{ "boost.chargePipe", 116.3e3 }, std::pair{ "boost.superchargerPower", 47e3 }, std::pair{ "boost.flags", 0.0 },
+                                                   std::pair{ "boost.intercoolerOut", 311.0 }, std::pair{ "boost.throttleIn", 321.0 }, std::pair{ "boost.compressorOut[0]", 370.0 } })
                         stage.engine.set(name, v);
-                if (with[0] == 'w')
-                {
+                if (with == "surging")
+                    stage.engine.set("boost.flags", 1.0);
+                if (with == "warnings")
                     stage.engine.set("boost.mismatch", 159.0);
-                    warned = true;
-                }
-                for (int w = 640; w <= 1300; w += 110)
-                    for (const int h : { 440, 470, 520, 600, 700 })
-                        look(w, h);
+                std::string first;
+                int bad = 0;
+                for (int w = 640; w <= 1300; w += 130)
+                    for (const int h : { 440, 490, 520, 600, 700 })
+                    {
+                        host.resize(w, h);
+                        host.tick(2);
+                        const funkgui::PrimList& frame = TEE_DRAW(host);
+                        std::string where, what;
+                        if (mostOver(inkOf(frame), where) > 0.0f)
+                            what = "words meet, " + where;
+                        else if (const float out = offCard(frame, static_cast<float>(w)); out > 0.0f && (h < 600 || with != "warnings"))
+                            what = "a word " + std::to_string(out) + " px off its card";
+                        else if (const float covered = mostCovered(frame); covered > 1.5f)
+                            what = "a bar over " + std::to_string(covered) + " px of a word";
+                        // (a word cut by the map's clip is one the atlas does not have)
+                        else if (const std::string text = said(frame); text.find('?') != std::string::npos)
+                            what = "a sign cut, after " + text.substr(0, text.find('?')).substr(text.find('?') > 12 ? text.find('?') - 12 : 0);
+                        // (thinned or not, the ratio's axis is numbered from 1)
+                        else if (const std::size_t unit = text.rfind("0kg/s"); k.map && unit != std::string::npos && unit < text.find("SURGE")
+                                                                              && text.substr(unit - std::min<std::size_t>(unit, 40), 40).find("1.00") == std::string::npos)
+                            what = "no 1.00 on the ratio's axis";
+                        else if (k.map && with == "nothing" && h >= 600 && text.find("nooperatingpointyet") == std::string::npos)
+                            what = "not said that there is no operating point";
+                        else if (with == "running" || with == "surging")
+                        {
+                            std::string lost = missing(text, words);
+                            if (lost.empty() && with == "surging" && k.map)
+                                lost = missing(text, { "SURGING" });
+                            if (lost.empty() && k.map && h >= 600)   // (a low card has not always the room for all)
+                                lost = unnumbered(text);
+                            if (!lost.empty())
+                                what = "no " + lost;
+                            // (a blower's name stands clear over its pressure: a px of ground at the least)
+                            else if (const std::size_t at = text.find("TWIN-SCREW"); at != std::string::npos)
+                            {
+                                const std::vector<Glyph> ink = inkOf(frame);
+                                const Glyph &a = ink[at], &z = ink[at + 9];
+                                for (const Glyph& g : ink)
+                                    if (g.x0 < z.x1 && g.x1 > a.x0 && g.y0 > a.y0 + 3.0f && g.y0 < a.y1 + 1.0f)
+                                        what = "the blower's name against its pressure, " + std::to_string(g.y0 - a.y1) + " px";
+                            }
+                        }
+                        if (!what.empty() && ++bad == 1)
+                            first = std::to_string(w) + " x " + std::to_string(h) + ": " + what;
+                    }
+                CHECK_MSG(bad == 0, std::string(k.file) + ", " + with + ": at " + std::to_string(bad) + " sizes, first " + first);
             }
-            CHECK_MSG(met.empty(), std::string(file) + ": words meet at " + std::to_string(met.size()) + " sizes, first " + first);
-            CHECK_MSG(unnamed.empty(), std::string(file) + ": no SURGE at " + std::to_string(unnamed.size()) + " sizes, first " + (unnamed.empty() ? "" : *unnamed.begin()));
         }
         // and on the simulator's map, whose flow is in finer steps
         if (load(rig, "archetypes/twin-turbo-hot-vee-v8-40.json"))
@@ -391,6 +532,8 @@ namespace
                 host.tick(2);
                 const std::vector<Glyph> ink = inkOf(TEE_DRAW(host));
                 CHECK_MSG(mostOver(ink, where) <= 0.0f, "the simulator's map at " + std::to_string(w) + " x " + std::to_string(h) + ": " + where);
+                const std::string lost = missing(said(TEE_DRAW(host)), { "FROMTHESIMULATOR", "SURGE", "CHOKE", "kg/s" });
+                CHECK_MSG(lost.empty(), "the simulator's map at " + std::to_string(w) + " x " + std::to_string(h) + ": no " + lost);
                 if (w == 640)
                     CHECK_MSG(flowRun(ink, h) == 4, "the flow's numbers at " + std::to_string(h) + " high: " + std::to_string(flowRun(ink, h)) + " signs in one run");
             }
