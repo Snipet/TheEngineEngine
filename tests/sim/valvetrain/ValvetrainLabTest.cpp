@@ -671,6 +671,49 @@ TEST_CASE("float: a cam with long ramps floats where its curve says, not where i
     }
 }
 
+TEST_CASE("cam generator: asked for more than its ramp can make, the lobe is the nearest one, not a step", "[valvetrain][cam]")
+{
+    // The share of the seat's duration a ramp makes at 1 mm rises to a peak and falls again: the solver ran past it, and
+    // the roadster's 240 degree cam went from 222.5 at 1 mm, floating at 5337 rpm, to 218.1 and 2603 when asked for 223
+    // (docs/handoffs/s1-seat-duration.md)
+    Obj flt(labProgram(), "ValveFloat");
+    auto* speedFor = flt.fn<float(void*, void*, float, float, float, int)>("speedFor");
+    const float mass = static_cast<float>(flt.call<float>("massOf", 0.031f, 0.0f, 2));
+    struct Made
+    {
+        double dur1mm, floats, k, reached;
+    };
+    const auto made = [&](float durSeat, float dur1mm, float fat) {
+        Obj cam(labProgram(), "CamShape");
+        cam.call<void>("request", durSeat, dur1mm, 0.0086f, 470.0f, fat);
+        cam.call<void>("build");
+        const CamMeasured m = measure(cam);
+        CHECK(std::fabs(m.durSeat - durSeat) <= 1.0f);
+        return Made{m.dur1mm, 9.5492966 * speedFor(flt.data(), cam.data(), 25900.0f, 162.0f, mass, 2), cam.get("k"),
+                    cam.get("reached")};
+    };
+    // across the edge, a quarter of a degree at a time: the made duration never falls, the float speed never jumps
+    Made last = made(240.0f, 221.0f, 0.5f);
+    for (int i = 1; i <= 20; ++i)
+    {
+        const float ask = 221.0f + 0.25f * static_cast<float>(i);
+        const Made now = made(240.0f, ask, 0.5f);
+        INFO("240/" << ask << ": made " << now.dur1mm << ", k " << now.k << ", floats at " << now.floats);
+        CHECK(now.dur1mm >= last.dur1mm - 0.02);
+        CHECK(now.dur1mm <= ask + 0.02);
+        CHECK(now.floats > 0.93 * last.floats);
+        last = now;
+    }
+    std::printf("[valvetrain] 240 at the seat, 226 asked at 1 mm: made %.2f, k %.2f, floats at %.0f rpm\n", last.dur1mm, last.k,
+                last.floats);
+    CHECK(last.reached == 0.0);
+    CHECK(last.dur1mm > 222.5);
+    // under the peak but where the bisection had missed it (a pointed lobe): made as asked
+    const Made pointed = made(240.0f, 209.0f, 0.0f);
+    CHECK(pointed.reached == 1.0);
+    CHECK(pointed.dur1mm == Catch::Approx(209.0).margin(0.1));
+}
+
 namespace
 {
     // The lab's per-sample work for a V8 (each cylinder's two areas, the control every 16 samples), in a loop of the

@@ -433,3 +433,19 @@ TEST_CASE("13: past the float speed the power falls; nothing goes non-finite at 
     CHECK(std::isfinite(r.tel("engine.torque")));
     CHECK(r.tel("valve.floating") == 1.0);
 }
+
+TEST_CASE("a cam asked for ramps too short for its lobe still runs the engine", "[valvetrain][integrated][part-3]")
+{
+    // The 1.8 L roadster, its intake at 240 degrees: its lobe can make some 222.6 at 1 mm; 223 and more gave a dead
+    // engine at every speed (-14.5 N m at 3000 rpm; docs/handoffs/s1-seat-duration.md)
+    const char* build = "archetypes/twin-cam-roadster-18";
+    const std::vector<double> rpms = {3000.0, 4475.0};
+    const auto can = curve(build, {{"valve.inDur1mm", 222.5}}, rpms);
+    const auto past = curve(build, {{"valve.inDur1mm", 230.0}}, rpms);
+    std::printf("[e] the roadster at 240/222.5: %.1f, %.1f N m; asked for 230: %.1f, %.1f\n", can[0], can[1], past[0], past[1]);
+    for (std::size_t i = 0; i < rpms.size(); ++i)
+    {
+        CHECK(can[i] > 150.0);
+        CHECK(past[i] == Catch::Approx(can[i]).epsilon(0.03));
+    }
+}
