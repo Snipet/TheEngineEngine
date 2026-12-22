@@ -18,6 +18,10 @@ findings are what the refile mends.*
 
 The ten apply by `git am` on d2ca3a9, sums as filed; `sim` is 31df8e4e. Built with no warning; lint ok (640 sources).
 
+**`s1-cases-last.patch` (403b705b), tests only, after the ten and after the window (16:13 UTC): GO.** It applies, builds with no warning, lint ok. The valvetrain's 46 default cases pass on
+the unbroken simulator, and each of the four breaks marked NONE in the table below now fails one: `ValvetrainLabTest.cpp:1499` (the trains), :1513 (the request), :1541 (stage B's bounce) and
+`IntegratedTest.cpp:632` (the second event). The whole tier with it is S1's; I ran the valvetrain's alone.
+
 ## The refile, measured
 
 **The step in a valve's area**, over 366,534 ticks of random edits, springs, speeds and stages (60 lab engines), as a share of the peak area:
