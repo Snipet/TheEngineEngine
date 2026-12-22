@@ -262,6 +262,95 @@ namespace
         return 0;
     }
 
+    // The keyboard alone reaches a handle (the lead's ruling, 22 Dec): F6 moves the keys between the stage and the
+    // inspector, Shift+F6 back, and the first Tab after it is that pane's own. Tab alone is as it was: it never leaves
+    // the inspector for the stage. Fails under: AppFrame::key without its F6 (the handle never has the keys);
+    // keysToNextPane without giveKeys.
+    VIEW_TEST(testF6, "frame.f6")
+    {
+        HandleRig rig;
+        AppFrame& f = *rig.frame;
+        const auto rowsHave = [&] { return f.inspectorRows() != nullptr && f.inspectorRows()->focus() >= 0; };
+        PRESS_KEYS(*rig.host, "tab,tab");
+        CHECK(rowsHave() && !handle->takesAllKeys());
+        const auto f6 = [&](bool shift, bool repeat = false) {
+            funkgui::KeyEvent k;
+            k.key = funkgui::Key::f6;
+            k.mods.shift = shift;
+            k.repeat = repeat;
+            return f.key(k);
+        };
+        // F6 moves the keys and does nothing else: the build, its undo and its unsaved mark as they were, and nothing asked
+        // of the host (what shell.app.window proves of the function keys the frame does not bind).
+        {
+            const auto unsaved = [&] {
+                for (const funkgui::A11yItem& it : rig.host->accessibility())
+                    if (it.value.ends_with(" *") || it.title.ends_with(" *"))
+                        return true;
+                return false;
+            };
+            const auto asked = [&] {
+                const auto& l = rig.host->log;
+                return std::to_string(l.menuRequests) + "," + std::to_string(l.fileRequests) + "," + std::to_string(l.copies);
+            };
+            const std::uint64_t rev = rig.demo.doc.revision();
+            const std::string log = asked();
+            CHECK(!unsaved());
+            for (const bool shift : { false, false, true, true })
+            {
+                CHECK(f6(shift));
+                rig.host->tick(2);
+                CHECK_MSG(rig.demo.doc.revision() == rev && rig.demo.doc.steps() == 0 && !unsaved(), "F6 changed the build");
+                CHECK_MSG(asked() == log, "F6 asked the host for something: " + log + ", now " + asked());
+            }
+        }
+        for (const bool shift : { false, true })
+        {
+            CHECK(f6(shift));
+            CHECK_MSG(!f.keysToText(), "F6 alone took the driver's keys");
+            PRESS_KEYS(*rig.host, "tab");
+            CHECK_MSG(handle->takesAllKeys() && f.keysToText(), "the first Tab after F6 is not on the stage's first handle");
+            const double was = rig.value();
+            PRESS_KEYS(*rig.host, "up");
+            CHECK_NEAR(rig.value(), was + 1.0, 1e-9);
+            // On round, from a handle that has every key: the inspector again; its Tab is its own.
+            CHECK(f6(shift));
+            CHECK_MSG(!f.keysToText(), "the keys went to the inspector and the handle still holds the driver's");
+            const double at = rig.value();
+            PRESS_KEYS(*rig.host, "tab");
+            CHECK(rowsHave() && !f.keysToText() && rig.value() == at);
+            // The handle lets go before the next time round.
+            CHECK(f6(shift));
+            PRESS_KEYS(*rig.host, "escape");
+            CHECK(f6(shift));
+        }
+        // Right after a step whose burst has not rested: the burst is closed, and the keys go (a burst is no drag).
+        CHECK(f6(false));
+        PRESS_KEYS(*rig.host, "tab");
+        handle->bursts = true;
+        PRESS_KEYS(*rig.host, "up");
+        CHECK(handle->takesAllKeys() && rig.demo.doc.gestureOpen());
+        CHECK(f6(false));
+        CHECK_MSG(!rig.demo.doc.gestureOpen() && !f.keysToText(), "F6 within a burst's half second did nothing");
+        handle->bursts = false;
+        CHECK(f6(true));
+        PRESS_KEYS(*rig.host, "escape");
+        CHECK(f6(true));
+        // A held F6 moves the keys once; and in a drag not at all, so that Escape still takes the drag back.
+        CHECK(f6(false) && f6(false, true));
+        PRESS_KEYS(*rig.host, "tab");
+        CHECK(handle->takesAllKeys());
+        rig.pointer('d', 0.0f);
+        rig.pointer('m', 10.0f);
+        const double dragged = rig.value();
+        CHECK(f6(false));
+        PRESS_KEYS(*rig.host, "escape");
+        CHECK_MSG(rig.value() != dragged, "after F6 in a drag, Escape did not reach the handle");
+        rig.pointer('u', 10.0f);
+        CHECK(!rig.demo.doc.gestureOpen());
+        return 0;
+    }
+
     // Undo and redo while a control is held do nothing, whatever asks (the keys, the top bar's buttons, a controller):
     // tee::Build would undo the step UNDER the drag. A wheel's burst on a row, open until it has rested, is closed and is
     // the step undone. Fails under: AppFrame::undoRedo without its last `if` (the services called in the drag); without

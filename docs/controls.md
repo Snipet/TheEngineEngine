@@ -123,6 +123,7 @@ and the named one is taken back when it returns.
 | Key | What it does |
 |---|---|
 | F1 | The help of the control that has the focus (Tab moves the focus), shown at once with its focus ring, as the hover help shows after its pause (`ui/kit/gui/GuiPanel.cpp`, `ui/kit/widgets/Board.cpp`). On the inspector, the focused row's help. The help stays on the focused control while the pointer rests elsewhere; a key, a press or the pointer moving lets it go. Nothing focused: nothing. |
+| F6 | The keyboard to the other of the inspector and the stage; Tab then goes to that one's own first control, so a handle on the drawing can be reached with the keys alone. F6 by itself takes no key from the driver, and in a drag it does nothing. (Shift with it goes the other way round, the same with two places; Left Shift is also the clutch.) (`ui/app/AppFrame.cpp`) |
 | F11 | The window full screen (the display's desktop mode), and back (`ui/app/AppFrame.cpp`, served by `app/Main.cpp` through FunkGui's `Window::setFullscreen`). Taken before any control or workspace sees it; a held F11 toggles once. |
 
 F1 and F11 act with no modifier held. On a Mac keyboard whose top row is set to its special features (the system's

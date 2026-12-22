@@ -2301,6 +2301,23 @@ namespace tee::ui
         panes_->closeGestures();
     }
 
+    void AppFrame::keysToNextPane(bool back)
+    {
+        // The stage first, then the inspector, round and round (Panes' order); Shift the other way. A pane that is not
+        // there (the stage in a window of its own, the inspector under the chat or the settings) is passed over.
+        const std::vector<Panes::Pane>& panes = panes_->panes();
+        const int n = static_cast<int>(panes.size());
+        if (n == 0)
+            return;
+        int at = -1;
+        for (int i = 0; i < n; ++i)
+            if (panes_->hasKeys(panes[static_cast<std::size_t>(i)].panel))
+                at = i;
+        const int to = at < 0 ? (back ? n - 1 : 0) : (at + (back ? n - 1 : 1)) % n;
+        setFocus(-1);
+        panes_->giveKeys(panes[static_cast<std::size_t>(to)].panel);
+    }
+
     void AppFrame::undoRedo(bool redo)
     {
         const std::function<void()>& step = redo ? services_.redo : services_.undo;
@@ -2346,6 +2363,16 @@ namespace tee::ui
         {
             if (!e.repeat)
                 services_.toggleFullScreen();
+            return true;
+        }
+        // F6 (IE-1): the keys to the other of the inspector and the stage, as a press there gives them, before a field
+        // or a handle that takes every key sees it. The first Tab after it is that pane's own.
+        if (e.key == funkgui::Key::f6 && !e.mods.cmd && !e.mods.alt && !e.mods.ctrl)
+        {
+            if (!e.repeat)
+                closeBursts();
+            if (!e.repeat && !doc_.gestureOpen())   // (in a drag the keys stay where Escape takes it back)
+                keysToNextPane(e.mods.shift);
             return true;
         }
         if (focus() >= 0 && item(focus()).takesAllKeys() && Board::key(e))
