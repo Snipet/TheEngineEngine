@@ -1,7 +1,7 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Nine patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
+and its tests. Ten patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
 State at 13:45 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
@@ -19,6 +19,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
 | `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
+| `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -31,6 +32,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
+| pilot, third | Nothing without the switch. The drawing's scale in the unit chosen | its exhaust cases only | not run |
 
 No existing golden moved in the five with a count. Silencer, custom engine, crossover and pilot as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
 `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
@@ -236,6 +238,9 @@ A golden of the pilot's own (`exhaust.scale.tt-v8-x`, on no branch yet) has that
 | The gas always 700 K (`ExhaustWorkspace.cpp:426`) | `.live`: a stub longer on a hotter pipe | :374 |
 | A change of units not seen while open (160) | `.live` | :353 |
 | Strong and faint swapped (`ExhaustScale.cpp:793`) | `.ink`; no golden | :539 |
+
+**VER-F's two LOWs on it** (`iex-pilot-third.patch`): with inches chosen the scale still said "1 px = 1.2 mm" (now "1 px = 0.047 in"; in millimetres as it was, no golden moves), and the narrowing was held for a turbo a bank only.
+Each put back fails `ui.exhaust.scale.numbers`, at `ExhaustScaleTests.cpp:478` and :486. Left: the ruler under the whole system is in metres whatever the unit.
 
 ## The H-pipe nobody opened: a question for the exhaust's owner and content's
 

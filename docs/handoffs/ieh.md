@@ -54,6 +54,20 @@ What looking found, and what it did not: the sentences over the sizes (below) we
 VALVES with the engine running), `ui.frame.pictures`, `ui.stages.help.pictures` and `ui.build.reverse`. Run after the tier: 4 of 4 pass.
 When IE-C's stage calls the drawing, `shell.workspace.valves` still opens today's stage and not the pilot's, so it will not cover it either.
 
+### On IE-C's pilot stage (`iec-valves-head.patch`; checked 22 Dec, 13:55 UTC)
+
+The words' check, run in a scratch build at the three rects IE-C gives the drawing, with the most words there are (a valve stated over the bore, and valves that touch),
+for two, four and five valves, in mm and in inches. Every word stays in the rect, off the bore and off the others. **Not in a filed patch yet.**
+
+| Rect | Left free between the sizes and the sentences |
+|---|---|
+| 363 x 189 (the smallest window's tab) | 36 px |
+| 304 x 180 (the large window's panel) | 14 px |
+| 300 x 254 (a wide, low stage) | 88 px |
+
+**Open, for the lead:** a size the simulator chose itself reads the same as one a person stated (found by IE-C). Dim ink alone would move no golden, as they record no colour, but
+colour may not be the only sign (`ui/app/Look.h`). I propose dim ink and a few words saying so; that moves two of this drawing's own goldens, `two` and `five`.
+
 ### Each check broken once in `HeadBelow.cpp`
 
 | Broken (line in the unbroken file) | Fails (`HeadBelowTests.cpp` as in the first patch, line) |
