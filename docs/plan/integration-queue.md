@@ -3093,6 +3093,50 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 17:14 UTC (the lead, by `date -u`). A HOLD ON EVERY CODE PUSH SINCE THE CAM PILOT LANDED (about 17:11; code tip
+98ff4f3f, run 51119409419 on 99064495): NOBODY PUSHES CODE until that run's Linux, macOS and Windows jobs are all
+queued or in progress. NO `[soak]` PUSH before 139319c1's long run has started (about 18:05). `main` = d606f5e4.**
+
+- **WHY THE HOLD (the steward's read of the jobs API, taken):** each push replaces the PENDING job of the one
+  before, platform by platform, so with pushes minutes apart no single tip has had all three platforms since
+  15:56; and macOS runners are scarce (of the 20 macOS jobs today that reached an end without being replaced, 11
+  were cancelled for capacity after 15 to 25 minutes). The lead's restart of f1cba446's macOS at 16:57 was
+  replaced 90 seconds later by the next push. **So the checkpoint of 16:41 on f1cba446 is DROPPED:** 96b86de0's
+  long run vouches for no tip (no later tip has its `assistant` tree); it is read as evidence when it ends.
+- **THE NEXT CHECKPOINT, built on purpose: the cam pilot's tip**, when its own three jobs are green and
+  139319c1's long run (behind 96b86de0's, since 16:29:00) is green: about 19:40. **One exception to the rule's
+  letter, ruled openly:** the pilot's tip differs from 139319c1 under `app/` by ONE LINE of the `--help` text in
+  `app/Options.cpp` ("(phase 2: garage)" to "(garage, valves)"; the whole diff read by the lead); everything
+  else that differs is under `ui/` and `tests/ui` (27 files); `sim`, `content`, `host`, `tools`, `shell`,
+  `scripts` and `assistant` (1f27ce61) are the same. 139319c1's long run is accepted for it for that difference
+  and no other.
+- **THE CAM PILOT, as landed:** ff273c57 (`iec-valves-pilot`: the cam lobes on the shared handle, behind
+  `--pilot valves`), 992ab314 (`iec-valves-band`), 1d121507 (`iec-valves-band-2`), 98ff4f3f
+  (`iec-valves-inks`); **16 files, each identical to what the lead built and broke**; VER-G's GO on each, its one
+  condition met.
+- **A WORD OF THE LEAD'S WITHDRAWN (17:07 given, 17:08 withdrawn; nothing had landed):** `ie2-burst-owner`
+  alone. IE-2 had found a fault in it at 16:58 (a row dragged with Shift, Shift let go before the mouse button:
+  the small change thrown away) and VER-E had corrected its verdict to GO WITH `ie2-scrub-back` (de2a8c96…);
+  both messages were in the lead's queue, unread, when the word was given. **Ruled: the two land in one push.**
+  VER-E's run since: without the mend `inspect.scrub` fails at three lines and its own probe loses the edit
+  (100.0 where 100.3 was made); with it every order of letting go keeps the edit, and nothing else is lost: GO
+  for the pair. Waiting: IE-2's tier on its seven, the lead's build, the hold's end. **The lead reads its queue
+  before every word from now.**
+- **`main`'s own run on d606f5e4** (51110068440): Linux 802 and Windows 792 green; macOS cancelled unacquired;
+  restarted by the lead at 17:11:26 (attempt 2, queued).
+- **THE REHEARSAL (P, since 17:01):** the idle gate: "31 archetypes idle within their bands, warm and cold"; the
+  bake running since 17:06. The integrator has all 21 files (S1's eleventh, tests only, now in) applying on the
+  tip with IE-C's lists; the window is called after the rehearsal and after 139319c1's long run has started.
+- **VERDICTS:** VER-F: GO on `m3-edits-hold`, `m3-review-held` (2ee794d8…), `m3-entries-90s` (eee7b943…),
+  `iex-scope-events` (6ca5ac7a…), `iex-pilot-third`, `-gesture`, `-names` (the last in the same push as the
+  second of the pilot and the one function); `m3-script-whole` with `m3-script-held` (78214d18…) and
+  `m3-testing-doc` (ad206ed9…) still to come. VER-E: GO on `ie1-frame-cases-2` (e75ca90b…). **M3's eleven
+  commits** (names-rest, review-held, entries-90s, edits-hold, testing-doc, script-whole with `[soak]`,
+  script-held): 26 of 26 window tests with the nightly ones; its tier running; **not before 139319c1's long run
+  has started.** M3's two audits: no shipped script has a misspelt name (the window prints nothing for an unknown
+  key; tee-headless a note: both read); every script test is judged by its verdict or its exit code.
+  `m3-script-says` (a line that could not do what it says fails) after the push.
+
 **22 Dec, 17:08 UTC (the lead, by `date -u`). `main` = d606f5e4. THE BRANCH'S CODE TIP IS 7172db8b. THE CAM PILOT HAS ITS
 WORD (IE-C: pilot, band, band-2, inks) and so has `ie2-burst-owner`. EVERY PATCH OF THE SIMULATOR WINDOW'S STACK
 HAS ITS READER'S GO; P REHEARSES. The window is NOT open: `sim/`, `host/`, `tools/` and the baked tables are
