@@ -3093,6 +3093,61 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 11:41 UTC (the lead, by `date -u`). C's FOUR ARE ON THE BRANCH: tip (code) 68d34b28, pushed 11:25 with `[soak]`.
+P has the next word when C's Linux and Windows jobs have started (they wait behind B's push's). Nobody else pushes
+code. macOS on 8ea7ca74 is running (attempt 2, since 11:19:27). `main` = 1dbaddde.**
+
+- **C's push, read back by the lead:** `c2aab058..68d34b28`: ff89b2aa, 11ac66bf, 817910ae, 68d34b28 in the filed
+  order; one `[soak]` line; eleven files under `host/` and `tests/host/`. **`host` = 918eb003, the lead's rehearsed
+  tree exactly**; the only difference outside documents between the pushed tip and the rehearsed tree after C's four
+  is B's one test file. C's tier before the push, on the four over 5163d98a in one run: 760 of 760 (its words);
+  it runs the tier again on 68d34b28 because B's file landed between (the lead had ruled that unnecessary: a
+  nightly-only case).
+- **B's mended nightly case, run by the lead in its own tree** (on 68d34b28 with the editing patches on it;
+  `app` 5ec979c5 as on 8ea7ca74): **passes, 15.74 s; with `lib.wanted({})` taken out again it fails after
+  75.63 s**, as the long run did. So the long run's one failure on the baked tip is the case's own, measured twice
+  (B's and the lead's).
+- **CI at 11:39:** run 51044969449 (B's a418911a): Linux and Windows in progress since 11:23:42; its macOS job
+  replaced by C's, as ruled. Run 51045308897 (C's 68d34b28): every job waiting, the long run too (it has not
+  started in 14 minutes; nothing else runs in its group that the lead can see; watched, not touched).
+- **The lead's own builds.** IE-C's first two patches as first filed, whole tier: **767 of 767**. Then one stack
+  on 68d34b28: IE-C's three (the second as refiled), IE-1's mended first patch (e5a290f5…), IE-2's handle
+  (1d43eec2…) with its two follow-ups as first filed (plain diffs, applied with `git apply`), IE-H's head: **no
+  warning, lint ok (647), 116 targeted cases pass, no file changed by the run**; its whole tier is running. It is
+  run again when IE-2's refiles are commits and IE-C's pilot and IE-3's stage are on it.
+- **Filed since the last entry, none pushed:** IE-1's first patch MENDED (761 of 761, its words); IE-2's
+  `ie2-handle-2` (the gesture at the press; the release's place written; `Board::closeGestures`' (0, 0) never a
+  place) and `ie2-rows-press` (the rows open at the press; Shift in mid-scrub gears what follows), both to be
+  refiled as commits; IE-H's `ieh-head-below.patch` (27 breaks, seven new goldens); **IE-C's pilot**
+  (`iec-valves-pilot.patch`, 705136ae…: the cam lobes on the shared handle behind `--pilot valves`, 235 of 235
+  view cases, six new goldens, no existing one moved; not yet through a tier or the application itself);
+  **IE-3's stage** (`ie3-engine-pilot-stage.patch`, d6f001e7…: the cylinder dimensioned behind `--pilot engine`,
+  nothing dragged yet, nine new goldens); H2's undo patch for C's reading.
+- **Measured today, on today's application:** a fine drag of an inspector row under Left Shift presses the clutch
+  fully, 0.00 to 1.00 (IE-1, real SDL key events; `main`'s lines are the same). The Shift rule mends it.
+  **`Build::undo()` under an open gesture corrupts the history** (H2: 90 dragged to 95, undo, 80 under the hand;
+  then 80 cannot be reached again). **The spark table's key lacks `engine.stroke`, `bore`, `redlineSpeed`,
+  `custom` and `ecu.limiter.speed`** (H2, `Bake.cpp:889`): after such an edit the service says "baked" and never
+  bakes again; at most 0.7 % of torque where measured. **Ruled: `h2-spark-key.patch` for the next simulator
+  window's bake** (every key moves there anyway); `engine.redlineTrim` with it; the cam map's key gains
+  `ecu.limiter.speed`. **`unfitBy` and the stroke: left out** (H2 measured the cure worse for the ear: up to
+  24 % of torque off with the table set aside against about 2 % on the old one); the existing rule for
+  displacement and bore over stroke is questioned on the same ground and measured above the old redline.
+- **Ruled since the last entry.** The peak's bridge is a WIDTH, 530 rpm (three steps of the validation's widest
+  fine grid; W's measurement), one constant and `peakBridge()` beside the plain-list `peakPlace` in a new
+  `host/include/tee/PeakPlace.h` (asked of C as a commit in this window; the interface cannot link `tee_host`);
+  the validation's stepped rows keep their two points as ruled. W's files and words; its 34 goldens (GARAGE 9,
+  DYNO 5, the ribbon 20) are an intended change, each named beforehand. A listed engine's rod is drawn dim with no
+  handle (the simulator reads a rod only on an engine of one's own, `engine.fm:480`; IE-3). Today's DERIVED
+  keeping the old redline after a new stroke: its own small patch (IE-3). The rows write the release's place as
+  the handle does. The keyboard's way to a stage is F6 (found a second time, by IE-C).
+- **N1's geometry in place, further figures** (its words): the level in the page's own 1 s windows within 0.5 dB
+  on every four-stroke drive (the earlier 3.2 dB was a 0.1 s window: its correction, on the page); a ten-second
+  drag of the roadster's bore 83 to 86 mm and back at idle: the base stalls and stays stopped; the patch's lowest
+  -2.5 % (null -2.4 %), highest +3.8 %, back on the null within about 2 s with no hunting; the rotary's edges and
+  the two-stroke's ports and pipe in place (V's port drags -8.0 and -8.2 dB against a null of -7.8; the base -33
+  and -30). To come: the final tree's hash over 306, the nightly cases, the patch file.
+
 **22 Dec, 11:24 UTC (the lead, by `date -u`). B's MEND OF THE NIGHTLY CASE IS ON THE BRANCH: tip a418911a (11:23). C's WORD
 IS RENEWED for its four with `[soak]`; then P, then B's own commit. Nobody else pushes code. `main` = 1dbaddde.**
 
