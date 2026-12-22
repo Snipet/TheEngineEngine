@@ -228,7 +228,7 @@
         335.1
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (SAE net ratings, looked up): the LS5: 2800 to 3200 rpm (a turbocharged engine's plateau: its whole span); looked up: carnut.com/specs/gen/vette70.html (LS5 1972 201 kW at 4000, 529 N m at 3200; LS4 1973-74 201-205 kW at 4000-4400, 515-536 N m at 2800); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (SAE net ratings, looked up): the LS5: 2800 to 3200 rpm; looked up: carnut.com/specs/gen/vette70.html (LS5 1972 201 kW at 4000, 529 N m at 3200; LS4 1973-74 201-205 kW at 4000-4400, 515-536 N m at 2800); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {

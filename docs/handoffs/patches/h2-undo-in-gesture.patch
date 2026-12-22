@@ -1,7 +1,7 @@
-From 10dab0e56af1e0b462d20a0d2b48f27ac419588a Mon Sep 17 00:00:00 2001
+From f4fa4466cbea78c683705dcec02c8b78fe65aecd Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:31:54 +0000
-Subject: [PATCH 2/3] host: Build::undo and redo are refused while a gesture is
+Subject: [PATCH 1/2] host: Build::undo and redo are refused while a gesture is
  open
 
 With a knob held, undo() took back the step under the drag and the drag went on (IE-1's find, 22 Dec). Measured: 90,

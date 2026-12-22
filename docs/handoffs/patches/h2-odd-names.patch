@@ -1,7 +1,7 @@
-From f313086e7463688f7f7153ee4069115018797394 Mon Sep 17 00:00:00 2001
+From 21d1d607714f5ee6934ca788a9aeb660e801b723 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:31:54 +0000
-Subject: [PATCH 3/3] host: an unknown field with '.', '[' or a backslash in
+Subject: [PATCH 2/2] host: an unknown field with '.', '[' or a backslash in
  its name is kept, and named
 
 Build::load keeps a field the program does not know and writes it back, with one warning. One whose own name holds

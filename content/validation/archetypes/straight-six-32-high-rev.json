@@ -228,7 +228,7 @@
         544.5
       ],
       "unit": "rad/s",
-      "source": "published figures of its kind (makers' figures from memory, firm to 5 %): 3246 cc: 4600 to 5200 rpm (a turbocharged engine's plateau: its whole span); looked up: en.wikipedia.org/wiki/BMW_S54 (252 kW at 7900, 365 N m at 4900); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
+      "source": "published figures of its kind (makers' figures from memory, firm to 5 %): 3246 cc: 4600 to 5200 rpm; looked up: en.wikipedia.org/wiki/BMW_S54 (252 kW at 7900, 365 N m at 4900); JUDGEMENT here: its head's port quality is a class fitted by N1 to measured torque over the target (content/builds/archetypes/generate.py PORTS)",
       "basis": "judgement"
     },
     {

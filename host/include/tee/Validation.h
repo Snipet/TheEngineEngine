@@ -21,6 +21,7 @@
 #pragma once
 
 #include "tee/Dyno.h"
+#include "tee/Predict.h"
 #include "tee/Warm.h"
 #include "tee/Timeline.h"
 
@@ -49,6 +50,9 @@ namespace tee
         std::string unit;
         std::string source;
         bool fast = false;             // in ctest's subset
+        // speedAtMaxTorque and speedAtMaxPower: read as the peak's place (its first span, peakPlace) unless the file
+        // says "place": "point" (the highest point's speed, as before 22 Dec: one row, the lead's ruling of 00:40)
+        bool placePoint = false;
     };
 
     struct Validation
@@ -72,6 +76,19 @@ namespace tee
         // row fails whatever it measured, and tee-validate fails the file.
         std::string invariant;
     };
+
+    // A speed at peak read as its place (the lead's ruling, 22 Dec 00:25, amended 00:40): the peak's first span
+    // (peakPlace: the points within kPeakShare of the highest, gaps of up to kPeakBridge points bridged) passes when it
+    // reaches into the band [low, high] and its centre lies within the band widened by half the band's own width on
+    // each side. A plateau wider than its band does not pass by its width alone: its centre must be near the band.
+    bool placePasses(const PeakSpan& span, double low, double high);
+
+    // `row` for a speedAtMaxTorque or speedAtMaxPower target on a curve's points (speeds in rad/s; values in N m or W):
+    // measured is the first span's centre, judged by placePasses, and `how` says the span, its centre, the highest
+    // point's speed and any other top within the share ("two tops"); with placePoint, the highest point's speed judged
+    // against the range, as before. No point: not measurable.
+    void readPlace(const ValidationTarget& target, const std::vector<double>& speeds, const std::vector<double>& values,
+                   ValidationRow& row);
 
     // Runs `validation` (only its fast targets when `fastOnly`) on `sim`, its build and scenarios found under
     // `content`. False, with `error`, when the build or a scenario cannot be read.
