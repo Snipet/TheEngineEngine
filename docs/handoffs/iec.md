@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 13:57 UTC)
+## State (22 Dec, 14:07 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -12,14 +12,25 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-bench-cap.patch`: the flow bench holds a stated valve at the bore | **ON THE BRANCH**, `8f9242d0`. The three together: the whole tier 772 of 772, the nightly cases below pass |
 | `iec-valves-corners.patch`: the reviewer's LOW corners held; a free valve closing at 720 keeps its 720 | **ON THE BRANCH**, `51c3f40e` (13:30, on the lead's word). The whole tier 780 of 780, the nightly cases pass |
 | `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled** on IE-1's seven (12:33) and IE-2's four (12:46). New since 1374a59a: an undo right after a step undoes that step. Since 5f27a744 only this: my own lines that selected the part as Tab comes in are out, the shared handle does it now. **258 of 258 view cases pass with the band patch on it**, lint ok, no existing golden moved. **The whole tier: 828 of 828.** The nightly cases that open or drive VALVES pass. The application: run on IE-1's refiled two, below. As filed before (1374a59a): 811 of 811, the nightly cases pass |
-| `iec-valves-band.patch` (on the pilot): the ramps a lobe can have (the lead's word, 12:46) | **Refiled**: a margin at the soft end (below). As filed before (5b931fbe): the whole tier 830 of 830, the nightly cases pass. As refiled: 258 of 258 view cases, lint ok, no existing golden moved; **the whole tier on the final stack is running** |
+| `iec-valves-band.patch` (on the pilot): the ramps a lobe can have (the lead's word, 12:46) | **Refiled**: a margin at the soft end (below). As filed before (5b931fbe): the whole tier 830 of 830, the nightly cases pass. **As refiled, on the final stack (IE-1's seven, IE-2's four, the pilot, this): the whole tier 839 of 839, the nightly cases 5 of 5**, lint ok, no existing golden moved |
 | `iec-lobe-short-ramp.patch` (on today's stage, and as it is after the pilot and the band) | Filed, **not to land alone**: in the same step as S1's `s1-short-ramp`, on the lead's word. 232 of 232 view cases on today's stage, no golden moved |
 | `iec-lobe-short-ramp-pilot.patch` (after the one above, only where the band is on the branch) | Filed: one case's figures, S1's own |
+| `iec-second-lobe.patch` (on the branch's tip, or after the band): the second exhaust lobe drawn as the free valve it is | Filed at 14:07. `build.lobe.free` passes and fails at each of four breaks; 240 of 241 view cases pass as they were, the one other is `valves.lab`, **whose golden this patch moves, named below before it moved**. Lint ok (640), no warning. **The whole tier and the nightly cases are running** |
 | `iec-valves-head.patch` (after the band and IE-H's two): the head from below on the pilot's stage | Filed at 13:55, **waits for a ruling on eight of the pilot's own pictures** (below). Its six cases pass; of all 286 view cases 284 pass and the two that draw the whole stage do not, for those pictures. Lint ok, no warning. Whole tier and nightly cases NOT run |
 
 **The pilot's order** (`git am`, on the branch's tip): `iec-valves-corners`; IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst` (5132f1ad); then `iec-valves-pilot`; then `iec-valves-band`. It needs
 `ie1-f6` and `ie1-card-on-handle` of IE-1's. `ie1-shift-in-a-drag` and `ie1-card-on-handle` as refiled at `ac8a6f5f` (a1ce298b, 527815e7); the pilot's tier ran on them as
 filed before, which differ by a line in `app/` only; the VALVES, handle, card and F6 cases (52 of 52) and the application's runs are on the new ones.
+
+**With IE-1's eighth** (`ie1-table-left`, 1022e911): checked at 14:07 on `c36f9af`. IE-1's eight, IE-2's four, the pilot, the band, the second lobe, IE-H's two, the head's stage and the two for short ramps apply in that order with `git am`, and build.
+284 of the 286 view cases pass; the two others are the head's, for the pilot's own pictures (below). `build.lobe.law` fails there, as it must on today's simulator. The whole tier has not been run with the eighth.
+
+**In the simulator window's step, to change here:** `iec-lobe-short-ramp` and `iec-lobe-short-ramp-pilot`, with S1's `s1-short-ramp`; `RampBand::kSoftest` (`ValvesModel.h`) goes, with `s1-soft-ramp`; the pilot's stage B of a free valve goes
+back to the free valve, and the panel stops offering the fields that then do nothing, with S1's `s1-free-valve-stage` (S1's list, READ by S1: the B fields `DurSeatB`, `Dur1mmB`, `LiftB`, `CentreB` of a free valve; `stages`, `stageSpeed`, `stageHyst` when both are free; and already today, on stage A of a free valve, its two durations, centreline and fatness).
+
+**What the pilot cannot show yet** (faults of today's simulator, found by others and being mended for that window):
+- **An engine that floats does not take up a cam dragged under it until it slows** (S1, measured on the roadster at 6000 rpm: the hand ends on a sound cam and the engine still floats). So a person dragging against the amber float line may hear nothing change. One typed value is taken up.
+- **Every write of a cam drag costs each cylinder a cycle of its own spark and burn** (N1: they go back to 20 and 50 degrees). My measured drag at idle, 726 to 774 rpm, has that in it.
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
@@ -44,6 +55,7 @@ cf63fdb1eb4ec0422d0a1dfaf7868329449d7dd0736d3c422c1dd679665e536f  iec-valves-ban
 299adc00dcb710b0d973e1c5908795863acd1d57b234adb0faf66e4cefffd8ff  iec-lobe-short-ramp.patch
 b3ca770718d0a3ed0a89b1b914074c383eeedafc18dfc28dc6a5cf00e94b891f  iec-lobe-short-ramp-pilot.patch
 14525b2c3595e5e2ded846db7fe6c13fd3601fd87f2e502cac3c1007f088ebba  iec-valves-head.patch
+960f8e3da4d2240d836a87608e7d80c35cd9ad047b34b5c159779b9b2b6bf8a1  iec-second-lobe.patch
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
@@ -234,8 +246,8 @@ All nine checks of the script held; no fault, no stop. The two sounds are the sa
 **Run again on the final stack** (13:15 UTC, the branch's tip with all fourteen patches): the same nine checks held, the same rpm, the sounds apart from the same sample.
 
 **A drag past what the lobe can make**, the same way, on the 1.8 L roadster (240 over 204 at 8.6 mm): the intake's closing mark pulled 60 px in over a second at idle, where the hand asks for some 113 degrees. The simulator was sent 186 and 150
-and nothing past it; the handle stood at its hatched edge with "the gentlest ramps this lobe can have: 186 deg at the seat for 150 deg at 1 mm" (seen in the picture). The engine ran on: 828 to 894 rpm in the drag, 831 to 858 after it, 869 to
-892 before. The page also said in amber that the intake's valves float from 4663 rpm there. **Whether that float is the cam's or the rounding S1 found, I did not look into**; S1's cure is not in this tree.
+(187 and 151 with the band as refiled: run again at 13:59, five of five checks, 827 to 894 rpm in the drag, 833 to 857 after it) and nothing past it; the handle stood at its hatched edge with "the gentlest ramps this lobe can have: 186 deg at the seat for 150 deg at 1 mm" (seen in the picture). The engine ran on: 828 to 894 rpm in the drag, 831 to 858 after it, 869 to
+892 before. The page also said in amber that the intake's valves float from 4663 rpm there. **Mostly the cam's own**: S1 gives 4718 with its cure (the lead's word, 13:31).
 
 ### Two marks close together
 
@@ -301,7 +313,7 @@ My first form moved `valves.lab`: its small second exhaust lobe states no 1 mm d
 
 | The second event | Event at rest on the seat, run and drawn | The lift, worst difference |
 |---|---|---|
-| 60 degrees, 2 mm, flanks 25 (the defaults) | 60 run, 65.3 drawn | 0.44 mm of 2 |
+| 60 degrees, 2 mm (the defaults; the flanks run are 24) | 60 run, 65.3 drawn | 0.44 mm of 2 |
 | 20 degrees, 2 mm | 20 run, 21.8 drawn | 0.44 mm of 2 |
 | 200 degrees, 4 mm | 200 run, 209.8 drawn | 2.70 mm of 4 |
 | 120 degrees, 10 mm, flanks 60 | 120 run, 130.1 drawn | 1.95 mm of 10 |
@@ -312,6 +324,9 @@ S1 measured the same at the defaults (65.3 for 60) on its own.
 
 **THE GOLDEN THAT WILL MOVE, named before it moves:** `valves.lab`, which is on the branch. It draws the demo's build with a free intake and the second event on (680, 60 degrees, 2 mm). **Reason:** its small lobe is drawn by a cam's law, 5.3 degrees
 too long and up to 0.44 mm wrong, and the simulator runs a free valve there. An intended change of a picture that was wrong. No other golden is expected to move; if one does, the patch stops.
+
+**Mended** in `iec-second-lobe.patch`, both. On the default build's settings the drawing now has the simulator's event to 0.01 degree and its lift to 0.005 mm, as in five other settings within the fields' ranges. `valves.lab` was looked at before and after, by this session: only the
+small lobe at the cycle's two ends differs, steeper, flat at its top and shorter; the texts are the same.
 
 ### The head from below on the stage (`iec-valves-head.patch`)
 
