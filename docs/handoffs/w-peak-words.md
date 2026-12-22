@@ -3,8 +3,8 @@
 The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), on the lead's word of 11:26 and 11:28 UTC.
 "Measured" means I ran it, "read" means the source only, "judgement" is marked.
 
-**State (12:08 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits (`git am`; sha256 `d4a67ce5…`). **Not called ready: it does not compile until C's
-`002d46cb` (`host/include/tee/PeakPlace.h`) is on the branch**, and the whole tier is running again on the merged state.
+**State (12:30 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits (`git am`; sha256 `d4a67ce5…`). **Not called ready: it does not compile until C's
+`002d46cb` (`host/include/tee/PeakPlace.h`) is on the branch.**
 
 | Measured, always over a local copy of C's header | Result |
 |---|---|
@@ -12,7 +12,7 @@ The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), o
 | At 540 rpm: the words on the 84 curves, the 34 goldens (179 view tests) | nothing differs from 530 |
 | At 540, nightly: `GarageLibraryTest.cpp:216` (every shipped build's curve); `shell.app.cases.nightly` (with `GarageCurveTest.cpp:209` and `:223`); `shell.app.pilot.bake` | all pass |
 | Each of the five commits alone, on the tip with P's seven | no warning; the 179 view tests and its own cases pass |
-| The whole tier on that merged state | running |
+| The whole default tier on that merged state (the code of `b3ad94e9`), at 540 | "100% tests passed, 0 tests failed out of 774"; build no warning, lint ok (640 sources) |
 
 The commits: the shared function; GARAGE; DYNO; the ribbon; the assistant. Each moves only its own goldens.
 
