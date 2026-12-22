@@ -58,6 +58,17 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 00:40 UTC: ruled, for the window after the simulator's: how "speed at peak power" (and torque) is read on an
+engine whose top is flat.** Today one point decides it, and on 9 of 68 checked rows that point changes side when
+the measuring grid moves 8 rpm; GARAGE's cards print "at N rpm" from the same point. The ruling: one function in
+the host states a peak's place as a span (the speeds within 2 % of the peak); validation passes a row when that
+span reaches the published band and its centre lies near it (so a wide flat top cannot pass by width alone); a card
+says "at 6600–7850 rpm" where the top is flat, one speed where it is not. Under it the high-rev straight six's top
+end is short of its published speed, before and after the simulator update: on its owner's plan. Patches only so
+far; nothing of it is pushed. The simulator window still waits for the owner's permission in the integrator's
+session. The next window's three host fixes pass on top of it in the lead's run (763 of 764, the one failure the
+stale-table check).
+
 **22 Dec 00:09 UTC: `main`'s own run on 1dbaddde is green on Linux (754), macOS (753) and Windows (744); its builds
 are the ones to try by hand.** The simulator window still waits for the owner's permission in the integrator's
 session (nothing under `sim/` pushed). The window after it (two host fixes: a dyno step next to the rev limit is
