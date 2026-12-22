@@ -1222,3 +1222,26 @@ TEST_CASE("float: the bounce is on the valve that floats, though the other stops
         }
     }
 }
+
+TEST_CASE("float: a free valve has no cam to leave: the cam's spring does not float it", "[valvetrain][float]")
+{
+    // On the 1.8 L roadster's spring a free intake was floated from 1894 rpm and the engine made -27 N m at 3000
+    for (const bool intake : {true, false})
+    {
+        V8Lab v;
+        v.spec.set("springRate", 25900.0);
+        v.spec.set("springPreload", 162.0);
+        v.spec.set(intake ? "inKind" : "exKind", 1);
+        v.start();
+        auto* control =
+            v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
+        for (int i = 0; i < 100; ++i)
+            control(v.lab.data(), 16.0f / 96000.0f, 900.0f, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+        INFO((intake ? "a free intake" : "a free exhaust"));
+        CHECK(v.lab.get(intake ? "flt.omegaIn" : "flt.omegaEx") == 0.0);
+        CHECK(v.lab.get(intake ? "tab[0].tailDeg" : "tab[2].tailDeg") == 0.0);
+        // the other valve is on its cam, and floats as before
+        CHECK(v.lab.get(intake ? "flt.omegaEx" : "flt.omegaIn") > 0.0);
+        CHECK(v.lab.get(intake ? "tab[2].tailDeg" : "tab[0].tailDeg") > 0.0);
+    }
+}
