@@ -893,43 +893,45 @@ index 8a88fed2..59fafb85 100644
 2.43.0
 
 
-From 3d3fe7a135002da73f2487abc01e082383f04521 Mon Sep 17 00:00:00 2001
+From 891153e69f5f91cb8ca19000534b0205a3ad0796 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 19:13:03 +0000
 Subject: [PATCH 2/2] validation: the pickup diesel's idle row says why its
  level fell, and is left to read as it falls
 
-The lead's ruling of 22 Dec 19:06, on G's item17-pair-8ea7ca74.md 10.2: the shipped -42.66 dB was the compressor
-surging at warm idle (about 22 % of 8 to 14 s); without surge the same idle reads about -53 dB, and the shipped simulator
-flips between the two on 5 Pa of stated air. The guard (-46 dB) stays, the row reads as it falls, and its source says
-why: ROW_NOTES in the generator, this one row. The surge line at idle is open with the boost model (N2).
+The lead's ruling of 22 Dec 19:06, on G's item17-pair-8ea7ca74.md 10.2, VER's measure and N2's n2-idle-surge.md: the
+shipped -42.66 dB was the compressor in reversed flow at warm idle, an oscillation through a nearly stopped compressor
+(about 22 % of 8 to 14 s); without it the same idle reads about -53 dB, and the simulator, old and new, lands in either
+state with 0.1 s of the key's release. The guard (-46 dB) stays, the row reads as it falls, and its source says why:
+ROW_NOTES in the generator, this one row. The reversed flow at idle is open with the boost model (N2).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
 ---
- content/validation/archetypes/generate.py                | 9 +++++++++
- .../archetypes/pickup-diesel-67-inline-six.json          | 2 +-
- 2 files changed, 10 insertions(+), 1 deletion(-)
+ content/validation/archetypes/generate.py              | 10 ++++++++++
+ .../archetypes/pickup-diesel-67-inline-six.json        |  2 +-
+ 2 files changed, 11 insertions(+), 1 deletion(-)
 
 diff --git a/content/validation/archetypes/generate.py b/content/validation/archetypes/generate.py
-index 52821251..a33e5ca8 100644
+index 52821251..727c9b8b 100644
 --- a/content/validation/archetypes/generate.py
 +++ b/content/validation/archetypes/generate.py
-@@ -54,6 +54,13 @@ SET = {"tractor-15-inline-six": "its full-load fuel curve sets them (D2's, from
+@@ -54,6 +54,14 @@ SET = {"tractor-15-inline-six": "its full-load fuel curve sets them (D2's, from
  PLACE_POINT = {("pushrod-v6-38", "Speed at peak power"):
                 "read at the curve's highest point (\"place\": \"point\"), not its place: its plateau within 2 % spans "
                 "4388 to 5263 rpm, 2.2 times this band, and passes only by its width (the lead, 22 Dec 00:40)"}
 +# a row's reading explained beside it, the row left to read as it falls (the lead, 22 Dec 19:06: no guard re-set to pass
 +# on the quiet side by luck)
 +ROW_NOTES = {("pickup-diesel-67-inline-six", "Sound: the idle is audible"):
-+             "NOTE (22 Dec): the shipped level (-42.66 dB) was its compressor surging at warm idle (the surge flag about "
-+             "22 % of 8 to 14 s); without surge the same idle reads about -53 dB, and the shipped simulator itself flips "
-+             "between the two on 5 Pa of stated air (docs/handoffs/item17-pair-8ea7ca74.md 10.2). The surge line at idle is "
-+             "open with the boost model (N2); this guard is not re-set to pass on either side of it"}
++             "NOTE (22 Dec): the shipped level (-42.66 dB) was its compressor in reversed flow at warm idle, an "
++             "oscillation through a nearly stopped compressor (the flag about 22 % of 8 to 14 s); without it the same idle "
++             "reads about -53 dB, and the simulator, old and new, lands in either state with 0.1 s of the key's release "
++             "(docs/handoffs/item17-pair-8ea7ca74.md 10.2; N2's n2-idle-surge.md). The reversed flow at idle is open with "
++             "the boost model (N2); this guard is not re-set to pass on either side of it"}
  SET_ROWS = ("Peak power", "Peak torque", "Speed at peak power", "Speed at peak torque")
  # rows a build misses for a cause measured and named, to be cured in a later window: still rows, counted, the cause in
  # their source (the lead's ruling, 25 Nov: the rotary's rows above its second turbo's join, N2's measurement)
-@@ -280,6 +287,8 @@ def targets(slug, b):
+@@ -280,6 +288,8 @@ def targets(slug, b):
          if slug in FITTED and name in FITTED_ROWS:
              k["basis"] = "judgement"
              k["source"] = k["source"] + "; JUDGEMENT here: " + FITTED[slug]
@@ -939,7 +941,7 @@ index 52821251..a33e5ca8 100644
              k["place"] = "point"
              k["source"] = k["source"] + "; " + PLACE_POINT[(slug, name)]
 diff --git a/content/validation/archetypes/pickup-diesel-67-inline-six.json b/content/validation/archetypes/pickup-diesel-67-inline-six.json
-index 21ff0670..74f9542a 100644
+index 21ff0670..9a9f8914 100644
 --- a/content/validation/archetypes/pickup-diesel-67-inline-six.json
 +++ b/content/validation/archetypes/pickup-diesel-67-inline-six.json
 @@ -77,7 +77,7 @@
@@ -947,7 +949,7 @@ index 21ff0670..74f9542a 100644
        ],
        "unit": "dB",
 -      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov)",
-+      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov); NOTE (22 Dec): the shipped level (-42.66 dB) was its compressor surging at warm idle (the surge flag about 22 % of 8 to 14 s); without surge the same idle reads about -53 dB, and the shipped simulator itself flips between the two on 5 Pa of stated air (docs/handoffs/item17-pair-8ea7ca74.md 10.2). The surge line at idle is open with the boost model (N2); this guard is not re-set to pass on either side of it",
++      "source": "a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB under the quietest archetype's idle at its defaults (the kei 660 triple turbo, -44.8 dB over 8 to 14 s) under true levels with one fixed staging and the owner's choice B; a guard against an idle lost by accident, not a statement of how loud one should be. The lead's ruling of 20:11 (-40 dB) is withdrawn for levels (the lead, 29 Nov); NOTE (22 Dec): the shipped level (-42.66 dB) was its compressor in reversed flow at warm idle, an oscillation through a nearly stopped compressor (the flag about 22 % of 8 to 14 s); without it the same idle reads about -53 dB, and the simulator, old and new, lands in either state with 0.1 s of the key's release (docs/handoffs/item17-pair-8ea7ca74.md 10.2; N2's n2-idle-surge.md). The reversed flow at idle is open with the boost model (N2); this guard is not re-set to pass on either side of it",
        "basis": "judgement"
      },
      {

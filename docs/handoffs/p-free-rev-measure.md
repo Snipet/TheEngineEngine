@@ -2,12 +2,12 @@
 
 This answers the lead's ruling of 19:06, on G's `item17-pair-8ea7ca74.md` §10.
 
-**The patch:** **docs/handoffs/patches/p-free-rev-measure.patch**, sha256 `3d10a6fb2d417520f9a0cc85b176c17dd7e81a4bbe9365a5b768ef265262226b`. Two commits on 9d437fba, under content/validation/ only. VER-S reads it.
+**The patch:** **docs/handoffs/patches/p-free-rev-measure.patch**, sha256 `9a0588a96260459b156f98aa4ea1477e029a1c8c8e56256ba053177375c19ef2`. Two commits on 9d437fba, under content/validation/ only. VER-S reads it.
 
 | # | Commit | What changes |
 |---|---|---|
 | 1 | 09070199 | "Sound: a free rev is loud enough" reads the rms over the floored seconds (5 to 9 s), at least **−39.2 dB**, instead of the single largest sample at 0.08. Through the generator: 31 files |
-| 2 | 3d3fe7a1 | The pickup diesel's "Sound: the idle is audible" keeps its guard (−46 dB) and reads as it falls. Its source says why (`ROW_NOTES` in the generator, this one row): the shipped level was a surging compressor (§10.2), and the surge line at idle is open with the boost model (N2) |
+| 2 | 3d3fe7a1 | The pickup diesel's "Sound: the idle is audible" keeps its guard (−46 dB) and reads as it falls. Its source says why (`ROW_NOTES` in the generator, this one row): the shipped level was the compressor in reversed flow at idle, an oscillation (§10.2; N2's n2-idle-surge.md), open with the boost model (N2). Reworded at 19:31 on VER-S's low |
 
 - **Where it lives:** the targets in content/validation/archetypes/, through the generator. tee-validate already reads `"audio": "rms"` with `"during"`, as the idle row does, so nothing changes under tools/ or host/.
 - **It moves no bake key.** The validation targets are in no key (Bake.h).
