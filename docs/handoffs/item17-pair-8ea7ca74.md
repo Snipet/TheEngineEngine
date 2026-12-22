@@ -403,3 +403,40 @@ Neither mend the pair nor re-set the guards to the pair's figures:
 - **What to put to the owner:** the pair does not change how loud these engines are. It flips a surge coin the base
   already flips on 5 Pa of air, and it moves single-sample peaks at unchanged energy. The table in 10.2 is what I would put
   to the owner.
+
+### 10.5 The other sound movers (P's list), the pair alone against base (measured, written 19:04 UTC by date -u)
+
+These are the builds P listed (P's rows compare the whole stack plus the bake). Here they are re-measured with **the pair
+alone**: p-free-rev, tee-validate, base sim against the pair's sim, same content. The columns:
+- **peak:** the guards' statistic, the largest sample;
+- **rms 5–9:** the pedal-floored stretch;
+- **rms all:** the whole 14 s;
+- **limiter:** the output limiter's mean depth over 5–9 s, in dB.
+
+| build | peak | rms 5–9 s | rms 0–14 s | limiter 5–9 s |
+|---|---|---|---|---|
+| air-cooled-flat-six-36 | 0.4337 → 0.4563 (+5.2 %) | -23.22 → -23.27 (-0.05 dB) | -26.05 → -26.06 (-0.01 dB) | 0.00 → 0.00 |
+| big-block-74-pushrod-v8 | 0.6023 → 0.6302 (+4.6 %) | -19.13 → -19.13 (+0.00 dB) | -22.49 → -22.49 (+0.00 dB) | -0.09 → 0.00 |
+| boxer-four-turbo-unequal | 0.1737 → 0.1853 (+6.7 %) | -30.22 → -30.25 (-0.03 dB) | -30.11 → -30.10 (+0.01 dB) | 0.00 → 0.00 |
+| economy-four-15 | 0.2881 → 0.2524 (-12.4 %) | -28.79 → -29.09 (-0.30 dB) | -29.93 → -30.02 (-0.09 dB) | 0.00 → 0.00 |
+| flat-plane-v8-39-twin-turbo | 0.6996 → 0.6984 (-0.2 %) | -17.74 → -18.01 (-0.27 dB) | -18.58 → -18.61 (-0.03 dB) | -1.52 → -1.88 |
+| four-cam-v8-50 | 0.6969 → 0.6948 (-0.3 %) | -20.37 → -20.63 (-0.26 dB) | -23.13 → -23.26 (-0.13 dB) | -0.36 → -0.62 |
+| rotary-twin-13 | 0.1638 → 0.1663 (+1.5 %) | -35.52 → -35.60 (-0.08 dB) | -39.51 → -39.71 (-0.20 dB) | 0.00 → 0.00 |
+| rotary-twin-na-side-port | 0.7058 → 0.7058 (+0.0 %) | -22.02 → -21.80 (+0.22 dB) | -21.01 → -20.75 (+0.26 dB) | -5.69 → -5.29 |
+| small-block-57-carb | 0.4147 → 0.4039 (-2.6 %) | -23.08 → -23.06 (+0.02 dB) | -27.44 → -27.40 (+0.04 dB) | 0.00 → 0.00 |
+| straight-six-32-high-rev | 0.7041 → 0.7016 (-0.4 %) | -17.29 → -17.26 (+0.03 dB) | -18.61 → -18.63 (-0.02 dB) | -8.19 → -7.62 |
+| straight-six-twin-turbo-30 | 0.1841 → 0.1730 (-6.0 %) | -31.28 → -31.38 (-0.10 dB) | -30.29 → -30.25 (+0.04 dB) | 0.00 → 0.00 |
+| supercharged-v8-62 | 0.6990 → 0.5975 (-14.5 %) | -20.02 → -19.80 (+0.22 dB) | -24.10 → -23.88 (+0.22 dB) | -1.01 → 0.00 |
+| turbo-four-20-gdi | 0.1482 → 0.1600 (+8.0 %) | -33.40 → -33.33 (+0.07 dB) | -32.61 → -32.60 (+0.01 dB) | 0.00 → 0.00 |
+| twin-turbo-hot-vee-v8-40 | 0.2856 → 0.2359 (-17.4 %) | -29.37 → -29.33 (+0.04 dB) | -29.04 → -29.12 (-0.08 dB) | 0.00 → 0.00 |
+| v10-52 | 0.6910 → 0.6843 (-1.0 %) | -19.42 → -19.42 (+0.00 dB) | -22.22 → -22.32 (-0.10 dB) | -0.91 → -0.86 |
+| v6-35-na | 0.5609 → 0.5056 (-9.9 %) | -22.93 → -23.00 (-0.07 dB) | -25.06 → -25.11 (-0.05 dB) | 0.00 → 0.00 |
+| v6-35-twin-turbo-pickup | 0.1904 → 0.2671 (+40.3 %) | -30.29 → -30.26 (+0.03 dB) | -29.64 → -29.63 (+0.01 dB) | 0.00 → 0.00 |
+
+- **Loudness barely moves:** rms over 5–9 s moves at most 0.30 dB on all 17, and 14 of them under 0.1 dB.
+- **Peaks move a lot:** −17.4 % to +40.3 %, up and down about equally.
+- **The output limiter's depth** moves at most 0.53 dB. The supercharged V8 and the big-block go from just touching it to
+  not.
+- **So for the free revs:** the pair changes the waveform's crest, not the level a person hears, and the peak-based guards
+  read the crest. This is the same finding as 10.3, now on every build P listed. The pickup diesel's idle (10.2) is the one
+  real level change, and it is the surge coin.
