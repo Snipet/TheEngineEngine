@@ -2,6 +2,7 @@
 #include "app/Cockpit.h"
 
 #include "app/PeakWords.h"
+#include "views/scope/Layout.h"
 
 #include <funkgui/core/Ease.h>
 
@@ -182,7 +183,8 @@ namespace tee::ui
             return s;
         s.armed = std::clamp(static_cast<int>(std::lround(field("ecu.brakeSwitch", 0.0))), 0, 3);
         const double braking = ctx.live.get("ecu.brakeCylinders");
-        const double cylinders = std::max(1.0, field("engine.cylinders", 6.0));
+        // (the engine that runs: engine.cylinders is a custom one's alone, and 8 in every other build)
+        const double cylinders = std::max(1, layout::chambers(ctx.doc));
         if (std::isfinite(braking) && braking > 0.5)
             s.stage = std::clamp(static_cast<int>(std::lround(3.0 * braking / cylinders)), 1, 3);
         const double flap = ctx.live.get("exhaust.flap"), back = ctx.live.get("ecu.backPressure");

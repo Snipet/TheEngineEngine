@@ -4,6 +4,7 @@
 #pragma once
 
 #include "kit/bind/Fields.h"
+#include "views/engine/EngineModel.h"
 
 #include <cctype>
 #include <cmath>
@@ -62,13 +63,16 @@ namespace tee::ui::layout
         return i >= 0 && i < static_cast<long>(fi.choices.size()) ? fi.choices[static_cast<std::size_t>(i)] : std::string();
     }
 
-    // Cylinders in a document: engine.cylinders when it has one, else from its layout; 0 when neither says.
-    inline int cylinders(const FieldDoc& d)
+    // Cylinders (a rotary's rotors) of the engine the document runs: the listed layout's, or a custom engine's own
+    // (engine.cylinders is the custom one's alone, and stands at 8 in every other build); 0 when nothing says.
+    inline int cylinders(const FieldDoc& d) { return engine::sizeOf(d).count; }
+
+    // The combustion chambers of that engine, as the simulator numbers them (tel.engine.cylinders: its knock's, its
+    // engine brake's): the cylinders, or a rotary's three faces a rotor.
+    inline int chambers(const FieldDoc& d)
     {
-        const int f = d.find("engine.cylinders");
-        if (f >= 0)
-            return static_cast<int>(std::lround(d.get(f)));
-        return cylindersOf(layoutName(d));
+        const engine::EngineSize size = engine::sizeOf(d);
+        return size.kind == engine::SizeKind::rotary ? 3 * size.count : size.count;
     }
 
     // Firing events per crank revolution: a four-stroke's cylinders over two (a cycle of 720 degrees), a two-stroke's

@@ -350,7 +350,7 @@ namespace tee::ui
     {
         f_.halfBurn = ctx_.live.get("ecu.halfBurn");
         f_.knocks = ctx_.live.get("ecu.knock");
-        const int n = std::clamp(f_.cylinders > 0 ? f_.cylinders : 0, 0, 16);
+        const int n = std::clamp(layout::chambers(ctx_.doc), 0, 16);
         f_.knockRetard.assign(static_cast<std::size_t>(n), kNaN);
         for (int c = 0; c < n; ++c)
             f_.knockRetard[static_cast<std::size_t>(c)] = ctx_.live.get("ecu.knockByCylinder[" + std::to_string(c) + "]");
