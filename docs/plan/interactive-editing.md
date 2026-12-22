@@ -276,7 +276,7 @@ wall writes those two in one step. Rotaries and two-strokes keep today's stage i
 
 | | Owns | Work |
 |---|---|---|
-| IE-0 | `host/src/Build.cpp`, `host/include/tee/Build.h`, `tests/host/**` | The hold: which fields, held while a gesture is open, sent once at its end; a drag of each at 60 writes a second that must not stall |
+| IE-0 (not now: section 8's ruling) | `host/src/Build.cpp`, `host/include/tee/Build.h`, `tests/host/**` | The hold: which fields, held while a gesture is open, sent once at its end; a drag of each at 60 writes a second that must not stall |
 | IE-1 | `ui/kit/bind/**`, `ui/app/**`, their tests | Gesture taken back; the page held; the "before" curve |
 | IE-2 | `ui/kit/handles/**` (new), `ui/kit/inspect/**`, their tests | The handle, its tag, its typing |
 | IE-3 | `ui/views/engine/**`, `tests/ui/views/EngineEditTests.cpp` (new), `tests/shell/**` | The stage behind `--pilot engine`, the window test |
@@ -345,6 +345,21 @@ also changes 17 to 18 in `.github/workflows/build.yml`.
 These are the files each could move. A package lists the ones that did, one reason each, before it changes any.
 
 ## 8. Five questions only you can answer
+
+> **DECIDED, 22 Dec 2026.** The lead asked: "Shall I start the editing pilot with the five recommended answers?" The owner:
+> **"Yes"**. (Relayed by the lead at 10:27 UTC.) So:
+> 1. The cylinder in ENGINE is the pilot's goal; the cams' handles come first, as its groundwork.
+> 2. The sound of a size follows the hand (N1's cure, the next simulator window). If the cure is not there when the cylinder's
+>    handles are, the pilot starts with the sound on release.
+> 3. A listed engine stays a listed engine, at its new size.
+> 4. Dimensions are always drawn, thin.
+> 5. The right column's room goes to the drawing; the sheet is one press away; the dyno curve stays where it is.
+>
+> **The lead's ruling on IE-0 (22 Dec):** the host's hold is not built now. With answer 2, and N1's estimate of about a working
+> session for the change in place, it would be thrown away. It is decided when the cylinder's handles exist: with N1's cure on the
+> branch, no hold; without it, the hold then.
+
+The questions as they were asked:
 
 1. **Is the cylinder in ENGINE the right goal for the pilot?** I would say yes, with the cams' handles finished first as its
    groundwork: a day more in all, and you see something after about two.
