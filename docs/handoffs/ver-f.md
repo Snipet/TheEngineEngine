@@ -30,6 +30,8 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-pilot-third`, `-gesture`, `-names` (`a8fc3d8e…`, `0b4dab48…`, `7aa14934…`) | **GO**; `-names` whenever the pilot and `iex-engine-named` are both in |
 | `m3-script-whole.patch` (`40a0ffb9…`) with `m3-script-held.patch` (`78214d18…`) | **GO** for the two together; `-held` after `m3-names-rest` |
 | `m3-testing-doc.patch` (refiled `ad206ed9…`) | **GO** |
+| `h2-load-waits-2.patch` (`7cd4c0b4…`) | **GO** |
+| `iex-overprints.patch` (`03c3e3ea…`) | **GO** |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -444,3 +446,57 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **What changes for others:** `tee-headless` with `--frames` or `--seconds` shorter than its script now fails. Nothing in the repository does that but the new test.
 - `m3-testing-doc` says what I measured. Its new rule, that a pass pattern must end with the verdict, is right: ctest reads no exit code beside a pattern.
 - **Not run:** Windows, macOS. **Colour:** nothing here is drawn.
+
+## 25. `h2-load-waits-2.patch`: GO
+
+- **Taken:** sha256 `7cd4c0b4…`, over the 21 of section 24 and `iex-overprints`. No warning, lint ok (681 sources), **the whole default tier 911 of 911**. The dev tree compiles every file.
+- **Not tests only by its files:** five lines of `Tools.cpp` and a hook in `Tools.h`, `Host::jobGiven`, empty in the app. No behaviour changes (READ).
+- **The cause is as its page says.** The old case failed here at `:588` and `:590`: with the drain 20 ms slower after a job; once with no pause, four cases side by side; and in 1 run of 5 beside my tier.
+
+| The two new cases, with | Passed |
+|---|---|
+| 20 ms in the drain after each job | 4 of 4 |
+| The worker 20 ms late to post | 2 of 2 |
+| 60 ms and 30 ms, both | 2 of 2 |
+| My whole tier beside them, at a lower priority | 7 of 7 |
+
+| My break in `Tools.cpp` | Fails (`ToolsTest.cpp`) |
+|---|---|
+| **The second job given a full job and gesture**; the first's time half counted | `:637` (each) |
+| The first job given no gesture | `:633`, `:634` |
+| The first wait forgotten; the wait begun again each frame; the hand not looked at after the answer; never refused | `:510` (each) |
+| Refused in other words | `:552`, `:595` |
+| The second given less than it may have; the first's wait not cancellable | **NO TEST FAILS** (each) |
+
+- LOW: the last row.
+- **Which other cases count on the machine's pace?** I ran all 117 of the assistant's under three pauses: 20 ms in the drain, 20 ms before each post, and 60 with 30. Beside the case above, two fail:
+  - MEDIUM: "get_status waits for the app to settle …, and not while minimised", at `waited < 0.1` (`:1444` before this patch). The figure is rounded to a tenth, so under three of the rig's frames may pass between the call and its
+    job. **A worker 4 ms late fails it in 2 runs of 3, 8 ms in 3 of 3.** It is the next likely red on Windows.
+  - LOW: "a turn's limits hold, and one driver at a time" (`:748`, `:751`): three calls within 1 s of the rig's clock. 30 ms late a call fails it in 2 of 3.
+  - A margin that only a pause somewhere else would cross is not found by this.
+- LOW, READ: in the rig, `get_status` reads the frame's plain `clock` on the worker while the frame's thread writes it. The app's clock is real.
+
+## 26. `iex-overprints.patch`: GO
+
+- **Taken:** sha256 `03c3e3ea…`, two commits, clean over the 21. The tier of section 25. Nightly 7 of 7: `shell.workspace.air`, `.exhaust` and `.garage`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`,
+  `ui.build.reverse`. No golden moves.
+- **Its tests try two builds a stage. I swept all 73 boosted ones** by the same rule for ink, at 54 sizes from the smallest detached window's (640 x 440) up, each with three operating points:
+
+| | Frames with ink over ink, before | After |
+|---|---|---|
+| EXHAUST (at 27 sizes from 640 x 520, no point set) | 168 of 1971, on 14 builds | **0**; and 0 of 11826 in the larger sweep |
+| AIR | 5159 of 11826 | 1833, none of them new |
+
+- **AIR's 1833 are older than the patch** and only in a detached window: at 440 px high, or 640 wide. Seen there: the card's title run into "A SKETCH, NOT THE SIMULATOR'S". And with no flow yet, "no operating point yet" lies over SURGE in a stage
+  up to 600 px high. LOW, for whoever takes AIR next.
+- LOW, JUDGEMENT: **a name can stand far from its point.** Over the patch's own sweep of the map 86 % stand at 8 px, but 2.5 % beyond 60 px, and 223 of 16410 at 116 px, with no line to the point. There the number names nothing. Nearer the
+  map's edge than most engines work; a shorter reach, or a thin line, would do.
+
+| My break | Fails (`OverprintTests.cpp`) |
+|---|---|
+| Less room asked for the word; the converter's word measured as a shorter one | `:135` (each) |
+| Names kept to the first ring; the points not kept clear | `:168`; `:162` |
+| The second not told of the first; the column of numbers not kept clear | `:159` (each) |
+| Left before right; 1 and 2 exchanged | AIR's goldens (each) |
+
+- **Colour:** neither commit changes an ink.
