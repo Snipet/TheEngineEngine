@@ -223,10 +223,12 @@ namespace tee
     //      band: tel.engine.latched let down, rises ramped; card N1's find)
     inline constexpr int kKnockBakeVersion = 6;
 
-    // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore and stroke,
-    // cylinders and layout; the fuel's kind, grade and model, and its octane number when not 0; the boost section;
-    // the boost, lambda, cam and spark maps with their Auto switches; the cams' centres and phase ranges; the exhaust's and the intake's models; and the
-    // program itself (Sim::sourceHash) and kKnockBakeVersion. Not the air's temperature (baked at the cell's 300 K)
+    // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore over stroke,
+    // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and
+    // so the table's speeds (redlineSpeed, redlineTrim, ecu.limiter.speed); the fuel's kind, grade and model, and its
+    // octane number when not 0; the boost section and the valve section, whole; the boost, lambda, cam and spark maps with
+    // their Auto switches; the exhaust's and the intake's models; and the program itself (Sim::sourceHash) and
+    // kKnockBakeVersion. Not the air's temperature (baked at the cell's 300 K)
     // nor ecu.timing (the person's offset, on top). A 31-bit number, as spec.ecu.maps.knockLimitKey holds it.
     std::int64_t knockLimitKey(const Build& build, const Sim& sim);
     // The same without the cam maps (ecu.maps.camIn, camInAuto, camEx, camExAuto): what the intake cam's bake key

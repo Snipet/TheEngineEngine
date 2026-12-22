@@ -882,14 +882,17 @@ namespace tee
 
     namespace
     {
-        // The fields that move the knock limit (Bake.h): whole paths, and the boost's section whole
+        // The fields that move the knock limit (Bake.h): whole paths, and the boost's and the valves' sections whole
         const char* const kKnockFields[] = {
             "spec.engine.compression", "spec.engine.displacement", "spec.engine.boreStroke", "spec.engine.cylinders",
             "spec.engine.layout",      "spec.fuel.kind",           "spec.fuel.grade",       "spec.fuel.model",
-            "spec.exhaust.model",      "spec.intake.model",        "spec.valve.inCentre",   "spec.valve.exCentre",
-            "spec.valve.inPhaseRange", "spec.valve.exPhaseRange",  "spec.ecu.maps.boost",   "spec.ecu.maps.boostAuto",
+            "spec.exhaust.model",      "spec.intake.model",        "spec.ecu.maps.boost",   "spec.ecu.maps.boostAuto",
             "spec.ecu.maps.lambda",    "spec.ecu.maps.lambdaAuto", "spec.ecu.maps.camIn",   "spec.ecu.maps.camInAuto",
             "spec.ecu.maps.camEx",     "spec.ecu.maps.camExAuto",  "spec.ecu.maps.spark",   "spec.ecu.maps.sparkAuto",
+            // an engine of one's own: the bore and stroke it states (the two dials above are not read then), and what
+            // places its redline, so the table's last row
+            "spec.engine.custom",      "spec.engine.bore",         "spec.engine.stroke",    "spec.engine.redlineSpeed",
+            "spec.engine.redlineTrim", "spec.ecu.limiter.speed",
             kOctaneField};
 
         // The intake and exhaust cam maps: in the knock limit's key, not in its base key (Bake.h)
@@ -903,7 +906,9 @@ namespace tee
         {
             if (f.hidden)
                 return false;
-            if (f.path.rfind("spec.boost.", 0) == 0)
+            // (the valves' whole: an intake that shuts sooner traps more, and the supercharged V8 with its cam a tenth
+            // shorter knocked on its old table where it did not on its own: H2, 22 Dec)
+            if (f.path.rfind("spec.boost.", 0) == 0 || f.path.rfind("spec.valve.", 0) == 0)
                 return true;
             for (const char* k : kKnockFields)
                 if (f.path == k)

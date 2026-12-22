@@ -1614,6 +1614,84 @@ TEST_CASE("an edit of a table's axes or meaning sets it aside, and says which fi
     }
 }
 
+// The spark table of a build with no phaser, so no cam bake whose map would move the spark's key after it: the key alone
+// says the table is another engine's (H2's find, 22 Dec: the stated bore and stroke and the redline's fields were in no
+// spark key, so the roadster with its stroke edited read "baked", and was never baked again, after a restart either).
+namespace
+{
+    struct KeyEdit
+    {
+        const char* field;
+        double to;
+    };
+
+    // Each edit of the shipped build `file`, one at a time: its spark table stale and a bake asked, and so again when
+    // the application is started on the edited build as it was saved
+    void staleAfterEach(const std::shared_ptr<Sim>& sim, const char* file, const std::vector<KeyEdit>& edits)
+    {
+        INFO(file);
+        std::vector<std::string> warnings;
+        std::string error;
+        Build shipped(sim->fields());
+        REQUIRE(shipped.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes" / file,
+                                 BuildPart::Whole, warnings, error));
+        REQUIRE(shipped.get("valve.inPhaseRange") == 0.0);
+        REQUIRE(shipped.get("ecu.maps.knockLimitAuto") == 0.0);
+        // (its table made current by its key: what is asked is what makes it stale, whatever program it was baked on)
+        shipped.set("ecu.maps.knockLimitKey", static_cast<double>(knockLimitKey(shipped, *sim)));
+        for (const KeyEdit& e : edits)
+        {
+            INFO(e.field);
+            Build b(sim->fields());
+            REQUIRE(b.load(shipped.save(), BuildPart::Whole, warnings, error));
+            CalibrationBakeService bakes(sim, slowToStart());
+            REQUIRE(bakes.consider(b) == KnockBakeState::Current);
+            REQUIRE(b.set(e.field, e.to < 0.0 ? shipped.get(e.field) * -e.to : e.to));   // (below 0: a factor)
+            REQUIRE(b.get(e.field) != shipped.get(e.field));
+            CHECK_FALSE(knockLimitCurrent(b, *sim));
+            CHECK(bakes.consider(b) == KnockBakeState::Waiting);   // a bake asked
+            Build again(sim->fields());
+            REQUIRE(again.load(b.save(), BuildPart::Whole, warnings, error));
+            again.set("ecu.maps.knockLimitAuto", 0.0);   // (in use, as the edit left it wherever it played on)
+            CalibrationBakeService restarted(sim, slowToStart());
+            CHECK(restarted.consider(again) == KnockBakeState::Waiting);
+            CHECK(again.get("ecu.maps.knockLimitAuto") == 1.0);
+            CHECK(restarted.status().sparkSetAsideBy == "not seen current here");
+        }
+    }
+} // namespace
+
+TEST_CASE("the spark table of a build with no phaser is stale after an edit of its bore, its stroke or its redline",
+          "[engine][sim][bake]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    staleAfterEach(sim, "twin-cam-roadster-18.json",
+                   {{"engine.stroke", -1.1}, {"engine.bore", -1.1}, {"engine.redlineSpeed", -1.1},
+                    {"engine.redlineTrim", 500.0}, {"ecu.limiter.speed", -1.1}, {"engine.custom", 0.0}});
+}
+
+// The owner's cam handles stand on this (the lead's ruling, 22 Dec): with its intake durations a tenth shorter the
+// supercharged V8 knocked on its old table, 48 knocks in 38 cycles at 1050 rpm at full throttle, and not at all on one
+// baked for that cam; and the table read "baked". The whole section is in the key; here a field of each kind in it.
+TEST_CASE("the spark table of a build with no phaser is stale after an edit of its valves or its cams", "[engine][sim][bake]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    staleAfterEach(sim, "supercharged-v8-62.json",
+                   {{"valve.inDurSeat", -0.9}, {"valve.inDur1mm", -0.9}, {"valve.inLift", -1.1}, {"valve.inCentre", -1.05},
+                    {"valve.exDurSeat", -1.1}, {"valve.dIn", -0.9}, {"valve.portIn", -1.1}, {"valve.springRate", -1.1},
+                    {"valve.inKind", 1.0}, {"valve.freeInClose", -0.95}, {"valve.stages", 1.0},
+                    {"valve.inDurSeatB", -0.95}, {"valve.stageSpeed", -0.9}, {"valve.auxOn", 1.0},
+                    {"valve.liftControl", 1.0}, {"valve.model", 0.0}});
+}
+
 TEST_CASE("a loaded build plays on no table this service did not see current; a first launch as before",
           "[engine][sim][bake]")
 {
