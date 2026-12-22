@@ -540,7 +540,7 @@ Two commits on cc23135f, which is docs over the sources window's tip 482531fb. E
 
 ### Third, on VER's read (22 Dec, 00:02 UTC): c-endgesture-reserve.patch
 
-**docs/handoffs/patches/c-endgesture-reserve.patch**, sha256 `e1120b21f81be2a32da9a2cb024fdd41d09d5abb83fccde44fe1200845bd8f80`. One commit on the two above, in the same window, with [soak]. Areas: host (Build.cpp, Dyno.cpp, Dyno.h), tests/host.
+**docs/handoffs/patches/c-endgesture-reserve.patch**, sha256 `b7d5956726ab195c4c1e78e93859a5b8ea8fc7bee62fdd2157488c5d716d1e47`. One commit on the two above, in the same window, with [soak]. Areas: host (Build.cpp, Dyno.cpp, Dyno.h), tests/host.
 
 - **Build::endGesture** reserves room on the undo stack before it closes the gesture. A failing allocation there now leaves the gesture open with all it holds, and abandonGesture takes it back. Case: without the cure, BuildTest.cpp:434 and :437 fail.
 - **The merge and same-source paths inside a gesture** get a case. Against the old change(), the same-source pass fails (:496, :497, :504). The same-field pass cannot fail there, because its copies already came first.
@@ -549,3 +549,11 @@ Two commits on cc23135f, which is docs over the sources window's tip 482531fb. E
 - **Left out:** the rally five's and the twin-turbo six's 6900 rpm figures are not in a case; they were read once.
 
 **Measured:** the whole default tier on the three commits over cc23135f: "100% tests passed, 0 tests failed out of 750", 14m47s. Lint ok, build clean.
+
+**Refiled 22 Dec, 00:20 UTC, on the lead's break.** In the journal-first case the undo stack had room, so the reserves made outside a gesture were held by no line. The patch now adds a case for a new build's first edit, and for a new gesture's first edit, with no room anywhere. Each reserve taken out fails its own lines:
+- undo_'s: BuildTest.cpp:449, :450, :457;
+- undoIds_'s: :449, :450, :451, :454;
+- the step's (in the journal-first case): :366, :367, :369;
+- gesture_'s: in all three cases' gesture passes.
+
+The sum above is the refiled file's. The whole default tier on the three: "100% tests passed, 0 tests failed out of 751", 14m10s. Lint ok, build clean.

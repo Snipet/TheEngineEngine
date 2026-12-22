@@ -1,4 +1,4 @@
-From ce0f686d3ef671c9ecb6a1282e6b3dff0344e3a1 Mon Sep 17 00:00:00 2001
+From bda6b78114800252fa231e7bc529828b9b9f7370 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 21 Dec 2026 23:47:01 +0000
 Subject: [PATCH] host: Build::endGesture makes room for its step before it
@@ -15,6 +15,11 @@ With it, on VER's reads of c-dyno-cut-approach and c-build-journal-first:
   source (a tool's entry set in the gesture), with each of its allocations failing in turn, leaves the gesture's value
   and saved file as they were, and the gesture then abandons whole. Against the old change() the same-source pass fails
   (:496, :497, :504); the same-field pass cannot fail there (its copies came first already).
+- the reserves outside a gesture held by a line (the lead's break, 21 Dec: in the journal-first case the undo stack had
+  room, so the push allocated nothing): a new build's first edit, outside a gesture and in a new gesture, every
+  allocation failing in turn. Each reserve taken out fails its own lines: undo_'s :449, :450, :457; undoIds_'s :449,
+  :450, :451, :454; the step's (in the journal-first case) :366, :367, :369; gesture_'s in all three cases' gesture
+  passes (:366 to :405, :449 to :457, :550, :551, :558).
 - DynoPlan::cutApproachRpm (300; 0: every step set straight), so the rule's "further from the cut, as before" is held:
   the V12 at 6000 rpm with it on and off, torque, speed and simulated time the same to the bit (with the approach made
   to every step, EngineTest.cpp:919 to :921 fail).
@@ -25,12 +30,12 @@ the V12's); they were read once (388.1 against 387.3, 439.1 against 434.7, unmar
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- host/include/tee/Dyno.h   |  5 +-
- host/src/Build.cpp        |  7 +++
- host/src/Dyno.cpp         |  6 ++-
- tests/host/BuildTest.cpp  | 99 +++++++++++++++++++++++++++++++++++++++
- tests/host/EngineTest.cpp | 15 +++++-
- 5 files changed, 128 insertions(+), 4 deletions(-)
+ host/include/tee/Dyno.h   |   5 +-
+ host/src/Build.cpp        |   7 ++
+ host/src/Dyno.cpp         |   6 +-
+ tests/host/BuildTest.cpp  | 153 ++++++++++++++++++++++++++++++++++++++
+ tests/host/EngineTest.cpp |  15 +++-
+ 5 files changed, 182 insertions(+), 4 deletions(-)
 
 diff --git a/host/include/tee/Dyno.h b/host/include/tee/Dyno.h
 index 13fdab0c..b6e74087 100644
@@ -98,13 +103,67 @@ index 2e7ab369..0bc7c7a2 100644
          SimHost host;
          if (!host.attach(sim, load, error))
 diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
-index c6d561a3..6cf34575 100644
+index c6d561a3..586b0171 100644
 --- a/tests/host/BuildTest.cpp
 +++ b/tests/host/BuildTest.cpp
-@@ -406,6 +406,105 @@ TEST_CASE("an allocation that fails in an edit leaves the value, its source and
+@@ -406,6 +406,159 @@ TEST_CASE("an allocation that fails in an edit leaves the value, its source and
      }
  }
  
++// The same with the undo stack full to its room (the lead's break, 21 Dec: with the redo kept above, the stack held one
++// step in room for two, so the push allocated nothing and the reserves outside a gesture were held by no line): a new
++// build's first edit, outside a gesture (its undo stack, its ids and its step all with no room), and a new gesture's
++// first edit (the gesture with none).
++TEST_CASE("an allocation that fails in a new build's first edit, or a new gesture's, leaves everything untouched",
++          "[build][undo]")
++{
++    if (!tee::test::AllocationCounter::available())
++        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
++    const auto sim = standinSim();
++    for (const bool inGesture : {false, true})
++    {
++        INFO((inGesture ? "a new gesture's first edit" : "a new build's first edit"));
++        Build b(sim->fields());
++        const double idle = b.get("engine.idle");
++        const std::string saved = b.save();
++        if (inGesture)
++            b.beginGesture();
++        int failed = 0;
++        bool done = false;
++        for (long n = 1; n < 200 && !done; ++n)
++        {
++            bool threw = false;
++            tee::test::AllocationCounter::failThisThreadAfter(n);
++            try
++            {
++                b.set("spec.engine.idle", idle + 10);
++            }
++            catch (const std::bad_alloc&)
++            {
++                threw = true;
++            }
++            tee::test::AllocationCounter::failThisThreadAfter(0);
++            if (!threw)
++            {
++                done = true;
++                break;
++            }
++            ++failed;
++            INFO("the allocation that failed: " << n);
++            CHECK(b.get("engine.idle") == idle);
++            CHECK(b.save() == saved);
++            CHECK_FALSE(b.canUndo());
++        }
++        REQUIRE(done);
++        CHECK(failed > 0);
++        if (inGesture)
++            b.endGesture();
++        REQUIRE(b.undo());
++        CHECK(b.save() == saved);
++        CHECK_FALSE(b.canUndo());
++    }
++}
++
 +// endGesture makes room for its step before it closes the gesture (VER, 21 Dec: it closed the gesture and then pushed
 +// the step, so a failing allocation there left the value changed, no step, and abandonGesture with nothing to take
 +// back): the gesture stays open with all it holds, and abandonGesture takes it back.
