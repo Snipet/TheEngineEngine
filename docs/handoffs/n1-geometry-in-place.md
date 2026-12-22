@@ -699,6 +699,17 @@ step is 0.0037 at 5.5043 s against the idle's 0.00033.
   delay while the engine runs), and for the flare, a look at what `configure()` gives the cylinders and the pipes
   while running.
 - The layout-stream case keeps printing its listener.
+- **S1's cause for the fire-up, mine to mend next window (S1, 22:12, measured in a scratch copy):**
+  - **The fault:** at every remake of a custom engine the crank loses 35 % of its speed in one sample (the big block
+    898 → 579 rpm, `first` 1003 → 642). `mechanicsSetup()`, which `configure()` runs, does not set the bench's load
+    on the turning inertia (`mm.j0`) and take the inertia at this angle (`mm.torque`) before the crank's next step, as
+    `massesInPlace()` does (`engine.fm`, its lines on the load term). On the big block `jNow` is left at 0.301 while
+    the next step takes 0.721, and the root of their ratio is 0.646. With those lines in `mechanicsSetup()` while the
+    engine runs, the drop ends.
+  - **Age:** older than this item (128f5a7c does the same).
+  - **The other causes S1 names:** the cylinders given cold clean air; the intake runners set to the outside's
+    pressure. They are in S1's page, section 10.
+  - **S1's tick** (the remake emptying the reflections and the limiter's look-ahead) is S1's `s1-reset-paths.patch`.
 
 ## (6) Order
 
