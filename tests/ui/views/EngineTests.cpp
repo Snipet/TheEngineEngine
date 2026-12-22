@@ -757,4 +757,69 @@ namespace
         CHECK_MSG(at7000 != at6600 && text() == at6600, "CAR's chart does not follow the stand-in's limiter field");
         return 0;
     }
+
+    // DERIVED's piston speed is at the redline the engine runs to. Where the document has no limiter of its own (every real
+    // Spec) that is telemetry's, which answers a new stroke some blocks after the document moved, and moves by itself while a
+    // cold engine warms: the figure follows it, and the stage asks to be drawn.
+    // Fails under: the redline read only when the document moves; only a higher one followed (a longer stroke lowers it); a stage
+    // at rest that does not ask to be drawn for it; telemetry that arrives late not taken; the numbers worked out again at every
+    // look; a document with a limiter of its own that follows telemetry.
+    VIEW_TEST(testEngineRedlineFollowed, "engine.redline.followed")
+    {
+        StageRig rig(tee::ui::makeEngineWorkspace, 1600, 1000, 1.0f, 2.3);
+        tee::ui::MemoryDoc& doc = rig.demo.doc;
+        const int lim = doc.find("ecu.limiter");
+        CHECK(lim >= 0);
+        if (lim < 0)
+            return 1;
+        std::vector<tee::ui::FieldInfo> fields;   // the demo's document without its limiter
+        for (int i = 0; i < doc.count(); ++i)
+            if (i != lim)
+                fields.push_back(doc.info(i));
+        tee::ui::MemoryDoc real(fields);
+        tee::ui::WorkspaceContext ctx{ real, rig.demo.engine, rig.demo.engine, rig.demo.engine, rig.demo.units, rig.demo.selection, rig.demo.app };
+        auto ws = tee::ui::makeEngineWorkspace(ctx);
+        funkgui::HeadlessHost host(*ws, 0, 1.0f);
+        host.resize(1600, 1000);
+        ws->place({ 0.0f, 0.0f, 1600.0f, 1000.0f });
+        const auto redline = [&](double rpm) {
+            rig.demo.engine.set("engine.redline", rpm / 9.5492966);
+            host.tick(2);
+            return std::pair{ ws->drawKey(), funkgui::fingerprint(TEE_DRAW(host)).text };
+        };
+        const auto at7000 = redline(7000.0);
+        real.set(real.find("engine.stroke"), 0.080);   // the document moves first ...
+        const auto before = redline(7000.0);
+        const auto after = redline(7700.0);            // ... and the engine's redline after it
+        CHECK(before.second != at7000.second);
+        CHECK_MSG(after.second != before.second, "the piston speed stays at the redline the engine had before");
+        CHECK_MSG(after.first != before.first, "the stage does not ask to be drawn for it");
+        const auto again = redline(7700.0);
+        CHECK(again == after);                         // at rest: nothing asks again
+        const auto lower = redline(6500.0);            // a longer stroke's
+        CHECK_MSG(lower.second != after.second && lower.first != after.first, "a lower redline is not followed");
+        CHECK_MSG(redline(7700.0) == after, "not back at 7700 as it was there");
+        // no redline yet (the engine has not started): no figure; it arrives, with no move of the document
+        const auto none = redline(en::kNaN);
+        CHECK(none.second != after.second);
+        CHECK_MSG(redline(7700.0) == after, "a redline that arrives late is not taken");
+        // at rest the numbers are not worked out again, with a redline or without
+        for (const double rpm : { 7700.0, en::kNaN })
+        {
+            (void)redline(rpm);
+            const int made = tee::ui::engineModelsMade(*ws);
+            for (int i = 0; i < 5; ++i)
+                (void)redline(rpm);
+            CHECK_MSG(made > 0 && tee::ui::engineModelsMade(*ws) == made, "worked out again at every look");
+        }
+        // a document with a limiter of its own: the figure is at that, whatever the engine's redline does
+        rig.settle();
+        const auto own = [&] { return std::pair{ rig.ws->drawKey(), funkgui::fingerprint(TEE_DRAW(*rig.host)).text }; };
+        const auto ownBefore = own();
+        const int ownMade = tee::ui::engineModelsMade(*rig.ws);
+        rig.demo.engine.set("engine.redline", 5000.0 / 9.5492966);
+        rig.settle();
+        CHECK_MSG(own() == ownBefore && tee::ui::engineModelsMade(*rig.ws) == ownMade, "a limiter of the document's own, and telemetry followed");
+        return 0;
+    }
 }

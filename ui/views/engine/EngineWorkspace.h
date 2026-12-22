@@ -26,6 +26,8 @@ namespace tee::ui
     // over a panel of tabs: FIRING, P-V LOOP, DERIVED).
     std::vector<funkgui::Rect> enginePanels(const Workspace& w);
     bool engineCompact(const Workspace& w);
+    // For tests: how many times the stage has worked out its numbers from the build (at rest it does not do it again).
+    int engineModelsMade(const Workspace& w);
     // For tests: the name of the layout the block draws (the dial's while the simulator refuses a custom one).
     std::string engineRunningLayout(const Workspace& w);
     // For tests: the full lifts (m, intake and exhaust) the section scales the Scope's lift shares to: the taller of a
