@@ -1,4 +1,4 @@
-From fad3ff37290faebbbaf708e3f8788eaf2baf73a6 Mon Sep 17 00:00:00 2001
+From bb71c2903c278d26e8dadb9fee30ce95ff66fe46 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 12:49:20 +0000
 Subject: [PATCH] ui/views/valves: a seat mark stops where the lobe's ramps do;
@@ -17,6 +17,10 @@ says in amber what runs in place of what was asked, for each lobe, and a valve
 that floats under the redline: the intake's, and the exhaust's where the
 simulator gives its speed.
 
+The band's soft end is a little inside what the simulator still makes as asked:
+with a ramp softer than k = 0.25 its single precision mistakes the float speed,
+by up to a fifth (measured), so a stop at the very edge would show a false one.
+
 Lobe::build is the simulator's law already; it gains the 1 mm duration it makes.
 
 Tests: valves.band (sixteen cams and fifteen bands measured from the simulator),
@@ -25,19 +29,19 @@ valves.edit.band, two new goldens. Today's stage is as it was.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
- tests/ui/views/ValvesHandleTests.cpp          | 175 +++++++++++++++++-
+ tests/ui/views/ValvesHandleTests.cpp          | 184 +++++++++++++++++-
  .../views/golden/valves.edit.large.amber.txt  |  11 ++
  .../views/golden/valves.edit.small.amber.txt  |  11 ++
- ui/views/valves/ValvesModel.cpp               |  28 ++-
- ui/views/valves/ValvesModel.h                 |  14 ++
- ui/views/valves/ValvesWorkspace.cpp           | 124 ++++++++++++-
+ ui/views/valves/ValvesModel.cpp               |  35 ++++
+ ui/views/valves/ValvesModel.h                 |  18 ++
+ ui/views/valves/ValvesWorkspace.cpp           | 124 +++++++++++-
  ui/views/valves/ValvesWorkspace.h             |   2 +
- 7 files changed, 349 insertions(+), 16 deletions(-)
+ 7 files changed, 370 insertions(+), 15 deletions(-)
  create mode 100644 tests/ui/views/golden/valves.edit.large.amber.txt
  create mode 100644 tests/ui/views/golden/valves.edit.small.amber.txt
 
 diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
-index b570d06..3e77b87 100644
+index b570d06..1e498a4 100644
 --- a/tests/ui/views/ValvesHandleTests.cpp
 +++ b/tests/ui/views/ValvesHandleTests.cpp
 @@ -30,6 +30,7 @@
@@ -54,12 +58,12 @@ index b570d06..3e77b87 100644
                  rig.host->moveTo(p.x - static_cast<float>(134.0 / perPx), p.y, 10);   // on the middle
 -                CHECK_MSG(rig.get("valve.inDurSeat") == 140.0, s.name);
 +                // (the pilot stops where the gentlest ramps this lobe can have do: valves.edit.band)
-+                const double least = s.make == tee::ui::makeValvesPilotWorkspace ? 145.0 : 140.0;
++                const double least = s.make == tee::ui::makeValvesPilotWorkspace ? 146.0 : 140.0;
 +                CHECK_MSG(rig.get("valve.inDurSeat") == least, s.name);
                  rig.host->moveTo(p.x - static_cast<float>(230.0 / perPx), p.y, 10);   // 96 degrees past it
                  // (the shared handle's stops hold it at the shortest, wherever the hand goes)
 -                const double there = s.make == tee::ui::makeValvesPilotWorkspace ? 140.0 : 192.0;
-+                const double there = s.make == tee::ui::makeValvesPilotWorkspace ? 145.0 : 192.0;
++                const double there = s.make == tee::ui::makeValvesPilotWorkspace ? 146.0 : 192.0;
                  CHECK_MSG(std::fabs(rig.get("valve.inDurSeat") - there) <= kHalfDegree, std::string(s.name) + ": " + std::to_string(rig.get("valve.inDurSeat")));
                  rig.host->release();
              }
@@ -79,10 +83,10 @@ index b570d06..3e77b87 100644
              rig.host->press(p.x, p.y);
              rig.host->moveTo(p.x + dx, p.y, 20);
 -            CHECK_NEAR(rig.get("valve.inDurSeat"), dx > 0.0f ? 360.0 : 140.0, 1e-9);
-+            CHECK_NEAR(rig.get("valve.inDurSeat"), dx > 0.0f ? 360.0 : 145.0, 1e-9);
++            CHECK_NEAR(rig.get("valve.inDurSeat"), dx > 0.0f ? 360.0 : 146.0, 1e-9);
              CHECK_NEAR(rig.get("valve.inDurSeat") - rig.get("valve.inDur1mm"), 24.0, 1e-9);
 -            CHECK_MSG(rig.set_.said().find(dx > 0.0f ? "360" : "140") != std::string::npos, rig.set_.said());
-+            CHECK_MSG(rig.set_.said().find(dx > 0.0f ? "360" : "gentlest ramps this lobe can have: 145") != std::string::npos, rig.set_.said());
++            CHECK_MSG(rig.set_.said().find(dx > 0.0f ? "360" : "gentlest ramps this lobe can have: 146") != std::string::npos, rig.set_.said());
              rig.host->moveTo(p.x, p.y, 20);
              rig.host->release();
              CHECK_NEAR(rig.get("valve.inDurSeat"), 268.0, 1e-9);
@@ -94,7 +98,7 @@ index b570d06..3e77b87 100644
              rig.set("valve.inDur1mm", 258.0);   // 10 under the seat's
              rig.host->tick(2);
              const funkgui::Point p = rig.at(inClose);
-@@ -928,6 +934,165 @@ namespace
+@@ -928,6 +934,174 @@ namespace
          return 0;
      }
  
@@ -143,7 +147,16 @@ index b570d06..3e77b87 100644
 +            const vv::RampBand b = vv::rampBand(e.lift * 1e-3, e.fat);
 +            const std::string which = std::to_string(e.lift) + " mm, " + std::to_string(e.fat) + ": " + std::to_string(b.least) + " to " + std::to_string(b.most);
 +            CHECK_MSG(std::fabs(b.most - e.most) < 0.0012, which);
-+            CHECK_MSG(b.least - e.least > 0.0005 && b.least - e.least < 0.003, which);   // (the table counts the flag's 0.002)
++            CHECK_MSG(b.least - e.least > 0.002 && b.least - e.least < 0.005, which);    // (inside by the margin, and the flag's 0.002)
++            // at the least the ramp is as soft as the simulator can be trusted to say the float of, and no softer
++            vv::Lobe l;
++            l.durSeat = 240.0;
++            l.dur1mm = 240.0 * b.least;
++            l.lift = e.lift * 1e-3;
++            l.fat = e.fat;
++            l.centre = 470.0;
++            l.build();
++            CHECK_MSG(std::fabs(l.k - 0.25) < 1e-4 && !l.remade(), which + ", k " + std::to_string(l.k));
 +        }
 +        return 0;
 +    }
@@ -295,17 +308,30 @@ index 0000000..0d83a2f
 +images 0
 +size 1100 x 700
 diff --git a/ui/views/valves/ValvesModel.cpp b/ui/views/valves/ValvesModel.cpp
-index 7aa7d87..bb5fe03 100644
+index 7aa7d87..141f9b3 100644
 --- a/ui/views/valves/ValvesModel.cpp
 +++ b/ui/views/valves/ValvesModel.cpp
-@@ -62,10 +62,36 @@ namespace tee::ui::valves
+@@ -34,6 +34,15 @@ namespace tee::ui::valves
          }
+     }
+ 
++    namespace
++    {
++        // The 1 mm duration over the seat's that the ramp k makes (h1, hs: the two heights as shares of the lift)
++        double shareAt(double h1, double hs, double p, double k)
++        {
++            return (1.0 - 2.0 * riseTo(h1, p, k)) / (1.0 - 2.0 * riseTo(hs, p, k));
++        }
++    }
++
+     double fieldValue(const FieldDoc& doc, VF f) { return engine::fieldValue(doc, path(f)); }
+ 
+     // ---- a lobe (cam.fm's generator) ---------------------------------------------------------------------------------
+@@ -63,9 +72,35 @@ namespace tee::ui::valves
          k = std::exp(0.5 * (lo + hi));
          kNorm = 1.0 / (1.0 - std::exp(-k * k));
--        span = durSeat / (1.0 - 2.0 * riseTo(hs, p, k));
-+        const double seatShare = 1.0 - 2.0 * riseTo(hs, p, k);
-+        span = durSeat / seatShare;
-+        made1mm = durSeat * (1.0 - 2.0 * riseTo(h1, p, k)) / seatShare;
+         span = durSeat / (1.0 - 2.0 * riseTo(hs, p, k));
++        made1mm = durSeat * shareAt(h1, hs, p, k);
          open = wrap(centre - 0.5 * span, 720.0);
      }
  
@@ -322,7 +348,8 @@ index 7aa7d87..bb5fe03 100644
 +            return l.made1mm / 240.0;
 +        };
 +        RampBand b;
-+        b.least = made(0.05);
++        const double liftUse = std::max(lift, 0.0012);
++        b.least = shareAt(kOneMm / liftUse, kSeat / liftUse, 2.0 - 1.5 * std::clamp(fat, 0.0, 1.0), RampBand::kSoftest);
 +        double lo = b.least, hi = 1.0;
 +        for (int i = 0; i < 14; ++i)
 +        {
@@ -337,7 +364,7 @@ index 7aa7d87..bb5fe03 100644
      {
          if (!std::isfinite(span) || !std::isfinite(open))
 diff --git a/ui/views/valves/ValvesModel.h b/ui/views/valves/ValvesModel.h
-index a43bead..f9a8d73 100644
+index a43bead..13c297e 100644
 --- a/ui/views/valves/ValvesModel.h
 +++ b/ui/views/valves/ValvesModel.h
 @@ -125,6 +125,7 @@ namespace tee::ui::valves
@@ -360,16 +387,20 @@ index a43bead..f9a8d73 100644
          // The lift as a share of `lift` at the cycle's angle a (0 off the event).
          double lift01(double a) const;
          // The lift (m) at a; a share when `lift` is not known.
-@@ -153,6 +157,16 @@ namespace tee::ui::valves
+@@ -153,6 +157,20 @@ namespace tee::ui::valves
          double seatClose() const;
      };
  
 +    // The ramps a lobe can have: its 1 mm duration as a share of its seat duration, the least (the gentlest ramps) and the
 +    // most (the steepest), for a lift (m) and a fatness; the seat duration does not matter to it (docs/handoffs/
 +    // s1-seat-duration.md, section 4). Asked for less or more, the generator makes another cam. The most is the solver's,
-+    // not the law's own. Sixteen solves: some milliseconds, so asked when the lift or the fatness changes, not each frame.
++    // not the law's own. The least is a little inside what is still made as asked (0.001 to 0.002 of the seat's): with a ramp
++    // softer than kSoftest the simulator's single precision mistakes the speed the valves float at, by up to a fifth, on
++    // cams it makes rightly; at kSoftest by 1.5 % at most (measured against the cured law; docs/handoffs/iec.md).
++    // Fifteen solves: some milliseconds, so asked when the lift or the fatness changes, not each frame.
 +    struct RampBand
 +    {
++        static constexpr double kSoftest = 0.25;   // the ramp's k (cam.fm); the solver's own floor is 0.05
 +        double least = 0.0, most = 1.0;
 +    };
 +    RampBand rampBand(double lift, double fat);

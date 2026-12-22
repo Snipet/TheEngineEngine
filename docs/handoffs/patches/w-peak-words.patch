@@ -1,6 +1,6 @@
-From e6001fa064ecfb1c8c78a9954f094c51ee0acabe Mon Sep 17 00:00:00 2001
+From eda2e615c99c3a878003bf31023cac589b180d28 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 12:02:19 +0000
+Date: Tue, 22 Dec 2026 13:15:09 +0000
 Subject: [PATCH 1/5] ui: a peak's speed in words: one function over the host's
  peakPlace
 
@@ -10,7 +10,7 @@ moves it by a thousand rpm while the engine is the same. PeakWords.h words the p
 dash) for a flat one, its ends to the nearest 50; "6200 or 5160 rpm" for two tops, the highest first, without "at" in every
 place, so that it fits the narrowest card; in the person's unit of rotation; shorter forms, each whole, for less room. The
 limiter's points are no part of the curve. The gap a top may bridge is peakBridge's width (540 rpm), not two points: on the
-interface's 16 points two points are 1000 rpm and hid a second top. Needs C's host/include/tee/PeakPlace.h, which ui/ takes
+interface's 16 points two points are 1000 rpm and hid a second top. Over C's host/include/tee/PeakPlace.h (f58bfcf4), which ui/ takes
 as a header alone, linking nothing of the host. Nothing says it yet; no golden moves.
 Tests: ui.peak.words, .units, .fit.
 
@@ -302,9 +302,9 @@ index 00000000..67ae199d
 2.43.0
 
 
-From ad3d554efa1cad12cc48c1edb596172028d2fe5e Mon Sep 17 00:00:00 2001
+From c96f2dd2f2ae0f7fac7866b1030605bad3d0f168 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 12:02:19 +0000
+Date: Tue, 22 Dec 2026 13:15:09 +0000
 Subject: [PATCH 2/5] ui: GARAGE's cards say where a peak is, not its highest
  point
 
@@ -318,7 +318,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRmFnAguzs1ofByZuh
 ---
  docs/ui/garage.md                             |  8 ++-
- tests/ui/views/PeakWordsTests.cpp             | 67 +++++++++++++++++++
+ tests/ui/views/PeakWordsTests.cpp             | 71 +++++++++++++++++++
  .../views/golden/garage.frame.large.dpi1.txt  |  6 +-
  tests/ui/views/golden/garage.frame.large.txt  |  6 +-
  .../views/golden/garage.frame.small.dpi1.txt  |  6 +-
@@ -331,7 +331,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgRmFnAguzs1ofByZuh
  ui/views/garage/GarageView.cpp                | 16 +++--
  ui/views/garage/GarageView.h                  |  1 +
  ui/views/garage/GarageWorkspace.cpp           | 11 +--
- 14 files changed, 120 insertions(+), 37 deletions(-)
+ 14 files changed, 124 insertions(+), 37 deletions(-)
 
 diff --git a/docs/ui/garage.md b/docs/ui/garage.md
 index d4634be6..467787d5 100644
@@ -356,7 +356,7 @@ index d4634be6..467787d5 100644
  fields): its name, part, sentence and notes, and what can be done with it:
  - another whole build: LOAD THIS BUILD; ITS ENGINE (into this car), ITS CAR (under this engine), ITS TUNE (on this
 diff --git a/tests/ui/views/PeakWordsTests.cpp b/tests/ui/views/PeakWordsTests.cpp
-index ed25c41e..b9b78508 100644
+index ed25c41e..6a3b4ff4 100644
 --- a/tests/ui/views/PeakWordsTests.cpp
 +++ b/tests/ui/views/PeakWordsTests.cpp
 @@ -4,6 +4,8 @@
@@ -418,7 +418,7 @@ index ed25c41e..b9b78508 100644
      }
  
      VIEW_TEST(testPeakWords, "peak.words")
-@@ -122,4 +167,26 @@ namespace tee::test::views
+@@ -122,4 +167,30 @@ namespace tee::test::views
          CHECK(real("at 6200 or 5160 rpm") > 100.0f && real("at 6200 / 5160 rpm") > 100.0f);   // (why "at" is left out)
          return 0;
      }
@@ -441,6 +441,10 @@ index ed25c41e..b9b78508 100644
 +            CHECK_MSG(draws(TEE_DRAW(*rig.host), "6200 or 5160 rpm", tee::ui::look::kUnit), which);
 +            CHECK_MSG(draws(TEE_DRAW(*rig.host), "at 2050\u20134100 rpm", tee::ui::look::kUnit), which);
 +            CHECK_MSG(!draws(TEE_DRAW(*rig.host), "at 6200 rpm", tee::ui::look::kUnit), which);
++            // in the person's unit (a card said rpm whatever was chosen)
++            CHECK(rig.demo.ctx.units.choose(Quantity::rotation, "rad/s"));
++            rig.settle();
++            CHECK_MSG(draws(TEE_DRAW(*rig.host), "649 or 540 rad/s", tee::ui::look::kUnit), which);
 +        }
 +        return 0;
 +    }
@@ -700,9 +704,9 @@ index ff6047a8..9edea344 100644
 2.43.0
 
 
-From c4ea4b4a79dfab168a8492805d8c5d74d498051f Mon Sep 17 00:00:00 2001
+From 925421109827dc6811e8d3cf3cd836ad1dba8e16 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 12:02:19 +0000
+Date: Tue, 22 Dec 2026 13:15:10 +0000
 Subject: [PATCH 3/5] ui: DYNO says where a peak is, in its header and when a
  run lands
 
@@ -753,7 +757,7 @@ index 83673d2a..a718179b 100644
  - **Exhaust walls.** A run says whether its exhaust walls were settled at each step (`DynoTrace::settled`, card C's
    `DynoCurve::settled`, the lead's ruling 1220ca3): "walls settled" or "cold walls" (amber too) at the right of its
 diff --git a/tests/ui/views/PeakWordsTests.cpp b/tests/ui/views/PeakWordsTests.cpp
-index b9b78508..e60ffe26 100644
+index 6a3b4ff4..5cd3b60f 100644
 --- a/tests/ui/views/PeakWordsTests.cpp
 +++ b/tests/ui/views/PeakWordsTests.cpp
 @@ -4,6 +4,7 @@
@@ -791,7 +795,7 @@ index b9b78508..e60ffe26 100644
      }
  
      VIEW_TEST(testPeakWords, "peak.words")
-@@ -189,4 +210,42 @@ namespace tee::test::views
+@@ -193,4 +214,42 @@ namespace tee::test::views
          }
          return 0;
      }
@@ -1042,9 +1046,9 @@ index 18b7a0e7..50e30f70 100644
 2.43.0
 
 
-From 9ea1e7db882e68e7d13cbfaeb9b63ce89671d2f9 Mon Sep 17 00:00:00 2001
+From acd12b4e3e061fc83bd1125f9166cd937518112f Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 12:02:19 +0000
+Date: Tue, 22 Dec 2026 13:15:10 +0000
 Subject: [PATCH 4/5] ui: the dyno ribbon says where a peak is
 
 By PeakWords.h, open, folded and in the accessible text; it leaves "rpm" out as before and names any other unit. Twenty
@@ -1055,32 +1059,32 @@ Test: ui.peak.ribbon.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRmFnAguzs1ofByZuh
 ---
- tests/ui/views/PeakWordsTests.cpp             | 13 ++++++++++++
- tests/ui/views/golden/frame.air.dpi1.txt      |  6 +++---
- tests/ui/views/golden/frame.air.txt           |  6 +++---
- tests/ui/views/golden/frame.car.dpi1.txt      |  6 +++---
- tests/ui/views/golden/frame.car.txt           |  6 +++---
- tests/ui/views/golden/frame.engine.dpi1.txt   |  6 +++---
- tests/ui/views/golden/frame.engine.txt        |  6 +++---
- tests/ui/views/golden/frame.exhaust.dpi1.txt  |  6 +++---
- tests/ui/views/golden/frame.exhaust.txt       |  6 +++---
- .../ui/views/golden/frame.help.dial.dpi1.txt  |  6 +++---
- tests/ui/views/golden/frame.help.dial.txt     |  6 +++---
- tests/ui/views/golden/frame.listen.dpi1.txt   |  6 +++---
- tests/ui/views/golden/frame.listen.txt        |  6 +++---
- tests/ui/views/golden/frame.ribbon.txt        |  6 +++---
- .../views/golden/frame.ribbon.unsettled.txt   |  6 +++---
- tests/ui/views/golden/frame.scope.dpi1.txt    |  6 +++---
- tests/ui/views/golden/frame.scope.txt         |  6 +++---
- tests/ui/views/golden/frame.tune.dpi1.txt     |  6 +++---
- tests/ui/views/golden/frame.tune.txt          |  6 +++---
- tests/ui/views/golden/frame.valves.dpi1.txt   |  6 +++---
- tests/ui/views/golden/frame.valves.txt        |  6 +++---
- ui/app/Cockpit.cpp                            | 21 +++++++++++++------
- 22 files changed, 88 insertions(+), 66 deletions(-)
+ tests/ui/views/PeakWordsTests.cpp             | 27 +++++++++++++++++++
+ tests/ui/views/golden/frame.air.dpi1.txt      |  6 ++---
+ tests/ui/views/golden/frame.air.txt           |  6 ++---
+ tests/ui/views/golden/frame.car.dpi1.txt      |  6 ++---
+ tests/ui/views/golden/frame.car.txt           |  6 ++---
+ tests/ui/views/golden/frame.engine.dpi1.txt   |  6 ++---
+ tests/ui/views/golden/frame.engine.txt        |  6 ++---
+ tests/ui/views/golden/frame.exhaust.dpi1.txt  |  6 ++---
+ tests/ui/views/golden/frame.exhaust.txt       |  6 ++---
+ .../ui/views/golden/frame.help.dial.dpi1.txt  |  6 ++---
+ tests/ui/views/golden/frame.help.dial.txt     |  6 ++---
+ tests/ui/views/golden/frame.listen.dpi1.txt   |  6 ++---
+ tests/ui/views/golden/frame.listen.txt        |  6 ++---
+ tests/ui/views/golden/frame.ribbon.txt        |  6 ++---
+ .../views/golden/frame.ribbon.unsettled.txt   |  6 ++---
+ tests/ui/views/golden/frame.scope.dpi1.txt    |  6 ++---
+ tests/ui/views/golden/frame.scope.txt         |  6 ++---
+ tests/ui/views/golden/frame.tune.dpi1.txt     |  6 ++---
+ tests/ui/views/golden/frame.tune.txt          |  6 ++---
+ tests/ui/views/golden/frame.valves.dpi1.txt   |  6 ++---
+ tests/ui/views/golden/frame.valves.txt        |  6 ++---
+ ui/app/Cockpit.cpp                            | 21 ++++++++++-----
+ 22 files changed, 102 insertions(+), 66 deletions(-)
 
 diff --git a/tests/ui/views/PeakWordsTests.cpp b/tests/ui/views/PeakWordsTests.cpp
-index e60ffe26..e9341475 100644
+index 5cd3b60f..974e7b5f 100644
 --- a/tests/ui/views/PeakWordsTests.cpp
 +++ b/tests/ui/views/PeakWordsTests.cpp
 @@ -2,6 +2,7 @@
@@ -1091,7 +1095,7 @@ index e60ffe26..e9341475 100644
  #include "app/Look.h"
  #include "app/PeakWords.h"
  #include "views/dyno/Dyno.h"
-@@ -248,4 +249,16 @@ namespace tee::test::views
+@@ -252,4 +253,30 @@ namespace tee::test::views
          CHECK(draws(TEE_DRAW(host), "Engine 12 is in: 301 Nm at 1850 rpm;", tee::ui::look::kBody));
          return 0;
      }
@@ -1103,6 +1107,20 @@ index e60ffe26..e9341475 100644
 +        Units units;
 +        const tee::ui::DynoRibbon ribbon(1u, curves, units);
 +        CHECK_MSG(ribbon.peaksText() == "498 Nm @ 2050\u20134100   250 kW, 6200 or 5160", ribbon.peaksText());
++        // open, it draws them: in the frame's column (a ribbon 316 px wide)
++        tee::ui::DynoRibbon open(2u, curves, units);
++        open.setPlace({ 12.0f, 34.0f, 316.0f, 170.0f }, true);
++        const auto drawsOpen = [&](const std::string& s) {
++            funkgui::Canvas c(funkgui::FontService::get().atlas());
++            funkgui::FrameInfo info;
++            info.logicalW = info.logicalH = 400;
++            c.begin(info);
++            open.draw(c, funkgui::Theme::byIndex(0), false);
++            return draws(c.end(), s, tee::ui::look::kUnit);
++        };
++        CHECK(drawsOpen("@ 2050\u20134100") && drawsOpen("6200 or 5160"));
++        CHECK(units.choose(Quantity::rotation, "rad/s"));
++        CHECK(drawsOpen("@ 215\u2013430 rad/s") && drawsOpen("649 or 540 rad/s"));
 +        curves.now = DynoTrace{};
 +        CHECK_MSG(ribbon.peaksText() == "no curve yet", ribbon.peaksText());
 +        return 0;
@@ -1482,9 +1500,9 @@ index b6e60ad6..c5fefad9 100644
 2.43.0
 
 
-From 72125c21b6877b962b859ee5689e593cb7af36bd Mon Sep 17 00:00:00 2001
+From bcab0884d0fc778663cece559d583728103962be Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 12:02:19 +0000
+Date: Tue, 22 Dec 2026 13:15:10 +0000
 Subject: [PATCH 5/5] assistant: predict_curve says where a peak is, and leaves
  the limiter's points out of it
 

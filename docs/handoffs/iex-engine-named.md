@@ -76,6 +76,7 @@ EngineNamed engineNamed(const FieldDoc& doc);
 
 - **Where:** beside ENGINE's model. `ui/app` and all views are one library (`tee_ui_app`), so the top bar can call it. It is `layoutOf()` and `sizeOf()`, with the naming by firing that EXHAUST's title has (`nameOf()` in `ExhaustModel.cpp`)
   moved there; EXHAUST and AIR then ask it too.
+  The name must compare the banks as they stand: `nameOf()` folds them by two, as the pipes need, and calls an even-firing V4 on banks 0 and 2 "Inline 4" (VER-F; no shipped build).
 - **GARAGE** has no document for a card, only the values its file states. `app/GarageLibrary.cpp:115` already loads every file into a whole build with its defaults: ask there and keep the answer on `BuildSummary`. The card then says the same open and closed.
 - **The assistant** does not link `ui/`. `app/` can hand it the answer by a function in its host, as it does for the engine's state; `list_builds` then says the engine that runs, and `get_build` gets one line, "this build runs as: 16 cylinders, 5.8 L".
 
@@ -93,7 +94,20 @@ EngineNamed engineNamed(const FieldDoc& doc);
 
 **If one goes first:** the counts (item 1) and the lamp need no new function: `engine::sizeOf(doc).count` is there today and is right on all 306. Three lines in three files, and they mend what a person sees on eight shipped builds.
 
-## For the lead to rule
+## Ruled by the lead, 13:17, and what follows
 
-1. **A rotary of three: 8.6 L or 5.8 L?** ENGINE says 8.64 (each rotor's chamber counted, as makers do); the dial, the top bar and AIR say 5.76. I would say ENGINE's everywhere.
-2. **A custom two-stroke's name.** `nameOf()` asks how a four-stroke would fire, so an inline two-stroke triple is "3 cylinders" and the top bar's "Inline 3" is the better name. The function should keep the dial's where the count agrees.
+1. **The counts first:** `iex-cylinder-count.patch` ([iex.md](iex.md)). The lamp is now seen: MEDIUM at High on the truck, HIGH with the patch.
+2. **A three-rotor is 8.64 L, ruled 13:30:** chamber by rotors, as makers count. It is how the shipped rotaries are worded ("2 x 654 cc", stated as 1.308 L), and what the simulator's chambers are: nine faces of 2.88 L.
+   **A finding for the simulator (X-079): its total volume stops at two rotors.** `sim/engine.fm:458` takes two chambers whatever the count. Read from the running simulator, all four on a dial of 5.76 L:
+
+   | Rotors | Faces, `lay.n` | `vTotal` | Plenum | Throttle | BMEP's volume | Makers' litres |
+   |---|---|---|---|---|---|---|
+   | 1 (`x029`) | 3 | 5.76 L | 4.61 L | 47.5 cm2 | 5.76 L | 2.88 |
+   | 2 (`ref-16-rotary-2`) | 6 | 5.76 L | 4.61 L | 47.5 cm2 | 11.52 L | 5.76 |
+   | 3 (`rotary-3`) | 9 | 5.76 L | 4.61 L | 47.5 cm2 | 17.28 L | 8.64 |
+   | 4 (`rotary-4`) | 12 | 5.76 L | 4.61 L | 47.5 cm2 | 23.04 L | 11.52 |
+
+   So four rotors breathe through a two-rotor's throttle and plenum. The friction and the reference turbo take `vTotal` too (read). **Two shipped builds have three rotors or more:** `engines/rotary-3` "Rotary, three rotors" and
+   `engines/rotary-4` "Rotary, four rotors", both of the layout references, neither a car or an archetype. The two fixtures with one rotor (`x025`, `x029`) have it the other way: twice their size.
+3. **A custom two-stroke triple keeps "Inline 3".**
+4. **Whose:** the function, SCOPE, TUNE, AIR and EXHAUST are mine; the top bar's line after IE-1's seven; GARAGE's after W's patch; the assistant's readers (the two in the table above) last, on the lead's word.

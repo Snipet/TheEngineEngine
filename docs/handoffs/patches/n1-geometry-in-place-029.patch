@@ -1,4 +1,4 @@
-From 661484319bf63da47545f85acbfc9c312e96c69f Mon Sep 17 00:00:00 2001
+From 89f79ad8122e71b7bd70a12caedec3b7040006dc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:43:53 +0000
 Subject: [PATCH] engine: a custom engine's geometry and a listed engine's size
@@ -34,22 +34,24 @@ custom-against-table case names the new signatures beside geoSig.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
 ---
- sim/engine.fm                          | 396 ++++++++++++++++++++++++-
+ sim/engine.fm                          | 436 ++++++++++++++++++++++++-
  tests/sim/core/EngineTest.cpp          |   4 +
- tests/sim/core/GeometryInPlaceTest.cpp | 239 +++++++++++++++
- 3 files changed, 637 insertions(+), 2 deletions(-)
+ tests/sim/core/GeometryInPlaceTest.cpp | 336 +++++++++++++++++++
+ 3 files changed, 774 insertions(+), 2 deletions(-)
  create mode 100644 tests/sim/core/GeometryInPlaceTest.cpp
 
 diff --git a/sim/engine.fm b/sim/engine.fm
-index 80da332e..b71ca517 100644
+index 80da332e..bb9bc4d0 100644
 --- a/sim/engine.fm
 +++ b/sim/engine.fm
-@@ -222,6 +222,36 @@ module Engine
+@@ -222,6 +222,38 @@ module Engine
      float ripTh;        // the crank angle the cycle's spread was started at
      float geoSig;       // a custom engine's geometry as read (geometry()), and as configured: a change is made under the fade
      float geoUsed;
 +    // (card N1, a custom four-stroke's geometry in place, docs/handoffs/n1-geometry-in-place.md: its layout's part of
 +    // geometry() is remade, after a rest; its shape (bore, stroke, rod) and its masses follow in the running engine)
++    int nIvc[MAX_CYL];  // each cylinder's intakes closed since the program started (for the tests: a rotary's port edges taken in
++                        // place must neither skip nor double one)
 +    int nMade;          // the remakes a running engine has taken under the fade since the program started (what a stream of
 +                        // writes costs, for the tests; a configure while stopped is not one)
 +    float laySig;       // the layout's part (counts, banks, pins, firing) as read, as configured, as last seen moving
@@ -81,7 +83,7 @@ index 80da332e..b71ca517 100644
      float hostRateSeen; // the host's rate, as init was given it
      float clickRpm;     // the speed the valves' click amplitude was last worked out at, and that amplitude
      float clickAmpC;
-@@ -426,6 +456,18 @@ module Engine
+@@ -426,6 +458,18 @@ module Engine
          layoutRefused = 0;
          geoUsed = geometry();
          geoSig = geoUsed;
@@ -100,7 +102,7 @@ index 80da332e..b71ca517 100644
          if (customUse != 0)
              customLayout();
          lastLayout = set.layout;
-@@ -460,8 +502,12 @@ module Engine
+@@ -460,8 +504,12 @@ module Engine
          // of its size over the layout's (its flow's area: a 6.7 L six's 86 mm, a 15 L truck's 124, as theirs are some
          // 100 and 127; through the layout's 60 mm its gas ran at near half the speed of sound, a hiss)
          const float kPipe = expf(0.45f * logf(fmaxf(scale, 1.0f)));
@@ -113,7 +115,7 @@ index 80da332e..b71ca517 100644
          smCR = fminf(fmaxf(set.comp, 6.0f), 25.0f);
          lastCR = smCR;
          // the torque the car's gears are chosen for: the full load's, for this engine (peakTorque's, at its new size; a
-@@ -479,6 +525,7 @@ module Engine
+@@ -479,6 +527,7 @@ module Engine
          rodRatio = 3.3f;
          if (customUse != 0 && lay.rotary == 0 && spec.engine.rodLength > 0.0f)
              rodRatio = fminf(fmaxf(spec.engine.rodLength / (0.5f * strokeUse), 2.2f), 6.0f);
@@ -121,7 +123,7 @@ index 80da332e..b71ca517 100644
          // (a big cam's overlap dilutes the idle more the slower it turns: its tune idles it higher, as real ones are)
          ecu.idleRpm = fmaxf(idleBase + set.idle + 350.0f * fmaxf(set.cam - 0.35f, 0.0f) / 0.65f + heat.coldIdle(fuelUse), 350.0f);
          ecu.redRpm = ecu.redlineFor(redBase + set.redline);
-@@ -580,6 +627,20 @@ module Engine
+@@ -580,6 +629,20 @@ module Engine
              scope.inletOpen[d] = 0.0f;
          }
          tsSig = two.signature(&spec.engine);
@@ -142,7 +144,7 @@ index 80da332e..b71ca517 100644
          if (cycleUse != 0)
          {
              two.configure(&spec.engine, bore, strokeUse, 0.5f * rodRatio * strokeUse, smCR, crank.theta, spec.env.pressure, heat.tAmb);
-@@ -592,6 +653,279 @@ module Engine
+@@ -592,6 +655,316 @@ module Engine
          }
      }
  
@@ -233,7 +235,9 @@ index 80da332e..b71ca517 100644
 +            rodRatio = rr;
 +            for (int c = 0; c < lay.n; ++c)
 +                cyl[c].setup(smSwept, smCR, rodRatio, lay.rotary, lay.cyc);
-+            valves();
++            // (the valves' areas go with the bore: a rod alone moves none of them)
++            if (moved != 0)
++                valvesInPlace();
 +            massesInPlace();
 +        }
 +        else if (massSig != massUsed)
@@ -245,6 +249,28 @@ index 80da332e..b71ca517 100644
 +                           ? 1 : 0;
 +        if (shapeSig != shapeUsed && ((shapeRest > 0.15f && landed != 0) || shapeWait > 0.5f))
 +            sizesInPlace(landed);
++    }
++
++    // The valves' areas for the bore now (valves()), the cylinders' spark and burn kept: Valvetrain::events() sets each
++    // cylinder's sparkAt and burnDur to the reference's (20 degrees, 50), which Combustion sets again once a cycle; taken in
++    // the running engine mid-cycle, the cylinder whose spark was already set fired late or not at all (VER's slow drags
++    // under load: a single-cycle dip of some 4 % at each step, the cause bisected to valves()). Its events' angles stay as
++    // events() and the Lab's place() make them, which are the cam dial's and the Lab's own, not the bore's
++    void valvesInPlace()
++    {
++        float spark[MAX_CYL];
++        float burn[MAX_CYL];
++        for (int c = 0; c < lay.n; ++c)
++        {
++            spark[c] = cyl[c].sparkAt;
++            burn[c] = cyl[c].burnDur;
++        }
++        valves();
++        for (int c = 0; c < lay.n; ++c)
++        {
++            cyl[c].sparkAt = spark[c];
++            cyl[c].burnDur = burn[c];
++        }
 +    }
 +
 +    // The mechanics' masses as the Spec and the shape now give them (mechanicsSetup's, without its resets), the crank's
@@ -268,9 +294,11 @@ index 80da332e..b71ca517 100644
 +        // the inertia at this angle is taken, or the step's next J is not this one and the speed drops by their ratio's
 +        // root each time this runs)
 +        if (customUse != 0)
++        {
 +            mm.j0 = jFly * (dynoOn != 0 ? 1.0f : 1.0f + 5.0f * set.load) + (float)mm.n * mm.mRot * mm.sc.r * mm.sc.r;
-+        const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
-+        mm.torque(sinf(th), cosf(th), crank.omega);
++            const float th = (crank.theta + geo.tdc[0]) * 0.01745329252f;
++            mm.torque(sinf(th), cosf(th), crank.omega);
++        }
 +        massUsed = massSig;
 +    }
 +
@@ -298,6 +326,17 @@ index 80da332e..b71ca517 100644
 +        mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
 +        ex.setClatter(fuelUse, swept);
 +        showRed = ecu.redRpm;
++        if (landed != 0)
++        {
++            // (landed, the rest of what a fresh start makes at this size: the builder's network, which exhaust model 0
++            // builds at a configure and leaves idle since (Exhaust::builderPipes), built again; the runners' wall loss
++            // made again for their landed bore, its cache refreshing only past 1e-5 m of diameter (Duct::set))
++            if (exh.model == 0)
++                exh.needBuild = 1;
++            for (int i = 0; i < lay.ports; ++i)
++                if (intk.run[i].wallWhole != 0)
++                    intk.run[i].lWall = -1.0f;  // (the length key forces the remaking; only a wall keyed on its bore)
++        }
 +        pipes();
 +        work.setup(lay.n, swept, lay.cyc);
 +        massesInPlace();
@@ -422,7 +461,7 @@ index 80da332e..b71ca517 100644
      // ---- card D: the mechanics (docs/models/mechanics.md) ----
  
      // The friction by part (Chen and Flynn's, core/friction.fm) for a custom engine and whenever card H's combustion
-@@ -649,6 +983,50 @@ module Engine
+@@ -649,6 +1022,50 @@ module Engine
          return g;
      }
  
@@ -473,7 +512,7 @@ index 80da332e..b71ca517 100644
      // A custom engine's layout from its geometry (spec.engine's banks, pins, revolutions, places; or its rotors), over
      // the layout dial's (whose pipes, idle and sizes it keeps). Engine's cylinders sit at crank.theta + fire[c] in their
      // cycles, so a larger fire fires sooner: fire is the cycle less the derived angle, and the cylinders fire in the
-@@ -964,7 +1342,7 @@ module Engine
+@@ -964,7 +1381,7 @@ module Engine
          }
          else
              sizeRest += d16;
@@ -482,7 +521,7 @@ index 80da332e..b71ca517 100644
              || (ecu.state == 0 && fabsf(set.ambF - heat.ambSeen) > 0.25f))
              cutWant |= 1;
          // the dials that shape the pipes and the cams, smoothed
-@@ -991,12 +1369,20 @@ module Engine
+@@ -991,12 +1408,20 @@ module Engine
              boreStroke();
              valves();
          }
@@ -504,7 +543,15 @@ index 80da332e..b71ca517 100644
          float ped = ecu.driver(d16, set.drive, set.bend, set.bendRange, set.keys, lay.rotary, lay.n);
          car.traction(spec.ecu.model != 0 && spec.ecu.traction.on, spec.ecu.traction.slip, spec.ecu.model != 0 && spec.ecu.launch.on, spec.ecu.launch.speed);   // (card I: a launch)
          if (set.drive != 0)
-@@ -1558,7 +1944,10 @@ module Engine
+@@ -1444,6 +1869,7 @@ module Engine
+             }
+             if (cy->ivcNow)
+             {
++                nIvc[c] += 1;
+                 work.trapped(c, fmaxf(cy->m - cy->mInert, 0.0f), cy->t, intk.pPlenum, intk.tAir, spec.env.pressure, heat.tAmb);
+                 airTrapped += (double)fmaxf(cy->m - cy->mInert, 0.0f);
+                 wall.ivc(c, cy->p, cy->v, cy->t);
+@@ -1558,7 +1984,10 @@ module Engine
                  // (a new engine fills its pipes over a few firings: it comes back slower, over 80 ms)
                  cutUp = 1.0f / (((cutWant & 1) != 0 ? 0.08f : 0.012f) * rate);
                  if ((cutWant & 1) != 0)
@@ -515,7 +562,7 @@ index 80da332e..b71ca517 100644
                  vUse = vw;
                  cutWant = 0;
              }
-@@ -1724,6 +2113,9 @@ module Engine
+@@ -1724,6 +2153,9 @@ module Engine
          if (moved(0, spec.engine.rev))
          {
              geoSig = geometry();
@@ -542,10 +589,10 @@ index 8e53f4e0..4093dc83 100644
          if (p.rfind("ex.st", 0) == 0 || p.rfind("ecu.sensor.line[", 0) == 0 || p.rfind("ecu.watch.", 0) == 0 || p == "listen.peakOut")
 diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
 new file mode 100644
-index 00000000..187aac66
+index 00000000..e60298af
 --- /dev/null
 +++ b/tests/sim/core/GeometryInPlaceTest.cpp
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,336 @@
 +// tests/sim/core/GeometryInPlaceTest.cpp: a custom engine's geometry changed in the running engine (card N1, 22 Dec;
 +// docs/handoffs/n1-geometry-in-place.md; session V's drags, docs/handoffs/v-drag-defects.md). Before it, each write of a
 +// custom engine's bore, stroke, rod, masses or flywheel remade the engine under the fade at once (engine.fm's geoSig):
@@ -556,11 +603,14 @@ index 00000000..187aac66
 +// The remake's guarantee is kept and checked here: a change, once landed, leaves exactly the engine a fresh start of that
 +// build gives, field for field, to the bit.
 +#include "Engine.h"
++#include "FieldDiff.h"
 +
 +#include <catch2/catch_test_macros.hpp>
 +
 +#include <cmath>
++#include <cstdio>
 +#include <map>
++#include <set>
 +#include <string>
 +#include <vector>
 +
@@ -570,50 +620,110 @@ index 00000000..187aac66
 +{
 +const char* kRoadster = "archetypes/twin-cam-roadster-18";
 +
-+// What configure() makes from the shape, as fields: the cylinders, the bore and the stroke, the valves, the masses, the
-+// sizes that follow the swept volume, the pipes
-+const std::vector<std::string> kMade = {
-+    "vTotal",          "boreSq",          "bore",           "strokeUse",      "smBs",           "rodRatio",
-+    "redBase",         "idleBase",        "jFly",           "gearTq",         "clatSize",       "mech.jBase",
-+    "ecu.redRpm",      "intk.aThrottle",  "intk.aBypass",   "intk.vPlenum",   "lay.pipeD",      "lay.tailD",
-+    "exh.boreNow",     "exh.prim[0].area", "exh.prim[0].diam", "exh.pipe[0].area", "intk.run[0].area", "intk.run[0].z",
-+    "mm.mRec",         "mm.mRot",         "mm.jMean",       "mm.sc.r",        "mm.sc.lam",      "dyno.j",
-+    "cyl[0].vd",       "cyl[0].vc",       "cyl[0].rr",      "cyl[0].aE",      "cyl[0].aI",      "cyl[0].ivo",
-+    "cyl[0].idur",     "cyl[0].evo",      "cyl[0].edur",    "cyl[3].vd",      "cyl[3].vc",      "cyl[3].rr"};
-+
-+std::map<std::string, double> made(Bench& b)
++// The whole instance, against a fresh start of the changed build (the custom-against-table null's method,
++// EngineTest.cpp): every field of the Engine, the fields that move in either run over half a second left out (the
++// running state), must be equal to the bit; what may differ by design is named. VER's full diff of the first filing
++// found two the list of 42 had missed (the builder network's sizes on exhaust model 0, the runners' wall-loss cache):
++// hence the whole, not a list
++const char* differsByDesign(const std::string& p)
 +{
-+    std::map<std::string, double> m;
-+    for (const std::string& f : kMade)
-+        m[f] = b.field(f);
-+    return m;
++    const auto has = [&](const char* x) { return p.find(x) != std::string::npos; };
++    const auto starts = [&](const char* x) { return p.rfind(x, 0) == 0; };
++    // (history, as the custom-against-table null names it: the Spec's revisions, counts since the start or the
++    // configure, the start's records)
++    if (starts("spec.") && has(".rev"))
++        return "the Spec's revision counts (one write more in place)";
++    if (starts("revSeen") || starts("modelRev"))
++        return "the Spec's revision counts as last seen";
++    if (has(".nFloor") || has("nHeldE") || has("nCycHeldE") || has("dpHeldE") || starts("tel.exhaust.valveHeld")
++        || starts("tel.exhaust.valveFloored"))
++        return "counts since the configure: the engine in place has run since its own";
++    if (starts("ex.st") || starts("ex.vo.start.") || starts("listen.peakOut") || starts("listen.prePeak")
++        || starts("listen.autoCrank"))
++        return "the start's records: the starter's voices, the listener's peak and its crank";
++    if (starts("listen.sc."))
++        return "the Scope's view filters, idle while the Scope is off: their last state";
++    if (starts("ecu.target"))
++        return "the ECU's target, a slow integrator: running state";
++    if (starts("ecu.one.idle.startAir") || starts("ecu.one.account."))
++        return "the ECU's records: its start's air, its fuel account";
++    if (starts("boost.mach.mapRev"))
++        return "the boost machine's revision count (one sizing more in place)";
++    // (made from the gas's temperature at the moment they were made: a fresh start makes them at its key, the engine in
++    // place at its landing; each holds still between, and moves with the gas over seconds)
++    if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
++        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || starts("exh.b.eng.") || starts("exh.b.tickPass"))
++        return "the pipes' delays and wall losses from the gas's temperature when they were made";
++    // (the compressor's choke flow now, from the inlet's air at its last sizing: VER's (c))
++    if (starts("boost.mach.comp[") && has(".mc"))
++        return "the compressor's choke flow at its last sizing";
++    return nullptr;
++}
++
++struct Snapshots
++{
++    std::vector<unsigned char> s0, s1;
++};
++
++Snapshots snapshots(Bench& b)
++{
++    Snapshots s;
++    const auto* d = static_cast<const unsigned char*>(b.player().instance().data());
++    const std::size_t n = b.player().instance().size();
++    s.s0.assign(d, d + n);
++    b.play(0.5);
++    s.s1.assign(d, d + n);
++    return s;
 +}
 +
 +// The engine changed while running (one write, idling), against a fresh start of the changed build, both played the same
 +void landsOnFreshStart(const std::string& field, double value, const char* build = kRoadster)
 +{
-+    std::map<std::string, double> changed;
++    Snapshots changed, fresh;
++    const tee::Schema* schema = nullptr;
 +    {
-+        Bench a(build, true);
++        Bench a(build);
 +        a.start(1.5);
 +        std::string error;
 +        REQUIRE(a.player().setSpec(field, value, error));
-+        a.play(2.5);     // (the glide lands in some 0.9 s; the sizes follow at rest)
++        a.play(2.5);     // (the glide lands in some 0.9 s; what follows it, at rest)
 +        INFO(field << " = " << value << ": still running");
 +        REQUIRE(a.tel("engine.speed") > 30.0);
-+        changed = made(a);
++        changed = snapshots(a);
++        schema = &a.player().schema();
 +    }
-+    Bench b(build, {{field, value}}, true);
-+    b.start(1.5);
-+    b.play(2.5);
-+    const std::map<std::string, double> fresh = made(b);
-+    int differ = 0;
-+    for (const std::string& f : kMade)
 +    {
-+        INFO(field << " = " << value << ": " << f << " in place " << changed[f] << ", fresh " << fresh.at(f));
-+        CHECK(changed[f] == fresh.at(f));
-+        differ += changed[f] == fresh.at(f) ? 0 : 1;
++        Bench b(build, {{field, value}});
++        b.start(1.5);
++        b.play(2.5);
++        fresh = snapshots(b);
 +    }
++    std::vector<tee::test::core::Diff> across, moved0, moved1;
++    tee::test::core::walk(schema->fields(), 0, "", changed.s0.data(), fresh.s0.data(), across);
++    tee::test::core::walk(schema->fields(), 0, "", changed.s0.data(), changed.s1.data(), moved0);
++    tee::test::core::walk(schema->fields(), 0, "", fresh.s0.data(), fresh.s1.data(), moved1);
++    std::set<std::string> moving;
++    for (const auto& d : moved0)
++        moving.insert(d.path);
++    for (const auto& d : moved1)
++        moving.insert(d.path);
++    int compared = 0, named = 0, differ = 0;
++    for (const auto& d : across)
++    {
++        if (moving.count(d.path) != 0)
++            continue;
++        if (differsByDesign(d.path) != nullptr)
++        {
++            ++named;
++            continue;
++        }
++        INFO(field << " = " << value << ": " << d.path << " in place " << d.a << ", fresh " << d.b);
++        CHECK(false);
++        ++differ;
++    }
++    compared = int(across.size());
++    std::printf("%s, %s = %g in place against a fresh start: %d fields apart, %d of them moving, %d named, %d not\n",
++                build, field.c_str(), value, compared, compared - named - differ, named, differ);
 +    CHECK(differ == 0);
 +}
 +}
@@ -649,7 +759,7 @@ index 00000000..187aac66
 +// before, as stated before the run (the page's table, (4)); the same drive with nothing changed reads 2.4 %
 +TEST_CASE("geometry in place: V's rod drag at idle never stalls the roadster", "[core][geometry]")
 +{
-+    Bench b(kRoadster, true);
++    Bench b(kRoadster);
 +    b.start(1.5);
 +    b.play(2.0);
 +    double before = 0.0;
@@ -685,7 +795,7 @@ index 00000000..187aac66
 +// end, and never stalls. (Before, each write asked a remake at once: at 20 a second the engine stalled)
 +TEST_CASE("geometry in place: a stream of layout writes remakes at most twice a second and never stalls", "[core][geometry]")
 +{
-+    Bench b(kRoadster, true);
++    Bench b(kRoadster);
 +    b.start(1.5);
 +    b.play(1.0);
 +    const int pin = b.player().specIndex("engine.pin");
@@ -720,7 +830,7 @@ index 00000000..187aac66
 +// each rotor has them within a second, and the engine runs on
 +TEST_CASE("geometry in place: a rotary's port edges land on every rotor without a remake", "[core][geometry]")
 +{
-+    Bench b("archetypes/rotary-twin-13", true);
++    Bench b("archetypes/rotary-twin-13");
 +    b.start(1.5);
 +    b.play(1.0);
 +    const double made0 = b.field("nMade");
@@ -742,6 +852,40 @@ index 00000000..187aac66
 +    CHECK(b.tel("engine.speed") > 30.0);
 +}
 +
++// The guard that case relies on (VER's mutation M3: the edges taken without it failed no test). A rotor takes new edges
++// only where its ports are shut by both the edges it has and the new ones; taken anywhere else, a closing moved past the
++// rotor's own angle is passed twice in one turn, or not at all. So each rotor's intake closings stay in step with its
++// cycles (CycleWork's count, by its angle alone) while the intake's duration is moved 40 degrees and back at 20 writes a
++// second, landing at every phase of the rotors
++TEST_CASE("geometry in place: a rotary's port edges moved at every phase neither skip nor double an intake's closing",
++          "[core][geometry]")
++{
++    Bench b("archetypes/rotary-twin-13");
++    b.start(1.5);
++    b.play(0.5);
++    const int rotors = int(b.field("lay.n"));
++    const double ivo = b.field("cyl[0].ivo");
++    const double idur = b.field("cyl[0].idur");
++    std::string error;
++    REQUIRE(b.player().setSpec("engine.portInOpen", ivo, error));
++    std::vector<double> step0(rotors);
++    for (int k = 0; k < rotors; ++k)
++        step0[k] = b.field("nIvc[" + std::to_string(k) + "]") - b.field("work.w[" + std::to_string(k) + "].cycles");
++    for (int i = 0; i < 60; ++i)
++    {
++        REQUIRE(b.player().setSpec("engine.portInDur", i % 2 == 0 ? idur + 40.0 : idur, error));
++        b.play(0.05);
++    }
++    b.play(0.5);
++    for (int k = 0; k < rotors; ++k)
++    {
++        const double step = b.field("nIvc[" + std::to_string(k) + "]") - b.field("work.w[" + std::to_string(k) + "].cycles");
++        INFO("rotor " << k << ": closings less cycles " << step0[k] << " before, " << step << " after");
++        CHECK(std::fabs(step - step0[k]) <= 1.0);
++    }
++    CHECK(b.tel("engine.state") == 2.0);
++}
++
 +// A two-stroke's ports and its pipe are made in place: V's drags of its exhaust port and its belly (60 writes a second
 +// for 1.5 s) remake nothing, and the engine they leave is a fresh start's (its port tables, its chamber's sections)
 +namespace
@@ -753,7 +897,7 @@ index 00000000..187aac66
 +                                           "two.ch[0].seg[1].area", "two.ch[0].seg[2].area"};
 +    std::map<std::string, double> changed;
 +    {
-+        Bench d(build, {{field, a}}, true);
++        Bench d(build, {{field, a}});
 +        d.start(1.5);
 +        const double made0 = d.field("nMade");
 +        std::string error;
@@ -769,7 +913,7 @@ index 00000000..187aac66
 +        for (const std::string& f : made)
 +            changed[f] = d.field(f);
 +    }
-+    Bench f(build, {{field, z}}, true);
++    Bench f(build, {{field, z}});
 +    f.start(1.5);
 +    f.play(2.5);
 +    for (const std::string& m : made)

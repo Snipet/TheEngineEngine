@@ -24,6 +24,7 @@ namespace tee::ui::exhaust
     struct ExhaustPaths
     {
         static constexpr const char* layout = "engine.layout";          // the real Spec's 17 layouts (default 12)
+        static constexpr const char* boostModel = "boost.model";        // 1 the machine: twin turbos split a one-bank header
         static constexpr const char* boostKind = "boost.kind";          // natural, turbo, twin, quad, supercharger
         static constexpr const char* boostLayout = "boost.layout";      // the turbos' arrangement (card F)
         static constexpr const char* headersDial = "exhaust.headers";   // 0..1: 0.61 to 1.63 times the layout's
@@ -110,6 +111,7 @@ namespace tee::ui::exhaust
     struct ExhaustBuild
     {
         int layout = 12;                    // sim/core/layouts.fm's index
+        std::string name;                   // a custom engine's, by how it fires ("Inline 4", "16 cylinders"); "": the layout's
         int ports = 8;
         std::array<int, kPorts> bank{};     // each port's bank, 0 or 1
         std::array<float, kPorts> fire{};   // where each port's cylinder fires, degrees after the first's (layouts.fm)
