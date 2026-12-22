@@ -1393,6 +1393,7 @@ namespace tee::ui
     {
         if (chat_ == nullptr || on == chatOpen_)
             return;
+        closeInspectorBursts();   // (the page under the chat is not ticked: a burst on it would not rest until it closes)
         chatOpen_ = on;
         if (on)
             card_->close();
@@ -2287,6 +2288,7 @@ namespace tee::ui
 
     void AppFrame::keysLost()
     {
+        closeBursts();   // (a window minimised does not tick: a burst would not rest until it is back)
         Board::keysLost();
         for (Page& page : pages_)
             if (page.panel)
