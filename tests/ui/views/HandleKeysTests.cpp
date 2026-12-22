@@ -148,13 +148,13 @@ namespace
         int comp = demo.doc.find("engine.compression");
         int undos = 0, redos = 0;   // the services' calls (a MemoryDoc refuses in a gesture by itself; tee::Build does not)
 
-        HandleRig()
+        explicit HandleRig(tee::ui::WorkspaceFactory make = &makeHandles)
         {
             demo.engine.hold(true);
             std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::defaultSlots();
             for (tee::ui::WorkspaceSlot& s : slots)
                 if (s.id == "engine")
-                    s.make = &makeHandles;
+                    s.make = make;
             tee::ui::FrameServices services;
             services.undo = [this] { ++undos; demo.doc.undo(); };
             services.redo = [this] { ++redos; demo.doc.redo(); };
@@ -569,6 +569,76 @@ namespace
         CHECK_MSG(rig.demo.doc.steps() == 2, "the burst and the drag are " + std::to_string(rig.demo.doc.steps()) + " steps");
         PRESS_KEYS(*rig.host, "cmd+z");
         CHECK_MSG(rig.demo.doc.get(fly) == other && rig.value() == was + 1.0, "undoing the drag took the burst with it");
+        return 0;
+    }
+
+    // The card's own burst (the wheel over a value on it), then undo: closed and undone (the card is the frame's own item,
+    // which the stage's closeGestures() does not reach). And a press that is no left press asks for no handle: the card
+    // opens as it always did. Fails under: AppFrame::closeBursts without its card line; AppFrame::pointerDown asking
+    // onHandle of any press.
+    VIEW_TEST(testCardBurst, "frame.card.burst")
+    {
+        HandleRig rig(&makePart);
+        AppFrame& f = *rig.frame;
+        cardHandles = true;
+        const double was = rig.value();
+        rig.host->click(handle->centre().x + 60.0f, handle->centre().y);   // the part, beside its handle
+        rig.host->tick(30);
+        CHECK(f.partCard().isOpen());
+        funkgui::Rect row, value;
+        CHECK(f.partCardItem().fieldRect(rig.comp, row, value));
+        rig.host->wheel(value.centreX(), value.centreY(), 1.0f);
+        CHECK_MSG(rig.demo.doc.gestureOpen() && rig.value() != was, "the wheel over the card's value made no burst");
+        PRESS_KEYS(*rig.host, "cmd+z");
+        CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.value() == was, "the card's burst was not the step undone");
+
+        for (const bool popup : { true, false })
+        {
+            rig.host->click(f.stageRect().x + 8.0f, f.stageRect().bottom() - 8.0f);
+            f.select({});
+            rig.host->tick(5);
+            CHECK(!f.partCard().isOpen());
+            funkgui::PointerEvent e;
+            e.x = handle->centre().x;
+            e.y = handle->centre().y;
+            e.popup = popup;
+            e.button = popup ? funkgui::Button::left : funkgui::Button::right;
+            f.pointerDown(e);
+            f.pointerUp(e);
+            rig.host->tick(5);
+            CHECK_MSG(f.partCard().isOpen(), std::string(popup ? "a popup's press" : "a right press") + " on a handle was taken for a handle's");
+            PRESS_KEYS(*rig.host, "escape");
+            PRESS_KEYS(*rig.host, "escape");
+        }
+        return 0;
+    }
+
+    // Outside a drag: Cmd-Y and Cmd-Shift-Z put back, Cmd-Z undoes. F6 with Cmd, Ctrl or Alt is not the frame's F6.
+    // Fails under: AppFrame::key's Cmd-Y calling undoRedo(false); its F6 not looking at the modifiers.
+    VIEW_TEST(testChords, "frame.chords")
+    {
+        HandleRig rig;
+        AppFrame& f = *rig.frame;
+        const double was = rig.value();
+        for (const double v : { was + 1.0, was + 2.0 })
+            rig.demo.doc.set(rig.comp, v);
+        for (const char* redo : { "cmd+y", "ctrl+y", "cmd+shift+z" })
+        {
+            PRESS_KEYS(*rig.host, "cmd+z");
+            CHECK(rig.value() == was + 1.0);
+            PRESS_KEYS(*rig.host, redo);
+            CHECK_MSG(rig.value() == was + 2.0, std::string(redo) + " did not put the step back");
+        }
+        rig.host->click(f.stageRect().x + 8.0f, f.stageRect().bottom() - 8.0f);
+        PRESS_KEYS(*rig.host, "tab");
+        CHECK(handle->takesAllKeys() && f.keysToText());
+        for (int m = 0; m < 3; ++m)
+        {
+            funkgui::KeyEvent k;
+            k.key = funkgui::Key::f6;
+            (m == 0 ? k.mods.cmd : m == 1 ? k.mods.ctrl : k.mods.alt) = true;
+            CHECK_MSG(!f.key(k) && f.keysToText(), "F6 with a modifier moved the keys");
+        }
         return 0;
     }
 }
