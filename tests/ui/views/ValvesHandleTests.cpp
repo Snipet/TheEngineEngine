@@ -1010,6 +1010,8 @@ namespace
             l.centre = 470.0;
             l.build();
             CHECK_MSG(std::fabs(l.k - std::exp(-3.0)) < 1e-3 && !l.remade(), which + ", k " + std::to_string(l.k));
+            // and what is made there is what was asked, not a cam the flag's tolerance lets by
+            CHECK_MSG(std::fabs(l.made1mm - l.dur1mm) < 0.01, which + ": asked " + std::to_string(l.dur1mm) + ", made " + std::to_string(l.made1mm));
         }
         return 0;
     }
