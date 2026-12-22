@@ -516,7 +516,16 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
 **Checked on W:**
 - The geometry cases, 10 of 10 (the nightly ones included): pass.
 - The fast core tier, 85 cases: pass.
-- The hash census against the keep tree and the whole default tier: running. Not filed until both end.
+- **Filed (16:03, 22 Dec), on the keep (`af6b8510`), applied with `git am` in this order:**
+  - `patches/n1-geometry-walls.patch`: sha256 `9339479b1b79f2a104eca740d0a501f02565f8860dd77a43f523a5425d283b9f`
+  - `patches/n1-geometry-headers-gas.patch` ((11)): sha256 `eea3b3788e80d4e737df891efa434f68995230f4e1eb929731517a366c1a5c76`
+  - Result: sim `723ff233`, tests `fa662dfe`.
+- **Run on that tree:**
+  - The whole default tier: 763 of 766. The three reds are the base's own, all named before: `host.sim.bakes` (the
+    keys), `host.sim.cases` (the turbo four's `boostHunting`, `EngineTest.cpp:611`), `ui.build`
+    (`build.dyno.limiter`).
+  - The hash census `[.simhash]` with its parts, against the keep tree: 0 of 306 differ.
+  - After the dial case was restated to VER's drive: geometry 11 of 11, fast core 86 of 86.
 
 ## (11) VER's finding on the refile: the landing's build reset the headers' gas (mended)
 
