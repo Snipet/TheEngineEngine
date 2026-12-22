@@ -14,6 +14,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-section-valves.patch` | **GO WITH** `ie3-section-plug.patch` in the same push: without it the plug stands over the intake's edge |
 | `ie3-section-plug.patch`, `ie3-section-cases.patch` | **GO** |
 | `iec-never-float.patch` (today's stage, a fault on `main`) | **GO**; three cases asked for (MEDIUM), which may follow (section 9) |
+| `iec-never-float-2.patch` `6df6c889`, `iec-valves-short-free-2.patch` `640a748c`, `iec-bench-words-2.patch` `89d5187e` | **GO**, each (section 9) |
 | `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
 
 ## The three stacks
@@ -216,6 +217,13 @@ MEASURED: the authors filed tests-only patches, and I made my own 19 surviving b
 
 MEDIUM: the three in bold on the left. The code is right in all seven. The cases may follow the landing.
 
+**`iec-never-float-2.patch` `6df6c889`, GO (MEASURED).** On `bd25dfab` with the first patch: no warning; **the whole tier 841 of 842**, its only red `assistant.sim` (`ToolsTest.cpp:588`, `:590`), known, in the test's own rig and in no file of this patch, not run again; **nightly 5 of 5.** My seven that failed
+no test, made again: each fails `valves.neverfloat.words` (846, 848, 857, 873, 876, 887). The cam dial has its own reason, one letter shorter than the spring's, so it fits where that does (READ).
+
+**`iec-valves-short-free-2.patch` `640a748c`, GO (MEASURED).** Tests only. On the head's stack 146 of 146 view cases; the words said only from five degrees over, my break that failed nothing: `ValvesHandleTests.cpp:1144`.
+
+**`iec-bench-words-2.patch` `89d5187e`, GO (MEASURED).** No warning, lint ok; 27 of 27 VALVES cases. The marks moved with their words: `valves.benchwords` 749; the words only touching: 709. The guard it drops could not act: the fields stop at 70 mm (READ). **The pair of words pushed 30 px to the right: NO TEST FAILS** (LOW).
+
 **For every stage: `textFaults` does not see a small overprint** (corrected at 16:41; I first wrote "about 4 px", reading the glyphs' quads as ink). A quad carries 7 texels of the atlas's padding a side, some 1.5 px on the 10 px type, which its trim of 1.5 px takes off; what it then
 forgives is the 1 px of overlap it allows (`tests/ui/views/EngineTests.cpp:274`, `:305`; READ). On larger type the trim is less than the padding. This fault's overprint passes it (MEASURED: my break puts it back and the case stays green).
 
@@ -248,7 +256,9 @@ Where they are drawn (READ): T1 `EngineWorkspace.cpp:833`, `:849`; T2 `ValvesMod
 T11 `ScopeWorkspace.cpp:201`, `:209`; T12 `EngineWorkspace.cpp:918`; T13 `ValvesWorkspace.cpp:945`.
 
 **The probe itself:** `patches/verg-text-over.patch`, sha256 `11ea0e28...`, tests only, NOT TO LAND AS IT IS (it prints and fails nothing). Its rule for a word, a cover and an ink is in the head of `VgText.h`. The 306 builds took 6.5 to 8 minutes as three processes on this 4-core
-machine with other work beside them, 11.5 as two; most of that is the engines' own time (READ).
+machine with other work beside them, 11.5 as two with the pilots (MEASURED).
+
+**T1 is older than today (MEASURED):** on `8ea7ca74`, `main` as it was this morning, the same row on all 306 builds, the same 2.95 px. `ie3-derived-redline` did not bring it.
 
 **The pilots** add no row and cure none; T12 is wider with ENGINE's.
 
