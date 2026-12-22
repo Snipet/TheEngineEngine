@@ -70,6 +70,42 @@ namespace tee::ui::valves
             (r < want ? lo : hi) = mid;
         }
         k = std::exp(0.5 * (lo + hi));
+        // Asked for more than the solve could follow, the simulator takes the sharpest ramp worth having (cam.fm build: the
+        // share rises with k only up to a peak), or the k under it that makes what was asked.
+        const auto share = [&](double logK) { return (1.0 - 2.0 * riseTo(h1, p, std::exp(logK))) / (1.0 - 2.0 * riseTo(hs, p, std::exp(logK))); };
+        // (Only where a 1 mm duration is stated: the ramp above for a build without one is the reference's, and stays)
+        if (const double made = share(std::log(k)); std::isfinite(dur1mm) && made < want && want - made >= 0.002)
+        {
+            double top = 0.0;
+            for (double x = 0.0, best = 0.0; x <= 4.0; x += 0.25)   // a coarse look, then thirds about the best
+                if (const double s = share(x); s > best)
+                {
+                    best = s;
+                    top = x;
+                }
+            double a = std::max(top - 0.25, 0.0), b = std::min(top + 0.25, 4.0);
+            for (int i = 0; i < 8; ++i)
+            {
+                const double x = a + (b - a) / 3.0, y = b - (b - a) / 3.0;
+                if (share(x) < share(y))
+                    a = x;
+                else
+                    b = y;
+            }
+            top = 0.5 * (a + b);
+            if (share(top) > want)
+            {
+                a = -3.0;
+                b = top;
+                for (int i = 0; i < 24; ++i)
+                {
+                    const double mid = 0.5 * (a + b);
+                    (share(mid) < want ? a : b) = mid;
+                }
+                top = 0.5 * (a + b);
+            }
+            k = std::exp(top);
+        }
         kNorm = 1.0 / (1.0 - std::exp(-k * k));
         span = durSeat / (1.0 - 2.0 * riseTo(hs, p, k));
         made1mm = durSeat * shareAt(h1, hs, p, k);
