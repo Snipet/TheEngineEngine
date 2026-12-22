@@ -16,6 +16,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-never-float.patch` (today's stage, a fault on `main`) | **GO**; three cases asked for (MEDIUM), which may follow (section 9) |
 | `iec-never-float-2.patch` `6df6c889`, `iec-valves-short-free-2.patch` `640a748c`, `iec-bench-words-2.patch` `89d5187e` | **GO**, each (section 9) |
 | The simulator window's: `iec-lobe-short-ramp`, `iec-lobe-short-ramp-pilot`, `iec-free-valve-stage`, `iec-free-valve-float` | **GO WITH** S1's patches in the same push and the bake after it; one case asked for (MEDIUM), which may follow (section 11) |
+| `ie3-engine-overprints.patch` `45914ec4`, `iec-valves-overprints.patch` `a974fe10`; tests only: `iec-overprints-cases.patch` `f6d08536`, `iec-window-cases.patch` `00f53638` | **GO**, each (section 12) |
 | `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
 
 ## The three stacks
@@ -297,7 +298,29 @@ all in place; what would hold them is the check run over the shipped builds.
 
 The three cases may follow the landing: the code is right in each.
 
-## 12. Not shown
+## 12. The two overprint patches: ENGINE's and VALVES'
+
+**`ie3-engine-overprints` `45914ec4` and `iec-valves-overprints` `a974fe10`: GO, each.** Taken together on `112c1e17`; they touch no file in common. MEASURED: no warning, lint ok (665 sources), **the whole tier 861 of 861, nightly 5 of 5**, no golden moved. The application's tree was not built with them: every file is compiled by the dev tree (READ).
+
+**ENGINE.** T1, T6, T7, T8, T12 gone (section 10). *Was a label dropped to make room?* No (MEASURED): every word on ENGINE's stage, before and after, 306 builds at five sizes, 1,530 frames: 1,204 the same to the word; 324 only lose the formula or a tail (`2 S N, at 10500 rpm (redline)` is `at 10500 rpm (redline)`,
+`rod 3.3 r, the reference's` is `rod 3.3 r`); 2 say four banks as `A -52.5`. The tabs of a small window were not in this comparison; IE-3's case looks at them for ink.
+
+| My break (71 ENGINE, stage and frame cases, and `build.engine.text`) | Result |
+|---|---|
+| Each of the five mends taken out: the pins, their size, the banks, DERIVED's words, the valves' names; a W's banks not said; the redline unsaid; no shorter wording | `build.engine.text`, each |
+| The banks named on the wrong rows; always the shortest words | ENGINE's goldens |
+| **INTAKE and EXHAUST changed about over a narrow bore** | **NO TEST FAILS** (LOW: one finding's build) |
+| A row let out of its room; a clear row passed through the rule | **NO TEST FAILS** (LOW; no shipped build shows either) |
+
+**VALVES.** T2 and T13 gone, and **the widths between (MEASURED):** every 9 px from 1100 to 2100, at a height of 700 and at one rising with the width, the 45 shipped files with two phasers or a free valve, engines started, waiting for warm oil, for pressure and for nothing, both stages: 60,624 frames, no row. IE-C's ink rule and mine give the same figures on its two builds;
+its word rule is another, and I found no case where that hid one: my sweep, by mine, is as empty as its own. Seen: `v10-52` cold and without pressure, each line whole beside its band.
+
+Of my eleven breaks five fail `valves.wordsapart` or `build.valves.overprint`. **Six failed no case**, among them "COLD OIL" said for no oil pressure and the two cams changed about. `iec-overprints-cases` `f6d08536` (tests only, **GO**) holds all six: made again, each fails `valves.wordsapart.which`.
+LOW, seen: on `x036-random103` INTAKE, a line lower, touches the ring of its own peak.
+
+**`iec-window-cases` `00f53638`, tests only: GO.** Section 11's three breaks made again: `valves.free.page` 74, `valves.free.float` 175, `build.lobe.law`.
+
+## 13. Not shown
 
 macOS and Windows; a real window with a real pointer dragging a pilot's handle (no window test does); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
