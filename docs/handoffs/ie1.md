@@ -28,7 +28,7 @@ does nothing. The host's guard is on the branch since `fecf6ce0`. The frame now 
 Broken once each: `makeInspector` without the call fails `build.row.remade` and two ways of `build.table.left`; `showInspectorPage` without it, the other two.
 
 **Other ways a page or a panel can go, by reading; no case tries these after a burst:** the units changed, a selection, an action's row: all go through `makeInspector`, covered. The stage's
-own bursts when another workspace is shown: `Panes::set` calls `closeGestures()` on a pane that leaves. The part's card closed: a hidden item is still ticked, so the burst rests. **Not covered** (the next patch, `ie1-bursts-chat-window`, written, not proved): the
+own bursts when another workspace is shown: `Panes::set` calls `closeGestures()` on a pane that leaves. The part's card closed: a hidden item is still ticked, so the burst rests. **Not covered by the eighth, cured by `ie1-bursts-chat-window` below:** the
 chat opened without the pointer (by the keyboard, or an accessibility press) within the half second: the row's page is not ticked until the chat closes, and undo waits until then. The window minimised in the
 half second: the same, until it is back. The window's quit: nothing is lost but the step. A stage's item destroyed with its burst open: its owner's (the lead asks IE-2).
 
@@ -61,13 +61,38 @@ test, `fielddoc.abandon.after`, and no code. It does not reach a stage in a wind
 *Package IE-1 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 5 and 6): `ui/kit/bind`,
 `ui/app` and their tests. Patches only; no code pushed.*
 
+## After the eight: four more, filed 22 Dec, 14:25 UTC
+
+In this order over the eight. **Whole dev tier 780 of 780**, 888 s (Linux; `26f5ab2`, exactly as filed; no golden moved; no warning; lint ok). All twelve, then IE-2's six, applied in order on
+the tip `822784c0`; **not built there, and not built with IE-2's.** None of the four touches a file that only the application's tree compiles; that tree was not built with them. **Nightly: running, no count yet.**
+
+| `patches/` | What | Tests | sha256 |
+|---|---|---|---|
+| `ie1-bursts-chat-window.patch` | A burst still resting is closed when the chat opens or the window loses the keyboard | `frame.burst.gone`; each line broken once | `62894959ab91cb40a78ac510b2e1331774f370f9bab92f6fec4c8e8864b97b57` |
+| `ie1-frame-cases.patch` | Tests only: the reviewer's six breaks of the seven that failed no case, five of them held | `frame.card.burst`, `frame.chords`, `build.burst.table`; the five breaks fail them | `59e547bc47a5b4af35af0b22989819646521a4f95e05d6c9afd4ac9d6545d8bd` |
+| `ie1-gesture-closed.patch` | Tests only: no scripted interaction leaves a gesture open (`tests/ui/GestureWatch.h`) | `gesture.watch`, `frame.gesture.closed`; two leaks put into the rows fail them | `ef5dbe6230cd90599ebfafd1a8393f6856a01566fe0ff67cf3722f33dfc3b8c8` |
+| `ie1-shift-tab.patch` | Shift+Tab goes back through the stage's stops; Tab does nothing in a drag | `frame.shifttab`, `frame.tab.drag`; three breaks fail them | `053b8d9638177d1b84d9d88f15da25446f622908df61d326fd17e57b513a5a10` |
+
+- **The right Shift** left out of the Shift rule fails no case: nothing is bound to that key today, so nobody could see it.
+- **The inspector and Shift+Tab** (measured): its rows are one Tab stop, the arrows move between them, and Shift+Tab leaves for the frame's buttons. Nothing changed there.
+- **The watch** is in `StageRig` (`ViewKit.h`), the frame's rigs in FrameTests, FrameA11yTests, ViewHostTests and HandleKeysTests, and the real Spec's (`BuildKit.h`). **A case that calls the frame directly,
+  past the host, is not seen.** A leak tided over by input after input is told at the case's end, with the input it began at.
+
+**For a rig of your own** (declare in this order: the watch outlives the host, and `end` runs first of all):
+
+```cpp
+std::unique_ptr<tee::test::GestureWatch> watch;
+std::unique_ptr<funkgui::HeadlessHost> host;
+tee::test::GestureWatch::End end;
+// ... in the constructor, in place of the host over the Panel itself:
+watch = std::make_unique<tee::test::GestureWatch>(*panel, doc, TEE_GESTURE_FAIL);   // under tests/ui/views; elsewhere a lambda that fails the case
+host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
+end.of(*watch);
+```
+
 ## Not filed yet
 
-- `ie1-frame-cases` (tests only): the reviewer's six breaks of the seven that failed no case (13:00), five of them held by new cases; the right Shift left out of the
-  Shift rule cannot be seen while nothing is bound to that key. Not yet proved.
-- `ie1-gesture-closed` (tests only): no script in a test leaves a gesture open (`tests/ui/GestureWatch.h`). Written, not compiled.
-- Shift+Tab back through the stage's stops, and Tab in a drag does nothing. Written, not compiled.
-- `ie1-page-held`: **not to land before the simulator's cure for the stall.** Its own test passes and its break fails; its whole tier is still to run.
+- `ie1-page-held`: **not to land before the simulator's cure for the stall.** Its own test passes and its break fails; its whole tier runs after the nightly cases.
 
 ### Their cures, each broken once
 

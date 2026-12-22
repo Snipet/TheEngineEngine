@@ -1,0 +1,593 @@
+From 4551c134235d40cd4fd4db671d0373279735d070 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:19:23 +0000
+Subject: [PATCH] tests/ui: no scripted interaction leaves a gesture open on
+ the document
+
+The host refuses undo while a gesture is open, so one that leaks (a control
+gone in mid-drag, a beginGesture whose end never comes) means no undo for the
+rest of the session, and nothing proved that none does (the lead's ruling, 22
+Dec).
+
+One place for every script: tests/ui/GestureWatch.h, a Panel between the
+HeadlessHost and the Panel under test. It passes everything on, and fails the
+running case, naming the input the leak began at, when the gesture is open
+0.75 s after the last input with nothing held, after closeGestures(), or at
+the case's end. It is in the rigs the views' and the frame's cases share, and
+in the real Spec's. A case that calls the frame directly, past the host, is
+not seen.
+
+build.rows.table drives a table of its own and ended in the middle of a burst:
+it lets it rest now (one line, on the lead's word).
+
+Tests: gesture.watch (the watch itself), frame.gesture.closed (a drag whose
+control is taken away in the middle, on a handle and on a row; a wheel's
+burst left to rest).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/BuildTests.cpp            |   1 +
+ tests/ui/GestureWatch.h            | 159 +++++++++++++++++++++++++++++
+ tests/ui/build/BuildKit.h          |   8 +-
+ tests/ui/build/RowsTests.cpp       |   1 +
+ tests/ui/views/FrameA11yTests.cpp  |   6 +-
+ tests/ui/views/FrameTests.cpp      |  12 ++-
+ tests/ui/views/HandleKeysTests.cpp | 131 +++++++++++++++++++++---
+ tests/ui/views/ViewHostTests.cpp   |   6 +-
+ tests/ui/views/ViewKit.h           |   9 +-
+ 9 files changed, 315 insertions(+), 18 deletions(-)
+ create mode 100644 tests/ui/GestureWatch.h
+
+diff --git a/tests/ui/BuildTests.cpp b/tests/ui/BuildTests.cpp
+index 6ca61119..19994759 100644
+--- a/tests/ui/BuildTests.cpp
++++ b/tests/ui/BuildTests.cpp
+@@ -559,6 +559,7 @@ int main(int argc, char** argv)
+             const int before = fails();
+             std::printf("ui.%s\n", t.first.c_str());
+             t.second(rig);
++            rig.watch->finish();   // the case's scripts left no gesture open
+             std::printf("  %s\n", fails() == before ? "ok" : "FAILED");
+         }
+     if (!found)
+diff --git a/tests/ui/GestureWatch.h b/tests/ui/GestureWatch.h
+new file mode 100644
+index 00000000..b79edc76
+--- /dev/null
++++ b/tests/ui/GestureWatch.h
+@@ -0,0 +1,159 @@
++// tests/ui/GestureWatch.h: no scripted interaction leaves a gesture open on the document (IE-1; the lead's ruling, 22 Dec).
++// The host refuses undo while a gesture is open, so one that leaks (a control gone in mid-drag, a beginGesture whose end
++// never comes) means no undo for the rest of the session.
++//
++// One place for every script: a Panel that stands between the HeadlessHost and the Panel under test, passes everything on
++// and sees every press, key, wheel turn and tick. A case adds nothing. It fails the running case, once, naming the input
++// the gesture was left open after:
++//   - the document's gesture open with no pointer held kRest seconds of ticks after the last input (a burst of steps rests
++//     for half a second, FieldInspector::step and HandleSet: longer is a leak), wherever in the case that is;
++//   - open after closeGestures(): the window hidden or closed, its focus lost, and the host's own end;
++//   - open at the case's end, once a burst has had its rest (End, a rig's last member).
++// A rig:
++//     std::unique_ptr<tee::test::GestureWatch> watch;            // before `host`: it outlives it
++//     std::unique_ptr<funkgui::HeadlessHost> host;
++//     tee::test::GestureWatch::End end;                          // last: runs while the host is there
++//     ...
++//     watch = std::make_unique<tee::test::GestureWatch>(*panel, doc, TEE_GESTURE_FAIL);
++//     host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
++//     end.of(*watch);
++#pragma once
++
++#include "kit/bind/Fields.h"
++
++#include <funkgui/panel/Panel.h>
++
++#include <functional>
++#include <string>
++#include <utility>
++#include <vector>
++
++namespace tee::test
++{
++    class GestureWatch final : public funkgui::Panel
++    {
++    public:
++        static constexpr double kRest = 0.75;
++        using Fail = std::function<void(const std::string&)>;
++
++        GestureWatch(funkgui::Panel& inner, const tee::ui::FieldDoc& doc, Fail fail)
++            : inner_(inner), doc_(doc), fail_(std::move(fail))
++        {
++        }
++
++        // The case is over: a burst is given its rest, then nothing may be open. A pointer still held is the case's own.
++        void finish()
++        {
++            for (int i = 0; i < 60 && doc_.gestureOpen() && !pressed_; ++i)
++                inner_.tick(1.0f / 60.0f);
++            if (!pressed_)
++                closed("at the end of the case");
++        }
++        struct End
++        {
++            End() = default;
++            End(End&& o) noexcept : watch_(std::exchange(o.watch_, nullptr)) {}
++            End& operator=(End&&) = delete;
++            ~End()
++            {
++                if (watch_ != nullptr)
++                    watch_->finish();
++            }
++            void of(GestureWatch& w) { watch_ = &w; }
++
++        private:
++            GestureWatch* watch_ = nullptr;
++        };
++
++        void tick(float dt) override
++        {
++            inner_.tick(dt);
++            if (!doc_.gestureOpen() || pressed_)
++                idle_ = 0.0;
++            else if ((idle_ += static_cast<double>(dt)) > kRest)
++                closed("with nothing held, " + std::to_string(kRest).substr(0, 4) + " s after the last input");
++        }
++        void pointerDown(const funkgui::PointerEvent& e) override
++        {
++            pressed_ = true;
++            input("a press");
++            inner_.pointerDown(e);
++        }
++        void pointerDrag(const funkgui::PointerEvent& e) override { inner_.pointerDrag(e); }
++        void pointerUp(const funkgui::PointerEvent& e) override
++        {
++            inner_.pointerUp(e);
++            pressed_ = false;
++            input("a release");
++        }
++        void doubleClick(const funkgui::PointerEvent& e) override { input("a double-click"); inner_.doubleClick(e); }
++        bool wheel(const funkgui::WheelEvent& e) override { input("the wheel"); return inner_.wheel(e); }
++        bool key(const funkgui::KeyEvent& e) override
++        {
++            input("a key");
++            return inner_.key(e);
++        }
++        void closeGestures() override
++        {
++            inner_.closeGestures();
++            pressed_ = false;
++            closed("after closeGestures()");
++        }
++
++        // The rest, passed on.
++        void attach(funkgui::HostServices& h) override { inner_.attach(h); }
++        int width() const override { return inner_.width(); }
++        int height() const override { return inner_.height(); }
++        void idle(double now) override { inner_.idle(now); }
++        void draw(funkgui::Canvas& c, const funkgui::Theme& t) override { inner_.draw(c, t); }
++        bool wantsFullRate() const override { return inner_.wantsFullRate(); }
++        void pointerMove(const funkgui::PointerEvent& e) override { inner_.pointerMove(e); }
++        void pointerExit() override { inner_.pointerExit(); }
++        bool magnify(const funkgui::MagnifyEvent& e) override { return inner_.magnify(e); }
++        void keyUp(const funkgui::KeyEvent& e) override { inner_.keyUp(e); }
++        funkgui::Cursor cursor() const override { return inner_.cursor(); }
++        void accessibility(std::vector<funkgui::A11yItem>& out) const override { inner_.accessibility(out); }
++        uint32_t a11yRevision() const override { return inner_.a11yRevision(); }
++        void a11yAction(uint32_t id, funkgui::A11yAction a, double v = 0) override
++        {
++            input("an accessibility action");
++            inner_.a11yAction(id, a, v);
++        }
++        bool filesInterest(const std::vector<std::string>& f) const override { return inner_.filesInterest(f); }
++        void filesDropped(const std::vector<std::string>& f) override { inner_.filesDropped(f); }
++        void filesDragEnter(const std::vector<std::string>& f, float x, float y) override { inner_.filesDragEnter(f, x, y); }
++        void filesDragMove(float x, float y) override { inner_.filesDragMove(x, y); }
++        void filesDragExit() override { inner_.filesDragExit(); }
++        bool resizable() const override { return inner_.resizable(); }
++        int minWidth() const override { return inner_.minWidth(); }
++        int minHeight() const override { return inner_.minHeight(); }
++        void resize(int w, int h) override { inner_.resize(w, h); }
++        bool needsDraw() const override { return inner_.needsDraw(); }
++        bool wantsTextInput() const override { return inner_.wantsTextInput(); }
++        funkgui::Rect textInputRect() const override { return inner_.textInputRect(); }
++        void textComposition(const funkgui::TextComposition& c) override { inner_.textComposition(c); }
++
++    private:
++        void input(const char* what)
++        {
++            if (!doc_.gestureOpen())
++                last_ = what;            // (the input a leak began at, not the last one after it)
++            idle_ = 0.0;
++        }
++        void closed(const std::string& when)
++        {
++            if (!doc_.gestureOpen() || said_)
++                return;
++            said_ = true;
++            fail_("a gesture is left open on the document " + when + "; it was opened at or after " + last_
++                  + " (undo is refused while it is)");
++        }
++
++        funkgui::Panel& inner_;
++        const tee::ui::FieldDoc& doc_;
++        Fail fail_;
++        std::string last_ = "the start";
++        double idle_ = 0.0;
++        bool pressed_ = false, said_ = false;
++    };
++}
+diff --git a/tests/ui/build/BuildKit.h b/tests/ui/build/BuildKit.h
+index 28c51e05..617fe8f0 100644
+--- a/tests/ui/build/BuildKit.h
++++ b/tests/ui/build/BuildKit.h
+@@ -10,6 +10,7 @@
+ #pragma once
+ 
+ #include "Frames.h"
++#include "GestureWatch.h"
+ #include "HostKeys.h"
+ 
+ #include "app/AppFrame.h"
+@@ -50,6 +51,8 @@ namespace tee::test::build
+         NoTelemetry telemetry;
+         std::filesystem::path user = std::filesystem::path(TEE_UI_OUT_DIR) / "builds";
+         std::unique_ptr<tee::ui::AppFrame> frame;
++        // No script leaves a gesture open (GestureWatch.h): the runner calls its finish() after each case.
++        std::unique_ptr<tee::test::GestureWatch> watch;
+         std::unique_ptr<funkgui::HeadlessHost> host;
+ 
+         // sim/ compiled once for the run (the costly part: about 6.6 CPU-s), then reset() before each case.
+@@ -72,6 +75,7 @@ namespace tee::test::build
+         void reset()
+         {
+             host.reset();
++            watch.reset();
+             frame.reset();
+             doc.reset();
+             build.reset();
+@@ -81,7 +85,9 @@ namespace tee::test::build
+             doc = std::make_unique<tee::ui::BuildDoc>(*build);
+             frame = std::make_unique<tee::ui::AppFrame>(*doc, units, telemetry,
+                                                         tee::ui::buildServices(*build, TEE_UI_BUILDS_DIR, user, {}));
+-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
++            watch = std::make_unique<tee::test::GestureWatch>(
++                *frame, *doc, [](const std::string& why) { failAt(__FILE__, __LINE__, why); });
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
+             host->tick(10);
+         }
+     };
+diff --git a/tests/ui/build/RowsTests.cpp b/tests/ui/build/RowsTests.cpp
+index f0df6fb0..5883e271 100644
+--- a/tests/ui/build/RowsTests.cpp
++++ b/tests/ui/build/RowsTests.cpp
+@@ -297,6 +297,7 @@ namespace
+         CHECK_MSG(doc.get(first) >= 0.010 - 1e-9 && doc.get(first) < 0.012, std::to_string(doc.get(first)));
+         std::printf("  exhaust.primD[0] nudged down from 12 mm: stops at %.2f mm, \"%s\"\n", doc.get(first) * 1e3,
+                     table->refusal().c_str());
++        host.tick(60);   // the burst of nudges rests: its gesture closed
+         return 0;
+     }
+ 
+diff --git a/tests/ui/views/FrameA11yTests.cpp b/tests/ui/views/FrameA11yTests.cpp
+index ffd30b00..1b6ab28d 100644
+--- a/tests/ui/views/FrameA11yTests.cpp
++++ b/tests/ui/views/FrameA11yTests.cpp
+@@ -18,7 +18,9 @@ namespace
+     {
+         tee::ui::DemoRig demo{ 4.6, false };
+         std::unique_ptr<AppFrame> frame;
++        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
+         std::unique_ptr<funkgui::HeadlessHost> host;
++        tee::test::GestureWatch::End end;
+         int undos = 0;                                   // the frame's services.undo, called
+         A11yRig()
+         {
+@@ -32,7 +34,9 @@ namespace
+             s.redo = [this] { demo.doc.redo(); };
+             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(s), &demo.engine, &demo.engine,
+                                                tee::ui::defaultSlots(), 1280, 800);
+-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
++            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
++            end.of(*watch);
+             host->tick(10);
+         }
+         void show(const char* id)
+diff --git a/tests/ui/views/FrameTests.cpp b/tests/ui/views/FrameTests.cpp
+index 49d6ab4f..03382c26 100644
+--- a/tests/ui/views/FrameTests.cpp
++++ b/tests/ui/views/FrameTests.cpp
+@@ -57,7 +57,9 @@ namespace
+         int fullScreens = 0;    // FrameServices::toggleFullScreen's calls (FG4: F11)
+         bool full = false;
+         std::unique_ptr<AppFrame> frame;
++        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
+         std::unique_ptr<funkgui::HeadlessHost> host;
++        tee::test::GestureWatch::End end;
+ 
+         // `own`: the frame over U1's own slots: every workspace but DRIVE a placeholder under an id no package registers
+         // ("own-air"), so these tests and goldens do not move when another package's stage lands or changes. Not own:
+@@ -144,7 +146,9 @@ namespace
+                 sl.id = idOf(sl.id);
+             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(s), &demo.engine, &demo.engine,
+                                                std::move(slots), w, h);
+-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, dpi);
++            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, dpi);
++            end.of(*watch);
+             host->tick(60);
+         }
+         void showWorkspace(const std::string& id)
+@@ -2243,7 +2247,9 @@ namespace
+     {
+         tee::ui::DemoRig demo{ 4.6, false };
+         std::unique_ptr<AppFrame> frame;
++        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
+         std::unique_ptr<funkgui::HeadlessHost> host;
++        tee::test::GestureWatch::End end;
+         SeamRig()
+         {
+             demo.engine.hold(true);
+@@ -2259,7 +2265,9 @@ namespace
+             std::vector<tee::ui::WorkspaceSlot> slots{ engine, car };
+             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, tee::ui::FrameServices{}, &demo.engine,
+                                                &demo.engine, std::move(slots), 1280, 800);
+-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
++            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
++            end.of(*watch);
+             frame->show(frame->find("engine"));
+             host->tick(10);
+         }
+diff --git a/tests/ui/views/HandleKeysTests.cpp b/tests/ui/views/HandleKeysTests.cpp
+index 6ef4691c..5a7d78ff 100644
+--- a/tests/ui/views/HandleKeysTests.cpp
++++ b/tests/ui/views/HandleKeysTests.cpp
+@@ -144,7 +144,9 @@ namespace
+     {
+         tee::ui::DemoRig demo{ 4.6, false };
+         std::unique_ptr<AppFrame> frame;
++        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
+         std::unique_ptr<funkgui::HeadlessHost> host;
++        tee::test::GestureWatch::End end;
+         int comp = demo.doc.find("engine.compression");
+         int undos = 0, redos = 0;   // the services' calls (a MemoryDoc refuses in a gesture by itself; tee::Build does not)
+ 
+@@ -160,7 +162,9 @@ namespace
+             services.redo = [this] { ++redos; demo.doc.redo(); };
+             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine,
+                                                &demo.engine, std::move(slots), 1280, 800);
+-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
++            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
++            end.of(*watch);
+             frame->show(frame->find("engine"));
+             host->tick(10);
+         }
+@@ -172,11 +176,11 @@ namespace
+             e.x = handle->centre().x + dx;
+             e.y = handle->centre().y;
+             if (what == 'd')
+-                frame->pointerMove(e), frame->pointerDown(e);
++                watch->pointerMove(e), watch->pointerDown(e);
+             else if (what == 'm')
+-                frame->pointerDrag(e);
++                watch->pointerDrag(e);
+             else
+-                frame->pointerUp(e);
++                watch->pointerUp(e);
+             host->tick(1);
+         }
+     };
+@@ -375,12 +379,12 @@ namespace
+         funkgui::PointerEvent e;
+         e.x = v.centreX();
+         e.y = v.centreY();
+-        f.pointerMove(e);
+-        f.pointerDown(e);
++        rig.watch->pointerMove(e);
++        rig.watch->pointerDown(e);
+         e.x += 10.0f;
+-        f.pointerDrag(e);
++        rig.watch->pointerDrag(e);
+         CHECK_MSG(f.dragOpen(), "a row's drag is not called one");
+-        f.pointerUp(e);
++        rig.watch->pointerUp(e);
+         CHECK(!f.dragOpen());
+         rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+         rig.host->tick(1);
+@@ -559,12 +563,12 @@ namespace
+         funkgui::PointerEvent e;
+         e.x = v.centreX();
+         e.y = v.centreY();
+-        f.pointerMove(e);
+-        f.pointerDown(e);
++        rig.watch->pointerMove(e);
++        rig.watch->pointerDown(e);
+         e.x += 30.0f;
+-        f.pointerDrag(e);
++        rig.watch->pointerDrag(e);
+         CHECK(rig.demo.doc.get(fly) != other);
+-        f.pointerUp(e);
++        rig.watch->pointerUp(e);
+         rig.host->tick(1);
+         CHECK_MSG(rig.demo.doc.steps() == 2, "the burst and the drag are " + std::to_string(rig.demo.doc.steps()) + " steps");
+         PRESS_KEYS(*rig.host, "cmd+z");
+@@ -641,4 +645,107 @@ namespace
+         }
+         return 0;
+     }
++
++    // The watch itself (tests/ui/GestureWatch.h): a control that never closes its gesture is found, wherever it leaks, and
++    // named with the input it began at; a drag held, and a burst within its half second, are not.
++    VIEW_TEST(testGestureWatch, "gesture.watch")
++    {
++        struct Leaky final : funkgui::Panel
++        {
++            tee::ui::MemoryDoc doc{ tee::ui::demoFields(false) };
++            bool lets = true;   // whether the release and closeGestures() end what the press began
++            void attach(funkgui::HostServices&) override {}
++            int width() const override { return 400; }
++            int height() const override { return 300; }
++            void tick(float) override {}
++            void draw(funkgui::Canvas&, const funkgui::Theme&) override {}
++            bool wantsFullRate() const override { return false; }
++            void accessibility(std::vector<funkgui::A11yItem>&) const override {}
++            uint32_t a11yRevision() const override { return 1; }
++            void a11yAction(uint32_t, funkgui::A11yAction, double) override {}
++            void pointerDown(const funkgui::PointerEvent&) override { doc.beginGesture(); }
++            void pointerUp(const funkgui::PointerEvent&) override { end(); }
++            void closeGestures() override { end(); }
++            void end()
++            {
++                if (lets)
++                    while (doc.gestureOpen())
++                        doc.endGesture();
++            }
++        };
++        std::vector<std::string> said;
++        const auto script = [&](bool lets, auto&& body) {
++            said.clear();
++            Leaky panel;
++            tee::test::GestureWatch watch(panel, panel.doc, [&](const std::string& w) { said.push_back(w); });
++            funkgui::HeadlessHost host(watch, 0, 1.0f);
++            tee::test::GestureWatch::End end;
++            end.of(watch);
++            panel.lets = lets;
++            body(host, panel);
++        };
++        script(true, [](funkgui::HeadlessHost& h, Leaky&) { h.press(10, 10); h.tick(120); h.release(); h.tick(120); });
++        CHECK_MSG(said.empty(), said.empty() ? "" : said.front());
++        script(false, [](funkgui::HeadlessHost& h, Leaky&) { h.click(10, 10); h.keys("a"); h.tick(120); });
++        CHECK(said.size() == 1 && said.front().find("0.75 s after the last input") != std::string::npos);
++        CHECK_MSG(said.size() == 1 && said.front().find("at or after a press") != std::string::npos, said.empty() ? "" : said.front());
++        script(false, [](funkgui::HeadlessHost& h, Leaky&) { h.click(10, 10); });
++        CHECK(said.size() == 1 && said.front().find("at the end of the case") != std::string::npos);
++        script(false, [&](funkgui::HeadlessHost& h, Leaky& p) {
++            h.press(10, 10);
++            h.tick(2);
++            p.lets = false;
++            h.press(20, 20);   // held as the host goes: closeGestures() must close it
++        });
++        CHECK(said.size() == 1 && said.front().find("after closeGestures()") != std::string::npos);
++        return 0;
++    }
++
++    // What takes a control away in the middle of a drag closes its gesture, or its release does: another workspace, another
++    // page's selection, the settings, the chat's place, the window's focus lost. On the stage's handle and on a row of the
++    // inspector. (The release still comes, as the system sends it.) The rig's watch is the judge at each end.
++    VIEW_TEST(testGestureClosed, "frame.gesture.closed")
++    {
++        const std::vector<std::pair<const char*, std::function<void(HandleRig&)>>> takes = {
++            { "nothing", [](HandleRig&) {} },
++            { "another workspace", [](HandleRig& r) { r.frame->show(r.frame->find("valves")); } },
++            { "a selection", [](HandleRig& r) { r.frame->select("engine.flywheel"); } },
++            { "the settings", [](HandleRig& r) { r.frame->showUnits(true); } },
++            { "another page", [](HandleRig& r) { r.frame->showInspectorPage(1); } },
++            { "the units", [](HandleRig& r) { r.demo.units.choose(tee::ui::Quantity::length, "in"); } },
++            { "the window's focus", [](HandleRig& r) { r.watch->closeGestures(); } },
++        };
++        for (const bool row : { false, true })
++            for (const auto& [what, take] : takes)
++            {
++                HandleRig rig;
++                funkgui::PointerEvent e;
++                const funkgui::Rect v = rig.frame->inspectorValueRect("engine.compression");
++                e.x = row ? v.centreX() : handle->centre().x;
++                e.y = row ? v.centreY() : handle->centre().y;
++                rig.watch->pointerMove(e);
++                rig.watch->pointerDown(e);
++                e.x += 12.0f;
++                rig.watch->pointerDrag(e);
++                CHECK(rig.demo.doc.gestureOpen());
++                take(rig);
++                rig.host->tick(3);
++                rig.watch->pointerUp(e);
++                rig.host->tick(60);
++                CHECK_MSG(!rig.demo.doc.gestureOpen(), std::string(row ? "a row" : "a handle") + " dragged, taken away by " + what
++                                                           + ": its gesture is left open");
++                const int undos = rig.undos;
++                PRESS_KEYS(*rig.host, "cmd+z");
++                CHECK_MSG(rig.undos == undos + 1, std::string("after ") + what + ", undo is dead");
++            }
++        // A wheel's burst on a row, left to rest: closed by itself, one step.
++        HandleRig rig;
++        const funkgui::Rect v = rig.frame->inspectorValueRect("engine.compression");
++        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
++        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
++        CHECK(rig.demo.doc.gestureOpen());
++        rig.host->tick(60);
++        CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.demo.doc.steps() == 1, "a wheel's burst that has rested is still open");
++        return 0;
++    }
+ }
+diff --git a/tests/ui/views/ViewHostTests.cpp b/tests/ui/views/ViewHostTests.cpp
+index 0b702884..a8863b75 100644
+--- a/tests/ui/views/ViewHostTests.cpp
++++ b/tests/ui/views/ViewHostTests.cpp
+@@ -87,7 +87,9 @@ namespace
+     {
+         tee::ui::DemoRig demo{ 4.6, false };
+         std::unique_ptr<AppFrame> frame;
++        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
+         std::unique_ptr<funkgui::HeadlessHost> host;
++        tee::test::GestureWatch::End end;
+         StandInView* view = nullptr;
+         tee::ui::ViewWorkspace* ws = nullptr;
+ 
+@@ -110,7 +112,9 @@ namespace
+             const int g = frame->find("garage");
+             if (g >= 0)
+                 ws = dynamic_cast<tee::ui::ViewWorkspace*>(&frame->workspace(g));
+-            host = std::make_unique<funkgui::HeadlessHost>(*frame, theme, dpi);
++            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, theme, dpi);
++            end.of(*watch);
+             frame->show(g);
+             host->tick(10);
+             host->settle();
+diff --git a/tests/ui/views/ViewKit.h b/tests/ui/views/ViewKit.h
+index 198fa11a..51b2c1f0 100644
+--- a/tests/ui/views/ViewKit.h
++++ b/tests/ui/views/ViewKit.h
+@@ -10,6 +10,7 @@
+ #pragma once
+ 
+ #include "Frames.h"
++#include "GestureWatch.h"
+ #include "HostKeys.h"
+ #include "Png.h"
+ 
+@@ -38,6 +39,8 @@ namespace tee::test::views
+     bool blessing();
+     void failAt(const char* file, int line, const std::string& what);
+ 
++// What a rig gives its GestureWatch: a leak fails the running case.
++#define TEE_GESTURE_FAIL [](const std::string& why_) { ::tee::test::views::failAt(__FILE__, __LINE__, why_); }
+     using Test = std::function<int()>;
+     struct Add
+     {
+@@ -79,7 +82,9 @@ namespace tee::test::views
+     {
+         tee::ui::DemoRig demo;
+         std::unique_ptr<tee::ui::Workspace> ws;
++        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
+         std::unique_ptr<funkgui::HeadlessHost> host;
++        tee::test::GestureWatch::End end;
+ 
+         StageRig(tee::ui::WorkspaceFactory make, int w = 1100, int h = 700, float dpi = 2.0f, double t = 4.6,
+                  const tee::ui::DemoHooks& hooks = true)
+@@ -112,7 +117,9 @@ namespace tee::test::views
+         void open(tee::ui::WorkspaceFactory make, int w, int h, const funkgui::Rect& stage, float dpi)
+         {
+             ws = make(demo.ctx);
+-            host = std::make_unique<funkgui::HeadlessHost>(*ws, 0, dpi);
++            watch = std::make_unique<tee::test::GestureWatch>(*ws, demo.doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, dpi);
++            end.of(*watch);
+             host->resize(w, h);
+             ws->place(stage);
+             settle();
+-- 
+2.43.0
+
