@@ -94,15 +94,20 @@ fit at every count, with a gap of 0.034 to 0.047 of the bore. So nothing shipped
 - The other valves shift a little as one grows. That is the rule keeping the gaps equal; it will be seen.
 - Dragged to 0, a diameter would jump to the simulator's own size. The handle needs a lowest stop above 0.
 
-### How a view would call it (proposed; IE-C has not answered yet)
+### How a view calls it (agreed with IE-C by message, 22 Dec, 11:12 UTC; not built)
 
 ```cpp
-HeadSizes headOf(const FieldDoc& doc);           // count, bore, sizes in use and as stated, derived or held, or why there is no head
-HeadPlan planOf(const HeadSizes& s);             // each valve's centre and radius (m, from the bore's centre), the gap, whether it fits
-HeadPlaces drawHead(Canvas& c, Rect at, const HeadSizes& s, const Units& u, const Palette& p);   // where a grip and a number go
+HeadSizes headOf(const FieldDoc& doc);                    // count, bore, sizes in use and as stated, derived or held; or the words for why there is no head
+HeadPlan planOf(const HeadSizes& s);                      // each valve's centre and radius (m, from the bore's centre), and `touching`
+HeadPlaces placesOf(const HeadSizes& s, Rect at);         // px a metre; for each kind the ONE valve that carries the grip: centre, rim point, the number's place
+void drawHead(Canvas& c, Rect at, const HeadSizes& s, const Units& u, const Palette& p, const HeadSizes* before = nullptr);   // before: a thin ghost
 ```
 
-`headOf` and `planOf` draw nothing, so tests can hold them to the numbers above.
+- `drawHead` uses `placesOf`, so the grip and the drawing cannot disagree. The scale comes from the bore alone, so dragging a valve keeps it.
+- The handles are IE-C's. This drawing has no grip, no number at the grip and no focus mark.
+- It is designed for 300 x 180 px at the least: about 170 px of circle, the words beside it.
+- **Open between us:** whether the rim follows the hand closely (by the distance from the centre) or exactly (solved for). IE-C's choice when it gets there.
+- Where it goes on the stage is IE-C's plan, which it has not yet shown the lead. It would be a patch of its own after the cam lobes.
 
 ### Found on the way (read, not run; IE-C's file)
 
