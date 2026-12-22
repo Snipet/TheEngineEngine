@@ -1,0 +1,48 @@
+From 105c56d79ab929e023b4cfa30f47b0c528e6deac Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:46:08 +0000
+Subject: [PATCH] tests/ui: Escape takes a handle's drag back after a Tab
+ pressed in it (IE-2)
+
+handle.frame.tab, with a real HandleSet in the frame. Needs AppFrame::key to keep Tab still in a drag (IE-1's patch).
+
+Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
+---
+ tests/ui/views/HandleFrameTests.cpp | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/tests/ui/views/HandleFrameTests.cpp b/tests/ui/views/HandleFrameTests.cpp
+index fd073c97..e821911d 100644
+--- a/tests/ui/views/HandleFrameTests.cpp
++++ b/tests/ui/views/HandleFrameTests.cpp
+@@ -136,6 +136,27 @@ namespace
+         return 0;
+     }
+ 
++    // Escape always reaches the handle in a drag, a Tab pressed before it too (the board would move the focus off it).
++    VIEW_TEST(testHandleTabInDrag, "handle.frame.tab")
++    {
++        FrameRig r;
++        const double was = r.value();
++        const int steps = r.demo.doc.steps();
++        for (const char* tab : { "tab", "shift+tab" })
++        {
++            r.host->press(grip.x, grip.y);
++            r.host->moveTo(grip.x + 10.0f, grip.y);
++            CHECK(r.value() != was);
++            PRESS_KEYS(*r.host, tab);
++            CHECK(set->held() == 0 && !r.frame->keysToText());
++            PRESS_KEYS(*r.host, "escape");
++            CHECK_MSG(r.value() == was, std::string("Escape did not take the drag back after ") + tab);
++            r.host->release();
++            CHECK(!r.open() && !set->typing() && r.demo.doc.steps() == steps);
++        }
++        return 0;
++    }
++
+     // Within the half second another control is taken: two steps, each its own; and Escape takes back the drag alone.
+     VIEW_TEST(testHandleBurstApart, "handle.frame.apart")
+     {
+-- 
+2.43.0
+
