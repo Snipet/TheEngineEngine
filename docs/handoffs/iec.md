@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 14:17 UTC)
+## State (22 Dec, 14:26 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -15,7 +15,8 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-band.patch` (on the pilot): the ramps a lobe can have (the lead's word, 12:46) | **Refiled**: a margin at the soft end (below). As filed before (5b931fbe): the whole tier 830 of 830, the nightly cases pass. **As refiled, on the final stack (IE-1's seven, IE-2's four, the pilot, this): the whole tier 839 of 839, the nightly cases 5 of 5**, lint ok, no existing golden moved |
 | `iec-lobe-short-ramp.patch` (on today's stage, and as it is after the pilot and the band) | Filed, **not to land alone**: in the same step as S1's `s1-short-ramp`, on the lead's word. 232 of 232 view cases on today's stage, no golden moved |
 | `iec-lobe-short-ramp-pilot.patch` (after the one above, only where the band is on the branch) | Filed: one case's figures, S1's own |
-| `iec-second-lobe.patch` (on the branch's tip, or after the band): the second exhaust lobe drawn as the free valve it is | Filed at 14:07. `build.lobe.free` passes and fails at each of four breaks; 240 of 241 view cases pass as they were, the one other is `valves.lab`, **whose golden this patch moves, named below before it moved**. Lint ok (640), no warning. **The whole tier and the nightly cases are running** |
+| `iec-second-lobe.patch` (on the branch's tip, or after the band): the second exhaust lobe drawn as the free valve it is | Filed at 14:07. `build.lobe.free` passes and fails at each of four breaks; 240 of 241 view cases pass as they were, the one other is `valves.lab`, **whose golden this patch moves, named below before it moved**. Lint ok (640), no warning. **The whole tier 789 of 789, the nightly cases 5 of 5** |
+| `iec-free-valve-stage.patch` (after all of mine: the pilot, the band, IE-H's three, the head, the second lobe, the short-ramp two) | Filed 14:26, **not to land alone**: in one step with S1's `s1-free-valve-stage`. With S1's five on it: 287 of 287 view cases, `build.lobe.free` and `build.lobe.law` pass. Lint ok (662), no warning. **The whole tier of that step and the nightly cases are queued** |
 | `iec-valves-head.patch` (after the band and IE-H's THREE): the head from below on the pilot's stage | **Refiled 14:17** (it replaces 14525b2c) on `ieh-head-derived`, with the eight pictures blessed once, on the lead's word of 14:01 (below); under 10 mm is amber now, no stop. View cases pass, lint ok (659), no warning. A run in the application: below. **The whole tier and the nightly cases are queued** |
 
 **The pilot's order** (`git am`, on the branch's tip): `iec-valves-corners`; IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst` (5132f1ad); then `iec-valves-pilot`; then `iec-valves-band`. It needs
@@ -56,6 +57,7 @@ cf63fdb1eb4ec0422d0a1dfaf7868329449d7dd0736d3c422c1dd679665e536f  iec-valves-ban
 b3ca770718d0a3ed0a89b1b914074c383eeedafc18dfc28dc6a5cf00e94b891f  iec-lobe-short-ramp-pilot.patch
 dda7b92819eb656285579b996a4d2d4c753928f9a1d479fb65237caa027e2d35  iec-valves-head.patch   (refiled 14:17 UTC; it replaces 14525b2c)
 960f8e3da4d2240d836a87608e7d80c35cd9ad047b34b5c159779b9b2b6bf8a1  iec-second-lobe.patch
+37ea2fd68b5b0582fd9b5808b3a793104860d51e29a7e2ef19d0cde6d1c2dcdd  iec-free-valve-stage.patch
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
@@ -356,10 +358,16 @@ cam as they were; nine of nine checks; no fault. 740 to 774 rpm in the drag (744
 
 **Seen on that picture, today's stage too, not mended:** the bench's two "D/4" words lie over one another when the two valves are nearly of a size.
 
-### A free valve with two stages (`iec-free-valve-stage.patch`, being written; for the simulator window's step with S1's `s1-free-valve-stage`)
+### A free valve with two stages (`iec-free-valve-stage.patch`; for the simulator window's step with S1's `s1-free-valve-stage`)
 
 **THE GOLDEN THAT WILL MOVE, named before it moves:** `valves.lab`, a second time, after `iec-second-lobe`. **Reason:** its free intake's stage B is drawn faint at stage B's lift, 13.8 mm, and with S1's fifth patch the simulator runs the same free valve on both stages, at 12.4 mm; the
 lift's scale, which fits the taller, follows. No other golden moves (every view case run).
+
+- **The drawing:** a free valve is the same on both stages, at stage A's lift, on the pilot and on today's stage alike. The pilot's exception (stage B as a cam) is gone, and with it fault 4 below.
+- **The panel** leaves out, on the parts' pages and the generated one, stage B's durations, lift and centreline of a valve that is free, and TWO STAGES, CHANGE AT and HYSTERESIS when both are. They come back with a cam; the page is made again at once.
+- **Not touched, for the lead:** on stage A a free valve's two durations, centreline and fatness do nothing either, today (S1, read), and the panel offers them.
+- **Tests:** `valves.free.page` (new), `valves.handles.moves` (free valves with stage B engaged, now on both stages of the view), `build.lobe.free` (both stages against the simulator; it fails without S1's fifth patch). Five breaks, each fails.
+- `valves.lab` was looked at after: only the faint free intake and the lift's scale differ.
 
 ### For whoever changes the drag's arithmetic
 
