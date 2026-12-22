@@ -1,0 +1,223 @@
+From 581d23c18aead7d865870d4884745ce580f657e8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:59:27 +0000
+Subject: [PATCH] host: the validation's dyno measures leave out limiter-marked
+ points (the cut's torque, no measure of the engine)
+
+C's read of readPlace (22 Dec), the lead's word of 12:56. A point the rev limiter acted in (DynoPoint::limited,
+PredictPoint::limited) reads the cut's torque; inside the share it would join or widen a peak's span, and at the top
+it could win maxTorque or maxPower.
+- Validation.h/.cpp: steadyPoint(PredictPoint) carries the predictor's mark into the validation's DynoCurve (the steady
+  points dropped it until now); bestPoint(points, power) leaves marked points out (nullptr, "not measurable", when
+  every point is marked); placeSeries(points, power, speeds, values) gives a marked point's value as NaN, which
+  peakPlace reads as no point. maxTorque, maxPower, speedAtMaxTorque and speedAtMaxPower read through them; torqueAt
+  is as before (its rows are single steps far under their cuts).
+- Changes no shipped row (measured on 76ce2081's code): every fine grid's one limiter point reads the cut's negative
+  torque; the 14 stepped plans have marked steps on four (diesel-20, the pickup diesel, the supercharged V8, the
+  tractor), none within 2 % of its peak, the nearest the tractor's 1895 rpm at 97.0 % of its peak power (its rows
+  basis "set", not counted).
+Cases [validation], no simulator: a marked point inside the share at 520 would widen the span 480 to 510 to 520 and
+pass the band 515 to 545; marked, the span stops at 510 and fails (unmarked, it passes); the highest point leaves out a
+marked higher one, by torque and by power, and every point marked gives none; the steady point keeps the mark. Broken
+by hand: placeSeries ignoring the mark fails ValidationTest.cpp:183, :188, :189; bestPoint ignoring it :209, :210, :213;
+steadyPoint dropping it :222.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+---
+ host/include/tee/Validation.h | 13 ++++++++
+ host/src/Validation.cpp       | 56 ++++++++++++++++++++++---------
+ tests/host/ValidationTest.cpp | 62 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 116 insertions(+), 15 deletions(-)
+
+diff --git a/host/include/tee/Validation.h b/host/include/tee/Validation.h
+index 8f5d3319..0a20ce69 100644
+--- a/host/include/tee/Validation.h
++++ b/host/include/tee/Validation.h
+@@ -77,6 +77,19 @@ namespace tee
+         std::string invariant;
+     };
+ 
++    // A predicted curve's point as the validation's dyno point (the steady points: Predict.h): its speed, torque and
++    // power, and its limiter mark (PredictPoint::limited), which bestPoint and placeSeries read.
++    DynoPoint steadyPoint(const PredictPoint& point);
++
++    // The highest point of `points` by power or torque, leaving out the limiter-marked ones (DynoPoint::limited: the
++    // cut acted in its span, its torque the cut's, no measure of the engine): nullptr when every point is marked.
++    const DynoPoint* bestPoint(const std::vector<DynoPoint>& points, bool power);
++
++    // A curve's speeds and power or torque for readPlace: a limiter-marked point's value is NaN (peakPlace reads it as
++    // no point), so the cut's torque never joins or widens a peak's span (C's read, 22 Dec).
++    void placeSeries(const std::vector<DynoPoint>& points, bool power, std::vector<double>& speeds,
++                     std::vector<double>& values);
++
+     // A speed at peak read as its place (the lead's ruling, 22 Dec 00:25, amended 00:40): the peak's first span
+     // (peakPlace: the points within kPeakShare of the highest, gaps of up to kPeakBridge points bridged) passes when it
+     // reaches into the band [low, high] and its centre lies within the band widened by half the band's own width on
+diff --git a/host/src/Validation.cpp b/host/src/Validation.cpp
+index a622d6b9..80c1de87 100644
+--- a/host/src/Validation.cpp
++++ b/host/src/Validation.cpp
+@@ -268,7 +268,7 @@ namespace tee
+                         }
+                         for (const PredictPoint& p : pc.points)
+                             if (p.valid)
+-                                curve.points.push_back({p.speed, p.torque, p.power, {}});
++                                curve.points.push_back(steadyPoint(p));
+                         curve.faults = pc.faults;
+                         curve.simulatedSeconds = pc.simulatedSeconds;
+                         curve.wallSeconds = pc.wallSeconds;
+@@ -291,23 +291,18 @@ namespace tee
+                     row.why = "not measurable: the dyno gave no points";
+                 else
+                 {
+-                    const auto best = [&](bool power) {
+-                        return *std::max_element(c.points.begin(), c.points.end(), [&](const DynoPoint& a, const DynoPoint& b) {
+-                            return power ? a.power < b.power : a.torque < b.torque;
+-                        });
+-                    };
+-                    if (t.measure == "maxTorque")
+-                        row.measured = best(false).torque;
+-                    else if (t.measure == "maxPower")
+-                        row.measured = best(true).power;
++                    if (t.measure == "maxTorque" || t.measure == "maxPower")
++                    {
++                        const bool power = t.measure == "maxPower";
++                        if (const DynoPoint* b = bestPoint(c.points, power))
++                            row.measured = power ? b->power : b->torque;
++                        else
++                            row.why = "not measurable: every point the limiter's";
++                    }
+                     else if (t.measure == "speedAtMaxTorque" || t.measure == "speedAtMaxPower")
+                     {
+                         std::vector<double> speeds, values;
+-                        for (const DynoPoint& p : c.points)
+-                        {
+-                            speeds.push_back(p.speed);
+-                            values.push_back(t.measure == "speedAtMaxPower" ? p.power : p.torque);
+-                        }
++                        placeSeries(c.points, t.measure == "speedAtMaxPower", speeds, values);
+                         readPlace(t, speeds, values, row);
+                         rows.push_back(row);
+                         continue;
+@@ -442,6 +437,37 @@ namespace tee
+         return true;
+     }
+ 
++    DynoPoint steadyPoint(const PredictPoint& point)
++    {
++        DynoPoint d;
++        d.speed = point.speed;
++        d.torque = point.torque;
++        d.power = point.power;
++        d.limited = point.limited;   // the cut's torque: bestPoint and placeSeries leave it out
++        return d;
++    }
++
++    const DynoPoint* bestPoint(const std::vector<DynoPoint>& points, bool power)
++    {
++        const DynoPoint* best = nullptr;
++        for (const DynoPoint& p : points)
++            if (!p.limited && (best == nullptr || (power ? p.power > best->power : p.torque > best->torque)))
++                best = &p;
++        return best;
++    }
++
++    void placeSeries(const std::vector<DynoPoint>& points, bool power, std::vector<double>& speeds,
++                     std::vector<double>& values)
++    {
++        speeds.clear();
++        values.clear();
++        for (const DynoPoint& p : points)
++        {
++            speeds.push_back(p.speed);
++            values.push_back(p.limited ? std::nan("") : power ? p.power : p.torque);
++        }
++    }
++
+     bool placePasses(const PeakSpan& span, double low, double high)
+     {
+         const double half = 0.5 * (high - low);
+diff --git a/tests/host/ValidationTest.cpp b/tests/host/ValidationTest.cpp
+index 5ed5cb56..251c0adc 100644
+--- a/tests/host/ValidationTest.cpp
++++ b/tests/host/ValidationTest.cpp
+@@ -3,6 +3,7 @@
+ #include "Support.h"
+ 
+ #include <algorithm>
++#include <cmath>
+ 
+ #include "tee/Validation.h"
+ 
+@@ -162,6 +163,67 @@ TEST_CASE("a speed at peak is read as its place: its first span reaches the band
+         CHECK(row.pass);
+         CHECK(row.how.find("two tops: 2865 to 3056") != std::string::npos);
+     }
++    SECTION("a limiter-marked point inside the share does not widen the span (the cut's torque, no measure)")
++    {
++        // 480 to 510 at 100, the highest 101 at 490; at 520 a point the limiter marked, its value 100.5 within the
++        // share: read, it would widen the span to 520 and reach the band 515 to 545 (centre 500, within 500 to 560)
++        std::vector<DynoPoint> points;
++        for (double s = 300.0; s <= 700.0; s += 10.0)
++        {
++            DynoPoint p;
++            p.speed = s;
++            p.torque = s == 490.0 ? 101.0 : s >= 480.0 && s <= 510.0 ? 100.0 : s == 520.0 ? 100.5 : 80.0;
++            p.power = p.torque * s;
++            p.limited = s == 520.0;
++            points.push_back(p);
++        }
++        std::vector<double> speeds, values;
++        placeSeries(points, false, speeds, values);
++        REQUIRE(speeds.size() == points.size());
++        CHECK(std::isnan(values[22]));   // 520
++        CHECK(values[19] == 101.0);      // 490
++        const ValidationTarget t = speedTarget(515.0, 545.0);
++        ValidationRow row;
++        readPlace(t, speeds, values, row);
++        CHECK(*row.measured == 495.0);   // 480 to 510
++        CHECK_FALSE(row.pass);           // it stops at 510, short of the band
++        // the same point unmarked widens the span to 520 and passes: the mark is what keeps it out
++        points[22].limited = false;
++        placeSeries(points, false, speeds, values);
++        ValidationRow read;
++        readPlace(t, speeds, values, read);
++        CHECK(*read.measured == 500.0);
++        CHECK(read.pass);
++    }
++    SECTION("the highest point leaves out a limiter-marked one; every point marked, none")
++    {
++        std::vector<DynoPoint> points(3);
++        points[0].torque = 100.0;
++        points[0].power = 30000.0;
++        points[1].torque = 120.0;   // the cut's, marked: higher, and not read
++        points[1].power = 50000.0;
++        points[1].limited = true;
++        points[2].torque = 90.0;
++        points[2].power = 40000.0;
++        REQUIRE(bestPoint(points, false) != nullptr);
++        CHECK(bestPoint(points, false)->torque == 100.0);
++        CHECK(bestPoint(points, true)->power == 40000.0);
++        for (DynoPoint& p : points)
++            p.limited = true;
++        CHECK(bestPoint(points, false) == nullptr);
++        // the steady points carry the predictor's mark across (until 22 Dec they dropped it)
++        PredictPoint cut;
++        cut.speed = 700.0;
++        cut.torque = -150.0;
++        cut.power = -105000.0;
++        cut.valid = true;
++        cut.limited = true;
++        const DynoPoint d = steadyPoint(cut);
++        CHECK(d.limited);
++        CHECK(d.speed == 700.0);
++        CHECK(d.torque == -150.0);
++        CHECK(d.power == -105000.0);
++    }
+     SECTION("no point: not measurable")
+     {
+         ValidationRow row;
+-- 
+2.43.0
+
