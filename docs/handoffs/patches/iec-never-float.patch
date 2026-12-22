@@ -1,0 +1,132 @@
+From cd295fa64831fc147850f9f1a8a1d73336f7ae44 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:54:24 +0000
+Subject: [PATCH] ui/views/valves: valves that never float say "never", not
+ "NEAR FLOAT" by a negative margin
+
+The simulator gives a float speed of 0 for valves that never float: no spring stated, or air springs. The page read
+it as a speed: "FLOATS AT 0 rpm", "NEAR FLOAT -1257 rpm" in amber, on every engine without a stated spring, and the
+line that said why lay over "CYLINDERS". It says "never" now, and why, in the margin's place; nothing amber.
+
+No golden moves. Test: valves.neverfloat.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesTests.cpp      | 54 +++++++++++++++++++++++++++++
+ ui/views/valves/ValvesWorkspace.cpp | 26 ++++++++++----
+ 2 files changed, 73 insertions(+), 7 deletions(-)
+
+diff --git a/tests/ui/views/ValvesTests.cpp b/tests/ui/views/ValvesTests.cpp
+index 0d4a64a..270419f 100644
+--- a/tests/ui/views/ValvesTests.cpp
++++ b/tests/ui/views/ValvesTests.cpp
+@@ -685,3 +685,57 @@ namespace
+         return 0;
+     }
+ }
++
++namespace
++{
++    // Valves that never float (the simulator says 0: no spring stated, or air springs): "never" and why, and no margin and
++    // nothing amber, on an engine that turns; no text over text on either stage.
++    VIEW_TEST(testValvesNeverFloat, "valves.neverfloat")
++    {
++        const auto amber = [](funkgui::HeadlessHost& host) {
++            const funkgui::Col c = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).warning;
++            const uint32_t ink = static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
++            int n = 0;
++            for (const funkgui::Prim& g : TEE_DRAW(host).prims)
++                n += static_cast<int>(g.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && g.c0 == ink;
++            return n;
++        };
++        for (const FrameSize size : { FrameSize::smallest, FrameSize::large })
++            for (const bool air : { false, true })
++            {
++                StageRig rig(tee::ui::makeValvesWorkspace, size, 1.0f);
++                for (const funkgui::A11yItem& it : rig.host->accessibility())
++                    if (it.title == "Springs" && it.visible && it.bounds.w > 0.0f)
++                    {
++                        rig.host->press(it.bounds.centreX(), it.bounds.centreY());
++                        rig.host->release();
++                        break;
++                    }
++                const auto set = [&](const char* path, double v) { rig.demo.doc.set(rig.demo.doc.find(path), v); };
++                const auto say = [&](const char* name, double v) {
++                    rig.demo.engine.set(name, v);
++                    rig.demo.ctx.live.reset();
++                    rig.host->tick(5);
++                    return funkgui::fingerprint(TEE_DRAW(*rig.host)).text;
++                };
++                const std::string at = std::string(size == FrameSize::smallest ? "small" : "large") + (air ? ", air springs" : ", no spring");
++                set("valve.inCentre", 125.0);   // room over the piston: nothing else is amber
++                const int calm = amber(*rig.host);
++                set(air ? "valve.train" : "valve.springRate", air ? 4.0 : 0.0);
++                const auto never = say("valve.floatSpeed", 0.0);
++                CHECK_MSG(amber(*rig.host) == calm, at + ": " + std::to_string(amber(*rig.host) - calm) + " letters more in amber");
++                const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), rig.ws->stage(), tee::ui::valvesPanels(*rig.ws));
++                CHECK_MSG(why.empty(), at + ": " + why);
++                // it says so, and why: other words for the other reason, none of them a number that moves with the engine
++                set(air ? "valve.train" : "valve.springRate", air ? 0.0 : 52500.0);
++                CHECK_MSG(say("valve.floatSpeed", 0.0) != never, at + ": the reason is not said");
++                set(air ? "valve.train" : "valve.springRate", air ? 4.0 : 0.0);
++                // floating all the same, if the simulator says so: said, in amber
++                say("valve.floating", 1.0);
++                CHECK_MSG(funkgui::fingerprint(TEE_DRAW(*rig.host)).text != never, at + ": floating, and still \"never\"");
++                say("valve.floating", 0.0);
++                picture(size == FrameSize::smallest ? "valves.neverfloat.small" : "valves.neverfloat.large", *rig.host);
++            }
++        return 0;
++    }
++}
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 5829651..edb0ea6 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -1176,6 +1176,15 @@ namespace tee::ui
+             }
+         }
+ 
++        // Why the valves never float (sim/valvetrain/float.fm, speedFor); "" when the build does not say.
++        const char* neverWords() const
++        {
++            if (fieldValue(ctx_.doc, VF::train) >= 3.5)
++                return "AIR SPRINGS: NO FLOAT";
++            const double rate = fieldValue(ctx_.doc, VF::springRate);
++            return std::isfinite(rate) && rate <= 0.0 ? "SPRING RATE 0: NO FLOAT" : "";
++        }
++
+         // ---- live: float and deactivation --------------------------------------------------------------------------------
+         void drawLive(Canvas& c, const lk::Palette& p, const Train&) const
+         {
+@@ -1191,17 +1200,20 @@ namespace tee::ui
+             const Units& u = ctx_.units;
+             // valve float: the speed it would float at, and how far below it the engine is
+             const double fl = ctx_.live.get(kTelFloat), w = ctx_.live.get(en::kTelSpeed);
+-            const double margin = std::isfinite(fl) && std::isfinite(w) ? fl - w : en::kNaN;
++            // (0 from the simulator: they never float, and there is no margin to it. The words take the margin's place)
+             const bool floating = ctx_.live.get(kTelFloating) >= 0.5;
++            const bool never = !floating && (std::isfinite(fl) ? fl <= 0.0 : *neverWords() != 0);
++            const double margin = std::isfinite(fl) && std::isfinite(w) && !never ? fl - w : en::kNaN;
+             const bool near = floating || (std::isfinite(margin) && margin < 500.0 * stage::kPi / 30.0);
+-            const float wa = stage::readout(c, p, in.x, in.y, "FLOATS AT", std::isfinite(fl) ? u.number(Quantity::rotation, fl) : "-",
+-                                         u.unit(Quantity::rotation).name, lk::kNumberS);
+-            stage::readout(c, p, in.x + std::max(96.0f, wa + 24.0f), in.y, floating ? "FLOATING NOW" : near ? "NEAR FLOAT" : "MARGIN",
++            const float wa = stage::readout(c, p, in.x, in.y, "FLOATS AT", never ? "never" : std::isfinite(fl) ? u.number(Quantity::rotation, fl) : "-",
++                                         never ? "" : u.unit(Quantity::rotation).name, lk::kNumberS);
++            const float xMargin = in.x + std::max(96.0f, wa + 24.0f);
++            if (never)
++                put(c, neverWords(), xMargin, in.y + 17.0f, lk::kCaps, p.dim);
++            else
++                stage::readout(c, p, xMargin, in.y, floating ? "FLOATING NOW" : near ? "NEAR FLOAT" : "MARGIN",
+                         std::isfinite(margin) ? u.number(Quantity::rotation, margin) : "-", u.unit(Quantity::rotation).name,
+                         lk::kNumberS, near ? p.warning : kClear);
+-            const double rate = fieldValue(ctx_.doc, VF::springRate);
+-            if (std::isfinite(rate) && rate <= 0.0)
+-                put(c, "SPRING RATE 0: NO FLOAT", in.x, in.y + 36.0f, lk::kCaps, p.dim);
+             // deactivation: each cylinder, those that can rest outlined, those resting now hatched and named
+             const en::Layout lay = en::layoutOf(ctx_.doc);
+             const double mask = fieldValue(ctx_.doc, VF::deacMask), act = ctx_.live.get(kTelActive);
+-- 
+2.43.0
+

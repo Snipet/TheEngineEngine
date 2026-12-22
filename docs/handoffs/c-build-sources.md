@@ -558,23 +558,41 @@ Two commits on cc23135f, which is docs over the sources window's tip 482531fb. E
 
 The sum above is the refiled file's. The whole default tier on the three: "100% tests passed, 0 tests failed out of 751", 14m10s. Lint ok, build clean.
 
-## For the next host window: the gesture's scope, its depth, closeAllGestures (filed Tue, 22 Dec 2026 14:29:54 GMT)
+## For the next host window: the gesture's scope, its depth, closeAllGestures (filed Tue, 22 Dec 2026 14:29:54 GMT
+)
 
-**docs/handoffs/patches/c-gesture-scope.patch**, sha256 `b4e857503194c0377cae824a4e209e0681bb8247394d3ae26cb972fe1a7f78ff`. One commit. It applies after h2-empty-gesture.patch, as in the window's order, and needs [soak] (host). Areas: host (Build.h, Build.cpp), tests/host (BuildTest.cpp).
+**docs/handoffs/patches/c-gesture-scope.patch**, sha256 `010383b7f36066b6d6dc7e140aafed9a739991d4f49d2a241633c6a44b7dfdc1` (refiled 16:19:16 GMT: the level numbers, H2's read of 14:53, and H2's hole of 15:25, below). One commit. It applies after h2-empty-gesture.patch, as in the window's order, and needs [soak] (host). Areas: host (Build.h, Build.cpp), tests/host (BuildTest.cpp).
 
 What it adds, on the lead's ruling of 22 Dec and IE-1's find (a wheel notch left the inspector's gesture open, and Undo then stayed dead):
 - **`Build::gesture()`** returns a move-only `GestureScope` that ends the gesture once: by `end()`, or when the scope itself ends. Its end never throws. If the step's room cannot be had, the gesture is taken back whole and closed.
 - **`gestureDepth()`** counts the open levels, for tests.
 - **`closeAllGestures()`** ends every open level and returns how many it closed. It is loud by design, and only the frame calls it, at its safe moments.
 - **Nothing in Build closes a gesture by itself.**
+- **Each level has its own number** (IE-1's generation, refiled 22 Dec 15:06:43 GMT). A scope ends its own level alone. Once its level was closed over its head (by `closeAllGestures`), its end does nothing, so it cannot end a gesture begun since. It is sound with nesting: ended outer first, the gesture stays open as the inner's, and the one step ends with the last level. So `x = b.gesture();` over an open `x` leaves one level, the new one (it is begun inside the old before the old ends). I chose this over "an end closes the levels inside it too": that would end an inner owner's open drag under it, and would leave nothing open after the assignment.
+- **The Build must outlive the scope** (IE-2's note, in the header), as with any reference.
+- **On H2's read (14:53):**
+  - H2's measured case (a row's scope outliving `closeAllGestures()` ended another control's gesture) is cured by the level numbers. Their probe G7 passes on this patch.
+  - `closeAllGestures()` no longer throws when the step's room fails. It falls back as the scope's end does: the gesture is taken back whole, every level is closed and counted. Their probe G9 passes.
+  - The end's comment now says that a source's put-back can fail too. If the take-back's own put-back then fails (memory gone for good), the noexcept end ends the application. H2 judged that acceptable.
+  - The assignment `x = b.gesture()` over an open `x` makes one step, not two, as the header says. H2's G8 expects two and fails by design.
+- **On H2's second read (15:25), the hole the level numbers opened:** a bare gesture ended before a scope begun inside it (`beginGesture(); auto s = gesture(); endGesture(); s.end();`) left depth 1 for good, since the bare end popped the scope's number. That case is reachable through AppFrame's bare gesture round a workspace's call. Cured as H2 tried it:
+  - bare levels carry the number 0;
+  - a bare `endGesture()` ends the innermost bare level, and the innermost of any kind only when no bare one is open;
+  - a scope's end goes through the same inner end, with its own number moved last.
+
+  Two cases: the bare end before the scope's (then one step), and a bare gesture left open inside a scope that goes. Breaking the rule (a bare end taking the innermost level) fails BuildTest.cpp:864 and :865. H2's refiled probes on this patch: 13 of 14 pass, G17 (this hole) among them; only G8 fails, by design.
 
 The cases:
 - a row destroyed mid-drag;
 - a scope ended once (by `end()` and then its own end, a moved-from scope, inside an outer gesture);
-- a scope assigned over an open one;
+- a scope assigned over an open one (one level left);
+- closed over its head, then a new gesture: the old scope's end leaves the new one open;
+- outer ended first: still open, undo refused, then the inner's end makes one step (undone whole);
+- closeAllGestures with the step's room failing: 2 closed, depth 0, taken back whole, nothing thrown;
+- a bare gesture ended before a scope begun inside it; a bare one left open inside a scope that goes;
 - closeAllGestures (3 levels closed; 0 at rest);
 - the scope's end with its allocation failing.
 
-Broken by hand: no destructor end fails BuildTest.cpp:789, :790, :792; a move that keeps the source live fails :784, :793, :794, :804, :812; no count fails :835; no take-back fails :859–:861.
+Broken by hand: no destructor end fails BuildTest.cpp:789, :790, :792; a move that keeps the source live fails :784, :793, :794, :804, :812; no count fails :889; no take-back fails :913–:915. An end that ignores its number fails :832; one that ends the innermost level instead of its own fails :823, :848, :850, :851; a move-assign that keeps the old number fails :823; closeAllGestures rethrowing fails :944–:948; a bare end that takes the innermost level fails :864, :865.
 
-**Measured:** the whole default tier on the tip plus h2-empty-gesture plus this commit: "100% tests passed, 0 tests failed out of 786", 22m07s. Lint exit 0 (640 sources).
+**Measured (refiled):** the whole default tier on the tip plus h2-empty-gesture plus this commit: "100% tests passed, 0 tests failed out of 787", 24m15s. Not run: the nightly tier. Lint exit 0 (640 sources).

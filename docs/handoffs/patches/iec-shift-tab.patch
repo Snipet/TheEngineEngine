@@ -1,11 +1,12 @@
-From 988dae98740eee5eafd8b1f61536b0fe627ffb63 Mon Sep 17 00:00:00 2001
+From e9980118295f3746c807bf113d25fed94907ced6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 14:33:10 +0000
 Subject: [PATCH] ui/views/valves: Shift+Tab from the stage's buttons is back
  to the last handle; no script leaves a gesture open
 
-Over `ie1-shift-tab`: Shift+Tab from BENCH gave the keys to the first handle, as the set does for any focus, and the
-next Shift+Tab left the stage, past five handles. It is the last handle now, and on back through them.
+The stage walks a Tab order of its own (the handles first), and tells the board which way it goes, over IE-2's
+`ie2-shift-tab-in`: Shift+Tab from BENCH gave the keys to the first handle, and the next one left the stage, past five
+handles. It is the last handle now, and on back through them.
 
 Tests: valves.edit.keys, in the frame. The rigs of ValvesHandleTests.cpp have IE-1's GestureWatch (`ie1-gesture-closed`).
 
@@ -13,14 +14,14 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
  tests/ui/views/ValvesHandleTests.cpp | 41 ++++++++++++++++++++++------
- ui/views/valves/ValvesWorkspace.cpp  |  6 ++++
- 2 files changed, 39 insertions(+), 8 deletions(-)
+ ui/views/valves/ValvesWorkspace.cpp  |  2 +-
+ 2 files changed, 34 insertions(+), 9 deletions(-)
 
 diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
-index 1e498a4..3360737 100644
+index b21c505..ca01117 100644
 --- a/tests/ui/views/ValvesHandleTests.cpp
 +++ b/tests/ui/views/ValvesHandleTests.cpp
-@@ -91,8 +91,10 @@ namespace
+@@ -93,8 +93,10 @@ namespace
                                [] { return std::string("valves handles"); } };
          tee::ui::WorkspaceContext ctx{ doc, engine, engine, engine, units, selection, app };
          std::unique_ptr<tee::ui::Workspace> ws;
@@ -31,7 +32,7 @@ index 1e498a4..3360737 100644
  
          static std::vector<tee::ui::FieldInfo> fields()
          {
-@@ -111,7 +113,9 @@ namespace
+@@ -113,7 +115,9 @@ namespace
                  set("valve.exKind", 1.0);
              }
              ws = make(ctx);
@@ -42,7 +43,7 @@ index 1e498a4..3360737 100644
              host->resize(1100, 700);
              ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
              host->tick(30);
-@@ -459,7 +463,10 @@ namespace
+@@ -461,7 +465,10 @@ namespace
                      tee::ui::DemoRig demo;
                      tee::test::u2::makeTwoStroke(demo.doc, 1);
                      auto ws = s.make(demo.ctx);
@@ -54,7 +55,7 @@ index 1e498a4..3360737 100644
                      host.resize(1128, 874);
                      ws->place({ 0, 0, 1128, 874 });
                      host.tick(10);
-@@ -581,7 +588,10 @@ namespace
+@@ -583,7 +590,10 @@ namespace
              tee::ui::FrameServices services;
              services.app = demo.app;
              tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine, std::move(slots), 1100, 700);
@@ -66,7 +67,7 @@ index 1e498a4..3360737 100644
              frame.show(frame.find("valves"));
              host.tick(10);
              const auto drivers = [&](const char* when) {
-@@ -757,7 +767,10 @@ namespace
+@@ -759,7 +769,10 @@ namespace
          tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
                                  tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
          CHECK_MSG(why.empty(), why);
@@ -78,7 +79,7 @@ index 1e498a4..3360737 100644
          frame.show(frame.find("valves"));
          host.tick(10);
          tee::ui::HandleSet* set = tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
-@@ -849,7 +862,10 @@ namespace
+@@ -851,7 +864,10 @@ namespace
          tee::ui::FrameServices services;
          services.app = demo.app;
          tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine, std::move(slots), 1100, 700);
@@ -90,7 +91,7 @@ index 1e498a4..3360737 100644
          frame.show(frame.find("valves"));
          host.tick(10);
          tee::ui::HandleSet& set = *tee::ui::valvesHandles(frame.workspace(frame.find("valves")));
-@@ -879,7 +895,10 @@ namespace
+@@ -881,7 +897,10 @@ namespace
          funkgui::KeyEvent back;
          back.key = funkgui::Key::tab;
          back.mods.shift = true;
@@ -102,7 +103,7 @@ index 1e498a4..3360737 100644
          return 0;
      }
  
-@@ -1166,7 +1185,10 @@ namespace
+@@ -1168,7 +1187,10 @@ namespace
          tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
                                  tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
          CHECK_MSG(why.empty(), why);
@@ -114,7 +115,7 @@ index 1e498a4..3360737 100644
          frame.show(frame.find("valves"));
          host.tick(10);
          const int f = demo.doc.find("valve.inCentre");
-@@ -1198,7 +1220,10 @@ namespace
+@@ -1200,7 +1222,10 @@ namespace
          tee::ui::AppFrame frame(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine, &demo.engine,
                                  tee::ui::slotsWithPilots({ "valves" }, why), 1100, 700);
          CHECK_MSG(why.empty(), why);
@@ -127,23 +128,18 @@ index 1e498a4..3360737 100644
          host.tick(10);
          const tee::ui::Workspace& ws = frame.workspace(frame.find("valves"));
 diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
-index 27c14e4..15747e5 100644
+index 27c14e4..b8bdc4c 100644
 --- a/ui/views/valves/ValvesWorkspace.cpp
 +++ b/ui/views/valves/ValvesWorkspace.cpp
-@@ -150,7 +150,13 @@ namespace tee::ui
+@@ -149,7 +149,7 @@ namespace tee::ui
+                 return true;   // from handle to handle
              const int step = e.mods.shift ? -1 : 1, last = static_cast<int>(stops.size()) - 1;
              for (int at = on == stops.end() ? (step > 0 ? 0 : last) : static_cast<int>(on - stops.begin()) + step; at >= 0 && at <= last; at += step)
-                 if (focusByKey(stops[static_cast<std::size_t>(at)]))
-+                {
-+                    // back from the buttons is to the last handle (the set gives the keys to its first)
-+                    funkgui::KeyEvent next = e;
-+                    next.mods.shift = false;
-+                    while (step < 0 && at == 0 && handles_->key(next, *gestures())) {}
+-                if (focusByKey(stops[static_cast<std::size_t>(at)]))
++                if (focusByKey(stops[static_cast<std::size_t>(at)], step))
                      return true;
-+                }
              setFocus(-1);
              return false;      // past the stage's last: the frame's turn
-         }
 -- 
 2.43.0
 

@@ -1,0 +1,65 @@
+From 7886d326016d0854be0bcf5837bda4b39e933769 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:04:52 +0000
+Subject: [PATCH 6/7] valvetrain: the cam's spring does not float a free valve
+
+The float rule asks when a valve leaves its cam; a free valve has none. On the 1.8 L roadster a free intake floated from 1894 rpm and made -27 N m at 3000 rpm (168 with this). No shipped build with a free valve states a spring.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/valvetrain/float.fm                    |  4 ++--
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 23 ++++++++++++++++++++++
+ 2 files changed, 25 insertions(+), 2 deletions(-)
+
+diff --git a/sim/valvetrain/float.fm b/sim/valvetrain/float.fm
+index bc066de..5a69c86 100644
+--- a/sim/valvetrain/float.fm
++++ b/sim/valvetrain/float.fm
+@@ -53,10 +53,10 @@ module ValveFloat
+     }
+ 
+     // The float speed (crank rad/s) for a cam, a spring (rate N/m, preload N) and an effective mass (kg): 0 when the
+-    // spring is unset or pneumatic. Scans the curve (off the per-sample path: when the Spec moves)
++    // spring is unset or pneumatic, or the valve free (it has no cam to leave: its actuator's own limit is its flank). Scans the curve (off the per-sample path: when the Spec moves)
+     float speedFor(CamShape* cam, float rate, float preload, float mass, int kind)
+     {
+-        if (kind == 4 || rate <= 0.0f || mass <= 0.0f)
++        if (cam->kind == 1 || kind == 4 || rate <= 0.0f || mass <= 0.0f)
+             return 0.0f;
+         const int n = 720;
+         const float h = cam->span / (float)n;           // degrees
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index 9d980d5..14a15e7 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -1222,3 +1222,26 @@ TEST_CASE("float: the bounce is on the valve that floats, though the other stops
+         }
+     }
+ }
++
++TEST_CASE("float: a free valve has no cam to leave: the cam's spring does not float it", "[valvetrain][float]")
++{
++    // On the 1.8 L roadster's spring a free intake was floated from 1894 rpm and the engine made -27 N m at 3000
++    for (const bool intake : {true, false})
++    {
++        V8Lab v;
++        v.spec.set("springRate", 25900.0);
++        v.spec.set("springPreload", 162.0);
++        v.spec.set(intake ? "inKind" : "exKind", 1);
++        v.start();
++        auto* control =
++            v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++        for (int i = 0; i < 100; ++i)
++            control(v.lab.data(), 16.0f / 96000.0f, 900.0f, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++        INFO((intake ? "a free intake" : "a free exhaust"));
++        CHECK(v.lab.get(intake ? "flt.omegaIn" : "flt.omegaEx") == 0.0);
++        CHECK(v.lab.get(intake ? "tab[0].tailDeg" : "tab[2].tailDeg") == 0.0);
++        // the other valve is on its cam, and floats as before
++        CHECK(v.lab.get(intake ? "flt.omegaEx" : "flt.omegaIn") > 0.0);
++        CHECK(v.lab.get(intake ? "tab[2].tailDeg" : "tab[0].tailDeg") > 0.0);
++    }
++}
+-- 
+2.43.0
+

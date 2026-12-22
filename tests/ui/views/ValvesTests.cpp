@@ -685,3 +685,63 @@ namespace
         return 0;
     }
 }
+
+namespace
+{
+    // The flow bench's two "D/4" words: each over its mark where there is room, apart where the valves are nearly of a size,
+    // never one over the other nor out of the panel; the smaller valve's at the left.
+    VIEW_TEST(testValvesBenchWords, "valves.benchwords")
+    {
+        const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
+        const auto packed = [](funkgui::Col c) {
+            return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
+        };
+        const std::vector<std::pair<double, double>> sizes = { { 0.045, 0.030 }, { 0.034, 0.028 }, { 0.030, 0.028 }, { 0.028, 0.030 }, { 0.029, 0.029 }, { 0.070, 0.0695 } };
+        for (const auto& [dIn, dEx] : sizes)
+        {
+            LabRig rig(1100, 700, 1.0f);
+            rig.doc.set(rig.doc.find("valve.dIn"), dIn);
+            rig.doc.set(rig.doc.find("valve.dEx"), dEx);
+            rig.host->tick(5);
+            const std::string at = std::to_string(dIn) + " and " + std::to_string(dEx);
+            const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), rig.ws->stage(), tee::ui::valvesPanels(*rig.ws));
+            CHECK_MSG(why.empty(), at + ": " + why);
+            // the lowest letters in a valve's ink are its D/4; the lowest line in it, its mark
+            struct Drawn
+            {
+                float y = 0.0f, left = 1e9f, right = 0.0f, mark = 0.0f, markY = 0.0f;
+            };
+            const auto drawn = [&](funkgui::Col ink) {
+                Drawn d;
+                for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
+                {
+                    if (g.c0 != packed(ink) || g.x0 < 760.0f)   // the bench is at the right
+                        continue;
+                    const auto kind = static_cast<int>(g.d2[2] + 0.5f);
+                    if (kind == static_cast<int>(funkgui::PrimKind::segment) && g.y1 >= d.markY && g.x1 - g.x0 < 6.0f)
+                    {
+                        d.markY = g.y1;
+                        d.mark = 0.5f * (g.x0 + g.x1);
+                    }
+                    if (kind != static_cast<int>(funkgui::PrimKind::text))
+                        continue;
+                    if (g.y0 > d.y + 4.0f)
+                        d = { g.y0, 1e9f, 0.0f, d.mark, d.markY };
+                    if (g.y0 > d.y - 4.0f)
+                    {
+                        d.left = std::min(d.left, g.x0);
+                        d.right = std::max(d.right, g.x1);
+                    }
+                }
+                return d;
+            };
+            const Drawn in = drawn(p.cold), ex = drawn(p.hot);
+            CHECK_MSG(in.right - in.left < 40.0f && ex.right - ex.left < 40.0f && std::fabs(in.y - ex.y) < 1.0f, at + ": not the words looked for");
+            CHECK_MSG(dIn == dEx || (dIn > dEx) == (in.left > ex.left), at + ": the words in the other order than the sizes");
+            if (dIn == 0.045)   // room for both: over their marks
+                CHECK_MSG(std::fabs(0.5f * (in.left + in.right) - in.mark) < 2.5f && std::fabs(0.5f * (ex.left + ex.right) - ex.mark) < 2.5f,
+                          std::to_string(in.left) + " to " + std::to_string(in.right) + " over " + std::to_string(in.mark));
+        }
+        return 0;
+    }
+}

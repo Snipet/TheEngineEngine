@@ -1,7 +1,7 @@
-From 09a2036cc640e25b984f34854fb0644125da82ff Mon Sep 17 00:00:00 2001
+From 76e2b92ee78ce5b1430b7a6fb6f529baf7e32e89 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 13:58:53 +0000
-Subject: [PATCH 1/2] tests/shell: the manual's copy of parameters.md is held
+Subject: [PATCH 1/3] tests/shell: the manual's copy of parameters.md is held
  too
 
 docs/manual/parameters.md is a second copy of the generated page, and the one the manual links to: docs.parameters held
@@ -110,10 +110,10 @@ index 4135dd4..857c838 100644
 2.43.0
 
 
-From 90d8f1131270452389f0e736f49994a92d3ed3d0 Mon Sep 17 00:00:00 2001
+From fe7fe009bed96ab028c2828a61c64c9741339e43 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 13:58:53 +0000
-Subject: [PATCH 2/2] tests/shell: the window's commands are tested in every
+Subject: [PATCH 2/3] tests/shell: the window's commands are tested in every
  tree, and the audio menu's Record has a case
 
 WindowCommands.cpp was compiled into tee-shell-app-tests only in a tree with the application, where CI builds named
@@ -194,7 +194,7 @@ index 352dfd8..b14db1b 100644
            "[shell][audio]")
  {
 diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
-index 0cd4123..2527b41 100644
+index 72d0c81..67a14c3 100644
 --- a/tests/shell/app/WindowStateTest.cpp
 +++ b/tests/shell/app/WindowStateTest.cpp
 @@ -4,7 +4,7 @@
@@ -289,6 +289,166 @@ index 0cd4123..2527b41 100644
  #endif
  
  // An App window delivers F1..F12 and Insert to the frame as keys (DesktopHost did not). The lead's ruling (17 Dec):
+-- 
+2.43.0
+
+
+From 3001ea87efd4e0ed026b2cb874df196e8ee3f2e3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:06:48 +0000
+Subject: [PATCH 3/3] app: a script's drop is made of SDL's events in one
+ function, with a case that needs no window
+
+That a line naming several files is one drop was held by the window's tests alone: app/Main.cpp, which made the events,
+is compiled only with the application. dropEvents (WindowCommands) makes them now, and a case reads them for two lines:
+two drops, every file in its own, SDL's order. Main pushes them as before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Main.cpp                        | 18 ++++-------------
+ app/WindowCommands.cpp              | 17 ++++++++++++++++
+ app/WindowCommands.h                |  6 ++++++
+ tests/shell/app/WindowStateTest.cpp | 30 +++++++++++++++++++++++++++++
+ 4 files changed, 57 insertions(+), 14 deletions(-)
+
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 2fbfae4..7a38a82 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -949,21 +949,11 @@ namespace
+                 }
+                 else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
+                 {
+-                    // files dropped as SDL delivers them (SDL_SendDrop): the drop's beginning, an event a file, its
+-                    // completion, so that a line is one drop and two lines of one frame are two. On the window, or
+-                    // with no window (`drop app`: the system's "Open With" and the Dock icon); rawEvent takes both.
+-                    // The paths are the script's own, alive for the run (SDL frees only what it allocated).
+-                    const auto push = [&e, &window](SDL_EventType type, const char* file) {
+-                        SDL_Event d{};
+-                        d.type = type;
+-                        d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
+-                        d.drop.data = file;
++                    // files dropped as SDL delivers them, so that a line is one drop and two lines of one frame are two:
++                    // on the window, or with no window (`drop app`: the system's "Open With" and the Dock icon); rawEvent
++                    // takes both. The paths are the script's own, alive for the run (SDL frees only what it allocated).
++                    for (SDL_Event& d : app::dropEvents(e.files, e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow())))
+                         SDL_PushEvent(&d);
+-                    };
+-                    push(SDL_EVENT_DROP_BEGIN, nullptr);
+-                    for (const std::string& file : e.files)
+-                        push(SDL_EVENT_DROP_FILE, file.c_str());
+-                    push(SDL_EVENT_DROP_COMPLETE, nullptr);
+                 }
+                 else if (e.kind == app::ScriptEvent::Kind::windowClose && window != nullptr)
+                 {
+diff --git a/app/WindowCommands.cpp b/app/WindowCommands.cpp
+index ee1a7b7..8fb3f0f 100644
+--- a/app/WindowCommands.cpp
++++ b/app/WindowCommands.cpp
+@@ -187,6 +187,23 @@ namespace tee::app
+             say("file: this window has no file chooser");
+     }
+ 
++    std::vector<SDL_Event> dropEvents(const std::vector<std::string>& files, std::uint32_t window)
++    {
++        std::vector<SDL_Event> events;
++        const auto add = [&events, window](SDL_EventType type, const char* file) {
++            SDL_Event e{};
++            e.type = type;
++            e.drop.windowID = window;
++            e.drop.data = file;
++            events.push_back(e);
++        };
++        add(SDL_EVENT_DROP_BEGIN, nullptr);
++        for (const std::string& file : files)
++            add(SDL_EVENT_DROP_FILE, file.c_str());
++        add(SDL_EVENT_DROP_COMPLETE, nullptr);
++        return events;
++    }
++
+     void WindowCommands::openDropped(const std::vector<std::string>& paths, const std::string& refused)
+     {
+         if (ctx_.document == nullptr || paths.empty())
+diff --git a/app/WindowCommands.h b/app/WindowCommands.h
+index a639d4d..a995250 100644
+--- a/app/WindowCommands.h
++++ b/app/WindowCommands.h
+@@ -16,6 +16,7 @@
+ 
+ #include "audio/AudioDevice.h"
+ 
++#include <cstdint>
+ #include <filesystem>
+ #include <functional>
+ #include <string>
+@@ -46,6 +47,11 @@ namespace tee::settings
+ 
+ namespace tee::app
+ {
++    // One drop of `files` as SDL delivers it (SDL_SendDrop): its beginning, an event a file, its completion. On the
++    // window with that id, or with none (0: the system's "Open With"). The events point at the files' own text. For a
++    // script's `drop` (app/Main.cpp pushes them).
++    std::vector<SDL_Event> dropEvents(const std::vector<std::string>& files, std::uint32_t window);
++
+     class WindowCommands
+     {
+     public:
+diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
+index 67a14c3..3e5d40d 100644
+--- a/tests/shell/app/WindowStateTest.cpp
++++ b/tests/shell/app/WindowStateTest.cpp
+@@ -11,6 +11,7 @@
+ #include "Options.h"
+ #include "WindowState.h"
+ #if defined(TEE_TEST_WINDOW_COMMANDS)
++ #include "Script.h"
+  #include "WindowCommands.h"
+  #include "audio/AudioDevice.h"
+  #include "audio/Recorder.h"
+@@ -35,6 +36,7 @@
+ #include <string>
+ #include <thread>
+ #include <type_traits>
++#include <utility>
+ #include <vector>
+ 
+ using namespace tee;
+@@ -415,6 +417,34 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
+     CHECK(said.front() == "file: " + textName + " not opened: the window's close question is open");
+ }
+ 
++// A script's `drop` line is one drop, whatever it names: SDL's three kinds of event in its order, every file among them,
++// and two lines are two drops (app/Main.cpp pushes them; shell.window.open reads the whole route in a window).
++TEST_CASE("app: a script's drop line is one drop of all its files, as SDL delivers one", "[shell][app][window-commands]")
++{
++    app::Script s;
++    std::string why;
++    REQUIRE(app::parseScript("0.5 drop a.txt b.txt c.txt\n0.5 drop app d.txt\n", s, why));
++    REQUIRE(s.events.size() == 2);
++    std::vector<std::vector<std::string>> drops;
++    std::vector<std::string> now;
++    for (const app::ScriptEvent& line : s.events)
++    {
++        const std::uint32_t window = line.a != 0.0 ? 0u : 7u;
++        const std::vector<SDL_Event> events = app::dropEvents(line.files, window);
++        REQUIRE(events.size() == line.files.size() + 2);
++        CHECK(events.front().type == SDL_EVENT_DROP_BEGIN);
++        for (const SDL_Event& e : events)
++        {
++            CHECK(e.drop.windowID == window);
++            if (e.type == SDL_EVENT_DROP_FILE)
++                now.emplace_back(e.drop.data);
++            else if (e.type == SDL_EVENT_DROP_COMPLETE)
++                drops.push_back(std::exchange(now, {}));
++        }
++    }
++    CHECK(drops == std::vector<std::vector<std::string>>{ { "a.txt", "b.txt", "c.txt" }, { "d.txt" } });
++}
++
+ // The audio menu's Record, chosen as a person does (SDL's dummy driver plays): a file of the take appears in the folder
+ // the commands were given, made if it is not there, its name said as it is; chosen again, it stops, and the file is whole.
+ TEST_CASE("app: the audio menu records into the folder it was given, and says the file", "[shell][app][window-commands]")
 -- 
 2.43.0
 

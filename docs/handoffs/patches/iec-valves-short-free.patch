@@ -1,4 +1,4 @@
-From f467966661c980e7cb22a1cf6e6ade94df42494f Mon Sep 17 00:00:00 2001
+From c4676a769910bbdaf12bce56ee19813a008f5353 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 14:34:55 +0000
 Subject: [PATCH] ui/views/valves: a free valve run longer than it was asked
@@ -19,18 +19,18 @@ Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
  3 files changed, 39 insertions(+)
 
 diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
-index 3360737..14f99f4 100644
+index ca01117..45fe54e 100644
 --- a/tests/ui/views/ValvesHandleTests.cpp
 +++ b/tests/ui/views/ValvesHandleTests.cpp
-@@ -31,6 +31,7 @@
- //   .limits    a seat mark stops at its range and says why, its ramps kept; the piston's room said under 1 mm and passed
- //   .stage     the engine changes stage under the hand: the drag stays in the fields it took, and its words with it
+@@ -33,6 +33,7 @@
  //   .band      the ramps a lobe can have: a seat mark stops there; amber for a lobe made otherwise, and for float
+ //   .band.more  the band on stage B's own lobe, after a new fatness; stage B's amber; the draw key; two doubts at once
+ //   .ghost.was  the lobe as it was lies where it was, for every handle; Delete on a free valve's peak
 +//   .short     a free valve run longer than asked, for its flanks: amber on the page and at its handles
  //   .undo      an undo right after a step undoes that step
  //   .card      a press on a handle opens no card of the frame's over the drawing
  //   .ghost     the lobe as it was, drawn while it moves and gone after
-@@ -1121,6 +1122,34 @@ namespace
+@@ -1123,6 +1124,34 @@ namespace
          return 0;
      }
  

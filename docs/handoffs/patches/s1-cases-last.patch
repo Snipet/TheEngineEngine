@@ -1,0 +1,113 @@
+From dcab159ca163836e937de6fb89005f87a7e3e5e1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:06:33 +0000
+Subject: [PATCH] tests: valvetrain: four more breaks a reader passed through
+
+A free valve not floated whatever the train; a cam that states a free valve's
+own numbers is a cam; a bounce's lift on stage B is by B's lobe; where the
+second exhaust event meets the main one the Scope shows the higher.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ tests/sim/valvetrain/IntegratedTest.cpp    | 22 +++++++++
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 56 ++++++++++++++++++++++
+ 2 files changed, 78 insertions(+)
+
+diff --git a/tests/sim/valvetrain/IntegratedTest.cpp b/tests/sim/valvetrain/IntegratedTest.cpp
+index 8b02e46..e8b26ea 100644
+--- a/tests/sim/valvetrain/IntegratedTest.cpp
++++ b/tests/sim/valvetrain/IntegratedTest.cpp
+@@ -612,3 +612,25 @@ TEST_CASE("the Scope's lift: a floating valve is seen to land late and bounce",
+         }
+     }
+ }
++
++TEST_CASE("the Scope's lift: where the second exhaust event meets the main one, the higher of the two", "[valvetrain][integrated][part-3]")
++{
++    // The main event shuts at 376; the second is 6 mm from 300 to 400, on an 11 mm stage B's scale
++    Rig r("v8", {{"valve.model", 1.0}, {"valve.auxOpen", 300.0}, {"valve.auxDur", 100.0}, {"valve.auxLift", 0.006}});
++    r.start(0.3);
++    r.torqueAt(2000.0, 1.0, 0.3, 0.1);
++    const auto main = scopeLift(r, "Exhaust");
++    r.set("valve.auxOn", 1.0);
++    r.play(0.3);
++    const auto both = scopeLift(r, "Exhaust");
++    int seconds = 0;
++    for (int d = 0; d < 720; ++d)
++    {
++        const auto i = static_cast<std::size_t>(d);
++        INFO(d << " degrees: main " << main[i] << ", both " << both[i]);
++        CHECK(both[i] >= main[i] - 0.01);
++        CHECK(both[i] <= std::max(main[i], 0.006 / 0.011) + 0.01);      // (0.01: a sample is not always at the same place in its degree)
++        seconds += both[i] > main[i] + 0.02 ? 1 : 0;
++    }
++    CHECK(seconds > 30);
++}
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index ff3b401..cad57d8 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -1485,3 +1485,59 @@ TEST_CASE("float: far past its speed a valve comes back to its cam as soon as it
+     run(300.0f, 82);
+     CHECK(v.lab.get("floating") == 0.0);
+ }
++
++TEST_CASE("float: a free valve is not floated whatever train the other valves have", "[valvetrain][float]")
++{
++    Obj flt(labProgram(), "ValveFloat");
++    auto* speedFor = flt.fn<float(void*, void*, float, float, float, int)>("speedFor");
++    Obj cam(labProgram(), "CamShape");
++    for (int train = 0; train <= 4; ++train)
++    {
++        INFO("train " << train);
++        cam.call<void>("requestFree", 350.0f, 590.0f, 0.0086f, 40.0f);
++        cam.call<void>("build");
++        CHECK(speedFor(flt.data(), cam.data(), 25900.0f, 162.0f, 0.1f, train) == 0.0f);
++        cam.call<void>("request", 240.0f, 204.0f, 0.0086f, 470.0f, 0.5f);
++        cam.call<void>("build");
++        CHECK((speedFor(flt.data(), cam.data(), 25900.0f, 162.0f, 0.1f, train) > 0.0f) == (train != 4));   // (4: pneumatic)
++    }
++}
++
++TEST_CASE("a free valve put back on a cam that states the same numbers is a cam", "[valvetrain][cam]")
++{
++    // The free valve leaves its length in both durations and a fatness of 1: a cam asked for with those differs by its kind alone
++    Obj cam(labProgram(), "CamShape");
++    cam.call<void>("requestFree", 350.0f, 590.0f, 0.0086f, 40.0f);
++    cam.call<void>("build");
++    cam.call<void>("request", 240.0f, 240.0f, 0.0086f, 470.0f, 1.0f);
++    CHECK(cam.get("changed") == 1.0);
++    CHECK(cam.get("kind") == 0.0);
++}
++
++TEST_CASE("a floating valve's lift on the second stage is by that stage's own lobe", "[valvetrain][float][stages]")
++{
++    Turning t;
++    t.lobe("in", "B", true);
++    t.v.spec.set("inLiftB", 0.0130);
++    t.v.start();
++    t.run(620.0f, 400);
++    REQUIRE(t.v.lab.get("flt.sevIn") > 0.1);
++    const int table = static_cast<int>(t.v.lab.get("useIn[0]"));
++    REQUIRE(table % 10 == 1);
++    Obj head(labProgram(), "Head");
++    head.call<void>("setup", 2, 0.1016f, 0.0f, 0.0f, static_cast<float>(t.v.spec.get("portIn")), static_cast<float>(t.v.spec.get("portEx")));
++    auto* headArea = head.fn<float(void*, float)>("areaIn");
++    auto* lift = t.v.lab.fn<float(void*, int, float)>("liftAt");
++    auto* area = t.v.lab.fn<float(void*, int, float)>("areaIn");
++    const std::string tab = "tab[" + std::to_string(table) + "]";
++    const double end = t.v.lab.get(tab + ".openNow") + t.v.lab.get(tab + ".span");
++    const double tail = t.v.lab.get(tab + ".tailDeg");
++    REQUIRE(tail > 20.0);
++    for (double s = 1.0; s < tail; s += 1.0)
++    {
++        const float a = static_cast<float>(std::fmod(end + s, 720.0));
++        INFO(s << " degrees after the event");
++        CHECK(headArea(head.data(), lift(t.v.lab.data(), table, a)) ==
++              Catch::Approx(area(t.v.lab.data(), 0, a)).epsilon(0.0005).margin(1e-5 * t.v.lab.get(tab + ".peak")));
++    }
++}
+-- 
+2.43.0
+

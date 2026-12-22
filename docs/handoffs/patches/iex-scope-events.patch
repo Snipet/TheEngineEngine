@@ -1,0 +1,174 @@
+From 0f2f6c73b6a3e0c02e7f97ba19e235bcab3029c1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:04:44 +0000
+Subject: [PATCH] scope: a valve's marks are its longest stretch off the seat,
+ not the last one
+
+SCOPE marked the last opening and the last closing it found in a cycle.
+With one lobe a cycle that is the lobe. A compression brake's second event
+or a bounce after the landing, which the simulator's Scope is about to
+record (S1), moved the marks to itself: on S1's brake curve the exhaust
+would open at 696 and close at 365. It is the longest stretch now,
+measured round the cycle's end.
+
+On today's simulator nothing changes: 96 curves of 48 shipped builds at
+full throttle have one stretch each, and the same marks by both rules.
+No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/views/ScopeTests.cpp     | 85 +++++++++++++++++++++++++++++++
+ ui/views/scope/ScopeWorkspace.cpp | 20 +++++---
+ 2 files changed, 99 insertions(+), 6 deletions(-)
+
+diff --git a/tests/ui/views/ScopeTests.cpp b/tests/ui/views/ScopeTests.cpp
+index 66d4bc8..e81dbcc 100644
+--- a/tests/ui/views/ScopeTests.cpp
++++ b/tests/ui/views/ScopeTests.cpp
+@@ -10,9 +10,13 @@
+ #include <funkgui/canvas/Prim.h>
+ #include <funkgui/core/Theme.h>
+ 
++#include <algorithm>
+ #include <cmath>
++#include <cstdint>
+ #include <memory>
+ #include <string>
++#include <string_view>
++#include <vector>
+ 
+ namespace tee::test::u5
+ {
+@@ -144,6 +148,87 @@ namespace
+         return 0;
+     }
+ 
++    // The valves' marks are the longest stretch each is off its seat: not a compression brake's second exhaust event, nor a
++    // bounce after the intake lands.
++    VIEW_TEST(testScopeEvents, "scope.events")
++    {
++        struct Hump
++        {
++            int open, close;   // the first degree off the seat and the first on it again, after firing top centre
++            float lift;        // a share of its lobe's
++        };
++        // A cycle of 720 degrees, the firing at 0, with these humps.
++        struct Curves final : tee::ui::ScopeSource
++        {
++            std::vector<Hump> intake, exhaust;
++            std::uint64_t taken = 1;
++            int find(std::string_view name) const override
++            {
++                const char* const names[] = { "degrees", "pressure", "volume", "liftIntake", "liftExhaust" };
++                for (int k = 0; k < 5; ++k)
++                    if (name == names[k])
++                        return k;
++                return -1;
++            }
++            int read(int handle, float* out, int max) override
++            {
++                if (handle == 0)
++                {
++                    out[0] = 720.0f;
++                    return 1;
++                }
++                const int n = std::min(max, 720);
++                for (int i = 0; i < n; ++i)
++                {
++                    const float turn = static_cast<float>(i) * 0.01745329f;
++                    out[i] = handle == 1 ? 1e5f + 6e6f * std::exp(-0.001f * static_cast<float>(std::min(i, 720 - i) * std::min(i, 720 - i)))
++                             : handle == 2 ? 5e-5f + 2.5e-4f * (1.0f - std::cos(turn)) : 0.0f;
++                    for (const Hump& h : handle == 3 ? intake : handle == 4 ? exhaust : std::vector<Hump>{})
++                        if ((i - h.open + 720) % 720 < (h.close - h.open + 720) % 720)
++                            out[i] = h.lift;
++                }
++                return n;
++            }
++            std::uint64_t generation() const override { return taken; }
++        };
++        const struct
++        {
++            const char* what;
++            std::vector<Hump> intake, exhaust;
++            double ivo, ivc, evo, evc;   // as the facts have them, -360 to 360
++        } cases[] = {
++            // (S1's curves, docs/handoffs/s1-scope-lift-curves.csv: a V8 with a compression brake, whose second event goes on over
++            // the cycle's end or is a tall one, and a four whose intake floats)
++            { "a lobe each", { { 356, 585, 0.833f } }, { { 136, 365, 0.909f } }, 356, 585 - 720, 136, 365 - 720 },
++            { "a brake's event", { { 356, 585, 0.833f } }, { { 136, 365, 0.909f }, { 696, 25, 0.182f } }, 356, 585 - 720, 136, 365 - 720 },
++            { "a tall second event", { { 356, 585, 0.833f } }, { { 136, 365, 0.909f }, { 567, 654, 0.546f } }, 356, 585 - 720, 136, 365 - 720 },
++            { "a bounce", { { 356, 585, 0.833f }, { 596, 627, 0.227f } }, { { 136, 365, 0.909f } }, 356, 585 - 720, 136, 365 - 720 },
++            { "a bounce in two", { { 356, 585, 0.833f }, { 596, 614, 0.227f }, { 616, 627, 0.1f } }, { { 136, 365, 0.909f } }, 356, 585 - 720, 136, 365 - 720 },
++            // and made up: an event before the lobe, and a lobe over the cycle's end
++            { "an event before the lobe", { { 300, 310, 0.1f }, { 332, 596, 0.8f } }, { { 20, 60, 0.2f }, { 112, 389, 0.8f } }, 332, 596 - 720, 112, 389 - 720 },
++            { "a lobe over the cycle's end", { { 640, 150, 0.8f }, { 200, 230, 0.1f } }, { { 112, 389, 0.8f } }, 640 - 720, 150, 112, 389 - 720 },
++        };
++        for (const auto& c : cases)
++        {
++            tee::ui::DemoRig demo(4.6);
++            Curves curves;
++            curves.intake = c.intake;
++            curves.exhaust = c.exhaust;
++            WorkspaceContext ctx{ demo.doc, demo.engine, curves, demo.engine, demo.units, demo.selection, demo.app };
++            ScopeWorkspace ws(ctx);
++            funkgui::HeadlessHost host(ws, 0, 1.0f);
++            host.resize(900, 700);
++            ws.place({ 0.0f, 0.0f, 900.0f, 700.0f });
++            host.tick(4);
++            const ScopeWorkspace::Facts& f = ws.facts();
++            const std::string said = std::string(c.what) + ": IVO " + std::to_string(f.ivo) + " IVC " + std::to_string(f.ivc) + " EVO "
++                                   + std::to_string(f.evo) + " EVC " + std::to_string(f.evc);
++            CHECK_MSG(f.degrees == 720 && f.ivo == c.ivo && f.ivc == c.ivc, said);
++            CHECK_MSG(f.evo == c.evo && f.evc == c.evc, said);
++        }
++        return 0;
++    }
++
+     // A large window, both densities, and the paper theme.
+     VIEW_TEST(testScopeLarge, "scope.large")
+     {
+diff --git a/ui/views/scope/ScopeWorkspace.cpp b/ui/views/scope/ScopeWorkspace.cpp
+index 9114b79..a27ada3 100644
+--- a/ui/views/scope/ScopeWorkspace.cpp
++++ b/ui/views/scope/ScopeWorkspace.cpp
+@@ -67,7 +67,8 @@ namespace tee::ui
+                 d += n;
+             return d - h;
+         }
+-        // Where a valve opens and closes (the indices where its lift rises from and falls to nothing); -1 when it
++        // Where a valve opens and closes (the indices where its lift rises from and falls to nothing), of its longest
++        // stretch off the seat: a compression brake's second event and a bounce after landing are not its lobe. -1 when it
+         // never does.
+         void events(const std::vector<float>& lift, int n, int& open, int& close)
+         {
+@@ -80,14 +81,21 @@ namespace tee::ui
+             if (!(top > 0.0f))
+                 return;
+             const float thr = top * 0.02f;
++            const auto up = [&](int i) { return lift[static_cast<std::size_t>(i % n)] > thr; };
++            int longest = 0;
+             for (int i = 0; i < n; ++i)
+             {
+-                const bool now = lift[static_cast<std::size_t>(i)] > thr;
+-                const bool before = lift[static_cast<std::size_t>((i + n - 1) % n)] > thr;
+-                if (now && !before)
++                if (!up(i) || up(i + n - 1))
++                    continue;
++                int k = 1;   // how long it stays open from i, over the cycle's end too
++                while (k < n && up(i + k))
++                    ++k;
++                if (k > longest)
++                {
++                    longest = k;
+                     open = i;
+-                if (!now && before)
+-                    close = i;
++                    close = (i + k) % n;
++                }
+             }
+         }
+     }
+-- 
+2.43.0
+
