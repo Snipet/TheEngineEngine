@@ -3093,6 +3093,24 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 01:27 UTC (the lead, by `date -u`). C's `peakPlace` as refiled is measured: the host window's four patches
+over the simulator window's 25 pass 765 of 766 in the lead's run, the one red the key's. Patches only; the
+simulator window is still HELD AT STEP 1; `main` = 1dbaddde.**
+
+- **`c-peak-place.patch` as refiled** (e1b347d6..., 01:05; one commit on `c-endgesture-reserve`, `[soak]`): `PeakPlace`
+  holds the peak's value and speed and its spans; a span is the points within the share (0.02), contiguous but for
+  gaps of up to `bridge` points (2); every span is returned, the highest point's first. No reader is touched and
+  no measured number changes. The lead's tree: `[predict]` 19 cases, 695 assertions pass. **The lead's break, not
+  one of C's: the bridge's edge** (a gap of exactly two points made to split): `PredictTest.cpp:150` fails;
+  restored. C's breaks in its words: no bridge `:144`; one span only `:150`, `:159`, `:172`; no ordering `:160` to
+  `:164`, `:180` to `:183`.
+- **The whole tier on the four** (`c-dyno-cut-approach`, `c-build-journal-first`, `c-endgesture-reserve`,
+  `c-peak-place`) over the window's 25, the lead's run: **765 of 766** (826 s), the one red `host.sim.bakes`;
+  build no warning, lint ok (636).
+- **Still to come for the host window:** P's tee-validate side on C's shape, with `p-peak-place-page.patch`, and
+  one end-to-end run of the page; `p-validation-generator.patch` (verified, the entry below) goes before them;
+  `b-absorb-name-notes-029`; the interface's wording (U1) after.
+
 **22 Dec, 00:55 UTC (the lead, by `date -u`). P's FINDING: the validation targets' generator had fallen behind its 31
 files; mended as a patch, verified by the lead. Patches only; the simulator window is still HELD AT STEP 1;
 `main` = 1dbaddde.**
