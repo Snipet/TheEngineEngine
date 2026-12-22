@@ -67,8 +67,15 @@ test, `fielddoc.abandon.after`, and no code. It does not reach a stage in a wind
 ## After the eight: four more, filed 22 Dec, 14:25 UTC
 
 In this order over the eight. **Whole dev tier 780 of 780**, 888 s (Linux; `26f5ab2`, exactly as filed; no golden moved; no warning; lint ok). All twelve, then IE-2's six, applied in order on
-the tip `822784c0`; **not built there, and not built with IE-2's.** On the same commit: **the application's tree built,
+the tip `822784c0`, not built there. On `26f5ab2`: **the application's tree built,
 its window tests 17 of 17**, 150 s; **the sixteen nightly cases 16 of 16**, 487 s. They land in a push of their own, after VER-E's read and the lead's build.
+
+**On the moved tip (15:54 UTC), Linux, both trees built with no warning in our sources, lint ok, the four's changes the same as filed:**
+
+| The four over | Window tests | Whole dev tier |
+|---|---|---|
+| `327926c9` (W's five, M3's three) | 17 of 17 | **818 of 818**, 1028 s |
+| `e20ee31d` (IE-2's four too) | 17 of 17 | **839 of 839**, 955 s |
 
 | `patches/` | What | Tests | sha256 |
 |---|---|---|---|
@@ -103,7 +110,7 @@ end.of(*watch);
 **Whole dev tier 780 of 780**, 1047 s (Linux; `628d4d6`, exactly as filed). The count is the twelve's because `build.page.held` runs inside `ui.build`. **Not run on it:** the application's
 tree, the window tests, the nightly cases. Until the stall (fault 1 of [v-drag-defects.md](v-drag-defects.md)) is cured, this fault hides that one on the bore and the stroke.
 
-**On the tip `327926c9`:** the four, then this one, apply in order; the four's changes are the same as those tested (`git range-diff`); lint ok on the four. Not built there yet.
+**On the tip `327926c9`:** the four, then this one, apply in order; the four's changes are the same as those tested (`git range-diff`); lint ok on the four. The held page itself is not built there.
 
 ### Their cures, each broken once
 
