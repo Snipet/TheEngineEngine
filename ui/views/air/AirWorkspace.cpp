@@ -13,6 +13,8 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -49,6 +51,50 @@ namespace tee::ui
         void centred(Canvas& c, const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink)
         {
             c.text(s.c_str(), x - c.textWidth(s.c_str(), st) * 0.5f, y, st, ink);
+        }
+        // Where the name of the operating point points[self] goes, one digit `w` wide in kNumberS (its text's top left): 8 px to
+        // the right of the point, or the first of the eight places round it that is inside `card` and clear of every word and of
+        // both points. It keeps the place it had, `held`, while that is free (the points tremble: a name that chose anew each frame
+        // jumped to and fro). None: the point is off the card, or no place near it is free; a name further off would be nobody's.
+        constexpr float kDigitTop = 1.0f, kDigitH = 10.0f;   // a digit's ink in kNumberS, from its text's top
+        std::optional<Point> placeName(int self, float w, const Rect& card, const std::vector<Rect>& words, const Point (&points)[2], int& held)
+        {
+            const Point& at = points[self];
+            const auto over = [&](const Point& q, const Rect& r, float gap) {
+                return q.x < r.right() + gap && q.x + w > r.x - gap && q.y + kDigitTop < r.bottom() + gap && q.y + kDigitTop + kDigitH > r.y - gap;
+            };
+            const auto free = [&](const Point& q) {
+                return q.x > card.x + 2.0f && q.y > card.y + 2.0f && q.x + w < card.right() - 2.0f && q.y + kDigitTop + kDigitH < card.bottom() - 2.0f
+                    && std::none_of(words.begin(), words.end(), [&](const Rect& r) { return over(q, r, 1.0f); })
+                    && std::none_of(std::begin(points), std::end(points), [&](const Point& o) {
+                           return over(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }, 0.0f);
+                       });
+            };
+            const auto place = [&](int k) {
+                const float l = at.x - 8.0f - w, mid = at.x - 0.5f * w, r = at.x + 8.0f;
+                const float up = at.y - 8.0f - kDigitTop - kDigitH, level = at.y - 6.0f, down = at.y + 8.0f - kDigitTop;
+                const Point round[8] = { { r, level }, { l, level }, { mid, up }, { mid, down }, { r, up }, { l, up }, { r, down }, { l, down } };
+                return round[k];
+            };
+            if (at.x < card.x || at.x > card.right() || at.y < card.y || at.y > card.bottom())
+            {
+                held = -1;
+                return std::nullopt;
+            }
+            if (held >= 0 && free(place(held)))
+                return place(held);
+            // At first: the first place that is free, so to the right wherever it can be. One driven from its place goes over its
+            // point (the second's: under) where that is free: two compressors slide past each other along the flow, and a name
+            // beside its point would be driven to and fro.
+            const int aside = 2 + self;
+            for (int k = held >= 0 ? -1 : 0; k < 8; ++k)
+                if (const int at8 = k < 0 ? aside : k; free(place(at8)))
+                {
+                    held = at8;
+                    return place(at8);
+                }
+            held = -1;
+            return std::nullopt;
         }
         std::vector<Point> sBend(Point a, Point b, int n = 14)
         {
@@ -1070,21 +1116,31 @@ namespace tee::ui
             const auto X = [&](double f) { return plot.x + static_cast<float>(f / fMax) * plot.w; };
             const auto Y = [&](double pr) { return plot.bottom() - static_cast<float>((pr - 1.0) / (prMax - 1.0)) * plot.h; };
             c.pushClip({ mapR_.x, mapR_.y, mapR_.w, mapR_.h });
+            // every word on the plot, and where it is: the operating points' names keep clear of them
+            std::vector<Rect> taken{ { mapR_.x, mapR_.y, mapR_.w, in.y - mapR_.y },                  // the card's titles
+                                     { in.right() - colW - 4.0f, in.y, colW + 4.0f, in.h } };         // the column of numbers
+            const auto word = [&](const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink) {
+                c.text(s.c_str(), x, y, st, ink);
+                taken.push_back({ x, y, c.textWidth(s.c_str(), st), st.px + 3.0f });
+            };
+            const auto mid = [&](const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink) {
+                word(s, x - c.textWidth(s.c_str(), st) * 0.5f, y, st, ink);
+            };
             // the grid and its numbers
             const double fs = niceStep(fMax);
             for (double f = 0; f <= fMax + 1e-9; f += fs)
             {
                 c.hairlineV(X(f), plot.y, plot.h, p.grid);
-                centred(c, look::num(f, fs < 0.1 ? "%.2f" : "%.1f"), X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
+                mid(look::num(f, fs < 0.1 ? "%.2f" : "%.1f"), X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
             }
             const double ps = prMax > 3.0 ? 0.5 : 0.25;
             for (double r = 1.0; r <= prMax + 1e-9; r += ps)
             {
                 c.hairlineH(plot.x, Y(r), plot.w, p.grid);
                 const std::string t = look::num(r, "%.2f");
-                c.text(t.c_str(), plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f, look::kUnit, p.label);
+                word(t, plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f, look::kUnit, p.label);
             }
-            c.text("kg/s", plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f, look::kUnit, p.label);
+            word("kg/s", plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f, look::kUnit, p.label);
             // efficiency islands, innermost last
             for (int v = MapLines::kLevels - 1; v >= 0; --v)
             {
@@ -1129,7 +1185,7 @@ namespace tee::ui
                             top = q.y;
                             tx = q.x;
                         }
-                    centred(c, look::num(lines_.islandEta[vi] * 100.0, "%.0f %%"), tx, top - 14.0f, look::kUnit, p.ok);
+                    mid(look::num(lines_.islandEta[vi] * 100.0, "%.0f %%"), tx, top - 14.0f, look::kUnit, p.ok);
                 }
             }
             // the speed lines, numbered in thousands of rpm at their choke ends
@@ -1141,7 +1197,7 @@ namespace tee::ui
                     pts.push_back({ X(lines_.flow[li][static_cast<std::size_t>(i)]), Y(lines_.pr[li][static_cast<std::size_t>(i)]) });
                 line(c, pts, 1.25f, p.dim);
                 if (l % 2 == 1 || l == MapLines::kLines - 1)
-                    c.text(look::num(lines_.speed[li] * 60.0 / kTwoPi / 1000.0, "%.0fk").c_str(), pts.back().x + 4.0f,
+                    word(look::num(lines_.speed[li] * 60.0 / kTwoPi / 1000.0, "%.0fk"), pts.back().x + 4.0f,
                            pts.back().y - 6.0f, look::kUnit, p.label);
             }
             // the surge line (the knees) and the choke line (the lines' ends)
@@ -1155,8 +1211,8 @@ namespace tee::ui
                 }
                 line(c, surge, 2.0f, p.warning);
                 line(c, choke, 1.25f, p.label);
-                c.text("SURGE", surge.back().x - 46.0f, surge.back().y - 4.0f, look::kCaps, p.warning);
-                c.text("CHOKE", choke[2].x + 6.0f, choke[2].y + 4.0f, look::kCaps, p.label);
+                word("SURGE", surge.back().x - 46.0f, surge.back().y - 4.0f, look::kCaps, p.warning);
+                word("CHOKE", choke[2].x + 6.0f, choke[2].y + 4.0f, look::kCaps, p.label);
             }
             // the trail, fading with age, and the operating points
             const std::vector<Point>& trail = scopeTrail_.empty() ? trail_ : scopeTrail_;
@@ -1173,8 +1229,18 @@ namespace tee::ui
             if (b.turbos > 1 && std::isfinite(f2) && std::isfinite(r2))
             {
                 c.disc(X(f2), Y(r2), 5.0f, p.panel, 2.0f, p.value);
-                c.text("2", X(f2) + 8.0f, Y(r2) - 6.0f, look::kNumberS, p.value);
-                c.text("1", X(f1) + 8.0f, Y(r1) - 6.0f, look::kNumberS, p.selected);
+                // their names: to the right of each, or the nearest place round it with no other word nor the other point
+                // in it (the two often work at one place)
+                const Point at[2] = { { X(f1), Y(r1) }, { X(f2), Y(r2) } };
+                const float w = c.textWidth("1", look::kNumberS);
+                const std::optional<Point> one = placeName(0, w, mapR_, taken, at, nameAt_[0]);
+                if (one)
+                    taken.push_back({ one->x, one->y + kDigitTop, w, kDigitH });
+                const std::optional<Point> two = placeName(1, w, mapR_, taken, at, nameAt_[1]);
+                if (two)
+                    c.text("2", two->x, two->y, look::kNumberS, p.value);
+                if (one)
+                    c.text("1", one->x, one->y, look::kNumberS, p.selected);
             }
             if (!std::isfinite(f1))
                 centred(c, "no operating point yet", plot.centreX(), plot.y + 8.0f, look::kBody, p.dim);
@@ -1406,6 +1472,7 @@ namespace tee::ui
         }
         static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
         std::vector<Point> trail_;
+        mutable int nameAt_[2] = { -1, -1 };   // where each operating point's name stands round it (placeName)
         std::vector<Point> history_;   // x: boost (Pa over the air outside), y: shaft speed (rad/s)
     };
 
