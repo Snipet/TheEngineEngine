@@ -3093,6 +3093,49 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 12:07 UTC (the lead, by `date -u`). Unchanged for pushes: B's `b-absorb-name-notes` next (when P's Linux and
+Windows jobs have started; they wait behind C's), then C's one push (the hunting fixture, `PeakPlace.h` with
+`[soak]`, the restated limiter case), then H2's undo guard if C's read is GO. `main` = 8ea7ca74.**
+
+- **`main`'s own run 51049067851 on 8ea7ca74: Linux and Windows GREEN** (their conclusions read by the lead; the
+  steward reads the logs). **macOS: never given a runner**, cancelled by GitHub at 12:00:07 after 15 minutes, no
+  step run ("The job was not acquired by Runner of type hosted even after multiple attempts"). **Started again by
+  the standing rule at 12:07:18** when the run had ended (`POST …/actions/jobs/157616333733/rerun`): attempt 2,
+  job 157630740828, queued 12:07:21. The owner's Mac build of `main` waits on it; the same commit's Mac build
+  exists from the branch's run (attempt 2 of 51027313604: the application packed and uploaded).
+- **The lead's whole tier on the editing stack** (on 68d34b28: IE-C's three with the second as refiled, IE-1's
+  mended first patch, IE-2's handle with its two follow-ups as first filed, IE-H's head): **797 of 797**
+  (1115 s). To be run again on the refiled commits with IE-C's pilot, IE-3's stage and IE-1's stack on it.
+- **H2's two host patches, built and broken by the lead** (cd08c628… and 025867d1…, by `git am` on 76ce2081):
+  no warning, lint ok (636), the 16 cases that name undo, a gesture or an unknown field pass. The undo cure is two
+  lines (`gestureDepth_ > 0 ||`). The lead's break: the guard held only at depth exactly one: "undo and redo are
+  refused while a gesture is open, and go on after it" fails (the case opens a nested gesture): held. H2's own:
+  769 of 769 with the stroke patch still in; on the two alone every target builds, `[build]` 24 of 24, the default
+  bakes 17 of 17, its four nightly cases pass. **The lead's side: GO for the undo guard, on C's read.** Asked of
+  C with it: what if a gesture leaks open (with the guard undo is then dead for the session, where today later
+  edits silently join one step): what guarantees the depth returns to 0.
+- **VER-E's early findings on IE-C's three patches for today's cam stage** (its verdict about 12:20): twelve
+  mutations of its own against the 22 VALVES cases: four caught, eight survive, the code right wherever it
+  measured. Passed to IE-C as cases to add: a click AFTER a drag on the same stage (`moved_ = false` out of
+  `take()` survives); `closeGestures()` ending the gesture; the two-stroke's port marks (right, and held by
+  nothing); a valve only just over the bore (`valves.benchcap` passes with the cap from 1.1 x the bore); the lift
+  dragged down; the reach; Left and Right. **Two behaviours measured:** a peak dragged purely sideways rewrites
+  the lift by float rounding (0.0124 to 0.012400000004768373) and `Build::change` then drops the lift's noted
+  source (IE-C mends: a field is written only when the hand moved it); **a gesture that goes out and comes back
+  to the same value leaves an undo step and loses the redo stack on `tee::Build`, while `MemoryDoc` does
+  neither**, so no MemoryDoc test can show it: H2's fourth item (`h2-empty-gesture.patch`, for C's reading).
+- **C's three pieces, local, on its word:** the hunting fixture restated at 2100 rpm (a 2.0 kPa swing; 1000 rpm
+  sat on the 200 Pa threshold); `tee/PeakPlace.h` (the plain-list `peakPlace` moved unchanged and inline,
+  `kPeakBridgeRpm`, `peakBridge()`; `host.peakplace.alone` links nothing of ours). **The width is 540 rpm, not
+  530** (C's caution: 530 is three steps of 176 plus 2, and a grid of 176.67 would get 1; 540 is three steps of
+  180); W re-measures on it; P is asked its widest fine step to the decimal. **The limiter case: the mark is
+  right, the premise was luck on every tree** (C's reading agrees with G's measurement): C restates the case now
+  (marks allowed within the limiter's hysteresis below the cut plus one bin, none further down); the rule in
+  `Dyno.cpp` that takes the block's phase out is a patch for the next host window.
+- **IE-1:** `virtual bool onHandle(funkgui::Point) const` on the workspace (agreed with IE-2 and IE-C): asked
+  before a left press is passed on; true: no card opens, an open one closes, the part is still selected. Its
+  stack's whole tier is running again from the start with the F6 mend and the card.
+
 **22 Dec, 11:51 UTC (the lead, by `date -u`). P's SEVEN AND THE PAGE ARE ON THE BRANCH: tip 76ce2081 (11:50), one `[soak]`
 line. B's `b-absorb-name-notes` has the next word when P's Linux and Windows jobs have started; then C's
 `PeakPlace.h` commit and, if C's read is GO, H2's undo guard. Nobody else pushes code. `main` = 8ea7ca74.**
