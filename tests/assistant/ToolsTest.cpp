@@ -238,6 +238,54 @@ TEST_CASE("assistant: a path is never accepted, and never returned", "[assistant
     CHECK(fs::exists(rig.user / "assistant-paths.json"));
 }
 
+// The step a load reports is its own or none (C's find, 22 Dec): a load that changes nothing makes no step, and the one on
+// top is then the owner's.
+TEST_CASE("assistant: load_build reports the undo step it made, never the owner's", "[assistant][sharedsim]")
+{
+    Rig rig("load-step");
+    const auto fields = rig.settable(1);
+    rig.build().set(fields[0].first->path, fields[0].second);   // the owner's own edit
+    const std::uint64_t owners = rig.build().undoStep();
+    REQUIRE(owners != 0);
+    REQUIRE_FALSE(rig.call("save_build_as", {{"name", "mine"}}).isError);
+    {
+        // the open build's own file: every value as it is, no step made, none named
+        const Result r = rig.call("load_build", {{"name", "mine"}});
+        INFO(r.text());
+        REQUIRE_FALSE(r.isError);
+        CHECK(rig.build().undoStep() == owners);
+        CHECK_FALSE(r.value.contains("undoStep"));
+        CHECK(r.value["note"] == "every value was already so: no undo step");
+    }
+    {
+        // another build: one step, its own, which takes the load back and leaves the owner's edit
+        const Result r = rig.call("load_build", {{"name", "v10"}});
+        INFO(r.text());
+        REQUIRE_FALSE(r.isError);
+        REQUIRE(r.value.contains("undoStep"));
+        CHECK(r.value["undoStep"].get<std::uint64_t>() != owners);
+        CHECK(r.value["undoStep"].get<std::uint64_t>() == rig.build().undoStep());
+        CHECK(r.value["note"] == "one undo step in the app");
+        REQUIRE(rig.build().undo());
+        CHECK(rig.build().undoStep() == owners);
+        CHECK(rig.build().get(fields[0].first->path) == fields[0].second);
+    }
+    {
+        // a control held in the app, not moved: the load is part of that hand's step, which has no id yet
+        rig.answer = true;   // (the build is not its file's now: the owner is asked, and says yes)
+        REQUIRE_FALSE(rig.call("load_build", {{"name", "mine"}}).isError);
+        const std::uint64_t top = rig.build().undoStep();
+        rig.build().beginGesture();
+        const Result r = rig.call("load_build", {{"name", "v8"}});
+        INFO(r.text());
+        REQUIRE_FALSE(r.isError);
+        CHECK_FALSE(r.value.contains("undoStep"));
+        CHECK(r.value["note"] == "a control is held in the app: this is part of the undo step its release makes");
+        rig.build().endGesture();
+        CHECK(rig.build().undoStep() != top);
+    }
+}
+
 TEST_CASE("assistant: loading over unsaved changes asks the owner first", "[assistant][sharedsim]")
 {
     Limits limits;

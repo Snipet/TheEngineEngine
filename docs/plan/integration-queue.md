@@ -3093,6 +3093,63 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 15:45 UTC (the lead, by `date -u`). `main` = 456fa9ce; its own run green on Linux and Windows, its macOS job
+started again by the lead at 15:43:46 (cancelled unacquired, no runner, no step). THE BRANCH'S CODE TIP IS 6e7b2ef0;
+IE-C has the word for one more commit for today's VALVES (`iec-second-lobe`). NEXT MOVE OF `main`: d606f5e4 when
+its long run (since 14:56:30) is green. `sim/`, `host/`, `tools/` and the baked tables are frozen.**
+
+- **The lead's tier on IE-2's four over the tip: 832 of 832** (ended 15:38; the application's tree 17 of 17).
+- **`main`'s RUN 51090682097** (456fa9ce): Linux and Windows success; macOS job 157759674064 cancelled by GitHub
+  with no runner name and 0 steps; **restarted by the lead once the run had ended (attempt 2, job
+  157790660245)**: the standing exception, recorded.
+- **`iec-second-lobe` (960f8e3d): the word given 15:43.** IE-C: 789 of 789, five nightly; measured first (65.3
+  degrees drawn against 60 run); `valves.lab` named before it moved. VER-G: GO (the golden pixel by pixel: only
+  the small lobe at the cycle's two ends; 884 of 884 on its stack). The lead, on the tip: no warning, lint exit 0,
+  371 of 371 interface cases; **break: the free lobe's flank not held to 0.4 of its duration fails `ui.build` and
+  `ui.valves.lab`.** `iec-bench-words` (6f64b2ad): the lead's break (the two D/4 words pushed apart the wrong
+  way round) fails `ui.valves.benchwords`; it waits for VER-G's verdict.
+- **VER-F's ONE RED, SETTLED BY ITS CONTROL: the load and the test, not the patches.** `shell.window.edits`,
+  `valve-edits.txt` line 49, fails on the tip WITHOUT any patch under a whole tier's load ("it is 2 after 4.21
+  s", 3.4 frames a second). The cause, read by VER-F (`Driver.cpp` `advance()`): the driver does not count the
+  frame that sees the press and counts at most 0.25 s of the frame that sees the release, so the script's 1.4 s
+  hold of the stop key can count for less than `offHold`'s 1 s when frames are slow; a longer allowance cures
+  nothing. **The cure is the script's (hold the key until the engine has stopped): `m3-edits-hold.patch`, asked
+  of M3, with the same pattern looked for in the other scripts: that test is one of CI's 17.** VER-F's five GOs
+  (15 to 19) stand.
+- **VER-F: NO-GO on `m3-entries-90s` as filed (0a4dbad3…), HIGH, measured:** `EntriesOnce.cmake` uses
+  `if(IN_LIST)` in a `-P` script with no policy set; CMake 3.31 refuses it and CI's Linux job runs 3.31.6; it
+  passes on 4.1.3 in the containers: every push would have been red on Linux. One line cures it; M3 refiles and
+  checks `ParametersDoc.cmake` (on the branch, green on CI's Linux) for the same. **A rule for every reviewer of
+  a CMake script: say which CMake you ran and which CI runs.**
+- **VER AND N1 HAVE SETTLED THE 13 POINTS:** one tree, one binary: N1's drive reads -13.0 % and VER's -25.6 and
+  -26.8 %; in every variant `exh.tUse[0]` falls about 200 K at the landing; the speed's dip depends on where in
+  the small four's idle hunt (about ±13 % on that build) the cold header lands; without the `needBuild` line all
+  seven variants read on the null. N1 reproduces VER's figures with VER's drive, and on its mended tree the same
+  drives read -12.7, -12.7 and -13.3 % with `tUse[0]` at 499 K or more; its case is restated to VER's drive and
+  holds `tUse` itself, which does not depend on the phase. N1's new file after its tier and census.
+- **S1's STACK REFILED AS TEN (15:33):** 1 to 3 unchanged (127dcbc3, fb92f25a, b2d13df2); `s1-two-stage-float`
+  028dcf9d (mended: the step where a cylinder changes tables from 47 % of peak area to 3.0; an older jump of 59 %
+  found on every tick, in today's code too, now 5.5 %), `s1-free-valve-stage` c87d7342, `s1-scope-lift`
+  8bd5c3de, `s1-free-valve-twice` 0dafb137, `s1-float-by-lobe` 692c9725, `s1-free-valve-float` a9a416cb (the
+  ruling), `s1-cases-more` bd6f4b96. 784 of 785 (the key). **S1's hash prediction was wrong: THREE of the 306
+  move, all cam parts on the default V8 that float there, peaks unmoved:** `parts/cams/turbo-four-20-gdi`
+  (+0.9 % at 6400), `parts/cams/tractor-15-inline-six` (-0.4 % at 4450, +1.3 % at 5100),
+  `parts/cams/pickup-diesel-67-inline-six` (-0.6 % at 4450; not bisected): inside the owner's 3 %. VER-S judges
+  4 to 10 by name; P rebuilds the trial stack on N1's new file and counts the hashes stage by stage.
+- **VER-G's VERDICTS:** `iec-valves-head` (dda7b928) GO WITH `ie1-shift-tab`; tests only, GO: `iec-valves-band-2`
+  (023da6db), `iec-valves-inks` (7b7b4b93), `ie3-engine-inks` (8250e34f), `ie3-gesture-watch` (8e8e3c5f),
+  `ie3-reviewer-cases` (113bbf5a); its three MEDIUMs were gaps in the cases, not faults in the code; all 19 of
+  its surviving breaks now fail a case; third stack 884 of 884. On `ie3-section-valves` it found the spark plug
+  drawn over the intake's edge: **`ie3-section-plug.patch` (c2196532…): ruled in; the pilot's eleven pictures
+  remade a second time for that one reason.**
+- **K's routine:** its stored expectations restated from tonight's figures (236 run; the nightly window 9; combo
+  2626 ok + 120 ok-known; silent 145/251; the classes with their bands), those figures only, old and new quoted
+  on its page: allowed by the lead.
+- **Filed by M3:** `m3-names-rest` (ac4f00ba…, GO), `m3-review-held` refiled (2ee794d8…: `dropEvents` and its
+  case), the 90 s split with two tests that every case runs exactly once (to be refiled for the CMake line).
+  IE-1's four more: rebuilt over IE-2's four, counts due about 15:57; VER-E's verdict to come. **IE-X's push is
+  still refused and still the owner's.**
+
 **22 Dec, 15:28 UTC (the lead, by `date -u`). `main` = 456fa9ce. THE BRANCH'S CODE TIP IS 6e7b2ef0: IE-2's FOUR (the shared
 handle and the inspector's rows on its rules) landed at 15:26 above the undo cure, W's five and M3's three. NEXT
 MOVE OF `main`: d606f5e4 (the undo fault's cure), whose three jobs are green and whose own long run is in flight

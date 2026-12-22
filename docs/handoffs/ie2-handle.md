@@ -2,10 +2,10 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 14:59 UTC)
+## State (22 Dec, 15:44 UTC)
 
-Not pushed as code. A commit each for `git am`. IE-1's eight are on the branch, so the first five go straight on the tip; the rest need IE-1's four after them
-(`ie1-bursts-chat-window`, `ie1-frame-cases`, `ie1-gesture-closed`, `ie1-shift-tab`). All of them applied in this order on `f47c2a0f`.
+**1 to 4 ARE ON THE BRANCH since 15:26 UTC**, push `cd42999d..22535b7a`: `eff01f1e`, `7f9fb020`, `afba026f`, `6e7b2ef0`. The rest is filed, a commit each for `git am`, and waits for the
+lead's word. 5 goes straight on the tip; 6 to 10 need IE-1's four after its eight (`ie1-bursts-chat-window`, `ie1-frame-cases`, `ie1-gesture-closed`, `ie1-shift-tab`).
 
 | # | Patch (`patches/`) | What | sha256 |
 |---|---|---|---|
@@ -19,13 +19,15 @@ Not pushed as code. A commit each for `git am`. IE-1's eight are on the branch, 
 | 7 | `ie2-gesture-watch.patch` | Tests only: no script of mine leaves a gesture open | `aaa445d820be62b0c5e8c6ea5ef2c130b271fb1790b6e388da0242012caaa85d` |
 | 8 | `ie2-handle-inks.patch` | Tests only: what the handle's inks say, on both themes | `0f2546c0c156353d00436a5dcd1aa49910e09adcd11584f83d79f1898916c16c` |
 | 9 | `ie2-shift-tab-in.patch` | Shift+Tab into a stage's handles begins at the last | `fba483dbdbb4df430742cf0c339d9d000a00e4f6698d59a8f784c72ff24950f0` |
+| 10 | `ie2-wheel-cases.patch` | Tests only: the reviewer's two gaps in the rows' wheel | `37abbf6f97e4c7021894307ed84973915da9ae306f7385938ad774946e40484b` |
 
 | Built and run (Linux dev, no warning, no golden moved, lint ok) | The whole default tier | Nightly |
 |---|---|---|
 | 1 to 3, on IE-1's mended first patch | 783 of 783 | 6 of 6 |
 | 1 to 4, on IE-1's seven of 12:33 | 814 of 814, 1321 s | 7 of 7 |
 | **1 to 5, on IE-1's eight as they landed**, at `e8efd614` | **825 of 825** | **7 of 7** |
-| 1 to 9, with IE-1's four | their own cases pass; **the tier is running, no count yet** | after it |
+| **1 to 9, on IE-1's twelve**, at `f47c2a0f` | **844 of 844** | **7 of 7** |
+| 10 | `inspect.wheel` passes; both its breaks fail it (`FieldInspector.cpp` 1220, 1230) | not run |
 
 The seven nightly cases: `ui.build.inspect.pictures`, `.rows.pictures`, `.rows.focus.pictures`, `.tunenightly`, `.reverse`; `shell.app.cases.nightly`; `ui.frame.pictures`.
 
@@ -94,7 +96,7 @@ written, as a handle does; a press the window takes away keeps the last real mov
 - **`ie2-handle-inks`:** the doubt's and the stop's words and the hatched edge are amber on graphite and on paper, and nothing else is; a refusal is the error's; a derived size is dim.
 - **`ie2-shift-tab-in`:** a set gave any focus to its first handle, so Shift+Tab from the button after it passed all the others. An item is not told which way a Tab came, so the
   board now says it: `Item::focusCame(step)`, nothing by default. A stage with an order of its own passes the step: `focusByKey(item, -1)`.
-- **Outside my paths, to be confirmed:** `ui/kit/gui/Items.h` (the new call), `ui/kit/widgets/Board.{h,cpp}` (who makes it), and one more include in `tests/ui/Tests.cpp`.
+- **Outside my paths, confirmed by the lead (15:07):** `ui/kit/gui/Items.h` (the new call), `ui/kit/widgets/Board.{h,cpp}` (who makes it), and one more include in `tests/ui/Tests.cpp`.
 
 ## In short
 

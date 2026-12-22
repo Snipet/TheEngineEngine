@@ -975,9 +975,23 @@ namespace tee::assistant
             const std::string& name = *chosen;
             std::vector<std::string> warnings;
             std::string err;
+            const Build& build = host_.document.build();
+            const std::uint64_t had = build.undoStep();
             if (!host_.library.load(host_.document, name, warnings, err))
                 return Reply::failed("the build \"" + name + "\" could not be read; nothing was loaded");   // (err may name a file: never shown)
-            json out = {{"loaded", fileText(name)}, {"undoStep", host_.document.build().undoStep()}};
+            json out = {{"loaded", fileText(name)}};
+            // the step this load made, as set_fields says its own: a load of what is open already makes none, and the
+            // step on top is then the owner's (C, 22 Dec)
+            const std::uint64_t step = build.undoStep();
+            if (build.gestureOpen())
+                out["note"] = "a control is held in the app: this is part of the undo step its release makes";
+            else if (step != had && step != 0)
+            {
+                out["undoStep"] = step;
+                out["note"] = "one undo step in the app";
+            }
+            else
+                out["note"] = "every value was already so: no undo step";
             if (!warnings.empty())
                 out["warnings"] = loaderWarnings(warnings);
             return Reply::of(out);
