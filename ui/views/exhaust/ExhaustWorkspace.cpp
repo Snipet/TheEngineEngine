@@ -282,7 +282,8 @@ namespace tee::ui
             if (sel == "engine.tsHeader")
             {
                 title = "Header";
-                return { "engine.tsChamber", "engine.tsHeaderLen", "engine.tsHeaderDiam" };
+                // (the silencer's choice here too: a straight pipe is all header, with no stinger to press)
+                return { "engine.tsChamber", "engine.tsHeaderLen", "engine.tsHeaderDiam", "engine.tsSilencer" };
             }
             if (sel == "engine.tsDiffuser")
             {
@@ -302,7 +303,8 @@ namespace tee::ui
             if (sel == "engine.tsStinger")
             {
                 title = "Stinger";
-                return { "engine.tsStingerLen", "engine.tsStingerDiam" };
+                // (the silencer is on the stage only when fitted, so it is fitted from the pipe it goes on)
+                return { "engine.tsStingerLen", "engine.tsStingerDiam", "engine.tsSilencer" };
             }
             if (sel == "engine.tsSilencer")
             {

@@ -727,3 +727,47 @@ namespace
         return 0;
     }
 }
+
+namespace
+{
+    // A two-stroke's silencer fitted by hand (docs/handoffs/v-drag-defects.md item 3), pressing only what the stage has:
+    // on an expansion chamber the stinger's page and on a straight pipe the pipe's own have the silencer's choice, and none
+    // its sizes; fitted there, the silencer stands on the stage, its page has its sizes, and its choice takes it off again.
+    VIEW_TEST(testExhaustSilencerByHand, "exhaust.twostroke.silencer")
+    {
+        for (const bool chamber : { true, false })
+        {
+            const std::string pipe = chamber ? "chamber: " : "straight pipe: ";
+            ExRig rig("ts-125", 1100, 700, 1.0f);
+            const int fitted = rig.doc.find("engine.tsSilencer");
+            rig.doc.set(rig.doc.find("engine.tsChamber"), chamber ? 1.0 : 0.0);
+            rig.host->tick(2);
+            // presses along the pipe until one selects `part`: its page ("" : no press reaches it)
+            const float laneY = 84.0f + (542.0f - 542.0f * 0.34f - 16.0f) * 0.5f;
+            const auto pageOf = [&](const std::string& part) -> std::string {
+                rig.demo.selection.select("");
+                for (float x = 22.0f; x < 1078.0f; x += 4.0f)
+                {
+                    rig.host->click(x, laneY);
+                    if (rig.demo.selection.path() == part)
+                        return rig.ws->inspectorPage();
+                }
+                return {};
+            };
+            const auto has = [](const std::string& page, const char* field) {
+                return page.find(std::string(field) + " ") != std::string::npos;
+            };
+            const char* const from = chamber ? "engine.tsStinger" : "engine.tsHeader";
+            const std::string open = pageOf(from);
+            CHECK_MSG(has(open, "engine.tsSilencer"), pipe + from + "'s page has no silencer to fit: " + open);
+            CHECK_MSG(!has(open, "engine.tsSilencerLen"), pipe + "a silencer that is not fitted has its sizes on a page");
+            CHECK_MSG(pageOf("engine.tsSilencer").empty(), pipe + "a silencer on the stage before it is fitted");
+            rig.doc.set(fitted, 1.0);
+            rig.host->tick(2);
+            const std::string page = pageOf("engine.tsSilencer");
+            CHECK_MSG(has(page, "engine.tsSilencerLen") && has(page, "engine.tsSilencerDiam"), pipe + "no sizes: " + page);
+            CHECK_MSG(has(page, "engine.tsSilencer"), pipe + "it cannot be taken off");
+        }
+        return 0;
+    }
+}
