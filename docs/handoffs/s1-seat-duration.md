@@ -557,3 +557,64 @@ What each would take is my estimate from the code; none of it was tried.
 | **`tel.valve.inDur1mm` runs long under continuous lift** below full lift (158 for 150 at half the command, 104 for 60 at the least) | The full lobe asked where it reaches 1 mm over the live lift's share (`riseDeg`), when the command moves and not each tick. `tel.valve.overlap` leans on the same estimate and would change with it. Telemetry only, so no hash should move |
 | **A free valve's own limit is in degrees** (`freeFlank`), so the valve gets quicker with the engine | A time for the actuator, a field for it, the flank made again as the speed moves, and a source for the milliseconds |
 | **A cylinder does not enter or leave deactivation while it floats** (`powerStroke`, `lab.fm`, asks for no area at all) | The same `shut` test as the change of lobes, and a case. The rule works at low speed, where few engines float |
+
+## 9. The tick when the valvetrain's model is switched (22 Dec, evening; documents only)
+
+**Asked by the lead, found by VER-G** (`ver-g.md`, section 15): the valvetrain model from Lab to the cam dial ticks at idle, 7 ms after the press.
+
+**In short.** It is not the valvetrain. **Every package's model switch makes the same step, to the last digit.** Running, such a switch remakes the engine under a fade. The fade's gain is applied *before* two
+stores of sound, and the remake empties both while they are still sounding. It is older than my patches. The cure is small and in `sim/listen/listen.fm`, which is not mine.
+
+### What steps (read, then proved by taking each out)
+
+1. A switch asks for the fade; `cutG` falls to 0 in 6 ms (`engine.fm`, `renderAt`).
+2. `mix1` applies that gain to the engine's sound (`listen.fm:1098`). *After* it come the place's reflections (`plc`) and the look-ahead limiter's delay (`laL`, `laR`). Both still hold sound from before the quiet.
+3. At `cutG` 0, `configure()` calls `listen.resetPaths()` (`engine.fm:576`), which clears both (`listen.fm:391` and `:393`). The output drops to nothing in one sample or two. On `first`: 0.00152, 0.00039, -0.00012.
+
+No valve is concerned: the lift law does change at that instant, but behind a gain of 0.
+
+| At idle, one press at one moment: sharpest corner in the 30 ms after, x the second before | `first` | Roadster | Big block | V10 |
+|---|---|---|---|---|
+| Nothing pressed | 0.9 | 0.6 | 0.8 | 0.7 |
+| `valve.model`, and the same for `intake.model`, `exhaust.model`, `voices.model` | 9.3 | 1.3 | 5.6 | 0.6 |
+| The reflections not cleared | 9.3 | 1.3 | 5.6 | 0.6 |
+| The limiter's delay not cleared | 8.9 | 0.5 | 0.7 | 0.4 |
+| **Neither cleared** | **2.2** | **0.5** | **0.5** | **0.4** |
+
+The limiter's delay is the larger part. On `first` the reflections alone are still heard, 2 ms later.
+
+### How bad, and how old (measured)
+
+The step depends on what the engine was sounding at that moment, so: 24 presses 5 ms apart, the sharpest corner 5 to 20 ms after each.
+
+| At idle: worst (median) of 24 | `first` | Roadster | Big block | V10 |
+|---|---|---|---|---|
+| Before my patches (`128f5a7c`) | 35.7 (19.8) | 2.6 (1.5) | 6.8 (3.1) | 0.8 (0.3) |
+| Today (`7228960`) | 35.1 (20.9) | 2.7 (1.6) | 7.4 (3.4) | 1.2 (0.4) |
+| **Today, neither cleared** | **3.1 (2.2)** | **0.4 (0.2)** | **0.5 (0.2)** | **0.4 (0.3)** |
+
+- **It is older than my eleven.** VER-G's 28 on `first` lies inside this spread.
+- **Held at 3000 rpm at half throttle it is under the engine's own sharpest corner** on all four (0.5 to 0.7).
+- **What is left on `first`** (3.1, a step of 0.0005 of full scale) I did not trace. That idle is very quiet, so the unit is small.
+
+### A second thing, louder, that is not a step
+
+130 to 205 ms after the press the engine fires again, and the first firings are loud: at idle the output's peak is 0.071 against 0.036 before on `first`, and **0.36 against 0.086 on the big block, four times**. Its sharpest corner
+is 3 to 18 times the engine's own there, on the old simulator too. The samples run on smoothly for such a blow, no single one jumps. The cylinders are remade with a fresh charge and the pipes at rest (`configure()`), which I take to be why (**judgement**, not
+tried). A person will notice this more than the tick. It wants its own look.
+
+### What a cure would be
+
+**In `resetPaths()`: while the engine runs, leave `plc` and the limiter's delay alone.** They come after the fade's gain, so what they hold is the old engine dying away, which is what should be heard. Stopped, clear them as now. One
+condition, passed from `configure()`, which knows `ecu.state`.
+
+- **It mends every remake at once:** each package's model switch, and a new layout or size, which take the same path (the last two read, not measured).
+- **To check first:** whether a remake is also what rids those two stores of a value that is not finite after a fault. If so that case must still clear.
+- **What the patch owes by the lead's rule:** this listener as a case, over the 24 presses, against the second before and a null; and an engine at rest and one never switched the same to the bit as unpatched. I expect none of the 306 hashes to move, since the hash's run
+  switches nothing (not run).
+- **Another way, which I would not take:** wait at the quiet until both are empty. It lengthens every switch by the limiter's delay and the longest reflection.
+
+**The listener:** `probes/s1-switch-tick.cpp.txt`: a running engine copied by `fork` at 5 s, so each press and the null start from the same state. It prints the largest step between samples, the largest second difference, and the 10 ms high-band energy (third
+differences). 48 kHz, the left channel only. **Nobody has listened. Not tried:** a car in gear, other cameras, a change of layout or size.
+
+**Of the two candidates in the lead's question,** the lift law changing under an open valve is not it: the same step comes from switches that touch no valve. The fade's end is.
