@@ -2,7 +2,7 @@
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
 and its tests. Five patches; the first is on the branch.
-State at 12:37 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+State at 12:44 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -21,10 +21,10 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | silencer | A two-stroke's silencer can be fitted by hand. **On the branch: `413ce13`, 12:36 UTC** | **761 of 761**, its one test among them | **8 of 8** |
 | custom engine | 28 builds drawn as the engine they are: an intended correction (fault 1) | **762 of 762**, its two among them | **8 of 8** |
 | crossover | 24 turbo builds have their crossover after the main pipes: an intended correction | **763 of 763**, its own and the custom engine's among them | **8 of 8** |
-| title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction | waits for the stack's | after its tier |
+| title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction | running | after its tier |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 
-No existing golden moved in the four with a count; the title's `exhaust` goldens stand. Those four as one stack: built, its whole tier running. The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
+No existing golden moved in the four with a count; the title's `exhaust` goldens stand. Those four as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
 `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
 
 All build with no warning; lint ok.

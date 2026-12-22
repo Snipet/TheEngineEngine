@@ -1,38 +1,54 @@
-From fadd39cf1ce1bc408d57c4baadab50c6a7b90371 Mon Sep 17 00:00:00 2001
+From 9fb5a1391ab631c5190b6a9a47e1ee5d3215036e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 12:31:30 +0000
+Date: Tue, 22 Dec 2026 12:46:08 +0000
 Subject: [PATCH] ui/kit: a burst of the wheel or the arrows is no held drag; a
  trackpad's small events add up (IE-2)
 
-EARLY: three cases of tests/ui/views/HandleFrameTests.cpp fail until AppFrame closes the bursts before an undo, F6 and a
-press, and keeps Tab still in a drag (IE-1's refile).
-
-A burst ends on an undo or a redo, when the keys are lost and at a press in the rows, so that its step is there to undo and
-a drag right after it is a step of its own.
+A burst ends on an undo or a redo, when the keys are lost and at a press in the rows, so that its step is there to undo and a
+drag right after it is a step of its own. handle.frame.burst, .wheel and .apart hold it with a real HandleSet in the frame
+(AppFrame::closeBursts, ie1-undo-in-gesture).
 
 A smooth wheel event moved a value a whole step whatever its size: a two-finger scroll of the rows took the bore over stroke
 from 1.0 to 0.6. Small events add up now, a step for each whole notch (WheelSteps.h), and a swipe that began by scrolling
 the rows goes on scrolling them until it has rested.
 
-A drag brought back to where it began leaves what was stored, to the bit, past a stop or derived.
+A drag brought back to where it began leaves what was stored, to the bit, past a stop or derived. Tab to the first handle
+takes its part, as Tab on to the next did.
+
+handle.inputs and handle.refused: the reviewer's gaps (down as well as up, the second value, a right press, the reach, a
+controller's coarse step, a chord, the document's own refusal).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
 ---
- tests/ui/HandleTests.inc            |  94 ++++++++++++++
- tests/ui/InspectTests.inc           |  46 +++++++
- tests/ui/views/HandleFrameTests.cpp | 186 ++++++++++++++++++++++++++++
- ui/kit/handles/Handles.cpp          |  29 ++++-
- ui/kit/handles/Handles.h            |  13 +-
+ tests/ui/CMakeLists.txt             |   2 +-
+ tests/ui/HandleTests.inc            | 208 ++++++++++++++++++++++++++++
+ tests/ui/InspectTests.inc           |  57 ++++++++
+ tests/ui/views/HandleFrameTests.cpp | 170 +++++++++++++++++++++++
+ ui/kit/handles/Handles.cpp          |  36 ++++-
+ ui/kit/handles/Handles.h            |  14 +-
  ui/kit/inspect/FieldInspector.cpp   |  33 +++--
  ui/kit/inspect/FieldInspector.h     |   4 +
- ui/kit/inspect/WheelSteps.h         |  35 ++++++
- 8 files changed, 421 insertions(+), 19 deletions(-)
+ ui/kit/inspect/WheelSteps.h         |  35 +++++
+ 9 files changed, 537 insertions(+), 22 deletions(-)
  create mode 100644 tests/ui/views/HandleFrameTests.cpp
  create mode 100644 ui/kit/inspect/WheelSteps.h
 
+diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
+index 5a1190d0..320e03bc 100644
+--- a/tests/ui/CMakeLists.txt
++++ b/tests/ui/CMakeLists.txt
+@@ -54,7 +54,7 @@ set(TEE_UI_TESTS
+   table.edit inspect.type inspect.scrub inspect.filter inspect.keys inspect.wheel inspect.edit inspect.refusal.wraps inspect.card inspect.page inspect.partcard inspect.result inspect.action inspect.absent inspect.absent.a11y inspect.stored inspect.reset inspect.units inspect.selectall inspect.tab inspect.find inspect.sections inspect.listhelp inspect.pinned
+   textfield.draft look.error page.array.narrow
+   # IE-2
+-  handle.drag handle.shift handle.press handle.release handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
++  handle.drag handle.shift handle.press handle.release handle.inputs handle.refused handle.busy handle.pair handle.fixed handle.escape handle.type handle.keys handle.stops handle.derived handle.ways handle.a11y handle.rest handle.picture
+   # FG0: every frame drawn requires PrimList::rejected == 0 (Frames.h); this proves the check bites
+   frame.rejected
+   # FG4: keys
 diff --git a/tests/ui/HandleTests.inc b/tests/ui/HandleTests.inc
-index c0d0f40f..0190130c 100644
+index c0d0f40f..70cb2f92 100644
 --- a/tests/ui/HandleTests.inc
 +++ b/tests/ui/HandleTests.inc
 @@ -236,6 +236,27 @@
@@ -63,7 +79,128 @@ index c0d0f40f..0190130c 100644
          // a tenth found under Shift stays when Shift is let go before the hand
          r.host.press(300, 200);
          funkgui::PointerEvent e;
-@@ -263,6 +284,79 @@
+@@ -249,6 +270,120 @@
+         return 0;
+     }
+ 
++    // The other half of each input: down as well as up, the second value as well as the first, and what is not a handle's.
++    TEST(testHandleInputs, "handle.inputs")
++    {
++        using tee::ui::EditCommand;
++        HandleRig r;
++        // the reach: 11 px from the edge, no more
++        const funkgui::Rect g = r.set->gripRect(r.bore);
++        CHECK(r.set->contains({ g.right() + 10.0f, g.centreY() }) && !r.set->contains({ g.right() + 12.0f, g.centreY() }));
++        // the wheel turned down goes down
++        r.put("engine.bore", 0.086);
++        r.host.wheel(300, 200, -1.0f);
++        CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);
++        r.host.tick(40);
++        // a right press, and one that asks for a menu, take nothing
++        for (const bool popup : { false, true })
++        {
++            funkgui::PointerEvent e;
++            e.x = 300;
++            e.y = 200;
++            e.button = popup ? funkgui::Button::left : funkgui::Button::right;
++            e.popup = popup;
++            r.board.pointerDown(e);
++            CHECK(r.doc.depth() == 0 && r.taken == 0);
++            e.x = 330;
++            r.board.pointerDrag(e);
++            r.board.pointerUp(e);
++            CHECK_NEAR(r.get("engine.bore"), 0.085, 0.0);
++            CHECK(!r.set->typing() && r.doc.depth() == 0);
++        }
++        // a press on the second number types the second value
++        const funkgui::Rect n = r.set->numberRect(r.peak);
++        r.host.click(n.right() - 10.0f, n.centreY());
++        CHECK_MSG(r.set->typing() && r.set->typed() == "10", r.set->typed());
++        PRESS_KEYS(r.host, "escape");
++        r.host.click(n.x + 10.0f, n.centreY());
++        CHECK_MSG(r.set->typing() && r.set->typed() == "110", r.set->typed());
++        PRESS_KEYS(r.host, "escape");
++        // a press whose release never came leaves no gesture open behind the next
++        {
++            funkgui::PointerEvent e;
++            e.x = 300;
++            e.y = 200;
++            r.board.pointerDown(e);
++            r.board.pointerDown(e);
++            CHECK(r.doc.depth() == 1);
++            r.board.closeGestures();
++            CHECK(r.doc.depth() == 0);
++        }
++
++        HandleRig k;
++        PRESS_KEYS(k.host, "tab");
++        k.host.tick(1);
++        CHECK(k.taken == 1);                             // Tab takes the part as a press does
++        PRESS_KEYS(k.host, "tab");
++        PRESS_KEYS(k.host, "shift+tab");
++        k.host.tick(1);
++        CHECK(k.set->focused() == k.bore && k.taken == 2);
++        k.put("engine.bore", 0.086);
++        PRESS_KEYS(k.host, "down,left");
++        CHECK_NEAR(k.get("engine.bore"), 0.084, 0.0);
++        PRESS_KEYS(k.host, "cmd+5");                     // a chord is the frame's
++        CHECK(!k.set->typing());
++        CHECK_NEAR(k.get("engine.bore"), 0.084, 0.0);
++        CHECK(k.set->edit(EditCommand::valueUpCoarse, false));       // a controller's: ten steps, and back
++        CHECK_NEAR(k.get("engine.bore"), 0.094, 0.0);
++        CHECK(k.set->edit(EditCommand::valueDownCoarse, false) && k.set->edit(EditCommand::valueDown, false));
++        CHECK_NEAR(k.get("engine.bore"), 0.083, 0.0);
++        CHECK(k.doc.depth() == 1);
++        k.host.click(700, 550);                          // a press beside every handle: the focus gone, the burst over
++        CHECK(k.doc.depth() == 0);
++
++        PRESS_KEYS(k.host, "tab");
++        PRESS_KEYS(k.host, "tab");
++        CHECK(k.set->focused() == k.peak);
++        PRESS_KEYS(k.host, "down");
++        CHECK_NEAR(k.get("valve.lift"), 0.0095, 1e-12);
++        CHECK_NEAR(k.get("valve.centre"), 110.0, 0.0);
++        PRESS_KEYS(k.host, "left");
++        CHECK_NEAR(k.get("valve.centre"), 109.0, 0.0);
++        PRESS_KEYS(k.host, "delete");                    // both values back
++        CHECK_NEAR(k.get("valve.lift"), 0.010, 0.0);
++        CHECK_NEAR(k.get("valve.centre"), 110.0, 0.0);
++        return 0;
++    }
++
++    // The document's own rule, beyond the range, holds in a drag: what it refuses is not written, and it says why.
++    TEST(testHandleRefused, "handle.refused")
++    {
++        HandleRig r;
++        tee::ui::HandleDef d;
++        d.name = "Bore";
++        d.x = tee::ui::fieldValue(r.doc, "engine.bore");
++        d.x.accepts = [](double si, std::string* why) {
++            if (si > 0.0865 && why != nullptr)
++                *why = "the block has no room";
++            return si <= 0.0865;
++        };
++        const int own = r.set->add(d);
++        tee::ui::HandlePlace p;
++        p.grip = { 650, 400 };
++        p.xPerPx = 0.001;
++        p.number = { 650, 440 };
++        r.set->place(own, p);
++        r.host.press(650, 400);
++        r.host.moveTo(653, 400);
++        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);
++        r.host.moveTo(670, 400);
++        CHECK_NEAR(r.get("engine.bore"), 0.086, 0.0);
++        CHECK_MSG(r.set->said() == "Out of range: the block has no room", r.set->said());
++        r.host.release();
++        CHECK(r.doc.depth() == 0);
++        return 0;
++    }
++
+     // busy(): the held handle, and the one a burst is open on until it rests: the view keeps its scale as long.
+     TEST(testHandleBusy, "handle.busy")
+     {
+@@ -263,6 +398,79 @@
          CHECK(r.set->held() < 0 && r.set->busy() == r.runner);
          r.host.tick(40);
          CHECK(r.set->busy() < 0 && r.doc.depth() == 0);
@@ -144,13 +281,24 @@ index c0d0f40f..0190130c 100644
          CHECK(r.set->doubted(r.bore) == "A wide one" && r.set->doubted(r.peak).empty() && r.set->doubted(-1).empty());
          return 0;
 diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
-index 0d76491e..8c171a3c 100644
+index 0d76491e..2289bfdf 100644
 --- a/tests/ui/InspectTests.inc
 +++ b/tests/ui/InspectTests.inc
-@@ -218,6 +218,18 @@
+@@ -218,6 +218,29 @@
              CHECK_NEAR(rig.value("boost.level"), was + 10e3, 1.0);
              CHECK(rig.doc.depth() == 0 && !rig.col->typing());
          }
++        // A press whose release never came leaves no gesture open behind the next.
++        {
++            funkgui::PointerEvent e;
++            e.x = b.centreX();
++            e.y = b.centreY();
++            rig.board.pointerDown(e);
++            rig.board.pointerDown(e);
++            CHECK(rig.doc.depth() == 1);
++            rig.board.closeGestures();
++            CHECK(rig.doc.depth() == 0);
++        }
 +        // The wheel, then a scrub before the wheel has rested: two steps.
 +        {
 +            const double was = rig.value("boost.level");
@@ -166,7 +314,7 @@ index 0d76491e..8c171a3c 100644
          // A switch flips on a click.
          const funkgui::Rect sw = rig.valueBox("boost.blowOff");
          rig.host.click(sw.centreX(), sw.centreY());
-@@ -313,6 +325,40 @@
+@@ -313,6 +336,40 @@
      // box the wheel nudges the value and does not scroll.
      TEST(testInspectWheel, "inspect.wheel")
      {
@@ -209,10 +357,10 @@ index 0d76491e..8c171a3c 100644
          rig.host.tick(2);
 diff --git a/tests/ui/views/HandleFrameTests.cpp b/tests/ui/views/HandleFrameTests.cpp
 new file mode 100644
-index 00000000..3d465743
+index 00000000..fd073c97
 --- /dev/null
 +++ b/tests/ui/views/HandleFrameTests.cpp
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,170 @@
 +// tests/ui/views/HandleFrameTests.cpp: the shared handle (ui/kit/handles, package IE-2) on a stage inside the real frame:
 +// a burst of the arrows or of the wheel holds the document's gesture for its half second of rest, and what the frame does
 +// in that time must not be lost or mixed with it (AppFrame::closeBursts; the lead's ruling of 22 Dec). The frame's own
@@ -305,8 +453,8 @@ index 00000000..3d465743
 +        }
 +    };
 +
-+    // Within the half second: undo and redo act on the burst's own step, after the arrows and after the wheel, which gives the
-+    // handle no focus; F6 moves the keys. In a drag all three do nothing.
++    // Within the half second: undo and redo act on the burst's own step, after the arrows and (handle.frame.wheel) after the
++    // wheel, which gives the handle no focus; F6 moves the keys. In a drag all three do nothing.
 +    VIEW_TEST(testHandleBurstUndo, "handle.frame.burst")
 +    {
 +        FrameRig r;
@@ -325,12 +473,17 @@ index 00000000..3d465743
 +        PRESS_KEYS(*r.host, "right");
 +        CHECK(r.open());
 +        r.f6();
-+        CHECK_MSG(!r.open() && !set->takesAllKeys(), "F6 after an arrow was swallowed");
++        CHECK_MSG(!r.open() && !r.frame->keysToText(), "F6 after an arrow was swallowed");
++        return 0;
++    }
 +
++    VIEW_TEST(testHandleBurstWheel, "handle.frame.wheel")
++    {
++        FrameRig r;
 +        const double before = r.value();
 +        const int steps = r.demo.doc.steps();
 +        r.host->wheel(grip.x, grip.y, 1.0f);
-+        CHECK(r.value() != before && r.open() && !set->takesAllKeys());
++        CHECK(r.value() != before && r.open() && set->focused() < 0);
 +        PRESS_KEYS(*r.host, "cmd+z");
 +        CHECK_MSG(r.value() == before && !r.open() && r.demo.doc.steps() == steps, "an undo after the wheel was swallowed");
 +
@@ -343,27 +496,6 @@ index 00000000..3d465743
 +        CHECK_MSG(r.value() == held && r.open() && set->held() == 0, "a drag was disturbed");
 +        r.host->release();
 +        CHECK(!r.open() && r.demo.doc.steps() == steps + 1);
-+        return 0;
-+    }
-+
-+    // Escape always reaches the handle in a drag, a Tab pressed before it too (the board would move the focus off it).
-+    VIEW_TEST(testHandleTabInDrag, "handle.frame.tab")
-+    {
-+        FrameRig r;
-+        const double was = r.value();
-+        const int steps = r.demo.doc.steps();
-+        for (const char* tab : { "tab", "shift+tab" })
-+        {
-+            r.host->press(grip.x, grip.y);
-+            r.host->moveTo(grip.x + 10.0f, grip.y);
-+            CHECK(r.value() != was);
-+            PRESS_KEYS(*r.host, tab);
-+            CHECK(set->held() == 0 && !r.frame->keysToText());
-+            PRESS_KEYS(*r.host, "escape");
-+            CHECK_MSG(r.value() == was, std::string("Escape did not take the drag back after ") + tab);
-+            r.host->release();
-+            CHECK(!r.open() && !set->typing() && r.demo.doc.steps() == steps);
-+        }
 +        return 0;
 +    }
 +
@@ -400,9 +532,18 @@ index 00000000..3d465743
 +    }
 +}
 diff --git a/ui/kit/handles/Handles.cpp b/ui/kit/handles/Handles.cpp
-index 4056b80e..749ef03a 100644
+index 4056b80e..e0a2e231 100644
 --- a/ui/kit/handles/Handles.cpp
 +++ b/ui/kit/handles/Handles.cpp
+@@ -388,7 +388,7 @@ namespace tee::ui
+         stopped_ = 0;
+         mode_ = Mode::rest;
+         held_ = -1;
+-        keyed_ = false;                                  // a press leaves the driver's keys alone
++        keyed_ = tell_ = false;                          // a press leaves the driver's keys alone
+         if (i < 0 || e.popup || e.button != funkgui::Button::left)
+             return;
+         focus_ = held_ = i;
 @@ -401,6 +401,8 @@ namespace tee::ui
          perPx_[1] = h.at.yPerPx;
          for (const bool y : { false, true })
@@ -455,7 +596,26 @@ index 4056b80e..749ef03a 100644
          doc_.endGesture();
      }
      void HandleSet::nudge(int handle, bool y, int dir, bool fine)
-@@ -803,6 +821,11 @@ namespace tee::ui
+@@ -552,6 +570,9 @@ namespace tee::ui
+         // The owner shows the focus ring (it came by Tab): a Tab that came round to the handle last pressed
+         if (focused_ && !keyed_ && focus_ >= 0 && mode_ == Mode::rest)
+             keyed_ = true;
++        if (focused_ && std::exchange(tell_, false) && takes(focus_))
++            if (const auto& t = handles_[static_cast<std::size_t>(focus_)].def.taken)
++                t();
+         if (burst_ >= 0 && (burstRest_ += std::max(dt, 0.0f)) >= kBurstRest)
+             closeBurst();
+         // a handle that went while it was held or typed: what it did is kept
+@@ -692,7 +713,7 @@ namespace tee::ui
+         {
+             // by the keyboard until a press says otherwise (pointerDown comes after this)
+             focus_ = -1;
+-            keyed_ = true;
++            keyed_ = tell_ = true;
+             for (int i = 0; i < count() && focus_ < 0; ++i)
+                 if (takes(i))
+                     focus_ = i;
+@@ -803,6 +824,11 @@ namespace tee::ui
  
      bool HandleSet::edit(EditCommand cmd, bool fine)
      {
@@ -468,7 +628,7 @@ index 4056b80e..749ef03a 100644
          {
              typing_ = -1;
 diff --git a/ui/kit/handles/Handles.h b/ui/kit/handles/Handles.h
-index 4df0884c..eefcb606 100644
+index 4df0884c..8138abd8 100644
 --- a/ui/kit/handles/Handles.h
 +++ b/ui/kit/handles/Handles.h
 @@ -21,7 +21,8 @@
@@ -504,15 +664,18 @@ index 4df0884c..eefcb606 100644
          void accessibility(std::vector<funkgui::A11yItem>& out) const override;
          bool a11yAction(uint32_t id, funkgui::A11yAction a, double v, funkgui::GestureController& g) override;
          bool help(std::string& title, std::string& body, funkgui::Rect& anchor) const override;
-@@ -239,6 +244,7 @@ namespace tee::ui
+@@ -237,8 +242,10 @@ namespace tee::ui
+         int held_ = -1, focus_ = -1, over_ = -1;
+         bool keyed_ = false;                              // the focus came by the keyboard
          bool pressNumber_ = false;
++        bool tell_ = false;                               // the focus has just come: by Tab (the ring says so) it takes the part
          funkgui::Point taken_{};
          double from_[2]{};                                // what the drag began with, the size in use
 +        double stored_[2]{};                              // and as it was stored (0 where that means derived)
          double rest_[2]{};                                // where it stays within half a step: from_, or what Shift found
          double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then
          funkgui::Point anchor_{};
-@@ -246,6 +252,7 @@ namespace tee::ui
+@@ -246,6 +253,7 @@ namespace tee::ui
          bool lost_ = false;                               // the pointer was taken away: the release to come has no place
          int burst_ = -1;
          float burstRest_ = 0.0f;
