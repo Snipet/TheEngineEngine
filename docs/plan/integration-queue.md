@@ -3093,6 +3093,61 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 15:05 UTC (the lead, by `date -u`). `main` = 456fa9ce SINCE 15:05:06 (fast-forward from 8ea7ca74, the push's
+own line `8ea7ca74..456fa9ce  456fa9ce -> main`): THE HOST WINDOW AND FIVE FIXES FOR TODAY'S STAGES. THE BRANCH'S
+CODE TIP IS f47c2a0f: the undo fault's cure (IE-1's eight), W's five and M3's three above it, the next
+checkpoint. `sim/`, `host/`, `tools/` and the baked tables are frozen.**
+
+- **THE CHECKPOINT, each condition read by the lead:** (a) run 51070038526 on 456fa9ce: completed success, its
+  three jobs success (the steward's counts: Linux 789, Windows 779, macOS 788); (b) the host window's long run on
+  e80292d7 (job 157676723676): completed success at 14:56:27; from its log: **"100% tests passed, 0 tests failed
+  out of 236"** (5201 s), the once-stale garage-library case passing, the nightly window "0 tests failed out of
+  9"; the seven frozen trees of e80292d7 and 456fa9ce identical (`sim` 9be9960e, `content` d294b9bd, `host`
+  4a5c03b6, `tools` b953fe4a, `app` 5ec979c5, `shell` 67b6f609, `scripts` 08f0ed66); (c) between them five
+  commits under `ui/views` and `tests/ui/views` only (3faa3d47, 4628e6f2, d0183474, 687322d1, 51c3f40e), each
+  with its reviewer's word, the lead's build and break. **`main` still has the undo fault** (a wheel notch over
+  the panel's CYLINDERS or DISPLACEMENT row: Undo then dead; before this move it took back the wrong step).
+- **LANDED ON THE BRANCH ABOVE IT, each read back by the lead and identical, file for file, to what the lead
+  tested:** IE-1's eight at 14:40 (36d58d8f; 26 files; `[soak]`; before the push IE-1's sixteen nightly cases on
+  the eight, 16 of 16); **W's five at 14:47** (fb90e987, 17503ecd, aa813373, 2bc57446, d7eb2ebc: a peak's speed
+  said as its place, in GARAGE, DYNO, the ribbon and the assistant; 46 files; 34 goldens named; W's tier over the
+  eight 809 of 809; VER-F's GO); **M3's three at 14:58** (7836027d the parameters page held by a test, 708bb3cc a
+  script's drop a whole drop, then five commits for the recording's and the pictures' names: bd9af9fb, ab063311,
+  9263d9e9, 8ea6d260, f47c2a0f; 21 files; one `[soak]` line; VER-F's GO on each). **The lead's tier on the stack
+  of all three: 814 of 814** (ended 15:04; two unlanded exhaust patches and a tests-only one were also in that
+  tree); the application's tree built and 17 of 17 window tests; the lead's breaks: the peak's place read with no
+  bridge fails `ui.peak.words`; a row out of `docs/parameters.md` fails `docs.parameters`; a `drop` line keeping
+  only its last file fails `shell.window.drop.dirty` and `shell.window.open` **in the application's tree only**
+  (in the dev tree nothing fails: that rule is held by the window tests alone; a case without a window asked of
+  M3). `app` 79f2d7ff, `shell` 185d0f88, `assistant` 5d46ea2d, `ui` 6fdb47c5.
+- **CI.** Run 51088849972 on f47c2a0f: its long run (the `[soak]` of M3's last commit) replaces the eight's
+  waiting one and judges the eight, W's and M3's together; **its Windows job is the first proof of the recording
+  names anywhere but Linux.** W's tip's run was replaced while waiting. `main`'s own run on 456fa9ce follows the
+  push.
+- **THE NEXT CHECKPOINT:** f47c2a0f (or a later tip whose commits above it are under `ui/` and `tests/` only)
+  when its three jobs and that long run are green: `main` then has the undo fault's cure.
+- **THE 90 s RULE on CI's runners** (the steward's read of 456fa9ce's logs): `shell.app.assistant` 154 and 165 s
+  (Linux, Windows), `.garage` 131 and 138, `.pilot` 127 and 135, `.bake` 108 and 108, `.cases` 93 on Windows,
+  `assistant.sim` 133, 132 and 107 on the three: splitting them is an item, offered to M3.
+- **THE SIMULATOR WINDOW's STACK, as it stands:** N1 has found the idle rise's cause (`massesInPlace()` called
+  `wall.setup()`: every step of a rod drag reset each cylinder's Woschni closing state mid-cycle; with
+  `WallHeat::size()` the rod at idle goes from -6.0 to -2.4 %, on its null; the undershoot after the drag was this
+  item's, not the idle loop's) and mended VER's `tUse` finding VER's first way; **N1 does not reproduce VER's
+  magnitude (-13.0 against VER's -25.6 %): the two exchange their drives; settled before the refile is judged.**
+  VER-S's first report on S1's fourth and fifth: its own probes agree (a sharp stage A: 100.4 and 5.0 N m at 8400
+  and 8900 before, 191.7 and 186.6 after; drags cured at two speeds and two rates); **findings: the step at a
+  change up to 58 % of peak area for an edit taken up while floating (S1 mends and refiles the fourth); older: a
+  cam set to Free valve a second time can stay a cam, on the shipped roadster; older, for the lead's ruling: a
+  free valve is floated by the cam's spring (the roadster's free intake floats from 1894 rpm), which the fifth
+  makes bite on a two-stage engine with a free intake (-51 N m at 6500 where it made 198 as a cam): the lead
+  leans to "a free valve does not float by the cam's spring" and has asked S1 for the shipped builds with a free
+  valve and their peaks before ruling.** S1's seventh, `s1-scope-lift`, written (the Scope's three misreadings of
+  a valve's lift); with it SCOPE's `events()` must take the longest open stretch, not the last (IE-X, same step).
+  P's whole trial stack against the pair alone: **1 of 306 moves, the one S1 named.**
+- **H2 on C's `c-gesture-scope`: GO WITH one change:** a scope that outlives `closeAllGestures()` ends another
+  hand's gesture; a scope must remember it was closed over. IE-1 does not wire `closeAllGestures()` before that.
+  H2's two assistant patches proved (789 of 789 each); C reads them.
+
 **22 Dec, 14:41 UTC (the lead, by `date -u`). THE UNDO FAULT'S CURE IS ON THE BRANCH: IE-1's EIGHT, code tip 36d58d8f
 (about 14:40), read back by the lead. `main` (8ea7ca74) STILL HAS THE FAULT; it moves to 456fa9ce when the host
 window's long run is green, and to the eight's tip at the checkpoint after. `sim/`, `host/`, `tools/` and the
