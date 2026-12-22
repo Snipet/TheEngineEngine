@@ -3,12 +3,20 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 10:59 UTC)
+## State (22 Dec, 11:08 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | Filed. Builds with no warning, lint ok, its four cases pass, every break fails. **The whole default tier is running: no count yet.** |
-| The cam lobes on the shared handle, behind `--pilot valves` | Waits for IE-2's patch |
+| `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | Filed. Builds with no warning, lint ok (637 sources); **219 of 219 view cases** pass, all 17 VALVES goldens unmoved among them; every break fails. The whole tier after the first patch's. |
+| The cam lobes on the shared handle, behind `--pilot valves` | Written against IE-2's header, checked for syntax only. **Not built, not run**: waits for IE-2's patch |
+
+The filed patches' sha256 (a refiled one changes its line here):
+
+```
+fe99bf21e437530b6dcfcc1707bdf0ff58f1527597d85063b6a86be7e62554ea  iec-valves-handles-pinned.patch
+c34fc528cb3a86a8202890e30d0d453a01eaab1b6cc54818810d458c83431ff6  iec-valves-today.patch
+```
 
 ## What today's handles do (`tests/ui/views/ValvesHandleTests.cpp`)
 
@@ -53,6 +61,33 @@ Amounts are held to half a step (0.5 degree, 0.05 mm), because the shared handle
 5. **A free valve with stage B engaged is drawn wrongly, and its ring is dead up and down.** The stage draws B as a free valve. The simulator
    always runs B as a cam (`sim/valvetrain/lab.fm:170`). The ring stands at B's lift and writes A's.
 
+### Faults 1 to 3 mended in today's stage: `iec-valves-today.patch`
+
+- **A press writes nothing until it moves.** A drag then goes by the hand's travel, so taking a ring off its middle no longer makes it jump. The two-stroke's port
+  marks share this code (read; the new cases drive the cams only).
+- **The duration stops at its range**, and the 1 mm duration keeps the distance it had when the mark was taken.
+- **A drag stays in the stage it began in**, both ways, and its mark with it: a few lines, so it is in.
+
+No existing case pinned a fault, so **no line of the filed cases changes**. New: `valves.handles.press`, `.range`, `.stage`. Each fails on the unmended code.
+
+| Broken in `ValvesWorkspace.cpp` (line with the patch) | Fails in `ValvesHandleTests.cpp` |
+|---|---|
+| 577, a press that has not moved writes | `press`, 241 and 242 |
+| 579, the mark jumps to the hand | `press`, 247 |
+| 623, the duration not held in its range | `range`, 271 (the ramps squeezed at the end) |
+| 626, the ramps read again at each move | `range`, 276 (with ramps of 8 and 60 degrees only; the demo's 24 alone let this one through) |
+| 504 and 565, the stage not kept, or always A | `stage`, 302 |
+
+### Fault 4, its own item: today's stage draws stage B as a free valve
+
+- **What I read.** `sim/valvetrain/lab.fm`, `apply()`: with free valves, stage A's profile is made from the free events (`requestFree`, lines 163 and 167), while stage B's two
+  (lines 170 and 171) are always made from the cam fields. So with stage B engaged the simulator runs B as a cam, whatever the actuation says. Whether that is meant or the
+  simulator's own fault is the valvetrain owner's to say; the lead puts the question.
+- **In the pilot** B is drawn and edited as that cam.
+- **In today's stage** it is left as it is. Tried in a scratch tree (stage B's lobes never free, two words in `ValvesModel.cpp`): of the VALVES and frame picture cases one golden moves, **`valves.lab`**, because its picture has a free intake with stage B's
+  curve ghosted behind it. The line for the ruling: "stage B's ghost becomes the cam lobe the simulator runs".
+- **If the owner says B should be a free valve too**, the picture was right and the pilot's line goes back; the ring writing the wrong lift would still need mending.
+
 ## What the plan has slightly wrong about VALVES
 
 - **"Steps: none" also means no fine control:** one pixel is 1.06 to 1.22 degrees of crank at the frame's two sizes, so 2.1 to 2.4 degrees of duration,
@@ -66,6 +101,21 @@ Amounts are held to half a step (0.5 degree, 0.05 mm), because the shared handle
 One class, two factories. `makeValvesWorkspace` stays as it is; `makeValvesPilotWorkspace`, named in a new one-line `ui/views/valves/pilot.h`,
 makes the same `ValvesWorkspace` with a `HandleSet` in it.
 
+The switch, line by line (written, checked for syntax, **not yet built**):
+
+```cpp
+// ui/views/valves/pilot.h, the whole file; CMake finds it when it configures (ui/CMakeLists.txt:191), nothing to add there
+TEE_UI_PILOT(valves, makeValvesPilotWorkspace)
+// ValvesWorkspace.h, beside today's factory
+std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c);
+// ValvesWorkspace.cpp: one class, a second argument that is off by default
+explicit ValvesWorkspace(WorkspaceContext& c, bool pilot = false) : Workspace(c) { ...; if (pilot) makeHandles(); }
+std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c) { return std::make_unique<ValvesWorkspace>(c, true); }
+```
+
+`register.h` is not touched, so the rail's VALVES stays today's. `makeHandles()` makes the set last, after the stage's other items, so it lies on top of them and
+comes after them in Tab's order. Everything else asks `handles_ != nullptr`. In a test the frame gets it as `slot.make = makeValvesPilotWorkspace`.
+
 - **Without the set** every line that runs today still runs, so the default's drawing is the same by construction, and today's 15 `valves.*` goldens
   and 2 `frame.valves` ones prove it.
 - **With it** the editor's own rings and marks are not drawn and its hit test answers nothing on a four-stroke; the set does both. The curves, bands,
@@ -76,5 +126,5 @@ makes the same `ValvesWorkspace` with a `HandleSet` in it.
 - **A two-stroke's ports** keep today's marks in the pilot (phase 1's remainder).
 - **New goldens:** `valves.edit.*` files only, listed with a reason each when the patch is filed.
 
-Nothing is needed outside my paths, except IE-2's own line in `ui/CMakeLists.txt`. The help text of `--pilot` in `app/Options.cpp:364` names GARAGE alone;
-one word there would name VALVES.
+Outside my paths: IE-2's own line in `ui/CMakeLists.txt`, and `--pilot`'s help text (`app/Options.cpp:364`, the lead's word), which will name VALVES beside GARAGE. No
+test holds that text (searched).
