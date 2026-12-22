@@ -60,6 +60,7 @@ namespace tee::ui
         now_.maps.resize(n);
         reset();
         undo_.clear();
+        forgetEnded();
     }
 
     void MemoryDoc::reset()
@@ -103,15 +104,30 @@ namespace tee::ui
 
     void MemoryDoc::changed() { ++revision_; }
 
+    void MemoryDoc::forgetEnded()
+    {
+        justEnded_ = false;
+        heldRedo_.clear();
+    }
+
+    template <typename Write>
+    void MemoryDoc::write(Write&& w)
+    {
+        const bool alone = depth_ == 0;
+        beginGesture();
+        w();
+        changed();
+        endGesture();
+        if (alone)
+            forgetEnded();
+    }
+
     void MemoryDoc::set(int i, double si)
     {
         const double v = clampTo(fields_[static_cast<std::size_t>(i)], si);
         if (v == now_.values[static_cast<std::size_t>(i)])
             return;
-        beginGesture();
-        now_.values[static_cast<std::size_t>(i)] = v;
-        changed();
-        endGesture();
+        write([&] { now_.values[static_cast<std::size_t>(i)] = v; });
     }
 
     void MemoryDoc::setCurve(int i, const Curve16& c)
@@ -123,10 +139,7 @@ namespace tee::ui
             k.y[p] = std::clamp(k.y[p], f.min, f.max);
         if (k == now_.curves[static_cast<std::size_t>(i)])
             return;
-        beginGesture();
-        now_.curves[static_cast<std::size_t>(i)] = k;
-        changed();
-        endGesture();
+        write([&] { now_.curves[static_cast<std::size_t>(i)] = k; });
     }
 
     void MemoryDoc::setMap(int i, const Map16& m)
@@ -140,16 +153,16 @@ namespace tee::ui
                 z = std::clamp(z, f.min, f.max);
         if (k == now_.maps[static_cast<std::size_t>(i)])
             return;
-        beginGesture();
-        now_.maps[static_cast<std::size_t>(i)] = k;
-        changed();
-        endGesture();
+        write([&] { now_.maps[static_cast<std::size_t>(i)] = k; });
     }
 
     void MemoryDoc::beginGesture()
     {
         if (depth_++ == 0)
+        {
+            forgetEnded();   // (a new gesture: the one before is no longer "just ended")
             before_ = now_;
+        }
     }
 
     void MemoryDoc::endGesture()
@@ -159,14 +172,39 @@ namespace tee::ui
         if (--depth_ == 0 && !(before_ == now_))
         {
             undo_.push_back(std::move(before_));
+            heldRedo_ = std::move(redo_);   // (held: abandonGesture may still take this step back)
             redo_.clear();
+            justEnded_ = true;
         }
+    }
+
+    bool MemoryDoc::abandonGesture()
+    {
+        if (depth_ > 0)
+        {
+            // The redo stack is dropped only at a gesture's end, so it is still as it was.
+            if (!(now_ == before_))
+            {
+                now_ = before_;
+                changed();
+            }
+            return true;
+        }
+        if (!justEnded_)
+            return false;
+        now_ = std::move(undo_.back());
+        undo_.pop_back();
+        redo_ = std::move(heldRedo_);
+        forgetEnded();
+        changed();
+        return true;
     }
 
     void MemoryDoc::undo()
     {
         if (undo_.empty() || depth_ != 0)
             return;
+        forgetEnded();
         redo_.push_back(std::move(now_));
         now_ = std::move(undo_.back());
         undo_.pop_back();
@@ -177,6 +215,7 @@ namespace tee::ui
     {
         if (redo_.empty() || depth_ != 0)
             return;
+        forgetEnded();
         undo_.push_back(std::move(now_));
         now_ = std::move(redo_.back());
         redo_.pop_back();

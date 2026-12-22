@@ -788,18 +788,20 @@ namespace
         // the window's commands, the audio device, then the driver; no key drives the car while a field has the
         // keyboard (app/WindowEvents.h)
         // (a command's key pressed in the detached window opens its menu or dialog in the main one: raised to be seen)
-        app::WindowEvents windowEvents({ app::commandsRaisingMain(
-                                             [&commands](const SDL_Event& ev) { return commands.event(ev); },
-                                             [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
-                                             [&window, &bringForward] { bringForward(window); }),
-                                         [&device](const SDL_Event& ev) { return device.handleEvent(ev); }, &sdlInput,
-                                         &controls, shown.keysToText,
-                                         // a field of the main frame holds the main window's keys only (REV's finding 3)
-                                         [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
-                                         [] {
-                                             SDL_Window* f = SDL_GetKeyboardFocus();
-                                             return f != nullptr ? SDL_GetWindowID(f) : 0u;
-                                         } });
+        // (the frame's part of the wiring is app::frameParts, which KeysTypingTest goes through too)
+        app::WindowEvents::Parts parts = app::frameParts(shown, sdlInput, controls);
+        parts.commands = app::commandsRaisingMain(
+            [&commands](const SDL_Event& ev) { return commands.event(ev); },
+            [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
+            [&window, &bringForward] { bringForward(window); });
+        parts.device = [&device](const SDL_Event& ev) { return device.handleEvent(ev); };
+        // a field of the main frame holds the main window's keys only (REV's finding 3)
+        parts.mainWindow = [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; };
+        parts.focusedWindow = [] {
+            SDL_Window* f = SDL_GetKeyboardFocus();
+            return f != nullptr ? SDL_GetWindowID(f) : 0u;
+        };
+        app::WindowEvents windowEvents(std::move(parts));
         // A drop is refused while the window's close question is open (the build it asks about must not change under it)
         const auto dropRefused = [&closeGuard] {
             return closeGuard.asking() ? std::string("the window's close question is open") : std::string();

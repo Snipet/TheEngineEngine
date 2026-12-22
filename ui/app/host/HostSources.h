@@ -8,13 +8,14 @@
 // ServiceDyno: the predicted curve from card C's tee::PredictService (steady points, warm engine, several workers;
 // coarse first, then filled in, then refined; a build seen before at once from its cache), asked kQuiet after the build
 // last changed; predicted() is the newest curve for the build as it stands (coarse, partial or refined), before() the
-// last refined curve of the build before the edit (the ghost). The runs a person starts on the DYNO workspace go to
+// last refined curve of the build before the edit, for a drag from before it began (the ghost: ui/app/BeforeCurve.h). The runs a person starts on the DYNO workspace go to
 // tee::DynoService (a real sweep, watched as it draws). SimScope: SimHost::scope() read by name ("pressure", "volume",
 // ..., the fields of sim/spec/scope.fm), the per-degree arrays cut to `degrees`, the pipe's to `pipePoints`;
 // generation() itself asks the host for a newer copy, so a reader that waits for it to move gets one. UI thread.
 #pragma once
 
 #include "app/BakeStatus.h"
+#include "app/BeforeCurve.h"
 #include "app/Workspace.h"
 
 #include "tee/Bake.h"
@@ -39,7 +40,7 @@ namespace tee::ui
 
         void tick(float dt) override;
         const DynoTrace& predicted() const override { return predicted_; }
-        const DynoTrace& before() const override { return before_; }
+        const DynoTrace& before() const override { return before_.before(); }
         bool busy() const override { return quiet_ > 0.0 || predict_.busy(); }
         double progress() const override { return predict_.busy() ? predict_.progress() : 0.0; }
         std::string error() const override { return predict_.error(); }
@@ -68,11 +69,12 @@ namespace tee::ui
         std::shared_ptr<tee::Sim> sim_;
         tee::PredictService predict_;
         std::unique_ptr<tee::DynoService> runner_;
-        DynoTrace predicted_, before_, lastRefined_;
+        DynoTrace predicted_;
+        BeforeCurve before_;
         std::vector<DynoTrace> runs_;
         std::string runName_, runSource_;
         bool runStepped_ = false;   // the run under way is stepped (its walls said), else a sweep (-1)
-        std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0, refinedFor_ = 0;
+        std::uint64_t seen_ = 0, revision_ = 1, request_ = 0, predictRevision_ = 0;
         std::uint64_t requestedHash_ = 0, predictedFor_ = 0;   // the build's hash at the request; predicted()'s
         double quiet_ = 0.0;
         std::uint64_t requests_ = 0;

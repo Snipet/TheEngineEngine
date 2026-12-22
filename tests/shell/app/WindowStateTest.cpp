@@ -414,8 +414,10 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
 // accepted, and those the frame does not bind must be inert, proved here: each pressed and released on the frame as the
 // window delivers it (Panel::key, then keyUp; HeadlessHost's keys() has no names for them), and nothing changes: not
 // consumed, no field written, no focus moved, no menu, chooser, copy or announcement, the accessible tree the same.
-// F1 (help) and F11 (full screen) are bound since FG4 (7d0317b and the kit's F1): theirs to test, not inert.
-TEST_CASE("app: F2..F10, F12 and Insert reaching the frame from an App window are inert", "[shell][app][window-state]")
+// F1 (help) and F11 (full screen) are bound since FG4 (7d0317b and the kit's F1): theirs to test, not inert. So is F6
+// (the keyboard between the inspector and the stage, the lead's ruling of 22 Dec): frame.f6 tests it, and that it writes
+// nothing.
+TEST_CASE("app: F2..F5, F7..F10, F12 and Insert reaching the frame from an App window are inert", "[shell][app][window-state]")
 {
     Rig rig;
     for (int i = 0; i < 10; ++i)
@@ -436,7 +438,7 @@ TEST_CASE("app: F2..F10, F12 and Insert reaching the frame from an App window ar
     const std::string tree = snapshot(), log = logLine();
     const std::pair<funkgui::Key, const char*> keys[] = {
         { funkgui::Key::f2, "F2" }, { funkgui::Key::f3, "F3" }, { funkgui::Key::f4, "F4" }, { funkgui::Key::f5, "F5" },
-        { funkgui::Key::f6, "F6" }, { funkgui::Key::f7, "F7" }, { funkgui::Key::f8, "F8" }, { funkgui::Key::f9, "F9" },
+        { funkgui::Key::f7, "F7" }, { funkgui::Key::f8, "F8" }, { funkgui::Key::f9, "F9" },
         { funkgui::Key::f10, "F10" }, { funkgui::Key::f12, "F12" }, { funkgui::Key::insert, "Insert" } };
     for (const auto& [key, name] : keys)
     {

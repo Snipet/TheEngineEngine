@@ -248,6 +248,9 @@ namespace tee::ui
         predicted_.source = dynoPredictedSource(predicted_);
         update();
         seenRevision_ = doc_ != nullptr ? doc_->revision() : 0;
+        before_.watch(seenRevision_, false);
+        before_.asked(seenRevision_);
+        before_.arrived(predicted_, true);
     }
 
     double DemoEngine::fieldOr(std::string_view path, double fallback) const
@@ -278,6 +281,8 @@ namespace tee::ui
         // as a stopped engine's telemetry does).
         if (const int st = findValue("engine.state"); !frozen_ && (st < 0 || value(st) > 0.5))
             advance(static_cast<double>(dt));
+        if (doc_ != nullptr)
+            before_.watch(doc_->revision(), doc_->gestureOpen());
         // The dyno: an edit is noticed, a quiet of 0.3 s waited, then 0.4 s "running" before the new curve is in.
         if (doc_ != nullptr && doc_->revision() != seenRevision_)
         {
@@ -290,6 +295,7 @@ namespace tee::ui
         {
             quiet_ = 0.0;
             waiting_ = 0.4;
+            before_.asked(seenRevision_);
             ++requests_;
             ++dynoRevision_;
         }
@@ -299,11 +305,9 @@ namespace tee::ui
             ++dynoRevision_;
             if (waiting_ < 0.0)
             {
-                before_ = predicted_;
-                before_.name = "before";
-                before_.source = "predicted, before the last edit";
                 predicted_ = curveFor(fieldOr("engine.compression", 10.0), fieldOr("boost.level", 80e3), "predicted");
                 predicted_.source = dynoPredictedSource(predicted_);
+                before_.arrived(predicted_, true);
             }
         }
         if (runLeft_ > 0.0)
