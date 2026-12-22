@@ -156,7 +156,9 @@ if(TARGET tee_ui_build)
   # lead's ruling of 22 Dec 18:41.)
   # (build.overprint: no word over another on EXHAUST and AIR, some 23 s, default tier; the lead's ruling of 22 Dec,
   # ui.build being near the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
-  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint")
+  # (build.valvesnightly: VALVES' drags listened to in a running engine, some 40 s. IE-C's, the lead's word of 22 Dec 21:49.)
+  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint"
+      "build.valvesnightly")
   set(_tee_build_except "")
   foreach(_g IN LISTS TEE_BUILD_GROUPS)
     set(_has FALSE)
@@ -175,9 +177,9 @@ if(TARGET tee_ui_build)
   endforeach()
   add_test(NAME ui.build COMMAND tee-ui-build-tests all ${_tee_build_except})
   # (the nightly reverse run leaves out TUNE's nightly proof, which ui.build.tunenightly runs once a night on its own, and
-  # ENGINE's likewise:
+  # ENGINE's and VALVES' likewise:
   # run twice it took ui.build.reverse to 1085 s; the lead's ruling of 11 Dec)
-  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly.)
+  add_test(NAME ui.build.reverse COMMAND tee-ui-build-tests --reverse --except build.tunenightly. --except build.enginenightly. --except build.valvesnightly.)
   set_tests_properties(ui.build.reverse PROPERTIES LABELS nightly)
   # a case named "*.pictures" runs alone, nightly ("all" skips it): long pictures that check little
   foreach(_t IN LISTS TEE_BUILD_TESTS)
