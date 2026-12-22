@@ -64,4 +64,8 @@ On the real document a peak dragged straight across dropped the lift's noted sou
 **Could a person lose work or be surprised?** A click leaves the build, the undo steps and the redo steps alone. A drag is one step. A drag the window interrupts keeps what was done, in
 one step, and holds no later edit. The driver's four arrows stay the driver's during and after a drag.
 
+**The application's tree** (added 13:11 UTC; I had not built it when I gave the verdict). The dev preset leaves the application out. The four files these patches
+change are all compiled by the dev tree. Built since with `TEE_BUILD_APP=ON`, the three on top of IE-1's seven as filed at 12:33: no warning from our code, and the
+window and probe cases 17 of 17 (Xvfb, software Vulkan). Not run: those cases with the three alone.
+
 **On the working branch's tip of 12:24 UTC** the three apply with no conflict. I did not build them there.
