@@ -14,8 +14,10 @@ code) or is **judgement**.*
   anyone who wants a list. It stops being the way in.
 - **First: the cylinder in ENGINE** (bore, stroke, rod, compression), as a pilot behind `--pilot engine`. Today's
   ENGINE stays the default until you say otherwise.
-- **One repair comes first.** Dragging a rod's length today stalls the running engine (section 2). Any drag of the
-  engine's size will do the same until the simulator waits for the hand to rest.
+- **It extends something the application already does.** Four places are dragged on the stage today; each lacks something
+  the others have. The pilot makes the one handle all of them can use.
+- **The sound of a new size comes when you let go**, with a stumble of up to about a second (section 3). Dragging a rod's length
+  today stalls the engine; that must be mended with the pilot.
 - **Five questions are yours**, in section 8, each with the answer I would give.
 
 ## 2. What was found
@@ -59,22 +61,47 @@ the panel's pages, where ENGINE lists 107.
 restart. 258 values make a baked calibration table stale; the old table plays on while the new one bakes, except after 17
 of the changes, which set it aside at once.
 
-### Two faults in today's application (measured, Linux, no window)
+### Two faults in today's application (measured, Linux, no window; both also on `main`)
 
-1. **Dragging the rod's length stalls the engine.** At idle on the 1.8 L roadster, a half-second drag from 133 to 170 mm:
-   891 rpm before, 191 at release, stopped two seconds later. The simulator remakes the engine at every write of these
+In full, with the scripts: [v-drag-defects.md](../handoffs/v-drag-defects.md).
+
+1. **Dragging the rod's length stalls the engine.** At idle on the 1.8 L roadster, a one-second drag took it
+   from 886 rpm to a stop, and it stayed stopped; half a second is the edge. The simulator remakes the engine at every write of these
    fields (`sim/engine.fm:967`); only displacement waits. In a bench render, bore, stroke, rod, piston mass and flywheel
-   inertia written 60 times a second each stall it; bore at 10 a second does too; at 4 a second it survives, unevenly. One
-   change on its own is clean. A two-stroke's ports and pipe do not stall it, but the sound falls by about 20 dB
+   inertia written 60 times a second each stall it; bore at 10 a second does too; at 4 a second it survives, unevenly. A two-stroke's ports and pipe do not stall it, but the sound falls by about 20 dB
    throughout the drag.
 2. **Dragging Bore or Stroke in the panel stops after 3 px.** The page is rebuilt under the hand at the first change
    (`ui/app/AppFrame.cpp:2104`). This hides the first fault on those two. Mend the first before the second.
 
 ### What is already there (read)
 
-VALVES' cam handles, a two-stroke's port marks, TUNE's map cells and LISTEN's listener are dragged on the stage today, one
-undo step a drag. None can be typed at the handle, cancelled with Escape, or reached from the keyboard. Clicking a part
-opens a card of its first six fields, which covers the drawing beside it.
+Four places are edited on the stage today. They share the spine: the drawing is made from the build, a drag writes the
+build as it goes, one drag is one undo step, and the panel follows. What each has and lacks:
+
+| | VALVES' cams | Two-stroke's ports | TUNE's maps | LISTEN's listener |
+|---|---|---|---|---|
+| Dragged | peak and both seats | opening and closing | a cell, up and down | place, facing, windows |
+| Typed where it is | no | no | **yes** | no |
+| Steps | none | none | the map's own step on its buttons | **5 cm, 5 degrees, 5 %** |
+| Limit drawn | room to the piston, as a number | no | no | no |
+| Keyboard | no | no | **yes** | no |
+| Escape takes a drag back | no | no | no (it drops typing) | no |
+
+So the pattern is half there: TUNE has the typing and the keys, LISTEN the steps, VALVES the handle. This plan finishes it once, as
+one shared handle, and gives it to every group. The pilot's handle is the one VALVES and LISTEN move onto.
+
+Clicking a part also opens a card of its first six fields, which covers the drawing beside it.
+
+### What only the panel can edit (counted from the code)
+
+47 of the 445 values can be changed on a stage today: 20 of the cam lobes, 2 port durations, 16 of TUNE's maps and their
+switches, 2 of the fuel, 7 of LISTEN's. **The other 398 can be reached by hand only through the panel** (the assistant can
+set most of them). The 30 "voices" fields belong to no workspace: the frame puts them on a VOICES page of ENGINE's panel.
+
+When every phase is done, 112 values still have no better home than a list: 29 mechanical voices, 21 of the gearbox's behaviour and
+aids, 10 of friction and load, 10 model switches, 9 of knock and overrun, 8 of the brakes, 7 of injection, 6 sound levels, 5 of a two-stroke's burn, the
+exhaust's four dials, 2 of port heat and bangs, and the cam dial. That is what the sheet must do well on the day the panel stops being the way in.
+The inventory names each.
 
 ## 3. The rules every handle follows
 
@@ -85,7 +112,7 @@ opens a card of its first six fields, which covers the drawing beside it.
 | **Step** | A plain drag moves in round steps, Shift in fine ones. At 1440 x 900 the section shows 1.6 px a millimetre (measured), so one pixel of wall is 1.3 mm of bore. By hand: whole millimetres. With Shift: tenths. Exact: typed. |
 | **Exact** | Press the number, or the handle without moving, and type: "86", "86.0 mm", "3.386 in". On the cylinder "86 x 86" sets both in one step. Out of range is refused with the range, as the panel does today; it is never rounded for you. |
 | **While it moves** | The part, its number, the old outline as a ghost, and the figures worked out from it (litres, ratios, piston speed). |
-| **The sound** | At once for the 354. For the values that remake the engine: when the hand rests for 0.15 s, held or let go. |
+| **The sound** | At once for the 354. For the values that remake the engine: when you let go (below). |
 | **The curve** | Not during the movement. It is asked for 0.25 s after the hand rests. Coarse curves took 0.7 to 1.5 s on the 1.8 L (measured, first curve at launch); the 2.0 L turbo took 20 s on one thread. Until it arrives the old curve is shown, dashed, as "before this drag". Nothing is estimated in its place. |
 | **A limit** | The handle stops and a hatched edge appears with the reason. A limit of the simulator is a stop ("a valve is used at the bore, 83.0 mm, at most"). A doubt is amber and never stops the hand ("mean piston speed over 30 m/s"). |
 | **0 means "the simulator's own"** | The drawing shows the size in use, its number dim and marked "derived". The first grab states it; Delete gives it back. |
@@ -94,22 +121,42 @@ opens a card of its first six fields, which covers the drawing beside it.
 | **Screen reader** | Each handle is a slider with its name, value, unit and range. On the desktop nothing reads it yet: FunkGui has no accessibility there, so this is tested as data only. |
 | **The assistant** | It writes through the same document, one undo step a call, and already waits while a control is held. New: a part it changes is ringed, with old and new values beside it, until you touch something. An edit by hand still clears a value's noted source; the handle shows the source before you take it. |
 
+### The sound of a new bore, stroke or rod: three ways
+
+In all three the drawing and the worked-out figures follow the hand, and the predicted curve answers a quarter-second after it pauses.
+
+| | What you hear | What it costs |
+|---|---|---|
+| **1. On release** (my default) | The old engine throughout the drag, then one stumble | The host holds these values back from the simulator until the drag ends. No simulator change; the pilot waits for nothing |
+| **2. At each rest of the hand** | A stumble at every pause, and again at the end | The rest rule in the simulator, 0.15 s as displacement has. One small change in a **later simulator window** |
+| **3. A glide** | The engine growing under your hand, with no gap | A **larger simulator change, for a later window**: cylinder volume, gas, valves and crank must all move while it runs. Not estimated here; its owner must say |
+
+**The stumble is real** (measured, bore changed once by about 3 % on ten engines at idle). None stalled. The roadster fell
+from 860 to 405 rpm and was quieter than before for 55 ms. On nine, the sound dipped by 5 to 18 dB and took from 0.1 s to
+over a second to settle; the tenth, a small single, idles too unevenly to read. The cause is that the engine starts its
+cylinders and pipes afresh. Four pauses in one drag gave four stumbles.
+
+That a glide can be clean is shown by a neighbour: the bore/stroke dial of a listed engine glides today, and its drag cannot be
+told from no drag (measured). It keeps the cylinder's volume, though, which a real change of bore does not.
+
+I would build 1 now and ask for 2's rule as a guard for every other writer. 3 is the one to want if the stumble bothers you.
+
 ## 4. Each group
 
-Every group follows section 3; the tables give what is particular. "Hears" rests on section 2's measurement, and "at rest"
-means once the rest rule is in. Sort B opens a
+Every group follows section 3; the tables give what is particular. "Hears" rests on section 2's measurement, and "on
+release" is this plan's answer for what remakes the engine. Sort B opens a
 small set of controls beside the part, clear of the drawing, in place of today's card.
 
 ### ENGINE
 
 | Group | Sort | What you grab, and what moves | Limit shown | Hears |
 |---|---|---|---|---|
-| Cylinder size | A | The bore's wall (both walls move); the stroke's BDC mark (the crank follows); the crank's centre for the rod; the deck for compression, geared four to one because the gap is 9 mm | 30 cc to 5 L a cylinder, and rod 1.1 to 3 strokes, both clamped silently today; amber: piston speed, stroke / bore, short rod | at rest; compression at once |
-| Banks and crank | A | A bank swung about the crank; a pin turned round its circle, snapping to even firing; a cylinder dragged to another bank | Two cylinders firing together: the pin turns amber and says which | at rest |
+| Cylinder size | A | The bore's wall (both walls move); the stroke's BDC mark (the crank follows); the crank's centre for the rod; the deck for compression, geared four to one because the gap is 9 mm | 30 cc to 5 L a cylinder, and rod 1.1 to 3 strokes, both clamped silently today; amber: piston speed, stroke / bore, short rod | on release; compression at once |
+| Banks and crank | A | A bank swung about the crank; a pin turned round its circle, snapping to even firing; a cylinder dragged to another bank | Two cylinders firing together: the pin turns amber and says which | on release |
 | Idle and redline | A | The edge of the red zone and an idle mark, on the rev bar in every workspace | The idle floor; a diesel's governor | at once |
-| Rotary ports | A | The ends of each port's arc on a timing ring drawn for a rotary (new) | 1080 degrees | at rest |
-| Layout and count | B | Press the block: layouts as small drawings; plus and minus at its end add a cylinder | 16 cylinders | at rest |
-| Moving masses | B | Press the piston, rod or flywheel: its mass in grams, with "by the bore" as its default | amber: a piston twice a real one's | flywheel dial and balance shafts at once, others at rest |
+| Rotary ports | A | The ends of each port's arc on a timing ring drawn for a rotary (new) | 1080 degrees | on release |
+| Layout and count | B | Press the block: layouts as small drawings; plus and minus at its end add a cylinder | 16 cylinders | on release |
+| Moving masses | B | Press the piston, rod or flywheel: its mass in grams, with "by the bore" as its default | amber: a piston twice a real one's | flywheel dial and balance shafts at once, others on release |
 | Friction and load | C | The sheet | | at once |
 | Mechanical voices | C | The sheet, as a mixer page in LISTEN | | at once |
 
@@ -120,10 +167,10 @@ small set of controls beside the part, clear of the drawing, in place of today's
 | Cam lobes | A | Today's rings and seat marks, plus the lobe's shoulder for fatness and the 1 mm marks; every one typed in place; a free valve's and the second event's ends | Room to the piston: amber under 1 mm | at once |
 | Phasers | A | The end of the range's band over the lobe | 80 degrees | at once |
 | Valves in the head | A | A new drawing, the head from below: a valve's rim, inside the bore | The bore is the stop; valves that touch are amber | at once |
-| Two-stroke ports | A | The marks as today; plus each port's window in the wall, for width, corners and the power valve | 140 to 220 and 100 to 150 degrees | at rest |
+| Two-stroke ports | A | The marks as today; plus each port's window in the wall, for width, corners and the power valve | 140 to 220 and 100 to 150 degrees | on release |
 | Stages and lift control | B | The change speed as a mark on a speed axis | | at once |
 | Springs, cylinder rest | B | The spring beside its float speed; press a cylinder's box to let it rest | amber within 500 rpm of float | at once |
-| Crankcase and inlet | B | Beside the crankcase, by the inlet's kind | | mostly at rest |
+| Crankcase and inlet | B | Beside the crankcase, by the inlet's kind | | mostly on release |
 | Cam dial; scavenging and burn | C | The sheet | | at once |
 
 ### AIR
@@ -141,7 +188,7 @@ small set of controls beside the part, clear of the drawing, in place of today's
 |---|---|---|---|---|
 | Primaries and collectors | A | A pipe's end for length, its wall for bore; ALL FOUR or ONLY THIS ONE; a pipe's tip dropped on another collector | 10 mm bore at least | at once, after one short fade on the first grab |
 | Pipes, tails, crossover | A | Each length by its joint, bore by its wall; the crossover slid to the head or behind the pipe; the exit dropped where it leaves the car | 10 mm | the same |
-| Two-stroke pipe | A | Each cone's joints: length along, bore across | | at rest |
+| Two-stroke pipe | A | Each cone's joints: length along, bore across | | on release |
 | Converter, resonator, muffler, valve | B | Press the part: its kinds as shapes, then its sizes; a resonator by its note in Hz | | a short fade |
 | The four dials, port heat, bangs | C | The sheet | | at once |
 
@@ -176,14 +223,15 @@ hit test, the drag, Shift, typing, focus, the tag and the ghost. The typing box 
 taken out so both use it. Each stage says where its handles are. VALVES and LISTEN move onto it later.
 
 **The host and the frame.**
+- The values that remake the engine are held back from the simulator while a gesture is open, and sent when it ends. This
+  also ends fault 1 for the panel's own drags.
 - `FieldDoc` gains "take this gesture back" and "is a gesture open". The build has both (`Build::abandonGesture`,
   `gestureOpen`); the interface cannot reach them.
 - The frame does not rebuild the panel's page while a gesture is open (fault 2).
 - The "before" curve is the one from when the drag began. Today a pause in mid-drag moves it.
 
-**The simulator** (its owner's window, not the interface's): the fields that remake the engine wait 0.15 s for rest, as
-displacement does (fault 1). It belongs there and not in the interface because every writer gains from it: the panel, the
-mouse wheel, the assistant.
+**The simulator, in a later window, and nothing in the pilot waits for it:** the fields that remake the engine wait 0.15 s
+for rest, as displacement does. It guards every writer that is not a drag, the assistant's calls and scenarios among them.
 
 **FunkGui: nothing is needed for the pilot.** Pointer, cursors, relative drag, keys and shapes are there (read). To be
 filed as findings, "missing pieces":
@@ -195,13 +243,12 @@ filed as findings, "missing pieces":
 
 | | Candidate | For | Against |
 |---|---|---|---|
-| **1** | **ENGINE: the cylinder** | Already to scale; has no handle today; the numbers an enthusiast knows; shows litres, ratios and piston speed answering at once | Needs the simulator's rest rule first |
+| **1** | **ENGINE: the cylinder** | Already to scale; has no handle today; the numbers an enthusiast knows; shows litres, ratios and piston speed answering at once | Its sound comes on release, with the stumble of section 3 |
 | 2 | VALVES: the cam editor | Handles exist; all of it is heard at once; cheapest | Shows least that is new |
 | 3 | AIR: the runners | Small; heard at once; RAM NEAR answers | Mostly "derived" today, so the first grab has more to explain |
 | 4 | EXHAUST: the primaries | The most to gain | Sixteen of each; pipes after them are not to scale |
 | 5 | CAR: the gearing | Clear on its own | Far from the engine |
 
-If the simulator's window cannot take the rest rule soon, start with 2: it needs nothing from the simulator.
 
 **What it covers.** Bore, stroke, rod and compression on a four-stroke piston engine, whether your own or from the
 layout list. An engine from the list has no bore or stroke fields in use: it has a displacement and a ratio, so taking its
@@ -211,14 +258,21 @@ wall writes those two in one step. Rotaries and two-strokes keep today's stage i
 
 | | Owns | Work |
 |---|---|---|
-| IE-0 | `sim/engine.fm`, `tests/sim/core/**` | The rest rule, a two-stroke's fields with it, and a drag of each at 60 writes a second that must not stall. In the simulator's window |
+| IE-0 | `host/src/Build.cpp`, `host/include/tee/Build.h`, `tests/host/**` | The hold: which fields, held while a gesture is open, sent once at its end; a drag of each at 60 writes a second that must not stall |
 | IE-1 | `ui/kit/bind/**`, `ui/app/**`, their tests | Gesture taken back; the page held; the "before" curve |
 | IE-2 | `ui/kit/handles/**` (new), `ui/kit/inspect/**`, their tests | The handle, its tag, its typing |
 | IE-3 | `ui/views/engine/**`, `tests/ui/views/EngineEditTests.cpp` (new), `tests/shell/**` | The stage behind `--pilot engine`, the window test |
 
-**The estimate (judgement): four packages, three to four working days, then your look.** The basis is one case: the
-GARAGE pilot took three sessions one day to build, 17 Dec, and was on `main` four days later. IE-0 waits for its window and
-the bake after it.
+**The estimate (judgement), two ways:**
+
+| | Packages | Working days | You first see something |
+|---|---|---|---|
+| The cylinder alone | 4: IE-0 to IE-3 | 3 to 4 | at the end |
+| The cams first, as groundwork, then the cylinder | 5: IE-1, IE-2, the cams (`ui/views/valves/**`), then IE-0, IE-3 | 4 to 5 | after about 2 days |
+
+The second proves the shared handle where the drag, the drawing and the live sound already work, so the cylinder meets only
+its own problem, the sound. It also does half of phase 1. **I would take the second** if you agree the cylinder is the goal. The basis
+for both is one case: the GARAGE pilot took three sessions one day to build, 17 Dec, and was on `main` four days later.
 
 **Done means:**
 1. 86.0 x 86.0 reached three ways (typed, dragged with Shift, keyboard only), and the build holds exactly 0.086.
@@ -235,6 +289,8 @@ its column through the pilot and after, until each workspace's groups are proved
 closed, and one press brings it back.
 
 ## 7. After the pilot
+
+Beside these, in simulator windows and not in the days below: the rest rule, and the glide if you ask for it.
 
 Each package owns its workspace's directory and its own test file. Days are judgement, for one session each.
 
@@ -268,9 +324,10 @@ These are the files each could move. A package lists the ones that did, one reas
 
 ## 8. Five questions only you can answer
 
-1. **Is the cylinder in ENGINE the right place to start?** I would say yes. The cam editor is the quicker, plainer choice.
-2. **When you drag the bore, when should the sound change?** Whenever your hand pauses, even if you still hold it
-   (my default), or only when you let go.
+1. **Is the cylinder in ENGINE the right goal for the pilot?** I would say yes, with the cams' handles finished first as its
+   groundwork: a day more in all, and you see something after about two.
+2. **When you drag the bore, when should the sound change?** When you let go: one stumble a drag (my default). At each
+   pause: you hear it sooner and it stumbles each time. Or gliding, with no gap, after a larger change to the simulator.
 3. **You take the bore of an engine from the layout list. Should it stay that engine?** I would keep it, with its new size.
    The other way is to turn it into MY OWN ENGINE at the first grab.
 4. **Should dimensions always be drawn, or only when the pointer is near?** I would draw them always, thin, as on an
@@ -293,10 +350,9 @@ be done once, as phase 5.
 
 ## 9. How it was measured, and what was not
 
-- Tree: `1e9cef3`, a dev build on a 4-core Linux container, 22 Dec. `tee-schema`, `tee-render`, `tee-headless`
+- Tree: `1e9cef3`, a dev build (the two faults also on `main`, `1dbaddde`, and after the bake landed) on a 4-core Linux container, 22 Dec. `tee-schema`, `tee-render`, `tee-headless`
   (`--script` with a pointer), and scratch programs linked to the test libraries, none of them in the repository.
 - The inventory: the frame's pages over 11 builds of every kind. The faults: `archetypes/twin-cam-roadster-18`.
 - **Not run:** macOS, Windows, a real window, a GPU or a sound card. Nobody listened: "heard" means the simulator's own
   fades and the level of the rendered sound. The car was not driven.
 - **Judgement:** the sorting into A, B and C, the ranking, every estimate, the steps a drag snaps to.
-- `docs/parameters.md` is out of date by 20 visible fields. It is generated; whoever owns it should make it again.

@@ -6,16 +6,40 @@
 
 How each column was made:
 
-- **Value, type, range, unit**: `tee-schema --markdown` on this tree. Ranges are in SI, as the build holds them; the application shows mm, kPa, rpm and C. (The committed `docs/parameters.md` is older than the program: 425 of the 445.)
+- **Value, type, range, unit**: `tee-schema --markdown` on this tree. Ranges are in SI, as the build holds them; the application shows mm, kPa, rpm and C. `docs/parameters.md` has each value's help.
 - **A change is heard** (MEASURED): the simulator run warm at about 2500 rpm on the bench on four builds (`twin-cam-roadster-18`, `first`, `two-stroke-mx125`, `diesel-20-common-rail`), each field changed once and the engine's and the exhaust's fades read back for 0.26 s. The strongest answer of the four is given. The vehicle was not driven, so a CAR field that does something only on the road was not heard doing it.
   - *at once*: no fade; the simulator takes or glides to it.
   - *at once\**: at once, except that going from 0 (the simulator's own value) to a stated one, or back, rebuilds the exhaust under a short fade.
   - *exhaust rebuilt*: a short fade of the exhaust alone.
-  - *engine remade*: the whole engine configured again under a fade at every change, with no wait for the hand to rest. Dragged, these stall a running four-stroke (the plan, section 2).
+  - *engine remade*: the whole engine configured again under a fade at every change, with no wait for the hand to rest. Dragged, these stall a running four-stroke (the plan, section 2); changed once, the engine stumbles (section 3).
   - *remade at rest*: the same, 0.15 s after the last change.
 - **Bake** (MEASURED with the bake's own key functions): which baked table the change makes stale. The old table plays on until the new one lands; *(set aside)* means it is dropped at once instead (`unfitBy`). A `-` bakes nothing. No field needs a restart of the application.
 - **Drawn today**: READ, from `docs/ui/` and the views.
 - **Sort** (JUDGEMENT): A edited on the drawing, B edited in place beside the drawn part, C a list. The plan says what each group's interaction is.
+
+## What can be edited on a stage today (47)
+
+READ, from the views. Every other value, 398 of them, is reached by hand only through the panel.
+
+`valve.inDurSeat`, `valve.inDur1mm`, `valve.inLift`, `valve.inCentre`, `valve.exDurSeat`, `valve.exDur1mm`, `valve.exLift`, `valve.exCentre`, `valve.inDurSeatB`, `valve.inDur1mmB`, `valve.inLiftB`, `valve.inCentreB`, `valve.exDurSeatB`, `valve.exDur1mmB`, `valve.exLiftB`, `valve.exCentreB`, `valve.freeInOpen`, `valve.freeInClose`, `valve.freeExOpen`, `valve.freeExClose`, `engine.tsExhaustDur`, `engine.tsTransferDur`, `ecu.maps.spark`, `ecu.maps.sparkAuto`, `ecu.maps.lambda`, `ecu.maps.lambdaAuto`, `ecu.maps.boost`, `ecu.maps.boostAuto`, `ecu.maps.camIn`, `ecu.maps.camInAuto`, `ecu.maps.camEx`, `ecu.maps.camExAuto`, `ecu.maps.pedal`, `ecu.maps.pedalAuto`, `ecu.maps.lift`, `ecu.maps.liftAuto`, `ecu.maps.knockLimit`, `ecu.maps.knockLimitAuto`, `fuel.grade`, `fuel.octane`, `sound.listenerX`, `sound.listenerY`, `sound.facing`, `sound.windows`, `sound.camera`, `sound.place`, `sound.view`.
+
+## What stays a list when every phase is done (112)
+
+JUDGEMENT. The 30 `voices` fields belong to no workspace today: the frame shows them on a VOICES page of ENGINE's panel.
+One of them, `voices.model`, is counted with the model switches.
+
+- **ENGINE: Friction and load (10):** `engine.rough`, `engine.benchLoad`, `engine.fricConst`, `engine.fricPeak`, `engine.fricSpeed`, `engine.fricSpeed2`, `engine.fricBearing`, `engine.frictionValvetrain`, `engine.alternator`, `engine.airCon`.
+- **ENGINE: Mechanical voices (29):** `voices.level`, `voices.gearCut`, `voices.whine`, `voices.axle`, `voices.rattle`, `voices.pinion`, `voices.timing`, `voices.timingLevel`, `voices.belt`, `voices.blowerDrive`, `voices.fan`, `voices.fanOn`, `voices.fanBlades`, `voices.fanLevel`, `voices.injection`, `voices.injectors`, `voices.pump`, `voices.prime`, `voices.lifters`, `voices.lash`, `voices.valveLevel`, `voices.gate`, `voices.gateDump`, `voices.starter`, `voices.starterPower`, `voices.starterLevel`, `voices.chain`, `voices.lashLevel`, `voices.dryClutch`.
+- **VALVES: Cam dial (1):** `valve.cam`.
+- **VALVES: Two-stroke scavenging and burn (5):** `engine.tsMixing`, `engine.tsShortCircuit`, `engine.tsSpark`, `engine.tsBurnDur`, `engine.tsAfr`.
+- **EXHAUST: The reference's four dials (4):** `exhaust.headers`, `exhaust.pipe`, `exhaust.crossover`, `exhaust.muffler`.
+- **EXHAUST: Port heat, bangs (2):** `exhaust.portHeat`, `exhaust.bang`.
+- **TUNE: Knock and overrun (9):** `ecu.timing`, `ecu.pops`, `ecu.starter`, `ecu.overrun.fuel`, `ecu.overrun.retard`, `ecu.knock.on`, `ecu.knock.step`, `ecu.knock.most`, `ecu.knock.recover`.
+- **TUNE: Engine and exhaust brakes (8):** `ecu.engineBrake`, `ecu.brakeSwitch`, `ecu.brakeValve`, `ecu.brakeMin`, `ecu.exhaustBrake`, `ecu.exBrakeSwitch`, `ecu.exBrakeLimit`, `ecu.exBrakeLeak`.
+- **TUNE: Injection (7):** `fuel.direct`, `fuel.knockDelay`, `fuel.injector`, `fuel.soiAdd`, `fuel.pilot`, `fuel.rail`, `fuel.overFuel`.
+- **CAR: Gearbox behaviour and aids (21):** `car.kind`, `car.gearbox`, `car.clutchTorque`, `car.gearEfficiency`, `car.shiftTime`, `car.converterK`, `car.converterRatio`, `car.couplingPoint`, `car.lockUp`, `car.cvtEfficiency`, `car.proTree`, `car.chainEfficiency`, `car.chainLash`, `car.slipper`, `car.slipperTorque`, `car.quickshifter`, `car.quickshiftCut`, `car.autoBlip`, `car.wheelieControl`, `car.wheelieAngle`, `car.clutchDry`.
+- **LISTEN: Levels (6):** `sound.distance`, `sound.room`, `sound.level`, `sound.intake`, `sound.mechanical`, `sound.autoLevel`.
+- **all: Simulation models (10):** `engine.wallHeat`, `valve.model`, `intake.model`, `boost.model`, `exhaust.model`, `fuel.model`, `ecu.model`, `car.model`, `sound.model`, `voices.model`.
 
 ## ENGINE (71 values, 8 groups)
 
