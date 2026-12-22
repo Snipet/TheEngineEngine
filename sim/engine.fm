@@ -556,7 +556,7 @@ module Engine
             exh.portBank[i] = 0;
         for (int c = 0; c < lay.n; ++c)
             exh.portBank[lay.port[c]] = lay.bank[c];
-        valves();
+        valvesMade();
         if (ecu.state != 0)
         {
             // running (a new layout or size under the fade): each cylinder's charge from where it stands (a fresh one at
@@ -744,7 +744,7 @@ module Engine
                 cyl[c].setup(smSwept, smCR, rodRatio, lay.rotary, lay.cyc);
             // (the valves' areas go with the bore: a rod alone moves none of them)
             if (moved != 0)
-                valvesInPlace();
+                valves();
             massesInPlace();
         }
         else if (massSig != massUsed)
@@ -756,28 +756,6 @@ module Engine
                            ? 1 : 0;
         if (shapeSig != shapeUsed && ((shapeRest > 0.15f && landed != 0) || shapeWait > 0.5f))
             sizesInPlace(landed);
-    }
-
-    // The valves' areas for the bore now (valves()), the cylinders' spark and burn kept: Valvetrain::events() sets each
-    // cylinder's sparkAt and burnDur to the reference's (20 degrees, 50), which Combustion sets again once a cycle; taken in
-    // the running engine mid-cycle, the cylinder whose spark was already set fired late or not at all (VER's slow drags
-    // under load: a single-cycle dip of some 4 % at each step, the cause bisected to valves()). Its events' angles stay as
-    // events() and the Lab's place() make them, which are the cam dial's and the Lab's own, not the bore's
-    void valvesInPlace()
-    {
-        float spark[MAX_CYL];
-        float burn[MAX_CYL];
-        for (int c = 0; c < lay.n; ++c)
-        {
-            spark[c] = cyl[c].sparkAt;
-            burn[c] = cyl[c].burnDur;
-        }
-        valves();
-        for (int c = 0; c < lay.n; ++c)
-        {
-            cyl[c].sparkAt = spark[c];
-            cyl[c].burnDur = burn[c];
-        }
     }
 
     // The mechanics' masses as the Spec and the shape now give them (mechanicsSetup's, without its resets), the crank's
@@ -1256,12 +1234,35 @@ module Engine
         }
     }
 
-    // The valves of every cylinder, for the cam as heard, the bore and the layout (valvetrain/valvetrain.fm)
-    void valves()
+    // The valves of every cylinder, for the cam as heard, the bore and the layout (valvetrain/valvetrain.fm), made with a
+    // cylinder set up afresh: Valvetrain::events() gives each its first spark and burn (20 degrees, 50), the reference's.
+    // configure()'s
+    void valvesMade()
     {
         vt.events(&cyl[0], lay.n, lay.rotary, lay.cyc, bore, vTotal);
         if (customUse != 0 && lay.rotary != 0)
             customPorts();
+    }
+
+    // The same in the running engine (the cam dial, the bore over the stroke, a custom engine's shape in place): each
+    // cylinder's spark and burn kept as Combustion set them for its cycle. events() puts them back to 20 and 50 degrees;
+    // taken mid-cycle after Combustion had set them, that cylinder fired late or not at all, a one-cycle dip at each call
+    // while a dial moved (card N1, found on VER's slow drags under load; the cam handles' drag today the same)
+    void valves()
+    {
+        float spark[MAX_CYL];
+        float burn[MAX_CYL];
+        for (int c = 0; c < lay.n; ++c)
+        {
+            spark[c] = cyl[c].sparkAt;
+            burn[c] = cyl[c].burnDur;
+        }
+        valvesMade();
+        for (int c = 0; c < lay.n; ++c)
+        {
+            cyl[c].sparkAt = spark[c];
+            cyl[c].burnDur = burn[c];
+        }
     }
 
     // The pipes' sizes for the layout and the dials, and their lengths at the gas's temperatures now
