@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 13:39 UTC)
+## State (22 Dec, 13:55 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -15,6 +15,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-band.patch` (on the pilot): the ramps a lobe can have (the lead's word, 12:46) | **Refiled**: a margin at the soft end (below). As filed before (5b931fbe): the whole tier 830 of 830, the nightly cases pass. As refiled: 258 of 258 view cases, lint ok, no existing golden moved; **the whole tier on the final stack is running** |
 | `iec-lobe-short-ramp.patch` (on today's stage, and as it is after the pilot and the band) | Filed, **not to land alone**: in the same step as S1's `s1-short-ramp`, on the lead's word. 232 of 232 view cases on today's stage, no golden moved |
 | `iec-lobe-short-ramp-pilot.patch` (after the one above, only where the band is on the branch) | Filed: one case's figures, S1's own |
+| `iec-valves-head.patch` (after the band and IE-H's two): the head from below on the pilot's stage | Filed at 13:55, **waits for a ruling on eight of the pilot's own pictures** (below). Its six cases pass; of all 286 view cases 284 pass and the two that draw the whole stage do not, for those pictures. Lint ok, no warning. Whole tier and nightly cases NOT run |
 
 **The pilot's order** (`git am`, on the branch's tip): `iec-valves-corners`; IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst` (5132f1ad); then `iec-valves-pilot`; then `iec-valves-band`. It needs
 `ie1-f6` and `ie1-card-on-handle` of IE-1's. `ie1-shift-in-a-drag` and `ie1-card-on-handle` as refiled at `ac8a6f5f` (a1ce298b, 527815e7); the pilot's tier ran on them as
@@ -42,6 +43,7 @@ d85129915f7de7b731b9dadbca14ab2e61799af6675e1393c5fb7f06d1c922b2  iec-valves-pil
 cf63fdb1eb4ec0422d0a1dfaf7868329449d7dd0736d3c422c1dd679665e536f  iec-valves-band.patch   (refiled 13:39 UTC; it replaces 5b931fbe)
 299adc00dcb710b0d973e1c5908795863acd1d57b234adb0faf66e4cefffd8ff  iec-lobe-short-ramp.patch
 b3ca770718d0a3ed0a89b1b914074c383eeedafc18dfc28dc6a5cf00e94b891f  iec-lobe-short-ramp-pilot.patch
+14525b2c3595e5e2ded846db7fe6c13fd3601fd87f2e502cac3c1007f088ebba  iec-valves-head.patch
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
@@ -292,6 +294,30 @@ S1's second patch makes 240 over 223 at 222.65 degrees where today's makes 218.1
 within 0.1 degree and the lift within 0.005 mm through the event, for fourteen cams. On S1's three it passes; with the drawing alone changed, or the simulator alone, it fails at six of them: that is what makes the two land in one step.
 My first form moved `valves.lab`: its small second exhaust lobe states no 1 mm duration, so the branch now answers only a duration that is stated.
 **Seen by it, not mended:** that second lobe is drawn by the cam's law and the simulator makes it as a free valve with its own flanks (`lab.fm`, `requestFree`; read). Small, and today's stage; the golden `valves.lab` draws it.
+
+### The head from below on the stage (`iec-valves-head.patch`)
+
+IE-H's drawing (`ieh-head-below`, `ieh-head-cases`), called by the pilot's stage; each kind of valve is taken by its rim.
+Order: the pilot, the band, IE-H's two, this.
+
+| Stage | Where | The drawing's rect in the window |
+|---|---|---|
+| Smallest window (1100 x 700) | A fourth tab, HEAD, beside BENCH, PHASERS, SPRINGS | 363 x 189 px at 369, 405 |
+| Large (1600 x 1000) | Its own panel between the ring and a shorter bench | 304 x 180 px at 908, 438 |
+| Wide and lower than 760 px | Two tabs, BENCH and HEAD, in the bench's panel | 300 x 254 px at 772, 358 (a stage of 1100 x 640) |
+
+- **Drag:** the rim follows the hand, to half a millimetre's step, for two to five valves, both kinds, both ways, on both frame sizes. One field, one step of undo.
+- **Stops:** the bore ("a valve is used at the bore, ..., at most"); the field's range on a bigger bore; 10 mm at the least, because 0 asks for the simulator's own size, which Delete gives. **10 mm is my judgement.**
+- **Amber:** "valves touch, seen flat". It stops nothing.
+- **Keys:** after the six cam marks Tab comes to the two rims; Right is wider for both, as for every handle.
+- **Tests:** `ValvesHeadTests.cpp`, `valves.edit.head.*`. Fifteen breaks in `ValvesWorkspace.cpp` tried in all; one did not build and was written again, two got through until the cases were sharpened (a two-stroke
+  after the HEAD tab; a grip left over the bench), and each fails now.
+- **Looked at by this session, an agent, not by a person:** the three new pictures. At first the sizes stood on the valves with the word DERIVED and hid the grips; now the sizes stand only beside the bore.
+
+**The ruling it waits for:** the stage has a panel or a tab more, so every picture of the pilot's whole stage changes: `valves.edit.small`, `.small.b`, `.small.held`, `.small.amber`, `.large`, `.large.b`, `.large.held`, `.large.amber`.
+They are the pilot's own and not yet on the branch. I have not blessed them again. No golden that is on the branch moved.
+
+**For IE-H (found on the way):** a size the simulator chose itself is not marked as such in the drawing's words; at rest nothing on the stage says it is not stated.
 
 ### For whoever changes the drag's arithmetic
 
