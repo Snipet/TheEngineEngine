@@ -1,0 +1,440 @@
+From 25f9ab431d6280ec9ef9202999056cc432fd3028 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:39:53 +0000
+Subject: [PATCH] app: a script's line that cannot do what it says fails the
+ run, by its number
+
+A `set` of a parameter nothing has, an `open` that does not open, a `quality`
+with no simulator and a line that is the other program's (pointer, wheel and
+shot in the window; windowkey, windowclose and drop in tee-headless) were a
+note or nothing, and the run said ok. Each is now one failure, said with the
+line's number, and the run goes on. A key or a windowkey that does not exist is
+refused before the run starts.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Launch.cpp                          | 15 ++++------
+ app/Launch.h                            |  5 ++--
+ app/Main.cpp                            | 38 ++++++++++++-------------
+ app/Offline.cpp                         | 19 ++++---------
+ app/Script.cpp                          | 38 +++++++++++++++++++++++++
+ app/Script.h                            | 13 ++++++++-
+ docs/testing.md                         |  4 +++
+ tests/shell/CMakeLists.txt              |  8 +++++-
+ tests/shell/FilesTest.cpp               | 12 ++++++++
+ tests/shell/LaunchTest.cpp              |  5 ++--
+ tests/shell/scripts/await-minimised.txt |  2 ++
+ tests/shell/scripts/says.txt            | 11 +++++++
+ 12 files changed, 123 insertions(+), 47 deletions(-)
+ create mode 100644 tests/shell/scripts/says.txt
+
+diff --git a/app/Launch.cpp b/app/Launch.cpp
+index 017f8ac..e130cac 100644
+--- a/app/Launch.cpp
++++ b/app/Launch.cpp
+@@ -134,18 +134,15 @@ namespace tee::app
+         return given;
+     }
+ 
+-    void openInScript(files::BuildFile* document, const ScriptEvent& e)
++    int openInScript(files::BuildFile* document, const ScriptEvent& e)
+     {
+         if (document == nullptr)
+-        {
+-            std::fprintf(stderr, "note: script line %d: no document to open %s in\n", e.line, e.name.c_str());
+-            return;
+-        }
++            return failScriptLine(e, "no document to open " + e.name + " in");
+         std::vector<std::string> warnings;
+         std::string error;
+-        if (document->open(files::pathOf(e.name), BuildPart::Whole, warnings, error))
+-            std::printf("file: opened %s (script line %d)\n", e.name.c_str(), e.line);
+-        else
+-            std::fprintf(stderr, "note: script line %d: %s did not open: %s\n", e.line, e.name.c_str(), error.c_str());
++        if (!document->open(files::pathOf(e.name), BuildPart::Whole, warnings, error))
++            return failScriptLine(e, e.name + " did not open: " + error);
++        std::printf("file: opened %s (script line %d)\n", e.name.c_str(), e.line);
++        return 0;
+     }
+ }
+diff --git a/app/Launch.h b/app/Launch.h
+index de3c4ab..e8e0ade 100644
+--- a/app/Launch.h
++++ b/app/Launch.h
+@@ -51,8 +51,9 @@ namespace tee::app
+     std::string givenAsText(const std::string& given);
+ 
+     // A script's `open FILE`: the whole build opened over the document (BuildFile::open, as GARAGE and Ctrl+O), said
+-    // on the console. A script's text is UTF-8: a name that is not opens nothing.
+-    void openInScript(files::BuildFile* document, const ScriptEvent& e);
++    // on the console. A script's text is UTF-8: a name that is not opens nothing. Returns the failures it adds: 0 when it
++    // opened, else 1, said by the line's number (failScriptLine).
++    int openInScript(files::BuildFile* document, const ScriptEvent& e);
+ 
+     // A Spec field ("valve.stages", "spec." optional) as the host was sent it; false while the engine is not ready or
+     // for a path the program does not have.
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 3038110..b455242 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -933,8 +933,7 @@ namespace
+                 scriptReadTick = ticksSeen;
+                 if (e.kind == app::ScriptEvent::Kind::key)
+                 {
+-                    if (const int key = input::keyFromName(e.name); key != 0)
+-                        controls.key(key, e.a != 0.0);
++                    controls.key(input::keyFromName(e.name), e.a != 0.0);   // (a known one: parseScript)
+                 }
+                 else if (e.kind == app::ScriptEvent::Kind::set)
+                 {
+@@ -942,14 +941,16 @@ namespace
+                     if (const int i = params.findParam(e.name); i >= 0)
+                         params.set(i, e.a);
+                     else
+-                        std::fprintf(stderr, "note: script line %d: no parameter '%s'\n", e.line, e.name.c_str());
++                        scriptFailures += app::failScriptLine(e, "no parameter '" + e.name + "'");
+                 }
+                 else if (e.kind == app::ScriptEvent::Kind::open)
+-                    app::openInScript(shown.document, e);
++                    scriptFailures += app::openInScript(shown.document, e);
+                 else if (e.kind == app::ScriptEvent::Kind::quality)
+                 {
+                     if (engine.sim != nullptr)
+                         engine.sim->requestQuality(static_cast<int>(e.a));
++                    else
++                        scriptFailures += app::failScriptLine(e, "no simulator to change the quality of");
+                 }
+                 else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
+                 {
+@@ -970,21 +971,17 @@ namespace
+                 else if (e.kind == app::ScriptEvent::Kind::windowKey && window != nullptr)
+                 {
+                     // a key pressed and let go as SDL delivers it to the window: the whole order, then the frame
+-                    const int n = e.name.size() >= 2 && (e.name[0] == 'f' || e.name[0] == 'F')
+-                                      ? std::atoi(e.name.c_str() + 1) : 0;
+-                    if (n >= 1 && n <= 12)
+-                        for (const bool down : { true, false })
+-                        {
+-                            SDL_Event k{};
+-                            k.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+-                            k.key.windowID = SDL_GetWindowID(window->sdlWindow());
+-                            k.key.scancode = static_cast<SDL_Scancode>(SDL_SCANCODE_F1 + n - 1);
+-                            k.key.key = SDLK_F1 + static_cast<SDL_Keycode>(n - 1);
+-                            k.key.down = down;
+-                            SDL_PushEvent(&k);
+-                        }
+-                    else
+-                        std::fprintf(stderr, "note: script line %d: windowkey %s is not f1 to f12\n", e.line, e.name.c_str());
++                    const int n = static_cast<int>(e.a);        // 1 to 12 (parseScript)
++                    for (const bool down : { true, false })
++                    {
++                        SDL_Event k{};
++                        k.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
++                        k.key.windowID = SDL_GetWindowID(window->sdlWindow());
++                        k.key.scancode = static_cast<SDL_Scancode>(SDL_SCANCODE_F1 + n - 1);
++                        k.key.key = SDLK_F1 + static_cast<SDL_Keycode>(n - 1);
++                        k.key.down = down;
++                        SDL_PushEvent(&k);
++                    }
+                 }
+                 else if (e.kind == app::ScriptEvent::Kind::await)
+                     scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
+@@ -995,6 +992,9 @@ namespace
+                     if (nextEvent < script.events.size() && script.events[nextEvent].time > e.time)
+                         break;
+                 }
++                else if (e.kind != app::ScriptEvent::Kind::end)
++                    // pointer, wheel and shot (a window verb comes here only with no window)
++                    scriptFailures += app::failScriptLine(e, std::string(app::verbOf(e)) + " does nothing in the window");
+             }
+             // the racing wheel: its sources serviced, its state into the driver (before the frame reads the driver)
+             wheel.pump();
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index dd53d35..005f9e3 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -651,19 +651,13 @@ namespace tee::app
+                 switch (e.kind)
+                 {
+                     case ScriptEvent::Kind::key:
+-                    {
+-                        const int key = input::keyFromName(e.name);
+-                        if (key == 0)
+-                            std::fprintf(stderr, "note: script line %d: no key '%s'\n", e.line, e.name.c_str());
+-                        else
+-                            controls.key(key, e.a != 0.0);
++                        controls.key(input::keyFromName(e.name), e.a != 0.0);   // (a known one: parseScript)
+                         break;
+-                    }
+                     case ScriptEvent::Kind::set:
+                     {
+                         const int i = params.findParam(e.name);
+                         if (i < 0)
+-                            std::fprintf(stderr, "note: script line %d: no parameter '%s'\n", e.line, e.name.c_str());
++                            failures += failScriptLine(e, "no parameter '" + e.name + "'");
+                         else
+                             params.set(i, e.a);
+                         break;
+@@ -688,11 +682,13 @@ namespace tee::app
+                         host.wheel(static_cast<float>(e.a), static_cast<float>(e.b), static_cast<float>(e.c));
+                         break;
+                     case ScriptEvent::Kind::open:
+-                        openInScript(shown.document, e);
++                        failures += openInScript(shown.document, e);
+                         break;
+                     case ScriptEvent::Kind::quality:
+                         if (engine.sim != nullptr)
+                             engine.sim->requestQuality(static_cast<int>(e.a));
++                        else
++                            failures += failScriptLine(e, "no simulator to change the quality of");
+                         break;
+                     case ScriptEvent::Kind::end:
+                         ended = true;
+@@ -700,10 +696,7 @@ namespace tee::app
+                     case ScriptEvent::Kind::windowKey:
+                     case ScriptEvent::Kind::drop:
+                     case ScriptEvent::Kind::windowClose:
+-                        std::fprintf(stderr, "note: script line %d: %s is the window's (no window here)\n", e.line,
+-                                     e.kind == ScriptEvent::Kind::drop          ? "drop"
+-                                     : e.kind == ScriptEvent::Kind::windowClose ? "windowclose"
+-                                                                                : "windowkey");
++                        failures += failScriptLine(e, std::string(verbOf(e)) + " is the window's (no window here)");
+                         break;
+                     default:
+                         after.push_back(&e);
+diff --git a/app/Script.cpp b/app/Script.cpp
+index a21efab..5740f1d 100644
+--- a/app/Script.cpp
++++ b/app/Script.cpp
+@@ -1,5 +1,6 @@
+ // app/Script.cpp: Script.h.
+ #include "Script.h"
++#include "input/Keys.h"
+ 
+ #include <algorithm>
+ #include <cstdio>
+@@ -91,6 +92,8 @@ namespace tee::app
+ 
+             if (verb == "key" && w.size() == 4 && (w[3] == "down" || w[3] == "up"))
+             {
++                if (input::keyFromName(w[2]) == 0)
++                    return fail("no key '" + w[2] + "' (shell/input/Keys.h names them)");
+                 e.kind = ScriptEvent::Kind::key;
+                 e.name = w[2];
+                 e.a = w[3] == "down" ? 1.0 : 0.0;
+@@ -100,6 +103,8 @@ namespace tee::app
+                 double hold = 0.1;
+                 if (w.size() == 4 && (!number(w[3], hold) || hold <= 0.0))
+                     return fail("tap's time is seconds above 0");
++                if (input::keyFromName(w[2]) == 0)
++                    return fail("no key '" + w[2] + "' (shell/input/Keys.h names them)");
+                 e.kind = ScriptEvent::Kind::key;
+                 e.name = w[2];
+                 e.a = 1.0;
+@@ -165,8 +170,13 @@ namespace tee::app
+                 e.kind = ScriptEvent::Kind::windowClose;
+             else if (verb == "windowkey" && w.size() == 3)
+             {
++                double n = 0.0;
++                if ((w[2][0] != 'f' && w[2][0] != 'F') || !number(w[2].substr(1), n) || n < 1.0 || n > 12.0
++                    || n != static_cast<int>(n))
++                    return fail("windowkey takes f1 to f12, not '" + w[2] + "'");
+                 e.kind = ScriptEvent::Kind::windowKey;
+                 e.name = w[2];
++                e.a = n;
+             }
+             else if (verb == "drop" && w.size() >= 3 && w[2] != "window" && (w[2] != "app" || w.size() >= 4))
+             {
+@@ -213,6 +223,34 @@ namespace tee::app
+         return true;
+     }
+ 
++    const char* verbOf(const ScriptEvent& e)
++    {
++        switch (e.kind)
++        {
++            case ScriptEvent::Kind::key: return "key";
++            case ScriptEvent::Kind::set: return "set";
++            case ScriptEvent::Kind::pointer: return "pointer";
++            case ScriptEvent::Kind::wheel: return "wheel";
++            case ScriptEvent::Kind::shot: return "shot";
++            case ScriptEvent::Kind::expect: return "expect";
++            case ScriptEvent::Kind::print: return "print";
++            case ScriptEvent::Kind::quality: return "quality";
++            case ScriptEvent::Kind::open: return "open";
++            case ScriptEvent::Kind::end: return "end";
++            case ScriptEvent::Kind::windowKey: return "windowkey";
++            case ScriptEvent::Kind::drop: return "drop";
++            case ScriptEvent::Kind::windowClose: return "windowclose";
++            case ScriptEvent::Kind::await: return "await";
++        }
++        return "?";
++    }
++
++    int failScriptLine(const ScriptEvent& e, const std::string& why)
++    {
++        std::fprintf(stderr, "FAILED: script line %d: %s\n", e.line, why.c_str());
++        return 1;
++    }
++
+     ScriptCount countScript(const Script& script, std::size_t read)
+     {
+         ScriptCount c;
+diff --git a/app/Script.h b/app/Script.h
+index 06a81da..58136b9 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -33,6 +33,10 @@
+ //
+ // A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
+ // reads the state at its time: no later line acts in the same frame before it is read.
++// A line that cannot do what it says fails too: a key no board has, a windowkey past f12 and a word the script does not
++// know are refused before the run, with the line's number (parseScript); what only the run can tell (no such parameter, a
++// file that does not open, no simulator to ask, a line that is the other program's: the window takes no pointer, wheel or
++// shot, tee-headless no window) is said and counted as it is read (failScriptLine), and the run goes on.
+ // Every line is run, however slow the frames: past its `end` a run goes on until the last has been, and one that ends
+ // first (its window closed, or ticking no more) fails, naming the lines (sayScriptDone).
+ #pragma once
+@@ -57,7 +61,7 @@ namespace tee::app
+         std::string op;             // expect: the comparison
+         std::vector<std::string> files;     // drop: the files of the one drop, at least one
+         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
+-                                            // the point, c dy; expect: a the number; drop: a = 1 with no
++                                            // the point, c dy; expect: a the number; windowkey: a its number (11: f11); drop: a = 1 with no
+                                             // window; await: a the number, b its bound
+     };
+ 
+@@ -82,6 +86,13 @@ namespace tee::app
+     // not do its whole script has proved nothing about the rest of it, so it fails.
+     int sayScriptDone(const Script&, std::size_t read, int checksMade);
+ 
++    // The verb a line is written with, for a message ("drop"; a tap is two of "key").
++    const char* verbOf(const ScriptEvent& e);
++
++    // A line that could not do what it says: "FAILED: script line 7: no parameter 'sise'" on the standard error. Returns
++    // the failures it adds: one.
++    int failScriptLine(const ScriptEvent& e, const std::string& why);
++
+     // An `expect`'s comparison: x op y (>, <, >=, <=, ==, !=).
+     bool compareScript(double x, const std::string& op, double y);
+ 
+diff --git a/docs/testing.md b/docs/testing.md
+index 6c1bcbe..f1dfb22 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -263,6 +263,10 @@ The first such log (run 46155625398, 73924cf3):
+   longer than that now FAILS there. In the window, a line after the window has closed fails too.
+ - Past its `end` the window's run goes on until the last line is read. If no line is read for 10 s, it stops and fails.
+ - `end` is no line: it is not counted.
++- **A line that could not do what it says fails the run, by its number**: a parameter nothing has, a build that does not
++  open, a quality with no simulator, a line that is the other program's (`pointer`, `wheel` and `shot` do nothing in the
++  window; tee-headless has no window). A key or a `windowkey` that does not exist is refused before the run starts.
++  (Before, these were a note or nothing, and the run said ok.)
+ - **A new test must read the verdict.** ctest ignores the exit code of a test that has a PASS_REGULAR_EXPRESSION: a pattern
+   that names only what the test is about passes a run that said FAILED. So either give no pattern (the exit code judges), or
+   end the pattern with the verdict: `tee-app: ok` (in the window, with `${_exited}` after it) or `tee-offline: ok`.
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 03478c2..c143238 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -99,6 +99,12 @@ add_test(NAME shell.headless.short
+   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(shell.headless.short PROPERTIES TIMEOUT 120 LABELS shell
+   PASS_REGULAR_EXPRESSION "FAILED: script line 18 was never run.*tee-offline: FAILED [^\n]*checks=1 failed=[0-9]+")
++# A line that cannot do what it says fails by its number, one failure each, and the run goes on to its last check.
++add_test(NAME shell.headless.says
++  COMMAND tee-headless --engine tone --panel plain --script "${_scripts}/says.txt"
++  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++set_tests_properties(shell.headless.says PROPERTIES TIMEOUT 120 LABELS shell
++  PASS_REGULAR_EXPRESSION "line 3: no parameter 'nosuch'\nFAILED: script line 4: no document to open [^\n]+\nFAILED: script line 5: no simulator [^\n]+\nFAILED: script line 6: windowkey is the window's[^\n]+\nFAILED: script line 7: windowclose is [^\n]+\nFAILED: script line 8: drop is [^\n]+\nFAILED: script line 9: await is .*script: 8 of 8 lines run, 2 of 2 checks\n.*tee-offline: FAILED [^\n]*checks=2 failed=7 ")
+ add_test(NAME shell.headless.error
+   COMMAND tee-headless --sim "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/broken" --keep-going --frames 6
+           --shot "${_out}/compile-error.png"
+@@ -485,7 +491,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+-      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 2 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
++      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: pointer does nothing in the window\n.*FAILED: script line 6 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 4 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
+     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
+     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
+diff --git a/tests/shell/FilesTest.cpp b/tests/shell/FilesTest.cpp
+index 1986ab6..84573ca 100644
+--- a/tests/shell/FilesTest.cpp
++++ b/tests/shell/FilesTest.cpp
+@@ -261,6 +261,18 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
+     CHECK_FALSE(app::parseScript("soon key w down\n", s, why));
+     CHECK_FALSE(app::parseScript("1 expect rpm ~ 3\n", s, why));
+ 
++    // a key no board has, a windowkey past f12: refused with the line's number, before any run
++    for (const char* line : { "key retrun down", "tap ee", "tap ee 0.3", "windowkey f13", "windowkey f0", "windowkey f1.5",
++                              "windowkey f", "windowkey 11" })
++    {
++        INFO(line);
++        why.clear();
++        CHECK_FALSE(app::parseScript(std::string("0.5 tap e\n0.6 ") + line + "\n", s, why));
++        CHECK(why.find("line 2") != std::string::npos);
++    }
++    REQUIRE(app::parseScript("0.5 windowkey F12\n", s, why));
++    CHECK(s.events[0].a == 12.0);
++
+     // a line after the end is refused, with its number (it was dropped in silence)
+     CHECK_FALSE(app::parseScript("0.5 end\n0.8 expect rpm >= 0\n", s, why));
+     CHECK(why.find("line 2") != std::string::npos);
+diff --git a/tests/shell/LaunchTest.cpp b/tests/shell/LaunchTest.cpp
+index 9768f96..5961e09 100644
+--- a/tests/shell/LaunchTest.cpp
++++ b/tests/shell/LaunchTest.cpp
+@@ -146,14 +146,15 @@ TEST_CASE("app: a script's open names its build in UTF-8; a name that is not tex
+     app::ScriptEvent e;
+     e.kind = app::ScriptEvent::Kind::open;
+     e.name = files::utf8(greek);
+-    app::openInScript(&doc, e);
++    CHECK(app::openInScript(&doc, e) == 0);
+     CHECK(doc.file() == greek);
+ 
+     e.name = files::utf8(dir) + "/odd\xE9.json";
+ #ifndef _WIN32
+     fs::copy_file(shipped, fs::path(e.name), ec);       // (there to be opened, where the file system takes such a name)
+ #endif
+-    app::openInScript(&doc, e);
++    CHECK(app::openInScript(&doc, e) == 1);             // a failure of the run's, not a note in it
++    CHECK(app::openInScript(nullptr, e) == 1);
+     CHECK(doc.file() == greek);
+ }
+ 
+diff --git a/tests/shell/scripts/await-minimised.txt b/tests/shell/scripts/await-minimised.txt
+index c097a85..afeea6f 100644
+--- a/tests/shell/scripts/await-minimised.txt
++++ b/tests/shell/scripts/await-minimised.txt
+@@ -1,6 +1,8 @@
+ # An await begun while the window ticks, then the window minimised with nothing detached (FG2's note, 21 Dec): no
+ # frame's work reads the await any more, so the run's own loop must end it at its bound, failed, and the run end.
+ # shell.window.await.minimised: the tone (ready at once), its window minimised after 5 frames (--minimise-after).
++0.00  set nosuch 1                      # before it, two lines the window cannot do: failed by their numbers
++0.00  pointer move 1 1
+ 0.00  await rpm > 100000 within 1
+ # (and a line after it that no frame is there to read: the run ends some 10 s past the script's end, and counts it failed)
+ 2.00  expect rpm >= 0
+diff --git a/tests/shell/scripts/says.txt b/tests/shell/scripts/says.txt
+new file mode 100644
+index 0000000..a9f5087
+--- /dev/null
++++ b/tests/shell/scripts/says.txt
+@@ -0,0 +1,11 @@
++# Lines that cannot do what they say, each failed by its number: shell.headless.says (the tone: no simulator and no
++# document). What needs no run to tell (a key no board has) is refused before it starts: tests/shell/FilesTest.cpp.
++0.10  set nosuch 1
++0.20  open content/builds/v8.json
++0.30  quality economy
++0.40  windowkey f11
++0.50  windowclose
++0.60  drop content/builds/v8.json
++0.70  await rpm >= 0 within 1
++0.80  expect peak >= 0                         # the run goes on, and this holds
++1.00  end
+-- 
+2.43.0
+
