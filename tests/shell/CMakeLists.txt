@@ -152,6 +152,10 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   # by default, each process its own way, and shards of different orders lose some cases and run others twice). More
   # cases, more shards: a shard near 60 s on this list's machine is near 90 s on CI's slowest.
   # Each entry has its own settings and user folders, as ctest -j runs them side by side.
+  # And every case is in exactly one entry, nightly ones too: shell.app.entries (tests/shell/EntriesOnce.cmake), which is
+  # given each entry's own arguments.
+  set(_tee_app_entries "${CMAKE_CURRENT_BINARY_DIR}/shell-app-entries.cmake")
+  file(WRITE "${_tee_app_entries}" "")
   function(tee_shell_app_entry test spec folder labels shards)
     foreach(_shard RANGE 1 ${shards})
       set(_name ${test})
@@ -163,6 +167,8 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
         set(_own "${folder}-${_shard}")
         set(_args --order decl --shard-count ${shards} --shard-index ${_index})
       endif()
+      string(REPLACE ";" " " _words "${_args}")
+      file(APPEND "${_tee_app_entries}" "entry(${_name} \"${spec}\" ${_words})\n")
       add_test(NAME ${_name} COMMAND tee-shell-app-tests "${spec}" ${_args} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
       set_tests_properties(${_name} PROPERTIES TIMEOUT 600 LABELS "${labels}"
         ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${_own};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${_own}")
@@ -185,6 +191,9 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
   tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 3)
   tee_shell_app_entry(shell.app.pilot.bake "[pilot][nightly]" "-pilot-bake" "shell;app;nightly" 1)
+  add_test(NAME shell.app.entries COMMAND "${CMAKE_COMMAND}" "-DEXE=$<TARGET_FILE:tee-shell-app-tests>"
+           "-DENTRIES=${_tee_app_entries}" -DALL= -P "${CMAKE_CURRENT_SOURCE_DIR}/EntriesOnce.cmake")
+  set_tests_properties(shell.app.entries PROPERTIES TIMEOUT 60 LABELS "shell;app")
 endif()
 
 # The assistant's wake over a real App window (tests/shell/app/WindowPostTest.cpp, shell.window.post below): a program
