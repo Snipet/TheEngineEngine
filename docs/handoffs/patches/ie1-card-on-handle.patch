@@ -1,4 +1,4 @@
-From 8210a30082c57fdea97563eae57dd26614650a4e Mon Sep 17 00:00:00 2001
+From ed4d00f43952a24c0186321fb7136c7f0c162f97 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:48:36 +0000
 Subject: [PATCH] ui/app: a press that a handle takes opens no card over the
