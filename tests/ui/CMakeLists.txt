@@ -154,7 +154,9 @@ if(TARGET tee_ui_build)
   # moved alone on the model, some 400 s: nightly only. The lead's ruling of 10 Dec 21:32; U2's, put to J2.)
   # (build.enginenightly: ENGINE's text looked at over every shipped build; build.engine has the quick case. IE-3's, the
   # lead's ruling of 22 Dec 18:41.)
-  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly")
+  # (build.overprint: no word over another on EXHAUST and AIR, some 23 s, default tier; the lead's ruling of 22 Dec,
+  # ui.build being near the 90 s an entry may take on CI. Its *.pictures case runs alone, nightly, as every one does.)
+  set(TEE_BUILD_GROUPS "build.engine" "build.enginenightly" "build.tune" "build.tunenightly" "build.overprint")
   set(_tee_build_except "")
   foreach(_g IN LISTS TEE_BUILD_GROUPS)
     set(_has FALSE)

@@ -126,7 +126,7 @@ namespace tee::ui::valves
         };
         RampBand b;
         const double liftUse = std::max(lift, 0.0012);
-        b.least = shareAt(kOneMm / liftUse, kSeat / liftUse, 2.0 - 1.5 * std::clamp(fat, 0.0, 1.0), RampBand::kSoftest);
+        b.least = shareAt(kOneMm / liftUse, kSeat / liftUse, 2.0 - 1.5 * std::clamp(fat, 0.0, 1.0), std::exp(-3.0));   // the solve's floor (Lobe::build)
         double lo = b.least, hi = 1.0;
         for (int i = 0; i < 14; ++i)
         {

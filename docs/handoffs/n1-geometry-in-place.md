@@ -657,8 +657,48 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
 
       The mend's residue on first and the turbo four is VER-G's: small in level (0.0014) on a very smooth idle
       (0.00024 before).
+  - **Fourth version, tests only; the sim is unchanged** (`e206eb4d`). sha256
+    `6bdb86c9df80dab62bdd65c02181704bc30aaa195a767b8fd78e3e52c4ac2ac4`, tests `d6435d4a`. VER's machine read version 3's
+    nightly stroke/rod landing apart on `comb.gas[2].ticks` (488 against 489) and `comb.one.mix.coolCyl`/`coolPort`.
+    VER's own print shows those one ulp apart (8.5714283 against 8.57142925), with the same lambda asked (1.0), the
+    same oxygen share and ECU state; the last charges differ by about 0.4 % of air, the snapshot's phase. The case's
+    message had printed the fresh value as "8.", read as 8.00. Changes:
+    - those four fields, and `outAir`, are named by kind: the last charge's quantities, recomputed every charge;
+    - the case's message prints full digits.
+
+    Nothing else changed. Named by kind rather than compared within a few ulp, because a tolerance would loosen every
+    field of the instance. Geometry 14 of 14 on this tree (0 unexplained on every landing).
     - **Census on this sim:** 0 of 306 differ from the head (found, not expected). All 14 geometry cases pass. On the
       head, the click cases fail.
+
+## (13) For the next window (the lead's ruling of 21:49: the third version stands; these wait)
+
+**ONE item, three parts, ONE test.** The test is VER's: the high band and the sample-to-sample step after a write,
+against a NULL drive of the same build, not against the second before. On `first` the second before still carries the
+start's transient. All three parts are measured on `first`, the bore up in one write, the refile's sim; the largest
+step is 0.0037 at 5.5043 s against the idle's 0.00033.
+1. **The pipes made twice in one control step.** `sizesInPlace` calls `pipesGlide()` right after `pipes()`. Without
+   that call (the glide starting at the next control step) the step is 0.0018.
+2. **The 80 ms glide re-setting the ducts every 16 samples.** The V10's zipper: ×7.35 in VER's high band for tens of
+   ms. `first` at +18 %. Cure: a per-sample or slower change of the ducts' sizes.
+3. **0.0016 that is NOT the pipes**, at 5.5126 s. With the pipes held altogether it remains. Out one at a time, none
+   of these clears it: the throttle/plenum, the masses, the work integral, the boost machine, the clatter's size,
+   jBase, the idle's speed, the gears' torque. Not separated further.
+
+**Beside it, a layout remake's loudness ((12)'s finding (ii), older than today), read against S1's section 9:**
+- **Measured:** after one pin write on the roadster at idle, the loud blocks run for about 100 ms from the remake's
+  end, up to ×3.9 the idle's peak (0.120 against 0.031), and the speed flares from 72 to 125 rad/s against an idle near
+  90. On the mend this is 0.11–0.20 s after the write (the layout rests 0.15 s); on the old simulator 0.03–0.12 s (it
+  remade at once), ×3.7 there.
+- **So it is S1's "second thing, louder, that is not a step":** the remade engine's first firings, a fresh charge and
+  the pipes at rest, here with a flare of speed.
+- **It is not S1's tick** (the fade's gain before the reflections and the limiter's delay, which `resetPaths()`
+  empties; `listen.fm:391`, `:393`, `:1098`). That tick is a single corner, small in level, and could not raise the
+  peak 3.9× for 100 ms.
+- **Both are older than today.** A remake should carry neither: S1's cure for the tick (leave `plc` and the limiter's
+  delay while the engine runs), and for the flare, a look at what `configure()` gives the cylinders and the pipes
+  while running.
+- The layout-stream case keeps printing its listener.
 
 ## (6) Order
 
