@@ -58,6 +58,12 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 13:51 UTC: A SERIOUS FAULT FOUND IN TODAY'S APPLICATION, ON `main` TOO: one notch of the mouse wheel over the
+right-hand panel's CYLINDERS or DISPLACEMENT row breaks Undo for the rest of the session** (on `main` Undo then takes
+back the wrong step; on the working branch, with the host's new guard, it does nothing). Found by a reviewer's own
+probe and, independently, by a new test watch; the cause read by the lead. The cure is written and lands next, as
+one push with the gesture rules it stands on.
+
 **22 Dec 13:33 UTC: FIVE FIXES FOR TODAY'S SCREENS ARE ON THE WORKING BRANCH**, above the host update: EXHAUST draws
 a custom engine's own pipes (28 shipped builds were drawn with another engine's), places a turbo engine's crossover
 where the simulator has it and names the engine by how it fires; ENGINE's piston speed follows the redline the

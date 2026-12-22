@@ -12,6 +12,10 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-title-by-firing.patch` | **GO** |
 | `ie3-derived-redline.patch` (as refiled) | **GO** |
 | `ieh-head-below.patch` | **GO** |
+| `iex-custom-cases.patch` (`aaabacea…`) | **GO** |
+| `iex-air-custom-engine.patch` (`9dacee1c…`) | **GO** |
+| `iex-pilot-to-scale.patch` with `iex-pilot-second.patch` | **GO for the two together**; not the first alone |
+| `iex-cylinder-count.patch` (`7a3eabcf…`) | **NO-GO as filed**: one knock bar a rotor where the simulator has three; held by the lead |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -133,3 +137,53 @@ No finding left.
 
 - LOW, MEASURED: those five. None is reachable by a person until a stage calls the drawing; they should be held before one does.
 - **Colour:** the amber rims are held by a fact (`rims()`, the pictures' case). The amber words and the two kinds' inks beside the sizes are held by nothing.
+
+## 7. `iex-custom-cases.patch`: GO
+
+- **Taken:** sha256 `aaabacea56989b36d72a27695982e37253c7be1260a4ba0ac2db608cfea2eb17`; clean. Sections 7, 8 and 9 were built and run as one stack over sections 1 to 6 on `76ce208`: no warning, lint ok (647),
+  **the whole default tier 791 of 791**. No golden that was there before moved; ten new ones, the pilot's.
+- **Nightly for the stack:** `shell.workspace.exhaust`, `shell.workspace.air`, `shell.pilot.none`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`, `ui.build.inspect.pictures`,
+  `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`, `ui.stages.help.pictures`: 10 of 10. The dev tree compiles every file.
+- **Every break that failed no test in sections 2, 3 and 4 fails one now,** each run again. The one exception is the direction of running, which the patch takes out of the code.
+- **Its two claims, tried (MEASURED):** the direction of running can never change a name: right, all 16 listed piston layouts run backwards are themselves. "One bank" cannot either: not so, an in-line four
+  all on bank 1 goes from "4 cylinders" to "Inline 4". The new name is the better one; the author has corrected the words.
+- LOW, MEASURED, as before the patch: a V4 on banks 0 and 2 is titled "Inline 4". No shipped build is like it.
+
+## 8. `iex-air-custom-engine.patch`: GO
+
+- **Taken:** sha256 `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb`; clean; section 7's stack, tier and nightly cases.
+- **Against the running simulator (MEASURED):** the runners, a runner's area and the litres are right on **all 301 builds that do not run as two-strokes**. Before it, 17 had another engine's runners.
+  **Not checked: the 5 two-strokes.** The patch leaves them the listed layout's count, as today, so one may still be wrong.
+- **Seen in the application:** the V16 with sixteen runners, "16 cylinders 5.8 L".
+
+| My break | Fails (`AirCustomTests.cpp`) |
+|---|---|
+| A rotary's bore; a rotary's litres by its rotors | `:128`; `:129`, `:130` |
+| A refused geometry drawn; the name not taken; the litres left the dial's | `:137`; `:130`; `:137` |
+| A runner sized by the dial's share when the cylinder has no bore; a listed engine sized the old way | **NO TEST FAILS** (each); READ: neither changes a number, the same bore comes out either way |
+
+- **Colour:** it says nothing by colour alone. No finding.
+
+## 9. `iex-pilot-to-scale.patch` and `iex-pilot-second.patch`: GO, the two together
+
+- **Taken:** `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8`, clean on its base `055176c` over the custom engine's; and `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb`.
+- **Without the switch** no golden moved, and a two-stroke's stage is today's to the primitive (its own case).
+- **Against the running simulator (MEASURED):** 5,131 pipes on the 300 four-strokes, length and bore, within 0.2 %, and none in use left undrawn, **but the 24 collector pipes of 12 builds** with the older boost
+  model, drawn up to 1.49 times the engine's bore.
+- **Seen:** the ten goldens, and the application with the V16, the tuned pickup and the default V8. Lengths, bores and the ruler agree; the numbers stand clear of one another at both stages.
+
+| Found on the first patch | In the second |
+|---|---|
+| MEDIUM: an H's 250 mm drawn strong, "stated", which no shipped build states | faint until the build says another; held, `exhaust.scale.numbers` and `.layouts` |
+| MEDIUM: nothing on the stage said the 24 pipes are not to scale | "The collectors' pipes run narrower than drawn: this boost model's turbine."; held, `.numbers` |
+| MEDIUM: strong against faint held by no case where it is drawn | held by the glyphs' own ink in both themes, `exhaust.scale.ink` |
+| Seven of my twelve breaks failed no test | each fails one now |
+
+- LOW, MEASURED: the narrowing said for twins and not for one turbo fails no test, and most of the 12 builds have one turbo. LOW, READ: "1 px = 1.2 mm" stays in millimetres when a person has chosen inches.
+- **Colour:** strong and faint are held (above). The pipes' heat tints are held by nothing here, as on today's stage; the temperatures are also written.
+
+## 10. `iex-cylinder-count.patch`: NO-GO as filed
+
+- **Read only, not built.** sha256 `7a3eabcf30b30183e8ae210d2da276230b061ddf74711d186ba63cc47f72b4b9`.
+- MEDIUM, READ: the simulator keeps knock per combustion face, three a rotor (`sim/engine.fm:2053`, `sim/ecu/knockctl.fm`, `sim/ecu/ecu.fm:415`). The patch gives TUNE a bar a rotor: 2 of a twin rotor's 6, where
+  today shows all six and two empty. Its test has no rotary. The piston engines and the brake's lamp read right. Held by the lead; its author refiles.

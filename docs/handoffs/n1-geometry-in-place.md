@@ -427,6 +427,54 @@ equal a fresh start's.
 5. **Test time.** Every geometry case now shares one player per process (no `fresh`): one compile, not one a case.
    The fast cases took 29 s in all on this box, against VER's 90 s.
 
+## (9) The lead's two more (13:37)
+
+**(a) The same spark reset on today's paths, as its own patch, `n1-valves-keeps-spark.patch`** (on the refile).
+- **The mend:** `valves()` now keeps each cylinder's `sparkAt` and `burnDur` whoever calls it: the cam dial's glide
+  (`smCam`), the BORE/STROKE dial's (`smBs`), the shape in place. `configure()` calls `valvesMade()`, which still
+  gives fresh cylinders the reference's first spark and burn.
+- **A correction to the premise:** the Lab's cam handles (`valve.inDurSeat`, `inCentre`, …) do not go through
+  `valves()`. They reach `lab.apply()` through `vt.apply()`, which never touches the spark. What reset it is the
+  reference cam dial `valve.cam` and the BORE/STROKE dial, on any engine. A Lab handle drag reads the same before and
+  after (−4.5 % at idle).
+- **Measured, the refile without the keep (before) and with it (after),** cam dial 0.35 → 0.65, against nulls:
+
+  | drive | before | after | null |
+  |---|---|---|---|
+  | roadster, bench 2500 rpm, throttle 0.4, 4 writes/s | −5.2 % | −1.6 % | −1.7 % |
+  | roadster, bench, 20 writes/s | −1.6 % | −1.7 % | −1.7 % |
+  | roadster, idle, 4 and 20 writes/s | −2.7, −2.5 % | −2.3, −2.4 % | −2.4 % |
+  | small four (reference cam), bench, 4 and 20 | −4.4 % | −4.4, −4.5 % | −4.4 % |
+  | small four, idle, 4 and 20 | −4.7, −4.2 % | −4.7, −4.4 % | −5.8 % |
+
+  The small four's bench and idle swing as much in their nulls as any one-cycle dip, so it shows there in neither
+  tree.
+- **The case** (`ValvesKeepSparkTest.cpp`): the cam dial dragged at 20 writes a second on the roadster. No cylinder
+  may hold the reference's pair, spark exactly 20° before the top with a 50° burn; Combustion's own spark carries the
+  roughness's noise.
+  - Without the keep: **784 of 800** cylinder readings sat at the reset pair. During a cam drag today, nearly every
+    cycle fired on the reference's fixed spark.
+  - With it: 0.
+
+**(b) The rod at idle: one try at its cause (bounded, done).** The trace, the null against the drag (133 → 170 mm in
+1.5 s at 60 writes a second), each 0.2 s:
+- While the rod glides in, the gas torque rises (22.5 and 23.5 N m at 4.4 to 4.8 s, the null 20.4 to 20.8). The speed
+  climbs 89.6 → 92.5 rad/s (+3.3 %), and the idle controller closes its valve (0.089 → 0.073).
+- When the drag ends, that extra torque ends with it. The valve is still nearly shut, the engine falls below its idle
+  (85.7 rad/s at 6.6 s, −4.3 %), and the valve reopens (0.086 by 6.6 s, 0.088 by 7.4 s).
+- At the end the engine asks for the air a fresh start with that rod does: idle valve 0.0888 against the fresh start's
+  0.0888 (before, 0.0891). So it is no new friction or pumping work.
+
+**So:**
+- **The undershoot is the idle loop's damping**, answering a transient as it answers a step of load. It belongs to that
+  item, already on the list.
+- **But the transient itself is this item's:** the gas torque rises while the rod moves. My reading, not measured
+  apart: the geometry's own change of volume near the top at firing pressure. That is the `p·dV` the glide gives the
+  gas without booking it to the crank, as (2) states.
+- **It also makes my estimate of the energy account (under 0.5 %) suspect for the rod,** whose jump falls near the
+  top, where the pressure is high. That estimate stays labelled an estimate, and the integrator's books case on a drag
+  is the measure I ask for. If the books show it, the cure is to book the jump's work to the crank, not a slower glide.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on

@@ -111,3 +111,46 @@ EngineNamed engineNamed(const FieldDoc& doc);
    `engines/rotary-4` "Rotary, four rotors", both of the layout references, neither a car or an archetype. The two fixtures with one rotor (`x025`, `x029`) have it the other way: twice their size.
 3. **A custom two-stroke triple keeps "Inline 3".**
 4. **Whose:** the function, SCOPE, TUNE, AIR and EXHAUST are mine; the top bar's line after IE-1's seven; GARAGE's after W's patch; the assistant's readers (the two in the table above) last, on the lead's word.
+
+## Every build whose words change, for the lead to read before the function lands
+
+32 of the 306; the other 274 are named as they are today. The new name is how the engine stands and fires: the listed engine's that it is (the dial's first), else how many stand how. A bare count is only for a document with no
+layout at all; no shipped build is one.
+
+| Build | It calls itself | Top bar and AIR on the branch today | EXHAUST today | New name | New litres |
+|---|---|---|---|---|---|
+| `archetypes/vr6-28` | Narrow-angle VR6 2.8 L | Inline 6 2.8 L | 6 cylinders | VR6 | 2.8 L |
+| `bike-adventure-twin` | Adventure twin (boxer) | Twin 360 1.3 L | 2 cylinders | Flat twin | 1.3 L |
+| `bike-supersport-600` | Supersport 600 | Crossplane I4 0.6 L | Inline 4 | Inline 4 | 0.6 L |
+| `combo/findings/x025-two-stroke-rotary-silent` | X-025: a two-stroke rotary | V8 crossplane 5.8 L | 1 rotor | 1 rotor | 2.9 L |
+| `combo/findings/x029-rotary-tiny-primary` | X-029 | V8 crossplane 5.8 L | 1 rotor | 1 rotor | 2.9 L |
+| `engines/bike-boxer-twin` | Boxer twin, 360 degrees | Twin 360 1.3 L | 2 cylinders | Flat twin | 1.3 L |
+| `engines/bike-i4-600` | Inline four, 600 cc, 180-degree crank | Crossplane I4 0.6 L | Inline 4 | Inline 4 | 0.6 L |
+| `engines/bike-i4-screamer` | Inline four, 180-degree crank (a screamer) | Crossplane I4 1.0 L | Inline 4 | Inline 4 | 1.0 L |
+| `engines/bike-triple` | Inline three, 120-degree crank | Crossplane I4 0.8 L | Inline 3 | Inline 3 | 0.8 L |
+| `engines/bike-twin-180` | Parallel twin, 180-degree crank | Twin 270 0.7 L | 2 cylinders | Parallel twin | 0.7 L |
+| `engines/bike-v4-bigbang` | V4, 90 degrees, big bang (twin pulse) | Crossplane I4 1.1 L | 4 cylinders | V4 | 1.1 L |
+| `engines/bike-v4-screamer` | V4, 90 degrees, even firing (a screamer) | Crossplane I4 1.0 L | 4 cylinders | V4 | 1.0 L |
+| `engines/bike-vtwin-90` | V-twin, 90 degrees, one pin | Twin 270 1.1 L | 2 cylinders | V-twin | 1.1 L |
+| `engines/inline-8` | Straight eight | V8 crossplane 5.8 L | 8 cylinders | Inline 8 | 5.8 L |
+| `engines/rotary-3` | Rotary, three rotors | V8 crossplane 5.8 L | 3 rotors | 3 rotors | 8.6 L |
+| `engines/rotary-4` | Rotary, four rotors | V8 crossplane 5.8 L | 4 rotors | 4 rotors | 11.5 L |
+| `engines/triple-tplane` | Inline three, T-plane crank | V8 crossplane 5.8 L | 3 cylinders | Inline 3 | 5.8 L |
+| `engines/twin-180` | Parallel twin, 180-degree crank | V8 crossplane 5.8 L | 2 cylinders | Parallel twin | 5.8 L |
+| `engines/two-stroke-road-twin` | Two-stroke twin, 250 cc road bike | Twin 270 0.2 L | 2 cylinders | Parallel twin | 0.2 L |
+| `engines/two-stroke-triple` | Two-stroke triple, 500 cc, piston ports | Inline 3 0.5 L | 3 cylinders | Inline 3 | 0.5 L |
+| `engines/v10-90` | V10, 90 degrees, 18-degree split pins | V8 crossplane 5.8 L | 10 cylinders | V10 | 5.8 L |
+| `engines/v16-45` | V16, 45 degrees | V8 crossplane 5.8 L | 16 cylinders | V16 | 5.8 L |
+| `engines/v4-65` | V4, 65 degrees, 180-degree crank | V8 crossplane 5.8 L | 4 cylinders | V4 | 5.8 L |
+| `engines/v4-90` | V4, 90 degrees, 180-degree crank | V8 crossplane 5.8 L | 4 cylinders | V4 | 5.8 L |
+| `engines/v6-90-common` | V6, 90 degrees, common pins | V8 crossplane 5.8 L | 6 cylinders | V6 | 5.8 L |
+| `engines/v6-90-split` | V6, 90 degrees, 30-degree split pins | V8 crossplane 5.8 L | 6 cylinders | V6 | 5.8 L |
+| `engines/vr6` | VR6, 15 degrees | V8 crossplane 5.8 L | 6 cylinders | VR6 | 5.8 L |
+| `engines/vtwin-60` | V-twin, 60 degrees, one pin | V8 crossplane 5.8 L | 2 cylinders | V-twin | 5.8 L |
+| `engines/vtwin-90` | V-twin, 90 degrees, one pin | V8 crossplane 5.8 L | 2 cylinders | V-twin | 5.8 L |
+| `engines/w12` | W12, two VR6s at 72 degrees | V8 crossplane 5.8 L | 12 cylinders | W12 | 5.8 L |
+| `engines/w16` | W16, two VR8s at 90 degrees | V8 crossplane 5.8 L | 16 cylinders | W16 | 5.8 L |
+| `parts/engines/vr6-28` | Narrow-angle VR6 2.8 L (engine) | Inline 6 2.8 L | 6 cylinders | VR6 | 2.8 L |
+
+**Three numbers apart**, each named for its reader in the header: `count` (what a person counts: cylinders or rotors), `chambers` (what burns and knocks, as the simulator numbers it: TUNE's bars, SCOPE's knock figures, the lamp),
+`firingsPerTurn` (SCOPE's frequency). The patch is being broken and is filed next; the top bar, GARAGE and the assistant stay by the dial until the lead gives those lines.

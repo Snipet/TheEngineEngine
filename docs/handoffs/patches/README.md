@@ -1,3 +1,7 @@
+s1-two-stage-float.patch: S1's fourth, on s1-valve-telemetry.patch: with two stages each lobe floats at its own speed, and a floating engine follows a dragged cam (`sim/valvetrain/float.fm`, `lab.fm`, `area.fm`; four cases), one commit. One of the 306 builds moves (`parts/cams/turbo-four-20-gdi`, +0.9 % at 6400 rpm). Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-free-valve-stage.patch: S1's fifth, on s1-two-stage-float.patch: a free valve stays the free valve it is on the second stage (`sim/valvetrain/lab.fm`, one case), one commit. The panel's stage B fields and the pilot's drawing follow in the same step (IE-C). Page as above. Not applied.
+
 s1-short-ramp.patch: S1's second, on s1-soft-ramp.patch: a cam asked for ramps too short for its lobe gets the nearest one, not a step (`sim/valvetrain/cam.fm`, two cases), one commit. `Lobe::build` in the interface needs the same branch in the same step. Page: docs/handoffs/s1-seat-duration.md. Not applied.
 
 s1-valve-telemetry.patch: S1's third and last, on s1-short-ramp.patch: `tel.valve.floatSpeedEx`, `inDur1mm`, `exDur1mm`, appended (two cases), one commit; the telemetry contract grows, for C's reading. It replaces s1-float-speed-exhaust.patch, which is gone. Page as above. Not applied.
