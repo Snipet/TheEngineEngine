@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <iterator>
 #include <regex>
@@ -580,6 +581,159 @@ TEST_CASE("float: the speed rises with the spring, falls with the mass and with 
     CHECK(at(v.lab.data(), 0, static_cast<float>(std::fmod(end + 105.0, 720.0))) == Catch::Approx(leak));
 }
 
+TEST_CASE("float: with two stages each lobe floats at its own speed, on the cylinders that are on it", "[valvetrain][float][stages]")
+{
+    // Only stage A's speed was worked out, and both stages bounced by it (docs/handoffs/s1-seat-duration.md, section 6)
+    struct Lobe
+    {
+        double seat, one, lift;
+    };
+    const Lobe sharp{224.0, 208.0, 0.0100};
+    const Lobe gentle{285.0, 247.0, 0.0126};
+    const float dt = 1.0f / 96000.0f;
+    // held at a speed; the oil's pressure brings stage B in (and out)
+    const auto run = [&](V8Lab& v, float omega, float pOil, double degrees, const std::function<void()>& each) {
+        auto* control =
+            v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
+        const float step = omega * 16.0f * dt * 57.2957795f;
+        for (double turned = 0.0; turned < degrees; turned += step)
+        {
+            v.theta = std::fmod(v.theta + step, 720.0f);
+            v.angles();
+            control(v.lab.data(), 16.0f * dt, omega, 900.0f, 1.0f, pOil, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+            each();
+        }
+    };
+    for (const bool intake : {true, false})
+        for (const bool sharpA : {true, false})
+        {
+            // the valve under test ("in", "useIn", "omegaIn") and the other, which never floats before it: long and low
+            const std::string dur = intake ? "in" : "ex";
+            const std::string other = intake ? "ex" : "in";
+            const std::string use = intake ? "useIn[" : "useEx[";
+            const std::string speed = intake ? "flt.omegaIn" : "flt.omegaEx";
+            const int lobeB = intake ? 1 : 3;
+            const auto onB = [&](V8Lab& v) {
+                int n = 0;
+                for (int c = 0; c < 8; ++c)
+                    n += static_cast<int>(v.lab.get(use + std::to_string(c) + "]")) % 10 == lobeB ? 1 : 0;
+                return n;
+            };
+            V8Lab v;
+            v.spec.set("stages", 1);
+            v.spec.set("stageSpeed", 200.0);
+            v.spec.set("springRate", 60000.0);
+            v.spec.set("springPreload", 500.0);
+            for (const bool stageB : {false, true})
+            {
+                const std::string s = stageB ? "B" : "";
+                const Lobe& lobe = sharpA != stageB ? sharp : gentle;
+                v.spec.set(dur + "DurSeat" + s, lobe.seat);
+                v.spec.set(dur + "Dur1mm" + s, lobe.one);
+                v.spec.set(dur + "Lift" + s, lobe.lift);
+                v.spec.set(other + "DurSeat" + s, 330.0);
+                v.spec.set(other + "Dur1mm" + s, 290.0);
+                v.spec.set(other + "Lift" + s, 0.0100);
+            }
+            v.start();
+            const auto none = [] {};
+            run(v, 300.0f, 0.0f, 100.0, none);     // no oil pressure: stage A
+            const double wA = v.lab.get(speed);
+            CHECK(onB(v) == 0);
+            run(v, 300.0f, 400000.0f, 1440.0, none);
+            const double wB = v.lab.get(speed);
+            CHECK(onB(v) == 8);
+            run(v, 300.0f, 0.0f, 1440.0, none);    // and back on A
+            CHECK(v.lab.get(speed) == wA);
+            std::printf("[valvetrain] two stages, the %s's %s lobe first: A floats at %.0f rpm, B at %.0f\n",
+                        intake ? "intake" : "exhaust", sharpA ? "sharp" : "gentle", wA * 9.5492966, wB * 9.5492966);
+            REQUIRE(std::min(wA, wB) > 0.0);
+            REQUIRE(std::max(wA, wB) > 1.15 * std::min(wA, wB));
+            CHECK((wA < wB) == sharpA);
+            // between the two: the flag, and the bounce, are of the lobes the cylinders are on, through the change too
+            // (a floating valve that never seals still changes its lobe)
+            const float between = static_cast<float>(std::sqrt(wA * wB));
+            run(v, between, 0.0f, 1440.0, none);
+            CHECK(v.lab.get("floating") == (sharpA ? 1.0 : 0.0));
+            int seen = 0;
+            run(v, between, 400000.0f, 1440.0, [&] {
+                const int n = onB(v);
+                seen += n > 0 && n < 8 ? 1 : 0;
+                CHECK((v.lab.get("floating") == 1.0) == (sharpA ? n < 8 : n > 0));
+            });
+            CHECK(seen > 0);
+            CHECK(onB(v) == 8);
+            for (int c = 0; c < 8; ++c)
+            {
+                const std::string t = "tab[" + std::to_string(static_cast<int>(v.lab.get(use + std::to_string(c) + "]"))) + "]";
+                CHECK((v.lab.get(t + ".tailDeg") > 0.0) == !sharpA);
+            }
+            // under continuous lift the intake runs stage A's lobe whatever the stage: its speed is A's
+            if (intake)
+            {
+                v.spec.set("liftControl", 1);
+                v.lab.call<void>("apply", v.spec.data(), 0);
+                run(v, 300.0f, 400000.0f, 1440.0, none);
+                CHECK(onB(v) == 8);
+                CHECK(v.lab.get(speed) == wA);
+            }
+        }
+}
+
+TEST_CASE("a cam dragged while the engine floats: each step is taken up within two turns of the cam", "[valvetrain][float][stages]")
+{
+    // A floating valve leaks where it should be shut, and a cylinder changed its lobe only at no area at all: the first
+    // step of the drag was never read, the second waited for the copy the cylinders were left on, and so did all the rest
+    V8Lab v;
+    v.spec.set("springRate", 52540.0);
+    v.spec.set("springPreload", 534.0);
+    v.start();
+    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
+    const float dt = 16.0f / 96000.0f;
+    const float omega = 1000.0f;
+    const double step = omega * dt * 57.2957795;
+    const auto tick = [&] {
+        v.theta = std::fmod(v.theta + static_cast<float>(step), 720.0f);
+        v.angles();
+        control(v.lab.data(), dt, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+    };
+    // every edit in the tables, and every cylinder on the newest of them
+    const auto taken = [&] {
+        bool all = v.lab.get("dirty") == 0.0;
+        for (int c = 0; c < 8; ++c)
+        {
+            const std::string s = std::to_string(c) + "]";
+            all = all && static_cast<int>(v.lab.get("useIn[" + s)) == 10 * static_cast<int>(v.lab.get("front[0]")) &&
+                  static_cast<int>(v.lab.get("useEx[" + s)) == 2 + 10 * static_cast<int>(v.lab.get("front[2]"));
+        }
+        return all;
+    };
+    for (int i = 0; i < 200; ++i)
+        tick();
+    REQUIRE(v.lab.get("floating") == 1.0);
+    double worst = 0.0;
+    for (int edit = 1; edit <= 12; ++edit)
+    {
+        // a step each 5 ms, under a cycle's 12.6: faster than a cylinder can follow; the last three are waited out
+        v.spec.set("inDurSeat", 231.0 + 2.0 * edit);
+        v.spec.set("inDur1mm", 212.0 + 2.0 * edit);
+        v.spec.set("exDurSeat", 231.0 + 2.0 * edit);
+        v.spec.set("exDur1mm", 212.0 + 2.0 * edit);
+        v.lab.call<void>("apply", v.spec.data(), 0);
+        double turned = 0.0;
+        for (int i = 0; edit < 10 ? i < 30 : (i < 2000 && !taken()); ++i, turned += step)
+            tick();
+        if (edit < 10)
+            continue;
+        INFO("edit " << edit << ": " << turned / 720.0 << " cycles");
+        REQUIRE(taken());
+        CHECK(v.lab.get("floating") == 1.0);     // (floating all the while: not let go by slowing or by the cam)
+        worst = std::max(worst, turned);
+    }
+    std::printf("[valvetrain] a cam dragged while the engine floats: taken up in %.2f cycles at most\n", worst / 720.0);
+    CHECK(worst <= 2.0 * 720.0 + 16.0 * step);
+}
+
 namespace
 {
     // The float speed (crank rad/s) worked in double precision from a built cam's own p, k and span: the closed form of
@@ -888,4 +1042,58 @@ TEST_CASE("the cam presets: every field is the lab's, in its range, and every ca
         }
     }
     CHECK(files >= 10);
+}
+
+TEST_CASE("a cam edited while the engine floats: no cylinder's area jumps", "[valvetrain][float][stages]")
+{
+    // The new table was judged shut before its bounce was made (47 % of the peak area in one tick), and the bounce took the
+    // edited cam's float speed at once (59 %). Each cylinder's area just after a tick against just before it, at one angle
+    double moved = 0.0;
+    double stayed = 0.0;
+    for (int phase = 0; phase < 12; ++phase)
+    {
+        V8Lab v;
+        v.spec.set("springRate", 52540.0);
+        v.spec.set("springPreload", 534.0);
+        v.start();
+        v.theta = 7.0f * static_cast<float>(phase);
+        auto* control =
+            v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
+        auto* area = v.lab.fn<float(void*, int, float)>("areaIn");
+        const float omega = 620.0f + 20.0f * static_cast<float>(phase);
+        const float dt = 16.0f / 96000.0f;
+        const double peak = v.lab.get("tab[0].peak");
+        const auto uses = [&](int c) { return v.lab.get("useIn[" + std::to_string(c) + "]"); };
+        for (const auto& [seat, one] : {std::pair{222.0, 206.0}, std::pair{250.0, 206.0}, std::pair{222.0, 206.0},
+                                        std::pair{262.0, 234.0}, std::pair{218.0, 202.0}, std::pair{250.0, 224.0}})
+        {
+            v.spec.set("inDurSeat", seat);
+            v.spec.set("inDur1mm", one);
+            v.lab.call<void>("apply", v.spec.data(), 0);
+            for (int i = 0; i < 160; ++i)
+            {
+                v.theta = std::fmod(v.theta + omega * dt * 57.2957795f, 720.0f);
+                v.angles();
+                double before[8];
+                double table[8];
+                for (int c = 0; c < 8; ++c)
+                {
+                    before[c] = area(v.lab.data(), c, v.ang[static_cast<std::size_t>(c)]);
+                    table[c] = uses(c);
+                }
+                control(v.lab.data(), dt, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
+                for (int c = 0; c < 8; ++c)
+                {
+                    const double step = std::fabs(area(v.lab.data(), c, v.ang[static_cast<std::size_t>(c)]) - before[c]) / peak;
+                    double& worst = uses(c) != table[c] ? moved : stayed;
+                    worst = std::max(worst, step);
+                }
+            }
+        }
+    }
+    std::printf("[valvetrain] a cam edited while floating: a cylinder's area steps %.1f %% of its peak where it changes tables, %.1f %% where it "
+                "stays\n", 100.0 * moved, 100.0 * stayed);
+    CHECK(moved > 0.0);
+    CHECK(moved < 0.035);
+    CHECK(stayed < 0.07);
 }

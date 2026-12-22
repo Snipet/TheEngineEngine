@@ -29,9 +29,12 @@
 
 module ValveFloat
 {
-    float omegaIn;      // the speed (crank rad/s) where each valve begins to float (0: never)
+    float omega[4];     // the speed (crank rad/s) where each lobe's valve begins to float (0: never), by lab.fm's
+                        // profiles: the intake's A and B, the exhaust's A and B
+    float sev[4];       // how far past it each is, now (0: not floating)
+    float omegaIn;      // the lobes in use: the speed of cylinder 1's, and the most any cylinder's is past its own
     float omegaEx;
-    float sevIn;        // how far past it, now (0: not floating)
+    float sevIn;
     float sevEx;
 
     // The effective mass (kg) of a valve of diameter d (m), mass (0: from the diameter), and its train's kind

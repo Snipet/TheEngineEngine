@@ -485,3 +485,41 @@ TEST_CASE("the 1 mm durations as made are reported: as asked, and where no ramp 
         CHECK(r.tel("valve.exDur1mm") == Catch::Approx(200.0).margin(0.1));
     }
 }
+
+TEST_CASE("two stages: a sharp first lobe does not float the engine on its second", "[valvetrain][integrated][part-3]")
+{
+    // The two-stage 2.0, held at 8400 rpm on stage B: its stage A made to float at 8065 rpm took 198 N m to 104
+    // (docs/handoffs/s1-seat-duration.md, section 6)
+    const char* build = "archetypes/two-stage-cam-20";
+    const std::vector<double> rpms = {8400.0};
+    const auto shipped = curve(build, {}, rpms);
+    const auto sharp = curve(build, {{"valve.inDurSeat", 224.0}, {"valve.inDur1mm", 208.0}}, rpms);
+    std::printf("[e] the two-stage 2.0 at 8400 rpm: %.1f N m, with a sharp stage A %.1f\n", shipped[0], sharp[0]);
+    CHECK(shipped[0] > 150.0);
+    CHECK(sharp[0] == Catch::Approx(shipped[0]).epsilon(0.02));
+}
+
+TEST_CASE("a person drags a cam to cure the float they hear, and the float ends", "[valvetrain][integrated][part-3]")
+{
+    // The 1.8 L roadster held at 6000 rpm, its intake at 220/204 (it floats at 4851 rpm). The seat is dragged out to 229
+    // degrees, thirty steps a second; the first ones still float. Without the cure the first step was never read, the
+    // table queue waited for it for good, and the engine stayed at -17 N m on the sound cam under the hand
+    // (docs/handoffs/s1-seat-duration.md, section 6)
+    const double rpm = 6000.0;
+    Rig r("archetypes/twin-cam-roadster-18", {{"valve.inDurSeat", 220.0}, {"valve.inDur1mm", 204.0}});
+    r.start(0.3);
+    const double before = r.torqueAt(rpm, 1.0, 0.8, 0.3);
+    REQUIRE(r.tel("valve.floating") == 1.0);
+    for (int i = 1; i <= 12; ++i)
+    {
+        r.set("valve.inDurSeat", 220.0 + 0.75 * i);
+        r.play(1.0 / 30.0);
+    }
+    // the hand rests: two cycles and a block
+    r.play(2.0 * 120.0 / rpm + double(Rig::kBlock) / Rig::kRate);
+    CHECK(r.tel("valve.floating") == 0.0);
+    const double after = r.torqueAt(rpm, 1.0, 0.4, 0.3);
+    std::printf("[e] the roadster at 6000 rpm: floating %.1f N m, its cam dragged out of it %.1f\n", before, after);
+    CHECK(before < 0.0);
+    CHECK(after > 160.0);
+}
