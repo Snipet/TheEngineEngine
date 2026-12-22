@@ -13,6 +13,7 @@
 // placeholder in every picture here.
 #include "Frames.h"
 #include "GestureWatch.h"
+#include "GoldenWords.h"
 #include "HostKeys.h"
 #include "MockPlayer.h"
 #include "MockSpec.h"
@@ -189,11 +190,12 @@ namespace
             return;
         }
         const std::string had = readText(path);
+        const std::string words = tee::test::goldenWordsSaid(frame, had, now, kOutDir / (name + ".words.txt"));
         if (had.empty())
             failAt(__FILE__, __LINE__, "no golden " + path.string() + " (run with --bless after looking at " + png + ")");
         else if (had != now)
             failAt(__FILE__, __LINE__, "the frame differs from " + path.string() + ":\n--- golden\n" + had + "--- now\n" + now
-                                           + "(look at " + png + ")");
+                                           + "(look at " + png + ")" + words);
     }
 
     // ---- the tests ---------------------------------------------------------------------------------------------------
