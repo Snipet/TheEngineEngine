@@ -9,6 +9,7 @@
 #include "views/engine/CylinderEdit.h"
 #include "views/engine/EngineModel.h"
 #include "views/engine/EngineSidebar.h"
+#include "views/engine/FrameDoc.h"
 #include "views/engine/PageText.h"
 #include "views/engine/SectionValves.h"
 #include "views/engine/StageDraw.h"
@@ -125,10 +126,17 @@ namespace tee::ui
         constexpr const char* kListedRod = "A listed engine's rod is the layout's: 3.3 times the crank's radius. Make it your own engine to change it.";
     }
 
-    class EngineWorkspace final : public Workspace
+    // (a base before the stage, so that it outlives the stage's items: a handle closes what it holds when it goes)
+    struct EngineFrameDoc
+    {
+        explicit EngineFrameDoc(FieldDoc& doc) : frameDoc_(doc) {}
+        FrameDoc frameDoc_;
+    };
+
+    class EngineWorkspace final : private EngineFrameDoc, public Workspace
     {
     public:
-        explicit EngineWorkspace(WorkspaceContext& c, bool pilot = false) : Workspace(c), pilot_(pilot)
+        explicit EngineWorkspace(WorkspaceContext& c, bool pilot = false) : EngineFrameDoc(c.doc), Workspace(c), pilot_(pilot)
         {
             live_ = &make<Button>("Live", [this] { slow_ = false; });
             slowBtn_ = &make<Button>("Slow", [this] { slow_ = true; });
@@ -177,10 +185,10 @@ namespace tee::ui
         }
         bool compact() const noexcept { return compact_; }
         // The layout the block shows (the dial's while a custom one is refused).
-        std::string runningLayout() const { return model().layout.name; }
+        std::string runningLayout() const { frameDoc_.lookAgain(); return model().layout.name; }
         int modelsMade() const noexcept { return modelsMade_; }
         // The lifts the Scope's shares are scaled to (m): the intake's, the exhaust's.
-        std::pair<double, double> fullLifts() const { return { model().liftIn, model().liftEx }; }
+        std::pair<double, double> fullLifts() const { frameDoc_.lookAgain(); return { model().liftIn, model().liftEx }; }
 
         const char* id() const override { return "engine"; }
         const char* title() const override { return "ENGINE"; }
@@ -191,7 +199,7 @@ namespace tee::ui
         {
             const double a = stageAngle();
             DrawKey k;
-            k.mix(ctx_.doc.revision()).mix(ctx_.selection.revision()).mix(ctx_.units.revision());
+            k.mix(frameDoc_.revision()).mix(ctx_.selection.revision()).mix(ctx_.units.revision());
             k.mix(std::isfinite(a) ? static_cast<std::int64_t>(std::lround(a * 4.0)) : -1);
             k.mix(slow_).mix(log_).mix(paceIndex_).mix(scopeVersion_).mix(tab_).mix(compact_);
             k.mix(ctx_.live.get(kTelLayoutRefused) >= 0.5);
@@ -244,6 +252,7 @@ namespace tee::ui
         // cylinder's geometry with its masses and friction; nothing selected: the generated pages of `engine`.
         std::string inspectorPage() const override
         {
+            frameDoc_.lookAgain();
             const std::string& s = ctx_.selection.path();
             // the sidebar (EngineSidebar.h; docs/handoffs/u2-engine-sidebar.md): only what the engine reads, the size as
             // a result, the two kinds of engine as two buttons; the build's oddities in amber under it
@@ -364,6 +373,7 @@ namespace tee::ui
 
         void step(float dt) override
         {
+            frameDoc_.lookAgain();
             if (handles_ != nullptr)
             {
                 if (holding_ && handles_->busy() < 0)   // let go: the drawing fits its room again
@@ -394,6 +404,7 @@ namespace tee::ui
 
         void drawStage(Canvas& c, const funkgui::Theme& th) const override
         {
+            frameDoc_.lookAgain();   // (what is drawn is the document as it is, whoever wrote it since the step)
             const lk::Palette p = lk::Palette::of(th);
             const Model& m = model();
             const double a1 = stageAngle();
@@ -433,12 +444,12 @@ namespace tee::ui
             const auto moved = [](double a, double b) { return !(a == b || (std::isnan(a) && std::isnan(b))); };
             const double redlineNow = ctx_.live.get(kTelRedline);
             const double reasonNow = refused ? ctx_.live.get(kTelLayoutReason) : 0.0;
-            if (modelRevision_ != ctx_.doc.revision() || !modelMade_ || unitsSeen_ != ctx_.units.revision() || refused != model_.refused
+            if (modelRevision_ != frameDoc_.revision() || !modelMade_ || unitsSeen_ != ctx_.units.revision() || refused != model_.refused
                 || moved(reasonNow, reasonSeen_) || (limiterFromTelemetry_ && moved(redlineNow, redlineSeen_)))
             {
                 modelMade_ = true;
                 ++modelsMade_;
-                modelRevision_ = ctx_.doc.revision();
+                modelRevision_ = frameDoc_.revision();
                 model_.refused = refused;
                 reasonSeen_ = reasonNow;
                 redlineSeen_ = redlineNow;
@@ -1295,8 +1306,8 @@ namespace tee::ui
             rodSays_ = &make<HelpSpot>();
             rodSays_->setTitle("Rod");
             rodSays_->setHelp(kListedRod);
-            handles_ = &make<HandleSet>(ctx_.doc, ctx_.units);
-            FieldDoc& doc = ctx_.doc;
+            handles_ = &make<HandleSet>(frameDoc_, ctx_.units);
+            FieldDoc& doc = frameDoc_;
             // the bore and the stroke: a size stated, or (your own engine, unset) the dials', which the first write states
             const auto stated = [&doc] { return sizeIn(doc) != SizeIn::ownUnset; };
             HandleValue bore = length("Bore", EF::bore, "The cylinder's width. Type two numbers, 86 x 86, to set the stroke too.",

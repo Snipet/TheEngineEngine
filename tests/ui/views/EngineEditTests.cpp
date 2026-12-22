@@ -18,6 +18,7 @@
 //   ui.engine.edit.arithmetic   a listed engine's size: two fields, one step, read back as written (86 x 86 exactly)
 //   ui.engine.edit.limits       every stop is where the simulator would hold the size silently, and says why
 //   ui.engine.edit.figures      the piston speed follows the stroke at once
+//   ui.engine.edit.asks         the document's revision asked once a frame, once more to draw, both stages; no change missed
 #include "GestureWatch.h"
 #include "ViewKit.h"
 
@@ -1054,6 +1055,111 @@ namespace
             CHECK_NEAR(speed(doc), 25.0, 0.01);
         }
         CHECK_NEAR(speed(demo.doc), 2.0 * 0.0884 * 7000.0 / 60.0, 1e-6);   // a stand-in: the fallback
+        return 0;
+    }
+
+    // A document that counts how often its revision is asked: the build's is a hash of all it holds.
+    class CountingDoc final : public tee::ui::FieldDoc
+    {
+    public:
+        explicit CountingDoc(MemoryDoc& d) : d_(d) {}
+        mutable int asked = 0;
+        int count() const override { return d_.count(); }
+        const FieldInfo& info(int i) const override { return d_.info(i); }
+        double get(int i) const override { return d_.get(i); }
+        void set(int i, double si) override { d_.set(i, si); }
+        tee::ui::Curve16 curve(int i) const override { return d_.curve(i); }
+        void setCurve(int i, const tee::ui::Curve16& c) override { d_.setCurve(i, c); }
+        tee::ui::Map16 map(int i) const override { return d_.map(i); }
+        void setMap(int i, const tee::ui::Map16& m) override { d_.setMap(i, m); }
+        void beginGesture() override { d_.beginGesture(); }
+        void endGesture() override { d_.endGesture(); }
+        bool gestureOpen() const override { return d_.gestureOpen(); }
+        bool abandonGesture() override { return d_.abandonGesture(); }
+        std::uint64_t revision() const override { ++asked; return d_.revision(); }
+
+    private:
+        MemoryDoc& d_;
+    };
+
+    // Fails under: a look at the model that asks the document itself; a frame that does not ask again; a write of a handle's
+    // own seen a frame late. (That the stage's document outlives its handles is held by reading alone: gone first, it is
+    // memory that still answers.)
+    VIEW_TEST(testEngineEditAsks, "engine.edit.asks")
+    {
+        for (const bool pilot : { false, true })
+        {
+            tee::ui::DemoRig demo;
+            MemoryDoc real(specFields(demo.doc));
+            const auto set = [&](const char* p, double v) { real.set(real.find(p), v); };
+            set("engine.custom", 1.0);
+            set("engine.cylinders", 4.0);
+            set("engine.bore", 0.086);
+            set("engine.stroke", 0.086);
+            CountingDoc doc(real);
+            tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
+            auto ws = pilot ? tee::ui::makeEnginePilotWorkspace(ctx) : tee::ui::makeEngineWorkspace(ctx);
+            const std::string tag = pilot ? "the pilot: " : "today: ";
+            {
+                funkgui::HeadlessHost host(*ws, 0, 1.0f);
+                host.resize(1600, 1000);
+                ws->place(tee::ui::AppFrame::stageFor(1600, 1000));
+                host.tick(10);
+                const funkgui::Rect section = tee::ui::enginePanels(*ws)[1];
+                // at rest, the pointer over the drawing: once a frame; drawn at each frame, twice
+                for (const int each : { 1, 2 })
+                {
+                    doc.asked = 0;
+                    for (int i = 0; i < 40; ++i)
+                    {
+                        host.tick(1);
+                        (void)ws->drawKey();
+                        if (const tee::ui::HandleSet* handles = tee::ui::engineHandles(*ws))
+                            (void)handles->drawKey();   // (the frame asks each of the stage's items for its own)
+                        host.move(section.centreX() + static_cast<float>(i), section.centreY());
+                        if (each == 2)
+                            (void)TEE_DRAW(host);
+                    }
+                    CHECK_MSG(doc.asked >= 40 && doc.asked <= 40 * each, tag + std::to_string(doc.asked) + " asked in 40 frames, " + (each == 2 ? "drawn" : "at rest"));
+                }
+                // another writer's change is in the very next drawing, with no frame between
+                const std::uint64_t before = funkgui::fingerprint(TEE_DRAW(host)).text;
+                set("engine.bore", 0.093);
+                CHECK_MSG(funkgui::fingerprint(TEE_DRAW(host)).text != before, tag + "a drawing of what was");
+                // and in the key the frame goes by, from the next step on
+                const std::uint64_t key = ws->drawKey(), text = funkgui::fingerprint(TEE_DRAW(host)).text;
+                set("engine.bore", 0.099);
+                host.tick(1);
+                CHECK_MSG(ws->drawKey() != key && funkgui::fingerprint(TEE_DRAW(host)).text != text, tag + "a change from outside is not drawn");
+                if (!pilot)
+                    continue;
+                // in a drag: the same, and once for each write; and each write is seen at once
+                const tee::ui::HandleSet& handles = *tee::ui::engineHandles(*ws);
+                const funkgui::Rect g = handles.gripRect(kBore);
+                const int bore = real.find("engine.bore");
+                host.press(g.centreX(), g.centreY());
+                doc.asked = 0;
+                int writes = 0;
+                for (int i = 1; i <= 20; ++i)
+                {
+                    const double was = real.get(bore);
+                    const std::uint64_t keyWas = ws->drawKey();
+                    host.moveTo(g.centreX() + 3.0f * static_cast<float>(i), g.centreY());
+                    if (real.get(bore) != was)
+                    {
+                        ++writes;
+                        CHECK_MSG(ws->drawKey() != keyWas, tag + "a handle's own write is not seen until the next frame");
+                    }
+                    host.tick(1);
+                    (void)TEE_DRAW(host);
+                }
+                CHECK_MSG(writes > 5 && doc.asked <= 2 * 20 + 2 * writes, tag + std::to_string(doc.asked) + " asked in 20 frames of a drag, " + std::to_string(writes) + " writes");
+                CHECK(real.gestureOpen());
+            }
+            // the stage goes with the bore in hand: the handle closes its gesture, on a document that is still there
+            ws.reset();
+            CHECK_MSG(!real.gestureOpen(), "left open");
+        }
         return 0;
     }
 }
