@@ -1,0 +1,120 @@
+From a4647ef55ee78da840e00be1fbfdc27c5cd119a7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:45:28 +0000
+Subject: [PATCH] engine: DERIVED's piston speed follows the redline the engine
+ runs to
+
+The stage read telemetry's redline only when the document moved. The running engine answers a new stroke some blocks
+later, so the mean piston speed stayed at the redline it had before, until the next edit. A cold engine's redline that
+moved by itself was not followed either. Where the figure rests on telemetry, a new redline now makes the numbers again
+and asks for a drawing. A document with a limiter of its own is as it was.
+
+ui.engine.redline.followed. No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/views/EngineTests.cpp      | 39 +++++++++++++++++++++++++++++
+ ui/views/engine/EngineWorkspace.cpp | 10 ++++++--
+ 2 files changed, 47 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/views/EngineTests.cpp b/tests/ui/views/EngineTests.cpp
+index 268d7a8..9b7a9e9 100644
+--- a/tests/ui/views/EngineTests.cpp
++++ b/tests/ui/views/EngineTests.cpp
+@@ -757,4 +757,43 @@ namespace
+         CHECK_MSG(at7000 != at6600 && text() == at6600, "CAR's chart does not follow the stand-in's limiter field");
+         return 0;
+     }
++
++    // DERIVED's piston speed is at the redline the engine runs to. Where the document has no limiter of its own (every real
++    // Spec) that is telemetry's, which answers a new stroke some blocks after the document moved, and moves by itself while a
++    // cold engine warms: the figure follows it, and the stage asks to be drawn.
++    // Fails under: the redline read only when the document moves; a stage at rest that does not ask to be drawn for it.
++    VIEW_TEST(testEngineRedlineFollowed, "engine.redline.followed")
++    {
++        StageRig rig(tee::ui::makeEngineWorkspace, 1600, 1000, 1.0f, 2.3);
++        tee::ui::MemoryDoc& doc = rig.demo.doc;
++        const int lim = doc.find("ecu.limiter");
++        CHECK(lim >= 0);
++        if (lim < 0)
++            return 1;
++        std::vector<tee::ui::FieldInfo> fields;   // the demo's document without its limiter
++        for (int i = 0; i < doc.count(); ++i)
++            if (i != lim)
++                fields.push_back(doc.info(i));
++        tee::ui::MemoryDoc real(fields);
++        tee::ui::WorkspaceContext ctx{ real, rig.demo.engine, rig.demo.engine, rig.demo.engine, rig.demo.units, rig.demo.selection, rig.demo.app };
++        auto ws = tee::ui::makeEngineWorkspace(ctx);
++        funkgui::HeadlessHost host(*ws, 0, 1.0f);
++        host.resize(1600, 1000);
++        ws->place({ 0.0f, 0.0f, 1600.0f, 1000.0f });
++        const auto redline = [&](double rpm) {
++            rig.demo.engine.set("engine.redline", rpm / 9.5492966);
++            host.tick(2);
++            return std::pair{ ws->drawKey(), funkgui::fingerprint(TEE_DRAW(host)).text };
++        };
++        const auto at7000 = redline(7000.0);
++        real.set(real.find("engine.stroke"), 0.080);   // the document moves first ...
++        const auto before = redline(7000.0);
++        const auto after = redline(7700.0);            // ... and the engine's redline after it
++        CHECK(before.second != at7000.second);
++        CHECK_MSG(after.second != before.second, "the piston speed stays at the redline the engine had before");
++        CHECK_MSG(after.first != before.first, "the stage does not ask to be drawn for it");
++        const auto again = redline(7700.0);
++        CHECK(again == after);                         // at rest: nothing asks again
++        return 0;
++    }
+ }
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index 467361c..83af814 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -138,6 +138,8 @@ namespace tee::ui
+             }
+             const double reason = ctx_.live.get(kTelLayoutReason);
+             k.mix(std::isfinite(reason) ? static_cast<std::int64_t>(std::lround(reason)) : -1);
++            if (model(); limiterFromTelemetry_)
++                k.mix(static_cast<float>(ctx_.live.get(kTelRedline)));
+             k.mix(static_cast<float>(ctx_.live.get(kTelSpeed)));
+             k.mix(static_cast<float>(ctx_.live.get(kTelIvo))).mix(static_cast<float>(ctx_.live.get(kTelEvo)));
+             for (const char* n : { kTelPowerValve, kTelCrankcase, kTelReed })
+@@ -339,14 +341,17 @@ namespace tee::ui
+         const Model& model() const
+         {
+             const bool refused = ctx_.live.get(kTelLayoutRefused) >= 0.5;
++            const auto moved = [](double a, double b) { return !(a == b || (std::isnan(a) && std::isnan(b))); };
++            const double redlineNow = ctx_.live.get(kTelRedline);
+             const double reasonNow = refused ? ctx_.live.get(kTelLayoutReason) : 0.0;
+             if (modelRevision_ != ctx_.doc.revision() || !modelMade_ || refused != model_.refused
+-                || !(reasonNow == reasonSeen_ || (std::isnan(reasonNow) && std::isnan(reasonSeen_))))
++                || moved(reasonNow, reasonSeen_) || (limiterFromTelemetry_ && moved(redlineNow, redlineSeen_)))
+             {
+                 modelMade_ = true;
+                 modelRevision_ = ctx_.doc.revision();
+                 model_.refused = refused;
+                 reasonSeen_ = reasonNow;
++                redlineSeen_ = redlineNow;
+                 model_.asked = layoutOf(ctx_.doc);
+                 const double code = ctx_.live.get(kTelLayoutReason);
+                 const int reason = refused && std::isfinite(code) ? static_cast<int>(std::lround(code)) : 0;
+@@ -379,7 +384,7 @@ namespace tee::ui
+                 if (!std::isfinite(lim) || lim <= 0.0)
+                 {
+                     lim = ctx_.live.get(kTelRedline);
+-                    limiterFromTelemetry_ = std::isfinite(lim);
++                    limiterFromTelemetry_ = true;
+                 }
+                 model_.derived = derive(model_.layout, model_.cyl, lim);
+                 model_.size = sizeOf(ctx_.doc);
+@@ -1492,6 +1497,7 @@ namespace tee::ui
+         mutable std::uint64_t modelRevision_ = 0;
+         mutable bool modelMade_ = false, limiterFromTelemetry_ = false;
+         mutable double reasonSeen_ = 0.0;   // D's refusal reason the model was made with
++        mutable double redlineSeen_ = 0.0;  // telemetry's redline then: the engine answers a new stroke after the document
+     };
+ 
+     std::unique_ptr<Workspace> makeEngineWorkspace(WorkspaceContext& c) { return std::make_unique<EngineWorkspace>(c); }
+-- 
+2.43.0
+
