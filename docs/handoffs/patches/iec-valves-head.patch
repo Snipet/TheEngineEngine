@@ -1,4 +1,4 @@
-From 13f3850ca21c86d9a0d3fff5dcc124d72690cfc2 Mon Sep 17 00:00:00 2001
+From 472c2b6a5a6806336266b48f5d4a96a7d8ae3ce2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 13:54:08 +0000
 Subject: [PATCH] ui/views/valves: the head from below on the pilot's stage,
@@ -10,24 +10,34 @@ bore and its valves to scale, and a rim is a handle: it follows the hand, and it
 - Where: a fourth tab on the small stage; a panel of its own between the ring and a shorter bench on the large
   one; two tabs, bench and head, on one wide and lower than 760 px. The drawing never has under 300 x 180 px.
 - The value comes from where the rim would stand (diameterAt), as the ring moves the valves when one grows.
-- It stops at the bore, where the simulator uses a wider valve, at the field's range on a big bore, and at
-  10 mm, as 0 asks for the simulator's own size: Delete's. A valve stated over the bore comes away at once.
-- Valves that touch are amber words and stop nothing: canted ones have more room than a flat view shows.
+- It stops at the bore, where the simulator uses a wider valve, at the field's range on a big bore, and a step
+  above 0, which asks for the simulator's own size: Delete's. A valve stated over the bore comes away at once.
+- Amber, and no stop: valves that touch, as canted ones have more room than a flat view shows; and a valve
+  under 10 mm, which the simulator runs as it is stated (sim/valvetrain/area.fm, Head::setup).
 - Today's stage is as it was. A two-stroke's has no head and no tab for it.
 
-New pictures: valves.edit.head.small, .held (the ghost and the words), .low. The pilot's own pictures of the
-whole stage move, as the stage has a panel more; they are not in this patch.
+New pictures: valves.edit.head.small, .held (the ghost and the words), .low. Eight of the pilot's own pictures
+move, meant, as its stage has HEAD's tab or panel more: valves.edit.small and .large, each at rest, on stage B
+(.b), held (.held) and with its amber lines (.amber).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
- tests/ui/views/ValvesHeadTests.cpp            | 294 ++++++++++++++++++
+ tests/ui/views/ValvesHeadTests.cpp            | 298 ++++++++++++++++++
  .../ui/views/golden/valves.edit.head.held.txt |  11 +
  .../ui/views/golden/valves.edit.head.low.txt  |  11 +
  .../views/golden/valves.edit.head.small.txt   |  11 +
- ui/views/valves/ValvesWorkspace.cpp           | 175 ++++++++++-
+ .../views/golden/valves.edit.large.amber.txt  |  12 +-
+ tests/ui/views/golden/valves.edit.large.b.txt |  12 +-
+ .../views/golden/valves.edit.large.held.txt   |  12 +-
+ tests/ui/views/golden/valves.edit.large.txt   |  12 +-
+ .../views/golden/valves.edit.small.amber.txt  |  10 +-
+ tests/ui/views/golden/valves.edit.small.b.txt |  10 +-
+ .../views/golden/valves.edit.small.held.txt   |  10 +-
+ tests/ui/views/golden/valves.edit.small.txt   |  10 +-
+ ui/views/valves/ValvesWorkspace.cpp           | 183 ++++++++++-
  ui/views/valves/ValvesWorkspace.h             |   2 +
- 6 files changed, 491 insertions(+), 13 deletions(-)
+ 14 files changed, 547 insertions(+), 57 deletions(-)
  create mode 100644 tests/ui/views/ValvesHeadTests.cpp
  create mode 100644 tests/ui/views/golden/valves.edit.head.held.txt
  create mode 100644 tests/ui/views/golden/valves.edit.head.low.txt
@@ -35,17 +45,17 @@ Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 
 diff --git a/tests/ui/views/ValvesHeadTests.cpp b/tests/ui/views/ValvesHeadTests.cpp
 new file mode 100644
-index 0000000..23b06fd
+index 0000000..68a99c5
 --- /dev/null
 +++ b/tests/ui/views/ValvesHeadTests.cpp
-@@ -0,0 +1,294 @@
+@@ -0,0 +1,298 @@
 +// tests/ui/views/ValvesHeadTests.cpp: the head from below on VALVES' pilot stage (package IE-C; the drawing is IE-H's,
 +// HeadBelowTests.cpp): each kind of valve taken by its rim.
 +//
 +//   valves.edit.head.place   where it stands: a tab on the small stage, a panel of its own on the large, a tab of the bench's
 +//                            on one wide and low; never under 300 x 180 px; gone with a two-stroke; no text over text
 +//   valves.edit.head.drag    the rim follows the hand, for two to five valves, either kind, at each place; one field, one step
-+//   valves.edit.head.stops   the bore and the least, said; the simulator's own size as a drag's start and Delete's end; a
++//   valves.edit.head.stops   the bore and the least, said; under 10 mm amber; the simulator's own size as a drag's start and Delete's end; a
 +//                            valve stated over the bore comes away from it at once
 +//   valves.edit.head.touch   valves that touch: amber words, and the hand goes on
 +//   valves.edit.head.keys    the keyboard alone: from the cams to the rims, a step, a typed size, on to the buttons
@@ -225,12 +235,16 @@ index 0000000..23b06fd
 +            CHECK(r.get(field) <= most);
 +            CHECK_MSG(!r.set_.said().empty() && (most < bore || r.set_.said().find("used at the bore") != std::string::npos), r.set_.said());
 +            r.host->moveTo(p.x - way * 280.0f, p.y, 20);
-+            CHECK_NEAR(r.get(field), 0.010, 1e-9);
++            CHECK_NEAR(r.get(field), 0.001, 1e-9);
 +            CHECK_MSG(r.set_.said().find("simulator's own") != std::string::npos, r.set_.said());
-+            // back where it was taken: the simulator's own again, not that size stated
++            // the simulator runs so small a valve as it is stated: a doubt, no stop
++            r.host->tick(1);
++            CHECK_MSG(r.set_.doubted(g).find("under 10") != std::string::npos, r.set_.doubted(g));
++            // back where it was taken, no doubt left: the simulator's own again, not that size stated
 +            r.host->moveTo(p.x, p.y, 20);
 +            r.host->release();
-+            CHECK(r.get(field) == 0.0 && r.made() == 0);
++            r.host->tick(1);
++            CHECK(r.get(field) == 0.0 && r.made() == 0 && r.set_.doubted(g).empty());
 +            // stated, then Delete
 +            r.host->press(p.x, p.y);
 +            r.host->moveTo(p.x + way * 10.0f, p.y, 5);
@@ -335,15 +349,15 @@ index 0000000..23b06fd
 +}
 diff --git a/tests/ui/views/golden/valves.edit.head.held.txt b/tests/ui/views/golden/valves.edit.head.held.txt
 new file mode 100644
-index 0000000..ff04c77
+index 0000000..946f53a
 --- /dev/null
 +++ b/tests/ui/views/golden/valves.edit.head.held.txt
 @@ -0,0 +1,11 @@
 +geometry 0e353abc24e98f0f
-+text 18e7e688f75d9e3c
-+statics 3948
++text b9d557f9367eddcc
++statics 3974
 +live 0
-+texts 867
++texts 893
 +rrects 67
 +segments 2054
 +areas 960
@@ -352,15 +366,15 @@ index 0000000..ff04c77
 +size 1600 x 1000
 diff --git a/tests/ui/views/golden/valves.edit.head.low.txt b/tests/ui/views/golden/valves.edit.head.low.txt
 new file mode 100644
-index 0000000..2a495d0
+index 0000000..8a660b3
 --- /dev/null
 +++ b/tests/ui/views/golden/valves.edit.head.low.txt
 @@ -0,0 +1,11 @@
 +geometry 327c5e7678fcb183
-+text 563d4d906dc5f76a
-+statics 3725
++text 6ed83c42f6287d46
++statics 3752
 +live 0
-+texts 706
++texts 733
 +rrects 53
 +segments 2006
 +areas 960
@@ -369,23 +383,183 @@ index 0000000..2a495d0
 +size 1100 x 640
 diff --git a/tests/ui/views/golden/valves.edit.head.small.txt b/tests/ui/views/golden/valves.edit.head.small.txt
 new file mode 100644
-index 0000000..447f0e7
+index 0000000..35ac4b9
 --- /dev/null
 +++ b/tests/ui/views/golden/valves.edit.head.small.txt
 @@ -0,0 +1,11 @@
 +geometry 86b3441146c56843
-+text f439c0e65ff35bc6
-+statics 3505
++text 5afd8237cf4b5707
++statics 3532
 +live 0
-+texts 534
++texts 561
 +rrects 46
 +segments 1965
 +areas 960
 +shaders 0
 +images 0
 +size 1100 x 700
+diff --git a/tests/ui/views/golden/valves.edit.large.amber.txt b/tests/ui/views/golden/valves.edit.large.amber.txt
+index 1430b24..f05a633 100644
+--- a/tests/ui/views/golden/valves.edit.large.amber.txt
++++ b/tests/ui/views/golden/valves.edit.large.amber.txt
+@@ -1,10 +1,10 @@
+-geometry 291a1059812e0fb8
+-text 54a4464978bbd4a6
+-statics 3856
++geometry 099285deb8d3249e
++text 3afd3df33d93ee36
++statics 3974
+ live 0
+-texts 773
+-rrects 51
+-segments 2072
++texts 901
++rrects 59
++segments 2054
+ areas 960
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/valves.edit.large.b.txt b/tests/ui/views/golden/valves.edit.large.b.txt
+index 1e92179..fbe69c8 100644
+--- a/tests/ui/views/golden/valves.edit.large.b.txt
++++ b/tests/ui/views/golden/valves.edit.large.b.txt
+@@ -1,10 +1,10 @@
+-geometry 071df841c5b9dcef
+-text 60b2bff99525d185
+-statics 3805
++geometry fcd5169654943390
++text 3695c51520e300d9
++statics 3923
+ live 0
+-texts 722
+-rrects 51
+-segments 2072
++texts 850
++rrects 59
++segments 2054
+ areas 960
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/valves.edit.large.held.txt b/tests/ui/views/golden/valves.edit.large.held.txt
+index 952e97e..c072214 100644
+--- a/tests/ui/views/golden/valves.edit.large.held.txt
++++ b/tests/ui/views/golden/valves.edit.large.held.txt
+@@ -1,10 +1,10 @@
+-geometry 9ab7240f632a043a
+-text 0e7b61ee5b063e0b
+-statics 4266
++geometry 31504289ddea0701
++text 73e8e72a3d68f6db
++statics 4384
+ live 0
+-texts 823
+-rrects 51
+-segments 2432
++texts 951
++rrects 59
++segments 2414
+ areas 960
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/valves.edit.large.txt b/tests/ui/views/golden/valves.edit.large.txt
+index 47bf79b..31805be 100644
+--- a/tests/ui/views/golden/valves.edit.large.txt
++++ b/tests/ui/views/golden/valves.edit.large.txt
+@@ -1,10 +1,10 @@
+-geometry cbbe3aa48c1c299e
+-text 23397374ab3f7bbf
+-statics 3804
++geometry 7abe9619fed28f48
++text 3f2ee6ad94fab1e3
++statics 3922
+ live 0
+-texts 721
+-rrects 51
+-segments 2072
++texts 849
++rrects 59
++segments 2054
+ areas 960
+ shaders 0
+ images 0
+diff --git a/tests/ui/views/golden/valves.edit.small.amber.txt b/tests/ui/views/golden/valves.edit.small.amber.txt
+index 0d83a2f..0d05107 100644
+--- a/tests/ui/views/golden/valves.edit.small.amber.txt
++++ b/tests/ui/views/golden/valves.edit.small.amber.txt
+@@ -1,9 +1,9 @@
+-geometry 74429bab97306e41
+-text 9bf772ae3e81cc7b
+-statics 3579
++geometry 6f99a79ad7cf3a59
++text 120599db67b5ae6f
++statics 3584
+ live 0
+-texts 579
+-rrects 41
++texts 583
++rrects 42
+ segments 1999
+ areas 960
+ shaders 0
+diff --git a/tests/ui/views/golden/valves.edit.small.b.txt b/tests/ui/views/golden/valves.edit.small.b.txt
+index c6e4dfd..cba2474 100644
+--- a/tests/ui/views/golden/valves.edit.small.b.txt
++++ b/tests/ui/views/golden/valves.edit.small.b.txt
+@@ -1,9 +1,9 @@
+-geometry 48290100a3fed39e
+-text d297a9c533c3f4da
+-statics 3530
++geometry 2c7905b9f599ba96
++text ffdc2dc05a3d036a
++statics 3535
+ live 0
+-texts 530
+-rrects 41
++texts 534
++rrects 42
+ segments 1999
+ areas 960
+ shaders 0
+diff --git a/tests/ui/views/golden/valves.edit.small.held.txt b/tests/ui/views/golden/valves.edit.small.held.txt
+index 3373eab..a53f41d 100644
+--- a/tests/ui/views/golden/valves.edit.small.held.txt
++++ b/tests/ui/views/golden/valves.edit.small.held.txt
+@@ -1,9 +1,9 @@
+-geometry d101b1c5c7210a54
+-text 4e3311c479146cd9
+-statics 3991
++geometry 781ba2dc705e1c9c
++text 9f7cb781abd1029d
++statics 3996
+ live 0
+-texts 631
+-rrects 41
++texts 635
++rrects 42
+ segments 2359
+ areas 960
+ shaders 0
+diff --git a/tests/ui/views/golden/valves.edit.small.txt b/tests/ui/views/golden/valves.edit.small.txt
+index b4e901f..f1149cd 100644
+--- a/tests/ui/views/golden/valves.edit.small.txt
++++ b/tests/ui/views/golden/valves.edit.small.txt
+@@ -1,9 +1,9 @@
+-geometry e483593e1d2f3ffa
+-text 3428cad99af4bfa2
+-statics 3529
++geometry 06ccb9c749ee6a2a
++text 0a09a290fcf0c61a
++statics 3534
+ live 0
+-texts 529
+-rrects 41
++texts 533
++rrects 42
+ segments 1999
+ areas 960
+ shaders 0
 diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
-index 15c5b4f..c1a4b35 100644
+index 15c5b4f..27c14e4 100644
 --- a/ui/views/valves/ValvesWorkspace.cpp
 +++ b/ui/views/valves/ValvesWorkspace.cpp
 @@ -19,6 +19,7 @@
@@ -503,7 +677,7 @@ index 15c5b4f..c1a4b35 100644
              if (!compact_ || tab_ == 1)
                  drawPhasers(c, p, t);
              if (!compact_ || tab_ == 2)
-@@ -784,6 +825,73 @@ namespace tee::ui
+@@ -784,6 +825,80 @@ namespace tee::ui
                  d.readout = [this, h] { return follows(h); };
                  grips_[static_cast<std::size_t>(h)] = handles_->add(std::move(d));
              }
@@ -511,7 +685,8 @@ index 15c5b4f..c1a4b35 100644
 +                headGrips_[intake ? 0 : 1] = handles_->add(headHandle(intake));
 +        }
 +        // A valve's rim in the head from below: its diameter. It stops at the bore, where the simulator uses a wider one, and
-+        // above 0, which asks for the simulator's own size (Delete's). Valves that touch are a doubt: canted ones may have room.
++        // above 0, which asks for the simulator's own size (Delete's). Any size between is run as stated (area.fm, Head::setup),
++        // so one too small for an engine is a doubt, and so are valves that touch: canted ones may have room.
 +        HandleDef headHandle(bool intake)
 +        {
 +            const auto kind = [this, intake] {
@@ -525,7 +700,7 @@ index 15c5b4f..c1a4b35 100644
 +            d.x.stops = [this, kind] {
 +                Stops s;
 +                s.lo = kLeastValve;
-+                s.loWhy = ctx_.units.format(Quantity::length, kLeastValve) + " at least here; Delete gives the simulator's own size";
++                s.loWhy = ctx_.units.format(Quantity::length, kLeastValve) + " at the least; Delete gives the simulator's own size";
 +                if (const HeadSizes h = headOf(ctx_.doc); h.bore > kind().most)
 +                {
 +                    s.hi = kind().most;   // (the field's own range, on a big bore)
@@ -551,7 +726,13 @@ index 15c5b4f..c1a4b35 100644
 +            };
 +            d.grip = GripShape::bar;
 +            d.taken = [this] { ctx_.selection.select("valve.head"); };
-+            d.doubt = [this] { return planOf(headOf(ctx_.doc)).touching ? std::string("valves touch, seen flat") : std::string(); };
++            d.doubt = [this, kind] {
++                if (planOf(headOf(ctx_.doc)).touching)
++                    return std::string("valves touch, seen flat");
++                const double size = kind().d;
++                return size > 0.0 && size < kSmallValve ? "under " + ctx_.units.format(Quantity::length, kSmallValve) + ", very small: run as it is"
++                                                        : std::string();
++            };
 +            d.readout = [this, kind] {
 +                const HeadSizes s = headOf(ctx_.doc);
 +                return std::vector<std::pair<std::string, std::string>>{ { "Of the bore", lk::num(100.0 * kind().d / s.bore, "%.0f") + " %" } };
@@ -577,7 +758,7 @@ index 15c5b4f..c1a4b35 100644
          }
          // The handle of the set (its place in Handle's order, by pairs) under pt; -1: none.
          int gripAt(Point pt) const
-@@ -825,6 +933,7 @@ namespace tee::ui
+@@ -825,6 +940,7 @@ namespace tee::ui
                  }
                  handles_->place(g, at);
              }
@@ -585,7 +766,7 @@ index 15c5b4f..c1a4b35 100644
          }
          // A peak's numbers stand over its ring (beside it where a phaser's band is in the way), the lobe's name under it; a
          // seat mark's beside it, outside the lobe, clear of the curve.
-@@ -1067,8 +1176,10 @@ namespace tee::ui
+@@ -1067,8 +1183,10 @@ namespace tee::ui
              if (ring_.contains(pt))
                  return "valve.timing";
              if (compact_ && bench_.contains(pt))
@@ -598,7 +779,7 @@ index 15c5b4f..c1a4b35 100644
                  return "valve.head";
              if (phasers_.contains(pt))
                  return "valve.phasers";
-@@ -1431,12 +1542,30 @@ namespace tee::ui
+@@ -1431,12 +1549,30 @@ namespace tee::ui
              put(c, "INSIDE: INTAKE", ctr.x, in.bottom() - 10.0f, lk::kCaps, p.cold, Align::centre);
          }
  
@@ -631,7 +812,7 @@ index 15c5b4f..c1a4b35 100644
              const Rect plot{ in.x + 40.0f, in.y + 14.0f + down, in.w - 44.0f, in.h - 14.0f - down - 30.0f };
              const Units& u = ctx_.units;
              const en::Layout lay = en::layoutOf(ctx_.doc);
-@@ -2015,7 +2144,14 @@ namespace tee::ui
+@@ -2015,7 +2151,15 @@ namespace tee::ui
          double markAt_ = 0.0, keptPort_ = en::kNaN;
          std::array<double, static_cast<std::size_t>(VF::count)> kept_{};
          double yMax_ = 0.015;
@@ -641,13 +822,14 @@ index 15c5b4f..c1a4b35 100644
 +        // of kHeadOwn px or more in height, else a tab of the bench's (shares_). Its drawing is made for 300 x 180 px or more.
 +        static constexpr int kHeadTab = 3;
 +        static constexpr float kHeadW = 300.0f, kHeadH = 180.0f, kHeadOwn = 760.0f;
-+        static constexpr double kLeastValve = 0.010;   // m: the least a hand gives a valve
++        static constexpr double kLeastValve = 0.001;   // m: the least a hand gives a valve, a step above 0
++        static constexpr double kSmallValve = 0.010;   // m: under it, amber
 +        bool shares_ = false;
 +        int headGrips_[2] = { -1, -1 };        // in the set: the intakes' rim, the exhausts'
          bool compact_ = false, hasPhasers_ = false, hasLive_ = false, two_ = false;
          // a two-stroke's Scope: the cycle's length, the exhaust's and transfers' shares, the crankcase's pressure
          int portDeg_ = 0;
-@@ -2024,7 +2160,7 @@ namespace tee::ui
+@@ -2024,7 +2168,7 @@ namespace tee::ui
          bool scopeRead_ = false;
          std::uint32_t scopeVersion_ = 0;
          int tab_ = 0;
@@ -656,7 +838,7 @@ index 15c5b4f..c1a4b35 100644
          HandleSet* handles_ = nullptr;                              // the pilot's; none: the editor's own marks
          struct Band
          {
-@@ -2036,7 +2172,14 @@ namespace tee::ui
+@@ -2036,7 +2180,14 @@ namespace tee::ui
          std::array<int, kGrips> grips_{};          // each one's index in the set, -1: no field
  
      public:
@@ -672,7 +854,7 @@ index 15c5b4f..c1a4b35 100644
          // Where handle h is now (0..2 the intake's peak, opening, closing; 3..5 the exhaust's); {-1, -1}: no handles.
          Point handle(int h) const
          {
-@@ -2052,6 +2195,12 @@ namespace tee::ui
+@@ -2052,6 +2203,12 @@ namespace tee::ui
      std::unique_ptr<Workspace> makeValvesWorkspace(WorkspaceContext& c) { return std::make_unique<ValvesWorkspace>(c); }
      std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c) { return std::make_unique<ValvesWorkspace>(c, true); }
  

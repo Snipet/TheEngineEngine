@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 14:07 UTC)
+## State (22 Dec, 14:17 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -16,7 +16,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-lobe-short-ramp.patch` (on today's stage, and as it is after the pilot and the band) | Filed, **not to land alone**: in the same step as S1's `s1-short-ramp`, on the lead's word. 232 of 232 view cases on today's stage, no golden moved |
 | `iec-lobe-short-ramp-pilot.patch` (after the one above, only where the band is on the branch) | Filed: one case's figures, S1's own |
 | `iec-second-lobe.patch` (on the branch's tip, or after the band): the second exhaust lobe drawn as the free valve it is | Filed at 14:07. `build.lobe.free` passes and fails at each of four breaks; 240 of 241 view cases pass as they were, the one other is `valves.lab`, **whose golden this patch moves, named below before it moved**. Lint ok (640), no warning. **The whole tier and the nightly cases are running** |
-| `iec-valves-head.patch` (after the band and IE-H's two): the head from below on the pilot's stage | Filed at 13:55, **waits for a ruling on eight of the pilot's own pictures** (below). Its six cases pass; of all 286 view cases 284 pass and the two that draw the whole stage do not, for those pictures. Lint ok, no warning. Whole tier and nightly cases NOT run |
+| `iec-valves-head.patch` (after the band and IE-H's THREE): the head from below on the pilot's stage | **Refiled 14:17** (it replaces 14525b2c) on `ieh-head-derived`, with the eight pictures blessed once, on the lead's word of 14:01 (below); under 10 mm is amber now, no stop. View cases pass, lint ok (659), no warning. A run in the application: below. **The whole tier and the nightly cases are queued** |
 
 **The pilot's order** (`git am`, on the branch's tip): `iec-valves-corners`; IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst` (5132f1ad); then `iec-valves-pilot`; then `iec-valves-band`. It needs
 `ie1-f6` and `ie1-card-on-handle` of IE-1's. `ie1-shift-in-a-drag` and `ie1-card-on-handle` as refiled at `ac8a6f5f` (a1ce298b, 527815e7); the pilot's tier ran on them as
@@ -29,8 +29,8 @@ filed before, which differ by a line in `app/` only; the VALVES, handle, card an
 back to the free valve, and the panel stops offering the fields that then do nothing, with S1's `s1-free-valve-stage` (S1's list, READ by S1: the B fields `DurSeatB`, `Dur1mmB`, `LiftB`, `CentreB` of a free valve; `stages`, `stageSpeed`, `stageHyst` when both are free; and already today, on stage A of a free valve, its two durations, centreline and fatness).
 
 **What the pilot cannot show yet** (faults of today's simulator, found by others and being mended for that window):
-- **An engine that floats does not take up a cam dragged under it until it slows** (S1, measured on the roadster at 6000 rpm: the hand ends on a sound cam and the engine still floats). So a person dragging against the amber float line may hear nothing change. One typed value is taken up.
-- **Every write of a cam drag costs each cylinder a cycle of its own spark and burn** (N1: they go back to 20 and 50 degrees). My measured drag at idle, 726 to 774 rpm, has that in it.
+- **An engine that floats does not take up a cam dragged under it until it slows** (S1, measured on the roadster at 6000 rpm: the hand ends on a sound cam and the engine still floats). So a person dragging against the amber float line may hear nothing change (16 N m where the cam makes 176). One typed value is taken up, which hides it. `s1-two-stage-float` cures it.
+- (An entry here said that every write of a cam drag costs a cycle of spark and burn. **That was wrong**, and the lead has taken it back: N1 measured that the Lab cam's fields do not do it; the reference's cam dial and the bore and stroke do.)
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
@@ -54,7 +54,7 @@ d85129915f7de7b731b9dadbca14ab2e61799af6675e1393c5fb7f06d1c922b2  iec-valves-pil
 cf63fdb1eb4ec0422d0a1dfaf7868329449d7dd0736d3c422c1dd679665e536f  iec-valves-band.patch   (refiled 13:39 UTC; it replaces 5b931fbe)
 299adc00dcb710b0d973e1c5908795863acd1d57b234adb0faf66e4cefffd8ff  iec-lobe-short-ramp.patch
 b3ca770718d0a3ed0a89b1b914074c383eeedafc18dfc28dc6a5cf00e94b891f  iec-lobe-short-ramp-pilot.patch
-14525b2c3595e5e2ded846db7fe6c13fd3601fd87f2e502cac3c1007f088ebba  iec-valves-head.patch
+dda7b92819eb656285579b996a4d2d4c753928f9a1d479fb65237caa027e2d35  iec-valves-head.patch   (refiled 14:17 UTC; it replaces 14525b2c)
 960f8e3da4d2240d836a87608e7d80c35cd9ad047b34b5c159779b9b2b6bf8a1  iec-second-lobe.patch
 ```
 
@@ -246,7 +246,7 @@ All nine checks of the script held; no fault, no stop. The two sounds are the sa
 **Run again on the final stack** (13:15 UTC, the branch's tip with all fourteen patches): the same nine checks held, the same rpm, the sounds apart from the same sample.
 
 **A drag past what the lobe can make**, the same way, on the 1.8 L roadster (240 over 204 at 8.6 mm): the intake's closing mark pulled 60 px in over a second at idle, where the hand asks for some 113 degrees. The simulator was sent 186 and 150
-(187 and 151 with the band as refiled: run again at 13:59, five of five checks, 827 to 894 rpm in the drag, 833 to 857 after it) and nothing past it; the handle stood at its hatched edge with "the gentlest ramps this lobe can have: 186 deg at the seat for 150 deg at 1 mm" (seen in the picture). The engine ran on: 828 to 894 rpm in the drag, 831 to 858 after it, 869 to
+(187 and 151 with the band as refiled: run again at 13:58, five of five checks, 827 to 894 rpm in the drag, 833 to 857 after it) and nothing past it; the handle stood at its hatched edge with "the gentlest ramps this lobe can have: 186 deg at the seat for 150 deg at 1 mm" (seen in the picture). The engine ran on: 828 to 894 rpm in the drag, 831 to 858 after it, 869 to
 892 before. The page also said in amber that the intake's valves float from 4663 rpm there. **Mostly the cam's own**: S1 gives 4718 with its cure (the lead's word, 13:31).
 
 ### Two marks close together
@@ -330,8 +330,8 @@ small lobe at the cycle's two ends differs, steeper, flat at its top and shorter
 
 ### The head from below on the stage (`iec-valves-head.patch`)
 
-IE-H's drawing (`ieh-head-below`, `ieh-head-cases`), called by the pilot's stage; each kind of valve is taken by its rim.
-Order: the pilot, the band, IE-H's two, this.
+IE-H's drawing (`ieh-head-below`, `ieh-head-cases`, `ieh-head-derived`), called by the pilot's stage; each kind of valve is taken by its rim.
+Order: the pilot, the band, IE-H's three, this.
 
 | Stage | Where | The drawing's rect in the window |
 |---|---|---|
@@ -340,17 +340,26 @@ Order: the pilot, the band, IE-H's two, this.
 | Wide and lower than 760 px | Two tabs, BENCH and HEAD, in the bench's panel | 300 x 254 px at 772, 358 (a stage of 1100 x 640) |
 
 - **Drag:** the rim follows the hand, to half a millimetre's step, for two to five valves, both kinds, both ways, on both frame sizes. One field, one step of undo.
-- **Stops:** the bore ("a valve is used at the bore, ..., at most"); the field's range on a bigger bore; 10 mm at the least, because 0 asks for the simulator's own size, which Delete gives. **10 mm is my judgement.**
-- **Amber:** "valves touch, seen flat". It stops nothing.
+- **Stops:** the bore ("a valve is used at the bore, ..., at most"; the owner's ruling of 21 Dec); the field's range on a bigger bore; and 1 mm, one step above 0, because 0 asks for the simulator's own size, which Delete gives.
+- **Amber, no stop:** "valves touch, seen flat"; and "under 10 mm, very small: run as it is". The simulator uses any stated size above 0 as it is, up to the bore (`sim/valvetrain/area.fm:72-73`, `Head::setup`; read), so a floor at 10 mm would
+  have been my own and not the engine's. The 10 mm is still my judgement: the smallest valve stated in the builds is 21 mm (all 168 stated sizes read).
 - **Keys:** after the six cam marks Tab comes to the two rims; Right is wider for both, as for every handle.
 - **Tests:** `ValvesHeadTests.cpp`, `valves.edit.head.*`. Fifteen breaks in `ValvesWorkspace.cpp` tried in all; one did not build and was written again, two got through until the cases were sharpened (a two-stroke
   after the HEAD tab; a grip left over the bench), and each fails now.
 - **Looked at by this session, an agent, not by a person:** the three new pictures. At first the sizes stood on the valves with the word DERIVED and hid the grips; now the sizes stand only beside the bore.
 
-**The ruling it waits for:** the stage has a panel or a tab more, so every picture of the pilot's whole stage changes: `valves.edit.small`, `.small.b`, `.small.held`, `.small.amber`, `.large`, `.large.b`, `.large.held`, `.large.amber`.
-They are the pilot's own and not yet on the branch. I have not blessed them again. No golden that is on the branch moved.
+**The eight pictures of the pilot's own stage, blessed again once** (the lead's word, 14:01; none was on the branch): each has HEAD's tab (small) or HEAD's panel, a smaller ring and a shorter bench (large), and that is the reason for every one.
+`valves.edit.small`, `.small.b` (stage B), `.small.held` (a drag), `.small.amber` (the amber lines); `valves.edit.large`, `.large.b`, `.large.held`, `.large.amber`. In the large ones the head's sizes are dim, the simulator's own. I looked at all eight and the three new ones.
 
-**For IE-H (found on the way):** a size the simulator chose itself is not marked as such in the drawing's words; at rest nothing on the stage says it is not stated.
+**The application, with the engine running** (`tee-headless --workspace valves --pilot valves --size 1600x1000`, `first.json`, idle): the intakes' rim pulled 20 px in over 1.5 s. The simulator was sent the intake's diameter on the way and at the end (33.8 to 24.0 mm), the exhaust's and the
+cam as they were; nine of nine checks; no fault. 740 to 774 rpm in the drag (744 to 774 with no hand), 739 to 758 after it (743 to 758). The two sounds first differ about 0.26 s into the drag. The flow bench, the simulator's own, followed. Nobody has listened to it.
+
+**Seen on that picture, today's stage too, not mended:** the bench's two "D/4" words lie over one another when the two valves are nearly of a size.
+
+### A free valve with two stages (`iec-free-valve-stage.patch`, being written; for the simulator window's step with S1's `s1-free-valve-stage`)
+
+**THE GOLDEN THAT WILL MOVE, named before it moves:** `valves.lab`, a second time, after `iec-second-lobe`. **Reason:** its free intake's stage B is drawn faint at stage B's lift, 13.8 mm, and with S1's fifth patch the simulator runs the same free valve on both stages, at 12.4 mm; the
+lift's scale, which fits the taller, follows. No other golden moves (every view case run).
 
 ### For whoever changes the drag's arithmetic
 
