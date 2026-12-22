@@ -8,6 +8,7 @@
 | `iec-valves-handles-pinned.patch` | `1ef23990…` | **GO** |
 | `iec-valves-today.patch` | `a8d34771…` | **GO** |
 | `iec-valves-bench-cap.patch` | `40a4bc07…` | **GO** |
+| IE-1's eight, `ie1-fielddoc-gesture` to `ie1-table-left` | section 2 | **GO**, together |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -69,3 +70,56 @@ change are all compiled by the dev tree. Built since with `TEE_BUILD_APP=ON`, th
 window and probe cases 17 of 17 (Xvfb, software Vulkan). Not run: those cases with the three alone.
 
 **On the working branch's tip of 12:24 UTC** the three apply with no conflict. I did not build them there.
+
+## 2. The interface under the handles: IE-1's eight (verdict 14:19 UTC)
+
+**GO, the eight together** (the lead's ruling is one push). They cure a fault of today's application, below. Five gaps in their tests are named; none is a reason to wait.
+
+### Applied and run
+
+- `git am` in the page's order on `a9f28d6`, no conflict; the sums are the page's of 13:49 (`bf258970…`, `9f3628ed…`, `4c466981…`, `c43b46fa…`, `ca3523b7…`, `a1ce298b…`,
+  `527815e7…`, `1022e911…`).
+- Paths: `ui/kit/bind`, `ui/app` and their tests; outside them, on the lead's word, four files of `app/`, two of the shell's test files, `docs/controls.md`, and a few lines in the two
+  demos' read-only documents.
+- **The dev tree, the eight:** no warning, lint ok (643), no golden changed. The whole default tier 773 of 773, `host.timing` last with nothing beside it. Nightly: 8 of 8 (of the 16 the page names).
+- **The application's tree, the eight:** no warning; window and probe cases 17 of 17 (Xvfb, software Vulkan). `app/Main.cpp` is the one changed `.cpp` that only this tree compiles.
+- **Not run:** any of them without those after it; the other eight nightly cases; macOS, Windows; a Shift held in a real window's drag; the eight built by me on today's tip.
+
+### The fault they cure: Undo lost to one notch of the wheel (HIGH, in today's application)
+
+A notch of the wheel over the panel's CYLINDERS or DISPLACEMENT row changes a field that makes the page again. The row went with its page, and the undo step it held open was never
+closed. MEASURED, one notch and three seconds of rest, the application's own frame:
+
+| Tree | Undo afterwards | Later edits |
+|---|---|---|
+| `main`, `8ea7ca74` | takes back OLDER edits, never the notch; once, after another engine was opened, it put a value of the old one into the new (compression 13.58 to 10.00) | cannot be undone |
+| The tip `456fa9ce` | does nothing | cannot be undone; they do reach the running engine (idle 878 to 1249 rpm; 1256 in the control) |
+| The eight | takes back the notch, then each earlier edit in its turn | undone in their turn |
+
+A save and a load lose nothing on any of them. READ: the assistant refuses every edit while a gesture is open (`assistant/src/Tools.cpp:811`), so with the leak, until a restart.
+
+**My error in it.** I first laid this on the seven and asked the lead to stop them (13:43), having not measured the base. A minute later I had: the base has it too. Withdrawn at 13:44.
+
+### Broken by me
+
+| | Result |
+|---|---|
+| `undo()` not clearing "just ended"; a step taken back with a silent revision; a map or a curve written outside a gesture | failed no test in the first filing; held since by `fielddoc.abandon.after` (the map and the curve broken again: caught, `FieldDocTests.cpp` 163) |
+| The "before" curve: the drag's start read a frame late; Escape not bringing back the one before; its name lost | caught, `BeforeCurveTests.cpp` 75, 75, 38 |
+| A controller's redo undoes | caught, `FrameTests.cpp` 1105 |
+| The shared wiring without `dragOpen`; without `keysToText` | caught, `KeysTypingTest.cpp` 432; 192 |
+| A Shift of the drag's, still held at its end, forgotten | caught, `KeysTypingTest.cpp` 447 |
+| Cmd+Y undoes; F6 taken with Cmd, Ctrl or Alt; the card's burst, or a table's, not closed before an undo; a right press asked of the handle | **NO TEST FAILS.** IE-1 has cases for the five in a patch of their own (`ie1-frame-cases`) |
+| The right Shift left out of the drag's rule | no test fails, and none can today: nothing binds that key |
+| Shift+F6 going the same way as F6 | equivalent with two panes, as the page says |
+
+Two breaks of the card's patch and one of the Shift's were still to run when this was written.
+
+### Findings
+
+| | Weight | |
+|---|---|---|
+| The five gaps above | MEDIUM for the card's and the table's burst, LOW for the rest | MEASURED: gaps in the tests, no fault seen in the code |
+| Tab in mid-drag, then Escape: the drag is not taken back | MEDIUM | MEASURED on the shared handle on a Board. The cure is the frame's (`ie1-shift-tab`, to come); the case is IE-2's (`ie2-tab-case`) |
+| An undo or F6 within half a second of a step was swallowed | cured | READ first, then held by `frame.undo.burst` and, over the real handle, `handle.frame.burst` |
+| The chat opened without the pointer, and the window minimised, inside that half second | LOW | the page's own words: not covered, and they heal when the page is ticked again |
