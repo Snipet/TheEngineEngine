@@ -26,6 +26,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
 | `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
+| `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -45,6 +46,9 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | pilot, third | Nothing without the switch. The drawing's scale in the unit chosen | its exhaust cases only | not run |
 | pilot, gesture | Nothing: a case fails that leaves a gesture open | the pilot's four on the tip of 14:45, over IE-1's three: **816 of 816** | **10 of 10** |
 | pilot, names | Nothing without the switch: the pilot's golden of the V16 with its new name | the pilot's five over the five waiting patches and IE-1's three, on `c7e9839`: **851 of 851** | **10 of 10** |
+| AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue on `3294ec2`: running | after it |
+
+The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; its nightly cases still running at 19:41 UTC.
 
 No existing golden moved in the five with a count. Silencer, custom engine, crossover and pilot as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
 `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
@@ -241,6 +245,23 @@ Each seen in the application first, then with the patch, at the builds and the s
   A control on `7c67c08` with none of my patches: alone the case passes, 5 of 5, with them 5 of 5; with five busy loops beside it, **it fails 5 of 14 without them and 4 of 14 with them.** Why (read, `assistant/src/Inbox.cpp:149`): one frame's `drain()` serves jobs until the queue is empty, so when the
   worker is quick to queue the second job, the frame that put the question serves that too, and there is nothing left to wait for. The case's own race, not a fault a person would meet, as I read it. Its owner's to mend.
 - **Left, seen on the pictures, not on VER-G's list:** a point's dot covers the digits of a speed line's number under it, and CHOKE stands close against the lowest speed line's number.
+
+## AIR in a small window of its own (`iex-air-small.patch`)
+
+A detached window goes down to 640 x 440. The compressor map's card is then 356 px wide and some 110 high. Seen in the detached window's own panel, before and after, at 640 x 440, 640 x 700 and 1000 x 440 (drawn offline by the application, with a hook of mine that is not in the patch; not on a desktop's screen).
+
+| Met before | Now |
+|---|---|
+| The title and "A SKETCH, NOT THE SIMULATOR'S" | "A SKETCH" where the sentence has no room |
+| The flow's numbers read as one ("0.000.050.10"); the ratio's over one another | every second, third ... number where they would run together; every grid line stays |
+| SURGE, CHOKE, the speed lines' numbers and the efficiency, over one another and the axis | each at the first of its places clear of the words before it; a speed line's number or the efficiency with none is left out |
+| "no operating point yet" over the efficiency, at most sizes | lower, where it is clear |
+
+- **No golden moves:** the view cases 313 of 313. A first form moved one, `air.mismatch`: it asked for 1 px between two lines of words where CHOKE stands 0.5 px over the axis. The rule is now that they do not touch.
+- **Test:** `ui.build.overprint.small`, 6.5 s with the simulator's compiling: five builds in the detached window from 640 x 440 to 1300 x 700, with no operating point, with two, and with every mismatch warning; then the simulator's map. It also asks that SURGE stands on every map, so that hiding words does not pass.
+- **Swept once, not kept:** the 31 archetypes with the simulator running, at three moments and 72 sizes, 6,696 frames: none meet. All 52 builds of the first two folders on the page's sketch: none.
+- **Broken once each,** nine ways, all failing (`OverprintTests.cpp:237`, `:238` and `:395` as they stood). The flow's numbers were not caught at first: unthinned they stand 2.4 px apart, so no ink meets, yet they read as one. The case now counts the signs in one run: 28 without the cure, 4 with it.
+- **Left, not words over words:** at 440 high the map's column of numbers runs off its card and the window after EFFICIENCY, as do BOOST and TARGET, and a blower's POWER IT TAKES; at 640 wide the blow-off valve's stub covers the first digit of the temperature beside it.
 
 ## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)
 
