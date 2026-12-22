@@ -27,7 +27,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
-| `iex-air-small-2.patch` | `iex-air-small`; last of all | `53d0b529516d9e778dbc98c71ced1248a1064149021b24e81d44bc1918e0f6ea` |
+| `iex-air-small-2.patch` | `iex-air-small`; last of all | `1b79cf0fc03e1c1e65189813b3b0caa6e7d3f7f6d3ff3e6e1b78fa932df2cc98` |
 | `iex-air-mismatch.patch` | `iex-air-small-2`, or after the pilot's | `b168e84b09588c3bc4d93e47985efff7a755d073e490c9dacab8d5a0fe2b2b24` |
 | `iex-air-vanes.patch` | `iex-air-mismatch`, over the whole queue; last of all | `d3dabf398c7e27b2bbb1e7ac59db770d44d8cad0326742d92f53df9da35da5d4` |
 
@@ -273,6 +273,7 @@ A detached window goes down to 640 x 440. The compressor map's card is then 356 
 
 The two left above, ruled in by the lead. Seen before and after at 640 x 440 with a twin turbo, one turbo with anti-lag, a blower and a natural engine, the same way as the first.
 
+- **Not only there (VER-F, measured):** the column goes by lines wherever it does not fit its card, so in the main window at 1100 x 700 with all six warnings too, where the old one ran off its card and under the cockpit's bar. With no warning at 574 high it changes on two of 90 frames, a huge-inducer build. (The message is refiled to say so; the change itself is the same, byte for byte.)
 - **On a stage lower than the frame's lowest (574):** the row of parts gives the cards up to 20 px; the map's column is a line each, what the simulator flags first; the valves' card keeps its valves drawn with a line for each of the rest, or is lines alone; the drive's and the manifold's numbers stand side by side.
   What a card still has no room for, with several mismatch warnings at once, is left out whole. With all six at 640 x 440 the map's card is its titles alone.
 - **The temperature** moves beside the stub where it would be covered. **Found on the way:** with the row at its lowest, as warnings already made it, a blower's TWIN-SCREW stood against its pressure; clear now.

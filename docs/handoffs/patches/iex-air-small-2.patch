@@ -8,15 +8,16 @@ In a detached window 440 high the cards under the row are some 110 px high, and 
 window: the map's column after EFFICIENCY, BOOST and TARGET, a blower's POWER IT TAKES, a natural engine's THROTTLE. At 640
 wide the blow-off valve's stub stood over the first digit of the temperature beside it.
 
-On a stage lower than the frame's lowest:
+On a stage lower than the frame's lowest, but the column wherever it does not fit:
 - the row of parts gives the cards up to 20 px;
-- the map's column is a line each, what the simulator flags first;
+- the map's column is a line each, what the simulator flags first (so too in the frame at 1100 x 700 with all six warnings,
+  where the old column ran off its card: VER-F);
 - the valves' card keeps its two valves drawn with a line for each of the rest, or is lines alone;
 - the drive's and the manifold's numbers stand side by side.
 What a card still has no room for (several mismatch warnings at once) is left out whole, never cut.
 The temperature moves beside the stub where the stub would cover it, and a blower's name keeps clear of its pressure.
 
-No golden changes. The frame's own sizes are left as they are, one fault among them (the nitrous bottle's line under its card
+No golden changes. The valves' card is left as it is at the frame's own sizes, one fault with it (the nitrous bottle's line under its card
 with four warnings, in the golden air.mismatch).
 
 ui.build.overprint.small now has the engine running, and holds every word by name, none off its card, none cut, none under
