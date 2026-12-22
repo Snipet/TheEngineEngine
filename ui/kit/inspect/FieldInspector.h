@@ -255,9 +255,14 @@ namespace tee::ui
         int refusedField_ = -1;
         // a press: scrub (sideways on a value) or a click
         int pressRow_ = -1;
-        funkgui::Point pressAt_{};
-        float press01_ = 0.0f;
+        funkgui::Point pressAt_{};           // where the travel is measured from: the press, or where Shift last changed
+        float press01_ = 0.0f;               // the value there, of its travel
+        bool scrubFine_ = false;
         bool scrubbing_ = false;
+        bool pressOpen_ = false;             // the press's gesture is open, from the press on a number to its release
+        bool lost_ = false;                  // the pointer was taken away: the release to come has no place
+        void closePress();
+        void keysLost() override;
         // the wheel's burst: one undo step until it rests
         int wheelField_ = -1;
         float wheelRest_ = 0.0f;

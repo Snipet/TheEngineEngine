@@ -144,6 +144,80 @@
         rig.host.doubleClick(b.centreX(), b.centreY());
         CHECK(rig.value("boost.level") == before && rig.col->typing() && rig.doc.steps() == steps + 1);
         PRESS_KEYS(rig.host, "escape");
+        // The scrub's gesture opens at the press (a Shift pressed then is the scrub's, not the clutch) and closes empty on a click.
+        steps = rig.doc.steps();
+        rig.host.press(b.centreX(), b.centreY());
+        CHECK(rig.doc.depth() == 1);
+        rig.host.release();
+        CHECK(rig.doc.depth() == 0 && rig.col->typing() && rig.doc.steps() == steps);
+        PRESS_KEYS(rig.host, "escape");
+        rig.host.doubleClick(b.centreX(), b.centreY());
+        CHECK(rig.doc.depth() == 0 && rig.col->typing());
+        PRESS_KEYS(rig.host, "escape");
+        // Shift gears ten to one what follows it: in mid-scrub the value there stays, both ways.
+        {
+            const auto to = [&](float dx, bool shift) {
+                funkgui::PointerEvent e;
+                e.x = b.centreX() + dx;
+                e.y = b.centreY();
+                e.mods.shift = shift;
+                rig.board.pointerDrag(e);
+            };
+            const double at = rig.value("boost.level");
+            rig.host.press(b.centreX(), b.centreY());
+            to(24, false);                                // a tenth of the travel: 20 kPa
+            CHECK_NEAR(rig.value("boost.level"), at + 20e3, 1.0);
+            to(24, true);
+            CHECK_NEAR(rig.value("boost.level"), at + 20e3, 1.0);
+            to(48, true);
+            CHECK_NEAR(rig.value("boost.level"), at + 22e3, 1.0);
+            to(48, false);
+            CHECK_NEAR(rig.value("boost.level"), at + 22e3, 1.0);
+            to(36, false);
+            CHECK_NEAR(rig.value("boost.level"), at + 12e3, 1.0);
+            funkgui::PointerEvent up;                     // (the host's own release is where its last move was)
+            up.x = b.centreX() + 36;
+            up.y = b.centreY();
+            rig.board.pointerUp(up);
+            rig.host.press(b.centreX(), b.centreY());
+            to(24, true);                                 // before the first move: all of the travel
+            CHECK_NEAR(rig.value("boost.level"), at + 14e3, 1.0);
+            to(0, true);
+            CHECK_NEAR(rig.value("boost.level"), at + 12e3, 1.0);
+            rig.host.release();
+        }
+        // Where the hand lets go is written, in the same step, with a move before it or none; a press the window takes away
+        // (Board::closeGestures: an empty event at (0, 0)) keeps the last real move's value, and types nothing.
+        {
+            const auto at = [&](float dx) {
+                funkgui::PointerEvent e;
+                e.x = b.centreX() + dx;
+                e.y = b.centreY();
+                return e;
+            };
+            for (const bool moved : { true, false })
+            {
+                const double was = rig.value("boost.level");
+                steps = rig.doc.steps();
+                rig.host.press(b.centreX(), b.centreY());
+                if (moved)
+                    rig.board.pointerDrag(at(12));
+                rig.board.pointerUp(at(24));
+                CHECK_NEAR(rig.value("boost.level"), was + 20e3, 1.0);
+                CHECK(rig.doc.steps() == steps + 1 && rig.doc.depth() == 0 && !rig.col->typing());
+            }
+            const double was = rig.value("boost.level");
+            steps = rig.doc.steps();
+            rig.host.press(b.centreX(), b.centreY());
+            rig.board.pointerDrag(at(12));
+            rig.board.closeGestures();
+            CHECK_NEAR(rig.value("boost.level"), was + 10e3, 1.0);
+            CHECK(rig.doc.steps() == steps + 1 && rig.doc.depth() == 0);
+            rig.host.press(b.centreX(), b.centreY());
+            rig.board.closeGestures();
+            CHECK_NEAR(rig.value("boost.level"), was + 10e3, 1.0);
+            CHECK(rig.doc.depth() == 0 && !rig.col->typing());
+        }
         // A switch flips on a click.
         const funkgui::Rect sw = rig.valueBox("boost.blowOff");
         rig.host.click(sw.centreX(), sw.centreY());

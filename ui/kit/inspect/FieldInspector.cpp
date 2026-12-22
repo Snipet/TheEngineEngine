@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <set>
+#include <utility>
 
 namespace tee::ui
 {
@@ -997,8 +998,15 @@ namespace tee::ui
         return onScreen(r.value).contains(p) ? funkgui::Cursor::pointingHand : funkgui::Cursor::normal;
     }
 
+    void FieldInspector::closePress()
+    {
+        if (std::exchange(pressOpen_, false))
+            doc_.endGesture();
+    }
+
     void FieldInspector::pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices& h)
     {
+        closePress();                        // one whose release never came
         const funkgui::Point p{ e.x, e.y };
         pressRow_ = -1;
         scrubbing_ = false;
@@ -1099,6 +1107,9 @@ namespace tee::ui
             pressRow_ = i;
             pressAt_ = p;
             press01_ = norm01(f, doc_.get(r.field));
+            doc_.beginGesture();             // the drag is one undo step, open at the press as a handle's is: a Shift from
+            lost_ = false;
+            pressOpen_ = true;               // now on is the scrub's, not the clutch. Empty (a click), it leaves no step
         }
     }
 
@@ -1106,6 +1117,7 @@ namespace tee::ui
     {
         if (pressRow_ < 0)
             return;
+        lost_ = false;
         const Row& r = rows_[static_cast<std::size_t>(pressRow_)];
         const FieldInfo& f = doc_.info(r.field);
         const float dx = e.x - pressAt_.x;
@@ -1115,15 +1127,22 @@ namespace tee::ui
                 return;
             if (editing_ >= 0)
                 editing_ = -1;
-            doc_.beginGesture();             // the drag is one undo step
             scrubbing_ = true;
+            scrubFine_ = e.mods.shift;       // pressed before the first move, it gears all of the travel
         }
-        const float fine = e.mods.shift ? 0.1f : 1.0f;
-        const float v01 = press01_ + dx / 240.0f * fine;
+        const float v01 = press01_ + dx / 240.0f * (scrubFine_ ? 0.1f : 1.0f);
+        if (e.mods.shift != scrubFine_)
+        {
+            press01_ = std::clamp(v01, 0.0f, 1.0f);   // in mid-scrub it gears what follows, and what is there stays
+            pressAt_ = { e.x, e.y };
+            scrubFine_ = e.mods.shift;
+        }
         doc_.set(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
     }
 
-    void FieldInspector::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController&)
+    void FieldInspector::keysLost() { lost_ = pressOpen_; }
+
+    void FieldInspector::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController& g)
     {
         if (pressAction_ >= 0)
         {
@@ -1134,9 +1153,10 @@ namespace tee::ui
                 press(*a);                   // nothing of this widget after it
             return;
         }
-        if (scrubbing_)
-            doc_.endGesture();
-        else if (pressRow_ >= 0)
+        if (pressOpen_ && !lost_)            // (Board::closeGestures ends a press with an empty event, at (0, 0))
+            pointerDrag(e, g);               // where the hand let go, whether a move reported it or not
+        closePress();                        // before the typing opens
+        if (!scrubbing_ && pressRow_ >= 0)
         {
             const Row& r = rows_[static_cast<std::size_t>(pressRow_)];
             if (onScreen(r.value).contains({ e.x, e.y }))
