@@ -5,24 +5,25 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 
 | Patch | Verdict |
 |---|---|
-| `iec-valves-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; four cases that may follow |
-| `iec-valves-band.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; three cases asked for (MEDIUM), which may follow |
-| `ie3-engine-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; the two cases asked for are filed and hold (section 7) |
-| `iec-valves-head.patch` | No fault found; **no verdict before the whole tier with it ends** (running) |
-| `iec-second-lobe.patch` | The same |
+| `iec-valves-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; its four gaps are held now (section 7) |
+| `iec-valves-band.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; its gaps are held now (section 7) |
+| `ie3-engine-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; its gaps are held now (section 7) |
+| `iec-valves-head.patch` | **GO WITH** `ie1-shift-tab.patch`, as the stage it stands on; its three LOW are answered by `iec-valves-head-2`, read next |
+| `iec-second-lobe.patch` | **GO** |
+| `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
 
-## The two stacks
+## The three stacks
 
-| | First | Second |
-|---|---|---|
-| Base | `246e663d` | `358deb78` |
-| Under the stages | IE-1's seven, IE-2's four | IE-1's twelve (the eight, then `ie1-bursts-chat-window`, `ie1-frame-cases`, `ie1-gesture-closed`, `ie1-shift-tab`), IE-2's five and `ie2-tab-case` |
-| The stages | `iec-valves-pilot` `d8512991`, `iec-valves-band` `cf63fdb1`, `ie3-engine-pilot` `8e7d5f6f` | the same three |
-| Builds, both trees | no warning from our code | no warning from our code |
-| Lint | ok (659 sources) | ok (663 sources) |
-| Whole default tier | **851 of 851** | **861 of 861** |
-| Window tests | **17 of 17**, and see below | **17 of 17** |
-| Nightly | 6 of 6: `shell.workspace.engine`, `.valves`, `ui.build.reverse`, `ui.frame.pictures`, `ui.build.inspect.pictures`, `ui.stages.help.pictures` | the same 6 of 6 |
+| | First | Second | Third |
+|---|---|---|---|
+| Base | `246e663d` | `358deb78` | `b0c90d13` (IE-1's eight and W's five landed in it) |
+| Under the stages | IE-1's seven, IE-2's four | IE-1's twelve (the eight, then `ie1-bursts-chat-window`, `ie1-frame-cases`, `ie1-gesture-closed`, `ie1-shift-tab`), IE-2's five and `ie2-tab-case` | IE-1's other four, IE-2's five and `ie2-tab-case` |
+| The stages | `iec-valves-pilot` `d8512991`, `iec-valves-band` `cf63fdb1`, `ie3-engine-pilot` `8e7d5f6f` | the same three | the same three, IE-3's three of tests, IE-H's three, **`iec-valves-head` `dda7b928`, `iec-second-lobe` `960f8e3d`**; also `iec-shift-tab` and `iec-valves-short-free`, not judged |
+| Builds, both trees | no warning from our code | no warning from our code | no warning from our code |
+| Lint | ok (659 sources) | ok (663 sources) | ok (671 sources) |
+| Whole default tier | **851 of 851** | **861 of 861** | **884 of 884** |
+| Window tests | **17 of 17**, and see below | **17 of 17** | **17 of 17** |
+| Nightly | 6 of 6: `shell.workspace.engine`, `.valves`, `ui.build.reverse`, `ui.frame.pictures`, `ui.build.inspect.pictures`, `ui.stages.help.pictures` | the same 6 of 6 | the same 6 of 6 |
 
 All MEASURED. The three stages were built together, not each alone. Every hash is on its author's page.
 
@@ -127,7 +128,7 @@ The lead's rule: an amber, or a strong against a faint, that a person relies on 
 | The ghost of the lobe in its own cam's ink | `ValvesWorkspace.cpp:1254` | IE-C |
 | B / S, ROD / S, PISTON SPEED in amber | `EngineWorkspace.cpp:1343`, `:1345`, `:1347` | IE-3 |
 
-**IE-3's three are held since 14:38** (section 7). What was held is the words (`doubted()`, `said()`, `valvesWarnings()`). The three ENGINE figures have no words of their own beside them, only the ink. A derived size is dim **and** says "derived". I did not break the inks of the dimension lines at rest,
+**All of them are held since** (section 7). What was held is the words (`doubted()`, `said()`, `valvesWarnings()`). The three ENGINE figures have no words of their own beside them, only the ink. A derived size is dim **and** says "derived". I did not break the inks of the dimension lines at rest,
 of the parked lobe, or of STAGE B's reason (`EngineWorkspace.cpp`, the cam's `stg.why`).
 
 ## 5. `iec-valves-head.patch`
@@ -158,10 +159,17 @@ LOW, all three.
 - **Taken:** `960f8e3d`. **`valves.lab` before and after, looked at and compared pixel by pixel:** nothing differs but the small lobe at the cycle's two ends: steeper, flat at its top, shorter. That is the reason given.
 - **Breaks, 4 of 4 caught:** the greater of the two flanks, and the lobe a cam again (`build.lobe.free` 80, 91, and `valves.lab`); a short free event drawn as asked, and a degree too short (`build.lobe.free` 80, 91). The case compares with the simulator's own shapes.
 
-## 7. IE-3's answer to my gaps: three patches, tests only
+## 7. The gaps, closed: every break of sections 1 to 4 that failed no test fails one now
 
-`ie3-engine-inks` (`8250e34f`), `ie3-gesture-watch` (`8e8e3c5f`), `ie3-reviewer-cases` (`113bbf5a`): each of my six breaks (B / S, ROD / S and PISTON SPEED never amber; ft/min under "m/s"; the unset stroke; the hold) was made
-again over them, and **each now fails**: `engine.edit.inks` 795 (three), `.units` 746, `.keys` 481, `.hold` 301. The gaps of section 3 are closed.
+MEASURED: the authors filed tests-only patches, and I made my own 19 surviving breaks again over them.
+
+| Patches | My breaks again | Fail |
+|---|---|---|
+| `iec-valves-band-2` (`023da6db`), `iec-valves-inks` (`7b7b4b93`) | twelve, sections 1 and 2 | `valves.edit.band.more` (seven), `valves.edit.ghost.was` (four), `valves.edit.inks` (the page's amber; the ghost's ink too) |
+| `ie3-engine-inks` (`8250e34f`), `ie3-gesture-watch` (`8e8e3c5f`), `ie3-reviewer-cases` (`113bbf5a`) | six, section 3 | `engine.edit.inks` 795 (three), `.units` 746, `.keys` 481, `.hold` 301 |
+| `ie2-handle-inks` (`0f2546c0`, after `ie2-gesture-watch`) | the shared amber made grey | `ui.handle.inks` 469, 484, 485 |
+
+**They were gaps in the cases, not faults in the code:** the pilots' files are the same (`d8512991`, `cf63fdb1`, `8e7d5f6f`), and the new cases pass on them unbroken. The pilots should land with these beside them. `iec-valves-band-2` applies directly after the band; it does not apply after `iec-shift-tab`.
 
 ## 8. Not shown
 
