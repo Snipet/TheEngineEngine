@@ -5,6 +5,7 @@
 #include "ExhaustWorkspace.h"
 
 #include "ExhaustModel.h"
+#include "ExhaustScale.h"
 #include "ExhaustStage.h"
 
 #include "app/Look.h"
@@ -78,7 +79,7 @@ namespace tee::ui
     class ExhaustWorkspace final : public Workspace
     {
     public:
-        explicit ExhaustWorkspace(WorkspaceContext& c) : Workspace(c)
+        explicit ExhaustWorkspace(WorkspaceContext& c, bool toScale = false) : Workspace(c), toScale_(toScale)
         {
             slowButton_ = &make<Button>("SLOW", [this] { slow_ = !slow_; play_ = clock_; });
             slowButton_->setLit([this] { return slow_; });
@@ -156,7 +157,7 @@ namespace tee::ui
 
         void step(float dt) override
         {
-            if (ctx_.doc.revision() != seenDoc_)
+            if (ctx_.doc.revision() != seenDoc_ || (toScale_ && (soundGas() != seenGas_ || ctx_.units.revision() != seenUnits_)))
                 rebuild();
             clock_ += static_cast<double>(dt);
             if (effectsLive())   // the effects' flicker: their own time, only while one would draw
@@ -197,6 +198,11 @@ namespace tee::ui
                 drawHeader(c, p);
                 drawTwoStroke(c, p);
                 drawMarks(c, p);
+                return;
+            }
+            if (toScale_)
+            {
+                drawToScale(c, p);
                 return;
             }
             drawEffects(c, p);
@@ -385,6 +391,45 @@ namespace tee::ui
                     }
         }
 
+        // ---- the pilot: the header and the whole system to scale (ExhaustScale.h) ------------------------------------
+        void drawToScale(Canvas& c, const Palette& p) const
+        {
+            drawHeader(c, p);
+            const Tint tint = [&](int section) { return partInk(p, section); };
+            drawScale(c, p, scale_, tint);
+            for (const Point& e : scale_.stacks)
+                radiating(c, p, e.x + 8.0f, e.y, 0.8f);
+            if (!scale_.stacks.empty())
+                c.text(build_.ports > 1 && build_.openStacks() ? "OPEN STACKS, FRONT" : "OPEN STACK, FRONT", scale_.stacks.front().x + 24.0f,
+                       scale_.stacks.front().y - 5.0f, look::kCaps, p.text);
+            for (int s = 0; s < build_.sides; ++s)
+            {
+                const auto k = static_cast<std::size_t>(s);
+                if (scale_.end[k].x > 0.0f)
+                    drawEnd(c, p, s, scale_.end[k].x + 6.0f, scale_.end[k].y);
+                if (scale_.valve[k].x > 0.0f)
+                    drawValve(c, p, s, scale_.valve[k].x, scale_.valve[k].y, build_.sides == 2 && s == 1 ? 1.0f : -1.0f);
+            }
+            // the pressures: each pipe of the closer header its own, cylinder 1's way to its tail on the whole system
+            if (ducts_)
+                for (const ScalePipe& q : scale_.pipes)
+                    if (q.header && q.look != ScalePipe::Look::chamber && (q.slot != 0 || scale_.systemScale > 0.0f || shown_.size() < 2))
+                        rideDuct(c, p, { { q.x, q.y }, { q.x + q.len * 0.5f, q.y }, { q.x + q.len, q.y } }, q.slot, std::min(kPulseSwing, q.bore * 0.5f));
+            drawPulse(c, p, scale_.systemScale > 0.0f ? 8.0f : kPulseSwing);
+            drawScaleTexts(c, p, scale_, tint);
+            drawReadouts(c, p);
+            drawMarks(c, p);
+        }
+
+        // The main pipes' gas (K) a stub's and a neck's lengths are worked at, in steps of 25 so they stand still; 700
+        // when there is none, or no such part.
+        double soundGas() const
+        {
+            const double t = ctx_.live.get(N::mainGas);
+            const bool needs = build_.res[0] == 1 || build_.res[0] == 2 || build_.res[1] == 1 || build_.res[1] == 2;
+            return needs && std::isfinite(t) && t > 200.0 ? std::round(t / 25.0) * 25.0 : 700.0;
+        }
+
         struct Snap
         {
             double t = 0;
@@ -397,6 +442,15 @@ namespace tee::ui
             build_ = resolveExhaust(ctx_.doc);
             const Rect& s = stage_;
             const Rect d{ s.x + 20.0f, s.y + 84.0f, std::max(200.0f, s.w - 40.0f), std::max(160.0f, s.h - 84.0f - 74.0f) };
+            if (toScale_ && !build_.ts.on)
+            {
+                seenGas_ = soundGas();
+                seenUnits_ = ctx_.units.revision();
+                const Rect room{ d.x, s.y + 64.0f, d.w, d.bottom() - s.y - 64.0f };   // (it says its scale where today's has a gap)
+                sizes_ = sizesOf(ctx_.doc, build_, seenGas_);
+                scale_ = layoutScale(build_, sizes_, room, ctx_.units, geo_);
+                return;
+            }
             geo_ = build_.ts.on ? Geo{} : layoutExhaust(build_, d);
             if (build_.ts.on)
                 layoutTwoStroke(d);
@@ -1144,8 +1198,14 @@ namespace tee::ui
                 if (b.byp[k] != 0)
                     drawBypass(c, p, s);
             }
-            // the radiating end: its arcs, its position, its level
-            const float ex = g.endX + 6.0f;
+            drawEnd(c, p, s, g.endX + 6.0f, y);
+        }
+
+        // A side's radiating end: its arcs, its position, its level.
+        void drawEnd(Canvas& c, const Palette& p, int s, float ex, float y) const
+        {
+            const ExhaustBuild& b = build_;
+            const auto k = static_cast<std::size_t>(s);
             if (b.tips[k] == 2)
             {
                 radiating(c, p, ex, y - 6.0f, 0.8f);
@@ -1181,6 +1241,14 @@ namespace tee::ui
             const std::vector<Point> back = sBendPts({ vx + 14.0f, vy }, { g.mufX1 + 10.0f, y }, 10);
             pts.insert(pts.end(), back.begin() + 1, back.end());
             pipeLine(c, pts, 6.0f, fill, edge);
+            drawValve(c, p, s, vx, vy, out);
+        }
+
+        // A bypass's butterfly at (vx, vy), its word on the side `out`.
+        void drawValve(Canvas& c, const Palette& p, int s, float vx, float vy, float out) const
+        {
+            const ExhaustBuild& b = build_;
+            const auto k = static_cast<std::size_t>(s);
             // the valve's position: telemetry, else what the field fixes (shut, open), else unknown
             // shut and open are fixed by the field; by speed and load, or by the ECU, the simulator says where it stands
             double open = b.byp[k] == 1 ? 0.0 : b.byp[k] == 2 ? 1.0 : ctx_.live.get(N::valve[s]);
@@ -1225,7 +1293,7 @@ namespace tee::ui
             return false;
         }
 
-        void drawPulse(Canvas& c, const Palette& p) const
+        void drawPulse(Canvas& c, const Palette& p, float swing = kPulseSwing) const
         {
             if (shown_.size() < 2 || geo_.path.empty() || geo_.pathMetres <= 0)
                 return;
@@ -1257,12 +1325,42 @@ namespace tee::ui
                 Point at{}, nr{};
                 if (!pointAt(f * geo_.pathMetres, at, nr))
                     continue;
-                const float off = std::clamp(pa / kPulseScale, -1.0f, 1.0f) * kPulseSwing;
+                const float off = std::clamp(pa / kPulseScale, -1.0f, 1.0f) * swing;
                 xs.push_back(at.x + nr.x * off);
                 ys.push_back(at.y + nr.y * off);
             }
             if (xs.size() >= 2)
                 c.polyline(xs.data(), ys.data(), static_cast<int>(xs.size()), 1.75f, p.value);
+        }
+
+        // One pipe's pressure (card G's: its two ends and its middle) riding its centreline, fainter than cylinder 1's path.
+        void rideDuct(Canvas& c, const Palette& p, const std::vector<Point>& pts, int slot, float swing = kPulseSwing) const
+        {
+            const Col ink = Palette::mix(p.ground, p.value, 0.85f);
+            const auto k = static_cast<std::size_t>(slot);
+            if (slot < 0 || slot >= kDucts || ductUsed_[k] < 0.5f || pts.size() < 2)
+                return;
+            float total = 0;
+            for (std::size_t i = 1; i < pts.size(); ++i)
+                total += std::hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+            std::vector<float> xs, ys;
+            float along = 0;
+            for (std::size_t i = 0; i < pts.size(); ++i)
+            {
+                if (i > 0)
+                    along += std::hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+                const std::size_t a = i == 0 ? 0 : i - 1, z = i == 0 ? 1 : i;
+                const float dx = pts[z].x - pts[a].x, dy = pts[z].y - pts[a].y, l = std::max(1e-4f, std::hypot(dx, dy));
+                const float t = total > 0 ? along / total : 0.0f;
+                // near to middle to far when the Scope gives the middle; else straight between the ends
+                const float pa = !ductMidOn_ ? ductNear_[k] + (ductFar_[k] - ductNear_[k]) * t
+                                 : t < 0.5f  ? ductNear_[k] + (ductMid_[k] - ductNear_[k]) * (2.0f * t)
+                                             : ductMid_[k] + (ductFar_[k] - ductMid_[k]) * (2.0f * t - 1.0f);
+                const float off = std::clamp(pa / kPulseScale, -1.0f, 1.0f) * swing;
+                xs.push_back(pts[i].x + dy / l * off);
+                ys.push_back(pts[i].y - dx / l * off);
+            }
+            c.polyline(xs.data(), ys.data(), static_cast<int>(xs.size()), 1.25f, ink);
         }
 
         // Every other pipe's own pressure (card G's ductNear and ductFar, at each slot's two ends), riding it as a fainter
@@ -1274,33 +1372,7 @@ namespace tee::ui
                 return;
             const ExhaustBuild& b = build_;
             const Geo& g = geo_;
-            const Col ink = Palette::mix(p.ground, p.value, 0.85f);
-            const auto ride = [&](const std::vector<Point>& pts, int slot) {
-                const auto k = static_cast<std::size_t>(slot);
-                if (slot < 0 || slot >= kDucts || ductUsed_[k] < 0.5f || pts.size() < 2)
-                    return;
-                float total = 0;
-                for (std::size_t i = 1; i < pts.size(); ++i)
-                    total += std::hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
-                std::vector<float> xs, ys;
-                float along = 0;
-                for (std::size_t i = 0; i < pts.size(); ++i)
-                {
-                    if (i > 0)
-                        along += std::hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
-                    const std::size_t a = i == 0 ? 0 : i - 1, z = i == 0 ? 1 : i;
-                    const float dx = pts[z].x - pts[a].x, dy = pts[z].y - pts[a].y, l = std::max(1e-4f, std::hypot(dx, dy));
-                    const float t = total > 0 ? along / total : 0.0f;
-                    // near to middle to far when the Scope gives the middle; else straight between the ends
-                    const float pa = !ductMidOn_ ? ductNear_[k] + (ductFar_[k] - ductNear_[k]) * t
-                                     : t < 0.5f  ? ductNear_[k] + (ductMid_[k] - ductNear_[k]) * (2.0f * t)
-                                                 : ductMid_[k] + (ductFar_[k] - ductMid_[k]) * (2.0f * t - 1.0f);
-                    const float off = std::clamp(pa / kPulseScale, -1.0f, 1.0f) * kPulseSwing;
-                    xs.push_back(pts[i].x + dy / l * off);
-                    ys.push_back(pts[i].y - dx / l * off);
-                }
-                c.polyline(xs.data(), ys.data(), static_cast<int>(xs.size()), 1.25f, ink);
-            };
+            const auto ride = [&](const std::vector<Point>& pts, int slot) { rideDuct(c, p, pts, slot); };
             for (int i = 0; i < b.ports; ++i)
                 if (i != 0 || shown_.size() < 2)   // cylinder 1's primary is the path's
                     ride(primaryPts(i), i);
@@ -1392,8 +1464,9 @@ namespace tee::ui
                 c.text(cost ? cost->line(simLoad()).c_str() : "-", s.x + 28.0f + c.textWidth("NETWORK", look::kCaps), cy, look::kUnit,
                        p.dim);
             }
-            // on the diagram: the numbers at cylinder 1's port and its collector, only where there are numbers
-            if (b.ports > 0)
+            // on the diagram: the numbers at cylinder 1's port and its collector, only where there are numbers (the drawing
+            // to scale has its sizes there)
+            if (b.ports > 0 && !toScale_)
             {
                 const float ty = g.banks[0].y - 16.0f;
                 if (std::isfinite(tp))
@@ -1435,6 +1508,11 @@ namespace tee::ui
         ExhaustBuild build_;
         Geo geo_;
         std::uint64_t seenDoc_ = 0;
+        const bool toScale_;           // the pilot
+        ExhaustSizes sizes_;
+        ScaleGeo scale_;
+        double seenGas_ = 700.0;
+        std::uint64_t seenUnits_ = 0;
         Button* slowButton_ = nullptr;
         Rect slowButtonRect_{};
         bool slow_ = false;
@@ -1458,4 +1536,5 @@ namespace tee::ui
     };
 
     std::unique_ptr<Workspace> makeExhaustWorkspace(WorkspaceContext& c) { return std::make_unique<ExhaustWorkspace>(c); }
+    std::unique_ptr<Workspace> makeExhaustPilotWorkspace(WorkspaceContext& c) { return std::make_unique<ExhaustWorkspace>(c, true); }
 }
