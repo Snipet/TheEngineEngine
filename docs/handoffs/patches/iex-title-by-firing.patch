@@ -1,0 +1,288 @@
+From 20c46337a4d65284c91f42b0df495f9e14017ab0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:37:44 +0000
+Subject: [PATCH] exhaust: the title names the engine that fires, not the one
+ the dial lists
+
+Three fours that fire evenly were titled "Crossplane I4" and a 180-degree twin "Twin 270", because the line under the
+title kept the layout dial's name wherever a custom engine had its ports and banks. It now compares the firing: the gaps
+and banks in order, whichever cylinder is first and whichever way round it is run. The dial's name where they agree,
+else the listed one-bank engine it does fire as, else "2 cylinders".
+
+ui.exhaust.custom.title has nine engines; each rule taken out fails it. In the silencer's case (VER-F's reading): its
+packing is on its own page, and the row itself is turned to fit it and to take it off.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/views/ExhaustCustomTests.cpp | 29 ++++++++-
+ tests/ui/views/ExhaustTests.cpp       | 42 +++++++++++--
+ ui/views/exhaust/ExhaustModel.cpp     | 86 +++++++++++++++++++++++++--
+ ui/views/exhaust/ExhaustModel.h       |  2 +-
+ 4 files changed, 148 insertions(+), 11 deletions(-)
+
+diff --git a/tests/ui/views/ExhaustCustomTests.cpp b/tests/ui/views/ExhaustCustomTests.cpp
+index 29d1934..29444a4 100644
+--- a/tests/ui/views/ExhaustCustomTests.cpp
++++ b/tests/ui/views/ExhaustCustomTests.cpp
+@@ -92,6 +92,33 @@ namespace
+     const Custom kSix{ "six", 10, 6, 0, { 0 }, { 0, 0, 0, 0, 0, 0 }, { 0, 240, 120, 120, 240, 0 }, { 0, 0, 1, 0, 1, 1 } };
+     const Custom kFour{ "four", 5, 4, 0, { 0 }, { 0, 0, 0, 0 }, { 0, 180, 180, 0 }, { 0, 1, 0, 1 } };
+ 
++    // engines/bike-i4-600 (listed as a Crossplane I4, firing evenly), bike-twin-180 (listed as a Twin 270), bike-cruiser's
++    // 45-degree V-twin, and a V8 on the crossplane's list with a flat-plane crank and with its own
++    const Custom kI4600{ "bike-i4-600", 7, 4, 0, { 0 }, { 0, 0, 0, 0 }, { 0, 180, 180, 0 }, { 0, 0, 1, 1 } };
++    const Custom kTwin180{ "bike-twin-180", 2, 2, 0, { 0 }, { 0, 0 }, { 0, 180 }, { 0, 0 } };
++    const Custom kVtwin{ "v-twin 45", 3, 2, 0, { -22.5, 22.5 }, { 0, 1 }, { 0, 0 }, { 0, 0 } };
++    const Custom kFlat8{ "flat-plane V8", 12, 8, 0, { -45, 45 }, { 0, 0, 0, 0, 1, 1, 1, 1 }, { 0, 180, 180, 0, 0, 180, 180, 0 }, { 0, 0, 1, 1, 0, 0, 1, 1 } };
++    const Custom kCross8{ "crossplane V8", 12, 8, 0, { -45, 45 }, { 0, 1, 0, 1, 0, 1, 0, 1 }, { 0, 0, 270, 270, 90, 90, 180, 180 }, { 0, 1, 1, 0, 1, 1, 0, 0 } };
++
++    // Its title names the engine that fires, not the one the dial lists.
++    VIEW_TEST(testExhaustTitle, "exhaust.custom.title")
++    {
++        const struct
++        {
++            const Custom& engine;
++            const char* name;
++        } cases[] = { { kI4600, "Inline 4" }, { kTwin180, "2 cylinders" }, { kVtwin, "V-twin 45" }, { kFlat8, "8 cylinders" },
++                      { kCross8, "V8 crossplane" }, { kTriple, "Inline 3" }, { kSix, "Inline 6" }, { kVr6, "6 cylinders" }, { kV16, "16 cylinders" } };
++        for (const auto& c : cases)
++        {
++            tee::ui::MemoryDoc doc{ customFields() };
++            load(doc, c.engine);
++            const std::string says = ex::resolveExhaust(doc).sentence();
++            CHECK_MSG(says.rfind(std::string(c.name) + ", ", 0) == 0, std::string(c.engine.name) + ": " + says);
++        }
++        return 0;
++    }
++
+     VIEW_TEST(testExhaustCustom, "exhaust.custom")
+     {
+         const struct
+@@ -103,7 +130,7 @@ namespace
+         } cases[] = {
+             { kV16, "0000000011111111", 2, "16 cylinders, 16 into 2" },
+             { kRotary3, "000", 1, "3 rotors, 3 into 1" },
+-            { kTriple, "000", 1, "3 cylinders, 3 into 1" },
++            { kTriple, "000", 1, "Inline 3, 3 into 1" },
+             { kVr6, "010101", 1, "6 cylinders, 6 into 2" },
+             { kSix, "000111", 1, "Inline 6, 6 into 2" },      // the table's own split, kept
+             { kFour, "0000", 1, "Inline 4, 4 into 1" },
+diff --git a/tests/ui/views/ExhaustTests.cpp b/tests/ui/views/ExhaustTests.cpp
+index 558e390..f493e36 100644
+--- a/tests/ui/views/ExhaustTests.cpp
++++ b/tests/ui/views/ExhaustTests.cpp
+@@ -5,6 +5,8 @@
+ 
+ #include "app/AppFrame.h"
+ #include "app/Look.h"
++#include "kit/bind/Binding.h"
++#include "kit/inspect/FieldInspector.h"
+ #include "views/exhaust/ExhaustDemo.h"
+ #include "views/exhaust/ExhaustModel.h"
+ #include "views/exhaust/ExhaustStage.h"
+@@ -191,10 +193,23 @@ namespace
+ 
+     // The demo with the exhaust builder's fields (ExhaustDemo.h) and one of its builds; the workspace alone in a
+     // headless host, its stage the whole window.
++    // The demo's fields and the silencer's packing, which it lacks.
++    std::vector<tee::ui::FieldInfo> rigFields()
++    {
++        std::vector<tee::ui::FieldInfo> out = ex::exhaustDemoFields();
++        tee::ui::FieldInfo pack;
++        pack.path = "engine.tsSilencerPack";
++        pack.label = "Silencer's packing";
++        pack.max = 30.0;
++        pack.def = 6.0;
++        out.push_back(pack);
++        return out;
++    }
++
+     struct ExRig
+     {
+         tee::ui::DemoRig demo;
+-        tee::ui::MemoryDoc doc{ ex::exhaustDemoFields() };
++        tee::ui::MemoryDoc doc{ rigFields() };
+         TwoStrokeScope scope{ demo.engine, doc };
+         tee::ui::WorkspaceContext ctx{ doc, demo.engine, scope, demo.engine, demo.units, demo.selection, demo.app };
+         std::unique_ptr<tee::ui::Workspace> ws;
+@@ -739,7 +754,6 @@ namespace
+         {
+             const std::string pipe = chamber ? "chamber: " : "straight pipe: ";
+             ExRig rig("ts-125", 1100, 700, 1.0f);
+-            const int fitted = rig.doc.find("engine.tsSilencer");
+             rig.doc.set(rig.doc.find("engine.tsChamber"), chamber ? 1.0 : 0.0);
+             rig.host->tick(2);
+             // presses along the pipe until one selects `part`: its page ("" : no press reaches it)
+@@ -757,16 +771,34 @@ namespace
+             const auto has = [](const std::string& page, const char* field) {
+                 return page.find(std::string(field) + " ") != std::string::npos;
+             };
++            // the wheel over the silencer's own row of a page, as the frame's column makes it: up to Packed, down to None
++            const auto turn = [&](const std::string& page, float dy) {
++                tee::ui::Board board{ 380, 900 };
++                funkgui::HeadlessHost host{ board, 0, 1.0f };
++                auto& column = board.make<tee::ui::FieldInspector>(rig.doc, rig.demo.units, tee::ui::FieldInspector::Style::rows);
++                column.setOutline(tee::ui::outlineOf(rig.doc, tee::ui::fieldsOfGui(rig.doc, page)));
++                column.setPlace({ 20, 20, 340, 820 }, true);
++                host.tick(10);
++                funkgui::Rect row, value;
++                const bool there = column.fieldRect(rig.doc.find("engine.tsSilencer"), row, value);
++                if (there)
++                    host.wheel(value.centreX(), value.centreY(), dy);
++                host.tick(60);
++                rig.host->tick(2);
++                return there;
++            };
++            const auto fitted = [&] { return rig.doc.get(rig.doc.find("engine.tsSilencer")) > 0.5; };
+             const char* const from = chamber ? "engine.tsStinger" : "engine.tsHeader";
+             const std::string open = pageOf(from);
+             CHECK_MSG(has(open, "engine.tsSilencer"), pipe + from + "'s page has no silencer to fit: " + open);
+             CHECK_MSG(!has(open, "engine.tsSilencerLen"), pipe + "a silencer that is not fitted has its sizes on a page");
+             CHECK_MSG(pageOf("engine.tsSilencer").empty(), pipe + "a silencer on the stage before it is fitted");
+-            rig.doc.set(fitted, 1.0);
+-            rig.host->tick(2);
++            CHECK_MSG(turn(open, 1.0f) && fitted(), pipe + "the row does not fit it");
+             const std::string page = pageOf("engine.tsSilencer");
+             CHECK_MSG(has(page, "engine.tsSilencerLen") && has(page, "engine.tsSilencerDiam"), pipe + "no sizes: " + page);
+-            CHECK_MSG(has(page, "engine.tsSilencer"), pipe + "it cannot be taken off");
++            CHECK_MSG(has(page, "engine.tsSilencerPack"), pipe + "no packing: " + page);
++            CHECK_MSG(turn(page, -1.0f) && !fitted(), pipe + "it cannot be taken off");
++            CHECK_MSG(pageOf("engine.tsSilencer").empty(), pipe + "taken off, it still stands on the stage");
+         }
+         return 0;
+     }
+diff --git a/ui/views/exhaust/ExhaustModel.cpp b/ui/views/exhaust/ExhaustModel.cpp
+index 7d87a03..970659e 100644
+--- a/ui/views/exhaust/ExhaustModel.cpp
++++ b/ui/views/exhaust/ExhaustModel.cpp
+@@ -9,6 +9,8 @@
+ #include <cmath>
+ #include <cstdio>
+ #include <string>
++#include <utility>
++#include <vector>
+ 
+ namespace tee::ui::exhaust
+ {
+@@ -89,6 +91,84 @@ namespace tee::ui::exhaust
+             return true;
+         }
+ 
++        // How an engine fires, for its name: each firing's bank and the degrees to the next, in order.
++        struct Firing
++        {
++            std::vector<std::pair<double, int>> beats;
++
++            Firing(const double* fire, const int* bank, int n, double cycle)
++            {
++                std::vector<int> order(static_cast<std::size_t>(n));
++                for (int i = 0; i < n; ++i)
++                    order[static_cast<std::size_t>(i)] = i;
++                std::stable_sort(order.begin(), order.end(), [&](int a, int c) { return fire[a] < fire[c]; });
++                for (int i = 0; i < n; ++i)
++                {
++                    const int now = order[static_cast<std::size_t>(i)], next = order[static_cast<std::size_t>((i + 1) % n)];
++                    beats.push_back({ fire[next] - fire[now] + (i + 1 == n ? cycle : 0.0), bank[now] });
++                }
++            }
++            // The same engine whichever cylinder is called the first, whichever bank the left, and run either way round (the
++            // layouts' tables run their orders the other way: sim/engine.fm customLayout()).
++            bool same(const Firing& o) const
++            {
++                const std::size_t n = beats.size();
++                if (n != o.beats.size())
++                    return false;
++                for (std::size_t from = 0; from < n; ++from)
++                    for (const int swap : { 0, 1 })
++                        for (const bool back : { false, true })
++                        {
++                            bool all = true;
++                            for (std::size_t i = 0; i < n && all; ++i)
++                            {
++                                // (backwards, a firing's gap to the next is the gap that led to it)
++                                const std::size_t j = back ? (from + n - i) % n : (from + i) % n;
++                                all = std::fabs(beats[i].first - o.beats[back ? (j + n - 1) % n : j].first) < 1.0
++                                   && beats[i].second == (o.beats[j].second ^ swap);
++                            }
++                            if (all)
++                                return true;
++                        }
++                return false;
++            }
++        };
++        // A listed layout's; its banks as the cylinders stand (the table's of a straight six are its headers', and a
++        // V-twin's it does not say).
++        Firing firingOf(int layout)
++        {
++            double fire[12]{};
++            int bank[12]{};
++            for (int i = 0; i < kCyl[layout]; ++i)
++            {
++                fire[i] = kFire[layout][i];
++                bank[i] = layout == 10 ? 0 : layout == 3 ? i : kBank[layout][i];
++            }
++            return { fire, bank, kCyl[layout], 720.0 };
++        }
++
++        // What a custom engine is called: the dial's name where it fires as that layout does; else, one bank, the listed
++        // engine it does fire as; else its count.
++        std::string nameOf(const engine::Layout& l, int dial)
++        {
++            if (l.rotors > 0)
++                return l.rotors == 2 ? kLayoutNames[16] : std::to_string(l.rotors) + (l.rotors == 1 ? " rotor" : " rotors");
++            int bank[kPorts]{};
++            bool oneBank = true;
++            for (int c = 0; c < l.n; ++c)
++            {
++                bank[c] = l.bank[static_cast<std::size_t>(c)] % 2;
++                oneBank = oneBank && bank[c] == 0;
++            }
++            const Firing own(l.fire.data(), bank, l.n, l.cyc);
++            if (dial != 16 && own.same(firingOf(dial)))
++                return kLayoutNames[dial];
++            for (const int k : { 0, 1, 2, 4, 5, 7, 8, 10 })
++                if (oneBank && own.same(firingOf(k)))
++                    return kLayoutNames[k];
++            return std::to_string(l.n) + (l.n == 1 ? " cylinder" : " cylinders");
++        }
++
+         // A custom engine's ports, banks and firing over the layout dial's (sim/engine.fm customLayout(), in its order);
+         // the pipes' sizes stay the dial's. One the simulator refuses (two cylinders firing together, a bank with no angle)
+         // runs the dial's engine, so nothing changes. Returns the exhaust's topology: 0 one collector, 1 two into one
+@@ -98,8 +178,8 @@ namespace tee::ui::exhaust
+             const engine::Layout l = engine::layoutOf(doc, false);
+             if (!l.custom || !l.ok)
+                 return topo;
+-            const std::array<int, kPorts> dialBank = b.bank;
+-            const int dialPorts = b.ports, dialCylinders = kCyl[b.layout];
++            b.name = nameOf(l, b.layout);
++            const int dialCylinders = kCyl[b.layout];
+             const bool rotary = l.rotors > 0;
+             bool twoBanks = false;
+             for (int c = 0; c < l.n && !rotary; ++c)
+@@ -120,8 +200,6 @@ namespace tee::ui::exhaust
+                             && (b.turbos == Turbos::perBank || b.turbos == Turbos::fourPerBank);
+             const bool split = !keepSplit && !twoBanks && !rotary && l.n >= 4 && l.n % 2 == 0 && (topo == 1 || twins)
+                             && splitEvenly(l, b.bank);
+-            if (b.ports != dialPorts || (!split && b.bank != dialBank))
+-                b.name = std::to_string(b.ports) + (rotary ? (b.ports == 1 ? " rotor" : " rotors") : b.ports == 1 ? " cylinder" : " cylinders");
+             return keepSplit || split ? 1 : twoBanks ? (topo == 0 ? 2 : topo) : 0;
+         }
+ 
+diff --git a/ui/views/exhaust/ExhaustModel.h b/ui/views/exhaust/ExhaustModel.h
+index 1317206..79d81b6 100644
+--- a/ui/views/exhaust/ExhaustModel.h
++++ b/ui/views/exhaust/ExhaustModel.h
+@@ -111,7 +111,7 @@ namespace tee::ui::exhaust
+     struct ExhaustBuild
+     {
+         int layout = 12;                    // sim/core/layouts.fm's index
+-        std::string name;                   // a custom engine's that the layout's name does not fit ("16 cylinders"); "": the layout's
++        std::string name;                   // a custom engine's, by how it fires ("Inline 4", "16 cylinders"); "": the layout's
+         int ports = 8;
+         std::array<int, kPorts> bank{};     // each port's bank, 0 or 1
+         std::array<float, kPorts> fire{};   // where each port's cylinder fires, degrees after the first's (layouts.fm)
+-- 
+2.43.0
+
