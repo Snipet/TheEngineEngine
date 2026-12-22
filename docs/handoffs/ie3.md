@@ -3,12 +3,12 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 17:47 UTC)
+## State (22 Dec, 18:08 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
 | `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
-| `ie3-engine-overprints.patch` (on the branch's tip, **today's stage; first of mine**) | No text over text: VER-G's T1, T6, T7, T8, T12, below | Filed, sha256 `45914ec417c34771ac749c1e16b5921f9d25f80322a8eabe85342adf92b396ba`. The 398 quick `ui.` cases pass, lint ok (663 sources); **its whole tier is running, no count** |
+| `ie3-engine-overprints.patch` (on the branch's tip, **today's stage; first of mine**) | No text over text: VER-G's T1, T6, T7, T8, T12, below | Filed, sha256 `45914ec417c34771ac749c1e16b5921f9d25f80322a8eabe85342adf92b396ba`. Alone on the tip of 17:16: **whole tier 860 of 860** (1389 s), **nightly 5 of 5**, no warning, lint ok (663 sources) |
 | `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
 | `ie3-engine-inks.patch` (on the pilot; tests only; **VER-G: GO**, as for the next two) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
 | `ie3-gesture-watch.patch` (on the inks; tests only) | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | Filed, sha256 `8e8e3c5f2f93ab4507404889dc896337f6a09b9a08c010c6a08db5684c0c54d0` |
@@ -17,12 +17,13 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 | `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. Whole tier 879 of 879, nightly 5 of 5 |
 | `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | Filed, sha256 `c21965321ef84a00f67de50825e47e5de2ebd52ac896e27684fc5e1539b3273d`. The 138 quick cases below pass; whole tiers with it below. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
 | `ie3-section-cases.patch` (on the plug; tests only) | VER-G's six breaks of the two above that failed no case | Filed, sha256 `4bc0df6672fe6b0096a83fd46901db79b60089efaef6430dd72edb6de2354681`. Whole tier 889 of 889, below |
-| `ie3-pilot-overprint.patch` (last) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `90ef8e8fa88111f8300cd1479bbb932032542f9ca046487e4a5dbfc72f19a70f`. Its case passes; **in no whole tier yet, one is queued** |
+| `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `90ef8e8fa88111f8300cd1479bbb932032542f9ca046487e4a5dbfc72f19a70f`. Its case passes; in no whole tier yet |
+| `ie3-pilot-numbers.patch` (last) | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `d1e1ac150d803bf2d45e1f19f8ff181d0d531f89164452614d8e03540f1fb6d6`. ENGINE's cases pass; **the whole order with it is building, no count** |
 
-**Verdicts** ([ver-g.md](ver-g.md)): GO for the eight before the overprints; the two overprint patches have none yet. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug.**
+**Verdicts** ([ver-g.md](ver-g.md)): GO for the eight before the overprints; the three after them have none yet. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug.**
 
-**Order** (`git am`, on `4b708a1a`; IE-1's twelve and IE-2's first four are on the branch): IE-2's six that are left; `iec-valves-pilot`, `iec-valves-band`; the pilot, the inks, the watch, the
-reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases. All 20 apply there and build with no warning.
+**Order** (**`git am -3`**: with the overprints first, plain `git am` refuses the plug for its context, and `-3` merges it with no conflict; IE-1's twelve, IE-2's first four and IE-C's pilot and band are on the branch): `ie3-engine-overprints`; IE-2's six that are left; the pilot, the inks, the watch, the
+reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, the pilot's numbers.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
@@ -196,6 +197,9 @@ VER-G's five ([ver-g.md](ver-g.md), section 10), each seen here in a picture bef
 
 **The pilot's stage** (`ie3-pilot-overprint`) had one more on `x007-heavy-piston`: GAS on EXHAUST's end, 1.8 px. By hand GAS is level with the valves' names, and EXHAUST now reaches past so narrow a bore's wall. GAS begins after it. Taken out, the case fails at
 the pilot's stage; the two names' mend taken out, at both.
+
+**Seen by VER-G, and by no check of text over text** (`ie3-pilot-numbers`): "77.1 mm derived" stood over the panel's border, on 38 of the 155 engines (MEASURED by the case before the mend); and on `x007-heavy-piston` the compression's number covered
+the gas's figure. The numbers stand inside the panel, the bore's under its line where it would hide the line's end; GAS is written on one line there. The case looks for all three, and each fails with its mend out.
 
 A row is parted by one rule, moved as little as parts it, and left to the bit when nothing in it meets. `ui.build.engine.text` looks at every shipped build's engine (155 different ones in 306 files) at five window sizes, at each tab, metric and
 imperial: no glyph shares more than a texel with another, by VER-G's rule and within a word too. It also checks that nothing was left out to make room. The simulator does not run in it: the redline is set to 10,500 rpm and the crank is the stand-in's.
