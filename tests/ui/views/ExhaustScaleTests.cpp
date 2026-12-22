@@ -12,6 +12,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <map>
 #include <string>
@@ -481,6 +482,9 @@ namespace
         const std::string inches = texts(dual.scale());
         CHECK_MSG(inches.find("HEADER, CLOSER   1 px = 0.") != std::string::npos && inches.find(" in. Strong") != std::string::npos
                       && inches.find("WHOLE SYSTEM   1 px = 0.") != std::string::npos && inches.find(" mm") == std::string::npos, inches);
+        char px[48];   // (to a thousandth of an inch: a pixel of the header is some five hundredths)
+        std::snprintf(px, sizeof px, "HEADER, CLOSER   1 px = %.3f in", 1.0 / static_cast<double>(dual.scale().headerScale) / 0.0254);
+        CHECK_MSG(inches.find(px) != std::string::npos, std::string(px) + " is not in " + inches);
         dual.demo.units.choose(tee::ui::Quantity::length, "mm");
         // a turbo of the older boost model stands as a narrowing the drawing does not have: said, and only then
         const char* const narrow = "The collectors' pipes run narrower than drawn";
