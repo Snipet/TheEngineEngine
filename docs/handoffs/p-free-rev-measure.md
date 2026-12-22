@@ -7,7 +7,7 @@ This answers the lead's ruling of 19:06, on G's `item17-pair-8ea7ca74.md` §10.
 | # | Commit | What changes |
 |---|---|---|
 | 1 | 09070199 | "Sound: a free rev is loud enough" reads the rms over the floored seconds (5 to 9 s), at least **−39.2 dB**, instead of the single largest sample at 0.08. Through the generator: 31 files |
-| 2 | 3d3fe7a1 | The pickup diesel's "Sound: the idle is audible" keeps its guard (−46 dB) and reads as it falls. Its source says why (`ROW_NOTES` in the generator, this one row): the shipped level was the compressor in reversed flow at idle, an oscillation (§10.2; N2's n2-idle-surge.md), open with the boost model (N2). Reworded at 19:31 on VER-S's low |
+| 2 | 891153e6 (was 3d3fe7a1) | The pickup diesel's "Sound: the idle is audible" keeps its guard (−46 dB) and reads as it falls. Its source says why (`ROW_NOTES` in the generator, this one row): the shipped level was the compressor in reversed flow at idle, an oscillation (§10.2; N2's n2-idle-surge.md), open with the boost model (N2). Reworded at 19:31 on VER-S's low |
 
 - **Where it lives:** the targets in content/validation/archetypes/, through the generator. tee-validate already reads `"audio": "rms"` with `"during"`, as the idle row does, so nothing changes under tools/ or host/.
 - **It moves no bake key.** The validation targets are in no key (Bake.h).
@@ -23,7 +23,7 @@ This answers the lead's ruling of 19:06, on G's `item17-pair-8ea7ca74.md` §10.
 ## The window chosen
 
 - **5 to 9 s:** the pedal is floored at 5 s (with a 0.15 s ramp) and held on the limiter until 9 s. That is G's window in §10.3.
-- 5.5 to 9 s (the ramp left out) reads within 0.4 dB of it on every build, so the choice is not sensitive.
+- 5.5 to 9 s (the ramp left out) reads within 0.46 dB of it on every build (the largest: the unequal boxer, −30.68 against −30.22 dB; VER-S's correction), so the choice is not sensitive.
 
 ## Measured: all 31, the shipped simulator and content against the next window's stack baked
 
@@ -68,3 +68,8 @@ The stack baked is the rehearsal's 6fcebfc0: sim 67b78c96, content 1394ce70. Eac
 - **The real files were checked with tee-validate** on the two diesels:
   - the diesel 2.0's guard: −38.17 dB pass (shipped) and −38.19 dB pass (stack);
   - the pickup's idle: −42.66 dB pass (shipped) and **−53.07 dB MISS** (stack), with its note.
+
+**VER-S's read (22 Dec 19:23 and 19:33): GO.**
+- It moves no bake key and no hash (measured by VER-S).
+- With the output gain halved, the new guard catches 7 of the 31, where the old peak guard caught 5.
+- **For later:** a floor for each archetype would guard the loud builds too. One −39.2 dB floor for all 31 cannot see a loud engine that loses 6 dB.
