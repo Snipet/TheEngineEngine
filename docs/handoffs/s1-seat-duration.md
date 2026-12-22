@@ -493,13 +493,14 @@ bounce's lift (within 0.05 %).
 **The whole fast tier on the ten (on `ace4b86`): 784 of 785**, `valvetrain.` whole in it. The red is `host.sim.bakes`, the same five cases at `EngineTest.cpp:1340`. **The valvetrain's two nightly cases: 2 of 2.** No warning.
 
 **The hashes: three of the 306 move, not the one I had predicted.** All three are cam parts on the default V8, and all three float there in the hash's free rev. No engine build moves. Two move at the fourth as mended
-(its severity now moves by small steps), the third after it, by one of the later patches (I did not look for which). Full throttle, nine speeds, today and with the ten:
+(its severity now moves by small steps), the third at the eighth, `s1-float-by-lobe`, which moves the tractor's cam again (P's run, stage by stage).
+**On the window's stack** (item 17's pair, N1's geometry and valves-keeps-spark, these ten, h2-spark-key, on `6ae289a1`; P, 15:59) the same three move and no other. Full throttle, nine speeds, today and with the ten:
 
 | Part, on the default V8 | Moves with | Peak torque | Peak power | What moves |
 |---|---|---|---|---|
 | `parts/cams/turbo-four-20-gdi` | the fourth | 494.1 at 2000, the same | 209.2 kW at 5300, the same | 6400 rpm: 281.3 to 283.8 (+0.9 %) |
-| `parts/cams/tractor-15-inline-six` | the fourth | 489.0 at 2500, the same | 187.9 kW at 3800, the same | Only over its float speed, 4233 rpm: 396.1 to 394.4 at 4450; 183.3 to 185.7 at 5100 (+1.3 %) |
-| `parts/cams/pickup-diesel-67-inline-six` | after it | 488.2 at 1850, the same | 160.0 kW at 3150, the same | Only over its float speed, 3624 rpm: 159.7 to 158.7 at 4450 (-0.6 %) |
+| `parts/cams/tractor-15-inline-six` | the fourth and the eighth | 489.0 at 2500, the same | 187.9 kW at 3800, the same | Only over its float speed, 4233 rpm: 396.1 to 394.4 at 4450; 183.3 to 185.7 at 5100 (+1.3 %) |
+| `parts/cams/pickup-diesel-67-inline-six` | the eighth | 488.2 at 1850, the same | 160.0 kW at 3150, the same | Only over its float speed, 3624 rpm: 159.7 to 158.7 at 4450 (-0.6 %) |
 
 So the owner's 3 % is not reached.
 
