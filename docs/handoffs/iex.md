@@ -27,7 +27,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
-| `iex-air-small-2.patch` | `iex-air-small`; last of all | `4ae1c984b39aaf40bf5bfd0e9e2e49f46eac6f6d0199d8f5a39a7bda4d8c7304` |
+| `iex-air-small-2.patch` | `iex-air-small`; last of all | `53d0b529516d9e778dbc98c71ced1248a1064149021b24e81d44bc1918e0f6ea` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -274,6 +274,7 @@ The two left above, ruled in by the lead. Seen before and after at 640 x 440 wit
 - **The temperature** moves beside the stub where it would be covered. **Found on the way:** with the row at its lowest, as warnings already made it, a blower's TWIN-SCREW stood against its pressure; clear now.
 - **No golden moves** (313 of 313). A first form moved five; one of them shows a fault of the frame's own, left for the lead's ruling: **in `air.mismatch` (the frame at 1100 x 700, four warnings) the nitrous bottle's line runs off its card.** The same lines would cure it, and would move that golden.
 - **The cases ask by name now.** `ui.build.overprint.small`, `.exhaust` and `.air` asked only that nothing meets, which leaving a word out would satisfy (CHOKE left out, for one). They read the frame's glyphs back into words. `.small` has the engine running, and also asks that no word stands off its card, is cut by a clip, or is under the stub: some 8 to 9 s here with the simulator's compiling; `.air` some 10 to 11 beside other work (3.6 s of its own before).
+- **Refiled, the test only, for VER-F's list** of words that could go from the first patch and the overprints with no case failing. CHOKE, "A SKETCH", kg/s and TURBINES were held by the first filing of this one; the refiling adds the speed lines' numbers, the efficiency and "no operating point yet" (from 600 high, where there is room), and the ratio's numbers wherever they are thinned. Each taken out once: each fails.
 - **Not held:** from 600 high up, with warnings, words off their cards are not asked about: that is the frame's fault above.
 - **Broken once each,** fourteen ways of this patch and four of the first again, all failing. Three were not caught at first, each a blindness of the case, mended: the engine gave no temperatures, so there was no digit to cover; touching is not meeting; a glyph cut at its foot read as whole.
 
