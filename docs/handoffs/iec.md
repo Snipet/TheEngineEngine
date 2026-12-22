@@ -10,7 +10,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
-## State (22 Dec, 18:53 UTC)
+## State (22 Dec, 19:06 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -46,7 +46,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 `ie1-f6` and `ie1-card-on-handle` of IE-1's. `ie1-shift-in-a-drag` and `ie1-card-on-handle` as refiled at `ac8a6f5f` (a1ce298b, 527815e7); the pilot's tier ran on them as
 filed before, which differ by a line in `app/` only; the VALVES, handle, card and F6 cases (52 of 52) and the application's runs are on the new ones.
 
-**What waits now, in order** (tried at 18:47 on `c26b7a3`: they apply, 313 of 313 view cases, lint ok, the application's three drags pass every check; **the whole tier is running**): IE-H's three, `iec-valves-head`, `iec-shift-tab`, `iec-valves-head-2`, `iec-valves-short-free`, `iec-valves-short-free-2`, `iec-valves-cases`, `iec-valves-overprints`, `iec-overprints-cases` (the last filed after that try; it applies there). The window's list applies on `c26b7a3` with these or without. **For the integrator: the pilot and the band ARE on the branch, the head and what follows it are not. THE SECOND LIST HOLDS on exactly that state** (`99064493`, then the list, then S1's ten): applies as filed, builds, no warning, lint ok (665), **the whole tier 880 of 881** (the one red `host.sim.bakes`, `EngineTest.cpp:1344`, `knockLimitCurrent`: the tables' key, until they are baked again), **the nightly cases 5 of 5**. It also applies with the head's five on, and with the two follow-ups. The first list (the two `-today` files) is no longer needed.
+**What waits now, in order** (tried at 18:47 on `c26b7a3`: they apply, 313 of 313 view cases, lint ok, the application's three drags pass every check; **the whole tier 886 of 886, the nightly cases 5 of 5**, all but the last of them on): IE-H's three, `iec-valves-head`, `iec-shift-tab`, `iec-valves-head-2`, `iec-valves-short-free`, `iec-valves-short-free-2`, `iec-valves-cases`, `iec-valves-overprints`, `iec-overprints-cases` (the last filed after that try; it applies there). The window's list applies on `c26b7a3` with these or without. **For the integrator: the pilot and the band ARE on the branch, the head and what follows it are not. THE SECOND LIST HOLDS on exactly that state** (`99064493`, then the list, then S1's ten): applies as filed, builds, no warning, lint ok (665), **the whole tier 880 of 881** (the one red `host.sim.bakes`, `EngineTest.cpp:1344`, `knockLimitCurrent`: the tables' key, until they are baked again), **the nightly cases 5 of 5**. It also applies with the head's five on, and with the two follow-ups. The first list (the two `-today` files) is no longer needed.
 
 **With IE-1's eighth** (`ie1-table-left`, 1022e911): checked at 14:07 on `c36f9af`. IE-1's eight, IE-2's four, the pilot, the band, the second lobe, IE-H's two, the head's stage and the two for short ramps apply in that order with `git am`, and build.
 284 of the 286 view cases pass; the two others are the head's, for the pilot's own pictures (below). `build.lobe.law` fails there, as it must on today's simulator. The whole tier has not been run with the eighth.
