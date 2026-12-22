@@ -3,15 +3,24 @@
 The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), on the lead's word of 11:26 and 11:28 UTC.
 "Measured" means I ran it, "read" means the source only, "judgement" is marked.
 
-**State (14:04 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits over C's `f58bfcf4` (`tee/PeakPlace.h`), by `git am`; sha256
-`b9605bb462cef51141a704a00f1926628121f6acdf4579706ac0dc7e8fecb122`. **Ready, for the lead's word.**
+**State (14:13 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits over C's `f58bfcf4` (`tee/PeakPlace.h`), by `git am`; sha256
+`028495f1582f64783aeee66bb759407a100b2b8b00d77a8a7575fd9a5764144e`. **The code is the one called ready at 14:04; two cases are added,
+and its last runs are still going.**
 
-| Measured | Result |
+| Filing (sha256) | What it is | Read by |
+|---|---|---|
+| `d4a67ce5…` | the first, before C's header landed | VER-F: GO, 807 of 807 in a stack, exactly the 34 goldens |
+| `b9605bb4…` | over C's `f58bfcf4`; two cases more (the open ribbon's drawn words; a card in rad/s) | the runs in the table below |
+| **`028495f1…`** | the same code; the cases for VER-F's two breaks that failed no test (the ribbon's words, or a card's, given more room than they have) | each commit alone, and the whole tier over IE-1's eight: **running** |
+
+
+| Measured, on `b9605bb4…` | Result |
 |---|---|
 | The whole default tier over C's real header, on the branch's code of `a2c8a9a2` | "100% tests passed, 0 tests failed out of 788"; build no warning, lint ok (642 sources) |
 | The nightly cases that cover a curve's peak: `GarageLibraryTest.cpp:216`; `shell.app.cases.nightly` (with `GarageCurveTest.cpp:209`, `:223`); `shell.app.pilot.bake` | 3 entries of 3 pass over the real header |
 | The application's tree (`TEE_BUILD_APP=ON`, release, Linux) | builds, 1,609 steps; 71 warnings, all bgfx's, none in our code. Not started in a window |
 | The patch on the branch's newest tip: the interface's, the assistant's and the peak's cases | on `25ab839f`: applies with no conflict, build no warning, lint ok (643 sources), 398 of 398. The whole tier was not run again there |
+| Over IE-1's eight patches as filed (they land first) | no file in both sets, no conflict, no warning, lint ok (650 sources), the same cases 411 of 411 |
 
 Earlier, over a local copy of the header: 773 of 773 at 530 rpm, 774 of 774 at 540; nothing differs between the two widths, neither the 84 curves' words nor
 the 34 goldens; before the refiling each of the five commits alone builds with no warning and passes its own cases.
@@ -166,10 +175,12 @@ fingerprint and count move; in DYNO's five the geometry does too, because the ro
 | GARAGE's card says the point | :208, :209, :210 |
 | GARAGE's card, or the pilot's, always in rpm | :214 |
 | the pilot's card says the point | :208, :209, :210 |
-| DYNO's title whole where it does not fit | :243 |
-| the fuel left in DYNO's message | :237, :238, :253 |
-| DYNO's shorter message never used | :253 |
-| the open ribbon says the point | :275, :277 |
+| DYNO's title whole where it does not fit | :258 |
+| the fuel left in DYNO's message | :252, :253, :268 |
+| DYNO's shorter message never used | :268 |
+| the open ribbon says the point | :290, :292 |
+| the ribbon's words given more room than they have (VER-F's) | :296 |
+| the pilot's card, or today's, given more room (VER-F's, and today's beside it) | :228, :229 |
 | the assistant's bridge a count of two | `ToolsTest.cpp:631` |
 | the assistant's ends not rounded | `ToolsTest.cpp:627` |
 | `peakPlace` reads the limiter's points on a predicted curve (C's function) | `ToolsTest.cpp:620`, `:621`, `:622` |
