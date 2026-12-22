@@ -48,7 +48,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | pilot, names | Nothing without the switch: the pilot's golden of the V16 with its new name | the pilot's five over the five waiting patches and IE-1's three, on `c7e9839`: **851 of 851** | **10 of 10** |
 | AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue on `3294ec2`: running | after it |
 
-The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; its nightly cases still running at 19:41 UTC.
+The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
 
 No existing golden moved in the five with a count. Silencer, custom engine, crossover and pilot as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
 `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
