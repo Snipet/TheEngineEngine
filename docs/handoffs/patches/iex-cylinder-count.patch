@@ -1,4 +1,4 @@
-From ec73720c0862818728874ce8e88726bfb0c4b9bc Mon Sep 17 00:00:00 2001
+From 677b18ada7c161154e1f36a3543a63df1e33ed27 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 13:26:48 +0000
 Subject: [PATCH] scope, tune, engine brake: the cylinders of the engine that
@@ -27,12 +27,12 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
  tests/ui/build/CylinderCountTests.cpp | 136 ++++++++++++++++++++++++++
- ui/app/Cockpit.cpp                    |   5 +-
+ ui/app/Cockpit.cpp                    |   4 +-
  ui/views/scope/Layout.h               |  16 +--
  ui/views/scope/ScopeWorkspace.cpp     |   2 +-
  ui/views/scope/ScopeWorkspace.h       |   2 +-
  ui/views/tune/TuneWorkspace.cpp       |   6 +-
- 6 files changed, 156 insertions(+), 11 deletions(-)
+ 6 files changed, 155 insertions(+), 11 deletions(-)
  create mode 100644 tests/ui/build/CylinderCountTests.cpp
 
 diff --git a/tests/ui/build/CylinderCountTests.cpp b/tests/ui/build/CylinderCountTests.cpp
@@ -178,19 +178,18 @@ index 0000000..0f5c499
 +    }
 +}
 diff --git a/ui/app/Cockpit.cpp b/ui/app/Cockpit.cpp
-index b6e60ad..350bfe3 100644
+index c5fefad..7085649 100644
 --- a/ui/app/Cockpit.cpp
 +++ b/ui/app/Cockpit.cpp
-@@ -1,6 +1,8 @@
- // ui/app/Cockpit.cpp: see Cockpit.h.
+@@ -2,6 +2,7 @@
  #include "app/Cockpit.h"
  
+ #include "app/PeakWords.h"
 +#include "views/scope/Layout.h"
-+
+ 
  #include <funkgui/core/Ease.h>
  
- #include <algorithm>
-@@ -180,7 +182,8 @@ namespace tee::ui
+@@ -182,7 +183,8 @@ namespace tee::ui
              return s;
          s.armed = std::clamp(static_cast<int>(std::lround(field("ecu.brakeSwitch", 0.0))), 0, 3);
          const double braking = ctx.live.get("ecu.brakeCylinders");

@@ -1,8 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Thirteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 14:47 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Fourteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
+State at 15:04 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -14,11 +14,12 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-custom-engine.patch` | `055176c` | `42cc622964e859e8c8b5a7ece7b53b752b7293a1abb69d5c5a0be46f9fc9385c` |
 | `iex-crossover-turbo.patch` | `iex-custom-engine` on `055176c` | `3a5a2c464ca6e25b90dca58b420d51b43ac6e214c5f319747ef63d82b432a8f1` |
 | `iex-title-by-firing.patch` | the three above | `9ef6fc5951ba81e659f3901874c46241627ab6f71046946fd2d4029054604270` |
-| `iex-cylinder-count.patch` | `b31d2ba` (the branch with the four above); stands alone | `5e9422912e5d3c32ba28a0d3934c2502d4502607b59a68fb96bb72c60cb81d9a` |
+| `iex-cylinder-count.patch` | `f47c2a0` (the branch with W's five); stands alone | `8b387d7e80df0baa6d54b51cebe611ccbbd21e3fa5a75b8ae50805d5ee8e40db` |
 | `iex-custom-cases.patch` | the four above | `aaabacea56989b36d72a27695982e37253c7be1260a4ba0ac2db608cfea2eb17` |
 | `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
 | `iex-air-two-strokes.patch` (tests only) | cylinder count, custom cases, AIR, in that order | `b87befa09796af2eb74fb1ae331be3777f5e9796c41c9646808191b5a3901bec` |
-| `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `7c3ea4eeb5d053432a88523b5c0f3152aa5a739486c87fde2c1abfd92b09b409` |
+| `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `30077127ef17641a3a7be16f044b6618895d3c45bb9be7e71d9e04ee04e992d3` |
+| `iex-scope-events.patch` | the branch (`80b24cf`); lands with S1's `s1-scope-lift` | `6ca5ac7a9129f18b779b03823a547a46ee5cd9908806d34ad9bcea0e870793af` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
 | `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
 | `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |
@@ -35,6 +36,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | AIR's two-strokes | Nothing: the five held beside the simulator | with the one function's | with the one function's |
 | the one function | 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | running | after its tier |
+| SCOPE's valve marks | Nothing today; right marks once the Scope records a second event | SCOPE's cases only | not run |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
 | pilot, third | Nothing without the switch. The drawing's scale in the unit chosen | its exhaust cases only | not run |
@@ -192,6 +194,8 @@ build; each now asks `engine::sizeOf(doc).count`. Seen in the application first,
 | `diesel-marine-v12` | TUNE | 8 knock bars | 12 | 12 |
 | `truck-15l-six`, switch at High | DRIVE and the bar at the foot | MEDIUM, two of three | HIGH, three | `ecu.brakeCylinders` 6 of 6 |
 
+- **Rebased at 15:00 over W's five** (`w-peak-words` adds an include at the same place of `Cockpit.cpp`). In this patch and in `iex-engine-named` only the include's place changed; every other changed line is the same (compared line by line). The counts below are of
+  the filings before; the five as they stand (count, cases, AIR, two-strokes, the one function) are being run whole on `f47c2a0`.
 - **Refiled twice: a rotary's knock is by face, not by rotor (VER-F).** The first filing gave TUNE two bars on a twin rotor. Seen in TUNE beside the simulator, with 70 octane and 14 degrees more spark:
 
   | Build | Bars before | Bars now | The simulator, at the same moment |
@@ -204,6 +208,19 @@ build; each now asks `engine::sizeOf(doc).count`. Seen in the application first,
 - **Goldens:** none moves (239 view cases). Nightly cases that open the three: `ui.scope.pictures`, `ui.frame.pictures`, `ui.stages.help.pictures`, `ui.build.tunenightly`, `ui.build.reverse`,
   `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `shell.workspace.scope`, `.tune`, `.drive`, `shell.headless.drive`.
 - **Left:** a custom rotary's firing in SCOPE is still half (it asks the dial's name whether it is a rotary): with the one function. `Cockpit.h:114`'s comment still names the old field: its owner's file.
+
+## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)
+
+For the simulator window's step, with S1's `s1-scope-lift`. SCOPE's `events()` kept the last opening and the last closing in the cycle. On S1's curves ([s1-scope-lift-curves.csv](s1-scope-lift-curves.csv)):
+
+| Curve | Stretches open | Marks, old rule | Marks now |
+|---|---|---|---|
+| A V8's exhaust with the shipped compression brake | 136 to 365; 696 to 25, over the cycle's end | 696, 365: the one's opening with the other's closing | 136, 365 |
+| A V8's exhaust with a second event | 136 to 365; 567 to 654 | 567, 654 | 136, 365 |
+| A four's floating intake | 356 to 585; the bounce 596 to 627 | 596, 627 | 356, 585 |
+
+- **Today's simulator:** 96 curves (both valves, 48 shipped builds, at full throttle): one stretch each, and both rules give the same marks. No golden moves. S1's patch is not filed yet: not run over it, only over its curves.
+- **Test:** `ui.scope.events`, S1's degrees, a bounce in two parts, an event before the lobe and a lobe over the cycle's end. Broken once each (`ScopeWorkspace.cpp:93`, 93, 91): the last stretch taken, the first taken, the cycle's end not crossed: each fails it.
 
 ## AIR: a custom engine drawn with another's runners (`iex-air-custom-engine.patch`)
 
