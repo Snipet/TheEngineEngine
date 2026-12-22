@@ -4,13 +4,13 @@
 [interactive-editing.md](../plan/interactive-editing.md), section 4. The phases after the pilot are not approved, so
 nothing here changes what a person sees. The sketch is on a private page; the lead has the link.*
 
-## State (22 Dec, 14:03 UTC)
+## State (22 Dec, 14:21 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `ieh-head-below.patch` (base `c2aab05`; three new files and seven new goldens) | Filed. Builds with no warning, lint ok (639 sources), its six cases pass, every break fails. **The whole default tier: 766 of 766, no failure, no skip; no golden moved.** Four nightly cases: 4 of 4 |
 | `ieh-head-cases.patch` (on the one above; `HeadBelowTests.cpp` only) | Filed. The five breaks [VER-F](ver-f.md) found that failed no test, each held now (below). Builds with no warning, lint ok (643 sources), the seven head cases pass, no golden changed. **The whole default tier on both: 794 of 794, no failure, no skip.** The four nightly cases: 4 of 4 |
-| `ieh-head-derived.patch` (on the two above; the lead's word, 14:01) | Filed. A size the simulator chose itself is dim, and words say so. Builds with no warning, lint ok (643 sources), the seven head cases pass, every break fails. **The whole default tier on the three is running: no count yet.** |
+| `ieh-head-derived.patch` (on the two above; the lead's word, 14:01) | Filed. A size the simulator chose itself is dim, and words say so. Builds with no warning, lint ok (643 sources), the seven head cases pass, every break fails. **The whole default tier on the three: 794 of 794, no failure, no skip.** The four nightly cases: 4 of 4 |
 
 ```
 fed244b1b49df9333776a55822f61cb7d47cc35b0d28013efdc4451fd965f0cb  ieh-head-below.patch
