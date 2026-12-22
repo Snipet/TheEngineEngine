@@ -23,6 +23,7 @@
 namespace
 {
     thread_local bool tCounting = false;
+    thread_local long tFailIn = 0;   // failThisThreadAfter's: the allocations left before the one that throws
     std::atomic<long> gCount{0};
 
     void freeAligned(void* p) noexcept
@@ -38,6 +39,8 @@ namespace
     {
         if (tCounting)
             gCount.fetch_add(1, std::memory_order_relaxed);
+        if (tFailIn > 0 && --tFailIn == 0)
+            throw std::bad_alloc();
         if (n == 0)
             n = 1;
         void* p = nullptr;
@@ -77,6 +80,11 @@ namespace tee::test
     {
         return true;
     }
+
+    void AllocationCounter::failThisThreadAfter(long n) noexcept
+    {
+        tFailIn = n > 0 ? n : 0;
+    }
 #else
     void AllocationCounter::countThisThread(bool) noexcept {}
 
@@ -89,6 +97,8 @@ namespace tee::test
     {
         return false;
     }
+
+    void AllocationCounter::failThisThreadAfter(long) noexcept {}
 #endif
 } // namespace tee::test
 

@@ -3,19 +3,21 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 11:08 UTC)
+## State (22 Dec, 11:19 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
-| `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | Filed. Builds with no warning, lint ok, its four cases pass, every break fails. **The whole default tier is running: no count yet.** |
-| `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | Filed. Builds with no warning, lint ok (637 sources); **219 of 219 view cases** pass, all 17 VALVES goldens unmoved among them; every break fails. The whole tier after the first patch's. |
+| `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | Filed. Builds with no warning, lint ok, its four cases pass, every break fails. **The whole default tier: 764 of 764.** |
+| `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | **Refiled** on the lead's read. Builds with no warning, lint ok; the 21 VALVES cases and the sheet pass, goldens unmoved; every break fails. (The first filing: 219 of 219 view cases, the 17 goldens among them.) **The whole tier on the refiled one is running: no count yet.** |
+| `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | Filed. Builds with no warning, lint ok, **222 of 222 view cases** pass, no golden moved; its case fails without it. The whole tier on it: not run |
 | The cam lobes on the shared handle, behind `--pilot valves` | Written against IE-2's header, checked for syntax only. **Not built, not run**: waits for IE-2's patch |
 
 The filed patches' sha256 (a refiled one changes its line here):
 
 ```
 fe99bf21e437530b6dcfcc1707bdf0ff58f1527597d85063b6a86be7e62554ea  iec-valves-handles-pinned.patch
-c34fc528cb3a86a8202890e30d0d453a01eaab1b6cc54818810d458c83431ff6  iec-valves-today.patch
+94e601b73fad61c8e43b93449149803b5309d684ddeed5d6ad7b050809faeb5c  iec-valves-today.patch   (refiled 11:17 UTC; it replaces c34fc528)
+4303327697141ef6f7d68c5a7d6a4664fbb3d3d4a158bc74ef34f42edf70c6b6  iec-valves-bench-cap.patch
 ```
 
 ## What today's handles do (`tests/ui/views/ValvesHandleTests.cpp`)
@@ -63,20 +65,39 @@ Amounts are held to half a step (0.5 degree, 0.05 mm), because the shared handle
 
 ### Faults 1 to 3 mended in today's stage: `iec-valves-today.patch`
 
-- **A press writes nothing until it moves.** A drag then goes by the hand's travel, so taking a ring off its middle no longer makes it jump. The two-stroke's port
+- **A press writes nothing until the hand has gone 3 px**, the distance the panel's rows use (`FieldInspector.cpp:1240`) and the shared handle will (`kTakes`). A drag then goes by the
+  hand's whole travel, those 3 px too, so taking a ring off its middle no longer makes it jump. The two-stroke's port
   marks share this code (read; the new cases drive the cams only).
+- **The release is written**: where the hand let go is the last value, in the same step, even when no move reported that place. Today's stage did this already; no case held it.
 - **The duration stops at its range**, and the 1 mm duration keeps the distance it had when the mark was taken.
 - **A drag stays in the stage it began in**, both ways, and its mark with it: a few lines, so it is in.
 
-No existing case pinned a fault, so **no line of the filed cases changes**. New: `valves.handles.press`, `.range`, `.stage`. Each fails on the unmended code.
+No existing case pinned a fault, so **no line of the filed cases changes**. New: `valves.handles.press`, `.range`, `.stage`, each of which fails on the unmended code, and
+`.release`, which holds what was already so.
 
 | Broken in `ValvesWorkspace.cpp` (line with the patch) | Fails in `ValvesHandleTests.cpp` |
 |---|---|
-| 577, a press that has not moved writes | `press`, 241 and 242 |
-| 579, the mark jumps to the hand | `press`, 247 |
-| 623, the duration not held in its range | `range`, 271 (the ramps squeezed at the end) |
-| 626, the ramps read again at each move | `range`, 276 (with ramps of 8 and 60 degrees only; the demo's 24 alone let this one through) |
-| 504 and 565, the stage not kept, or always A | `stage`, 302 |
+| 579, every movement a drag, however small | `press`, 263 and 265 |
+| 563, 3.5 px needed and not 3 | `press`, 269 and 271 |
+| 579, a drag back within 3 px no longer one | `press`, 271 |
+| 570, the mark 3 px off the hand | `press`, 249 |
+| 267, the release not written (the lead's break) | `release`, 301 |
+| the duration not held in its range (*) | `range`, "the ramps squeezed at the end" |
+| the ramps read again at each move (*) | `range`, "the ramps not given back" (with ramps of 8 and 60 degrees only; the demo's 24 alone let this one through) |
+| the stage not kept, or always A (*) | `stage`, "the drag moved ..." |
+
+(*) Broken on the first filing; that code and those cases are the same in the refiled one, some lines further down.
+
+### The flow bench without the bore's cap: `iec-valves-bench-cap.patch`
+
+Found by IE-H. A valve stated wider than the bore is used at the bore by the simulator (`sim/valvetrain/area.fm:72-73`); VALVES' own bench used the stated diameter. On a
+60 mm bore, a 75 mm intake valve was drawn flowing 0.261 m^3/s at the top lift where one at the bore flows 0.172 (measured), and the mark at a quarter of the diameter stood too far
+out, even where the curves are the simulator's. `valves.benchcap` holds the flow, each valve by itself, and the stage's drawing.
+
+| Broken in `ValvesModel.cpp` | Fails in `ValvesTests.cpp` |
+|---|---|
+| neither valve held (the code before) | `valves.benchcap`, 654, 655, 661, 662 and 674 |
+| 210, the exhaust alone not held | `valves.benchcap`, 655 and 662 |
 
 ### Fault 4, its own item: today's stage draws stage B as a free valve
 

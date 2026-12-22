@@ -66,6 +66,10 @@ namespace tee
         // under its dyno's 199 kW at 6663: the peak read 4 % low, "at the curve's last point"). On a boosted build it
         // is not called settled before boostHuntSeconds, so a hunting boost there is seen and said (VER, 17 Dec: it
         // settled in 29 cycles and, held longer, swung 254 to 304 N m). 0: none (the bakes: their grids are their own).
+        // Whether the limiter acts there depends on how the point is reached, not on its speed alone: a big step up in
+        // the set speed overshoots into the cut and the limiter's hysteresis holds it (VER, 21 Dec: the economy four's
+        // top point is dropped from a grid ending at 6133 rpm, though its 6500 measures 133.9 N m reached from 6300).
+        // The stepped dyno reaches a step near the cut the same way, from close below (Dyno.h, DynoPlan::steps).
         double topPointRpm = 100.0;
         std::vector<double> speeds;   // rad/s, ascending: these speeds instead of from, to and points (a bake's own)
         double pedal = 1.0;           // the throttle, 0 to 1
@@ -161,6 +165,54 @@ namespace tee
 
         bool empty() const noexcept { return points.empty(); }
     };
+
+    // Where a curve's peak is: the one place that decides it, for every reader (the lead's ruling, 22 Dec, on P's
+    // p-peak-place-measure.md and C's c-peak-place-predictor.md, amended twice on P's measures). A point is measured to
+    // its settle tolerance (and, near a top, sometimes a few per cent off where it was still moving), so on a top
+    // flatter than that the highest point is the grid's choice: the six's place of peak power moved 7081 / 7840 / 7241
+    // rpm with the grid shifted 8 rpm. So the peak is said by its spans: the points within `share` of its value, each
+    // span contiguous but for gaps of up to `bridge` points under the share (one rough point, N1's 7388 some 4 % under
+    // both neighbours, does not split a flat top: contiguous alone left 6 of P's 68 rows unstable, bridging two 4),
+    // and a separate hump past such a gap a span of its own (three shipped torque curves have two humps within 2 %: on
+    // the hot hatch the highest point is in the upper on two grids, the lower on the third). The highest point's span
+    // first; the others by their own highest, the higher first.
+    enum class PeakOf
+    {
+        torque,
+        power,
+    };
+
+    struct PeakSpan
+    {
+        double from = 0.0;      // rad/s: its first point within the share
+        double to = 0.0;        // ... and its last (from == to: one point)
+        double centre = 0.0;    // rad/s: (from + to) / 2
+        double value = 0.0;     // its highest point's: N m, or W
+        double speed = 0.0;     // rad/s, that point's
+        int points = 0;         // its points within the share (a bridged gap's are not counted)
+        bool openBelow = false; // it reaches the curve's first point read: the plateau may go on below it
+        bool openAbove = false; // ... its last: the plateau cut by the curve's end
+    };
+
+    struct PeakPlace
+    {
+        bool found = false;     // false: no point to read (none valid and clear of the limiter)
+        double value = 0.0;     // the highest point's: N m, or W
+        double speed = 0.0;     // rad/s, the highest point's (the first of equals): what the readers print today
+        std::vector<PeakSpan> spans;   // every span within the share, the highest point's first (spans[0])
+    };
+
+    // The share's default: twice the settle tolerance (PredictOptions::tolerance, 0.01), P's M3 at 2 %. The bridge's:
+    // gaps of up to two points under the share inside one span.
+    constexpr double kPeakShare = 0.02;
+    constexpr int kPeakBridge = 2;
+
+    // On a predicted curve: its valid points clear of the limiter (PredictPoint::valid, !limited), by speed.
+    PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share = kPeakShare, int bridge = kPeakBridge);
+    // On any curve, `values` at `speeds` (rad/s), in rising speed: a stepped dyno's points, the DYNO's trace. A value
+    // that is not finite is no point.
+    PeakPlace peakPlace(const std::vector<double>& speeds, const std::vector<double>& values, double share = kPeakShare,
+                        int bridge = kPeakBridge);
 
     // The Sim `sim` compiled again with the engine's own rate at `rate` (the define TEE_ENGINE_RATE_<rate>, e.g. TEE_ENGINE_RATE_48000): nullptr, with
     // `error`, when it does not compile or does not take the define (its Engine::rate is not `rate`).

@@ -1,9 +1,18 @@
 # IE-2: the shared handle, its header (session V, 22 Dec 2026)
 
-*The design of `ui/kit/handles/`, for the cams' package, IE-3 and IE-1 to read before it is built. The plan is
-[interactive-editing.md](../plan/interactive-editing.md), section 3. **State: both headers and the examples below compile against
-today's kit (Linux, clang); nothing behind them is written or tested yet.** The headers' text at the end is the design; if building it changes
-them, this page changes in the same push and the packages are told.*
+*`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
+
+## State (22 Dec, 11:25 UTC)
+
+`patches/ie2-handle.patch` is filed: on `4d4dce2d`, over `patches/ie1-fielddoc-gesture.patch`. Not pushed as code.
+
+- **Built** on Linux with clang: no warning; lint ok.
+- **The whole default tier: 771 of 771** at `f789f6c1` with a stand-in for IE-1's part. With IE-1's real patch: the handle's eleven cases and the
+  inspector's pass; the whole tier is running again, and its count goes here.
+- **No golden moves.** Nothing uses the handle yet, and the inspector's typing, now shared, passes its own tests unchanged.
+- **Not run:** macOS, Windows, a real window, a person's hand. The keyboard is tested alone (`handle.keys`: "86 x 86", arrows, Shift, Delete, both values, the next
+  handle, Escape).
+- The pictures of `handle.picture` go to `out/ui/handles.png`; look at them, they are no golden.
 
 ## In short
 
@@ -24,7 +33,7 @@ peak = handles->add({ .name = "Intake cam", .x = centre, .y = lift, .grip = Grip
 handles->place(peak, { .grip = handlePoint(inPeak), .xPerPx = degreesPerPx, .yPerPx = -metresPerPx, .number = above });
 ```
 
-- **A value that writes two fields** (the seat duration with the 1 mm duration; a port's duration from either mark; a free valve's
+- **A value that writes two fields** (the seat duration with the 1 mm duration, whose ramp is kept at the range's ends by its `stops`; a port's duration from either mark; a free valve's
   peak, which moves both its ends) is a `HandleValue` of the view's own: `info` says how it reads, `get` and `set` do the work. `set` is
   called inside the open gesture, so both writes are one undo step.
 - **Stage A or B:** `get` and `set` ask which stage is engaged each time. Do not change stage under a held handle: ask `held()`.
@@ -55,23 +64,21 @@ handles->place(bore, { .grip = { wallX, y }, .xPerPx = 2.0 / k, .number = below,
 1. **`FieldDoc`, the names I build on:** `virtual bool abandonGesture()` and `virtual bool gestureOpen() const`, meaning what
    `tee::Build`'s do. After an abandon in an open gesture the gesture stays open and still owes its `endGesture()`. `MemoryDoc` needs both, with the redo steps
    put back: my tests run on it.
-2. **The keys need nothing new from the frame, as far as I read.** A handle reached by Tab answers `takesAllKeys()`, and
-   `keysToTextIn` already asks the workspace's focused item that. One thing to show in a test: Escape reaches the stage's item
-   while a pointer drag is held.
+2. **The keys: agreed with IE-1, 22 Dec.** The handle is an `Item` on a `Board`, never an element of a `funkgui::ui::View`. It holds the
+   keys (`takesAllKeys()`) while it types and while the focus came by Tab, never because of a drag. `key()` takes Tab while there is another
+   handle to go to and leaves it past the last. IE-1 tests that Escape reaches the stage's item while a drag is held.
 3. **Undo while a gesture is open** (read, not run): `Build::undo()` has no guard for it (`host/src/Build.cpp:567`), where
    `MemoryDoc::undo()` does nothing (`Fields.cpp:168`). Cmd+Z in mid-drag would take back the step before, and the open drag would then
    record values from under it. I would have the frame ignore undo and redo while `gestureOpen()`.
 4. Fault 2's cure and the "before" curve as in the plan; nothing in the handle depends on them.
 
-## What I need outside my paths
+## Outside my paths, in my patch
 
-One line in `ui/CMakeLists.txt`: the kit's sources are globbed by directory, and `kit/handles/` is not in the list. After the `kit/inspect` line:
+- `ui/CMakeLists.txt`: the one line that globs `kit/handles/` (the lead's word, 22 Dec 10:31).
+- `tests/ui/Tests.cpp`: one `#include "kit/handles/Handles.h"`, because the test files are included inside its namespace.
+- `tests/ui/CMakeLists.txt`: the tests' names and the new test file's.
 
-```cmake
-"${TEE_UI_DIR}/kit/handles/*.cpp" "${TEE_UI_DIR}/kit/handles/*.h"
-```
-
-## Decided here, to object to now
+## Decided
 
 - **A press on a handle does not take the driver's keys; a Tab to it does.** So a person can drag the bore and rev the engine, and a
   person without a mouse can still edit. Escape gives the keys back.
@@ -80,10 +87,56 @@ One line in `ui/CMakeLists.txt`: the kit's sources are globbed by directory, and
 - **Two values at most on a handle**, one along each axis, plus one paired by typing.
 - **At most 31 handles a stage**, two accessibility ids each of an item's 64.
 
+## To show the owner and ask to try, at the pilot's look
+
+Each is a choice a person could want the other way.
+
+- A mouse drag leaves the pedals and gears to the keyboard, so you can rev while you drag. Only Tab to a handle, or typing, takes them.
+- After a click on a handle, Tab leaves the drawing's handles instead of going to the next one.
+- A plain drag lands on whole millimetres; Shift gives tenths. A size that was 83.3 stays 83.3 until you have moved half a step.
+- With Shift the hand travels ten times as far.
+- A click without moving opens the number for typing.
+- A typed number past a limit is refused with the reason; a dragged one stops at the limit.
+- A refused number is dropped if you click elsewhere.
+- Escape in a drag puts everything back, and the rest of that drag does nothing.
+- The wheel over a handle or its number changes it.
+- Delete gives the default, or the simulator's own size where there is one.
+- The words while you drag stand beside the handle, over the drawing.
+- A size the simulator works out is written dim, with the word "derived".
+
 ## Left out of the first build
 
 - The ring on a part the assistant has changed: the document does not say who wrote a value.
+- A screen reader's "press" opens the typing without moving the keyboard to it (the inspector's rows do the same). It needs the
+  board to give the focus; nothing on the desktop calls it yet.
+- "86 x 900": the pair is judged with both values in place, so the simulator may see the first for a moment before both are taken back.
 - Numbers along a vertical line, and dashed ghosts: FunkGui's M-15 and M-16.
+
+## Each behaviour broken once (line in the unbroken file, and the test that fails)
+
+| Broken | Line | Fails at (`HandleTests.inc`, before its last nine lines were added) |
+|---|---|---|
+| Taking hold moves the value | `Handles.cpp` 435 | `handle.drag` 114 |
+| No round steps | 435 | `handle.drag` 109, and five more |
+| Shift does not gear | 414 | `handle.shift` 135 |
+| Shift pressed in mid-drag jumps | 423 | `handle.shift` 145 |
+| Escape keeps the values | 472 | `handle.escape` 165 |
+| Escape lets the press go on | 474 | `handle.escape` 168 |
+| A stop is passed | 217 | `handle.stops` 283 |
+| A stop takes a typed value | 618 | `handle.type` 219 |
+| Half of a refused pair is written | 630 | `handle.type` 220 |
+| An untouched press and Enter writes | 579 | `handle.type` 192 |
+| A press takes the driver's keys | 380 | `handle.keys` 235, `handle.derived` 322 |
+| Tab round to the pressed handle gives no keys | 533 | `handle.derived` 325 |
+| Tab skips the second value | 715 | `handle.keys` 264 |
+| The wheel's and the arrows' burst never ends | 29 | `handle.keys` 262, `handle.ways` 376 |
+| 0 is not shown as derived | 141 | `handle.derived` 309, `handle.a11y` 414 |
+| A derived size dragged down to 0 | 189 | `handle.derived` 320 |
+| The last grip in reach, not the nearest | 311 | `handle.ways` 362 |
+| A handle hidden while held leaves its gesture open | 538 | `handle.rest` 493 |
+| Placing it again each frame draws a frame | 1053 | `handle.rest` 479 |
+| Typing does not begin all selected | `ValueEdit.cpp` 164 | `handle.type` 192, `handle.keys` 246 |
+| A typed value out of range is taken | `ValueEdit.cpp` 146 | `handle.type` 216 |
 
 ## The headers
 
@@ -141,6 +194,8 @@ One line in `ui/CMakeLists.txt`: the kit's sources are globbed by directory, and
 #include <limits>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace tee::ui
@@ -302,6 +357,8 @@ namespace tee::ui
         void takeBack();                                  // Escape in a drag
         void beginTyping(int handle, bool y);
         bool keep();                                      // the typed text written; false: refused, the typing stays
+        void drawHandle(funkgui::Canvas& c, const Look& l, int i, bool hotNow) const;
+        void drawWords(funkgui::Canvas& c, const Look& l, int i) const;
         bool move(int dir);                               // the focus to the next shown handle; false past the end
 
         FieldDoc& doc_;
@@ -313,6 +370,9 @@ namespace tee::ui
         bool pressNumber_ = false;
         funkgui::Point taken_{};
         double from_[2]{};                                // what the drag began with, the size in use
+        double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then
+        funkgui::Point anchor_{};
+        bool fine_ = false;
         int burst_ = -1;
         float burstRest_ = 0.0f;
         ValueEdit edit_;
@@ -325,7 +385,7 @@ namespace tee::ui
 }
 ```
 
-`ui/kit/inspect/ValueEdit.h` (taken out of `FieldInspector`, which will use it; no behaviour of the rows changes):
+`ui/kit/inspect/ValueEdit.h` (taken out of `FieldInspector`, which uses it):
 
 ```cpp
 // ui/kit/inspect/ValueEdit.h: a field's value typed (package IE-2, taken out of FieldInspector so that the inspector's

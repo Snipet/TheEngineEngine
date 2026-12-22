@@ -225,7 +225,22 @@ TEST_CASE("shell: the garage's library makes each whole build's curve in the bac
     INFO(errors);
     REQUIRE(sim != nullptr);
     files::BuildFile doc(sim->build());
-    // each whole build's curve is made in the background, one at a time (or the dyno says why not)
+    // The cards are made only while GARAGE wants them (GarageLibrary::wanted, which GarageWorkspace::step says each frame
+    // GARAGE is shown; 65f55df5). Never wanted, a library asks for none, however long it ticks.
+    {
+        app::GarageLibrary lib(doc, sim->host().sim(), shipped, user);
+        for (int i = 0; i < 50; ++i)
+        {
+            lib.tick(0.02f);
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+        CHECK(lib.curvesAsked() == 0);
+        CHECK_FALSE(lib.makingCurves());
+        for (const auto& b : lib.builds())
+            CHECK(b.curve.empty());
+    }
+    // Wanted each tick, as GARAGE shown says it each frame: each whole build's curve is made in the background, one at a
+    // time (or the dyno says why not). No card in view (an empty list): the library's own order, the case's meaning.
     {
         app::GarageLibrary lib(doc, sim->host().sim(), shipped, user);
         CHECK(byFile(lib, shipped / "default.json")->curve.empty());           // nothing blocks: empty until made
@@ -237,6 +252,7 @@ TEST_CASE("shell: the garage's library makes each whole build's curve in the bac
         };
         for (int i = 0; i < 3000 && lib.curveError().empty() && !made(); ++i)
         {
+            lib.wanted({});
             lib.tick(0.02f);
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
