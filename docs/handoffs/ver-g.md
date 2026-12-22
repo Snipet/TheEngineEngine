@@ -10,7 +10,9 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-engine-pilot.patch` | **GO WITH** `ie1-shift-tab.patch`, landed before a person is given it; its gaps are held now (section 7) |
 | `iec-valves-head.patch` | **GO WITH** `ie1-shift-tab.patch`, as the stage it stands on; its three LOW are answered by `iec-valves-head-2`, read next |
 | `iec-second-lobe.patch` | **GO** |
-| `iec-valves-head-2.patch`, `iec-valves-short-free.patch`, `iec-shift-tab.patch`, `iec-bench-words.patch`, `ie3-section-valves.patch`, `ie3-section-plug.patch`, `ie3-shift-tab-back.patch` | Read and broken, no fault left; **no verdict before their whole tiers end** (section 8) |
+| `iec-valves-head-2.patch`, `iec-valves-short-free.patch`, `iec-shift-tab.patch`, `iec-bench-words.patch`, `ie3-shift-tab-back.patch` | **GO** |
+| `ie3-section-valves.patch` | **GO WITH** `ie3-section-plug.patch` in the same push: without it the plug stands over the intake's edge |
+| `ie3-section-plug.patch`, `ie3-section-cases.patch` | No fault left; **no verdict before their whole tier ends** (section 8) |
 | `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
 
 ## The three stacks
@@ -175,8 +177,8 @@ MEASURED: the authors filed tests-only patches, and I made my own 19 surviving b
 ## 8. The fourth and fifth stacks: seven small patches
 
 **Stack four** (dev and application trees): IE-2's nine, IE-1's four, the pilots with their tests, IE-H's three, the head, the second lobe, then `iec-shift-tab` `aa42219c`, `iec-valves-short-free` `14b527bc`, `iec-valves-head-2` `36543801`,
-`ie3-section-valves` `79496e3f`, `iec-bench-words` `6f64b2ad`, `ie3-shift-tab-back` `38b49962`, on the tip that held IE-1's eight, W's five and M3's three. No warning from our code; **tier running; window tests running; nightly running.**
-**Stack five:** the same and `ie3-section-plug` `c2196532`, the dev tree. No warning, lint ok (676 sources); **tier running; nightly running.** The VALVES and ENGINE view cases pass on both, 90 of 90; the breaks were run over those.
+`ie3-section-valves` `79496e3f`, `iec-bench-words` `6f64b2ad`, `ie3-shift-tab-back` `38b49962`, on the tip that held IE-1's eight, W's five and M3's three. No warning from our code; **tier 894 of 894; window tests 17 of 17; nightly 6 of 6.**
+**Stack five:** the same, `ie3-section-plug` `c2196532` and `ie3-section-cases` `4bc0df66`, the dev tree. No warning, lint ok (676 sources); **tier running; nightly running.** The VALVES and ENGINE view cases pass on both, 90 of 90; the breaks were run over those.
 
 | Patch | Read, and seen | My breaks |
 |---|---|---|
@@ -187,7 +189,7 @@ MEASURED: the authors filed tests-only patches, and I made my own 19 surviving b
 | `ie3-section-valves` (today's stage too) | All eleven pictures seen before and after: every changed pixel is in the section's head. The plug stood over the intake's edge in all of them | one derived said as both, an ink exchanged, the line not lowered: `engine.section.sizes` 94, `.drawn` 183, 190. **NO TEST FAILS** for the five below |
 | `ie3-section-plug` | Seen: the plug stands between the two heads in all eleven, and no other pixel moved | the plug at the exhaust's edge, or on the wrong side: `engine.section.sizes` 110, `.drawn` 244, goldens. **The word SPARK left on the axis: NO TEST FAILS** (LOW) |
 
-The five of `ie3-section-valves`, all LOW: the spread with another gap (`SectionValves.cpp:31`); an exhaust held at the bore not said so (:45; the line still says OVERLAPPING in amber); the cam dial's words where a document names no valves (:38); the names' room by the old sizes
+**The five below and the word SPARK are held since by `ie3-section-cases`:** I made the six again and each fails (`engine.section.sizes` 123, 126, 149; `.drawn` 279, 296, 320). The five of `ie3-section-valves`, all LOW: the spread with another gap (`SectionValves.cpp:31`); an exhaust held at the bore not said so (:45; the line still says OVERLAPPING in amber); the cam dial's words where a document names no valves (:38); the names' room by the old sizes
 (`EngineWorkspace.cpp:976`); the line's guard for a two-stroke (:1138).
 
 ## 9. Not shown
