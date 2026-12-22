@@ -1,0 +1,95 @@
+From b9ef2ccd3704536801254e991af1e3196bda63aa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:10:06 +0000
+Subject: [PATCH] exhaust: behind turbines the crossover is drawn after the
+ main pipes
+
+Where a side's collectors end in turbine housings the simulator puts the crossover after the main pipes, whatever
+exhaust.crossAt says (sim/exhaust/slots.fm build()). The stage followed the field alone, so 24 of the 300 four-stroke
+builds shipped had it drawn at the head. resolveExhaust() now has the simulator's rule: the machine's boost model and
+turbines. An unboosted build, and a turbo of the older boost model, keep the field's place.
+
+ui.exhaust.crossover.turbo finds the crossover and the main pipe's end by pressing. It fails with the rule taken out,
+and with either half of it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/views/ExhaustCustomTests.cpp | 45 +++++++++++++++++++++++++++
+ ui/views/exhaust/ExhaustModel.cpp     |  4 ++-
+ 2 files changed, 48 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/ExhaustCustomTests.cpp b/tests/ui/views/ExhaustCustomTests.cpp
+index 2253841..29d1934 100644
+--- a/tests/ui/views/ExhaustCustomTests.cpp
++++ b/tests/ui/views/ExhaustCustomTests.cpp
+@@ -140,6 +140,51 @@ namespace
+         return 0;
+     }
+ 
++    // Behind a machine's turbines the crossover is drawn after the main pipes, where the simulator puts it whatever
++    // exhaust.crossAt says (slots.fm build()): content/builds/boost/twin-turbo-v8. The same V8 unboosted keeps it at the head,
++    // as does one under the older boost model, whose turbo is no housing.
++    VIEW_TEST(testExhaustCrossoverTurbo, "exhaust.crossover.turbo")
++    {
++        const struct
++        {
++            const char* name;
++            double kind, model, field;
++            bool after;
++        } cases[] = {
++            { "twin-turbo-v8", 2, 1, 0, true },  { "unboosted", 0, 0, 0, false }, { "unboosted, the machine's model", 0, 1, 0, false },
++            { "the older boost model", 2, 0, 0, false }, { "unboosted, after the main pipes", 0, 0, 1, true },
++        };
++        for (const auto& c : cases)
++        {
++            tee::ui::DemoRig demo(4.6);
++            tee::ui::MemoryDoc doc{ customFields() };
++            set(doc, "engine.layout", 12);
++            set(doc, "boost.kind", c.kind);
++            set(doc, "boost.model", c.model);
++            set(doc, "exhaust.crossAt", c.field);
++            tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
++            const std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeExhaustWorkspace(ctx);
++            funkgui::HeadlessHost host(*ws, 0, 1.0f);
++            host.resize(1128, 874);
++            ws->place({ 0.0f, 0.0f, 1128.0f, 874.0f });
++            host.tick(3);
++            // pressed on the stage between the lanes, and along the left lane: which comes first, it or the main pipe's end
++            float cross = -1.0f, mainEnd = -1.0f;
++            for (float x = 240.0f; x < 1100.0f; x += 4.0f)
++            {
++                host.click(x, 84.0f + 716.0f * 0.40f);
++                if (cross < 0.0f && demo.selection.path() == "exhaust.crossover")
++                    cross = x;
++                host.click(x, 84.0f + 716.0f * 0.25f);
++                if (demo.selection.path() == "exhaust.main[0]")
++                    mainEnd = x;
++            }
++            CHECK_MSG(cross > 0.0f && mainEnd > 0.0f, std::string(c.name) + ": no crossover or main pipe to press");
++            CHECK_MSG((cross > mainEnd) == c.after, std::string(c.name) + ": crossover at " + std::to_string(cross) + ", main pipe to " + std::to_string(mainEnd));
++        }
++        return 0;
++    }
++
+     // On the stage: the V16's sixteenth primary is there to press, at the frame's smallest stage too.
+     VIEW_TEST(testExhaustCustomStage, "exhaust.custom.stage")
+     {
+diff --git a/ui/views/exhaust/ExhaustModel.cpp b/ui/views/exhaust/ExhaustModel.cpp
+index 98f526e..7d87a03 100644
+--- a/ui/views/exhaust/ExhaustModel.cpp
++++ b/ui/views/exhaust/ExhaustModel.cpp
+@@ -458,7 +458,9 @@ namespace tee::ui::exhaust
+             b.sideOn = { true, true };
+         if (b.cross != 0 && !b.sideOn[0])
+             b.cross = 0;
+-        b.crossAt = fieldOr(doc, P::crossAt, -1, 0.0) > 0.5 ? 1 : 0;
++        // (behind a machine's turbines a crossover sits after the main pipes, whatever the field says: slots.fm build())
++        const bool machine = b.turbos != Turbos::none && fieldOr(doc, P::boostModel, -1, 0.0) > 0.5;
++        b.crossAt = machine || fieldOr(doc, P::crossAt, -1, 0.0) > 0.5 ? 1 : 0;
+ 
+         for (int s = 0; s < kSides; ++s)
+         {
+-- 
+2.43.0
+
