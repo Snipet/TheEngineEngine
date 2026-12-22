@@ -1063,16 +1063,20 @@ namespace tee::ui
                 drawShaft(c, p, mapR_);
                 return;
             }
-            const Rect in = look::region(c, p, mapR_, b.turbos > 1 ? "COMPRESSOR MAP, TURBO 1'S" : "COMPRESSOR MAP");
+            const char* title = b.turbos > 1 ? "COMPRESSOR MAP, TURBO 1'S" : "COMPRESSOR MAP";
+            const Rect in = look::region(c, p, mapR_, title);
             {
                 // the simulator's own map, or U3's mirror of an older sizing rule (machine.fm's design point and the
                 // map's fit have moved past it): said in words, so a sketch is never read as the simulator's
                 const char* src = mapFromScope_ ? "FROM THE SIMULATOR" : "A SKETCH, NOT THE SIMULATOR'S";
+                // (a narrow card's title leaves no room for the sentence: still said to be a sketch)
+                if (!mapFromScope_ && c.textWidth(title, look::kCaps) + 12.0f + c.textWidth(src, look::kCaps) > mapR_.w - 24.0f)
+                    src = "A SKETCH";
                 c.text(src, mapR_.right() - 12.0f - c.textWidth(src, look::kCaps), mapR_.y + 9.0f, look::kCaps, p.dim);
             }
             // the operating point's numbers in a column at the right; the plot takes the rest
             const float colW = kMapCol;
-            const Rect plot{ in.x + 34.0f, in.y + 4.0f, in.w - 34.0f - colW - 30.0f, in.h - 30.0f };
+            const Rect plot{ in.x + 34.0f, in.y + 4.0f, in.w - 34.0f - colW - 30.0f, std::max(1.0f, in.h - 30.0f) };
             {
                 const float x = in.right() - colW;
                 const double r = live(N::ratio[0]), f = live(N::flow[0]), e = live(N::eta), w = live(N::speed[0]);
@@ -1126,21 +1130,76 @@ namespace tee::ui
             const auto mid = [&](const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink) {
                 word(s, x - c.textWidth(s.c_str(), st) * 0.5f, y, st, ink);
             };
-            // the grid and its numbers
+            // The map's own words on a small card (a detached window's), by their ink: each takes the first of its places clear
+            // of the words before it, or is left out. Placed in the order of what is missed most, drawn with what they name.
+            std::vector<Rect> inked{ { mapR_.x, mapR_.y, mapR_.w, 18.0f }, { in.right() - colW, in.y, colW, in.h } };
+            const auto inkBox = [&](const std::string& s, const Point& at, const funkgui::TextStyle& st) {
+                const float k = st.px / look::kNumberS.px;
+                return Rect{ at.x, at.y + kDigitTop * k, c.textWidth(s.c_str(), st), kDigitH * k };
+            };
+            const auto placeWord = [&](const std::string& s, const funkgui::TextStyle& st, const std::vector<Point>& places) -> std::optional<Point> {
+                for (const Point& at : places)
+                {
+                    const Rect r = inkBox(s, at, st);
+                    if (std::none_of(inked.begin(), inked.end(), [&](const Rect& o) {
+                            return r.x < o.right() + 1.0f && r.right() > o.x - 1.0f && r.y < o.bottom() && r.bottom() > o.y;
+                        }))
+                    {
+                        inked.push_back(r);
+                        return at;
+                    }
+                }
+                return std::nullopt;
+            };
+            // the grid and its numbers: every one, or every second, third ... where they would run together
+            const auto every = [](double apart, double need) { return std::max(1, static_cast<int>(std::ceil(need / std::max(apart, 0.01)))); };
             const double fs = niceStep(fMax);
+            const char* const ff = fs < 0.1 ? "%.2f" : "%.1f";
+            const int fEvery = every(X(fs) - X(0.0), c.textWidth(look::num(fMax, ff).c_str(), look::kUnit) + 3.0f);
+            int nth = 0;
             for (double f = 0; f <= fMax + 1e-9; f += fs)
             {
                 c.hairlineV(X(f), plot.y, plot.h, p.grid);
-                mid(look::num(f, fs < 0.1 ? "%.2f" : "%.1f"), X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
+                if (nth++ % fEvery != 0)
+                    continue;
+                const std::string t = look::num(f, ff);
+                inked.push_back(inkBox(t, { X(f) - c.textWidth(t.c_str(), look::kUnit) * 0.5f, plot.bottom() + 4.0f }, look::kUnit));
+                mid(t, X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
             }
             const double ps = prMax > 3.0 ? 0.5 : 0.25;
+            const int rEvery = every(Y(1.0) - Y(1.0 + ps), 10.0);
+            nth = 0;
             for (double r = 1.0; r <= prMax + 1e-9; r += ps)
             {
                 c.hairlineH(plot.x, Y(r), plot.w, p.grid);
+                if (nth++ % rEvery != 0)
+                    continue;
                 const std::string t = look::num(r, "%.2f");
+                inked.push_back(inkBox(t, { plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f }, look::kUnit));
                 word(t, plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f, look::kUnit, p.label);
             }
             word("kg/s", plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f, look::kUnit, p.label);
+            inked.push_back(inkBox("kg/s", { plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f }, look::kUnit));
+            // SURGE by the highest speed line's knee, or a lower one's; CHOKE by the third line's end, or another's; then the
+            // speed lines' numbers, the fastest first
+            std::optional<Point> surgeAt, chokeAt, speedAt[MapLines::kLines];
+            const auto speedName = [&](int l) { return look::num(lines_.speed[static_cast<std::size_t>(l)] * 60.0 / kTwoPi / 1000.0, "%.0fk"); };
+            {
+                const auto on = [&](int l, int i, float dx, float dy) {
+                    const auto li = static_cast<std::size_t>(l), ii = static_cast<std::size_t>(i);
+                    return Point{ X(lines_.flow[li][ii]) + dx, Y(lines_.pr[li][ii]) + dy };
+                };
+                std::vector<Point> surge, choke{ on(2, MapLines::kPoints - 1, 6.0f, 4.0f) };
+                for (int l = MapLines::kLines - 1; l >= 0; --l)
+                    surge.push_back(on(l, 0, -46.0f, -4.0f));
+                for (int l = 0; l < MapLines::kLines; ++l)
+                    choke.push_back(on(l, MapLines::kPoints - 1, 6.0f, 4.0f));
+                surgeAt = placeWord("SURGE", look::kCaps, surge);
+                chokeAt = placeWord("CHOKE", look::kCaps, choke);
+                for (int l = MapLines::kLines - 1; l >= 0; --l)
+                    if (l % 2 == 1 || l == MapLines::kLines - 1)
+                        speedAt[l] = placeWord(speedName(l), look::kUnit, { on(l, MapLines::kPoints - 1, 4.0f, -6.0f) });
+            }
             // efficiency islands, innermost last
             for (int v = MapLines::kLevels - 1; v >= 0; --v)
             {
@@ -1185,7 +1244,11 @@ namespace tee::ui
                             top = q.y;
                             tx = q.x;
                         }
-                    mid(look::num(lines_.islandEta[vi] * 100.0, "%.0f %%"), tx, top - 14.0f, look::kUnit, p.ok);
+                    // (over the island, or just inside it)
+                    const std::string t = look::num(lines_.islandEta[vi] * 100.0, "%.0f %%");
+                    const float x = tx - c.textWidth(t.c_str(), look::kUnit) * 0.5f;
+                    if (const auto at = placeWord(t, look::kUnit, { { x, top - 14.0f }, { x, top + 3.0f } }))
+                        word(t, at->x, at->y, look::kUnit, p.ok);
                 }
             }
             // the speed lines, numbered in thousands of rpm at their choke ends
@@ -1196,9 +1259,8 @@ namespace tee::ui
                 for (int i = 0; i < MapLines::kPoints; ++i)
                     pts.push_back({ X(lines_.flow[li][static_cast<std::size_t>(i)]), Y(lines_.pr[li][static_cast<std::size_t>(i)]) });
                 line(c, pts, 1.25f, p.dim);
-                if (l % 2 == 1 || l == MapLines::kLines - 1)
-                    word(look::num(lines_.speed[li] * 60.0 / kTwoPi / 1000.0, "%.0fk"), pts.back().x + 4.0f,
-                           pts.back().y - 6.0f, look::kUnit, p.label);
+                if (speedAt[li])
+                    word(speedName(l), speedAt[li]->x, speedAt[li]->y, look::kUnit, p.label);
             }
             // the surge line (the knees) and the choke line (the lines' ends)
             {
@@ -1211,8 +1273,10 @@ namespace tee::ui
                 }
                 line(c, surge, 2.0f, p.warning);
                 line(c, choke, 1.25f, p.label);
-                word("SURGE", surge.back().x - 46.0f, surge.back().y - 4.0f, look::kCaps, p.warning);
-                word("CHOKE", choke[2].x + 6.0f, choke[2].y + 4.0f, look::kCaps, p.label);
+                if (surgeAt)
+                    word("SURGE", surgeAt->x, surgeAt->y, look::kCaps, p.warning);
+                if (chokeAt)
+                    word("CHOKE", chokeAt->x, chokeAt->y, look::kCaps, p.label);
             }
             // the trail, fading with age, and the operating points
             const std::vector<Point>& trail = scopeTrail_.empty() ? trail_ : scopeTrail_;
@@ -1243,7 +1307,15 @@ namespace tee::ui
                     c.text("1", one->x, one->y, look::kNumberS, p.selected);
             }
             if (!std::isfinite(f1))
-                centred(c, "no operating point yet", plot.centreX(), plot.y + 8.0f, look::kBody, p.dim);
+            {
+                const char* const none = "no operating point yet";
+                const float x = plot.centreX() - c.textWidth(none, look::kBody) * 0.5f;
+                std::vector<Point> down;
+                for (float y = plot.y + 8.0f; y + 12.0f < plot.bottom(); y += 6.0f)
+                    down.push_back({ x, y });
+                if (const auto at = placeWord(none, look::kBody, down))
+                    c.text(none, at->x, at->y, look::kBody, p.dim);
+            }
             c.popClip();
         }
 

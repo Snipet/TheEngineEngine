@@ -3,6 +3,7 @@
 //
 //   ui.build.overprint.exhaust   TURBINES and CONVERTER or HIGH-FLOW, over one lane
 //   ui.build.overprint.air       the operating points' names on the compressor's map
+//   ui.build.overprint.small     every word of AIR in a window of its own, from its smallest (640 x 440) up
 //   ui.build.overprint.near      that they stay by their points, with the simulator running: a quick form, some 5 s
 //   ui.build.overprint.near.pictures   the same, 24 s of three drives. Nightly (its name's ending is what CMake goes by)
 //   ui.build.overprint.steady    and that they keep their places while the points slide past each other
@@ -12,6 +13,8 @@
 #include "build/BuildKit.h"
 
 #include "app/Demo.h"
+#include "app/Detached.h"
+#include "app/Look.h"
 #include "app/Workspace.h"
 #include "tee/EnginePlayer.h"
 #include "views/air/AirWorkspace.h"
@@ -23,6 +26,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -64,6 +68,22 @@ namespace
                     where = std::to_string(over) + " px at " + std::to_string(static_cast<int>(a.x0)) + ", " + std::to_string(static_cast<int>(a.y0));
                 }
             }
+        return most;
+    }
+
+    // The most glyphs in a row on the map's flow axis with under 4 px of ground between each two: a number's four, or several numbers
+    // read as one, though no ink meets ("0.000.050.10"). In a window `h` high; 0: no axis there.
+    int flowRun(std::vector<Glyph> glyphs, int h)
+    {
+        const float y = static_cast<float>(h) - 50.0f;   // the numbers' top (the plot ends 54 px over the window's foot)
+        glyphs.erase(std::remove_if(glyphs.begin(), glyphs.end(), [&](const Glyph& g) { return g.y1 < y + 3.0f || g.y0 > y + 9.0f || g.x0 > 262.0f; }), glyphs.end());
+        std::sort(glyphs.begin(), glyphs.end(), [](const Glyph& a, const Glyph& b) { return a.x0 < b.x0; });
+        int most = 0, run = 0;
+        for (std::size_t i = 0; i < glyphs.size(); ++i)
+        {
+            run = i > 0 && glyphs[i].x0 - glyphs[i - 1].x1 < 4.0f ? run + 1 : 1;
+            most = std::max(most, run);
+        }
         return most;
     }
 
@@ -292,6 +312,91 @@ namespace
         }
         std::uint64_t generation() const override { return 1; }
     };
+
+    // AIR in a window of its own, narrow and low: no word meets another, on the page's sketch of the map (the longer words),
+    // and the map still says what it is.
+    BUILD_TEST(testOverprintSmall, "build.overprint.small")
+    {
+        for (const char* file : { "archetypes/twin-turbo-hot-vee-v8-40.json", "archetypes/inline-five-turbo-rally.json", "archetypes/tractor-15-inline-six.json",
+                                  "archetypes/supercharged-v8-62.json", "archetypes/v12-65.json" })
+        {
+            if (!load(rig, file))
+                continue;
+            Stage stage(rig, tee::ui::makeAirWorkspace);
+            tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(stage.ctx));
+            funkgui::HeadlessHost host(window, 0, 1.0f);
+            std::set<std::string> met, unnamed;
+            const funkgui::Col ink = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).warning;
+            const std::uint32_t amber = ink.r | static_cast<std::uint32_t>(ink.g) << 8 | static_cast<std::uint32_t>(ink.b) << 16 | static_cast<std::uint32_t>(ink.a) << 24;
+            const bool map = std::string(file).find("supercharged") == std::string::npos && std::string(file).find("v12") == std::string::npos;
+            std::string first;
+            bool warned = false;
+            const auto look = [&](int w, int h) {
+                host.resize(w, h);
+                host.tick(2);
+                std::string where;
+                const funkgui::PrimList& frame = TEE_DRAW(host);
+                // (nor is a word lost for it: SURGE, five letters of amber, stands on every map)
+                if (map && !warned && std::count_if(frame.prims.begin(), frame.prims.end(), [&](const funkgui::Prim& t) {
+                        return static_cast<int>(t.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && t.c0 == amber;
+                    }) < 5)
+                    unnamed.insert(std::to_string(w) + "x" + std::to_string(h));
+                if (mostOver(inkOf(frame), where) > 0.0f && met.insert(std::to_string(w) + "x" + std::to_string(h)).second && first.empty())
+                    first = std::to_string(w) + " x " + std::to_string(h) + ": " + where;
+            };
+            // no operating point yet; two; and with every warning of a mismatched charge system, a line each off the map's height
+            for (const char* with : { "nothing", "points", "warnings" })
+            {
+                if (with[0] == 'p')
+                    for (const auto& [name, v] : { std::pair{ "boost.flow[0]", 0.15 }, std::pair{ "boost.ratio[0]", 1.9 }, std::pair{ "boost.flow[1]", 0.13 }, std::pair{ "boost.ratio[1]", 1.8 } })
+                        stage.engine.set(name, v);
+                if (with[0] == 'w')
+                {
+                    stage.engine.set("boost.mismatch", 159.0);
+                    warned = true;
+                }
+                for (int w = 640; w <= 1300; w += 110)
+                    for (const int h : { 440, 470, 520, 600, 700 })
+                        look(w, h);
+            }
+            CHECK_MSG(met.empty(), std::string(file) + ": words meet at " + std::to_string(met.size()) + " sizes, first " + first);
+            CHECK_MSG(unnamed.empty(), std::string(file) + ": no SURGE at " + std::to_string(unnamed.size()) + " sizes, first " + (unnamed.empty() ? "" : *unnamed.begin()));
+        }
+        // and on the simulator's map, whose flow is in finer steps
+        if (load(rig, "archetypes/twin-turbo-hot-vee-v8-40.json"))
+        {
+            Running run;
+            std::string error, warnings, where;
+            run.player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
+            tee::EngineBuild b;
+            const bool ok = run.player && tee::parseBuild(*run.player, rig.build->save(), "doc", b, error, warnings, false);
+            CHECK_MSG(ok, error);
+            if (!ok)
+                return 0;
+            tee::applyBuild(*run.player, b);
+            run.player->controls().scopeOn = 1;
+            std::vector<float> l(800), r(800);
+            for (int i = 0; i < 30; ++i)
+                run.player->process(l.data(), r.data(), 800);
+            CHECK(run.find("boostMapRev") >= 0 && run.get("scope.boostMapRev") > 0.0);
+            tee::ui::Selection selection;
+            tee::AppServices app;
+            tee::ui::DemoEngine dyno(rig.doc.get(), false);
+            tee::ui::WorkspaceContext ctx{ *rig.doc, run, run, dyno, rig.units, selection, app };
+            tee::ui::DetachedWorkspace window(tee::ui::makeAirWorkspace(ctx));
+            funkgui::HeadlessHost host(window, 0, 1.0f);
+            for (const auto& [w, h] : { std::pair{ 640, 440 }, std::pair{ 640, 560 }, std::pair{ 640, 700 }, std::pair{ 700, 600 }, std::pair{ 1000, 440 } })
+            {
+                host.resize(w, h);
+                host.tick(2);
+                const std::vector<Glyph> ink = inkOf(TEE_DRAW(host));
+                CHECK_MSG(mostOver(ink, where) <= 0.0f, "the simulator's map at " + std::to_string(w) + " x " + std::to_string(h) + ": " + where);
+                if (w == 640)
+                    CHECK_MSG(flowRun(ink, h) == 4, "the flow's numbers at " + std::to_string(h) + " high: " + std::to_string(flowRun(ink, h)) + " signs in one run");
+            }
+        }
+        return 0;
+    }
 
     // The running simulator into the page: each name within 20 px of its point, always there while its point is on the map, and
     // seldom moved. (A name once driven far out stayed there, 125 px off, on the page's own map: VER-F.)
