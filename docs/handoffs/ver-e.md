@@ -20,7 +20,9 @@
   `40a4bc077bbaa69ecf38d22a95613f716e5137ca2a364520d620bb74084652bc`.
 - Paths: `ui/views/valves/` and its two test files only. Nothing outside the package's own.
 - Build: no warning. Lint ok (637 sources). No golden file changed.
-- **The three together, the whole default tier: 772 of 772, no failure.** Run in two halves side by side, two jobs each, and `host.timing` alone.
+- **The three together, the whole default tier: 772 of 772, no failure.** Run in two halves, two jobs each, and
+  `host.timing` by itself. (Corrected 12:36 UTC: the machine was not quiet for `host.timing`, as I first said; a test run of mine in another
+  tree, which I thought stopped, was still going. It passed under that load, which is the harder case. This tree was not touched by it.)
 - Nightly, those the page names: `ui.build.reverse`, `shell.workspace.valves`, `shell.workspace.engine`: 3 of 3. (`ui.frame.pictures` checks nothing; not run.)
 - **Not run:** the first or the second of these filings alone. The first of the FIRST filing (`fe99bf21…`) alone: 763 of 763 without `host.timing`.
 
