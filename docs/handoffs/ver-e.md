@@ -354,7 +354,7 @@ one view that the application does not show. With the listener moving there is n
 **What 1 and 2 hide today: nothing (MEASURED).** VER-G's probe with both rules added, all pages, 306 builds, 18,976 frames, over IE-1's three patches: no two texts of one style, and one covered row, a notice of TUNE's that lies over the map on purpose.
 Without the patches the same probe names CAR's hidden REAR on 17 builds, so it does see. The other rows it gives are VER-G's own, still open.
 
-## 10. IE-1's five after `ie1-overprints` (verdicts 20:28 UTC)
+## 10. IE-1's five after `ie1-overprints` (verdicts 20:27 UTC)
 
 **GO for `ie1-tune-lamp` with `ie1-tune-lamp-2`, `ie1-overprints-2` and `ie1-over-cases`. NO-GO for `ie1-listen-bike` as filed.** Order: the page's.
 
@@ -363,7 +363,8 @@ Without the patches the same probe names CAR's hidden REAR on 17 builds, so it d
 - On `ie1-overprints` over the tip `112c1e17`, in the page's order: no conflict. No warning, lint ok, no golden changed but the one of section 8.
 - `ie1-tune-lamp` and `ie1-overprints-2`: the default tier 866 of 866, nightly 18 of 18 (those of section 8), the application's tree 17 of 17.
 - All five: 866 of 866, 18 of 18, 17 of 17. No changed `.cpp` is compiled only in the application's tree. `host.timing` last and alone each time.
-- **Not run:** `ie1-listen-bike` left out of the other four; the five on the day's later tip; macOS, Windows, a real window.
+- **The four without `ie1-listen-bike`:** no warning; 402 of 402 interface cases (all but the `ui.build` parts for TUNE and ENGINE). The whole tier, nightly and the application's tree not run so.
+- **Not run:** the five on the day's later tip; macOS, Windows, a real window.
 - **LISTEN before and after `ie1-overprints` with `-2`, over all 306 builds** (TUNNEL and GARAGE, every camera, five sizes, the engine following: 24,480 views): no two words meet that did not before; no ring's number lost; the garage's
   name over FRONT, 8 views, and `TUNNEL WALL` over a number, 42, gone.
 
