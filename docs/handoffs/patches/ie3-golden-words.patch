@@ -1,0 +1,177 @@
+From aeb120d6a8cb306f30240470dd07e8bc63bb5f23 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 23:12:08 +0000
+Subject: [PATCH] tests/ui: every golden that differs says its words, the kit's
+ as the views'
+
+tee-ui-tests has its own golden(), which still printed two hashes when a text differed. What ie3-held-edge gave the views'
+is now one header, GoldenWords.h, for both: the frame's words with their places, printed when the text's hash differs and
+written beside the picture on every run. A glyph that is read as no word is listed by its place, and text runs are counted
+(the twelve goldens that have any), so that nothing in the hash is left out without a word. No golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/GoldenWords.h  | 56 +++++++++++++++++++++++++++++++++++++++++
+ tests/ui/Tests.cpp      |  4 ++-
+ tests/ui/views/Main.cpp | 28 +++------------------
+ 3 files changed, 62 insertions(+), 26 deletions(-)
+ create mode 100644 tests/ui/GoldenWords.h
+
+diff --git a/tests/ui/GoldenWords.h b/tests/ui/GoldenWords.h
+new file mode 100644
+index 00000000..02e360b2
+--- /dev/null
++++ b/tests/ui/GoldenWords.h
+@@ -0,0 +1,56 @@
++// tests/ui/GoldenWords.h: what a frame says, for a golden that differs (tee-view-tests and tee-ui-tests). A golden holds a
++// hash of its text and no word of it, so a difference alone does not tell which figure changed (IE-3, 22 Dec: one digit on
++// CI's macOS and Windows).
++#pragma once
++
++#include "TextInk.h"
++
++#include <filesystem>
++#include <fstream>
++#include <set>
++#include <string>
++
++namespace tee::test
++{
++    // One word a line: its place in thousandths of a px (x and its baseline), and its text. Then each glyph that TextInk.h reads
++    // as none (all but clear, clipped away, another face's) by its quad and its cell of the atlas, and how many text runs there are.
++    inline std::string goldenWords(const funkgui::PrimList& frame)
++    {
++        std::string out;
++        char line[160];
++        std::set<std::size_t> read;
++        for (const InkWord& w : inkWords(frame))
++        {
++            std::snprintf(line, sizeof line, "%9.3f %9.3f  ", static_cast<double>(w.x0), static_cast<double>(w.baseline));
++            out += line + w.text + "\n";
++            for (const Ink& g : w.ink)
++                read.insert(g.at);
++        }
++        for (std::size_t i = 0; i < frame.prims.size(); ++i)
++        {
++            const funkgui::Prim& p = frame.prims[i];
++            if (primKind(p) != static_cast<int>(funkgui::PrimKind::text) || read.count(i) != 0)
++                continue;
++            std::snprintf(line, sizeof line, "%9.3f %9.3f  (a glyph not read, to %.3f %.3f, atlas %.5f %.5f)\n", static_cast<double>(p.x0),
++                          static_cast<double>(p.y0), static_cast<double>(p.x1), static_cast<double>(p.y1), static_cast<double>(p.d0[0]),
++                          static_cast<double>(p.d0[1]));
++            out += line;
++        }
++        if (!frame.textRuns.empty())
++            out += "(and " + std::to_string(frame.textRuns.size()) + " text runs, not read)\n";
++        return out;
++    }
++
++    // Writes them to `file` on every run, so that two machines' can be set against each other (CI keeps both), and returns what a
++    // failure says of them: nothing when the text's hash is the golden's.
++    inline std::string goldenWordsSaid(const funkgui::PrimList& frame, const std::string& golden, const std::string& now, const std::filesystem::path& file)
++    {
++        const std::string words = goldenWords(frame);
++        std::ofstream(file, std::ios::binary | std::ios::trunc) << words;
++        const auto hash = [](const std::string& of) {
++            const std::size_t at = of.find("\ntext ");
++            return at == std::string::npos ? std::string() : of.substr(at + 1, of.find('\n', at + 1) - at - 1);
++        };
++        return hash(golden) == hash(now) ? std::string() : "\n--- its words now, x and baseline before each (also " + file.string() + ")\n" + words;
++    }
++}
+diff --git a/tests/ui/Tests.cpp b/tests/ui/Tests.cpp
+index 6240cc89..f82b4cdc 100644
+--- a/tests/ui/Tests.cpp
++++ b/tests/ui/Tests.cpp
+@@ -13,6 +13,7 @@
+ // placeholder in every picture here.
+ #include "Frames.h"
+ #include "GestureWatch.h"
++#include "GoldenWords.h"
+ #include "HostKeys.h"
+ #include "MockPlayer.h"
+ #include "MockSpec.h"
+@@ -189,11 +190,12 @@ namespace
+             return;
+         }
+         const std::string had = readText(path);
++        const std::string words = tee::test::goldenWordsSaid(frame, had, now, kOutDir / (name + ".words.txt"));
+         if (had.empty())
+             failAt(__FILE__, __LINE__, "no golden " + path.string() + " (run with --bless after looking at " + png + ")");
+         else if (had != now)
+             failAt(__FILE__, __LINE__, "the frame differs from " + path.string() + ":\n--- golden\n" + had + "--- now\n" + now
+-                                           + "(look at " + png + ")");
++                                           + "(look at " + png + ")" + words);
+     }
+ 
+     // ---- the tests ---------------------------------------------------------------------------------------------------
+diff --git a/tests/ui/views/Main.cpp b/tests/ui/views/Main.cpp
+index 9e69de61..a578c485 100644
+--- a/tests/ui/views/Main.cpp
++++ b/tests/ui/views/Main.cpp
+@@ -6,7 +6,7 @@
+ //   tee-view-tests --list          the names
+ //   ... --bless                    write the goldens instead of comparing (after looking at the PNGs)
+ #include "ViewKit.h"
+-#include "TextInk.h"
++#include "GoldenWords.h"
+ 
+ #include "kit/bind/Binding.h"
+ #include "kit/gui/ProseFace.h"
+@@ -41,13 +41,6 @@ namespace tee::test::views
+             return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+         }
+ 
+-        // The line of a fingerprint that begins so.
+-        std::string lineOf(const std::string& text, const char* begins)
+-        {
+-            const std::size_t at = text.find(begins);
+-            return at == std::string::npos ? std::string() : text.substr(at, text.find('\n', at) - at);
+-        }
+-
+         std::string fingerprintText(const funkgui::PrimList& frame)
+         {
+             const funkgui::Fingerprint f = funkgui::fingerprint(frame);
+@@ -61,19 +54,6 @@ namespace tee::test::views
+             return buf;
+         }
+ 
+-        // The frame's words, one a line: its place in thousandths of a px, and its text. (A golden holds only a hash of them.)
+-        std::string wordsText(const funkgui::PrimList& frame)
+-        {
+-            std::string out;
+-            for (const tee::test::InkWord& w : tee::test::inkWords(frame))
+-            {
+-                char at[64];
+-                std::snprintf(at, sizeof at, "%9.3f %9.3f  ", static_cast<double>(w.x0), static_cast<double>(w.baseline));
+-                out += at + w.text + "\n";
+-            }
+-            return out;
+-        }
+-
+         std::string writePicture(const std::string& name, const funkgui::PrimList& frame)
+         {
+             const std::string png = (outDir() / (name + ".png")).string();
+@@ -120,16 +100,14 @@ namespace tee::test::views
+             std::printf("  blessed %s (look at %s)\n", path.string().c_str(), png.c_str());
+             return;
+         }
+-        // Beside the picture on every run, so that the words of two machines' runs can be set against each other (CI keeps both).
+-        const std::string words = wordsText(frame);
+-        std::ofstream(outDir() / (name + ".words.txt"), std::ios::binary | std::ios::trunc) << words;
+         const std::string had = readText(path);
++        const std::string words = tee::test::goldenWordsSaid(frame, had, now, outDir() / (name + ".words.txt"));
+         if (had.empty())
+             failAt(__FILE__, __LINE__, "no golden " + path.string() + " (run with --bless after looking at " + png + ")");
+         else if (had != now)
+             failAt(__FILE__, __LINE__, "the frame differs from " + path.string() + ":\n--- golden\n" + had + "--- now\n" + now
+                                            + "(look at " + png + ")"
+-                                           + (lineOf(had, "text ") == lineOf(now, "text ") ? std::string() : "\n--- its words now, x and baseline before each (also " + name + ".words.txt beside the picture)\n" + words));
++                                           + words);
+     }
+ 
+     std::string inspectorNotes(const tee::ui::Workspace& ws, tee::ui::DemoRig& demo)
+-- 
+2.43.0
+

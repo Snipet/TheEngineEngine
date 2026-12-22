@@ -3,9 +3,9 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 23:03 UTC)
+## State (22 Dec, 23:39 UTC)
 
-**All of it but the three last rows is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
+**All of it but the four last rows is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -26,8 +26,9 @@ The handle it calls: [ie2-handle.md](ie2-handle.md).*
 | `ie3-text-cases.patch` | VER-G's five breaks of the overprints' mends that failed no case | **ON THE BRANCH**, `1f1f4596` |
 | `ie3-framedoc-cases.patch` | VER-G's three breaks of the revision's wrapper that failed no case | **ON THE BRANCH**, `2855b76c` |
 | `ie3-listen-case.patch` (tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | Refiled on VER-G's three breaks, sha256 `332da555882e93f8435fbf1cf7a34d89d46803f7e7e79e6bffb7f0f9835b7b55`. Red without the glide, green with it |
-| `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | Filed, refiled on `5cda3f81`, sha256 `c74f80ed8367eaa63a32a63d0bd33bdf57bb464c04cf65d5e62888f089546329`. All 25 entries with the label `window` pass here (Xvfb, software Vulkan). **Outside my paths:** `app/Main.cpp`, a comment of `app/Script.h`, a line of `docs/testing.md`, `tests/shell/`, and the count's file `.github/workflows/build.yml` |
-| `ie3-held-edge.patch` | **CI's macOS and Windows red**: a stated stroke is itself on every machine; a golden's words said when they differ | Filed, sha256 `5e7873730a1d5b26b188ee44f37f83143fe865bed78ec7dfa566a6cee43de2ef`; the whole tier is running. Below. **Outside my paths:** `tests/ui/views/Main.cpp` (lent) |
+| `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | Filed, refiled on M3's and VER-G's reads, sha256 `f42f89e0b2272cc3a284b2cf2413608814734d6b3b4ba18269c2caeee037f0a5`. All 25 entries with the label `window` pass here (Xvfb, software Vulkan). **Outside my paths:** `app/Main.cpp`, a comment of `app/Script.h`, a line of `docs/testing.md`, `tests/shell/`, and the count's file `.github/workflows/build.yml` |
+| `ie3-held-edge.patch` | **CI's macOS and Windows red**: a stated stroke is itself on every machine; a golden's words said when they differ | Filed, sha256 `5e7873730a1d5b26b188ee44f37f83143fe865bed78ec7dfa566a6cee43de2ef`; the default tier 986 of 986 (Linux). Below. **Outside my paths:** `tests/ui/views/Main.cpp` (lent) |
+| `ie3-golden-words.patch` (tests only; **after `ie3-held-edge`**) | The kit's goldens say their words too: one header for both | Filed, sha256 `12eb6c43767c5b77e84a1ce0c2daf4246eecf7be89d3dc0b7a79310273939b36`. All 240 goldens stand. **Outside my paths:** `tests/ui/Tests.cpp` (lent), `tests/ui/GoldenWords.h` (new) |
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for every one. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug, the split in the same push as the overprints.**
 
@@ -276,7 +277,16 @@ The nightly reverse run leaves the second out, as TUNE's.
 The window's `--script` refuses `pointer`, `wheel` and `shot` lines by their numbers since `5cda3f81` (before it, it read them and did nothing, without a word). The patch gives it `pointer` (move, down, up, click), as SDL
 delivers them, beside `windowkey` and `drop`. `wheel` and `shot` are still refused there; `await-minimised.txt`, whose example of a refused line was a pointer's, has a wheel's.
 
-`shell.window.edit` (20 s): the application's window, the first build, the engine running; the bore's grip pressed, dragged six px, let go. The size is at the simulator while the hand holds it and after; the engine runs. It fails without the pointer's lines and without `--pilot engine`.
+Where a `pointer` line still did nothing in silence, each now held:
+
+| Case | Whose find | Now | Held by |
+|---|---|---|---|
+| A knob dragged: SDL's relative mode reads how far a move went, not where it is | M3 | It turns | `shell.window.ref` (nightly), its new script |
+| A press and its moves in one frame, as on a slow machine: SDL drops the moves waiting behind a press that takes the pointer | Mine, in testing the first | A press has a frame to itself | The same |
+| A press outside the window | M3 | Fails by its number | `shell.window.await.minimised` |
+| A display at scale 2 | M3 | The point is in the Panel's px at any scale | **No test:** run by hand, 7 of 7 checks |
+
+`shell.window.edit` (some 25 s): the application's window, the first build, the engine running; the bore's grip pressed, dragged six px, let go, and the pointer moved on without it. The size is at the simulator while the hand holds it, and stays after; the engine runs. It fails without the pointer's moves, without the letting go (VER-G's find) and without `--pilot engine`.
 It holds the way from the hand to the engine, not the old stall: so short a drag did not stop the engine on the old simulator either (MEASURED). It is the eighteenth of the window's tests, which `build.yml` counts by number and by name.
 
 ## One digit on two machines (`ie3-held-edge.patch`)
