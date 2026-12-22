@@ -1,0 +1,59 @@
+#include "build/BuildKit.h"
+#include "tee/EnginePlayer.h"
+#include "tee/Instance.h"
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+namespace
+{
+    using tee::test::build::Rig;
+    struct W { std::string path; double v; };
+    struct M { double step = 0, jerk = 0, peak = 0; };
+    struct Snd { std::vector<float> l, r; };
+    // the largest step and the largest second difference between samples a and b, either side
+    M meter(const Snd& s, int a, int b) { M m; for (const auto* x : { &s.l, &s.r }) for (int i = std::max(2, a); i < b; ++i) { const std::size_t k = (std::size_t)i; const double d = (*x)[k] - (*x)[k - 1], e = (double)(*x)[k] - 2.0 * (*x)[k - 1] + (*x)[k - 2]; m.step = std::max(m.step, std::fabs(d)); m.jerk = std::max(m.jerk, std::fabs(e)); m.peak = std::max(m.peak, (double)std::fabs((*x)[k])); } return m; }
+    BUILD_TEST(vgTick, "build.vgtick")
+    {
+        const char* B[] = { "first.json", "archetypes/twin-cam-roadster-18.json", "archetypes/big-block-74-pushrod-v8.json", "archetypes/v10-52.json" };
+        const int bi = std::atoi(std::getenv("VT_B") ? std::getenv("VT_B") : "0"), stI = std::atoi(std::getenv("VT_ST") ? std::getenv("VT_ST") : "0"); const char* only = std::getenv("VT_F");
+        std::string error, warnings; auto p = tee::EnginePlayer::create(rig.sim, 48000.0, error); CHECK_MSG(p != nullptr, error);
+        tee::EngineBuild eb; CHECK_MSG(tee::loadBuild(*p, std::filesystem::path(TEE_UI_BUILDS_DIR) / B[bi], eb, error, warnings, false), error);
+        const auto start = [&] { p->reset(); tee::applyBuild(*p, eb); auto& c = p->controls(); c = {}; c.ignition = tee::EnginePlayer::kIgnitionStart; };
+        const auto run = [&](Snd& s, int n, int at, const std::function<void(int)>& each) { for (int i = 0; i < n; i += 80) { if (each) each(at + i); float l[80], r[80]; p->process(l, r, 80); s.l.insert(s.l.end(), l, l + 80); s.r.insert(s.r.end(), r, r + 80); } };
+        const int kOn = 72000, kT = 336000, kAfter = 96000;      // the key 1.5 s; the write at 7 s; two seconds after it
+        const auto drive = [&](int i) { auto& c = p->controls(); c.ignition = i < kOn ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn; if (stI == 1 && i >= 96000) { c.throttle = 0.45f; c.holdSpeed = 3500.0f * 0.104719755f; } if (stI == 3 && i >= 96000) { c.throttle = 0.0f; c.holdSpeed = 3000.0f * 0.104719755f; } if (stI == 2 && i >= 96000) { c.throttle = 1.0f; c.holdSpeed = 4500.0f * 0.104719755f; } };
+        start(); Snd base; run(base, kT, 0, drive); std::fflush(stdout);
+        // each trial is a copy of this whole process, forked here: the engine plays on in it from the very same state
+        float* mem = static_cast<float*>(::mmap(nullptr, sizeof(float) * 2u * (unsigned)kAfter, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0));
+        const auto again = [&](const std::function<void(int)>& each) { if (const pid_t c = ::fork(); c == 0) { Snd s; run(s, kAfter, kT, [&](int i) { drive(i); if (each) each(i - kT); }); std::memcpy(mem, s.l.data(), sizeof(float) * (unsigned)kAfter); std::memcpy(mem + kAfter, s.r.data(), sizeof(float) * (unsigned)kAfter); ::_exit(0); } else { int st = 0; ::waitpid(c, &st, 0); if (st != 0) std::printf("CHILD %d\n", st); }
+            Snd s; s.l.assign(base.l.begin(), base.l.begin() + kT); s.r.assign(base.r.begin(), base.r.begin() + kT); s.l.insert(s.l.end(), mem, mem + kAfter); s.r.insert(s.r.end(), mem + kAfter, mem + 2 * kAfter); return s; };
+        const Snd one = again(nullptr), two = again(nullptr); CHECK_MSG(std::memcmp(one.l.data(), two.l.data(), one.l.size() * 4) == 0, "two copies differ"); base = one;
+        double rpm = 0; (void)p->read("tel.engine.speed", rpm, error);
+        const M was = meter(base, kT - 48000, kT), on = meter(base, kT, kT + kAfter);
+        std::printf("ENGINE\t%s\t%d\t%.0f rpm\tbefore: step %.4f jerk %.4f peak %.3f\tthe two seconds after, untouched: step %.4f jerk %.4f\n", B[bi], stI, rpm * 9.5492966, was.step, was.jerk, was.peak, on.step, on.jerk);
+        const auto report = [&](const std::string& what, const Snd& s, int over) {
+            const M near = meter(s, kT, kT + over), nearT = meter(base, kT, kT + over), all = meter(s, kT, kT + kAfter); double dstep = 0; int first = -1; double djerk = 0; int at = 0;
+            double p1 = 0, p2 = 0, q1 = 0, q2 = 0;
+            for (int i = kT; i < kT + over; ++i) { const std::size_t k = (std::size_t)i; const double dl = (double)s.l[k] - base.l[k], dr = (double)s.r[k] - base.r[k]; if (first < 0 && (dl != 0 || dr != 0)) first = i - kT; const double j = std::max(std::fabs(dl - 2 * p1 + p2), std::fabs(dr - 2 * q1 + q2)); if (j > djerk) { djerk = j; at = i - kT; } dstep = std::max({ dstep, std::fabs(dl - p1), std::fabs(dr - q1) }); p2 = p1; p1 = dl; q2 = q1; q1 = dr; }
+            if (over == kAfter && what.find(", once") != std::string::npos) { std::printf("S\t%s\t%d\t%s", B[bi], stI, what.c_str()); for (int c0 = 0; c0 < 40; ++c0) { const M w = meter(s, kT + c0 * 2400, kT + (c0 + 1) * 2400); std::printf("%s%.1f", c0 ? " " : "\t", w.jerk / was.jerk); } std::printf("\t%.4f\n", all.step); }
+            std::printf("T\t%s\t%d\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%.2f\t%d\t%d\n", B[bi], stI, what.c_str(), near.step / was.step, nearT.step / was.step, near.jerk / was.jerk, nearT.jerk / was.jerk, all.jerk / was.jerk, dstep / was.step, djerk / was.jerk, first, at);
+        };
+        const auto idx = [&](const std::string& q) { return p->specIndex(q); };
+        std::vector<int> F; for (int i = 0; i < (int)p->specFields().size(); ++i) if (p->specFields()[(std::size_t)i].path.starts_with("valve.")) F.push_back(i);
+        for (const char* q : { "engine.bore", "engine.stroke", "engine.compression" }) if (idx(q) >= 0) F.push_back(idx(q));
+        for (const int f : F)
+        {
+            const auto& sf = p->specFields()[(std::size_t)f]; if (only && sf.path.find(only) == std::string::npos) continue; if (!sf.hasRange) continue;
+            double v0 = p->spec((std::size_t)f); const bool whole = sf.isInt() || sf.isBool() || !sf.choices.empty(); const double span = sf.maximum - sf.minimum;
+            if (whole) { for (double v = sf.minimum; v <= std::min(sf.maximum, sf.minimum + 5); ++v) if (v != v0) { char n[120]; std::snprintf(n, sizeof n, "%s %g to %g, once", sf.path.c_str(), v0, v); report(n, again([&](int i) { if (i == 0) p->setSpec((std::size_t)f, v); }), kAfter); } continue; }
+            if (v0 == 0.0 && (sf.path == "valve.dIn" || sf.path == "valve.dEx" || sf.path == "engine.bore" || sf.path == "engine.stroke")) v0 = sf.path == "valve.dIn" ? 0.034 : sf.path == "valve.dEx" ? 0.029 : 0.086;
+            for (const double by : { 0.06, -0.06 }) { const double a = std::min(sf.maximum, std::max(sf.minimum, v0 + by * span)); if (std::fabs(a - v0) < 1e-12) continue;
+                char n[120]; std::snprintf(n, sizeof n, "%s %.4g to %.4g, once", sf.path.c_str(), v0, a); report(n, again([&](int i) { if (i == 0) p->setSpec((std::size_t)f, a); }), 9600);
+                std::snprintf(n, sizeof n, "%s %.4g to %.4g, by hand", sf.path.c_str(), v0, a); report(n, again([&](int i) { if (i % 800 == 0 && i <= 72000) p->setSpec((std::size_t)f, v0 + (a - v0) * i / 72000.0); }), kAfter); }
+        }
+        return 0;
+    }
+}

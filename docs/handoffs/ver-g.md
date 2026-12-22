@@ -16,6 +16,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-never-float.patch` (today's stage, a fault on `main`) | **GO**; three cases asked for (MEDIUM), which may follow (section 9) |
 | `iec-never-float-2.patch` `6df6c889`, `iec-valves-short-free-2.patch` `640a748c`, `iec-bench-words-2.patch` `89d5187e` | **GO**, each (section 9) |
 | The simulator window's: `iec-lobe-short-ramp`, `iec-lobe-short-ramp-pilot`, `iec-free-valve-stage`, `iec-free-valve-float` | **GO WITH** S1's patches in the same push and the bake after it; one case asked for (MEDIUM), which may follow (section 11) |
+| `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
 | `ie3-engine-overprints.patch` `45914ec4`, `ie3-text-split.patch` `0a51ca81`, `iec-valves-overprints.patch` `a974fe10`; tests only: `iec-overprints-cases.patch` `f6d08536`, `iec-window-cases.patch` `00f53638` | **GO**, each (section 12) |
 | `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
@@ -335,7 +336,44 @@ The application's tree was not built with them.
 - **My breaks:** eleven on the first two, eight on the last. Six fail no case of theirs: the gas's figure or its unit left out, the compression's number not kept inside; a drag taken back, a gesture's end, a refusal not passed on by `FrameDoc` (LOW). `ie3-text-cases` `ffea4920` (tests only, **GO**) holds the first three, and two of section 12's; made again, each fails
   `build.engine.text`. `ie3-framedoc-cases` `60560038` (tests only, **GO**) holds the last three: made again, each fails `engine.edit.framedoc`.
 
-## 14. Not shown
+## 14. The band's soft end, and the bench's pair of words
+
+**`iec-valves-softest` `093e2db3` and `iec-valves-cases` `bb6987b2`: GO, each; `iec-valves-softest-2` `ef820e56`, tests only, GO.** The first two with IE-C's whole wave on `ba279ff6`'s simulator: no warning, lint ok (675 sources), **the whole tier 956 of 956, nightly 5 of 5.** The third came after and is in no whole tier of mine: 67 of 67 VALVES cases. MEASURED.
+
+- **Is the soft end no worse than the rest?** It is the best of it (MEASURED, a probe of mine): 12,000 random cams inside the band, the simulator's own code against the law in double: the float speed's worst error is 0.48 % to k 0.1, 0.56 % to 0.25, 0.66 % to 0.5, 0.85 % to 1, 1.5 % to 2, 2.5 % to 5. All 12,000 are made as asked, and the page and the simulator never differ on that. So 1 % is the right bound at the soft end.
+- **My eight breaks** all fail a case: the margin back, a little margin, a band softer or harder by a thousandth, the fatness left out (`valves.band`, `.edit.limits`, `.handles.corners`, `build.lobe.soft`); the words 30 px right, 3 px left (`valves.benchwords`). With the third patch two ten-thousandths either way fail `valves.band`.
+- I asked for a tighter bound against S1's table (0.0015) and was wrong: a right band fails it at 12 mm. IE-C's exact check is the better answer.
+
+## 15. Does an edit in VALVES tick?
+
+**No drag does (MEASURED, by the samples; nobody has listened).** The meter: the largest second difference of the output, in units of the largest in the second before the write; 1 is the engine itself.
+
+**By field,** on the baked simulator: each trial an exact copy of a running engine, one write or sixty a second for 1.5 s, 6 % of the field's range each way, against the same engine left alone. Four engines (`first`, `twin-cam-roadster-18`, `big-block-74-pushrod-v8`, `v10-52`), four states. Two states I meant as held speeds ran on the limiter instead and are named so. Largest reading:
+
+| Written | Idle | Held at 3,000 rpm | On the limiter, 45 % throttle | On the limiter, full |
+|---|---|---|---|---|
+| **Valve and port sizes** | 1.24 | 1.11 | 1.43 | 1.26 |
+| **Lifts, durations, centrelines of stage A** | 2.26 | 1.15 | 1.35 | 1.30 |
+| All 44 continuous fields of `valve.`, 2,704 trials | 3 trials over 1.5 | 2 trials over 1.5 | none | none |
+| **The bore** (N1's fault) | **5,993** | **565** | **31** | **27** |
+| **The stroke, the same** | **6,075** | **551** | **31** | **26** |
+
+The five, none of them a size: the big block at idle, both 1 mm durations longer (1.6 to 2.3); `first` held at 3,000 with the stage speed moved, or stage B's intake longer (1.6, 1.8). They come tens of milliseconds or more after a write, on engines near a change of stage or a rough idle: the engine's answer, not a step (JUDGEMENT).
+
+**Switches, a click and not a drag:** the valvetrain model, Lab to the cam dial: 28 at idle within 7 ms of the press on `first`, at the end of the fade, a step of 0.0034 of full scale; then the engine lights again. That one ticks (LOW). The second exhaust event turned on: 49 at idle, a brake's loud blowdowns, after which the sound of all four idling engines falls to a fifth or less: by the sound they stall (rpm not read). Five valves for two on the big block: 8.5, half a second later. A valve made free: up to 3.8. Stages, lift control, the train, the resting cylinders: nothing.
+
+**By the hand, in the application:** IE-C's three scripts (`probes/iec-drags`), idling, `tee-headless`, with the band's soft end in (three checks of `seat-stop.txt` name the old stop, as expected). A bore dragged by 6 mm the same way for comparison.
+
+| | While the hand is down | The second after | The same engine, no hand |
+|---|---|---|---|
+| `cam.txt` | 1.14 | 1.43 | 1.00 |
+| `head.txt`, a valve made smaller | 0.99 | 0.96 | 1.00 |
+| `seat-stop.txt` | 1.34 | 1.12 | 1.11 |
+| the bore | **953** at 5.038 s | 4.29 | 1.00 |
+
+The probe: `probes/verg-ticks.cpp.txt`. Not tried: a loaded engine in a car, two fields at once, sizes left at 0 (the build's own rule) changed by a new bore.
+
+## 16. Not shown
 
 macOS and Windows; a real window with a real pointer dragging a pilot's handle (no window test does); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
