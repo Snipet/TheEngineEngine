@@ -475,6 +475,49 @@ equal a fresh start's.
   top, where the pressure is high. That estimate stays labelled an estimate, and the integrator's books case on a drag
   is the measure I ask for. If the books show it, the cure is to book the jump's work to the crank, not a slower glide.
 
+## (10) The rod at idle, measured apart (the lead's 14:02): not the books; the walls
+
+**My prediction, written before the runs:** with the rod taken only at the dead centres (B), or with the jump's work
+booked to the crank (C), the gas torque does not rise and no extra work is done. **That was wrong.** Every tree below is
+the refile with the keep (`af6b8510`), and every drive is the roadster with the rod 133 → 170 mm in 1.5 s at 60
+writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus the same tree's null:
+
+| tree | idle: lowest (null) | idle: gas work beyond the null | idle: peak gas torque, 0.2 s (null) | bench 2500 rpm, throttle 0.4: lowest (null) |
+|---|---|---|---|---|
+| A, as filed | −6.0 % (−2.4 %) | +15.8 J | 26.2 (22.1) N m | −1.6 % (−1.6 %) |
+| B, the rod taken per cylinder only near its dead centres | −5.9 % | +14.7 J | 26.2 | −1.6 % |
+| C, the jump's work booked to the crank (`tqGeom`) | −6.1 % | +18.9 J | 26.1 | −1.6 % |
+| **W, the walls' state kept** | **−2.4 %** | **−0.5 J** | **22.1** | −1.6 % |
+
+- **The jump's work is not it.** B gives the gas no jump where the pressure is high, and C pays for it; both leave
+  the rise as it was. C's speed matches A's to 0.1 rad/s, so the work booked is negligible. **I have not filed the
+  books patch** (`n1-geometry-books.patch`): it would cure nothing measured. My diff is kept, should the integrator's
+  books case on a drag show otherwise: `patches/n1-geometry-books-unfiled.diff`, on the keep, not a filing.
+- **The cause: `massesInPlace()` called `wall.setup()`.** A rod write passes through the masses (the inertia goes with
+  the rod), so at every step of the drag `WallHeat::setup` put each cylinder's state at its intake's closing (`pr`,
+  `vr`, `tr`) back to the outside's 101325 Pa and the swept volume, mid-cycle. Woschni's motored pressure,
+  `pr·(vr/v)^1.32`, then stood far above the cylinder's own at idle (its closing pressure is 40 kPa), so the
+  combustion's term `max(p − pm, 0)` fell to nothing until the next closing. The walls took too little heat, and the
+  gas torque rose about 3–6 N m within 20 ms of the first write (4.54 s). At throttle 0.4 the closing pressure is
+  near the outside's, which is why the bench did not show it. Each later write reset it again, so the rise lasted as
+  long as the drag. A mass or flywheel write did the same once.
+- **The mend** (`n1-geometry-walls.patch`, one commit on the keep):
+  - `WallHeat::size(bore, swept, nUsed)` sets the sizes alone. The slots past the cylinders in use are set as a fresh
+    start sets them, so a landed shape is still the fresh start's to the bit.
+  - `setup()` calls it for every slot, so a fresh start is unchanged.
+  - `massesInPlace()` calls `size()`.
+- **The case, written to fail without the mend:** a mass write and a rod step on the roadster at idle. Each cylinder
+  that has not closed its intake in the 10 ms since must hold `wall.pr`, `vr` and `tr` to the bit.
+  - Without the mend: 24 failures (`pr` 40.5 kPa → 101325 on all four, both writes).
+  - With it: passes.
+- **The undershoot after the drag goes with it** (−2.4 %, the null's). So (9b)'s undershoot was this item's after all,
+  not the idle loop's.
+
+**Checked on W:**
+- The geometry cases, 10 of 10 (the nightly ones included): pass.
+- The fast core tier, 85 cases: pass.
+- The hash census against the keep tree and the whole default tier: running. Not filed until both end.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on

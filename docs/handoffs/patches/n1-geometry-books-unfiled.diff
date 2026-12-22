@@ -1,0 +1,69 @@
+diff --git a/sim/engine.fm b/sim/engine.fm
+index f0579560..71ec8b3f 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -226,6 +226,8 @@ module Engine
+     // geometry() is remade, after a rest; its shape (bore, stroke, rod) and its masses follow in the running engine)
+     int nIvc[MAX_CYL];  // each cylinder's intakes closed since the program started (for the tests: a rotary's port edges taken in
+                         // place must neither skip nor double one)
++    float tqGeom;       // N m on the crank for the next 16 samples: the work a shape's jump did on the gas, taken from it
++    float eGeom;        // J: that work, summed since the program started (for the tests and the books)
+     int nMade;          // the remakes a running engine has taken under the fade since the program started (what a stream of
+                         // writes costs, for the tests; a configure while stopped is not one)
+     float laySig;       // the layout's part (counts, banks, pins, firing) as read, as configured, as last seen moving
+@@ -740,8 +742,17 @@ module Engine
+         if (moved != 0 || (rr != rodRatio && (fabsf(rr - rodRatio) > 2.0e-4f * rodRatio || smRod == s->rodLength)))
+         {
+             rodRatio = rr;
++            // (the jump's work booked: each cylinder's volume at its own angle moves from the old shape's to the new one's,
++            // and its gas takes the change as the piston's (Cylinder::step's p dV); the crank pays for it, as it pays for the
++            // piston's: (p - outside) times the volume the jump took from the gas, the next 16 samples' torque)
++            float eg = 0.0f;
+             for (int c = 0; c < lay.n; ++c)
++            {
++                const float vOld = cyl[c].v;
+                 cyl[c].setup(smSwept, smCR, rodRatio, lay.rotary, lay.cyc);
++                eg += (cyl[c].p - cyl[c].outside()) * (vOld - cyl[c].volumeAt(cyl[c].ang));
++            }
++            bookShape(eg, d16);
+             // (the valves' areas go with the bore: a rod alone moves none of them)
+             if (moved != 0)
+                 valves();
+@@ -758,6 +769,17 @@ module Engine
+             sizesInPlace(landed);
+     }
+ 
++    // The work a shape's jump did on the gas (J, positive when it shrank the gas), taken from the crank over the next 16
++    // samples as a torque against its turning: the energy the gas gains is the crank's, as the piston's is. Without it the
++    // glide made energy: a longer rod shrinks every cylinder's volume away from its dead centres, and the gas, compressed for
++    // nothing, gave the crank more torque while the rod moved (the roadster's idle, a rod drag: the gas torque up a tenth,
++    // the speed 3 %, the idle valve shut, an undershoot after)
++    void bookShape(float eg, float d16)
++    {
++        eGeom += eg;
++        tqGeom = -eg / (fmaxf(crank.omega, 5.0f) * d16);
++    }
++
+     // The mechanics' masses as the Spec and the shape now give them (mechanicsSetup's, without its resets), the crank's
+     // inertia at its angle taken at once from them so that its speed carries over (MovingMasses::advance keeps the
+     // kinetic energy: a flywheel grown by two thirds would otherwise slow it by a fifth in one sample)
+@@ -1409,7 +1431,9 @@ module Engine
+             boreStroke();
+             valves();
+         }
+-        // (card N1: a custom four-stroke's shape and masses in the running engine)
++        // (card N1: a custom four-stroke's shape and masses in the running engine; the jump's work booked for these 16
++        // samples only)
++        tqGeom = 0.0f;
+         if (shapeInPlaceOk())
+             shapeInPlace(d16);
+         // (card T: the two-stroke's power valve, pipes' gas and flows' losses; its fields made under the fade, as the
+@@ -1933,7 +1957,7 @@ module Engine
+         // the engine dyno's absorber (MODE_DYNO_ENGINE): its torque taken from the crank, the load in place of the bench's
+         // (whose load dial, and the inertia it adds, rest while the dyno holds the crank)
+         tqAbs = dynoOn != 0 ? dyno.step(crank.omega, ctl.dynoSpeed, ctl.dynoRate, dt) : 0.0f;
+-        crankStep(torque, tf, tsc);
++        crankStep(torque + tqGeom, tf, tsc);
+         crank.ripple(torque);
+         // what it reports (no effect on the sound): the brake torque's mean, the speed's spread over a cycle
+         tqBrake += (torque - tf - tsc - tqBrake) * 1.0e-4f;
