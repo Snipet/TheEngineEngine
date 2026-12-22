@@ -58,6 +58,11 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 11:20 UTC: the two-hour run on the simulator update ended with one failure (235 of 236), and it is a
+test's own fault, older than the update:** a nightly GARAGE test was not updated when GARAGE's cards began to be
+made only while GARAGE is shown (a change already on `main`). Its author mends the test first; the host changes
+wait behind that. **macOS has a runner at last** (the job that GitHub never started is running since 11:19).
+
 **22 Dec 11:10 UTC: at the owner's word ("freedom to use as many agents as you need") seven more sessions are
 running.** For the editing pilot: ENGINE's cylinder (the goal), an independent reviewer; as groundwork at risk
 behind switches: the exhaust drawn to scale, the head from below. Owed mends: the recordings folder on Windows, the

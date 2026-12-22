@@ -3093,6 +3093,38 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 11:20 UTC (the lead, by `date -u`). THE LONG RUN ON THE BAKED TIP IS RED BY ONE STALE NIGHTLY CASE; macOS
+HAS A RUNNER AT LAST. C's WORD IS SUSPENDED: B mends the case first. Nobody pushes code but B, on the lead's word.
+`main` = 1dbaddde.**
+
+- **The long run, job 157542195032 of run 51027313604 on 8ea7ca74: 235 of 236** (the steward's read of the log
+  and its artifact). The one failure: nightly #960 "shell: the garage's library makes each whole build's curve in
+  the background", `tests/shell/frame/GarageLibraryTest.cpp:244`, error empty, making 0, after the case's whole
+  wait (79.57 s). Everything else: the nightly window 9 of 9; combo 2626 ok and 120 known (X-089 cured); the
+  gauge `host.sim.nightly` 534 s in its class; no hang.
+- **The cause, read by the steward and by the lead:** 65f55df5 ("GARAGE's cards are made only while GARAGE is
+  shown", B's) gates `GarageLibrary::askNextCurve` on `!everWanted_ || ticks_ > wantedAt_ + 2`
+  (`app/GarageLibrary.cpp:240`); the nightly case (`:216` to `:244`) builds a library, ticks it and never calls
+  `lib.wanted(...)`, so no curve is ever asked. That commit changed `tests/shell/app/GarageCurveTest.cpp` and not
+  this case; the fast tier never runs `[nightly]`; this was the first long run to carry it. **65f55df5 is in
+  `main`** (`git merge-base --is-ancestor`, the lead's): the red is older than the simulator window and not its.
+- **RULED.** (1) The long run is never re-run. (2) **B mends the CASE, tests only, FIRST** (it wants the library
+  each pass, as GARAGE does each frame; and the other half pinned: a library never wanted makes none; every other
+  `[nightly]` case that 65f55df5, 09254ab3 or c3e4b216 touch is swept), its own push on the lead's word, no
+  `[soak]`. (3) **C's word of 10:38 is suspended** (sent at 11:19 so as to reach it before its push): a `[soak]`
+  push on today's tip would run 81 minutes to the same red. After B's push C fetches, merges and pushes on the
+  lead's renewed word; its long run then judges the mended case on CI. P and B's own commit follow as ordered.
+  (4) **A rule for every package from now:** a change of behaviour names the `[nightly]` cases that cover the
+  class it changes and runs them before it is filed; the fast tier's green says nothing about them.
+- **macOS, started again by the standing rule** (cancelled unacquired, no step run; the run had ended, which is
+  when GitHub allows it): `POST …/actions/jobs/157542194916/rerun` at 11:19:21; run 51027313604 is on attempt 2;
+  **macos-arm64 job 157599565571 in progress since 11:19:27: it has a runner.** The other jobs carry their first
+  attempt's conclusions and do not run again.
+- **`main`.** If macOS is green on 8ea7ca74, the lead intends to move `main` there on this reading: three
+  platforms green on the tip itself; the long run 235 of 236, its one red a test that cannot pass on any tip since
+  65f55df5 and is in `main` already, proven a test's fault when B's mended case passes on the same code. That is a
+  ruling to be written when the evidence is in, not before; the steward is asked for a reason against.
+
 **22 Dec, 11:18 UTC (the lead, by `date -u`). Unchanged: C has the word for its four once its single whole run is
 green; P is READY behind it (761 of 761 on the stack; the page end to end 878 targets, 108 missed, the same 108
 rows; `docs/manual/validation.md` goes as its eighth commit); B ready behind P. No code has landed since the bake.
