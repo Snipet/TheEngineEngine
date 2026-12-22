@@ -137,7 +137,8 @@ Each is a choice a person could want the other way.
 - The head seen from below gets a fourth tab beside Bench, Phasers and Springs on the small stage, and on the large one the space above a
   shorter flow bench. (IE-C; a plan, not built)
 - A mark is taken from up to 11 pixels outside its edge, about 16 from a ring's middle; today's cam marks take a press up to 11 from the
-  middle. Easier to hit; where two marks stand close, the nearer one is taken. (IE-C)
+  middle. Where two marks stand close, the nearer one is taken: on the first engine, in the smallest window, the intake's opening and the
+  exhaust's closing stand 12 pixels apart, and a press between them takes whichever is nearer; pull one away, or Tab to the other. (IE-C)
 - An engine whose power has two equal tops says both, the highest first: "6200 or 5160 rpm", with no "at", on every card, in DYNO and on the
   ribbon. The other forms were "at 6200 or 5160 rpm" and "at 6200 / 5160 rpm". Widths: 94, 112 and 106 px; the narrowest GARAGE card has
   100. (W, the lead's ruling)
