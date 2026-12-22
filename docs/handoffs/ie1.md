@@ -167,7 +167,8 @@ At 18:50 UTC all three and the check applied in order on the tip, over IE-2's se
 `ie1-listen-bike` `54178efa` and `ie1-over-cases-2` `4c720f8b` (`a085df1a..935196e9`, on the lead's word). The tree pushed, over M3's: built with no warning, `ui.*` 461 of 461, lint ok; no golden moves.
 
 **`ie1-text-over` lands last, after the simulator window's hold, on the lead's word** (refiled `bd85303`, over `935196e9`: its head says what it cannot prove, T14's moving point; no other change). With every package's mends in: **306 builds, 47,171 frames, 0 places**, 672 s, six parts of 316 to 355 s. **Whole dev tier with it 965 of 965**, 909 s, window tests 17 of 17 (`2c5bb16`,
-the tip of 21:50 with these patches; its nightly part was stopped for the push). Both are being run again on the tree as it is now.
+the tip of 21:50 with these patches; its nightly part was stopped for the push). **Again on the tree as filed (`bd85303`, over the pushed tip): whole dev tier 986 of 986**, 1023 s; every nightly
+case of the interface with `shell.app.cases.nightly` and the `shell.workspace` ones **37 of 37**, the check's six parts among them. The pushed tip `935196e9` itself: the application's tree built with no warning, window tests **17 of 17**.
 
 ## FIVE ON THE BRANCH since 22 Dec, 21:06 UTC, and two over them, filed 21:24 UTC, not landed
 
