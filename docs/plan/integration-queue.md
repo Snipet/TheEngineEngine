@@ -3093,6 +3093,35 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 10:39 UTC (the lead, by `date -u`). THE HOST WINDOW IS CALLED: C HAS THE LEAD'S WORD for its four, once
+its own tier is green. Nobody else pushes code. `main` = 1dbaddde.**
+
+- **Both gates are met.** Windows of 51027313604 on the baked tip 8ea7ca74: green, 750 of 750, `host.sim.bakes`
+  passed (the steward's read of the log; the conclusion read by the lead). **The lead's own tier of the whole host
+  stack on the baked tip** (C's four, then P's seven, rebased onto 8ea7ca74 with no conflict): **767 of 767**
+  (1183 s), `host.sim.bakes` passed (90 s), build no warning, lint ok (636).
+- **X's read of the baked tip** (its own words, a fresh worktree): the 384 matrix 0 failed; X-089's three cases
+  pass (8, 67 and 336 assertions); `combo.fast-1/2/3` and `fast-tags` 4 of 4; the four nightly fuzz tests 4 of 4;
+  no warning. X holds `x-060-rate` back from G: on this base the case's curve may carry a third point (the top
+  point at the redline less 100 rpm), so the patch's "last point" and its nightly "exactly two points" no longer
+  name X-060's point; X names it by its speed and refiles.
+- **What the lead reads back after each push** (the rehearsed trees): after C's four: `host` 918eb003, `tests`
+  cef82e59, everything else as the baked tip (`sim` 9be9960e, `content` 9dae35e7, `tools` b953fe4a, `ui`
+  423416ae, `scripts` 2184115e, `app` 5ec979c5, `shell` 67b6f609). After P's seven: `content` d294b9bd, `host`
+  0ead4774, `tests` 6d08c880, `scripts` 08f0ed66. Then B's one commit under `tests/shell`.
+- **Still open on the baked tip:** the long run (ends about 12:00); macOS (no runner; the next macOS job is C's
+  push's). `main` does not move without macOS.
+- **The editing pilot, first hour.** IE-2's header is filed (`docs/handoffs/ie2-handle.md`: one `HandleSet` a
+  stage; a view says what each handle changes and where it is and draws the part and its ghost). IE-1's
+  signatures: `FieldDoc::gestureOpen()` and `abandonGesture()`, **ruled pure**, with `Build::abandonGesture`'s
+  contract; the two read-only views in the exhaust's and the air's demos answer `false` (nothing can be set
+  through them; one comment line each; the lead's word for those lines and IE-2's one glob line in
+  `ui/CMakeLists.txt`). **Ruled, keys:** a pointer drag never takes the driver's keys, during or after it;
+  Escape always reaches the handle in a drag; a press without moving opens typing, which takes the keys until
+  Enter or Escape; focus by Tab takes them and Escape gives them back. **Ruled:** the frame ignores undo and redo
+  while a gesture is open (IE-1, its own patch); `Build::undo()` has no such guard today (read by both
+  sessions): asked of C after the window.
+
 **22 Dec, 10:28 UTC (the lead, by `date -u`). THE OWNER HAS APPROVED THE EDITING PILOT. The freeze is unchanged: the
 host window waits for the lead's word (Windows of 51027313604 and the lead's tier of the stack on the baked tip);
 the pilot's packages file patches and push code only on the lead's word. `main` = 1dbaddde.**
