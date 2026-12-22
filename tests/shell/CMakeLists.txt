@@ -23,6 +23,16 @@ add_test(NAME shell.tickhook.guard
   COMMAND "${CMAKE_COMMAND}" "-DPANEL=${FunkGui_SOURCE_DIR}/include/funkgui/panel/Panel.h"
           "-DHOOK=${PROJECT_SOURCE_DIR}/app/TickHook.h" -P "${CMAKE_CURRENT_SOURCE_DIR}/TickHookGuard.cmake")
 set_tests_properties(shell.tickhook.guard PROPERTIES LABELS shell TIMEOUT 30)
+# docs/parameters.md is generated and committed: made again here and compared, so that a field added without it fails
+# (tests/shell/ParametersDoc.cmake; one compile of sim/, in the tool's own process).
+if(TARGET tee-schema)
+  find_package(Git QUIET)      # (to print the differing lines; without it the test still judges, and names the file)
+  add_test(NAME docs.parameters
+    COMMAND "${CMAKE_COMMAND}" "-DSCHEMA=$<TARGET_FILE:tee-schema>" "-DSIM=${PROJECT_SOURCE_DIR}/sim"
+            "-DDOC=${PROJECT_SOURCE_DIR}/docs/parameters.md" "-DOUT=${PROJECT_SOURCE_DIR}/out/docs/parameters.md"
+            "-DGIT=${GIT_EXECUTABLE}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ParametersDoc.cmake")
+  set_tests_properties(docs.parameters PROPERTIES LABELS docs TIMEOUT 300)
+endif()
 add_test(NAME shell.sim.cases COMMAND tee-shell-tests "[sharedsim]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 set_tests_properties(shell.sim.cases PROPERTIES TIMEOUT 600 LABELS shell ENVIRONMENT "SDL_AUDIODRIVER=dummy")
 # (the cases that compile the program again, a QUALITY change's two: the soak tier's, one process of their own; the
