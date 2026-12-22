@@ -1,4 +1,4 @@
-From 8f628320a3a8550d38c95238f4079dd1fe4450be Mon Sep 17 00:00:00 2001
+From 8210a30082c57fdea97563eae57dd26614650a4e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:48:36 +0000
 Subject: [PATCH] ui/app: a press that a handle takes opens no card over the
@@ -26,7 +26,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
  3 files changed, 74 insertions(+), 1 deletion(-)
 
 diff --git a/tests/ui/views/HandleKeysTests.cpp b/tests/ui/views/HandleKeysTests.cpp
-index deb6e975..ff09c326 100644
+index f51484c6..40687719 100644
 --- a/tests/ui/views/HandleKeysTests.cpp
 +++ b/tests/ui/views/HandleKeysTests.cpp
 @@ -12,6 +12,9 @@
@@ -39,7 +39,7 @@ index deb6e975..ff09c326 100644
  namespace
  {
      using namespace tee::test::views;
-@@ -354,6 +357,65 @@ namespace
+@@ -386,6 +389,65 @@ namespace
          return 0;
      }
  
@@ -106,10 +106,10 @@ index deb6e975..ff09c326 100644
      // tee::Build would undo the step UNDER the drag. A wheel's burst on a row, open until it has rested, is closed and is
      // the step undone. Fails under: AppFrame::undoRedo without its last `if` (the services called in the drag); without
 diff --git a/ui/app/AppFrame.cpp b/ui/app/AppFrame.cpp
-index 34b9fc2f..b7b85a39 100644
+index 36d342c8..81954845 100644
 --- a/ui/app/AppFrame.cpp
 +++ b/ui/app/AppFrame.cpp
-@@ -2221,10 +2221,16 @@ namespace tee::ui
+@@ -2222,10 +2222,16 @@ namespace tee::ui
          const std::string before = selection_.path();
          const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
                               && !(card_->isOpen() && cardItem_->bounds().contains(p));

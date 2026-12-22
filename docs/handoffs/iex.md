@@ -1,8 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Four patches filed, no code pushed.
-State at 12:10 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Five patches; the first is on the branch.
+State at 12:44 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -13,16 +13,18 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-silencer-by-hand.patch` | `7cd7f10` | `7222d3f65430aae348b46f2b09791ec294b1591808fede9f0a2f0f7b698944c8` |
 | `iex-custom-engine.patch` | `055176c` | `42cc622964e859e8c8b5a7ece7b53b752b7293a1abb69d5c5a0be46f9fc9385c` |
 | `iex-crossover-turbo.patch` | `iex-custom-engine` on `055176c` | `3a5a2c464ca6e25b90dca58b420d51b43ac6e214c5f319747ef63d82b432a8f1` |
+| `iex-title-by-firing.patch` | the three above | `9ef6fc5951ba81e659f3901874c46241627ab6f71046946fd2d4029054604270` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
-| silencer | A two-stroke's silencer can be fitted by hand | **761 of 761**, its one test among them | **8 of 8** |
+| silencer | A two-stroke's silencer can be fitted by hand. **On the branch: `413ce13`, 12:36 UTC** | **761 of 761**, its one test among them | **8 of 8** |
 | custom engine | 28 builds drawn as the engine they are: an intended correction (fault 1) | **762 of 762**, its two among them | **8 of 8** |
-| crossover | 24 turbo builds have their crossover after the main pipes: an intended correction | running | after its tier |
+| crossover | 24 turbo builds have their crossover after the main pipes: an intended correction | **763 of 763**, its own and the custom engine's among them | **8 of 8** |
+| title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction | running | after its tier |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 
-No existing golden moved in the silencer's, the custom engine's or the pilot's; the crossover's `exhaust` goldens stand, its whole tier is to say the rest. The pilot applies over the crossover's patch too; all four are built and run as one stack next. The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
+No existing golden moved in the four with a count; the title's `exhaust` goldens stand. Those four as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
 `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
 
 All build with no warning; lint ok.
@@ -130,6 +132,12 @@ anew for a bank of cylinders with twin turbos; a refused geometry left to the di
      and the turbines not asked each fail `ExhaustCustomTests.cpp:183`.
 2. **A rotary with `engine.cycle` at two-stroke** gets a two-stroke's pipe. The simulator runs a rotary as itself, and takes the cycle only from a custom engine (`twoStrokeRuns()` in `ui/views/engine/EngineModel.cpp` has the rule).
    One shipped build, a test fixture: `combo/findings/x025-two-stroke-rotary-silent`.
+
+**The title** (`iex-title-by-firing.patch`; VER-F found the four builds). `bike-i4-600`, `bike-i4-screamer` and `bike-supersport-600` fire evenly and were titled "Crossplane I4"; `bike-twin-180` was "Twin 270".
+The line under the title now compares how the engine fires, gaps and banks in order: the dial's name where they agree, else the listed one-bank engine it fires as, else its count.
+- **Read on all 126 custom four-strokes:** 29 have a title other than the dial's, none a wrong one. A V whose dial is another V's is "6 cylinders": the list has no name for it.
+- **Test:** `ui.exhaust.custom.title`, nine engines. Taken out one at a time in `ExhaustModel.cpp`, each failing at `ExhaustCustomTests.cpp:117`: the comparison at 164, its banks at 128, the other listed engines at 167, a V-twin's banks at 145.
+- **With it, for the silencer** (VER-F's two LOW items): the packing on the silencer's own page (`ExhaustTests.cpp:799`), and its row turned by the wheel and not the field written (`:800`).
 
 ## The H-pipe nobody opened: a question for the exhaust's owner and content's
 

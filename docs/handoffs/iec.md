@@ -3,14 +3,15 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 12:17 UTC)
+## State (22 Dec, 12:39 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
-| `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | **Refiled** on the reviewer's survivors: more cases, no code. Its first filing: the whole tier 764 of 764 |
-| `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00), and what the hand has not moved left untouched | **Refiled** on the reviewer's survivors. Its last filing: the whole tier 768 of 768 |
-| `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | **Refiled**: a valve only just over the bore. All three as last filed: the whole tier 769 of 769. **All three as refiled: no warning in the view tests' build, lint ok (637 sources), 225 of 225 view cases, no golden moved. The whole tier: 772 of 772; the nightly cases below pass** |
-| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled**: on the refiled three, IE-1's six and IE-2's two; the reviewer's three reads answered. No warning in the view tests' build, lint ok (649 sources), **248 of 248 view cases**, no existing golden moved; the application run again. **Its whole tier and nightly cases are running: no count yet** |
+| `iec-valves-handles-pinned.patch` | **ON THE BRANCH**, `f04ec12d` (12:35, on the lead's word) |
+| `iec-valves-today.patch`: faults 1 to 3 mended in today's stage, and what the hand has not moved left untouched | **ON THE BRANCH**, `e46ecb64` |
+| `iec-valves-bench-cap.patch`: the flow bench holds a stated valve at the bore | **ON THE BRANCH**, `8f9242d0`. The three together: the whole tier 772 of 772, the nightly cases below pass |
+| `iec-valves-corners.patch` (base `f5525181`): the reviewer's LOW corners held; a free valve closing at 720 keeps its 720 | Filed. View tests' build without a warning, lint ok (637 sources), the VALVES cases pass, no golden moved, four breaks each fail. **The whole tier and the nightly cases are running** |
+| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | As filed (1374a59a): **the whole tier 811 of 811, the nightly cases pass**, on IE-1's six as filed at `64a8d656`. **To be refiled**: in my tree it stands on the tip, IE-1's refiled seven and IE-2's three, with every view case passing; it waits for IE-2's refile |
 
 **The pilot's order** (`git am`, on `3a4db99`): my three above; `ie1-fielddoc-gesture`, `ie1-before-curve`, `ie1-handle-keys`, `ie1-undo-in-gesture`, `ie1-f6`, `ie1-shift-in-a-drag`, `ie1-card-on-handle`; `ie2-handle`,
 `ie2-handle-2` (7afa67c2); then the pilot. It needs `ie1-f6` (its keyboard case) and `ie1-card-on-handle` (`onHandle`); the rest of IE-1's are beneath it because they were filed in that order. **IE-1 is refiling its six** (12:17: an undo right after a step
@@ -20,10 +21,10 @@ by arrow or wheel on a handle was swallowed); names and order stay, their sums c
 
 | | pinned | today | all three | the pilot |
 |---|---|---|---|---|
-| `ui.build.reverse` (the stage over the real Spec, handles dragged) | passes | passes | passes | running |
-| `shell.workspace.valves` (the application opens VALVES) | passes | passes | passes | running |
-| `shell.workspace.engine` (ENGINE reads VALVES' model) | passes | passes | passes | running |
-| `ui.frame.pictures` (pictures; checks nothing) | runs | runs | runs | running |
+| `ui.build.reverse` (the stage over the real Spec, handles dragged) | passes | passes | passes | passes |
+| `shell.workspace.valves` (the application opens VALVES) | passes | passes | passes | passes |
+| `shell.workspace.engine` (ENGINE reads VALVES' model) | passes | passes | passes | passes |
+| `ui.frame.pictures` (pictures; checks nothing) | runs | runs | runs | runs |
 
 No nightly case covers the flow bench by name; `valves.benchcap`, in the default tier, does.
 
@@ -34,6 +35,7 @@ The filed patches' sha256 (a refiled one changes its line here):
 a8d34771db7fdada86b8a7c978fcbfa0b6657f80daf9077b859e18e73bd5153c  iec-valves-today.patch   (refiled 11:58 UTC; it replaces 94e601b7)
 40a4bc077bbaa69ecf38d22a95613f716e5137ca2a364520d620bb74084652bc  iec-valves-bench-cap.patch   (refiled 11:58 UTC; it replaces 43033276)
 1374a59ad999022423162de5efe7a17596b21db740f06d23aa1347c622a7ebe3  iec-valves-pilot.patch   (refiled 12:17 UTC; it replaces 3f9049d4)
+41b4e40a87b3767c22c440d2142351f175c6b1300b5ad71fa493eaf25347ecf9  iec-valves-corners.patch
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
@@ -234,6 +236,16 @@ stages at 8 px. Exactly one on the other, the intake's opening wins; Tab reaches
 2. **The order in `pointerMove`.** On today's stage the board is told last again, as it was; first only on the pilot, whose handles learn there where the pointer is.
 3. **A drag held through a change of stage.** Its amber words, its overlap and its lobe separation are now of the lobe in the hand and the other cam on that stage; the simulator's own overlap is used only for the stage it runs.
    `valves.edit.stage`, broken three ways. The figures over the plot still say the engine's stage, as they should.
+
+### The corners (the reviewer's verdict of 12:24), `valves.handles.corners`
+
+| Broken | Now |
+|---|---|
+| A mark may be dragged off the plot's end | fails: a free valve's closing pulled past the end stops there |
+| A seat mark past the lobe's middle stops at the shortest | fails on today's stage, where the duration grows again; the pilot's stops hold it at the shortest, said in the same case |
+| An event not carried over the cycle's end | fails: 460 to 700 degrees moved on, its 240 kept |
+| A free valve's ring with stage B engaged writes B's lift | **no case, on purpose**: today's stage draws that state wrongly (fault 5), and a case would hold the fault. The pilot's `valves.handles.moves` holds the right one |
+| A free valve closing at 720 written as 0 by a drag straight up (read by the reviewer) | a fault, small; mended, and fails without the mend |
 
 ### For whoever changes the drag's arithmetic
 

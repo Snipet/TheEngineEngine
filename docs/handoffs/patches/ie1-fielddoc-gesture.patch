@@ -1,4 +1,4 @@
-From 1a294004fc5b75d1d6bdd9c3cd20999641f797a3 Mon Sep 17 00:00:00 2001
+From a281feeda7ffee796c4910fe498c21b36a3f33bb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 10:31:55 +0000
 Subject: [PATCH] ui/kit/bind: a document says whether a gesture is open, and
@@ -20,26 +20,26 @@ them on. The two wrappers in tests/ui/InspectTests.inc forward them; the two
 read-only views of the demos (ExhaustDemo, AirDemo), through which nothing
 can be set, say false.
 
-Tests: fielddoc.abandon (MemoryDoc), build.gesture (BuildDoc over the real
+Tests: fielddoc.abandon, fielddoc.abandon.after (MemoryDoc), build.gesture (BuildDoc over the real
 Spec).
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
- tests/ui/InspectTests.inc        |   4 ++
- tests/ui/build/GestureTests.cpp  |  64 ++++++++++++++++++
- tests/ui/views/FieldDocTests.cpp | 112 +++++++++++++++++++++++++++++++
- ui/kit/bind/Fields.cpp           |  63 +++++++++++++----
- ui/kit/bind/Fields.h             |  23 +++++++
+ tests/ui/InspectTests.inc        |   4 +
+ tests/ui/build/GestureTests.cpp  |  64 ++++++++++
+ tests/ui/views/FieldDocTests.cpp | 201 +++++++++++++++++++++++++++++++
+ ui/kit/bind/Fields.cpp           |  63 ++++++++--
+ ui/kit/bind/Fields.h             |  23 ++++
  ui/kit/bind/host/BuildDoc.h      |   2 +
  ui/views/air/AirDemo.cpp         |   3 +
  ui/views/exhaust/ExhaustDemo.cpp |   3 +
- 8 files changed, 262 insertions(+), 12 deletions(-)
+ 8 files changed, 351 insertions(+), 12 deletions(-)
  create mode 100644 tests/ui/build/GestureTests.cpp
  create mode 100644 tests/ui/views/FieldDocTests.cpp
 
 diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
-index fb3a886..ca3bde2 100644
+index fb3a886c..ca3bde27 100644
 --- a/tests/ui/InspectTests.inc
 +++ b/tests/ui/InspectTests.inc
 @@ -88,6 +88,8 @@
@@ -62,13 +62,13 @@ index fb3a886..ca3bde2 100644
          {
 diff --git a/tests/ui/build/GestureTests.cpp b/tests/ui/build/GestureTests.cpp
 new file mode 100644
-index 0000000..3e327a1
+index 00000000..d9d3063d
 --- /dev/null
 +++ b/tests/ui/build/GestureTests.cpp
 @@ -0,0 +1,64 @@
 +// tests/ui/build/GestureTests.cpp: a gesture taken back through the application's document (IE-1): BuildDoc's
 +// gestureOpen and abandonGesture are tee::Build's (host/include/tee/Build.h has the contract; tests/host/BuildTest.cpp
-+// proves it), reached through FieldDoc as a control on a stage reaches them. fielddoc.abandon (tests/ui/BindTests.inc)
++// proves it), reached through FieldDoc as a control on a stage reaches them. fielddoc.abandon (tests/ui/views/FieldDocTests.cpp)
 +// holds MemoryDoc to the same.
 +#include "BuildKit.h"
 +
@@ -132,10 +132,10 @@ index 0000000..3e327a1
 +}
 diff --git a/tests/ui/views/FieldDocTests.cpp b/tests/ui/views/FieldDocTests.cpp
 new file mode 100644
-index 0000000..f1fdb7a
+index 00000000..ff7334e2
 --- /dev/null
 +++ b/tests/ui/views/FieldDocTests.cpp
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,201 @@
 +// tests/ui/views/FieldDocTests.cpp: the interface's document (ui/kit/bind/Fields.h) on its own: a gesture taken back
 +// (IE-1). Here, and not in BindTests.inc, because a case under views/ is registered by its own line.
 +#include "ViewKit.h"
@@ -247,9 +247,98 @@ index 0000000..f1fdb7a
 +        CHECK_MSG(!doc.abandonGesture() && doc.get(level) == 140e3, "after another gesture, an empty one");
 +        return 0;
 +    }
++
++    // What makes a gesture no longer "just ended", each ALONE (in a row one hides the other: the reviewer's finding), and
++    // the edges. Each on a fresh document: two steps of boost made, the second undone, so there is a step and a redo below.
++    // (A redo alone cannot follow a gesture that made a step: the step dropped the redo stack.)
++    VIEW_TEST(testAbandonAfter, "fielddoc.abandon.after")
++    {
++        struct Doc
++        {
++            tee::ui::MemoryDoc mem{ tee::test::mockFields() };
++            int level = mem.find("boost.level"), fly = mem.find("engine.flywheel");
++            Doc()
++            {
++                mem.set(level, 90e3);
++                mem.set(level, 100e3);
++                mem.undo();
++            }
++            void drag(double v)
++            {
++                mem.beginGesture();
++                mem.set(level, v);
++                mem.endGesture();
++            }
++        };
++        {   // nothing ever done
++            tee::ui::MemoryDoc fresh(tee::test::mockFields());
++            const std::uint64_t rev = fresh.revision();
++            CHECK(!fresh.abandonGesture() && fresh.revision() == rev && !fresh.canUndo() && !fresh.canRedo());
++            fresh.endGesture();   // one that no beginGesture owes
++            CHECK(!fresh.gestureOpen() && !fresh.abandonGesture());
++        }
++        {   // steps made outside a gesture, a number's and each table's
++            Doc d;
++            CHECK(!d.mem.abandonGesture() && d.mem.get(d.level) == 90e3 && d.mem.steps() == 1);
++            for (int i = 0; i < d.mem.count(); ++i)
++            {
++                const tee::ui::FieldInfo& f = d.mem.info(i);
++                if (!f.table())
++                    continue;
++                const int steps = d.mem.steps();
++                if (f.kind == tee::ui::FieldKind::curve)
++                {
++                    tee::ui::Curve16 c = d.mem.curve(i);
++                    c.y[1] = c.y[1] == f.max ? f.min : f.max;
++                    d.mem.setCurve(i, c);
++                }
++                else
++                {
++                    tee::ui::Map16 m = d.mem.map(i);
++                    m.z[1][1] = m.z[1][1] == f.max ? f.min : f.max;
++                    d.mem.setMap(i, m);
++                }
++                CHECK_MSG(d.mem.steps() == steps + 1 && !d.mem.abandonGesture() && d.mem.steps() == steps + 1, f.path);
++            }
++        }
++        {   // an undo alone: the step below it is not the gesture's
++            Doc d;
++            d.drag(120e3);
++            d.mem.undo();
++            CHECK_MSG(!d.mem.abandonGesture(), "after an undo alone");
++            CHECK(d.mem.get(d.level) == 90e3 && d.mem.steps() == 1 && d.mem.canRedo());
++            d.mem.redo();
++            CHECK(d.mem.get(d.level) == 120e3 && !d.mem.abandonGesture() && d.mem.get(d.level) == 120e3);
++        }
++        {   // a write alone
++            Doc d;
++            d.drag(120e3);
++            d.mem.set(d.fly, 0.5);
++            CHECK_MSG(!d.mem.abandonGesture() && d.mem.get(d.fly) == 0.5 && d.mem.get(d.level) == 120e3, "after a write alone");
++        }
++        {   // a second gesture: only its own step is taken back, and the first's redo is not put back with it
++            Doc d;
++            d.drag(120e3);
++            d.drag(130e3);
++            const std::uint64_t rev = d.mem.revision();
++            CHECK(d.mem.abandonGesture() && d.mem.get(d.level) == 120e3 && d.mem.steps() == 2);
++            CHECK_MSG(d.mem.revision() != rev, "a step taken back and the revision did not say so");
++            CHECK_MSG(!d.mem.canRedo(), "the first gesture's dropped redo came back with the second's");
++            CHECK(!d.mem.abandonGesture() && d.mem.get(d.level) == 120e3);
++        }
++        {   // an open gesture that holds nothing: nothing moved, the revision too
++            Doc d;
++            d.mem.beginGesture();
++            const std::uint64_t rev = d.mem.revision();
++            CHECK(d.mem.abandonGesture() && d.mem.revision() == rev && d.mem.gestureOpen());
++            d.mem.endGesture();
++            CHECK(d.mem.steps() == 1 && d.mem.canRedo());
++        }
++        return 0;
++    }
 +}
 diff --git a/ui/kit/bind/Fields.cpp b/ui/kit/bind/Fields.cpp
-index ae92d8d..661f0d9 100644
+index ae92d8d4..661f0d9f 100644
 --- a/ui/kit/bind/Fields.cpp
 +++ b/ui/kit/bind/Fields.cpp
 @@ -60,6 +60,7 @@ namespace tee::ui
@@ -377,7 +466,7 @@ index ae92d8d..661f0d9 100644
          now_ = std::move(redo_.back());
          redo_.pop_back();
 diff --git a/ui/kit/bind/Fields.h b/ui/kit/bind/Fields.h
-index b6bd020..91f7dab 100644
+index b6bd0208..91f7dabc 100644
 --- a/ui/kit/bind/Fields.h
 +++ b/ui/kit/bind/Fields.h
 @@ -95,6 +95,20 @@ namespace tee::ui
@@ -429,7 +518,7 @@ index b6bd020..91f7dab 100644
          std::uint64_t revision_ = 1;
      };
 diff --git a/ui/kit/bind/host/BuildDoc.h b/ui/kit/bind/host/BuildDoc.h
-index 12ff914..64d68a2 100644
+index 12ff914a..64d68a25 100644
 --- a/ui/kit/bind/host/BuildDoc.h
 +++ b/ui/kit/bind/host/BuildDoc.h
 @@ -43,6 +43,8 @@ namespace tee::ui
@@ -442,7 +531,7 @@ index 12ff914..64d68a2 100644
  
          tee::Build& build() noexcept { return build_; }
 diff --git a/ui/views/air/AirDemo.cpp b/ui/views/air/AirDemo.cpp
-index d9e6b48..3b98f5b 100644
+index d9e6b48c..3b98f5bc 100644
 --- a/ui/views/air/AirDemo.cpp
 +++ b/ui/views/air/AirDemo.cpp
 @@ -269,6 +269,9 @@ namespace tee::ui::air
@@ -456,7 +545,7 @@ index d9e6b48..3b98f5b 100644
  
          private:
 diff --git a/ui/views/exhaust/ExhaustDemo.cpp b/ui/views/exhaust/ExhaustDemo.cpp
-index 5cadb1f..362b107 100644
+index 5cadb1fc..362b1073 100644
 --- a/ui/views/exhaust/ExhaustDemo.cpp
 +++ b/ui/views/exhaust/ExhaustDemo.cpp
 @@ -299,6 +299,9 @@ namespace tee::ui::exhaust

@@ -634,3 +634,54 @@ namespace
         return 0;
     }
 }
+
+namespace
+{
+    // A valve stated wider than the bore is used at the bore (the owner's ruling of 21 Dec; sim/valvetrain/area.fm,
+    // Head::setup): the bench's flow, its valve and so its mark at a quarter of the diameter are the bore-wide valve's,
+    // each valve held by itself. The stage's drawing is then the same as with the valve stated at the bore.
+    VIEW_TEST(testValvesBenchCap, "valves.benchcap")
+    {
+        constexpr double kBore = 0.060;
+        const auto bench = [&](double dIn, double dEx) {
+            tee::ui::MemoryDoc doc(labFields());
+            doc.set(doc.find("valve.dIn"), dIn);
+            doc.set(doc.find("valve.dEx"), dEx);
+            return vv::benchOf(doc, kBore);
+        };
+        const vv::Bench at = bench(kBore, kBore), in = bench(0.075, 0.030), ex = bench(0.030, 0.068), under = bench(0.059, 0.030);
+        CHECK(at.known && in.known && ex.known);
+        CHECK_NEAR(in.dIn, kBore, 1e-12);
+        CHECK_NEAR(ex.dEx, kBore, 1e-12);
+        CHECK_NEAR(in.dEx, 0.030, 1e-12);      // the other as stated
+        CHECK_NEAR(ex.dIn, 0.030, 1e-12);
+        CHECK_NEAR(under.dIn, 0.059, 1e-12);   // and one that goes in
+        for (std::size_t i = 0; i < at.lift.size(); ++i)
+        {
+            CHECK_NEAR(in.flowIn[i], at.flowIn[i], 1e-12);
+            CHECK_NEAR(ex.flowEx[i], at.flowEx[i], 1e-12);
+        }
+        CHECK(under.flowIn.back() < at.flowIn.back());
+        // only just over it, and well over: the bore all the same
+        for (const double over : { 1.0001, 1.01, 1.05, 1.3 })
+        {
+            const vv::Bench just = bench(kBore * over, kBore * over);
+            CHECK_NEAR(just.dIn, kBore, 1e-12);
+            CHECK_NEAR(just.dEx, kBore, 1e-12);
+            CHECK_NEAR(just.flowIn.back(), at.flowIn.back(), 1e-12);
+            CHECK_NEAR(just.flowEx.back(), at.flowEx.back(), 1e-12);
+        }
+
+        const auto drawn = [&](double dIn) {
+            LabRig rig(1100, 700, 1.0f);
+            rig.doc.set(rig.doc.find("engine.bore"), kBore);
+            rig.doc.set(rig.doc.find("valve.dIn"), dIn);
+            rig.host->tick(5);
+            const funkgui::Fingerprint f = funkgui::fingerprint(TEE_DRAW(*rig.host));
+            return std::pair{ f.geometry, f.text };
+        };
+        CHECK(drawn(0.075) == drawn(kBore));
+        CHECK(drawn(0.050) != drawn(kBore));
+        return 0;
+    }
+}
