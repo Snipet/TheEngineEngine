@@ -10,7 +10,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
-## State (22 Dec, 18:36 UTC)
+## State (22 Dec, 18:53 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -29,10 +29,11 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-short-free.patch` (after that) | Filed 14:41. Amber, no stop: "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH", for a free valve shorter than its two flanks and a degree, on S1's suggestion |
 | `iec-valves-band-2.patch`, tests only: VER-G's breaks that failed no test, held | **ON THE BRANCH**, `1d12150` |
 | `iec-valves-inks.patch`, tests only: what is amber, strong and faint | **ON THE BRANCH**, `98ff4f3` |
-| `iec-never-float-2.patch` (after it) | Filed 16:48, on VER-G's reading: its seven breaks held by a case, `valves.neverfloat.words`, and the reason under the cam dial. 266 of 266 view cases, lint ok, no warning, no golden moved. **The whole tier 835 of 835, the nightly cases 5 of 5** (with `iec-bench-words-2`) |
+| `iec-never-float-2.patch`: the reviewer's seven breaks held; "THE CAM DIAL: NO FLOAT" | **ON THE BRANCH**, `a9c7db4` (18:42, on the lead's word; both in one push, "51195d5..c26b7a3"). Whole tier 835 of 835, nightly 5 of 5; VER-G: GO |
 | `iec-valves-overprints.patch` (on the branch's tip, today's stage and the pilot's) | Filed 17:31, on the lead's word of 17:16; it replaces `iec-words-apart` (the same code, and the case the lead asked for). VER-G's T2 and T13 (below). 292 of 292 view cases, `build.valves.overprint` passes, no golden moved, lint ok, no warning. **Whole tier 860 of 861, the nightly cases 5 of 5.** The one red is `assistant.sim` (`tests/assistant/ToolsTest.cpp:588`, `:590`: a load answered where it should have been refused; a case on the real clock). That program holds no file of VALVES (asked of the build), and VER-G had the same case's program red on its stack; not run again. It applies before or after everything else of mine |
+| `iec-overprints-cases.patch` (after it; tests only) | Filed 18:53. VER-G's six breaks of it that failed no case, each held by `valves.wordsapart.which`: which words, whole or short, a line lower and no more, clear space, and out from under the other phaser's band. 300 of 300 view cases, lint ok. Whole tier not run |
 | `iec-bench-words.patch`: the flow bench's two "D/4" words stand apart | **ON THE BRANCH**, `3b24d36` (16:06, on the lead's word; push "53f3c84..f1cba44"). The whole tier 803 of 803, the nightly cases 5 of 5; VER-G: GO. **The marks do not move with their words**: measured with and without the patch, five pairs of sizes, the same places |
-| `iec-bench-words-2.patch` (on the tip) | Filed 16:11. VER-G's two: a case holds each mark at a quarter of its diameter; the guard at the plot's end could never act (the fields stop at 80 and 70 mm), so it is dropped. View cases pass, no golden moved. Whole tier not run |
+| `iec-bench-words-2.patch`: the bench's marks held, a dead guard gone | **ON THE BRANCH**, `17d265b` |
 | `iec-valves-cases.patch` (after `iec-bench-words-2`; tests only) | Filed 18:18. VER-G's LOW: the pair of words pushed aside fails `valves.benchwords` now, at 30 px and at 4. View cases pass, lint ok. Whole tier not run |
 | `iec-window-cases.patch` (after `iec-free-valve-float`, WITH or after the simulator window's push; tests only) | Filed 18:36. VER-G's three breaks of the window's four that failed no case: each fails one now. 294 of 294 view cases and `build.lobe.law` pass on the window's step, lint ok (665). **The window's push does not need it** |
 | `iec-valves-short-free-2.patch` (after `iec-valves-short-free`; tests only) | Filed 16:11. VER-G's third: one degree over is said |
@@ -45,7 +46,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 `ie1-f6` and `ie1-card-on-handle` of IE-1's. `ie1-shift-in-a-drag` and `ie1-card-on-handle` as refiled at `ac8a6f5f` (a1ce298b, 527815e7); the pilot's tier ran on them as
 filed before, which differ by a line in `app/` only; the VALVES, handle, card and F6 cases (52 of 52) and the application's runs are on the new ones.
 
-**What waits now, in order:** IE-H's three, `iec-valves-head`, `iec-valves-head-2`; `iec-never-float-2`, `iec-bench-words-2`; `iec-shift-tab`, `iec-valves-short-free`, `iec-valves-short-free-2` (after IE-2's last five). **For the integrator: the pilot and the band ARE on the branch, the head and what follows it are not. THE SECOND LIST HOLDS on exactly that state** (`99064493`, then the list, then S1's ten): applies as filed, builds, no warning, lint ok (665), **the whole tier 880 of 881** (the one red `host.sim.bakes`, `EngineTest.cpp:1344`, `knockLimitCurrent`: the tables' key, until they are baked again), **the nightly cases 5 of 5**. It also applies with the head's five on, and with the two follow-ups. The first list (the two `-today` files) is no longer needed.
+**What waits now, in order** (tried at 18:47 on `c26b7a3`: they apply, 313 of 313 view cases, lint ok, the application's three drags pass every check; **the whole tier is running**): IE-H's three, `iec-valves-head`, `iec-shift-tab`, `iec-valves-head-2`, `iec-valves-short-free`, `iec-valves-short-free-2`, `iec-valves-cases`, `iec-valves-overprints`, `iec-overprints-cases` (the last filed after that try; it applies there). The window's list applies on `c26b7a3` with these or without. **For the integrator: the pilot and the band ARE on the branch, the head and what follows it are not. THE SECOND LIST HOLDS on exactly that state** (`99064493`, then the list, then S1's ten): applies as filed, builds, no warning, lint ok (665), **the whole tier 880 of 881** (the one red `host.sim.bakes`, `EngineTest.cpp:1344`, `knockLimitCurrent`: the tables' key, until they are baked again), **the nightly cases 5 of 5**. It also applies with the head's five on, and with the two follow-ups. The first list (the two `-today` files) is no longer needed.
 
 **With IE-1's eighth** (`ie1-table-left`, 1022e911): checked at 14:07 on `c36f9af`. IE-1's eight, IE-2's four, the pilot, the band, the second lobe, IE-H's two, the head's stage and the two for short ramps apply in that order with `git am`, and build.
 284 of the 286 view cases pass; the two others are the head's, for the pilot's own pictures (below). `build.lobe.law` fails there, as it must on today's simulator. The whole tier has not been run with the eighth.
@@ -114,6 +115,7 @@ aa42219c22620a2bc641291dc9f239ad7076673b1462968df0d241822b9e5bc3  iec-shift-tab.
 4b4519fc98e67fbc075486aca0dc53feb0f40a4ba8118f89dbb8c3f2a84a984d  iec-never-float.patch
 41063d64594896335cb58bd7a1c68d042852c3344ff30353a8cf50dbae057c0a  iec-never-float-2.patch   (its message only: it replaces 6df6c889)
 a974fe1043229881365961758cced4715a674db405503c7789ab0d88051bb567  iec-valves-overprints.patch   (it replaces iec-words-apart, f473b9b8)
+f6d08536689f7498e123ed3bb2a2e4198381e2c677559cb300c77614e27e4f1c  iec-overprints-cases.patch
 b90dac7f0bea286baf5aa20b7337d045b580009607aeb362a986f2c098e8a4f2  iec-free-valve-float.patch
 89d5187e3c37e0c07faf33af2ee7d985b3867f3dee7a6f5581dd2477a1b2d98e  iec-bench-words-2.patch
 bb6987b2d613a83cfbeb68939c1991a858c385561ffe1fea7d778caef0e06a1a  iec-valves-cases.patch
