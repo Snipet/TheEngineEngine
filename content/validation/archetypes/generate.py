@@ -49,6 +49,11 @@ FITTED["kei-660-triple-turbo"] = "its boost taper was measured by N2 to meet the
 # of the model and are left out of the counts (basis "set"); BSFC and the rest check it
 SET = {"tractor-15-inline-six": "its full-load fuel curve sets them (D2's, from the class's cited torque through the "
                                 "build's own 8.34 N m a mg): SET BY THE FUEL CURVE, out of the counts"}
+# a speed at peak read at the curve's highest point, not as the peak's place (the lead's ruling, 22 Dec 00:40): a
+# change of measure does not turn a steady miss against a maker's rated speed into a pass by width. Only this row.
+PLACE_POINT = {("pushrod-v6-38", "Speed at peak power"):
+               "read at the curve's highest point (\"place\": \"point\"), not its place: its plateau within 2 % spans "
+               "4388 to 5263 rpm, 2.2 times this band, and passes only by its width (the lead, 22 Dec 00:40)"}
 SET_ROWS = ("Peak power", "Peak torque", "Speed at peak power", "Speed at peak torque")
 # rows a build misses for a cause measured and named, to be cured in a later window: still rows, counted, the cause in
 # their source (the lead's ruling, 25 Nov: the rotary's rows above its second turbo's join, N2's measurement)
@@ -275,6 +280,9 @@ def targets(slug, b):
         if slug in FITTED and name in FITTED_ROWS:
             k["basis"] = "judgement"
             k["source"] = k["source"] + "; JUDGEMENT here: " + FITTED[slug]
+        if (slug, name) in PLACE_POINT:
+            k["place"] = "point"
+            k["source"] = k["source"] + "; " + PLACE_POINT[(slug, name)]
         out.append(k)
 
     # ---- the invariants: hard --------------------------------------------------------------------------------
