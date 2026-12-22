@@ -1,8 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Eight patches; the first is on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 13:12 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Nine patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
+State at 13:27 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -14,6 +14,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-custom-engine.patch` | `055176c` | `42cc622964e859e8c8b5a7ece7b53b752b7293a1abb69d5c5a0be46f9fc9385c` |
 | `iex-crossover-turbo.patch` | `iex-custom-engine` on `055176c` | `3a5a2c464ca6e25b90dca58b420d51b43ac6e214c5f319747ef63d82b432a8f1` |
 | `iex-title-by-firing.patch` | the three above | `9ef6fc5951ba81e659f3901874c46241627ab6f71046946fd2d4029054604270` |
+| `iex-cylinder-count.patch` | `b31d2ba` (the branch with the four above); stands alone | `7a3eabcf30b30183e8ae210d2da276230b061ddf74711d186ba63cc47f72b4b9` |
 | `iex-custom-cases.patch` | the four above | `aaabacea56989b36d72a27695982e37253c7be1260a4ba0ac2db608cfea2eb17` |
 | `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
@@ -22,11 +23,12 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
 | silencer | A two-stroke's silencer can be fitted by hand. **On the branch: `413ce13`, 12:36 UTC** | **761 of 761**, its one test among them | **8 of 8** |
-| custom engine | 28 builds drawn as the engine they are: an intended correction (fault 1) | **762 of 762**, its two among them | **8 of 8** |
-| crossover | 24 turbo builds have their crossover after the main pipes: an intended correction | **763 of 763**, its own and the custom engine's among them | **8 of 8** |
-| title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction | **765 of 765** | **8 of 8** |
-| custom cases | Nothing: the reviewer's breaks, each held; two questions the title asked for nothing are gone | with AIR's | with AIR's |
-| AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | running, with the custom cases under it | after its tier |
+| custom engine | 28 builds drawn as the engine they are: an intended correction. **On the branch: `3faa3d4`, 13:17 UTC** (fault 1) | **762 of 762**, its two among them | **8 of 8** |
+| crossover | 24 turbo builds have their crossover after the main pipes: an intended correction. **On the branch: `4628e6f`, 13:17 UTC** | **763 of 763**, its own and the custom engine's among them | **8 of 8** |
+| title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction. **On the branch: `d018347`, 13:17 UTC** | **765 of 765** | **8 of 8** |
+| custom cases | Nothing: the reviewer's breaks, each held; two questions the title asked for nothing are gone | with AIR's: **768 of 768** | **10 of 10** |
+| cylinder count | SCOPE, TUNE and the engine brake's lamp right on eight shipped builds: an intended correction | waiting for its turn | after its tier |
+| AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | after AIR's, all eight together | after its tier |
 
@@ -166,6 +168,22 @@ The line under the title now compares how the engine fires, gaps and banks in or
 | A rotary's cycle left at 720 (184) | the same, `rotary-3` | :181 |
 
 The crossover's two: "only a turbo a bank counts" and "a supercharger counts too" each fail `ui.exhaust.crossover.turbo` at :288.
+
+## SCOPE, TUNE and the engine brake: eight cylinders on engines that are not eights (`iex-cylinder-count.patch`)
+
+On the lead's word, for three lines: `ui/views/scope/Layout.h:68`, `ui/views/tune/TuneWorkspace.cpp:475`, `ui/app/Cockpit.cpp:186`. Each read `engine.cylinders`, a custom engine's field that stands at 8 in every other
+build; each now asks `engine::sizeOf(doc).count`. Seen in the application first, then with the patch, beside the running simulator:
+
+| Build | Page | Before | After | The simulator |
+|---|---|---|---|---|
+| `v10`, 8,440 rpm | SCOPE | Firing 563 Hz, 8 knock figures | 703 Hz, 10 | `engine.firing` 703.2 Hz |
+| `diesel-marine-v12` | TUNE | 8 knock bars | 12 | 12 |
+| `truck-15l-six`, switch at High | DRIVE and the bar at the foot | MEDIUM, two of three | HIGH, three | `ecu.brakeCylinders` 6 of 6 |
+
+- **Tests** (`tests/ui/build/CylinderCountTests.cpp`, on the real Spec and the shipped builds): `ui.build.cylinders.scope`, `.tune`, `.brake`. Each old line put back fails its own case and no other.
+- **Goldens:** none moves (239 view cases). Nightly cases that open the three: `ui.scope.pictures`, `ui.frame.pictures`, `ui.stages.help.pictures`, `ui.build.tunenightly`, `ui.build.reverse`,
+  `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `shell.workspace.scope`, `.tune`, `.drive`, `shell.headless.drive`.
+- **Left:** a custom rotary's firing in SCOPE is still half (it asks the dial's name whether it is a rotary): with the one function. `Cockpit.h:114`'s comment still names the old field: its owner's file.
 
 ## AIR: a custom engine drawn with another's runners (`iex-air-custom-engine.patch`)
 

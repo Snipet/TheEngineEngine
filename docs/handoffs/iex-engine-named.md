@@ -94,7 +94,14 @@ EngineNamed engineNamed(const FieldDoc& doc);
 
 **If one goes first:** the counts (item 1) and the lamp need no new function: `engine::sizeOf(doc).count` is there today and is right on all 306. Three lines in three files, and they mend what a person sees on eight shipped builds.
 
-## For the lead to rule
+## Ruled by the lead, 13:17, and what follows
 
-1. **A rotary of three: 8.6 L or 5.8 L?** ENGINE says 8.64 (each rotor's chamber counted, as makers do); the dial, the top bar and AIR say 5.76. I would say ENGINE's everywhere.
-2. **A custom two-stroke's name.** `nameOf()` asks how a four-stroke would fire, so an inline two-stroke triple is "3 cylinders" and the top bar's "Inline 3" is the better name. The function should keep the dial's where the count agrees.
+1. **The counts first:** `iex-cylinder-count.patch` ([iex.md](iex.md)). The lamp is now seen: MEDIUM at High on the truck, HIGH with the patch.
+2. **What the simulator runs, not a figure by choice. For a three-rotor the simulator has two answers, a finding:**
+   - Its `vTotal` is **5.76 L whatever the rotors** (`sim/engine.fm:458`: two chambers). The plenum, throttle, friction, idle torque and the reference turbo are sized by it. So a one-rotor and a four-rotor have the same.
+   - Its cylinders are nine faces of 2.88 L, and it takes BMEP over 17.28 L (`work.vBmep`: `sim/core/work.fm:78`), two chambers a rotor. Both are held against the running engine by `ui.build.engine.displacement`. In the makers' way that is
+     three rotors of one chamber: **8.64 L**.
+   - **The shipped builds' own words follow the makers' way:** "a twin-rotor Wankel, 2 x 654 cc" states 1.308 L, one chamber a rotor. No shipped build of three or four rotors states litres.
+   - On two rotors, the only listed kind, the two agree. **I would say 8.64:** it is what turns, and the convention of the builds; 5.76 is a sizing figure left at two rotors (X-079, known). The simulator's side is its owners'.
+3. **A custom two-stroke triple keeps "Inline 3".**
+4. **Whose:** the function, SCOPE, TUNE, AIR and EXHAUST are mine; the top bar's line after IE-1's seven; GARAGE's after W's patch; the assistant's readers (the two in the table above) last, on the lead's word.
