@@ -699,7 +699,8 @@ namespace
         const auto packed = [](funkgui::Col c) {
             return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
         };
-        const std::vector<std::pair<double, double>> sizes = { { 0.045, 0.030 }, { 0.034, 0.028 }, { 0.030, 0.028 }, { 0.028, 0.030 }, { 0.029, 0.029 }, { 0.070, 0.0695 } };
+        const std::vector<std::pair<double, double>> sizes = { { 0.045, 0.030 }, { 0.034, 0.028 }, { 0.030, 0.028 }, { 0.028, 0.030 }, { 0.029, 0.029 }, { 0.070, 0.070 }, { 0.080, 0.070 } };   // (the last two: as far right as two valves nearly of a size go, and the fields' ends)
+        double perM = 0.0, zero = 0.0;   // the lift's axis, from the first pair's marks
         for (const auto& [dIn, dEx] : sizes)
         {
             LabRig rig(1100, 700, 1.0f);
@@ -741,6 +742,14 @@ namespace
             const Drawn in = drawn(p.cold), ex = drawn(p.hot);
             CHECK_MSG(in.right - in.left < 40.0f && ex.right - ex.left < 40.0f && std::fabs(in.y - ex.y) < 1.0f, at + ": not the words looked for");
             CHECK_MSG(dIn == dEx || (dIn > dEx) == (in.left > ex.left), at + ": the words in the other order than the sizes");
+            // the marks stay at a quarter of each diameter, whatever their words do
+            if (perM == 0.0)
+            {
+                perM = static_cast<double>(in.mark - ex.mark) / (0.25 * (dIn - dEx));
+                zero = static_cast<double>(in.mark) - perM * 0.25 * dIn;
+            }
+            CHECK_MSG(std::fabs(in.mark - (zero + perM * 0.25 * dIn)) < 0.3 && std::fabs(ex.mark - (zero + perM * 0.25 * dEx)) < 0.3,
+                      at + ": marks at " + std::to_string(in.mark) + " and " + std::to_string(ex.mark));
             if (dIn == 0.045)   // room for both: over their marks
                 CHECK_MSG(std::fabs(0.5f * (in.left + in.right) - in.mark) < 2.5f && std::fabs(0.5f * (ex.left + ex.right) - ex.mark) < 2.5f,
                           std::to_string(in.left) + " to " + std::to_string(in.right) + " over " + std::to_string(in.mark));

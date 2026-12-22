@@ -1473,7 +1473,7 @@ namespace tee::ui
             const float apart = c.textWidth("D/4", lk::kUnit) + 6.0f;
             if (std::max(b.dIn, b.dEx) * 0.25 < lmax && std::fabs(wordIn - wordEx) < apart)
             {
-                const float mid = std::min(0.5f * (wordIn + wordEx), plot.right() - apart), side = b.dIn < b.dEx ? -0.5f : 0.5f;
+                const float mid = 0.5f * (wordIn + wordEx), side = b.dIn < b.dEx ? -0.5f : 0.5f;
                 wordIn = mid + side * apart;
                 wordEx = mid - side * apart;
             }
