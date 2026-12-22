@@ -2,8 +2,10 @@
 #include "Script.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <set>
 #include <sstream>
 
 namespace tee::app
@@ -209,6 +211,42 @@ namespace tee::app
             return false;
         }
         return true;
+    }
+
+    ScriptCount countScript(const Script& script, std::size_t read)
+    {
+        ScriptCount c;
+        std::set<int> lines, unrun;
+        for (std::size_t i = 0; i < script.events.size(); ++i)
+        {
+            const ScriptEvent& e = script.events[i];
+            if (e.kind == ScriptEvent::Kind::end)
+                continue;
+            lines.insert(e.line);
+            if (i >= read)
+                unrun.insert(e.line);
+            if (e.kind == ScriptEvent::Kind::expect || e.kind == ScriptEvent::Kind::await)
+                ++c.checks;
+        }
+        c.lines = static_cast<int>(lines.size());
+        c.linesRun = c.lines - static_cast<int>(unrun.size());
+        c.unrun.assign(unrun.begin(), unrun.end());
+        return c;
+    }
+
+    int sayScriptDone(const Script& script, std::size_t read, int checksMade)
+    {
+        const ScriptCount c = countScript(script, read);
+        for (const int line : c.unrun)
+            std::fprintf(stderr, "FAILED: script line %d was never run: the run ended first\n", line);
+        int failures = static_cast<int>(c.unrun.size());
+        if (c.unrun.empty() && checksMade != c.checks)
+        {
+            std::fprintf(stderr, "FAILED: the script has %d checks, and %d were made\n", c.checks, checksMade);
+            ++failures;
+        }
+        std::printf("script: %d of %d lines run, %d of %d checks\n", c.linesRun, c.lines, checksMade, c.checks);
+        return failures;
     }
 
     Script defaultScript(double seconds)

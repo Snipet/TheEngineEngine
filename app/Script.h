@@ -33,8 +33,11 @@
 //
 // A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
 // reads the state at its time: no later line acts in the same frame before it is read.
+// Every line is run, however slow the frames: past its `end` a run goes on until the last has been, and one that ends
+// first (its window closed, or ticking no more) fails, naming the lines (sayScriptDone).
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -63,6 +66,21 @@ namespace tee::app
         std::vector<ScriptEvent> events;    // by time; those of one time in the file's order
         double end = -1.0;                  // the time of its `end`, or of its last event; negative: empty
     };
+
+    // How much of a script a run has done, `read` of its events being read. A line counts as run when all of it was (a
+    // `tap` is two events); its `end` is no line: it says when, not what.
+    struct ScriptCount
+    {
+        int lines = 0, linesRun = 0;
+        int checks = 0;                 // the `expect`s and `await`s it has
+        std::vector<int> unrun;         // the lines not run, by number
+    };
+    ScriptCount countScript(const Script&, std::size_t read);
+
+    // Said when a run ends: each line never run (FAILED, with its number), and "script: 31 of 31 lines run, 24 of 24
+    // checks". Returns the failures: the lines never run, and one when checks were read but not made. A run that did
+    // not do its whole script has proved nothing about the rest of it, so it fails.
+    int sayScriptDone(const Script&, std::size_t read, int checksMade);
 
     // An `expect`'s comparison: x op y (>, <, >=, <=, ==, !=).
     bool compareScript(double x, const std::string& op, double y);

@@ -434,7 +434,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.screenshot.unwritten PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
-      PASS_REGULAR_EXPRESSION "error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n"
+      PASS_REGULAR_EXPRESSION "FAILED: script line [0-9]+ was never run: the run ended first\n.*error: no screenshot was written to [^\n]+shot\\.png \\(the write failed: above\\).*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n"
       FAIL_REGULAR_EXPRESSION "tee-app: ok")
     # The two answers a display with no room gives (CI's macOS runner: usable 1024x613 points, the window at the frame's
     # smallest 1100x700), reproduced with the sweep's test-only variables: TEE_RESIZE_USABLE stands in for the display's
@@ -468,7 +468,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
               --script "${_scripts}/fullscreen.txt" --frames 10
       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
     set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
-      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "checks: 3, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
+      ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
     # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
     # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
     # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.

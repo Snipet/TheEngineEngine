@@ -636,7 +636,12 @@ namespace tee::app
         long long rendered = 0;
         bool ended = false;
         int frame = 0;
-        for (; frame < frames && !ended; ++frame)
+        // (the lines of the end's own time are read in the frame that begins then, one past the script's length: it runs
+        // when there are any. --frames N and --seconds S are what they say, whatever the script holds.)
+        const auto lineLeft = [&] {
+            return o.frames < 0 && o.seconds < 0.0 && !o.script.empty() && frame == frames && !countScript(script, next).unrun.empty();
+        };
+        for (; (frame < frames || lineLeft()) && !ended; ++frame)
         {
             const double now = static_cast<double>(frame) / kFrameRate;
             std::vector<const ScriptEvent*> after;      // what waits for this frame's audio and tick
@@ -705,7 +710,7 @@ namespace tee::app
                         break;
                 }
             }
-            if (ended)
+            if (ended && after.empty())     // (the checks of the end's own frame are made, then the run ends)
                 break;
 
             // the compile held back (--hold-compile): taken, and waited for, when its time comes
@@ -829,6 +834,8 @@ namespace tee::app
             std::fprintf(stderr, "error: the program was stopped: %s\n", stopped.c_str());
             ++failures;
         }
+        if (!o.script.empty())
+            failures += sayScriptDone(script, next, checks);
         // an engine the simulator found diverged (put at rest and restarted: HostStats::engineFaults) fails the run
         // unless it was expected (--expect-fault)
         const unsigned faults = engine.sim != nullptr ? engine.sim->hostStats().engineFaults : 0u;

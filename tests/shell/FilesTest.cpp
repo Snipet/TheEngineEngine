@@ -261,6 +261,20 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
     CHECK_FALSE(app::parseScript("soon key w down\n", s, why));
     CHECK_FALSE(app::parseScript("1 expect rpm ~ 3\n", s, why));
 
+    // how much of it a run has done: a tap is one line of two events, a check read is one to make, the end is no line
+    REQUIRE(app::parseScript("0.1 tap e 0.3\n0.2 expect rpm > 0\n0.5 await rpm > 0 within 1\n0.6 print\n0.7 end\n", s, why));
+    REQUIRE(s.events.size() == 6);
+    app::ScriptCount c = app::countScript(s, 0);
+    CHECK((c.lines == 4 && c.linesRun == 0 && c.checks == 2));
+    CHECK(c.unrun == std::vector<int>{ 1, 2, 3, 4 });
+    c = app::countScript(s, 2);                             // the tap's down and the expect: its up is still to come
+    CHECK((c.linesRun == 1 && c.unrun == std::vector<int>{ 1, 3, 4 }));
+    c = app::countScript(s, 5);
+    CHECK((c.linesRun == 4 && c.unrun.empty()));            // all but the end
+    CHECK(app::sayScriptDone(s, 5, 2) == 0);
+    CHECK(app::sayScriptDone(s, 4, 2) == 1);                // the print never run
+    CHECK(app::sayScriptDone(s, 6, 1) == 1);                // every line read, a check not made
+
     const app::Script d = app::defaultScript(10.0);
     CHECK(d.end == 10.0);
     CHECK(d.events.size() == 6);

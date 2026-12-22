@@ -357,6 +357,8 @@ namespace
             }
         }
         std::size_t nextEvent = 0;
+        std::uint64_t scriptReadAt = 0;         // when a line of it was last read (SDL's ns), and at which frame's work
+        std::uint32_t scriptReadTick = 0;
         std::vector<const app::ScriptEvent*> scriptChecks;
         int scriptFailures = 0, scriptCheckCount = 0;
         std::function<bool()> windowFullScreen;   // the window is full screen (set once there is one)
@@ -927,6 +929,8 @@ namespace
                    && script.events[nextEvent].time <= seconds)
             {
                 const app::ScriptEvent& e = script.events[nextEvent++];
+                scriptReadAt = now;
+                scriptReadTick = ticksSeen;
                 if (e.kind == app::ScriptEvent::Kind::key)
                 {
                     if (const int key = input::keyFromName(e.name); key != 0)
@@ -1552,7 +1556,11 @@ namespace
         {
             // Full rate, so a machine does not wait for the idle cadence; real time, so the audio keeps up. At least
             // the frames asked for, and until the script's end when there is one: a machine that draws slowly (a
-            // software GPU) and one that draws fast both get the script's whole story into the last picture.
+            // software GPU) and one that draws fast both get the script's whole story into the last picture. Its whole
+            // story is every line read, and two frames for what the last one did: on slow frames the clock steps over
+            // several lines and the end at once, and a check lets no later line act in its frame. A window that ticks
+            // no more reads no line: 10 s with none read, past the end, and the run ends (its lines unread: failed).
+            std::uint64_t pastEnd = 0;
             const auto scriptRuns = [&] {
                 // An await past its bound ends here too: the frame's work reads it only while a window ticks, and
                 // one begun before the window went down (minimised, nothing detached) would never be read again.
@@ -1562,9 +1570,15 @@ namespace
                     if (run - scriptClock.since > scriptClock.awaiting->b)
                         awaitScript(run);
                 }
-                return !scriptStarted || scriptClock.awaiting != nullptr
-                       || (script.end >= 0.0
-                           && scriptClock.time(static_cast<double>(SDL_GetTicksNS() - began) * 1e-9) < script.end);
+                const std::uint64_t now = SDL_GetTicksNS();
+                if (!scriptStarted || scriptClock.awaiting != nullptr
+                    || (script.end >= 0.0 && scriptClock.time(static_cast<double>(now - began) * 1e-9) < script.end))
+                    return true;
+                if (pastEnd == 0)
+                    pastEnd = now;
+                const bool left = !app::countScript(script, nextEvent).unrun.empty()
+                                  || (scriptReadTick != 0 && ticksSeen < scriptReadTick + 2);
+                return left && now - std::max(pastEnd, scriptReadAt) < 10'000'000'000u;
             };
             // A resize sweep with no script and no --shot is about the window, not the engine: it waits for no compile
             const bool windowOnly = !o.resizeSweep.empty() && o.script.empty() && o.shot.empty();
@@ -1732,6 +1746,8 @@ namespace
             std::fprintf(stderr, "FAILED: script line %d: %s %s %g within %g s, and the run ended first\n", e->line,
                          e->name.c_str(), e->op.c_str(), e->a, e->b);
         }
+        if (!o.script.empty())
+            scriptFailures += app::sayScriptDone(script, nextEvent, scriptCheckCount);
         if (scriptCheckCount > 0)
             std::printf("checks: %d, %d failed\n", scriptCheckCount, scriptFailures);
         if (scriptFailures > 0)
