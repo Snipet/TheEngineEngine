@@ -680,6 +680,27 @@ TEST_CASE("float: with two stages each lobe floats at its own speed, on the cyli
         }
 }
 
+TEST_CASE("two stages: a free valve stays the free valve it is on the second", "[valvetrain][stages]")
+{
+    for (const bool intake : {true, false})
+    {
+        V8Lab v;
+        v.spec.set("stages", 1);
+        v.spec.set(intake ? "inKind" : "exKind", 1);
+        v.start();
+        const std::string mine = intake ? "tab[1]" : "tab[3]";      // stage B's of the free valve, and of the cam
+        const std::string cams = intake ? "tab[3]" : "tab[1]";
+        const double span = 240.0;                                       // the free valve's defaults: 350 to 590, 130 to 370
+        INFO((intake ? "a free intake" : "a free exhaust") << ": B opens at " << v.lab.get(mine + ".open") << " for "
+                                                           << v.lab.get(mine + ".span"));
+        CHECK(v.lab.get(mine + ".open") == Catch::Approx(intake ? 350.0 : 130.0).margin(0.01));
+        CHECK(v.lab.get(mine + ".span") == Catch::Approx(span).margin(0.01));
+        CHECK(v.lab.get(mine + ".peak") == v.lab.get(intake ? "tab[0].peak" : "tab[2].peak"));
+        // the other valve's second lobe is the cam asked for (270 at the seat)
+        CHECK(v.lab.get(cams + ".span") > 270.0);
+    }
+}
+
 TEST_CASE("a cam dragged while the engine floats: each step is taken up within two turns of the cam", "[valvetrain][float][stages]")
 {
     // A floating valve leaks where it should be shut, and a cylinder changed its lobe only at no area at all: the first

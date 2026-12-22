@@ -174,8 +174,15 @@ module ValveLab
             cam[VT_EX_A].requestFree(s->freeExOpen, s->freeExClose, s->exLift, s->freeFlank);
         else
             cam[VT_EX_A].request(s->exDurSeat, s->exDur1mm, s->exLift, 360.0f - s->exCentre, s->exFat);
-        cam[VT_IN_B].request(s->inDurSeatB, s->inDur1mmB, s->inLiftB, 360.0f + s->inCentreB, s->inFat);
-        cam[VT_EX_B].request(s->exDurSeatB, s->exDur1mmB, s->exLiftB, 360.0f - s->exCentreB, s->exFat);
+        // (a free valve has no second lobe to change to: with two stages it goes on as it is, whatever the other valve does)
+        if (s->inKind == 1)
+            cam[VT_IN_B].requestFree(s->freeInOpen, s->freeInClose, s->inLift, s->freeFlank);
+        else
+            cam[VT_IN_B].request(s->inDurSeatB, s->inDur1mmB, s->inLiftB, 360.0f + s->inCentreB, s->inFat);
+        if (s->exKind == 1)
+            cam[VT_EX_B].requestFree(s->freeExOpen, s->freeExClose, s->exLift, s->freeFlank);
+        else
+            cam[VT_EX_B].request(s->exDurSeatB, s->exDur1mmB, s->exLiftB, 360.0f - s->exCentreB, s->exFat);
         cam[VT_AUX].requestFree(s->auxOpen, s->auxOpen + s->auxDur, s->auxLift, fminf(0.4f * s->auxDur, s->freeFlank));
         phIn.setup(s->inPhaseRange, s->phaseRate);
         phEx.setup(s->exPhaseRange, s->phaseRate);
