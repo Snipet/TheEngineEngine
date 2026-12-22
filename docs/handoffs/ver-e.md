@@ -203,7 +203,9 @@ Five of the fourth:
 | Tab does nothing also within the half second after a wheel's step | **NO TEST FAILS** |
 | Shift+Tab goes back in whichever pane has the keys; with a button of the frame focused; with the stage in a window of its own | **NO TEST FAILS**, each of the three |
 
-Two more of the watch and one leak put into the rows were still running when this was written.
+The last three, run after the verdicts: a watch that takes the pointer as still held after its release: caught, `HandleKeysTests.cpp` 165. A leak put into the rows (a burst that rests five
+seconds, not half of one): caught, by the rows' own cases (`InspectTests.inc` 141, 145) and by the watch, which names it (`HandleKeysTests.cpp` 165: "opened at or after the wheel"). A watch that does not pass on a key's release:
+**NO TEST FAILS**, LOW, a gap of the test kit alone. Of the 18: 11 caught, 7 not.
 
 ### Findings
 
