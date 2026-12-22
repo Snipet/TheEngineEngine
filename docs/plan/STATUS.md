@@ -58,6 +58,12 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 10:28 UTC: the owner has approved the editing pilot ("Yes" to the plan's five recommended answers).** The
+cylinder in ENGINE is the goal, the cam handles first; the sound of a size is to follow the hand, which is the
+simulator fix for the drag stall (designed, being built for the next simulator update). Two packages have started
+(the gestures and the frame; the shared handle); the cams and the cylinder's stage follow. Today's ENGINE stays the
+default until the owner chooses the new one.
+
 **22 Dec 10:19 UTC: the simulator update is green on Linux (760 of 760, twice: GitHub's and the lead's own build);
 Windows and the two-hour run are in flight; GitHub gave macOS no runner twice this morning, so `main` waits for a
 macOS job.** The host changes queued behind it are prepared and go next (they bring the next macOS job). **The plan
