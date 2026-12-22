@@ -1,12 +1,12 @@
-From bd905434d95b5ca68e4e6041be9e0469659da027 Mon Sep 17 00:00:00 2001
+From bb01df6f0b41ae87c7e27f2ac79dec94320c1dd6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 22:32:50 +0000
 Subject: [PATCH] app, tests/shell: the window's script moves the pointer;
  ENGINE's cylinder taken by hand in the real window
 
-A window's --script read its `pointer` lines and did nothing with them, and said nothing: app/Script.h gives the verb for both
-programs, and tee-headless has it. The window now gives the pointer's moves and the left button to SDL's queue, as it does a
-windowkey and a drop.
+A window's --script refused its `pointer` lines (and before 5cda3f81 read them and did nothing), though app/Script.h gives
+the verb and tee-headless has it. The window now gives the pointer's moves and the left button to SDL's queue, as it does a
+windowkey and a drop. `wheel` and `shot` are still refused there: await-minimised.txt's refused line is now a wheel.
 
 shell.window.edit: the bore's grip pressed, dragged and let go in the application's window, the engine running: the size
 reaches the simulator while it is held, stays, and the engine still runs. It fails without the pointer's lines, and without
@@ -15,19 +15,22 @@ reaches the simulator while it is held, stays, and the engine still runs. It fai
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
 ---
- app/Main.cpp                        | 23 +++++++++++++++++++++++
- tests/shell/CMakeLists.txt          | 12 ++++++++++++
- tests/shell/scripts/engine-edit.txt | 23 +++++++++++++++++++++++
- 3 files changed, 58 insertions(+)
+ app/Main.cpp                            | 25 ++++++++++++++++++++++++-
+ app/Script.h                            |  2 +-
+ docs/testing.md                         |  2 +-
+ tests/shell/CMakeLists.txt              | 14 +++++++++++++-
+ tests/shell/scripts/await-minimised.txt |  2 +-
+ tests/shell/scripts/engine-edit.txt     | 23 +++++++++++++++++++++++
+ 6 files changed, 63 insertions(+), 5 deletions(-)
  create mode 100644 tests/shell/scripts/engine-edit.txt
 
 diff --git a/app/Main.cpp b/app/Main.cpp
-index 30381103..374e9a3b 100644
+index b4552422..f62d3989 100644
 --- a/app/Main.cpp
 +++ b/app/Main.cpp
-@@ -986,6 +986,29 @@ namespace
-                     else
-                         std::fprintf(stderr, "note: script line %d: windowkey %s is not f1 to f12\n", e.line, e.name.c_str());
+@@ -983,6 +983,29 @@ namespace
+                         SDL_PushEvent(&k);
+                     }
                  }
 +                else if (e.kind == app::ScriptEvent::Kind::pointer && window != nullptr)
 +                {
@@ -55,11 +58,46 @@ index 30381103..374e9a3b 100644
                  else if (e.kind == app::ScriptEvent::Kind::await)
                      scriptClock.wait(e, run);           // nothing after it until it ends (read below, after the checks)
                  else if (e.kind == app::ScriptEvent::Kind::expect || e.kind == app::ScriptEvent::Kind::print)
+@@ -993,7 +1016,7 @@ namespace
+                         break;
+                 }
+                 else if (e.kind != app::ScriptEvent::Kind::end)
+-                    // pointer, wheel and shot (a window verb comes here only with no window)
++                    // wheel and shot (a window verb, or the pointer, comes here only with no window)
+                     scriptFailures += app::failScriptLine(e, std::string(app::verbOf(e)) + " does nothing in the window");
+             }
+             // the racing wheel: its sources serviced, its state into the driver (before the frame reads the driver)
+diff --git a/app/Script.h b/app/Script.h
+index 58136b90..b825b207 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -35,7 +35,7 @@
+ // reads the state at its time: no later line acts in the same frame before it is read.
+ // A line that cannot do what it says fails too: a key no board has, a windowkey past f12 and a word the script does not
+ // know are refused before the run, with the line's number (parseScript); what only the run can tell (no such parameter, a
+-// file that does not open, no simulator to ask, a line that is the other program's: the window takes no pointer, wheel or
++// file that does not open, no simulator to ask, a line that is the other program's: the window takes no wheel or
+ // shot, tee-headless no window) is said and counted as it is read (failScriptLine), and the run goes on.
+ // Every line is run, however slow the frames: past its `end` a run goes on until the last has been, and one that ends
+ // first (its window closed, or ticking no more) fails, naming the lines (sayScriptDone).
+diff --git a/docs/testing.md b/docs/testing.md
+index f1dfb22a..aba2b55a 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -264,7 +264,7 @@ The first such log (run 46155625398, 73924cf3):
+ - Past its `end` the window's run goes on until the last line is read. If no line is read for 10 s, it stops and fails.
+ - `end` is no line: it is not counted.
+ - **A line that could not do what it says fails the run, by its number**: a parameter nothing has, a build that does not
+-  open, a quality with no simulator, a line that is the other program's (`pointer`, `wheel` and `shot` do nothing in the
++  open, a quality with no simulator, a line that is the other program's (`wheel` and `shot` do nothing in the
+   window; tee-headless has no window). A key or a `windowkey` that does not exist is refused before the run starts.
+   (Before, these were a note or nothing, and the run said ok.)
+ - **A new test must read the verdict.** ctest ignores the exit code of a test that has a PASS_REGULAR_EXPRESSION: a pattern
 diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
-index 03478c2f..9fd2a45d 100644
+index 91893220..3fb840d8 100644
 --- a/tests/shell/CMakeLists.txt
 +++ b/tests/shell/CMakeLists.txt
-@@ -476,6 +476,18 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+@@ -482,6 +482,18 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
      set_tests_properties(shell.window.fullscreen PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
        ENVIRONMENT "SDL_AUDIODRIVER=dummy" PASS_REGULAR_EXPRESSION "script: 8 of 8 lines run, 6 of 6 checks\nchecks: 6, 0 failed.*tee-app: ok.*\ntee-app: ended, exit 0${_exited}")
@@ -78,6 +116,28 @@ index 03478c2f..9fd2a45d 100644
      # An await begun while the window ticks, the window then minimised with nothing detached (FG2's note, 21 Dec;
      # tests/shell/scripts/await-minimised.txt): the run's loop ends it at its bound, failed, and the run fails. Before,
      # nothing read it again and the run ended "ok" when --minimise-after closed the window 20 s later.
+@@ -491,7 +503,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+-      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: pointer does nothing in the window\nFAILED: script line 6: no simulator [^\n]+\nFAILED: script line 7: no document to open [^\n]+\n.*FAILED: script line 8 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 6 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
++      PASS_REGULAR_EXPRESSION "FAILED: script line 4: no parameter 'nosuch'\nFAILED: script line 5: wheel does nothing in the window\nFAILED: script line 6: no simulator [^\n]+\nFAILED: script line 7: no document to open [^\n]+\n.*FAILED: script line 8 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 6 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
+     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
+     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
+diff --git a/tests/shell/scripts/await-minimised.txt b/tests/shell/scripts/await-minimised.txt
+index 2c0b1754..f402461f 100644
+--- a/tests/shell/scripts/await-minimised.txt
++++ b/tests/shell/scripts/await-minimised.txt
+@@ -2,7 +2,7 @@
+ # frame's work reads the await any more, so the run's own loop must end it at its bound, failed, and the run end.
+ # shell.window.await.minimised: the tone (ready at once), its window minimised after 5 frames (--minimise-after).
+ 0.00  set nosuch 1                      # before it, four lines this window cannot do: failed by their numbers
+-0.00  pointer move 1 1
++0.00  wheel 1 1 1
+ 0.00  quality economy                   # (the tone: no simulator, and no document)
+ 0.00  open content/builds/v8.json
+ 0.00  await rpm > 100000 within 1
 diff --git a/tests/shell/scripts/engine-edit.txt b/tests/shell/scripts/engine-edit.txt
 new file mode 100644
 index 00000000..18bcd016

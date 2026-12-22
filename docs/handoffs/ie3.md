@@ -3,9 +3,9 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 22:33 UTC)
+## State (22 Dec, 23:03 UTC)
 
-**All of it but the two last rows is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
+**All of it but the three last rows is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
@@ -25,12 +25,13 @@ The handle it calls: [ie2-handle.md](ie2-handle.md).*
 | `ie3-pilot-revision.patch` | Both stages ask for the document's revision once a frame, once more to draw (the lead's word, 18:41) | **ON THE BRANCH**, `b1eee948` |
 | `ie3-text-cases.patch` | VER-G's five breaks of the overprints' mends that failed no case | **ON THE BRANCH**, `1f1f4596` |
 | `ie3-framedoc-cases.patch` | VER-G's three breaks of the revision's wrapper that failed no case | **ON THE BRANCH**, `2855b76c` |
-| `ie3-listen-case.patch` (tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | Filed, sha256 `59c1f9004349d269b0083643709f5365e2ca00ff26913f33a7185d121f05d469`. Red without the glide, green with it |
-| `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | Filed, sha256 `ad0114c4fd27ecc237e7259a37921ec6f096121a732ce5dc5f4a9065863c8b8c`. All 18 window tests pass here (Xvfb, software Vulkan). **Outside my paths:** `app/Main.cpp`, `tests/shell/`, and the count's file `.github/workflows/build.yml` |
+| `ie3-listen-case.patch` (tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | Refiled on VER-G's three breaks, sha256 `332da555882e93f8435fbf1cf7a34d89d46803f7e7e79e6bffb7f0f9835b7b55`. Red without the glide, green with it |
+| `ie3-window-edit.patch`, with `ie3-window-count.diff` in the same push | `shell.window.edit`: the bore dragged in the real window; and the window's scripts move the pointer | Filed, refiled on `5cda3f81`, sha256 `c74f80ed8367eaa63a32a63d0bd33bdf57bb464c04cf65d5e62888f089546329`. All 25 entries with the label `window` pass here (Xvfb, software Vulkan). **Outside my paths:** `app/Main.cpp`, a comment of `app/Script.h`, a line of `docs/testing.md`, `tests/shell/`, and the count's file `.github/workflows/build.yml` |
+| `ie3-held-edge.patch` | **CI's macOS and Windows red**: a stated stroke is itself on every machine; a golden's words said when they differ | Filed, sha256 `5e7873730a1d5b26b188ee44f37f83143fe865bed78ec7dfa566a6cee43de2ef`; the whole tier is running. Below. **Outside my paths:** `tests/ui/views/Main.cpp` (lent) |
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for every one. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug, the split in the same push as the overprints.**
 
-**What is left:** `ie3-listen-case` after N1's glide; the window test.
+**What is left:** `ie3-held-edge`, first; `ie3-listen-case` after N1's glide; the window test.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
@@ -76,7 +77,16 @@ The five nightly cases are those named below. Lint ok on the whole order. No gol
 **It clicked instead**, and a person met it in today's row too: a bore made some 6 % larger or more, by any road, gave a sample near full scale half a second later (0.49 to 0.62 on four builds). The cause is a line of `sizesInPlace`: the tailpipe's diameter set in one step. N1's `n1-pipes-glide` lets the pipes glide. **Until it lands, the click is on the branch.**
 
 **Listened to** (`ie3-listen-case`, `ui.build.enginenightly.listen`, 38 s): the simulator plays in the test, with no sound device. Bore, stroke, rod and compression dragged by the pointer, and the bore written at once, on the roadster and `first.json`; every sample of five seconds against the same engine left alone.
-A tick is a step between two samples over three times the idle's own, or, in an idle as smooth as `first.json`'s, over a tenth of its loudest sample. Without the glide the steps are 0.09 to 0.44 and six of the ten fail; with it 0.0030 at the most. The bound was moved once, from three times alone, when `first.json` asked for less than can be heard: 0.0015 is left there, at the instant of the sizes.
+Both ears; each sound must differ from the engine left alone, or the hand was not heard. The meters are VER-G's, as VALVES' case has them: the sharpest corner over one sample (a tick) and over a millisecond (a thump).
+
+| Times the idle's own, with the glide | Roadster, tick | `first.json`, tick | Either, thump |
+|---|---|---|---|
+| Bore dragged; written at once | 1.53; **3.02** (0.0055) | **19.3; 19.6** (0.0028) | 1.13 at the most |
+| Stroke | 1.13 | **7.4** (0.0011) | 1.01 |
+| Rod; compression | 0.92; 0.88 | 1.02; 1.14 | 1.21 at the most |
+| Allowed | 3.5 | a tenth of the idle's loudest sample, 0.0039 | 1.7 |
+
+**The bound of a tick is to come down:** what the bold figures are is what N1's glide leaves. Broken five ways, each red: nothing sent; 0.3 in the right ear; a 2 ms bump of 0.03 (4.6 and 6.5 times); one sample of 0.0035; no glide. One sample of 0.0015 on `first.json` still passes.
 
 ## In the application: the compression dragged for ten seconds, the engine idling
 
@@ -263,11 +273,31 @@ The nightly reverse run leaves the second out, as TUNE's.
 
 ## In the real window (`ie3-window-edit.patch`)
 
-**A finding:** the window's `--script` read `pointer`, `wheel` and `shot` lines and did nothing with them, without a word; only `tee-headless` acts on them. So no window test could have dragged anything. The patch gives the window `pointer` (move, down, up, click), as SDL
-delivers them, beside `windowkey` and `drop`. **`wheel` and `shot` are still ignored there.**
+The window's `--script` refuses `pointer`, `wheel` and `shot` lines by their numbers since `5cda3f81` (before it, it read them and did nothing, without a word). The patch gives it `pointer` (move, down, up, click), as SDL
+delivers them, beside `windowkey` and `drop`. `wheel` and `shot` are still refused there; `await-minimised.txt`, whose example of a refused line was a pointer's, has a wheel's.
 
 `shell.window.edit` (20 s): the application's window, the first build, the engine running; the bore's grip pressed, dragged six px, let go. The size is at the simulator while the hand holds it and after; the engine runs. It fails without the pointer's lines and without `--pilot engine`.
 It holds the way from the hand to the engine, not the old stall: so short a drag did not stop the engine on the old simulator either (MEASURED). It is the eighteenth of the window's tests, which `build.yml` counts by number and by name.
+
+## One digit on two machines (`ie3-held-edge.patch`)
+
+`ui.engine.edit.hold` failed on CI's macOS and Windows (run 51181801691) and passed on Linux: "2 S N, at **7812** rpm (redline)" there, **7813** here, found by laying macOS's kept picture over mine.
+
+- **Why.** The drag ended at 96 mm, and 25 m/s at 96 mm is 7812.5 rpm exactly. `sizeOf` made a volume of the stated bore and stroke and came back through `std::cbrt`, whose last bit is each C library's own: glibc's stroke is 0.09599999999999999.
+- **The mend.** A stated size that the simulator does not hold to another is itself. With that alone, Linux draws macOS's and Windows' frame to the hash (`d0642f0c327d23f8`).
+- **The case** ends at 97 mm, 7732 rpm. `engine.edit.held.stroke` is made again for that; no other golden moves.
+- **The words.** `golden()` prints the frame's words with their places when the text's hash differs, and writes `<name>.words.txt` beside the picture on every run. The golden files are not a byte larger.
+
+**How the rest was looked for.** All 349 cases of `tee-view-tests` run four more times, each against a stand-in for another C library, loaded before the real one: every result of `cbrt`, `sin`, `exp`, `pow` and the like one last bit up; one down; every number printed a trillionth larger; smaller. What changes stands on an edge. **ENGINE's eleven pilot goldens: none, any of the four ways.** Outside the pilot (all pass on all three of CI's machines today, by that run):
+
+| Where | What | How likely |
+|---|---|---|
+| `scope.*` | The demo's 0.25 and 0.75 printed to one figure: an exact half, which these three libraries all send to the even digit | Safe while all do so |
+| `peak.dyno`, `peak.ribbon` | 497.5 Nm, the same | The same |
+| `exhaust.*`, `dyno.*`, `garage.*.compare`, `scope.*` | A place near a 1/2048 px edge of the fingerprint: the geometry's hash, not a word | A library's new version could do it |
+| `air.*`, `engine.twostroke.large` | An axis's decimals from `floor(log10(step))`: 0.10 reads 0.100 if `log10(0.1)` is a bit under -1 | Low: the libraries give powers of ten exactly. The kit's `Plot` guards it with 1e-9; these two do not |
+
+The stand-in nudges exact results too, which no real library does: it finds more than can happen.
 
 ## Left alone
 
