@@ -1301,6 +1301,22 @@ namespace tee::ui
             // the second exhaust event (a compression brake's small lobe), when on
             if (t.aux.known())
                 curve(c, t.aux, exShift, p.hot, p.over(p.hot, 0.2f), 1.5f);
+            // Words that would stand on others of these a line lower: two phasers' on a small stage, two lobes' names where their
+            // peaks stand together.
+            std::vector<Rect> said;
+            const auto apart = [&](const std::string& w, float x, float y, Align al, Col ink) {
+                constexpr float kLine = 13.0f, kClearOf = 5.0f;
+                const float width = c.textWidth(w.c_str(), lk::kCaps);
+                Rect at{ al == Align::right ? x - width : al == Align::centre ? x - 0.5f * width : x, y, width, kLine };
+                const auto meets = [&](const Rect& r) {
+                    return at.x < r.right() + kClearOf && r.x < at.right() + kClearOf && at.y < r.bottom() && r.y < at.bottom();
+                };
+                for (std::size_t n = 0; n < said.size(); ++n)
+                    if (const auto on = std::find_if(said.begin(), said.end(), meets); on != said.end())
+                        at.y = on->bottom();
+                said.push_back(at);
+                put(c, w, x, at.y, lk::kCaps, ink, al);
+            };
             // the phasers: their ranges as bands along the top, where each is now
             const auto band = [&](const Lobe& l, double range, double now, bool intake, float y) {
                 if (!(range > 0.0) || !l.known())
@@ -1320,15 +1336,29 @@ namespace tee::ui
                 }
                 // parked or slowed (the simulator's tel.valve.waiting): said, so a still phaser does not look dead
                 const std::string wait = phaserWaitWords(ctx_.live, ctx_.units, intake, true);
-                const std::string w = bandWords(intake, range);
+                std::string w = bandWords(intake, range);
                 // on the band's outer side (the exhaust's at its left, the intake's at its right), so the two never
                 // meet between the cams; the inner side where the outer would leave the plot. Clear of the target's ring,
                 // which stands at the band's end when it asks the whole range.
-                const float tw = c.textWidth(w.c_str(), lk::kCaps);
-                const bool leftFits = X(a0) - 12.0f - tw >= plot_.x + 4.0f, rightFits = X(a1) + 12.0f + tw <= plot_.right() - 4.0f;
+                const auto fits = [&](bool atLeft) {
+                    const float tw = c.textWidth(w.c_str(), lk::kCaps);
+                    return atLeft ? X(a0) - 12.0f - tw >= plot_.x + 4.0f : X(a1) + 12.0f + tw <= plot_.right() - 4.0f;
+                };
+                // a waiting phaser's words where its own side is too short for them: the cam and the reason alone
+                if (const std::size_t why = wait.find(": "); why != std::string::npos && !fits(!intake))
+                    w = std::string(intake ? "INTAKE: " : "EXHAUST: ") + wait.substr(why + 2);
+                const bool leftFits = fits(true), rightFits = fits(false);
                 const bool left = intake ? !rightFits && leftFits : leftFits || !rightFits;
-                put(c, w, left ? X(a0) - 12.0f : X(a1) + 12.0f, y - 1.0f, lk::kCaps, ink, left ? Align::right : Align::left);
+                apart(w, left ? X(a0) - 12.0f : X(a1) + 12.0f, y - 1.0f, left ? Align::right : Align::left, ink);
             };
+            // (each phaser's band, with the rings at its ends, is no place for the other's words)
+            for (const bool intake : { true, false })
+                if (const double range = intake ? t.inPhaseRange : t.exPhaseRange; range > 0.0 && (intake ? li : le).known())
+                {
+                    const double at = (intake ? li : le).centre;
+                    const float x0 = X(intake ? at - range : at) - 6.0f, x1 = X(intake ? at : at + range) + 6.0f;
+                    said.push_back({ x0, plot_.y + 5.0f, x1 - x0, 14.0f });
+                }
             band(li, t.inPhaseRange, inPh, true, plot_.y + 8.0f);
             band(le, t.exPhaseRange, exPh, false, plot_.y + 8.0f);
             const char* st = t.stages ? (stageB(t) ? " B" : " A") : "";
@@ -1338,13 +1368,13 @@ namespace tee::ui
                 if (handles_ != nullptr)
                 {
                     // the numbers stand over the peak: the name under it, where the lobe is wide enough
-                    put(c, name, px, py + std::max(14.0f, 0.1f * plot_.h), lk::kCaps, ink, Align::centre);
+                    apart(name, px, py + std::max(14.0f, 0.1f * plot_.h), Align::centre, ink);
                     return;
                 }
                 if (py - 24.0f < plot_.y + 22.0f)
-                    put(c, name, px + 12.0f, py + 4.0f, lk::kCaps, ink, Align::left);
+                    apart(name, px + 12.0f, py + 4.0f, Align::left, ink);
                 else
-                    put(c, name, px, py - 24.0f, lk::kCaps, ink, Align::centre);
+                    apart(name, px, py - 24.0f, Align::centre, ink);
             };
             lobeName(std::string("EXHAUST") + st, le.centre + exShift, le.liftAt(le.centre), p.hot);
             lobeName(std::string("INTAKE") + st, li.centre + inShift, li.liftAt(li.centre), p.cold);
