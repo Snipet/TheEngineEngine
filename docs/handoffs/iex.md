@@ -2,7 +2,7 @@
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
 and its tests. Twelve patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 14:18 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+State at 14:42 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -18,7 +18,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-custom-cases.patch` | the four above | `aaabacea56989b36d72a27695982e37253c7be1260a4ba0ac2db608cfea2eb17` |
 | `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
 | `iex-air-two-strokes.patch` (tests only) | cylinder count, custom cases, AIR, in that order | `b87befa09796af2eb74fb1ae331be3777f5e9796c41c9646808191b5a3901bec` |
-| `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `b901f87d2543f7b5f3c6600f5763b64c235abe3ae4d719c1e822aeba4d45455d` |
+| `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `7c3ea4eeb5d053432a88523b5c0f3152aa5a739486c87fde2c1abfd92b09b409` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
 | `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
 | `iex-pilot-third.patch` | the pilot's second | `a8fc3d8e9700c1a909feab787fed71f8674ada56162ab56c5f9ed0d034cb9b5e` |

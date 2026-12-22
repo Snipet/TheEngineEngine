@@ -1,7 +1,7 @@
-From aeb9d35100a0d2fb9421f9a5427edf3e5249f763 Mon Sep 17 00:00:00 2001
+From 29158806f233624bf2536268d98f336c4f8a15fc Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 13:54:40 +0000
-Subject: [PATCH 2/2] one function says which engine a build runs; SCOPE, TUNE,
+Subject: [PATCH] one function says which engine a build runs; SCOPE, TUNE,
  AIR, EXHAUST and the engine brake ask it
 
 engineNamed() (ui/views/engine/EngineName.h): plain values in, the
@@ -26,10 +26,10 @@ build.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
- tests/ui/build/CylinderCountTests.cpp |   1 +
+ tests/ui/build/CylinderCountTests.cpp |   8 +-
  tests/ui/build/EngineNameTests.cpp    | 162 +++++++++++++++
  tests/ui/views/AirCustomTests.cpp     |  14 +-
- tests/ui/views/EngineValuesTests.cpp  |  43 ++++
+ tests/ui/views/EngineValuesTests.cpp  |  48 +++++
  tests/ui/views/ExhaustCustomTests.cpp |  16 +-
  ui/app/Cockpit.cpp                    |   4 +-
  ui/views/air/AirModel.cpp             |  21 +-
@@ -41,7 +41,7 @@ Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
  ui/views/scope/Layout.h               |  42 +---
  ui/views/scope/ScopeWorkspace.cpp     |   9 +-
  ui/views/tune/TuneWorkspace.cpp       |   4 +-
- 15 files changed, 594 insertions(+), 145 deletions(-)
+ 15 files changed, 603 insertions(+), 148 deletions(-)
  create mode 100644 tests/ui/build/EngineNameTests.cpp
  create mode 100644 tests/ui/views/EngineValuesTests.cpp
  create mode 100644 ui/views/engine/EngineName.h
@@ -49,17 +49,41 @@ Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
  create mode 100644 ui/views/engine/EngineOf.h
 
 diff --git a/tests/ui/build/CylinderCountTests.cpp b/tests/ui/build/CylinderCountTests.cpp
-index 411226b..6e399d6 100644
+index 0f5c499..93b49f4 100644
 --- a/tests/ui/build/CylinderCountTests.cpp
 +++ b/tests/ui/build/CylinderCountTests.cpp
-@@ -60,6 +60,7 @@ namespace
+@@ -60,7 +60,7 @@ namespace
          { "v10.json", 10, 5.0, 10 },          { "diesel-marine-v12.json", 12, 6.0, 12 }, { "truck-15l-six.json", 6, 3.0, 6 },
          { "boost/turbo-four.json", 4, 2.0, 4 }, { "v8.json", 8, 4.0, 8 },              { "engines/v16-45.json", 16, 8.0, 16 },
          { "engines/bike-triple.json", 3, 1.5, 3 }, { "archetypes/rotary-twin-13.json", 2, 2.0, 6 },
+-        { "engines/rotary-3.json", 3, 0.0, 9 },   // (its firings: SCOPE halves a custom rotary's, another patch's; not asked here)
 +        { "engines/rotary-3.json", 3, 3.0, 9 },  { "engines/two-stroke-triple.json", 3, 3.0, 3 },
      };
  
      BUILD_TEST(testCountScope, "build.cylinders.scope")
+@@ -78,7 +78,7 @@ namespace
+             host.tick(4);
+             CHECK_MSG(ws.facts().cylinders == e.cylinders, std::string(e.file) + ": " + std::to_string(ws.facts().cylinders) + " cylinders");
+             CHECK_MSG(static_cast<int>(ws.facts().knockRetard.size()) == e.chambers, std::string(e.file) + ": " + std::to_string(ws.facts().knockRetard.size()) + " knock figures");
+-            CHECK_MSG(e.firings == 0.0 || std::fabs(ws.facts().firingHz - e.firings * turns) < 0.5, std::string(e.file) + ": " + std::to_string(ws.facts().firingHz) + " Hz");
++            CHECK_MSG(std::fabs(ws.facts().firingHz - e.firings * turns) < 0.5, std::string(e.file) + ": " + std::to_string(ws.facts().firingHz) + " Hz");
+         }
+         return 0;
+     }
+@@ -119,10 +119,12 @@ namespace
+             const char* file;
+             double braking[3];
+         };
+-        for (const Truck& t : { Truck{ "truck-15l-six.json", { 2, 4, 6 } }, { "diesel-v8-truck.json", { 3, 5, 8 } }, { "diesel-marine-v12.json", { 4, 8, 12 } } })
++        for (const Truck& t : { Truck{ "truck-15l-six.json", { 2, 4, 6 } }, { "diesel-v8-truck.json", { 3, 5, 8 } }, { "diesel-marine-v12.json", { 4, 8, 12 } },
++                                Truck{ "archetypes/rotary-twin-13.json", { 2, 4, 6 } } })   // (by the rule, sim/combustion/heavy.fm: of its six faces)
+         {
+             if (!load(rig, t.file))
+                 continue;
++            rig.doc->set(rig.doc->find("ecu.engineBrake"), 1.0);   // (the trucks have it; the rotary has none of its own)
+             Page page(rig);
+             for (int i = 0; i < 3; ++i)
+             {
 diff --git a/tests/ui/build/EngineNameTests.cpp b/tests/ui/build/EngineNameTests.cpp
 new file mode 100644
 index 0000000..1274888
@@ -266,10 +290,10 @@ index 8ab9961..0a147d4 100644
      }
 diff --git a/tests/ui/views/EngineValuesTests.cpp b/tests/ui/views/EngineValuesTests.cpp
 new file mode 100644
-index 0000000..db7a8dd
+index 0000000..ac8761c
 --- /dev/null
 +++ b/tests/ui/views/EngineValuesTests.cpp
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,48 @@
 +// tests/ui/views/EngineValuesTests.cpp: engineNamed() on plain values, and engineOf() on a document with no custom switch
 +// (the demo's); on the real Spec and the shipped builds: tests/ui/build/EngineNameTests.cpp.
 +#include "ViewKit.h"
@@ -298,6 +322,11 @@ index 0000000..db7a8dd
 +        v.bank[1] = 5;
 +        const tee::EngineNamed refused = tee::engineNamed(v);
 +        CHECK_MSG(!refused.custom && refused.name == "V10" && refused.count == 10 && refused.firingsPerTurn == 5.0, refused.name);
++        // refused over the listed Rotary: that runs, and as no two-stroke whatever the cycle says
++        v.layout = 16;
++        v.twoStroke = true;
++        const tee::EngineNamed rotary = tee::engineNamed(v);
++        CHECK_MSG(rotary.rotary && !rotary.twoStroke && rotary.name == "Rotary" && rotary.count == 2 && rotary.chambers == 6, rotary.name);
 +        return 0;
 +    }
 +
@@ -445,7 +474,7 @@ index 13fac57..d037d5e 100644
          Arrangement arrangement = Arrangement::none;
 diff --git a/ui/views/engine/EngineName.h b/ui/views/engine/EngineName.h
 new file mode 100644
-index 0000000..9324d97
+index 0000000..816b638
 --- /dev/null
 +++ b/ui/views/engine/EngineName.h
 @@ -0,0 +1,274 @@
@@ -702,7 +731,7 @@ index 0000000..9324d97
 +        e.custom = v.custom && own.ok;
 +        const int rotors = e.custom ? v.rotors : onList && v.layout == en::kRotary ? 2 : 0;
 +        e.rotary = rotors > 0;
-+        e.twoStroke = v.custom && v.twoStroke && v.rotors == 0;
++        e.twoStroke = v.custom && v.twoStroke && v.rotors == 0 && !e.rotary;   // (nor the listed rotary, a refused one's)
 +        const int cylinders = e.rotary ? 0 : e.custom ? v.cylinders : onList ? en::listed(v.layout).n : 0;
 +        e.count = e.rotary ? rotors : e.twoStroke ? v.tsCylinders : cylinders;
 +        e.chambers = e.rotary ? 3 * e.count : e.count;
