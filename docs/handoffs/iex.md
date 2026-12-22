@@ -27,6 +27,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-pilot-gesture.patch` (tests only) | the pilot's third, and `ie1-gesture-closed` (which has the watch) | `0b4dab48a64127d46cfa41051540ba82ce71d3011d9f3129ac4ff46824924a4e` |
 | `iex-pilot-names.patch` | the pilot's gesture **and** `iex-engine-named` | `7aa14934649927b1ea1e47954222edb5989d73caeeb75899b5397ba7f2c27823` |
 | `iex-air-small.patch` | `iex-overprints`; last in the queue, over all nine before it | `5ed88890ddc804b2656aa788b1ac12c59a5cb6e54bb3e722ec1ee1e9f485f89e` |
+| `iex-air-small-2.patch` | `iex-air-small`; last of all | `4ae1c984b39aaf40bf5bfd0e9e2e49f46eac6f6d0199d8f5a39a7bda4d8c7304` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
@@ -46,7 +47,8 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | pilot, third | Nothing without the switch. The drawing's scale in the unit chosen | its exhaust cases only | not run |
 | pilot, gesture | Nothing: a case fails that leaves a gesture open | the pilot's four on the tip of 14:45, over IE-1's three: **816 of 816** | **10 of 10** |
 | pilot, names | Nothing without the switch: the pilot's golden of the V16 with its new name | the pilot's five over the five waiting patches and IE-1's three, on `c7e9839`: **851 of 851** | **10 of 10** |
-| AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue on `3294ec2`: running | after it |
+| AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue of ten on `3294ec2`: **914 of 914** | **19 of 19** |
+| AIR, small, second | In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip: running | after it |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
 
@@ -262,6 +264,19 @@ A detached window goes down to 640 x 440. The compressor map's card is then 356 
 - **Swept once, not kept:** the 31 archetypes with the simulator running, at three moments and 72 sizes, 6,696 frames: none meet. All 52 builds of the first two folders on the page's sketch: none.
 - **Broken once each,** nine ways, all failing (`OverprintTests.cpp:237`, `:238` and `:395` as they stood). The flow's numbers were not caught at first: unthinned they stand 2.4 px apart, so no ink meets, yet they read as one. The case now counts the signs in one run: 28 without the cure, 4 with it.
 - **Left, not words over words:** at 440 high the map's column of numbers runs off its card and the window after EFFICIENCY, as do BOOST and TARGET, and a blower's POWER IT TAKES; at 640 wide the blow-off valve's stub covers the first digit of the temperature beside it.
+
+### The second (`iex-air-small-2.patch`)
+
+The two left above, ruled in by the lead. Seen before and after at 640 x 440 with a twin turbo, one turbo with anti-lag, a blower and a natural engine, the same way as the first.
+
+- **On a stage lower than the frame's lowest (574):** the row of parts gives the cards up to 20 px; the map's column is a line each, what the simulator flags first; the valves' card keeps its valves drawn with a line for each of the rest, or is lines alone; the drive's and the manifold's numbers stand side by side.
+  What a card still has no room for, with several mismatch warnings at once, is left out whole. With all six at 640 x 440 the map's card is its titles alone.
+- **The temperature** moves beside the stub where it would be covered. **Found on the way:** with the row at its lowest, as warnings already made it, a blower's TWIN-SCREW stood against its pressure; clear now.
+- **No golden moves** (313 of 313). A first form moved five; one of them shows a fault of the frame's own, left for the lead's ruling: **in `air.mismatch` (the frame at 1100 x 700, four warnings) the nitrous bottle's line runs off its card.** The same lines would cure it, and would move that golden.
+- **The cases ask by name now.** `ui.build.overprint.small`, `.exhaust` and `.air` asked only that nothing meets, which leaving a word out would satisfy (CHOKE left out, for one). They read the frame's glyphs back into words. `.small` has the engine running, and also asks that no word stands off its card, is cut by a clip, or is under the stub: some 8 to 9 s here with the simulator's compiling; `.air` some 10 to 11 beside other work (3.6 s of its own before).
+- **Not held:** from 600 high up, with warnings, words off their cards are not asked about: that is the frame's fault above.
+- **Broken once each,** thirteen ways of this patch and three of the first again, all failing. Three were not caught at first, each a blindness of the case, mended: the engine gave no temperatures, so there was no digit to cover; touching is not meeting; a glyph cut at its foot read as whole.
+
 
 ## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)
 
