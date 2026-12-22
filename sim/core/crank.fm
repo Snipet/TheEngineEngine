@@ -32,7 +32,9 @@ module Crank
 
     void bench(float torque, float tf, float tsc, float tl, float ts, float j, float dt)
     {
-        omega = fmaxf(omega + (torque - tf - tsc - tl + ts) / j * dt, 0.0f);
+        // (not fmaxf, which would make a speed that is not a number a standing crank, unseen: Engine::crankStep)
+        const float w = omega + (torque - tf - tsc - tl + ts) / j * dt;
+        omega = w < 0.0f ? 0.0f : w;
     }
 
     void ripple(float torque)
