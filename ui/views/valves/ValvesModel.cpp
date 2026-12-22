@@ -43,7 +43,7 @@ namespace tee::ui::valves
             return;
         if (free)
         {
-            span = durSeat;
+            span = std::max(durSeat, 2.0 * flank + 1.0);   // (its two flanks and a degree at the least, as cam.fm runs it)
             open = wrap(centre - 0.5 * span, 720.0);
             return;
         }
@@ -152,6 +152,9 @@ namespace tee::ui::valves
                 t.aux.durSeat = d;
                 t.aux.centre = wrap(o + 0.5 * d, 720.0);
                 t.aux.lift = v(VF::auxLift);
+                // no cam: the simulator moves it as a free valve, its flanks no more than 0.4 of it (lab.fm apply)
+                t.aux.free = true;
+                t.aux.flank = std::min(0.4 * d, v(VF::freeFlank));
                 t.aux.build();
             }
         }
