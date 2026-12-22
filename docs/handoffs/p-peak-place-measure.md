@@ -408,3 +408,19 @@ highest point's span first. The row judges the first span and prints the others 
 - The three quarter-mile rows that also differ are the tree's movement since d586682c, not this patch. The 7.0's time leaves the misses; the roadster's and the rally five's trap speeds join them.
 
 The page itself is not committed. It is generated, and belongs with the window that ships these patches.
+
+**Refiled (22 Dec, 02:15 UTC; sha256 `a474487ac40229560eb868d5ea69ec47ff040138f7f4441c259ffd86fa34b5cd`) on the lead's break at 01:58.** The lead widened the slack to a whole band (`low - 2.0 * half`, `high + 2.0 * half`), and every case still passed: no line held the slack's size.
+- **Added:** "the slack is half the band's width on each side". On the band 500 to 540, with a span that reaches into the band:
+  - centre 480 or 560, on the slack's edge: passes;
+  - centre 479 or 561, just past it: fails.
+- **Broken by hand, on the refiled patch:**
+  - the lead's whole band fails ValidationTest.cpp:148 and :150;
+  - a slack of 0.55 of the band fails :148 and :150;
+  - a slack of 0.4 of the band fails :147 and :149;
+  - no centre test fails :101, :148 and :150;
+  - the highest point read as before fails :51, :52, :100, :101, :117, :118 and :133;
+  - no reach test fails :134;
+  - restored: all pass (41 assertions).
+- **M_PI:** Validation.cpp now uses a local `kPi`, as Dyno.cpp and Measures.cpp have it, so no file under host/src uses M_PI.
+- **Measured:** build clean, 0 warnings; lint ok; **the whole default tier "100% tests passed, 0 tests failed out of 755", 12m33s.**
+- The report.py commit is unchanged, so the page's run above stands.

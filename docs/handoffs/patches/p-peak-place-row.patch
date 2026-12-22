@@ -1,4 +1,4 @@
-From 22b18f7d14ff3ef08483e2484a3c3e0c5043d5e6 Mon Sep 17 00:00:00 2001
+From d59d60eb3743b023c11a0386c4ca2cd8b4c20644 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 01:13:13 +0000
 Subject: [PATCH 1/2] host: tee-validate reads a speed at peak as its place
@@ -11,21 +11,23 @@ The lead's ruling (22 Dec 00:25, amended 00:40 and 00:42), on P's p-peak-place-m
 - ValidationTarget::placePoint, from the file's "place": "point" (pushrod-v6-38's power alone): the highest point's
   speed against the range, as before. Any other "place" is refused.
 - Validation.cpp: speedAtMaxTorque and speedAtMaxPower, on the steady points and on a stepped dyno alike, through
-  readPlace.
+  readPlace. rpm for the text by a local kPi, as Dyno.cpp and Measures.cpp have it (no M_PI).
 Cases [validation], no simulator: a plateau wider than its band fails by its centre though its highest point is in it
 (at the point it passes); a narrow plateau passes by its centre though its highest point is outside (at the point it
-misses); a span short of the band fails though its centre is near; two tops (the highest's judged, the other printed);
-no point; the file's "place". Through the stand-in's stepped dyno: 300 and 400 rad/s within 2 %, centre 350, a pass
-the point (300) would miss. Broken by hand: no centre test fails ValidationTest.cpp:101; the highest point read as
-before fails :51, :52, :100, :101, :117, :118, :133; no reach test fails :134.
+misses); a span short of the band fails though its centre is near; the slack's size on each side (band 500 to 540: a
+centre on 480 or 560 passes, 479 or 561 fails, though the span reaches the band); two tops (the highest's judged, the
+other printed); no point; the file's "place". Through the stand-in's stepped dyno: 300 and 400 rad/s within 2 %,
+centre 350, a pass the point (300) would miss. Broken by hand: no centre test fails ValidationTest.cpp:101, :148,
+:150; the slack a whole band (the lead's break) fails :148, :150; the slack 0.55 of the band :148, :150; 0.4 of it
+:147, :149; the highest point read as before fails :51, :52, :100, :101, :117, :118, :133; no reach test fails :134.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
 ---
  host/include/tee/Validation.h |  17 +++++
- host/src/Validation.cpp       |  65 +++++++++++++++++--
- tests/host/ValidationTest.cpp | 118 +++++++++++++++++++++++++++++++++-
- 3 files changed, 194 insertions(+), 6 deletions(-)
+ host/src/Validation.cpp       |  66 ++++++++++++++++-
+ tests/host/ValidationTest.cpp | 134 +++++++++++++++++++++++++++++++++-
+ 3 files changed, 211 insertions(+), 6 deletions(-)
 
 diff --git a/host/include/tee/Validation.h b/host/include/tee/Validation.h
 index 7d016c5e..8f5d3319 100644
@@ -70,7 +72,7 @@ index 7d016c5e..8f5d3319 100644
      // `content`. False, with `error`, when the build or a scenario cannot be read.
      // `adjust`, when given, changes the build before anything runs (referenceSettings, for the reference's column).
 diff --git a/host/src/Validation.cpp b/host/src/Validation.cpp
-index 87c7b55d..19efe00d 100644
+index 87c7b55d..a622d6b9 100644
 --- a/host/src/Validation.cpp
 +++ b/host/src/Validation.cpp
 @@ -46,6 +46,13 @@ namespace tee
@@ -110,7 +112,7 @@ index 87c7b55d..19efe00d 100644
                      else if (t.measure == "torqueAt")
                      {
                          const DynoPoint* near = &c.points.front();
-@@ -427,6 +442,48 @@ namespace tee
+@@ -427,6 +442,49 @@ namespace tee
          return true;
      }
  
@@ -129,7 +131,8 @@ index 87c7b55d..19efe00d 100644
 +            row.why = "not measurable: the curve has no point to read";
 +            return;
 +        }
-+        const auto rpm = [](double w) { return static_cast<int>(std::lround(w * 30.0 / M_PI)); };
++        constexpr double kPi = 3.14159265358979323846;   // as Dyno.cpp and Measures.cpp have it
++        const auto rpm = [](double w) { return static_cast<int>(std::lround(w * 30.0 / kPi)); };
 +        std::string note = row.how.empty() ? std::string() : row.how + "; ";
 +        char text[160];
 +        if (t.placePoint)
@@ -160,7 +163,7 @@ index 87c7b55d..19efe00d 100644
      {
          std::string out;
 diff --git a/tests/host/ValidationTest.cpp b/tests/host/ValidationTest.cpp
-index ed8f8c6b..a0f48a18 100644
+index ed8f8c6b..5ed5cb56 100644
 --- a/tests/host/ValidationTest.cpp
 +++ b/tests/host/ValidationTest.cpp
 @@ -39,11 +39,18 @@ TEST_CASE("a validation file is read, refused without its sources, and run on th
@@ -184,7 +187,7 @@ index ed8f8c6b..a0f48a18 100644
      CHECK(rows[0].pass);
      CHECK_FALSE(rows[1].pass);
      CHECK(rows[2].pass);
-@@ -52,6 +59,113 @@ TEST_CASE("a validation file is read, refused without its sources, and run on th
+@@ -52,6 +59,129 @@ TEST_CASE("a validation file is read, refused without its sources, and run on th
      CHECK(validationTable(rows).find("FAIL") != std::string::npos);
  }
  
@@ -262,6 +265,22 @@ index ed8f8c6b..a0f48a18 100644
 +        CHECK(*row.measured == 485.0);
 +        CHECK_FALSE(row.pass);
 +    }
++    SECTION("the slack is half the band's width on each side: a centre past it fails though its span reaches the band")
++    {
++        // the band 500 to 540 (width 40): a centre within 480 to 560 passes; one past it, by a little or by up to a whole
++        // band (a wider slack), fails, though the span reaches into the band; one on its edge passes (a narrower slack)
++        const auto span = [](double from, double to) {
++            PeakSpan s;
++            s.from = from;
++            s.to = to;
++            s.centre = 0.5 * (from + to);
++            return s;
++        };
++        CHECK(placePasses(span(460.0, 500.0), 500.0, 540.0));         // below: centre 480, on the slack's edge
++        CHECK_FALSE(placePasses(span(458.0, 500.0), 500.0, 540.0));   // below: centre 479, just past it
++        CHECK(placePasses(span(540.0, 580.0), 500.0, 540.0));         // above: centre 560, on the edge
++        CHECK_FALSE(placePasses(span(540.0, 582.0), 500.0, 540.0));   // above: centre 561, just past it
++    }
 +    SECTION("two tops within the share: the highest point's judged, the other printed")
 +    {
 +        std::vector<double> speeds, values;
@@ -302,7 +321,7 @@ index ed8f8c6b..a0f48a18 100644
 2.43.0
 
 
-From 5748b0de7f67a4f618ecfd87e98b40cf3c56d9ae Mon Sep 17 00:00:00 2001
+From 754c722c2720b4804bbf62a7362e67746c651b0e Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 01:13:13 +0000
 Subject: [PATCH 2/2] validation page: a stepped row's speed at peak judged
