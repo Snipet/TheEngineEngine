@@ -1,6 +1,6 @@
-// ui/views/scope/Layout.h: what an engine's layout says, from the Spec's words for it (engine.layout's choices,
-// sim/spec/engine.fm): how many cylinders (or rotors), whether it is a rotary, its cylinders' arrangement in words.
-// SCOPE numbers the firing orders with it; GARAGE says the engine in a sentence with it. Plain C++.
+// ui/views/scope/Layout.h: what a listed layout's name says (engine.layout's choices, sim/spec/engine.fm): how many
+// cylinders (or rotors), whether it is a rotary. GARAGE says the engine in a sentence with it. The engine a document runs
+// is another question: ui/views/engine/EngineOf.h. Plain C++.
 #pragma once
 
 #include "kit/bind/Fields.h"
@@ -50,36 +50,4 @@ namespace tee::ui::layout
     }
 
     inline bool isRotary(std::string_view name) noexcept { return hasWord(name, "rotary"); }
-
-    // The layout's choice name in a document, "" when it has none.
-    inline std::string layoutName(const FieldDoc& d)
-    {
-        const int f = d.find("engine.layout");
-        if (f < 0)
-            return {};
-        const FieldInfo& fi = d.info(f);
-        const long i = std::lround(d.get(f) - fi.min);
-        return i >= 0 && i < static_cast<long>(fi.choices.size()) ? fi.choices[static_cast<std::size_t>(i)] : std::string();
-    }
-
-    // Cylinders in a document: engine.cylinders when it has one, else from its layout; 0 when neither says.
-    inline int cylinders(const FieldDoc& d)
-    {
-        const int f = d.find("engine.cylinders");
-        if (f >= 0)
-            return static_cast<int>(std::lround(d.get(f)));
-        return cylindersOf(layoutName(d));
-    }
-
-    // Firing events per crank revolution: a four-stroke's cylinders over two (a cycle of 720 degrees), a two-stroke's
-    // cylinders (360), a rotary's rotors (each fires once a turn of its eccentric shaft). 0 when unknown.
-    inline double firingPerRev(int cylinders, int cycleDegrees, bool rotary) noexcept
-    {
-        if (cylinders <= 0)
-            return 0.0;
-        if (rotary)
-            return cylinders;
-        const int deg = cycleDegrees == 360 ? 360 : 720;
-        return cylinders * 360.0 / deg;
-    }
 }

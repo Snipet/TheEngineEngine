@@ -2,7 +2,7 @@
 #include "views/scope/ScopeWorkspace.h"
 
 #include "app/Look.h"
-#include "views/scope/Layout.h"
+#include "views/engine/EngineOf.h"
 
 #include <algorithm>
 #include <bit>
@@ -350,7 +350,7 @@ namespace tee::ui
     {
         f_.halfBurn = ctx_.live.get("ecu.halfBurn");
         f_.knocks = ctx_.live.get("ecu.knock");
-        const int n = std::clamp(f_.cylinders > 0 ? f_.cylinders : 0, 0, 16);
+        const int n = std::clamp(engine::engineOf(ctx_.doc).chambers, 0, 16);
         f_.knockRetard.assign(static_cast<std::size_t>(n), kNaN);
         for (int c = 0; c < n; ++c)
             f_.knockRetard[static_cast<std::size_t>(c)] = ctx_.live.get("ecu.knockByCylinder[" + std::to_string(c) + "]");
@@ -426,8 +426,9 @@ namespace tee::ui
         f_ = Facts{};
         f_.degrees = n;
         f_.rpm = rpmNow();
-        f_.cylinders = layout::cylinders(ctx_.doc);
-        f_.firingOrder = layout::firingPerRev(f_.cylinders, n > 0 ? n : 720, layout::isRotary(layout::layoutName(ctx_.doc)));
+        const EngineNamed named = engine::engineOf(ctx_.doc);
+        f_.cylinders = named.count;
+        f_.firingOrder = named.firingsPerTurn;
         f_.firingHz = f_.firingOrder > 0.0 && std::isfinite(f_.rpm) ? f_.rpm / 60.0 * f_.firingOrder : kNaN;
         const double adv = ctx_.live.get("ecu.advance");
         f_.sparkDeg = adv;
