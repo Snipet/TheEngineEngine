@@ -1,0 +1,120 @@
+From 17f25dcf914a36ce3a41247d78e53c7b9c4171f5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:33:18 +0000
+Subject: [PATCH] host: the spark table's key holds an own engine's bore,
+ stroke and redline
+
+kKnockFields, what says a baked spark table is another engine's, held the displacement and bore over stroke and not
+what an engine of one's own states instead: engine.custom, bore and stroke; nor what places its redline, and so the
+table's last row: redlineSpeed, redlineTrim and ecu.limiter.speed. On a build with no phaser (no cam bake after which
+the key moves anyway) an edit of any of them read "baked", and the table was never baked again, after a restart either
+(measured on the shipped roadster: stroke, bore, redlineSpeed and the limiter's speed x 1.1).
+All six are in the key now, and through knockLimitBaseKey in the cam's, which lacked ecu.limiter.speed.
+EVERY SPARK AND CAM KEY MOVES: for a simulator window, with its bake. No table's value moves by it.
+Case: "the spark table of a build with no phaser is stale after an edit of its bore, its stroke or its redline".
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgPeYuNm1DBm6zZhAPk
+---
+ host/include/tee/Bake.h   |  5 ++--
+ host/src/Bake.cpp         |  4 +++
+ tests/host/EngineTest.cpp | 52 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 59 insertions(+), 2 deletions(-)
+
+diff --git a/host/include/tee/Bake.h b/host/include/tee/Bake.h
+index c1051c8..7c1b130 100644
+--- a/host/include/tee/Bake.h
++++ b/host/include/tee/Bake.h
+@@ -223,8 +223,9 @@ namespace tee
+     //      band: tel.engine.latched let down, rises ramped; card N1's find)
+     inline constexpr int kKnockBakeVersion = 6;
+ 
+-    // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore and stroke,
+-    // cylinders and layout; the fuel's kind, grade and model, and its octane number when not 0; the boost section;
++    // The fields that move the knock limit (card N2's list): the engine's compression, displacement, bore over stroke,
++    // cylinders and layout; whether it is one's own, and the bore and stroke it then states; what places its redline, and
++    // so the table's speeds (redlineSpeed, redlineTrim, ecu.limiter.speed); the fuel's kind, grade and model, and its octane number when not 0; the boost section;
+     // the boost, lambda, cam and spark maps with their Auto switches; the cams' centres and phase ranges; the exhaust's and the intake's models; and the
+     // program itself (Sim::sourceHash) and kKnockBakeVersion. Not the air's temperature (baked at the cell's 300 K)
+     // nor ecu.timing (the person's offset, on top). A 31-bit number, as spec.ecu.maps.knockLimitKey holds it.
+diff --git a/host/src/Bake.cpp b/host/src/Bake.cpp
+index 640bc30..f7f7a82 100644
+--- a/host/src/Bake.cpp
++++ b/host/src/Bake.cpp
+@@ -890,6 +890,10 @@ namespace tee
+             "spec.valve.inPhaseRange", "spec.valve.exPhaseRange",  "spec.ecu.maps.boost",   "spec.ecu.maps.boostAuto",
+             "spec.ecu.maps.lambda",    "spec.ecu.maps.lambdaAuto", "spec.ecu.maps.camIn",   "spec.ecu.maps.camInAuto",
+             "spec.ecu.maps.camEx",     "spec.ecu.maps.camExAuto",  "spec.ecu.maps.spark",   "spec.ecu.maps.sparkAuto",
++            // an engine of one's own: the bore and stroke it states (the two dials above are not read then), and what
++            // places its redline, so the table's last row
++            "spec.engine.custom",      "spec.engine.bore",         "spec.engine.stroke",    "spec.engine.redlineSpeed",
++            "spec.engine.redlineTrim", "spec.ecu.limiter.speed",
+             kOctaneField};
+ 
+         // The intake and exhaust cam maps: in the knock limit's key, not in its base key (Bake.h)
+diff --git a/tests/host/EngineTest.cpp b/tests/host/EngineTest.cpp
+index 1bad31b..07b364d 100644
+--- a/tests/host/EngineTest.cpp
++++ b/tests/host/EngineTest.cpp
+@@ -1555,6 +1555,58 @@ TEST_CASE("an edit of a table's axes or meaning sets it aside, and says which fi
+     }
+ }
+ 
++// The spark table of a build with no phaser, so no cam bake whose map would move the spark's key after it: the key alone
++// says the table is another engine's (H2's find, 22 Dec: the stated bore and stroke and the redline's fields were in no
++// spark key, so the roadster with its stroke edited read "baked", and was never baked again, after a restart either).
++TEST_CASE("the spark table of a build with no phaser is stale after an edit of its bore, its stroke or its redline",
++          "[engine][sim][bake]")
++{
++    if (!haveSim())
++        SKIP("sim/engine.fm is not there yet");
++    std::string error;
++    const auto sim = compiled(simDir(), {}, error);
++    REQUIRE(sim != nullptr);
++    std::vector<std::string> warnings;
++    Build shipped(sim->fields());
++    REQUIRE(shipped.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/twin-cam-roadster-18.json",
++                             BuildPart::Whole, warnings, error));
++    REQUIRE(shipped.get("valve.inPhaseRange") == 0.0);
++    REQUIRE(shipped.get("ecu.maps.knockLimitAuto") == 0.0);
++    // (its table made current by its key: what is asked is what makes it stale, whatever program it was baked on)
++    shipped.set("ecu.maps.knockLimitKey", static_cast<double>(knockLimitKey(shipped, *sim)));
++    struct Edit
++    {
++        const char* field;
++        double to;
++    };
++    const Edit edits[] = {{"engine.stroke", shipped.get("engine.stroke") * 1.1},
++                          {"engine.bore", shipped.get("engine.bore") * 1.1},
++                          {"engine.redlineSpeed", shipped.get("engine.redlineSpeed") * 1.1},
++                          {"engine.redlineTrim", 500.0},
++                          {"ecu.limiter.speed", shipped.get("ecu.limiter.speed") * 1.1},
++                          {"engine.custom", 0.0}};
++    for (const Edit& e : edits)
++    {
++        INFO(e.field);
++        Build b(sim->fields());
++        REQUIRE(b.load(shipped.save(), BuildPart::Whole, warnings, error));
++        CalibrationBakeService bakes(sim, slowToStart());
++        REQUIRE(bakes.consider(b) == KnockBakeState::Current);
++        REQUIRE(b.set(e.field, e.to));
++        REQUIRE(b.get(e.field) != shipped.get(e.field));
++        CHECK_FALSE(knockLimitCurrent(b, *sim));
++        CHECK(bakes.consider(b) == KnockBakeState::Waiting);   // a bake asked
++        // the application started again on the edited build as it was saved: a new service, the table stale there too
++        Build again(sim->fields());
++        REQUIRE(again.load(b.save(), BuildPart::Whole, warnings, error));
++        again.set("ecu.maps.knockLimitAuto", 0.0);   // (in use, as the edit left it wherever it played on)
++        CalibrationBakeService restarted(sim, slowToStart());
++        CHECK(restarted.consider(again) == KnockBakeState::Waiting);
++        CHECK(again.get("ecu.maps.knockLimitAuto") == 1.0);
++        CHECK(restarted.status().sparkSetAsideBy == "not seen current here");
++    }
++}
++
+ TEST_CASE("a loaded build plays on no table this service did not see current; a first launch as before",
+           "[engine][sim][bake]")
+ {
+-- 
+2.43.0
+
