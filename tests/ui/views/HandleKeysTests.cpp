@@ -12,6 +12,9 @@
 // focusChanged); the shared one is ui/kit/handles.
 #include "ViewKit.h"
 
+#include "app/ViewWorkspace.h"
+#include "kit/inspect/PartCard.h"
+
 namespace
 {
     using namespace tee::test::views;
@@ -383,6 +386,65 @@ namespace
         rig.host->tick(1);
         CHECK(rig.demo.doc.gestureOpen());
         CHECK_MSG(!f.dragOpen(), "a wheel's burst is called a drag");
+        return 0;
+    }
+
+    // A part's stage with a handle, as a pilot gives one: a press anywhere on the part selects it, the handle's press too.
+    bool cardHandles = true;   // whether the stage answers onHandle
+    class PartWorkspace final : public tee::ui::Workspace
+    {
+    public:
+        explicit PartWorkspace(tee::ui::WorkspaceContext& c) : Workspace(c)
+        {
+            handle = &make<StandInHandle>(c.doc, c.doc.find("engine.compression"));
+        }
+        const char* id() const override { return "engine"; }
+        const char* title() const override { return "ENGINE"; }
+        std::vector<std::string> sections() const override { return { "engine" }; }
+        bool onHandle(funkgui::Point p) const override { return cardHandles && handle->contains(p); }
+        void pointerDown(const funkgui::PointerEvent& e) override
+        {
+            ctx_.selection.hover("engine.compression");
+            ctx_.selection.select("engine.compression");
+            Workspace::pointerDown(e);
+        }
+
+    protected:
+        void layout(const funkgui::Rect& s) override { handle->place = { s.centreX() - 20.0f, s.centreY() - 20.0f, 40.0f, 40.0f }; }
+    };
+    std::unique_ptr<tee::ui::Workspace> makePart(tee::ui::WorkspaceContext& c) { return std::make_unique<PartWorkspace>(c); }
+
+    // A press a handle takes opens no card and closes one that is open; the part is selected all the same; a press on the
+    // part beside the handle opens the card as today, and so does the handle's on a stage that does not answer. The frame
+    // as `--pilot` makes it (slotsWithPilots). Fails under: AppFrame::pointerDown without its onHandle.
+    VIEW_TEST(testHandleCard, "frame.card.handle")
+    {
+        cardHandles = true;
+        tee::ui::DemoRig demo{ 4.6, false };
+        demo.engine.hold(true);
+        std::string why;
+        std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::slotsWithPilots({ "engine" }, why, { { "engine", &makePart } });
+        CHECK_MSG(why.empty(), why);
+        AppFrame f(demo.doc, demo.units, demo.engine, tee::ui::FrameServices{}, &demo.engine, &demo.engine, std::move(slots), 1100, 700);
+        funkgui::HeadlessHost host(f, 0, 2.0f);
+        f.show(f.find("engine"));
+        host.tick(10);
+        const auto click = [&](float dx) {
+            host.click(handle->centre().x + dx, handle->centre().y);
+            host.tick(5);
+        };
+        click(0.0f);
+        CHECK_MSG(!f.partCard().isOpen(), "a press on the handle opened the card");
+        CHECK_MSG(f.selection().path() == "engine.compression", "the handle's press did not select its part");
+        CHECK(handle->typing);
+        click(60.0f);
+        CHECK_MSG(f.partCard().isOpen(), "a press on the part beside the handle opened no card");
+        click(0.0f);
+        CHECK_MSG(!f.partCard().isOpen(), "the open card stayed over the drawing at the handle's press");
+        cardHandles = false;
+        click(0.0f);
+        CHECK_MSG(f.partCard().isOpen(), "a stage that does not answer lost its card");
+        cardHandles = true;
         return 0;
     }
 

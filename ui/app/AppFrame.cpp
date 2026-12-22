@@ -2222,10 +2222,16 @@ namespace tee::ui
         const std::string before = selection_.path();
         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
+        // Asked before the press goes on; a left press only: a handle takes no other.
+        const bool onHandle = onStage && !e.popup && e.button == funkgui::Button::left && !detachedShown()
+                              && current().onHandle(p);
         pointerHeld_ = true;
         keysLast_ = false;
         Board::pointerDown(e);
-        if (onStage)
+        // A press that a handle takes opens no card, and closes one: told as a press that chose no part.
+        if (onHandle)
+            card_->afterPress(before, {}, {}, p);
+        else if (onStage)
             card_->afterPress(before, selection_.path(), selection_.hovered(), p);
     }
 
