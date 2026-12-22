@@ -254,6 +254,9 @@ module Engine
     float tsWait[3];
     float pipeD0;       // the layout's pipes before the size scales them (configure), to scale them again in place
     float tailD0;
+    float pipeDWant;    // the pipes' and tail's diameters the sizes in place ask for: lay.pipeD and lay.tailD glide to them
+    float tailDWant;
+    int pipesLand;      // 1: the shape has landed and the builder's network is built again once the pipes have landed too
     float hostRateSeen; // the host's rate, as init was given it
     float clickRpm;     // the speed the valves' click amplitude was last worked out at, and that amplitude
     float clickAmpC;
@@ -508,6 +511,11 @@ module Engine
         tailD0 = lay.tailD;
         lay.pipeD *= kPipe;
         lay.tailD *= kPipe;
+        // (the sizes in place glide the pipes to these: the configured, scaled ones; VER's read: set before the scaling,
+        // every engine bigger than its layout's glided its pipes down to the layout's own after the start)
+        pipeDWant = lay.pipeD;
+        tailDWant = lay.tailD;
+        pipesLand = 0;
         smSwept = swept;
         lastSwept = swept;
         smCR = fminf(fmaxf(set.comp, 6.0f), 25.0f);
@@ -789,14 +797,44 @@ module Engine
 
     // What a fresh start sizes from the swept volume (configure's lines, on the target's), made in the running engine:
     // the pipes keep their waves (Duct::set moves a pipe's size, not its state), the plenum its pressure
+    // The pipes' and tail's diameters glided to what the sizes in place ask for, at the dials' rate, landing exactly; once
+    // they and the shape have landed, the builder's network, which exhaust model 0 builds at a configure and leaves idle
+    // since (Exhaust::builderPipes), built again as a fresh start builds it
+    void pipesGlide()
+    {
+        if (lay.pipeD != pipeDWant || lay.tailD != tailDWant)
+        {
+            lay.pipeD = glide(lay.pipeD, pipeDWant);
+            lay.tailD = glide(lay.tailD, tailDWant);
+            pipes();
+        }
+        if (pipesLand != 0 && lay.pipeD == pipeDWant && lay.tailD == tailDWant)
+        {
+            pipesLand = 0;
+            if (exh.model == 0)
+            {
+                // (the build sets tUse[0] to the builder's cold reference, 394 K against a warm idle's 507 on the small
+                // four: on model 0 that is the running reference's gas, and it timed every pipe colder for a second after
+                // a dial's landing, the idle dipping to -26 % against its null's -13 % (VER, 22 Dec). Its own value is put
+                // back)
+                const float tHeaders = exh.tUse[0];
+                exh.needBuild = 1;
+                pipes();
+                exh.tUse[0] = tHeaders;
+            }
+        }
+    }
+
     void sizesInPlace(int landed)
     {
         const float swept = sweptOf();
         const float scale = swept / lay.swept;
         const float vT = swept * (float)lay.n;
         const float kPipe = expf(0.45f * logf(fmaxf(scale, 1.0f)));
-        lay.pipeD = pipeD0 * kPipe;
-        lay.tailD = tailD0 * kPipe;
+        // (the pipes' diameters asked for, not set: stepped at once they clicked, +10 % at a bore of 83 to 92.5 mm the
+        // roadster's idle's output 0.035 to 0.616 for three samples (IE-3, 22 Dec); they glide there in pipesGlide)
+        pipeDWant = pipeD0 * kPipe;
+        tailDWant = tailD0 * kPipe;
         {
             const float bg = aspUse == 0 ? 0.0f : (aspUse == 4 ? 0.25f + 0.75f * set.turbo : 0.35f + 1.05f * set.turbo);
             gearTq = (fuelUse != 0 ? 0.5f : 1.0f) * 1.6f * 0.6f * 1.0e6f * vT * 0.0795775f * (1.0f + 0.8f * bg);
@@ -811,26 +849,18 @@ module Engine
         mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
         ex.setClatter(fuelUse, swept);
         showRed = ecu.redRpm;
-        // (the headers' gas the reference's pipes are timed by: running state, kept across the builder's build below)
-        const float tHeaders = exh.tUse[0];
-        const int rebuilt = landed != 0 && exh.model == 0 ? 1 : 0;
         if (landed != 0)
         {
-            // (landed, the rest of what a fresh start makes at this size: the builder's network, which exhaust model 0
-            // builds at a configure and leaves idle since (Exhaust::builderPipes), built again; the runners' wall loss
-            // made again for their landed bore, its cache refreshing only past 1e-5 m of diameter (Duct::set))
-            if (exh.model == 0)
-                exh.needBuild = 1;
+            // (landed, the rest of what a fresh start makes at this size: the runners' wall loss made again for their
+            // landed bore, its cache refreshing only past 1e-5 m of diameter (Duct::set); the builder's network once the
+            // pipes have landed too (pipesGlide))
             for (int i = 0; i < lay.ports; ++i)
                 if (intk.run[i].wallWhole != 0)
                     intk.run[i].lWall = -1.0f;  // (the length key forces the remaking; only a wall keyed on its bore)
+            pipesLand = 1;
         }
         pipes();
-        // (the build sets tUse[0] to the builder's cold reference, 394 K against a warm idle's 507 on the small four:
-        // on model 0 that is the running reference's gas, and it timed every pipe colder for a second after a dial's
-        // landing, the idle dipping to -26 % against its null's -13 % (VER, 22 Dec). Its own value is put back)
-        if (rebuilt != 0)
-            exh.tUse[0] = tHeaders;
+        pipesGlide();
         work.setup(lay.n, swept, lay.cyc);
         massesInPlace();
         boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);
@@ -1420,6 +1450,7 @@ module Engine
         // (card N1: a custom four-stroke's shape and masses in the running engine)
         if (shapeInPlaceOk())
             shapeInPlace(d16);
+        pipesGlide();
         // (card T: the two-stroke's power valve, pipes' gas and flows' losses; its fields made under the fade, as the
         // layout is)
         if (cycleUse != 0)
