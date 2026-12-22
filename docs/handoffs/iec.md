@@ -10,7 +10,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | Filed. Builds with no warning, lint ok, its four cases pass, every break fails. **The whole default tier: 764 of 764.** |
 | `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | **Refiled** on the lead's read. Builds with no warning, lint ok; the 21 VALVES cases and the sheet pass, goldens unmoved; every break fails. (The first filing: 219 of 219 view cases, the 17 goldens among them.) **The whole default tier, with the pinned patch beneath it: 768 of 768.** |
 | `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | Filed. Builds with no warning, lint ok, **222 of 222 view cases** pass, no golden moved; its case fails without it. The whole tier on it: not run |
-| `iec-valves-pilot.patch` (on the three above, then `ie1-fielddoc-gesture.patch` e5a290f5, `ie2-handle.patch` 1d43eec2, `ie2-handle-2.patch` 1040fb57): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled**, on IE-2's mended handle. Builds with no warning, lint ok (645 sources), **235 of 235 view cases pass**, no existing golden moved. The application itself: run, below. **The whole tier and the nightly cases: queued, no count yet** |
+| `iec-valves-pilot.patch` (on the three above, then `ie1-fielddoc-gesture.patch` e5a290f5, `ie2-handle.patch` 1d43eec2, `ie2-handle-2.patch` 7afa67c2): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled**, on IE-2's mended handle. Builds with no warning, lint ok (645 sources), **235 of 235 view cases pass**, no existing golden moved. The application itself: run, below. **The whole tier and the nightly cases: queued, no count yet** |
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
@@ -202,7 +202,7 @@ stages at 8 px. Exactly one on the other, the intake's opening wins; Tab reaches
 
 ### Found on the way
 
-1. **The shared handle did not write the release**: let go at a place no move reported, the mark stayed where the last move was. IE-2 has mended it (`ie2-handle-2.patch`, 1040fb57), and `valves.handles.release` passes on the pilot unchanged.
+1. **The shared handle did not write the release**: let go at a place no move reported, the mark stayed where the last move was. IE-2 has mended it (`ie2-handle-2.patch`), and `valves.handles.release` passes on the pilot unchanged.
 2. **The keyboard alone cannot reach any stage in the frame** (measured on the pilot: 200 Tabs and 200 Shift-Tabs from the start, none on a handle). The frame's Tab begins in the inspector and goes round its own
    stops. After any press on the stage, Tab goes to the handles. This is the frame's (IE-1's), and older than the pilot: I read it as true of today's stages too. **Ruled (the lead): F6 goes between the inspector and
    the stage**, in IE-1's next patch; my keyboard case takes that way once it is filed, and this patch will then need that one beneath it.
