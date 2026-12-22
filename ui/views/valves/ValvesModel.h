@@ -162,13 +162,11 @@ namespace tee::ui::valves
     // The ramps a lobe can have: its 1 mm duration as a share of its seat duration, the least (the gentlest ramps) and the
     // most (the steepest), for a lift (m) and a fatness; the seat duration does not matter to it (docs/handoffs/
     // s1-seat-duration.md, section 4). Asked for less or more, the generator makes another cam. The most is the solver's,
-    // not the law's own. The least is a little inside what is still made as asked (0.001 to 0.002 of the seat's): with a ramp
-    // softer than kSoftest the simulator's single precision mistakes the speed the valves float at, by up to a fifth, on
-    // cams it makes rightly; at kSoftest by 1.5 % at most (measured against the cured law; docs/handoffs/iec.md).
+    // not the law's own; the least is the share its softest ramp makes (the generator still takes 0.002 of the seat's less
+    // for made as asked).
     // Fifteen solves: some milliseconds, so asked when the lift or the fatness changes, not each frame.
     struct RampBand
     {
-        static constexpr double kSoftest = 0.25;   // the ramp's k (cam.fm); the solver's own floor is 0.05
         double least = 0.0, most = 1.0;
     };
     RampBand rampBand(double lift, double fat);

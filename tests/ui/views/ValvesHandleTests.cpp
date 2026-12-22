@@ -420,11 +420,11 @@ namespace
                 rig.host->press(p.x, p.y);
                 rig.host->moveTo(p.x - static_cast<float>(134.0 / perPx), p.y, 10);   // on the middle
                 // (the pilot stops where the gentlest ramps this lobe can have do: valves.edit.band)
-                const double least = s.make == tee::ui::makeValvesPilotWorkspace ? 146.0 : 140.0;
+                const double least = s.make == tee::ui::makeValvesPilotWorkspace ? 145.0 : 140.0;
                 CHECK_MSG(rig.get("valve.inDurSeat") == least, s.name);
                 rig.host->moveTo(p.x - static_cast<float>(230.0 / perPx), p.y, 10);   // 96 degrees past it
                 // (the shared handle's stops hold it at the shortest, wherever the hand goes)
-                const double there = s.make == tee::ui::makeValvesPilotWorkspace ? 146.0 : 192.0;
+                const double there = s.make == tee::ui::makeValvesPilotWorkspace ? 145.0 : 192.0;
                 CHECK_MSG(std::fabs(rig.get("valve.inDurSeat") - there) <= kHalfDegree, std::string(s.name) + ": " + std::to_string(rig.get("valve.inDurSeat")));
                 rig.host->release();
             }
@@ -913,9 +913,9 @@ namespace
             const funkgui::Point p = rig.at(inClose);
             rig.host->press(p.x, p.y);
             rig.host->moveTo(p.x + dx, p.y, 20);
-            CHECK_NEAR(rig.get("valve.inDurSeat"), dx > 0.0f ? 360.0 : 146.0, 1e-9);
+            CHECK_NEAR(rig.get("valve.inDurSeat"), dx > 0.0f ? 360.0 : 145.0, 1e-9);
             CHECK_NEAR(rig.get("valve.inDurSeat") - rig.get("valve.inDur1mm"), 24.0, 1e-9);
-            CHECK_MSG(rig.set_.said().find(dx > 0.0f ? "360" : "gentlest ramps this lobe can have: 146") != std::string::npos, rig.set_.said());
+            CHECK_MSG(rig.set_.said().find(dx > 0.0f ? "360" : "gentlest ramps this lobe can have: 145") != std::string::npos, rig.set_.said());
             rig.host->moveTo(p.x, p.y, 20);
             rig.host->release();
             CHECK_NEAR(rig.get("valve.inDurSeat"), 268.0, 1e-9);
@@ -1000,8 +1000,8 @@ namespace
             const vv::RampBand b = vv::rampBand(e.lift * 1e-3, e.fat);
             const std::string which = std::to_string(e.lift) + " mm, " + std::to_string(e.fat) + ": " + std::to_string(b.least) + " to " + std::to_string(b.most);
             CHECK_MSG(std::fabs(b.most - e.most) < 0.0012, which);
-            CHECK_MSG(b.least - e.least > 0.002 && b.least - e.least < 0.005, which);    // (inside by the margin, and the flag's 0.002)
-            // at the least the ramp is as soft as the simulator can be trusted to say the float of, and no softer
+            CHECK_MSG(b.least - e.least > 0.0005 && b.least - e.least < 0.003, which);    // (inside by the flag's 0.002; the table is to a thousandth)
+            // at the least the ramp is the solver's softest
             vv::Lobe l;
             l.durSeat = 240.0;
             l.dur1mm = 240.0 * b.least;
@@ -1009,7 +1009,7 @@ namespace
             l.fat = e.fat;
             l.centre = 470.0;
             l.build();
-            CHECK_MSG(std::fabs(l.k - 0.25) < 1e-4 && !l.remade(), which + ", k " + std::to_string(l.k));
+            CHECK_MSG(std::fabs(l.k - std::exp(-3.0)) < 1e-3 && !l.remade(), which + ", k " + std::to_string(l.k));
         }
         return 0;
     }
