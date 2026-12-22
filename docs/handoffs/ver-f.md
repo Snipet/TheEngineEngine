@@ -16,7 +16,7 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-air-custom-engine.patch` (`9dacee1c…`) | **GO** |
 | `iex-pilot-to-scale.patch` with `iex-pilot-second.patch` | **GO for the two together**; not the first alone |
 | `m3-parameters-doc.patch`, `m3-script-drop.patch`, `m3-recording-names.patch` (refiled `ea159c85…`, the same tree) | **GO** for each |
-| `w-peak-words.patch` (run as `d4a67ce5…`; refiled `b9605bb4…`, tests added) | **GO** |
+| `w-peak-words.patch` (run as `d4a67ce5…`; now `028495f1…`, tests added) | **GO** |
 | `ieh-head-cases.patch` (`fa3f7576…`) | **GO** |
 | `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. Refiled (now `5e942291…`): read, nothing against it; its tier is running |
 
@@ -156,7 +156,7 @@ No finding left.
 
 - **Taken:** sha256 `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb`; clean; section 7's stack, tier and nightly cases.
 - **Against the running simulator (MEASURED):** the runners, a runner's area and the litres are right on **all 301 builds that do not run as two-strokes**. Before it, 17 had another engine's runners.
-  **Not checked: the 5 two-strokes.** The patch leaves them the listed layout's count, as today, so one may still be wrong.
+  **The 5 two-strokes I did not check;** their author since has, against the running simulator, and gives all five as right.
 - **Seen in the application:** the V16 with sixteen runners, "16 cylinders 5.8 L".
 
 | My break | Fails (`AirCustomTests.cpp`) |
@@ -220,6 +220,8 @@ No finding left.
 - **Run:** sha256 `d4a67ce5054892679a02a93a456655f445b3aec99365f89b8964443d3fe08fa9`, five commits; clean. Section 11's stack, tier and nightly cases.
 - **Refiled meanwhile** as `b9605bb462cef51141a704a00f1926628121f6acdf4579706ac0dc7e8fecb122`. MEASURED: over the same tree it differs by 18 added lines of `PeakWordsTests.cpp` and nothing else. I built it, ran its six cases and a
   DYNO, a GARAGE and a ribbon golden case, and six of my breaks again: the same result. I did not run the whole tier on it; its author gives 788 of 788. The GO is for the refiling.
+- **Refiled again** as `028495f1582f64783aeee66bb759407a100b2b8b00d77a8a7575fd9a5764144e`. MEASURED, the same way: 37 added lines of that test file over what I ran, and nothing else. The 88 view cases of the
+  peaks, GARAGE, DYNO and the frame pass on it. **The GO covers this filing.** The whole tier on it I did not run.
 - The dev tree compiles every file; the application's tree was not built with it.
 - **Goldens: 34 moved, and they are exactly the 34 the page names,** compared name by name; no other.
 - **Seen, all 34 or their moved part:** the ribbon in its twenty frames says "@ 4750–5500" for power and "@ 4000" for torque; GARAGE's cards say the ranges of the page's table, the V12 still "top of the range"; DYNO's header
@@ -230,9 +232,9 @@ No finding left.
 | Power given torque's place: the ribbon; the folded ribbon; GARAGE; the pilot's card; DYNO's header | goldens; `PeakWordsTests.cpp:259`; `:208`; `:208`; `:226` |
 | Ends to the nearest 100 rpm; to the nearest 50 rad/s | goldens; `:161` |
 | No comma before two tops; one top said as two | `:149`, `:259`; `:178`, `:181` |
-| The ribbon's words, or the pilot card's, given more room than they have | **NO TEST FAILS** (each) |
+| The ribbon's words, or the pilot card's, given more room than they have | no test on the first two filings; `:296`, and `:228` with `:229`, on the third |
 
-- LOW: those two. Two long tops could then run into the column beside them.
+- No finding left.
 - **Colour:** it says nothing by colour.
 
 ## 13. `ieh-head-cases.patch`: GO
