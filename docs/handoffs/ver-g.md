@@ -16,6 +16,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-never-float.patch` (today's stage, a fault on `main`) | **GO**; three cases asked for (MEDIUM), which may follow (section 9) |
 | `iec-never-float-2.patch` `6df6c889`, `iec-valves-short-free-2.patch` `640a748c`, `iec-bench-words-2.patch` `89d5187e` | **GO**, each (section 9) |
 | The simulator window's: `iec-lobe-short-ramp`, `iec-lobe-short-ramp-pilot`, `iec-free-valve-stage`, `iec-free-valve-float` | **GO WITH** S1's patches in the same push and the bake after it; one case asked for (MEDIUM), which may follow (section 11) |
+| `iec-listen-case.patch` `efa7cc0d` (tests only) | **GO** (section 16) |
+| `ie3-listen-case.patch` `59c1f900` (tests only) | **Not yet**: three things it lets through (section 16) |
 | `iec-valves-softest.patch` `093e2db3`; tests only: `iec-valves-softest-2.patch` `ef820e56`, `iec-valves-cases.patch` `bb6987b2` | **GO**, each (section 14) |
 | `ie3-pilot-overprint.patch` `f0840383`, `ie3-pilot-numbers.patch` `8d4d2f97`, `ie3-pilot-revision.patch` `d2de1d82`; tests only: `ie3-text-cases.patch` `ffea4920`, `ie3-framedoc-cases.patch` `60560038` | **GO**, each, in IE-3's order (section 13) |
 | `ie3-engine-overprints.patch` `45914ec4`, `ie3-text-split.patch` `0a51ca81`, `iec-valves-overprints.patch` `a974fe10`; tests only: `iec-overprints-cases.patch` `f6d08536`, `iec-window-cases.patch` `00f53638` | **GO**, each (section 12) |
@@ -384,7 +386,30 @@ The five, none of them a size: the big block at idle, both 1 mm durations longer
 
 The probe: `probes/verg-ticks.cpp.txt`. Not tried: a loaded engine in a car, two fields at once, sizes left at 0 (the build's own rule) changed by a new bore.
 
-## 16. Not shown
+## 16. The two stages listened to, nightly
+
+**`iec-listen-case` `efa7cc0d` (tests only): GO (MEASURED).** No warning, lint ok (698 sources), **the whole tier 986 of 986, nightly 7 of 7** with `ui.build.valvesnightly` (35 s) among them. The first form, `aac39392`, let through what it is there to hear; the second holds it:
+
+| My break | `aac39392` | `efa7cc0d` | `ie3-listen-case` `59c1f900`, over N1's glide |
+|---|---|---|---|
+| Nothing the hand writes is sent to the engine | passed | 13 failures | **passes** |
+| A 2 ms thump at each write: 0.01, 0.02 | passed | 13 failures each | 0.03 **passes** |
+| The right ear alone | not tried | 0.01: 21 failures | 0.3 **passes** |
+| One sample at each write | 0.0009 passed | 0.0006 fails; 0.0003 passes | 0.0015 passes; 0.0035 fails on the roadster alone |
+
+**`ie3-listen-case`: no GO yet;** its author has the three. The thump is heard by the same meter over 1 ms, `|x[n] - 2 x[n-48] + x[n-96]|`: IE-C's three clean drags read at most 1.20 of the engine left alone, a bump of 0.01 reads 2.4 on `first` and 3.4 on the roadster.
+
+**What N1's glide `6bdb86c9` leaves on `first.json` (MEASURED; not a verdict).** One write of the bore at idle, in `tee-headless`: half a second later a faint tick, near -70 to -63 dBFS under an idle of -37 dBFS, where that idle has next to nothing. The loudest 10 ms against the loudest the untouched idle has:
+
+| | 4 to 8 kHz | 8 to 16 kHz |
+|---|---|---|
+| `first`, 82.5 to 92 mm | +18.0 dB | +23.6 dB |
+| `first`, 82.5 to 97.5 mm | +24.6 dB | +29.9 dB |
+| `twin-cam-roadster-18`, 83 to 98 mm | +10.3 dB | +10.8 dB |
+
+None of the other sizes makes it: each line of `sizesInPlace` taken out alone leaves the figure as it is. It is the glide's own staircase, a step every 16 samples (JUDGEMENT); easing it in over 240 steps only spreads it. A person in a quiet room likely hears it (JUDGEMENT; nobody has listened).
+
+## 17. Not shown
 
 macOS and Windows; a real window with a real pointer dragging a pilot's handle (no window test does); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
