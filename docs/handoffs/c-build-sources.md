@@ -557,3 +557,24 @@ Two commits on cc23135f, which is docs over the sources window's tip 482531fb. E
 - gesture_'s: in all three cases' gesture passes.
 
 The sum above is the refiled file's. The whole default tier on the three: "100% tests passed, 0 tests failed out of 751", 14m10s. Lint ok, build clean.
+
+## For the next host window: the gesture's scope, its depth, closeAllGestures (filed Tue, 22 Dec 2026 14:29:54 GMT)
+
+**docs/handoffs/patches/c-gesture-scope.patch**, sha256 `b4e857503194c0377cae824a4e209e0681bb8247394d3ae26cb972fe1a7f78ff`. One commit. It applies after h2-empty-gesture.patch, as in the window's order, and needs [soak] (host). Areas: host (Build.h, Build.cpp), tests/host (BuildTest.cpp).
+
+What it adds, on the lead's ruling of 22 Dec and IE-1's find (a wheel notch left the inspector's gesture open, and Undo then stayed dead):
+- **`Build::gesture()`** returns a move-only `GestureScope` that ends the gesture once: by `end()`, or when the scope itself ends. Its end never throws. If the step's room cannot be had, the gesture is taken back whole and closed.
+- **`gestureDepth()`** counts the open levels, for tests.
+- **`closeAllGestures()`** ends every open level and returns how many it closed. It is loud by design, and only the frame calls it, at its safe moments.
+- **Nothing in Build closes a gesture by itself.**
+
+The cases:
+- a row destroyed mid-drag;
+- a scope ended once (by `end()` and then its own end, a moved-from scope, inside an outer gesture);
+- a scope assigned over an open one;
+- closeAllGestures (3 levels closed; 0 at rest);
+- the scope's end with its allocation failing.
+
+Broken by hand: no destructor end fails BuildTest.cpp:789, :790, :792; a move that keeps the source live fails :784, :793, :794, :804, :812; no count fails :835; no take-back fails :859–:861.
+
+**Measured:** the whole default tier on the tip plus h2-empty-gesture plus this commit: "100% tests passed, 0 tests failed out of 786", 22m07s. Lint exit 0 (640 sources).
