@@ -1,0 +1,625 @@
+From fd4491e72d6ab68976d6071900babe3355263ba2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:42:54 +0000
+Subject: [PATCH] listen: a value that is not a number is told as a fault and
+ emptied, never heard at full scale
+
+One such value in any of the listener's stores sat in the hall, the scene or a glide for good. At 44.1, 48 and
+88.2 kHz the resampler's last clamp turned it into 0.99 of full scale, every sample, through key off and on, and no
+fault was told; at 96 kHz every call after it was silent and a fault, and the engine never ran again.
+
+The resampler now lets it pass, so Engine's guard silences the call and tells the fault (FLAG_FAULT); the listener
+remembers that one has left it and, as the engine is made afresh, empties every store it keeps (Listen::rest, which
+setup uses too) and stays silent for 0.1 s, over the breath of a stopped engine with cold air in hot cylinders. What
+glides from part to part behind a min, a max or a comparison (the compressor's level, the auto level's memories, the
+camera's distance) is summed once a part and told the same way. The hall's sway and the Reference listener's delays
+no longer index outside their lines when they are not numbers (either crashed the process). A source left out of the
+mix because it is not finite is counted: tel.sound.dropped.
+
+None has been seen to arise by itself: they were planted. Not a bit of the sound changes without one.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/listen/hall.fm                  |   6 +-
+ sim/listen/listen.fm                | 194 ++++++++++++++++++++-------
+ sim/listen/scene.fm                 |   2 +-
+ sim/spec/telemetry.fm               |   1 +
+ tests/sim/listen/NotANumberTest.cpp | 200 ++++++++++++++++++++++++++++
+ 5 files changed, 354 insertions(+), 49 deletions(-)
+ create mode 100644 tests/sim/listen/NotANumberTest.cpp
+
+diff --git a/sim/listen/hall.fm b/sim/listen/hall.fm
+index 5d5389c..0ed4776 100644
+--- a/sim/listen/hall.fm
++++ b/sim/listen/hall.fm
+@@ -134,7 +134,7 @@ module Hall
+     {
+         if (ready == 0)
+             return;
+-        if (fabsf(rt60 - lastRt) > 0.01f)
++        if (!(fabsf(rt60 - lastRt) <= 0.01f))   // (a lastRt that is not a number designs afresh)
+             design(rt60);
+ 
+         const float sgnL[8] = {1, -1, 1, -1, 1, -1, 1, -1};
+@@ -154,7 +154,9 @@ module Hall
+                     const float d = (float)len[i] + 2.6f * sinf(ph[i]) + 3.0f;
+                     const float kf = floorf(d);
+                     frS[i] = d - kf;
+-                    rdS[i] = (int)kf;
++                    // (within the line whatever ph holds: a value that is not a number would index outside the
++                    // buffer; the fraction still carries it out, to where it is told)
++                    rdS[i] = (int)fminf(fmaxf(kf, 1.0f), (float)(cap[i] - 1));
+                 }
+             }
+             tick += 1;
+diff --git a/sim/listen/listen.fm b/sim/listen/listen.fm
+index 40f0d43..e8a8f4f 100644
+--- a/sim/listen/listen.fm
++++ b/sim/listen/listen.fm
+@@ -57,6 +57,7 @@ module Listen
+     int rsAhead;        // samples written past the one the next output sits after
+     float rsFrac;       // how far past it
+     float rsStep;       // the engine's samples a host's
++    int lost;           // 1: a sample that is not finite has left the listener since it was last at rest (finish, resampled)
+     Hall hall;
+     float* sA;          // the room's input and output, 16 at a time
+     float* sB;
+@@ -190,10 +191,11 @@ module Listen
+     // 10 ms when the camera changes; -1 until the first part sets it
+     float camStage;
+     // after the listener is switched (Reference to Places or back), the new one fades in over 10 ms: it starts from
+-    // silence in its lines, and from its own limiter at rest; at full gain at once that onset is a step (X-065's flip
++    // silence in its lines, and from its own limiter at rest (below 0, silent until it reaches 0: after a fault); at full gain at once that onset is a step (X-065's flip
+     // row, 29 Nov). 1 when no switch is fading; never below 1 in a run that does not switch (model 0 bit-exact)
+     float swF;
+     float swStep;
++    int dropped;        // samples of a source that were not finite, or absurd, and were left out (finite), since setup
+     int sounded;        // a part has left since setup (a switch before that is the run's start, not faded)
+     float prePeak;      // the largest sample before the limiter (since setup: for measuring)
+     int ceilingParts;   // parts in which the ceiling bent a sample, counted
+@@ -216,9 +218,6 @@ module Listen
+         rsBl = calloc(16, sizeof(float));
+         rsBr = calloc(16, sizeof(float));
+         rsTab = calloc(129 * rsN, sizeof(float));
+-        rsW = 0;
+-        rsAhead = 0;
+-        rsFrac = 0.0f;
+         {
+             // h(u) = fc sinc(fc u) w(u / (rsN / 2)), fc the cut over the engine's Nyquist, w Kaiser's (beta 7)
+             const float fc = 0.92f * fminf(hostIn / rate, 1.0f);
+@@ -259,8 +258,6 @@ module Listen
+         while ((float)lnCap < 0.012f * rate)
+             lnCap *= 2;
+         lnBuf = calloc(4 * lnCap, sizeof(float));
+-        lnView = -1;
+-        lnPipes = 0;
+         for (int i = 0; i < 2; ++i)
+         {
+             airLp[i].set(18000.0f, rate);
+@@ -278,11 +275,9 @@ module Listen
+         for (int i = 0; i < 6; ++i)
+             cabMode[i].setBandpass(cmF[i], cmQ[i], rate);
+         cabIn.setLowpass(800.0f, 0.7f, rate);
+-        lim = 1.0f;
+         limRel = 1.0f - expf(-1.0f / (0.25f * rate));
+         compA = 1.0f - expf(-1.0f / (0.03f * rate));
+         compR = 1.0f - expf(-1.0f / (0.4f * rate));
+-        env = 0.0f;
+         kEx = 0.016f;
+         kIn = 0.8f;
+         kMc = 1.5f;
+@@ -291,47 +286,26 @@ module Listen
+         kTb = 1.0f;
+         kSt = 0.056f;
+         kCb = 0.000016f;
+-        rS = -1.0f;
+-        gdS = 0.0f;
+-        outS = 0.0f;
+-        wetS = 0.0f;
+         kDist16 = 1.0f - expf(-16.0f / (0.03f * rate));
+         kGlide = 1.0f - expf(-1.0f / (0.01f * rate));
+-        airFc = -1.0f;
+         sc.setup(rate);
+         boom.setup(rate);
+         plc.setup(rate);
+         model = 0;
+-        boomG = 0.0f;
+         boomStep = 16.0f / (0.25f * rate);
+         loud = 1.0f;
+-        exLoud = 1.0f;
+         // (staged on the archetypes (content/builds/archetypes): a free rev at the Rear camera on the field peaks
+         // near 0.35, 9 dB under full scale, for the middle of them; the loudest (a V12, a big-bore pushrod V8, the
+         // reference's wild-cam V8 build) reach the limiter on their peaks. First staged on that V8 build alone, at
+         // 0.116: it is some 20 dB louder than a typical build, which left the rest 23 to 30 dB under the reference's
+         // mix. The reference's own path lives on its limiter: 24 dB of reduction on a free rev)
+         kHead = 0.58f;
+-        autoP = 0.0f;
+-        autoT = 1.0f;
+-        autoS = 1.0f;
+-        autoHold = 0.0f;
+-        autoQ = 0.0f;
+         autoRise = 0.115129255f * 0.3f / rate;
+         autoKd = 1.0f - expf(-1.0f / (0.001f * rate));
+-        autoKey = -1.0f;
+-        autoQ80 = 0.0f;
+-        autoQ50 = 0.0f;
+-        autoBurn = 0.0f;
+         autoKa = 2.0f;
+         autoEta = 0.003f;
+-        autoWin = 0.0f;
+-        autoN = 0;
+-        autoCrank = 0.0f;
+-        autoStart = 0.0f;
+         autoK = 1.0f - expf(-1.0f / (0.5f * rate));
+         autoRel = 0.115129255f * 4.0f / rate;
+-        limLeast = 1.0f;
+         laK = (int)(0.002f * rate / 16.0f + 0.5f);
+         laK = laK < 1 ? 1 : laK;
+         laD = 16 * laK;
+@@ -339,15 +313,9 @@ module Listen
+         laR = calloc(laD, sizeof(float));
+         laH = calloc(laD, sizeof(float));
+         laPart = calloc(laK, sizeof(float));
+-        laClear();
+-        camStage = -1.0f;
+-        swF = 1.0f;
+         swStep = 1.0f / (0.01f * rate);
+-        sounded = 0;
+-        loudSig = -1.0f;
+-        driveHeld = 100000;
+-        axleHeld = 100000;
+-        tankHeld = 100000;
++        dropped = 0;
++        rest();
+         ready = 1;
+     }
+ 
+@@ -376,9 +344,120 @@ module Listen
+         ready = 0;
+     }
+ 
++    // The listener at rest, as setup leaves it: every store it keeps emptied (the tailpipes' lines, the scene, the
++    // cabin, the place's reflections, the hall, the look-ahead limiter, the resampler) and every level at its start.
++    // The gains and filters worked out from the Spec are worked out again by the next part
++    void rest()
++    {
++        for (int i = 0; i < 4 * lnCap; ++i)
++            lnBuf[i] = 0.0f;
++        lnW = 0;
++        lnView = -1;
++        lnPipes = 0;
++        for (int i = 0; i < 2; ++i)
++        {
++            dirSh[i].clear();
++            airLp[i].clear();
++            cabEx[i].clear();
++        }
++        for (int i = 0; i < 6; ++i)
++            cabMode[i].clear();
++        cabIn.clear();
++        cabLp.clear();
++        tankWall.clear();
++        for (int i = 0; i < 3; ++i)
++            extraIn[i] = 0.0f;
++        sc.reset();
++        sc.freeInit = 0;
++        for (int k = 0; k < 2; ++k)
++        {
++            for (int j = 0; j < LS_TAPS; ++j)
++            {
++                // (a tap that sounds later than the first part glides from what stands here, and its filter is set
++                // when its corner moves from fc)
++                sc.vw[k].d[j] = 0.0f;
++                sc.vw[k].dS[j] = 0.0f;
++                sc.vw[k].g[j] = 0.0f;
++                sc.vw[k].gS[j] = 0.0f;
++                sc.vw[k].fc[j] = 0.0f;
++            }
++        }
++        boom.clear();
++        boomG = 0.0f;
++        boomAcc = 0.0f;
++        plc.clear();
++        plc.level = 0.0f;
++        plc.kindNow = -1;
++        for (int i = 0; i < hall.total; ++i)
++            hall.buf[i] = 0.0f;
++        for (int i = 0; i < 8; ++i)
++        {
++            hall.lpS[i] = 0.0f;
++            hall.ph[i] = (float)i * 0.7853981f;
++        }
++        hall.tick = 0;
++        for (int i = 0; i < 2; ++i)
++        {
++            hall.erLp[i] = 0.0f;
++            hall.outLp[i] = 0.0f;
++        }
++        hall.lastRt = -1.0f;
++        env = 0.0f;
++        rS = -1.0f;
++        gdS = 0.0f;
++        outS = 0.0f;
++        wetS = 0.0f;
++        airFc = -1.0f;
++        exLoud = 1.0f;
++        loudSig = -1.0f;
++        autoP = 0.0f;
++        autoT = 1.0f;
++        autoS = 1.0f;
++        autoHold = 0.0f;
++        autoQ = 0.0f;
++        autoKey = -1.0f;
++        autoQ80 = 0.0f;
++        autoQ50 = 0.0f;
++        autoBurn = 0.0f;
++        autoWin = 0.0f;
++        autoN = 0;
++        autoCrank = 0.0f;
++        autoStart = 0.0f;
++        laClear();
++        limLeast = 1.0f;
++        prePeak = 0.0f;
++        peakOut = 0.0f;
++        camStage = -1.0f;
++        swF = 1.0f;
++        sounded = 0;
++        mExAcc = 0.0f;
++        mMixAcc = 0.0f;
++        mCount = 0;
++        driveHeld = 100000;
++        axleHeld = 100000;
++        tankHeld = 100000;
++        for (int i = 0; i < 512; ++i)
++        {
++            rsL[i] = 0.0f;
++            rsR[i] = 0.0f;
++        }
++        rsW = 0;
++        rsAhead = 0;
++        rsFrac = 0.0f;
++        lost = 0;
++    }
++
+     // A new engine: the tailpipes' delay lines empty, the paths made again at the next part
+     void resetPaths()
+     {
++        // (a value that is not a number has been through here: Engine's guard has told the fault, and what is held is
++        // emptied, the hall too, or it would sound, and fault, on every call after)
++        if (lost != 0)
++        {
++            rest();
++            swF = -10.0f;       // (silent 0.1 s, then up over 10 ms: the engine, put at rest with cold air in hot
++            return;             // cylinders, breathes out once, as loud as 0.6 of full scale in model 0)
++        }
+         for (int i = 0; i < 4 * lnCap; ++i)
+             lnBuf[i] = 0.0f;
+         dirSh[0].clear();
+@@ -539,7 +618,7 @@ module Listen
+             {
+                 const int j = k * 2 + m;
+                 const float d = lnD[j];
+-                const int di = (int)d;
++                const int di = (int)fminf(fmaxf(d, 1.0f), (float)(cap - 3));   // (as listenAt keeps it, whatever it holds)
+                 const float t = d - (float)di;
+                 const int b = k * 2 * cap + lnW - di + cap;
+                 const float tm1 = t - 1.0f;
+@@ -716,10 +795,26 @@ module Listen
+     void finish(float* left, float* right, int at, int m)
+     {
+         if (model != 0)
+-        {
+             finish1(left, right, at, m);
+-            return;
+-        }
++        else
++            finish0(left, right, at, m);
++        // (what glides from part to part and reaches the sound only through a min, a max or a comparison, which hide a
++        // value that is not a number: it would change the sound for good and never be heard as one. Their sum is not
++        // finite if any of them is not, and is given to the output, for Engine's guard)
++        float held = env + limRel + boomG + camStage + hall.lastRt;
++        for (int i = 0; i < 8; ++i)
++            held += hall.ph[i];
++        if (model != 0)
++            held += sc.rS + sc.rel + sc.fade + sc.freeX + sc.freeY + sc.freeZ + autoP + autoQ + autoQ80 + autoQ50 + autoHold
++                    + autoStart + autoWin + autoBurn;
++        if (held - held != 0.0f)
++            left[at] = held - held;
++        for (int i = at; i < at + m; ++i)
++            lost |= left[i] - left[i] != 0.0f || right[i] - right[i] != 0.0f ? 1 : 0;
++    }
++
++    void finish0(float* left, float* right, int at, int m)
++    {
+         hall.process(sA, sB, sC, sD, m, rt);
+         // (three passes over the part, each sample computed exactly as one pass would: the levels and the compressor's
+         // envelope in order; then its gain, a log and an exp a sample, in a loop of its own that vectorises (FMinus's
+@@ -764,7 +859,7 @@ module Listen
+             float fg = 1.0f;
+             if (swF < 1.0f)
+             {
+-                fg = 0.5f - 0.5f * cosf(3.14159265f * swF);
++                fg = 0.5f - 0.5f * cosf(3.14159265f * fmaxf(swF, 0.0f));
+                 swF = fminf(1.0f, swF + swStep);
+             }
+             left[at + i] += (L < 0.0f ? -yL : yL) * fg;
+@@ -844,6 +939,7 @@ module Listen
+         st->roadPosition = sc.camUse == CAM_TRACKSIDE ? 2.2f - sc.rel : 0.0f;
+         st->loudness = 8.6858896f * logf(fmaxf(exLoud, 1.0e-9f));
+         st->ceilingParts = ceilingParts;
++        st->dropped = dropped;
+         st->autoGain = 8.6858896f * logf(fmaxf(autoS, 1.0e-6f));
+         st->srcCount = LS_N;
+         st->rearAxleY = sc.moto != 0 ? 0.3f : 0.85f;
+@@ -1027,10 +1123,13 @@ module Listen
+         autoT = fminf(fmaxf(0.4f / autoP, 0.031623f), 31.623f);
+     }
+ 
+-    // x if it is finite (and not absurd), else 0
++    // x if it is finite (and not absurd), else 0, and counted (tel.sound.dropped)
+     float finite(float x)
+     {
+-        return fabsf(x) < 1.0e30f ? x : 0.0f;
++        if (fabsf(x) < 1.0e30f)
++            return x;
++        dropped += 1;
++        return 0.0f;
+     }
+ 
+     // Sample i: each source's signal into its place, heard; the cabin's boom; the fade's gain
+@@ -1208,7 +1307,7 @@ module Listen
+             float fg = 1.0f;
+             if (swF < 1.0f)
+             {
+-                fg = 0.5f - 0.5f * cosf(3.14159265f * swF);
++                fg = 0.5f - 0.5f * cosf(3.14159265f * fmaxf(swF, 0.0f));
+                 swF = fminf(1.0f, swF + swStep);
+             }
+             left[at + i] += (L < 0.0f ? -yL : yL) * fg;
+@@ -1281,7 +1380,10 @@ module Listen
+                 yr += h * rsR[i0 + t];
+             }
+         }
+-        if (model != 0)
++        if (yl - yl != 0.0f || yr - yr != 0.0f)
++            lost = 1;       // (not a number, or infinite: left as it is, for Engine's guard to see, silence and tell;
++                            // the clamp below would make it full scale, for good, and nobody told)
++        else if (model != 0)
+         {
+             // (model 1: a guard past the ceiling's 0.95 for the resampler's ripple; it should never act)
+             yl = fminf(fmaxf(yl, -0.99f), 0.99f);
+diff --git a/sim/listen/scene.fm b/sim/listen/scene.fm
+index 9f234fb..e99ed6b 100644
+--- a/sim/listen/scene.fm
++++ b/sim/listen/scene.fm
+@@ -662,7 +662,7 @@ module Scene
+             v->dS[j] = (dd - v->d[j]) * 0.0625f;
+             v->gS[j] = (gain - v->g[j]) * 0.0625f;
+         }
+-        if (v->fresh != 0 || fabsf(fc - v->fc[j]) > 0.01f * fc)
++        if (v->fresh != 0 || !(fabsf(fc - v->fc[j]) <= 0.01f * fc))
+         {
+             v->fc[j] = fc;
+             v->f[j].set(fc, rate);
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index 8e1ad08..10f8dd2 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -325,6 +325,7 @@ module SoundTel
+     float frontAxleY [[ui::label("Front axle")]] [[ui::quantity("length")]];
+     int ceilingParts [[ui::label("Ceiling")]] [[ui::help("How many 16-sample parts the soft ceiling has bent, counted from the start")]];
+     float autoGain [[ui::label("Auto level")]] [[ui::unit("dB")]] [[ui::help("The auto level's gain now (spec.sound.autoLevel; 0 with true levels)")]];
++    int dropped [[ui::label("Samples dropped")]] [[ui::help("How many samples of a source were not a number, or absurd, and were left out of the sound, counted from the start: 0 unless a part of the engine has failed")]];
+ };
+ 
+ // tel.valve: card E's valvetrain (model 1; at model 0 the events are the CAM dial's, the rest 0)
+diff --git a/tests/sim/listen/NotANumberTest.cpp b/tests/sim/listen/NotANumberTest.cpp
+new file mode 100644
+index 0000000..9fb798c
+--- /dev/null
++++ b/tests/sim/listen/NotANumberTest.cpp
+@@ -0,0 +1,200 @@
++// NotANumberTest.cpp: a value that is not a number, planted in each of the listener's stores in turn while the engine
++// idles, at the host rates people have. Engine::process silences the call it reaches and tells the fault; the listener
++// (Listen::resetPaths) then empties everything it keeps. Before this the resampler's clamp made such a value full scale
++// at 44.1, 48 and 88.2 kHz, for good, with no fault told; at 96 kHz the hall kept it and every call after was a fault.
++#include "sim/core/Engine.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstring>
++#include <string>
++#include <vector>
++
++using tee::EnginePlayer;
++using tee::test::core::Bench;
++
++namespace
++{
++    // One of the listener's stores: a field; or, when `at` is not empty, the buffer the field points to, at the place
++    // the field `at` holds, `back` places before it (and again `twice` places on, for a ring kept twice)
++    struct Store
++    {
++        const char* path;
++        const char* at;
++        int back;
++        int twice;
++    };
++
++    void plant(Bench& b, const Store& s)
++    {
++        if (s.at[0] == '\0')
++        {
++            b.write(s.path, std::nan(""));
++            return;
++        }
++        tee::Schema::Handle h;
++        std::string error;
++        const bool found = b.player().schema().find(s.path, h, error);
++        INFO(error);
++        REQUIRE(found);
++        REQUIRE(h.scalar() == tee::Scalar::Pointer);
++        float* buffer = nullptr;
++        std::memcpy(&buffer, static_cast<const char*>(b.player().instance().data()) + h.offset, sizeof buffer);
++        REQUIRE(buffer != nullptr);
++        const int i = std::max(int(b.field(s.at)) - s.back, 0);
++        buffer[i] = std::nanf("");
++        buffer[i + s.twice] = std::nanf("");
++    }
++
++    void eachStore(double rate, int model, const std::vector<Store>& stores)
++    {
++        Bench b("first");
++        EnginePlayer& p = b.player();
++        p.reset(rate);
++        tee::EngineBuild build;
++        std::string error;
++        std::string warnings;
++        REQUIRE(tee::loadBuild(p, std::string(TEE_SOURCE_DIR) + "/content/builds/first.json", build, error, warnings));
++        tee::applyBuild(p, build);
++        REQUIRE(p.setSpec("sound.model", double(model), error));
++
++        const int n = 480;
++        std::vector<float> l(n);
++        std::vector<float> r(n);
++        bool finite = true;
++        // `seconds` of calls: the largest sample
++        const auto run = [&](double seconds)
++        {
++            double peak = 0.0;
++            for (int c = 0; c < int(seconds * rate / n + 0.5); ++c)
++            {
++                p.process(l.data(), r.data(), n);
++                for (int i = 0; i < n; ++i)
++                {
++                    finite = finite && std::isfinite(l[i]) && std::isfinite(r[i]);
++                    peak = std::max({peak, double(std::fabs(l[i])), double(std::fabs(r[i]))});
++                }
++            }
++            return peak;
++        };
++        const auto start = [&]
++        {
++            p.controls().ignition = EnginePlayer::kIgnitionStart;
++            run(0.7);
++            p.controls().ignition = EnginePlayer::kIgnitionOn;
++            return run(0.3);
++        };
++        double idle = start();
++        REQUIRE(idle > 0.001);
++        for (const Store& s : stores)
++        {
++            INFO(s.path << ", model " << model << ", the host at " << rate << " Hz, idling at " << idle);
++            const double before = b.field("faults");
++            plant(b, s);
++            double loudest = 0.0;
++            int told = -1;
++            for (int c = 0; c < int(0.4 * rate / n) && told < 0; ++c)
++            {
++                loudest = std::max(loudest, run(double(n) / rate));
++                if (b.field("faultNow") != 0.0)
++                    told = c;
++            }
++            CHECK(told >= 0);                       // the fault told, within 0.4 s,
++            CHECK(loudest < 3.0 * idle);            // nothing louder than the idle on the way to it,
++            const double last = std::max(std::fabs(*std::max_element(l.begin(), l.end())),
++                                         std::fabs(*std::min_element(l.begin(), l.end())));
++            CHECK(last == 0.0);                     // silence in the call that tells it,
++            // and in the next 0.09 s (the engine, put at rest with cold air in hot cylinders, breathes out once: up to
++            // 0.6 of full scale in the Reference listener, were it heard), then nothing left sounding,
++            CHECK(run(0.09) == 0.0);
++            CHECK(run(0.3) < 0.25 * idle);
++            CHECK(b.field("faultNow") == 0.0);
++            const double again = start();
++            CHECK(again > 0.3 * idle);              // and the key starts it again, as loud as it was
++            CHECK(again < 3.0 * idle);
++            CHECK(b.field("faults") - before == 1.0);
++            CHECK(finite);
++            if (s.at[0] == '\0')
++                CHECK(std::isfinite(b.field(s.path)));
++            idle = again;
++        }
++    }
++
++    // Places (model 1): the scene's line and one of its filters, the place's reflections, the hall's lines and its
++    // damping, the levels, the limiter's look-ahead
++    std::vector<Store> places()
++    {
++        return {{"listen.sc.buf", "listen.sc.w", 1, 0},
++                {"listen.sc.vw[0].f[0].s", "", 0, 0},
++                {"listen.plc.hL", "listen.plc.w", 0, 0},
++                {"listen.plc.level", "", 0, 0},
++                {"listen.hall.buf", "listen.hall.at[0]", 1, 0},
++                {"listen.hall.lpS[3]", "", 0, 0},
++                {"listen.hall.ph[2]", "", 0, 0},
++                {"listen.env", "", 0, 0},
++                {"listen.autoP", "", 0, 0},
++                {"listen.sc.rS", "", 0, 0},
++                {"listen.outS", "", 0, 0},
++                {"listen.camStage", "", 0, 0},
++                {"listen.laL", "listen.laW", 0, 0}};
++    }
++
++    // the resampler's own state, which only a host not at 96 kHz has: the newest sample
++    const Store kResampler = {"listen.rsL", "listen.rsW", 1, 256};
++
++    std::vector<Store> resampledPlaces()
++    {
++        std::vector<Store> s = places();
++        s.push_back(kResampler);
++        return s;
++    }
++}
++
++TEST_CASE("a value that is not a number in any of the listener's stores: silence, told once, 44.1 kHz", "[listen][engine][sim]")
++{
++    eachStore(44100.0, 1, resampledPlaces());
++}
++
++TEST_CASE("a value that is not a number in any of the listener's stores: silence, told once, 48 kHz", "[listen][engine][sim]")
++{
++    eachStore(48000.0, 1, resampledPlaces());
++}
++
++TEST_CASE("a value that is not a number in any of the listener's stores: silence, told once, 88.2 kHz", "[listen][engine][sim]")
++{
++    eachStore(88200.0, 1, resampledPlaces());
++}
++
++TEST_CASE("a value that is not a number in any of the listener's stores: silence, told once, 96 kHz", "[listen][engine][sim]")
++{
++    eachStore(96000.0, 1, places());
++}
++
++TEST_CASE("a value that is not a number in the Reference listener's stores: silence, told once, 48 and 96 kHz", "[listen][engine][sim]")
++{
++    std::vector<Store> s = {{"listen.lnBuf", "listen.lnW", 1, 2048},
++                            {"listen.dirSh[0].s", "", 0, 0},
++                            {"listen.airLp[0].s", "", 0, 0},
++                            {"listen.gdS", "", 0, 0},
++                            {"listen.lnD[0]", "", 0, 0},
++                            {"listen.env", "", 0, 0},
++                            {"listen.hall.buf", "listen.hall.at[0]", 1, 0},
++                            {"listen.lim", "", 0, 0}};
++    eachStore(96000.0, 0, s);
++    s.push_back(kResampler);
++    eachStore(48000.0, 0, s);
++}
++
++TEST_CASE("a source that is not a number is left out of the sound, and the host told how often", "[listen][engine][sim]")
++{
++    Bench b("first");
++    b.start(0.3);
++    CHECK(b.tel("sound.dropped") == 0.0);
++    b.write("exh.shellHp[0].s", std::nan(""));
++    b.play(0.2);
++    CHECK(b.tel("sound.dropped") > 0.0);
++    bool finite = true;
++    for (float s : b.left())
++        finite = finite && std::isfinite(s);
++    CHECK(finite);
++}
+-- 
+2.43.0
+
