@@ -89,7 +89,7 @@ at 2560 px wide; 111 at 1280 and at 1600):
 | with a stroke | POWER 250 kW / at 6200 / 5160 rpm | "Engine 1 is in: 498 Nm at 2050–4100 rpm; 250 kW at 6200 / 5160 rpm" | **106 px: does not fit** |
 | **without "at"** | POWER 250 kW / 6200 or 5160 rpm | "Engine 1 is in: 498 Nm at 2050–4100 rpm; 250 kW, 6200 or 5160 rpm" | **94 px: fits** |
 
-**I recommend the second, and the patch has it in every place.** It fits, and "or" cannot be read as a ratio. In a sentence a comma takes the
+**Ruled (the lead, 11:41): the second, in every place**, as built. The owner is shown it as a choice (`ie2-handle.md`'s list). It fits, and "or" cannot be read as a ratio. In a sentence a comma takes the
 place of "at", so the two peaks are parted by a semicolon.
 
 **Less room:** each top as its highest point; then the first top alone; then its highest point. Always whole, never cut. Two tops
@@ -98,8 +98,17 @@ that are ranges (153 px) take the second form on a narrow card, and so does a su
 **The unit** is the person's own for rotation, everywhere: the cards and the ribbon said rpm whatever was chosen. In rad/s the ends
 go to the nearest 5. The ribbon still leaves "rpm" out, as before, and names any other unit.
 
-**DYNO:** the title is "TORQUE AND POWER" where the readouts leave less than its whole. The message of a run that has landed leaves
-out the fuel in the run's name (its row beside it has it), and says the highest points alone when two lines hold no more.
+**Two words of DYNO's that are not a peak's** change too, because the places are wider. Both are part of the intended change:
+
+| | Before | Now | When | Which golden shows it |
+|---|---|---|---|---|
+| The stage's title | cut through a letter where the room ran out | "TORQUE AND POWER", whole | only in the smallest window (1100 x 700), and only when both places are long, as straight pipes' are. Whole at 1280 x 800, 1366 x 768, 1440 x 900, 1600 x 1000, 1920 x 1080 and 2560 x 1440 (measured, straight pipes' curve, with the longest run name "Engine 1, Regular (87)" too) | none: `dyno.stage` is that window, but the demo's torque is one speed, so its title stays whole. The case `ui.peak.dyno` holds it |
+| The message when a run lands | "Engine 1, Regular (87) is in: ..." | "Engine 1 is in: ..." | every window, when the run is named with its fuel | none: the goldens' run has no fuel in its name. `ui.peak.dyno` holds it |
+
+- **Nothing is lost with the fuel.** The landed run is the selected one, so its whole name with the fuel is in the header, left of the peaks, and in its row
+  under CURVES AND RUNS. A stepped run's row also says "walls settled" and may then cut the name at a word; the header does not.
+- The message parts its two peaks with a semicolon, not a comma; DYNO's five goldens show that.
+- Where two lines hold no more, the message says each place by its highest point alone; the header has the places whole.
 
 **The assistant's `predict_curve`:** `peakTorque` and `peakPower` keep their value and `rpm`, and gain `places`, the highest first:
 `{"from_rpm": 5900, "to_rpm": 6800}` or `{"rpm": 4520}`. The note tells Claude to give a range, or both tops, and not one speed.
