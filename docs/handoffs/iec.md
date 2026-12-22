@@ -10,7 +10,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
-## State (22 Dec, 17:52 UTC)
+## State (22 Dec, 18:18 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -33,6 +33,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-overprints.patch` (on the branch's tip, today's stage and the pilot's) | Filed 17:31, on the lead's word of 17:16; it replaces `iec-words-apart` (the same code, and the case the lead asked for). VER-G's T2 and T13 (below). 292 of 292 view cases, `build.valves.overprint` passes, no golden moved, lint ok, no warning. **Whole tier 860 of 861, the nightly cases 5 of 5.** The one red is `assistant.sim` (`tests/assistant/ToolsTest.cpp:588`, `:590`: a load answered where it should have been refused; a case on the real clock). That program holds no file of VALVES (asked of the build), and VER-G had the same case's program red on its stack; not run again. It applies before or after everything else of mine |
 | `iec-bench-words.patch`: the flow bench's two "D/4" words stand apart | **ON THE BRANCH**, `3b24d36` (16:06, on the lead's word; push "53f3c84..f1cba44"). The whole tier 803 of 803, the nightly cases 5 of 5; VER-G: GO. **The marks do not move with their words**: measured with and without the patch, five pairs of sizes, the same places |
 | `iec-bench-words-2.patch` (on the tip) | Filed 16:11. VER-G's two: a case holds each mark at a quarter of its diameter; the guard at the plot's end could never act (the fields stop at 80 and 70 mm), so it is dropped. View cases pass, no golden moved. Whole tier not run |
+| `iec-valves-cases.patch` (after `iec-bench-words-2`; tests only) | Filed 18:18. VER-G's LOW: the pair of words pushed aside fails `valves.benchwords` now, at 30 px and at 4. View cases pass, lint ok. Whole tier not run |
 | `iec-valves-short-free-2.patch` (after `iec-valves-short-free`; tests only) | Filed 16:11. VER-G's third: one degree over is said |
 | **The whole stack** | On `327926c`, to the bench's words: **the whole tier 878 of 878, the nightly cases 5 of 5**. Applied again on `9a06187` with `iec-never-float` last |
 | `iec-free-valve-float.patch` (after `iec-free-valve-stage`; needs `iec-never-float`) | Filed 16:01. In one step with S1's `s1-free-valve-float`. **The simulator window's step, on S1's ten: the whole tier 899 of 900** (`host.sim.bakes`, as it must until the tables are baked again), **the nightly cases 5 of 5**, lint ok (670), no warning |
@@ -113,6 +114,7 @@ aa42219c22620a2bc641291dc9f239ad7076673b1462968df0d241822b9e5bc3  iec-shift-tab.
 a974fe1043229881365961758cced4715a674db405503c7789ab0d88051bb567  iec-valves-overprints.patch   (it replaces iec-words-apart, f473b9b8)
 b90dac7f0bea286baf5aa20b7337d045b580009607aeb362a986f2c098e8a4f2  iec-free-valve-float.patch
 89d5187e3c37e0c07faf33af2ee7d985b3867f3dee7a6f5581dd2477a1b2d98e  iec-bench-words-2.patch
+bb6987b2d613a83cfbeb68939c1991a858c385561ffe1fea7d778caef0e06a1a  iec-valves-cases.patch
 640a748c9e2222c0a00e2b27f43f7ed8bcd52d377617f22d4169db29a2db1896  iec-valves-short-free-2.patch
 cae4f4a9be1ccd908f69bea6e4de44d58045ed64dccf9bc3b12f16f10d647523  iec-free-valve-stage-today.patch
 4ef22c77543c80677a5a1f7c24137213abd9e0411557e1a36ca0441efb98afd7  iec-free-valve-float-today.patch
@@ -485,7 +487,7 @@ the line that says why ("SPRING RATE 0: NO FLOAT") lying over "CYLINDERS". I cou
   **Seen first in the application**, `v10-52` from a cold start (`tee-headless --cold`) at 1100 x 700, before and after.
 - **T13:** two lobes' names at one place: the second goes a line lower. Seen in the application on `x036-random103.json`.
 - **`build.valves.overprint`** (`tests/ui/build/ValvesOverprintTests.cpp`): the two builds in the application's frame, by VER-G's rule (no more than a texel each of ink over another word's), at five sizes and eighteen between. On the branch as it is it reads **3.475 px on `v10-52` at 1100 x 700 and 3.333 px on `x036-random103` at 1600 x 1000**,
-  VER-G's 3.48 and 3.33; with the patch none at any size. **More than VER-G's row said:** with no oil pressure the two lines met at most widths up to 1724.
+  VER-G's 3.48 and 3.33; with the patch none at any size. **Swept wider once, not kept:** widths 1100 to 2600 by 6 px at five heights (700, 760, 900, 1080, 1300), the four states: 5,020 frames, none. **More than VER-G's row said:** with no oil pressure the two lines met at most widths up to 1724.
 - **Found on the way:** the exhaust's band and its ring stood on the intake's words. The words keep clear of both bands now.
 - **`valves.wordsapart`:** by whole letters, on today's stage and the pilot's, both frame sizes: cold oil, no oil pressure, neither; a free intake's middle at four places by the exhaust's. Without the line lower it fails on the names, without the short words on the lines' height, without both on the letters and the bands.
 
