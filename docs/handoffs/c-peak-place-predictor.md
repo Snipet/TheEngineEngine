@@ -68,7 +68,7 @@ The card is U1's to word, and peakPlace is mine. It goes in the same host window
 
 ## Ruled (the lead, 00:25): peakPlace, filed as a patch (22 Dec, 00:44 UTC)
 
-**docs/handoffs/patches/c-peak-place.patch**, sha256 `4a216b7b65342c48f4dcc7588d37616f0689cdb0fd9592ff9e0063608038acd4`. One commit on c-endgesture-reserve, the fourth of the host window's. It needs [soak] (host). Areas: host (Predict.h, Predict.cpp), tests/host (PredictTest.cpp).
+**docs/handoffs/patches/c-peak-place.patch**, sha256 `e1b347d6c22dbaa0c11ddc2110571b9e3681d8d226553ecc81ecdde6f8adefb2`. One commit on c-endgesture-reserve, the fourth of the host window's. It needs [soak] (host). Areas: host (Predict.h, Predict.cpp), tests/host (PredictTest.cpp).
 
 - `PeakPlace peakPlace(const PredictCurve&, PeakOf, double share = kPeakShare)`, and the same on plain speed and value lists. It returns:
   - `found` and `value`;
@@ -83,3 +83,21 @@ The card is U1's to word, and peakPlace is mine. It goes in the same host window
 - **Measured:** the whole default tier on the four commits: "100% tests passed, 0 tests failed out of 752", 14m49s. Lint ok, build clean.
 - **P has the shape.** P's validation rule: the span reaches the band, and its centre lies within the band widened by half its width on each side.
 - **The drift test** waits for the measure on the 17 NA archetypes, as a document, after the host window's patches are filed.
+
+### Refiled on the lead's two amendments (22 Dec, 01:05 UTC)
+
+These follow P's measures. Bridging is 1650cc52 and every span is b93eced5. The sum above is the refiled file's.
+
+- **PeakPlace is now {found, value, speed, spans}.** Each span is a PeakSpan {from, to, centre, value, speed, points, openBelow, openAbove}.
+- **How a span is made:** it holds the points within `share`, contiguous but for gaps of up to `bridge` points under the share. The default, kPeakBridge, is 2.
+- **Order:** every span is returned. The highest point's span is spans[0]; the others follow by their own highest, the higher first.
+- **New cases:**
+  - a top split by one rough point reads as one span, and bridge 0 splits it;
+  - a lower hump more than two points away is a span of its own, after the first;
+  - two humps and a trough give two spans, the highest's first. With their heights swapped, the same two spans come the other way.
+- **Broken by hand, each compiling:**
+  - no bridge fails PredictTest.cpp:144;
+  - one span only fails :150, :159 and :172;
+  - no ordering fails :160–:164 and :180–:183;
+  - ignoring the share fails fifteen lines.
+- **Measured:** the whole default tier on the four commits: "100% tests passed, 0 tests failed out of 753", 16m46s. Lint ok, build clean.

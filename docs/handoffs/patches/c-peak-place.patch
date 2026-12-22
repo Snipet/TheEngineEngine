@@ -1,50 +1,74 @@
-From 0e61bd32cea8635d5c822c9babe930bfd0633d6e Mon Sep 17 00:00:00 2001
+From 50e32e83f23edfa7cab691a8ae812adb98b21eee Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 00:28:26 +0000
-Subject: [PATCH] host: peakPlace: a curve's peak said with its span, the one
+Subject: [PATCH] host: peakPlace: a curve's peak said by its spans, the one
  place that decides it for every reader
 
-The lead's ruling (22 Dec, the queue's head entry 4ecff81a), on P's p-peak-place-measure.md and C's
-c-peak-place-predictor.md. A point is measured to its settle tolerance, and near a top sometimes a few per cent off
-where it was still moving, so on a top flatter than that the highest point is the grid's choice: the six's place of
-peak power moved 7081 / 7840 / 7241 rpm with the grid shifted 8 rpm.
-- Predict.h: PeakOf {torque, power}; PeakPlace {found, value, speed (the highest point's, the first of equals), from,
-  to (the contiguous points around it within `share` of its value), centre, points, openBelow, openAbove (the span
-  reaching the curve's first or last point read: a plateau the curve's end may cut)}; kPeakShare 0.02 (twice the settle
-  tolerance, P's M3).
-- peakPlace(PredictCurve, PeakOf, share): its valid points clear of the limiter. peakPlace(speeds, values, share): any
-  curve (a stepped dyno's points, the DYNO's trace), a value not finite no point.
+The lead's ruling (22 Dec, the queue's head entry 4ecff81a), amended twice on P's measures (1650cc52: bridging;
+b93eced5: every span), on P's p-peak-place-measure.md and C's c-peak-place-predictor.md. A point is measured to its
+settle tolerance, and near a top sometimes a few per cent off where it was still moving, so on a top flatter than that
+the highest point is the grid's choice: the six's place of peak power moved 7081 / 7840 / 7241 rpm with the grid shifted
+8 rpm.
+- Predict.h: PeakOf {torque, power}; PeakSpan {from, to, centre, value and speed (its highest point's), points (within
+  the share; a bridged gap's not counted), openBelow, openAbove (it reaches the curve's first or last point read)};
+  PeakPlace {found, value, speed (the highest point's, the first of equals: what the readers print today), spans}.
+- The spans: the points within `share` of the highest (kPeakShare 0.02, twice the settle tolerance: P's M3), each span
+  contiguous but for gaps of up to `bridge` points under the share (kPeakBridge 2: one rough point does not split a
+  flat top; contiguous alone left 6 of P's 68 rows unstable, bridging two 4), every span returned, the highest point's
+  first, the others by their own highest (three shipped torque curves have two humps within 2 %; on the hot hatch the
+  highest point moves between them with the grid).
+- peakPlace(PredictCurve, PeakOf, share, bridge): its valid points clear of the limiter. peakPlace(speeds, values,
+  share, bridge): any curve (a stepped dyno's points, the DYNO's trace), a value not finite no point.
 - No number the predictor measures changes; no reader is changed (their single speed stays until U1 words the card).
-Cases [predict], by hand, no simulator: a flat top (6600 to 7800 rpm, the highest at 7400, centre 7200, four points);
-a peaked curve (one speed: from, to and centre its own); a plateau cut by the curve's end (open above; the limiter's
-point and an invalid one not read); no point (not found) and the plain lists. Broken by hand: the share ignored fails
-PredictTest.cpp:79 to :82, :108 to :110, :120, :122; never open above :110, :122; the limiter's point read :110.
+Cases [predict], by hand, no simulator: a flat top (6600 to 7800 rpm, the highest at 7400, centre 7200); a peaked
+curve (one speed); a plateau cut by the curve's end (open above; the limiter's point and an invalid one not read); no
+point; a top split by one rough point (one span; bridge 0 splits it); a lower hump past the bridge (a span of its own,
+after); two humps and a trough (two spans, the highest's first; heights swapped, the same two the other way). Broken by
+hand: no bridge fails PredictTest.cpp:144; one span only :150, :159, :172; no ordering :160 to :164, :180 to :183; the
+share ignored fifteen lines (:82 to :85, :113 to :115, :128, :130, :145 to :147, :150, :159, :172).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- host/include/tee/Predict.h | 33 ++++++++++++++++
- host/src/Predict.cpp       | 43 ++++++++++++++++++++
- tests/host/PredictTest.cpp | 81 ++++++++++++++++++++++++++++++++++++++
- 3 files changed, 157 insertions(+)
+ host/include/tee/Predict.h |  48 +++++++++++++
+ host/src/Predict.cpp       |  71 +++++++++++++++++++
+ tests/host/PredictTest.cpp | 142 +++++++++++++++++++++++++++++++++++++
+ 3 files changed, 261 insertions(+)
 
 diff --git a/host/include/tee/Predict.h b/host/include/tee/Predict.h
-index 4e3b0b55..4c54e99a 100644
+index 4e3b0b55..47be1ff7 100644
 --- a/host/include/tee/Predict.h
 +++ b/host/include/tee/Predict.h
-@@ -166,6 +166,39 @@ namespace tee
+@@ -166,6 +166,54 @@ namespace tee
          bool empty() const noexcept { return points.empty(); }
      };
  
 +    // Where a curve's peak is: the one place that decides it, for every reader (the lead's ruling, 22 Dec, on P's
-+    // p-peak-place-measure.md and C's c-peak-place-predictor.md). A point is measured to its settle tolerance (and,
-+    // near a top, sometimes a few per cent off where it was still moving), so on a top flatter than that the highest
-+    // point is the grid's choice: the six's place of peak power moved 7081 / 7840 / 7241 rpm with the grid shifted 8 rpm.
-+    // So the peak is said with its span: the contiguous points around the highest within `share` of its value.
++    // p-peak-place-measure.md and C's c-peak-place-predictor.md, amended twice on P's measures). A point is measured to
++    // its settle tolerance (and, near a top, sometimes a few per cent off where it was still moving), so on a top
++    // flatter than that the highest point is the grid's choice: the six's place of peak power moved 7081 / 7840 / 7241
++    // rpm with the grid shifted 8 rpm. So the peak is said by its spans: the points within `share` of its value, each
++    // span contiguous but for gaps of up to `bridge` points under the share (one rough point, N1's 7388 some 4 % under
++    // both neighbours, does not split a flat top: contiguous alone left 6 of P's 68 rows unstable, bridging two 4),
++    // and a separate hump past such a gap a span of its own (three shipped torque curves have two humps within 2 %: on
++    // the hot hatch the highest point is in the upper on two grids, the lower on the third). The highest point's span
++    // first; the others by their own highest, the higher first.
 +    enum class PeakOf
 +    {
 +        torque,
 +        power,
++    };
++
++    struct PeakSpan
++    {
++        double from = 0.0;      // rad/s: its first point within the share
++        double to = 0.0;        // ... and its last (from == to: one point)
++        double centre = 0.0;    // rad/s: (from + to) / 2
++        double value = 0.0;     // its highest point's: N m, or W
++        double speed = 0.0;     // rad/s, that point's
++        int points = 0;         // its points within the share (a bridged gap's are not counted)
++        bool openBelow = false; // it reaches the curve's first point read: the plateau may go on below it
++        bool openAbove = false; // ... its last: the plateau cut by the curve's end
 +    };
 +
 +    struct PeakPlace
@@ -52,35 +76,33 @@ index 4e3b0b55..4c54e99a 100644
 +        bool found = false;     // false: no point to read (none valid and clear of the limiter)
 +        double value = 0.0;     // the highest point's: N m, or W
 +        double speed = 0.0;     // rad/s, the highest point's (the first of equals): what the readers print today
-+        double from = 0.0;      // rad/s: the span, the contiguous points within `share` of `value` around the highest
-+        double to = 0.0;        //   (from == to == speed: a peaked curve, one speed)
-+        double centre = 0.0;    // rad/s: (from + to) / 2
-+        int points = 0;         // the points in the span
-+        bool openBelow = false; // the span reaches the curve's first point read: the plateau may go on below it
-+        bool openAbove = false; // ... its last: the plateau cut by the curve's end
++        std::vector<PeakSpan> spans;   // every span within the share, the highest point's first (spans[0])
 +    };
 +
-+    // The share's default: twice the settle tolerance (PredictOptions::tolerance, 0.01), P's M3 at 2 %.
++    // The share's default: twice the settle tolerance (PredictOptions::tolerance, 0.01), P's M3 at 2 %. The bridge's:
++    // gaps of up to two points under the share inside one span.
 +    constexpr double kPeakShare = 0.02;
++    constexpr int kPeakBridge = 2;
 +
 +    // On a predicted curve: its valid points clear of the limiter (PredictPoint::valid, !limited), by speed.
-+    PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share = kPeakShare);
++    PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share = kPeakShare, int bridge = kPeakBridge);
 +    // On any curve, `values` at `speeds` (rad/s), in rising speed: a stepped dyno's points, the DYNO's trace. A value
 +    // that is not finite is no point.
-+    PeakPlace peakPlace(const std::vector<double>& speeds, const std::vector<double>& values, double share = kPeakShare);
++    PeakPlace peakPlace(const std::vector<double>& speeds, const std::vector<double>& values, double share = kPeakShare,
++                        int bridge = kPeakBridge);
 +
      // The Sim `sim` compiled again with the engine's own rate at `rate` (the define TEE_ENGINE_RATE_<rate>, e.g. TEE_ENGINE_RATE_48000): nullptr, with
      // `error`, when it does not compile or does not take the define (its Engine::rate is not `rate`).
      std::shared_ptr<Sim> simAtInnerRate(const std::shared_ptr<Sim>& sim, double rate, std::string& error);
 diff --git a/host/src/Predict.cpp b/host/src/Predict.cpp
-index 335579ae..311adef8 100644
+index 335579ae..3a5c5ae9 100644
 --- a/host/src/Predict.cpp
 +++ b/host/src/Predict.cpp
-@@ -1353,4 +1353,47 @@ namespace tee
+@@ -1353,4 +1353,75 @@ namespace tee
              revision_.fetch_add(1);
          }
      }
-+    PeakPlace peakPlace(const std::vector<double>& speeds, const std::vector<double>& values, double share)
++    PeakPlace peakPlace(const std::vector<double>& speeds, const std::vector<double>& values, double share, int bridge)
 +    {
 +        PeakPlace place;
 +        std::vector<std::size_t> read;   // the points that are points
@@ -93,26 +115,54 @@ index 335579ae..311adef8 100644
 +        for (std::size_t k = 1; k < read.size(); ++k)
 +            if (values[read[k]] > values[read[top]])
 +                top = k;
-+        const double value = values[read[top]];
-+        const double floor = value - std::fabs(value) * std::max(0.0, share);
-+        std::size_t low = top, high = top;
-+        while (low > 0 && values[read[low - 1]] >= floor)
-+            --low;
-+        while (high + 1 < read.size() && values[read[high + 1]] >= floor)
-+            ++high;
 +        place.found = true;
-+        place.value = value;
++        place.value = values[read[top]];
 +        place.speed = speeds[read[top]];
-+        place.from = speeds[read[low]];
-+        place.to = speeds[read[high]];
-+        place.centre = 0.5 * (place.from + place.to);
-+        place.points = static_cast<int>(high - low + 1);
-+        place.openBelow = low == 0;
-+        place.openAbove = high + 1 == read.size();
++        const double floor = place.value - std::fabs(place.value) * std::max(0.0, share);
++        const std::size_t gap = static_cast<std::size_t>(std::max(0, bridge));
++        // the points within the share, in turn; a span ends where more than `bridge` points in a row are under it
++        std::size_t topSpan = 0;
++        bool open = false;
++        std::size_t last = 0;   // into `read`: the span's last point within the share so far
++        for (std::size_t k = 0; k < read.size(); ++k)
++        {
++            const double v = values[read[k]];
++            if (v < floor)
++                continue;
++            if (!open || k - last - 1 > gap)
++            {
++                place.spans.push_back(PeakSpan{});
++                PeakSpan& s = place.spans.back();
++                s.from = speeds[read[k]];
++                s.value = v;
++                s.speed = speeds[read[k]];
++                s.openBelow = k == 0;
++                open = true;
++            }
++            PeakSpan& s = place.spans.back();
++            s.to = speeds[read[k]];
++            ++s.points;
++            if (v > s.value)
++            {
++                s.value = v;
++                s.speed = speeds[read[k]];
++            }
++            if (k == top)
++                topSpan = place.spans.size() - 1;
++            s.openAbove = k + 1 == read.size();
++            last = k;
++        }
++        for (PeakSpan& s : place.spans)
++            s.centre = 0.5 * (s.from + s.to);
++        // the highest point's first; the others by their own highest, the higher first
++        std::rotate(place.spans.begin(), place.spans.begin() + static_cast<std::ptrdiff_t>(topSpan),
++                    place.spans.begin() + static_cast<std::ptrdiff_t>(topSpan) + 1);
++        std::stable_sort(place.spans.begin() + 1, place.spans.end(),
++                         [](const PeakSpan& a, const PeakSpan& b) { return a.value > b.value; });
 +        return place;
 +    }
 +
-+    PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share)
++    PeakPlace peakPlace(const PredictCurve& curve, PeakOf quantity, double share, int bridge)
 +    {
 +        std::vector<double> speeds, values;
 +        for (const PredictPoint& p : curve.points)
@@ -121,14 +171,14 @@ index 335579ae..311adef8 100644
 +                speeds.push_back(p.speed);
 +                values.push_back(quantity == PeakOf::torque ? p.torque : p.power);
 +            }
-+        return peakPlace(speeds, values, share);
++        return peakPlace(speeds, values, share, bridge);
 +    }
  } // namespace tee
 diff --git a/tests/host/PredictTest.cpp b/tests/host/PredictTest.cpp
-index 308fa7d5..b4fb78e1 100644
+index 308fa7d5..0d023dfd 100644
 --- a/tests/host/PredictTest.cpp
 +++ b/tests/host/PredictTest.cpp
-@@ -42,6 +42,87 @@ namespace
+@@ -42,6 +42,148 @@ namespace
      }
  } // namespace
  
@@ -166,13 +216,16 @@ index 308fa7d5..b4fb78e1 100644
 +        const PeakPlace pw = peakPlace(c, PeakOf::power);
 +        REQUIRE(pw.found);
 +        CHECK(std::round(rpmOf(pw.speed)) == 7400);
-+        CHECK(std::round(rpmOf(pw.from)) == 6600);
-+        CHECK(std::round(rpmOf(pw.to)) == 7800);
-+        CHECK(std::round(rpmOf(pw.centre)) == 7200);
-+        CHECK(pw.points == 4);
-+        CHECK_FALSE(pw.openBelow);
-+        CHECK_FALSE(pw.openAbove);
 +        CHECK(pw.value == c.points[4].power);
++        REQUIRE(pw.spans.size() == 1);
++        const PeakSpan& s = pw.spans[0];
++        CHECK(std::round(rpmOf(s.from)) == 6600);
++        CHECK(std::round(rpmOf(s.to)) == 7800);
++        CHECK(std::round(rpmOf(s.centre)) == 7200);
++        CHECK(s.points == 4);
++        CHECK(s.speed == pw.speed);
++        CHECK_FALSE(s.openBelow);
++        CHECK_FALSE(s.openAbove);
 +    }
 +    SECTION("a peaked curve: one speed, the span its own point")
 +    {
@@ -180,10 +233,11 @@ index 308fa7d5..b4fb78e1 100644
 +        const PeakPlace tq = peakPlace(c, PeakOf::torque);
 +        REQUIRE(tq.found);
 +        CHECK(std::round(rpmOf(tq.speed)) == 4000);
-+        CHECK(tq.from == tq.speed);
-+        CHECK(tq.to == tq.speed);
-+        CHECK(tq.centre == tq.speed);
-+        CHECK(tq.points == 1);
++        REQUIRE(tq.spans.size() == 1);
++        CHECK(tq.spans[0].from == tq.speed);
++        CHECK(tq.spans[0].to == tq.speed);
++        CHECK(tq.spans[0].centre == tq.speed);
++        CHECK(tq.spans[0].points == 1);
 +    }
 +    SECTION("a plateau cut by the curve's end: open above; the limiter's point is no point, an invalid one neither")
 +    {
@@ -194,22 +248,79 @@ index 308fa7d5..b4fb78e1 100644
 +        const PeakPlace tq = peakPlace(c, PeakOf::torque);
 +        REQUIRE(tq.found);
 +        CHECK(std::round(rpmOf(tq.speed)) == 5500);
-+        CHECK(std::round(rpmOf(tq.from)) == 5500);
-+        CHECK(std::round(rpmOf(tq.to)) == 7000);
-+        CHECK(tq.points == 4);
-+        CHECK(tq.openAbove);         // 7000 the last point read: the plateau may go on past the curve
-+        CHECK_FALSE(tq.openBelow);   // 5000's 200 N m under the floor closes it below
++        REQUIRE(tq.spans.size() == 1);
++        CHECK(std::round(rpmOf(tq.spans[0].from)) == 5500);
++        CHECK(std::round(rpmOf(tq.spans[0].to)) == 7000);
++        CHECK(tq.spans[0].points == 4);
++        CHECK(tq.spans[0].openAbove);         // 7000 the last point read: the plateau may go on past the curve
++        CHECK_FALSE(tq.spans[0].openBelow);   // 5000's 200 N m under the floor closes it below
 +    }
 +    SECTION("no point to read: not found; the plain lists skip what is not finite")
 +    {
-+        CHECK_FALSE(peakPlace(PredictCurve{}, PeakOf::power).found);
++        const PeakPlace none = peakPlace(PredictCurve{}, PeakOf::power);
++        CHECK_FALSE(none.found);
++        CHECK(none.spans.empty());
 +        const PeakPlace p = peakPlace({100.0, 200.0, 300.0}, {std::nan(""), 5.0, 4.95});
 +        REQUIRE(p.found);
 +        CHECK(p.speed == 200.0);
-+        CHECK(p.from == 200.0);
-+        CHECK(p.to == 300.0);
-+        CHECK(p.openBelow);
-+        CHECK(p.openAbove);
++        REQUIRE(p.spans.size() == 1);
++        CHECK(p.spans[0].from == 200.0);
++        CHECK(p.spans[0].to == 300.0);
++        CHECK(p.spans[0].openBelow);
++        CHECK(p.spans[0].openAbove);
++    }
++}
++
++// The lead's amendments (22 Dec, on P's measures): a span bridges gaps of up to two points under the share, and every
++// span within the share is returned, the highest point's first.
++TEST_CASE("peakPlace: one rough point does not split a top; a hump past the bridge is a span of its own, in order",
++          "[predict]")
++{
++    SECTION("a flat top split by one rough point reads as one span (N1's 7388, 4 % under both neighbours)")
++    {
++        const PredictCurve c =
++            handCurve({5000, 5500, 6000, 6500, 7000, 7500, 8000}, {250.0, 296.0, 300.0, 288.0, 299.0, 297.0, 260.0});
++        const PeakPlace tq = peakPlace(c, PeakOf::torque);
++        REQUIRE(tq.spans.size() == 1);
++        CHECK(std::round(rpmOf(tq.spans[0].from)) == 5500);
++        CHECK(std::round(rpmOf(tq.spans[0].to)) == 7500);
++        CHECK(tq.spans[0].points == 4);   // the rough point bridged, not counted
++        // contiguous alone (bridge 0) splits it: the highest's half first
++        const PeakPlace split = peakPlace(c, PeakOf::torque, kPeakShare, 0);
++        REQUIRE(split.spans.size() == 2);
++        CHECK(std::round(rpmOf(split.spans[0].to)) == 6000);
++        CHECK(std::round(rpmOf(split.spans[1].from)) == 7000);
++    }
++    SECTION("a separate lower hump more than two points away is not reached: a span of its own, after")
++    {
++        const PredictCurve c = handCurve({2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000},
++                                         {290.0, 295.0, 240.0, 230.0, 235.0, 250.0, 300.0, 298.0, 270.0});
++        const PeakPlace tq = peakPlace(c, PeakOf::torque);
++        REQUIRE(tq.spans.size() == 2);
++        CHECK(std::round(rpmOf(tq.spans[0].from)) == 5000);
++        CHECK(std::round(rpmOf(tq.spans[0].to)) == 5500);
++        CHECK(std::round(rpmOf(tq.spans[1].from)) == 2500);
++        CHECK(std::round(rpmOf(tq.spans[1].to)) == 2500);
++        CHECK(tq.spans[1].value == 295.0);
++    }
++    SECTION("two humps and a trough: two spans, the highest's first; their heights swapped, the same two the other way")
++    {
++        const std::vector<double> rpm = {3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000};
++        const PredictCurve lowerHigh = handCurve(rpm, {296.0, 300.0, 297.0, 270.0, 260.0, 265.0, 298.0, 299.0, 280.0});
++        const PredictCurve upperHigh = handCurve(rpm, {296.0, 299.0, 297.0, 270.0, 260.0, 265.0, 298.0, 300.0, 280.0});
++        const PeakPlace a = peakPlace(lowerHigh, PeakOf::torque), b = peakPlace(upperHigh, PeakOf::torque);
++        REQUIRE(a.spans.size() == 2);
++        REQUIRE(b.spans.size() == 2);
++        CHECK(std::round(rpmOf(a.speed)) == 3500);
++        CHECK(std::round(rpmOf(a.spans[0].from)) == 3000);
++        CHECK(std::round(rpmOf(a.spans[0].to)) == 4000);
++        CHECK(std::round(rpmOf(a.spans[1].from)) == 6000);
++        CHECK(std::round(rpmOf(a.spans[1].to)) == 6500);
++        CHECK(std::round(rpmOf(b.speed)) == 6500);
++        CHECK(b.spans[0].from == a.spans[1].from);
++        CHECK(b.spans[0].to == a.spans[1].to);
++        CHECK(b.spans[1].from == a.spans[0].from);
++        CHECK(b.spans[1].to == a.spans[0].to);
 +    }
 +}
 +
