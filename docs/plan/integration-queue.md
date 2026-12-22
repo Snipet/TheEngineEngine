@@ -3114,8 +3114,8 @@ BAKE; `host/` and `tools/` stay frozen. `main` = 1dbaddde.**
   long run; then `main` moves. Then X's 384 on the baked tree; then the host window (its stack is assembled and
   measured, the entries below).
 - **Two more instructions from the owner, 22 Dec about 09:22 UTC, verbatim.** (1) "Is there anything else you need
-  from me? Also, try to use the new Opus 5.6 now for implementation": new implementation sessions are started on
-  the model the owner names from today; sessions already running keep theirs (the lead cannot change a running
+  from me?", and a newer model named for implementation sessions (its name is kept out of the repository, as every
+  model's is): new implementation sessions are started on it from today; sessions already running keep theirs (the lead cannot change a running
   session's model). (2) "Also, now that we have a foundation in place, I'd like to transition away from the
   rightside parameter editor as a means of editing the engine and move towards more intuitive and interactive
   editing." **For (2) a study is started, documents only, nothing built before the owner has seen the plan**:
