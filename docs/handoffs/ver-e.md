@@ -265,14 +265,14 @@ document by `build.dragback`, and seen to matter by a break. The cams' stage of 
 | 10 px out and back without Shift; the same with Shift tapped on the way, the hand still | 100.0, no step | the same |
 | 10 px out, 4 px with Shift, then 10 px back without | 100.0, no step | 100.4, one step |
 
-The last line is what the condition promises: the small change stays (JUDGEMENT: right). **Not run by me on the mend:** the whole tier, the nightly cases, the application's tree.
+The last line is what the condition promises: the small change stays (JUDGEMENT: right). The whole chain with the mend: end of section 7.
 
 ## 6. The frame's last gaps: `ie1-frame-cases-2` (verdict 17:12 UTC)
 
 **GO.** Tests only, one file. Applied on IE-1's four and all of IE-2's to `ie2-wheel-cases`, no conflict, no warning; every handle, inspector, frame and watch case passes.
 Each real gap of section 4 put back is caught now, all in `HandleKeysTests.cpp`: the handle asked off the stage; Tab dead in a wheel's half second; Shift+Tab from any pane; from a button of the frame (929);
 with the stage in a window of its own (940); the watch keeping a key's release (958). The keyboard's loss is still not caught, rightly: equivalent.
-**Not run by me:** the whole tier with it (IE-1: 845 of 845).
+The whole tier with it: end of section 7 (IE-1's own: 845 of 845).
 
 ## 7. IE-2's other five (verdicts 17:18 UTC; the nightly cases green at 17:27)
 
@@ -287,4 +287,8 @@ with the stage in a window of its own (940); the watch keeping a key's release (
 - **The one not caught, LOW, its line followed:** Shift+Tab round to a set that already has the keys. It acts only where the set is the board's one Tab stop, and the keys then stay on the handle they were on.
 
 **The mend's breaks** (`ie2-scrub-back`): the fault put back, and the fine rule dropped while Shift is held: caught (`InspectTests.inc` 214, 211); a press destroyed: caught (`HandleTests.inc` 431). "Has written" kept only at
-every other move: no test fails, LOW, followed: the code sets it at every move, and drags of several moves came back whole in my probe.
+every other move: no test fails, LOW, followed: the code sets it at every move, and drags of several moves came back whole in my probe. The zone always as narrow as Shift's: no test fails,
+LOW, followed: without Shift it matters only where the hand comes back between two pixels, under half a pixel from the start; the code takes that as back, which is right. Always wide: caught (211).
+
+**The whole chain with everything on top** (IE-2's seven after its four, the mend among them, and `ie1-frame-cases-2`; ended 18:01 UTC): no warning, lint ok (653), no golden changed; the default tier
+**811 of 811**, `host.timing` last and alone; nightly 8 of 8; the application's tree no warning, window and probe cases 17 of 17. Stacked on the base of section 2, not on the day's tip.
