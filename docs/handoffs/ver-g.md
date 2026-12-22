@@ -219,7 +219,42 @@ MEDIUM: the three in bold on the left. The code is right in all seven. The cases
 **For every stage: `textFaults` does not see a small overprint** (corrected at 16:41; I first wrote "about 4 px", reading the glyphs' quads as ink). A quad carries 7 texels of the atlas's padding a side, some 1.5 px on the 10 px type, which its trim of 1.5 px takes off; what it then
 forgives is the 1 px of overlap it allows (`tests/ui/views/EngineTests.cpp:274`, `:305`; READ). On larger type the trim is less than the padding. This fault's overprint passes it (MEASURED: my break puts it back and the case stays green).
 
-## 10. Not shown
+## 10. Text over text, every stage
+
+**What was looked for (my choice).** A glyph's ink is its quad less the seven texels of padding the atlas gives it a side. Two glyphs of **different words** may share one texel each (0.4 px on the 10 px type: the antialiased edge) and no more, in both directions at once.
+What something opaque covers, or a panel clips, is not counted. The chat's own face is not looked at.
+
+**How (MEASURED).** A probe of mine in a scratch tree, never pushed: the frame with today's stages on the tip, 306 files under `content/builds` that load as a build (parts included), each with the engine started, half idling and half at full throttle, all eleven pages at five window sizes; on every twelfth build
+each small button on the stage pressed too, at two sizes: 19,048 frames. Then the demo engines' stages, 2,034 frames. Then both again with the two pilots, 19,002 and 2,052. Each row below was looked at in a picture. **A person would see every one.**
+
+| | Page | The two texts | Most ink over ink | Builds (first named) | Sizes |
+|---|---|---|---|---|---|
+| T1 | ENGINE | `2 S N, at 10500 rpm (redline)` over `the build's ratio` | 2.95 px | **all 306** | 1920x1080 only |
+| T2 | VALVES | `INTAKE PHASER SLOWED: COLD OIL` over `EXHAUST PHASER SLOWED: COLD OIL`: neither can be read | 3.48 px, 13 letters | 38 (`v10-52`), while the oil is cold | 1100x700 |
+| T3 | CAR | `FRONT AXLE TORQUE` over `REAR AXLE TORQUE` | 3.23 px | 17, all-wheel drive (`boxer-four-turbo-unequal`) | 1100x700 |
+| T4 | EXHAUST | `TURBINES` over `CONVERTER` or `HIGH-FLOW` | 3.12 px | 14 (`straight-six-twin-turbo-30`, `flat-plane-v8-39-twin-turbo`) | 1100x700, 1280x800 |
+| T5 | AIR | `1` over `2`, the names of two compressors working at one place on the map | 4.59 px | 11 (`twin-turbo-hot-vee-v8-40`) | all five |
+| T6 | ENGINE | `1` over `2`, two cylinders on one crankpin | 3.41 px | 4 (`bike-v4-bigbang`, `bike-v4-screamer`) | all five |
+| T7 | ENGINE | the banks' names and angles over one another: `BANK A` over `BANK B`, `BANK C` over `BANK D`, both pairs of angles | 2.98 px | `w16` at all five, `w12` at two | see left |
+| T8 | ENGINE | `BANK A` or `BANK B` over the next bank's angle | 3.17 px | `vr6-28` (three files), `v16-45` at all five; `v12-65`, `ref-15-v12-60` at three | see left |
+| T9 | the cockpit's bar, under every page | `X100 RPM` over `LIMITER` | 2.42 px | 6 slow diesels on their limiters (`diesel-v8-truck`) | 1100x700, 1280x800 |
+| T10 | LISTEN, TUNNEL pressed | `TUNNEL WALL` over `TUNNEL WALL` | 3.11 px | the demo engine (no build needed) | all five |
+| T11 | SCOPE, PRESSURE pressed | `PEAK` over `EVO 138` | 3.45 px | the demo engine | 1100x700 |
+| T12 | ENGINE | `INTAKE` over `EXHAUST`, in the section | 1.50 px; **3.27 px with the pilot's section** | `x007-heavy-piston`, a finding's build | all but 1920x1080 |
+| T13 | VALVES | `EXHAUST` over `INTAKE`, the lobes' names | 3.33 px | `x036-random103`, a finding's build | all five |
+| T14 | AIR | the compressor's `1` over an axis numeral, or over `CHOKE` | 1.79 px | `rotary-twin-13`, as the point moves | three |
+
+Where they are drawn (READ): T1 `EngineWorkspace.cpp:833`, `:849`; T2 `ValvesModel.cpp:311`; T3 `CarWorkspace.cpp:979`, `:996`; T4 `ExhaustWorkspace.cpp:1031`, `:1077`; T6 `EngineWorkspace.cpp:586`; T7, T8 `:690`; T9 `Cockpit.cpp:116`; T10 `ListenWorkspace.cpp:594`;
+T11 `ScopeWorkspace.cpp:201`, `:209`; T12 `EngineWorkspace.cpp:918`; T13 `ValvesWorkspace.cpp:945`.
+
+**The pilots** add no row and cure none; T12 is wider with ENGINE's.
+
+**The trim is not what hid these (JUDGEMENT, from the figures).** All fourteen reach more than the 1 px that `textFaults` allows today. It passed because no case shows it these builds, these sizes or these states: the demo engine has no second axle, no W, no cold oil. A tighter trim alone would leave them
+all in place; what would hold them is the check run over the shipped builds.
+
+**What this does not see:** words that only touch, or stand too close. The springs' reason over CYLINDERS (section 9) was such: it was on this tree's VALVES and made no row (MEASURED), and is plainly wrong to look at. Nor a state my probe did not make: a card open, a handle held, a long name typed.
+
+## 11. Not shown
 
 macOS and Windows; a real window with a real pointer dragging a pilot's handle (no window test does); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
