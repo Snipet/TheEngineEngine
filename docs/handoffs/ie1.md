@@ -77,6 +77,8 @@ its window tests 17 of 17**, 150 s; **the sixteen nightly cases 16 of 16**, 487 
 | `327926c9` (W's five, M3's three) | 17 of 17 | **818 of 818**, 1028 s |
 | `e20ee31d` (IE-2's four too) | 17 of 17 | **839 of 839**, 955 s |
 
+The sixteen nightly cases on the second (`c251ac8`): **16 of 16**, 608 s.
+
 | `patches/` | What | Tests | sha256 |
 |---|---|---|---|
 | `ie1-bursts-chat-window.patch` | A burst still resting is closed when the chat opens or the window loses the keyboard | `frame.burst.gone`; each line broken once | `62894959ab91cb40a78ac510b2e1331774f370f9bab92f6fec4c8e8864b97b57` |

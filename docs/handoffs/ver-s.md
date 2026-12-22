@@ -1,9 +1,81 @@
-# VER-S: S1's fourth and fifth patches (`s1-two-stage-float`, `s1-free-valve-stage`), the second measurement
+# VER-S: S1's fourth to tenth valvetrain patches, the second measurement
 
 *22 Dec, Linux container (4 cores), dev preset. This page only is pushed; no code. MEASURED means by me, here, with my own probes
-unless a case is named; READ and JUDGEMENT are marked. "Before" is patches 1 to 3, "after" is all five.*
+unless a case is named; READ and JUDGEMENT are marked. The first half is the stack as refiled (e20ee31, ten patches). The second is the first filing (five), kept because its
+findings are what the refile mends.*
 
-## VERDICTS
+## VERDICTS ON THE REFILED STACK
+
+| # | Patch | Verdict |
+|---|---|---|
+| 4 | `s1-two-stage-float` (028dcf9d) | **GO WITH** 8 in the same step: alone it leaves steps of 52 % |
+| 5 | `s1-free-valve-stage` (c87d7342) | **GO WITH** 9 in the same step (the lead's ruling) |
+| 6 | `s1-scope-lift` (8bd5c3de) | **GO WITH** `iex-scope-events` in the same step (read): SCOPE's `events()` keeps the last opening it finds, which could now be a bounce or a second event |
+| 7 | `s1-free-valve-twice` (0dafb137) | **GO** |
+| 8 | `s1-float-by-lobe` (692c9725) | **GO** |
+| 9 | `s1-free-valve-float` (a9a416cb) | **GO** |
+| 10 | `s1-cases-more` (bd6f4b96), tests only | **GO** |
+
+The ten apply by `git am` on d2ca3a9, sums as filed; `sim` is 31df8e4e. Built with no warning; lint ok (640 sources).
+
+## The refile, measured
+
+**The step in a valve's area**, over 366,534 ticks of random edits, springs, speeds and stages (60 lab engines), as a share of the peak area:
+
+| Tree | Worst step in a tick | Ticks over 8 % |
+|---|---|---|
+| Patches 1 to 3 | 59 % | 94 |
+| With 4 alone | 52 % | 53 |
+| With 4 to 9 | **7.8 %** | **0** |
+
+- S1's 5.5 % is its own case's. Where a cylinder changes tables my worst is 5.1 % (S1: 3.0 %).
+- **Why 4 needs 8.** The severities now move by small equal steps, so one lobe's rise and another's fall cancel in the sum, and the bounce is not remade until later, all at once.
+- **The sound:** round 15 edits the sharpest step is 0.041, 0.049 in the steady sound before them and 0.063 after. No click found. Nobody has listened.
+- **Take-up:** 0.76 of a cycle at worst over 300 rests (0.67 on the first filing); none lost, no bounce and no flag wrong 100 ticks after. Inside the two cycles.
+- **Not floating:** the same to the bit as patches 1 to 3, lab and sound. The torque on stage B, the drags and the change-over are as in the first half's tables, within 1 N m.
+- **Exchanged lobes:** the bounce is now on the right valve. **A valve set free twice** opens at 350 both times. **A free intake on the roadster, spring stated:** 168.1 N m at 3000, not -30.
+- **The Scope:** the bounce shows on stage B (the intake shut at 609, not 587); a second event from 380 to 460 shows there; a resting cylinder reads shut, and right when it works again.
+- **LOW, READ:** the severity's step is per tick and not per second, so the bounce grows faster at a higher sample rate.
+
+**The hashes.** 306 lines each on patches 1 to 3, on 4 and on the ten; the 29 cam parts also on 5, 6, 7 and 8. Three move, all cam parts on the default V8:
+
+| Part | Moves at | What moves (N m) |
+|---|---|---|
+| `turbo-four-20-gdi` | 4 | 6400 rpm: 278.6 to 280.3 (+0.6 %) |
+| `tractor-15-inline-six` | 4, and again at 8 | 5100 rpm: 183.7 to 184.1 (+0.2 %) |
+| `pickup-diesel-67-inline-six` | **8** | 4450 rpm: 161.5 to 159.4 (-1.3 %; S1 has -0.6 %) |
+
+Inside the owner's 3 %. Under the float speeds nothing moves, S1's peaks included. Two of S1's peak powers are its grid's and not the engine's: I read the tractor's at 201.4 kW
+at 4150 (S1: 187.9 at 3800) and the pickup's at 175.5 at 3550 (S1: 160.0 at 3150), both unmoved.
+
+**Breaks.** Of the ten that failed no case on the first filing, nine were made again and each fails one now. The tenth, `sevMade` not reset by a build, was not re-run: S1 holds it harmless, and I agree on
+reading. Twelve new ones:
+
+| The break | What fails (`ValvetrainLabTest.cpp` unless named) |
+|---|---|
+| No small steps; steps four times larger | :1118, :1119 (both) |
+| Steps ten times smaller | :573, :577, :579, :1486 |
+| Small steps upward only | :1119 |
+| The built table without its bounce | :1118 |
+| The severities compared by their sum again | :1119 |
+| The Scope's exhaust scaled by stage A alone | `IntegratedTest.cpp:581`, :582 |
+| The bounce's lift as a plain share of the area | :1148 |
+| A free valve spared the spring under the pushrod train only | **NONE. LOW**, worth widening: the shipped roadster has buckets |
+| A second exhaust event added to the main one, not the higher of the two | **NONE. LOW** |
+| The bounce's lift on stage B from A's shape | **NONE. LOW** |
+| A cam's request not asking whether the valve was free | **NONE. LOW** |
+
+**`tel.valve.inDur1mm` under continuous lift** (the lead's question; READ, by search of the branch and the filed patches): no interface code reads it. `ieh.md` proposes it as a check on the
+drawn lobe, which would be wrong on such a build below full lift. VALVES reads `valve.overlap`, which by S1's page leans on the same estimate, before these patches too.
+
+**The tiers on the ten.** The whole default tier, once: **806 of 807**. The one red is the expected `host.sim.bakes`, five cases, all at `EngineTest.cpp:1344`. The valvetrain's nightly
+entry: passed, both its cases (2 of 2).
+
+**Not done:** macOS and Windows; the release preset; the other nightly cases; the CPU cost; a listen; the stack together with the window's other patches.
+
+---
+
+## The first filing: verdicts of 15:11 (replaced by those above)
 
 - **`s1-two-stage-float.patch` (4c81e11d): NO VERDICT YET.** S1 is refiling it with the step at a change mended (finding 2), and the verdict waits for that file (the lead,
   14:57 UTC). As filed, everything it claims about torque, drags and hashes holds here, and I found no blocker. It should also gain a case for an edit of stage B's lobe on the
