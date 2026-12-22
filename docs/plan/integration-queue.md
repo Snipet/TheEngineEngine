@@ -3093,6 +3093,132 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 15:45 UTC (the lead, by `date -u`). `main` = 456fa9ce; its own run green on Linux and Windows, its macOS job
+started again by the lead at 15:43:46 (cancelled unacquired, no runner, no step). THE BRANCH'S CODE TIP IS 6e7b2ef0;
+IE-C has the word for one more commit for today's VALVES (`iec-second-lobe`). NEXT MOVE OF `main`: d606f5e4 when
+its long run (since 14:56:30) is green. `sim/`, `host/`, `tools/` and the baked tables are frozen.**
+
+- **The lead's tier on IE-2's four over the tip: 832 of 832** (ended 15:38; the application's tree 17 of 17).
+- **`main`'s RUN 51090682097** (456fa9ce): Linux and Windows success; macOS job 157759674064 cancelled by GitHub
+  with no runner name and 0 steps; **restarted by the lead once the run had ended (attempt 2, job
+  157790660245)**: the standing exception, recorded.
+- **`iec-second-lobe` (960f8e3d): the word given 15:43.** IE-C: 789 of 789, five nightly; measured first (65.3
+  degrees drawn against 60 run); `valves.lab` named before it moved. VER-G: GO (the golden pixel by pixel: only
+  the small lobe at the cycle's two ends; 884 of 884 on its stack). The lead, on the tip: no warning, lint exit 0,
+  371 of 371 interface cases; **break: the free lobe's flank not held to 0.4 of its duration fails `ui.build` and
+  `ui.valves.lab`.** `iec-bench-words` (6f64b2ad): the lead's break (the two D/4 words pushed apart the wrong
+  way round) fails `ui.valves.benchwords`; it waits for VER-G's verdict.
+- **VER-F's ONE RED, SETTLED BY ITS CONTROL: the load and the test, not the patches.** `shell.window.edits`,
+  `valve-edits.txt` line 49, fails on the tip WITHOUT any patch under a whole tier's load ("it is 2 after 4.21
+  s", 3.4 frames a second). The cause, read by VER-F (`Driver.cpp` `advance()`): the driver does not count the
+  frame that sees the press and counts at most 0.25 s of the frame that sees the release, so the script's 1.4 s
+  hold of the stop key can count for less than `offHold`'s 1 s when frames are slow; a longer allowance cures
+  nothing. **The cure is the script's (hold the key until the engine has stopped): `m3-edits-hold.patch`, asked
+  of M3, with the same pattern looked for in the other scripts: that test is one of CI's 17.** VER-F's five GOs
+  (15 to 19) stand.
+- **VER-F: NO-GO on `m3-entries-90s` as filed (0a4dbad3…), HIGH, measured:** `EntriesOnce.cmake` uses
+  `if(IN_LIST)` in a `-P` script with no policy set; CMake 3.31 refuses it and CI's Linux job runs 3.31.6; it
+  passes on 4.1.3 in the containers: every push would have been red on Linux. One line cures it; M3 refiles and
+  checks `ParametersDoc.cmake` (on the branch, green on CI's Linux) for the same. **A rule for every reviewer of
+  a CMake script: say which CMake you ran and which CI runs.**
+- **VER AND N1 HAVE SETTLED THE 13 POINTS:** one tree, one binary: N1's drive reads -13.0 % and VER's -25.6 and
+  -26.8 %; in every variant `exh.tUse[0]` falls about 200 K at the landing; the speed's dip depends on where in
+  the small four's idle hunt (about ±13 % on that build) the cold header lands; without the `needBuild` line all
+  seven variants read on the null. N1 reproduces VER's figures with VER's drive, and on its mended tree the same
+  drives read -12.7, -12.7 and -13.3 % with `tUse[0]` at 499 K or more; its case is restated to VER's drive and
+  holds `tUse` itself, which does not depend on the phase. N1's new file after its tier and census.
+- **S1's STACK REFILED AS TEN (15:33):** 1 to 3 unchanged (127dcbc3, fb92f25a, b2d13df2); `s1-two-stage-float`
+  028dcf9d (mended: the step where a cylinder changes tables from 47 % of peak area to 3.0; an older jump of 59 %
+  found on every tick, in today's code too, now 5.5 %), `s1-free-valve-stage` c87d7342, `s1-scope-lift`
+  8bd5c3de, `s1-free-valve-twice` 0dafb137, `s1-float-by-lobe` 692c9725, `s1-free-valve-float` a9a416cb (the
+  ruling), `s1-cases-more` bd6f4b96. 784 of 785 (the key). **S1's hash prediction was wrong: THREE of the 306
+  move, all cam parts on the default V8 that float there, peaks unmoved:** `parts/cams/turbo-four-20-gdi`
+  (+0.9 % at 6400), `parts/cams/tractor-15-inline-six` (-0.4 % at 4450, +1.3 % at 5100),
+  `parts/cams/pickup-diesel-67-inline-six` (-0.6 % at 4450; not bisected): inside the owner's 3 %. VER-S judges
+  4 to 10 by name; P rebuilds the trial stack on N1's new file and counts the hashes stage by stage.
+- **VER-G's VERDICTS:** `iec-valves-head` (dda7b928) GO WITH `ie1-shift-tab`; tests only, GO: `iec-valves-band-2`
+  (023da6db), `iec-valves-inks` (7b7b4b93), `ie3-engine-inks` (8250e34f), `ie3-gesture-watch` (8e8e3c5f),
+  `ie3-reviewer-cases` (113bbf5a); its three MEDIUMs were gaps in the cases, not faults in the code; all 19 of
+  its surviving breaks now fail a case; third stack 884 of 884. On `ie3-section-valves` it found the spark plug
+  drawn over the intake's edge: **`ie3-section-plug.patch` (c2196532…): ruled in; the pilot's eleven pictures
+  remade a second time for that one reason.**
+- **K's routine:** its stored expectations restated from tonight's figures (236 run; the nightly window 9; combo
+  2626 ok + 120 ok-known; silent 145/251; the classes with their bands), those figures only, old and new quoted
+  on its page: allowed by the lead.
+- **Filed by M3:** `m3-names-rest` (ac4f00ba…, GO), `m3-review-held` refiled (2ee794d8…: `dropEvents` and its
+  case), the 90 s split with two tests that every case runs exactly once (to be refiled for the CMake line).
+  IE-1's four more: rebuilt over IE-2's four, counts due about 15:57; VER-E's verdict to come. **IE-X's push is
+  still refused and still the owner's.**
+
+**22 Dec, 15:28 UTC (the lead, by `date -u`). `main` = 456fa9ce. THE BRANCH'S CODE TIP IS 6e7b2ef0: IE-2's FOUR (the shared
+handle and the inspector's rows on its rules) landed at 15:26 above the undo cure, W's five and M3's three. NEXT
+MOVE OF `main`: d606f5e4 (the undo fault's cure), whose three jobs are green and whose own long run is in flight
+since 14:56:30. `sim/`, `host/`, `tools/` and the baked tables are frozen.**
+
+- **A CORRECTION OF THE LAST ENTRY (the steward's):** the eight's long run was not replaced by M3's `[soak]`: it
+  had STARTED at 14:56:30 on d606f5e4. So there are two long runs: d606f5e4's (the eight alone), then f47c2a0f's
+  (W's five and M3's three with them). **Checkpoints:** (1) `main` to d606f5e4 when its long run is green: (a)
+  holds since 15:19 (Linux 802, macOS 801, Windows 792); (2) `main` to a tip whose own three jobs are green and
+  whose frozen trees, `app`, `shell` and `assistant` are f47c2a0f's, when f47c2a0f's long run is green: today that
+  tip is 22535b7a (IE-2's four above f47c2a0f are `ui/` and `tests/` only).
+- **A CORRECTION OF THE LEAD'S OWN (M3's):** the lead's break "a `drop` line keeps only its last file" DOES fail in
+  the dev tree, at `FilesTest.cpp:242`: the lead's filter `^shell\.` left out the tests whose ctest names begin
+  "shell: ". The half that reads the line is held in the dev tree; the half that sends the events was held by the
+  window tests alone, and M3's `dropEvents` with its case (`WindowStateTest.cpp:434`) now holds it too.
+- **IE-2's FOUR, as landed (15:26):** eff01f1e (`ie2-handle`), 7f9fb020 (`ie2-handle-2`), afba026f
+  (`ie2-rows-press`), 6e7b2ef0 (`ie2-burst`); **13 files, each identical to what the lead tested**; no `[soak]`;
+  `ui` 21896d9e, `tests` 62b76e62; nothing else moved. VER-E: GO, together (794 of 794; seven nightly; the
+  application's tree 17 of 17). The lead, on the tip: no warning, lint exit 0, 370 of 370 interface cases; **breaks:
+  a smooth wheel event stepping at once fails `ui.handle.busy` and `ui.inspect.wheel`; the handle's take-back
+  replaced by an end fails `ui.handle.busy`, `ui.handle.frame.apart` and `ui.handle.escape`**; the application's
+  tree built, 17 of 17 window tests; the whole tier running. What a person gets at once: the inspector rows'
+  drag and wheel (a trackpad's small scrolls add up to a step; a swipe that began scrolling the list keeps
+  scrolling; a press without moving opens typing). No stage uses the handle until the pilots land.
+- **macOS RUNNERS:** `main`'s own run 51090682097 (456fa9ce) had its macOS job cancelled unacquired (no runner,
+  no step): the lead starts it again when the run has ended (the standing exception; the owner's Mac build comes
+  from it). f47c2a0f's macOS job met the same: NOT restarted (its run does not end before its long run; the
+  newest tip's macOS covers its code).
+- **RULED: A FREE VALVE DOES NOT FLOAT BY THE CAM'S SPRING** (15:07), in this window with S1's fifth: S1's
+  measurement: seven of the 306 have a free main valve, none states a spring, every torque the same to the printed
+  figure with the rule off; what a person meets today: a free intake on the roadster makes -27, -32 and -42 N m at
+  3000, 4750 and 6500 where it is 168, 170 and 180 with the rule off. `s1-free-valve-float.patch` with a case for
+  a valve made free while the engine runs. The actuator's own limit (`freeFlank` is in degrees, so the modelled
+  valve is quicker in time at speed) is a later item needing a source; the panel says "degrees". **VER-S: the
+  fifth GO WITH that mend in the same step; the fourth no verdict until S1's refile** (the step at an edit taken up
+  while floating; a case for stage B's float speed worked out once). **VER read the fourth and fifth as well: GO
+  for both** (five mutations caught; the hashes: the one named build), without finding the step's size: VER-S's
+  stands as the stricter read. S1's sixth (tests) and seventh (`s1-scope-lift`) to come; with the seventh,
+  `iex-scope-events` (6ca5ac7a…: SCOPE's marks take the longest open stretch) in the same step.
+- **THE GEOMETRY IN PLACE:** N1's mended tree (the walls commit and the `tUse` commit on the keep) is in its tier;
+  VER and N1 exchange drives over the 13 points between their measurements of the small four's dial drag at idle;
+  VER's tier on the refile with the keep: 767 of 770, the three reds expected. P's nine-patch trial stack (on
+  the old refile): 797 of 798 (the key); rebuilt when N1's new file is in. The rehearsal waits.
+- **VERDICTS:** VER-G, final: the three pilots GO WITH `ie1-shift-tab` landed before a person is given them (861
+  of 861 on its second stack; 17 window tests; six nightly). VER-F, 15 to 19: GO each on `ieh-head-derived`
+  (a1f609ce…), `iex-air-two-strokes` (b87befa0…), `iex-engine-named` (30077127…), `m3-names-rest` (ac4f00ba…),
+  `m3-review-held` (39a7dfc9…; a third commit coming); the count's GO holding for its rebase 8b387d7e…; 829 of
+  829 in a stack, 14 nightly. **ONE RED IN ITS APPLICATION'S TREE, reported as it is:** `shell.window.edits`,
+  `valve-edits.txt` line 49 (the engine still running 4.07 s after the stop key, 4 allowed), with its own full
+  tier beside it; held after 0.08 s on the idle machine. **Its judgement "the load" is not proved: a control run
+  (the same load, the tip without the five patches) is asked; nothing of the five lands before it is in.** H2 on
+  C's refiled scope (ad618439…): GO WITH one more (a bare gesture ending before a scope begun inside it leaves
+  the depth at 1 for good); C has it.
+- **FILED:** IE-1's held page (49fd3bc6…; 780 of 780; not before the simulator's cure of the stall). IE-3's
+  `ie3-section-valves` (79496e3f…: ENGINE's section draws the build's own valve sizes and places; 879 of 879; all
+  130 shipped builds with the lab agree with the running simulator to a micron) and `ie3-shift-tab-back`
+  (38b49962…). IE-C's `iec-valves-band-2` (023da6db), `iec-valves-inks` (7b7b4b93), `iec-bench-words`
+  (6f64b2ad; 803 of 803), `iec-shift-tab` (aa42219c), `iec-valves-short-free` (14b527bc: accepted), 
+  `iec-valves-head-2` (36543801), `iec-free-valve-stage` refiled (624e7b46). IE-2's five to nine (7408d238…,
+  3852d017, aaa445d8, 0f2546c0, fba483db: three lines in `ui/kit/gui/Items.h` and the calls in `Board` allowed).
+  IE-X's rebased count (8b387d7e…) and one function (30077127…), `iex-scope-events` (6ca5ac7a…),
+  `iex-pilot-gesture` (0b4dab48…): **all of IE-X's still wait on the owner for the push refused at 14:01.** M3's
+  split of the entries over 90 s by Catch2's shards with `--order decl` (its first version was green and wrong:
+  cases lost and run twice): the "every case exactly once" check asked for inside the patch.
+- **FOR THE NEXT HOST WINDOW (C):** `h2-empty-gesture`, `p-place-skips-limited`, `c-gesture-scope` with H2's one
+  more, `tee/EngineName.h` moved from `ui/`, the dyno's any-sample limiter mark, the wide read of `APPDATA`
+  (`Build.cpp:1342`), the phaser's bake on a free intake (`Bake.cpp:253`, `:333`: measure), and a home for "this
+  field does nothing on this build, and why" that the assistant can call.
+
 **22 Dec, 15:05 UTC (the lead, by `date -u`). `main` = 456fa9ce SINCE 15:05:06 (fast-forward from 8ea7ca74, the push's
 own line `8ea7ca74..456fa9ce  456fa9ce -> main`): THE HOST WINDOW AND FIVE FIXES FOR TODAY'S STAGES. THE BRANCH'S
 CODE TIP IS f47c2a0f: the undo fault's cure (IE-1's eight), W's five and M3's three above it, the next

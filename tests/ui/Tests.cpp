@@ -27,6 +27,7 @@
 #include "kit/shaders/ShaderText.h"
 #include <tee/app/MainPanel.h>
 #include "kit/bind/Binding.h"
+#include "kit/handles/Handles.h"
 #include "kit/inspect/FieldInspector.h"
 #include "kit/inspect/Outline.h"
 #include "kit/inspect/PartCard.h"

@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <set>
+#include <utility>
 
 namespace tee::ui
 {
@@ -813,57 +814,12 @@ namespace tee::ui
     }
 
     // ---- values ------------------------------------------------------------------------------------------------------
-    std::string FieldInspector::numberText(int field, double si) const
-    {
-        const FieldInfo& f = doc_.info(field);
-        if (f.kind == FieldKind::integer)
-            return formatNumber(si, 0);
-        if (f.quantity != Quantity::none)
-            return units_.number(f.quantity, si, f.decimals);
-        return formatNumber(si, f.decimals);
-    }
+    std::string FieldInspector::numberText(int field, double si) const { return valueNumber(doc_.info(field), si, units_); }
 
     std::string FieldInspector::storedText(int field) const
     {
         const FieldInfo& f = doc_.info(field);
-        if (f.kind != FieldKind::number)
-            return valueText(field);
-        const double si = doc_.get(field);
-        const bool united = f.quantity != Quantity::none;
-        // The figure in the unit the row shows (Units::number's, without its rounding).
-        const double shown = united ? units_.toUser(f.quantity, si) : si;
-        const auto reads = [&](const std::string& t) {
-            double back = 0.0;
-            if (united)
-                return units_.parse(f.quantity, t, back) && back == si;
-            char* end = nullptr;
-            back = std::strtod(t.c_str(), &end);
-            return end != t.c_str() && back == si;
-        };
-        // p significant digits, written as a person types it (no exponent): its decimals from the figure's size.
-        const auto fixed = [&](int p) {
-            const int mag = shown == 0.0 ? 0 : static_cast<int>(std::floor(std::log10(std::fabs(shown))));
-            const int decimals = std::clamp(p - 1 - mag, 0, 12);
-            char buf[48];
-            std::snprintf(buf, sizeof buf, "%.*f", decimals, shown);
-            std::string t = buf;
-            if (t.find('.') != std::string::npos)   // no trailing zeros, nor a bare point
-            {
-                while (t.back() == '0')
-                    t.pop_back();
-                if (t.back() == '.')
-                    t.pop_back();
-            }
-            return t == "-0" ? std::string("0") : t;
-        };
-        for (int p = 1; p <= 9; ++p)
-            if (const std::string t = fixed(p); reads(t))
-                return t;
-        // No text of nine figures or fewer reads back exactly: the nearest nine. A value typed in another unit ("73 mm"
-        // into a field shown in inches) therefore begins its next edit as nine figures of inches (2.87401575). That is
-        // honest and deliberate (the lead, 29 Nov): fewer figures would be the rounding this replaced, and left
-        // unchanged it writes nothing (commit()), so the stored metres stay bit for bit. Do not round it shorter.
-        return fixed(9);
+        return f.kind == FieldKind::number ? storedNumber(f, doc_.get(field), units_) : valueText(field);
     }
 
     std::string FieldInspector::valueText(int field) const
@@ -875,22 +831,9 @@ namespace tee::ui
         return fieldText(f, v, units_);
     }
 
-    std::string FieldInspector::unitText(int field) const
-    {
-        const FieldInfo& f = doc_.info(field);
-        if (!numberKind(f))
-            return {};
-        return f.quantity != Quantity::none ? units_.unit(f.quantity).name : f.unit;
-    }
+    std::string FieldInspector::unitText(int field) const { return valueUnit(doc_.info(field), units_); }
 
-    std::string FieldInspector::rangeText(int field) const
-    {
-        const FieldInfo& f = doc_.info(field);
-        if (f.kind == FieldKind::choice)
-            return std::to_string(f.choices.size()) + " choices";
-        const std::string u = unitText(field);
-        return numberText(field, f.min) + " to " + numberText(field, f.max) + (u.empty() ? "" : " " + u);
-    }
+    std::string FieldInspector::rangeText(int field) const { return valueRange(doc_.info(field), units_); }
 
     void FieldInspector::setValue(int field, double si)
     {
@@ -949,8 +892,7 @@ namespace tee::ui
                 editing_ = field;
                 // The stored figure, not the rounded one shown at rest, all of it selected (set() selects it): a
                 // click and a click away, or Enter, on it untouched writes nothing (commit()).
-                typedFrom_ = storedText(field);
-                edit_.set(typedFrom_, 24);
+                edit_.begin(storedText(field));
                 refusal_.clear();
                 refusedField_ = -1;
                 filtering_ = false;
@@ -968,84 +910,17 @@ namespace tee::ui
         const FieldInfo& f = doc_.info(field);
         // Left as it began: nothing is written, no undo step (the owner's report, 29 Nov: a click on a value and a
         // click away rounded the stored 3.308 to the 3.31 shown).
-        if (edit_.buffer == typedFrom_)
+        if (!edit_.untouched())
         {
-            editing_ = -1;
-            refusal_.clear();
-            refusedField_ = -1;
-            return;
-        }
-        std::string t = edit_.buffer;
-        while (!t.empty() && t.back() == ' ')
-            t.pop_back();
-        double si = 0.0;
-        bool ok = false;
-        if (f.kind == FieldKind::choice)
-        {
-            ok = parseField(f, t, units_, si);
-            if (!ok)
+            double si = 0.0;
+            const ValueRule rule = [this, field](double v, std::string* why) { return doc_.accepts(field, v, why); };
+            if (!readValue(f, edit_.text(), units_, rule, si, refusal_))
             {
-                char* end = nullptr;
-                const long n = std::strtol(t.c_str(), &end, 10);   // a choice by its number, counted from 1
-                if (end != t.c_str() && *end == '\0' && n >= 1 && n <= static_cast<long>(f.choices.size()))
-                {
-                    si = f.min + static_cast<double>(n - 1);
-                    ok = true;
-                }
-            }
-            if (!ok)
-            {
-                std::string names;
-                for (std::size_t k = 0; k < f.choices.size() && k < 6; ++k)
-                    names += (k > 0 ? ", " : "") + f.choices[k];
-                refusal_ = "One of: " + names + (f.choices.size() > 6 ? ", ..." : "");
                 refusedField_ = field;
                 return;
             }
+            setValue(field, si);
         }
-        else if (f.quantity != Quantity::none && f.kind == FieldKind::number)
-            ok = units_.parse(f.quantity, t, si);
-        else
-        {
-            char* end = nullptr;
-            si = std::strtod(t.c_str(), &end);
-            ok = end != t.c_str() && std::isfinite(si);
-            if (ok)
-            {
-                std::string rest(end);
-                while (!rest.empty() && rest.front() == ' ')
-                    rest.erase(0, 1);
-                ok = rest.empty() || lower(rest) == lower(f.unit);
-            }
-        }
-        if (!ok)
-        {
-            refusal_ = "Not a number" + std::string(unitText(field).empty() ? "" : " of " + unitText(field)) + ": "
-                     + rangeText(field);
-            refusedField_ = field;
-            return;
-        }
-        if (f.kind == FieldKind::integer && std::fabs(si - std::round(si)) > 1e-9)
-        {
-            refusal_ = "A whole number: " + rangeText(field);
-            refusedField_ = field;
-            return;
-        }
-        const double eps = 1e-9 * (1.0 + std::fabs(f.max - f.min));
-        if (si < f.min - eps || si > f.max + eps)
-        {
-            refusal_ = "Out of range: " + rangeText(field);
-            refusedField_ = field;
-            return;
-        }
-        std::string why;
-        if (!doc_.accepts(field, std::clamp(si, f.min, f.max), &why))
-        {
-            refusal_ = "Out of range: " + why;   // the document's own rule (BuildDoc: the host's least stated bore)
-            refusedField_ = field;
-            return;
-        }
-        setValue(field, std::clamp(si, f.min, f.max));
         editing_ = -1;
         refusal_.clear();
         refusedField_ = -1;
@@ -1084,10 +959,8 @@ namespace tee::ui
             layout();                        // a refused row grows to hold its sentence, and shrinks after
         shownScroll_ = funkgui::ease::toward(shownScroll_, scroll_, dt, 0.06f, 0.25f);
         if (wheelField_ >= 0 && (wheelRest_ += std::max(dt, 0.0f)) >= 0.5f)
-        {
-            wheelField_ = -1;                // the wheel rested: its burst is one undo step
-            doc_.endGesture();
-        }
+            closeWheel();                    // the wheel rested: its burst is one undo step
+        swipeRest_ = std::min(swipeRest_ + std::max(dt, 0.0f), 1.0f);
     }
 
     // ---- input -------------------------------------------------------------------------------------------------------
@@ -1123,8 +996,23 @@ namespace tee::ui
         return onScreen(r.value).contains(p) ? funkgui::Cursor::pointingHand : funkgui::Cursor::normal;
     }
 
+    void FieldInspector::closeWheel()
+    {
+        wheel_.rest();
+        if (std::exchange(wheelField_, -1) >= 0)
+            doc_.endGesture();
+    }
+
+    void FieldInspector::closePress()
+    {
+        if (std::exchange(pressOpen_, false))
+            doc_.endGesture();
+    }
+
     void FieldInspector::pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices& h)
     {
+        closePress();                        // one whose release never came
+        closeWheel();                        // a drag begun now is a step of its own
         const funkgui::Point p{ e.x, e.y };
         pressRow_ = -1;
         scrubbing_ = false;
@@ -1225,6 +1113,9 @@ namespace tee::ui
             pressRow_ = i;
             pressAt_ = p;
             press01_ = norm01(f, doc_.get(r.field));
+            doc_.beginGesture();             // the drag is one undo step, open at the press as a handle's is: a Shift from
+            lost_ = false;
+            pressOpen_ = true;               // now on is the scrub's, not the clutch. Empty (a click), it leaves no step
         }
     }
 
@@ -1232,6 +1123,7 @@ namespace tee::ui
     {
         if (pressRow_ < 0)
             return;
+        lost_ = false;
         const Row& r = rows_[static_cast<std::size_t>(pressRow_)];
         const FieldInfo& f = doc_.info(r.field);
         const float dx = e.x - pressAt_.x;
@@ -1241,15 +1133,22 @@ namespace tee::ui
                 return;
             if (editing_ >= 0)
                 editing_ = -1;
-            doc_.beginGesture();             // the drag is one undo step
             scrubbing_ = true;
+            scrubFine_ = e.mods.shift;       // pressed before the first move, it gears all of the travel
         }
-        const float fine = e.mods.shift ? 0.1f : 1.0f;
-        const float v01 = press01_ + dx / 240.0f * fine;
+        const float v01 = press01_ + dx / 240.0f * (scrubFine_ ? 0.1f : 1.0f);
+        if (e.mods.shift != scrubFine_)
+        {
+            press01_ = std::clamp(v01, 0.0f, 1.0f);   // in mid-scrub it gears what follows, and what is there stays
+            pressAt_ = { e.x, e.y };
+            scrubFine_ = e.mods.shift;
+        }
         doc_.set(r.field, plainOf01(f, std::clamp(v01, 0.0f, 1.0f)));
     }
 
-    void FieldInspector::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController&)
+    void FieldInspector::keysLost() { lost_ = pressOpen_; }
+
+    void FieldInspector::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController& g)
     {
         if (pressAction_ >= 0)
         {
@@ -1260,9 +1159,10 @@ namespace tee::ui
                 press(*a);                   // nothing of this widget after it
             return;
         }
-        if (scrubbing_)
-            doc_.endGesture();
-        else if (pressRow_ >= 0)
+        if (pressOpen_ && !lost_)            // (Board::closeGestures ends a press with an empty event, at (0, 0))
+            pointerDrag(e, g);               // where the hand let go, whether a move reported it or not
+        closePress();                        // before the typing opens
+        if (!scrubbing_ && pressRow_ >= 0)
         {
             const Row& r = rows_[static_cast<std::size_t>(pressRow_)];
             if (onScreen(r.value).contains({ e.x, e.y }))
@@ -1288,8 +1188,7 @@ namespace tee::ui
         pressRow_ = -1;                      // the second press's release begins nothing again
         if (editing_ != r.field)
             beginTyping(r.field);
-        edit_.allSelected = !edit_.buffer.empty();
-        edit_.caret = static_cast<int>(edit_.buffer.size());
+        edit_.selectAll();
     }
 
     bool FieldInspector::wheel(const funkgui::WheelEvent& e, funkgui::GestureController&, double)
@@ -1298,7 +1197,9 @@ namespace tee::ui
             return false;
         const funkgui::Point p{ e.x, e.y };
         const int i = rowAt(p);
-        if (i >= 0 && editing_ < 0)
+        // A swipe that began by scrolling the rows goes on scrolling them until it has rested, whatever slides under it.
+        const bool swipe = e.smooth && swipeRest_ < 0.5f;
+        if (i >= 0 && editing_ < 0 && !swipe)
         {
             const Row& r = rows_[static_cast<std::size_t>(i)];
             const bool on = r.kind == Row::Kind::field
@@ -1307,16 +1208,19 @@ namespace tee::ui
             {
                 if (wheelField_ != r.field)
                 {
-                    if (wheelField_ >= 0)
-                        doc_.endGesture();
+                    closeWheel();
                     doc_.beginGesture();
                     wheelField_ = r.field;
                 }
                 wheelRest_ = 0.0f;
-                nudge(r.field, e.dy > 0.0f ? 1 : -1, e.mods.shift);
+                const int k = wheel_.take(e);
+                for (int n = 0; n < std::abs(k); ++n)
+                    nudge(r.field, k > 0 ? 1 : -1, e.mods.shift);
                 return true;
             }
         }
+        if (e.smooth)
+            swipeRest_ = 0.0f;
         const float before = scroll_;
         scrollTo(scroll_ - funkgui::scroll::wheelPx(e.dy, e.smooth, kWheelRowH));   // as every list scrolls (Scroll.h)
         return scroll_ != before;
@@ -1346,9 +1250,13 @@ namespace tee::ui
         }
         if (selectAll && (filtering_ || editing_ >= 0))
         {
-            funkgui::text::LineEdit& line = filtering_ ? filter_ : edit_;
-            line.allSelected = !line.buffer.empty();
-            line.caret = static_cast<int>(line.buffer.size());
+            if (!filtering_)
+            {
+                edit_.selectAll();
+                return true;
+            }
+            filter_.allSelected = !filter_.buffer.empty();
+            filter_.caret = static_cast<int>(filter_.buffer.size());
             return true;
         }
         if (filtering_)
@@ -1424,7 +1332,7 @@ namespace tee::ui
                 return false;
             }
             refusal_.clear();
-            edit_.key(e, 24);
+            edit_.key(e);
             return true;
         }
         const int field = focusedField();
@@ -1526,8 +1434,7 @@ namespace tee::ui
                 }
                 if (field >= 0 && ((e.ch >= '0' && e.ch <= '9') || e.ch == '-' || e.ch == '.') && beginTyping(field))
                 {
-                    edit_.set("", 24);
-                    edit_.key(e, 24);
+                    edit_.key(e);            // the stored figure is all selected: the digit replaces it
                     return true;
                 }
                 return false;
@@ -1540,11 +1447,7 @@ namespace tee::ui
         using C = EditCommand;
         if (cmd == C::undo || cmd == C::redo)
         {
-            if (wheelField_ >= 0)            // a burst still open is closed first, so the frame's undo takes it
-            {
-                doc_.endGesture();
-                wheelField_ = -1;
-            }
+            closeWheel();                    // so the frame's undo takes it
             return false;                    // the frame's
         }
         if (editing_ >= 0)
@@ -1807,12 +1710,13 @@ namespace tee::ui
         const Canvas::ClipScope clip(c, box.reduced(1.0f));
         if (typing)
         {
-            const std::string& s = edit_.buffer;
+            const funkgui::text::LineEdit& line = edit_.line();
+            const std::string& s = line.buffer;
             const float tx = box.x + 8.0f;
-            if (edit_.allSelected && !s.empty())
+            if (line.allSelected && !s.empty())
                 c.rrect(tx - 2.0f, box.y + 4.0f, c.textWidth(s.c_str(), kValueText) + 4.0f, box.h - 8.0f, 2.0f, l.accentDim);
             textAt(c, s, tx, box.centreY(), kValueText, l.value);
-            const float cx = tx + c.textWidth(s.substr(0, static_cast<std::size_t>(std::clamp<int>(edit_.caret, 0, static_cast<int>(s.size())))).c_str(), kValueText);
+            const float cx = tx + c.textWidth(s.substr(0, static_cast<std::size_t>(std::clamp<int>(line.caret, 0, static_cast<int>(s.size())))).c_str(), kValueText);
             c.segment(cx, box.y + 5.0f, cx, box.bottom() - 5.0f, 1.5f, l.accent);
             return;
         }
@@ -2311,7 +2215,7 @@ namespace tee::ui
 
     uint64_t FieldInspector::drawKey() const
     {
-        return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.buffer)
-            .mix(edit_.caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).mix(hoverSections_).h;
+        return DrawKey{}.mix(doc_.revision()).mix(scroll_).mix(focus_).mix(hoverRow_).mix(editing_).mix(edit_.text())
+            .mix(edit_.line().caret).mix(filter_.buffer).mix(changedOnly_).mix(refusal_).mix(filtering_).mix(hoverPart_).mix(focusPart_).mix(hoverDot_).mix(hoverSections_).h;
     }
 }

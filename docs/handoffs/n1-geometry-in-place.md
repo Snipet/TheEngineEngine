@@ -516,7 +516,51 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
 **Checked on W:**
 - The geometry cases, 10 of 10 (the nightly ones included): pass.
 - The fast core tier, 85 cases: pass.
-- The hash census against the keep tree and the whole default tier: running. Not filed until both end.
+- **Filed (16:03, 22 Dec), on the keep (`af6b8510`), applied with `git am` in this order:**
+  - `patches/n1-geometry-walls.patch`: sha256 `9339479b1b79f2a104eca740d0a501f02565f8860dd77a43f523a5425d283b9f`
+  - `patches/n1-geometry-headers-gas.patch` ((11)): sha256 `eea3b3788e80d4e737df891efa434f68995230f4e1eb929731517a366c1a5c76`
+  - Result: sim `723ff233`, tests `fa662dfe`.
+- **Run on that tree:**
+  - The whole default tier: 763 of 766. The three reds are the base's own, all named before: `host.sim.bakes` (the
+    keys), `host.sim.cases` (the turbo four's `boostHunting`, `EngineTest.cpp:611`), `ui.build`
+    (`build.dyno.limiter`).
+  - The hash census `[.simhash]` with its parts, against the keep tree: 0 of 306 differ.
+  - After the dial case was restated to VER's drive: geometry 11 of 11, fast core 86 of 86.
+
+## (11) VER's finding on the refile: the landing's build reset the headers' gas (mended)
+
+- **The fault (VER, measured and bisected):** at a dial's landing on exhaust model 0, the refile asks for the
+  builder's network to be built again (`exh.needBuild = 1`), as a fresh start builds it. That build also set
+  `exh.tUse[0]` to the builder's cold reference. On model 0, `tUse[0]` is the running reference's headers' gas, by
+  which every pipe is timed. It fell about 200 K at the landing (507 → 295–308 K on the small four) and came back over
+  about a second. That is a mid-run reset of a running pipe's state: the thing this item exists to avoid.
+- **The mend (VER's first way):** the build stays, but `tUse[0]` is kept across it and put back.
+- **Measured, on VER's drive** (a fresh small four, the dial 1.6 → 1.8 L at idle from 4 s after the start; lowest over
+  the drag and 2 s after, against the second before):
+
+  | tree | 60/s | 2/s | after a 9 s settle | null | `tUse[0]`'s lowest |
+  |---|---|---|---|---|---|
+  | the refile + keep (and + the walls) | −25.6 % | −26.8 % | −28.2 % | −13.6 % | 295 K |
+  | mended | −12.7 % | −12.7 % | −13.3 % | −13.6 % | 499 K |
+
+- **Why my first drive missed the dip, and why the speed alone is a poor witness:** the small four's idle hunts about
+  ±13 % by itself. The cold header deepens the hunt only when it lands at some phases of it. On the unmended tree:
+  - my drive (a 0.5 s drag from 3 s after the start): −13.0 %, on the null;
+  - the same drag one second later: −32.0 %;
+  - a 1.5 s drag from 3 s: −24.1 %.
+
+  In every variant, `tUse[0]` fell about 200 K (VER checked the same seven). So the fault's audible size runs from
+  nothing to some 19 points past the null, by phase alone. A case on the speed's dip passes or fails by where the
+  landing falls. A case on `tUse[0]` itself does not.
+- **The case:** VER's drive. It holds `tUse[0]` above 450 K over the drag and 2 s after, which does not depend on the
+  phase, and the drive's lowest within 5 % of its null's.
+  - Unmended: 295 K, and −30.6 % against −13.6 %.
+  - Mended: passes.
+- **VER's nit (iii), done:** `exh.b.eng.` is no longer excused whole. Only its running fields are (`tPort`,
+  `mdotSlow`, `rpm`, `load`, `vAir`, `tAmb`, `ecuValve`); its sizes are compared. All geometry cases still read 0
+  unexplained.
+- **The rise's cause (10) and VER's books agree:** the jump does no work that matters (VER: under 0.04 % of the crank's
+  at idle). The cause was the walls.
 
 ## (6) Order
 

@@ -1,0 +1,109 @@
+From c00916ff099ff72de02b7d98b3afa8e6697e203b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:14:28 +0000
+Subject: [PATCH] ui/views/valves: the head's rims: a branch that did nothing
+ is gone, and what the reviewer's breaks showed is held
+
+A rim's stop had words of its own for the field's range on a bore wider than it; the shared handle stops there by
+itself and its words are the ones shown, so they are gone. Held by a case now: the pointer on a rim is on the head and
+lights no cam; the hatched edge stands on the side the rim cannot go, right of an intake's and left of an exhaust's at
+the most, the other way at the least.
+
+Tests: valves.edit.head.place, valves.edit.head.stops.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesHeadTests.cpp  | 28 +++++++++++++++++++++++++++-
+ ui/views/valves/ValvesWorkspace.cpp |  9 ++-------
+ 2 files changed, 29 insertions(+), 8 deletions(-)
+
+diff --git a/tests/ui/views/ValvesHeadTests.cpp b/tests/ui/views/ValvesHeadTests.cpp
+index 68a99c5..91227ee 100644
+--- a/tests/ui/views/ValvesHeadTests.cpp
++++ b/tests/ui/views/ValvesHeadTests.cpp
+@@ -11,6 +11,7 @@
+ //   valves.edit.head.look    the pictures: on the small stage, and held on the large
+ #include "ViewKit.h"
+ 
++#include "app/Look.h"
+ #include "app/ViewWorkspace.h"
+ #include "kit/handles/Handles.h"
+ #include "views/engine/EngineModel.h"
+@@ -31,6 +32,11 @@ namespace
+ 
+     constexpr int kIn = 18, kEx = 19;   // in the set: after the cams' three times six
+ 
++    uint32_t packed(funkgui::Col c)
++    {
++        return static_cast<uint32_t>(c.r) | static_cast<uint32_t>(c.g) << 8 | static_cast<uint32_t>(c.b) << 16 | static_cast<uint32_t>(c.a) << 24;
++    }
++
+     // The pilot's stage, its head shown.
+     struct HeadRig : StageRig
+     {
+@@ -100,6 +106,13 @@ namespace
+             // the large: its own panel, no tab
+             HeadRig r(FrameSize::large);
+             fits(r, "large");
++            // the pointer on a rim is on the head, and no cam lights up
++            for (const bool intake : { true, false })
++            {
++                r.host->moveTo(r.rim(intake).x, r.rim(intake).y);
++                r.host->tick(1);
++                CHECK_MSG(r.demo.selection.hovered() == "valve.head", r.demo.selection.hovered());
++            }
+             CHECK(!r.press("Head") && !r.press("Bench"));
+         }
+         {
+@@ -182,10 +195,23 @@ namespace
+             const double most = std::min(bore, r.demo.doc.info(r.demo.doc.find(field)).max);
+             CHECK_NEAR(r.get(field), most, 0.0005);
+             CHECK(r.get(field) <= most);
+-            CHECK_MSG(!r.set_.said().empty() && (most < bore || r.set_.said().find("used at the bore") != std::string::npos), r.set_.said());
++            CHECK_MSG(r.set_.said().find(most < bore ? "the most it takes" : "used at the bore") != std::string::npos, r.set_.said());
++            // the edge it stands at is hatched on the side the rim cannot go: right of an intake's, left of an exhaust's
++            const auto hatched = [&] {
++                r.host->tick(1);
++                const uint32_t amber = packed(tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).warning);
++                const float at = r.set_.gripRect(g).centreX();
++                int side = 0;
++                for (const funkgui::Prim& q : TEE_DRAW(*r.host).prims)
++                    if (static_cast<int>(q.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::segment) && q.c0 == amber && std::fabs(0.5f * (q.x0 + q.x1) - at) < 20.0f)
++                        side += 0.5f * (q.x0 + q.x1) > at ? 1 : -1;
++                return side;
++            };
++            CHECK_MSG(hatched() * (intake ? 1 : -1) >= 5, std::to_string(hatched()));
+             r.host->moveTo(p.x - way * 280.0f, p.y, 20);
+             CHECK_NEAR(r.get(field), 0.001, 1e-9);
+             CHECK_MSG(r.set_.said().find("simulator's own") != std::string::npos, r.set_.said());
++            CHECK_MSG(hatched() * (intake ? 1 : -1) <= -5, std::to_string(hatched()));
+             // the simulator runs so small a valve as it is stated: a doubt, no stop
+             r.host->tick(1);
+             CHECK_MSG(r.set_.doubted(g).find("under 10") != std::string::npos, r.set_.doubted(g));
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index b8bdc4c..397317c 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -841,16 +841,11 @@ namespace tee::ui
+             d.name = intake ? "Intake diameter" : "Exhaust diameter";
+             d.x = valueOf(intake ? VF::dIn : VF::dEx);
+             d.x.derived = [kind] { return kind().d; };
+-            d.x.stops = [this, kind] {
++            d.x.stops = [this] {
+                 Stops s;
+                 s.lo = kLeastValve;
+                 s.loWhy = ctx_.units.format(Quantity::length, kLeastValve) + " at the least; Delete gives the simulator's own size";
+-                if (const HeadSizes h = headOf(ctx_.doc); h.bore > kind().most)
+-                {
+-                    s.hi = kind().most;   // (the field's own range, on a big bore)
+-                    s.hiWhy = ctx_.units.format(Quantity::length, s.hi) + " at most";
+-                }
+-                else if (h.bore > 0.0)
++                if (const HeadSizes h = headOf(ctx_.doc); h.bore > 0.0)   // (on a big bore the field's own range comes first)
+                 {
+                     s.hi = h.bore;
+                     s.hiWhy = "a valve is used at the bore, " + ctx_.units.format(Quantity::length, h.bore) + ", at most";
+-- 
+2.43.0
+

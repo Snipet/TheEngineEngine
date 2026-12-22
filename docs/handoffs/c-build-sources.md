@@ -561,7 +561,7 @@ The sum above is the refiled file's. The whole default tier on the three: "100% 
 ## For the next host window: the gesture's scope, its depth, closeAllGestures (filed Tue, 22 Dec 2026 14:29:54 GMT
 )
 
-**docs/handoffs/patches/c-gesture-scope.patch**, sha256 `ad6184391c35349ec965c727e8f351e0c45f702e46cd3569138a701b939c26a3` (refiled 15:06:43 GMT with the level numbers, below). One commit. It applies after h2-empty-gesture.patch, as in the window's order, and needs [soak] (host). Areas: host (Build.h, Build.cpp), tests/host (BuildTest.cpp).
+**docs/handoffs/patches/c-gesture-scope.patch**, sha256 `7aca21c9e0574591bb191f03eb984f26028ad2af080d46acb50199270ef306d6` (refiled 15:40:00 GMT: the level numbers, and H2's read of 14:53, below). One commit. It applies after h2-empty-gesture.patch, as in the window's order, and needs [soak] (host). Areas: host (Build.h, Build.cpp), tests/host (BuildTest.cpp).
 
 What it adds, on the lead's ruling of 22 Dec and IE-1's find (a wheel notch left the inspector's gesture open, and Undo then stayed dead):
 - **`Build::gesture()`** returns a move-only `GestureScope` that ends the gesture once: by `end()`, or when the scope itself ends. Its end never throws. If the step's room cannot be had, the gesture is taken back whole and closed.
@@ -570,6 +570,11 @@ What it adds, on the lead's ruling of 22 Dec and IE-1's find (a wheel notch left
 - **Nothing in Build closes a gesture by itself.**
 - **Each level has its own number** (IE-1's generation, refiled 22 Dec 15:06:43 GMT). A scope ends its own level alone. Once its level was closed over its head (by `closeAllGestures`), its end does nothing, so it cannot end a gesture begun since. It is sound with nesting: ended outer first, the gesture stays open as the inner's, and the one step ends with the last level. So `x = b.gesture();` over an open `x` leaves one level, the new one (it is begun inside the old before the old ends). I chose this over "an end closes the levels inside it too": that would end an inner owner's open drag under it, and would leave nothing open after the assignment.
 - **The Build must outlive the scope** (IE-2's note, in the header), as with any reference.
+- **On H2's read (14:53):**
+  - H2's measured case (a row's scope outliving `closeAllGestures()` ended another control's gesture) is cured by the level numbers. Their probe G7 passes on this patch.
+  - `closeAllGestures()` no longer throws when the step's room fails. It falls back as the scope's end does: the gesture is taken back whole, every level is closed and counted. Their probe G9 passes.
+  - The end's comment now says that a source's put-back can fail too. If the take-back's own put-back then fails (memory gone for good), the noexcept end ends the application. H2 judged that acceptable.
+  - The assignment `x = b.gesture()` over an open `x` makes one step, not two, as the header says. H2's G8 expects two and fails by design.
 
 The cases:
 - a row destroyed mid-drag;
@@ -577,9 +582,10 @@ The cases:
 - a scope assigned over an open one (one level left);
 - closed over its head, then a new gesture: the old scope's end leaves the new one open;
 - outer ended first: still open, undo refused, then the inner's end makes one step (undone whole);
+- closeAllGestures with the step's room failing: 2 closed, depth 0, taken back whole, nothing thrown;
 - closeAllGestures (3 levels closed; 0 at rest);
 - the scope's end with its allocation failing.
 
-Broken by hand: no destructor end fails BuildTest.cpp:789, :790, :792; a move that keeps the source live fails :784, :793, :794, :804, :812; no count fails :864; no take-back fails :888–:890. An end that ignores its number fails :832; one that ends the innermost level instead of its own fails :823, :848, :850, :851; a move-assign that keeps the old number fails :823.
+Broken by hand: no destructor end fails BuildTest.cpp:789, :790, :792; a move that keeps the source live fails :784, :793, :794, :804, :812; no count fails :864; no take-back fails :888–:890. An end that ignores its number fails :832; one that ends the innermost level instead of its own fails :823, :848, :850, :851; a move-assign that keeps the old number fails :823; closeAllGestures rethrowing fails :919–:923.
 
-**Measured (refiled):** the whole default tier on the tip plus h2-empty-gesture plus this commit: "100% tests passed, 0 tests failed out of 786", 23m40s. Not run: the nightly tier. Lint exit 0 (640 sources).
+**Measured (refiled):** the whole default tier on the tip plus h2-empty-gesture plus this commit: "100% tests passed, 0 tests failed out of 787", 24m24s. Not run: the nightly tier. Lint exit 0 (640 sources).

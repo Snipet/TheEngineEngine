@@ -1,9 +1,9 @@
 # S1: a seat duration pulled out over the same 1 mm duration
 
-*22 Dec. An investigation: this page and five patch files; no code pushed. Measured on the branch at `ace4b86`, dev build, Linux.
-Five patches, in this order: [`s1-soft-ramp`](patches/s1-soft-ramp.patch), [`s1-short-ramp`](patches/s1-short-ramp.patch),
-[`s1-valve-telemetry`](patches/s1-valve-telemetry.patch), [`s1-two-stage-float`](patches/s1-two-stage-float.patch),
-[`s1-free-valve-stage`](patches/s1-free-valve-stage.patch).*
+*22 Dec. An investigation: this page and ten patch files; no code pushed. Measured on the branch at `ace4b86`, dev build, Linux.
+Ten patches, in this order, all in [`patches/`](patches/): `s1-soft-ramp`, `s1-short-ramp`, `s1-valve-telemetry`,
+`s1-two-stage-float`, `s1-free-valve-stage`, `s1-scope-lift`, `s1-free-valve-twice`, `s1-float-by-lobe`, `s1-free-valve-float`,
+`s1-cases-more` (tests only).*
 
 *Corrected the same day: the first version of section 4 gave the band's upper edge wrong (0.909 at 8.6 mm and a fatness of 0.5; the
 simulator makes up to 0.927), and section 3 called the cam made past that edge the nearest one. It is not.*
@@ -356,7 +356,10 @@ or reordered. `tel.valve` grows by 12 bytes, so every section after it (`tel.int
   no fixed offset there. A live reload onto the new program passes the room check at `SimHost.cpp:689`: the buffer has twice the old block's size.
 - **The interface (IE-C, or whoever holds the Valves page):** nothing breaks. It reads `valve.floatSpeed` by name and can add the three.
 - **`floatSpeed` keeps its meaning.** The lower of the two valves' would have changed it for the page, for `generate.py`'s spring rates and for three tests.
-- With continuous lift, `inDur1mm` is the full lobe's scaled to the span in use, the same approximation `tel.valve.overlap` makes.
+- **Under continuous lift `tel.valve.inDur1mm` is an estimate, and long.** It is the live event's length times the full lobe's share over 1 mm. The live lobe is lower
+  too, so less of it is over 1 mm. Measured on the default lobe (231/212, 10 mm): exact at full lift; at a command of 0.75 it says 185 for 181; at 0.5, 158 for 150; at 0.25, 131
+  for 116; at 0.1, 115 for 89; at 0, 104 for 60. **Do not show it as "made as" on such a build below full lift.** The exhaust's has no such error. `tel.valve.overlap` leans on the same
+  estimate, and did before these patches. Not mended.
 
 **The cases** (`[integrated][part-3]`): an inline four whose exhaust floats at 4288 rpm and its intake at 5446: the flag is down at 0.95 of the
 exhaust's speed and up at 1.05; and the roadster's intake reported at 204.0 as shipped and 212.6 at 264/204, its exhaust at 200. **Broken:** the
@@ -406,9 +409,13 @@ Every torque is the same to the printed figure on both trees. (At 6500 rpm the d
 - Each of the four lobes has its own float speed and its own table's bounce.
 - **During the change-over** each cylinder moves to the new lobe while its valve is shut, as before, and floats or not by the lobe it is on. The flag
   stays up while any cylinder is on a floating lobe. It takes one cycle to go round.
-- "Shut" is now no more open than the floating valve's own leak (at most 3 % of its most area), so the step at a change is no larger than that.
-- **How long the take-up of an edit is:** 0.38 of a cycle at most in the lab's case (8 cylinders, 9549 rpm, a cam that floats before and after). What bounds
-  it: a cylinder waits only while its own valve is open, plus one control tick (16 samples) for each table to rebuild. An edit that comes before the
+- "Shut" is now no more open than the floating valve's own leak (at most 3 % of its most area).
+- **The step in a cylinder's area. My first version said it was never larger than that leak. Wrong for an edit taken up while floating** (found by VER-S): a new table was judged shut
+  before its bounce was made, and the cylinder landed in mid-bounce, 47 % of the peak area in one tick over my random edits (58 % at VER-S's worst). Now the table has its bounce when it is made: 3.0 %.
+  Looking at every tick, and not only where a cylinder changes tables, showed a second and older one: a bounce under way took a new float speed at once, **59 %, today's code too**. The severity now
+  moves 0.0125 a tick at most: **5.5 % at the worst tick**.
+- **How long the take-up of an edit is:** 0.38 of a cycle at most in the lab's case, 0.67 the worst of 300 random rests (VER-S), two cycles the bound the cases hold. What bounds
+  it: a cylinder waits only while its own valve is open or bouncing, plus one control tick (16 samples) for each table to rebuild. An edit that comes before the
   last one has gone round waits for that first, so two cycles is the bound the cases hold.
 - `floatSpeed` and `floatSpeedEx` are of the lobe in use (cylinder 1's). So the figure on the page changes with the stage.
 - With it the sharp stage A above makes 197.9 at 8400, as shipped; the wild stage B is said to float at 8657 and at 8900 makes 131.6, not 198.6.
@@ -432,7 +439,73 @@ second lobe and stays a free valve at every speed.** The case fails with either 
 - **The second exhaust event is a free valve in the simulator** (measured at four settings, within 1e-6 of the free law): it leaves the seat at `auxOpen`, lands `auxDur` later, over flanks of
   the lesser of 0.4 x `auxDur` and `freeFlank`. The stage draws it as a cam: at the defaults 65.3 degrees for 60, and 0.78 mm for 0.36 at 7.5 degrees in.
 
-### The hashes and the tier of the five
+### The sixth patch: `s1-scope-lift.patch`
+
+**The Scope's record of cylinder 1's lift was wrong in three cases** (found by IE-H, `ieh.md`). The areas, and so the sound and the torque, were right.
+
+| Case | Before | Now (measured in the cases) |
+|---|---|---|
+| A resting cylinder | The exhaust still opening, 0.909 of full lift | Both valves shut |
+| The second exhaust event | Not shown | A 6 mm event from 560 to 660 shows there, 6 mm high. Where it meets the main event, the higher of the two |
+| A floating valve | Shut on time | At 1.08 of its float speed: 0.23 of full lift at most, within the 37 degrees after the seat that `float.fm`'s rule gives (IE-H read a tail of 33.0 in its run); at 0.90, nothing |
+
+- **The bounce needs no new physics.** `float.fm` keeps it as an area; the lift shown is the one at which that valve's own table has that area.
+- **The leak after it is not shown:** it is a loss, not a place the valve stands.
+- The scale is as it was, a share of the taller of the two stages' cams. A second event lifted higher than both reads over 1.
+- **Broken:** seven ways, each fails a case (the resting check, the second event left out, taken from stage B's lobe or put in place of the main one, the bounce left out, the leak shown, the look-up
+  turned). One passes: a coarser look-up, within 0.05 % of the area, harmless.
+
+**Who reads it** (read): in `host/` nothing by name, the block is copied whole. In `ui/`: SCOPE and ENGINE's section; VALVES for a two-stroke's ports only.
+
+- ENGINE takes the first opening after 0 degrees (`EngineWorkspace.cpp:433`), so a second event later in the cycle does not move it.
+- **SCOPE's marks must be mended in the same step.** `events()` (`ScopeWorkspace.cpp:72`) keeps the *last* opening it finds. On a made-up curve through the same rule, a second event moves the exhaust's
+  marks from 112 and 389 to 562 and 659; a bounce moves the intake's from 332 and 596 to 622 and 633. It should take the longest open stretch: IE-X's `iex-scope-events.patch` does.
+- Three curves from the simulator with this patch are in `s1-scope-lift-curves.csv`. (The degrees above are from made-up humps.)
+
+### Three older faults VER-S found, a small patch each
+
+- **`s1-free-valve-twice.patch`** (`cam.fm`): a valve set free, back on its cam, and free again stayed the cam. `requestFree` wrote the kind before it asked whether it had changed. The shipped roadster
+  meets it: its cam and the free valve's defaults have the same length, lift and middle.
+- **`s1-float-by-lobe.patch`** (`lab.fm`): an edit that stops one valve floating as it starts the other left the bounce on the first. The change was judged by the sum of the severities; now lobe by lobe.
+- **`s1-free-valve-float.patch`** (`float.fm`): the cam's spring floated a free valve. **Ruled by the lead (15:07): it does not float by it, and this lands with the fifth.** The rule asks when a valve leaves its cam, and a free valve has none.
+
+| A free intake, 350 to 590 (N m) | 3000 | 4750 | 6500 |
+|---|---|---|---|
+| The roadster, floated (from 1894 rpm) | -27 | -32 | -42 |
+| The roadster, not floated | 168 | 170 | 180 |
+| `two-stage-cam-20`, floated (from 2894 rpm) | 66 | -42 | -51 |
+| `two-stage-cam-20`, not floated | 191 | 183 | 207 |
+
+  **No shipped figure moves.** Seven of the 306 have a free main valve (`cams/early-` and `late-intake-closing`, the two rotaries as archetypes and as parts, `combo/findings/x036-random103`). None states a
+  spring, so none ever floated: every torque the same at five speeds from 1500 to 6300 rpm.
+  **What stands for the actuator's own limit** is `freeFlank` alone, in degrees: 40 degrees is 1.1 ms at 6000 rpm and 6.7 ms at 1000, so the valve gets quicker with the engine, and a real one would not. At
+  6000 rpm on the roadster a flank of 36, 72 or 90 degrees (1, 2 and, at the field's most, 2.5 ms) makes 164, 176 and 177 N m. A time for the actuator is a later item, and needs a source.
+
+### The last patch, tests only: `s1-cases-more.patch`
+
+Eight cases for the breaks of two readers that no case caught: the greatest 1 mm duration on lobes whose ramp peaks at k = 9 to 47; the durations shown under continuous lift; stage B's lobe dragged into float and
+out; a valve set free while the engine runs, with two stages; each valve's own mass; the exhaust's stage under continuous lift; the flag down to the last cylinder; the clatter from the exhaust; the severity
+counted to 1. Eleven such breaks were made again here: each fails now. **Two pass still, and are harmless:** the severity not reset by a build (the build makes the bounce itself now), and a coarser look-up of the
+bounce's lift (within 0.05 %).
+
+### The hashes and the tier of the ten
+
+**The whole fast tier on the ten (on `ace4b86`): 784 of 785**, `valvetrain.` whole in it. The red is `host.sim.bakes`, the same five cases at `EngineTest.cpp:1340`. **The valvetrain's two nightly cases: 2 of 2.** No warning.
+
+**The hashes: three of the 306 move, not the one I had predicted.** All three are cam parts on the default V8, and all three float there in the hash's free rev. No engine build moves. Two move at the fourth as mended
+(its severity now moves by small steps), the third at the eighth, `s1-float-by-lobe`, which moves the tractor's cam again (P's run, stage by stage).
+**On the window's stack** (item 17's pair, N1's geometry and valves-keeps-spark, these ten, h2-spark-key, on `6ae289a1`; P, 15:59) the same three move and no other. Full throttle, nine speeds, today and with the ten:
+
+| Part, on the default V8 | Moves with | Peak torque | Peak power | What moves |
+|---|---|---|---|---|
+| `parts/cams/turbo-four-20-gdi` | the fourth | 494.1 at 2000, the same | 209.2 kW at 5300, the same | 6400 rpm: 281.3 to 283.8 (+0.9 %) |
+| `parts/cams/tractor-15-inline-six` | the fourth and the eighth | 489.0 at 2500, the same | 187.9 kW at 3800, the same | Only over its float speed, 4233 rpm: 396.1 to 394.4 at 4450; 183.3 to 185.7 at 5100 (+1.3 %) |
+| `parts/cams/pickup-diesel-67-inline-six` | the eighth | 488.2 at 1850, the same | 160.0 kW at 3150, the same | Only over its float speed, 3624 rpm: 159.7 to 158.7 at 4450 (-0.6 %) |
+
+So the owner's 3 % is not reached.
+
+**The first five, before the fourth was mended:**
+
 
 **One of the 306 moves with the fourth patch, none more with the fifth.** It is `parts/cams/turbo-four-20-gdi`, on the default V8, named before the run: its stage B
 floats at 6304 rpm there, under that engine's limiter. Full throttle, nine speeds from 2000 to 6400: the peaks are the same before and after, **494.1 N m
@@ -443,7 +516,7 @@ here. Read: the spark N1 found reset is reset by the CAM and bore/stroke *dials*
 call it.
 
 **The whole fast tier on the five (on `ace4b86`): 771 of 772.** The red is `host.sim.bakes`, the same five cases at `EngineTest.cpp:1340`. **The valvetrain's two nightly cases: 2 of 2.** That tier
-ran before the two drag cases were written; the simulator's files have not changed since. With them in: `valvetrain.` 19 of 19. No warning in the build.
+ran before the two drag cases were written. **Run again on the five as filed, drag cases in: 771 of 772**, the same red (the integrated cases are grouped, so the new ones do not raise the count). No warning in the build.
 
 **Not run:** macOS and Windows; the other nightly cases; the release preset; a listen.
 
@@ -462,3 +535,5 @@ Written before the runs (12:21, 12:37, 12:46, 13:31 and 13:40 UTC).
   and that nothing would change at a fatness of 1.
 - **The fourth and fifth:** right that no shipped figure is wrong today, that one named build at most would move, and that the fifth moves none.
 - **Wrong, and reported at 13:42:** that a floating engine never takes up an edited cam. One edit to a cam that does not float is taken up; a drag is not.
+- **Wrong:** that the mended fourth and what follows it would move one build. Three move.
+- **Wrong:** that a cylinder's area never steps by more than the leak.
