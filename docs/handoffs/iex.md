@@ -1,7 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Documents only so far; no code written. State at 11:16 UTC. The sketch is a private page; the lead has its link.*
+and its tests. One patch filed, no code pushed.
+State at 11:22 UTC. The sketch is a private page; the lead has its link.*
 
 ## In short
 
@@ -79,7 +80,8 @@ main pipes 0.23 to 4.85 m and 45 to 124 mm.
 
 1. **The wrong engine.** `resolveExhaust()` takes the ports, banks and collectors from `engine.layout` alone. With `engine.custom` on, the simulator takes them from the
    custom geometry (`engine.fm:656`, `customLayout()`). 126 of the 300 are
-   custom; on 28 the drawing is another engine's, among them `v16-45`, `w12`, `rotary-3`, `bike-triple` and the V-twins. Computed from both rules; not yet seen on a picture. It also reads `engine.cycle` without
+   custom; on 28 the drawing is another engine's, among them `v16-45`, `w12`, `rotary-3`, `bike-triple` and the V-twins. Computed from both rules;
+   seen in the application on `v16-45`, which shows eight primaries and "V8 crossplane, 8 into 2". It also reads `engine.cycle` without
    `engine.custom`, where the simulator needs both.
 2. **The H-pipe.** `crossKind` is H by default and the Crossover dial is 0 by default, so the usual dual system has a tube of 2 mm. The stage draws it at 8 px, labelled H-PIPE.
 
@@ -114,4 +116,16 @@ their own. The heat tints, temperatures, pressure traces, selection and pages ar
 
 ## Not run, not known
 
-No window, no macOS or Windows, no picture of the application yet: its build was still running at this report. The sketch is not the application's drawing. The two-stroke's silencer patch is not started.
+No window, no macOS or Windows. The pictures of today's stage are `tee-headless`'s, the software rasteriser's. The sketch is not the application's drawing.
+
+## The two-stroke's silencer, for today's stage
+
+`patches/iex-silencer-by-hand.patch` ([v-drag-defects.md](v-drag-defects.md), item 3). The silencer's choice is now on the stinger's page and on the header's: a straight
+pipe is all header and has no stinger to press. The sizes stay on the silencer's own page, which appears once it is fitted.
+
+- **The test:** `ui.exhaust.twostroke.silencer`, new, presses only what the stage has, on a chamber and on a straight pipe. It failed before the cure.
+- **Each line taken out once:** `ExhaustWorkspace.cpp:286` (the header's) and `:307` (the stinger's); each fails `ExhaustTests.cpp:762`.
+- **In the application** (`tee-headless`, the mx125 with its silencer taken off in a scratch copy): the stinger pressed, the row turned to Packed by the wheel, and the
+  simulator had `engine.tsSilencer` 1. The row's menu was not tried: the headless application does not show a host's menus.
+- **What a person sees change:** one more row on those two pages and on their cards.
+- **State:** builds with no warning, lint ok (636). **The whole default tier is running: no count yet.**
