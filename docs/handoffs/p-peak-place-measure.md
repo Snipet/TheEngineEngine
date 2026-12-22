@@ -313,3 +313,33 @@ is "before" and "after". The span is contiguous, bridging two; on nine steps it 
 - **No row that passes today fails.**
 - **On nine steps 600 to 700 rpm apart**, most power plateaus are one step wide. There the rule reads exactly as the
   point does. The steps are too far apart to read a top's width, which is the predictor grid's question, not this one.
+
+## (9) The lead's amendment (22 Dec 00:40): bridging two, and where it differs from "every point"
+
+**Ruled:** the span is the points within 2 % of the peak that run on from the highest point, bridging gaps of up to two
+points (C's parameter, default two). pushrod-v6-38's power carries its own mark, "place: point", and stays on the
+point; no other row carries it.
+
+**The rows that change between "every point" and bridging two** (grid after the bake, recomputed for this section).
+The net is one more miss, as in (7), but three rows move, not one. All three are torque curves with **two humps**,
+whose points reach within 2 % of the peak at both ends with a trough between them:
+
+| Row | Band | Every point within 2 % | Bridging two | V / G / H |
+|---|---|---|---|---|
+| economy-four-15, torque | 4000 to 4800 | 3262 to 5294, centre 4278: **in** | 5148 to 5294: **out** | the same on all three |
+| hot-hatch-16-16v, torque | 5200 to 6000 | 4437 to 6618, centre 5528: **in** | 6037 to 6618: **out** (on H, 4441 to 4587: out) | out on all three |
+| big-bore-70-pushrod-v8, torque | 4600 to 5000 | 3103 to 5268, centre 4185: **out** | 4979 to 5268, centre 5123: **in** | the same on all three |
+
+**Why:** "every point" joins the two humps into one span, about 2000 rpm wide. Its centre is the mean of the two humps
+and lands in the trough between them, where the curve is more than 2 % below its peak.
+- On economy-four-15 and hot-hatch-16-16v that centre falls in the band, so **"every point" passes them on a speed
+  where neither engine makes its peak torque.** That is a pass by width, which the ruling forbids. Bridging two stops
+  at the trough (ten or more points below 2 %) and reads only the hump that holds the highest point. Both humps miss
+  the band.
+- On big-bore-70 the same averaging pulls the centre below the widened band (4400 to 5200), so "every point" **fails**
+  the hump that sits on the band. Bridging two reads that hump and passes it.
+
+**One thing to watch:** on hot-hatch-16-16v the two humps are within a grid's noise of each other. On grids V and G
+the highest point is in the upper hump; on H it is in the lower one. So bridging two reads a different hump on H. The
+row is out on all three either way, so it is stable for the gate. But its printed span moves by 1600 rpm between
+grids, and the row's text should not be read as a change in the engine.
