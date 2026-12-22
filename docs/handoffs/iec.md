@@ -3,12 +3,13 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 11:17 UTC)
+## State (22 Dec, 11:19 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
-| `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | Filed. Builds with no warning, lint ok, its four cases pass, every break fails. **The whole default tier is running: no count yet.** |
+| `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | Filed. Builds with no warning, lint ok, its four cases pass, every break fails. **The whole default tier: 764 of 764.** |
 | `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | **Refiled** on the lead's read. Builds with no warning, lint ok; the 21 VALVES cases and the sheet pass, goldens unmoved; every break fails. (The first filing: 219 of 219 view cases, the 17 goldens among them.) **The whole tier on the refiled one is running: no count yet.** |
+| `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | Filed. Builds with no warning, lint ok, **222 of 222 view cases** pass, no golden moved; its case fails without it. The whole tier on it: not run |
 | The cam lobes on the shared handle, behind `--pilot valves` | Written against IE-2's header, checked for syntax only. **Not built, not run**: waits for IE-2's patch |
 
 The filed patches' sha256 (a refiled one changes its line here):
@@ -16,6 +17,7 @@ The filed patches' sha256 (a refiled one changes its line here):
 ```
 fe99bf21e437530b6dcfcc1707bdf0ff58f1527597d85063b6a86be7e62554ea  iec-valves-handles-pinned.patch
 94e601b73fad61c8e43b93449149803b5309d684ddeed5d6ad7b050809faeb5c  iec-valves-today.patch   (refiled 11:17 UTC; it replaces c34fc528)
+4303327697141ef6f7d68c5a7d6a4664fbb3d3d4a158bc74ef34f42edf70c6b6  iec-valves-bench-cap.patch
 ```
 
 ## What today's handles do (`tests/ui/views/ValvesHandleTests.cpp`)
@@ -85,6 +87,17 @@ No existing case pinned a fault, so **no line of the filed cases changes**. New:
 | the stage not kept, or always A (*) | `stage`, "the drag moved ..." |
 
 (*) Broken on the first filing; that code and those cases are the same in the refiled one, some lines further down.
+
+### The flow bench without the bore's cap: `iec-valves-bench-cap.patch`
+
+Found by IE-H. A valve stated wider than the bore is used at the bore by the simulator (`sim/valvetrain/area.fm:72-73`); VALVES' own bench used the stated diameter. On a
+60 mm bore, a 75 mm intake valve was drawn flowing 0.261 m^3/s at the top lift where one at the bore flows 0.172 (measured), and the mark at a quarter of the diameter stood too far
+out, even where the curves are the simulator's. `valves.benchcap` holds the flow, each valve by itself, and the stage's drawing.
+
+| Broken in `ValvesModel.cpp` | Fails in `ValvesTests.cpp` |
+|---|---|
+| neither valve held (the code before) | `valves.benchcap`, 654, 655, 661, 662 and 674 |
+| 210, the exhaust alone not held | `valves.benchcap`, 655 and 662 |
 
 ### Fault 4, its own item: today's stage draws stage B as a free valve
 
