@@ -1,12 +1,12 @@
-From 2b80c2f52883114200351f88823ef065233e479b Mon Sep 17 00:00:00 2001
+From 13946219b139ccbf4094c82414c7409aa8447563 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 14:04:43 +0000
+Date: Tue, 22 Dec 2026 14:18:06 +0000
 Subject: [PATCH] ui: whoever opened a gesture closes it when it is destroyed;
  a drag back to its start is taken back whole (IE-2)
 
 One notch of the wheel over a row that remakes its page left the document's gesture open for good: the row went with its burst
 open, and only its own tick would have closed it. The frame asks now (ie1-table-left); this is the owners' own last line:
-the inspector's rows, the handles and a page's tables end what they began when they are destroyed, and their bursts when the
+the inspector's rows, the handles, and a page's tables and curves end what they began when they are destroyed, and their bursts when the
 keys are lost. What was done is a step, and undo takes it back.
 
 ~MapEdit does not do it: TUNE's tables read sources that their workspace destroys first. The tables of a page (Binding.cpp) hold
@@ -21,17 +21,17 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
 ---
  tests/ui/CMakeLists.txt           |   4 +-
- tests/ui/HandleTests.inc          |  40 ++++++++++
- tests/ui/InspectTests.inc         | 119 ++++++++++++++++++++++++++++++
- tests/ui/build/DragBackTests.cpp  |  71 ++++++++++++++++++
- ui/kit/bind/Binding.cpp           |   2 +
- ui/kit/handles/Handles.cpp        |  18 ++++-
+ tests/ui/HandleTests.inc          |  40 +++++++++
+ tests/ui/InspectTests.inc         | 144 ++++++++++++++++++++++++++++++
+ tests/ui/build/DragBackTests.cpp  |  71 +++++++++++++++
+ ui/kit/bind/Binding.cpp           |   3 +
+ ui/kit/handles/Handles.cpp        |  18 +++-
  ui/kit/handles/Handles.h          |   4 +
- ui/kit/inspect/FieldInspector.cpp |  23 +++++-
+ ui/kit/inspect/FieldInspector.cpp |  23 ++++-
  ui/kit/inspect/FieldInspector.h   |   5 ++
- ui/kit/widgets/Tables.cpp         |  12 +++
- ui/kit/widgets/Tables.h           |   4 +
- 11 files changed, 296 insertions(+), 6 deletions(-)
+ ui/kit/widgets/Tables.cpp         |  18 ++++
+ ui/kit/widgets/Tables.h           |   6 ++
+ 11 files changed, 330 insertions(+), 6 deletions(-)
  create mode 100644 tests/ui/build/DragBackTests.cpp
 
 diff --git a/tests/ui/CMakeLists.txt b/tests/ui/CMakeLists.txt
@@ -103,10 +103,10 @@ index 70cb2f92..39e35d6d 100644
      TEST(testHandleBusy, "handle.busy")
      {
 diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
-index 2289bfdf..95e52226 100644
+index 2289bfdf..a3ffa494 100644
 --- a/tests/ui/InspectTests.inc
 +++ b/tests/ui/InspectTests.inc
-@@ -331,6 +331,125 @@
+@@ -331,6 +331,150 @@
          return 0;
      }
  
@@ -226,6 +226,31 @@ index 2289bfdf..95e52226 100644
 +                CHECK_MSG(!doc.gestureOpen(), where);
 +                CHECK_MSG(doc.steps() == 1, where);
 +            }
++        // a curve's point in mid-drag
++        {
++            tee::ui::MemoryDoc doc{ tee::test::mockFields() };
++            tee::ui::Units units;
++            MockPlayer player;
++            GuiPanel::Options o;
++            o.width = 1200;
++            o.height = 700;
++            const int f = doc.find("valve.lift");
++            auto made = std::make_unique<tee::ui::FieldPage>(doc, units, player,
++                                                             Sources{ { "page.gui", tee::ui::pageGui(doc, { f }, {}) } }, o);
++            auto* curve = dynamic_cast<tee::ui::CurveEdit*>(made->items()[static_cast<std::size_t>(made->widgets()[0].item)].get());
++            CHECK(curve != nullptr);
++            if (curve == nullptr)
++                return 0;
++            Doomed d;
++            d.open(std::move(made));
++            const tee::ui::Curve16 was = curve->shownCurve();
++            d.drag(curve->pxX(was.x[3]), curve->pxY(was.y[3]), 0.0f, -30.0f);
++            CHECK(doc.gestureOpen() && doc.curve(f).y[3] != was.y[3]);
++            d.panel.reset();
++            CHECK_MSG(!doc.gestureOpen() && doc.steps() == 1, "a curve's point");
++            doc.undo();
++            CHECK(doc.curve(f).y[3] == was.y[3]);
++        }
 +        return 0;
 +    }
 +
@@ -310,7 +335,7 @@ index 00000000..2a168f53
 +    }
 +}
 diff --git a/ui/kit/bind/Binding.cpp b/ui/kit/bind/Binding.cpp
-index 5a910159..85b63095 100644
+index 5a910159..2668a6a0 100644
 --- a/ui/kit/bind/Binding.cpp
 +++ b/ui/kit/bind/Binding.cpp
 @@ -122,6 +122,7 @@ namespace tee::ui
@@ -321,7 +346,15 @@ index 5a910159..85b63095 100644
          };
  
          struct CurveHolder
-@@ -149,6 +150,7 @@ namespace tee::ui
+@@ -140,6 +141,7 @@ namespace tee::ui
+                 : CurveHolder{ FieldCurveSource(doc, field) }, CurveEdit(id, std::move(title), source, std::move(x), std::move(y))
+             {
+             }
++            ~FieldCurveEdit() override { closeEdits(); }   // as the tables: a belt, a page closes its gestures first
+         };
+ 
+         class FieldMapEdit final : private MapHolder, public MapEdit
+@@ -149,6 +151,7 @@ namespace tee::ui
                  : MapHolder{ FieldMapSource(doc, field) }, MapEdit(id, std::move(title), source, std::move(x), std::move(y), std::move(z))
              {
              }
@@ -485,10 +518,23 @@ index 07db2259..5f8677c1 100644
          bool pressOpen_ = false;             // the press's gesture is open, from the press on a number to its release
          bool lost_ = false;                  // the pointer was taken away: the release to come has no place
 diff --git a/ui/kit/widgets/Tables.cpp b/ui/kit/widgets/Tables.cpp
-index ee589709..47212ac1 100644
+index ee589709..1a56fcf5 100644
 --- a/ui/kit/widgets/Tables.cpp
 +++ b/ui/kit/widgets/Tables.cpp
-@@ -266,6 +266,18 @@ namespace tee::ui
+@@ -168,6 +168,12 @@ namespace tee::ui
+         source_.endEdit();
+     }
+ 
++    void CurveEdit::closeEdits()
++    {
++        if (std::exchange(dragging_, -1) >= 0)
++            source_.endEdit();
++    }
++
+     void CurveEdit::doubleClick(const funkgui::PointerEvent& e, funkgui::GestureController& g)
+     {
+         if (pointAt({ e.x, e.y }) < 0)
+@@ -266,6 +272,18 @@ namespace tee::ui
          title_ = std::move(title);
      }
  
@@ -508,10 +554,19 @@ index ee589709..47212ac1 100644
      {
          if (burst_ && (burstRest_ += std::max(dt, 0.0f)) >= 0.5f)
 diff --git a/ui/kit/widgets/Tables.h b/ui/kit/widgets/Tables.h
-index e190094c..b32f5a90 100644
+index e190094c..771014a7 100644
 --- a/ui/kit/widgets/Tables.h
 +++ b/ui/kit/widgets/Tables.h
-@@ -159,11 +159,15 @@ namespace tee::ui
+@@ -93,6 +93,8 @@ namespace tee::ui
+         uint64_t drawKey() const override;
+ 
+     protected:
++        // Ends a point's drag still open on the source: as MapEdit's closeEdits, for an owner whose source outlives it.
++        void closeEdits();
+         void step(float dt) override;
+         const char* kind() const override { return "curve"; }
+ 
+@@ -159,11 +161,15 @@ namespace tee::ui
          bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
          bool takesAllKeys() const override { return editing_; }
          void focusChanged(bool focused) override;

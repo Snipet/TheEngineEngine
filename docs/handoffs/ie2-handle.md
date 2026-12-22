@@ -2,7 +2,7 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 14:04 UTC)
+## State (22 Dec, 14:18 UTC)
 
 Not pushed as code. Six patches, a commit each for `git am`, in this order over IE-1's eight (`ie1-table-left` the last):
 
@@ -12,7 +12,7 @@ Not pushed as code. Six patches, a commit each for `git am`, in this order over 
 | `ie2-handle-2.patch` | The gesture opens at the press; the place let go of is written; what IE-C and IE-3 asked for | `7afa67c2b45c53cd179c9019c40c4d423a610426a5e01ebd13b6416afd4df1e9` |
 | `ie2-rows-press.patch` | The inspector's rows open theirs at the press too, Shift in mid-scrub gears what follows, and the place let go of is written | `094b1322be51be44c616835b7868ed415a0499a544844c12aeb7f7b975fcc392` |
 | `ie2-burst.patch` | A burst is no held drag; a trackpad's small events add up; back where it began; the reviewer's gaps. Needs the three above | `5132f1ad2b38c3ee856a18901db8e6f1844ee3f28e253273b77407093fb25085` |
-| `ie2-burst-owner.patch` | Whoever opened a gesture closes it when it is destroyed; a drag back to its start is taken back whole. Needs the four above | `8b15d469c215b9837960b85bb8646ab490cedd1e3493e4390786b493e94466b1` |
+| `ie2-burst-owner.patch` | Whoever opened a gesture closes it when it is destroyed; a drag back to its start is taken back whole. Needs the four above | `7408d238c180f292f4c35261098bfc33bdada941a6e5c146b76953d69971babe` |
 | `ie2-tab-case.patch` | One case, tests only. **After IE-1's patch for Tab in a drag**, which is not filed yet: it fails without it | `3852d01711eed10a0b59ec566438158e8904b5e6c161e125126041473cade4bb` |
 
 - **The first patch:** the whole default tier, 771 of 771, at `f789f6c1` with a stand-in for IE-1's part.
@@ -65,15 +65,19 @@ written, as a handle does; a press the window takes away keeps the last real mov
 
 - **The fault (VER-E's, in today's application):** one notch of the wheel over a row that remakes its page left the document's gesture open for good. My four did not cure
   it. `ie1-table-left` cures it from the frame; this is the owners' own last line.
-- **Destroyed with a burst or a drag open, each ends what it began:** `HandleSet`, `FieldInspector`, and the tables a page makes (`FieldMapEdit`, `FieldArrayEdit`). The step is made, and
+- **Destroyed with a burst or a drag open, each ends what it began:** `HandleSet`, `FieldInspector`, and the tables and curves a page makes (`FieldMapEdit`, `FieldArrayEdit`, `FieldCurveEdit`). The step is made, and
   undo takes it back. Told that the keys are lost, the rows and every `MapEdit` close their burst too.
 - **Does the document outlive them (read)?** Yes: the frame has it by reference, and a page's table holds its source as a base. **TUNE's tables do not:** their sources are members of
   the workspace and go before its items, so `~MapEdit` itself must not touch the source and does not. Those tables go only with the frame.
-- **Not covered:** a curve's point (`CurveEdit`) destroyed in mid-drag. It has no burst; the same line would do for a page's.
+- **A page's curve (`FieldCurveEdit`) too, a belt:** its only open gesture is a point's drag, and IE-1 reads no way that leaves one open today, since
+  `makeInspector` closes every page's gestures first.
+- **WHAT THE NEXT CHANGE MUST NOT DO:** end a gesture from `~MapEdit` or `~CurveEdit`, or from any item's destructor through an object its workspace owns. TUNE's sources are
+  freed before its tables. Call `closeEdits()` from the class that holds the source, as `Binding.cpp`'s do.
+- **The first form of these cases caught nothing:** the test's host closed everything before it went. They now destroy the panel under a host that lives on, as the frame does.
 - **A drag brought back to its start** (H2's question). The first patch wrote its exact starting value, or for a derived size the size in use; the fourth, the stored value exactly.
   Neither was enough: the first write had already removed the field's source. Now the gesture is taken back (`abandonGesture()`) and the source is there again, on a handle and
   on a row, with or without `h2-empty-gesture`. A handle of two values does so when both are back; with one back, that one is written exactly. A press that never moves writes nothing.
-- **Outside my paths**, on the lead's word for the table: `ui/kit/widgets/Tables.{h,cpp}`, and two lines in `ui/kit/bind/Binding.cpp` (IE-1's), where a page's tables are made.
+- **Outside my paths**, on the lead's word for the table: `ui/kit/widgets/Tables.{h,cpp}`, and three lines in `ui/kit/bind/Binding.cpp` (IE-1's, which has no objection), where a page's tables are made.
 
 ## In short
 
@@ -303,6 +307,10 @@ The first nine were broken before the last cases were added, so their test lines
 | An array's table does not close | `Binding.cpp` 125 | `inspect.owner` 447 |
 | A handle's drag back is only written back | `Handles.cpp` 485 | `build.dragback` 65 |
 | A row's scrub back is only written back | `FieldInspector.cpp` 1156 | `build.dragback` 64 |
+| A curve's drag is not closed | `Tables.cpp` 173 | `inspect.owner` 471 |
+| A page's curve does not close | `Binding.cpp` 144 | `inspect.owner` 471 |
+
+The last two came with the refiling; the lines in `Tables.cpp` and `Binding.cpp` above them are some lines earlier than in the file filed.
 
 ## The headers
 
