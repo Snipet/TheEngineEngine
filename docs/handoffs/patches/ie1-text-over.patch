@@ -1,4 +1,4 @@
-From 820415d35de5baa9c2b52be56ad8c0a477797771 Mon Sep 17 00:00:00 2001
+From 5b7a8738e859066aacf89ad7762394ec7a1ab135 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:52:19 +0000
 Subject: [PATCH] tests/ui: no word lies over another, on every page over the
@@ -21,8 +21,8 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
 ---
  tests/ui/TextInk.h               | 190 ++++++++++++++++++++------
- tests/ui/build/TextOverTests.cpp | 225 +++++++++++++++++++++++++++++++
- 2 files changed, 375 insertions(+), 40 deletions(-)
+ tests/ui/build/TextOverTests.cpp | 228 +++++++++++++++++++++++++++++++
+ 2 files changed, 378 insertions(+), 40 deletions(-)
  create mode 100644 tests/ui/build/TextOverTests.cpp
 
 diff --git a/tests/ui/TextInk.h b/tests/ui/TextInk.h
@@ -251,10 +251,10 @@ index f97ca974..b07e27e4 100644
  }
 diff --git a/tests/ui/build/TextOverTests.cpp b/tests/ui/build/TextOverTests.cpp
 new file mode 100644
-index 00000000..e2cc47a3
+index 00000000..3795473b
 --- /dev/null
 +++ b/tests/ui/build/TextOverTests.cpp
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,228 @@
 +// tests/ui/build/TextOverTests.cpp: no word lies over another, on any page, at any of five window sizes, over the shipped
 +// builds with their engines started (IE-1; the lead's ruling, 22 Dec, on VER-G's probe: docs/handoffs/ver-g.md, section 10).
 +// The stages' own text checks run over the demo engine, which has no second axle, no W and no cold oil: they saw none of
@@ -378,6 +378,9 @@ index 00000000..e2cc47a3
 +            if (!build.loadFile(file, tee::BuildPart::Whole, notes, error)
 +                || !tee::parseBuild(*player, build.save(), "doc", parsed, error, warnings, false))
 +                continue;   // (a file of one part that is no build of its own)
++            if (!warnings.empty())   // (a build is looked at all the same: what it lacks is not this case's)
++                std::printf("  %s: %s\n", name.c_str(), warnings.c_str());
++            warnings.clear();
 +            const bool press = all && at++ % 12 == 0;
 +            ++builds;
 +            player->reset();
