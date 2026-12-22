@@ -16,7 +16,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-never-float.patch` (today's stage, a fault on `main`) | **GO**; three cases asked for (MEDIUM), which may follow (section 9) |
 | `iec-never-float-2.patch` `6df6c889`, `iec-valves-short-free-2.patch` `640a748c`, `iec-bench-words-2.patch` `89d5187e` | **GO**, each (section 9) |
 | The simulator window's: `iec-lobe-short-ramp`, `iec-lobe-short-ramp-pilot`, `iec-free-valve-stage`, `iec-free-valve-float` | **GO WITH** S1's patches in the same push and the bake after it; one case asked for (MEDIUM), which may follow (section 11) |
-| `ie3-engine-overprints.patch` `45914ec4`, `iec-valves-overprints.patch` `a974fe10`; tests only: `iec-overprints-cases.patch` `f6d08536`, `iec-window-cases.patch` `00f53638` | **GO**, each (section 12) |
+| `ie3-engine-overprints.patch` `45914ec4`, `ie3-text-split.patch` `0a51ca81`, `iec-valves-overprints.patch` `a974fe10`; tests only: `iec-overprints-cases.patch` `f6d08536`, `iec-window-cases.patch` `00f53638` | **GO**, each (section 12) |
 | `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
 
 ## The three stacks
@@ -311,6 +311,8 @@ The three cases may follow the landing: the code is right in each.
 | The banks named on the wrong rows; always the shortest words | ENGINE's goldens |
 | **INTAKE and EXHAUST changed about over a narrow bore** | **NO TEST FAILS** (LOW: one finding's build) |
 | A row let out of its room; a clear row passed through the rule | **NO TEST FAILS** (LOW; no shipped build shows either) |
+
+**`ie3-text-split` `0a51ca81`, tests only: GO (MEASURED),** straight after the patch above, as it would land first. The quick `build.engine.text` looks at 12 engines and takes 11 s by hand, most of it the simulator's compiling (READ); the sweep of all 306 builds is `ui.build.enginenightly`, passes, and CTest lists it for the night alone. Eight of the nine breaks the full case held, made again with the split alone: the quick case fails under every one. No whole tier of its own; it is in the one of the pilot's order.
 
 **VALVES.** T2 and T13 gone, and **the widths between (MEASURED):** every 9 px from 1100 to 2100, at a height of 700 and at one rising with the width, the 45 shipped files with two phasers or a free valve, engines started, waiting for warm oil, for pressure and for nothing, both stages: 60,624 frames, no row. IE-C's ink rule and mine give the same figures on its two builds;
 its word rule is another, and I found no case where that hid one: my sweep, by mine, is as empty as its own. Seen: `v10-52` cold and without pressure, each line whole beside its band.
