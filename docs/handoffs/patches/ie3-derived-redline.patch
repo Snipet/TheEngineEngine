@@ -1,4 +1,4 @@
-From a4647ef55ee78da840e00be1fbfdc27c5cd119a7 Mon Sep 17 00:00:00 2001
+From 05d64276b478fd1e4f038c709da9b2e8e8a6c375 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:45:28 +0000
 Subject: [PATCH] engine: DERIVED's piston speed follows the redline the engine
@@ -14,15 +14,16 @@ ui.engine.redline.followed. No golden moves.
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
 ---
- tests/ui/views/EngineTests.cpp      | 39 +++++++++++++++++++++++++++++
- ui/views/engine/EngineWorkspace.cpp | 10 ++++++--
- 2 files changed, 47 insertions(+), 2 deletions(-)
+ tests/ui/views/EngineTests.cpp      | 65 +++++++++++++++++++++++++++++
+ ui/views/engine/EngineWorkspace.cpp | 18 +++++++-
+ ui/views/engine/EngineWorkspace.h   |  2 +
+ 3 files changed, 83 insertions(+), 2 deletions(-)
 
 diff --git a/tests/ui/views/EngineTests.cpp b/tests/ui/views/EngineTests.cpp
-index 268d7a8..9b7a9e9 100644
+index 268d7a8..ef774a9 100644
 --- a/tests/ui/views/EngineTests.cpp
 +++ b/tests/ui/views/EngineTests.cpp
-@@ -757,4 +757,43 @@ namespace
+@@ -757,4 +757,69 @@ namespace
          CHECK_MSG(at7000 != at6600 && text() == at6600, "CAR's chart does not follow the stand-in's limiter field");
          return 0;
      }
@@ -30,7 +31,9 @@ index 268d7a8..9b7a9e9 100644
 +    // DERIVED's piston speed is at the redline the engine runs to. Where the document has no limiter of its own (every real
 +    // Spec) that is telemetry's, which answers a new stroke some blocks after the document moved, and moves by itself while a
 +    // cold engine warms: the figure follows it, and the stage asks to be drawn.
-+    // Fails under: the redline read only when the document moves; a stage at rest that does not ask to be drawn for it.
++    // Fails under: the redline read only when the document moves; only a higher one followed (a longer stroke lowers it); a stage
++    // at rest that does not ask to be drawn for it; telemetry that arrives late not taken; the numbers worked out again at every
++    // look; a document with a limiter of its own that follows telemetry.
 +    VIEW_TEST(testEngineRedlineFollowed, "engine.redline.followed")
 +    {
 +        StageRig rig(tee::ui::makeEngineWorkspace, 1600, 1000, 1.0f, 2.3);
@@ -63,14 +66,46 @@ index 268d7a8..9b7a9e9 100644
 +        CHECK_MSG(after.first != before.first, "the stage does not ask to be drawn for it");
 +        const auto again = redline(7700.0);
 +        CHECK(again == after);                         // at rest: nothing asks again
++        const auto lower = redline(6500.0);            // a longer stroke's
++        CHECK_MSG(lower.second != after.second && lower.first != after.first, "a lower redline is not followed");
++        CHECK_MSG(redline(7700.0) == after, "not back at 7700 as it was there");
++        // no redline yet (the engine has not started): no figure; it arrives, with no move of the document
++        const auto none = redline(en::kNaN);
++        CHECK(none.second != after.second);
++        CHECK_MSG(redline(7700.0) == after, "a redline that arrives late is not taken");
++        // at rest the numbers are not worked out again, with a redline or without
++        for (const double rpm : { 7700.0, en::kNaN })
++        {
++            (void)redline(rpm);
++            const int made = tee::ui::engineModelsMade(*ws);
++            for (int i = 0; i < 5; ++i)
++                (void)redline(rpm);
++            CHECK_MSG(made > 0 && tee::ui::engineModelsMade(*ws) == made, "worked out again at every look");
++        }
++        // a document with a limiter of its own: the figure is at that, whatever the engine's redline does
++        rig.settle();
++        const auto own = [&] { return std::pair{ rig.ws->drawKey(), funkgui::fingerprint(TEE_DRAW(*rig.host)).text }; };
++        const auto ownBefore = own();
++        const int ownMade = tee::ui::engineModelsMade(*rig.ws);
++        rig.demo.engine.set("engine.redline", 5000.0 / 9.5492966);
++        rig.settle();
++        CHECK_MSG(own() == ownBefore && tee::ui::engineModelsMade(*rig.ws) == ownMade, "a limiter of the document's own, and telemetry followed");
 +        return 0;
 +    }
  }
 diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
-index 467361c..83af814 100644
+index 467361c..3920130 100644
 --- a/ui/views/engine/EngineWorkspace.cpp
 +++ b/ui/views/engine/EngineWorkspace.cpp
-@@ -138,6 +138,8 @@ namespace tee::ui
+@@ -116,6 +116,7 @@ namespace tee::ui
+         bool compact() const noexcept { return compact_; }
+         // The layout the block shows (the dial's while a custom one is refused).
+         std::string runningLayout() const { return model().layout.name; }
++        int modelsMade() const noexcept { return modelsMade_; }
+         // The lifts the Scope's shares are scaled to (m): the intake's, the exhaust's.
+         std::pair<double, double> fullLifts() const { return { model().liftIn, model().liftEx }; }
+ 
+@@ -138,6 +139,8 @@ namespace tee::ui
              }
              const double reason = ctx_.live.get(kTelLayoutReason);
              k.mix(std::isfinite(reason) ? static_cast<std::int64_t>(std::lround(reason)) : -1);
@@ -79,7 +114,7 @@ index 467361c..83af814 100644
              k.mix(static_cast<float>(ctx_.live.get(kTelSpeed)));
              k.mix(static_cast<float>(ctx_.live.get(kTelIvo))).mix(static_cast<float>(ctx_.live.get(kTelEvo)));
              for (const char* n : { kTelPowerValve, kTelCrankcase, kTelReed })
-@@ -339,14 +341,17 @@ namespace tee::ui
+@@ -339,14 +342,18 @@ namespace tee::ui
          const Model& model() const
          {
              const bool refused = ctx_.live.get(kTelLayoutRefused) >= 0.5;
@@ -91,6 +126,7 @@ index 467361c..83af814 100644
 +                || moved(reasonNow, reasonSeen_) || (limiterFromTelemetry_ && moved(redlineNow, redlineSeen_)))
              {
                  modelMade_ = true;
++                ++modelsMade_;
                  modelRevision_ = ctx_.doc.revision();
                  model_.refused = refused;
                  reasonSeen_ = reasonNow;
@@ -98,7 +134,7 @@ index 467361c..83af814 100644
                  model_.asked = layoutOf(ctx_.doc);
                  const double code = ctx_.live.get(kTelLayoutReason);
                  const int reason = refused && std::isfinite(code) ? static_cast<int>(std::lround(code)) : 0;
-@@ -379,7 +384,7 @@ namespace tee::ui
+@@ -379,7 +386,7 @@ namespace tee::ui
                  if (!std::isfinite(lim) || lim <= 0.0)
                  {
                      lim = ctx_.live.get(kTelRedline);
@@ -107,14 +143,41 @@ index 467361c..83af814 100644
                  }
                  model_.derived = derive(model_.layout, model_.cyl, lim);
                  model_.size = sizeOf(ctx_.doc);
-@@ -1492,6 +1497,7 @@ namespace tee::ui
+@@ -1491,7 +1498,9 @@ namespace tee::ui
+         mutable Model model_;
          mutable std::uint64_t modelRevision_ = 0;
          mutable bool modelMade_ = false, limiterFromTelemetry_ = false;
++        mutable int modelsMade_ = 0;
          mutable double reasonSeen_ = 0.0;   // D's refusal reason the model was made with
 +        mutable double redlineSeen_ = 0.0;  // telemetry's redline then: the engine answers a new stroke after the document
      };
  
      std::unique_ptr<Workspace> makeEngineWorkspace(WorkspaceContext& c) { return std::make_unique<EngineWorkspace>(c); }
+@@ -1511,6 +1520,11 @@ namespace tee::ui
+         const auto* e = dynamic_cast<const EngineWorkspace*>(&w);
+         return e != nullptr ? e->fullLifts() : std::pair<double, double>{ kNaN, kNaN };
+     }
++    int engineModelsMade(const Workspace& w)
++    {
++        const auto* e = dynamic_cast<const EngineWorkspace*>(&w);
++        return e != nullptr ? e->modelsMade() : 0;
++    }
+     std::string engineRunningLayout(const Workspace& w)
+     {
+         const auto* e = dynamic_cast<const EngineWorkspace*>(&w);
+diff --git a/ui/views/engine/EngineWorkspace.h b/ui/views/engine/EngineWorkspace.h
+index 2e388bd..3ad4daf 100644
+--- a/ui/views/engine/EngineWorkspace.h
++++ b/ui/views/engine/EngineWorkspace.h
+@@ -26,6 +26,8 @@ namespace tee::ui
+     // over a panel of tabs: FIRING, P-V LOOP, DERIVED).
+     std::vector<funkgui::Rect> enginePanels(const Workspace& w);
+     bool engineCompact(const Workspace& w);
++    // For tests: how many times the stage has worked out its numbers from the build (at rest it does not do it again).
++    int engineModelsMade(const Workspace& w);
+     // For tests: the name of the layout the block draws (the dial's while the simulator refuses a custom one).
+     std::string engineRunningLayout(const Workspace& w);
+     // For tests: the full lifts (m, intake and exhaust) the section scales the Scope's lift shares to: the taller of a
 -- 
 2.43.0
 

@@ -3,11 +3,11 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 12:31 UTC)
+## State (22 Dec, 12:58 UTC)
 
 | Patch (`patches/`) | What | sha256 |
 |---|---|---|
-| `ie3-derived-redline.patch` (on the branch alone) | Today's stage: the piston speed follows the redline the engine runs to | `68774a10b9ad5132ec8293a83c949c369dac7f3de72a0b489ffec071b526f826` |
+| `ie3-derived-redline.patch` (on the branch alone) | Today's stage: the piston speed follows the redline the engine runs to | `83793c55231b9208bf5aaacfb1fe1063f509e5b45eac5ca8c521f420b3c45f97` |
 | `ie3-engine-pilot.patch` (last in the order below) | The four handles, behind `--pilot engine` | `590ca05cc42dc4ca237c8cc9124b5be5a4430ef60f144a7dcdfe1eba6caf9b7f` |
 
 `ie3-engine-pilot-stage.patch` (dimensions, no handles; whole tier 766 of 766) is folded into the second and gone.
@@ -18,10 +18,12 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 
 - No warning; lint ok (650 sources). **The whole default tier: 817 of 817.**
 - **Two lines changed after that tier and the breaks:** the compression's ": 1" is left off where a held bore leaves it no room (it was cut). After it: full build with no warning, lint ok, the
-  362 of 362 `ui.` cases of the default tier. The pilot's own goldens were made again; no other moved. **The whole tier is running again on this code: no count yet.**
+  362 of 362 `ui.` cases of the default tier. The pilot's own goldens were made again; no other moved. **The whole tier on this code, the patch as filed: 817 of 817, and the five nightly cases below 5 of 5.**
 - **Correction.** The filing before this one (`be056f11`) said all 362 passed. That was false: `engine.edit.stage` failed, a listed engine at the small size having lost its ": 1". Do not use it.
 - **Nightly cases that open or drive ENGINE, 5 of 5:** `shell.workspace.engine`, `ui.build.reverse`, `ui.frame.pictures`, `ui.build.inspect.pictures`, `ui.stages.help.pictures`.
-- The redline patch had ENGINE's own cases alone; its whole tier is this stack's.
+- **The redline patch alone, refiled** on the reviewer's four survivors (VER-F): no warning, lint ok, ENGINE's eleven cases pass. **Its own whole tier and the nightly cases are running: no count yet.**
+  The pilot's counts above were made on its first filing (`68774a10`), whose code is the same but for a counter the test reads.
+- **Compiled by the dev tree** (the lead's rule of 12:42): every file both patches change, `app/Options.cpp` among them (read in its `compile_commands.json`).
 - **IE-C has refiled its four since.** Mine still applies on them and on the branch at 12:26; that newer stack is **not built or run**. IE-C's pilot now also needs IE-1's
   `ie1-f6` and `ie1-card-on-handle`, which I have not tried with mine.
 
@@ -69,8 +71,23 @@ Amber, stopping nothing: the inspector's own warnings (piston speed over 30 m/s,
 
 ## Today's piston speed (`ie3-derived-redline.patch`)
 
-DERIVED read telemetry's redline only when the document moved, and the engine answers a new stroke some blocks later. `ui.engine.redline.followed` fails on the unmended code at `EngineTests.cpp` 793 and 794, and
-each half of the cure taken out fails its own line. No golden moves. It adds its case to `tests/ui/views/EngineTests.cpp`, outside the paths I was given, as does the new file under `tests/ui/build`.
+DERIVED read telemetry's redline only when the document moved, and the engine answers a new stroke some blocks later. `ui.engine.redline.followed` fails on the unmended code. No golden moves.
+
+The first filing's case only ever raised the redline, and a longer stroke lowers it (VER-F's finding). It now goes up, down, away and back, counts how often the numbers are worked out
+(`engineModelsMade`, for tests), and holds a document with a limiter of its own. Each broken once (`EngineWorkspace.cpp`, `EngineTests.cpp`):
+
+| Broken | At | Fails |
+|---|---|---|
+| Never followed | 349 | 795, 800, 804 |
+| Only a higher redline followed | 349 | 800, 804 |
+| The drawing not asked for | 142 | 796, 800 |
+| Telemetry that arrives late not taken | 389 | 805 |
+| The numbers worked out at every look | 349 | 813 |
+| The same, while there is no redline | 345 | 813 |
+| A limiter of the document's own: worked out again for telemetry | 349 | 822 |
+| The same: drawn again for telemetry | 142 | 822 |
+
+Its case is in `tests/ui/views/EngineTests.cpp`, and the pilot's build case in a new file under `tests/ui/build`: outside the paths I was given, confirmed by the lead (12:33).
 
 ## Left alone
 
