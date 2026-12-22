@@ -3093,6 +3093,68 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 19:08 UTC (the lead, by `date -u`). THE CHECKPOINT'S TIP IS 56280731 (run 51141024147): THE HOLD IS ON IT until
+its Linux, macOS and Windows have left "pending". It goes to `main` when those three are green and 112c1e17's long run
+is green. NOTHING WITH `[soak]` AND NOTHING UNDER `sim`, `content`, `host`, `tools`, `app`, `shell`, `scripts` OR
+`assistant` IS PUSHED before 112c1e17's long run has STARTED. `main` = d606f5e4. THE SIMULATOR WINDOW IS NOT CALLED:
+it waits for the owner's answer on the diesel pickup's idle (below).**
+
+- **LANDED SINCE 18:17, each read back by the lead:** the first wave, released at 18:31:52 when 112c1e17's Linux and
+  Windows had started (its macOS was cancelled unacquired after 20.7 min): IE-1's a561c6a7 (`ie1-frame-cases-2`);
+  IE-2's seven c4269f9c, ee80f17e, 0ace48b2, af39029a, 404d54d4, 6d1bc056, ca44c3bd (`ie2-burst-owner`,
+  `ie2-scrub-back`, `-tab-case`, `-gesture-watch`, `-handle-inks`, `-shift-tab-in`, `-wheel-cases`); IE-C's a9c7db4c,
+  17d265be under merge c26b7a3d (`iec-never-float-2`, `iec-bench-words-2`). At c26b7a3d the `ui` (c3a75b43) and
+  `tests` (3150b69e) trees are identical to the stack the lead built: 517 of 517 interface entries, 17 window tests,
+  WHOLE TIER 871 of 871; breaks: `ie2-scrub-back`'s line undone fails `ui.inspect.scrub`; `ie2-burst-owner`'s fails
+  `ui.inspect.owner`.
+- **THE OWNER ALLOWED IE-X's PUSH IN IE-X's SESSION AT 18:50:13 ("Push both commits"; read by the lead in that
+  session's record), during the hold: the owner's word stands above it.** 75992398 (`iex-custom-cases`) and e435dd05
+  (`iex-air-custom-engine`) under merge 56280731: five files under `ui/views/exhaust`, `ui/views/air`,
+  `tests/ui/views`; the eight counted trees are 112c1e17's (the steward checked; the lead read them). It replaced
+  c26b7a3d's pending Linux and Windows, so 56280731 is the tip. The lead on 56280731: built with no warning, lint 0
+  (665), 43 of 43 AIR, EXHAUST and build entries; breaks: the custom engine's runner count not taken fails
+  `ui.air.custom` and `.stage`; the firing match ignoring which bank is the left fails `ui.exhaust.custom.title`;
+  window tests and the whole tier running. The yes was for those two commits: each later push of IE-X's asks again.
+- **CI:** e446c99b Linux 860, Windows 850 green; 112c1e17 Linux 860, Windows 850 green, both mended cases by name;
+  macOS cancelled unacquired on a561c6a7, e446c99b and 112c1e17 (15 to 21 min each); c26b7a3d's macOS got a runner at
+  18:53. 96b86de0's long run is over two and a half hours in its Test step (a slow host by the workflow's own note of
+  1.9 times; the job's limit is 240 min): 112c1e17's long run starts when it ends.
+- **THE DIESELS' SOUND ROWS, FOUND BY P's REHEARSAL, EXPLAINED BY G (MEASURED on the guards' own scenarios;
+  `docs/handoffs/item17-pair-8ea7ca74.md` §10; VER measures independently):** the validation page on the baked stack
+  flipped two guards to fail by item 17's pair alone: pickup-diesel-67-inline-six "the idle is audible" -42.66 to
+  -53.07 dB (guard -46), diesel-20-common-rail "a free rev is loud enough" 0.0801 to 0.0625 (guard 0.08).
+  (a) The pickup's shipped idle was its COMPRESSOR SURGING at warm idle (surge flag about 22 % of the time; boost about
+  9 kPa); the idle is bistable, -42.7 or -53.1 and never between, and the BASE ITSELF flips on 5 Pa of stated air; the
+  pair's hold acts once, in cranking, and lands the run on the quiet side. (b) The free-rev guard reads the single
+  largest sample: on all 17 movers the rms over the floored seconds moves at most 0.30 dB while the crest moves -17 %
+  to +40 %. (c) `valveSolve` at Passes gives the old values exactly. Physics inside the owner's 3 % (peak power at most
+  -2.16 %); headroom unchanged (0.7109 of full scale against 0.7124).
+  **RULED, if VER agrees:** the pair stands; the surge line at idle is N2's, for the NEXT window (a page first); the
+  free-rev guard's measure is P's (`p-free-rev-measure`, VER-S reads; it joins this window only if read in time); the
+  pickup's idle row reads as it falls with a note naming the surge; no guard is re-set to pass by luck. **THE OWNER
+  DECIDES whether the update ships with that engine ten decibels quieter at idle.**
+- **P's REHEARSAL, COMPLETE AND GREEN ON THE BAKE:** idle gate 31 of 31 warm and cold before and after; bake 19m01s;
+  proofs 32 of 32; tier on the baked tree 813 of 813; the page 878 targets, 107 missed (108 shipped); about 48 min to a
+  baked tree with its tier, 80 with the page. Baked commit 6fcebfc0 kept, local.
+- **THE LEAD'S BUILD OF THE NEXT GROUP** (M3's eleven and `m3-clock-waits`, H2's `-3`, `h2-assistant-waits`), on
+  c26b7a3d: no warning, lint 0; 134 of 134 shell, docs and assistant entries; the application's tree; 26 of 26 window
+  and probe tests WITH the nightly ones; breaks: an unrun script line never counted fails `shell.headless.tone`,
+  `shell.headless.short` and the script's own case; a line after the script's end read past in silence fails the
+  script's own case. Its whole tier follows the checkpoint's. It changes `app`, `shell` and `assistant`, and carries
+  `[soak]`: it lands only after 112c1e17's long run has started. Verdicts: VER-F and C GO on `-3`; C GO on
+  `h2-assistant-waits`; `h2-assistant-waits-2` (e4564c0e) and `c-host-waits` (28d9f807: H2 GO WITH one) filed.
+- **RULE, for every stage: a new case in the default tier costs under 10 s in our containers, or it goes to the
+  nightly by its name with a quick form left in the tier** (CI's slowest job runs two to three times slower and the
+  steward counts each entry against 90 s). Told to IE-X (done: `ui.build.overprint.near` about 6 s, the whole one
+  nightly) and IE-3 (`ui.build.engine.text`, 65 s: to split).
+- **TEXT OVER TEXT:** VER-E, MEDIUM on the measure itself: VER-G's probe and `ie1-text-over` do not see a word hidden
+  under something opaque, nor two texts of one style overlapping up to about 4 px; and a case that only asks "nothing
+  over anything" passes when the word is deleted (`over.limiter`). VER-E's verdict on IE-1's four about 19:45.
+  `iex-overprints` is at 5d15ed24; `ie3-section-plug` ad5b5288; IE-1's `ie1-tune-lamp` 3e095f82, `ie1-overprints-2`
+  6fe1b983, `ie1-text-over` de5037f8; IE-C's `iec-window-cases` 00f53638, `iec-valves-cases` bb6987b2.
+- **FOR THE NEXT HOST WINDOW (C's list grows):** a revision counter in `Build` (IE-3, measured: `BuildDoc::revision()`
+  is `Build::hash()`, about 0.5 ms a call, asked in 22 places; ENGINE at rest 0.5 ms a tick, 2.5 ms with its pilot).
+
 **22 Dec, 18:17 UTC (the lead, by `date -u`). THE HOLD GOES ON, ON A NEW TIP: 112c1e17 (code tip 99e2ac2a: H2's and C's
 test mends, each `[soak]`; run 51132169360): NOBODY PUSHES CODE until its Linux, macOS and Windows jobs have all left
 "pending". The cam pilot's tip is NO checkpoint. `main` = d606f5e4; no Mac build of it (three attempts, each cancelled
