@@ -67,7 +67,8 @@ test, `fielddoc.abandon.after`, and no code. It does not reach a stage in a wind
 ## After the eight: four more, filed 22 Dec, 14:25 UTC
 
 In this order over the eight. **Whole dev tier 780 of 780**, 888 s (Linux; `26f5ab2`, exactly as filed; no golden moved; no warning; lint ok). All twelve, then IE-2's six, applied in order on
-the tip `822784c0`; **not built there, and not built with IE-2's.** None of the four touches a file that only the application's tree compiles; that tree was not built with them. **Nightly: running, no count yet.**
+the tip `822784c0`; **not built there, and not built with IE-2's.** On the same commit: **the application's tree built,
+its window tests 17 of 17**, 150 s; **the sixteen nightly cases 16 of 16**, 487 s. They land in a push of their own, after VER-E's read and the lead's build.
 
 | `patches/` | What | Tests | sha256 |
 |---|---|---|---|
