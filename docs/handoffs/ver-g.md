@@ -15,6 +15,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `ie3-section-plug.patch`, `ie3-section-cases.patch` | **GO** |
 | `iec-never-float.patch` (today's stage, a fault on `main`) | **GO**; three cases asked for (MEDIUM), which may follow (section 9) |
 | `iec-never-float-2.patch` `6df6c889`, `iec-valves-short-free-2.patch` `640a748c`, `iec-bench-words-2.patch` `89d5187e` | **GO**, each (section 9) |
+| The simulator window's: `iec-lobe-short-ramp`, `iec-lobe-short-ramp-pilot`, `iec-free-valve-stage`, `iec-free-valve-float` | **GO WITH** S1's patches in the same push and the bake after it; one case asked for (MEDIUM), which may follow (section 11) |
 | `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
 
 ## The three stacks
@@ -262,15 +263,41 @@ machine with other work beside them, 11.5 as two with the pilots (MEASURED).
 
 **The pilots** add no row and cure none; T12 is wider with ENGINE's.
 
-**Mended, and swept again by the same probe (MEASURED; no tier or breaks of mine, so not verdicts):** `iex-overprints` `03c3e3ea` on `c5f14d18`, AIR and EXHAUST, all 306 builds at five sizes: T4, T5, T14 gone. `ie3-engine-overprints` `45914ec4` on `c514c344`, ENGINE, the same: T1, T6, T7, T8 and, on
+**Mended, and swept again by the same probe (MEASURED; no tier or breaks of mine, so not verdicts):** `iex-overprints` `b3997f07` (refiled: at full throttle a name of the first filing jumped, by IE-X's count) on `c5f14d18`, AIR and EXHAUST, all 306 builds at five sizes: T4, T5, T14 gone. `ie3-engine-overprints` `45914ec4` on `c514c344`, ENGINE, the same: T1, T6, T7, T8 and, on
 today's stage, T12 gone. Neither brings a new row; both seen in pictures. T14 rests on IE-X's own case, which moves the points: my sweep sees one moment of each build.
+
+**ENGINE's pilot (MEASURED):** IE-3's whole order with `ie3-pilot-overprint` `90ef8e8f` last, 21 patches on `1039c8e8`, the same sweep: all five of ENGINE's rows gone there too. With `ie3-engine-overprints` first, `ie3-section-plug` needs `git am -3`; it merges without a conflict. Seen there, both LOW: on
+`x007-heavy-piston` GAS's value lies hidden under the compression's chip; on `w16` two dimension chips stand over the section panel's left border.
 
 **The trim is not what hid these (JUDGEMENT, from the figures).** All fourteen reach more than the 1 px that `textFaults` allows today. It passed because no case shows it these builds, these sizes or these states: the demo engine has no second axle, no W, no cold oil. A tighter trim alone would leave them
 all in place; what would hold them is the check run over the shipped builds.
 
+**And measured:** `textFaults` made by this section's rule in a scratch tree, on `bd25dfab` with the two never-float patches: all 380 quick `ui.` cases pass. No case of today's would go red.
+
 **What this does not see:** words that only touch, or stand too close. The springs' reason over CYLINDERS (section 9) was such: it was on this tree's VALVES and made no row (MEASURED), and is plainly wrong to look at. Nor a state my probe did not make: a card open, a handle held, a long name typed.
 
-## 11. Not shown
+## 11. The simulator window's four on the pilot's stage
+
+- **Taken:** `iec-lobe-short-ramp` `299adc00`, `iec-lobe-short-ramp-pilot` `b3ca7707`, `iec-free-valve-stage` `624e7b46`, `iec-free-valve-float` `b90dac7f`, on `81a92dae` (the pilot and the band on the branch), with S1's ten and `s1-cases-last`, `iec-never-float-2` and `iec-bench-words-2`. The four `-today` files are not judged.
+- **GO WITH S1's patches in the same push, and the tables baked again after it.** Seventeen patches, plain `git am`. No warning in either tree, lint ok (665 sources).
+- **The whole tier 884 of 885 (MEASURED).** The one red is `host.sim.bakes`: 5 of its 17 cases, each `knockLimitCurrent` false at `EngineTest.cpp:1344`: the tables are keyed to the simulator, which this step changes. I ran that one a second time to read its log, not to clear it. `assistant.sim` passed.
+  **Window tests 17 of 17; nightly 5 of 5.** `build.lobe.law` and `build.lobe.free` pass. `valves.lab` moves once, as IE-C says.
+- **Seen:** a free intake's page has its actuation, opening, closing, flank and lift, and a line, not amber, that says what became of the rest. The springs' panel: "EXHAUST FLOATS AT 8000 rpm" with a free intake, "never, FREE VALVES: NO CAM TO LEAVE" with both free, on the large stage; the smallest has them on a tab I did not open.
+- **What is offered against what is read (READ):** `lab.fm`, `apply()`: a free valve reads its opening, closing, lift and the flank, on both stages; the phaser moves it still. The page offers those and no other.
+
+| My break (107 VALVES and frame cases, and five of `ui.build`) | Result |
+|---|---|
+| Stage B of a free valve at its own lift; the lift called unread; the exhaust's stage B lift still offered; one free valve takes the stages away; the page not made again; the search without a reason | `valves.free.page`, `.free.search`, `.handles.moves`, `.lab`, `build.lobe.free` |
+| The cam dial offered where nothing reads it | `build.valves.camdial` |
+| The exhaust never the first to float; the two speeds changed about | `valves.free.float`, `valves.edit.inks` |
+| The old law for a ramp too short; the sharpest ramp found coarsely; the ramp past the peak | `build.lobe.law`, `valves.band` |
+| **FLANKS gone from a free intake's page** | **NO TEST FAILS** (MEDIUM: a field of a person's out of the page and nothing says so) |
+| "NO CAM TO LEAVE" said with one valve free | **NO TEST FAILS** (LOW: shows only where the other has no spring rate) |
+| The new branch taken by a build that states no 1 mm duration | **NO TEST FAILS** (LOW) |
+
+The three cases may follow the landing: the code is right in each.
+
+## 12. Not shown
 
 macOS and Windows; a real window with a real pointer dragging a pilot's handle (no window test does); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 

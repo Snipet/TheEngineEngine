@@ -106,7 +106,7 @@ host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
 end.of(*watch);
 ```
 
-## The reviewer's last gaps: tests only, filed 22 Dec, 16:49 UTC, not landed
+## The reviewer's last gaps: tests only, filed 22 Dec, 16:49 UTC, landed 18:32 (`a561c6a7`, `630723a0..a561c6a7`)
 
 `ie1-frame-cases-2.patch`, over the four, commit `f51aeaf`, sha256 `e75ca90be80d16d058e73fa1261613f7da6b3a28cd029914a148742fd0190e6d`. One file, `tests/ui/views/HandleKeysTests.cpp`; no code changed. **Whole dev tier 845 of 845**, 1014 s (Linux; `f51aeaf`, exactly as filed; no warning; lint ok). Not run: the application's tree, the nightly cases.
 
@@ -120,6 +120,75 @@ end.of(*watch);
 
 - **The keyboard's loss** (VER-E's "inspector's bursts only"): that break still fails no case, rightly. `AppFrame::keysLost` reaches the stage by two lines, and with either one gone the burst still closes.
 - **A stage in a window of its own:** the rule matters only for a key that comes before the frame's next tick; after it `Panes::set` has taken the stage's keys away. The case presses at that moment.
+
+## Words over words: four mends, filed 22 Dec, 17:51 UTC, not landed
+
+`ie1-overprints.patch`, four commits, one a stage, over `c5f14d18` (`n-over`, `bea595f`), sha256 `31b30d11791351066a2f422e585b75df361f25593971eeea91def2dd44ebd093`. The rows are VER-G's ([ver-g.md](ver-g.md), section 10); **each was seen
+first, at that page's figure to the hundredth**, and looked at again in a picture after the mend. The cases read the ink of the glyphs (`tests/ui/TextInk.h`) in the frame over the demo, at widths from 1100 to 1920.
+
+| Row | Was | Now | Case |
+|---|---|---|---|
+| T9, the cockpit's bar | LIMITER over X100 RPM, 2.42 px; SHIFT too | Where the unit leaves no room by the lights, the word stands under the digits in RPM's place | `over.limiter` |
+| T3, CAR | the two axles' titles, 3.23 px | The longest of three wordings that fits between the axles | `over.axles` |
+| T10, LISTEN | TUNNEL WALL over itself, 3.11 px | Outside the walls when both have no room inside; the labels keep clear of a place's words | `over.walls` |
+| T11, SCOPE | PEAK over EVO 138, 3.45 px | The first place by its point that no word has | `over.peak` |
+
+**Two more faults, found by the cases and mended in the same commits:**
+- **CAR, all-wheel drive, windows from about 1340 wide:** the centre differential's box lay over the rear one's and hid it. It is drawn in the gearbox, as in a small window, wherever a box of its own does not fit: at all five sizes looked at.
+- **LISTEN, GARAGE:** the garage's name lay over the car's FRONT from the rear and chase cameras.
+
+**One golden moves:** `listen.garage`, which held that second fault. **One thing is lost, and mended in `ie1-overprints-2` below:** the number of one distance ring, TUNNEL from TRACKSIDE at 1280x800, has no room now (the glyphs counted before and after, 160 scenes of LISTEN).
+
+**Breaks, each failing its case:** the word always beside the lights; one wording; the centre's box whether it fits or not; the walls' words always inside; the garage's always in its upper corner; the place's words not kept clear; PEAK whatever stands there.
+
+**Run (Linux, `bea595f`, exactly as filed):** the whole dev tier **863 of 864**, 974 s. **The one red: `assistant.sim`**, by one case, "a load's two jobs wait two jobs and one gesture at most" (`ToolsTest.cpp:588`, `:590`). It is H2's known one, seen on Windows, by VER-G
+and by M3 (READ: [h2.md](h2.md), 5b; its cure is filed as `h2-load-waits-2` and `-3`); nothing here touches `assistant/`. Not run again. The application's tree built, window tests **17 of 17**; fifteen nightly cases **15 of 15**
+(`ui.frame`, `.scope`, `.listen`, `.dyno.sheet`, `.dyno.framestages`, `.build.inspect`, `.build.rows` pictures, `ui.build.reverse`, `shell.app.cases.nightly`, six `shell.workspace`). No warning, lint ok.
+
+Beside the others' filed patches: `iex-cylinder-count`, `iex-scope-events` and `ie1-frame-cases-2` each apply over it. `iex-engine-named` does not, and did not apply on the tip without it either.
+
+## Two more over `ie1-overprints`, filed 22 Dec, 18:19 UTC, not landed
+
+**The three together (Linux, `31d37d7`, exactly as filed): whole dev tier 866 of 866**, 1031 s; the application's tree built, window tests **17 of 17**; sixteen nightly cases **16 of 16** (`shell.workspace.tune` among them). No warning, lint ok.
+At 18:50 UTC all three and the check applied in order on the tip, over IE-2's seven and IE-C's two; **not built there.**
+
+| In this order | What | Case; its break | sha256 |
+|---|---|---|---|
+| `ie1-tune-lamp.patch` (`5acc06b`) | TUNE's lamps say the longest words that fit by their measured width | `over.lamps`; the words by the lamps' width alone | `3e095f82f46855cd48d5295e5090051cb711015ec4c6d8b9db9d4d5da9c75a37` |
+| `ie1-overprints-2.patch` (`31d37d7`) | LISTEN's distance rings: a number whose place at the top is taken goes to the ring's foot | `over.walls.ring`; the top alone | `6fe1b983dca38a800599f9e84233dc1f27ce44b1ec43679f02b20c54191c78dc` |
+
+- **TUNE was worse than the check's one row.** "holding the launch speed" lay over LAUNCH in every window from 1340 wide up, 2.94 px (the shipped builds do not launch in the check). The limiter's row was seen before and after in `tee-headless` at 1440x900 with
+  `inline-five-turbo-rally` on its limiter: "spark cut at 7000 rpm" over LIMITER, then "spark cut". `ui/views/tune/` for this one mend on the lead's word.
+- **The dropped number was worse than said.** It was **"2 m"**, and in that view (TUNNEL from TRACKSIDE, 1280x800) **the only number any ring had**. Now nothing is dropped: against LISTEN before both mends, 200 scenes, no word is gone, and "2 m" is new in five (from the DRIVER's seat, 1100x700).
+- No golden moves with either. The interface cases: 403 of 403 with TUNE's.
+
+## The check over the shipped builds: filed early, NOT TO LAND before VER-G's list is mended
+
+`ie1-text-over.patch`, over `ie1-overprints`, `ie1-tune-lamp` and `ie1-overprints-2`, in that order (refiled; `tests/ui/TextInk.h` went to the last), commit `7f1b879`, sha256 `de5037f8597742ebe48034d67014e855d712064f3d85dcde0cabae3d870192bd`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
+
+**Its first run (Linux, 22 Dec, 18:00 UTC, over the four mends):** all 306 builds, idling and at full throttle, 36,155 frames. **Six parts of 244 to 284 s each; 523 s together at -j4.** The quick one over four builds adds about 5 s to `ui.build`. (The full run was of the case before it
+printed a build's warnings; the filed one was built, and run as the quick case and over one build.)
+
+**What it finds:** ten of VER-G's rows, each still open, and none of T3, T9, T10, T11. **One is new.**
+
+| Row | Page | Words | Worst | Sizes |
+|---|---|---|---|---|
+| T1 | ENGINE | "2 S N, at 10500 rpm (redline)" over "the build's ratio" | 2.95 px | 1920x1080 |
+| T2 | VALVES | the two phasers' COLD OIL | 3.48 px | 1100x700 |
+| T4 | EXHAUST | TURBINES over CONVERTER, or over HIGH-FLOW | 3.12 px | 1100x700, 1280x800 |
+| T5 | AIR | "2" over "1" | 4.59 px | all five |
+| T6 | ENGINE | "1" over "2" | 3.41 px | all five |
+| T7, T8 | ENGINE | the banks' names and angles, seven pairs of words | 3.17 px | all five |
+| T12 | ENGINE | INTAKE over EXHAUST | 1.50 px | all but 1920x1080 |
+| T13 | VALVES | EXHAUST over INTAKE | 3.33 px | all five |
+| T14 | AIR | CHOKE over "1" | 1.61 px | 1100x700 |
+| **new** | **TUNE** | **LIMITER over "spark cut at 7000 rpm"**, `inline-five-turbo-rally` at full throttle on its limiter | 0.79 px | 1440x900 |
+
+The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: the lamp's words when on are chosen to fit, but not this longest one. Mended since in `ie1-tune-lamp`.
+
+**Its second run, as filed now (`7f1b879`), whole: 473 s, the same 306 builds and 36,155 frames.** TUNE's row is gone; the ten others are as above, and nothing is new.
+
+**Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
 ## Filed, NOT TO LAND before the simulator's cure for the stall
 

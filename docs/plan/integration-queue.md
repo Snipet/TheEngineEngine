@@ -3093,6 +3093,71 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 18:17 UTC (the lead, by `date -u`). THE HOLD GOES ON, ON A NEW TIP: 112c1e17 (code tip 99e2ac2a: H2's and C's
+test mends, each `[soak]`; run 51132169360): NOBODY PUSHES CODE until its Linux, macOS and Windows jobs have all left
+"pending". The cam pilot's tip is NO checkpoint. `main` = d606f5e4; no Mac build of it (three attempts, each cancelled
+unacquired after 15.0 min; the lead starts no fourth; the owner is told).**
+
+- **TWO DEFAULT-TIER CASES FAILED ON CI ON THE MACHINE'S PACE, AND BOTH WERE THE CASE, NOT THE CODE.**
+  - *139319c1's Windows (job 157834540317), then the cam pilot's Linux (157860770513, a runner that was not slow):*
+    `assistant.sim`, "a load's two jobs wait two jobs and one gesture at most" (`tests/assistant/ToolsTest.cpp:588`,
+    `:590`: the load completed where the case wants it to run out of time). The case assumed one frame takes one job;
+    `Inbox::drain` takes jobs until the queue is empty. Measured the same way by C, H2, VER-F and the lead: 20 ms put
+    into the drain after a finished job fails the old case every time (the lead: 3 of 3; passes 3 of 3 without it). The
+    same red in M3's, VER-G's, IE-C's, IE-1's and IE-X's tiers under load. No hand slips past a load: the cases with a
+    control held pass under the same pause. MENDED: `h2-load-waits-2` (5ecde629…, one case, `rig.inbox.drain(1)`, tests
+    only): C GO; the lead's build: 3 of 3 as filed and with the 20 ms; the lead's break (the second job given a full
+    job and gesture) fails `:589`. LANDED e446c99b at 17:59, in time to replace 139319c1's waiting long run.
+  - *4b708a1a's Linux (job 157838226120, a runner x1.36 slow):* `tests/host/DynoTest.cpp:179`, "a curve finished
+    before a newer request is never taken as the newest", after 6.31 s. NOT a slow service: the case's own wait asked
+    the service again every 10 ms, and a request the cache cannot answer yet CANCELS the run it finds, so any run longer
+    than one gap was begun again until 600 tries ran out (C, measured: 4 of 4 failing with every core loaded). A person
+    does not meet it (the app asks once, then only takes). MENDED: `c-dyno-wait` (6c647132…, tests only: the run is
+    waited for by the service's own word; one 60 s guard against a hang): H2 GO, measured; the lead: 3 of 3 as filed and
+    beside six busy loops; C's whole tier 854 of 854. LANDED 99e2ac2a at 18:08 under C's merge 112c1e17 (no code in
+    the merge), in time to replace e446c99b's waiting long run: ONE LONG RUN JUDGES BOTH MENDS.
+  - **RULES FROM IT.** A new case's real-time waits, and what a frame may do in one drain, are read by its reviewer,
+    with the margins written in the verdict. The steward reads, in every job, the three entries nearest their limits.
+    M3's audit of the default tier's clocks (23 rows, `docs/handoffs/m3.md`): rows 1, 2, 9 and
+    `AudioDeviceTest.cpp:72` to M3 (`m3-clock-waits`); 3, 4, 5 and `McpTest.cpp:1009-1016` to H2; 6, 8, 10 and
+    `DynoTest.cpp:154` to C (`c-host-waits`); 7 is in H2's `-3`; 11 to 13 are measures of cost and are watched.
+    VER-F, all 117 assistant cases under three pauses: two more can turn: MEDIUM `ToolsTest.cpp:1444` ("get_status
+    waits for the app to settle…": a worker 4 ms late fails it 2 of 3), LOW `:748`/`:751`, and a data race on the
+    rig's `clock` (`Rig.h:120`): to H2, first, as `h2-assistant-waits`.
+- **THE CAM PILOT (ff273c57, 992ab314, 1d121507, 98ff4f3f; run 51119409419 on 99064495):** the lead's whole tier on
+  its stack 862 of 862; CI: macOS 859 and Windows 850 green, Linux red by the race above. Not a checkpoint.
+- **THE NEXT CHECKPOINT FOR `main`: 112c1e17**, when its three jobs are green and its own long run is green (it starts
+  when 96b86de0's ends). Its frozen trees are the pilot's: sim 9be9960e, content d294b9bd, host 4a5c03b6, tools
+  b953fe4a, app 71dc8e98, shell 185d0f88, scripts 08f0ed66, assistant 1f27ce61 (ui aa746f12, tests 4490e67c).
+- **TEXT OVER TEXT (VER-G's list of fourteen, T1 to T14, by its probe `verg-text-over.patch`, 11ea0e28…; the rule
+  for ink: a texel each, no more).** T1 (ENGINE at 1920x1080, all 306 builds) is NOT today's: the probe finds it on
+  8ea7ca74 too. Filed, none landed: `ie3-engine-overprints` 45914ec4 (T1, T6, T7, T8, T12; the new file
+  `tests/ui/build/EngineTextTests.cpp` granted to IE-3; 860 of 860), `ie3-pilot-overprint` 90ef8e8f and
+  `ie3-pilot-numbers` 7dcbcaa8, `ie3-section-plug` refiled ad5b5288 so that the whole order applies plainly;
+  `iec-valves-overprints` a974fe10 (T2, T13; replaces `iec-words-apart`); `iex-overprints` b3997f07 (T4, T5, T14;
+  replaces 03c3e3ea, whose names jumped about 100 times in ten seconds at full throttle: found by VER-G's question);
+  `ie1-overprints` 31b30d11 (T3, T9, T10, T11; one golden moves, `listen.garage`, which held the fault; one ring's
+  number lost for want of room: VER-E judges) and `ie1-text-over` 048d4926 (the nightly check over the 306 shipped
+  builds, six parts; NOT to land until every row is mended); a new row it found in TUNE ("LIMITER" over "spark cut at
+  7000 rpm") is IE-1's as `ie1-tune-lamp` (`ui/views/tune/` granted for it). Reviewers: VER-G ENGINE's and VALVES',
+  VER-F EXHAUST's and AIR's, VER-E IE-1's.
+- **VERDICTS IN, WAITING FOR THE HOLD AND THE LEAD'S WORD:** VER-E GO on `ie2-burst-owner` + `ie2-scrub-back` (ONE
+  push), `ie2-tab-case`, `-gesture-watch`, `-handle-inks`, `-shift-tab-in`, `-wheel-cases`, `ie1-frame-cases-2` (its
+  chain 811 of 811, nightly 8 of 8, 17 window tests; all 16 early breaks caught now); VER-G GO on
+  `iec-never-float-2`, `iec-bench-words-2`, `iec-valves-short-free-2`; VER-F GO on `m3-script-whole` WITH
+  `m3-script-held`, `m3-testing-doc` (the tip with all 21 waiting patches 892 of 892; application's tree 42 of 42) and
+  on the 17:41 form of H2's mend, which is now `h2-load-waits-3` (7b7e74f1; it changes `assistant/` by a test's hook
+  `Host::jobGiven`, so it lands with `[soak]`). The lead's build of the first ten on 112c1e17: all apply; 54 of 54
+  inspector and handle entries; the lead's break of `ie2-scrub-back` (its one line undone) fails `ui.inspect.scrub`;
+  the whole tier is running.
+- **THE SIMULATOR WINDOW IS NOT CALLED YET.** P's rehearsal on the stack of 16: the idle gate passed for all 31
+  archetypes warm and cold; the bake 19m01s (all 44 keys moved; values in 41 tables; largest knock move 9.87 deg on
+  turbo-four-20-gdi); proofs 32 of 32; the whole tier on the baked tree 813 of 813; the validation page running. D's
+  rehearsal on ec89855c: 890 of 891 (the one red the bakes' key); `docs.parameters` needed one generated line for item
+  17's `valveSolve`: RULED: the seven-commit file `item17-pair-stack-ec89855c` (76b93442) replaces the pair; the order
+  is 22 files, 28 commits, and applies on 112c1e17. It waits for P's page and for the next long run to have started.
+- **STILL WITH THE OWNER:** IE-X's push (refused by its session's permission check at 14:01; ten approved patches).
+
 **22 Dec, 17:14 UTC (the lead, by `date -u`). A HOLD ON EVERY CODE PUSH SINCE THE CAM PILOT LANDED (about 17:11; code tip
 98ff4f3f, run 51119409419 on 99064495): NOBODY PUSHES CODE until that run's Linux, macOS and Windows jobs are all
 queued or in progress. NO `[soak]` PUSH before 139319c1's long run has started (about 18:05). `main` = d606f5e4.**

@@ -93,6 +93,8 @@ namespace tee::ui
         uint64_t drawKey() const override;
 
     protected:
+        // Ends a point's drag still open on the source: as MapEdit's closeEdits, for an owner whose source outlives it.
+        void closeEdits();
         void step(float dt) override;
         const char* kind() const override { return "curve"; }
 
@@ -159,11 +161,15 @@ namespace tee::ui
         bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
         bool takesAllKeys() const override { return editing_; }
         void focusChanged(bool focused) override;
+        void keysLost() override;                 // an open burst ends
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
         bool a11yAction(uint32_t id, funkgui::A11yAction a, double v, funkgui::GestureController& g) override;
         uint64_t drawKey() const override;
 
     protected:
+        // Ends what is open on the source, a burst or a drag. An owner whose source outlives the table calls it when it is
+        // destroyed (Binding.cpp's tables). Not ~MapEdit itself: a workspace's own source (TUNE's) goes before its items.
+        void closeEdits();
         void step(float dt) override;
         bool still() const override { return liveShown_ == liveTarget_; }
         const char* kind() const override { return "map"; }

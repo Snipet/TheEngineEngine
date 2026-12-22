@@ -32,13 +32,15 @@
         tee::ui::MemoryDoc doc{ fields() };
         tee::ui::Units units;
         tee::ui::Board board{ 800, 600 };
-        funkgui::HeadlessHost host{ board, 0, 2.0f };
+        tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
+        funkgui::HeadlessHost host;
         tee::ui::HandleSet* set = nullptr;
         int bore = -1, peak = -1, runner = -1, taken = 0;
         double boreMost = 1.0;                           // a stop that moves (m)
         std::string doubt;
+        tee::test::GestureWatch::End end;                // last: no script leaves a gesture open (GestureWatch.h)
 
-        explicit HandleRig()
+        explicit HandleRig(int theme = 0) : host(watch, theme, 2.0f)
         {
             using namespace tee::ui;
             set = &board.make<HandleSet>(doc, units);
@@ -66,6 +68,7 @@
             set->setPlace({ 0, 0, 800, 600 }, true);
             place();
             host.tick(3);
+            end.of(watch);
         }
         void place()
         {
@@ -267,6 +270,15 @@
         CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
         let(307, 200);
         CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
+        // and one under half a whole step is no return to the start
+        steps = r.doc.steps();
+        r.host.press(300, 200);
+        e.x = 303;
+        r.board.pointerDrag(e);
+        CHECK_NEAR(r.get("engine.bore"), 0.091, 0.0);     // 90.7 + 0.3
+        let(303, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.091, 0.0);
+        CHECK(r.doc.steps() == steps + 1);
         return 0;
     }
 
@@ -381,6 +393,185 @@
         CHECK_MSG(r.set->said() == "Out of range: the block has no room", r.set->said());
         r.host.release();
         CHECK(r.doc.depth() == 0);
+        return 0;
+    }
+
+    // Destroyed with a burst or a drag open, the set ends the gesture it began, whoever forgot to ask: what was done is a
+    // step, and undo takes it back.
+    TEST(testHandleOwner, "handle.owner")
+    {
+        for (const char* how : { "a burst", "a drag", "a press" })   // a press: not moved yet, its gesture open
+        {
+            tee::ui::MemoryDoc doc{ HandleRig::fields() };
+            tee::ui::Units units;
+            const int bore = doc.find("engine.bore");
+            const double was = doc.get(bore);
+            {
+                Doomed gone;
+                auto board = std::make_unique<tee::ui::Board>(800, 600);
+                auto& set = board->make<tee::ui::HandleSet>(doc, units);
+                tee::ui::HandleDef d;
+                d.name = "Bore";
+                d.x = tee::ui::fieldValue(doc, "engine.bore");
+                const int h = set.add(d);
+                tee::ui::HandlePlace p;
+                p.grip = { 300, 200 };
+                p.xPerPx = 0.001;
+                p.number = { 230, 260 };
+                set.place(h, p);
+                set.setPlace({ 0, 0, 800, 600 }, true);
+                gone.open(std::move(board));
+                const bool press = how == std::string("a press");
+                if (press || how == std::string("a drag"))
+                    gone.drag(300, 200, press ? 0.0f : 10.0f, 0);
+                else
+                    gone.wheel(300, 200);
+                CHECK(doc.gestureOpen() && (doc.get(bore) == was) == press);
+                gone.panel.reset();
+                CHECK_MSG(!doc.gestureOpen(), how);
+                CHECK(doc.steps() == (press ? 0 : 1));
+            }
+            doc.undo();
+            CHECK_NEAR(doc.get(bore), was, 0.0);
+        }
+        return 0;
+    }
+
+    // Three handles between two buttons: Tab goes in at the first and out after the last, Shift+Tab in at the last and out
+    // before the first; one that is not shown or fixed is passed over at either end. The part of the handle reached is taken.
+    TEST(testHandleTabWays, "handle.tabways")
+    {
+        tee::ui::MemoryDoc doc{ HandleRig::fields() };
+        tee::ui::Units units;
+        struct Stage final : tee::ui::Board
+        {
+            using Board::Board, Board::focusByKey;
+        } board{ 800, 600 };
+        tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
+        funkgui::HeadlessHost host{ watch, 0, 2.0f };
+        auto& before = board.make<tee::ui::Button>("Before");
+        auto& set = board.make<tee::ui::HandleSet>(doc, units);
+        auto& after = board.make<tee::ui::Button>("After");
+        std::string taken;
+        for (const char* path : { "engine.bore", "engine.stroke", "engine.compression" })
+        {
+            tee::ui::HandleDef d;
+            d.name = path;
+            d.x = tee::ui::fieldValue(doc, path);
+            d.taken = [&taken, path] { taken = path; };
+            set.add(d);
+        }
+        const auto place = [&](int i, bool shown, bool fixed) {
+            tee::ui::HandlePlace p;
+            p.grip = { 200.0f + 150.0f * static_cast<float>(i), 200.0f };
+            p.xPerPx = 0.001;
+            p.number = { p.grip.x, 240.0f };
+            p.shown = shown;
+            p.fixed = fixed;
+            set.place(i, p);
+        };
+        for (int i = 0; i < 3; ++i)
+            place(i, true, false);
+        before.setPlace({ 10, 10, 80, 24 }, true);
+        after.setPlace({ 700, 10, 80, 24 }, true);
+        set.setPlace({ 0, 0, 800, 600 }, true);
+        host.tick(2);
+        // the stop the keys are at: 0 the button before, 1 to 3 the handles, 4 the button after
+        const auto at = [&] { return board.focus() == 0 ? 0 : board.focus() == 2 ? 4 : board.focus() == 1 ? set.focused() + 1 : -1; };
+        const auto go = [&](const char* key) {
+            PRESS_KEYS(host, key);
+            host.tick(1);
+            return at();
+        };
+        for (const int want : { 0, 1, 2, 3, 4 })
+            CHECK_MSG(go("tab") == want, "Tab to " + std::to_string(want) + ": " + std::to_string(at()));
+        for (const int want : { 3, 2, 1, 0 })
+        {
+            CHECK_MSG(go("shift+tab") == want, "Shift+Tab to " + std::to_string(want) + ": " + std::to_string(at()));
+            if (want == 3)
+                CHECK_MSG(taken == "engine.compression" && set.takesAllKeys(), taken);
+        }
+        place(0, false, false);
+        place(2, true, true);
+        CHECK(go("tab") == 2 && go("tab") == 4);
+        CHECK(go("shift+tab") == 2 && go("shift+tab") == 0);
+        // a stage that keeps an order of its own says which way too (Board::focusByKey)
+        place(0, true, false);
+        CHECK(board.focusByKey(1, -1) && at() == 2 && board.focusByKey(0) && board.focusByKey(1) && at() == 1);
+        return 0;
+    }
+
+    // What an ink says, on graphite and on paper (a fingerprint and a golden record no colour): a doubt and a stop are amber,
+    // their words and the hatched edge, and nothing else is; what is refused is in the error's ink; a derived size is dim
+    // and a stated one is not; the name is the label's and the number the value's.
+    TEST(testHandleInks, "handle.inks")
+    {
+        const auto pack = [](funkgui::Col c) {
+            return static_cast<std::uint32_t>(c.r) | static_cast<std::uint32_t>(c.g) << 8 | static_cast<std::uint32_t>(c.b) << 16;
+        };
+        const auto lettersOf = [](const std::string& s) {
+            return static_cast<int>(std::count_if(s.begin(), s.end(), [](char c) { return c != ' '; }));
+        };
+        for (const int theme : { 0, 1 })
+        {
+            const tee::ui::Look l = tee::ui::Look::of(funkgui::Theme::byIndex(theme));
+            const bool paper = l.ground.r > 128;
+            CHECK(paper == (theme == 1));
+            const std::uint32_t amber = pack(paper ? funkgui::Col{ 0x9A, 0x62, 0x00, 0xFF } : funkgui::Col{ 0xF2, 0xB3, 0x3D, 0xFF });
+            const std::string on = paper ? "on paper: " : "on graphite: ";
+            HandleRig r(theme);
+            // the marks of a kind drawn in an ink, within a box (all of it when empty)
+            const auto drawn = [&](funkgui::PrimKind kind, std::uint32_t ink, const funkgui::Rect& in, bool edge = false) {
+                int n = 0;
+                for (const funkgui::Prim& p : TEE_DRAW(r.host).prims)
+                    if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(kind) && ((edge ? p.c1 : p.c0) & 0xFFFFFFu) == ink
+                        && (in.isEmpty() || in.contains({ (p.x0 + p.x1) * 0.5f, (p.y0 + p.y1) * 0.5f })))
+                        ++n;
+                return n;
+            };
+            const auto letters = [&](std::uint32_t ink, const funkgui::Rect& in = {}) { return drawn(funkgui::PrimKind::text, ink, in); };
+            const auto lines = [&](std::uint32_t ink) { return drawn(funkgui::PrimKind::segment, ink, {}); };
+            const funkgui::Rect n = r.set->numberRect(r.bore), d = r.set->numberRect(r.runner);
+            // at rest: a stated size in the text's ink, a derived one dim, its word too; no amber, no error
+            CHECK_MSG(letters(pack(l.text), n) == lettersOf("83.3 mm") && letters(pack(l.dim), n) == 0, on + "the stated number");
+            CHECK_MSG(letters(pack(l.dim), d) == lettersOf("333.0 mm derived") && letters(pack(l.text), d) == 0, on + "the derived number");
+            CHECK_MSG(letters(amber) == 0 && lines(amber) == 0 && letters(pack(l.error)) == 0, on + "at rest");
+            // under the pointer, in doubt: the doubt's words amber, the number not
+            r.doubt = "A wide one";
+            r.host.move(300, 200);
+            r.host.tick(1);
+            CHECK_MSG(letters(amber) == lettersOf(r.doubt), on + "a doubt: " + std::to_string(letters(amber)));
+            CHECK_MSG(letters(pack(l.value), n) == lettersOf("83.3 mm") && lines(amber) == 0, on + "the number in doubt");
+            r.doubt.clear();
+            // held: the name in the label's ink, its number in the value's; well, so nothing amber
+            r.boreMost = 0.090;
+            r.host.press(300, 200);
+            r.host.moveTo(304, 200);
+            const funkgui::Rect words{ 320, 205, 260, 200 };
+            CHECK_MSG(letters(pack(l.label), words) == lettersOf("Bore was 83.3 mm Size") && letters(pack(l.value), words) == lettersOf("87.0 mm"),
+                      on + "the words while it is held");
+            CHECK(letters(amber) == 0 && lines(amber) == 0);
+            // at the stop: the reason's words and the hatched edge (five strokes and the edge they stand on)
+            r.host.moveTo(340, 200);
+            const std::string said = r.set->said();
+            CHECK_MSG(said == "Bore stops at 90.0 mm: the block's end", said);
+            CHECK_MSG(letters(amber) == lettersOf(said), on + "a stop's words: " + std::to_string(letters(amber)));
+            CHECK_MSG(lines(amber) == 6, on + "the hatched edge: " + std::to_string(lines(amber)));
+            CHECK_MSG(letters(pack(l.error)) == 0, on + "a stop is no error");
+            // a doubt with it: both amber
+            r.doubt = "A wide one";
+            CHECK_MSG(letters(amber) == lettersOf(said + r.doubt), on + "a stop and a doubt");
+            r.doubt.clear();
+            r.host.moveTo(300, 200);
+            r.host.release();
+            // typed and refused: the reason and the box's edge in the error's ink, no amber
+            r.host.click(300, 200);
+            TYPE_TEXT(r.host, "95\n");
+            CHECK_MSG(r.set->typing() && letters(pack(l.error)) == lettersOf(r.set->said()), on + "a refusal: " + r.set->said());
+            CHECK_MSG(drawn(funkgui::PrimKind::rrect, pack(l.error), r.set->numberRect(r.bore), true) == 1, on + "the refused box's edge");
+            CHECK_MSG(letters(amber) == 0 && lines(amber) == 0, on + "a refusal is no stop");
+            PRESS_KEYS(r.host, "escape");
+        }
         return 0;
     }
 

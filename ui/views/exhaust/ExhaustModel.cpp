@@ -108,8 +108,9 @@ namespace tee::ui::exhaust
                     beats.push_back({ fire[next] - fire[now] + (i + 1 == n ? cycle : 0.0), bank[now] });
                 }
             }
-            // The same engine whichever cylinder is called the first, whichever bank the left, and run either way round (the
-            // layouts' tables run their orders the other way: sim/engine.fm customLayout()).
+            // The same engine whichever cylinder is called the first and whichever bank the left. (Which way round it is run
+            // needs no asking: every listed layout backwards is itself so; the layouts' tables run the other way from a
+            // geometry's: sim/engine.fm customLayout().)
             bool same(const Firing& o) const
             {
                 const std::size_t n = beats.size();
@@ -117,19 +118,16 @@ namespace tee::ui::exhaust
                     return false;
                 for (std::size_t from = 0; from < n; ++from)
                     for (const int swap : { 0, 1 })
-                        for (const bool back : { false, true })
+                    {
+                        bool all = true;
+                        for (std::size_t i = 0; i < n && all; ++i)
                         {
-                            bool all = true;
-                            for (std::size_t i = 0; i < n && all; ++i)
-                            {
-                                // (backwards, a firing's gap to the next is the gap that led to it)
-                                const std::size_t j = back ? (from + n - i) % n : (from + i) % n;
-                                all = std::fabs(beats[i].first - o.beats[back ? (j + n - 1) % n : j].first) < 1.0
-                                   && beats[i].second == (o.beats[j].second ^ swap);
-                            }
-                            if (all)
-                                return true;
+                            const auto& [gap, bank] = o.beats[(from + i) % n];
+                            all = std::fabs(beats[i].first - gap) < 1.0 && beats[i].second == (bank ^ swap);
                         }
+                        if (all)
+                            return true;
+                    }
                 return false;
             }
         };
@@ -154,17 +152,13 @@ namespace tee::ui::exhaust
             if (l.rotors > 0)
                 return l.rotors == 2 ? kLayoutNames[16] : std::to_string(l.rotors) + (l.rotors == 1 ? " rotor" : " rotors");
             int bank[kPorts]{};
-            bool oneBank = true;
             for (int c = 0; c < l.n; ++c)
-            {
                 bank[c] = l.bank[static_cast<std::size_t>(c)] % 2;
-                oneBank = oneBank && bank[c] == 0;
-            }
             const Firing own(l.fire.data(), bank, l.n, l.cyc);
             if (dial != 16 && own.same(firingOf(dial)))
                 return kLayoutNames[dial];
-            for (const int k : { 0, 1, 2, 4, 5, 7, 8, 10 })
-                if (oneBank && own.same(firingOf(k)))
+            for (const int k : { 0, 1, 2, 4, 5, 7, 8, 10 })   // (those of one bank: two never fire as one of these)
+                if (own.same(firingOf(k)))
                     return kLayoutNames[k];
             return std::to_string(l.n) + (l.n == 1 ? " cylinder" : " cylinders");
         }

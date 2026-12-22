@@ -2,11 +2,10 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 17:33 UTC)
+## State (22 Dec, 18:38 UTC)
 
-**1 to 4 ARE ON THE BRANCH since 15:26 UTC**, push `cd42999d..22535b7a`: `eff01f1e`, `7f9fb020`, `afba026f`, `6e7b2ef0`. The rest is filed, a commit each for `git am`, and waits for the
-lead's word. IE-1's twelve are on the branch, so they go straight on the tip: all seven applied in order on `4b708a1a`.
-**5 and 11 land together, in one push, 5 first** (the lead, 17:08): 5 alone would throw away a small change made with Shift.
+**ALL ELEVEN ARE ON THE BRANCH.** 1 to 4 in the push `cd42999d..22535b7a` (15:26 UTC). The other seven in the push `c8982d8c..ca44c3bd`, in the order 5, 11, 6, 7, 8, 9, 10:
+`c4269f9c`, `ee80f17e`, `0ace48b2`, `af39029a`, `404d54d4`, `6d1bc056`, `ca44c3bd`. Before that push, on the merged tree: lint exit 0, no warning, 407 of 407 interface cases (without `ui.build.tune`).
 
 | # | Patch (`patches/`) | What | sha256 |
 |---|---|---|---|

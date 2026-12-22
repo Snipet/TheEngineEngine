@@ -24,7 +24,7 @@
 // over a grip or its number steps it, a notch a step (WheelSteps.h: a trackpad's small events add up); a burst is one undo
 // step until it rests half a second. A drag brought back to where it began leaves what was there, to the bit.
 //
-// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on. Reached by Tab a handle takes the
+// THE KEYBOARD. Tab goes through the shown handles in the order they were added, and on; Shift+Tab back, entering at the last. Reached by Tab a handle takes the
 // keys as a text field does (Item::takesAllKeys), because the arrows and digits are the driver's pedals and gears; Escape
 // gives them back. A handle focused by a press does not take them: the engine can still be driven. Left and Right step x, Up and
 // Down step y (either pair a handle of one value); Shift: a tenth. Enter types, a digit begins typing with itself; Tab in
@@ -147,7 +147,10 @@ namespace tee::ui
         static constexpr float kReach = 11.0f;            // px from a grip's edge a press still takes it
         static constexpr float kTakes = 3.0f;             // px the pointer moves before a press is a drag
 
+        // `doc` outlives the set (a stage's document outlives the frame).
         HandleSet(uint32_t id, FieldDoc& doc, const Units& units);
+        // Gone with a drag or a burst open (its page remade under it), it ends the gesture it began: what was done is a step.
+        ~HandleSet() override;
 
         // A handle, its index (Tab's order). -1 past kMost, or when neither value is valid.
         int add(HandleDef def);
@@ -192,6 +195,7 @@ namespace tee::ui
         void keysLost() override;                         // an open burst ends (the focus, the keys and the typing stay: the
                                                           // frame's undo counts on it); a press's end after it is no hand's
         void focusChanged(bool focused) override;
+        void focusCame(int step) override;                // by Shift+Tab: at its last handle, and on back through them
         // A game controller's; and undo or redo, whoever has the focus: an open burst ends, so that its step is there for the
         // frame's undo to take (false: the undo itself is the frame's). A drag goes on.
         bool edit(EditCommand cmd, bool fine) override;
@@ -245,6 +249,7 @@ namespace tee::ui
         bool tell_ = false;                               // the focus has just come: by Tab (the ring says so) it takes the part
         funkgui::Point taken_{};
         double from_[2]{};                                // what the drag began with, the size in use
+        bool moved_ = false;                              // the drag has written something
         double stored_[2]{};                              // and as it was stored (0 where that means derived)
         double rest_[2]{};                                // where it stays within half a step: from_, or what Shift found
         double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then

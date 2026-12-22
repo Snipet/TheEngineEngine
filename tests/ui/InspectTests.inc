@@ -8,8 +8,10 @@
         tee::ui::MemoryDoc doc{ tee::test::mockFields() };
         tee::ui::Units units;
         tee::ui::Board board{ 600, 900 };
-        funkgui::HeadlessHost host{ board, 0, 2.0f };
+        tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
+        funkgui::HeadlessHost host{ watch, 0, 2.0f };
         tee::ui::FieldInspector* col = nullptr;
+        tee::test::GestureWatch::End end;                // last: no script leaves a gesture open (GestureWatch.h)
 
         explicit InspectRig(tee::ui::FieldInspector::Style style, std::vector<std::string> sections = { "engine", "boost" })
         {
@@ -25,6 +27,7 @@
             col->setSearchable(all);
             col->setPlace({ 20, 20, 340, 820 }, true);
             host.tick(10);
+            end.of(watch);
         }
         int f(const char* path) const { return doc.find(path); }
         double value(const char* path) const { return doc.get(doc.find(path)); }
@@ -186,6 +189,46 @@
             CHECK_NEAR(rig.value("boost.level"), at + 12e3, 1.0);
             rig.host.release();
         }
+        // "Back where it began" is judged by the hand's own step now, half a px: a small change made with Shift is no return, not
+        // while Shift is down and not when it is let go of before the hand. And a scrub that has been back once knows, out
+        // again, that it has written.
+        {
+            const auto to = [&](float dx, bool shift, bool up = false) {
+                funkgui::PointerEvent e;
+                e.x = b.centreX() + dx;
+                e.y = b.centreY();
+                e.mods.shift = shift;
+                up ? rig.board.pointerUp(e) : rig.board.pointerDrag(e);
+            };
+            const double px = 200e3 / 240.0;              // a px of the hand's travel, Pa
+            double was = rig.value("boost.level");
+            for (const bool shiftFirst : { false, true })   // which is let go of first
+            {
+                steps = rig.doc.steps();
+                rig.host.press(b.centreX(), b.centreY());
+                to(-6, true);
+                to(-3, true);                             // three px, a tenth each: under a coarse half px
+                CHECK_NEAR(rig.value("boost.level"), was - 0.3 * px, 1.0);
+                if (shiftFirst)
+                    to(-3, false);
+                CHECK_MSG(std::fabs(rig.value("boost.level") - (was - 0.3 * px)) < 1.0, "Shift let go of took a small change back");
+                to(-3, !shiftFirst, true);
+                CHECK_NEAR(rig.value("boost.level"), was - 0.3 * px, 1.0);
+                CHECK(rig.doc.steps() == steps + 1 && rig.doc.depth() == 0);
+                was = rig.value("boost.level");
+            }
+            steps = rig.doc.steps();
+            rig.host.press(b.centreX(), b.centreY());
+            for (const float out : { -20.0f, -30.0f })
+            {
+                to(out, false);
+                CHECK(rig.value("boost.level") != was);
+                to(0, false);
+                CHECK_MSG(rig.value("boost.level") == was, "back at the start it is not what was there");
+            }
+            to(0, false, true);
+            CHECK(rig.doc.steps() == steps && rig.doc.depth() == 0);
+        }
         // Where the hand lets go is written, in the same step, with a move before it or none; a press the window takes away
         // (Board::closeGestures: an empty event at (0, 0)) keeps the last real move's value, and types nothing.
         {
@@ -331,6 +374,152 @@
         return 0;
     }
 
+    // A panel destroyed under a host that lives on, as the frame destroys a page of its own: nothing asks it to close what it
+    // holds first (~HeadlessHost asks its own panel).
+    struct Doomed
+    {
+        tee::ui::Board none{ 10, 10 };
+        funkgui::HeadlessHost host{ none, 0, 2.0f };
+        std::unique_ptr<funkgui::Panel> panel;
+
+        void open(std::unique_ptr<funkgui::Panel> p)
+        {
+            panel = std::move(p);
+            panel->attach(host);
+            tick(3);
+        }
+        void tick(int n)
+        {
+            while (n-- > 0)
+                panel->tick(1.0f / 60.0f);
+        }
+        void wheel(float x, float y)
+        {
+            funkgui::WheelEvent e;
+            e.x = x;
+            e.y = y;
+            e.dy = funkgui::scroll::kWheelNotch;
+            panel->wheel(e);
+            tick(1);
+        }
+        void drag(float x, float y, float dx, float dy)  // and does not let go
+        {
+            funkgui::PointerEvent e;
+            e.x = x;
+            e.y = y;
+            panel->pointerMove(e);
+            panel->pointerDown(e);
+            e.x += dx;
+            e.y += dy;
+            panel->pointerDrag(e);
+            tick(1);
+        }
+    };
+
+    // Destroyed with a burst or a scrub open (a notch over a row that remakes its page), or told that the keys are lost, the
+    // rows end the gesture they began: what was done is a step, and undo takes it back. So does a table of a page.
+    TEST(testInspectOwner, "inspect.owner")
+    {
+        for (const char* how : { "burst", "scrub", "keys", "press" })
+        {
+            tee::ui::MemoryDoc doc{ tee::test::mockFields() };
+            tee::ui::Units units;
+            const int f = doc.find("boost.level");
+            const double was = doc.get(f);
+            {
+                Doomed d;
+                auto made = std::make_unique<tee::ui::Board>(600, 900);
+                tee::ui::Board& board = *made;
+                auto& col = board.make<tee::ui::FieldInspector>(doc, units, tee::ui::FieldInspector::Style::rows);
+                col.setOutline(tee::ui::outlineOf(doc, { f }));
+                col.setPlace({ 20, 20, 340, 820 }, true);
+                d.open(std::move(made));
+                funkgui::Rect row, v;
+                CHECK(col.fieldRect(f, row, v));
+                if (how == std::string("press"))         // not moved yet: the gesture is open since the press
+                    d.drag(v.centreX(), v.centreY(), 0.0f, 0.0f);
+                else if (how == std::string("scrub"))
+                    d.drag(v.centreX(), v.centreY(), 30.0f, 0.0f);
+                else
+                    d.wheel(v.centreX(), v.centreY());
+                CHECK(doc.gestureOpen() && (doc.get(f) != was || how == std::string("press")));
+                if (how == std::string("keys"))
+                {
+                    board.closeGestures();
+                    CHECK_MSG(!doc.gestureOpen(), "the keys lost, the burst stayed open");
+                }
+                d.panel.reset();
+                CHECK_MSG(!doc.gestureOpen(), how);
+            }
+            CHECK(doc.steps() == (how == std::string("press") ? 0 : 1));
+            doc.undo();
+            CHECK_NEAR(doc.get(f), was, 0.0);
+        }
+        // a map's table and an array's, as a page makes them: a controller's nudge, or a cell's drag
+        for (const bool array : { false, true })
+            for (const char* how : { "burst", "drag", "keys" })
+            {
+                tee::ui::MemoryDoc doc(array ? mockArrayFields() : tee::test::mockFields());
+                tee::ui::Units units;
+                MockPlayer player;
+                GuiPanel::Options o;
+                o.width = 1400;
+                o.height = 900;
+                auto made = std::make_unique<tee::ui::FieldPage>(
+                    doc, units, player,
+                    Sources{ { "page.gui", array ? tee::ui::pageGui(doc, tee::ui::sectionFields(doc, "cyl"), "cyl")
+                                                 : tee::ui::pageGui(doc, { doc.find("boost.duty") }, {}) } }, o);
+                auto& map = static_cast<tee::ui::MapEdit&>(*made->items()[static_cast<std::size_t>(made->widgets()[0].item)]);
+                Doomed d;
+                d.open(std::move(made));
+                const std::string where = std::string(array ? "an array's " : "a map's ") + how;
+                CHECK(map.focusFirstCell());
+                const double was = map.shownMap().z[0][0];
+                if (how == std::string("drag"))
+                {
+                    const funkgui::Rect c = map.cellRect(0, 0);
+                    d.drag(c.centreX(), c.centreY(), 0.0f, -150.0f);
+                }
+                else
+                    CHECK(map.edit(tee::ui::EditCommand::valueUp, false));
+                CHECK_MSG(doc.gestureOpen() && map.shownMap().z[0][0] != was, where);
+                if (how == std::string("keys"))
+                {
+                    d.panel->closeGestures();
+                    CHECK_MSG(!doc.gestureOpen(), where);
+                }
+                d.panel.reset();
+                CHECK_MSG(!doc.gestureOpen(), where);
+                CHECK_MSG(doc.steps() == 1, where);
+            }
+        // a curve's point in mid-drag
+        {
+            tee::ui::MemoryDoc doc{ tee::test::mockFields() };
+            tee::ui::Units units;
+            MockPlayer player;
+            GuiPanel::Options o;
+            o.width = 1200;
+            o.height = 700;
+            const int f = doc.find("valve.lift");
+            auto made = std::make_unique<tee::ui::FieldPage>(doc, units, player,
+                                                             Sources{ { "page.gui", tee::ui::pageGui(doc, { f }, {}) } }, o);
+            auto* curve = dynamic_cast<tee::ui::CurveEdit*>(made->items()[static_cast<std::size_t>(made->widgets()[0].item)].get());
+            CHECK(curve != nullptr);
+            if (curve == nullptr)
+                return 0;
+            Doomed d;
+            d.open(std::move(made));
+            const tee::ui::Curve16 was = curve->shownCurve();
+            d.drag(curve->pxX(was.x[3]), curve->pxY(was.y[3]), 0.0f, -30.0f);
+            CHECK(doc.gestureOpen() && doc.curve(f).y[3] != was.y[3]);
+            d.panel.reset();
+            CHECK_MSG(!doc.gestureOpen() && doc.steps() == 1, "a curve's point");
+            doc.undo();
+            CHECK(doc.curve(f).y[3] == was.y[3]);
+        }
+        return 0;
+    }
+
     // The wheel scrolls as every list does (funkgui::scroll::wheelPx; the owner on a Mac, 26 Nov: "it scrolls
     // slowly"): a trackpad's point (a smooth delta of 1/512) one px, a notch of a notched wheel three rows; over a value
     // box the wheel nudges the value and does not scroll.
@@ -369,6 +558,31 @@
                 is.push_back(rig.doc.get(i));
             CHECK_MSG(is == was, "a two-finger scroll of the rows changed a value");
             CHECK_MSG(std::fabs(rig.col->scroll() - at - 300.0f) < 0.5f, std::to_string(rig.col->scroll() - at));
+        }
+        // A real wheel is not held back by a trackpad's scroll just before it; and what is left over of a turn over one value
+        // is not carried to the next one.
+        {
+            InspectRig rig(tee::ui::FieldInspector::Style::rows);
+            const funkgui::Rect level = rig.valueBox("boost.level"), idle = rig.valueBox("engine.idleTrim");
+            CHECK(!level.isEmpty() && !idle.isEmpty());
+            const funkgui::Rect b = rig.col->bounds();
+            rig.host.wheel(b.x + 30.0f, level.centreY(), -1.0f / funkgui::scroll::kWheelPxPerUnit, true);   // over its name
+            rig.host.tick(1);
+            const funkgui::Rect v = rig.valueBox("boost.level");
+            const double was = rig.value("boost.level");
+            rig.host.wheel(v.centreX(), v.centreY(), funkgui::scroll::kWheelNotch, false);
+            CHECK_MSG(rig.value("boost.level") != was, "a notch right after a trackpad's scroll was ignored");
+            rig.host.tick(60);
+
+            const double at = rig.value("engine.idleTrim");
+            for (int i = 0; i < 9; ++i)
+                rig.host.wheel(rig.valueBox("boost.level").centreX(), rig.valueBox("boost.level").centreY(), 0.1f * funkgui::scroll::kWheelNotch, true);
+            for (int i = 0; i < 9; ++i)
+                rig.host.wheel(rig.valueBox("engine.idleTrim").centreX(), rig.valueBox("engine.idleTrim").centreY(), 0.1f * funkgui::scroll::kWheelNotch, true);
+            CHECK_MSG(rig.value("engine.idleTrim") == at, "nine tenths over one value counted for the next");
+            rig.host.wheel(rig.valueBox("engine.idleTrim").centreX(), rig.valueBox("engine.idleTrim").centreY(), 0.1f * funkgui::scroll::kWheelNotch, true);
+            CHECK(rig.value("engine.idleTrim") != at);
+            rig.host.tick(60);
         }
         InspectRig rig(tee::ui::FieldInspector::Style::rows);
         rig.col->setPlace({ 20, 20, 340, 300 }, true);   // short: the rows overflow
