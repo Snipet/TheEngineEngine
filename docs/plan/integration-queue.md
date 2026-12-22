@@ -3093,6 +3093,61 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 12:42 UTC (the lead, by `date -u`). A GAP IN EVERY WHOLE TIER RUN TODAY, the lead's included: THE dev PRESET DOES
+NOT COMPILE THE APPLICATION. Nothing that changes an application-only file lands before the application's tree has
+built it and its window tests have run. Pushes waiting, each on the lead's word: C's three, H2's two. `main` =
+8ea7ca74.**
+
+- **The gap, found by IE-1** (looking for the case the reviewer had asked for): `TEE_BUILD_APP` is OFF in the dev
+  preset. The lead read its own cache: OFF in the tree every one of its tiers ran in (760, 767, 797, 822). IE-1
+  compared the compile commands of its two trees over every `.cpp`: **only the application's tree compiles
+  `app/Main.cpp`, `app/WindowCommands.cpp`, `app/InputProbe.cpp` and `tests/shell/app/WindowPostTest.cpp`** (with
+  `app/InputProbe.h` and `app/TickHook.h`); the window tests (`shell.window.*`, `shell.probe.*`) exist only
+  there. CI builds that tree on every push and runs the seventeen window tests on Linux; no session's dev tier
+  does.
+- **What it touches.** Nothing landed today changes those files (IE-C's and IE-X's are `ui/views/**` and their
+  tests; B's, C's and P's went through CI's application tree on three platforms). **Held by it:** IE-1's seven
+  (its Shift rule changes `app/Main.cpp` near :786 and :803) and M3's three mends (`app/Main.cpp`,
+  `app/WindowCommands.cpp`).
+- **RULED, for every package and both reviewers:** a patch that touches a file only the application's tree
+  compiles is built there, as CI configures it (`cmake --preset release -B build-app -DTEE_BUILD_APP=ON
+  -DTEE_BUILD_TOOLS=OFF -DTEE_BUILD_TESTS=ON`), and its window tests run under `scripts/xvfb-run.sh`, by its
+  author, by its reviewer and by the lead (which has such a tree) before any word; every page says, for each
+  changed file, which build compiled it. VER-E says the same of its trees and adds the line to its cams' verdict
+  (their four files are all compiled by the dev tree).
+- **The unheld line** (VER-E's LOW: `app/Main.cpp:803` gives the window `dragOpen` and no case holds it): IE-1's
+  way A, the lead's word given: `app::frameParts(shown, sdlInput, controls)` in `app/WindowEvents.h`, called by
+  `app/Main.cpp` and by `KeysTypingTest`'s rig, so that losing `dragOpen` in the application's wiring fails "keys:
+  a Shift pressed in a drag…" on three platforms. Way B (the window's script learning a key down and up and a
+  pointer) goes with IE-3's `shell.window.edit` later.
+- **S1: the roadster's torque, the cure and a second fault.** `s1-soft-ramp.patch` (one commit in
+  `sim/valvetrain/cam.fm` and a case): 264/204 makes 163.6 N m at 5950 rpm (5.1 without) and floats at 6660 rpm;
+  **306 hashes, 0 differ** (and from the simulator: all 1224 shipped lobes have k between 0.8147 and 4.2377, none
+  unreached); its case fails without the cure; two breaks pass (the old expression put back in `riseTo` or
+  `kNorm`: consistency; `raw` alone cures). **Ruled: for the next simulator window; N1 and VER read it.**
+  **THE SHORT SIDE IS A SOLVER'S FAULT TOO** (S1, measured; the lead's first ruling, "the truth about a violent
+  lobe", is withdrawn): `CamShape::build` bisects as if a sharper ramp always gave a longer 1 mm duration, but
+  the share peaks at 0.927 near k = 8 and falls to 0.909 at the ceiling: 240/222.5 is made as asked and floats at
+  5337 rpm; 240/223 is made at 218.1 and floats at 2603. **Ruled: a second patch, `s1-short-ramp.patch`** (the
+  solver takes the k where the share peaks), same window; **a third, last, for telemetry** (the 1 mm duration
+  made for each valve; the exhaust's float speed: `valve.floatSpeed` is the intake's alone though the rule
+  floats both). Cams not made as asked today, measured from the simulator's `lift01`: 264/204 at 212.6, 300/204
+  at 241.6, 216/204 at 196.3, 240/225 at 218.1. **The interface says it** (the durations' controls stop at the
+  band's edge with the reason; a cam that floats under the redline is amber): IE-C's, from S1's band.
+  **For the valvetrain's owner:** both float speeds come from stage A's cams, so a two-stage engine's second
+  lobes use the first's (`lab.fm:401`, `494`, `505`).
+- **M3:** three mends written, built and broken; dev tier 762 of 762 and the window tests 17 of 17 on its first
+  base, in an application tree it had made with the dev preset; the release tree as CI configures it is running
+  on the current tip. Its departure accepted: `app/Offline.cpp` keeps a picture's name a path all the way. Found
+  by its sweep, not mended: `app/Main.cpp:654` ("Open With" gives a command-line path to `openDropped`, which
+  takes UTF-8).
+- **IE-C:** `iec-valves-corners.patch` filed (the reviewer's LOW corners for today's stage; a free valve stated to
+  close at exactly 720 degrees was written as 0 by a drag straight up: mended); its pilot (1374a59a…) on the old
+  six: 811 of 811, not counted; it is refiled once IE-2's `ie2-burst.patch` is filed.
+- **CI:** P's 76ce2081: macOS green, 766 of 766 (the steward's read); Linux and Windows running. The scheduled
+  long run still holds the group (since 11:15:16). The cams' and B's own runs show "cancelled": every job of
+  theirs was replaced by a newer push's, as the changed rule expects.
+
 **22 Dec, 12:38 UTC (the lead, by `date -u`). `main`'s OWN RUN IS GREEN ON THREE PLATFORMS: its builds for macOS, Windows
 and Linux are the owner's to try. ON THE BRANCH SINCE THE LAST ENTRY: IE-C's three for today's cam stage (12:35) and
 IE-X's silencer (12:36). Next, each on the lead's word: C's three, H2's two. `main` = 8ea7ca74.**
