@@ -1,4 +1,4 @@
-From 431a62ba9fb56e1c3366528d94660db5d118baf4 Mon Sep 17 00:00:00 2001
+From 1954cc93cfb5ee7f70a63c29fe29b2903aa0558c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 12:49:20 +0000
 Subject: [PATCH] ui/views/valves: a seat mark stops where the lobe's ramps do;
