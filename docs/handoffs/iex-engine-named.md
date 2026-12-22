@@ -76,6 +76,7 @@ EngineNamed engineNamed(const FieldDoc& doc);
 
 - **Where:** beside ENGINE's model. `ui/app` and all views are one library (`tee_ui_app`), so the top bar can call it. It is `layoutOf()` and `sizeOf()`, with the naming by firing that EXHAUST's title has (`nameOf()` in `ExhaustModel.cpp`)
   moved there; EXHAUST and AIR then ask it too.
+  The name must compare the banks as they stand: `nameOf()` folds them by two, as the pipes need, and calls an even-firing V4 on banks 0 and 2 "Inline 4" (VER-F; no shipped build).
 - **GARAGE** has no document for a card, only the values its file states. `app/GarageLibrary.cpp:115` already loads every file into a whole build with its defaults: ask there and keep the answer on `BuildSummary`. The card then says the same open and closed.
 - **The assistant** does not link `ui/`. `app/` can hand it the answer by a function in its host, as it does for the engine's state; `list_builds` then says the engine that runs, and `get_build` gets one line, "this build runs as: 16 cylinders, 5.8 L".
 

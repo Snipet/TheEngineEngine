@@ -145,8 +145,11 @@ The line under the title now compares how the engine fires, gaps and banks in or
 - **Tests, with `iex-custom-cases`:** `ui.exhaust.custom.title`, twenty engines, none of them one the simulator refuses (the title patch's own crossplane eight was, so it proved nothing: replaced). Each of
   these fails at `ExhaustCustomTests.cpp:151`: another first cylinder; the banks named the other way round; a gap 40 degrees off taken as the same; the banks not compared; a custom twin rotor called "2 rotors"; the
   crossplane four not looked for; the straight six's table banks taken for its own.
-- **Two of the reviewer's silent breaks could fail nothing:** which way round the engine runs, and whether it has one bank. Neither can change a name: every listed layout backwards is itself, and no two-bank engine
-  fires as a listed one-bank one with its banks compared. Both questions are taken out; the titles of all 126 custom four-strokes are as they were.
+- **Two questions of the title's are taken out,** which way round the engine runs and whether it has one bank. The first can change no name: every listed layout backwards is itself (VER-F worked all sixteen).
+  The second can, for the better (VER-F's find): an in-line four with every cylinder on bank 1 was "4 cylinders" and is "Inline 4". Its "dual" is the simulator's too (read: any odd bank makes two pipes,
+  `sim/engine.fm:678` and 705). The titles of all 126 custom four-strokes are as they were.
+- **Left, LOW (VER-F), before and after the same:** a 90-degree V4 on banks 0 and 2 is titled "Inline 4". The name folds the banks by two as the pipes do, and there two real banks become one. No shipped
+  build shows it (only `w12` and `w16` use banks 2 and 3). It is for the one function of [iex-engine-named.md](iex-engine-named.md): banks as they stand for the name, folded for the pipes.
 - **With it, for the silencer** (VER-F's two LOW items): the packing on the silencer's own page (`ExhaustTests.cpp:799`), and its row turned by the wheel and not the field written (`:800`).
 
 **What the reviewer's eight breaks of `customPorts()` fail now** (`iex-custom-cases.patch`, `ExhaustCustomTests.cpp`; what is expected was read out of the running simulator):
