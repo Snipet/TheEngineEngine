@@ -357,3 +357,54 @@ The two unstable rows, counted before and after, are the four in (7)'s count.
 **Two tops within the share** (hot-hatch-16-16v's torque): C's `peakPlace` returns every span within the share, the
 highest point's span first. The row judges the first span and prints the others as "two tops: ...". A span that moves
 1600 rpm between grids then reads as a second top changing places, not as a change in the engine.
+
+## (10) (c) filed: tee-validate's row on C's peakPlace, and the page end to end (22 Dec, 01:53 UTC)
+
+**docs/handoffs/patches/p-peak-place-row.patch**, sha256 `17b88bcbc7c4aaa6cf291a10d35f7c12e0e965edff6fde82b0300bdf39b2d89d`. Two commits.
+
+**The tree:** 91c9ca88, then with `git am`, in this order:
+- c-dyno-cut-approach (40405db6…), c-build-journal-first (96731b8b…), c-endgesture-reserve (b7d59567…);
+- c-peak-place (e1b347d6…);
+- p-validation-generator (ba10c55b…);
+- p-peak-place-page (005523cf…);
+- this patch.
+
+**What it changes.**
+- **host (Validation.h, Validation.cpp):**
+  - `placePasses(span, low, high)`: the ruled test.
+  - `readPlace(target, speeds, values, row)`: measured is the first span's centre. `how` reads "place: A to B rpm, centre C (highest point D)", then "; two tops: ..." for any other span.
+  - `ValidationTarget::placePoint`, from the file's `"place": "point"`: the highest point against the range, as before. Any other "place" value is refused.
+  - speedAtMaxTorque and speedAtMaxPower go through readPlace on both the steady points and the stepped dyno.
+- **tests/host/ValidationTest.cpp** ([validation], no simulator):
+  - a plateau wider than its band fails by its centre, though its highest point is in the band (read at the point, it passes);
+  - a narrow plateau passes by its centre, though its highest point is out (read at the point, it misses);
+  - a span short of the band fails, though its centre is near;
+  - two tops; no point; the file's "place";
+  - through the stand-in's stepped dyno: 300 and 400 rad/s, centre 350, a pass that the point (300) would miss.
+- **report.py:** a stepped row is judged again by the span tee-validate printed (PLACE_TEXT), not by its range.
+
+**Broken by hand:**
+- no centre test: fails ValidationTest.cpp:101;
+- the highest point read as before: fails :51, :52, :100, :101, :117, :118, :133;
+- no reach test: fails :134;
+- restored: all pass.
+
+**Measured:**
+- build clean, 0 warnings; lint ok (628 sources);
+- **the whole default tier: "100% tests passed, 0 tests failed out of 755"**, 12m56s;
+- **report.py end to end** (`--bin build/bin`, into a scratch directory): "31 archetypes, 878 targets, 108 missed", in 20m19s.
+
+**The page's speed rows**, as predicted:
+- **NA rows: 16 misses of 34.** That is the rule's 15 (section 7, bridging two) plus pushrod-v6-38's power, held to the point (4680 rpm).
+  - The two-hump rows read as in (9). economy-four-15's torque: 5148 to 5294, centre 5221, two tops: 3262. hot-hatch-16-16v's torque: 6037 to 6618, two tops: 4437 to 4582.
+  - big-bore-70's torque passes, at its band's edge.
+- **The 28 stepped rows: 11 misses counted**, against (8)'s 12. The twelfth is tractor-15-inline-six's torque (1500 rpm, out). Its rows have basis "set" (set by its fuel curve), so the page shows them but does not count them.
+  - Every stepped row reads as in (8)'s table, span for span.
+  - boxer-four-turbo-unequal's and inline-five-turbo-rally's torque pass.
+
+**Against the shipped page:** the shipped page was run at d586682c: 110 of 847 missed. This run has 31 more targets, which are the limiter guard rows put back by p-validation-generator.
+- Speed rows that leave the misses: big-bore-70's torque, boxer-four-turbo-unequal's torque, small-block-57-carb's power, flat-plane-v8-45's torque.
+- Speed row that joins: straight-six-32-high-rev's power.
+- The three quarter-mile rows that also differ (two in, one out) are the tree's movement since d586682c, not this patch.
+
+The page itself is not committed. It is generated, and belongs with the window that ships these patches.

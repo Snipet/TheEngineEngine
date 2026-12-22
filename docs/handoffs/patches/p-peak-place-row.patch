@@ -1,0 +1,353 @@
+From 22b18f7d14ff3ef08483e2484a3c3e0c5043d5e6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 01:13:13 +0000
+Subject: [PATCH 1/2] host: tee-validate reads a speed at peak as its place
+ (peakPlace's first span, the lead's ruling of 22 Dec)
+
+The lead's ruling (22 Dec 00:25, amended 00:40 and 00:42), on P's p-peak-place-measure.md and C's peakPlace.
+- Validation.h: placePasses(span, low, high): the span reaches into the band and its centre lies within the band
+  widened by half its width; readPlace(target, speeds, values, row): measured is the first span's centre, judged so;
+  `how` says the span, its centre, the highest point's speed and any other top within the share ("two tops").
+- ValidationTarget::placePoint, from the file's "place": "point" (pushrod-v6-38's power alone): the highest point's
+  speed against the range, as before. Any other "place" is refused.
+- Validation.cpp: speedAtMaxTorque and speedAtMaxPower, on the steady points and on a stepped dyno alike, through
+  readPlace.
+Cases [validation], no simulator: a plateau wider than its band fails by its centre though its highest point is in it
+(at the point it passes); a narrow plateau passes by its centre though its highest point is outside (at the point it
+misses); a span short of the band fails though its centre is near; two tops (the highest's judged, the other printed);
+no point; the file's "place". Through the stand-in's stepped dyno: 300 and 400 rad/s within 2 %, centre 350, a pass
+the point (300) would miss. Broken by hand: no centre test fails ValidationTest.cpp:101; the highest point read as
+before fails :51, :52, :100, :101, :117, :118, :133; no reach test fails :134.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+---
+ host/include/tee/Validation.h |  17 +++++
+ host/src/Validation.cpp       |  65 +++++++++++++++++--
+ tests/host/ValidationTest.cpp | 118 +++++++++++++++++++++++++++++++++-
+ 3 files changed, 194 insertions(+), 6 deletions(-)
+
+diff --git a/host/include/tee/Validation.h b/host/include/tee/Validation.h
+index 7d016c5e..8f5d3319 100644
+--- a/host/include/tee/Validation.h
++++ b/host/include/tee/Validation.h
+@@ -21,6 +21,7 @@
+ #pragma once
+ 
+ #include "tee/Dyno.h"
++#include "tee/Predict.h"
+ #include "tee/Warm.h"
+ #include "tee/Timeline.h"
+ 
+@@ -49,6 +50,9 @@ namespace tee
+         std::string unit;
+         std::string source;
+         bool fast = false;             // in ctest's subset
++        // speedAtMaxTorque and speedAtMaxPower: read as the peak's place (its first span, peakPlace) unless the file
++        // says "place": "point" (the highest point's speed, as before 22 Dec: one row, the lead's ruling of 00:40)
++        bool placePoint = false;
+     };
+ 
+     struct Validation
+@@ -73,6 +77,19 @@ namespace tee
+         std::string invariant;
+     };
+ 
++    // A speed at peak read as its place (the lead's ruling, 22 Dec 00:25, amended 00:40): the peak's first span
++    // (peakPlace: the points within kPeakShare of the highest, gaps of up to kPeakBridge points bridged) passes when it
++    // reaches into the band [low, high] and its centre lies within the band widened by half the band's own width on
++    // each side. A plateau wider than its band does not pass by its width alone: its centre must be near the band.
++    bool placePasses(const PeakSpan& span, double low, double high);
++
++    // `row` for a speedAtMaxTorque or speedAtMaxPower target on a curve's points (speeds in rad/s; values in N m or W):
++    // measured is the first span's centre, judged by placePasses, and `how` says the span, its centre, the highest
++    // point's speed and any other top within the share ("two tops"); with placePoint, the highest point's speed judged
++    // against the range, as before. No point: not measurable.
++    void readPlace(const ValidationTarget& target, const std::vector<double>& speeds, const std::vector<double>& values,
++                   ValidationRow& row);
++
+     // Runs `validation` (only its fast targets when `fastOnly`) on `sim`, its build and scenarios found under
+     // `content`. False, with `error`, when the build or a scenario cannot be read.
+     // `adjust`, when given, changes the build before anything runs (referenceSettings, for the reference's column).
+diff --git a/host/src/Validation.cpp b/host/src/Validation.cpp
+index 87c7b55d..19efe00d 100644
+--- a/host/src/Validation.cpp
++++ b/host/src/Validation.cpp
+@@ -46,6 +46,13 @@ namespace tee
+             t.fast = j.value("fast", false);
+             t.at = j.value("at", 0.0);
+             t.relativeTo = j.value("relativeTo", std::string());
++            const std::string place = j.value("place", std::string());
++            if (!place.empty() && place != "point")
++            {
++                error = at + "\"place\": \"point\" or none (a speed at peak is read as its place by default)";
++                return false;
++            }
++            t.placePoint = place == "point";
+             if (j.contains("during") && j["during"].is_array() && j["during"].size() == 2)
+             {
+                 t.from = j["during"][0].get<double>();
+@@ -293,10 +300,18 @@ namespace tee
+                         row.measured = best(false).torque;
+                     else if (t.measure == "maxPower")
+                         row.measured = best(true).power;
+-                    else if (t.measure == "speedAtMaxTorque")
+-                        row.measured = best(false).speed;
+-                    else if (t.measure == "speedAtMaxPower")
+-                        row.measured = best(true).speed;
++                    else if (t.measure == "speedAtMaxTorque" || t.measure == "speedAtMaxPower")
++                    {
++                        std::vector<double> speeds, values;
++                        for (const DynoPoint& p : c.points)
++                        {
++                            speeds.push_back(p.speed);
++                            values.push_back(t.measure == "speedAtMaxPower" ? p.power : p.torque);
++                        }
++                        readPlace(t, speeds, values, row);
++                        rows.push_back(row);
++                        continue;
++                    }
+                     else if (t.measure == "torqueAt")
+                     {
+                         const DynoPoint* near = &c.points.front();
+@@ -427,6 +442,48 @@ namespace tee
+         return true;
+     }
+ 
++    bool placePasses(const PeakSpan& span, double low, double high)
++    {
++        const double half = 0.5 * (high - low);
++        return span.to >= low && span.from <= high && span.centre >= low - half && span.centre <= high + half;
++    }
++
++    void readPlace(const ValidationTarget& t, const std::vector<double>& speeds, const std::vector<double>& values,
++                   ValidationRow& row)
++    {
++        const PeakPlace place = peakPlace(speeds, values);
++        if (!place.found || place.spans.empty())
++        {
++            row.why = "not measurable: the curve has no point to read";
++            return;
++        }
++        const auto rpm = [](double w) { return static_cast<int>(std::lround(w * 30.0 / M_PI)); };
++        std::string note = row.how.empty() ? std::string() : row.how + "; ";
++        char text[160];
++        if (t.placePoint)
++        {
++            row.measured = place.speed;
++            row.pass = place.speed >= t.low && place.speed <= t.high;
++            std::snprintf(text, sizeof text, "at the highest point (place: point; its first span %d to %d rpm)",
++                          rpm(place.spans[0].from), rpm(place.spans[0].to));
++            row.how = note + text;
++            return;
++        }
++        const PeakSpan& first = place.spans[0];
++        row.measured = first.centre;
++        row.pass = placePasses(first, t.low, t.high);
++        std::snprintf(text, sizeof text, "place: %d to %d rpm, centre %d (highest point %d)", rpm(first.from),
++                      rpm(first.to), rpm(first.centre), rpm(first.speed));
++        note += text;
++        for (std::size_t i = 1; i < place.spans.size(); ++i)
++        {
++            std::snprintf(text, sizeof text, "%s%d to %d", i == 1 ? "; two tops: " : ", ", rpm(place.spans[i].from),
++                          rpm(place.spans[i].to));
++            note += text;
++        }
++        row.how = note;
++    }
++
+     std::string validationTable(const std::vector<ValidationRow>& rows)
+     {
+         std::string out;
+diff --git a/tests/host/ValidationTest.cpp b/tests/host/ValidationTest.cpp
+index ed8f8c6b..a0f48a18 100644
+--- a/tests/host/ValidationTest.cpp
++++ b/tests/host/ValidationTest.cpp
+@@ -39,11 +39,18 @@ TEST_CASE("a validation file is read, refused without its sources, and run on th
+         {"name": "a level", "scenario": "run", "audio": "peak", "range": [0.5, 1], "source": "too loud for the stand-in"},
+         {"name": "torque", "dyno": {"steps": [300]}, "measure": "maxTorque", "range": [450, 480],
+          "source": "500 - 0.08 * 300 - 5"},
+-        {"name": "absent", "scenario": "run", "tel": "boost.nothing", "measure": "max", "range": [0, 1], "source": "-"}]})",
++        {"name": "absent", "scenario": "run", "tel": "boost.nothing", "measure": "max", "range": [0, 1], "source": "-"},
++        {"name": "place", "dyno": {"steps": [300, 400]}, "measure": "speedAtMaxTorque", "range": [340, 360],
++         "source": "471 and 463 N m: both within 2 %, one span 300 to 400, centre 350"}]})",
+                               "v", v, error));
+     std::vector<ValidationRow> rows;
+     REQUIRE(runValidation(standinSim(), v, dir, false, rows, error));
+-    REQUIRE(rows.size() == 4);
++    REQUIRE(rows.size() == 5);
++    // the speed at peak torque read as its place through the run: the highest point (300) is outside the band, the
++    // span's centre is in it
++    CHECK(rows[4].pass);
++    CHECK(std::fabs(*rows[4].measured - 350.0) < 0.5);
++    CHECK(rows[4].how.find("place:") != std::string::npos);
+     CHECK(rows[0].pass);
+     CHECK_FALSE(rows[1].pass);
+     CHECK(rows[2].pass);
+@@ -52,6 +59,113 @@ TEST_CASE("a validation file is read, refused without its sources, and run on th
+     CHECK(validationTable(rows).find("FAIL") != std::string::npos);
+ }
+ 
++namespace
++{
++    // A curve every 10 rad/s from 300 to 700 at `low`, with `level` from `from` to `to`, and the highest point (`level`
++    // + 1) at `top`.
++    void flat(double from, double to, double top, std::vector<double>& speeds, std::vector<double>& values,
++              double level = 100.0, double low = 80.0)
++    {
++        for (double s = 300.0; s <= 700.0; s += 10.0)
++        {
++            speeds.push_back(s);
++            values.push_back(s == top ? level + 1.0 : s >= from && s <= to ? level : low);
++        }
++    }
++
++    ValidationTarget speedTarget(double low, double high, bool point = false)
++    {
++        ValidationTarget t;
++        t.name = "Speed at peak torque";
++        t.measure = "speedAtMaxTorque";
++        t.low = low;
++        t.high = high;
++        t.placePoint = point;
++        return t;
++    }
++} // namespace
++
++TEST_CASE("a speed at peak is read as its place: its first span reaches the band, its centre near it", "[validation]")
++{
++    // the band 500 to 540 rad/s: widened by half its width, 480 to 560
++    SECTION("a plateau wider than its band fails by its centre, though its highest point is in the band")
++    {
++        std::vector<double> speeds, values;
++        flat(300.0, 520.0, 510.0, speeds, values);   // the span 300 to 520 reaches the band; its centre 410 is far under
++        ValidationRow row;
++        const ValidationTarget t = speedTarget(500.0, 540.0);
++        row.target = &t;
++        readPlace(t, speeds, values, row);
++        REQUIRE(row.measured);
++        CHECK(*row.measured == 410.0);
++        CHECK_FALSE(row.pass);
++        CHECK(row.how == "place: 2865 to 4966 rpm, centre 3915 (highest point 4870)");
++        // read at the point (as before), the same curve passes: the width the rule does not let pass
++        const ValidationTarget p = speedTarget(500.0, 540.0, true);
++        ValidationRow at;
++        readPlace(p, speeds, values, at);
++        CHECK(*at.measured == 510.0);
++        CHECK(at.pass);
++    }
++    SECTION("a narrow plateau passes by its centre, though its highest point is outside the band")
++    {
++        std::vector<double> speeds, values;
++        flat(470.0, 510.0, 470.0, speeds, values);   // the span 470 to 510 reaches the band; its centre 490 within 480
++        ValidationRow row;
++        const ValidationTarget t = speedTarget(500.0, 540.0);
++        readPlace(t, speeds, values, row);
++        CHECK(*row.measured == 490.0);
++        CHECK(row.pass);
++        // "place": "point": the highest point's speed, 470, a miss
++        const ValidationTarget p = speedTarget(500.0, 540.0, true);
++        ValidationRow at;
++        readPlace(p, speeds, values, at);
++        CHECK(*at.measured == 470.0);
++        CHECK_FALSE(at.pass);
++        CHECK(at.how.find("place: point") != std::string::npos);
++    }
++    SECTION("a span that does not reach the band fails, though its centre is within the widened band")
++    {
++        std::vector<double> speeds, values;
++        flat(480.0, 490.0, 480.0, speeds, values);   // centre 485, within 480 to 560; the span stops at 490
++        ValidationRow row;
++        readPlace(speedTarget(500.0, 540.0), speeds, values, row);
++        CHECK(*row.measured == 485.0);
++        CHECK_FALSE(row.pass);
++    }
++    SECTION("two tops within the share: the highest point's judged, the other printed")
++    {
++        std::vector<double> speeds, values;
++        flat(300.0, 320.0, 610.0, speeds, values);   // the lower hump 300 to 320 at 100 ...
++        for (std::size_t i = 0; i < speeds.size(); ++i)   // ... the upper 600 to 620, its highest at 610
++            if (speeds[i] >= 600.0 && speeds[i] <= 620.0 && values[i] < 100.0)
++                values[i] = 100.0;
++        ValidationRow row;
++        readPlace(speedTarget(590.0, 630.0), speeds, values, row);
++        CHECK(*row.measured == 610.0);
++        CHECK(row.pass);
++        CHECK(row.how.find("two tops: 2865 to 3056") != std::string::npos);
++    }
++    SECTION("no point: not measurable")
++    {
++        ValidationRow row;
++        readPlace(speedTarget(500.0, 540.0), {}, {}, row);
++        CHECK_FALSE(row.measured);
++        CHECK(row.why.find("not measurable") != std::string::npos);
++    }
++    SECTION("the file's \"place\": \"point\" is read; any other place is refused")
++    {
++        Validation v;
++        std::string error;
++        REQUIRE(Validation::parse(R"({"format": "tee-validation", "targets": [{"name": "s", "dyno": {"steps": [300]},
++            "measure": "speedAtMaxTorque", "place": "point", "range": [0, 1], "source": "-"}]})", "v", v, error));
++        CHECK(v.targets[0].placePoint);
++        CHECK_FALSE(Validation::parse(R"({"format": "tee-validation", "targets": [{"name": "s", "dyno": {"steps": [300]},
++            "measure": "speedAtMaxTorque", "place": "span", "range": [0, 1], "source": "-"}]})", "v", v, error));
++        CHECK(error.find("place") != std::string::npos);
++    }
++}
++
+ namespace
+ {
+     // The fast targets of the files named (empty: every file of content/validation/)
+-- 
+2.43.0
+
+
+From 5748b0de7f67a4f618ecfd87e98b40cf3c56d9ae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 01:13:13 +0000
+Subject: [PATCH 2/2] validation page: a stepped row's speed at peak judged
+ again by its place, as tee-validate prints it
+
+report.py's parse judges each row again against its file's range; a speed at peak whose line says its place
+("place: A to B rpm, centre C (highest point D)", Validation.cpp readPlace) is judged by place_passes on that span
+instead, and printed as it, with any second top.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSHzU6yna9jNWSn93D
+---
+ content/validation/archetypes/report.py | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/content/validation/archetypes/report.py b/content/validation/archetypes/report.py
+index bd11baaf..d4723777 100644
+--- a/content/validation/archetypes/report.py
++++ b/content/validation/archetypes/report.py
+@@ -18,6 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
+ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+ RPM = math.pi / 30.0
+ ROW = re.compile(r"\s(\S+)\s+(pass|FAIL|MISS|n/a)(\s|$)")
++# tee-validate's speed at peak, read as its place (Validation.cpp readPlace)
++PLACE_TEXT = re.compile(r"place: (\d+) to (\d+) rpm, centre (\d+) \(highest point (\d+)\)")
+ 
+ 
+ CONTENT = None
+@@ -366,6 +368,16 @@ def parse(text, targets):
+         # counts when an earlier run's output is re-read
+         if val is not None and st in ("pass", "FAIL") and "range" in t:
+             st = "pass" if min(t["range"]) <= val <= max(t["range"]) else "FAIL"
++            # a speed at peak read as its place (tee-validate's row says the span): judged again by the ruled test
++            pl = PLACE_TEXT.search(line)
++            if pl and t.get("place") != "point":
++                span = {"from": float(pl.group(1)) * RPM, "to": float(pl.group(2)) * RPM,
++                        "centre": float(pl.group(3)) * RPM}
++                lo, hi = sorted(t["range"])
++                st = "pass" if place_passes(span, lo, hi) else "FAIL"
++                tops = re.search(r"two tops: ([\d to,]+)", line)
++                t = dict(t, shown="%s to %s rpm, centre %s (highest point %s)" % pl.groups()
++                         + ("; two tops: " + tops.group(1).strip() if tops else ""))
+         rows.append((t, val, st))
+     return rows
+ 
+-- 
+2.43.0
+
