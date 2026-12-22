@@ -14,6 +14,7 @@
 // No clock, no randomness: everything follows tick(dt).
 #pragma once
 
+#include "app/BeforeCurve.h"
 #include "app/Workspace.h"
 
 #include "kit/bind/Fields.h"
@@ -118,7 +119,7 @@ namespace tee::ui
 
         // DynoSource
         const DynoTrace& predicted() const override { return predicted_; }
-        const DynoTrace& before() const override { return before_; }
+        const DynoTrace& before() const override { return before_.before(); }
         bool busy() const override { return waiting_ >= 0.0; }
         double progress() const override;
         std::uint64_t revision() const override { return dynoRevision_; }
@@ -157,7 +158,8 @@ namespace tee::ui
         std::uint64_t generation_ = 0;
         int reads_ = 0;
         // the dyno
-        DynoTrace predicted_, before_, partial_;
+        DynoTrace predicted_, partial_;
+        BeforeCurve before_;
         std::vector<DynoTrace> runs_;
         DynoRequest runPlan_;
         std::uint64_t seenRevision_ = 0, dynoRevision_ = 1;

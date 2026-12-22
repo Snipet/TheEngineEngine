@@ -3,7 +3,14 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 13:39 UTC)
+## To try the new VALVES stage
+
+1. Quit the application, then start it from a terminal with `--pilot valves` after its name. On macOS, in the folder that holds it: `./TheEngineEngine.app/Contents/MacOS/TheEngineEngine --pilot valves`. Elsewhere: `TheEngineEngine --pilot valves`.
+2. Press VALVES on the rail and start the engine. Drag a ring or a small square on either lobe, or press its number and type. Escape takes a drag back; Undo undoes it. Started without `--pilot valves`, the stage is the old one.
+
+*(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
+
+## State (22 Dec, 18:36 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -11,14 +18,67 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-today.patch`: faults 1 to 3 mended in today's stage, and what the hand has not moved left untouched | **ON THE BRANCH**, `e46ecb64` |
 | `iec-valves-bench-cap.patch`: the flow bench holds a stated valve at the bore | **ON THE BRANCH**, `8f9242d0`. The three together: the whole tier 772 of 772, the nightly cases below pass |
 | `iec-valves-corners.patch`: the reviewer's LOW corners held; a free valve closing at 720 keeps its 720 | **ON THE BRANCH**, `51c3f40e` (13:30, on the lead's word). The whole tier 780 of 780, the nightly cases pass |
-| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled** on IE-1's seven (12:33) and IE-2's four (12:46). New since 1374a59a: an undo right after a step undoes that step. Since 5f27a744 only this: my own lines that selected the part as Tab comes in are out, the shared handle does it now. **258 of 258 view cases pass with the band patch on it**, lint ok, no existing golden moved. **The whole tier: 828 of 828.** The nightly cases that open or drive VALVES pass. The application: run on IE-1's refiled two, below. As filed before (1374a59a): 811 of 811, the nightly cases pass |
-| `iec-valves-band.patch` (on the pilot): the ramps a lobe can have (the lead's word, 12:46) | **Refiled**: a margin at the soft end (below). As filed before (5b931fbe): the whole tier 830 of 830, the nightly cases pass. As refiled: 258 of 258 view cases, lint ok, no existing golden moved; **the whole tier on the final stack is running** |
+| `iec-valves-pilot.patch`: the cam lobes on the shared handle, behind `--pilot valves` | **ON THE BRANCH**, `ff273c5` (17:11, on the lead's word; the four in one push, "feb1df3..9906449"). Whole tier 828 of 828, nightly 5 of 5; VER-G: GO. **Outside my usual paths:** one line of `app/Options.cpp`, the `--help` text's "(phase 2: garage)" to "(garage, valves)". I did not say so in the push's report |
+| `iec-valves-band.patch`: the ramps a lobe can have | **ON THE BRANCH**, `992ab31`. Whole tier 839 of 839, nightly 5 of 5; VER-G: GO |
 | `iec-lobe-short-ramp.patch` (on today's stage, and as it is after the pilot and the band) | Filed, **not to land alone**: in the same step as S1's `s1-short-ramp`, on the lead's word. 232 of 232 view cases on today's stage, no golden moved |
 | `iec-lobe-short-ramp-pilot.patch` (after the one above, only where the band is on the branch) | Filed: one case's figures, S1's own |
+| `iec-second-lobe.patch`: the second exhaust lobe drawn as the free valve it is | **ON THE BRANCH**, `6a64d14` (15:50, on the lead's word; push "9722339..9a06187"). The whole tier 789 of 789, the nightly cases 5 of 5; VER-G: GO |
+| `iec-never-float.patch`: valves that never float say "never" | **ON THE BRANCH**, `7172db8` (16:59, on the lead's word; push "3b14c4c..02b0a29", the second try: the first was refused because another push came first). The whole tier 833 of 833, the nightly cases 5 of 5; VER-G: GO |
+| `iec-shift-tab.patch` (after the second lobe; needs IE-1's `ie1-shift-tab` and `ie1-gesture-closed` and IE-2's `ie2-shift-tab-in`) | **Refiled 15:19**: IE-2's patch mends it in the shared set, so my loop is gone and one argument stands in its place, `focusByKey(..., step)`. Without it `valves.edit.keys` fails. The case, and IE-1's watch in my rigs, stay |
+| `iec-valves-head-2.patch` (after that) | Filed 15:19. VER-G's three LOWs on the head: a branch that did nothing is dropped, two breaks held by cases |
+| `iec-valves-short-free.patch` (after that) | Filed 14:41. Amber, no stop: "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH", for a free valve shorter than its two flanks and a degree, on S1's suggestion |
+| `iec-valves-band-2.patch`, tests only: VER-G's breaks that failed no test, held | **ON THE BRANCH**, `1d12150` |
+| `iec-valves-inks.patch`, tests only: what is amber, strong and faint | **ON THE BRANCH**, `98ff4f3` |
+| `iec-never-float-2.patch` (after it) | Filed 16:48, on VER-G's reading: its seven breaks held by a case, `valves.neverfloat.words`, and the reason under the cam dial. 266 of 266 view cases, lint ok, no warning, no golden moved. **The whole tier 835 of 835, the nightly cases 5 of 5** (with `iec-bench-words-2`) |
+| `iec-valves-overprints.patch` (on the branch's tip, today's stage and the pilot's) | Filed 17:31, on the lead's word of 17:16; it replaces `iec-words-apart` (the same code, and the case the lead asked for). VER-G's T2 and T13 (below). 292 of 292 view cases, `build.valves.overprint` passes, no golden moved, lint ok, no warning. **Whole tier 860 of 861, the nightly cases 5 of 5.** The one red is `assistant.sim` (`tests/assistant/ToolsTest.cpp:588`, `:590`: a load answered where it should have been refused; a case on the real clock). That program holds no file of VALVES (asked of the build), and VER-G had the same case's program red on its stack; not run again. It applies before or after everything else of mine |
+| `iec-bench-words.patch`: the flow bench's two "D/4" words stand apart | **ON THE BRANCH**, `3b24d36` (16:06, on the lead's word; push "53f3c84..f1cba44"). The whole tier 803 of 803, the nightly cases 5 of 5; VER-G: GO. **The marks do not move with their words**: measured with and without the patch, five pairs of sizes, the same places |
+| `iec-bench-words-2.patch` (on the tip) | Filed 16:11. VER-G's two: a case holds each mark at a quarter of its diameter; the guard at the plot's end could never act (the fields stop at 80 and 70 mm), so it is dropped. View cases pass, no golden moved. Whole tier not run |
+| `iec-valves-cases.patch` (after `iec-bench-words-2`; tests only) | Filed 18:18. VER-G's LOW: the pair of words pushed aside fails `valves.benchwords` now, at 30 px and at 4. View cases pass, lint ok. Whole tier not run |
+| `iec-window-cases.patch` (after `iec-free-valve-float`, WITH or after the simulator window's push; tests only) | Filed 18:36. VER-G's three breaks of the window's four that failed no case: each fails one now. 294 of 294 view cases and `build.lobe.law` pass on the window's step, lint ok (665). **The window's push does not need it** |
+| `iec-valves-short-free-2.patch` (after `iec-valves-short-free`; tests only) | Filed 16:11. VER-G's third: one degree over is said |
+| **The whole stack** | On `327926c`, to the bench's words: **the whole tier 878 of 878, the nightly cases 5 of 5**. Applied again on `9a06187` with `iec-never-float` last |
+| `iec-free-valve-float.patch` (after `iec-free-valve-stage`; needs `iec-never-float`) | Filed 16:01. In one step with S1's `s1-free-valve-float`. **The simulator window's step, on S1's ten: the whole tier 899 of 900** (`host.sim.bakes`, as it must until the tables are baked again), **the nightly cases 5 of 5**, lint ok (670), no warning |
+| `iec-free-valve-stage.patch` (last of mine, after the short-ramp two) | **Refiled 15:10** (it replaces 37ea2fd6): stage A's fields that do nothing are out too, on the lead's word of 14:40. **Not to land alone**: in one step with S1's `s1-free-valve-stage`. On the whole stack with S1's five: 301 of 301 view cases, `build.lobe.free` and `build.lobe.law` pass. **Whole tier and nightly cases queued** |
+| `iec-valves-head.patch` (after the band and IE-H's THREE): the head from below on the pilot's stage | **Refiled 14:17** (it replaces 14525b2c) on `ieh-head-derived`, with the eight pictures blessed once, on the lead's word of 14:01 (below); under 10 mm is amber now, no stop. **The whole tier 852 of 852 (with IE-1's eighth in the stack), the nightly cases 5 of 5.** A run in the application: below |
 
 **The pilot's order** (`git am`, on the branch's tip): `iec-valves-corners`; IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst` (5132f1ad); then `iec-valves-pilot`; then `iec-valves-band`. It needs
 `ie1-f6` and `ie1-card-on-handle` of IE-1's. `ie1-shift-in-a-drag` and `ie1-card-on-handle` as refiled at `ac8a6f5f` (a1ce298b, 527815e7); the pilot's tier ran on them as
 filed before, which differ by a line in `app/` only; the VALVES, handle, card and F6 cases (52 of 52) and the application's runs are on the new ones.
+
+**What waits now, in order:** IE-H's three, `iec-valves-head`, `iec-valves-head-2`; `iec-never-float-2`, `iec-bench-words-2`; `iec-shift-tab`, `iec-valves-short-free`, `iec-valves-short-free-2` (after IE-2's last five). **For the integrator: the pilot and the band ARE on the branch, the head and what follows it are not. THE SECOND LIST HOLDS on exactly that state** (`99064493`, then the list, then S1's ten): applies as filed, builds, no warning, lint ok (665), **the whole tier 880 of 881** (the one red `host.sim.bakes`, `EngineTest.cpp:1344`, `knockLimitCurrent`: the tables' key, until they are baked again), **the nightly cases 5 of 5**. It also applies with the head's five on, and with the two follow-ups. The first list (the two `-today` files) is no longer needed.
+
+**With IE-1's eighth** (`ie1-table-left`, 1022e911): checked at 14:07 on `c36f9af`. IE-1's eight, IE-2's four, the pilot, the band, the second lobe, IE-H's two, the head's stage and the two for short ramps apply in that order with `git am`, and build.
+284 of the 286 view cases pass; the two others are the head's, for the pilot's own pictures (below). `build.lobe.law` fails there, as it must on today's simulator. The whole tier has not been run with the eighth.
+
+**FOR THE INTEGRATOR, the simulator window's one push: my files in it.** `iec-never-float` (4b4519fc) is on the branch (`7172db8`). `iec-never-float-2` and `iec-bench-words-2` may be there or not: both lists apply either way. Then ONE of these two lists, by whether `iec-valves-pilot` is on the branch. All lines are patch files under `docs/handoffs/patches/`, applied with `git am` in this order; they touch only `ui/views/valves/` and `tests/ui/`, so they may go before or after S1's ten.
+
+| | THE PILOT IS NOT ON THE BRANCH | THE PILOT, THE BAND AND THE REST OF ITS ORDER ARE |
+|---|---|---|
+| 1 | `iec-lobe-short-ramp` | `iec-lobe-short-ramp` |
+| 2 | | `iec-lobe-short-ramp-pilot` |
+| 3 | `iec-free-valve-stage-today` | `iec-free-valve-stage` |
+| 4 | `iec-free-valve-float-today` | `iec-free-valve-float` |
+| Tried on | `e16117e9` and S1's ten after them: builds, no warning, lint ok (661), 268 of 268 view cases, `build.lobe.free` passes; whole tier not run | `9a061871`, S1's ten between 2 and 3: builds, no warning, lint ok (670). **Whole tier 899 of 900, the nightly cases 5 of 5.** The one red is `host.sim.bakes` (`knockLimitCurrent`: the baked tables are keyed to the simulator, which this step changes): the integrator's bake cures it, not mine |
+
+The sums:
+```
+4b4519fc98e67fbc075486aca0dc53feb0f40a4ba8118f89dbb8c3f2a84a984d  iec-never-float.patch
+299adc00dcb710b0d973e1c5908795863acd1d57b234adb0faf66e4cefffd8ff  iec-lobe-short-ramp.patch
+b3ca770718d0a3ed0a89b1b914074c383eeedafc18dfc28dc6a5cf00e94b891f  iec-lobe-short-ramp-pilot.patch
+624e7b4618e1ee5b87e442a8de3757fec3b7eb5a8070da930b814d7a7453bfc0  iec-free-valve-stage.patch
+b90dac7f0bea286baf5aa20b7337d045b580009607aeb362a986f2c098e8a4f2  iec-free-valve-float.patch
+cae4f4a9be1ccd908f69bea6e4de44d58045ed64dccf9bc3b12f16f10d647523  iec-free-valve-stage-today.patch
+4ef22c77543c80677a5a1f7c24137213abd9e0411557e1a36ca0441efb98afd7  iec-free-valve-float-today.patch
+```
+**Tried again at 16:51 on `865935b6`** (IE-1's four landed): both lists still apply, with the two follow-ups and without. The pilot's whole order applies there too, 307 of 307 view cases.
+**VER-G, 18:31: GO on the four of the second list**, with S1's in one push and the bake after (884 of 885, `host.sim.bakes` the one red; 17 window tests; nightly 5 of 5).
+**What needs what of S1's:** `iec-lobe-short-ramp` goes with `s1-short-ramp`; the free valve's stage with `s1-free-valve-stage`; the free valve's float with `s1-free-valve-float` and `s1-valve-telemetry`. One without its partner fails `ui.build` (`build.lobe.law`, `build.lobe.free`).
+**The golden that moves:** `valves.lab`, once, in the free valve's stage; the same file by either list. No other.
+**Mind:** `RampBand::kSoftest` (the band's margin) may go once `s1-soft-ramp` is on the branch; it is harmless until then and is not in this push. If the first list lands, my pilot and all after it are refiled on it: tell me. Mixed states (the pilot without the band) I have not tried.
+
+**What the pilot cannot show yet** (faults of today's simulator, found by others and being mended for that window):
+- **An engine that floats does not take up a cam dragged under it until it slows** (S1, measured on the roadster at 6000 rpm: the hand ends on a sound cam and the engine still floats). So a person dragging against the amber float line may hear nothing change (16 N m where the cam makes 176). One typed value is taken up, which hides it. `s1-two-stage-float` cures it.
+- (An entry here said that every write of a cam drag costs a cycle of spark and burn. **That was wrong**, and the lead has taken it back: N1 measured that the Lab cam's fields do not do it; the reference's cam dial and the bore and stroke do.)
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
@@ -42,6 +102,25 @@ d85129915f7de7b731b9dadbca14ab2e61799af6675e1393c5fb7f06d1c922b2  iec-valves-pil
 cf63fdb1eb4ec0422d0a1dfaf7868329449d7dd0736d3c422c1dd679665e536f  iec-valves-band.patch   (refiled 13:39 UTC; it replaces 5b931fbe)
 299adc00dcb710b0d973e1c5908795863acd1d57b234adb0faf66e4cefffd8ff  iec-lobe-short-ramp.patch
 b3ca770718d0a3ed0a89b1b914074c383eeedafc18dfc28dc6a5cf00e94b891f  iec-lobe-short-ramp-pilot.patch
+dda7b92819eb656285579b996a4d2d4c753928f9a1d479fb65237caa027e2d35  iec-valves-head.patch   (refiled 14:17 UTC; it replaces 14525b2c)
+960f8e3da4d2240d836a87608e7d80c35cd9ad047b34b5c159779b9b2b6bf8a1  iec-second-lobe.patch
+624e7b4618e1ee5b87e442a8de3757fec3b7eb5a8070da930b814d7a7453bfc0  iec-free-valve-stage.patch   (refiled 15:10 UTC)
+aa42219c22620a2bc641291dc9f239ad7076673b1462968df0d241822b9e5bc3  iec-shift-tab.patch   (refiled 15:19 UTC; it replaces 38d936a3)
+14b527bc61398e2fad39b20003b6ab6e66c422980fb2671219b1b56f683e17c8  iec-valves-short-free.patch   (refiled 15:10 UTC)
+023da6db9ec363385817765b9a10837230a538daddb15116dd363278641186f0  iec-valves-band-2.patch
+7b7b4b9393485ef5b90f0e06781865aa7fdf9bd54839e9bd5936d6736479ac66  iec-valves-inks.patch
+6f64b2adb74a949b7250bef29507709fc63aa7dc55d0f93937f9cfae3ca78059  iec-bench-words.patch
+3654380136713b56c19825df9791f55fff680b9ff46a4f685637cfd4e5b27f3f  iec-valves-head-2.patch
+4b4519fc98e67fbc075486aca0dc53feb0f40a4ba8118f89dbb8c3f2a84a984d  iec-never-float.patch
+41063d64594896335cb58bd7a1c68d042852c3344ff30353a8cf50dbae057c0a  iec-never-float-2.patch   (its message only: it replaces 6df6c889)
+a974fe1043229881365961758cced4715a674db405503c7789ab0d88051bb567  iec-valves-overprints.patch   (it replaces iec-words-apart, f473b9b8)
+b90dac7f0bea286baf5aa20b7337d045b580009607aeb362a986f2c098e8a4f2  iec-free-valve-float.patch
+89d5187e3c37e0c07faf33af2ee7d985b3867f3dee7a6f5581dd2477a1b2d98e  iec-bench-words-2.patch
+bb6987b2d613a83cfbeb68939c1991a858c385561ffe1fea7d778caef0e06a1a  iec-valves-cases.patch
+00f53638dbb7c9478dbdf95d0a77268e25252cf404a1a95afb6b638c02634f06  iec-window-cases.patch
+640a748c9e2222c0a00e2b27f43f7ed8bcd52d377617f22d4169db29a2db1896  iec-valves-short-free-2.patch
+cae4f4a9be1ccd908f69bea6e4de44d58045ed64dccf9bc3b12f16f10d647523  iec-free-valve-stage-today.patch
+4ef22c77543c80677a5a1f7c24137213abd9e0411557e1a36ca0441efb98afd7  iec-free-valve-float-today.patch
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
@@ -232,8 +311,8 @@ All nine checks of the script held; no fault, no stop. The two sounds are the sa
 **Run again on the final stack** (13:15 UTC, the branch's tip with all fourteen patches): the same nine checks held, the same rpm, the sounds apart from the same sample.
 
 **A drag past what the lobe can make**, the same way, on the 1.8 L roadster (240 over 204 at 8.6 mm): the intake's closing mark pulled 60 px in over a second at idle, where the hand asks for some 113 degrees. The simulator was sent 186 and 150
-and nothing past it; the handle stood at its hatched edge with "the gentlest ramps this lobe can have: 186 deg at the seat for 150 deg at 1 mm" (seen in the picture). The engine ran on: 828 to 894 rpm in the drag, 831 to 858 after it, 869 to
-892 before. The page also said in amber that the intake's valves float from 4663 rpm there. **Whether that float is the cam's or the rounding S1 found, I did not look into**; S1's cure is not in this tree.
+(187 and 151 with the band as refiled: run again at 13:58, five of five checks, 827 to 894 rpm in the drag, 833 to 857 after it) and nothing past it; the handle stood at its hatched edge with "the gentlest ramps this lobe can have: 186 deg at the seat for 150 deg at 1 mm" (seen in the picture). The engine ran on: 828 to 894 rpm in the drag, 831 to 858 after it, 869 to
+892 before. The page also said in amber that the intake's valves float from 4663 rpm there. **Mostly the cam's own**: S1 gives 4718 with its cure (the lead's word, 13:31).
 
 ### Two marks close together
 
@@ -291,7 +370,136 @@ S1's cure.** The page does not say which part of it is the fault.
 S1's second patch makes 240 over 223 at 222.65 degrees where today's makes 218.1. `Lobe::build` takes the same branch. **`build.lobe.law`** (`tests/ui/build/LobeLawTests.cpp`, a new file, by the lead's word for the case; it needs the compiled simulator) calls the simulator's own `CamShape` and holds the drawn lobe to it: the span
 within 0.1 degree and the lift within 0.005 mm through the event, for fourteen cams. On S1's three it passes; with the drawing alone changed, or the simulator alone, it fails at six of them: that is what makes the two land in one step.
 My first form moved `valves.lab`: its small second exhaust lobe states no 1 mm duration, so the branch now answers only a duration that is stated.
-**Seen by it, not mended:** that second lobe is drawn by the cam's law and the simulator makes it as a free valve with its own flanks (`lab.fm`, `requestFree`; read). Small, and today's stage; the golden `valves.lab` draws it.
+**Seen by it:** that second lobe is drawn by the cam's law and the simulator makes it a free valve. Measured and ruled on: the next section.
+
+### The second exhaust lobe is a free valve (the lead's ruling, 13:50: the drawing shows what the simulator runs)
+
+**Measured** before any mend, by a new case `build.lobe.free`: the simulator's own `ValveLab::apply` and `CamShape`, compiled and called, against `trainOf`'s lobes.
+
+| The second event | Event at rest on the seat, run and drawn | The lift, worst difference |
+|---|---|---|
+| 60 degrees, 2 mm (the defaults; the flanks run are 24) | 60 run, 65.3 drawn | 0.44 mm of 2 |
+| 20 degrees, 2 mm | 20 run, 21.8 drawn | 0.44 mm of 2 |
+| 200 degrees, 4 mm | 200 run, 209.8 drawn | 2.70 mm of 4 |
+| 120 degrees, 10 mm, flanks 60 | 120 run, 130.1 drawn | 1.95 mm of 10 |
+
+S1 measured the same at the defaults (65.3 for 60) on its own.
+
+**A neighbour, found by the same case:** a free intake or exhaust whose event is shorter than its two flanks and a degree is run at that length, not at the one asked (20 degrees with flanks of 25 is run as 51), and is drawn as asked. The same ruling covers it, in the same patch.
+
+**THE GOLDEN THAT WILL MOVE, named before it moves:** `valves.lab`, which is on the branch. It draws the demo's build with a free intake and the second event on (680, 60 degrees, 2 mm). **Reason:** its small lobe is drawn by a cam's law, 5.3 degrees
+too long and up to 0.44 mm wrong, and the simulator runs a free valve there. An intended change of a picture that was wrong. No other golden is expected to move; if one does, the patch stops.
+
+**Mended** in `iec-second-lobe.patch`, both. On the default build's settings the drawing now has the simulator's event to 0.01 degree and its lift to 0.005 mm, as in five other settings within the fields' ranges. `valves.lab` was looked at before and after, by this session: only the
+small lobe at the cycle's two ends differs, steeper, flat at its top and shorter; the texts are the same.
+
+### The head from below on the stage (`iec-valves-head.patch`)
+
+IE-H's drawing (`ieh-head-below`, `ieh-head-cases`, `ieh-head-derived`), called by the pilot's stage; each kind of valve is taken by its rim.
+Order: the pilot, the band, IE-H's three, this.
+
+| Stage | Where | The drawing's rect in the window |
+|---|---|---|
+| Smallest window (1100 x 700) | A fourth tab, HEAD, beside BENCH, PHASERS, SPRINGS | 363 x 189 px at 369, 405 |
+| Large (1600 x 1000) | Its own panel between the ring and a shorter bench | 304 x 180 px at 908, 438 |
+| Wide and lower than 760 px | Two tabs, BENCH and HEAD, in the bench's panel | 300 x 254 px at 772, 358 (a stage of 1100 x 640) |
+
+- **Drag:** the rim follows the hand, to half a millimetre's step, for two to five valves, both kinds, both ways, on both frame sizes. One field, one step of undo.
+- **Stops:** the bore ("a valve is used at the bore, ..., at most"; the owner's ruling of 21 Dec); the field's range on a bigger bore; and 1 mm, one step above 0, because 0 asks for the simulator's own size, which Delete gives.
+- **Amber, no stop:** "valves touch, seen flat"; and "under 10 mm, very small: run as it is". The simulator uses any stated size above 0 as it is, up to the bore (`sim/valvetrain/area.fm:72-73`, `Head::setup`; read), so a floor at 10 mm would
+  have been my own and not the engine's. The 10 mm is still my judgement: the smallest valve stated in the builds is 21 mm (all 168 stated sizes read).
+- **Keys:** after the six cam marks Tab comes to the two rims; Right is wider for both, as for every handle.
+- **Tests:** `ValvesHeadTests.cpp`, `valves.edit.head.*`. Fifteen breaks in `ValvesWorkspace.cpp` tried in all; one did not build and was written again, two got through until the cases were sharpened (a two-stroke
+  after the HEAD tab; a grip left over the bench), and each fails now.
+- **Looked at by this session, an agent, not by a person:** the three new pictures. At first the sizes stood on the valves with the word DERIVED and hid the grips; now the sizes stand only beside the bore.
+
+**The eight pictures of the pilot's own stage, blessed again once** (the lead's word, 14:01; none was on the branch): each has HEAD's tab (small) or HEAD's panel, a smaller ring and a shorter bench (large), and that is the reason for every one.
+`valves.edit.small`, `.small.b` (stage B), `.small.held` (a drag), `.small.amber` (the amber lines); `valves.edit.large`, `.large.b`, `.large.held`, `.large.amber`. In the large ones the head's sizes are dim, the simulator's own. I looked at all eight and the three new ones.
+
+**The application, with the engine running** (`tee-headless --workspace valves --pilot valves --size 1600x1000`, `first.json`, idle): the intakes' rim pulled 20 px in over 1.5 s. The simulator was sent the intake's diameter on the way and at the end (33.8 to 24.0 mm), the exhaust's and the
+cam as they were; nine of nine checks; no fault. 740 to 774 rpm in the drag (744 to 774 with no hand), 739 to 758 after it (743 to 758). The two sounds first differ about 0.26 s into the drag. The flow bench, the simulator's own, followed. Nobody has listened to it.
+
+**Seen on that picture, today's stage too, not mended:** the bench's two "D/4" words lie over one another when the two valves are nearly of a size.
+
+### A free valve with two stages (`iec-free-valve-stage.patch`; for the simulator window's step with S1's `s1-free-valve-stage`)
+
+**THE GOLDEN THAT WILL MOVE, named before it moves:** `valves.lab`, a second time, after `iec-second-lobe`. **Reason:** its free intake's stage B is drawn faint at stage B's lift, 13.8 mm, and with S1's fifth patch the simulator runs the same free valve on both stages, at 12.4 mm; the
+lift's scale, which fits the taller, follows. No other golden moves (every view case run).
+
+- **The drawing:** a free valve is the same on both stages, at stage A's lift, on the pilot and on today's stage alike. The pilot's exception (stage B as a cam) is gone, and with it fault 4 below.
+- **The panel** leaves out, on the parts' pages and the generated one, stage B's durations, lift and centreline of a valve that is free, and TWO STAGES, CHANGE AT and HYSTERESIS when both are. They come back with a cam; the page is made again at once.
+- **Not touched, for the lead:** on stage A a free valve's two durations, centreline and fatness do nothing either, today (S1, read), and the panel offers them.
+- **Tests:** `valves.free.page` (new), `valves.handles.moves` (free valves with stage B engaged, now on both stages of the view), `build.lobe.free` (both stages against the simulator; it fails without S1's fifth patch). Five breaks, each fails.
+- `valves.lab` was looked at after: only the faint free intake and the lift's scale differ.
+
+### Shift+Tab, and a short free valve (`iec-shift-tab.patch`, `iec-valves-short-free.patch`)
+
+- **Shift+Tab** (`valves.edit.keys`, in the frame): tried on IE-1's patch; from BENCH the keys came to the first handle, since the set gives any focus to its first, and the next Shift+Tab left the stage past five handles. Without the mend the case fails.
+- **The watch** was tried with a leak put in: `pointerUp` without `endGesture()` fails `valves.handles.scale` with the watch's own words.
+- **The short free valve** (`valves.edit.short`): S1 measured that it keeps its middle (400 to 460 with flanks of 40 is open from 389.5 to 470.5). Three breaks, each fails.
+
+### VER-G's breaks that failed no test (`iec-valves-band-2.patch`): each a case now
+
+The code was right; the cases are new. Each break was made again as VER-G lists it, and fails.
+
+| VER-G's break | Now held by |
+|---|---|
+| MEDIUM: stage B's marks stopped by stage A's lobe | `valves.edit.band.more`: two stages of 16 and 6 mm of lift, both cams |
+| MEDIUM: the band kept by the lift alone, so a new fatness gets the old one | the same: fatness 0.5, 0, 1 in turn, the mark dragged after each |
+| MEDIUM: stage B's lobes never said to be made otherwise | the same: "INTAKE B RUNS", "EXHAUST B RUNS" |
+| LOW: float said only well under the redline; the redline and the exhaust's float out of the draw key; the lobe's doubt lost beside the piston's; the stop's sentence with a wrong 1 mm figure | the same |
+| LOW: Delete on a free valve's peak; the ghost of a free valve with its ends swapped; the ghost with the new ramps | `valves.edit.ghost.was`: every piece of the ghost lies on the lobe that was, for all six handles, cams and free valves |
+
+**The inks** (`iec-valves-inks.patch`, `valves.edit.inks`): the letters in amber are counted, on both themes. None on a calm build; every letter of the page's line, and of "+2 MORE"; one room under 1 mm and not the other; the margin to float. The lobes that run are strong,
+stage B's faint, the ghost in the ink of the cam in the hand and none in the other's. Seven breaks, each fails.
+
+### What a free valve offers (`iec-free-valve-stage.patch`, refiled)
+
+- **Out of the panel:** the two durations, centreline and fatness of a free valve, stage A's and B's, and B's lift; TWO STAGES' three when both are free. **In their place** on its page: OPENS, CLOSES, FLANKS, which only the generated page had (my addition; the lead did not ask for it).
+- **The line under what remains**, not amber: "A free valve has its events, not a lobe: the cam's durations, centreline and fatness, on either stage, are kept in the build and do nothing."
+- **The search** answers for each by its name with the reason, on the part's page and with nothing selected (`valves.free.search`, in the frame).
+- **The assistant is silent about it:** its field list finds these fields by name and does not say that they do nothing (read: `assistant/src/Tools.cpp` lists the build's own fields and knows nothing of what a workspace leaves out). The rule belongs in the host, where both can call it: on the lead's list for the next host window.
+- **Read on the way, `host/src/Bake.cpp:242-253, 333`:** the bake of the intake phaser's curve moves `valve.inCentre`. On a free intake that field does nothing, so I would expect it to sweep nothing there. Not run.
+
+### VER-G's three on the head (`iec-valves-head-2.patch`), and S1's two on the free valve
+
+- **A rim under the pointer** lights the head and no cam: `valves.edit.head.place`. **The hatched edge's side**, right of an intake's rim and left of an exhaust's at the most: `valves.edit.head.stops`. **The branch for the field's range on a big bore** was dead, as VER-G measured: the handle stops there by itself, with its own words. Dropped.
+- **Not changed:** while a rim is held its words cover much of the other kind's valves (VER-G saw it too). On the other side they would cover the valve in the hand.
+- **The flank is in crank degrees** (S1), 1.1 ms at 6000 rpm for the default 40. The panel shows "deg" beside it already.
+- **A free valve no longer floats by the cam's spring** (ruled; S1's ninth patch): the next section but one.
+
+### Valves that never float (`iec-never-float.patch`), a fault in today's stage
+
+The simulator gives a float speed of 0 for valves that never float: no spring stated, or air springs. The springs' panel read it as a speed. **Seen in the application**, `bike-adventure-twin.json` at idle: "FLOATS AT 0 rpm", "NEAR FLOAT -1257 rpm" in amber, and
+the line that says why ("SPRING RATE 0: NO FLOAT") lying over "CYLINDERS". I counted 123 of 169 whole builds without a spring rate, by text and roughly; **VER-G's count is the one to use:** 195 four-strokes that state none, all read 0 on the running simulator, and 97 that state one, all a speed. Now "never", and why, in the margin's place; nothing amber. Seen again in the application after.
+`valves.neverfloat`, on both frame sizes; three breaks fail it. If the simulator says the valves float all the same, the page says so.
+
+**Where the simulator says 0** (`sim/valvetrain/float.fm:56-81`, `speedFor`; read and measured by calling it):
+
+| | Given | The page |
+|---|---|---|
+| No spring rate, air springs | 0, line 59 | "never", and why |
+| The roadster's cam and spring (25,900 N/m) | 7651 rpm | the speed |
+| The same cam, the stiffest the fields allow (400,000 N/m, 2000 N) | 28,739 rpm | the speed, though no engine reaches it |
+| A spring that would float only past 95,493 rpm | 0, line 80 (`best < 1.0e8f`) | "never", with no reason beside it: 10 of 180,000 settings tried, all at the fields' far ends |
+| The reference's cam dial (`valve.model` 0), "THE CAM DIAL: NO FLOAT" since `iec-never-float-2` | nothing: the telemetry returns before it is written (`valvetrain.fm:306-318`) | "never" from the start. **Read, not run:** an engine switched from Lab to the reference while it runs may keep the Lab's last speed. The simulator's, for its owner |
+
+### The cam editor's words over one another (`iec-valves-overprints.patch`): VER-G's T2 and T13
+
+- **T2:** with two phasers and cold oil, on the smallest stage, "INTAKE PHASER SLOWED: COLD OIL" and the exhaust's lay over one another. Where a line does not fit on its side of its band it is said short: "INTAKE: COLD OIL", "EXHAUST: NO OIL PRESSURE". The PHASERS panel has it whole.
+  **Seen first in the application**, `v10-52` from a cold start (`tee-headless --cold`) at 1100 x 700, before and after.
+- **T13:** two lobes' names at one place: the second goes a line lower. Seen in the application on `x036-random103.json`.
+- **`build.valves.overprint`** (`tests/ui/build/ValvesOverprintTests.cpp`): the two builds in the application's frame, by VER-G's rule (no more than a texel each of ink over another word's), at five sizes and eighteen between. On the branch as it is it reads **3.475 px on `v10-52` at 1100 x 700 and 3.333 px on `x036-random103` at 1600 x 1000**,
+  VER-G's 3.48 and 3.33; with the patch none at any size. **Swept wider once, not kept:** widths 1100 to 2600 by 6 px at five heights (700, 760, 900, 1080, 1300), the four states: 5,020 frames, none. **More than VER-G's row said:** with no oil pressure the two lines met at most widths up to 1724.
+- **Found on the way:** the exhaust's band and its ring stood on the intake's words. The words keep clear of both bands now.
+- **`valves.wordsapart`:** by whole letters, on today's stage and the pilot's, both frame sizes: cold oil, no oil pressure, neither; a free intake's middle at four places by the exhaust's. Without the line lower it fails on the names, without the short words on the lines' height, without both on the letters and the bands.
+
+### Float with a free valve (`iec-free-valve-float.patch`)
+
+- **The springs' panel** shows the kind that floats first, and says "EXHAUST FLOATS AT" when it is the exhaust's (S1's third patch gives that speed; until it lands the panel shows the intake's alone, as today). With both free: "never", "FREE VALVES: NO CAM TO LEAVE".
+- **The page's amber lines** needed no change: a speed of 0 was never said.
+- **"Its flanks are in crank degrees, not a time"** is in the words on a free valve's page.
+- **Seen in the application** on S1's ten: the roadster with a free intake idles at 884 rpm, "EXHAUST FLOATS AT 8092 rpm", nothing amber about float. `valves.free.float`; four breaks fail it.
 
 ### For whoever changes the drag's arithmetic
 

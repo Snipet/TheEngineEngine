@@ -168,6 +168,12 @@ namespace tee::ui
         source_.endEdit();
     }
 
+    void CurveEdit::closeEdits()
+    {
+        if (std::exchange(dragging_, -1) >= 0)
+            source_.endEdit();
+    }
+
     void CurveEdit::doubleClick(const funkgui::PointerEvent& e, funkgui::GestureController& g)
     {
         if (pointAt({ e.x, e.y }) < 0)
@@ -264,6 +270,18 @@ namespace tee::ui
         : Widget(id), source_(source), x_(std::move(x)), y_(std::move(y)), z_(std::move(z)), map_(source.map())
     {
         title_ = std::move(title);
+    }
+
+    void MapEdit::keysLost()
+    {
+        if (std::exchange(burst_, false))
+            source_.endEdit();
+    }
+    void MapEdit::closeEdits()
+    {
+        keysLost();
+        if (std::exchange(dragging_, false))
+            source_.endEdit();
     }
 
     void MapEdit::step(float dt)

@@ -1,12 +1,13 @@
-From 79b056e2bd896f193cb0b56b765045d79199b001 Mon Sep 17 00:00:00 2001
+From d516f516e3b5a07f8066fdde3bcfc43b98ee022c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 11:47:04 +0000
+Date: Tue, 22 Dec 2026 14:02:24 +0000
 Subject: [PATCH 1/5] shell, app: a recording's folder and file stay paths down
  to the open
 
-The recordings folder was made by path::string() and the file opened by std::fopen: on Windows both are the ANSI code
-page, so where that page is not UTF-8 a user's folder named in letters it does not hold threw, or named another folder.
-(The application's manifest makes the page UTF-8 on Windows 10 1903 and later: there this changes nothing.)
+The recordings folder was made a narrow string by path::string() and the file opened by std::fopen: on Windows both are
+the ANSI code page, so where that page is not UTF-8 a folder it cannot name throws there, or opens as another. In the
+application no person met it: the folder comes from getenv, which has already lost what the page does not hold, and the
+manifest makes the page UTF-8 on Windows 10 1903 and later. It is mended so that a path stays one at every crossing.
 WindowCommands keeps the folder as a path, Recorder::start and WavWriter::open take one, and shell/audio/WriteFile.h
 opens it wide on Windows and says it in UTF-8 without a throw (files::utf8 is in the files library, above the core).
 
@@ -293,9 +294,9 @@ index 52c099f..0cd4123 100644
 2.43.0
 
 
-From f04eb8dfc794e0abddff7ba90dc30fafc74376af Mon Sep 17 00:00:00 2001
+From f986fd2ea3842d3129155e520915191176ff695a Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 11:47:04 +0000
+Date: Tue, 22 Dec 2026 14:02:24 +0000
 Subject: [PATCH 2/5] shell: a picture's file is opened by its path, wide on
  Windows
 
@@ -407,9 +408,9 @@ index 118e1a1..ff0e0a1 100644
 2.43.0
 
 
-From 1debe9c7a8fc263dc0035305a8339d5ef9556e00 Mon Sep 17 00:00:00 2001
+From 4008de190de4a14373b8e9ffb23e798d0f070854 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 11:47:04 +0000
+Date: Tue, 22 Dec 2026 14:02:24 +0000
 Subject: [PATCH 3/5] app: GARAGE's last card asked for is kept by the card's
  id
 
@@ -439,9 +440,9 @@ index e5541a1..b653acf 100644
 2.43.0
 
 
-From 70f0fed6500a55b7084f4e64f7bbe8f52dff8c3d Mon Sep 17 00:00:00 2001
+From eda98b27f51c57b41e2cd50b5f7aa4b73ad87ff7 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 11:47:04 +0000
+Date: Tue, 22 Dec 2026 14:02:24 +0000
 Subject: [PATCH 4/5] app: the offline pictures' names stay paths
 
 The name of each workspace's picture went through path::string() and back. Nothing observable: the name came from the
@@ -512,9 +513,9 @@ index 77e2611..13c7e4f 100644
 2.43.0
 
 
-From 5c1c6ffe3c27f45baf8bb19b5c0c8acaa90cb141 Mon Sep 17 00:00:00 2001
+From acc867c313e13b71f73a5bdab8cb155458e3c372 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Tue, 22 Dec 2026 11:47:04 +0000
+Date: Tue, 22 Dec 2026 14:02:24 +0000
 Subject: [PATCH 5/5] app: the missing simulator's message names its folder in
  UTF-8
 

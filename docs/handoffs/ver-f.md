@@ -15,7 +15,24 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-custom-cases.patch` (`aaabacea…`) | **GO** |
 | `iex-air-custom-engine.patch` (`9dacee1c…`) | **GO** |
 | `iex-pilot-to-scale.patch` with `iex-pilot-second.patch` | **GO for the two together**; not the first alone |
-| `iex-cylinder-count.patch` (`7a3eabcf…`) | **NO-GO as filed**: one knock bar a rotor where the simulator has three; held by the lead |
+| `m3-parameters-doc.patch`, `m3-script-drop.patch`, `m3-recording-names.patch` (refiled `ea159c85…`, the same tree) | **GO** for each |
+| `w-peak-words.patch` (run as `d4a67ce5…`; now `028495f1…`, tests added) | **GO** |
+| `ieh-head-cases.patch` (`fa3f7576…`) | **GO** |
+| `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. As `5e942291…`, and as rebased `8b387d7e…`: **GO** (sections 14, 15) |
+| `ieh-head-derived.patch` (`a1f609ce…`) | **GO** |
+| `iex-air-two-strokes.patch` (`b87befa0…`) | **GO** |
+| `iex-engine-named.patch` (as refiled, `30077127…`) | **GO** |
+| `m3-names-rest.patch` (`ac4f00ba…`) | **GO** |
+| `m3-review-held.patch` (refiled `2ee794d8…`, three commits) | **GO** |
+| `m3-edits-hold.patch` (`f1b22ca9…`) | **GO** (section 20) |
+| `m3-entries-90s.patch` | first filing (`0a4dbad3…`): **NO-GO**, red on CI's CMake. As refiled, `eee7b943…`: **GO** |
+| `iex-scope-events.patch` (`6ca5ac7a…`) | **GO**, with S1's change as its author asks |
+| `iex-pilot-third`, `-gesture`, `-names` (`a8fc3d8e…`, `0b4dab48…`, `7aa14934…`) | **GO**; `-names` whenever the pilot and `iex-engine-named` are both in |
+| `m3-script-whole.patch` (`40a0ffb9…`) with `m3-script-held.patch` (`78214d18…`) | **GO** for the two together; `-held` after `m3-names-rest` |
+| `m3-testing-doc.patch` (refiled `ad206ed9…`) | **GO** |
+| H2's load's waits as `7cd4c0b4…` (then `h2-load-waits-2`; its author has it now as `-3`, `7b7e74f1…`) | **GO** for what I ran; `-3` to be compared |
+| `h2-load-waits-2.patch` as landed (`5ecde629…`, `e446c99b`) | after the fact, not read yet |
+| `iex-overprints.patch` | first filing (`03c3e3ea…`): **GO withdrawn**, it is replaced and had a fault I missed (section 26). `b3997f07…`: not read yet |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -153,7 +170,7 @@ No finding left.
 
 - **Taken:** sha256 `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb`; clean; section 7's stack, tier and nightly cases.
 - **Against the running simulator (MEASURED):** the runners, a runner's area and the litres are right on **all 301 builds that do not run as two-strokes**. Before it, 17 had another engine's runners.
-  **Not checked: the 5 two-strokes.** The patch leaves them the listed layout's count, as today, so one may still be wrong.
+  **The 5 two-strokes I did not check;** their author since has, against the running simulator, and gives all five as right.
 - **Seen in the application:** the V16 with sixteen runners, "16 cylinders 5.8 L".
 
 | My break | Fails (`AirCustomTests.cpp`) |
@@ -182,8 +199,308 @@ No finding left.
 - LOW, MEASURED: the narrowing said for twins and not for one turbo fails no test, and most of the 12 builds have one turbo. LOW, READ: "1 px = 1.2 mm" stays in millimetres when a person has chosen inches.
 - **Colour:** strong and faint are held (above). The pipes' heat tints are held by nothing here, as on today's stage; the temperatures are also written.
 
-## 10. `iex-cylinder-count.patch`: NO-GO as filed
+## 10. `iex-cylinder-count.patch`, first filing: NO-GO
 
 - **Read only, not built.** sha256 `7a3eabcf30b30183e8ae210d2da276230b061ddf74711d186ba63cc47f72b4b9`.
 - MEDIUM, READ: the simulator keeps knock per combustion face, three a rotor (`sim/engine.fm:2053`, `sim/ecu/knockctl.fm`, `sim/ecu/ecu.fm:415`). The patch gives TUNE a bar a rotor: 2 of a twin rotor's 6, where
   today shows all six and two empty. Its test has no rotary. The piston engines and the brake's lamp read right. Held by the lead; its author refiles.
+
+## 11. M3's three: GO for each
+
+- **Taken:** `m3-parameters-doc` `1b90604f835fa8872d7111f05bd363da098b9713136b4f6e82648b588c0ed5be`, `m3-script-drop` `f72892542f857bd743453ac6424ccc4015c8ca47427d798561352d138e61ad71`,
+  `m3-recording-names` `e57c57b51d8a0993b3ecad5e632ae0132184750ded3891b96ca9cca084d2928c`; clean.
+- **The recording patch was refiled while I ran it** (`ea159c85d5d62cca63a647c29018ccd52e2aa3a78851369fddf35827b3435f9e`). MEASURED: applied in the same place it gives the identical tree; only its first message differs.
+  The GO is for the refiling too. (From 14:10 until this correction the page gave the new sum as the one I had run. It was not.)
+- **The stack of sections 11 to 13,** built and run together, not each alone: the branch as it was at 13:24 with `ie3-derived-redline`, `iex-custom-cases`, `iex-air-custom-engine`, `ieh-head-below`, `ieh-head-cases`,
+  these three and `w-peak-words`. No warning, lint ok (648), **the whole default tier 807 of 807**. Nightly: the garage library's curves, `shell.app.cases.nightly`, `shell.app.pilot.bake`,
+  `shell.workspace.garage` and `.dyno`, `ui.frame.pictures`, `ui.build.reverse`: 7 of 7.
+- **Only the application's tree compiles `app/Main.cpp` and `app/WindowCommands.cpp`.** Built as CI configures it, with M3's three and without `w-peak-words`: no warning of ours. The window tests: **17 of 17**, and `shell.app.window`.
+  *Said plainly:* the first run had 16; `shell.window.wake` failed because I had not built `tee-mcp`, the program it starts ("No such file" in its log). Built, it ran for the first time and passed.
+
+| My break | Fails |
+|---|---|
+| `drop app` keeps the word "app" as a file; or is taken for a drop on the window | `FilesTest.cpp:240`, `:245` (each) |
+| A file opened to append | `RecorderTest.cpp:84`, `:132`; `FilesTest.cpp:142`, `:176` |
+| The words name the file without its folder | `RecorderTest.cpp:139` |
+| `docs/parameters.md` with a line too many; with one letter wrong | `docs.parameters` (each) |
+| GARAGE's last card asked for kept by its bare file name | **NO TEST FAILS** in the shell's two programs; the application's own cases not run against it |
+
+- LOW: that last one, which its page says has no case. LOW, READ: a script's path with a space in it reads as two files; only a `--script` file meets it.
+- **Not run: Windows,** where alone mend 1 changes anything. Its two cases there have to be read from CI's Windows job on the push.
+- **For the lead:** from this landing a push that adds a Spec field without `docs/parameters.md` made again is red. That is the intent; packages with a field waiting should know.
+
+## 12. `w-peak-words.patch`: GO
+
+- **Run:** sha256 `d4a67ce5054892679a02a93a456655f445b3aec99365f89b8964443d3fe08fa9`, five commits; clean. Section 11's stack, tier and nightly cases.
+- **Refiled meanwhile** as `b9605bb462cef51141a704a00f1926628121f6acdf4579706ac0dc7e8fecb122`. MEASURED: over the same tree it differs by 18 added lines of `PeakWordsTests.cpp` and nothing else. I built it, ran its six cases and a
+  DYNO, a GARAGE and a ribbon golden case, and six of my breaks again: the same result. I did not run the whole tier on it; its author gives 788 of 788. The GO is for the refiling.
+- **Refiled again** as `028495f1582f64783aeee66bb759407a100b2b8b00d77a8a7575fd9a5764144e`. MEASURED, the same way: 37 added lines of that test file over what I ran, and nothing else. The 88 view cases of the
+  peaks, GARAGE, DYNO and the frame pass on it. **The GO covers this filing.** The whole tier on it I did not run.
+- The dev tree compiles every file; the application's tree was not built with it.
+- **Goldens: 34 moved, and they are exactly the 34 the page names,** compared name by name; no other.
+- **Seen, all 34 or their moved part:** the ribbon in its twenty frames says "@ 4750–5500" for power and "@ 4000" for torque; GARAGE's cards say the ranges of the page's table, the V12 still "top of the range"; DYNO's header
+  and its message say the same place. Nothing is cut and nothing overlaps.
+
+| My break | Fails |
+|---|---|
+| Power given torque's place: the ribbon; the folded ribbon; GARAGE; the pilot's card; DYNO's header | goldens; `PeakWordsTests.cpp:259`; `:208`; `:208`; `:226` |
+| Ends to the nearest 100 rpm; to the nearest 50 rad/s | goldens; `:161` |
+| No comma before two tops; one top said as two | `:149`, `:259`; `:178`, `:181` |
+| The ribbon's words, or the pilot card's, given more room than they have | no test on the first two filings; `:296`, and `:228` with `:229`, on the third |
+
+- No finding left.
+- **Colour:** it says nothing by colour.
+
+## 13. `ieh-head-cases.patch`: GO
+
+- **Taken:** sha256 `fa3f7576ef3d06ed051382e7324e1c1e990e718e02314ad476e998e3f8736379`; clean; tests only; section 11's stack.
+- The five breaks of section 6 that failed no test each fail one now, run again: `HeadBelowTests.cpp:389`, `:255`, `:259`, `:359`, `:363`. The amber words and both kinds' inks are held by the drawn glyphs.
+
+## 14. `iex-cylinder-count.patch`, as last refiled: GO
+
+- **Taken:** sha256 `5e9422912e5d3c32ba28a0d3934c2502d4502607b59a68fb96bb72c60cb81d9a`; clean over `iex-custom-cases` and `iex-air-custom-engine` on the branch as it was at 14:10. No warning, lint ok (642), **the whole default tier
+  792 of 792**, no golden moved. The dev tree compiles every file.
+- **Nightly:** `shell.workspace.` `scope`, `tune`, `engine`, `air` and `exhaust`, `ui.scope.pictures`, `ui.frame.pictures`, `ui.build.reverse`, `ui.build.tunenightly`: 9 of 9.
+- **Against the running simulator (MEASURED):** the chambers it counts are the engine's on **all 306 shipped builds**, two-strokes included. `engine.cylinders` by itself was wrong on 21.
+
+| My break | Fails (`CylinderCountTests.cpp`) |
+|---|---|
+| Two faces a rotor | `:80`, `:107` |
+| TUNE held to twelve bars; SCOPE's knock figures to eight | `:107`; `:80` |
+| The firing rate by chambers | `:79`, `:81` |
+| The engine brake's lamp by rotors | **NO TEST FAILS** |
+
+- LOW: that last one. It needs an engine brake on a rotary, which no shipped build has.
+- LOW, known to its author: SCOPE's firing rate is half on a custom rotary; `iex-engine-named` mends it.
+- **Colour:** the patch says nothing by colour.
+
+## 15. The next stack, and what ran on it
+
+- **Taken, in this order:** `ieh-head-below`, `ieh-head-cases`, `ieh-head-derived`, `iex-cylinder-count`, `iex-custom-cases`, `iex-air-custom-engine`, `iex-air-two-strokes`, `iex-engine-named`, then M3's five, on `3f901634`.
+- **The count and the one function stopped `git am` there** on one include line of `ui/app/Cockpit.cpp`, W's having landed first; I kept both includes. Both were rebased while I ran (`8b387d7e…`, `30077127…`). The filings of now apply
+  clean on `b2621c64`, and MEASURED: outside `docs/handoffs` and `docs/plan` that tree is, file for file, the one I ran. So the results below are of the filings as they stand.
+- No warning, lint ok (662 sources), **the whole default tier 829 of 829**, no golden moved but the two that `ieh-head-derived` names.
+- **Nightly, 14 of 14:** `shell.workspace.` `scope`, `tune`, `air`, `exhaust`, `valves`, `garage`; `shell.app.cases.nightly`; the garage library's curves; `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`,
+  `ui.stages.help.pictures`, `ui.build.reverse`, `ui.build.tunenightly`.
+- **The application's tree** (alone compiles `app/Main.cpp`), built with no warning. Window tests, the nightly ones among them, with `shell.app.window` and `shell.app.commands`: **25 of 26. ONE FAILED: `shell.window.edits`.**
+  - It failed at line 49 of `valve-edits.txt`: the key held to stop, and the engine still running after 4.07 s where the script allows 4.
+  - It ran beside my own whole tier, four at a time on four cores, at 4 frames a second. That was my doing: a test in real time wants the machine to itself.
+  - Run once more on the idle machine, to read the margin: the same line held after **0.08 s**, 46 checks, none failed. None of these patches touches `sim/`, `host/` or `shell/player`.
+  - JUDGEMENT: the load, and no patch here. Not proved: I did not run the branch without the patches under the same load. The first run stays a failure.
+
+## 16. `ieh-head-derived.patch`: GO
+
+- **Taken:** sha256 `a1f609ced8e8e7e4…`. The dev tree compiles every file. Two goldens move, `valves.head.two` and `.five`, its own patch's and both named; looked at: sizes given are bright, "Drawn evenly spaced" whole, nothing cut.
+
+| My break | Fails (`HeadBelowTests.cpp`) |
+|---|---|
+| A stated size in dim ink | `:384`, `:405` |
+| The words about dim lost where one size alone is the simulator's | `:301` |
+| The other kind not said beside a held one; the wrong kind said | `:302`, `:303` (each) |
+
+- **Colour:** dim against bright is held by those glyph checks, not by the goldens. No finding.
+
+## 17. `iex-air-two-strokes.patch`: GO
+
+- **Taken:** sha256 `b87befa09796af2e…`, tests only. It reads the running simulator, not a copied number.
+
+| My break in `AirModel.cpp` | Fails (`AirRunnersTests.cpp`) |
+|---|---|
+| Runners a tenth wider; the bore not the cylinder's own | `:45` (each) |
+| An unstated runner on a bike as long as a car's | `:46` |
+| A two-stroke's runners counted by the layout dial | **NO TEST FAILS** |
+| A stated runner drawn 1 % long | **NO TEST FAILS** |
+
+- LOW: those two. In all five builds the dial has as many cylinders as the engine, and none states its runner, so this case cannot tell. One build with `tsCylinders` changed and a runner stated would hold both.
+
+## 18. `iex-engine-named.patch`, as refiled: GO
+
+- **Taken:** sha256 `30077127…`. The dev tree compiles every file.
+- **Against the running simulator (MEASURED, on this code):** chambers, firings a turn, litres and kind are the engine's on **all 306 shipped builds**, and on 12 corners: a refused geometry or not, a two-stroke or not, over the
+  Rotary, the V8 and the Single. The fault I found in the first filing (a refused engine over the Rotary said to be a two-stroke) is mended and held. I read every custom build's name: each is sensible.
+- The gap in section 14 (the lamp by rotors) has its case now, by the simulator's rule and not by a measure, as its author says.
+
+| My break | Fails |
+|---|---|
+| A VR up to 50 degrees; flat only from 185 | `EngineNameTests.cpp:82`; `:125` |
+| How the cylinders stand not compared | `EngineNameTests.cpp:125` |
+| A three-rotor's litres not by its rotors; a cylinder not held to 5 L | `EngineNameTests.cpp:83`; `:153` |
+| A two-stroke firing every other turn; a refused engine called custom | `EngineNameTests.cpp:87`; `:82` |
+| AIR's title with the simulator's litres | `AirCustomTests.cpp:130` |
+| Three banks no W | **NO TEST FAILS** |
+| One wrong angle in the copied firing table (the V10's) | **NO TEST FAILS** |
+| Two firings under 40 degrees apart taken as together | **NO TEST FAILS** |
+
+- *Said plainly:* I made these breaks on the first filing (`b901f87d…`), and the last three and the refused engine's again on this one, with the same result. Its code differs by one line.
+- LOW: those three. **The table is the one that matters:** `EngineName.h` holds a second copy of `sim/core/layouts.fm`'s firing angles, and only its names are compared. I compared all sixteen by eye and they are right today.
+  A case that reads each listed layout's angles from the simulator would hold it.
+- The dial asked first is dead code (MEASURED: no two listed engines are alike by its rule). Harmless.
+- **Colour:** it says nothing by colour.
+
+## 19. M3's `m3-names-rest.patch` and `m3-review-held.patch`: GO
+
+- **Taken:** sha256 `ac4f00ba…` and `39a7dfc9…`. `app/Main.cpp` is compiled by the application's tree alone; `WindowCommands.cpp` now by the dev tree too.
+
+| My break | Fails |
+|---|---|
+| A script's `open` in the narrow page | `LaunchTest.cpp:157` |
+| A workspace's picture out of its folder; with another ending | `FilesTest.cpp:405`; `:405`, `:406` |
+| A quote left open taken as a word; a word going on after its quote; the refusal ignored | `FilesTest.cpp:254`; `:256`; `:256` |
+| The recording beside its folder; the folder not made; the stop not stopping; the start not said | `WindowStateTest.cpp:457`; `:445`; `:451`; `:460` |
+| A letter wrong in either `parameters.md` | `docs.parameters`, naming that file's command (each) |
+| The command line's text not made UTF-8 | none here; only Windows can show it, as the page says |
+| A `#` or a tab inside a script's row no longer parting words; the settings' note without the new name | **NO TEST FAILS** (each) |
+| A recording at half the device's rate | **NO TEST FAILS** |
+
+- LOW: the last two rows.
+- LOW, READ, there before: a recording is named to the second and opened to overwrite, so one stopped and begun again within a second takes the first one's place.
+- **Not run: Windows and macOS.** What the names mend shows on Windows alone, and the menu's cases have never run on either. Read them from CI on the push.
+- `m3-review-held` will get a third commit (its author, 15:11). This GO is for the two commits I ran.
+- **Colour:** neither says anything by colour.
+
+## 20. `shell.window.edits` under load: two controls, and `m3-edits-hold.patch`: GO
+
+The lead's question, from section 15's failure: the load, or the patches? `shell.window.edits` run by turns from two builds, at a lower priority beside a whole tier, as in the run that failed.
+
+| Control | The tip, without the five patches | With them |
+|---|---|---|
+| First, the script as it was | failed, passed, failed | failed, failed (a third run passed, but the tier ended during it) |
+| Second, both with `m3-edits-hold` | **5 of 5 passed** | **5 of 5 passed** |
+
+- In the second every run made all its 46 checks. The engine stopped within 0.07 to 0.70 s, 4 allowed, at 2.2 to 8.0 frames a second. **So the five patches are clear.** Runs 5 and 6 crossed the seconds between two tiers.
+- **Why it failed (READ):** the driver does not count the frame that sees the key go down, and counts at most 0.25 s of the one that sees it come up. On slow frames the script's 1.4 s was less than the driver's one second, or no time at all.
+- **I had two things wrong on the way.** I first gave the script's lateness as the only cause. And I told the lead to await the stop before letting the key go: that can never pass, since the driver stops the engine at the release. M3's
+  cure is neither: four prints in the hold, each of which makes the next line wait for a new frame.
+
+## 21. `m3-review-held.patch`'s third commit, and `m3-entries-90s.patch`: GO
+
+- **`dropEvents` (`2ee794d8…`):** the first two commits are those of section 19. `app/Main.cpp` is compiled by the application's tree alone. Built there with no warning; window tests on the idle machine, nightly ones too, 25 of 25.
+
+| My break | Fails (`WindowStateTest.cpp`) |
+|---|---|
+| A drop completed before its files | `:434` |
+| Only the first event on the window | `:438` |
+
+- **`m3-entries-90s`, first filing: NO-GO.** HIGH, MEASURED: `tests/shell/EntriesOnce.cmake` used `if(IN_LIST)` in a `-P` script with no policy set. CMake 3.31.10 refuses it. CI's Linux job runs **3.31.6** (its log; macOS 4.5.1), so two
+  tests would have been red there at every push, and green on this container's 4.1.3. Refiled with `cmake_minimum_required(VERSION 3.30)`: the same answers on 3.31.10 and 4.1.3.
+- A check of coverage has to fail when coverage is lost, so I broke that most, on both versions:
+
+| My break | Says |
+|---|---|
+| An entry left out: Undo's; the nightly one's | `in no entry` (each) |
+| A group's tag no longer left out of the rest | `again in` |
+| The shard's number worked out wrongly; a shard too few | cases lost, and cases twice; 16 lost |
+| The order not declared | `a shard of a shuffled list` |
+| More shards than cases; a misspelt tag | `has no case` |
+
+- It lists 56 cases of the application's program in 25 entries and 83 of the assistant's in 5. One case is outside it, being hidden: `[.][cost]`, GARAGE's.
+- Its longest entries here, beside my own builds: `assistant.sim.4` 77 s, `shell.app.cases.3` 65 s, `.2` 63 s. LOW: on a slower runner those two come near the 90 s.
+
+## 22. `iex-scope-events.patch`: GO
+
+- **Taken:** sha256 `6ca5ac7a…`. The dev tree compiles it. It changes nothing drawn today: no golden moves.
+
+| My break in `events()` | Fails |
+|---|---|
+| The shortest stretch taken; a stretch cut at the cycle's end; the closing a degree early | `ScopeTests.cpp:226`, `:227`; `:226`; both |
+| Off the seat only above a tenth of the lift | a SCOPE golden |
+
+- **Colour:** it says nothing by colour.
+
+## 23. The exhaust pilot's last three: GO
+
+- **Found in the stack (MEASURED):** with `iex-engine-named` and the pilot both in, `ui.exhaust.scale.goldens` failed on `exhaust.scale.v16` alone: the title is "V16", the golden had "16 cylinders". Each patch is green without the other.
+  `iex-pilot-names` makes that golden again: it is the fingerprint I measured, and I looked at the picture. With it the exhaust, SCOPE, gesture and frame cases are 99 of 99.
+- `iex-pilot-gesture` needs `ie1-gesture-closed`, on the branch since.
+
+| My break | Fails (`ExhaustScaleTests.cpp`) |
+|---|---|
+| The scale's inches to one place | none on `-third`; `:487` with `-names` |
+| The scale said half as big; "mm" whatever the unit | all ten goldens; `:483` |
+| A click, or a hover, that opens a gesture and leaves it | `:161` (each) |
+
+- **Nightly** on the stack of sections 21 to 23, 9 of 9: `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`, `ui.build.reverse`, `shell.workspace.scope` and `.exhaust`,
+  `shell.app.cases.nightly`, `shell.app.pilot.bake`.
+- **Colour:** none of the three says anything by colour.
+
+## 24. `m3-script-whole.patch` with `m3-script-held.patch`, and `m3-testing-doc.patch`: GO
+
+- **Taken:** sha256 `40a0ffb9…`, `78214d18…`, `ad206ed9…`, on the tip `5f55224f` with every patch that waited, 21 in all. `m3-script-held` applies only after `m3-names-rest`; M3's order has it so.
+- No warning, lint ok (678 sources), **the whole default tier 892 of 892**. (Run with the testing page as first filed; only its words changed since.)
+- **The application's tree** (alone compiles `app/Main.cpp`): `shell.window`, `shell.headless`, `shell.probe`, `shell.app.window` and `.commands`, nightly ones too, on the idle machine: **42 of 42**. **Nightly in the dev tree,**
+  every one that runs a script: 20 of 20.
+- **Does a run ever go on for ever? Not that I found (MEASURED):** the window closed in mid-script, or on an open await of 30 s; 40 checks a millisecond apart; the same with the window minimised (ended after 21 s). Each run that
+  left lines unrun failed and named them. `tee-headless` whose `end` falls between two frames makes that end's checks.
+
+| My break | With `-whole` alone | With `-held` |
+|---|---|---|
+| The window counts no failure for lines never run | **NO TEST FAILS** | `shell.window.await.minimised` |
+| The same in `tee-headless` | **NO TEST FAILS** | `shell.headless.short` |
+| No two frames after the last line | **NO TEST FAILS** | `shell.window.open` |
+| The window ends at its `end` | `shell.window.fullscreen` | that, and `shell.window.open` |
+| The end's own checks not waited for, or dropped, in `tee-headless` | `shell.headless.tone` (each) | not run again |
+| A check not made is no failure; an await not counted | `FilesTest.cpp:276`; `:268` | not run again |
+| The 10 s not put off by a line read; the 10 s made 0.1 s | **NO TEST FAILS** (each) | not held, as its page says |
+
+- The first two were MEDIUM, that being the patch's promise. The last is LOW and stays.
+- LOW, mended by `-held`: a line written after `end` was dropped in silence, and the run said "0 of 0 lines run … ok". It is refused now.
+- **What changes for others:** `tee-headless` with `--frames` or `--seconds` shorter than its script now fails. Nothing in the repository does that but the new test.
+- `m3-testing-doc` says what I measured. Its new rule, that a pass pattern must end with the verdict, is right: ctest reads no exit code beside a pattern.
+- **Not run:** Windows, macOS. **Colour:** nothing here is drawn.
+
+## 25. H2's load's waits, as filed `7cd4c0b4…`: GO
+
+- **Taken:** sha256 `7cd4c0b4…`, over the 21 of section 24 and `iex-overprints`. No warning, lint ok (681 sources), **the whole default tier 911 of 911**. The dev tree compiles every file.
+- **Not tests only by its files:** five lines of `Tools.cpp` and a hook in `Tools.h`, `Host::jobGiven`, empty in the app. No behaviour changes (READ).
+- **The cause is as its page says.** The old case failed here at `:588` and `:590`: with the drain 20 ms slower after a job; once with no pause, four cases side by side; and in 1 run of 5 beside my tier.
+
+| The two new cases, with | Passed |
+|---|---|
+| 20 ms in the drain after each job | 4 of 4 |
+| The worker 20 ms late to post | 2 of 2 |
+| 60 ms and 30 ms, both | 2 of 2 |
+| My whole tier beside them, at a lower priority | 7 of 7 |
+
+| My break in `Tools.cpp` | Fails (`ToolsTest.cpp`) |
+|---|---|
+| **The second job given a full job and gesture**; the first's time half counted | `:637` (each) |
+| The first job given no gesture | `:633`, `:634` |
+| The first wait forgotten; the wait begun again each frame; the hand not looked at after the answer; never refused | `:510` (each) |
+| Refused in other words | `:552`, `:595` |
+| The second given less than it may have; the first's wait not cancellable | **NO TEST FAILS** (each) |
+
+- LOW: the last row.
+- **Which other cases count on the machine's pace?** I ran all 117 of the assistant's under three pauses: 20 ms in the drain, 20 ms before each post, and 60 with 30. Beside the case above, two fail:
+  - MEDIUM: "get_status waits for the app to settle …, and not while minimised", at `waited < 0.1` (`:1444` before this patch). The figure is rounded to a tenth, so under three of the rig's frames may pass between the call and its
+    job. **A worker 4 ms late fails it in 2 runs of 3, 8 ms in 3 of 3.** It is the next likely red on Windows.
+  - LOW: "a turn's limits hold, and one driver at a time" (`:748`, `:751`): three calls within 1 s of the rig's clock. 30 ms late a call fails it in 2 of 3.
+  - A margin that only a pause somewhere else would cross is not found by this.
+- LOW, READ: in the rig, `get_status` reads the frame's plain `clock` on the worker while the frame's thread writes it. The app's clock is real.
+
+## 26. `iex-overprints.patch`, its first filing: the GO withdrawn
+
+- **A fault I missed:** each compressor's name took its place anew every frame, so at full throttle it jumped, about 100 times in ten seconds (the lead's figure). I swept still points and never a moving one. The filing `b3997f07…` cures it;
+  what follows is of the first.
+
+- **Taken:** sha256 `03c3e3ea…`, two commits, clean over the 21. The tier of section 25. Nightly 7 of 7: `shell.workspace.air`, `.exhaust` and `.garage`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`,
+  `ui.build.reverse`. No golden moves.
+- **Its tests try two builds a stage. I swept all 73 boosted ones** by the same rule for ink, at 54 sizes from the smallest detached window's (640 x 440) up, each with three operating points:
+
+| | Frames with ink over ink, before | After |
+|---|---|---|
+| EXHAUST (at 27 sizes from 640 x 520, no point set) | 168 of 1971, on 14 builds | **0**; and 0 of 11826 in the larger sweep |
+| AIR | 5159 of 11826 | 1833, none of them new |
+
+- **AIR's 1833 are older than the patch** and only in a detached window: at 440 px high, or 640 wide. Seen there: the card's title run into "A SKETCH, NOT THE SIMULATOR'S". And with no flow yet, "no operating point yet" lies over SURGE in a stage
+  up to 600 px high. LOW, for whoever takes AIR next.
+- LOW, JUDGEMENT: **a name can stand far from its point.** Over the patch's own sweep of the map 86 % stand at 8 px, but 2.5 % beyond 60 px, and 223 of 16410 at 116 px, with no line to the point. There the number names nothing. Nearer the
+  map's edge than most engines work; a shorter reach, or a thin line, would do.
+
+| My break | Fails (`OverprintTests.cpp`) |
+|---|---|
+| Less room asked for the word; the converter's word measured as a shorter one | `:135` (each) |
+| Names kept to the first ring; the points not kept clear | `:168`; `:162` |
+| The second not told of the first; the column of numbers not kept clear | `:159` (each) |
+| Left before right; 1 and 2 exchanged | AIR's goldens (each) |
+
+- **Colour:** neither commit changes an ink.

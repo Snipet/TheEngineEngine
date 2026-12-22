@@ -57,7 +57,7 @@ namespace tee::app
             audio::Request request;                   // what the device was opened with
             audio::Recorder* recorder = nullptr;
             settings::Settings* settings = nullptr;   // what is remembered: changed here, saved by the caller
-            std::string recordFolder;                 // where the recorder's files go (the user's folder)
+            std::filesystem::path recordFolder;       // where the recorder's files go (the user's folder)
             std::function<void(const std::string&)> say;        // a line for the status bar and the console
             std::function<void()> audioChanged;                 // the device was opened again (its line changed)
             std::function<int()> quality;                       // the engine's quality, 0 full, 1 economy (none: no item)
@@ -98,7 +98,7 @@ namespace tee::app
         void openDropped(const std::vector<std::string>& paths, const std::string& refused = {});
         // A drop as SDL delivers it: one file an event (SDL_EVENT_DROP_FILE), the drop over at SDL_EVENT_DROP_COMPLETE.
         // dropFile collects; dropComplete opens what was collected (openDropped). A drop whose files came with no
-        // completion (a platform's, a script's) is opened by the next dropComplete the window's frame makes.
+        // completion is opened by the next dropComplete the window's frame makes.
         void dropFile(std::string path) { dropping_.push_back(std::move(path)); }
         void dropComplete(const std::string& refused = {})
         {

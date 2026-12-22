@@ -8,6 +8,19 @@
 | `iec-valves-handles-pinned.patch` | `1ef23990…` | **GO** |
 | `iec-valves-today.patch` | `a8d34771…` | **GO** |
 | `iec-valves-bench-cap.patch` | `40a4bc07…` | **GO** |
+| IE-1's eight, `ie1-fielddoc-gesture` to `ie1-table-left` | section 2 | **GO**, together |
+| IE-2's four, `ie2-handle` to `ie2-burst` | section 3 | **GO**, together; no stage handed to a person before `ie1-shift-tab` has landed |
+| `ie1-bursts-chat-window.patch` | `62894959…` | **GO** |
+| `ie1-frame-cases.patch` | `59e547bc…` | **GO** |
+| `ie1-gesture-closed.patch` | `ef5dbe62…` | **GO** |
+| `ie1-shift-tab.patch` | `053b8d96…` | **GO** |
+| `ie2-burst-owner.patch` | `7408d238…` | **GO WITH** `ie2-scrub-back` (`de2a8c96…`); corrected 16:58 UTC from GO |
+| `ie1-frame-cases-2.patch` | `e75ca90b…` | **GO** |
+| `ie2-tab-case.patch` | `3852d017…` | **GO** |
+| `ie2-gesture-watch.patch` | `aaa445d8…` | **GO** |
+| `ie2-handle-inks.patch` | `0f2546c0…` | **GO** |
+| `ie2-shift-tab-in.patch` | `fba483db…` | **GO** |
+| `ie2-wheel-cases.patch` | `37abbf6f…` | **GO** |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -69,3 +82,213 @@ change are all compiled by the dev tree. Built since with `TEE_BUILD_APP=ON`, th
 window and probe cases 17 of 17 (Xvfb, software Vulkan). Not run: those cases with the three alone.
 
 **On the working branch's tip of 12:24 UTC** the three apply with no conflict. I did not build them there.
+
+## 2. The interface under the handles: IE-1's eight (verdict 14:19 UTC)
+
+**GO, the eight together** (the lead's ruling is one push). They cure a fault of today's application, below. Six gaps in their tests are named; none is a reason to wait.
+
+### Applied and run
+
+- `git am` in the page's order on `a9f28d6`, no conflict; the sums are the page's of 13:49 (`bf258970…`, `9f3628ed…`, `4c466981…`, `c43b46fa…`, `ca3523b7…`, `a1ce298b…`,
+  `527815e7…`, `1022e911…`).
+- Paths: `ui/kit/bind`, `ui/app` and their tests; outside them, on the lead's word, four files of `app/`, two of the shell's test files, `docs/controls.md`, and a few lines in the two
+  demos' read-only documents.
+- **The dev tree, the eight:** no warning, lint ok (643), no golden changed. The whole default tier 773 of 773, `host.timing` last with nothing beside it. Nightly: 8 of 8 (of the 16 the page names).
+- **The application's tree, the eight:** no warning; window and probe cases 17 of 17 (Xvfb, software Vulkan). `app/Main.cpp` is the one changed `.cpp` that only this tree compiles.
+- **Not run:** any of them without those after it; the other eight nightly cases; macOS, Windows; a Shift held in a real window's drag; the eight built by me on today's tip.
+
+### The fault they cure: Undo lost to one notch of the wheel (HIGH, in today's application)
+
+A notch of the wheel over the panel's CYLINDERS or DISPLACEMENT row changes a field that makes the page again. The row went with its page, and the undo step it held open was never
+closed. MEASURED, one notch and three seconds of rest, the application's own frame:
+
+| Tree | Undo afterwards | Later edits |
+|---|---|---|
+| `main`, `8ea7ca74` | takes back OLDER edits, never the notch; once, after another engine was opened, it put a value of the old one into the new (compression 13.58 to 10.00) | cannot be undone |
+| The tip `456fa9ce` | does nothing | cannot be undone; they do reach the running engine (idle 878 to 1249 rpm; 1256 in the control) |
+| The eight | takes back the notch, then each earlier edit in its turn | undone in their turn |
+
+A save and a load lose nothing on any of them. READ: the assistant refuses every edit while a gesture is open (`assistant/src/Tools.cpp:811`), so with the leak, until a restart.
+
+**My error in it.** I first laid this on the seven and asked the lead to stop them (13:43), having not measured the base. A minute later I had: the base has it too. Withdrawn at 13:44.
+
+### Broken by me
+
+| | Result |
+|---|---|
+| `undo()` not clearing "just ended"; a step taken back with a silent revision; a map or a curve written outside a gesture | failed no test in the first filing; held since by `fielddoc.abandon.after` (the map and the curve broken again: caught, `FieldDocTests.cpp` 163) |
+| The "before" curve: the drag's start read a frame late; Escape not bringing back the one before; its name lost | caught, `BeforeCurveTests.cpp` 75, 75, 38 |
+| A controller's redo undoes | caught, `FrameTests.cpp` 1105 |
+| The shared wiring without `dragOpen`; without `keysToText` | caught, `KeysTypingTest.cpp` 432; 192 |
+| A Shift of the drag's, still held at its end, forgotten | caught, `KeysTypingTest.cpp` 447 |
+| Cmd+Y undoes; F6 taken with Cmd, Ctrl or Alt; the card's burst, or a table's, not closed before an undo; a right press asked of the handle | **NO TEST FAILS.** IE-1 has cases for the five in a patch of their own (`ie1-frame-cases`) |
+| The right Shift left out of the drag's rule | no test fails, and none can today: nothing binds that key |
+| Shift+F6 going the same way as F6 | equivalent with two panes, as the page says |
+
+The last three, run after the verdict:
+
+| | Result |
+|---|---|
+| Every key in a drag taken as the drag's, not Shift alone | caught, `KeysTypingTest.cpp` 437 |
+| A handle's press leaves an open card over the drawing | caught, `HandleKeysTests.cpp` 443 |
+| The handle asked also for a press off the stage or on the open card | **NO TEST FAILS**, LOW. READ: a press on the open card, above a handle, would then close the card. The code as filed asks only on the stage and off the card |
+
+### Findings
+
+| | Weight | |
+|---|---|---|
+| The five gaps above | MEDIUM for the card's and the table's burst, LOW for the rest | MEASURED: gaps in the tests, no fault seen in the code |
+| Tab in mid-drag, then Escape: the drag is not taken back | MEDIUM | MEASURED on the shared handle on a Board. The cure is the frame's (`ie1-shift-tab`, to come); the case is IE-2's (`ie2-tab-case`) |
+| An undo or F6 within half a second of a step was swallowed | cured | READ first, then held by `frame.undo.burst` and, over the real handle, `handle.frame.burst` |
+| The chat opened without the pointer, and the window minimised, inside that half second | LOW | the page's own words: not covered, and they heal when the page is ticked again |
+
+## 3. The shared handle, and the rows' drag and wheel: IE-2's four (verdict 15:02 UTC)
+
+**GO, the four together.** One MEDIUM is open, Escape after a Tab in mid-drag; its cure is the frame's, `ie1-shift-tab`, not in these four. No stage uses the handle yet, so nobody meets it
+through a handle until one does. What a person has from these four at once is in the inspector's rows: how a value drags, and how the wheel steps it.
+
+### Applied and run
+
+- `git am` in order on IE-1's eight as I judged them: no conflict. `ie2-handle` `1d43eec2…`, `ie2-handle-2` `7afa67c2…`, `ie2-rows-press` `094b1322…`, `ie2-burst` `5132f1ad…`.
+  They also apply with no conflict on the tip `80b24cff`; I did not build them there.
+- Paths: `ui/kit/handles` (new), `ui/kit/inspect`, their tests and the two CMake lists. Nothing else.
+- **The dev tree:** no warning, lint ok (650), no golden changed. The whole default tier 794 of 794: two halves side by side, then `host.timing` with nothing beside it.
+- **Nightly 7 of 7:** `ui.build.reverse`, `.inspect.pictures`, `.rows.pictures`, `.rows.focus.pictures`, `.tunenightly`; `shell.app.cases.nightly`, `shell.workspace.engine`.
+- **The application's tree:** no warning; window and probe cases 17 of 17. The dev tree compiles every `.cpp` the four change; none is the application tree's alone.
+- **Not run:** any of the four without those after it; the other nightly cases; macOS, Windows, a real window, a real trackpad.
+
+### Broken by me
+
+Twenty-five breaks of the first three, before the fourth was filed: 9 caught, 16 not. Put back on 22 Dec, 17:36 UTC, over all of
+IE-2's patches as filed by then: **all 16 are caught** (`HandleTests.inc`; the row's in `InspectTests.inc` 271).
+Five of the fourth:
+
+| | Result |
+|---|---|
+| A trackpad's swipe never ends | caught, `InspectTests.inc` 346 |
+| The stored value of the other axis put back | caught, `HandleTests.inc` 248 |
+| The undo that closes a burst is taken, and does not go on to the frame | caught, `HandleTests.inc` 434 |
+| A wheel with notches is not heard for half a second after a trackpad's scroll | **NO TEST FAILS** |
+| What is left over of a scroll on one row is carried to the next row | **NO TEST FAILS** |
+
+### Findings
+
+| | Weight | |
+|---|---|---|
+| Tab in mid-drag moves the focus; Escape then does not take the drag back | MEDIUM, open | MEASURED: the bore stayed at the dragged value and the gesture open. The cure is `ie1-shift-tab`, to be judged next |
+| The two breaks above that no test fails | LOW | MEASURED: gaps in the tests; the code as filed is right |
+| The gesture opened late; the place let go of not written; a drag that passes a stop and comes back lost the value; (0,0) taken for a place | cured | MEASURED. My points on the first filing; put back, the first two and the last fail `HandleTests.inc` (106, 219, 232). The return from a stop: by my probe, the value the same to the bit |
+| Thirty small events of a trackpad moved a value 30 mm | cured | MEASURED: about 7 mm |
+| A wheel's step and the drag after it, elsewhere, were one undo step | cured in the frame | MEASURED: two steps, `handle.frame.apart`. On a bare board, without the frame, still one |
+| A wheel's notch that makes the page again leaves the undo step open | not theirs | MEASURED: these four do not cure it. IE-1's eighth does, and is on the branch |
+| A handle destroyed while it holds a gesture | open here | READ: `ie2-burst-owner` is for it, judged on its own |
+
+## 4. IE-1's four after the eight (verdicts 16:30 UTC)
+
+**GO for each of the four.** No fault found in the code. Five breaks fail no test, each LOW (a sixth, corrected 16:57 UTC, changes nothing).
+
+### Applied and run
+
+- `git am` in the page's order on the eight and IE-2's four: no conflict; the sums are the page's.
+- **The whole chain ran with `ie2-burst-owner` on top of them, never without it:** no warning, lint ok (653), no golden changed; the default tier 803 of 803, `host.timing` last and
+  alone; nightly 8 of 8 (`ui.build.reverse`, `.inspect.pictures`, `.rows.pictures`, `.rows.focus.pictures`, `.tunenightly`; `shell.app.cases.nightly`, `shell.workspace.engine`, `.valves`);
+  the application's tree no warning, window and probe cases 17 of 17. None of the four changes a file that only that tree compiles.
+- **On the eight alone, with nothing of IE-2's:** 85 interface cases, the burst's and the rows' groups on the real document, and `[keys]`: all pass.
+- **Not run:** the default tier on just the eight and the four; the four on today's tip (IE-1 and the lead did); macOS, Windows; a real window minimised or losing the keyboard.
+- The chain was green at 15:33. I told the lead at 16:30: my script spoke only once the breaks had ended.
+
+### Broken by me
+
+| | Result |
+|---|---|
+| The card's burst not closed before an undo; a table's not; Cmd+Y undoes; F6 taken with Cmd, Ctrl or Alt; a right press asked of the handle (the five no test failed in section 2) | caught, each: `HandleKeysTests.cpp` 597; `BurstTests.cpp` 37; `HandleKeysTests.cpp` 634, 644, 613 |
+| The keyboard lost ends a drag the pointer holds | caught, `FrameTests.cpp` 1798 |
+| The burst closed when the chat closes, not when it opens | caught, `FrameTests.cpp` 1784 |
+| Tab still in a drag, Shift+Tab not | caught, `HandleKeysTests.cpp` 819, 821 |
+| The watch never finds a gesture left open at rest | caught, `HandleKeysTests.cpp` 690 |
+| The handle asked also for a press off the stage or on the open card | **NO TEST FAILS** (as in section 2) |
+| The keyboard lost closes the inspector's bursts only, not the stage's | no test fails, and rightly: equivalent. `panes_->keysLost()` in the same function tells the stage's items too (IE-1's point, 16:49; I had missed that line) |
+| Tab does nothing also within the half second after a wheel's step | **NO TEST FAILS** |
+| Shift+Tab goes back in whichever pane has the keys; with a button of the frame focused; with the stage in a window of its own | **NO TEST FAILS**, each of the three |
+
+The last three, run after the verdicts: a watch that takes the pointer as still held after its release: caught, `HandleKeysTests.cpp` 165. A leak put into the rows (a burst that rests five
+seconds, not half of one): caught, by the rows' own cases (`InspectTests.inc` 141, 145) and by the watch, which names it (`HandleKeysTests.cpp` 165: "opened at or after the wheel"). A watch that does not pass on a key's release:
+**NO TEST FAILS**, LOW, a gap of the test kit alone. Of the 18: 11 caught, 1 equivalent, 6 not.
+
+### Findings
+
+| | Weight | |
+|---|---|---|
+| The five above | LOW | MEASURED as gaps in the tests. JUDGEMENT: the code as filed is right in each |
+| Tab in mid-drag, then Escape | cured | MEASURED on a stand-in handle in the frame (`frame.tab.drag`). On the real handle: VER-G's measurement, not mine; `ie2-tab-case` is next |
+| The watch passes on every call of FunkGui's `Panel` | | READ: it hides nothing from the cases under it |
+
+## 5. Whoever opened a gesture closes it: `ie2-burst-owner` (verdict 16:50 UTC)
+
+**GO WITH `ie2-scrub-back.patch` (`de2a8c96…`), not without it** (corrected 16:58 UTC; my verdict of 16:50 was GO, and said no fault was in the code).
+
+**The fault, MEDIUM, READ at 16:58, MEASURED at 17:12 (below); found by IE-2 behind one of my gaps.** A row dragged a few pixels with Shift, and Shift let go of before the button: "back at the start" is then judged by the coarse
+half pixel, and the small change just made is thrown away with no word. I had named the line as untested and said the code was right in it, without following it through. This patch brings
+the fault; the four on the branch do not have it. A handle does not do it. Three breaks fail no test.
+
+- **Applied** on the eight, IE-2's four and IE-1's four, no conflict; also with no conflict on the tip `bcee76df`, not built there. Paths outside IE-2's own: `ui/kit/widgets/Tables.{h,cpp}` and
+  `ui/kit/bind/Binding.cpp`, on the lead's word and with IE-1's consent.
+- **Run:** the chain of section 4 is this patch's, exactly as stacked here: 803 of 803, nightly 8 of 8, the application's tree 17 of 17, no warning. No changed `.cpp` is compiled only there.
+- **READ:** each owner ends its own gesture when it is destroyed. The table's own class does not: a workspace's source may go before its items, and the patch leaves that end to the owner whose
+  source outlives it. `abandonGesture()` in the middle of a drag leaves the gesture open in both documents, so the drag may go on.
+
+| Broken | Result |
+|---|---|
+| Destroyed and not closed: a handle's burst; a row's scrub; a row's burst; a map's burst and drag; an array's; a curve's point | caught, each: `HandleTests.inc` 418; `InspectTests.inc` 407, 447, 471 |
+| The keyboard lost: the row's burst, the table's, left open | caught, `InspectTests.inc` 404, 447 |
+| A handle brought back to its start: not taken back whole; one axis back counted as both | caught, `DragBackTests.cpp` 65, 66; `HandleTests.inc` 805 |
+| A handle pressed and not yet moved, then destroyed: its gesture left open | **NO TEST FAILS**, LOW |
+| A row dragged slowly, with Shift: "back at the start" ten times too wide, so that a small change made on purpose is taken back | **NO TEST FAILS**; the fault above lies behind it |
+| A row forgets, at every other move, that the drag has written something: brought back, it is then not taken back | **NO TEST FAILS**, LOW |
+| "Has written" not cleared at the handle's press | no test fails; READ: equivalent, an empty gesture taken back is nothing |
+
+**What it cures.** A drag out and back to the start left an undo step that changed nothing and dropped the redo steps (MEDIUM in section 1, for the handles and the rows): held on the real
+document by `build.dragback`, and seen to matter by a break. The cams' stage of today has drags of its own, which this does not touch.
+**Not run:** the patch without IE-1's four under it, except by IE-2; macOS, Windows, a real window.
+
+### The mend, `ie2-scrub-back` (17:12 UTC)
+
+**It cures the fault.** IE-2's new cases on the code without the mend: `inspect.scrub` fails (`InspectTests.inc` 214, 216, 217). With it: `inspect.scrub`, `inspect.owner`, `handle.owner` and
+`handle.release` pass, no warning. My own probe, a row where a pixel is one unit and a tenth with Shift, from 100.0:
+
+| The drag | Without the mend | With it |
+|---|---|---|
+| 3 px with Shift, the button let go first | 100.3, one step | the same |
+| 3 px with Shift, Shift let go first, or both with no move told between | **100.0, no step: the edit lost** | 100.3, one step |
+| Shift let go, pressed again, 2 px back; Shift let go before the button | **100.0, no step: lost** | 100.1, one step |
+| Shift let go, pressed again, all the way back | 100.0, no step | the same |
+| 10 px out and back without Shift; the same with Shift tapped on the way, the hand still | 100.0, no step | the same |
+| 10 px out, 4 px with Shift, then 10 px back without | 100.0, no step | 100.4, one step |
+
+The last line is what the condition promises: the small change stays (JUDGEMENT: right). The whole chain with the mend: end of section 7.
+
+## 6. The frame's last gaps: `ie1-frame-cases-2` (verdict 17:12 UTC)
+
+**GO.** Tests only, one file. Applied on IE-1's four and all of IE-2's to `ie2-wheel-cases`, no conflict, no warning; every handle, inspector, frame and watch case passes.
+Each real gap of section 4 put back is caught now, all in `HandleKeysTests.cpp`: the handle asked off the stage; Tab dead in a wheel's half second; Shift+Tab from any pane; from a button of the frame (929);
+with the stage in a window of its own (940); the watch keeping a key's release (958). The keyboard's loss is still not caught, rightly: equivalent.
+The whole tier with it: end of section 7 (IE-1's own: 845 of 845).
+
+## 7. IE-2's other five (verdicts 17:18 UTC; the nightly cases green at 17:27)
+
+**GO for each.** Only `ie2-shift-tab-in` changes the product (`ui/kit/gui/Items.h`, `Board`, `Handles`); the other four are tests only.
+
+- **Run**, the five in the page's order on everything up to `ie2-burst-owner`, without `ie2-scrub-back`: no warning, lint ok (653), no golden changed; the default tier 806 of 806, `host.timing` last and alone;
+  nightly 8 of 8 (those of section 4); the application's tree no warning, window and probe cases 17 of 17. No changed `.cpp` is compiled only there. **Not run:** macOS, Windows, a real window.
+- **The open MEDIUM of section 3 is cured, MEASURED on the real handle in the real frame:** Tab or Shift+Tab in mid-drag, then Escape: taken back (`handle.frame.tab`). With Tab let through again it
+  fails (`HandleFrameTests.cpp` 157), and so does `frame.tab.drag`.
+- **My breaks, 11: 10 caught.** Tab let through; both wheel gaps of section 3 (`InspectTests.inc` 532, 540); Shift+Tab entering at a handle that takes nothing (`HandleTests.inc` 487); the way of a Tab lost by the
+  board (480) or by a stage with an order of its own (490); a stop, a refusal, a doubt and the hatched edge in the wrong ink (548, 560, 533, 549).
+- **The one not caught, LOW, its line followed:** Shift+Tab round to a set that already has the keys. It acts only where the set is the board's one Tab stop, and the keys then stay on the handle they were on.
+
+**The mend's breaks** (`ie2-scrub-back`): the fault put back, and the fine rule dropped while Shift is held: caught (`InspectTests.inc` 214, 211); a press destroyed: caught (`HandleTests.inc` 431). "Has written" kept only at
+every other move: no test fails, LOW, followed: the code sets it at every move, and drags of several moves came back whole in my probe. The zone always as narrow as Shift's: no test fails,
+LOW, followed: without Shift it matters only where the hand comes back between two pixels, under half a pixel from the start; the code takes that as back, which is right. Always wide: caught (211).
+
+**The whole chain with everything on top** (IE-2's seven after its four, the mend among them, and `ie1-frame-cases-2`; ended 18:01 UTC): no warning, lint ok (653), no golden changed; the default tier
+**811 of 811**, `host.timing` last and alone; nightly 8 of 8; the application's tree no warning, window and probe cases 17 of 17. Stacked on the base of section 2, not on the day's tip.

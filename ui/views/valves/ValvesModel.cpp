@@ -34,6 +34,15 @@ namespace tee::ui::valves
         }
     }
 
+    namespace
+    {
+        // The 1 mm duration over the seat's that the ramp k makes (h1, hs: the two heights as shares of the lift)
+        double shareAt(double h1, double hs, double p, double k)
+        {
+            return (1.0 - 2.0 * riseTo(h1, p, k)) / (1.0 - 2.0 * riseTo(hs, p, k));
+        }
+    }
+
     double fieldValue(const FieldDoc& doc, VF f) { return engine::fieldValue(doc, path(f)); }
 
     // ---- a lobe (cam.fm's generator) ---------------------------------------------------------------------------------
@@ -43,7 +52,7 @@ namespace tee::ui::valves
             return;
         if (free)
         {
-            span = durSeat;
+            span = std::max(durSeat, 2.0 * flank + 1.0);   // (its two flanks and a degree at the least, as cam.fm runs it)
             open = wrap(centre - 0.5 * span, 720.0);
             return;
         }
@@ -63,7 +72,33 @@ namespace tee::ui::valves
         k = std::exp(0.5 * (lo + hi));
         kNorm = 1.0 / (1.0 - std::exp(-k * k));
         span = durSeat / (1.0 - 2.0 * riseTo(hs, p, k));
+        made1mm = durSeat * shareAt(h1, hs, p, k);
         open = wrap(centre - 0.5 * span, 720.0);
+    }
+
+    RampBand rampBand(double lift, double fat)
+    {
+        const auto made = [&](double asked) {
+            Lobe l;
+            l.durSeat = 240.0;   // any: the band is a share, the same for every seat duration
+            l.dur1mm = 240.0 * asked;
+            l.lift = lift;
+            l.fat = fat;
+            l.centre = 0.0;
+            l.build();
+            return l.made1mm / 240.0;
+        };
+        RampBand b;
+        const double liftUse = std::max(lift, 0.0012);
+        b.least = shareAt(kOneMm / liftUse, kSeat / liftUse, 2.0 - 1.5 * std::clamp(fat, 0.0, 1.0), RampBand::kSoftest);
+        double lo = b.least, hi = 1.0;
+        for (int i = 0; i < 14; ++i)
+        {
+            const double asked = 0.5 * (lo + hi);
+            (std::fabs(made(asked) - asked) < 0.002 ? lo : hi) = asked;
+        }
+        b.most = lo;
+        return b;
     }
 
     double Lobe::lift01(double a) const
@@ -88,11 +123,11 @@ namespace tee::ui::valves
     double Lobe::seatClose() const { return known() ? wrap(centre + 0.5 * durSeat, 720.0) : kNaN; }
 
     // ---- the train -------------------------------------------------------------------------------------------------
-    Train trainOf(const FieldDoc& doc)
+    Train trainOf(const FieldDoc& doc, bool stageBIsCam)
     {
         Train t;
         const auto v = [&](VF f) { return fieldValue(doc, f); };
-        const auto lobe = [&](VF dur, VF d1, VF lift, VF centre, VF fat, bool intake, VF kind) {
+        const auto lobe = [&](VF dur, VF d1, VF lift, VF centre, VF fat, bool intake, VF kind, bool cam = false) {
             Lobe l;
             l.durSeat = v(dur);
             l.dur1mm = v(d1);
@@ -101,7 +136,7 @@ namespace tee::ui::valves
             l.centre = std::isfinite(c) ? (intake ? 360.0 + c : 360.0 - c) : kNaN;
             const double f = v(fat);
             l.fat = std::isfinite(f) ? f : 0.5;
-            l.free = v(kind) >= 0.5;
+            l.free = !cam && v(kind) >= 0.5;
             if (l.free)
             {
                 // a free valve: where it opens and closes outright (the cycle's degrees), over its flanks
@@ -141,8 +176,8 @@ namespace tee::ui::valves
         t.stages = v(VF::stages) >= 0.5;
         if (t.stages)
         {
-            t.inB = lobe(VF::inDurSeatB, VF::inDur1mmB, VF::inLiftB, VF::inCentreB, VF::inFat, true, VF::inKind);
-            t.exB = lobe(VF::exDurSeatB, VF::exDur1mmB, VF::exLiftB, VF::exCentreB, VF::exFat, false, VF::exKind);
+            t.inB = lobe(VF::inDurSeatB, VF::inDur1mmB, VF::inLiftB, VF::inCentreB, VF::inFat, true, VF::inKind, stageBIsCam);
+            t.exB = lobe(VF::exDurSeatB, VF::exDur1mmB, VF::exLiftB, VF::exCentreB, VF::exFat, false, VF::exKind, stageBIsCam);
         }
         if (v(VF::auxOn) >= 0.5)
         {
@@ -152,6 +187,9 @@ namespace tee::ui::valves
                 t.aux.durSeat = d;
                 t.aux.centre = wrap(o + 0.5 * d, 720.0);
                 t.aux.lift = v(VF::auxLift);
+                // no cam: the simulator moves it as a free valve, its flanks no more than 0.4 of it (lab.fm apply)
+                t.aux.free = true;
+                t.aux.flank = std::min(0.4 * d, v(VF::freeFlank));
                 t.aux.build();
             }
         }

@@ -1,0 +1,109 @@
+From 46d750deeb4557ae67b54d50bc65e57948149b20 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:59:16 +0000
+Subject: [PATCH] tests/ui: no script of the handle's or the rows' leaves a
+ gesture open (IE-2)
+
+GestureWatch (ie1-gesture-closed) stands between the host and the board in HandleTests.inc, InspectTests.inc and
+HandleFrameTests.cpp. Tests only; one include in Tests.cpp.
+
+Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
+---
+ tests/ui/HandleTests.inc            | 5 ++++-
+ tests/ui/InspectTests.inc           | 5 ++++-
+ tests/ui/Tests.cpp                  | 1 +
+ tests/ui/views/HandleFrameTests.cpp | 6 +++++-
+ 4 files changed, 14 insertions(+), 3 deletions(-)
+
+diff --git a/tests/ui/HandleTests.inc b/tests/ui/HandleTests.inc
+index 39e35d6d..3955f443 100644
+--- a/tests/ui/HandleTests.inc
++++ b/tests/ui/HandleTests.inc
+@@ -32,11 +32,13 @@
+         tee::ui::MemoryDoc doc{ fields() };
+         tee::ui::Units units;
+         tee::ui::Board board{ 800, 600 };
+-        funkgui::HeadlessHost host{ board, 0, 2.0f };
++        tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
++        funkgui::HeadlessHost host{ watch, 0, 2.0f };
+         tee::ui::HandleSet* set = nullptr;
+         int bore = -1, peak = -1, runner = -1, taken = 0;
+         double boreMost = 1.0;                           // a stop that moves (m)
+         std::string doubt;
++        tee::test::GestureWatch::End end;                // last: no script leaves a gesture open (GestureWatch.h)
+ 
+         explicit HandleRig()
+         {
+@@ -66,6 +68,7 @@
+             set->setPlace({ 0, 0, 800, 600 }, true);
+             place();
+             host.tick(3);
++            end.of(watch);
+         }
+         void place()
+         {
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index a3ffa494..38e3fe63 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -8,8 +8,10 @@
+         tee::ui::MemoryDoc doc{ tee::test::mockFields() };
+         tee::ui::Units units;
+         tee::ui::Board board{ 600, 900 };
+-        funkgui::HeadlessHost host{ board, 0, 2.0f };
++        tee::test::GestureWatch watch{ board, doc, [](const std::string& w) { CHECK_MSG(false, w); } };
++        funkgui::HeadlessHost host{ watch, 0, 2.0f };
+         tee::ui::FieldInspector* col = nullptr;
++        tee::test::GestureWatch::End end;                // last: no script leaves a gesture open (GestureWatch.h)
+ 
+         explicit InspectRig(tee::ui::FieldInspector::Style style, std::vector<std::string> sections = { "engine", "boost" })
+         {
+@@ -25,6 +27,7 @@
+             col->setSearchable(all);
+             col->setPlace({ 20, 20, 340, 820 }, true);
+             host.tick(10);
++            end.of(watch);
+         }
+         int f(const char* path) const { return doc.find(path); }
+         double value(const char* path) const { return doc.get(doc.find(path)); }
+diff --git a/tests/ui/Tests.cpp b/tests/ui/Tests.cpp
+index b363dc23..6240cc89 100644
+--- a/tests/ui/Tests.cpp
++++ b/tests/ui/Tests.cpp
+@@ -12,6 +12,7 @@
+ // rasteriser, which is what a person looks at before blessing. The rasteriser draws no shader: a shader element is its
+ // placeholder in every picture here.
+ #include "Frames.h"
++#include "GestureWatch.h"
+ #include "HostKeys.h"
+ #include "MockPlayer.h"
+ #include "MockSpec.h"
+diff --git a/tests/ui/views/HandleFrameTests.cpp b/tests/ui/views/HandleFrameTests.cpp
+index e821911d..a19ee868 100644
+--- a/tests/ui/views/HandleFrameTests.cpp
++++ b/tests/ui/views/HandleFrameTests.cpp
+@@ -48,8 +48,10 @@ namespace
+     {
+         tee::ui::DemoRig demo{ 4.6, false };
+         std::unique_ptr<AppFrame> frame;
++        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
+         std::unique_ptr<funkgui::HeadlessHost> host;
+         int comp = demo.doc.find("engine.compression");
++        tee::test::GestureWatch::End end;
+ 
+         FrameRig()
+         {
+@@ -65,7 +67,9 @@ namespace
+             services.redo = [this] { demo.doc.redo(); };
+             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine,
+                                                &demo.engine, std::move(slots), 1280, 800);
+-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
++            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
++            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
++            end.of(*watch);
+             frame->show(frame->find("engine"));
+             host->tick(10);
+         }
+-- 
+2.43.0
+

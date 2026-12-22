@@ -1,0 +1,177 @@
+From 61f60d535daa912fff334fa20316e9f175234c69 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:57:01 +0000
+Subject: [PATCH] ui/kit/inspect: a small change made with Shift is no return
+ to the start (IE-2)
+
+A row's scrub is taken back whole when it comes back to where it began, judged by half a px of the hand's travel. That was the
+fine step's half px while Shift was down, but the plain one's, ten times wider, as soon as Shift was let go of: a change of up
+to four px made with Shift was taken back if Shift was let go of before the hand. It is judged finely now once Shift has left a
+value of its own. (From the reviewer's reading of ie2-burst-owner.) A handle keeps such a value already.
+
+Cases for that in inspect.scrub and handle.release, and for the reviewer's two other gaps: a press not yet moved, destroyed
+(inspect.owner, handle.owner), and a scrub that goes out again after it has been back (inspect.scrub).
+
+Claude-Session: https://claude.ai/code/session_01LFAGgRSd7Qa5fMp4QsN58J
+---
+ tests/ui/HandleTests.inc          | 22 ++++++++++----
+ tests/ui/InspectTests.inc         | 50 ++++++++++++++++++++++++++++---
+ ui/kit/inspect/FieldInspector.cpp |  6 ++--
+ 3 files changed, 66 insertions(+), 12 deletions(-)
+
+diff --git a/tests/ui/HandleTests.inc b/tests/ui/HandleTests.inc
+index 7bc07a32..af09eee6 100644
+--- a/tests/ui/HandleTests.inc
++++ b/tests/ui/HandleTests.inc
+@@ -270,6 +270,15 @@
+         CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
+         let(307, 200);
+         CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
++        // and one under half a whole step is no return to the start
++        steps = r.doc.steps();
++        r.host.press(300, 200);
++        e.x = 303;
++        r.board.pointerDrag(e);
++        CHECK_NEAR(r.get("engine.bore"), 0.091, 0.0);     // 90.7 + 0.3
++        let(303, 200);
++        CHECK_NEAR(r.get("engine.bore"), 0.091, 0.0);
++        CHECK(r.doc.steps() == steps + 1);
+         return 0;
+     }
+ 
+@@ -391,7 +400,7 @@
+     // step, and undo takes it back.
+     TEST(testHandleOwner, "handle.owner")
+     {
+-        for (const bool drag : { false, true })
++        for (const char* how : { "a burst", "a drag", "a press" })   // a press: not moved yet, its gesture open
+         {
+             tee::ui::MemoryDoc doc{ HandleRig::fields() };
+             tee::ui::Units units;
+@@ -412,15 +421,16 @@
+                 set.place(h, p);
+                 set.setPlace({ 0, 0, 800, 600 }, true);
+                 gone.open(std::move(board));
+-                if (drag)
+-                    gone.drag(300, 200, 10, 0);
++                const bool press = how == std::string("a press");
++                if (press || how == std::string("a drag"))
++                    gone.drag(300, 200, press ? 0.0f : 10.0f, 0);
+                 else
+                     gone.wheel(300, 200);
+-                CHECK(doc.gestureOpen() && doc.get(bore) != was);
++                CHECK(doc.gestureOpen() && (doc.get(bore) == was) == press);
+                 gone.panel.reset();
+-                CHECK_MSG(!doc.gestureOpen(), drag ? "a drag" : "a burst");
++                CHECK_MSG(!doc.gestureOpen(), how);
++                CHECK(doc.steps() == (press ? 0 : 1));
+             }
+-            CHECK(doc.steps() == 1);
+             doc.undo();
+             CHECK_NEAR(doc.get(bore), was, 0.0);
+         }
+diff --git a/tests/ui/InspectTests.inc b/tests/ui/InspectTests.inc
+index 31605219..eeb42b8e 100644
+--- a/tests/ui/InspectTests.inc
++++ b/tests/ui/InspectTests.inc
+@@ -189,6 +189,46 @@
+             CHECK_NEAR(rig.value("boost.level"), at + 12e3, 1.0);
+             rig.host.release();
+         }
++        // "Back where it began" is judged by the hand's own step now, half a px: a small change made with Shift is no return, not
++        // while Shift is down and not when it is let go of before the hand. And a scrub that has been back once knows, out
++        // again, that it has written.
++        {
++            const auto to = [&](float dx, bool shift, bool up = false) {
++                funkgui::PointerEvent e;
++                e.x = b.centreX() + dx;
++                e.y = b.centreY();
++                e.mods.shift = shift;
++                up ? rig.board.pointerUp(e) : rig.board.pointerDrag(e);
++            };
++            const double px = 200e3 / 240.0;              // a px of the hand's travel, Pa
++            double was = rig.value("boost.level");
++            for (const bool shiftFirst : { false, true })   // which is let go of first
++            {
++                steps = rig.doc.steps();
++                rig.host.press(b.centreX(), b.centreY());
++                to(-6, true);
++                to(-3, true);                             // three px, a tenth each: under a coarse half px
++                CHECK_NEAR(rig.value("boost.level"), was - 0.3 * px, 1.0);
++                if (shiftFirst)
++                    to(-3, false);
++                CHECK_MSG(std::fabs(rig.value("boost.level") - (was - 0.3 * px)) < 1.0, "Shift let go of took a small change back");
++                to(-3, !shiftFirst, true);
++                CHECK_NEAR(rig.value("boost.level"), was - 0.3 * px, 1.0);
++                CHECK(rig.doc.steps() == steps + 1 && rig.doc.depth() == 0);
++                was = rig.value("boost.level");
++            }
++            steps = rig.doc.steps();
++            rig.host.press(b.centreX(), b.centreY());
++            for (const float out : { -20.0f, -30.0f })
++            {
++                to(out, false);
++                CHECK(rig.value("boost.level") != was);
++                to(0, false);
++                CHECK_MSG(rig.value("boost.level") == was, "back at the start it is not what was there");
++            }
++            to(0, false, true);
++            CHECK(rig.doc.steps() == steps && rig.doc.depth() == 0);
++        }
+         // Where the hand lets go is written, in the same step, with a move before it or none; a press the window takes away
+         // (Board::closeGestures: an empty event at (0, 0)) keeps the last real move's value, and types nothing.
+         {
+@@ -380,7 +420,7 @@
+     // rows end the gesture they began: what was done is a step, and undo takes it back. So does a table of a page.
+     TEST(testInspectOwner, "inspect.owner")
+     {
+-        for (const char* how : { "burst", "scrub", "keys" })
++        for (const char* how : { "burst", "scrub", "keys", "press" })
+         {
+             tee::ui::MemoryDoc doc{ tee::test::mockFields() };
+             tee::ui::Units units;
+@@ -396,11 +436,13 @@
+                 d.open(std::move(made));
+                 funkgui::Rect row, v;
+                 CHECK(col.fieldRect(f, row, v));
+-                if (how == std::string("scrub"))
++                if (how == std::string("press"))         // not moved yet: the gesture is open since the press
++                    d.drag(v.centreX(), v.centreY(), 0.0f, 0.0f);
++                else if (how == std::string("scrub"))
+                     d.drag(v.centreX(), v.centreY(), 30.0f, 0.0f);
+                 else
+                     d.wheel(v.centreX(), v.centreY());
+-                CHECK(doc.gestureOpen() && doc.get(f) != was);
++                CHECK(doc.gestureOpen() && (doc.get(f) != was || how == std::string("press")));
+                 if (how == std::string("keys"))
+                 {
+                     board.closeGestures();
+@@ -409,7 +451,7 @@
+                 d.panel.reset();
+                 CHECK_MSG(!doc.gestureOpen(), how);
+             }
+-            CHECK(doc.steps() == 1);
++            CHECK(doc.steps() == (how == std::string("press") ? 0 : 1));
+             doc.undo();
+             CHECK_NEAR(doc.get(f), was, 0.0);
+         }
+diff --git a/ui/kit/inspect/FieldInspector.cpp b/ui/kit/inspect/FieldInspector.cpp
+index 20ad6a93..1d348145 100644
+--- a/ui/kit/inspect/FieldInspector.cpp
++++ b/ui/kit/inspect/FieldInspector.cpp
+@@ -1150,8 +1150,10 @@ namespace tee::ui
+             pressAt_ = { e.x, e.y };
+             scrubFine_ = e.mods.shift;
+         }
+-        // Back within half a px of where it began: what was there, to the bit, and the field's source with it.
+-        if (std::fabs(v01 - start01_) < 0.5f / 240.0f * (scrubFine_ ? 0.1f : 1.0f))
++        // Back within half a px of where it began: what was there, to the bit, and the field's source with it. Half a px of the
++        // fine travel once Shift has left a value of its own: that small change is no return, and stays when Shift is let go of.
++        const bool finely = scrubFine_ || press01_ != start01_;
++        if (std::fabs(v01 - start01_) < 0.5f / 240.0f * (finely ? 0.1f : 1.0f))
+         {
+             if (std::exchange(scrubMoved_, false))
+                 doc_.abandonGesture();       // (the gesture stays open: the scrub may go on)
+-- 
+2.43.0
+

@@ -1,0 +1,145 @@
+From a56989b0558e62195a8b495efbb877c2a5593f06 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:40:33 +0000
+Subject: [PATCH] Geometry in place: a mass or rod written keeps the walls'
+ state
+
+massesInPlace set the walls up again (WallHeat::setup) at every step of a
+drag, mid-cycle: each cylinder's state at its intake's closing went to the
+outside's pressure and the swept volume, Woschni's motored pressure stood
+far above the cylinder's at idle, and the combustion's term fell to
+nothing. The roadster's gas torque rose by a fifth while its rod was
+dragged at idle (26.2 N m against the null's 22.1), the speed 3 % up, then
+an undershoot to 6.0 % below the idle against the null's 2.4 %.
+
+WallHeat::size takes the sizes alone; the slots past the cylinders in use
+are set as a fresh start sets them, so a landed shape is still the fresh
+start's to the bit. The jump's own work on the gas (the volume at each
+cylinder's angle moved) was measured apart and is not the cause: the rod
+taken only at the dead centres, or the jump's work booked to the crank,
+leave the rise as it was.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgS18iAMhTAJ6tm4wT6
+---
+ sim/core/wallheat.fm                   | 20 ++++++++---
+ sim/engine.fm                          |  2 +-
+ tests/sim/core/GeometryInPlaceTest.cpp | 47 ++++++++++++++++++++++++++
+ 3 files changed, 63 insertions(+), 6 deletions(-)
+
+diff --git a/sim/core/wallheat.fm b/sim/core/wallheat.fm
+index af11fb2d..08229353 100644
+--- a/sim/core/wallheat.fm
++++ b/sim/core/wallheat.fm
+@@ -53,15 +53,17 @@ module WallHeat
+     float pAmb;
+     float outside() { return pAmb > 0.0f ? pAmb : 101325.0f; }
+ 
+-    void setup(float boreIn, float swept)
++    // The sizes alone (a shape moved in the running engine): each cylinder's state at its intake's closing stays, as
++    // Woschni's motored pressure is drawn from it until the next closing (reset mid-cycle to the outside's pressure and
++    // the swept volume, the motored pressure stood far above the cylinder's at idle and the combustion's term fell to
++    // nothing: the walls took too little heat while a rod was dragged). The slots past the cylinders in use, which never
++    // close an intake, are set as a fresh start sets them
++    void size(float boreIn, float swept, int nUsed)
+     {
+         bore = fmaxf(boreIn, 0.02f);
+-        rotR = 0.0f;
+-        rotE = 0.0f;
+-        rotB = 0.0f;
+         aCrown = 2.1f * 0.78539816f * bore * bore;
+         vd = swept;
+-        for (int c = 0; c < MAX_CYL; ++c)
++        for (int c = nUsed < 0 ? 0 : nUsed; c < MAX_CYL; ++c)
+         {
+             pr[c] = outside();
+             vr[c] = swept;
+@@ -70,6 +72,14 @@ module WallHeat
+         }
+     }
+ 
++    void setup(float boreIn, float swept)
++    {
++        rotR = 0.0f;
++        rotE = 0.0f;
++        rotB = 0.0f;
++        size(boreIn, swept, 0);
++    }
++
+     // A rotary's chamber, from one face's swept volume (m^3), a 13B's proportions
+     void setupRotary(float faceSwept)
+     {
+diff --git a/sim/engine.fm b/sim/engine.fm
+index f0579560..9c2bd2ae 100644
+--- a/sim/engine.fm
++++ b/sim/engine.fm
+@@ -773,7 +773,7 @@ module Engine
+         mm.setup(&spec.engine, &geo, bore, strokeUse, rodLen, smCR, jFly);
+         shake.setup(&spec.engine, &geo, mm.mRec, mm.sc.r, mm.sc.lam);
+         fric.setup(&spec.engine, vTotal, strokeUse, lay.rotary);
+-        wall.setup(bore, cyl[0].vd);
++        wall.size(bore, cyl[0].vd, lay.n);
+         dyno.j = customUse != 0 ? mm.jMean : jFly;
+         // (the bench's load on the turning inertia, as the crank's step has it every 16 samples: set here too, before
+         // the inertia at this angle is taken, or the step's next J is not this one and the speed drops by their ratio's
+diff --git a/tests/sim/core/GeometryInPlaceTest.cpp b/tests/sim/core/GeometryInPlaceTest.cpp
+index e60298af..e552a5f4 100644
+--- a/tests/sim/core/GeometryInPlaceTest.cpp
++++ b/tests/sim/core/GeometryInPlaceTest.cpp
+@@ -194,6 +194,53 @@ TEST_CASE("geometry in place: V's rod drag at idle never stalls the roadster", "
+     CHECK(lowest > 0.95 * before);
+ }
+ 
++// The walls' state at each cylinder's intake closing (Woschni's motored pressure is drawn from it until the next closing)
++// is running state, not a size: a mass or rod written in the running engine leaves it as it was. Before, massesInPlace
++// set the walls up again at every step of a drag, mid-cycle, to the outside's pressure and the swept volume: at idle the
++// motored pressure then stood far above the cylinder's, the combustion's term fell to nothing, and the roadster's gas
++// torque rose by a fifth while the rod was dragged (26.2 N m against the null's 22.1; the speed 3 % up, the idle valve
++// shut, an undershoot to 6.0 % below against the null's 2.4 %). Each cylinder that has not closed its intake since is
++// checked to the bit, 10 ms after the write (the intakes close 34 ms apart at idle: one at most closes)
++TEST_CASE("geometry in place: a mass or rod written keeps the walls' state at each intake's closing", "[core][geometry]")
++{
++    Bench b(kRoadster);
++    b.start(1.5);
++    b.play(1.0);
++    const int n = int(b.field("lay.n"));
++    REQUIRE(n == 4);
++    const char* fields[] = {"wall.pr", "wall.vr", "wall.tr"};
++    std::string error;
++    for (const auto& write : std::vector<std::pair<std::string, double>>{{"engine.pistonMass", 0.45},
++                                                                         {"engine.rodLength", 0.134}})
++    {
++        double was[4][3];
++        double ivc[4];
++        for (int c = 0; c < n; ++c)
++        {
++            ivc[c] = b.field("nIvc[" + std::to_string(c) + "]");
++            for (int k = 0; k < 3; ++k)
++                was[c][k] = b.field(std::string(fields[k]) + "[" + std::to_string(c) + "]");
++        }
++        REQUIRE(b.player().setSpec(write.first, write.second, error));
++        b.play(0.010);
++        int kept = 0;
++        for (int c = 0; c < n; ++c)
++        {
++            if (b.field("nIvc[" + std::to_string(c) + "]") != ivc[c])
++                continue;
++            kept += 1;
++            for (int k = 0; k < 3; ++k)
++            {
++                INFO(write.first << ": cylinder " << c << " " << fields[k]);
++                CHECK(b.field(std::string(fields[k]) + "[" + std::to_string(c) + "]") == was[c][k]);
++            }
++        }
++        INFO(write.first << ": cylinders not closed since " << kept);
++        CHECK(kept >= 3);
++        b.play(0.5);
++    }
++}
++
+ // A layout's fields (counts, banks, pins, firing) are still remade, but not at every write: 0.15 s after the last change,
+ // or 0.5 s after the first unremade one while a stream goes on (the lead's point of 10:19: an assistant writes quickly).
+ // Predicted before the run: a stream of 20 writes a second for 2 s remakes at most once a 0.5 s (four) and once at its
+-- 
+2.43.0
+

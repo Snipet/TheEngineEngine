@@ -24,9 +24,10 @@
 //   6.00  windowkey f11            the window only: a key pressed and let go as SDL delivers it to the window
 //                                  (f1 to f12), through the whole order (app/WindowEvents.h, then the frame)
 //   7.00  windowclose              the window only: its close asked as its close button asks it (the close request)
-//   7.00  drop out/a.json          the window only: a file dropped on the window as SDL delivers one (its route:
-//                                  app/Main.cpp's rawEvent, WindowCommands::openDropped); `drop app FILE`: dropped
-//                                  with no window, as the system's "Open With" sends one (FunkGui's App::openFiles)
+//   7.00  drop out/a.json b.txt    the window only: files dropped on the window as SDL delivers them, a line one drop
+//                                  whatever else the script does at that time: its beginning, each file, its completion
+//                                  (its route: app/Main.cpp's rawEvent, WindowCommands::openDropped); `drop app FILE`:
+//                                  dropped with no window, as the system's "Open With" sends one
 //   9.00  print                    a line of telemetry on the standard output
 //  10.00  end                      the run ends here
 //
@@ -48,9 +49,10 @@ namespace tee::app
         double time = 0.0;
         Kind kind = Kind::print;
         int line = 0;               // in the file, for a message
-        std::string name;           // key: its name; set: the id; pointer: move, down, up, click; shot, drop: the file;
+        std::string name;           // key: its name; set: the id; pointer: move, down, up, click; shot: the file;
                                     // expect: what is checked
         std::string op;             // expect: the comparison
+        std::vector<std::string> files;     // drop: the files of the one drop, at least one
         double a = 0.0, b = 0.0, c = 0.0;   // key: a = 1 down, 0 up; set: a the value; pointer: a, b the point; wheel: a, b
                                             // the point, c dy; expect: a the number; drop: a = 1 with no
                                             // window; await: a the number, b its bound

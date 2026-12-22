@@ -589,10 +589,10 @@ namespace tee::app
                         std::strftime(stamp, sizeof stamp, "recording %Y-%m-%d %H%M%S", tm);
                     std::error_code ec;
                     std::filesystem::create_directories(ctx_.recordFolder, ec);
-                    const std::string file = (std::filesystem::path(ctx_.recordFolder) / (std::string(stamp) + ".wav")).string();
+                    const std::filesystem::path file = ctx_.recordFolder / (std::string(stamp) + ".wav");
                     std::string why;
                     if (ctx_.recorder->start(file, ctx_.device->info().rate, why))
-                        say("record: writing " + file);
+                        say("record: writing " + files::utf8(file));
                     else
                         say("record: " + why);
                 }

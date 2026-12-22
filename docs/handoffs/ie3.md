@@ -3,14 +3,40 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 13:46 UTC)
+## State (22 Dec, 18:36 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
 | `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
+| `ie3-engine-overprints.patch` (on the branch's tip, **today's stage; first of mine**) | No text over text: VER-G's T1, T6, T7, T8, T12, below | Filed, sha256 `45914ec417c34771ac749c1e16b5921f9d25f80322a8eabe85342adf92b396ba`. Alone on the tip of 17:16: **whole tier 860 of 860** (1389 s), **nightly 5 of 5**, no warning, lint ok (663 sources) |
 | `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
+| `ie3-engine-inks.patch` (on the pilot; tests only; **VER-G: GO**, as for the next two) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
+| `ie3-gesture-watch.patch` (on the inks; tests only) | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | Filed, sha256 `8e8e3c5f2f93ab4507404889dc896337f6a09b9a08c010c6a08db5684c0c54d0` |
+| `ie3-reviewer-cases.patch` (on the watch; tests only) | VER-G's three other breaks: the unset stroke's own number, the piston speed in ft/min, the held picture let go of | Filed, sha256 `113bbf5a51316866f70083d9a632ac7632114272284301b0149292234ee19ade` |
+| `ie3-shift-tab-back.patch` (on the reviewer's cases; tests only) | F6 and then Shift+Tab goes back through the handles from the last. **Needs `ie2-shift-tab-in`**, whose mend it holds; no line of ENGINE's changes | Filed, sha256 `38b4996280bc09ada59f4cbe1aacbc56367ad3fac50a5cb5e86bdcb047952561` |
+| `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. Whole tier 879 of 879, nightly 5 of 5 |
+| `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | **Refiled** on the overprints, sha256 `ad5b52884099f4f33f4acab74d0b541f53076689e76c68e1a0d6891994ef9ba6`; it replaces `c2196532`: every added and removed line is the same, its context alone moved. The 138 quick cases below pass; whole tiers with it below. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
+| `ie3-section-cases.patch` (on the plug; tests only) | VER-G's six breaks of the two above that failed no case | Filed, sha256 `4bc0df6672fe6b0096a83fd46901db79b60089efaef6430dd72edb6de2354681`. Whole tier 889 of 889, below |
+| `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `90ef8e8fa88111f8300cd1479bbb932032542f9ca046487e4a5dbfc72f19a70f`. Its case passes; Whole tier with it: 894 of 894, below |
+| `ie3-pilot-numbers.patch` (last) | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `7dcbcaa81380437955bef00cf147436378362c744edbb132371c0e71d1ffae4b`. Whole tier with it: 894 of 894, below |
 
-**Order** (`git am`, on the branch's tip): IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst`; `iec-valves-pilot`, `iec-valves-band`; then mine.
+**Verdicts** ([ver-g.md](ver-g.md)): GO for the eight before the overprints; the three after them have none yet. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug.**
+
+**Order** (plain `git am`; all 21 tried so; IE-1's twelve, IE-2's first four and IE-C's pilot and band are on the branch): `ie3-engine-overprints`; IE-2's six that are left; the pilot, the inks, the watch, the
+reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, the pilot's numbers.
+
+| Whole combinations, Linux, dev tree | Default tier | Nightly |
+|---|---|---|
+| 23 patches: to the inks and the watch, IE-2's first six | **862 of 862** (1475 s) | **5 of 5** |
+| The reviewer's cases, IE-H's three and the valves too, IE-2's first six | **879 of 879** (1198 s) | **5 of 5** |
+| To the valves, IE-2's nine, on `456fa9c` | **874 of 874** (1125 s) | **5 of 5** |
+| The same with the plug | **874 of 874** (1321 s) | **5 of 5** |
+| The whole order, IE-1's four with it, on `8bdd06b3` | **889 of 889** (1227 s) | **5 of 5** |
+| The same on the later tip `58f50dbc` (IE-C's second lobe and bench words landed) | the 428 quick `ui.` cases only: **428 of 428**, no warning, lint ok (675 sources) | not run |
+| **The 20 that are left, on `4b708a1a` (IE-1's twelve landed)** | **890 of 890** (1179 s) | **5 of 5** |
+| **The whole order of 21, on the tip fetched at 17:41** (the numbers' patch as `8de07bb8`: a comment has changed since) | **894 of 894** (1220 s) | **5 of 5** |
+
+The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 
 **Run, Linux, dev tree:**
 
@@ -109,6 +135,90 @@ Amber, stopping nothing: the inspector's own warnings (piston speed over 30 m/s,
 DERIVED read telemetry's redline only when the document moved, and the engine answers a new stroke some blocks later. `ui.engine.redline.followed` holds it: up, down, away and back, not worked out again at rest, and a document with a
 limiter of its own (VER-F's four survivors). Eight breaks each fail it (`EngineTests.cpp` 795 to 822); the table is in this page's history, `37a2a3c`.
 
+## The valves in the section (`ie3-section-valves.patch`)
+
+The section drew every engine's valves at 0.40 and 0.34 of the bore. Both stages, today's and the pilot's, now draw the build's own, with a line that says them:
+
+| The line | When |
+|---|---|
+| VALVES 33.8 / 28.0 mm | stated |
+| the same, dim, with DERIVED, or DIM: DERIVED where only one is | the build says 0: the simulator's own share of the bore |
+| HELD AT THE BORE, amber | one stated wider than the bore: drawn at the bore, as the simulator runs it |
+| OVERLAPPING, amber | the head's valves cannot all stand in it, by the head from below's own rule |
+| NO VALVE SIZES UNDER THE CAM DIAL, dim | the engine uses none there; the drawing keeps its usual 0.40 and 0.34 |
+
+- **Sizes, places and the overlap are IE-H's** (`headOf`, `planOf` in `HeadBelow.h`), so the two drawings agree. The simulator knows no valve's place.
+- **The section is a cut and may differ from the head's plan.** Two valves that stand clear of each other in the head can cross in one flat cut; there the section spreads them evenly. And four valves can overlap in
+  the head yet stand clear in the cut: the line still says OVERLAPPING.
+- **The plug** stood on the bore's axis, and the wider intake crosses it, so the plug was drawn over the intake's edge. `ie3-section-plug` puts it, and its spark, midway between the two heads. The gap is often no wider
+  than the plug, which then touches both. With no size known it stays on the axis. The pilot's eleven goldens move once more for that alone; none on the branch.
+- **Against the running simulator:** `ui.build.engine.valves` reads the diameters the simulator uses: 130 shipped builds with the lab, 46 of them with a size of the simulator's own, all to a micron; the other 162 are
+  under the cam dial. The engine is on the starter when they are read: a build that turns the lab on without changing the engine's size has no head in the simulator until the crank turns (it reads 0 until then).
+- **Goldens:** the pilot's eleven are remade twice. The second time the plug alone moved. The first time, for one reason: their document has the valve sizes at 0, so the section draws the simulator's own, with the line. Today's on the branch do not move: their documents say
+  nothing of valves. The new cases hold the change on both stages.
+
+| Broken | At (`SV` = `SectionValves.cpp`) | Fails |
+|---|---|---|
+| The intake at the old share; the exhaust at the intake's size | SV 16; 17 | `sizes`, `drawn` |
+| The kinds swapped; a size at 0 at the old share | SV 16 | `ui.build.engine.valves` |
+| The intake, the exhaust at the old place; the exhaust at the last intake's | SV 24; 25 | `sizes` |
+| The overlap not said; judged by this cut alone | SV 26 | `sizes`, `drawn`; `sizes` |
+| Two that cross never moved apart; spread through the wall | SV 29; 31 | `sizes` |
+| A size of the simulator's own as if stated | SV 43 | `drawn` |
+| Held at the bore not said; not amber | SV 45; 46 | `sizes` |
+| Overlapping not amber | SV 48 | `sizes`, `drawn` |
+| The cam dial not said; not dim | SV 38; 39 | `sizes` |
+| The stage draws the old intake, the old exhaust | EW 973; 974 | `drawn` |
+| The line over another line; the drawing not lowered for it | EW 896; 1133 | `drawn` |
+| The simulator's own size plain on the stage; the doubt not amber | EW 897 | `drawn` |
+| The person's unit not followed | EW 398 | `drawn` |
+| SPARK left on the axis | EW 997 | `drawn` |
+| A spread by half the room, not a third | SV 31 | `sizes` |
+| Held at the bore said for an intake alone | SV 45 | `sizes` |
+| The cam dial's words for a document that names no valves | SV 38 | `sizes` |
+| INTAKE's, EXHAUST's room by the old widths | EW 976; 977 | `drawn` |
+| A two-stroke under the cam dial spoken of | EW 1138 | `drawn` |
+| The plug on the axis, or as far to the wrong side | SV 42 | `sizes`, `drawn` |
+| The stage draws the plug on the axis; its spark there (two breaks) | EW 984; 993, 994 | the eleven goldens; `drawn` |
+
+Compiled by the dev tree: every file it changes. Linux only; nobody but me has looked at its picture.
+
+## No text over text (`ie3-engine-overprints.patch`, today's stage)
+
+VER-G's five ([ver-g.md](ver-g.md), section 10), each seen here in a picture before and after. **No golden moves.** T1 is older than `ie3-derived-redline`: VER-G measured it on the code before; it is the third column at 1920 wide.
+
+| | Mended by |
+|---|---|
+| T1 the piston speed's words over the next figure's | each figure's words are the longest of its wordings that its column holds: "at 6800 rpm (redline)" for "2 S N, at 6800 rpm (redline)" |
+| T7, T8 the banks' names and degrees | rows too close are parted; where the panel has no room for that, a line each: "A -52.5" |
+| T6 "1" over "2" on the pins | they are two throws at one place along the crank, each with its own pin: their circles lay over one another too. Side by side now, about that place |
+| T12 INTAKE over EXHAUST | above a bore narrower than the two, each from the middle out |
+
+**VER-G's probe, with the engines really running** (all 306 builds, five sizes, 1,816 frames): the five are gone from today's stage and nothing new came.
+
+**The pilot's stage** (`ie3-pilot-overprint`) had one more on `x007-heavy-piston`: GAS on EXHAUST's end, 1.8 px. By hand GAS is level with the valves' names, and EXHAUST now reaches past so narrow a bore's wall. GAS begins after it. Taken out, the case fails at
+the pilot's stage; the two names' mend taken out, at both.
+
+**Seen by VER-G, and by no check of text over text** (`ie3-pilot-numbers`): "77.1 mm derived" stood over the panel's border, on 37 of the 155 engines (MEASURED by the case before the mend); and on `x007-heavy-piston` the compression's number covered
+the gas's figure. The numbers stand inside the panel, the bore's under its line where it would hide the line's end; GAS is written on one line there. The case looks for all three, and each fails with its mend out.
+
+A row is parted by one rule, moved as little as parts it, and left to the bit when nothing in it meets. `ui.build.engine.text` looks at every shipped build's engine (155 different ones in 306 files) at five window sizes, at each tab, metric and
+imperial: no glyph shares more than a texel with another, by VER-G's rule and within a word too. It also checks that nothing was left out to make room. The simulator does not run in it: the redline is set to 10,500 rpm and the crank is the stand-in's.
+
+| Broken (`EngineWorkspace.cpp`) | At | Fails (`EngineTextTests.cpp`) |
+|---|---|---|
+| The long words whatever the column; no shorter ones | 889; 859 | 104; 129 |
+| Pins at one place; the pair as large as the others | 645; 638 | 104; 119 |
+| The rows not parted; no line each; the room not kept to | 811; 812; 82 | 104; 113; 104 |
+| Parted from the first on, not about the middle | 94 | 123 |
+| The two names as they were | 1003 | 104 |
+
+## A finding, not mine to mend: what asking a build for its revision costs
+
+`BuildDoc::revision()` is `Build::hash()`, which prints every value of the build into a string and hashes that. MEASURED here (this container, `v10-52`, 200 ticks): **0.5 ms each time it is asked.** A stage asks at every look at its model, so
+ENGINE at rest costs 0.5 ms a tick today and **2.5 ms with the pilot**, which looks more often. READ: the stages, the kit and the frame ask in 22 places. A number that moves at each write would cost nothing and serve every view; it belongs to
+`host/` and `ui/kit/bind`. `hash()` itself is also the dyno curves' key and must stay as it is. `ui.build.engine.text` takes 65 s here for the same reason (20 s with today's stage alone).
+
 ## Left alone
 
 Today's section writes INTAKE under the cam's nose when the lobe points up; so does the pilot.
@@ -159,5 +269,19 @@ to `drag`: lines of the test file after 335 are five more now. The hovered secti
 | A listed ratio as one's own | CE 44 | `limits` 817 |
 | No 5 L stop; the displacement's range no stop | CE 34; 54 | `limits` 816 |
 | The redline's fallback answered | CE 258 | `figures` 860 |
+
+**The four tests-only patches**, each check broken once:
+
+| Broken | Fails |
+|---|---|
+| Bore over stroke, rod over stroke, the piston speed never amber (three breaks); one always amber; one in the accent and not amber | `inks` |
+| A listed engine's rod as strong as a stated one; a stated bore dim; the selected section's title not in the accent | `inks` |
+| The stage opens a gesture and never closes it | `frame`, `drag`, and the watch itself in `keys` |
+| Tab in a drag moves the focus on (`ie1-shift-tab` out) | `frame`, on the handles |
+| The set does not begin at its last handle; the board does not say which way (`Handles.cpp`, `Board.cpp`) | `frame`, on the compression |
+| The frame does not close a burst before an undo | `frame`, the wheel then an undo at once |
+| The unset stroke shows the bore's size | `keys` |
+| "m/s" beside a figure in ft/min; the figure in m/s beside "ft/min" | `units` |
+| The hold left out of the draw key | `hold` |
 
 Not broken: "nothing takes the driver's keys in a drag" is IE-2's code; `drag` and `frame` check it here.

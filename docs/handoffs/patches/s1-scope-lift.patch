@@ -1,0 +1,232 @@
+From 4288d459ae671a5c03d96c18bae779ac0b8df19c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:04:52 +0000
+Subject: [PATCH 3/7] valvetrain: the Scope's lift is where the valve is:
+ resting, in its second event, bouncing
+
+The areas the engine breathes through were right; the lift recorded beside
+them was not, in three cases. A resting cylinder's exhaust was shown still
+opening (0.909 of full lift); the second exhaust event was not shown; and a
+floating valve was shown shutting on time. The exhaust now has the intake's
+resting check and its second event, and past the event a floating valve
+stands at the lift that has its bounce's area. The Scope only records:
+nothing the engine does reads it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/valvetrain/lab.fm                      | 23 +++++-
+ sim/valvetrain/valvetrain.fm               | 11 ++-
+ tests/sim/valvetrain/IntegratedTest.cpp    | 89 ++++++++++++++++++++++
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 34 +++++++++
+ 4 files changed, 153 insertions(+), 4 deletions(-)
+
+diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
+index 4fe640e..80955d4 100644
+--- a/sim/valvetrain/lab.fm
++++ b/sim/valvetrain/lab.fm
+@@ -358,7 +358,26 @@ module ValveLab
+         return liftOn != 0 && liftThr != 0 ? 1 : 0;
+     }
+ 
+-    // The lift (m) of table t's valve at angle a (its cam's curve, by the table's 129 points; the float's tail left out)
++    // The lift (m) at which a valve's own table has the area given (m^2): between the points of its rising half
++    float liftOf(AreaTable* tb, CamShape* c, float area)
++    {
++        int lo = 0;
++        int hi = VT_STEPS / 2;
++        for (int it = 0; it < 6; ++it)
++        {
++            const int mid = (lo + hi) / 2;
++            if (tb->a[mid] < area)
++                lo = mid;
++            else
++                hi = mid;
++        }
++        const float x = (area - tb->a[lo]) / fmaxf(tb->a[hi] - tb->a[lo], 1.0e-12f);
++        return c->lift * (c->shape[lo] + (c->shape[hi] - c->shape[lo]) * fminf(fmaxf(x, 0.0f), 1.0f));
++    }
++
++    // The lift (m) of table t's valve at angle a, for the Scope: its cam's curve, by the table's 129 points, and past
++    // the event a floating valve's bounce, whose lift is the one that has the bounce's area. (Its leak after that is a
++    // loss, not a place the valve stands at: none here)
+     float liftAt(int t, float a)
+     {
+         AreaTable* tb = &tab[t];
+@@ -366,7 +385,7 @@ module ValveLab
+         if (s < 0.0f)
+             s += cyc;
+         if (s >= tb->span)
+-            return 0.0f;
++            return s - tb->span < tb->tailDeg ? liftOf(tb, &cam[t % VT_PROFILES], tb->at(a, cyc)) : 0.0f;
+         CamShape* c = &cam[t % VT_PROFILES];
+         const float x = s * tb->k;
+         int i = (int)fminf(fmaxf(x, 0.0f), (float)(VT_STEPS - 1));
+diff --git a/sim/valvetrain/valvetrain.fm b/sim/valvetrain/valvetrain.fm
+index 6565bab..e5c257c 100644
+--- a/sim/valvetrain/valvetrain.fm
++++ b/sim/valvetrain/valvetrain.fm
+@@ -281,12 +281,19 @@ module Valvetrain
+         return model == 1 ? lab.plateOpen() : 0;
+     }
+ 
+-    // The lift (0 to 1 of the valve's largest) at angle a: the Scope's
++    // The lift at angle a, as a share of the taller of the two stages' cams: the Scope's. As the areas have it: a resting
++    // valve shut, the second exhaust event (over 1 when it is lifted higher than the cams), a floating valve's bounce
+     float liftEx(int c, float a)
+     {
+         if (model == 0)
+             return cyl[c].lift(a, cyl[c].evo, cyl[c].edur);
+-        return lab.liftAt(lab.useEx[c], a) / fmaxf(fmaxf(lab.cam[VT_EX_A].lift, lab.cam[VT_EX_B].lift), 1.0e-6f);
++        if (lab.offEx[c] != 0)
++            return 0.0f;
++        // (the second event is the same valve's: where the two meet it stands at the higher)
++        float l = lab.liftAt(lab.useEx[c], a);
++        if (lab.auxOn != 0)
++            l = fmaxf(l, lab.liftAt(lab.newest(VT_AUX), a));
++        return l / fmaxf(fmaxf(lab.cam[VT_EX_A].lift, lab.cam[VT_EX_B].lift), 1.0e-6f);
+     }
+ 
+     float liftIn(int c, float a)
+diff --git a/tests/sim/valvetrain/IntegratedTest.cpp b/tests/sim/valvetrain/IntegratedTest.cpp
+index 792c81e..8b02e46 100644
+--- a/tests/sim/valvetrain/IntegratedTest.cpp
++++ b/tests/sim/valvetrain/IntegratedTest.cpp
+@@ -523,3 +523,92 @@ TEST_CASE("a person drags a cam to cure the float they hear, and the float ends"
+     CHECK(before < 0.0);
+     CHECK(after > 160.0);
+ }
++
++namespace
++{
++    // Cylinder 1's lift by the Scope over its last whole cycle, by degree
++    std::vector<double> scopeLift(Rig& r, const std::string& valve)
++    {
++        r.ctl().scopeOn = 1;
++        r.play(0.3);
++        std::vector<double> out;
++        for (int d = 0; d < 720; ++d)
++            out.push_back(r.field("scope.lift" + valve + "[" + std::to_string(d) + "]"));
++        r.ctl().scopeOn = 0;
++        return out;
++    }
++
++    double mostOver(const std::vector<double>& l, int from, int to)
++    {
++        double m = 0.0;
++        for (int d = from; d < to; ++d)
++            m = std::max(m, l[static_cast<std::size_t>(d % 720)]);
++        return m;
++    }
++} // namespace
++
++TEST_CASE("the Scope's lift: a resting cylinder's valves are both shut", "[valvetrain][integrated][part-3]")
++{
++    // Every cylinder of the default V8 may rest; held at 2000 rpm at a light load, warm
++    Rig r("v8", {{"valve.model", 1.0}, {"valve.deacMask", 255.0}, {"valve.deacLoad", 0.9}, {"valve.deacLow", 100.0},
++                 {"valve.deacHigh", 600.0}});
++    r.start(0.3);
++    r.torqueAt(2000.0, 0.1, 0.8, 0.1);
++    REQUIRE(r.tel("valve.active") == 0.0);
++    CHECK(mostOver(scopeLift(r, "Exhaust"), 0, 720) == 0.0);
++    CHECK(mostOver(scopeLift(r, "Intake"), 0, 720) == 0.0);
++}
++
++TEST_CASE("the Scope's lift: the second exhaust event shows, where and as high as it is", "[valvetrain][integrated][part-3]")
++{
++    // 6 mm from 560 to 660 degrees, past the main event (shut by some 390), beside a 10 mm main and an 11 mm stage B
++    const Fields lab = {{"valve.model", 1.0}};
++    const Fields second = with(lab, {{"valve.auxOn", 1.0}, {"valve.auxOpen", 560.0}, {"valve.auxDur", 100.0}, {"valve.auxLift", 0.006}});
++    std::vector<double> without;
++    {
++        Rig r("v8", lab);
++        r.start(0.3);
++        r.torqueAt(2000.0, 1.0, 0.3, 0.1);
++        without = scopeLift(r, "Exhaust");
++    }
++    Rig r("v8", second);
++    r.start(0.3);
++    r.torqueAt(2000.0, 1.0, 0.3, 0.1);
++    const auto l = scopeLift(r, "Exhaust");
++    CHECK(mostOver(without, 500, 720) == 0.0);
++    CHECK(mostOver(l, 500, 560) == 0.0);
++    CHECK(mostOver(l, 661, 720) == 0.0);
++    CHECK(mostOver(l, 560, 660) == Catch::Approx(0.006 / 0.011).epsilon(0.001));
++    CHECK(l[610] == Catch::Approx(0.006 / 0.011).epsilon(0.001));
++    CHECK(mostOver(l, 0, 500) == Catch::Approx(mostOver(without, 0, 500)).margin(1e-6));   // the main event as it was
++}
++
++TEST_CASE("the Scope's lift: a floating valve is seen to land late and bounce", "[valvetrain][integrated][part-3]")
++{
++    const Fields springs = {{"valve.model", 1.0}, {"valve.train", 0.0}, {"valve.springRate", 30000.0},
++                            {"valve.springPreload", 250.0}, {"valve.valveMass", 0.10}};
++    Rig r("engines/ref-05-inline-4", springs);
++    r.start(0.3);
++    const double rf = r.tel("valve.floatSpeed") * 30.0 / 3.14159265358979;
++    for (const double share : {0.9, 1.08})
++    {
++        r.torqueAt(share * rf, 1.0, 0.8, 0.1);
++        const auto l = scopeLift(r, "Intake");
++        const double severity = std::max(share * share - 1.0, 0.0);
++        const double tail = severity > 0.0 ? 15.0 + 130.0 * severity : 0.0;       // float.fm: the bounce's degrees
++        const int shut = static_cast<int>(std::ceil(r.tel("valve.ivc"))) + 1;
++        const double bounce = mostOver(l, shut, shut + static_cast<int>(tail) + 1);
++        std::printf("[e] the Scope at %.2f of the float speed: shut at %d, then %.3f of full lift over %.0f degrees\n", share, shut,
++                    bounce, tail);
++        CHECK(r.tel("valve.floating") == (share > 1.0 ? 1.0 : 0.0));
++        CHECK(mostOver(l, shut + static_cast<int>(tail) + 1, 720 + 300) == 0.0);  // on its seat after it, to the next opening
++        if (share < 1.0)
++            CHECK(bounce == 0.0);
++        else
++        {
++            // a third of the most area (2 s of it): the lift that has it, a fifth to a third of the full lift
++            CHECK(bounce > 0.15);
++            CHECK(bounce < 0.35);
++        }
++    }
++}
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index 0b5d4ec..4d199b2 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -1118,3 +1118,37 @@ TEST_CASE("a cam edited while the engine floats: no cylinder's area jumps", "[va
+     CHECK(moved < 0.035);
+     CHECK(stayed < 0.07);
+ }
++
++TEST_CASE("a floating valve's lift is the one that has its bounce's area", "[valvetrain][float]")
++{
++    V8Lab v;
++    v.spec.set("springRate", 52540.0);
++    v.spec.set("springPreload", 534.0);
++    v.start();
++    auto* control = v.lab.fn<void(void*, float, float, float, float, float, float, float*, float, float, float)>("control");
++    auto* lift = v.lab.fn<float(void*, int, float)>("liftAt");
++    auto* area = v.lab.fn<float(void*, int, float)>("areaIn");
++    Obj head(labProgram(), "Head");
++    head.call<void>("setup", 2, 0.1016f, 0.0f, 0.0f, static_cast<float>(v.spec.get("portIn")), static_cast<float>(v.spec.get("portEx")));
++    auto* headArea = head.fn<float(void*, float)>("areaIn");
++    for (int i = 0; i < 4; ++i)
++        control(v.lab.data(), 16.0f / 96000.0f, 300.0f, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++    const float omega = static_cast<float>(1.1 * v.lab.get("flt.omegaIn"));
++    for (int i = 0; i < 100; ++i)
++        control(v.lab.data(), 16.0f / 96000.0f, omega, 900.0f, 1.0f, 400000.0f, 363.0f, v.ang.data(), -1.0f, -1.0f, -1.0f);
++    REQUIRE(v.lab.get("floating") == 1.0);
++    const double end = v.lab.get("tab[0].openNow") + v.lab.get("tab[0].span");
++    const double tail = v.lab.get("tab[0].tailDeg");
++    REQUIRE(tail > 30.0);
++    for (double s = 1.0; s < tail; s += 1.0)
++    {
++        const float a = static_cast<float>(std::fmod(end + s, 720.0));
++        INFO(s << " degrees after the event: " << 1000.0 * lift(v.lab.data(), 0, a) << " mm");
++        CHECK(headArea(head.data(), lift(v.lab.data(), 0, a)) ==
++              Catch::Approx(area(v.lab.data(), 0, a)).epsilon(0.0005).margin(1e-5 * v.lab.get("tab[0].peak")));
++    }
++    // after it the valve leaks, and stands on its seat
++    const float after = static_cast<float>(std::fmod(end + tail + 5.0, 720.0));
++    CHECK(area(v.lab.data(), 0, after) > 0.0f);
++    CHECK(lift(v.lab.data(), 0, after) == 0.0f);
++}
+-- 
+2.43.0
+

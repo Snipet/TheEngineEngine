@@ -1,0 +1,65 @@
+From b7d011991ecb12d7bb8a43685373dfb3e1664414 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 15:04:52 +0000
+Subject: [PATCH 4/7] valvetrain: a valve set free a second time is free
+
+requestFree wrote the kind before it asked whether it had changed, so a free valve of the cam's own lift, length and middle (the 1.8 L roadster's, against the free valve's defaults) was built only the first time, when its flank was new.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/valvetrain/cam.fm                      |  2 +-
+ tests/sim/valvetrain/ValvetrainLabTest.cpp | 22 ++++++++++++++++++++++
+ 2 files changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/sim/valvetrain/cam.fm b/sim/valvetrain/cam.fm
+index 0b48a2b..6f67f61 100644
+--- a/sim/valvetrain/cam.fm
++++ b/sim/valvetrain/cam.fm
+@@ -89,12 +89,12 @@ module CamShape
+     // A free valve: open and close where the seat is left and reached (degrees of the cycle), its flanks' degrees
+     void requestFree(float openAt, float closeAt, float liftIn, float flankIn)
+     {
+-        kind = 1;
+         float d = closeAt - openAt;
+         if (d <= 0.0f)
+             d += 720.0f;
+         if (kind != 1 || durSeat != d || lift != liftIn || centre != openAt + 0.5f * d || flank != flankIn)
+             changed = 1;
++        kind = 1;
+         durSeat = d;
+         dur1mm = d;
+         lift = liftIn;
+diff --git a/tests/sim/valvetrain/ValvetrainLabTest.cpp b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+index 4d199b2..5b386f3 100644
+--- a/tests/sim/valvetrain/ValvetrainLabTest.cpp
++++ b/tests/sim/valvetrain/ValvetrainLabTest.cpp
+@@ -1152,3 +1152,25 @@ TEST_CASE("a floating valve's lift is the one that has its bounce's area", "[val
+     CHECK(area(v.lab.data(), 0, after) > 0.0f);
+     CHECK(lift(v.lab.data(), 0, after) == 0.0f);
+ }
++
++TEST_CASE("a valve set free, back on its cam, and free again is free the second time", "[valvetrain][cam]")
++{
++    // The roadster's cam, 240 at the seat about 470, and the free valve's defaults, 350 to 590, are the same lift, length and
++    // middle: only the kind tells them apart, and it was written before it was asked
++    Obj cam(labProgram(), "CamShape");
++    for (int turn = 0; turn < 3; ++turn)
++    {
++        INFO("turn " << turn);
++        cam.call<void>("request", 240.0f, 204.0f, 0.0086f, 470.0f, 0.5f);
++        CHECK(cam.get("changed") == 1.0);
++        cam.call<void>("build");
++        CHECK(cam.get("span") > 270.0);
++        cam.call<void>("requestFree", 350.0f, 590.0f, 0.0086f, 40.0f);
++        CHECK(cam.get("changed") == 1.0);
++        cam.call<void>("build");
++        CHECK(cam.get("span") == Catch::Approx(240.0).margin(0.01));
++        // asked again for what it is: nothing to build
++        cam.call<void>("requestFree", 350.0f, 590.0f, 0.0086f, 40.0f);
++        CHECK(cam.get("changed") == 0.0);
++    }
++}
+-- 
+2.43.0
+

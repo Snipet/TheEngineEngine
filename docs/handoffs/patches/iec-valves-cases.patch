@@ -1,0 +1,32 @@
+From 80434da3987b3faa692dbb78ca1c5e7ed4d731fa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 18:16:25 +0000
+Subject: [PATCH] tests/ui/views: the bench's two D/4 words stand about the
+ middle of their marks
+
+The reviewer's break that failed no test: the pair pushed 30 px to one side, still apart, in the panel and in order.
+valves.benchwords holds the pair's middle to the marks'. Tests only, over `iec-bench-words-2`.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesTests.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/tests/ui/views/ValvesTests.cpp b/tests/ui/views/ValvesTests.cpp
+index df2cab0..ea6b1c6 100644
+--- a/tests/ui/views/ValvesTests.cpp
++++ b/tests/ui/views/ValvesTests.cpp
+@@ -750,6 +750,9 @@ namespace
+             }
+             CHECK_MSG(std::fabs(in.mark - (zero + perM * 0.25 * dIn)) < 0.3 && std::fabs(ex.mark - (zero + perM * 0.25 * dEx)) < 0.3,
+                       at + ": marks at " + std::to_string(in.mark) + " and " + std::to_string(ex.mark));
++            // and the words about the middle of the two marks, pushed neither way
++            CHECK_MSG(std::fabs(0.25f * (in.left + in.right + ex.left + ex.right) - 0.5f * (in.mark + ex.mark)) < 1.5f,
++                      at + ": the words' middle at " + std::to_string(0.25f * (in.left + in.right + ex.left + ex.right)) + ", the marks' at " + std::to_string(0.5f * (in.mark + ex.mark)));
+             if (dIn == 0.045)   // room for both: over their marks
+                 CHECK_MSG(std::fabs(0.5f * (in.left + in.right) - in.mark) < 2.5f && std::fabs(0.5f * (ex.left + ex.right) - ex.mark) < 2.5f,
+                           std::to_string(in.left) + " to " + std::to_string(in.right) + " over " + std::to_string(in.mark));
+-- 
+2.43.0
+

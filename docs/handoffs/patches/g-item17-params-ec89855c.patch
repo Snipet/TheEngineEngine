@@ -1,0 +1,34 @@
+From d78384fec1e97e8e743a606b0c45c141fd740b73 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 17:44:14 +0000
+Subject: [PATCH] docs: parameters.md made again from the program with item
+ 17's exhaust.valveSolve (tee-schema --markdown)
+
+Item 17 adds a hidden field, exhaust.valveSolve ("Valve flow solved", Passes or
+Converged, default Converged). The committed docs/parameters.md lacked its line,
+so M3's ParametersDoc check (docs.parameters) is red on the pair (D, 22 Dec 17:4x).
+Made with tee-schema --markdown --out docs/parameters.md: one line added, nothing
+else. The same tool reproduces ec89855c's committed file from ec89855c's sim, byte
+for byte.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgSkq1paVPmFHkoNNei
+---
+ docs/parameters.md | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/docs/parameters.md b/docs/parameters.md
+index 9b6cb89c..601c036e 100644
+--- a/docs/parameters.md
++++ b/docs/parameters.md
+@@ -274,6 +274,7 @@
+ | `flapTime` | Flap travel | number | 0.02 to 1 | 0.15 | time | Open to shut |
+ | `portHeat` | Port cooling | choice: None, Caton and Heywood | 0 to 1 | Caton and Heywood |  | The exhaust port's water-cooled walls take heat from the gas before the headers (the builder; Caton and Heywood's correlation). None: the reference's |
+ | `flowClose` (hidden) | Valve flow closed | choice: None, Closed | 0 to 1 | Closed |  | On (the builder): the pipes are given what the exhaust valves let out, on the mean (the valve's wave gain keeps the pulse's shape). Off: the reference's valve flow, 5 to 20 % more than the valves let out; it exists for the comparison with the reference and for listening before and after |
++| `valveSolve` (hidden) | Valve flow solved | choice: Passes, Converged | 0 to 1 | Converged |  | The exhaust valves' flow with the builder (X-051): solved to convergence (the default), or the reference's three fixed passes, which leave a first pulse into emptied pipes unconverged (its flow jumping sample to sample). It exists for the comparison with the reference |
+ | `bang` | Bangs | choice: Carved, Burned in the pipe | 0 to 1 | Burned in the pipe |  | How the pops and bangs in the pipe are made (the builder only). Burned in the pipe (the default): the unburned fuel's heat released in the collector's gas over its own burn, the pipes making the sound. Only a charge that left its cylinder with its own air bangs (a spark cut, a misfire, a fuelled overrun burned late): a fuel-cut limiter and a stock lift-off make none; it needs ECU model Maps, the reference ECU's pops stay Carved. Carved: the reference's pulse and crackle |
+ 
+ ## `spec.fuel`
+-- 
+2.43.0
+

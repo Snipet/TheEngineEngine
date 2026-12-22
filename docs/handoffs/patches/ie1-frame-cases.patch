@@ -1,0 +1,168 @@
+From 969c477e807407e23d4acf56f1f15aa4924ba20b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:00:34 +0000
+Subject: [PATCH] tests/ui: six gaps in the frame's cases for bursts, chords
+ and presses
+
+The reviewer broke the seven patches of 22 Dec and six breaks failed no case.
+Five are held now: a burst on the part's card and on a table's cell, each
+undone at once by the keys; Cmd-Y puts back outside a drag; F6 with Cmd, Ctrl
+or Alt is not the frame's; a right press or a popup's on a handle opens the
+card as it did. The sixth, the right Shift left out of the Shift rule, cannot
+be seen while no driver's action is bound to that key.
+
+Tests: frame.card.burst, frame.chords, build.burst.table.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/build/BurstTests.cpp      | 41 +++++++++++++++++
+ tests/ui/views/HandleKeysTests.cpp | 74 +++++++++++++++++++++++++++++-
+ 2 files changed, 113 insertions(+), 2 deletions(-)
+ create mode 100644 tests/ui/build/BurstTests.cpp
+
+diff --git a/tests/ui/build/BurstTests.cpp b/tests/ui/build/BurstTests.cpp
+new file mode 100644
+index 00000000..7fa48e60
+--- /dev/null
++++ b/tests/ui/build/BurstTests.cpp
+@@ -0,0 +1,41 @@
++// tests/ui/build/BurstTests.cpp: a burst of steps on a table's cell, then undo by the keys (IE-1): the frame closes the
++// burst first, so that it is the step undone (AppFrame::closeBursts). The rows, the card and the stage have theirs in
++// tests/ui/views/HandleKeysTests.cpp; a table needs the real Spec's page.
++#include "BuildKit.h"
++
++namespace
++{
++    using tee::ui::EditCommand;
++
++    // Fails under: AppFrame::closeBursts without its table line.
++    BUILD_TEST(burstTableTest, "build.burst.table")
++    {
++        tee::ui::AppFrame& f = *rig.frame;
++        f.show(f.find("exhaust"));
++        rig.host->tick(5);
++        int first = -1;
++        for (int p = 0; p < f.inspectorPageCount() && first < 0; ++p)
++        {
++            f.showInspectorPage(p);
++            rig.host->tick(2);
++            if (tee::ui::RowsPage* rows = f.inspectorRows(); rows != nullptr && !rows->tables().empty())
++            {
++                first = rows->tables().front().fields.front();
++                CHECK(rows->focusTable(first));
++            }
++        }
++        CHECK_MSG(first >= 0, "no page of EXHAUST holds a table");
++        if (first < 0 || !f.edit(EditCommand::activate))
++            return 0;
++        rig.host->tick(2);
++        CHECK(f.inspectorRows() == nullptr);
++        const double was = rig.doc->get(first);
++        const std::uint64_t step = rig.build->undoStep();
++        CHECK(f.edit(EditCommand::valueUpCoarse));
++        CHECK_MSG(rig.doc->gestureOpen() && rig.doc->get(first) != was, "the step made no burst");
++        PRESS_KEYS(*rig.host, "cmd+z");
++        CHECK_MSG(!rig.doc->gestureOpen(), "the table's burst is still open after an undo");
++        CHECK_MSG(rig.doc->get(first) == was && rig.build->undoStep() == step, "the table's burst was not the step undone");
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/HandleKeysTests.cpp b/tests/ui/views/HandleKeysTests.cpp
+index 40687719..6ef4691c 100644
+--- a/tests/ui/views/HandleKeysTests.cpp
++++ b/tests/ui/views/HandleKeysTests.cpp
+@@ -148,13 +148,13 @@ namespace
+         int comp = demo.doc.find("engine.compression");
+         int undos = 0, redos = 0;   // the services' calls (a MemoryDoc refuses in a gesture by itself; tee::Build does not)
+ 
+-        HandleRig()
++        explicit HandleRig(tee::ui::WorkspaceFactory make = &makeHandles)
+         {
+             demo.engine.hold(true);
+             std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::defaultSlots();
+             for (tee::ui::WorkspaceSlot& s : slots)
+                 if (s.id == "engine")
+-                    s.make = &makeHandles;
++                    s.make = make;
+             tee::ui::FrameServices services;
+             services.undo = [this] { ++undos; demo.doc.undo(); };
+             services.redo = [this] { ++redos; demo.doc.redo(); };
+@@ -571,4 +571,74 @@ namespace
+         CHECK_MSG(rig.demo.doc.get(fly) == other && rig.value() == was + 1.0, "undoing the drag took the burst with it");
+         return 0;
+     }
++
++    // The card's own burst (the wheel over a value on it), then undo: closed and undone (the card is the frame's own item,
++    // which the stage's closeGestures() does not reach). And a press that is no left press asks for no handle: the card
++    // opens as it always did. Fails under: AppFrame::closeBursts without its card line; AppFrame::pointerDown asking
++    // onHandle of any press.
++    VIEW_TEST(testCardBurst, "frame.card.burst")
++    {
++        HandleRig rig(&makePart);
++        AppFrame& f = *rig.frame;
++        cardHandles = true;
++        const double was = rig.value();
++        rig.host->click(handle->centre().x + 60.0f, handle->centre().y);   // the part, beside its handle
++        rig.host->tick(30);
++        CHECK(f.partCard().isOpen());
++        funkgui::Rect row, value;
++        CHECK(f.partCardItem().fieldRect(rig.comp, row, value));
++        rig.host->wheel(value.centreX(), value.centreY(), 1.0f);
++        CHECK_MSG(rig.demo.doc.gestureOpen() && rig.value() != was, "the wheel over the card's value made no burst");
++        PRESS_KEYS(*rig.host, "cmd+z");
++        CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.value() == was, "the card's burst was not the step undone");
++
++        for (const bool popup : { true, false })
++        {
++            rig.host->click(f.stageRect().x + 8.0f, f.stageRect().bottom() - 8.0f);
++            f.select({});
++            rig.host->tick(5);
++            CHECK(!f.partCard().isOpen());
++            funkgui::PointerEvent e;
++            e.x = handle->centre().x;
++            e.y = handle->centre().y;
++            e.popup = popup;
++            e.button = popup ? funkgui::Button::left : funkgui::Button::right;
++            f.pointerDown(e);
++            f.pointerUp(e);
++            rig.host->tick(5);
++            CHECK_MSG(f.partCard().isOpen(), std::string(popup ? "a popup's press" : "a right press") + " on a handle was taken for a handle's");
++            PRESS_KEYS(*rig.host, "escape");
++            PRESS_KEYS(*rig.host, "escape");
++        }
++        return 0;
++    }
++
++    // Outside a drag: Cmd-Y and Cmd-Shift-Z put back, Cmd-Z undoes. F6 with Cmd, Ctrl or Alt is not the frame's F6.
++    // Fails under: AppFrame::key's Cmd-Y calling undoRedo(false); its F6 not looking at the modifiers.
++    VIEW_TEST(testChords, "frame.chords")
++    {
++        HandleRig rig;
++        AppFrame& f = *rig.frame;
++        const double was = rig.value();
++        for (const double v : { was + 1.0, was + 2.0 })
++            rig.demo.doc.set(rig.comp, v);
++        for (const char* redo : { "cmd+y", "ctrl+y", "cmd+shift+z" })
++        {
++            PRESS_KEYS(*rig.host, "cmd+z");
++            CHECK(rig.value() == was + 1.0);
++            PRESS_KEYS(*rig.host, redo);
++            CHECK_MSG(rig.value() == was + 2.0, std::string(redo) + " did not put the step back");
++        }
++        rig.host->click(f.stageRect().x + 8.0f, f.stageRect().bottom() - 8.0f);
++        PRESS_KEYS(*rig.host, "tab");
++        CHECK(handle->takesAllKeys() && f.keysToText());
++        for (int m = 0; m < 3; ++m)
++        {
++            funkgui::KeyEvent k;
++            k.key = funkgui::Key::f6;
++            (m == 0 ? k.mods.cmd : m == 1 ? k.mods.ctrl : k.mods.alt) = true;
++            CHECK_MSG(!f.key(k) && f.keysToText(), "F6 with a modifier moved the keys");
++        }
++        return 0;
++    }
+ }
+-- 
+2.43.0
+

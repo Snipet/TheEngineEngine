@@ -152,5 +152,16 @@ layout at all; no shipped build is one.
 | `engines/w16` | W16, two VR8s at 90 degrees | V8 crossplane 5.8 L | 16 cylinders | W16 | 5.8 L |
 | `parts/engines/vr6-28` | Narrow-angle VR6 2.8 L (engine) | Inline 6 2.8 L | 6 cylinders | VR6 | 2.8 L |
 
-**Three numbers apart**, each named for its reader in the header: `count` (what a person counts: cylinders or rotors), `chambers` (what burns and knocks, as the simulator numbers it: TUNE's bars, SCOPE's knock figures, the lamp),
-`firingsPerTurn` (SCOPE's frequency). The patch is being broken and is filed next; the top bar, GARAGE and the assistant stay by the dial until the lead gives those lines.
+## As built (`iex-engine-named.patch`)
+
+`ui/views/engine/EngineName.h`: `tee::engineNamed(EngineValues)`, **the standard library alone, plain values in, a small struct out**, ready to move to `host/include/tee/` unchanged. `EngineOf.{h,cpp}` beside it reads a document into those values.
+`EngineModel` is untouched. SCOPE, TUNE, AIR, EXHAUST and the brake's lamp ask it; the top bar, GARAGE and the assistant stay by the dial until the lead gives those lines.
+
+- **Three numbers apart**, each with its readers named in the header: `count` (what a person counts: SCOPE's facts, AIR's runners), `chambers` (what burns and knocks: TUNE's bars, SCOPE's knock figures, the lamp), `firingsPerTurn` (SCOPE's frequency and orders).
+- **It works the engine out by itself**, so it could part from ENGINE's own reading: `ui.build.engine.named.every` holds the two together on every shipped build, and its list of names to the Spec's. `ui.build.engine.named` holds seventeen builds of every kind beside the running simulator's own count
+  and cycle, and three V4s and an in-line four of odd banks; `ui.engine.values` and `ui.engine.values.demo` the plain values and a document with no custom switch.
+- **My cases that change their words with it:** `ui.exhaust.custom` (V16, W12, VR6 for 16, 12 and 6 cylinders), `ui.exhaust.custom.title` (eight of its twenty: Parallel twin, V-twin, V8 crossplane, V8 flat-plane, Inline 4, V6, VR6, V16), `ui.air.custom` (V16; 3 rotors 8.6 L; a two-stroke has its own cylinders' runners).
+  `ui.build.cylinders.scope` gains the three-rotor's firing rate. No golden moves (244 view cases).
+- **Refiled on VER-F's reading:** the first filing stood on the count's second filing and did not apply over its third; now it does. A refused geometry over the listed Rotary with the cycle at two-stroke was said to be both a rotary and a two-stroke: a
+  rotary only, as the simulator runs it (`ui.engine.values`). The brake's lamp has a rotary in its case, by the simulator's rule (no shipped rotary has the brake). VER-F ran all 306 beside the running simulator: none wrong.
+- **24 breaks**, each failing a case. Four failed none at first and have cases now: how the cylinders stand not asked (a V4 that fires as the Flat 4), a bank there is not, a document with no custom switch, a refused geometry run as a two-stroke.

@@ -505,7 +505,7 @@ namespace
         commandsContext.request = request;
         commandsContext.recorder = &recorder;
         commandsContext.settings = &now;
-        commandsContext.recordFolder = (Presets::userDirectory().parent_path() / "recordings").string();
+        commandsContext.recordFolder = Presets::userDirectory().parent_path() / "recordings";
         commandsContext.say = [&](const std::string& line) {
             note = line;
             showStatus();
@@ -788,18 +788,20 @@ namespace
         // the window's commands, the audio device, then the driver; no key drives the car while a field has the
         // keyboard (app/WindowEvents.h)
         // (a command's key pressed in the detached window opens its menu or dialog in the main one: raised to be seen)
-        app::WindowEvents windowEvents({ app::commandsRaisingMain(
-                                             [&commands](const SDL_Event& ev) { return commands.event(ev); },
-                                             [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
-                                             [&window, &bringForward] { bringForward(window); }),
-                                         [&device](const SDL_Event& ev) { return device.handleEvent(ev); }, &sdlInput,
-                                         &controls, shown.keysToText,
-                                         // a field of the main frame holds the main window's keys only (REV's finding 3)
-                                         [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
-                                         [] {
-                                             SDL_Window* f = SDL_GetKeyboardFocus();
-                                             return f != nullptr ? SDL_GetWindowID(f) : 0u;
-                                         } });
+        // (the frame's part of the wiring is app::frameParts, which KeysTypingTest goes through too)
+        app::WindowEvents::Parts parts = app::frameParts(shown, sdlInput, controls);
+        parts.commands = app::commandsRaisingMain(
+            [&commands](const SDL_Event& ev) { return commands.event(ev); },
+            [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; },
+            [&window, &bringForward] { bringForward(window); });
+        parts.device = [&device](const SDL_Event& ev) { return device.handleEvent(ev); };
+        // a field of the main frame holds the main window's keys only (REV's finding 3)
+        parts.mainWindow = [&window] { return window != nullptr ? SDL_GetWindowID(window->sdlWindow()) : 0u; };
+        parts.focusedWindow = [] {
+            SDL_Window* f = SDL_GetKeyboardFocus();
+            return f != nullptr ? SDL_GetWindowID(f) : 0u;
+        };
+        app::WindowEvents windowEvents(std::move(parts));
         // A drop is refused while the window's close question is open (the build it asks about must not change under it)
         const auto dropRefused = [&closeGuard] {
             return closeGuard.asking() ? std::string("the window's close question is open") : std::string();
@@ -882,7 +884,7 @@ namespace
         // picture read back, a window minimised) is set aside here and done by the next turn's beforeTick, outside any
         // frame (`deferred`, below).
         const auto frameWork = [&] {
-            commands.dropComplete(dropRefused());   // a drop's files that came with no completion (a script's)
+            commands.dropComplete(dropRefused());   // a drop's files that came with no completion
             if (std::string title = app::windowTitle(shown.document != nullptr,
                                                      shown.document != nullptr ? shown.document->title() : std::string());
                 title != titleShown && window != nullptr)
@@ -947,14 +949,21 @@ namespace
                 }
                 else if (e.kind == app::ScriptEvent::Kind::drop && window != nullptr)
                 {
-                    // a file dropped as SDL delivers one: on the window (rawEvent's route), or with no window (`drop app`:
-                    // the system's "Open With" and the Dock icon, FunkGui's App::openFiles route). The path is the
-                    // script's own, alive for the run (SDL frees only what it allocated).
-                    SDL_Event d{};
-                    d.type = SDL_EVENT_DROP_FILE;
-                    d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
-                    d.drop.data = e.name.c_str();
-                    SDL_PushEvent(&d);
+                    // files dropped as SDL delivers them (SDL_SendDrop): the drop's beginning, an event a file, its
+                    // completion, so that a line is one drop and two lines of one frame are two. On the window, or
+                    // with no window (`drop app`: the system's "Open With" and the Dock icon); rawEvent takes both.
+                    // The paths are the script's own, alive for the run (SDL frees only what it allocated).
+                    const auto push = [&e, &window](SDL_EventType type, const char* file) {
+                        SDL_Event d{};
+                        d.type = type;
+                        d.drop.windowID = e.a != 0.0 ? 0 : SDL_GetWindowID(window->sdlWindow());
+                        d.drop.data = file;
+                        SDL_PushEvent(&d);
+                    };
+                    push(SDL_EVENT_DROP_BEGIN, nullptr);
+                    for (const std::string& file : e.files)
+                        push(SDL_EVENT_DROP_FILE, file.c_str());
+                    push(SDL_EVENT_DROP_COMPLETE, nullptr);
                 }
                 else if (e.kind == app::ScriptEvent::Kind::windowClose && window != nullptr)
                 {

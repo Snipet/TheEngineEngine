@@ -1,0 +1,146 @@
+From caa2571e51e9e823b3730e5cd091f5300092f091 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:02:59 +0000
+Subject: [PATCH] tests/shell: the window's edits hold the stop key over
+ frames, not over times alone
+
+shell.window.edits (nightly) failed on a slow machine at the stop: "engine.state != 2 within 4 s, and it is 2". The key was
+written down at 12.00 and up at 13.40, but each await before it lets the script's clock run on a frame, so on slow
+frames both lines came due late, at worst in one frame, and the driver never counted its second. The hold is 3.4 s now
+with four prints in it, each of which makes the next line wait for a new frame. The lines after it are 2 s later.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/shell/scripts/valve-edits.txt | 114 +++++++++++++++-------------
+ 1 file changed, 61 insertions(+), 53 deletions(-)
+
+diff --git a/tests/shell/scripts/valve-edits.txt b/tests/shell/scripts/valve-edits.txt
+index 9d099fb..a55f3fd 100644
+--- a/tests/shell/scripts/valve-edits.txt
++++ b/tests/shell/scripts/valve-edits.txt
+@@ -43,60 +43,68 @@
+ 10.60 await valve.stage == 1 within 3
+ 11.50 print
+ 11.60 key w up
+-# -- a stop (the start key held past the driver's second: Driver.h's offHold), edits while stopped, a restart
++# -- a stop, edits while stopped, a restart. The start key must be held for the driver's second as the DRIVER counts it
++# (Driver.h's offHold), and on slow frames a time written here does not say that: each await above lets the clock run on
++# a frame, so the press comes late, and the release with it, at worst in the same frame. So the hold is long, and has
++# prints in it: a line after a print waits for the next frame, so the key is down over four frames at least, however late
++# the clock is. (Nothing can be awaited meanwhile: the engine is told to stop at the release.)
+ 12.00 key return down
+-13.40 key return up
+-13.40 await engine.state != 2 within 4
+-15.60 set valve.stageSpeed 350
+-15.60 set valve.inPhaseRange 40
+-15.60 await sent valve.stageSpeed == 350 within 1
+-15.60 await sent valve.inPhaseRange == 40 within 1
+-16.10 key return down
+-16.40 key return up
+-16.40 await engine.state == 2 within 6
+-19.10 key w down
+-19.10 await rpm > 3800 within 6
+-19.10 await valve.stage == 1 within 3
+-19.10 await valve.inPhase > 1 within 4
+-21.50 print
+-21.60 key w up
++12.70 print
++13.40 print
++14.10 print
++14.80 print
++15.40 key return up
++15.40 await engine.state != 2 within 4
++17.60 set valve.stageSpeed 350
++17.60 set valve.inPhaseRange 40
++17.60 await sent valve.stageSpeed == 350 within 1
++17.60 await sent valve.inPhaseRange == 40 within 1
++18.10 key return down
++18.40 key return up
++18.40 await engine.state == 2 within 6
++21.10 key w down
++21.10 await rpm > 3800 within 6
++21.10 await valve.stage == 1 within 3
++21.10 await valve.inPhase > 1 within 4
++23.50 print
++23.60 key w up
+ # -- a QUALITY change (the program compiled again and swapped in): the edits kept (stages as the file has it; the
+ # speed and the range not), then edits
+-22.00 quality economy
+-22.00 await quality == 1 within 120
+-22.00 await engine.state == 2 within 6
+-22.00 expect param valve.stages == 1
+-22.00 expect param valve.stageSpeed == 350
+-22.00 expect param valve.inPhaseRange == 40
+-22.00 await sent valve.stageSpeed == 350 within 1
+-22.00 await sent valve.inPhaseRange == 40 within 1
+-22.00 print
+-22.10 set valve.stages 0
+-22.10 set valve.inPhaseRange 0
+-22.10 await sent valve.stages == 0 within 1
+-22.10 await sent valve.inPhaseRange == 0 within 1
+-22.60 key w down
+-22.60 await rpm > 3800 within 6
+-22.60 expect valve.stage == 0
+-22.60 await valve.inPhase < 0.5 within 4
+-25.00 print
+-25.10 key w up
++24.00 quality economy
++24.00 await quality == 1 within 120
++24.00 await engine.state == 2 within 6
++24.00 expect param valve.stages == 1
++24.00 expect param valve.stageSpeed == 350
++24.00 expect param valve.inPhaseRange == 40
++24.00 await sent valve.stageSpeed == 350 within 1
++24.00 await sent valve.inPhaseRange == 40 within 1
++24.00 print
++24.10 set valve.stages 0
++24.10 set valve.inPhaseRange 0
++24.10 await sent valve.stages == 0 within 1
++24.10 await sent valve.inPhaseRange == 0 within 1
++24.60 key w down
++24.60 await rpm > 3800 within 6
++24.60 expect valve.stage == 0
++24.60 await valve.inPhase < 0.5 within 4
++27.00 print
++27.10 key w up
+ # -- and back to Full: the edits kept (none as the file has it), then an edit
+-25.50 quality full
+-25.50 await quality == 0 within 120
+-25.50 await engine.state == 2 within 6
+-25.50 expect param valve.stages == 0
+-25.50 expect param valve.inPhaseRange == 0
+-25.50 await sent valve.stages == 0 within 1
+-25.50 await sent valve.inPhaseRange == 0 within 1
+-25.50 print
+-25.60 set valve.stages 1
+-25.60 set valve.inPhaseRange 60
+-25.60 await sent valve.stages == 1 within 1
+-25.60 await sent valve.inPhaseRange == 60 within 1
+-26.10 key w down
+-26.10 await valve.stage == 1 within 6
+-26.10 await valve.inPhase > 1 within 6
+-28.50 print
+-28.60 key w up
+-29.50 end
++27.50 quality full
++27.50 await quality == 0 within 120
++27.50 await engine.state == 2 within 6
++27.50 expect param valve.stages == 0
++27.50 expect param valve.inPhaseRange == 0
++27.50 await sent valve.stages == 0 within 1
++27.50 await sent valve.inPhaseRange == 0 within 1
++27.50 print
++27.60 set valve.stages 1
++27.60 set valve.inPhaseRange 60
++27.60 await sent valve.stages == 1 within 1
++27.60 await sent valve.inPhaseRange == 60 within 1
++28.10 key w down
++28.10 await valve.stage == 1 within 6
++28.10 await valve.inPhase > 1 within 6
++30.50 print
++30.60 key w up
++31.50 end
+-- 
+2.43.0
+

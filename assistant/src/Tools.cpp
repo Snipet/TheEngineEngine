@@ -971,19 +971,64 @@ namespace tee::assistant
             ~Withdraw() { flag->store(true, std::memory_order_release); }
         } const withdraw{asked->withdrawn};
         auto chosen = std::make_shared<std::string>(name);   // the library's own spelling of it
+        // a control held in the app: the load waits, as a batch of set_fields does (it would join the person's gesture:
+        // one undo would take back both, and a drag taken back would take the load with it). One wait for the whole call,
+        // before the question and after its answer together, so the call still ends inside the bridge's limit.
+        struct Held
+        {
+            double since = -1.0;    // when this job first found it held
+            double before = 0.0;    // what an earlier job of the call waited
+        };
+        auto held = std::make_shared<Held>();
+        const auto wait = [this, held]() -> std::optional<Reply> {   // (its answer when it is held past that, else nothing)
+            if (this->now() - held->since + held->before < host_.limits.gestureSeconds)
+                return std::nullopt;
+            return Reply::failed("a control is being moved in the app; nothing was loaded: try again");
+        };
+        const auto handOn = [this, held]() -> bool {
+            const double now = this->now();
+            if (host_.document.build().gestureOpen())
+            {
+                if (held->since < 0.0)
+                    held->since = now;
+                return true;
+            }
+            if (held->since >= 0.0)
+                held->before += now - held->since;
+            held->since = -1.0;
+            return false;
+        };
         const auto load = [this, chosen]() -> Reply {
             const std::string& name = *chosen;
             std::vector<std::string> warnings;
             std::string err;
+            const Build& build = host_.document.build();
+            const std::uint64_t had = build.undoStep();
             if (!host_.library.load(host_.document, name, warnings, err))
                 return Reply::failed("the build \"" + name + "\" could not be read; nothing was loaded");   // (err may name a file: never shown)
-            json out = {{"loaded", fileText(name)}, {"undoStep", host_.document.build().undoStep()}};
+            json out = {{"loaded", fileText(name)}};
+            // the step this load made, as set_fields says its own: a load of what is open already makes none, and the
+            // step on top is then the owner's (C, 22 Dec)
+            const std::uint64_t step = build.undoStep();
+            if (step != had && step != 0)
+            {
+                out["undoStep"] = step;
+                out["note"] = "one undo step in the app";
+            }
+            else
+                out["note"] = "every value was already so: no undo step";
             if (!warnings.empty())
                 out["warnings"] = loaderWarnings(warnings);
             return Reply::of(out);
         };
+        // real time, as the tickets wait: what the first job takes, waiting for the hand or for a frame, the second does not
+        // get again, so the two are at most two jobs' waits and one gesture's (C, 22 Dec)
+        const auto begun = std::chrono::steady_clock::now();
+        const double oneJob = host_.limits.jobSeconds + host_.limits.gestureSeconds;
         Result first = job(
-            [this, name, asked, load, chosen]() -> std::optional<Reply> {
+            [this, name, asked, load, chosen, wait, handOn]() -> std::optional<Reply> {
+                if (handOn())   // (first: looked at again each frame, so before the library's files are read)
+                    return wait();
                 std::string found, whyNot;
                 if (!resolveBuild(host_.library, host_.document.build().fields(), name, found, whyNot))
                     return Reply::failed(whyNot);
@@ -1004,7 +1049,8 @@ namespace tee::assistant
                                           asked->withdrawn);
                 return Reply::of({{"asking", true}});
             },
-            cancel);
+            cancel, oneJob);
+        const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - begun).count();
         if (first.isError || !first.value.contains("asking"))
             return first;
         // the owner's answer, waited for here (never in a job)
@@ -1024,12 +1070,14 @@ namespace tee::assistant
         if (!asked->answer.get())
             return error("the owner said no; nothing was loaded");
         return job(
-            [this, asked, load]() -> std::optional<Reply> {
+            [this, asked, load, wait, handOn]() -> std::optional<Reply> {
+                if (handOn())
+                    return wait();
                 if (host_.document.build().hash() != asked->hash || host_.document.build().name != asked->open)
                     return Reply::failed("the build changed while the owner was asked; nothing was loaded");
                 return load();
             },
-            cancel);
+            cancel, std::clamp(oneJob + host_.limits.jobSeconds - took, host_.limits.jobSeconds, oneJob));
     }
 
     Result Tools::saveAs(const json& a, const std::atomic<bool>* cancel)
@@ -1199,6 +1247,30 @@ namespace tee::assistant
         return r;
     }
 
+    json peaksOf(const PredictCurve& curve)
+    {
+        std::vector<double> speeds;   // those peakPlace reads on a predicted curve
+        for (const PredictPoint& p : curve.points)
+            if (p.valid && !p.limited)
+                speeds.push_back(p.speed);
+        const auto peak = [&](PeakOf quantity, const char* unit, double scale) {
+            const PeakPlace place = peakPlace(curve, quantity, kPeakShare, peakBridge(speeds));
+            json places = json::array();
+            for (const PeakSpan& s : place.spans)
+            {
+                const auto fifty = [](double w) { return std::round(w / kRpmToRad / 50.0) * 50.0; };
+                if (std::any_of(speeds.begin(), speeds.end(), [&](double w) { return w > s.from && w < s.to; }))
+                    places.push_back({{"from_rpm", fifty(s.from)}, {"to_rpm", fifty(s.to)}});
+                else
+                    places.push_back({{"rpm", std::round(s.speed / kRpmToRad)}});
+            }
+            return json{{unit, std::round(place.value / scale * 10.0) / 10.0},
+                        {"rpm", std::round(place.speed / kRpmToRad)},
+                        {"places", std::move(places)}};
+        };
+        return {{"peakTorque", peak(PeakOf::torque, "Nm", 1.0)}, {"peakPower", peak(PeakOf::power, "kW", 1000.0)}};
+    }
+
     Result Tools::predict(const json&, const std::atomic<bool>* cancel)
     {
         auto copy = std::make_shared<Copy>();
@@ -1253,7 +1325,6 @@ namespace tee::assistant
         if (!okRun)
             return error("this build cannot be put on the predictor");
         json points = json::array();
-        double peakTorque = 0.0, peakTorqueRpm = 0.0, peakPower = 0.0, peakPowerRpm = 0.0;
         for (const PredictPoint& p : curve.points)
         {
             if (!std::isfinite(p.torque) || !std::isfinite(p.power))
@@ -1261,15 +1332,12 @@ namespace tee::assistant
             const double rpm = p.speed / kRpmToRad;
             points.push_back({{"rpm", std::round(rpm)}, {"torqueNm", std::round(p.torque * 10.0) / 10.0},
                               {"powerKW", std::round(p.power / 100.0) / 10.0}, {"settled", p.settled}});
-            if (p.torque > peakTorque)
-                peakTorque = p.torque, peakTorqueRpm = rpm;
-            if (p.power > peakPower)
-                peakPower = p.power, peakPowerRpm = rpm;
         }
-        return ok({{"points", std::move(points)},
-                   {"peakTorque", {{"Nm", std::round(peakTorque * 10.0) / 10.0}, {"rpm", std::round(peakTorqueRpm)}}},
-                   {"peakPower", {{"kW", std::round(peakPower / 100.0) / 10.0}, {"rpm", std::round(peakPowerRpm)}}},
-                   {"note", "full throttle, a warm engine held at each speed; the build's copy, not the engine playing"}});
+        json out = peaksOf(curve);
+        out["points"] = std::move(points);
+        out["note"] = "full throttle, a warm engine held at each speed; the build's copy, not the engine playing. A peak whose "
+                      "`places` hold a range or more than one place has a flat top: give the range or both, not one speed";
+        return ok(out);
     }
 
     Result Tools::dyno(const json& a, const std::atomic<bool>* cancel)

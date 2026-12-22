@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -14,5 +15,5 @@ namespace tee::files
     std::vector<std::uint8_t> encodePng(const std::uint8_t* rgba, int w, int h);
 
     // Writes it. False, and why, when the file cannot be written.
-    bool writePng(const std::string& path, const std::uint8_t* rgba, int w, int h, std::string& why);
+    bool writePng(const std::filesystem::path& path, const std::uint8_t* rgba, int w, int h, std::string& why);
 }

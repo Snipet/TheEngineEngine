@@ -1,0 +1,147 @@
+From d9159b4c71d15af8195a619e64743f7da330a4b5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:58:36 +0000
+Subject: [PATCH] app, tests/shell: a script's run failing for a line never run
+ is held by tests; a line after the end is refused
+
+VER-F's read of the commit before: that a run FAILS for such a line was held by no test. The minimised window's script
+has a line no frame is there to read, counted among its failures; tee-headless cut short of tone.txt by --frames, with
+nothing else wrong, must fail (shell.headless.short). The frames given to the last line are held by a drop 1 ms before
+the end of shell.window.open's script. A line written after `end` was dropped by the reader in silence: it is refused now,
+with its number. No script had one.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Script.cpp                          |  4 ++--
+ app/Script.h                            |  2 +-
+ tests/shell/CMakeLists.txt              | 17 +++++++++++++----
+ tests/shell/FilesTest.cpp               |  6 +++++-
+ tests/shell/scripts/await-minimised.txt |  2 ++
+ 5 files changed, 23 insertions(+), 8 deletions(-)
+
+diff --git a/app/Script.cpp b/app/Script.cpp
+index 7fef399..a21efab 100644
+--- a/app/Script.cpp
++++ b/app/Script.cpp
+@@ -78,6 +78,8 @@ namespace tee::app
+                 return fail("a quote that is not closed, or closed inside a word");
+             if (w.empty())
+                 continue;
++            if (ended)
++                return fail("a line after the script's end: it would never be run");
+             ScriptEvent e;
+             e.line = lineNo;
+             if (!number(w[0], e.time) || e.time < 0.0)
+@@ -185,8 +187,6 @@ namespace tee::app
+                 return fail("'" + row + "' is no event (app/Script.h lists them)");
+             last = std::max(last, e.time);
+             out.events.push_back(e);
+-            if (ended)
+-                break;
+         }
+         std::stable_sort(out.events.begin(), out.events.end(),
+                          [](const ScriptEvent& x, const ScriptEvent& y) { return x.time < y.time; });
+diff --git a/app/Script.h b/app/Script.h
+index db602f2..06a81da 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -29,7 +29,7 @@
+ //                                  (its route: app/Main.cpp's rawEvent, WindowCommands::openDropped); `drop app FILE`:
+ //                                  dropped with no window, as the system's "Open With" sends one
+ //   9.00  print                    a line of telemetry on the standard output
+-//  10.00  end                      the run ends here
++//  10.00  end                      the run ends here: the file's last line (one after it is refused)
+ //
+ // A check that fails is counted and said, and the run goes on; the program's exit code says whether any did. A check
+ // reads the state at its time: no later line acts in the same frame before it is read.
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 0bae99f..03478c2 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -92,6 +92,13 @@ add_test(NAME shell.headless.tone
+   COMMAND tee-headless --engine tone --panel plain --script "${_scripts}/tone.txt" --wav "${_out}/tone.wav"
+           --shot "${_out}/tone.png"
+   WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++# A run cut short of its script (--frames) fails, and says the lines it never ran, though nothing else is wrong. (A
++# pattern is given, so ctest does not read the exit code: "tee-offline: FAILED" is printed where the run returns 1.)
++add_test(NAME shell.headless.short
++  COMMAND tee-headless --engine tone --panel plain --script "${_scripts}/tone.txt" --frames 90
++  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
++set_tests_properties(shell.headless.short PROPERTIES TIMEOUT 120 LABELS shell
++  PASS_REGULAR_EXPRESSION "FAILED: script line 18 was never run.*tee-offline: FAILED [^\n]*checks=1 failed=[0-9]+")
+ add_test(NAME shell.headless.error
+   COMMAND tee-headless --sim "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/broken" --keep-going --frames 6
+           --shot "${_out}/compile-error.png"
+@@ -478,7 +485,7 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.await.minimised PROPERTIES TIMEOUT 120 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy"
+-      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 1 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
++      PASS_REGULAR_EXPRESSION "FAILED: script line 4 at 0\\.[0-9]+ s: rpm > 100000 within 1 s, and it is [^\n]+\n.*checks: 1, 2 failed.*tee-app: FAILED.*\ntee-app: ended, exit 1.*\nxvfb-run: exit status 1\n")
+     # A build file reaching the window from outside (FG2b): given as a bare path (Windows' and Linux's "Open With"), it
+     # opens over the launch's as File, Open opens one; then one dropped on the window (SDL's drop event, the script's
+     # `drop`), a file that is not a build dropped (said, not opened), and one dropped with no window (`drop app`: the
+@@ -496,19 +503,21 @@ if(TARGET TheEngineEngine AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+     # notes.txt is "not opened" beside it), and notes.txt and the diesel on two lines of ONE time, so in one frame's
+     # script loop, are two (notes.txt "is not a build", then the diesel opens with nothing beside it). Before, a line
+     # pushed SDL's DROP_FILE alone and the two of one frame were one drop (a slow runner, 21 Dec). Each build is
+-    # waited for in the document before the next line acts, and the last before the end.
++    # waited for in the document before the next line acts. The last line is a drop 1 ms before the end: the run gives it
++    # the frames it needs to be heard (app/Main.cpp, scriptRuns), so notes.txt is said once more.
+     file(WRITE "${_open_dir}/drops.txt" "0.20  drop ${_open_dir}/flat-plane-v8-45.json ${_open_dir}/notes.txt\n"
+                                         "0.20  await param engine.cylinders == 8 within 10\n"
+                                         "0.40  drop ${_open_dir}/notes.txt\n"
+                                         "0.40  drop app ${_open_dir}/diesel-20-common-rail.json\n"
+-                                        "0.40  await param engine.cylinders == 4 within 10\n1.00  end\n")
++                                        "0.40  await param engine.cylinders == 4 within 10\n"
++                                        "0.999  drop ${_open_dir}/notes.txt\n1.00  end\n")
+     add_test(NAME shell.window.open
+       COMMAND "${PROJECT_SOURCE_DIR}/scripts/xvfb-run.sh" $<TARGET_FILE:TheEngineEngine> "${_open_dir}/economy-four-15.json"
+               --script "${_open_dir}/drops.txt" --frames 10
+       WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+     set_tests_properties(shell.window.open PROPERTIES TIMEOUT 300 LABELS "shell;window" RUN_SERIAL TRUE
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_SETTINGS_DIR=${_out}/open-settings;TEE_USER_DIR=${_out}/open-user"
+-      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: one build opens at a time: not opened: notes\\.txt\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok${_exited}"
++      PASS_REGULAR_EXPRESSION "file: opened [^\n]*/open-José-Μηχανή/economy-four-15\\.json\n.*file: opened [^\n]*/open-José-Μηχανή/flat-plane-v8-45\\.json\n.*file: one build opens at a time: not opened: notes\\.txt\n.*file: [^\n]*/notes\\.txt is not a build \\(a \\.json file\\): not opened\n.*file: opened [^\n]*/open-José-Μηχανή/diesel-20-common-rail\\.json\n.*file: [^\n]*/notes\\.txt is not a build[^\n]*\n.*build: \"[^\"]+\" file=[^ ]*/diesel-20-common-rail\\.json .*\ntee-app: ok${_exited}"
+       FAIL_REGULAR_EXPRESSION "was not opened|tee-app: FAILED|one build opens at a time[^\n]*\n.*one build opens at a time")
+     # The assistant's wake over a real App (tests/shell/app/WindowPostTest.cpp): a worker's post reaches a resting window
+     # at once, runs before the turn's tick, and draws nothing; a minimised window ticks nothing while posts drain.
+diff --git a/tests/shell/FilesTest.cpp b/tests/shell/FilesTest.cpp
+index db11afb..1986ab6 100644
+--- a/tests/shell/FilesTest.cpp
++++ b/tests/shell/FilesTest.cpp
+@@ -212,7 +212,7 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
+                              "1.5 expect engine.state == 2\n"
+                              "1.6 expect param size >= 6\n"
+                              "3.0 end\n"
+-                             "9.0 key w down\n",
++                             "\n# (a comment after the end is no line)\n",
+                              s, why));
+     CHECK(s.end == 3.0);
+     REQUIRE(s.events.size() == 11);
+@@ -261,6 +261,10 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
+     CHECK_FALSE(app::parseScript("soon key w down\n", s, why));
+     CHECK_FALSE(app::parseScript("1 expect rpm ~ 3\n", s, why));
+ 
++    // a line after the end is refused, with its number (it was dropped in silence)
++    CHECK_FALSE(app::parseScript("0.5 end\n0.8 expect rpm >= 0\n", s, why));
++    CHECK(why.find("line 2") != std::string::npos);
++
+     // how much of it a run has done: a tap is one line of two events, a check read is one to make, the end is no line
+     REQUIRE(app::parseScript("0.1 tap e 0.3\n0.2 expect rpm > 0\n0.5 await rpm > 0 within 1\n0.6 print\n0.7 end\n", s, why));
+     REQUIRE(s.events.size() == 6);
+diff --git a/tests/shell/scripts/await-minimised.txt b/tests/shell/scripts/await-minimised.txt
+index a4c891a..c097a85 100644
+--- a/tests/shell/scripts/await-minimised.txt
++++ b/tests/shell/scripts/await-minimised.txt
+@@ -2,4 +2,6 @@
+ # frame's work reads the await any more, so the run's own loop must end it at its bound, failed, and the run end.
+ # shell.window.await.minimised: the tone (ready at once), its window minimised after 5 frames (--minimise-after).
+ 0.00  await rpm > 100000 within 1
++# (and a line after it that no frame is there to read: the run ends some 10 s past the script's end, and counts it failed)
++2.00  expect rpm >= 0
+ 3.00  end
+-- 
+2.43.0
+

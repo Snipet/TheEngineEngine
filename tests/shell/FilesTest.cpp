@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 using namespace tee;
@@ -139,6 +140,18 @@ TEST_CASE("shell: a PNG reads back as the picture that was written", "[shell][fi
     CHECK_FALSE(why.empty());
     CHECK(files::writePng((outDir() / "test-noise.png").string(), rgba.data(), w, h, why));
     CHECK(readFile(outDir() / "test-noise.png") == png);
+
+    // a name outside the ANSI code page ("Δέλτα Łukáš.png"): that file, written wide on Windows (RecorderTest.cpp's case
+    // says what went wrong before and that only a Windows runner shows it); the words name it as it is
+    STATIC_CHECK(std::is_same_v<decltype(&files::writePng),
+                                bool (*)(const std::filesystem::path&, const std::uint8_t*, int, int, std::string&)>);
+    const std::filesystem::path named(u8"\u0394\u03AD\u03BB\u03C4\u03B1 \u0141uk\u00E1\u0161.png");
+    std::error_code ec;
+    std::filesystem::remove(outDir() / named, ec);          // (an earlier run's must not answer for this one)
+    CHECK(files::writePng(outDir() / named, rgba.data(), w, h, why));
+    CHECK(readFile(outDir() / named) == png);
+    CHECK_FALSE(files::writePng(outDir() / "no-such-folder" / named, rgba.data(), w, h, why));
+    CHECK(why.find("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1 \xC5\x81uk\xC3\xA1\xC5\xA1.png") != std::string::npos);
 }
 
 TEST_CASE("shell: a WAV file's header says what was written", "[shell][files]")
@@ -221,8 +234,16 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
     // a drop on the window, and with no window (`drop app`)
     REQUIRE(app::parseScript("0.5 drop out/a.json\n0.6 drop app out/b.json\n", s, why));
     REQUIRE(s.events.size() == 2);
-    CHECK((s.events[0].kind == app::ScriptEvent::Kind::drop && s.events[0].name == "out/a.json" && s.events[0].a == 0.0));
-    CHECK((s.events[1].kind == app::ScriptEvent::Kind::drop && s.events[1].name == "out/b.json" && s.events[1].a == 1.0));
+    CHECK((s.events[0].kind == app::ScriptEvent::Kind::drop && s.events[0].files == std::vector<std::string>{ "out/a.json" }
+           && s.events[0].a == 0.0));
+    CHECK((s.events[1].kind == app::ScriptEvent::Kind::drop && s.events[1].files == std::vector<std::string>{ "out/b.json" }
+           && s.events[1].a == 1.0));
+    // several files on one line are one drop, on the window or with none
+    REQUIRE(app::parseScript("0.5 drop out/a.json b.txt\n0.5 drop app c.txt out/d.json e.txt\n", s, why));
+    REQUIRE(s.events.size() == 2);
+    CHECK((s.events[0].files == std::vector<std::string>{ "out/a.json", "b.txt" } && s.events[0].a == 0.0));
+    CHECK((s.events[1].files == std::vector<std::string>{ "c.txt", "out/d.json", "e.txt" } && s.events[1].a == 1.0));
+    CHECK_FALSE(app::parseScript("0.5 drop app\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 drop\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 drop window out/a.json\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 key w down\n1.0 dance\n", s, why));

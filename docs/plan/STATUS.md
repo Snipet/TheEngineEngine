@@ -58,6 +58,25 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 16:41 UTC: `main` HAS THE UNDO FAULT'S CURE** (d606f5e4, fast-forwarded at 16:29; three platforms green and
+its own two-hour run of 236 of 236). The owner's Mac and Windows builds of the commit before it exist; this
+commit's are building. Known on `main` and mended on the working branch or about to be: VALVES says "FLOATS AT 0
+rpm" on engines that never float (the mend has its word). On the working branch above `main`: a peak said as its
+place, three app mends, the shared drag handle, Claude's load tool reporting only its own undo step.
+
+**22 Dec 15:05 UTC: `main` HAS THE HOST UPDATE AND FIVE FIXES FOR TODAY'S SCREENS** (456fa9ce, fast-forwarded at
+15:05; three platforms green and a two-hour run of 236 of 236 on the host update). `main` still has the undo fault
+(one wheel notch over the panel's CYLINDERS or DISPLACEMENT row: Undo then does nothing). On the working branch
+above it: that fault's cure, a peak's speed said as its place (GARAGE, DYNO, the ribbon, Claude), and three app
+mends (the parameters page held by a test, a script's drop, recording and picture names on Windows): the next
+checkpoint, when their three platforms and their two-hour run are green.
+
+**22 Dec 14:41 UTC: THE UNDO FAULT'S CURE IS ON THE WORKING BRANCH** (eight commits, read back by the lead; three
+independent full runs and the reviewer's own script in the real application). `main` still has the fault until the
+branch's checkpoint after next. The next simulator update is held by one new finding on the patch that lets bore,
+stroke and rod change while the engine runs (a listed engine's displacement drag at idle dips too far); its author
+is mending it.
+
 **22 Dec 13:51 UTC: A SERIOUS FAULT FOUND IN TODAY'S APPLICATION, ON `main` TOO: one notch of the mouse wheel over the
 right-hand panel's CYLINDERS or DISPLACEMENT row breaks Undo for the rest of the session** (on `main` Undo then takes
 back the wrong step; on the working branch, with the host's new guard, it does nothing). Found by a reviewer's own

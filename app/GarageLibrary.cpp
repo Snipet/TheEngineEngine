@@ -269,7 +269,7 @@ namespace tee::app
             askedFor_ = e.hash;
             asked_ = predict_->request(scratch);
             ++curvesAsked_;
-            lastAsked_ = e.file.string();
+            lastAsked_ = files::utf8(e.file);   // (a card's id, as entries give it)
             asking_ = true;
             return;
         }

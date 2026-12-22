@@ -427,6 +427,141 @@ equal a fresh start's.
 5. **Test time.** Every geometry case now shares one player per process (no `fresh`): one compile, not one a case.
    The fast cases took 29 s in all on this box, against VER's 90 s.
 
+## (9) The lead's two more (13:37)
+
+**(a) The same spark reset on today's paths, as its own patch, `n1-valves-keeps-spark.patch`** (on the refile).
+- **The mend:** `valves()` now keeps each cylinder's `sparkAt` and `burnDur` whoever calls it: the cam dial's glide
+  (`smCam`), the BORE/STROKE dial's (`smBs`), the shape in place. `configure()` calls `valvesMade()`, which still
+  gives fresh cylinders the reference's first spark and burn.
+- **A correction to the premise:** the Lab's cam handles (`valve.inDurSeat`, `inCentre`, …) do not go through
+  `valves()`. They reach `lab.apply()` through `vt.apply()`, which never touches the spark. What reset it is the
+  reference cam dial `valve.cam` and the BORE/STROKE dial, on any engine. A Lab handle drag reads the same before and
+  after (−4.5 % at idle).
+- **Measured, the refile without the keep (before) and with it (after),** cam dial 0.35 → 0.65, against nulls:
+
+  | drive | before | after | null |
+  |---|---|---|---|
+  | roadster, bench 2500 rpm, throttle 0.4, 4 writes/s | −5.2 % | −1.6 % | −1.7 % |
+  | roadster, bench, 20 writes/s | −1.6 % | −1.7 % | −1.7 % |
+  | roadster, idle, 4 and 20 writes/s | −2.7, −2.5 % | −2.3, −2.4 % | −2.4 % |
+  | small four (reference cam), bench, 4 and 20 | −4.4 % | −4.4, −4.5 % | −4.4 % |
+  | small four, idle, 4 and 20 | −4.7, −4.2 % | −4.7, −4.4 % | −5.8 % |
+
+  The small four's bench and idle swing as much in their nulls as any one-cycle dip, so it shows there in neither
+  tree.
+- **The case** (`ValvesKeepSparkTest.cpp`): the cam dial dragged at 20 writes a second on the roadster. No cylinder
+  may hold the reference's pair, spark exactly 20° before the top with a 50° burn; Combustion's own spark carries the
+  roughness's noise.
+  - Without the keep: **784 of 800** cylinder readings sat at the reset pair. During a cam drag today, nearly every
+    cycle fired on the reference's fixed spark.
+  - With it: 0.
+
+**(b) The rod at idle: one try at its cause (bounded, done).** The trace, the null against the drag (133 → 170 mm in
+1.5 s at 60 writes a second), each 0.2 s:
+- While the rod glides in, the gas torque rises (22.5 and 23.5 N m at 4.4 to 4.8 s, the null 20.4 to 20.8). The speed
+  climbs 89.6 → 92.5 rad/s (+3.3 %), and the idle controller closes its valve (0.089 → 0.073).
+- When the drag ends, that extra torque ends with it. The valve is still nearly shut, the engine falls below its idle
+  (85.7 rad/s at 6.6 s, −4.3 %), and the valve reopens (0.086 by 6.6 s, 0.088 by 7.4 s).
+- At the end the engine asks for the air a fresh start with that rod does: idle valve 0.0888 against the fresh start's
+  0.0888 (before, 0.0891). So it is no new friction or pumping work.
+
+**So:**
+- **The undershoot is the idle loop's damping**, answering a transient as it answers a step of load. It belongs to that
+  item, already on the list.
+- **But the transient itself is this item's:** the gas torque rises while the rod moves. My reading, not measured
+  apart: the geometry's own change of volume near the top at firing pressure. That is the `p·dV` the glide gives the
+  gas without booking it to the crank, as (2) states.
+- **It also makes my estimate of the energy account (under 0.5 %) suspect for the rod,** whose jump falls near the
+  top, where the pressure is high. That estimate stays labelled an estimate, and the integrator's books case on a drag
+  is the measure I ask for. If the books show it, the cure is to book the jump's work to the crank, not a slower glide.
+
+## (10) The rod at idle, measured apart (the lead's 14:02): not the books; the walls
+
+**My prediction, written before the runs:** with the rod taken only at the dead centres (B), or with the jump's work
+booked to the crank (C), the gas torque does not rise and no extra work is done. **That was wrong.** Every tree below is
+the refile with the keep (`af6b8510`), and every drive is the roadster with the rod 133 → 170 mm in 1.5 s at 60
+writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus the same tree's null:
+
+| tree | idle: lowest (null) | idle: gas work beyond the null | idle: peak gas torque, 0.2 s (null) | bench 2500 rpm, throttle 0.4: lowest (null) |
+|---|---|---|---|---|
+| A, as filed | −6.0 % (−2.4 %) | +15.8 J | 26.2 (22.1) N m | −1.6 % (−1.6 %) |
+| B, the rod taken per cylinder only near its dead centres | −5.9 % | +14.7 J | 26.2 | −1.6 % |
+| C, the jump's work booked to the crank (`tqGeom`) | −6.1 % | +18.9 J | 26.1 | −1.6 % |
+| **W, the walls' state kept** | **−2.4 %** | **−0.5 J** | **22.1** | −1.6 % |
+
+- **The jump's work is not it.** B gives the gas no jump where the pressure is high, and C pays for it; both leave
+  the rise as it was. C's speed matches A's to 0.1 rad/s, so the work booked is negligible. **I have not filed the
+  books patch** (`n1-geometry-books.patch`): it would cure nothing measured. My diff is kept, should the integrator's
+  books case on a drag show otherwise: `patches/n1-geometry-books-unfiled.diff`, on the keep, not a filing.
+- **The cause: `massesInPlace()` called `wall.setup()`.** A rod write passes through the masses (the inertia goes with
+  the rod), so at every step of the drag `WallHeat::setup` put each cylinder's state at its intake's closing (`pr`,
+  `vr`, `tr`) back to the outside's 101325 Pa and the swept volume, mid-cycle. Woschni's motored pressure,
+  `pr·(vr/v)^1.32`, then stood far above the cylinder's own at idle (its closing pressure is 40 kPa), so the
+  combustion's term `max(p − pm, 0)` fell to nothing until the next closing. The walls took too little heat, and the
+  gas torque rose about 3–6 N m within 20 ms of the first write (4.54 s). At throttle 0.4 the closing pressure is
+  near the outside's, which is why the bench did not show it. Each later write reset it again, so the rise lasted as
+  long as the drag. A mass or flywheel write did the same once.
+- **The mend** (`n1-geometry-walls.patch`, one commit on the keep):
+  - `WallHeat::size(bore, swept, nUsed)` sets the sizes alone. The slots past the cylinders in use are set as a fresh
+    start sets them, so a landed shape is still the fresh start's to the bit.
+  - `setup()` calls it for every slot, so a fresh start is unchanged.
+  - `massesInPlace()` calls `size()`.
+- **The case, written to fail without the mend:** a mass write and a rod step on the roadster at idle. Each cylinder
+  that has not closed its intake in the 10 ms since must hold `wall.pr`, `vr` and `tr` to the bit.
+  - Without the mend: 24 failures (`pr` 40.5 kPa → 101325 on all four, both writes).
+  - With it: passes.
+- **The undershoot after the drag goes with it** (−2.4 %, the null's). So (9b)'s undershoot was this item's after all,
+  not the idle loop's.
+
+**Checked on W:**
+- The geometry cases, 10 of 10 (the nightly ones included): pass.
+- The fast core tier, 85 cases: pass.
+- **Filed (16:03, 22 Dec), on the keep (`af6b8510`), applied with `git am` in this order:**
+  - `patches/n1-geometry-walls.patch`: sha256 `9339479b1b79f2a104eca740d0a501f02565f8860dd77a43f523a5425d283b9f`
+  - `patches/n1-geometry-headers-gas.patch` ((11)): sha256 `eea3b3788e80d4e737df891efa434f68995230f4e1eb929731517a366c1a5c76`
+  - Result: sim `723ff233`, tests `fa662dfe`.
+- **Run on that tree:**
+  - The whole default tier: 763 of 766. The three reds are the base's own, all named before: `host.sim.bakes` (the
+    keys), `host.sim.cases` (the turbo four's `boostHunting`, `EngineTest.cpp:611`), `ui.build`
+    (`build.dyno.limiter`).
+  - The hash census `[.simhash]` with its parts, against the keep tree: 0 of 306 differ.
+  - After the dial case was restated to VER's drive: geometry 11 of 11, fast core 86 of 86.
+
+## (11) VER's finding on the refile: the landing's build reset the headers' gas (mended)
+
+- **The fault (VER, measured and bisected):** at a dial's landing on exhaust model 0, the refile asks for the
+  builder's network to be built again (`exh.needBuild = 1`), as a fresh start builds it. That build also set
+  `exh.tUse[0]` to the builder's cold reference. On model 0, `tUse[0]` is the running reference's headers' gas, by
+  which every pipe is timed. It fell about 200 K at the landing (507 → 295–308 K on the small four) and came back over
+  about a second. That is a mid-run reset of a running pipe's state: the thing this item exists to avoid.
+- **The mend (VER's first way):** the build stays, but `tUse[0]` is kept across it and put back.
+- **Measured, on VER's drive** (a fresh small four, the dial 1.6 → 1.8 L at idle from 4 s after the start; lowest over
+  the drag and 2 s after, against the second before):
+
+  | tree | 60/s | 2/s | after a 9 s settle | null | `tUse[0]`'s lowest |
+  |---|---|---|---|---|---|
+  | the refile + keep (and + the walls) | −25.6 % | −26.8 % | −28.2 % | −13.6 % | 295 K |
+  | mended | −12.7 % | −12.7 % | −13.3 % | −13.6 % | 499 K |
+
+- **Why my first drive missed the dip, and why the speed alone is a poor witness:** the small four's idle hunts about
+  ±13 % by itself. The cold header deepens the hunt only when it lands at some phases of it. On the unmended tree:
+  - my drive (a 0.5 s drag from 3 s after the start): −13.0 %, on the null;
+  - the same drag one second later: −32.0 %;
+  - a 1.5 s drag from 3 s: −24.1 %.
+
+  In every variant, `tUse[0]` fell about 200 K (VER checked the same seven). So the fault's audible size runs from
+  nothing to some 19 points past the null, by phase alone. A case on the speed's dip passes or fails by where the
+  landing falls. A case on `tUse[0]` itself does not.
+- **The case:** VER's drive. It holds `tUse[0]` above 450 K over the drag and 2 s after, which does not depend on the
+  phase, and the drive's lowest within 5 % of its null's.
+  - Unmended: 295 K, and −30.6 % against −13.6 %.
+  - Mended: passes.
+- **VER's nit (iii), done:** `exh.b.eng.` is no longer excused whole. Only its running fields are (`tPort`,
+  `mdotSlow`, `rpm`, `load`, `vAir`, `tAmb`, `ecuValve`); its sizes are compared. All geometry cases still read 0
+  unexplained.
+- **The rise's cause (10) and VER's books agree:** the jump does no work that matters (VER: under 0.04 % of the crank's
+  at idle). The cause was the walls.
+
 ## (6) Order
 
 The integrator reads this page at its step. After the lead's word on it, the patch goes on G's item-17 stack on

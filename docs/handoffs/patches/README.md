@@ -1,3 +1,11 @@
+s1-cases-last.patch: S1's eleventh and last, tests only, on s1-cases-more.patch: VER-S's four uncaught breaks. VER-S has read the ten before it: GO, s1-two-stage-float with s1-float-by-lobe, s1-free-valve-stage with s1-free-valve-float, s1-scope-lift with iex-scope-events. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-scope-lift.patch, s1-free-valve-twice.patch, s1-float-by-lobe.patch, s1-free-valve-float.patch, s1-cases-more.patch: S1's sixth to tenth, in that order on s1-free-valve-stage.patch, one commit each: the Scope's lift for a resting cylinder, the second exhaust event and a bounce (iex-scope-events.patch goes with it); a valve set free twice; the bounce made again lobe by lobe; a free valve not floated by the cam's spring (goes with s1-free-valve-stage); tests only. With all ten, three of the 306 builds move, cam parts on the default V8, their peaks unmoved. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-two-stage-float.patch: S1's fourth, on s1-valve-telemetry.patch: with two stages each lobe floats at its own speed, and a floating engine follows a dragged cam (`sim/valvetrain/float.fm`, `lab.fm`, `area.fm`; four cases), one commit. Refiled 22 Dec after VER-S's reading (no jump in a cylinder's area at an edit). Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-free-valve-stage.patch: S1's fifth, on s1-two-stage-float.patch: a free valve stays the free valve it is on the second stage (`sim/valvetrain/lab.fm`, one case), one commit. The panel's stage B fields and the pilot's drawing follow in the same step (IE-C). Page as above. Not applied.
+
 s1-short-ramp.patch: S1's second, on s1-soft-ramp.patch: a cam asked for ramps too short for its lobe gets the nearest one, not a step (`sim/valvetrain/cam.fm`, two cases), one commit. `Lobe::build` in the interface needs the same branch in the same step. Page: docs/handoffs/s1-seat-duration.md. Not applied.
 
 s1-valve-telemetry.patch: S1's third and last, on s1-short-ramp.patch: `tel.valve.floatSpeedEx`, `inDur1mm`, `exDur1mm`, appended (two cases), one commit; the telemetry contract grows, for C's reading. It replaces s1-float-speed-exhaust.patch, which is gone. Page as above. Not applied.

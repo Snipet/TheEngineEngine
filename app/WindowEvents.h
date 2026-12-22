@@ -20,6 +20,8 @@
 // The window's loop and tests/shell/app/KeysTypingTest.cpp go through this one order.
 #pragma once
 
+#include "Offline.h"
+
 #include "input/Controls.h"
 #include "input/SdlInput.h"
 
@@ -46,6 +48,8 @@ namespace tee::app
             // system's keyboard focus (0: none known). Either empty: every window is the main one, as before.
             std::function<std::uint32_t()> mainWindow{};
             std::function<std::uint32_t()> focusedWindow{};
+            // A control of the main frame is being dragged with the pointer (AppFrame::dragOpen); empty: never.
+            std::function<bool()> dragOpen{};
         };
 
         explicit WindowEvents(Parts parts) : p_(std::move(parts)) {}
@@ -66,6 +70,15 @@ namespace tee::app
                 if (e.type == SDL_EVENT_KEY_UP)
                     owner_.erase(it);
                 return deliverTo(o, e);
+            }
+            // A Shift pressed in a drag is the drag's fine step, not the driver's clutch (the lead's ruling, 22 Dec): the
+            // host's, and so are its repeats and its up, whenever they come: held past the drag's end it presses no
+            // clutch until it is pressed again. One already down when the drag began is the driver's as before.
+            if (e.type == SDL_EVENT_KEY_DOWN && (code == SDL_SCANCODE_LSHIFT || code == SDL_SCANCODE_RSHIFT)
+                && p_.dragOpen && p_.dragOpen())
+            {
+                owner_[code] = Owner::host;
+                return false;
             }
             Owner o = Owner::host;
             const bool taken = route(e, &o);
@@ -142,4 +155,17 @@ namespace tee::app
         Parts p_;
         std::unordered_map<int, Owner> owner_;   // each key down, by scancode: who took it (until its up)
     };
+
+    // The frame's part of the wiring: the driver's keys, and what the frame says of the keyboard and the pointer (Shown).
+    // The window's loop (app/Main.cpp) and tests/shell/app/KeysTypingTest.cpp both start from it, so that a case fails when
+    // one of these is lost: app/Main.cpp itself is compiled only in the application's own tree.
+    inline WindowEvents::Parts frameParts(const Shown& shown, input::SdlInput& input, input::Controls& controls)
+    {
+        WindowEvents::Parts p;
+        p.input = &input;
+        p.controls = &controls;
+        p.keysToText = shown.keysToText;
+        p.dragOpen = shown.dragOpen;
+        return p;
+    }
 }

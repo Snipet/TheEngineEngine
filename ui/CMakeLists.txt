@@ -94,7 +94,9 @@ target_compile_definitions(tee_ui_funkgui_headers INTERFACE
 # Card B's interfaces (Player, ParamSource, TelemetrySource, AppServices; makeMainPanel's declaration): the shell's
 # headers, which need nothing of the shell's but themselves.
 add_library(tee_ui_sources_header INTERFACE)
-target_include_directories(tee_ui_sources_header INTERFACE "${TEE_UI_REPO}/shell/include")
+# (and the host's, for tee/PeakPlace.h alone: arithmetic in a header, so the views decide a peak's place by the host's
+# function without linking the host; nothing here may include a host header that needs the library)
+target_include_directories(tee_ui_sources_header INTERFACE "${TEE_UI_REPO}/shell/include" "${TEE_UI_REPO}/host/include")
 
 # Whether a GPU layer of FunkGui's is in this build (FunkGui::gpu under JUCE, or card A's FunkGui::desktop): with one,
 # funkgui::shaders is FunkGui's and panel shaders are built (cmake/TeeShaders.cmake); with none, ShaderLibraryNone.cpp
@@ -110,7 +112,9 @@ file(GLOB _tee_ui_kit_sources CONFIGURE_DEPENDS "${TEE_UI_DIR}/kit/gui/*.cpp" "$
                                                 "${TEE_UI_DIR}/kit/widgets/*.cpp" "${TEE_UI_DIR}/kit/widgets/*.h"
                                                 "${TEE_UI_DIR}/kit/bind/*.cpp" "${TEE_UI_DIR}/kit/bind/*.h"
                                                 # J2: the inspector's designs (25 Nov)
-                                                "${TEE_UI_DIR}/kit/inspect/*.cpp" "${TEE_UI_DIR}/kit/inspect/*.h")
+                                                "${TEE_UI_DIR}/kit/inspect/*.cpp" "${TEE_UI_DIR}/kit/inspect/*.h"
+                                                # IE-2: the handles on a drawing
+                                                "${TEE_UI_DIR}/kit/handles/*.cpp" "${TEE_UI_DIR}/kit/handles/*.h")
 add_library(tee_ui_kit STATIC ${_tee_ui_kit_sources}
   "${TEE_UI_DIR}/kit/shaders/ShaderText.cpp" "${TEE_UI_DIR}/kit/shaders/ShaderLib.cpp"
   "${TEE_UI_DIR}/kit/shaders/ShaderFont.cpp" "${TEE_UI_DIR}/kit/shaders/Registry.cpp")

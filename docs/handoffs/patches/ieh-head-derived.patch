@@ -1,0 +1,240 @@
+From 2e8034d4277af2cc657a89f22b5e78a3b4c434ef Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 14:03:06 +0000
+Subject: [PATCH] ui: the head from below: a size the simulator chose itself is
+ dim, and words say so
+
+With a diameter's field at 0 the simulator chooses the valve from the bore. The drawing wrote that size exactly as a stated
+one (IE-C's finding, with the drawing on its pilot's stage). It is now in dim ink, and as colour is never the only sign, a
+sentence says "Dim: the simulator's own size"; beside a valve held at the bore the two are one sentence, as the least rect
+has no room for both and the doubt. HeadWord gains `derived`, last and false.
+
+The words' case now runs at the pilot's three rects and at the least one, for seven heads, in mm and inches: no word leaves
+the rect, meets the bore or meets another. The inks' case holds which line is dim. Two of this drawing's own goldens move
+and are blessed anew, valves.head.two and valves.head.five: both show the simulator's own sizes. No other golden is touched.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQH5benoE2wyyRLKzX
+---
+ tests/ui/views/HeadBelowTests.cpp          | 91 ++++++++++++++++------
+ tests/ui/views/golden/valves.head.five.txt |  6 +-
+ tests/ui/views/golden/valves.head.two.txt  |  6 +-
+ ui/views/valves/HeadBelow.cpp              | 15 +++-
+ ui/views/valves/HeadBelow.h                |  3 +
+ 5 files changed, 88 insertions(+), 33 deletions(-)
+
+diff --git a/tests/ui/views/HeadBelowTests.cpp b/tests/ui/views/HeadBelowTests.cpp
+index eb8c34e..71735c6 100644
+--- a/tests/ui/views/HeadBelowTests.cpp
++++ b/tests/ui/views/HeadBelowTests.cpp
+@@ -4,7 +4,7 @@
+ //
+ // Its goldens, each for what no other shows:
+ //   valves.head.four       the usual head, at the least size it is made for (300 x 180), density 2
+-//   valves.head.two        two valves on one line; the simulator's own sizes
++//   valves.head.two        two valves on one line; the simulator's own sizes, and the words that say so
+ //   valves.head.five       three and two; density 1
+ //   valves.head.touching   amber rims over one another, the doubt in words
+ //   valves.head.paper      the light theme; a valve stated over the bore, drawn at it
+@@ -295,32 +295,53 @@ namespace
+         CHECK_MSG(said(other, mm).find("Exhaust stated 65.0 mm, used at the bore.") != std::string::npos, said(other, mm));
+         CHECK_MSG(w.find("Drawn evenly spaced") != std::string::npos, w);
+ 
+-        for (const bool inches : { false, true })
++        // words that say whose a size is: none when both are stated, one sentence with a held size's
++        const HeadSizes own = headOf(build(0.086, 5, 0, 0)), ownEx = headOf(build(0.086, 4, 0.034, 0)), heldOwn = headOf(build(0.060, 4, 0.078, 0));
++        CHECK_MSG(said(own, mm).find("\nDim: the simulator's own sizes.\n") != std::string::npos, said(own, mm));
++        CHECK_MSG(said(ownEx, mm).find("\nDim: the simulator's own size.\n") != std::string::npos, said(ownEx, mm));
++        CHECK_MSG(said(heldOwn, mm).find("Intake stated 78.0 mm, used at the bore; exhaust the simulator's own.") != std::string::npos, said(heldOwn, mm));
++        CHECK(said(headOf(build(0.060, 4, 0, 0.065)), mm).find("used at the bore; intake the simulator's own.") != std::string::npos);
++        CHECK(vv::headWords(ownEx, mm)[2].derived && !vv::headWords(ownEx, mm)[1].derived && !vv::headWords(ownEx, mm)[0].derived);
++
++        // the least rect it is made for, then the pilot's three (docs/handoffs/iec.md): a tab, a panel of its own, a wide low
++        // stage; with the most words each head can have
++        struct Case
+         {
+-            StageRig rig = shown(worst, 1.0f);
+-            CHECK(rig.demo.units.choose(tee::ui::Quantity::length, inches ? "in" : "mm"));
+-            rig.settle();
+-            const vv::HeadPlaces h = vv::placesOf(worst, { 0, 0, 300, 180 });
+-            const funkgui::PrimList& frame = TEE_DRAW(*rig.host);
+-            std::vector<funkgui::Prim> glyphs;
+-            for (const funkgui::Prim& p : frame.prims)
+-                if (isKind(p, funkgui::PrimKind::text))
+-                    glyphs.push_back(p);
+-            CHECK(glyphs.size() > 100);
+-            int clash = 0;
+-            for (std::size_t i = 0; i < glyphs.size(); ++i)
+-            {
+-                const funkgui::Prim& a = glyphs[i];
+-                CHECK_MSG(a.x0 > h.centre.x + h.radius && a.x1 < 301.0f && a.y0 > -1.0f && a.y1 < 181.0f,
+-                          "a glyph at " + std::to_string(a.x0) + ", " + std::to_string(a.y0));
+-                for (std::size_t j = 0; j < i; ++j)   // (a glyph's box has 1 to 2 px of apron; lines stand 13 px apart)
++            float w, h;
++        };
++        const std::vector<HeadSizes> heads{ worst, one, head(5, 0.060, 0.078, 0.065), heldOwn, headOf(build(0.060, 4, 0, 0.065)),
++                                            headOf(build(0.086, 4, 0.060, 0)), own };
++        for (const Case r : { Case{ 300, 180 }, Case{ 363, 189 }, Case{ 304, 180 }, Case{ 300, 254 } })
++            for (std::size_t k = 0; k < heads.size(); ++k)
++                for (const bool inches : { false, true })
+                 {
+-                    const funkgui::Prim& b = glyphs[j];
+-                    clash += std::min(a.x1, b.x1) - std::max(a.x0, b.x0) > 3.0f && std::min(a.y1, b.y1) - std::max(a.y0, b.y0) > 1.0f;
++                    const HeadSizes& most = heads[k];
++                    const std::string what = std::to_string(static_cast<int>(r.w)) + " x " + std::to_string(static_cast<int>(r.h)) + ", head "
++                                           + std::to_string(k) + (inches ? ", in" : ", mm");
++                    StageRig rig = shown(most, 1.0f, static_cast<int>(r.w), static_cast<int>(r.h));
++                    CHECK(rig.demo.units.choose(tee::ui::Quantity::length, inches ? "in" : "mm"));
++                    rig.settle();
++                    const vv::HeadPlaces h = vv::placesOf(most, { 0, 0, r.w, r.h });
++                    const funkgui::PrimList& frame = TEE_DRAW(*rig.host);
++                    std::vector<funkgui::Prim> glyphs;
++                    for (const funkgui::Prim& p : frame.prims)
++                        if (isKind(p, funkgui::PrimKind::text))
++                            glyphs.push_back(p);
++                    CHECK(glyphs.size() > 100);
++                    int clash = 0;
++                    for (std::size_t i = 0; i < glyphs.size(); ++i)
++                    {
++                        const funkgui::Prim& a = glyphs[i];
++                        CHECK_MSG(a.x0 > h.centre.x + h.radius && a.x1 < r.w + 1.0f && a.y0 > -1.0f && a.y1 < r.h + 1.0f,
++                                  what + ": a glyph at " + std::to_string(a.x0) + ", " + std::to_string(a.y0));
++                        for (std::size_t j = 0; j < i; ++j)   // (a glyph's box has 1 to 2 px of apron; lines stand 13 px apart)
++                        {
++                            const funkgui::Prim& b = glyphs[j];
++                            clash += std::min(a.x1, b.x1) - std::max(a.x0, b.x0) > 3.0f && std::min(a.y1, b.y1) - std::max(a.y0, b.y0) > 1.0f;
++                        }
++                    }
++                    CHECK_MSG(clash == 0, std::to_string(clash) + " glyphs over others, " + what);
+                 }
+-            }
+-            CHECK_MSG(clash == 0, std::to_string(clash) + " glyphs over others");
+-        }
+         return 0;
+     }
+ 
+@@ -360,8 +381,30 @@ namespace
+                 CHECK_MSG(hot.n == letters("EXHAUST"), what + std::to_string(hot.n) + " glyphs in the exhaust's ink");
+                 CHECK_MSG(hot.top > cold.top + 10.0f && hot.bottom < 50.0f, what + "INTAKE is the line over EXHAUST");
+                 CHECK_MSG(doubt.empty() != touching, what + doubt);
++                CHECK_MSG(in(p.dim).n == 0, what + "a stated size in the derived ink");
+                 CHECK_MSG(amber.n == letters(doubt), what + std::to_string(amber.n) + " glyphs in amber");
+             }
++        // a size the simulator chose itself is dim, its own line's and no other's
++        for (const int which : { 1, 2, 3 })   // the intake's, the exhaust's, both
++        {
++            const HeadSizes s = headOf(build(0.086, 4, (which & 1) != 0 ? 0.0 : 0.034, (which & 2) != 0 ? 0.0 : 0.028));
++            StageRig rig = shown(s, 1.0f);
++            const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
++            int dim[2] = {}, value[2] = {};
++            for (const funkgui::Prim& g : TEE_DRAW(*rig.host).prims)
++                if (isKind(g, funkgui::PrimKind::text) && g.y0 > 12.0f && g.y0 < 44.0f)   // the two kinds' lines, 14 px apart
++                {
++                    dim[g.y0 > 27.0f] += g.c0 == packed(p.dim);
++                    value[g.y0 > 27.0f] += g.c0 == packed(p.value);
++                }
++            for (const int k : { 0, 1 })
++            {
++                const bool own = (which >> k & 1) != 0;
++                const int n = letters(vv::headWords(s, rig.demo.units)[static_cast<std::size_t>(k + 1)].text);
++                CHECK_MSG(dim[k] == (own ? n : 0) && value[k] == (own ? 0 : n),
++                          std::to_string(which) + ", line " + std::to_string(k) + ": " + std::to_string(dim[k]) + " dim, " + std::to_string(value[k]));
++            }
++        }
+         return 0;
+     }
+ 
+diff --git a/tests/ui/views/golden/valves.head.five.txt b/tests/ui/views/golden/valves.head.five.txt
+index 6533c56..e50917b 100644
+--- a/tests/ui/views/golden/valves.head.five.txt
++++ b/tests/ui/views/golden/valves.head.five.txt
+@@ -1,8 +1,8 @@
+ geometry 4cb318ee781c611a
+-text 73393931142d347e
+-statics 102
++text ea9aedb89673a7ef
++statics 129
+ live 0
+-texts 90
++texts 117
+ rrects 12
+ segments 0
+ areas 0
+diff --git a/tests/ui/views/golden/valves.head.two.txt b/tests/ui/views/golden/valves.head.two.txt
+index 2ce5efb..ed7d202 100644
+--- a/tests/ui/views/golden/valves.head.two.txt
++++ b/tests/ui/views/golden/valves.head.two.txt
+@@ -1,8 +1,8 @@
+ geometry 8a5852b3fc83c45e
+-text 9fa1066ba2a73500
+-statics 92
++text 7067c2530a590a0d
++statics 119
+ live 0
+-texts 86
++texts 113
+ rrects 6
+ segments 0
+ areas 0
+diff --git a/ui/views/valves/HeadBelow.cpp b/ui/views/valves/HeadBelow.cpp
+index 46cc66a..4143e4d 100644
+--- a/ui/views/valves/HeadBelow.cpp
++++ b/ui/views/valves/HeadBelow.cpp
+@@ -245,13 +245,22 @@ namespace tee::ui::valves
+         const auto size = [&](const HeadSizes::Kind& k) {
+             return (k.n > 1 ? std::to_string(k.n) + " x " : std::string()) + mm(k.d);
+         };
+-        std::vector<HeadWord> out{ { K::bore, mm(s.bore) }, { K::intake, size(s.in) }, { K::exhaust, size(s.ex) } };
++        std::vector<HeadWord> out{ { K::bore, mm(s.bore) }, { K::intake, size(s.in), s.in.derived() },
++                                   { K::exhaust, size(s.ex), s.ex.derived() } };
+         // (the size stated is the one figure the drawing cannot show; both in one sentence, for the room)
+         const bool in = s.held(s.in), ex = s.held(s.ex);
+         if (in && ex)
+             out.push_back({ K::note, "Stated " + mm(s.in.stated) + " and " + mm(s.ex.stated) + ", used at the bore." });
+         else if (in || ex)
+-            out.push_back({ K::note, (in ? "Intake stated " + mm(s.in.stated) : "Exhaust stated " + mm(s.ex.stated)) + ", used at the bore." });
++        {
++            std::string t = (in ? "Intake stated " + mm(s.in.stated) : "Exhaust stated " + mm(s.ex.stated)) + ", used at the bore";
++            // (one sentence with the other kind's: the least rect has no room for two beside the doubt)
++            if ((in ? s.ex : s.in).derived())
++                t += in ? "; exhaust the simulator's own" : "; intake the simulator's own";
++            out.push_back({ K::note, t + "." });
++        }
++        else if (s.in.derived() || s.ex.derived())
++            out.push_back({ K::note, s.in.derived() && s.ex.derived() ? "Dim: the simulator's own sizes." : "Dim: the simulator's own size." });
+         if (planOf(s).touching)
+             out.push_back({ K::doubt, "Valves touch. Canted ones have more room than this flat view." });
+         out.push_back({ K::note, "Drawn evenly spaced: the simulator knows sizes, not places." });
+@@ -313,7 +322,7 @@ namespace tee::ui::valves
+                 continue;
+             const char* name = t.kind == K::bore ? "BORE" : t.kind == K::intake ? "INTAKE" : "EXHAUST";
+             c.text(name, w.x, y, lk::kCaps, t.kind == K::bore ? p.label : ink(t.kind == K::intake));
+-            stage::put(c, t.text, w.right(), y, lk::kUnit, p.value, funkgui::Align::right);
++            stage::put(c, t.text, w.right(), y, lk::kUnit, t.derived ? p.dim : p.value, funkgui::Align::right);
+             y += kLine + 1.0f;
+         }
+         for (auto t = words.rbegin(); t != words.rend(); ++t)
+diff --git a/ui/views/valves/HeadBelow.h b/ui/views/valves/HeadBelow.h
+index 033d420..1406914 100644
+--- a/ui/views/valves/HeadBelow.h
++++ b/ui/views/valves/HeadBelow.h
+@@ -17,6 +17,8 @@
+ // valves have more room than a flat view shows. They are then drawn at the places of the largest pair of the same ratio that
+ // fits, each at its full size against the wall, so that a rim always moves the way its valve grows.
+ //
++// A SIZE THE SIMULATOR CHOSE ITSELF (its field at 0) is written dim, and words say it is the simulator's own.
++//
+ // A STATED VALVE WIDER THAN THE BORE is used at the bore, as the simulator uses it (the owner's ruling of 21 Dec).
+ #pragma once
+ 
+@@ -97,6 +99,7 @@ namespace tee::ui::valves
+         enum class Kind : std::uint8_t { bore, intake, exhaust, note, doubt };
+         Kind kind = Kind::note;
+         std::string text;
++        bool derived = false;   // a size the simulator chose itself: drawn dim, and a sentence says what dim means
+     };
+     std::vector<HeadWord> headWords(const HeadSizes& s, const Units& units);
+ 
+-- 
+2.43.0
+

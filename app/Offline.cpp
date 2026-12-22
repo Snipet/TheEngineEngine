@@ -73,10 +73,10 @@ namespace tee::app
         bool compare(double x, const std::string& op, double y) { return compareScript(x, op, y); }
 
         // The folder a file goes into, made if it is not there.
-        void makeFolderOf(const std::string& file)
+        void makeFolderOf(const std::filesystem::path& file)
         {
             std::error_code ec;
-            const std::filesystem::path parent = std::filesystem::path(file).parent_path();
+            const std::filesystem::path parent = file.parent_path();
             if (!parent.empty())
                 std::filesystem::create_directories(parent, ec);
         }
@@ -447,6 +447,7 @@ namespace tee::app
             };
             // a text field of the frame has the keyboard (U1's one rule): no key drives the car (app/WindowEvents.h)
             shown.keysToText = [f] { return f->keysToText(); };
+            shown.dragOpen = [f] { return f->dragOpen(); };
             // --workspace ID[:PAGE]: the frame opens there (a name that is none is said, and the first one shown);
             // --workspace all: the first, and each pictured in turn at the end
             if (!o.workspace.empty() && o.workspace != "all")
@@ -603,13 +604,13 @@ namespace tee::app
         bool wroteAll = true;
         const float dt = static_cast<float>(1.0 / kFrameRate);
 
-        const auto shoot = [&](const std::string& file) {
+        const auto shoot = [&](const std::filesystem::path& file) {
             const funkgui::PrimList& list = host.draw();
             // FunkGui 0.29.0 refuses a Canvas call with a non-finite number or text at 0 px and counts it: a fault of
             // the widget that made it (tests/ui/Frames.h), so the shot fails; its picture is still written to look at.
             if (list.rejected != 0)
             {
-                std::fprintf(stderr, "error: %s: %u draw calls rejected\n", file.c_str(), list.rejected);
+                std::fprintf(stderr, "error: %s: %u draw calls rejected\n", files::utf8(file).c_str(), list.rejected);
                 wroteAll = false;
             }
             const funkgui::Image image = funkgui::rasterise(list, funkgui::FontService::get().atlas(), 2);
@@ -623,7 +624,8 @@ namespace tee::app
             }
             ++shots;
             if (list.missingGlyphs != 0)
-                std::fprintf(stderr, "note: %s: %u characters the font does not have\n", file.c_str(), list.missingGlyphs);
+                std::fprintf(stderr, "note: %s: %u characters the font does not have\n", files::utf8(file).c_str(),
+                             list.missingGlyphs);
         };
 
         bool wasCompiling = false;
@@ -814,7 +816,9 @@ namespace tee::app
                     engine.frame();
                     host.tick(1, dt);
                 }
-                shoot((base.parent_path() / (base.stem().string() + "-" + ids[i] + ".png")).string());
+                std::filesystem::path name = base.stem();
+                name += "-" + ids[i] + ".png";
+                shoot(base.parent_path() / name);
             }
             std::printf("workspaces: %zu pictured\n", ids.size());
         }

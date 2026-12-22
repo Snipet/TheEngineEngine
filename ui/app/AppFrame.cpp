@@ -288,8 +288,8 @@ namespace tee::ui
         chatButton_ = &make<Button>("Chat", [this] { openChat(!chatOpen_); });   // shown once a chat is mounted
         chatButton_->setLit([this] { return chatOpen_; });
         chatButton_->setPlace({}, false);
-        undo_ = &make<Button>("Undo", [this] { if (services_.undo) services_.undo(); });
-        redo_ = &make<Button>("Redo", [this] { if (services_.redo) services_.redo(); });
+        undo_ = &make<Button>("Undo", [this] { undoRedo(false); });
+        redo_ = &make<Button>("Redo", [this] { undoRedo(true); });
 
         makeWorkspaces();
         // The rail.
@@ -811,6 +811,7 @@ namespace tee::ui
     // ---- the inspector ----------------------------------------------------------------------------------------------
     void AppFrame::makeInspector()
     {
+        closeInspectorBursts();
         ++inspectorMade_;
         for (Page& p : pages_)
         {
@@ -1236,6 +1237,8 @@ namespace tee::ui
     {
         if (p < 0 || p >= inspectorPageCount())
             return;
+        if (p != page_)
+            closeInspectorBursts();
         if (FieldPage* was = inspector(); was != nullptr && p != page_)
         {
             was->pointerExit();
@@ -1390,6 +1393,7 @@ namespace tee::ui
     {
         if (chat_ == nullptr || on == chatOpen_)
             return;
+        closeInspectorBursts();   // (the page under the chat is not ticked: a burst on it would not rest until it closes)
         chatOpen_ = on;
         if (on)
             card_->close();
@@ -2216,15 +2220,22 @@ namespace tee::ui
     void AppFrame::pointerDown(const funkgui::PointerEvent& e)
     {
         dirty_ = true;
+        closeBursts();   // a burst before the press is a step of its own, not the start of what the press drags
         // A press on the stage (not on the card itself) may open or close the card on the picture.
         const funkgui::Point p{ e.x, e.y };
         const std::string before = selection_.path();
         const bool onStage = !askOpen() && !keyDialogOpen() && stageRect().contains(p)
                              && !(card_->isOpen() && cardItem_->bounds().contains(p));
+        // Asked before the press goes on; a left press only: a handle takes no other.
+        const bool onHandle = onStage && !e.popup && e.button == funkgui::Button::left && !detachedShown()
+                              && current().onHandle(p);
         pointerHeld_ = true;
         keysLast_ = false;
         Board::pointerDown(e);
-        if (onStage)
+        // A press that a handle takes opens no card, and closes one: told as a press that chose no part.
+        if (onHandle)
+            card_->afterPress(before, {}, {}, p);
+        else if (onStage)
             card_->afterPress(before, selection_.path(), selection_.hovered(), p);
     }
 
@@ -2277,11 +2288,65 @@ namespace tee::ui
 
     void AppFrame::keysLost()
     {
+        closeBursts();   // (a window minimised does not tick: a burst would not rest until it is back)
         Board::keysLost();
         for (Page& page : pages_)
             if (page.panel)
                 page.panel->keysLost();
         panes_->keysLost();
+    }
+
+    void AppFrame::closeInspectorBursts()
+    {
+        // The rows', the card's and a table's: each closes its own when told an undo comes, and leaves the undo.
+        if (RowsPage* rows = inspectorRows())
+            rows->rows().edit(EditCommand::undo, false);
+        if (cardItem_ != nullptr)
+            cardItem_->edit(EditCommand::undo, false);
+        if (Item* table = tableItem())
+            table->edit(EditCommand::undo, false);
+    }
+
+    void AppFrame::closeBursts()
+    {
+        // The pointer holds a control: that is a drag, and stays.
+        if (pointerHeld_ || !doc_.gestureOpen())
+            return;
+        closeInspectorBursts();
+        // The stage's and the page's: every item a key or the wheel holds lets go (Board::closeGestures: Item::keysLost,
+        // the gesture controller), focused or not; a handle keeps its focus.
+        panes_->closeGestures();
+    }
+
+    void AppFrame::keysToNextPane(bool back)
+    {
+        // The stage first, then the inspector, round and round (Panes' order); Shift the other way. A pane that is not
+        // there (the stage in a window of its own, the inspector under the chat or the settings) is passed over.
+        const std::vector<Panes::Pane>& panes = panes_->panes();
+        const int n = static_cast<int>(panes.size());
+        if (n == 0)
+            return;
+        int at = -1;
+        for (int i = 0; i < n; ++i)
+            if (panes_->hasKeys(panes[static_cast<std::size_t>(i)].panel))
+                at = i;
+        const int to = at < 0 ? (back ? n - 1 : 0) : (at + (back ? n - 1 : 1)) % n;
+        setFocus(-1);
+        panes_->giveKeys(panes[static_cast<std::size_t>(to)].panel);
+    }
+
+    void AppFrame::undoRedo(bool redo)
+    {
+        const std::function<void()>& step = redo ? services_.redo : services_.undo;
+        if (!step)
+            return;
+        // A burst of steps (the wheel, the arrows, a controller) is a gesture until it has rested: closed first, so that
+        // it is the step undone.
+        closeBursts();
+        // A control still held: the host would undo the step UNDER the drag while the drag goes on. Escape is what takes a
+        // drag back.
+        if (!doc_.gestureOpen())
+            step();
     }
 
     bool AppFrame::key(const funkgui::KeyEvent& e)
@@ -2317,6 +2382,21 @@ namespace tee::ui
                 services_.toggleFullScreen();
             return true;
         }
+        // F6 (IE-1): the keys to the other of the inspector and the stage, as a press there gives them, before a field
+        // or a handle that takes every key sees it. The first Tab after it is that pane's own.
+        if (e.key == funkgui::Key::f6 && !e.mods.cmd && !e.mods.alt && !e.mods.ctrl)
+        {
+            if (!e.repeat)
+                closeBursts();
+            if (!e.repeat && !doc_.gestureOpen())   // (in a drag the keys stay where Escape takes it back)
+                keysToNextPane(e.mods.shift);
+            return true;
+        }
+        // Tab in a drag goes nowhere: the control being dragged must keep the focus, or Escape no longer reaches it to take
+        // the drag back (it cannot ask for Tab itself: only an item that takes every key is offered it, and a drag leaves
+        // the driver's keys alone).
+        if (e.key == funkgui::Key::tab && dragOpen())
+            return true;
         if (focus() >= 0 && item(focus()).takesAllKeys() && Board::key(e))
             return true;
         if (e.key == funkgui::Key::escape && card_->isOpen())
@@ -2337,14 +2417,12 @@ namespace tee::ui
             return true;
         if (command && e.key == funkgui::Key::character && (e.ch == 'z' || e.ch == 'Z'))
         {
-            if (e.mods.shift ? static_cast<bool>(services_.redo) : static_cast<bool>(services_.undo))
-                (e.mods.shift ? services_.redo : services_.undo)();
+            undoRedo(e.mods.shift);
             return true;
         }
         if (command && e.key == funkgui::Key::character && (e.ch == 'y' || e.ch == 'Y'))
         {
-            if (services_.redo)
-                services_.redo();
+            undoRedo(true);
             return true;
         }
         // Cmd/Ctrl+F from anywhere in the frame (the lead, 29 Nov, after J2's item 8): the shown inspector's search, its
@@ -2388,6 +2466,15 @@ namespace tee::ui
             }
             else if (focus() >= 0)
                 bringSettingsIn(item(focus()));
+        }
+        // Shift+Tab while the stage has the keys (IE-1): back through the stage's own stops first, as Tab goes forward
+        // through them (Board::key gives the inner Panel no Tab with Shift: from a handle it went to the frame's last
+        // button). Past the stage's first stop it goes on as it did, and the stage is still where the keys come back to.
+        if (e.key == funkgui::Key::tab && e.mods.shift && focus() < 0 && !detachedShown() && panes_->hasKeys(&current()))
+        {
+            if (panes_->key(e))
+                return true;
+            panes_->giveKeys(&current());
         }
         // Tab past the inspector page's last stop (the owner's report, 29 Nov, 4.4: it went to the top bar's SETTINGS):
         // the next stop is the inspector's own, the shown page's tab, else its header's ALL, else the rows' first again;
@@ -2481,12 +2568,12 @@ namespace tee::ui
             case EditCommand::undo:
                 if (!services_.undo)
                     return false;
-                services_.undo();
+                undoRedo(false);
                 return true;
             case EditCommand::redo:
                 if (!services_.redo)
                     return false;
-                services_.redo();
+                undoRedo(true);
                 return true;
             case EditCommand::back:
                 if (card_->isOpen())

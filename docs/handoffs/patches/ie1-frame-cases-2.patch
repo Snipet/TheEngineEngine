@@ -1,0 +1,200 @@
+From f51aeaf60d5f98f6267c99bed24e88d32b7064b3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:48:50 +0000
+Subject: [PATCH] tests/ui: who is asked and who has the keys: the frame's last
+ gaps in its cases
+
+The reviewer broke the frame in six ways that no case failed (VER-E, section 4),
+and the gesture watch in one. A case for each, no code changed:
+
+- the stage is asked for a handle only for a press on it, not on the open card
+  over it, nor on the inspector (frame.card.asked);
+- a burst on a handle of the stage is closed when the keyboard is lost
+  (frame.burst.stage). Two lines each do it, so taking one away shows nowhere;
+- the wheel's half second is no drag: Tab and Shift+Tab move in it
+  (frame.tab.burst);
+- Shift+Tab goes back through the stage's stops only while the stage has the
+  keys: not from the inspector, not from a button of the frame, not once the
+  stage is in a window of its own (frame.shifttab.elsewhere);
+- the watch passes a key's release on (gesture.watch.keyup).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQTQxKcHy5oqJpr6UJ
+---
+ tests/ui/views/HandleKeysTests.cpp | 134 ++++++++++++++++++++++++++++-
+ 1 file changed, 133 insertions(+), 1 deletion(-)
+
+diff --git a/tests/ui/views/HandleKeysTests.cpp b/tests/ui/views/HandleKeysTests.cpp
+index dd46005d..a566255a 100644
+--- a/tests/ui/views/HandleKeysTests.cpp
++++ b/tests/ui/views/HandleKeysTests.cpp
+@@ -148,6 +148,7 @@ namespace
+         std::unique_ptr<funkgui::HeadlessHost> host;
+         tee::test::GestureWatch::End end;
+         int comp = demo.doc.find("engine.compression");
++        bool detached = false;      // the stage is in a window of its own (the shell's answer)
+         int undos = 0, redos = 0;   // the services' calls (a MemoryDoc refuses in a gesture by itself; tee::Build does not)
+ 
+         explicit HandleRig(tee::ui::WorkspaceFactory make = &makeHandles)
+@@ -160,6 +161,7 @@ namespace
+             tee::ui::FrameServices services;
+             services.undo = [this] { ++undos; demo.doc.undo(); };
+             services.redo = [this] { ++redos; demo.doc.redo(); };
++            services.detached = [this](const std::string& id) { return detached && id == "engine"; };
+             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine,
+                                                &demo.engine, std::move(slots), 1280, 800);
+             watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
+@@ -395,6 +397,7 @@ namespace
+ 
+     // A part's stage with a handle, as a pilot gives one: a press anywhere on the part selects it, the handle's press too.
+     bool cardHandles = true;   // whether the stage answers onHandle
++    bool handleAnywhere = false;   // it says yes to any point: whether the frame asked is then seen by the card
+     class PartWorkspace final : public tee::ui::Workspace
+     {
+     public:
+@@ -405,7 +408,7 @@ namespace
+         const char* id() const override { return "engine"; }
+         const char* title() const override { return "ENGINE"; }
+         std::vector<std::string> sections() const override { return { "engine" }; }
+-        bool onHandle(funkgui::Point p) const override { return cardHandles && handle->contains(p); }
++        bool onHandle(funkgui::Point p) const override { return handleAnywhere || (cardHandles && handle->contains(p)); }
+         void pointerDown(const funkgui::PointerEvent& e) override
+         {
+             ctx_.selection.hover("engine.compression");
+@@ -826,4 +829,133 @@ namespace
+         }
+         return 0;
+     }
++
++    // The stage is asked for a handle only for a press on it: not for one on the open card, which lies over it, nor for one
++    // on the inspector, whatever the stage would answer; the card stays as it is without a handle.
++    // Fails under: AppFrame::pointerDown asking onHandle without its onStage.
++    VIEW_TEST(testHandleAsked, "frame.card.asked")
++    {
++        cardHandles = true;
++        for (const bool any : { false, true })
++        {
++            HandleRig rig(&makePart);
++            AppFrame& f = *rig.frame;
++            rig.host->click(handle->centre().x + 60.0f, handle->centre().y);
++            rig.host->tick(30);
++            CHECK(f.partCard().isOpen());
++            const funkgui::Rect card = f.partCardItem().bounds(), v = f.inspectorValueRect("engine.compression");
++            CHECK(!card.isEmpty() && !v.isEmpty() && f.stageRect().contains({ card.centreX(), card.y + 4.0f }));
++            handleAnywhere = any;
++            rig.host->click(card.centreX(), card.y + 4.0f);
++            rig.host->tick(5);
++            const bool onCard = f.partCard().isOpen();
++            rig.host->click(v.centreX(), v.centreY());
++            rig.host->tick(5);
++            const bool offStage = f.partCard().isOpen();
++            handleAnywhere = false;
++            CHECK_MSG(onCard, "a press on the card itself was taken for a handle's: it closed");
++            CHECK_MSG(offStage, "a press on the inspector was taken for a handle's: the card closed");
++        }
++        return 0;
++    }
++
++    // A burst on a handle of the stage, made by the wheel with no focus there, as the window loses the keyboard: closed at
++    // once, and undo takes it back (frame.burst.gone is the inspector's).
++    // Two lines of AppFrame::keysLost each do it: closeBursts(), and panes_->keysLost(), which tells every item of the stage.
++    // Fails under: both gone (closing the inspector's bursts only, and the panes not told); either alone changes nothing.
++    VIEW_TEST(testStageBurstGone, "frame.burst.stage")
++    {
++        HandleRig rig;
++        handle->bursts = true;
++        const double was = rig.value();
++        rig.host->wheel(handle->centre().x, handle->centre().y, 1.0f);
++        CHECK(rig.demo.doc.gestureOpen() && rig.value() == was + 1.0);
++        rig.frame->keysLost();
++        CHECK_MSG(!rig.demo.doc.gestureOpen(), "the keyboard lost, and the stage's burst is still open");
++        PRESS_KEYS(*rig.host, "cmd+z");
++        CHECK(rig.undos == 1 && rig.value() == was);
++        return 0;
++    }
++
++    // The wheel's half second is no drag: Tab and Shift+Tab move the focus in it as ever.
++    // Fails under: AppFrame::key's Tab line asking gestureOpen() for dragOpen().
++    VIEW_TEST(testTabInBurst, "frame.tab.burst")
++    {
++        for (const bool back : { false, true })
++        {
++            HandleRig rig(&makeThree);
++            AppFrame& f = *rig.frame;
++            rig.host->click(f.stageRect().right() - 8.0f, f.stageRect().bottom() - 8.0f);
++            PRESS_KEYS(*rig.host, "tab,tab");
++            CHECK(three[1]->takesAllKeys());
++            three[0]->bursts = true;   // not the focused one: leaving a handle closes its own burst
++            rig.host->wheel(three[0]->centre().x, three[0]->centre().y, 1.0f);
++            CHECK(rig.demo.doc.gestureOpen());
++            PRESS_KEYS(*rig.host, back ? "shift+tab" : "tab");
++            CHECK_MSG(three[back ? 0 : 2]->takesAllKeys(), std::string(back ? "Shift+Tab" : "Tab") + " after a wheel's step did nothing");
++            three[0]->keysLost();   // (this stand-in's burst does not rest by itself)
++        }
++        return 0;
++    }
++
++    // Shift+Tab goes back through the stage's stops only while the stage has the keys. From the inspector's rows it leaves
++    // for the frame's buttons, and Tab comes round to the rows; with one of the frame's buttons focused it goes on to the
++    // one before; with the stage in a window of its own no handle behind the note is reached.
++    // Fails under: AppFrame::key's Shift+Tab lines without hasKeys(&current()); without focus() < 0; without detachedShown().
++    VIEW_TEST(testShiftTabElsewhere, "frame.shifttab.elsewhere")
++    {
++        const auto any = [] { return std::any_of(three.begin(), three.end(), [](const StandInHandle* h) { return h->takesAllKeys(); }); };
++        {
++            HandleRig rig(&makeThree);
++            AppFrame& f = *rig.frame;
++            const auto rowsHave = [&] { return f.inspectorRows() != nullptr && f.inspectorRows()->focus() >= 0; };
++            const funkgui::Rect v = f.inspectorValueRect("engine.flywheel");
++            rig.host->click(v.x - 60.0f, v.centreY());   // the row's name
++            CHECK(rowsHave() && f.focus() < 0);
++            PRESS_KEYS(*rig.host, "shift+tab");
++            CHECK_MSG(f.focus() >= 0, "Shift+Tab from the inspector's rows did not reach the frame's buttons");
++            PRESS_KEYS(*rig.host, "tab,tab");   // the last button, then the rows
++            CHECK_MSG(!any() && rowsHave(), "Shift+Tab from the inspector, then Tab: the keys are on the stage");
++        }
++        {
++            HandleRig rig(&makeThree);
++            AppFrame& f = *rig.frame;
++            rig.host->click(f.stageRect().right() - 8.0f, f.stageRect().bottom() - 8.0f);
++            PRESS_KEYS(*rig.host, "tab,shift+tab");
++            const int last = f.focus();
++            CHECK(last >= 0 && !any());
++            PRESS_KEYS(*rig.host, "shift+tab");
++            CHECK_MSG(f.focus() >= 0 && f.focus() < last && !any(), "Shift+Tab from a button of the frame is at " + std::to_string(f.focus())
++                                                                       + ", was at " + std::to_string(last));
++        }
++        {
++            HandleRig rig(&makeThree);
++            AppFrame& f = *rig.frame;
++            rig.host->click(f.stageRect().right() - 8.0f, f.stageRect().bottom() - 8.0f);
++            PRESS_KEYS(*rig.host, "tab,tab,tab");
++            CHECK(any());
++            rig.detached = true;   // and the key comes before the frame's next tick: after it the stage is no pane (Panes::set)
++            CHECK(f.detachedShown());
++            PRESS_KEYS(*rig.host, "shift+tab");
++            CHECK_MSG(three[2]->takesAllKeys() && f.focus() >= 0, "Shift+Tab went back through a stage that is in a window of its own");
++        }
++        return 0;
++    }
++
++    // The watch passes a key's release on: what a stage does while a key is held ends. Fails under: GestureWatch::keyUp empty.
++    VIEW_TEST(testWatchKeyUp, "gesture.watch.keyup")
++    {
++        struct Ups final : tee::ui::Board
++        {
++            using Board::Board;
++            int ups = 0;
++            void keyUp(const funkgui::KeyEvent&) override { ++ups; }
++        };
++        HandleRig rig;
++        Ups inner(400, 300);
++        tee::test::GestureWatch watch(inner, rig.demo.doc, TEE_GESTURE_FAIL);
++        watch.keyUp({});
++        CHECK_MSG(inner.ups == 1, "the watch keeps a key's release to itself");
++        return 0;
++    }
+ }
+-- 
+2.43.0
+

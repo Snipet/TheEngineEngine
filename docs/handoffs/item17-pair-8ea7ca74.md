@@ -286,3 +286,25 @@ Measured on it:
 - **host.sim.cases:** fails on EngineTest.cpp:611 only, the boost-hunting fixture of §7.1. X-060's day case prints its draw
   (standard error 2.090 against the floor 1.956) and passes.
 - **Not re-run:** the rest of the tier. Only tests/host changed since §4's run.
+
+## 9. docs.parameters: item 17's hidden field in docs/parameters.md (written 17:44 UTC by date -u)
+
+D's rehearsal on ec89855c (17:4x) found docs.parameters red on the pair. M3's ParametersDoc check reached the tier after the
+pair was filed. Item 17 adds the hidden field exhaust.valveSolve, and the committed file lacked its line (:277).
+
+- **The stack on ec89855c:** the six commits apply cleanly. sim 4e98a1f8 is unchanged; tests are 7754a650 there.
+- **The cure, one commit:** d78384fe, `tee-schema --markdown --out docs/parameters.md`, docs only. **One line is added**,
+  :277 "`valveSolve` (hidden) | Valve flow solved | choice: Passes, Converged | 0 to 1 | Converged …". Nothing else
+  changes. docs tree 1c2f8c6d.
+- **The tool is the same code:** the tee-schema used was built on 8ea7ca74. Its writer (host/src/Fields.cpp and
+  tools/tee-schema/main.cpp) is the same on ec89855c; tools b953fe4a on both, and neither file is in host's diff. The same
+  binary run on ec89855c's own sim reproduces ec89855c's committed file **byte for byte**.
+- **The check itself:** tests/shell/ParametersDoc.cmake run with that tee-schema and the tip's sim.
+  - With d78384fe: "docs/parameters.md is what the program says".
+  - With the six alone: it fails with "Make it again and commit it".
+
+Two files, so the lead can choose:
+- `patches/g-item17-params-ec89855c.patch`: d78384fe alone, to follow the six (sha256 74f7472b3ca354b0…);
+- `patches/item17-pair-stack-ec89855c.patch`: all seven on ec89855c, in order (sha256 76b9344220eefda6…).
+
+**Not run on ec89855c:** the rest of the tier. §4 and §8 were on 8ea7ca74.
