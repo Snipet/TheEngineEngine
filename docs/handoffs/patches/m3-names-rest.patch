@@ -1,0 +1,572 @@
+From faeface6185885ee3f5a0c4c89d7676093d02afd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:58:53 +0000
+Subject: [PATCH 1/2] app, shell: the names the first sweep left: the command
+ line's build, a script's, the settings' words
+
+A build given as a bare argument ("Open With") is the narrow code page's text and went to a route that takes UTF-8: it is
+made UTF-8 on the way (givenAsText). A script's `open` and `shot` were read in the narrow page, where its `drop` is
+UTF-8: they are UTF-8 too, and a name that is not text opens nothing. The settings' words go through audio::inWords,
+which does not throw on a Windows name that is not UTF-16.
+
+Three lines mended before without a case get one: GARAGE's last card asked for, --workspace all's picture (its name a
+function in Options) and the missing simulator's words (a function in Engine).
+
+None of it goes wrong where the application's manifest is in effect (Windows 10 1903 and later). What went wrong before is
+a Windows runner's to show, in tee-shell-tests and tee-shell-frame-tests, which carry no manifest.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Engine.cpp                          |  9 ++-
+ app/Engine.h                            |  3 +
+ app/Launch.cpp                          | 17 +++++-
+ app/Launch.h                            |  6 +-
+ app/Main.cpp                            |  2 +-
+ app/Offline.cpp                         |  6 +-
+ app/Options.cpp                         |  7 +++
+ app/Options.h                           |  4 ++
+ shell/settings/Settings.cpp             | 17 ++----
+ tests/shell/FilesTest.cpp               | 11 ++++
+ tests/shell/LaunchTest.cpp              | 76 +++++++++++++++++++++++++
+ tests/shell/SettingsTest.cpp            | 25 ++++++++
+ tests/shell/frame/GarageLibraryTest.cpp | 31 ++++++++++
+ 13 files changed, 193 insertions(+), 21 deletions(-)
+
+diff --git a/app/Engine.cpp b/app/Engine.cpp
+index 779940b..09992ae 100644
+--- a/app/Engine.cpp
++++ b/app/Engine.cpp
+@@ -119,6 +119,12 @@ namespace tee::app
+         return firstWith(candidates, probe);
+     }
+ 
++    std::string noSimWords(const std::string& entry, const fs::path& beside)
++    {
++        return "no sim/" + entry + " beside the executable (" + files::utf8(beside)
++               + "): the simulator's source is missing. --sim DIR names another place.";
++    }
++
+     fs::path findContent()
+     {
+         std::vector<fs::path> candidates{ fromEnvironment("TEE_CONTENT_DIR") };
+@@ -218,8 +224,7 @@ namespace tee::app
+             const std::string entry = o.engine == "sim" ? "engine.fm" : "ref/program.fm";
+             if (e.simDir.empty())
+                 e.error = o.sim.empty()
+-                    ? "no sim/" + entry + " beside the executable (" + files::utf8(executableDir())
+-                          + "): the simulator's source is missing. --sim DIR names another place."
++                    ? noSimWords(entry, executableDir())
+                     : "no " + entry + " in " + o.sim;
+             else if (o.engine == "sim")
+             {
+diff --git a/app/Engine.h b/app/Engine.h
+index 91dfaac..f499b83 100644
+--- a/app/Engine.h
++++ b/app/Engine.h
+@@ -47,6 +47,9 @@ namespace tee::app
+     // bundle: Contents/Resources). Empty when none of them has ref/program.fm.
+     std::filesystem::path findSim(const Options&);
+ 
++    // The words when sim/ is not there: `entry` ("engine.fm") was looked for beside the executable, in `beside`.
++    std::string noSimWords(const std::string& entry, const std::filesystem::path& beside);
++
+     // content/ the same way (TEE_CONTENT_DIR): where the presets are. Empty when there is none.
+     std::filesystem::path findContent();
+ 
+diff --git a/app/Launch.cpp b/app/Launch.cpp
+index 1150b25..017f8ac 100644
+--- a/app/Launch.cpp
++++ b/app/Launch.cpp
+@@ -12,6 +12,7 @@
+ 
+ #include <cstdio>
+ #include <cstdlib>
++#include <exception>
+ #include <system_error>
+ 
+ namespace tee::app
+@@ -119,6 +120,20 @@ namespace tee::app
+         return true;
+     }
+ 
++    std::string givenAsText(const std::string& given)
++    {
++        std::string text;
++        try
++        {
++            if (files::nameText(fs::path(given), text))
++                return text;
++        }
++        catch (const std::exception&)       // (Windows: bytes its code page does not define)
++        {
++        }
++        return given;
++    }
++
+     void openInScript(files::BuildFile* document, const ScriptEvent& e)
+     {
+         if (document == nullptr)
+@@ -128,7 +143,7 @@ namespace tee::app
+         }
+         std::vector<std::string> warnings;
+         std::string error;
+-        if (document->open(e.name, BuildPart::Whole, warnings, error))
++        if (document->open(files::pathOf(e.name), BuildPart::Whole, warnings, error))
+             std::printf("file: opened %s (script line %d)\n", e.name.c_str(), e.line);
+         else
+             std::fprintf(stderr, "note: script line %d: %s did not open: %s\n", e.line, e.name.c_str(), error.c_str());
+diff --git a/app/Launch.h b/app/Launch.h
+index 715726d..de3c4ab 100644
+--- a/app/Launch.h
++++ b/app/Launch.h
+@@ -46,8 +46,12 @@ namespace tee::app
+     //   build: "Economy four" file=.../economy-four-15.json unsaved=no models: valve=1/1 intake=1/1 ...
+     std::string launchReadBack(files::BuildFile& document, player::SimAdapter* sim);
+ 
++    // A file's name as the command line gives it (the narrow code page) as the UTF-8 text that WindowCommands and
++    // files::pathOf take. A name that is not text stays as it was given: it opens nothing, and is said.
++    std::string givenAsText(const std::string& given);
++
+     // A script's `open FILE`: the whole build opened over the document (BuildFile::open, as GARAGE and Ctrl+O), said
+-    // on the console.
++    // on the console. A script's text is UTF-8: a name that is not opens nothing.
+     void openInScript(files::BuildFile* document, const ScriptEvent& e);
+ 
+     // A Spec field ("valve.stages", "spec." optional) as the host was sent it; false while the engine is not ready or
+diff --git a/app/Main.cpp b/app/Main.cpp
+index 848d210..60620ee 100644
+--- a/app/Main.cpp
++++ b/app/Main.cpp
+@@ -651,7 +651,7 @@ namespace
+                 std::printf("file: %s\n", launch.what);
+             // a build file given as a bare path ("Open With" on Windows and Linux): over the launch's, as a drop opens one
+             if (!o.open.empty())
+-                commands.openDropped({ o.open });
++                commands.openDropped({ app::givenAsText(o.open) });
+         }
+         funkgui::Panel* const panel = shown.panel.get();
+         const std::uint32_t frames = static_cast<std::uint32_t>(o.frames >= 0 ? o.frames : 120);
+diff --git a/app/Offline.cpp b/app/Offline.cpp
+index 13c7e4f..88f576f 100644
+--- a/app/Offline.cpp
++++ b/app/Offline.cpp
+@@ -746,7 +746,7 @@ namespace tee::app
+             for (const ScriptEvent* e : after)
+             {
+                 if (e->kind == ScriptEvent::Kind::shot)
+-                    shoot(e->name);
++                    shoot(files::pathOf(e->name));     // (a script's text is UTF-8)
+                 else if (e->kind == ScriptEvent::Kind::await)
+                 {
+                     // (the window's: its clock is real time; here every frame is the same length, so a check's time is
+@@ -815,9 +815,7 @@ namespace tee::app
+                     engine.frame();
+                     host.tick(1, dt);
+                 }
+-                std::filesystem::path name = base.stem();
+-                name += "-" + ids[i] + ".png";
+-                shoot(base.parent_path() / name);
++                shoot(workspacePicture(base, ids[i]));
+             }
+             std::printf("workspaces: %zu pictured\n", ids.size());
+         }
+diff --git a/app/Options.cpp b/app/Options.cpp
+index 5ef4849..b5c1368 100644
+--- a/app/Options.cpp
++++ b/app/Options.cpp
+@@ -19,6 +19,13 @@ namespace tee::app
+         }
+     }
+ 
++    std::filesystem::path workspacePicture(const std::filesystem::path& shot, const std::string& id)
++    {
++        std::filesystem::path name = shot.stem();
++        name += "-" + id + ".png";
++        return shot.parent_path() / name;
++    }
++
+     bool parseOptions(int argc, char** argv, Options& o, std::string& why)
+     {
+         for (int i = 1; i < argc; ++i)
+diff --git a/app/Options.h b/app/Options.h
+index 19c6c85..d705181 100644
+--- a/app/Options.h
++++ b/app/Options.h
+@@ -1,6 +1,7 @@
+ // app/Options.h: the application's command line, the same for the window (TheEngineEngine) and for tee-headless.
+ #pragma once
+ 
++#include <filesystem>
+ #include <string>
+ #include <utility>
+ #include <vector>
+@@ -76,6 +77,9 @@ namespace tee::app
+         std::string unitChoices;
+     };
+ 
++    // Where --workspace all puts a workspace's picture: --shot's name with "-<id>" before a .png.
++    std::filesystem::path workspacePicture(const std::filesystem::path& shot, const std::string& id);
++
+     // Reads argv. False, and why, for an option it does not know, a value that is none, a second bare path, or an
+     // option that would do nothing beside the others (--detached-shot without --detach, --info with --screenshot,
+     // --resize-quick without --resize-sweep; a bare path with --preset, --reference or --seconds).
+diff --git a/shell/settings/Settings.cpp b/shell/settings/Settings.cpp
+index a0b7af7..b193f03 100644
+--- a/shell/settings/Settings.cpp
++++ b/shell/settings/Settings.cpp
+@@ -1,5 +1,6 @@
+ // shell/settings/Settings.cpp: Settings.h.
+ #include "settings/Settings.h"
++#include "audio/WriteFile.h"
+ 
+ #include <nlohmann/json.hpp>
+ 
+@@ -15,14 +16,6 @@ namespace tee::settings
+ 
+     namespace
+     {
+-        // a path in words, UTF-8 on every system (path::string() is the ANSI code page on Windows, and throws on a
+-        // character it cannot map: files::utf8's rule, here without the files library)
+-        std::string utf8Of(const fs::path& p)
+-        {
+-            const std::u8string u = p.u8string();
+-            return std::string(u.begin(), u.end());
+-        }
+-
+         fs::path fromEnvironment(const char* name)
+         {
+             const char* value = std::getenv(name);
+@@ -306,8 +299,8 @@ namespace tee::settings
+             aside += ".bad" + std::to_string(n);
+         }
+         fs::rename(path, aside, ec);
+-        loaded.note = utf8Of(path) + ": " + why + "; "
+-                      + (ec ? "it could not be moved aside, and is left as it is" : "it was moved to " + utf8Of(aside))
++        loaded.note = audio::inWords(path) + ": " + why + "; "
++                      + (ec ? "it could not be moved aside, and is left as it is" : "it was moved to " + audio::inWords(aside))
+                       + ", and the defaults are used";
+         return loaded;
+     }
+@@ -326,7 +319,7 @@ namespace tee::settings
+             out.flush();
+             if (!out)
+             {
+-                why = "cannot write " + utf8Of(beside);
++                why = "cannot write " + audio::inWords(beside);
+                 fs::remove(beside, ec);
+                 return false;
+             }
+@@ -334,7 +327,7 @@ namespace tee::settings
+         fs::rename(beside, path, ec);
+         if (ec)
+         {
+-            why = "cannot put " + utf8Of(path) + " in place: " + ec.message();
++            why = "cannot put " + audio::inWords(path) + " in place: " + ec.message();
+             fs::remove(beside, ec);
+             return false;
+         }
+diff --git a/tests/shell/FilesTest.cpp b/tests/shell/FilesTest.cpp
+index ff0e0a1..8e3f87a 100644
+--- a/tests/shell/FilesTest.cpp
++++ b/tests/shell/FilesTest.cpp
+@@ -384,3 +384,14 @@ TEST_CASE("shell: a bare path is the build to open, and options that would do no
+     CHECK(why.find("--resize-quick") != std::string::npos);
+     CHECK(parse({ "--resize-sweep", "out/r", "--resize-quick" }, why).first);
+ }
++
++// --workspace all's pictures (app/Offline.cpp): the name stays a path. Before, it went through path::string(), which
++// throws on this one where the code page is not UTF-8 (a Windows runner's to show).
++TEST_CASE("app: each workspace's picture is named after --shot's, whatever its letters", "[shell][app]")
++{
++    namespace fs = std::filesystem;
++    const fs::path dir(u8"out/Jos\u00E9");
++    CHECK(app::workspacePicture(dir / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1.png"), "garage")
++          == dir / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1-garage.png"));
++    CHECK(app::workspacePicture("frame.png", "dyno") == fs::path("frame-dyno.png"));
++}
+diff --git a/tests/shell/LaunchTest.cpp b/tests/shell/LaunchTest.cpp
+index 5a2dc30..9768f96 100644
+--- a/tests/shell/LaunchTest.cpp
++++ b/tests/shell/LaunchTest.cpp
+@@ -3,11 +3,19 @@
+ // window itself is shell.window.first and shell.window.last (tests/shell/CMakeLists.txt).
+ #include "Launch.h"
+ 
++#include "Engine.h"
++#include "Script.h"
++#include "files/BuildFiles.h"
++#include "player/SimAdapter.h"
++#include "support/SharedSim.h"
++
+ #include <catch2/catch_test_macros.hpp>
+ 
+ #include <cstdlib>
++#include <exception>
+ #include <filesystem>
+ #include <fstream>
++#include <memory>
+ #include <string>
+ 
+ using namespace tee;
+@@ -90,3 +98,71 @@ TEST_CASE("app: the build a launch opens: preset, reference, the remembered one,
+     // no content at all: none
+     CHECK(app::chooseLaunchBuild(o, false, "", fs::path()).file.empty());
+ }
++
++// "Open With" on Windows and Linux gives the build as a bare argument, the narrow code page's text, while the route it
++// takes (WindowCommands::openDropped) takes UTF-8. Before, on a Windows whose code page is not UTF-8, "Jos\xE9.json" was
++// no UTF-8 name and was not opened. ONLY A WINDOWS RUNNER SHOWS THAT (this program carries no manifest; the letter is one
++// that code page 1252 holds, as the argument must be): elsewhere the two texts are the same bytes.
++TEST_CASE("app: a build given on the command line is named in UTF-8, whatever the code page", "[app][launch]")
++{
++    const std::string utf8 = "builds/Jos\xC3\xA9.json";
++    CHECK(app::givenAsText("builds/plain.json") == "builds/plain.json");
++    std::string narrow;
++    try
++    {
++        narrow = files::pathOf(utf8).string();
++    }
++    catch (const std::exception&)
++    {
++        WARN("this machine's code page does not hold the letter: nothing to show here");
++        return;
++    }
++    CHECK(files::pathOf(app::givenAsText(narrow)) == files::pathOf(utf8));
++#ifndef _WIN32
++    // bytes that are no text stay as they were given, so that the refusal names them
++    CHECK(app::givenAsText("Jos\xE9.json") == "Jos\xE9.json");
++#endif
++}
++
++// A script's text is UTF-8 (as its `drop` already took it): `open` names a file by files::pathOf. Before, it was read in
++// the narrow code page: on a Windows whose page is not UTF-8 this Greek name was another file's (that half shows on a
++// Windows runner alone), and bytes that are no text were taken for a name on Linux.
++TEST_CASE("app: a script's open names its build in UTF-8; a name that is not text opens nothing",
++          "[app][launch][sharedsim]")
++{
++    std::string errors;
++    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    files::BuildFile doc(sim->build());
++    const fs::path dir = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "launch" / "script-open";
++    std::error_code ec;
++    fs::remove_all(dir, ec);
++    fs::create_directories(dir, ec);
++    const fs::path shipped = fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "v8.json";
++    const fs::path greek = dir / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1.json");
++    fs::copy_file(shipped, greek, ec);
++    REQUIRE_FALSE(ec);
++    app::ScriptEvent e;
++    e.kind = app::ScriptEvent::Kind::open;
++    e.name = files::utf8(greek);
++    app::openInScript(&doc, e);
++    CHECK(doc.file() == greek);
++
++    e.name = files::utf8(dir) + "/odd\xE9.json";
++#ifndef _WIN32
++    fs::copy_file(shipped, fs::path(e.name), ec);       // (there to be opened, where the file system takes such a name)
++#endif
++    app::openInScript(&doc, e);
++    CHECK(doc.file() == greek);
++}
++
++// The words when sim/ is missing name the folder looked in. Before, path::string() threw on a folder outside the code
++// page instead of saying so (a Windows runner's to show, as above).
++TEST_CASE("app: the missing simulator's words name a folder outside the code page as it is", "[app][launch]")
++{
++    const std::string said = app::noSimWords("engine.fm", fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1") / "bin");
++    CHECK(said.find("sim/engine.fm") != std::string::npos);
++    CHECK(said.find("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1") != std::string::npos);
++    CHECK(said.find("bin") != std::string::npos);
++}
+diff --git a/tests/shell/SettingsTest.cpp b/tests/shell/SettingsTest.cpp
+index 7857ad9..da9e605 100644
+--- a/tests/shell/SettingsTest.cpp
++++ b/tests/shell/SettingsTest.cpp
+@@ -145,3 +145,28 @@ TEST_CASE("shell: a settings file that is not ours is moved aside and the defaul
+     CHECK_FALSE(reason.empty());
+     CHECK(settings::parse(settings::toJson({}), parsed, reason));
+ }
++
++// The words about a settings file in a folder whose name is not text: said, nothing thrown. Before, path::u8string()
++// threw on Windows for a name that is not UTF-16 (a lone surrogate, which NTFS allows): a Windows runner's to show. macOS
++// refuses such a name, and the case then warns and stops.
++TEST_CASE("shell: a settings file that is not ours, in a folder whose name is not text, is moved aside and said",
++          "[shell][settings]")
++{
++    const fs::path dir = freshFolder("settings-not-text");
++#ifdef _WIN32
++    const fs::path odd = dir / fs::path(std::wstring(L"odd\xD800"));
++#else
++    const fs::path odd = dir / fs::path(std::string("odd\xE9"));
++#endif
++    std::error_code ec;
++    if (!fs::create_directories(odd, ec) || ec)
++    {
++        WARN("this file system refuses a name that is not text: nothing to show here");
++        return;
++    }
++    write(odd / "settings.json", "this is not JSON {");
++    const settings::Loaded l = settings::load(odd / "settings.json");
++    CHECK(l.found);
++    CHECK(l.note.find("the defaults are used") != std::string::npos);
++    CHECK(fs::exists(odd / "settings.json.bad"));
++}
+diff --git a/tests/shell/frame/GarageLibraryTest.cpp b/tests/shell/frame/GarageLibraryTest.cpp
+index fd6e53c..a6a1719 100644
+--- a/tests/shell/frame/GarageLibraryTest.cpp
++++ b/tests/shell/frame/GarageLibraryTest.cpp
+@@ -412,3 +412,34 @@ TEST_CASE("shell: GARAGE made over a file whose name is not text: made, that fil
+     CHECK(userCards == 1);   // "mine" alone of the owner's: the other file not offered
+     CHECK(shippedCards > 10);
+ }
++
++// The card asked for last is kept by its id (files::utf8). Before, it was kept by path::string(), which throws on this
++// name where the code page is not UTF-8, with nothing to catch it: the application ended when the card's curve was asked
++// for (a Windows runner's to show: this program carries no manifest). Asked for only: no curve is waited for.
++TEST_CASE("shell: GARAGE asks for the curve of a build named outside the code page, and keeps its id",
++          "[shell][files][garage]")
++{
++    const fs::path user = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "files" / "garage-asked-name";
++    std::error_code ec;
++    fs::remove_all(user, ec);
++    fs::create_directories(user, ec);
++    const fs::path greek = user / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1.json");
++    fs::copy_file(fs::path(TEE_SOURCE_DIR) / "content" / "builds" / "v8.json", greek, ec);
++    REQUIRE_FALSE(ec);
++    std::string errors;
++    const std::unique_ptr<player::SimAdapter> sim = test::sharedAdapter(errors);
++    INFO(errors);
++    REQUIRE(sim != nullptr);
++    files::BuildFile doc(sim->build());
++    app::GarageLibrary lib(doc, sim->host().sim(), fs::path(), user);
++    const std::string id = files::utf8(greek);
++    lib.prefer(id);
++    for (int i = 0; i < 100 && lib.curvesAsked() == 0; ++i)
++    {
++        lib.wanted({});
++        lib.tick(0.02f);
++    }
++    INFO("error: " << lib.curveError());
++    CHECK(lib.curvesAsked() == 1);
++    CHECK(lib.lastAsked() == id);
++}
+-- 
+2.43.0
+
+
+From 0045704f8d338d757dd441da84944f24f7b65d87 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:58:53 +0000
+Subject: [PATCH 2/2] app: a script's name with a space in it is written in
+ quotes
+
+Since a `drop` line takes several files, a path with a space in it read as two; before, it was refused, and could not be
+written at all. A word that begins with a quote runs to the next one, for every verb; a quote left open is refused with
+its line. No script had one outside a comment.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ app/Script.cpp            | 39 +++++++++++++++++++++++++++++++++------
+ app/Script.h              |  2 +-
+ tests/shell/FilesTest.cpp | 10 ++++++++++
+ 3 files changed, 44 insertions(+), 7 deletions(-)
+
+diff --git a/app/Script.cpp b/app/Script.cpp
+index 1c5e65c..4b9c156 100644
+--- a/app/Script.cpp
++++ b/app/Script.cpp
+@@ -23,6 +23,37 @@ namespace tee::app
+         {
+             return op == ">" || op == "<" || op == ">=" || op == "<=" || op == "==" || op == "!=";
+         }
++
++        // A row's words, up to its comment: apart at blanks, or from a quote to the next one ("my build.json": one word,
++        // its blanks and any # in it kept). False for a quote left open, or with more of a word after it.
++        bool wordsOf(const std::string& row, std::vector<std::string>& out)
++        {
++            const char* const blanks = " \t\r\v\f";
++            for (std::size_t i = row.find_first_not_of(blanks); i != std::string::npos && row[i] != '#';
++                 i = row.find_first_not_of(blanks, i))
++            {
++                std::size_t end = 0;
++                if (row[i] == '"')
++                {
++                    end = row.find('"', i + 1);
++                    if (end == std::string::npos)
++                        return false;
++                    out.push_back(row.substr(i + 1, end - i - 1));
++                    ++end;
++                    if (end < row.size() && row[end] != '#' && std::string(blanks).find(row[end]) == std::string::npos)
++                        return false;
++                }
++                else
++                {
++                    end = std::min(row.find_first_of(std::string(blanks) + "#", i), row.size());
++                    out.push_back(row.substr(i, end - i));
++                }
++                i = end;
++                if (i >= row.size())
++                    break;
++            }
++            return true;
++        }
+     }
+ 
+     bool parseScript(const std::string& text, Script& out, std::string& why)
+@@ -40,13 +71,9 @@ namespace tee::app
+         while (std::getline(in, row))
+         {
+             ++lineNo;
+-            const std::size_t hash = row.find('#');
+-            if (hash != std::string::npos)
+-                row.resize(hash);
+-            std::istringstream words(row);
+             std::vector<std::string> w;
+-            for (std::string word; words >> word;)
+-                w.push_back(word);
++            if (!wordsOf(row, w))
++                return fail("a quote that is not closed, or closed inside a word");
+             if (w.empty())
+                 continue;
+             ScriptEvent e;
+diff --git a/app/Script.h b/app/Script.h
+index cd65f02..f624e76 100644
+--- a/app/Script.h
++++ b/app/Script.h
+@@ -1,7 +1,7 @@
+ // app/Script.h: a script of inputs for a run with no person at it: what the keyboard, the pointer and the dials do,
+ // when, with pictures to take and things that must be true on the way. tee-headless runs one (and the window does,
+ // with --script, in its own real time). A line an event: seconds from the start, a verb, its arguments; `#` starts
+-// a comment.
++// a comment. A name with a space in it is written in quotes ("my build.json"), else it is two words.
+ //
+ //   0.20  key return down          a key by Keys.h's name (w, s, up, down, e, q, n, space, return, lshift, 1 to 6)
+ //   0.50  key return up
+diff --git a/tests/shell/FilesTest.cpp b/tests/shell/FilesTest.cpp
+index 8e3f87a..a6828ad 100644
+--- a/tests/shell/FilesTest.cpp
++++ b/tests/shell/FilesTest.cpp
+@@ -244,6 +244,16 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
+     CHECK((s.events[0].files == std::vector<std::string>{ "out/a.json", "b.txt" } && s.events[0].a == 0.0));
+     CHECK((s.events[1].files == std::vector<std::string>{ "c.txt", "out/d.json", "e.txt" } && s.events[1].a == 1.0));
+     CHECK_FALSE(app::parseScript("0.5 drop app\n", s, why));
++    // a name with a space is one word in quotes, for every verb that takes a file; a # inside them is the name's
++    REQUIRE(app::parseScript("0.5 drop \"my build #2.json\" b.txt # said\n0.6 open \"a b.json\"\r\n0.7 drop app \"c d.json\"#x\n",
++                             s, why));
++    REQUIRE(s.events.size() == 3);
++    CHECK(s.events[0].files == std::vector<std::string>{ "my build #2.json", "b.txt" });
++    CHECK(s.events[1].name == "a b.json");
++    CHECK((s.events[2].files == std::vector<std::string>{ "c d.json" } && s.events[2].a == 1.0));
++    CHECK_FALSE(app::parseScript("0.5 key w down\n0.6 drop \"my build.json\n", s, why));
++    CHECK(why.find("line 2") != std::string::npos);
++    CHECK_FALSE(app::parseScript("0.6 drop \"my\"build.json\n", s, why));
+     CHECK_FALSE(app::parseScript("0.5 drop\n", s, why));
+     CHECK_FALSE(app::parseScript("0.5 drop window out/a.json\n", s, why));
+     CHECK_FALSE(app::parseScript("0.5 key w down\n1.0 dance\n", s, why));
+-- 
+2.43.0
+

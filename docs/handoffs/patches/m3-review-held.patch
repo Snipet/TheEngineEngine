@@ -1,0 +1,294 @@
+From 09a2036cc640e25b984f34854fb0644125da82ff Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:58:53 +0000
+Subject: [PATCH 1/2] tests/shell: the manual's copy of parameters.md is held
+ too
+
+docs/manual/parameters.md is a second copy of the generated page, and the one the manual links to: docs.parameters held
+the first alone. It now compares both with one making of the page, and names the command for each that is behind.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/shell/CMakeLists.txt      |  5 ++--
+ tests/shell/ParametersDoc.cmake | 48 ++++++++++++++++++---------------
+ 2 files changed, 30 insertions(+), 23 deletions(-)
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index d55c5aa..4c7104b 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -23,13 +23,14 @@ add_test(NAME shell.tickhook.guard
+   COMMAND "${CMAKE_COMMAND}" "-DPANEL=${FunkGui_SOURCE_DIR}/include/funkgui/panel/Panel.h"
+           "-DHOOK=${PROJECT_SOURCE_DIR}/app/TickHook.h" -P "${CMAKE_CURRENT_SOURCE_DIR}/TickHookGuard.cmake")
+ set_tests_properties(shell.tickhook.guard PROPERTIES LABELS shell TIMEOUT 30)
+-# docs/parameters.md is generated and committed: made again here and compared, so that a field added without it fails
++# docs/parameters.md and the manual's copy are generated and committed: made again here and compared, so that a field added without it fails
+ # (tests/shell/ParametersDoc.cmake; one compile of sim/, in the tool's own process).
+ if(TARGET tee-schema)
+   find_package(Git QUIET)      # (to print the differing lines; without it the test still judges, and names the file)
+   add_test(NAME docs.parameters
+     COMMAND "${CMAKE_COMMAND}" "-DSCHEMA=$<TARGET_FILE:tee-schema>" "-DSIM=${PROJECT_SOURCE_DIR}/sim"
+-            "-DDOC=${PROJECT_SOURCE_DIR}/docs/parameters.md" "-DOUT=${PROJECT_SOURCE_DIR}/out/docs/parameters.md"
++            "-DDOCS=${PROJECT_SOURCE_DIR}/docs/parameters.md,${PROJECT_SOURCE_DIR}/docs/manual/parameters.md"
++            "-DOUT=${PROJECT_SOURCE_DIR}/out/docs/parameters.md"
+             "-DGIT=${GIT_EXECUTABLE}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ParametersDoc.cmake")
+   set_tests_properties(docs.parameters PROPERTIES LABELS docs TIMEOUT 300)
+ endif()
+diff --git a/tests/shell/ParametersDoc.cmake b/tests/shell/ParametersDoc.cmake
+index 4135dd4..857c838 100644
+--- a/tests/shell/ParametersDoc.cmake
++++ b/tests/shell/ParametersDoc.cmake
+@@ -1,20 +1,19 @@
+-# tests/shell/ParametersDoc.cmake: docs/parameters.md is what the program says now (docs.parameters, a ctest entry of
++# tests/shell/ParametersDoc.cmake: docs/parameters.md, and the manual's own copy of it (docs/manual/parameters.md, the
++# one the manual links to), are what the program says now (docs.parameters, a ctest entry of
+ # tests/shell/CMakeLists.txt). The file is generated and committed, and nothing noticed when a field was added without
+ # it: on 22 Dec it was 20 fields behind. This makes it again with the documented command, into a file of the test's own,
+ # and fails with the differing lines when the committed one is not the same.
+ #
+-#   cmake -DSCHEMA=<tee-schema> -DSIM=<sim/> -DDOC=<docs/parameters.md> -DOUT=<file to make> [-DGIT=<git>]
++#   cmake -DSCHEMA=<tee-schema> -DSIM=<sim/> "-DDOCS=<docs/parameters.md>,<docs/manual/parameters.md>" -DOUT=<file to make> [-DGIT=<git>]
+ #         -P ParametersDoc.cmake
+ #
+-# The committed file is never written here. To bring it up to date: tee-schema --markdown --out docs/parameters.md
+-foreach(_need SCHEMA SIM DOC OUT)
++# The committed files are never written here. To bring one up to date: tee-schema --markdown --out <that file>
++foreach(_need SCHEMA SIM DOCS OUT)
+   if(NOT DEFINED ${_need} OR "${${_need}}" STREQUAL "")
+     message(FATAL_ERROR "parameters: -D${_need}=... is needed")
+   endif()
+ endforeach()
+-if(NOT EXISTS "${DOC}")
+-  message(FATAL_ERROR "parameters: there is no ${DOC}")
+-endif()
++string(REPLACE "," ";" DOCS "${DOCS}")
+ 
+ # (the last run's file away first: a tool that wrote nothing must not be compared by what it wrote before)
+ file(REMOVE "${OUT}")
+@@ -26,18 +25,25 @@ if(NOT _made EQUAL 0 OR NOT EXISTS "${OUT}")
+ endif()
+ 
+ # the bytes, but for a line's end (.gitattributes keeps LF in every checkout; an editor may not)
+-execute_process(COMMAND "${CMAKE_COMMAND}" -E compare_files --ignore-eol "${DOC}" "${OUT}"
+-                RESULT_VARIABLE _same OUTPUT_QUIET ERROR_QUIET)
+-if(_same EQUAL 0)
+-  message(STATUS "parameters: docs/parameters.md is what the program says")
+-  return()
+-endif()
+-
+-if(GIT)
+-  # (git is only a differ here: --no-index reads two files, of no repository; it answers 1 when they differ)
+-  execute_process(COMMAND "${GIT}" --no-pager diff --no-index --no-color --no-ext-diff --ignore-cr-at-eol --unified=0
+-                          -- "${DOC}" "${OUT}")
++set(_behind "")
++foreach(_doc IN LISTS DOCS)
++  if(NOT EXISTS "${_doc}")
++    message(FATAL_ERROR "parameters: there is no ${_doc}")
++  endif()
++  execute_process(COMMAND "${CMAKE_COMMAND}" -E compare_files --ignore-eol "${_doc}" "${OUT}"
++                  RESULT_VARIABLE _same OUTPUT_QUIET ERROR_QUIET)
++  if(_same EQUAL 0)
++    message(STATUS "parameters: ${_doc} is what the program says")
++    continue()
++  endif()
++  string(APPEND _behind "  tee-schema --markdown --out ${_doc}\n")
++  if(GIT)
++    # (git is only a differ here: --no-index reads two files, of no repository; it answers 1 when they differ)
++    execute_process(COMMAND "${GIT}" --no-pager diff --no-index --no-color --no-ext-diff --ignore-cr-at-eol --unified=0
++                            -- "${_doc}" "${OUT}")
++  endif()
++endforeach()
++if(NOT _behind STREQUAL "")
++  message(FATAL_ERROR "parameters: not what the program says (above: '-' the committed file's lines, '+' the program's; "
++                      "the program's whole file is ${OUT}). Make again and commit:\n${_behind}")
+ endif()
+-message(FATAL_ERROR "parameters: docs/parameters.md is not what the program says (above: '-' the committed file's lines, "
+-                    "'+' the program's; the program's whole file is ${OUT}).\n"
+-                    "Make it again and commit it:  tee-schema --markdown --out docs/parameters.md")
+-- 
+2.43.0
+
+
+From 90d8f1131270452389f0e736f49994a92d3ed3d0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 13:58:53 +0000
+Subject: [PATCH 2/2] tests/shell: the window's commands are tested in every
+ tree, and the audio menu's Record has a case
+
+WindowCommands.cpp was compiled into tee-shell-app-tests only in a tree with the application, where CI builds named
+targets and this program is not one: its drop cases ran in no CI job. It needs SDL's events and FunkGui's core, no
+window, so it is in every tree now, in an entry of its own (shell.app.commands), and the three platforms' Test step runs
+it. The new case chooses Record in the menu on SDL's dummy driver and reads the file made in the folder given.
+
+RecorderTest's words say what a person could meet: not this, in the application, whose folder comes from getenv.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/shell/CMakeLists.txt          | 15 +++++---
+ tests/shell/RecorderTest.cpp        | 11 +++---
+ tests/shell/app/WindowStateTest.cpp | 57 +++++++++++++++++++++++++++--
+ 3 files changed, 68 insertions(+), 15 deletions(-)
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index 4c7104b..a32e068 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -135,15 +135,16 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+   if(TEE_BUILD_APP)
+     target_link_libraries(tee-shell-app-tests PRIVATE FunkGui::gpu FunkGui::desktop)
+     funkgui_compile_shaders(tee-shell-app-tests)
+-    # the window's commands (app/WindowCommands.cpp, the application's own: its drop route, WindowStateTest.cpp)
+-    target_sources(tee-shell-app-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/WindowCommands.cpp")
+-    target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
+   endif()
++  # the window's commands (app/WindowCommands.cpp: its drop route and its recorder, WindowStateTest.cpp). They need SDL's
++  # events and FunkGui's core, no window, so they are in every tree: CI builds this program in the dev tree alone.
++  target_sources(tee-shell-app-tests PRIVATE "${PROJECT_SOURCE_DIR}/app/WindowCommands.cpp")
++  target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
+   target_compile_definitions(tee-shell-app-tests PRIVATE
+     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
+-  # Five entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
++  # Six entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
+   # cases (shell.app.assistant), GARAGE's (shell.app.garage), the bake's clean mark (shell.app.bake), the window's
+-  # (shell.app.window), and the rest (shell.app.cases). The [nightly] cases, the whole
++  # (shell.app.window) and its commands (shell.app.commands), and the rest (shell.app.cases). The [nightly] cases, the whole
+   # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
+   # settings and user folders, as ctest -j may run them side by side.
+   function(tee_shell_app_entry test spec folder labels)
+@@ -151,10 +152,12 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
+     set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
+       ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
+   endfunction()
+-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[nightly]~[pilot]" "" "shell;app")
++  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" "" "shell;app")
+   # (the window's own cases: its title, its close, a drop; their own entry since the merge with the trial put the rest
+   # at 89.7 s under -j4, the lead's measure of 21 Dec)
+   tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app")
++  # (the window's commands: its drops and its recorder)
++  tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app")
+   tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
+   tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot],[garage][bake][undo]~[nightly]~[pilot]" "-garage"
+                       "shell;app")
+diff --git a/tests/shell/RecorderTest.cpp b/tests/shell/RecorderTest.cpp
+index 352dfd8..b14db1b 100644
+--- a/tests/shell/RecorderTest.cpp
++++ b/tests/shell/RecorderTest.cpp
+@@ -100,12 +100,11 @@ TEST_CASE("shell: the recorder writes what was played, sample for sample", "[she
+     CHECK_FALSE(recorder.recording());
+ }
+ 
+-// The recordings go under the person's own folder, whose name may hold any letter. Before, the folder and the file were
+-// narrow strings made by path::string() and opened by std::fopen, both the ANSI code page on Windows: "\xCE\x94" (a
+-// Greek letter) throws there under code page 1252, and an accent the page does not hold names another folder. ONLY A
+-// WINDOWS RUNNER SHOWS THAT, and in this program: it carries no app/windows/utf8.manifest, as the application does (which
+-// makes the code page UTF-8 on Windows 10 1903 and later). On Linux and macOS a narrow name is the file's own bytes, so
+-// what keeps the rule there is the first two checks: a path goes in, and stays one down to the open.
++// A recording's folder and file are paths down to the open. Before, they were narrow strings, by path::string() and
++// std::fopen, both the ANSI code page on Windows: this Greek name throws there under code page 1252. That is this
++// program's to show, on a Windows runner (it carries no app/windows/utf8.manifest). In the application no person met it:
++// its folder comes from getenv (Presets::userDirectory), which has already lost what the code page does not hold. On
++// Linux and macOS a narrow name is the file's own bytes: what keeps the rule there is the first two checks.
+ TEST_CASE("shell: a recording in a folder named outside the ANSI code page is written there, and said as it is",
+           "[shell][audio]")
+ {
+diff --git a/tests/shell/app/WindowStateTest.cpp b/tests/shell/app/WindowStateTest.cpp
+index 0cd4123..2527b41 100644
+--- a/tests/shell/app/WindowStateTest.cpp
++++ b/tests/shell/app/WindowStateTest.cpp
+@@ -4,7 +4,7 @@
+ // - a close keeps unsaved changes at the request and closes; only a keep that fails is refused and asks through the
+ //   frame's own dialog (Shown::ask: AppFrame::ask): CLOSE ANYWAY closes, CANCEL keeps the window, a second close while it
+ //   is open closes; a clean build, a window nobody sees and a frame gone close at once;
+-// - files dropped on the window (WindowCommands::openDropped, where the application is built): the first build file
++// - files dropped on the window (WindowCommands::openDropped): the first build file
+ //   opens as File, Open opens one; anything else is said and not opened.
+ #include "Engine.h"
+ #include "Offline.h"
+@@ -12,6 +12,9 @@
+ #include "WindowState.h"
+ #if defined(TEE_TEST_WINDOW_COMMANDS)
+  #include "WindowCommands.h"
++ #include "audio/AudioDevice.h"
++ #include "audio/Recorder.h"
++ #include <SDL3/SDL.h>
+ #endif
+ 
+ #include "files/BuildFiles.h"
+@@ -272,7 +275,7 @@ TEST_CASE("app: a close with no dialog to ask closes at once", "[shell][app][win
+ 
+ #if defined(TEE_TEST_WINDOW_COMMANDS)
+ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one; another file is said",
+-          "[shell][app][window-state]")
++          "[shell][app][window-commands]")
+ {
+     Rig rig;
+     files::BuildFile& doc = *rig.shown.document;
+@@ -358,7 +361,7 @@ TEST_CASE("app: a build file dropped on the window opens as File, Open opens one
+ // not a proof: it keeps the names said exactly. What fails before on any platform is the helpers' rule, which
+ // tests/shell/BuildFilesTest.cpp proves ("names that are not text: no path, no build, nothing thrown").
+ TEST_CASE("app: files dropped with names outside the ANSI code page: the build opens, each name said as it is",
+-          "[shell][app][window-state]")
++          "[shell][app][window-commands]")
+ {
+     Rig rig;
+     files::BuildFile& doc = *rig.shown.document;
+@@ -411,6 +414,54 @@ TEST_CASE("app: files dropped with names outside the ANSI code page: the build o
+     REQUIRE(said.size() == 1);
+     CHECK(said.front() == "file: " + textName + " not opened: the window's close question is open");
+ }
++
++// The audio menu's Record, chosen as a person does (SDL's dummy driver plays): a file of the take appears in the folder
++// the commands were given, made if it is not there, its name said as it is; chosen again, it stops, and the file is whole.
++TEST_CASE("app: the audio menu records into the folder it was given, and says the file", "[shell][app][window-commands]")
++{
++    SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
++    const fs::path under = fs::path(TEE_SOURCE_DIR) / "out" / "shell" / "menu-record";
++    std::error_code ec;
++    fs::remove_all(under, ec);
++    const fs::path folder = under / files::pathOf("\xCE\x94\xCE\xAD\xCE\xBB\xCF\x84\xCE\xB1") / "recordings";   // "Δέλτα"
++
++    Rig rig(false, "tone");
++    audio::Recorder recorder;
++    audio::RecordingSource tap(*rig.engine.player, recorder);
++    audio::Device device(tap);
++    std::string why;
++    REQUIRE(device.open({}, why));
++    std::vector<std::string> said;
++    app::WindowCommands::Context ctx;
++    ctx.device = &device;
++    ctx.recorder = &recorder;
++    ctx.recordFolder = folder;
++    ctx.say = [&said](const std::string& line) { said.push_back(line); };
++    app::WindowCommands commands(std::move(ctx));
++    commands.attach(rig.host.get());
++
++    commands.audioMenu();
++    REQUIRE(rig.host->chooseMenuItem("Record the output to a file"));
++    REQUIRE(recorder.recording());
++    const auto until = Clock::now() + std::chrono::seconds(10);
++    while (recorder.written() == 0 && Clock::now() < until)
++        std::this_thread::sleep_for(std::chrono::milliseconds(5));
++    commands.audioMenu();
++    REQUIRE(rig.host->chooseMenuItem("Stop recording"));
++    CHECK_FALSE(recorder.recording());
++    CHECK(recorder.written() > 0);
++
++    std::vector<fs::path> made;
++    for (const auto& e : fs::directory_iterator(folder))
++        made.push_back(e.path());
++    REQUIRE(made.size() == 1);
++    CHECK(made.front().extension() == ".wav");
++    CHECK(fs::file_size(made.front()) == 58 + recorder.written() * 8);
++    REQUIRE(said.size() == 2);
++    CHECK(said.front() == "record: writing " + files::utf8(made.front()));
++    CHECK(said.back() == "record: stopped, " + std::to_string(recorder.written()) + " frames");
++    device.close();
++}
+ #endif
+ 
+ // An App window delivers F1..F12 and Insert to the frame as keys (DesktopHost did not). The lead's ruling (17 Dec):
+-- 
+2.43.0
+
