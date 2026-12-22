@@ -152,3 +152,62 @@ unchanged by the window (its null on them, and the bake), so "before" and "after
 
 The data: `tee-dyno --predict` on the 17 NA archetypes, three grids, before and after (102 curves, kept by P, not in
 the repository). The analysis is a short script over those points. C or the lead can have both.
+
+## (6) The lead's question (22 Dec 00:02): M3 is also a looser test, so what keeps it able to fail?
+
+**The 8 rows that miss under M1 and pass under M3 at 2 %** (after the bake, grid V):
+
+| Build | Speed at peak | Band, its width | Plateau within 2 %, its width | Plateau / band width | M1's point, and how far outside |
+|---|---|---|---|---|---|
+| big-bore-70-pushrod-v8 | power | 6200 to 6400, 200 | 6278 to 6855, 577 | 2.9 | 6567, 167 rpm over |
+| big-bore-70-pushrod-v8 | torque | 4600 to 5000, 400 | 3103 to 5268, 2165 | 5.4 | 5124, 124 rpm over |
+| economy-four-15 | torque | 4000 to 4800, 800 | 3262 to 5294, 2032 | 2.5 | 5294, 494 rpm over |
+| flat-plane-v8-45 | torque | 5500 to 6500, 1000 | 5208 to 5553, 345 | 0.3 | 5381, 119 rpm under |
+| hot-hatch-16-16v | torque | 5200 to 6000, 800 | 4437 to 6618, 2181 | 2.7 | 6473, 473 rpm over |
+| pushrod-v6-38 | power | 5000 to 5400, 400 | 4388 to 5263, 875 | 2.2 | 4680, 320 rpm under |
+| small-block-57-carb | power | 4000 to 5200, 1199 | 5068 to 5356, 288 | 0.2 | 5212, 12 rpm over |
+| straight-six-32-high-rev | power | 7600 to 8000, 400 | 6622 to 7847, 1225 | 3.1 | 6928, 672 rpm under |
+
+**Six of the eight have plateaus wider than their band** (2.2 to 5.4 times), so M3 alone passes them partly by width.
+That is the lead's objection, and it holds.
+
+**The guard as worded ("the centre within the band widened by half the plateau") is M3 itself.** A plateau of width w
+whose centre lies within w/2 of the band is a plateau that overlaps the band. On the 34 rows it gives M3's counts
+exactly: 11 misses, 4 unstable. It adds nothing.
+
+**Guards measured** (misses after, of 34; rows unstable across the three grids, of 68):
+
+| Guard | Misses | Unstable |
+|---|---|---|
+| M3 alone (overlap) | 11 | 4 |
+| the centre within the band +- half the PLATEAU (= M3) | 11 | 4 |
+| the centre within the band +- half the BAND'S width, alone | 11 | 0 |
+| the centre within the band +- 5 % of the band's centre, alone | 9 | 0 |
+| the overlap is at least half the plateau | 21 | 2 |
+| overlap, and the plateau no wider than twice the band | 18 | 4 |
+| **overlap AND the centre within the band +- half the band's width** | **14** | **4** |
+
+**The centre-only guards are not stricter than M3.** They pass rows whose plateau does not reach the band at all:
+air-cooled-flat-six-36's power, four-cam-v8-50's power and two-stage-cam-20's power, each with its centre just over
+its band. So they are a different test, not a guard.
+
+**The guard proposed: the plateau must reach into the band, AND its centre must lie within the band widened by half the
+band's own width.** The band, not the plateau, sets how far off-centre a plateau may sit. So a plateau wider than its
+band cannot pass by width alone.
+- **On the 34 rows:** 14 misses (M1 today: 19; M3 alone: 11). 4 unstable rows, the same two builds as M3
+  (four-cam-v8-50's power and two-stage-cam-20's power, both with a plateau's edge at the band's edge). Today's M1 has
+  8.
+- **The eight above:**
+  - **3 fail:** big-bore-70's power and torque, and the six's power. Their centres lie outside the widened band (the
+    six's 7234 against 7400 to 8200). Their plateaus are 2.9, 5.4 and 3.1 times the band.
+  - **5 pass:** economy-four-15's torque (its centre 4278 inside the band), flat-plane-v8-45's torque, hot-hatch-16-16v's
+    torque, pushrod-v6-38's power and small-block-57-carb's power. Each has its centre in the band or within half the
+    band's width of it.
+- **No row that passes under M1 fails under it.**
+- **The six's power row is a miss on all three grids under this guard, before and after.** Its top is centred 366 rpm
+  under the widened band. That is a miss the grid does not make, so it is a real one for N1's plan, not the measure's.
+  Under M1 it was a pass before the bake and a miss after; under this guard it was a miss before too, unseen.
+
+**The recommendation of (5) becomes:** M3 at 2 % WITH this guard. The plateau's span and its centre are printed, and
+M1's point is kept beside them for information. It is stable on 64 of 68 rows (M1: 60). It can fail: 14 misses. And it
+signs no row whose plateau passes by width alone.
