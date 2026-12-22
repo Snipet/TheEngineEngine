@@ -39,6 +39,7 @@ namespace tee::ui::engine
                 s.words.push_back({ Ink::own, "NO VALVE SIZES UNDER THE CAM DIAL" });
             return s;
         }
+        s.plug = 0.5 * ((s.xEx - 0.5 * s.dEx) - (s.xIn - 0.5 * s.dIn));
         const bool in = h.in.derived(), ex = h.ex.derived();
         s.words = { { Ink::label, "VALVES " }, { in ? Ink::own : Ink::stated, units.number(Quantity::length, h.in.d) }, { Ink::label, " / " },
                     { ex ? Ink::own : Ink::stated, units.number(Quantity::length, h.ex.d) }, { Ink::label, std::string(" ") + units.unit(Quantity::length).name } };

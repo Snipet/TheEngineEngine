@@ -105,6 +105,9 @@ namespace
                     const bool fit = std::min(in, bore) + std::min(ex, bore) <= bore + 1e-7;
                     CHECK_MSG(clear == fit, at + ": over one another though they fit");
                     CHECK_MSG(fit || s.overlap, at + ": over one another, not said");
+                    // the plug in the gap's middle: as far from one as from the other, and over neither where there is room
+                    const double left = s.plug + (s.xIn - 0.5 * s.dIn), right = (s.xEx - 0.5 * s.dEx) - s.plug;
+                    CHECK_MSG(std::fabs(left - right) < 1e-12 && (left > -1e-9) == fit, at + ": the plug " + std::to_string(s.plug * 1e3));
                     CHECK_MSG(n > 2 || s.overlap != fit, at + ": said, and they are not");
                 }
         // four alike touch in the head at 1 / (1 + sqrt 2) of the bore, clear in this cut as they are: said as the head from below says it
@@ -122,6 +125,7 @@ namespace
         CHECK_NEAR(s.xIn, 0.24 * 0.086, 1e-12);
         CHECK_NEAR(s.xEx, 0.25 * 0.086, 1e-12);
         CHECK_NEAR(s.dEx, 0.34 * 0.086, 1e-12);
+        CHECK(s.plug == 0.0);   // on the axis, as it was
         CHECK_MSG(said(s) == "NO VALVE SIZES UNDER THE CAM DIAL" && s.words[0].ink == en::SectionValves::Word::Ink::own, said(s));
         std::vector<FieldInfo> bare;
         for (const FieldInfo& f : withValves(demo.doc))
@@ -132,16 +136,27 @@ namespace
         return 0;
     }
 
-    // The width (px) of the filled box in `ink` that a valve's head is, the widest in the section's upper half.
-    float headWidth(funkgui::HeadlessHost& host, const funkgui::Rect& section, funkgui::Col ink)
+    // The least and the greatest x (px) of what is drawn in `ink` in the section: its widest filled box, which a valve's head
+    // is, or every segment together, as the spark's burst. None: 0, 0.
+    std::pair<float, float> across(funkgui::HeadlessHost& host, const funkgui::Rect& section, funkgui::Col ink, funkgui::PrimKind kind)
     {
         const std::uint32_t packed = static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8
                                    | static_cast<std::uint32_t>(ink.b) << 16 | 0xFF000000u;
-        float w = 0.0f;
+        std::pair<float, float> x{ 0.0f, 0.0f };
         for (const funkgui::Prim& p : TEE_DRAW(host).prims)
-            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect) && p.c0 == packed && section.contains({ p.x0, p.y0 }))
-                w = std::max(w, p.x1 - p.x0);
-        return w;
+            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(kind) && p.c0 == packed && section.contains({ p.x0, p.y0 }))
+            {
+                if (x.second == 0.0f || (kind == funkgui::PrimKind::rrect && p.x1 - p.x0 > x.second - x.first))
+                    x = { p.x0, p.x1 };
+                else if (kind == funkgui::PrimKind::segment)
+                    x = { std::min(x.first, p.x0), std::max(x.second, p.x1) };
+            }
+        return x;
+    }
+    float headWidth(funkgui::HeadlessHost& host, const funkgui::Rect& section, funkgui::Col ink)
+    {
+        const std::pair<float, float> x = across(host, section, ink, funkgui::PrimKind::rrect);
+        return x.second - x.first;
     }
 
     VIEW_TEST(testSectionValvesDrawn, "engine.section.drawn")
@@ -214,6 +229,19 @@ namespace
                     set("valve.model", 0.0);
                     set("valve.model", 1.0);
                     CHECK_MSG(funkgui::fingerprint(TEE_DRAW(host)).text == alone, tag + ": the line stays in the old unit");
+                    // the spark, at its instant: midway between the two heads, where the plug is
+                    set("valve.dIn", 0.045);
+                    set("valve.dEx", 0.030);
+                    std::pair<float, float> burst;
+                    for (int deg = 0; deg < 720 && burst.second == 0.0f; deg += 5)
+                    {
+                        demo.engine.set("engine.crank", deg);
+                        host.tick(1);
+                        burst = across(host, section, p.warning, funkgui::PrimKind::segment);
+                    }
+                    const float gap0 = across(host, section, p.cold, funkgui::PrimKind::rrect).second, gap1 = across(host, section, p.hot, funkgui::PrimKind::rrect).first;
+                    CHECK_MSG(burst.second > 0.0f && std::fabs(0.5f * (burst.first + burst.second) - 0.5f * (gap0 + gap1)) < 0.6f,
+                              tag + ": the spark " + std::to_string(burst.first) + " to " + std::to_string(burst.second) + ", the gap " + std::to_string(gap0) + " to " + std::to_string(gap1));
                 }
         return 0;
     }

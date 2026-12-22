@@ -25,6 +25,7 @@ namespace tee::ui::engine
     {
         double dIn = 0.0, dEx = 0.0;   // m, as drawn
         double xIn = 0.0, xEx = 0.0;   // m, from the bore's axis: the intake's to the left, the exhaust's to the right
+        double plug = 0.0;             // m, from the bore's axis to the right: the middle of the gap between the two
         bool overlap = false;
         struct Word
         {

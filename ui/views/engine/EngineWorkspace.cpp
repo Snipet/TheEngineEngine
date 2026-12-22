@@ -1071,8 +1071,8 @@ namespace tee::ui
             put(c, "INTAKE", inX, inPort ? nameY : top - 14.0f, lk::kCaps, inInk);
             put(c, "EXHAUST", exX, exPort ? nameY : top - 14.0f, lk::kCaps, exInk, Align::right);
             // the spark plug, and the spark at the ECU's advance (a burst and a word)
-            const float plugW = std::max(3.0f, static_cast<float>(0.05 * B * k));
-            c.segment(cx, headTop - static_cast<float>(0.06 * B * k), cx, headBot + 1.0f, plugW, p.label);
+            const float plugW = std::max(3.0f, static_cast<float>(0.05 * B * k)), plugX = cx + static_cast<float>(sv.plug * k);
+            c.segment(plugX, headTop - static_cast<float>(0.06 * B * k), plugX, headBot + 1.0f, plugW, p.label);
             const double adv = ctx_.live.get(kTelAdvance);
             const double fromSpark = std::isfinite(adv) ? wrap(ca - (l.cyc - adv), l.cyc) : kNaN;
             if (turning && std::isfinite(fromSpark) && fromSpark < 14.0)
@@ -1080,11 +1080,11 @@ namespace tee::ui
                 const float sp = std::max(5.0f, static_cast<float>(0.07 * B * k));
                 for (int i = 0; i < 6; ++i)
                 {
-                    const Point a = polar({ cx, headBot + 3.0f }, 90.0 + i * 36.0, sp * 0.4);
-                    const Point b = polar({ cx, headBot + 3.0f }, 90.0 + i * 36.0, sp * 1.3);
+                    const Point a = polar({ plugX, headBot + 3.0f }, 90.0 + i * 36.0, sp * 0.4);
+                    const Point b = polar({ plugX, headBot + 3.0f }, 90.0 + i * 36.0, sp * 1.3);
                     c.segment(a.x, a.y, b.x, b.y, 1.5f, p.warning);
                 }
-                put(c, "SPARK", cx + 6.0f, headBot + 4.0f + sp, lk::kCaps, p.warning);
+                put(c, "SPARK", plugX + 6.0f, headBot + 4.0f + sp, lk::kCaps, p.warning);
             }
             // TDC and BDC beside the bore: the stroke
             const float crownBdc = crownTdc + static_cast<float>(2.0 * r * k);
