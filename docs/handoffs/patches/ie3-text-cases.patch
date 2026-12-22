@@ -1,0 +1,132 @@
+From 8cbe7f4d1f6bb01964a738693c9c08b180c8bdda Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:14:12 +0000
+Subject: [PATCH] tests/ui/build: ENGINE's text: the reviewer's five breaks of
+ the overprints' mends that failed no case
+
+INTAKE left of EXHAUST over a narrow bore; the W16's bank names kept above the crank's pins; the gas's figure and its unit
+there on their line, so that the figure cannot go missing again; each handle's number inside the panel while it is typed,
+when its box is widest. Tests only.
+
+A sixth, partRow's early return for a row with nothing over anything, gives the same picture without it: no fault.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/build/EngineTextTests.cpp | 65 +++++++++++++++++++++++++++++-
+ 1 file changed, 63 insertions(+), 2 deletions(-)
+
+diff --git a/tests/ui/build/EngineTextTests.cpp b/tests/ui/build/EngineTextTests.cpp
+index c4b188de..18aad906 100644
+--- a/tests/ui/build/EngineTextTests.cpp
++++ b/tests/ui/build/EngineTextTests.cpp
+@@ -12,6 +12,7 @@
+ #include "build/BuildKit.h"
+ 
+ #include "app/Demo.h"
++#include "app/Look.h"
+ #include "kit/handles/Handles.h"
+ #include "views/engine/EngineWorkspace.h"
+ 
+@@ -93,6 +94,27 @@ namespace
+         }
+         return {};
+     }
++    // The box round the text written in `ink` inside `r`, and how many glyphs it is.
++    std::pair<funkgui::Rect, int> written(const funkgui::PrimList& prims, const funkgui::Rect& r, funkgui::Col ink)
++    {
++        const std::uint32_t packed = static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8 | static_cast<std::uint32_t>(ink.b) << 16 | 0xFF000000u;
++        funkgui::PrimList of;
++        for (const funkgui::Prim& p : prims.prims)
++            if (static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && p.c0 == packed)
++                of.prims.push_back(p);
++        float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
++        int n = 0;
++        for (const Ink& a : inks(of))
++            if (a.x0 >= r.x && a.x1 <= r.right() && a.y0 >= r.y && a.y1 <= r.bottom())
++            {
++                x0 = std::min(x0, a.x0);
++                y0 = std::min(y0, a.y0);
++                x1 = std::max(x1, a.x1);
++                y1 = std::max(y1, a.y1);
++                ++n;
++            }
++        return { n > 0 ? funkgui::Rect{ x0, y0, x1 - x0, y1 - y0 } : funkgui::Rect{}, n };
++    }
+     // The middles (px across) of the glyphs inside `r`, left to right.
+     std::vector<float> across(const std::vector<Ink>& all, const funkgui::Rect& r)
+     {
+@@ -108,7 +130,7 @@ namespace
+     // The builds named (a folder and a file), or every one shipped when none is, each engine once; at each of `sizes`, and at each tab when asked.
+     void lookAt(Rig& rig, const std::vector<std::string>& named, const std::vector<Size>& sizes, bool eachTab)
+     {
+-        int builds = 0, looks = 0, tabs = 0, held = 0;
++        int builds = 0, looks = 0, tabs = 0, held = 0, typed = 0;
+         std::set<std::string> seen;   // (a car, its parts and its tunes have one engine: it is looked at once)
+         for (const auto& e : std::filesystem::recursive_directory_iterator(TEE_UI_BUILDS_DIR))
+         {
+@@ -158,6 +180,31 @@ namespace
+                         CHECK_MSG(x.size() == 24, "the W16's banks: " + std::to_string(x.size()) + " glyphs");
+                         ++held;
+                     }
++                    if (name == "w16.json")   // and they stay over the crank's pins: over the C of CRANK PINS, the lowest at the panel's left
++                    {
++                        float pins = 0.0f, low = 0.0f;
++                        for (const Ink& a : inks(TEE_DRAW(host)))
++                            if (a.x0 > block.x && a.x1 < block.right() && a.y1 < block.bottom())
++                            {
++                                pins = a.x0 < block.x + 20.0f ? std::max(pins, a.y0) : pins;
++                                low = a.x0 > block.right() - 62.0f && a.y0 < block.y + 0.75f * block.h ? std::max(low, a.y1) : low;
++                            }
++                        CHECK_MSG(low > 0.0f && low < pins - 3.0f, "the W16's banks reach " + std::to_string(low) + ", the pins' title " + std::to_string(pins) + " at " + std::to_string(w));
++                    }
++                    if (name == "x007-heavy-piston.json" && w == 1100)
++                    {
++                        const funkgui::Rect section = tee::ui::enginePanels(*stage)[1], top{ section.x, section.y + 60.0f, section.w, 0.3f * section.h };
++                        const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
++                        const auto [in, inGlyphs] = written(TEE_DRAW(host), top, p.cold);
++                        const auto [ex, exGlyphs] = written(TEE_DRAW(host), top, p.hot);
++                        CHECK_MSG(inGlyphs == 6 && exGlyphs == 7 && in.right() < ex.x, "INTAKE is not left of EXHAUST");
++                        const auto [figure, digits] = written(TEE_DRAW(host), { ex.right(), top.y, section.right() - ex.right(), top.h }, p.value);
++                        const auto [label, letters] = written(TEE_DRAW(host), { ex.right(), top.y, section.right() - ex.right(), top.h }, p.label);
++                        if (pilot)   // the gas's figure and its unit on GAS's own line, over the compression's number: "GAS 165.0 kPa", and ": 1" under it
++                            CHECK_MSG(digits == 5 && letters == 8 && std::fabs(figure.centreY() - ex.centreY()) < 12.0f,
++                                      "the gas's line: " + std::to_string(digits) + " glyphs of its figure, " + std::to_string(letters) + " of its words");
++                        ++held;
++                    }
+                     if (w == 1100 && name == "bike-v4-bigbang.json")   // four pins, a pair nearer one another than the next pair
+                     {
+                         const auto x = across(inks(TEE_DRAW(host)), { block.x, block.y + block.h * 0.85f, block.w, block.h * 0.15f });
+@@ -184,6 +231,19 @@ namespace
+                         look("tab " + std::to_string(tab - 4));
+                         ++tabs;
+                     }
++                    // a number being typed is a wider box: inside the panel too
++                    if (const tee::ui::HandleSet* set = tee::ui::engineHandles(*stage))
++                        for (int k = 0; k < set->count(); ++k)
++                            if (const funkgui::Rect at = set->numberRect(k); !at.isEmpty())
++                            {
++                                host.click(at.centreX(), at.centreY());
++                                host.tick(2);
++                                const funkgui::Rect n = set->numberRect(k), panel = tee::ui::enginePanels(*stage)[1];
++                                typed += n.w > at.w ? 1 : 0;
++                                CHECK_MSG(n.x > panel.x + 1.0f && n.right() < panel.right() - 1.0f, name + " at " + std::to_string(w) + ": the number of handle " + std::to_string(k) + " crosses the panel's edge as it is typed");
++                                PRESS_KEYS(host, "escape");
++                                host.tick(1);
++                            }
+                     CHECK(demo.units.choose(tee::ui::Quantity::speed, "mph") && demo.units.choose(tee::ui::Quantity::length, "in"));
+                     host.tick(2);
+                     look("imperial");
+@@ -191,7 +251,8 @@ namespace
+                 }
+             }
+         }
+-        CHECK_MSG(held == 8, std::to_string(held) + " of the eight that must be looked at closely");
++        CHECK_MSG(typed > 20, std::to_string(typed) + " numbers typed in");
++        CHECK_MSG(held == 10, std::to_string(held) + " of the ten that must be looked at closely");
+         if (named.empty())
+             CHECK_MSG(builds > 250 && seen.size() > 100 && looks > 1000 && tabs > 300, std::to_string(seen.size()) + ", " + std::to_string(looks) + ", " + std::to_string(tabs));
+         else
+-- 
+2.43.0
+
