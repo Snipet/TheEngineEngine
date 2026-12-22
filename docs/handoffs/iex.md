@@ -2,7 +2,7 @@
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
 and its tests. Three patches filed, no code pushed.
-State at 11:54 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+State at 11:59 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -16,8 +16,8 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
-| silencer | A two-stroke's silencer can be fitted by hand | **761 of 761**, its one test among them | running |
-| custom engine | 28 builds drawn as the engine they are: an intended correction (fault 1) | **762 of 762**, its two among them | running |
+| silencer | A two-stroke's silencer can be fitted by hand | **761 of 761**, its one test among them | **8 of 8** |
+| custom engine | 28 builds drawn as the engine they are: an intended correction (fault 1) | **762 of 762**, its two among them | **8 of 8** |
 | pilot | Nothing without `--pilot exhaust` | running | after its tier |
 
 No existing golden moved in the first two. The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
