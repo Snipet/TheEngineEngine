@@ -1,5 +1,7 @@
 # A custom engine's geometry changed in place, not remade (card N1, design; 22 Dec 10:14 UTC by `date -u`)
 
+*Revised 22 Dec 10:20 UTC by `date -u`, on the lead's 10:19 points: the single change's predictions (4), the displacement dial's in-place path as an option with its cost (1), the rule under a continuous stream of writes (3), and an estimate labelled as one.*
+
 The lead's ruling of 10:11: an item of the next simulator window, design first. This page is documents only. The
 patch follows on G's item-17 stack on 8ea7ca74, and nothing is pushed. `sim/engine.fm` is the integrator's file: the
 integrator reads this page at its step. Line numbers are 8ea7ca74's (1e9cef33's are the same; `main`'s, 1dbaddde, are
@@ -56,8 +58,27 @@ second. At 4 and 2 a second it survives with dips. One change is clean.
   the fade no longer takes the whole engine. Whether the pipe's own restart is audible is measured, not assumed (4).
 - `tsCylinders` and `tsFiring` stay remakes.
 
-**The size dial (`set.size`)** is outside this item; its 0.15 s rest stands. Its remake keeps today's behaviour, and
-it could take the same path in a later item.
+**The displacement dial (`set.size`), an option designed now (the lead's 10:19, point 2).**
+- **Why it matters:** an engine from the layout list is not custom. Its swept volume is the dial's litres over its
+  cylinders (`configure()`, `:454`), its bore the cube root of that at the BORE/STROKE ratio (`boreSq`, `smBs`). So
+  "dragging its bore on the stage" moves the dial. Today that is a remake after a 0.15 s rest (`:967`, `sizeRest`):
+  a drag remakes once at its end, and each step slower than 0.15 s remakes once.
+- **The option:** the dial takes the same in-place path as a custom bore. A smoothed `smSize` gives the swept volume
+  (clamped as today to 30 cc to 5 L a cylinder), `boreSq` follows it, and `boreStroke()` and `valves()` run as for
+  `smBs` today. The cylinders take `setup()` without a reset, and the derived sizes are made once at rest, exactly as
+  in (2).
+- **What it costs:**
+  - one more smoothed value and one more case in the equality test (a listed engine at a new size against a fresh
+    start at that size);
+  - the drags of the dial at 60/10/4/2 in (4).
+  - Code: a few lines beyond the custom path, since `swept`, `boreSq` and the derived sizes are the same functions.
+  - It touches every listed engine's dial, so its null is the 306 builds unchanged, which they are: none drags the
+    dial.
+- **What it does not settle:** whether a listed engine stays a listed engine when its bore is taken, which is the
+  owner's question. Either answer works with this path. If yes (the plan's default), the stage's bore writes the dial
+  and the ratio; if no, it writes the custom fields and the engine becomes custom, a remake once.
+- **Recommended:** build it in this item. It is the same mechanism, and the editing's "as the hand moves" needs it for
+  every engine, not only custom ones.
 
 ## (2) What is smoothed, at what rate, and what a cylinder does when its volume moves under it
 
@@ -106,6 +127,22 @@ it could take the same path in a later item.
   aspiration (as today); a two-stroke's cylinders and firing (the whole engine) and its pipe (the pipe alone).
 - **The rest:** each waits until its signature has held still for 0.15 s, as the size dial does (`sizeRest`). A drag
   of any of them is one remake at its end, not sixty.
+- **Under a continuous stream of writes (the lead's point 3):**
+  - As written, the rest starts again at each change, so a stream with steps under 0.15 s apart remakes nothing until
+    it stops. The engine keeps playing the old layout while the hand or the assistant goes on writing.
+  - Steps more than 0.15 s apart remake once each, which is today's dip once per step.
+  - These fields are discrete (counts, banks, pins, firing), so a "drag" of them is a few steps, not sixty. But an
+    assistant can write a sequence fast.
+- **The rule I propose:**
+  - remake 0.15 s after the last change; and
+  - remake at the latest 0.5 s after the first unremade change, even if the stream goes on.
+
+  So the sound never lags a layout edit by more than half a second, and a stream costs at most two remakes a
+  second. Each remake is a dip, so two a second is audible but does not stall: V's bench survives 2 a second with
+  today's full remake, and 4 with dips.
+- **For the in-place fields the stream is no problem:** they follow the smoothed value continuously, and only the
+  derived sizes wait for the rest. Under an endless stream those also take the 0.5 s cap, so the pipes never lag by
+  more.
 - **A remake under a running engine** keeps today's `configure()`. Its cost, a dip, is the honest cost of a new
   firing order, and it happens once per edit.
 
@@ -129,6 +166,10 @@ widened.**
 | a tone at rate/16 | not above the steady spectrum's floor there by more than 6 dB |
 | energy account over a drag | within D's 1 % |
 | a two-stroke's pipe remake | one fade per drag, of the pipe alone; its dip and level reported, no prediction (new) |
+| **a single change**, bore +3 % (V's ten engines at idle; today the roadster falls 860 → 405 rpm, and 9 of 10 dip 5 to 18 dB for 0.1 to over 1 s) | the idle's lowest within 5 % of before; the level within 3 dB throughout; settled (within 1 % of its new idle) in under 1 s |
+| a single change of rod, masses or flywheel | the idle's lowest within 3 %; the level within 2 dB |
+| the displacement dial (if built), dragged and single, on listed engines | as bore: within 10 % dragged ±10 %, within 5 % single +3 %; the level within 3 dB |
+| a layout change (count, firing) under a stream of writes 20 a second for 2 s | at most one remake per 0.5 s (four in the 2 s) and one at its end; never state 0; each dip reported |
 
 **The remake's guarantee, kept: a single change lands on exactly the engine that a fresh start of that build gives.**
 After a change and its rest, every configured field is compared with a fresh `configure()` of the same Spec:
@@ -152,6 +193,20 @@ The running state (the gas, the waves, the ECU) is not compared; it is the in-pl
   second, the rest nightly.
 - **The bake:** nothing; a bake configures fresh. It rides the next window's bake with item 17's pair, with no key
   moved by it beyond `sim/`'s text.
+
+## An estimate (mine, labelled as one; not a measurement)
+
+| part | estimate |
+|---|---|
+| the custom fields in place (bore, stroke, rod, masses, inertia, `place`), `configure()` split into its sizes and its state, `mechanicsSetup()` split, the derived sizes at rest, the equality case | the largest part, about a working session of mine, half of it the equality case and the drags measured against (4) |
+| a rotary's port edges at each rotor's own intake closing | an hour or two |
+| the displacement dial on the same path | an hour or two, mostly its tests |
+| the rest rules and the 0.5 s cap for remakes | under an hour |
+| a two-stroke's ports in place and its pipe remade alone | **the least certain**: it is inside `twostroke.fm`, whose pipe is a grid of sections. Half a session if the pipe can be remade without the crankcase; more if not. I would read it first and say so before building. |
+| the null over 306, the bake unmoved, the tier | a few hours of machine time, mostly waiting |
+
+The order I would build in: the custom fields with the equality case, then the dial, then the rest rules, then the
+rotary, then the two-stroke last. The first two carry the editing's "as the hand moves" for nearly every engine.
 
 ## (6) Order
 
