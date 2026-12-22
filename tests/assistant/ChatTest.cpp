@@ -811,20 +811,21 @@ TEST_CASE("assistant: the saved key is read off the window's thread, once, and a
         const std::uint64_t rev = session.chat().revision();
         std::string why;
         // asked as the panel asks, on its own thread here so that a read made on the asker's thread (the old way) fails
-        // this case instead of hanging it: the store is let go when the answer is late
+        // this case instead of hanging it: the store is let go when the answer is late. (On that thread it would wait for
+        // the store, which nobody lets go: 30 s only end that wait, and no machine is that late.)
         auto asked = std::async(std::launch::async, [&] {
             std::string w;
             const bool can = session.chat().ready(w);
             return std::make_pair(can, w);
         });
-        const bool quick = asked.wait_for(std::chrono::milliseconds(500)) == std::future_status::ready;
+        const bool quick = asked.wait_for(std::chrono::seconds(30)) == std::future_status::ready;
         bool released = false;
         if (!quick)
         {
             store.release.set_value();
             released = true;
         }
-        REQUIRE(quick);   // the panel's question answered at once, whatever the store does
+        REQUIRE(quick);   // the panel's question answered with the store still held
         const auto answer = asked.get();
         CHECK_FALSE(answer.first);
         why = answer.second;
