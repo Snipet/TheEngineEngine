@@ -122,6 +122,7 @@ namespace tee::ui
                   MapEdit(id, std::move(title), source, std::move(x), std::move(y), std::move(z))
             {
             }
+            ~FieldArrayEdit() override { closeEdits(); }   // its source, a base, is still there
         };
 
         struct CurveHolder
@@ -140,6 +141,7 @@ namespace tee::ui
                 : CurveHolder{ FieldCurveSource(doc, field) }, CurveEdit(id, std::move(title), source, std::move(x), std::move(y))
             {
             }
+            ~FieldCurveEdit() override { closeEdits(); }   // as the tables: a belt, a page closes its gestures first
         };
 
         class FieldMapEdit final : private MapHolder, public MapEdit
@@ -149,6 +151,7 @@ namespace tee::ui
                 : MapHolder{ FieldMapSource(doc, field) }, MapEdit(id, std::move(title), source, std::move(x), std::move(y), std::move(z))
             {
             }
+            ~FieldMapEdit() override { closeEdits(); }   // its source, a base, is still there
         };
 
         // A telemetry value against time: its last kSeconds, sampled each tick.

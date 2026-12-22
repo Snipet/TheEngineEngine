@@ -2,6 +2,7 @@
 // order, so the two can be read side by side.
 #include "AirModel.h"
 
+#include "views/engine/EngineModel.h"
 #include "views/exhaust/ExhaustModel.h"
 
 #include <algorithm>
@@ -174,7 +175,7 @@ namespace tee::ui::air
     // ---- the build --------------------------------------------------------------------------------------------------
     std::string AirBuild::sentence() const
     {
-        std::string s = exhaust::layoutName(layout);
+        std::string s = name.empty() ? exhaust::layoutName(layout) : name;
         char b[48];
         std::snprintf(b, sizeof b, " %.1f L", displacement * 1000.0);
         s += b;
@@ -223,6 +224,25 @@ namespace tee::ui::air
                 vd = bore > 0 && stroke > 0 ? 0.785398 * bore * bore * stroke * b.cylinders : 0.00576;
             }
             b.displacement = vd;
+        }
+        // where the document has the custom switch (every build; not the demo), the engine the simulator runs: a custom one's
+        // cylinders or rotors, a runner each (sim/engine.fm customLayout(); one it refuses: the dial's), and the cylinder's
+        // own size, which the runners are sized by. A two-stroke breathes through its ports: the dial's count, as before
+        double swept = -1.0, cylinderBore = -1.0;
+        if (doc.find("engine.custom") >= 0)
+        {
+            const engine::EngineSize size = engine::sizeOf(doc);
+            swept = std::isfinite(size.swept) ? size.swept : -1.0;
+            cylinderBore = size.kind == engine::SizeKind::rotary ? 0.09 : std::isfinite(size.bore) ? size.bore : -1.0;
+            if (!engine::twoStrokeRuns(doc))
+            {
+                const engine::Layout own = engine::layoutOf(doc, false);
+                if (own.custom && own.ok)
+                    b.cylinders = own.rotors > 0 ? own.rotors : own.n;
+                b.name = exhaust::resolveExhaust(doc).name;
+                if (swept > 0.0)   // (a rotary's is two chambers', whatever its rotors: engine.fm vTotal)
+                    b.displacement = swept * (size.kind == engine::SizeKind::rotary ? 2 : b.cylinders);
+            }
         }
         // the redline as sim/engine.fm resolves it: the layout's, or a custom engine's stated one, with the trim; the
         // simulator's own when the caller passes it (a diesel's and an unstated custom one's piston-speed limits)
@@ -278,9 +298,9 @@ namespace tee::ui::air
             b.runnerSwitch = fieldOr(doc, P::runnerSwitch, -1, 0.0);
             // a cylinder's bore from its share of the displacement and the bore over the stroke; the runner's area as
             // sim/intake/intake.fm runners() sizes it (0.27 of the bore's area, over its 0.62 discharge, 0.9 of it)
-            const double vd = b.displacement / std::max(1, layout == 16 ? 6 : kCyl[layout]);
+            const double vd = swept > 0.0 ? swept : b.displacement / std::max(1, layout == 16 ? 6 : kCyl[layout]);
             const double bs = std::clamp(fieldOr(doc, P::boreStroke, -1, 1.0), 0.5, 2.0);
-            const double bore = std::cbrt(4.0 * vd * bs / 3.14159265358979);
+            const double bore = cylinderBore > 0.0 ? cylinderBore : std::cbrt(4.0 * vd * bs / 3.14159265358979);
             const double rb = fieldOr(doc, P::runnerBore, -1, 0.0);
             b.runnerArea = rb > 0.0 ? 0.785398 * rb * rb : 0.9 * 0.27 * 0.785398 * bore * bore / 0.62;
             const double cr = std::max(1.5, fieldOr(doc, P::compression, -1, 10.0));

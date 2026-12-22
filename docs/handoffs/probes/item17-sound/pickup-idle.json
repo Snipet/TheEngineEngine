@@ -1,0 +1,263 @@
+{
+ "format": "tee-validation",
+ "version": 1,
+ "build": "builds/archetypes/pickup-diesel-67-inline-six.json",
+ "description": "scratch",
+ "targets": [
+  {
+   "name": "rms 2-5",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "audio": "rms",
+   "during": [
+    2,
+    5
+   ],
+   "unit": "dB"
+  },
+  {
+   "name": "rms 5-8",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "audio": "rms",
+   "during": [
+    5,
+    8
+   ],
+   "unit": "dB"
+  },
+  {
+   "name": "rms 8-11",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "audio": "rms",
+   "during": [
+    8,
+    11
+   ],
+   "unit": "dB"
+  },
+  {
+   "name": "rms 11-14",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "audio": "rms",
+   "during": [
+    11,
+    14
+   ],
+   "unit": "dB"
+  },
+  {
+   "name": "exhaust.valveHeld last",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "exhaust.valveHeld",
+   "measure": "last",
+   "during": [
+    13.9,
+    14
+   ]
+  },
+  {
+   "name": "exhaust.valveHeld at 8",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "exhaust.valveHeld",
+   "measure": "last",
+   "during": [
+    7.9,
+    8
+   ]
+  },
+  {
+   "name": "exhaust.valveHeldCycles last",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "exhaust.valveHeldCycles",
+   "measure": "last",
+   "during": [
+    13.9,
+    14
+   ]
+  },
+  {
+   "name": "exhaust.valveHeldCycles at 8",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "exhaust.valveHeldCycles",
+   "measure": "last",
+   "during": [
+    7.9,
+    8
+   ]
+  },
+  {
+   "name": "exhaust.valveHeldMax last",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "exhaust.valveHeldMax",
+   "measure": "last",
+   "during": [
+    13.9,
+    14
+   ]
+  },
+  {
+   "name": "exhaust.valveHeldMax at 8",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "exhaust.valveHeldMax",
+   "measure": "last",
+   "during": [
+    7.9,
+    8
+   ]
+  },
+  {
+   "name": "engine.speed last",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "engine.speed",
+   "measure": "last",
+   "during": [
+    13.9,
+    14
+   ]
+  },
+  {
+   "name": "engine.speed at 8",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "engine.speed",
+   "measure": "last",
+   "during": [
+    7.9,
+    8
+   ]
+  },
+  {
+   "name": "engine.manifold last",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "engine.manifold",
+   "measure": "last",
+   "during": [
+    13.9,
+    14
+   ]
+  },
+  {
+   "name": "engine.manifold at 8",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "engine.manifold",
+   "measure": "last",
+   "during": [
+    7.9,
+    8
+   ]
+  },
+  {
+   "name": "exhaust.portPressure last",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "exhaust.portPressure",
+   "measure": "last",
+   "during": [
+    13.9,
+    14
+   ]
+  },
+  {
+   "name": "exhaust.portPressure at 8",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "exhaust.portPressure",
+   "measure": "last",
+   "during": [
+    7.9,
+    8
+   ]
+  },
+  {
+   "name": "speed mean 8-14",
+   "scenario": "validation/scenarios/p-idle-warm.json",
+   "range": [
+    -1000000000.0,
+    1000000000.0
+   ],
+   "source": "scratch",
+   "tel": "engine.speed",
+   "measure": "mean",
+   "during": [
+    8,
+    14
+   ]
+  }
+ ]
+}

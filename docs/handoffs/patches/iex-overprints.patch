@@ -1,4 +1,4 @@
-From cd355698a6c38b4f0afdcf6948bac6907f6a555d Mon Sep 17 00:00:00 2001
+From 13da5c69ebbd91953208352598c6942625c7f816 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:30:07 +0000
 Subject: [PATCH 1/2] exhaust: TURBINES is said under the housing where the
@@ -162,7 +162,7 @@ index 46a603a..a2cf92c 100644
 2.43.0
 
 
-From 17008b4b785cbc23961ab8fd90f8fe55cc841570 Mon Sep 17 00:00:00 2001
+From 37cf20e7fe727a304dc1bcfee2b829337c1e8fb1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:30:07 +0000
 Subject: [PATCH 2/2] air: the two compressors' names on the map keep clear of
@@ -171,31 +171,33 @@ Subject: [PATCH 2/2] air: the two compressors' names on the map keep clear of
 The names 1 and 2 stood 8 px right of their points whatever was there: over
 one another where the two compressors work at one place (VER-G's T5, 11
 builds), over a speed line's number or CHOKE (T14). Each takes the first
-free place round its point now, to the right where that is free as before,
-so no golden moves. A point off the card has no name on it.
+free of the eight places round its point now, to the right where that is
+free as before, so no golden moves. A point off the card, or run off the
+page's own small map into the words, has no name on it; a name further off
+would be nobody's (VER-F).
 
 A name keeps its place while that is free, and one driven from it goes over
 its point (the second's: under). Without that the names jumped to and fro
 at full throttle, where the two points slide past each other several times
-a second (VER-G's question; replayed from the running simulator: about 100
-jumps in ten seconds, one with this).
+a second (VER-G's question).
 
-ui.build.overprint.air sweeps the two points over the whole map, at three
-sizes, by VER-G's rule for ink over ink; ui.build.overprint.steady slides
-them past each other.
+Held by VER-G's rule for ink over ink with the points swept over the whole
+map (ui.build.overprint.air), slid past each other (.steady), and with the
+running simulator in the page (.near, and nightly 24 s of three drives):
+within 20 px, always there on the simulator's map, and seldom moved.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
- tests/ui/build/OverprintTests.cpp | 123 +++++++++++++++++++++++++++++-
- ui/views/air/AirWorkspace.cpp     |  88 ++++++++++++++++++---
- 2 files changed, 200 insertions(+), 11 deletions(-)
+ tests/ui/build/OverprintTests.cpp | 280 +++++++++++++++++++++++++++++-
+ ui/views/air/AirWorkspace.cpp     |  85 ++++++++-
+ 2 files changed, 354 insertions(+), 11 deletions(-)
 
 diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
-index 2c02a98..c1945eb 100644
+index 2c02a98..8f00590 100644
 --- a/tests/ui/build/OverprintTests.cpp
 +++ b/tests/ui/build/OverprintTests.cpp
-@@ -1,7 +1,9 @@
+@@ -1,7 +1,11 @@
 -// tests/ui/build/OverprintTests.cpp: no word over another on EXHAUST, on the shipped builds where one was (VER-G's T4,
 -// docs/handoffs/ver-g.md section 10), at every size of the stage.
 +// tests/ui/build/OverprintTests.cpp: no word over another on EXHAUST and AIR, on the shipped builds where one was (VER-G's
@@ -203,19 +205,22 @@ index 2c02a98..c1945eb 100644
  //
  //   ui.build.overprint.exhaust   TURBINES and CONVERTER or HIGH-FLOW, over one lane
 +//   ui.build.overprint.air       the operating points' names on the compressor's map
++//   ui.build.overprint.near      that they stay by their points, with the simulator running: a quick form, some 5 s
++//   ui.build.overprint.near.pictures   the same, 24 s of three drives. Nightly (its name's ending is what CMake goes by)
 +//   ui.build.overprint.steady    and that they keep their places while the points slide past each other
  //
  // Its rule: a glyph's ink is its quad less the seven texels of padding the atlas gives it a side; two glyphs share at most a
  // texel each, both ways at once.
-@@ -9,6 +11,7 @@
+@@ -9,6 +13,8 @@
  
  #include "app/Demo.h"
  #include "app/Workspace.h"
++#include "tee/EnginePlayer.h"
 +#include "views/air/AirWorkspace.h"
  #include "views/exhaust/ExhaustWorkspace.h"
  
  #include <funkgui/canvas/Prim.h>
-@@ -61,6 +64,28 @@ namespace
+@@ -61,6 +67,28 @@ namespace
          return most;
      }
  
@@ -244,7 +249,7 @@ index 2c02a98..c1945eb 100644
      // A stage over the rig's build, its telemetry held where a case sets it.
      struct Stage
      {
-@@ -113,4 +138,98 @@ namespace
+@@ -113,4 +141,252 @@ namespace
          }
          return 0;
      }
@@ -273,9 +278,9 @@ index 2c02a98..c1945eb 100644
 +                                                 + std::to_string(onDot) + " px over a dot");
 +                };
 +                // a point off the card has no name on it, and the other keeps its own
-+                at(0.1, 1.5, 0.12, 1.5);
++                at(0.04, 1.5, 0.06, 1.5);
 +                const std::size_t both = stage.ink().size();
-+                at(0.1, 1.5, 0.1, 9.0);
++                at(0.04, 1.5, 0.04, 9.0);
 +                CHECK_MSG(stage.ink().size() == both - 1, std::to_string(stage.ink().size()) + " glyphs of " + std::to_string(both));
 +                // over the whole map: the second at the first's place, beside it, and far from it
 +                for (double f = 0.0; f <= 0.36; f += 0.02)
@@ -342,9 +347,163 @@ index 2c02a98..c1945eb 100644
 +        }
 +        return 0;
 +    }
++
++    // The page's telemetry and Scope, read out of the running simulator.
++    struct Running final : tee::TelemetrySource, tee::ui::ScopeSource
++    {
++        std::unique_ptr<tee::EnginePlayer> player;
++        bool sketch = false;   // no map in the Scope: the page draws its own, a smaller one here, that a point may run off
++        mutable std::vector<std::string> names;
++        double get(const std::string& path) const
++        {
++            double v = std::nan("");
++            std::string error;
++            return player->read(path, v, error) ? v : std::nan("");
++        }
++        int handle(const std::string& path) const
++        {
++            double v = 0.0;
++            std::string error;
++            if (!player->read(path, v, error))
++                return -1;
++            const auto it = std::find(names.begin(), names.end(), path);
++            if (it != names.end())
++                return static_cast<int>(it - names.begin());
++            names.push_back(path);
++            return static_cast<int>(names.size()) - 1;
++        }
++        int findValue(std::string_view name) const override { return handle("tel." + std::string(name)); }
++        double value(int h) const override { return h < 0 ? 0.0 : get(names[static_cast<std::size_t>(h)]); }
++        float outputPeak() const override { return 0.0f; }
++        // (the compressor's map alone, not its trail: an array is read a number at a time here)
++        int find(std::string_view name) const override
++        {
++            const std::string at = "scope." + std::string(name);
++            if (sketch)
++                return -1;
++            if (name.find("boostMapRev") == 0)
++                return handle(at);
++            if (name.find("boostLine") != 0 && name.find("boostContour") != 0)
++                return -1;
++            const int rows = handle(at + "[0][0]");   // (a line's or a contour's sixteen points; else one number each)
++            return rows >= 0 ? rows : handle(at + "[0]");
++        }
++        int read(int h, float* out, int max) override
++        {
++            std::string at = names[static_cast<std::size_t>(h)];
++            if (at.back() != ']')
++            {
++                out[0] = static_cast<float>(get(at));
++                return 1;
++            }
++            const bool rows = at.size() > 6 && at.compare(at.size() - 6, 6, "[0][0]") == 0;
++            at.resize(at.size() - (rows ? 5 : 2));
++            for (int i = 0; i < max; ++i)
++                out[i] = static_cast<float>(get(at + (rows ? std::to_string(i / 16) + "][" + std::to_string(i % 16) : std::to_string(i)) + "]"));
++            return max;
++        }
++        std::uint64_t generation() const override { return 1; }
++    };
++
++    // The running simulator into the page: each name within 20 px of its point, always there while its point is on the map, and
++    // seldom moved. (A name once driven far out stayed there, 125 px off, on the page's own map: VER-F.)
++    struct Drive
++    {
++        const char* file;
++        bool sketch;
++        int frames;   // at 60 a second: started, from 150 on full throttle with the speed held rising, from 990 let go, then blips
++    };
++    void near(Rig& rig, const std::vector<Drive>& drives)
++    {
++        for (const auto& [file, sketch, frames] : drives)
++        {
++            if (!load(rig, file))
++                continue;
++            Running run;
++            run.sketch = sketch;
++            std::string error, warnings;
++            run.player = tee::EnginePlayer::create(rig.sim, 48000.0, error);
++            CHECK_MSG(run.player != nullptr, error);
++            tee::EngineBuild b;
++            if (!run.player || !tee::parseBuild(*run.player, rig.build->save(), "doc", b, error, warnings, false))
++            {
++                CHECK_MSG(false, error);
++                continue;
++            }
++            tee::applyBuild(*run.player, b);
++            tee::ui::Selection selection;
++            tee::AppServices app;
++            tee::ui::DemoEngine dyno(rig.doc.get(), false);
++            tee::ui::WorkspaceContext ctx{ *rig.doc, run, run, dyno, rig.units, selection, app };
++            const std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeAirWorkspace(ctx);
++            funkgui::HeadlessHost host(*ws, 0, 1.0f);
++            host.resize(1100, 700);
++            ws->place({ 0.0f, 0.0f, 1100.0f, 700.0f });
++            std::vector<float> l(800), r(800);
++            int moves[2]{}, seen = 0, nameless = 0;
++            float worst = 0.0f, was[2][2]{};
++            for (int i = 0; i < frames; ++i)
++            {
++                auto& u = run.player->controls();
++                u.scopeOn = 1;
++                u.ignition = i < 90 ? tee::EnginePlayer::kIgnitionStart : tee::EnginePlayer::kIgnitionOn;
++                const bool pull = i >= 150 && i < 990, blip = i >= 1080 && i % 60 < 25;
++                u.throttle = pull || blip ? 1.0f : 0.0f;
++                u.holdSpeed = pull ? static_cast<float>((1500.0 + 7500.0 * (i - 150) / 840.0) / 9.5493) : 0.0f;
++                run.player->process(l.data(), r.data(), 800);
++                if (i < 150)
++                    continue;
++                host.tick(1);
++                const auto& prims = TEE_DRAW(host).prims;
++                const auto text = [&](std::size_t k) { return static_cast<int>(prims[k].d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text); };
++                const auto dot = [&](std::size_t k) {
++                    const float w = prims[k].x1 - prims[k].x0;
++                    return !text(k) && std::fabs(w - (prims[k].y1 - prims[k].y0)) < 0.1f && w > 10.0f && w < 18.0f;
++                };
++                bool found = false;
++                for (std::size_t k = 0; k + 3 < prims.size() && !found; ++k)
++                    if (dot(k) && dot(k + 1) && text(k + 2) && text(k + 3))
++                    {
++                        found = true;
++                        for (std::size_t n = 0; n < 2; ++n)
++                        {
++                            const funkgui::Prim &d = prims[k + n], &t = prims[k + 3 - n];
++                            const float dx = 0.5f * (t.x0 + t.x1 - d.x0 - d.x1), dy = 0.5f * (t.y0 + t.y1 - d.y0 - d.y1), away = std::hypot(dx, dy);
++                            worst = std::max(worst, away);
++                            if (seen > 0 && (std::fabs(dx - was[n][0]) > 1.5f || std::fabs(dy - was[n][1]) > 1.5f))
++                                ++moves[n];
++                            was[n][0] = dx;
++                            was[n][1] = dy;
++                        }
++                        ++seen;
++                    }
++                // (air pushed back through a compressor is off the map, to its left)
++                nameless += !found && run.get("tel.boost.flow[0]") >= 0.0 && run.get("tel.boost.flow[1]") >= 0.0;
++            }
++            const std::string at = std::string(file) + (sketch ? ", the page's own map: " : ": ");
++            CHECK_MSG(worst <= 20.0f, at + "a name " + std::to_string(worst) + " px from its point");
++            CHECK_MSG(seen > (frames - 150) / 4, at + "both names in " + std::to_string(seen) + " frames only");
++            if (!sketch)
++                CHECK_MSG(nameless == 0, at + std::to_string(nameless) + " frames with a point on the map and no name");
++            CHECK_MSG(moves[0] + moves[1] <= 100, at + "moved " + std::to_string(moves[0]) + " and " + std::to_string(moves[1]) + " times");
++        }
++    }
++
++    BUILD_TEST(testOverprintNear, "build.overprint.near")
++    {
++        near(rig, { { "archetypes/twin-turbo-hot-vee-v8-40.json", false, 450 }, { "archetypes/rotary-twin-13.json", true, 450 } });
++        return 0;
++    }
++
++    BUILD_TEST(testOverprintNearNightly, "build.overprint.near.pictures")
++    {
++        near(rig, { { "archetypes/flat-plane-v8-39-twin-turbo.json", false, 1440 }, { "archetypes/rotary-twin-13.json", false, 1440 },
++                    { "archetypes/rotary-twin-13.json", true, 1440 } });
++        return 0;
++    }
  }
 diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
-index 69d6268..b760290 100644
+index 69d6268..670962c 100644
 --- a/ui/views/air/AirWorkspace.cpp
 +++ b/ui/views/air/AirWorkspace.cpp
 @@ -13,6 +13,8 @@
@@ -356,19 +515,18 @@ index 69d6268..b760290 100644
  #include <string>
  #include <vector>
  
-@@ -50,6 +52,53 @@ namespace tee::ui
+@@ -50,6 +52,50 @@ namespace tee::ui
          {
              c.text(s.c_str(), x - c.textWidth(s.c_str(), st) * 0.5f, y, st, ink);
          }
-+        // Where the name of the operating point points[self] goes, one digit `w` wide in kNumberS (its text's top left): 8 px to the right of
-+        // the point, or the first place round it, in rings going out, that is inside `card` and clear of every word and of both
-+        // points. It keeps the place it had, `held`, while that is free (the points tremble: a name that chose anew each frame
-+        // jumped to and fro). None: the point is off the card, or nothing near it is free.
++        // Where the name of the operating point points[self] goes, one digit `w` wide in kNumberS (its text's top left): 8 px to
++        // the right of the point, or the first of the eight places round it that is inside `card` and clear of every word and of
++        // both points. It keeps the place it had, `held`, while that is free (the points tremble: a name that chose anew each frame
++        // jumped to and fro). None: the point is off the card, or no place near it is free; a name further off would be nobody's.
 +        constexpr float kDigitTop = 1.0f, kDigitH = 10.0f;   // a digit's ink in kNumberS, from its text's top
-+        constexpr int kRings = 20;   // of places round a point
 +        std::optional<Point> placeName(int self, float w, const Rect& card, const std::vector<Rect>& words, const Point (&points)[2], int& held)
 +        {
-+            const Point at = points[self];
++            const Point& at = points[self];
 +            const auto over = [&](const Point& q, const Rect& r, float gap) {
 +                return q.x < r.right() + gap && q.x + w > r.x - gap && q.y + kDigitTop < r.bottom() + gap && q.y + kDigitTop + kDigitH > r.y - gap;
 +            };
@@ -379,13 +537,11 @@ index 69d6268..b760290 100644
 +                           return over(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }, 0.0f);
 +                       });
 +            };
-+            // the places: eight round each ring, the right first
 +            const auto place = [&](int k) {
-+                const float out = 8.0f + 6.0f * static_cast<float>(k / 8);
-+                const float l = at.x - out - w, mid = at.x - 0.5f * w, r = at.x + out;
-+                const float up = at.y - out - kDigitTop - kDigitH, level = at.y - 6.0f, down = at.y + out - kDigitTop;
++                const float l = at.x - 8.0f - w, mid = at.x - 0.5f * w, r = at.x + 8.0f;
++                const float up = at.y - 8.0f - kDigitTop - kDigitH, level = at.y - 6.0f, down = at.y + 8.0f - kDigitTop;
 +                const Point round[8] = { { r, level }, { l, level }, { mid, up }, { mid, down }, { r, up }, { l, up }, { r, down }, { l, down } };
-+                return round[k % 8];
++                return round[k];
 +            };
 +            if (at.x < card.x || at.x > card.right() || at.y < card.y || at.y > card.bottom())
 +            {
@@ -398,7 +554,7 @@ index 69d6268..b760290 100644
 +            // point (the second's: under) where that is free: two compressors slide past each other along the flow, and a name
 +            // beside its point would be driven to and fro.
 +            const int aside = 2 + self;
-+            for (int k = held >= 0 ? -1 : 0; k < 8 * kRings; ++k)
++            for (int k = held >= 0 ? -1 : 0; k < 8; ++k)
 +                if (const int at8 = k < 0 ? aside : k; free(place(at8)))
 +                {
 +                    held = at8;
@@ -410,7 +566,7 @@ index 69d6268..b760290 100644
          std::vector<Point> sBend(Point a, Point b, int n = 14)
          {
              std::vector<Point> out;
-@@ -1070,21 +1119,31 @@ namespace tee::ui
+@@ -1070,21 +1116,31 @@ namespace tee::ui
              const auto X = [&](double f) { return plot.x + static_cast<float>(f / fMax) * plot.w; };
              const auto Y = [&](double pr) { return plot.bottom() - static_cast<float>((pr - 1.0) / (prMax - 1.0)) * plot.h; };
              c.pushClip({ mapR_.x, mapR_.y, mapR_.w, mapR_.h });
@@ -445,7 +601,7 @@ index 69d6268..b760290 100644
              // efficiency islands, innermost last
              for (int v = MapLines::kLevels - 1; v >= 0; --v)
              {
-@@ -1129,7 +1188,7 @@ namespace tee::ui
+@@ -1129,7 +1185,7 @@ namespace tee::ui
                              top = q.y;
                              tx = q.x;
                          }
@@ -454,7 +610,7 @@ index 69d6268..b760290 100644
                  }
              }
              // the speed lines, numbered in thousands of rpm at their choke ends
-@@ -1141,7 +1200,7 @@ namespace tee::ui
+@@ -1141,7 +1197,7 @@ namespace tee::ui
                      pts.push_back({ X(lines_.flow[li][static_cast<std::size_t>(i)]), Y(lines_.pr[li][static_cast<std::size_t>(i)]) });
                  line(c, pts, 1.25f, p.dim);
                  if (l % 2 == 1 || l == MapLines::kLines - 1)
@@ -463,7 +619,7 @@ index 69d6268..b760290 100644
                             pts.back().y - 6.0f, look::kUnit, p.label);
              }
              // the surge line (the knees) and the choke line (the lines' ends)
-@@ -1155,8 +1214,8 @@ namespace tee::ui
+@@ -1155,8 +1211,8 @@ namespace tee::ui
                  }
                  line(c, surge, 2.0f, p.warning);
                  line(c, choke, 1.25f, p.label);
@@ -474,7 +630,7 @@ index 69d6268..b760290 100644
              }
              // the trail, fading with age, and the operating points
              const std::vector<Point>& trail = scopeTrail_.empty() ? trail_ : scopeTrail_;
-@@ -1173,8 +1232,18 @@ namespace tee::ui
+@@ -1173,8 +1229,18 @@ namespace tee::ui
              if (b.turbos > 1 && std::isfinite(f2) && std::isfinite(r2))
              {
                  c.disc(X(f2), Y(r2), 5.0f, p.panel, 2.0f, p.value);
@@ -495,7 +651,7 @@ index 69d6268..b760290 100644
              }
              if (!std::isfinite(f1))
                  centred(c, "no operating point yet", plot.centreX(), plot.y + 8.0f, look::kBody, p.dim);
-@@ -1406,6 +1475,7 @@ namespace tee::ui
+@@ -1406,6 +1472,7 @@ namespace tee::ui
          }
          static constexpr const char* kOutsideId = "env.outside";   // the outside air's line, selected
          std::vector<Point> trail_;

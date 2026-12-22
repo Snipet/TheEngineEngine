@@ -48,8 +48,10 @@ namespace
     {
         tee::ui::DemoRig demo{ 4.6, false };
         std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
         std::unique_ptr<funkgui::HeadlessHost> host;
         int comp = demo.doc.find("engine.compression");
+        tee::test::GestureWatch::End end;
 
         FrameRig()
         {
@@ -65,7 +67,9 @@ namespace
             services.redo = [this] { demo.doc.redo(); };
             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine,
                                                &demo.engine, std::move(slots), 1280, 800);
-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
+            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
+            end.of(*watch);
             frame->show(frame->find("engine"));
             host->tick(10);
         }
@@ -133,6 +137,27 @@ namespace
         CHECK_MSG(r.value() == held && r.open() && set->held() == 0, "a drag was disturbed");
         r.host->release();
         CHECK(!r.open() && r.demo.doc.steps() == steps + 1);
+        return 0;
+    }
+
+    // Escape always reaches the handle in a drag, a Tab pressed before it too (the board would move the focus off it).
+    VIEW_TEST(testHandleTabInDrag, "handle.frame.tab")
+    {
+        FrameRig r;
+        const double was = r.value();
+        const int steps = r.demo.doc.steps();
+        for (const char* tab : { "tab", "shift+tab" })
+        {
+            r.host->press(grip.x, grip.y);
+            r.host->moveTo(grip.x + 10.0f, grip.y);
+            CHECK(r.value() != was);
+            PRESS_KEYS(*r.host, tab);
+            CHECK(set->held() == 0 && !r.frame->keysToText());
+            PRESS_KEYS(*r.host, "escape");
+            CHECK_MSG(r.value() == was, std::string("Escape did not take the drag back after ") + tab);
+            r.host->release();
+            CHECK(!r.open() && !set->typing() && r.demo.doc.steps() == steps);
+        }
         return 0;
     }
 

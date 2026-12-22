@@ -7,6 +7,7 @@
 #include "views/exhaust/ExhaustModel.h"
 #include "views/exhaust/ExhaustWorkspace.h"
 
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -93,28 +94,93 @@ namespace
     const Custom kFour{ "four", 5, 4, 0, { 0 }, { 0, 0, 0, 0 }, { 0, 180, 180, 0 }, { 0, 1, 0, 1 } };
 
     // engines/bike-i4-600 (listed as a Crossplane I4, firing evenly), bike-twin-180 (listed as a Twin 270), bike-cruiser's
-    // 45-degree V-twin, and a V8 on the crossplane's list with a flat-plane crank and with its own
+    // 45-degree V-twin
     const Custom kI4600{ "bike-i4-600", 7, 4, 0, { 0 }, { 0, 0, 0, 0 }, { 0, 180, 180, 0 }, { 0, 0, 1, 1 } };
     const Custom kTwin180{ "bike-twin-180", 2, 2, 0, { 0 }, { 0, 0 }, { 0, 180 }, { 0, 0 } };
     const Custom kVtwin{ "v-twin 45", 3, 2, 0, { -22.5, 22.5 }, { 0, 1 }, { 0, 0 }, { 0, 0 } };
-    const Custom kFlat8{ "flat-plane V8", 12, 8, 0, { -45, 45 }, { 0, 0, 0, 0, 1, 1, 1, 1 }, { 0, 180, 180, 0, 0, 180, 180, 0 }, { 0, 0, 1, 1, 0, 0, 1, 1 } };
-    const Custom kCross8{ "crossplane V8", 12, 8, 0, { -45, 45 }, { 0, 1, 0, 1, 0, 1, 0, 1 }, { 0, 0, 270, 270, 90, 90, 180, 180 }, { 0, 1, 1, 0, 1, 1, 0, 0 } };
+
+    // An engine by where its cylinders fire (degrees after the first's) and stand: its pins and revolutions from them.
+    Custom firing(const char* name, int layout, const std::vector<double>& bankAngle, const std::vector<double>& bank, const std::vector<double>& fire)
+    {
+        Custom c{ name, layout, static_cast<int>(fire.size()), 0, bankAngle, bank, {}, {} };
+        const double first = bankAngle[static_cast<std::size_t>(bank[0])];
+        for (std::size_t i = 0; i < fire.size(); ++i)
+        {
+            // fire = ((bank's angle - pin) mod 360) + 360 fireRev, less the first's (sim/core/layout.fm derive())
+            const double angle = std::fmod(first + fire[i] + 720.0, 720.0);
+            c.fireRev.push_back(angle >= 360.0 ? 1 : 0);
+            c.pin.push_back(std::fmod(bankAngle[static_cast<std::size_t>(bank[i])] - angle + 1080.0, 360.0));
+        }
+        return c;
+    }
 
     // Its title names the engine that fires, not the one the dial lists.
     VIEW_TEST(testExhaustTitle, "exhaust.custom.title")
     {
-        const struct
+        struct Case
         {
             const Custom& engine;
             const char* name;
-        } cases[] = { { kI4600, "Inline 4" }, { kTwin180, "2 cylinders" }, { kVtwin, "V-twin 45" }, { kFlat8, "8 cylinders" },
-                      { kCross8, "V8 crossplane" }, { kTriple, "Inline 3" }, { kSix, "Inline 6" }, { kVr6, "6 cylinders" }, { kV16, "16 cylinders" } };
+        };
+        const std::vector<double> left{ 0, 0, 0, 0, 1, 1, 1, 1 }, across{ 0, 1, 0, 1, 0, 1, 0, 1 };
+        // a crossplane V8 as sim/core/layouts.fm has it, and with its fourth firing called the first
+        const Custom cross = firing("crossplane V8", 13, { -45, 45 }, across, { 0, 90, 450, 540, 270, 360, 180, 630 });
+        const Custom crossOn = firing("crossplane V8 on its list", 12, { -45, 45 }, across, { 0, 90, 450, 540, 270, 360, 180, 630 });
+        const Custom crossLate = firing("crossplane V8 from another cylinder", 12, { -45, 45 }, { 0, 1, 0, 1, 1, 0, 1, 0 }, { 0, 90, 180, 270, 360, 450, 540, 630 });
+        const Custom flat = firing("flat-plane V8", 12, { -45, 45 }, left, { 0, 180, 540, 360, 630, 90, 450, 270 });
+        const Custom flatOn = firing("flat-plane V8 on its list", 13, { -45, 45 }, left, { 0, 180, 540, 360, 630, 90, 450, 270 });
+        const Custom vtwinOther = firing("V-twin 45 led by its other bank", 3, { -22.5, 22.5 }, { 0, 1 }, { 0, 315 });
+        const Custom vtwin60 = firing("V-twin 60", 3, { -30, 30 }, { 0, 1 }, { 0, 420 });
+        const Custom crossFour = firing("crossplane four on the inline's list", 5, { 0 }, { 0, 0, 0, 0 }, { 0, 180, 450, 270 });
+        const Custom nearly = firing("a four some 20 degrees off even", 5, { 0 }, { 0, 0, 0, 0 }, { 0, 200, 340, 540 });
+        const Custom v6 = firing("V6 on the six's list", 10, { -30, 30 }, { 0, 1, 0, 1, 0, 1 }, { 0, 120, 240, 360, 480, 600 });
+        const Custom twoRotors{ "two rotors", 12, 2, 2, { 0 }, { 0, 0 }, { 0, 180 }, { 0, 0 } };
+        const Custom oneRotor{ "one rotor", 12, 1, 1, { 0 }, { 0 }, { 0 }, { 0 } };
+        const Case cases[] = {
+            { kI4600, "Inline 4" },       { kTwin180, "2 cylinders" },   { kVtwin, "V-twin 45" },         { vtwinOther, "V-twin 45" },
+            { vtwin60, "2 cylinders" },   { crossOn, "V8 crossplane" },  { crossLate, "V8 crossplane" },  { cross, "8 cylinders" },
+            { flat, "8 cylinders" },      { flatOn, "V8 flat-plane" },   { crossFour, "Crossplane I4" },  { nearly, "4 cylinders" },
+            { v6, "6 cylinders" },        { twoRotors, "Rotary" },       { kRotary3, "3 rotors" },        { oneRotor, "1 rotor" },
+            { kTriple, "Inline 3" },      { kSix, "Inline 6" },          { kVr6, "6 cylinders" },         { kV16, "16 cylinders" },
+        };
         for (const auto& c : cases)
         {
             tee::ui::MemoryDoc doc{ customFields() };
             load(doc, c.engine);
             const std::string says = ex::resolveExhaust(doc).sentence();
             CHECK_MSG(says.rfind(std::string(c.name) + ", ", 0) == 0, std::string(c.engine.name) + ": " + says);
+            // (one the simulator refuses would have the dial's name for free: none of these is)
+            CHECK_MSG(!ex::resolveExhaust(doc).name.empty(), std::string(c.engine.name) + " is refused");
+        }
+        return 0;
+    }
+
+    // bike-cruiser (a V-twin on the dial's one-pipe layout) and engines/w12 (four banks: 2 and 3 breathe as 0 and 1); a four
+    // that fires unevenly and an inline five that fires evenly, neither to be split between twin turbos
+    const Custom kCruiser{ "bike-cruiser", 3, 2, 0, { 22.5, -22.5 }, { 0, 1 }, { 22.5, 22.5 }, { 0, 0 } };
+    const Custom kW12{ "w12", 12, 12, 0, { -43.5, -28.5, 28.5, 43.5 }, { 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3 },
+                       { 316.5, 211.5, 76.5, 91.5, 196.5, 331.5, 328.5, 223.5, 88.5, 103.5, 208.5, 343.5 }, { 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0 } };
+    const Custom kUneven{ "uneven four", 5, 4, 0, { 0 }, { 0, 0, 0, 0 }, { 0, 90, 270, 180 }, { 0, 1, 0, 1 } };
+    const Custom kFive{ "five", 8, 5, 0, { 0 }, { 0, 0, 0, 0, 0 }, { 0, 216, 144, 72, 288 }, { 0, 0, 1, 0, 1 } };
+
+    // Where each port's cylinder fires, degrees after the first's, and the cycle: the simulator's own (lay.fire), whose crank
+    // counts the other way from the geometry's; a rotary's rotors by their first faces, over 1080.
+    VIEW_TEST(testExhaustFiring, "exhaust.custom.firing")
+    {
+        const struct
+        {
+            const Custom& engine;
+            float cycle;
+            std::vector<float> fire;
+        } cases[] = { { kFour, 720.0f, { 0, 180, 540, 360 } }, { kCruiser, 720.0f, { 0, 405 } }, { kRotary3, 1080.0f, { 0, 960, 840 } } };
+        for (const auto& c : cases)
+        {
+            tee::ui::MemoryDoc doc{ customFields() };
+            load(doc, c.engine);
+            const ex::ExhaustBuild b = ex::resolveExhaust(doc);
+            CHECK_MSG(b.cycle == c.cycle, std::string(c.engine.name) + " has a cycle of " + std::to_string(b.cycle));
+            for (std::size_t i = 0; i < c.fire.size(); ++i)
+                CHECK_MSG(std::fabs(b.fire[i] - c.fire[i]) < 0.01f, std::string(c.engine.name) + " port " + std::to_string(i + 1) + " fires at " + std::to_string(b.fire[i]));
         }
         return 0;
     }
@@ -134,6 +200,8 @@ namespace
             { kVr6, "010101", 1, "6 cylinders, 6 into 2" },
             { kSix, "000111", 1, "Inline 6, 6 into 2" },      // the table's own split, kept
             { kFour, "0000", 1, "Inline 4, 4 into 1" },
+            { kCruiser, "01", 2, "V-twin 45, 2 into 2" },
+            { kW12, "010101010101", 2, "12 cylinders, 12 into 2" },
         };
         for (const auto& c : cases)
         {
@@ -152,6 +220,15 @@ namespace
             CHECK_MSG(collectors(ex::resolveExhaust(doc)) == "0000", collectors(ex::resolveExhaust(doc)));
             set(doc, "boost.model", 1);
             CHECK_MSG(collectors(ex::resolveExhaust(doc)) == "0110", collectors(ex::resolveExhaust(doc)));
+            set(doc, "boost.kind", 3);   // four, two a bank
+            CHECK_MSG(collectors(ex::resolveExhaust(doc)) == "0110", "four turbos: " + collectors(ex::resolveExhaust(doc)));
+            // no even split to be had: one collector
+            load(doc, kUneven);
+            set(doc, "boost.kind", 2);
+            CHECK_MSG(collectors(ex::resolveExhaust(doc)) == "0000", "an uneven four: " + collectors(ex::resolveExhaust(doc)));
+            load(doc, kFive);
+            set(doc, "boost.kind", 2);
+            CHECK_MSG(collectors(ex::resolveExhaust(doc)) == "00000", "a five: " + collectors(ex::resolveExhaust(doc)));
         }
         {
             // one the simulator refuses (every pin 0: they fire together) runs the dial's engine; so does custom off
@@ -178,7 +255,8 @@ namespace
             double kind, model, field;
             bool after;
         } cases[] = {
-            { "twin-turbo-v8", 2, 1, 0, true },  { "unboosted", 0, 0, 0, false }, { "unboosted, the machine's model", 0, 1, 0, false },
+            { "twin-turbo-v8", 2, 1, 0, true },  { "one turbo", 1, 1, 0, true },      { "four turbos", 3, 1, 0, true },
+            { "a supercharger, which has no turbine", 4, 1, 0, false },                { "unboosted", 0, 0, 0, false }, { "unboosted, the machine's model", 0, 1, 0, false },
             { "the older boost model", 2, 0, 0, false }, { "unboosted, after the main pipes", 0, 0, 1, true },
         };
         for (const auto& c : cases)

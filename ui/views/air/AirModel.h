@@ -98,7 +98,8 @@ namespace tee::ui::air
     struct AirBuild
     {
         int layout = 12;
-        int cylinders = 8;
+        std::string name;               // a custom engine's (EXHAUST's: by how it fires); "": the layout's
+        int cylinders = 8;              // a runner each: a rotary's rotors
         double displacement = 0.00576;
         double redRpm = 6500;
         Charger charger = Charger::none;

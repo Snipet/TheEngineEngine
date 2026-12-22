@@ -2,7 +2,7 @@
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
 and its tests. Sixteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 17:53 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+State at 18:49 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -19,7 +19,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
 | `iex-air-two-strokes.patch` (tests only) | cylinder count, custom cases, AIR, in that order | `b87befa09796af2eb74fb1ae331be3777f5e9796c41c9646808191b5a3901bec` |
 | `iex-engine-named.patch` | the four above it: count, cases, AIR, two-strokes | `30077127ef17641a3a7be16f044b6618895d3c45bb9be7e71d9e04ee04e992d3` |
-| `iex-overprints.patch` (two commits) | the branch (`7c67c08`); applies over the five waiting too | `b3997f0732307e257dad3e81f0c60f19a4b5ffb7fa5b819551b2de9a770781e8` |
+| `iex-overprints.patch` (two commits) | the branch (`b9a4ab6`); applies over the five waiting too | `5d15ed24bd7ffb0e2356257fd477f9bf6337bfb68a627166858acc60c846e6ba` |
 | `iex-scope-events.patch` | the branch (`80b24cf`); lands with S1's `s1-scope-lift` | `6ca5ac7a9129f18b779b03823a547a46ee5cd9908806d34ad9bcea0e870793af` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
 | `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
@@ -38,7 +38,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | AIR's two-strokes | Nothing: the five held beside the simulator | with the one function's | with the one function's |
 | the one function | 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | **837 of 837** on `67e76cf` (816 of 816 on `f47c2a0`): the five waiting patches as filed (count, cases, AIR, two-strokes, this) | **18 of 18** |
-| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one: queued | after it |
+| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one with the five, on `7c67c08`: **864 of 865**, the same red. The filing as it stands: running | the second's **18 of 18** |
 | SCOPE's valve marks | Nothing today; right marks once the Scope records a second event | over S1's six: **839 of 840**, the red is `host.sim.bakes`, five cases at `EngineTest.cpp:1344`: S1's own, expected until the tables are baked again (same without this patch: s1-seat-duration.md, ver-s.md) | **5 of 5** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
@@ -220,7 +220,7 @@ Each seen in the application first, then with the patch, at the builds and the s
 | | Before | Now |
 |---|---|---|
 | T4, EXHAUST, 14 twin-turbo builds | TURBINES over CONVERTER or HIGH-FLOW: both over the upper lane | TURBINES under its housing where the two, measured, would meet; elsewhere where it was |
-| T5, AIR, 11 builds | The two compressors' 1 and 2 over one another where they work at one place | Each at the first free place round its point: to the right as before, else the left, above, below, and further out |
+| T5, AIR, 11 builds | The two compressors' 1 and 2 over one another where they work at one place | Each at the first free place round its point: to the right as before, else one of the seven others round it |
 | T14, AIR, `rotary-twin-13` | 1 over a speed line's number or CHOKE | the same rule: clear of every word on the card, its titles and its numbers, and of both points |
 
 - **No golden moves** (94 cases of the two stages and the frame). A first form of the rule moved seven; it asked for more room than a digit has.
@@ -230,10 +230,16 @@ Each seen in the application first, then with the patch, at the builds and the s
   sees fewer than a hundred inked glyphs.
 - **Refiled: the names jumped (VER-G's question).** The first filing chose each place anew every frame. Ten seconds of the running simulator replayed into the page: steady at idle, but at full throttle, where the two points slide past each other, about **100
   jumps** on `twin-turbo-hot-vee-v8-40`, 65 on `straight-six-twin-turbo-30`. A name keeps its place now while that is free, and one driven from it goes over its point (the second's: under): **one move** each. (That replay was made with one rule more in it, which
-  decided nothing and is out.) Held by `ui.build.overprint.steady`: past each other along the flow, along the ratio, and apart. VER-G's sweep of all 306 builds at five sizes over the first filing: the three gone, no new row; not run over this one.
-- **Broken once each,** ten ways, all failing: the place not kept; no step aside; TURBINES as it was; the names as they were; the words, the other name, the titles, the column of numbers or the points not asked; a point off the card named.
-- **The one red, named and not run again:** `assistant.sim`, "a load's two jobs wait two jobs and one gesture at most, whatever the frames do", `ToolsTest.cpp:588` and `:590`: the load went through where it should have run out of time. None of these patches touches `assistant/` or `host/`.
-  The case goes by real seconds, and I was building in two other trees beside it. By reading only: the frame that puts the question may serve the second job too, if the answer is back before that frame ends.
+  decided nothing and is out.) Held by `ui.build.overprint.steady`: past each other along the flow, along the ratio, and apart. VER-G's sweep of all 306 builds at five sizes, over both filings: the three gone, no new row; and its 47 "twin" builds at full throttle, none. (At first, before a point drives a name out, two points side by side have 1 to the left and 2 to the right.)
+- **Refiled again: no name far from its point (VER-F).** The second filing looked further and further out for a free place, and kept a far one as long as it was free: 125 px off on `rotary-twin-13`. Both of us then measured it on the simulator's own map: **there no name went over 17 px**; it was on the page's
+  own small sketch of a map, shown while the simulator gives none, whose edge the point runs off. So nobody would have met it; the rule is mended all the same, and is shorter: eight places, 8 px off the point, or no name. In 24 s of the running simulator (two archetypes) a point on the map is never without its name;
+  with two or four places it would be. Held by `ui.build.overprint.near`, which runs the simulator into the page: within 20 px, never missing, at most a hundred moves.
+- **Cost here,** each beside the 6 s that compiling the simulator takes for all of them: `.exhaust` 0.1 s, `.air` 3.6, `.steady` 0.4, `.near` some 6 (7.5 s of two drives). The whole of `.near`, three drives of 24 s, is nightly, `ui.build.overprint.near.pictures`, some 24 s; it makes no picture: the ending is what CMake
+  goes by. **The quick form fails under the second filing's rule,** put back whole: 118.7 px from its point.
+- **Broken once each,** thirteen ways, all failing: the places 28 px off; four places only; two; the place not kept; no step aside; TURBINES as it was; the names as they were; the words, the other name, the titles, the column of numbers or the points not asked; a point off the card named.
+- **The one red, in both whole runs, is not these patches':** `assistant.sim`, "a load's two jobs wait two jobs and one gesture at most, whatever the frames do", `ToolsTest.cpp:588` and `:590`: the load went through where the case wants it to run out of time.
+  A control on `7c67c08` with none of my patches: alone the case passes, 5 of 5, with them 5 of 5; with five busy loops beside it, **it fails 5 of 14 without them and 4 of 14 with them.** Why (read, `assistant/src/Inbox.cpp:149`): one frame's `drain()` serves jobs until the queue is empty, so when the
+  worker is quick to queue the second job, the frame that put the question serves that too, and there is nothing left to wait for. The case's own race, not a fault a person would meet, as I read it. Its owner's to mend.
 - **Left, seen on the pictures, not on VER-G's list:** a point's dot covers the digits of a speed line's number under it, and CHOKE stands close against the lowest speed line's number.
 
 ## SCOPE's valve marks: the longest stretch open (`iex-scope-events.patch`)

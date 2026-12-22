@@ -1,0 +1,141 @@
+From 9c2ab3ca7988f53f710943e134508c5307d1dab5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 18:21:23 +0000
+Subject: [PATCH] tests/shell: four waits that a stall of the machine could
+ turn say what they mean
+
+AssistantWakeTest: next() reads the clock before it looks, so an event already
+queued is always seen; the looks just after again() count only when they came
+before the timer could fire, else the round is asked anew. The two asks come
+25 ms apart: together, a second timer's event was lost in the first one's and
+"one timer" could not fail.
+
+GarageLoadTest: settle() starts its stillness again while anything is waited
+on, as BakeUndoTest's does. The old form called itself settled 0.65 s after the
+end of a wait, for a stillness of 3 s.
+
+AudioDeviceTest: the most frames the device may have played grows with the time
+it has been open: it plays on while the test's thread is held up.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/shell/AudioDeviceTest.cpp       |  6 ++++-
+ tests/shell/app/AssistantWakeTest.cpp | 35 +++++++++++++++++++++------
+ tests/shell/app/GarageLoadTest.cpp    | 10 +++++---
+ 3 files changed, 40 insertions(+), 11 deletions(-)
+
+diff --git a/tests/shell/AudioDeviceTest.cpp b/tests/shell/AudioDeviceTest.cpp
+index 128d44a..96b5727 100644
+--- a/tests/shell/AudioDeviceTest.cpp
++++ b/tests/shell/AudioDeviceTest.cpp
+@@ -49,6 +49,7 @@ TEST_CASE("shell: the audio device runs its callback on SDL's dummy driver", "[s
+     std::string why;
+     audio::Request request;
+     request.bufferFrames = 256;
++    const Uint64 opening = SDL_GetTicks();
+     REQUIRE(device.open(request, why));
+     INFO(why);
+     const audio::DeviceInfo info = device.info();
+@@ -69,7 +70,10 @@ TEST_CASE("shell: the audio device runs its callback on SDL's dummy driver", "[s
+     CHECK(played);
+     CHECK(device.callbacks() > 2);
+     CHECK(device.frames() > tenth);                                                // at least a tenth of a second's
+-    CHECK(device.frames() < static_cast<std::uint64_t>(info.rate) * 2);
++    // and no more than two seconds' over the time it has been open: the device plays on while this thread is held up
++    const std::uint64_t playedFrames = device.frames();   // before the clock
++    const std::uint64_t openMs = SDL_GetTicks() - opening;
++    CHECK(playedFrames < static_cast<std::uint64_t>(info.rate) * (2000 + openMs) / 1000);
+     CHECK(device.flushToZeroSeen());
+     CHECK(tone.blocks() > 2);
+     CHECK(tone.largestBlock() <= device.maxBlock());
+diff --git a/tests/shell/app/AssistantWakeTest.cpp b/tests/shell/app/AssistantWakeTest.cpp
+index a4c652d..edc12dc 100644
+--- a/tests/shell/app/AssistantWakeTest.cpp
++++ b/tests/shell/app/AssistantWakeTest.cpp
+@@ -53,14 +53,16 @@ namespace
+     bool next(Uint32 type, int ms, SDL_Event& e)
+     {
+         const auto until = Clock::now() + std::chrono::milliseconds(ms);
+-        while (Clock::now() < until)
++        for (;;)
+         {
++            const bool last = Clock::now() >= until;   // the clock before the look: an event queued in time is always seen
+             SDL_PumpEvents();
+             if (SDL_PeepEvents(&e, 1, SDL_GETEVENT, type, type) == 1)
+                 return true;
++            if (last)
++                return false;
+             SDL_Delay(1);
+         }
+-        return false;
+     }
+ }
+ 
+@@ -88,11 +90,30 @@ TEST_CASE("the assistant's wake: one event pending, taken, and again a little la
+     CHECK(wake.take(e));
+ 
+     // again(): not at once, about kAgainMs on, one timer however often asked
+-    const auto asked = Clock::now();
+-    wake.again();
+-    wake.again();
+-    CHECK(wake.againPending());
+-    CHECK(queued(wake.type()) == 0);
++    // (the two asks and the looks after them say something only if all came before the timer could fire: when this
++    // thread was held up for longer than that, the round is let go and asked anew)
++    auto asked = Clock::now();
++    bool pending = false, inTime = false;
++    int early = 0;
++    for (int round = 0; round < 50 && !inTime; ++round)
++    {
++        if (round > 0)
++        {
++            SDL_Delay(app::AssistantWake::kAgainMs);
++            while (next(wake.type(), 200, e) || wake.againPending())
++                wake.take(e);
++        }
++        asked = Clock::now();
++        wake.again();
++        SDL_Delay(25);   // apart, so that a second timer would bring an event of its own after the first is taken
++        wake.again();
++        pending = wake.againPending();
++        early = queued(wake.type());
++        inTime = Clock::now() - asked < std::chrono::milliseconds(app::AssistantWake::kAgainMs - 5);
++    }
++    REQUIRE(inTime);
++    CHECK(pending);
++    CHECK(early == 0);
+     REQUIRE(next(wake.type(), 5000, e));   // the timer fired at all (bounded generously: a loaded runner is late, X-067)
+     const double ms = std::chrono::duration<double, std::milli>(Clock::now() - asked).count();
+     CHECK(ms >= 50.0);
+diff --git a/tests/shell/app/GarageLoadTest.cpp b/tests/shell/app/GarageLoadTest.cpp
+index 21a18b2..cc17f34 100644
+--- a/tests/shell/app/GarageLoadTest.cpp
++++ b/tests/shell/app/GarageLoadTest.cpp
+@@ -111,8 +111,8 @@ namespace
+             return {};
+         }
+ 
+-        // Frames until the bake has nothing left to do and the build has not changed for `quiet` seconds (`most` at the
+-        // most): true when settled.
++        // Frames until nothing is waited on and the build has not changed, both for `quiet` seconds together (`most` at
++        // the most): true when settled.
+         bool settle(double most = 600.0, double quiet = 3.0)
+         {
+             using C = std::chrono::steady_clock;
+@@ -128,7 +128,11 @@ namespace
+                     h = shown.document->build().hash();
+                     since = C::now();
+                 }
+-                if (frame()->waitingOn().empty() && std::chrono::duration<double>(C::now() - since).count() > quiet)
++                // (anything waited on restarts the stillness, as BakeUndoTest's: a bake that has finished waits a tick to
++                // be taken in, with the build still through the whole bake)
++                if (!frame()->waitingOn().empty())
++                    since = C::now();
++                else if (std::chrono::duration<double>(C::now() - since).count() > quiet)
+                     return true;
+             }
+             return false;
+-- 
+2.43.0
+

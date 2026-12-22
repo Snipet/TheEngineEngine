@@ -1,0 +1,311 @@
+From dda03e043e65a4ec23729c620debdd1c27375be9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 18:47:15 +0000
+Subject: [PATCH] engine: the document's revision is asked once a frame, once
+ more to draw, however often the stage looks at its model
+
+The running build's revision is a hash of every value it has, printed: some 0.5 ms. The stage asked for it at each look at
+its model: six times a frame today at rest, and eighteen on a frame it draws (counted with the pointer
+moving, drawKey asked once); more with the pilot's handles. The stage and its handles now see the document through a FrameDoc,
+which asks again only after the stage's step, as a drawing or a page of words begins, and after a write of the stage's own:
+once a frame at rest, twice on a frame that is drawn. What is drawn is the document as it is, whoever wrote it.
+
+It is a base of the stage before Workspace, so that a handle that goes with a hand on it still has a document to close its
+gesture on. That is held by reading alone: gone first, it is memory that still answers, and no case here can tell.
+
+ui.engine.edit.asks counts the asks at rest and in a drag, on both stages.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQkLw99QkXUH6tkp9L
+---
+ tests/ui/views/EngineEditTests.cpp  | 106 ++++++++++++++++++++++++++++
+ ui/views/engine/EngineWorkspace.cpp |  29 +++++---
+ ui/views/engine/FrameDoc.h          |  50 +++++++++++++
+ 3 files changed, 176 insertions(+), 9 deletions(-)
+ create mode 100644 ui/views/engine/FrameDoc.h
+
+diff --git a/tests/ui/views/EngineEditTests.cpp b/tests/ui/views/EngineEditTests.cpp
+index 8c652709..0c58b183 100644
+--- a/tests/ui/views/EngineEditTests.cpp
++++ b/tests/ui/views/EngineEditTests.cpp
+@@ -18,6 +18,7 @@
+ //   ui.engine.edit.arithmetic   a listed engine's size: two fields, one step, read back as written (86 x 86 exactly)
+ //   ui.engine.edit.limits       every stop is where the simulator would hold the size silently, and says why
+ //   ui.engine.edit.figures      the piston speed follows the stroke at once
++//   ui.engine.edit.asks         the document's revision asked once a frame, once more to draw, both stages; no change missed
+ #include "GestureWatch.h"
+ #include "ViewKit.h"
+ 
+@@ -1056,4 +1057,109 @@ namespace
+         CHECK_NEAR(speed(demo.doc), 2.0 * 0.0884 * 7000.0 / 60.0, 1e-6);   // a stand-in: the fallback
+         return 0;
+     }
++
++    // A document that counts how often its revision is asked: the build's is a hash of all it holds.
++    class CountingDoc final : public tee::ui::FieldDoc
++    {
++    public:
++        explicit CountingDoc(MemoryDoc& d) : d_(d) {}
++        mutable int asked = 0;
++        int count() const override { return d_.count(); }
++        const FieldInfo& info(int i) const override { return d_.info(i); }
++        double get(int i) const override { return d_.get(i); }
++        void set(int i, double si) override { d_.set(i, si); }
++        tee::ui::Curve16 curve(int i) const override { return d_.curve(i); }
++        void setCurve(int i, const tee::ui::Curve16& c) override { d_.setCurve(i, c); }
++        tee::ui::Map16 map(int i) const override { return d_.map(i); }
++        void setMap(int i, const tee::ui::Map16& m) override { d_.setMap(i, m); }
++        void beginGesture() override { d_.beginGesture(); }
++        void endGesture() override { d_.endGesture(); }
++        bool gestureOpen() const override { return d_.gestureOpen(); }
++        bool abandonGesture() override { return d_.abandonGesture(); }
++        std::uint64_t revision() const override { ++asked; return d_.revision(); }
++
++    private:
++        MemoryDoc& d_;
++    };
++
++    // Fails under: a look at the model that asks the document itself; a frame that does not ask again; a write of a handle's
++    // own seen a frame late. (That the stage's document outlives its handles is held by reading alone: gone first, it is
++    // memory that still answers.)
++    VIEW_TEST(testEngineEditAsks, "engine.edit.asks")
++    {
++        for (const bool pilot : { false, true })
++        {
++            tee::ui::DemoRig demo;
++            MemoryDoc real(specFields(demo.doc));
++            const auto set = [&](const char* p, double v) { real.set(real.find(p), v); };
++            set("engine.custom", 1.0);
++            set("engine.cylinders", 4.0);
++            set("engine.bore", 0.086);
++            set("engine.stroke", 0.086);
++            CountingDoc doc(real);
++            tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
++            auto ws = pilot ? tee::ui::makeEnginePilotWorkspace(ctx) : tee::ui::makeEngineWorkspace(ctx);
++            const std::string tag = pilot ? "the pilot: " : "today: ";
++            {
++                funkgui::HeadlessHost host(*ws, 0, 1.0f);
++                host.resize(1600, 1000);
++                ws->place(tee::ui::AppFrame::stageFor(1600, 1000));
++                host.tick(10);
++                const funkgui::Rect section = tee::ui::enginePanels(*ws)[1];
++                // at rest, the pointer over the drawing: once a frame; drawn at each frame, twice
++                for (const int each : { 1, 2 })
++                {
++                    doc.asked = 0;
++                    for (int i = 0; i < 40; ++i)
++                    {
++                        host.tick(1);
++                        (void)ws->drawKey();
++                        if (const tee::ui::HandleSet* handles = tee::ui::engineHandles(*ws))
++                            (void)handles->drawKey();   // (the frame asks each of the stage's items for its own)
++                        host.move(section.centreX() + static_cast<float>(i), section.centreY());
++                        if (each == 2)
++                            (void)TEE_DRAW(host);
++                    }
++                    CHECK_MSG(doc.asked >= 40 && doc.asked <= 40 * each, tag + std::to_string(doc.asked) + " asked in 40 frames, " + (each == 2 ? "drawn" : "at rest"));
++                }
++                // another writer's change is in the very next drawing, with no frame between
++                const std::uint64_t before = funkgui::fingerprint(TEE_DRAW(host)).text;
++                set("engine.bore", 0.093);
++                CHECK_MSG(funkgui::fingerprint(TEE_DRAW(host)).text != before, tag + "a drawing of what was");
++                // and in the key the frame goes by, from the next step on
++                const std::uint64_t key = ws->drawKey(), text = funkgui::fingerprint(TEE_DRAW(host)).text;
++                set("engine.bore", 0.099);
++                host.tick(1);
++                CHECK_MSG(ws->drawKey() != key && funkgui::fingerprint(TEE_DRAW(host)).text != text, tag + "a change from outside is not drawn");
++                if (!pilot)
++                    continue;
++                // in a drag: the same, and once for each write; and each write is seen at once
++                const tee::ui::HandleSet& handles = *tee::ui::engineHandles(*ws);
++                const funkgui::Rect g = handles.gripRect(kBore);
++                const int bore = real.find("engine.bore");
++                host.press(g.centreX(), g.centreY());
++                doc.asked = 0;
++                int writes = 0;
++                for (int i = 1; i <= 20; ++i)
++                {
++                    const double was = real.get(bore);
++                    const std::uint64_t keyWas = ws->drawKey();
++                    host.moveTo(g.centreX() + 3.0f * static_cast<float>(i), g.centreY());
++                    if (real.get(bore) != was)
++                    {
++                        ++writes;
++                        CHECK_MSG(ws->drawKey() != keyWas, tag + "a handle's own write is not seen until the next frame");
++                    }
++                    host.tick(1);
++                    (void)TEE_DRAW(host);
++                }
++                CHECK_MSG(writes > 5 && doc.asked <= 2 * 20 + 2 * writes, tag + std::to_string(doc.asked) + " asked in 20 frames of a drag, " + std::to_string(writes) + " writes");
++                CHECK(real.gestureOpen());
++            }
++            // the stage goes with the bore in hand: the handle closes its gesture, on a document that is still there
++            ws.reset();
++            CHECK_MSG(!real.gestureOpen(), "left open");
++        }
++        return 0;
++    }
+ }
+diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
+index 3d56129d..6c6391e5 100644
+--- a/ui/views/engine/EngineWorkspace.cpp
++++ b/ui/views/engine/EngineWorkspace.cpp
+@@ -9,6 +9,7 @@
+ #include "views/engine/CylinderEdit.h"
+ #include "views/engine/EngineModel.h"
+ #include "views/engine/EngineSidebar.h"
++#include "views/engine/FrameDoc.h"
+ #include "views/engine/PageText.h"
+ #include "views/engine/SectionValves.h"
+ #include "views/engine/StageDraw.h"
+@@ -125,10 +126,17 @@ namespace tee::ui
+         constexpr const char* kListedRod = "A listed engine's rod is the layout's: 3.3 times the crank's radius. Make it your own engine to change it.";
+     }
+ 
+-    class EngineWorkspace final : public Workspace
++    // (a base before the stage, so that it outlives the stage's items: a handle closes what it holds when it goes)
++    struct EngineFrameDoc
++    {
++        explicit EngineFrameDoc(FieldDoc& doc) : frameDoc_(doc) {}
++        FrameDoc frameDoc_;
++    };
++
++    class EngineWorkspace final : private EngineFrameDoc, public Workspace
+     {
+     public:
+-        explicit EngineWorkspace(WorkspaceContext& c, bool pilot = false) : Workspace(c), pilot_(pilot)
++        explicit EngineWorkspace(WorkspaceContext& c, bool pilot = false) : EngineFrameDoc(c.doc), Workspace(c), pilot_(pilot)
+         {
+             live_ = &make<Button>("Live", [this] { slow_ = false; });
+             slowBtn_ = &make<Button>("Slow", [this] { slow_ = true; });
+@@ -177,10 +185,10 @@ namespace tee::ui
+         }
+         bool compact() const noexcept { return compact_; }
+         // The layout the block shows (the dial's while a custom one is refused).
+-        std::string runningLayout() const { return model().layout.name; }
++        std::string runningLayout() const { frameDoc_.lookAgain(); return model().layout.name; }
+         int modelsMade() const noexcept { return modelsMade_; }
+         // The lifts the Scope's shares are scaled to (m): the intake's, the exhaust's.
+-        std::pair<double, double> fullLifts() const { return { model().liftIn, model().liftEx }; }
++        std::pair<double, double> fullLifts() const { frameDoc_.lookAgain(); return { model().liftIn, model().liftEx }; }
+ 
+         const char* id() const override { return "engine"; }
+         const char* title() const override { return "ENGINE"; }
+@@ -191,7 +199,7 @@ namespace tee::ui
+         {
+             const double a = stageAngle();
+             DrawKey k;
+-            k.mix(ctx_.doc.revision()).mix(ctx_.selection.revision()).mix(ctx_.units.revision());
++            k.mix(frameDoc_.revision()).mix(ctx_.selection.revision()).mix(ctx_.units.revision());
+             k.mix(std::isfinite(a) ? static_cast<std::int64_t>(std::lround(a * 4.0)) : -1);
+             k.mix(slow_).mix(log_).mix(paceIndex_).mix(scopeVersion_).mix(tab_).mix(compact_);
+             k.mix(ctx_.live.get(kTelLayoutRefused) >= 0.5);
+@@ -244,6 +252,7 @@ namespace tee::ui
+         // cylinder's geometry with its masses and friction; nothing selected: the generated pages of `engine`.
+         std::string inspectorPage() const override
+         {
++            frameDoc_.lookAgain();
+             const std::string& s = ctx_.selection.path();
+             // the sidebar (EngineSidebar.h; docs/handoffs/u2-engine-sidebar.md): only what the engine reads, the size as
+             // a result, the two kinds of engine as two buttons; the build's oddities in amber under it
+@@ -364,6 +373,7 @@ namespace tee::ui
+ 
+         void step(float dt) override
+         {
++            frameDoc_.lookAgain();
+             if (handles_ != nullptr)
+             {
+                 if (holding_ && handles_->busy() < 0)   // let go: the drawing fits its room again
+@@ -394,6 +404,7 @@ namespace tee::ui
+ 
+         void drawStage(Canvas& c, const funkgui::Theme& th) const override
+         {
++            frameDoc_.lookAgain();   // (what is drawn is the document as it is, whoever wrote it since the step)
+             const lk::Palette p = lk::Palette::of(th);
+             const Model& m = model();
+             const double a1 = stageAngle();
+@@ -433,12 +444,12 @@ namespace tee::ui
+             const auto moved = [](double a, double b) { return !(a == b || (std::isnan(a) && std::isnan(b))); };
+             const double redlineNow = ctx_.live.get(kTelRedline);
+             const double reasonNow = refused ? ctx_.live.get(kTelLayoutReason) : 0.0;
+-            if (modelRevision_ != ctx_.doc.revision() || !modelMade_ || unitsSeen_ != ctx_.units.revision() || refused != model_.refused
++            if (modelRevision_ != frameDoc_.revision() || !modelMade_ || unitsSeen_ != ctx_.units.revision() || refused != model_.refused
+                 || moved(reasonNow, reasonSeen_) || (limiterFromTelemetry_ && moved(redlineNow, redlineSeen_)))
+             {
+                 modelMade_ = true;
+                 ++modelsMade_;
+-                modelRevision_ = ctx_.doc.revision();
++                modelRevision_ = frameDoc_.revision();
+                 model_.refused = refused;
+                 reasonSeen_ = reasonNow;
+                 redlineSeen_ = redlineNow;
+@@ -1295,8 +1306,8 @@ namespace tee::ui
+             rodSays_ = &make<HelpSpot>();
+             rodSays_->setTitle("Rod");
+             rodSays_->setHelp(kListedRod);
+-            handles_ = &make<HandleSet>(ctx_.doc, ctx_.units);
+-            FieldDoc& doc = ctx_.doc;
++            handles_ = &make<HandleSet>(frameDoc_, ctx_.units);
++            FieldDoc& doc = frameDoc_;
+             // the bore and the stroke: a size stated, or (your own engine, unset) the dials', which the first write states
+             const auto stated = [&doc] { return sizeIn(doc) != SizeIn::ownUnset; };
+             HandleValue bore = length("Bore", EF::bore, "The cylinder's width. Type two numbers, 86 x 86, to set the stroke too.",
+diff --git a/ui/views/engine/FrameDoc.h b/ui/views/engine/FrameDoc.h
+new file mode 100644
+index 00000000..3af64739
+--- /dev/null
++++ b/ui/views/engine/FrameDoc.h
+@@ -0,0 +1,50 @@
++// ui/views/engine/FrameDoc.h: the document as one stage sees it (package IE-3): every call goes to the document itself, but its
++// revision is asked again only after lookAgain(). The build's (kit/bind/host/BuildDoc.h) is dear, a hash of every value it
++// has, and a stage looks at its model many times a frame.
++//
++// The stage looks again at each step, and as a drawing or a page of words begins: so at rest it asks once a frame, and twice
++// on a frame that is drawn, and what is drawn is the document as it is, whoever wrote it. What is written through this one
++// is seen at once.
++#pragma once
++
++#include "kit/bind/Fields.h"
++
++namespace tee::ui::engine
++{
++    class FrameDoc final : public FieldDoc
++    {
++    public:
++        explicit FrameDoc(FieldDoc& doc) : doc_(doc) {}
++
++        void lookAgain() const noexcept { asked_ = false; }
++        std::uint64_t revision() const override
++        {
++            if (!asked_)
++            {
++                revision_ = doc_.revision();
++                asked_ = true;
++            }
++            return revision_;
++        }
++
++        int count() const override { return doc_.count(); }
++        const FieldInfo& info(int i) const override { return doc_.info(i); }
++        int find(std::string_view path) const override { return doc_.find(path); }
++        double get(int i) const override { return doc_.get(i); }
++        bool accepts(int i, double si, std::string* why = nullptr) const override { return doc_.accepts(i, si, why); }
++        Curve16 curve(int i) const override { return doc_.curve(i); }
++        Map16 map(int i) const override { return doc_.map(i); }
++        bool gestureOpen() const override { return doc_.gestureOpen(); }
++        void set(int i, double si) override { asked_ = false; doc_.set(i, si); }
++        void setCurve(int i, const Curve16& c) override { asked_ = false; doc_.setCurve(i, c); }
++        void setMap(int i, const Map16& m) override { asked_ = false; doc_.setMap(i, m); }
++        void beginGesture() override { doc_.beginGesture(); }
++        void endGesture() override { asked_ = false; doc_.endGesture(); }
++        bool abandonGesture() override { asked_ = false; return doc_.abandonGesture(); }
++
++    private:
++        FieldDoc& doc_;
++        mutable std::uint64_t revision_ = 0;
++        mutable bool asked_ = false;
++    };
++}
+-- 
+2.43.0
+

@@ -66,6 +66,9 @@ namespace tee::ui
         // key made ends at once.
         virtual void setKeyReleases(bool) {}
         virtual void keysLost() {}
+        // The focus just given (focusChanged(true)) came from a Tab, step 1, or a Shift+Tab, step -1: an item with stops of
+        // its own begins at its last one when it is entered backwards.
+        virtual void focusCame(int /*step*/) {}
         virtual void accessibility(std::vector<funkgui::A11yItem>&) const = 0;
         virtual bool a11yAction(uint32_t id, funkgui::A11yAction, double value, funkgui::GestureController&) = 0;
         virtual void specLine(char* out, std::size_t n) const = 0;
