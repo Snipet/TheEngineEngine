@@ -1,0 +1,321 @@
+From 54c025417f46ee90b49e380cf3be6d6c970ad215 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:26:46 +0000
+Subject: [PATCH] exhaust: a custom engine's own exhaust is drawn, not the
+ layout dial's
+
+resolveExhaust() took the ports, banks and collectors from engine.layout and never read engine.custom, so 28 of the 300
+four-stroke builds shipped were drawn as another engine's exhaust: a V16 as a V8. It now follows the simulator's
+customLayout() (sim/engine.fm): the custom engine's ports, banks and firing, the table's header split kept or made anew,
+a geometry the simulator refuses left to the dial's engine. The pipes' sizes stay the dial's, as they are there. The
+line under the title says "16 cylinders" where the layout's name does not fit.
+
+ui.exhaust.custom and .custom.stage: the collectors expected are the running simulator's. Each rule taken out once
+fails a check.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/views/ExhaustCustomTests.cpp | 171 ++++++++++++++++++++++++++
+ ui/views/exhaust/ExhaustModel.cpp     |  58 ++++++++-
+ ui/views/exhaust/ExhaustModel.h       |   2 +
+ 3 files changed, 229 insertions(+), 2 deletions(-)
+ create mode 100644 tests/ui/views/ExhaustCustomTests.cpp
+
+diff --git a/tests/ui/views/ExhaustCustomTests.cpp b/tests/ui/views/ExhaustCustomTests.cpp
+new file mode 100644
+index 0000000..2253841
+--- /dev/null
++++ b/tests/ui/views/ExhaustCustomTests.cpp
+@@ -0,0 +1,171 @@
++// tests/ui/views/ExhaustCustomTests.cpp: EXHAUST over a custom engine (engine.custom): the exhaust of the engine the
++// simulator runs (sim/engine.fm customLayout()), not of the layout dial's, whose table keeps only the pipes' sizes.
++// The expected collectors are the simulator's own, read out of the running program (docs/handoffs/iex.md).
++#include "ViewKit.h"
++
++#include "views/exhaust/ExhaustDemo.h"
++#include "views/exhaust/ExhaustModel.h"
++#include "views/exhaust/ExhaustWorkspace.h"
++
++#include <string>
++#include <vector>
++
++namespace
++{
++    using namespace tee::test::views;
++    namespace ex = tee::ui::exhaust;
++
++    // A custom engine as a build file gives it: the fields of content/builds that the layout reads.
++    struct Custom
++    {
++        const char* name;
++        int layout, cylinders, rotors;
++        std::vector<double> bankAngle, bank, pin, fireRev;
++    };
++
++    std::vector<tee::ui::FieldInfo> customFields()
++    {
++        std::vector<tee::ui::FieldInfo> out = ex::exhaustDemoFields();
++        const auto add = [&](const std::string& path, tee::ui::FieldKind kind, double lo, double hi) {
++            tee::ui::FieldInfo f;
++            f.path = path;
++            f.label = path;
++            f.kind = kind;
++            f.min = lo;
++            f.max = hi;
++            f.def = lo > 0.0 || hi < 0.0 ? lo : 0.0;
++            out.push_back(f);
++        };
++        add("engine.custom", tee::ui::FieldKind::toggle, 0, 1);
++        add("engine.cylinders", tee::ui::FieldKind::integer, 1, 16);
++        add("engine.rotors", tee::ui::FieldKind::integer, 0, 4);
++        add("boost.model", tee::ui::FieldKind::integer, 0, 1);
++        for (int i = 0; i < 16; ++i)
++        {
++            const std::string at = "[" + std::to_string(i) + "]";
++            if (i < 4)
++                add("engine.bankAngle" + at, tee::ui::FieldKind::number, -360, 360);
++            add("engine.bank" + at, tee::ui::FieldKind::integer, 0, 3);
++            add("engine.pin" + at, tee::ui::FieldKind::number, 0, 720);
++            add("engine.fireRev" + at, tee::ui::FieldKind::integer, 0, 1);
++        }
++        return out;
++    }
++
++    void set(tee::ui::FieldDoc& doc, const std::string& path, double v) { doc.set(doc.find(path), v); }
++
++    void load(tee::ui::FieldDoc& doc, const Custom& c)
++    {
++        set(doc, "engine.layout", c.layout);
++        set(doc, "boost.kind", 0);
++        set(doc, "engine.custom", 1);
++        set(doc, "engine.cylinders", c.cylinders);
++        set(doc, "engine.rotors", c.rotors);
++        const auto each = [&](const char* path, const std::vector<double>& v) {
++            for (std::size_t i = 0; i < v.size(); ++i)
++                set(doc, std::string(path) + "[" + std::to_string(i) + "]", v[i]);
++        };
++        each("engine.bankAngle", c.bankAngle);
++        each("engine.bank", c.bank);
++        each("engine.pin", c.pin);
++        each("engine.fireRev", c.fireRev);
++    }
++
++    // each port's collector, as "00001111"
++    std::string collectors(const ex::ExhaustBuild& b)
++    {
++        std::string out;
++        for (int i = 0; i < b.ports; ++i)
++            out += static_cast<char>('0' + b.portTo[static_cast<std::size_t>(i)]);
++        return out;
++    }
++
++    // content/builds/engines/v16-45, rotary-3, bike-triple and archetypes/vr6-28
++    const Custom kV16{ "v16-45", 12, 16, 0, { -22.5, 22.5 }, { 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1 },
++                       { 337.5, 157.5, 247.5, 67.5, 67.5, 247.5, 157.5, 337.5, 337.5, 157.5, 247.5, 67.5, 67.5, 247.5, 157.5, 337.5 },
++                       { 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1 } };
++    const Custom kRotary3{ "rotary-3", 12, 3, 3, { 0 }, { 0, 0, 0 }, { 0, 240, 120 }, { 0, 0, 0 } };
++    const Custom kTriple{ "bike-triple", 7, 3, 0, { 0 }, { 0, 0, 0 }, { 0, 120, 240 }, { 0, 0, 1 } };
++    const Custom kVr6{ "vr6-28", 10, 6, 0, { 7.5, -7.5 }, { 0, 1, 0, 1, 0, 1 }, { 7.5, 232.5, 127.5, 112.5, 247.5, 352.5 }, { 0, 1, 0, 1, 0, 1 } };
++    // a straight six firing 1-2-4-6-5-3 (every other one to each header would be 1-4-5 and 2-6-3, so the table's halves show
++    // that its split is kept) and a flat-plane four of one's own
++    const Custom kSix{ "six", 10, 6, 0, { 0 }, { 0, 0, 0, 0, 0, 0 }, { 0, 240, 120, 120, 240, 0 }, { 0, 0, 1, 0, 1, 1 } };
++    const Custom kFour{ "four", 5, 4, 0, { 0 }, { 0, 0, 0, 0 }, { 0, 180, 180, 0 }, { 0, 1, 0, 1 } };
++
++    VIEW_TEST(testExhaustCustom, "exhaust.custom")
++    {
++        const struct
++        {
++            const Custom& engine;
++            const char* to;
++            int sides;
++            const char* says;
++        } cases[] = {
++            { kV16, "0000000011111111", 2, "16 cylinders, 16 into 2" },
++            { kRotary3, "000", 1, "3 rotors, 3 into 1" },
++            { kTriple, "000", 1, "3 cylinders, 3 into 1" },
++            { kVr6, "010101", 1, "6 cylinders, 6 into 2" },
++            { kSix, "000111", 1, "Inline 6, 6 into 2" },      // the table's own split, kept
++            { kFour, "0000", 1, "Inline 4, 4 into 1" },
++        };
++        for (const auto& c : cases)
++        {
++            tee::ui::MemoryDoc doc{ customFields() };
++            load(doc, c.engine);
++            const ex::ExhaustBuild b = ex::resolveExhaust(doc);
++            CHECK_MSG(collectors(b) == c.to, std::string(c.engine.name) + " joins " + collectors(b));
++            CHECK_MSG(b.sides == c.sides, std::string(c.engine.name) + " has sides " + std::to_string(b.sides));
++            CHECK_MSG(b.sentence().rfind(c.says, 0) == 0, std::string(c.engine.name) + ": " + b.sentence());
++        }
++        {
++            // twin turbos a bank each on a one-bank four: two headers that each fire evenly, with the machine's boost alone
++            tee::ui::MemoryDoc doc{ customFields() };
++            load(doc, kFour);
++            set(doc, "boost.kind", 2);
++            CHECK_MSG(collectors(ex::resolveExhaust(doc)) == "0000", collectors(ex::resolveExhaust(doc)));
++            set(doc, "boost.model", 1);
++            CHECK_MSG(collectors(ex::resolveExhaust(doc)) == "0110", collectors(ex::resolveExhaust(doc)));
++        }
++        {
++            // one the simulator refuses (every pin 0: they fire together) runs the dial's engine; so does custom off
++            tee::ui::MemoryDoc doc{ customFields() };
++            load(doc, kV16);
++            for (int i = 0; i < 16; ++i)
++                set(doc, "engine.pin[" + std::to_string(i) + "]", 0);
++            CHECK_MSG(collectors(ex::resolveExhaust(doc)) == "01010101", collectors(ex::resolveExhaust(doc)));
++            load(doc, kV16);
++            set(doc, "engine.custom", 0);
++            CHECK(collectors(ex::resolveExhaust(doc)) == "01010101" && ex::resolveExhaust(doc).name.empty());
++        }
++        return 0;
++    }
++
++    // On the stage: the V16's sixteenth primary is there to press, at the frame's smallest stage too.
++    VIEW_TEST(testExhaustCustomStage, "exhaust.custom.stage")
++    {
++        for (const auto& size : { std::pair<int, int>{ 696, 574 }, std::pair<int, int>{ 1128, 874 } })
++        {
++            tee::ui::DemoRig demo(4.6);
++            tee::ui::MemoryDoc doc{ customFields() };
++            load(doc, kV16);
++            tee::ui::WorkspaceContext ctx{ doc, demo.engine, demo.engine, demo.engine, demo.units, demo.selection, demo.app };
++            const std::unique_ptr<tee::ui::Workspace> ws = tee::ui::makeExhaustWorkspace(ctx);
++            funkgui::HeadlessHost host(*ws, 0, 1.0f);
++            host.resize(size.first, size.second);
++            ws->place({ 0.0f, 0.0f, static_cast<float>(size.first), static_cast<float>(size.second) });
++            host.tick(3);
++            std::vector<bool> reached(16, false);
++            for (float y = 84.0f; y < static_cast<float>(size.second) - 74.0f; y += 2.0f)
++            {
++                host.click(90.0f, y);
++                for (std::size_t i = 0; i < 16; ++i)
++                    if (demo.selection.path() == "exhaust.primary[" + std::to_string(i) + "]")
++                        reached[i] = true;
++            }
++            for (std::size_t i = 0; i < 16; ++i)
++                CHECK_MSG(reached[i], "primary " + std::to_string(i + 1) + " at " + std::to_string(size.first));
++            picture("exhaust.custom.v16." + std::to_string(size.first), host);
++        }
++        return 0;
++    }
++}
+diff --git a/ui/views/exhaust/ExhaustModel.cpp b/ui/views/exhaust/ExhaustModel.cpp
+index d909339..98f526e 100644
+--- a/ui/views/exhaust/ExhaustModel.cpp
++++ b/ui/views/exhaust/ExhaustModel.cpp
+@@ -3,6 +3,8 @@
+ // the two side by side.
+ #include "ExhaustModel.h"
+ 
++#include "views/engine/EngineModel.h"
++
+ #include <algorithm>
+ #include <cmath>
+ #include <cstdio>
+@@ -73,6 +75,56 @@ namespace tee::ui::exhaust
+             return info.choices[static_cast<std::size_t>(k)];
+         }
+ 
++        // sim/engine.fm splitEvenly(): a one-bank engine's cylinders into two headers that each fire evenly, every other
++        // one in firing order to each; false (nothing changed) where the firing is not even.
++        bool splitEvenly(const engine::Layout& l, std::array<int, kPorts>& bank)
++        {
++            const double step = 2.0 * l.cyc / l.n;
++            const auto at = [&](int i) { return l.fire[static_cast<std::size_t>(l.order[static_cast<std::size_t>(i % l.n)])]; };
++            for (int i = 0; i < l.n; ++i)
++                if (std::fabs(at(i + 2) + (i + 2 >= l.n ? l.cyc : 0.0) - at(i) - step) > 0.5)
++                    return false;
++            for (int i = 0; i < l.n; ++i)
++                bank[static_cast<std::size_t>(l.order[static_cast<std::size_t>(i)])] = i % 2;
++            return true;
++        }
++
++        // A custom engine's ports, banks and firing over the layout dial's (sim/engine.fm customLayout(), in its order);
++        // the pipes' sizes stay the dial's. One the simulator refuses (two cylinders firing together, a bank with no angle)
++        // runs the dial's engine, so nothing changes. Returns the exhaust's topology: 0 one collector, 1 two into one
++        // pipe, 2 two pipes.
++        int customPorts(const FieldDoc& doc, ExhaustBuild& b, int topo)
++        {
++            const engine::Layout l = engine::layoutOf(doc, false);
++            if (!l.custom || !l.ok)
++                return topo;
++            const std::array<int, kPorts> dialBank = b.bank;
++            const int dialPorts = b.ports, dialCylinders = kCyl[b.layout];
++            const bool rotary = l.rotors > 0;
++            bool twoBanks = false;
++            for (int c = 0; c < l.n && !rotary; ++c)
++                twoBanks = twoBanks || l.bank[static_cast<std::size_t>(c)] % 2 != 0;
++            // (one bank, its table's cylinder count and its table's split: the split is kept)
++            const bool keepSplit = !twoBanks && !rotary && l.n == dialCylinders && topo == 1;
++            b.ports = rotary ? l.rotors : l.n;
++            b.cycle = rotary ? 1080.0f : 720.0f;
++            for (int i = 0; i < kPorts; ++i)
++            {
++                const auto k = static_cast<std::size_t>(i);
++                if (!keepSplit)
++                    b.bank[k] = !rotary && i < l.n ? l.bank[k] % 2 : 0;
++                const double f = i < b.ports ? l.fire[static_cast<std::size_t>(rotary ? 3 * i : i)] : 0.0;
++                b.fire[k] = f > 0.0 ? static_cast<float>(l.cyc - f) : 0.0f;
++            }
++            const bool twins = fieldOr(doc, ExhaustPaths::boostModel, -1, 0.0) > 0.5
++                            && (b.turbos == Turbos::perBank || b.turbos == Turbos::fourPerBank);
++            const bool split = !keepSplit && !twoBanks && !rotary && l.n >= 4 && l.n % 2 == 0 && (topo == 1 || twins)
++                            && splitEvenly(l, b.bank);
++            if (b.ports != dialPorts || (!split && b.bank != dialBank))
++                b.name = std::to_string(b.ports) + (rotary ? (b.ports == 1 ? " rotor" : " rotors") : b.ports == 1 ? " cylinder" : " cylinders");
++            return keepSplit || split ? 1 : twoBanks ? (topo == 0 ? 2 : topo) : 0;
++        }
++
+         int clampi(double v, int lo, int hi) { return std::clamp(static_cast<int>(std::lround(v)), lo, hi); }
+     }
+ 
+@@ -156,7 +208,7 @@ namespace tee::ui::exhaust
+             t += ts.silencer ? ", silenced" : ", open stingers";
+             return t;
+         }
+-        std::string s = layoutName(layout);
++        std::string s = name.empty() ? layoutName(layout) : name;
+         int first = 0, merges = 0;
+         bool log = false;
+         for (int c = 0; c < kCollectors; ++c)
+@@ -294,7 +346,7 @@ namespace tee::ui::exhaust
+         if (rotary)   // a rotor's port: its first face's
+             b.fire = { 0.0f, 180.0f };
+         b.cycle = rotary ? 1080.0f : 720.0f;
+-        const int topo = kTopo[layout];
++        int topo = kTopo[layout];
+         const bool bike = kBike[layout];
+ 
+         // the aspiration: by label where it is a choice (the demo's and the real names differ), else the index
+@@ -314,6 +366,8 @@ namespace tee::ui::exhaust
+                          : k == 1 ? Turbos::one : k == 2 ? Turbos::perBank : Turbos::fourPerBank;
+         }
+ 
++        topo = customPorts(doc, b, topo);
++
+         // the dials (numbers only: the demo's "exhaust.headers" is a choice of its own)
+         const auto dial = [&](const char* path) {
+             const int f = doc.find(path);
+diff --git a/ui/views/exhaust/ExhaustModel.h b/ui/views/exhaust/ExhaustModel.h
+index d96f785..1317206 100644
+--- a/ui/views/exhaust/ExhaustModel.h
++++ b/ui/views/exhaust/ExhaustModel.h
+@@ -24,6 +24,7 @@ namespace tee::ui::exhaust
+     struct ExhaustPaths
+     {
+         static constexpr const char* layout = "engine.layout";          // the real Spec's 17 layouts (default 12)
++        static constexpr const char* boostModel = "boost.model";        // 1 the machine: twin turbos split a one-bank header
+         static constexpr const char* boostKind = "boost.kind";          // natural, turbo, twin, quad, supercharger
+         static constexpr const char* boostLayout = "boost.layout";      // the turbos' arrangement (card F)
+         static constexpr const char* headersDial = "exhaust.headers";   // 0..1: 0.61 to 1.63 times the layout's
+@@ -110,6 +111,7 @@ namespace tee::ui::exhaust
+     struct ExhaustBuild
+     {
+         int layout = 12;                    // sim/core/layouts.fm's index
++        std::string name;                   // a custom engine's that the layout's name does not fit ("16 cylinders"); "": the layout's
+         int ports = 8;
+         std::array<int, kPorts> bank{};     // each port's bank, 0 or 1
+         std::array<float, kPorts> fire{};   // where each port's cylinder fires, degrees after the first's (layouts.fm)
+-- 
+2.43.0
+
