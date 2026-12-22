@@ -3,8 +3,8 @@
 The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), on the lead's word of 11:26 and 11:28 UTC.
 "Measured" means I ran it, "read" means the source only, "judgement" is marked.
 
-**State (14:39 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits over C's `f58bfcf4` (`tee/PeakPlace.h`), by `git am`; sha256
-`028495f1582f64783aeee66bb759407a100b2b8b00d77a8a7575fd9a5764144e`. **Ready; it lands after IE-1's eight, on the lead's word.**
+**State (14:47 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits over C's `f58bfcf4` (`tee/PeakPlace.h`), by `git am`; sha256
+`028495f1582f64783aeee66bb759407a100b2b8b00d77a8a7575fd9a5764144e`. **On the branch, on the lead's word: `0fce6a23..d7eb2ebc`** (`fb90e987` the function, `17503ecd` GARAGE, `aa813373` DYNO, `2bc57446` the ribbon, `d7eb2ebc` the assistant); its code is the tree of the 809 below. CI is not read yet.
 
 | Filing (sha256) | What it is | Read by |
 |---|---|---|
