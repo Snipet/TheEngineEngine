@@ -432,6 +432,12 @@ namespace tee::ui
         std::string tryFirstNotes_;           // what the card shows now (empty: none)
         bool tryFirstClosed_ = false, sawRunning_ = false;
         void closeTryFirst();
+        // A burst of steps still open (the wheel, the arrows or a controller, on a row, a table or the stage: a gesture
+        // until it has rested) closed now; a drag with the pointer left as it is.
+        void closeBursts();
+        // Every way to undo and redo (the buttons, the keys, a controller, the detached window's keys): the service's,
+        // after closeBursts(), and nothing while a gesture is still open (FieldDoc::gestureOpen: a drag under way).
+        void undoRedo(bool redo);
         void writeHelp();                // hover help for the frame's own items
         std::string bakeWords() const;   // the bake's state as the status line says it (empty: nothing to say)
         BakeStatus bakeStatus() const;   // FrameServices::bakeStatus, else its sparkMap parsed (BakeStatus.h)

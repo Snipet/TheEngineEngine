@@ -288,8 +288,8 @@ namespace tee::ui
         chatButton_ = &make<Button>("Chat", [this] { openChat(!chatOpen_); });   // shown once a chat is mounted
         chatButton_->setLit([this] { return chatOpen_; });
         chatButton_->setPlace({}, false);
-        undo_ = &make<Button>("Undo", [this] { if (services_.undo) services_.undo(); });
-        redo_ = &make<Button>("Redo", [this] { if (services_.redo) services_.redo(); });
+        undo_ = &make<Button>("Undo", [this] { undoRedo(false); });
+        redo_ = &make<Button>("Redo", [this] { undoRedo(true); });
 
         makeWorkspaces();
         // The rail.
@@ -2216,6 +2216,7 @@ namespace tee::ui
     void AppFrame::pointerDown(const funkgui::PointerEvent& e)
     {
         dirty_ = true;
+        closeBursts();   // a burst before the press is a step of its own, not the start of what the press drags
         // A press on the stage (not on the card itself) may open or close the card on the picture.
         const funkgui::Point p{ e.x, e.y };
         const std::string before = selection_.path();
@@ -2284,6 +2285,36 @@ namespace tee::ui
         panes_->keysLost();
     }
 
+    void AppFrame::closeBursts()
+    {
+        // The pointer holds a control: that is a drag, and stays.
+        if (pointerHeld_ || !doc_.gestureOpen())
+            return;
+        // The rows', the card's and a table's: each closes its own when told an undo comes, and leaves the undo.
+        if (RowsPage* rows = inspectorRows())
+            rows->rows().edit(EditCommand::undo, false);
+        cardItem_->edit(EditCommand::undo, false);
+        if (Item* table = tableItem())
+            table->edit(EditCommand::undo, false);
+        // The stage's and the page's: every item a key or the wheel holds lets go (Board::closeGestures: Item::keysLost,
+        // the gesture controller), focused or not; a handle keeps its focus.
+        panes_->closeGestures();
+    }
+
+    void AppFrame::undoRedo(bool redo)
+    {
+        const std::function<void()>& step = redo ? services_.redo : services_.undo;
+        if (!step)
+            return;
+        // A burst of steps (the wheel, the arrows, a controller) is a gesture until it has rested: closed first, so that
+        // it is the step undone.
+        closeBursts();
+        // A control still held: the host would undo the step UNDER the drag while the drag goes on. Escape is what takes a
+        // drag back.
+        if (!doc_.gestureOpen())
+            step();
+    }
+
     bool AppFrame::key(const funkgui::KeyEvent& e)
     {
         dirty_ = true;
@@ -2337,14 +2368,12 @@ namespace tee::ui
             return true;
         if (command && e.key == funkgui::Key::character && (e.ch == 'z' || e.ch == 'Z'))
         {
-            if (e.mods.shift ? static_cast<bool>(services_.redo) : static_cast<bool>(services_.undo))
-                (e.mods.shift ? services_.redo : services_.undo)();
+            undoRedo(e.mods.shift);
             return true;
         }
         if (command && e.key == funkgui::Key::character && (e.ch == 'y' || e.ch == 'Y'))
         {
-            if (services_.redo)
-                services_.redo();
+            undoRedo(true);
             return true;
         }
         // Cmd/Ctrl+F from anywhere in the frame (the lead, 29 Nov, after J2's item 8): the shown inspector's search, its
@@ -2481,12 +2510,12 @@ namespace tee::ui
             case EditCommand::undo:
                 if (!services_.undo)
                     return false;
-                services_.undo();
+                undoRedo(false);
                 return true;
             case EditCommand::redo:
                 if (!services_.redo)
                     return false;
-                services_.redo();
+                undoRedo(true);
                 return true;
             case EditCommand::back:
                 if (card_->isOpen())

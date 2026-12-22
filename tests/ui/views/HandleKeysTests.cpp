@@ -24,6 +24,7 @@ namespace
         funkgui::Rect place{};
         std::string typed;
         bool typing = false;
+        bool bursts = false;   // a step by an arrow or the wheel holds the gesture open, as the shared handle's does until it rests
 
         void tick(float, bool, bool, funkgui::Point) override {}
         void draw(funkgui::Canvas&, const funkgui::Theme&, bool) const override {}
@@ -36,6 +37,8 @@ namespace
         // The Board gives the focus before the press (Board::pointerDown), so a press takes back what Tab's focus gives.
         void focusChanged(bool on) override
         {
+            if (!on)
+                keysLost();
             byKey_ = on;
             typing = typing && on;
         }
@@ -86,15 +89,32 @@ namespace
             }
             if (byKey_ && (e.key == funkgui::Key::up || e.key == funkgui::Key::down))
             {
-                doc_.set(field_, doc_.get(field_) + (e.key == funkgui::Key::up ? 1.0 : -1.0));
+                step(e.key == funkgui::Key::up ? 1.0 : -1.0);
                 return true;
             }
             return false;
         }
+        bool wheel(const funkgui::WheelEvent& e, funkgui::GestureController&, double) override
+        {
+            step(e.dy > 0.0f ? 1.0 : -1.0);
+            return true;
+        }
+        void keysLost() override
+        {
+            if (std::exchange(burst_, false))
+                doc_.endGesture();
+        }
 
     private:
+        void step(double by)
+        {
+            if (bursts && !std::exchange(burst_, true))
+                doc_.beginGesture();
+            doc_.set(field_, doc_.get(field_) + by);
+        }
         tee::ui::FieldDoc& doc_;
         int field_;
+        bool burst_ = false;
         bool byKey_ = false, dragging_ = false, dropped_ = false;
         float at_ = 0.0f;
         double from_ = 0.0;
@@ -123,6 +143,7 @@ namespace
         std::unique_ptr<AppFrame> frame;
         std::unique_ptr<funkgui::HeadlessHost> host;
         int comp = demo.doc.find("engine.compression");
+        int undos = 0, redos = 0;   // the services' calls (a MemoryDoc refuses in a gesture by itself; tee::Build does not)
 
         HandleRig()
         {
@@ -132,8 +153,8 @@ namespace
                 if (s.id == "engine")
                     s.make = &makeHandles;
             tee::ui::FrameServices services;
-            services.undo = [this] { demo.doc.undo(); };
-            services.redo = [this] { demo.doc.redo(); };
+            services.undo = [this] { ++undos; demo.doc.undo(); };
+            services.redo = [this] { ++redos; demo.doc.redo(); };
             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine,
                                                &demo.engine, std::move(slots), 1280, 800);
             host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
@@ -238,6 +259,130 @@ namespace
         rig.pointer('m', 10.0f);
         rig.pointer('u', 10.0f);
         CHECK(!f.keysToText());
+        return 0;
+    }
+
+    // Undo and redo while a control is held do nothing, whatever asks (the keys, the top bar's buttons, a controller):
+    // tee::Build would undo the step UNDER the drag. A wheel's burst on a row, open until it has rested, is closed and is
+    // the step undone. Fails under: AppFrame::undoRedo without its last `if` (the services called in the drag); without
+    // its closeBursts() (the burst neither closed nor undone).
+    VIEW_TEST(testUndoInGesture, "frame.undo.gesture")
+    {
+        using tee::ui::EditCommand;
+        HandleRig rig;
+        AppFrame& f = *rig.frame;
+        const double was = rig.value();
+        for (const double v : { was + 1.0, was + 2.0 })
+        {
+            rig.demo.doc.beginGesture();
+            rig.demo.doc.set(rig.comp, v);
+            rig.demo.doc.endGesture();
+        }
+        PRESS_KEYS(*rig.host, "cmd+z");
+        CHECK(rig.undos == 1 && rig.value() == was + 1.0);
+        const auto button = [&](const char* title) {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title == title)
+                    f.a11yAction(it.id, funkgui::A11yAction::press, 0.0);
+        };
+        rig.pointer('d', 0.0f);
+        rig.pointer('m', 10.0f);
+        const double held = rig.value();
+        CHECK(held != was + 1.0);
+        PRESS_KEYS(*rig.host, "cmd+z,cmd+shift+z,cmd+y");
+        button("Undo");
+        button("Redo");
+        f.edit(EditCommand::undo, false);
+        f.edit(EditCommand::redo, false);
+        CHECK_MSG(rig.undos == 1 && rig.redos == 0, "in a drag: undo asked " + std::to_string(rig.undos - 1) + " times, redo "
+                                                        + std::to_string(rig.redos));
+        CHECK(rig.value() == held);
+        rig.pointer('u', 10.0f);
+        button("Undo");
+        CHECK_MSG(rig.undos == 2 && rig.value() == was + 1.0, "after the drag the button does not undo it");
+        button("Redo");
+        CHECK(rig.redos == 1 && rig.value() == held);
+
+        // The wheel over the row's value, then undo before the burst has rested.
+        const funkgui::Rect v = f.inspectorValueRect("engine.compression");
+        CHECK(!v.isEmpty());
+        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+        rig.host->tick(1);
+        CHECK(rig.demo.doc.gestureOpen() && rig.value() != held);
+        PRESS_KEYS(*rig.host, "cmd+z");
+        CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.value() == held, "the wheel's burst was not the step undone");
+        return 0;
+    }
+
+    // A burst of steps on a handle is no held drag (the lead's ruling, 22 Dec): undo closes it and undoes it at once, by
+    // the keys and by a press on the top bar's button; after the arrows, and after the wheel over a grip that never had the
+    // focus. The handle keeps the focus and the keys. Fails under: AppFrame::closeBursts without its closeGestures().
+    VIEW_TEST(testUndoBurst, "frame.undo.burst")
+    {
+        HandleRig rig;
+        AppFrame& f = *rig.frame;
+        handle->bursts = true;
+        const double was = rig.value();
+        const auto undoButton = [&] {
+            for (const funkgui::A11yItem& it : rig.host->accessibility())
+                if (it.title == "Undo")
+                    return it.bounds;
+            return funkgui::Rect{};
+        };
+        // the wheel over the grip
+        for (const bool button : { false, true })
+        {
+            rig.host->wheel(handle->centre().x, handle->centre().y, 1.0f);
+            CHECK(rig.demo.doc.gestureOpen() && rig.value() == was + 1.0);
+            const int undos = rig.undos;
+            if (button)
+                rig.host->click(undoButton().centreX(), undoButton().centreY());
+            else
+                PRESS_KEYS(*rig.host, "cmd+z");
+            CHECK_MSG(rig.undos == undos + 1 && rig.value() == was && !rig.demo.doc.gestureOpen(),
+                      std::string("the wheel, then undo by the ") + (button ? "button" : "keys") + ": swallowed");
+        }
+        // the arrows, two steps one burst; redo puts it back; the keys still the handle's
+        rig.host->click(f.stageRect().x + 8.0f, f.stageRect().bottom() - 8.0f);
+        PRESS_KEYS(*rig.host, "tab,up,up");
+        CHECK(rig.demo.doc.gestureOpen() && rig.value() == was + 2.0);
+        PRESS_KEYS(*rig.host, "cmd+z");
+        CHECK_MSG(rig.value() == was && !rig.demo.doc.gestureOpen(), "the arrows, then undo: swallowed, or not one step");
+        CHECK_MSG(f.keysToText() && handle->takesAllKeys(), "undo took the keys from the handle");
+        PRESS_KEYS(*rig.host, "cmd+shift+z");
+        CHECK(rig.value() == was + 2.0);
+        // a redo right after a step: the step is made, and there is nothing to put back
+        PRESS_KEYS(*rig.host, "up,cmd+shift+z");
+        CHECK(!rig.demo.doc.gestureOpen() && rig.value() == was + 3.0);
+        return 0;
+    }
+
+    // A burst on a handle, then a drag of another control within its half second: two steps of undo. Fails under: AppFrame::pointerDown without its closeBursts().
+    VIEW_TEST(testBurstThenDrag, "frame.burst.drag")
+    {
+        HandleRig rig;
+        AppFrame& f = *rig.frame;
+        handle->bursts = true;
+        const double was = rig.value();
+        const int fly = rig.demo.doc.find("engine.flywheel");
+        const funkgui::Rect v = f.inspectorValueRect("engine.flywheel");
+        CHECK(fly >= 0 && !v.isEmpty());
+        const double other = rig.demo.doc.get(fly);
+        rig.host->wheel(handle->centre().x, handle->centre().y, 1.0f);
+        CHECK(rig.demo.doc.gestureOpen());
+        funkgui::PointerEvent e;
+        e.x = v.centreX();
+        e.y = v.centreY();
+        f.pointerMove(e);
+        f.pointerDown(e);
+        e.x += 30.0f;
+        f.pointerDrag(e);
+        CHECK(rig.demo.doc.get(fly) != other);
+        f.pointerUp(e);
+        rig.host->tick(1);
+        CHECK_MSG(rig.demo.doc.steps() == 2, "the burst and the drag are " + std::to_string(rig.demo.doc.steps()) + " steps");
+        PRESS_KEYS(*rig.host, "cmd+z");
+        CHECK_MSG(rig.demo.doc.get(fly) == other && rig.value() == was + 1.0, "undoing the drag took the burst with it");
         return 0;
     }
 }
