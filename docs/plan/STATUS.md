@@ -58,6 +58,13 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 00:09 UTC: `main`'s own run on 1dbaddde is green on Linux (754), macOS (753) and Windows (744); its builds
+are the ones to try by hand.** The simulator window still waits for the owner's permission in the integrator's
+session (nothing under `sim/` pushed). The window after it (two host fixes: a dyno step next to the rev limit is
+approached gently so it reads the engine and not the cut; an edit that runs out of memory leaves nothing half
+done) is measured ahead on top of the simulator window: 760 of 761, the one failure the stale-table check. A
+proposal for reading "speed at peak power" on engines whose top is flat is filed and not yet ruled.
+
 **21 Dec 23:33 UTC: `main` HAS MOVED A FOURTH TIME TODAY: 7828a411 -> 1dbaddde (23:31 UTC, a fast-forward).** It gained
 one fix: a saved build no longer reads as unsaved after an update re-bakes its tables (before, closing the
 application then kept a copy and the next launch opened that copy instead of the person's file). Proved before

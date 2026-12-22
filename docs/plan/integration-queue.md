@@ -3093,6 +3093,38 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 00:09 UTC (the lead, by `date -u`). `main`'s OWN RUN ON 1dbaddde IS GREEN ON THREE (run 50925936028; the lead's
+read of the three logs: Linux 754 of 754 and the window step 17 of 17; macOS 753; Windows 744; no test line that did
+not pass). Its builds are the ones to try by hand. THE SIMULATOR WINDOW IS STILL HELD AT STEP 1 for the owner's word
+in the integrator's session; nothing under `sim/` is pushed. Meanwhile the host window that follows it is measured.**
+
+- **The host window's two patches, measured ahead** (`c-dyno-cut-approach` 40405db6, `c-build-journal-first`
+  96731b8b; `host/` and `tests/host` only). The lead's tree: the window's 25 on e22b5cff, then the two by `git am`:
+  build no warning, lint ok (636), the whole tier **760 of 761** (835 s), the one red `host.sim.bakes` (the key).
+  - **VER (23:38): GO on both.** Its mutations: `nearCut`'s 300 rpm made 50 fails `EngineTest.cpp:907`, `:908`;
+    `now = std::move(after)` back above the allocations fails `BuildTest.cpp:366`, `:367`, `:401`, `:403`, `:404`,
+    `:405`. Held by no test: "further from the cut, bit for bit"; the merge and same-source paths in a gesture.
+  - **The lead's breaks.** The dyno's let-down taken out (`dynoSpeed` set to the step, not to 200 rpm under it):
+    `EngineTest.cpp:908` fails; restored. **`undo_.reserve` and `undoIds_.reserve` removed outside a gesture: C's
+    case still passes (60 assertions): a gap in the test**, not shown to be a fault in the code (the lead's read,
+    not measured: the case leaves the undo stack with room for the step, so the push allocates nothing). To C: a
+    sub-case with the stack full to its capacity.
+  - **VER's finding, LOW, same class, not in the patch:** `Build::endGesture` decrements the depth before the two
+    pushes that allocate; with the first failing, the gesture is closed, the value kept, no step made and nothing to
+    abandon. To C as `c-endgesture-reserve.patch` on top of its two, with a case that fails without it.
+  - **B's `b-absorb-name-notes-029.patch`** (4a1dafd3..., tests only, 23:37): each of `absorbBake`'s four
+    conditions held by its own line (`BuildFilesTest.cpp:187`, `:197`, `:206`, `:215`). For the host window.
+- **How a speed at peak is read on a flat top: P's proposal** (`p-peak-place-measure.md`, 14168179; 102 curves,
+  N1's six reproduced). Under today's measures 9 of 68 rows (the highest point) or 8 (the three-point mean) change
+  side when the grid moves 8 rpm: four-cam-v8-50's and v12-65's power among them, not the six alone. P recommends
+  "the plateau within 2 % of the peak reaches into the band" (4 unstable, 11 misses of 34 against today's 19).
+  **Not ruled.** It is also a looser test (3 % gives 7 misses): the lead has asked P for the eight rows it newly
+  passes (plateau's span beside the band's width) and for a guard that keeps it able to fail, and C for the
+  predictor's side and what GARAGE's "predicted peak at N rpm" should say on a flat top. The host window's ruling.
+- **State.** `main` = 1dbaddde, green in its own run. The branch's code = e22b5cff. The window's page and files
+  stand as filed; every owner holds its rehearsal; the integrator holds all 25 applied on a scratch tree (row 25's
+  trees, lint ok) for the owner's word.
+
 **21 Dec, 23:33 UTC (the lead, by `date -u`). `main` HAS MOVED: 7828a411 -> 1dbaddde (23:31:48 UTC, a fast-forward,
 not forced; the push's line `7828a411..1dbaddde`; read back). It gained B's `b-bake-clean-029`: a build that is
 dirty only because the bake re-baked its tables reads clean. The simulator window is still HELD AT STEP 1 (the
