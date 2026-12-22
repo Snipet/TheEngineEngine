@@ -162,7 +162,7 @@ index 46a603a..a2cf92c 100644
 2.43.0
 
 
-From 0a02471915a8e3c107906e7240cf9b03d0af6c15 Mon Sep 17 00:00:00 2001
+From 37cf20e7fe727a304dc1bcfee2b829337c1e8fb1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 17:30:07 +0000
 Subject: [PATCH 2/2] air: the two compressors' names on the map keep clear of
@@ -183,21 +183,21 @@ a second (VER-G's question).
 
 Held by VER-G's rule for ink over ink with the points swept over the whole
 map (ui.build.overprint.air), slid past each other (.steady), and with the
-running simulator in the page for 24 s (.near): within 20 px, always there
-on the simulator's map, and seldom moved.
+running simulator in the page (.near, and nightly 24 s of three drives):
+within 20 px, always there on the simulator's map, and seldom moved.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
 ---
- tests/ui/build/OverprintTests.cpp | 266 +++++++++++++++++++++++++++++-
- ui/views/air/AirWorkspace.cpp     |  85 +++++++++-
- 2 files changed, 340 insertions(+), 11 deletions(-)
+ tests/ui/build/OverprintTests.cpp | 280 +++++++++++++++++++++++++++++-
+ ui/views/air/AirWorkspace.cpp     |  85 ++++++++-
+ 2 files changed, 354 insertions(+), 11 deletions(-)
 
 diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
-index 2c02a98..2dfa3a3 100644
+index 2c02a98..8f00590 100644
 --- a/tests/ui/build/OverprintTests.cpp
 +++ b/tests/ui/build/OverprintTests.cpp
-@@ -1,7 +1,10 @@
+@@ -1,7 +1,11 @@
 -// tests/ui/build/OverprintTests.cpp: no word over another on EXHAUST, on the shipped builds where one was (VER-G's T4,
 -// docs/handoffs/ver-g.md section 10), at every size of the stage.
 +// tests/ui/build/OverprintTests.cpp: no word over another on EXHAUST and AIR, on the shipped builds where one was (VER-G's
@@ -205,12 +205,13 @@ index 2c02a98..2dfa3a3 100644
  //
  //   ui.build.overprint.exhaust   TURBINES and CONVERTER or HIGH-FLOW, over one lane
 +//   ui.build.overprint.air       the operating points' names on the compressor's map
-+//   ui.build.overprint.near      that they stay by their points, with the simulator running
++//   ui.build.overprint.near      that they stay by their points, with the simulator running: a quick form, some 5 s
++//   ui.build.overprint.near.pictures   the same, 24 s of three drives. Nightly (its name's ending is what CMake goes by)
 +//   ui.build.overprint.steady    and that they keep their places while the points slide past each other
  //
  // Its rule: a glyph's ink is its quad less the seven texels of padding the atlas gives it a side; two glyphs share at most a
  // texel each, both ways at once.
-@@ -9,6 +12,8 @@
+@@ -9,6 +13,8 @@
  
  #include "app/Demo.h"
  #include "app/Workspace.h"
@@ -219,7 +220,7 @@ index 2c02a98..2dfa3a3 100644
  #include "views/exhaust/ExhaustWorkspace.h"
  
  #include <funkgui/canvas/Prim.h>
-@@ -61,6 +66,28 @@ namespace
+@@ -61,6 +67,28 @@ namespace
          return most;
      }
  
@@ -248,7 +249,7 @@ index 2c02a98..2dfa3a3 100644
      // A stage over the rig's build, its telemetry held where a case sets it.
      struct Stage
      {
-@@ -113,4 +140,239 @@ namespace
+@@ -113,4 +141,252 @@ namespace
          }
          return 0;
      }
@@ -404,16 +405,17 @@ index 2c02a98..2dfa3a3 100644
 +        std::uint64_t generation() const override { return 1; }
 +    };
 +
-+    // 24 s of the running simulator into the page: each name within 20 px of its point, always there while its point is on the
-+    // map, and seldom moved. (A name once driven far out stayed there, 125 px off: VER-F.)
-+    BUILD_TEST(testOverprintNear, "build.overprint.near")
++    // The running simulator into the page: each name within 20 px of its point, always there while its point is on the map, and
++    // seldom moved. (A name once driven far out stayed there, 125 px off, on the page's own map: VER-F.)
++    struct Drive
 +    {
-+        const struct
-+        {
-+            const char* file;
-+            bool sketch;
-+        } cases[] = { { "archetypes/flat-plane-v8-39-twin-turbo.json", false }, { "archetypes/rotary-twin-13.json", false }, { "archetypes/rotary-twin-13.json", true } };
-+        for (const auto& [file, sketch] : cases)
++        const char* file;
++        bool sketch;
++        int frames;   // at 60 a second: started, from 150 on full throttle with the speed held rising, from 990 let go, then blips
++    };
++    void near(Rig& rig, const std::vector<Drive>& drives)
++    {
++        for (const auto& [file, sketch, frames] : drives)
 +        {
 +            if (!load(rig, file))
 +                continue;
@@ -440,7 +442,7 @@ index 2c02a98..2dfa3a3 100644
 +            std::vector<float> l(800), r(800);
 +            int moves[2]{}, seen = 0, nameless = 0;
 +            float worst = 0.0f, was[2][2]{};
-+            for (int i = 0; i < 1440; ++i)   // 24 s at 60 frames: started, then full throttle with the speed held rising, let go, blips
++            for (int i = 0; i < frames; ++i)
 +            {
 +                auto& u = run.player->controls();
 +                u.scopeOn = 1;
@@ -480,11 +482,23 @@ index 2c02a98..2dfa3a3 100644
 +            }
 +            const std::string at = std::string(file) + (sketch ? ", the page's own map: " : ": ");
 +            CHECK_MSG(worst <= 20.0f, at + "a name " + std::to_string(worst) + " px from its point");
-+            CHECK_MSG(seen > 300, at + "both names in " + std::to_string(seen) + " frames only");
++            CHECK_MSG(seen > (frames - 150) / 4, at + "both names in " + std::to_string(seen) + " frames only");
 +            if (!sketch)
 +                CHECK_MSG(nameless == 0, at + std::to_string(nameless) + " frames with a point on the map and no name");
 +            CHECK_MSG(moves[0] + moves[1] <= 100, at + "moved " + std::to_string(moves[0]) + " and " + std::to_string(moves[1]) + " times");
 +        }
++    }
++
++    BUILD_TEST(testOverprintNear, "build.overprint.near")
++    {
++        near(rig, { { "archetypes/twin-turbo-hot-vee-v8-40.json", false, 450 }, { "archetypes/rotary-twin-13.json", true, 450 } });
++        return 0;
++    }
++
++    BUILD_TEST(testOverprintNearNightly, "build.overprint.near.pictures")
++    {
++        near(rig, { { "archetypes/flat-plane-v8-39-twin-turbo.json", false, 1440 }, { "archetypes/rotary-twin-13.json", false, 1440 },
++                    { "archetypes/rotary-twin-13.json", true, 1440 } });
 +        return 0;
 +    }
  }
