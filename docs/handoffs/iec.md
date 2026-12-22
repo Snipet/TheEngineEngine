@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 14:26 UTC)
+## State (22 Dec, 14:41 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -16,6 +16,9 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-lobe-short-ramp.patch` (on today's stage, and as it is after the pilot and the band) | Filed, **not to land alone**: in the same step as S1's `s1-short-ramp`, on the lead's word. 232 of 232 view cases on today's stage, no golden moved |
 | `iec-lobe-short-ramp-pilot.patch` (after the one above, only where the band is on the branch) | Filed: one case's figures, S1's own |
 | `iec-second-lobe.patch` (on the branch's tip, or after the band): the second exhaust lobe drawn as the free valve it is | Filed at 14:07. `build.lobe.free` passes and fails at each of four breaks; 240 of 241 view cases pass as they were, the one other is `valves.lab`, **whose golden this patch moves, named below before it moved**. Lint ok (640), no warning. **The whole tier 789 of 789, the nightly cases 5 of 5** |
+| `iec-shift-tab.patch` (after the second lobe; needs IE-1's `ie1-shift-tab` and `ie1-gesture-closed`) | Filed 14:41. Shift+Tab from the stage's first button goes to the LAST handle (it went to the first, and then left the stage); the rigs of `ValvesHandleTests.cpp` have IE-1's watch, and none of my scripts leaves a gesture open |
+| `iec-valves-short-free.patch` (after that) | Filed 14:41. Amber, no stop: "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH", for a free valve shorter than its two flanks and a degree, on S1's suggestion |
+| **The two above on the whole stack** | IE-1's twelve, IE-2's six, the pilot, the band, IE-H's three, the head, the second lobe, these two, on `75b03f3`: 295 of 295 view cases, no golden moved, lint ok (663), no warning. The short-ramp two, the free valve's stages and S1's five still apply after them (applied, not built). **The whole tier is queued** |
 | `iec-free-valve-stage.patch` (after all of mine: the pilot, the band, IE-H's three, the head, the second lobe, the short-ramp two) | Filed 14:26, **not to land alone**: in one step with S1's `s1-free-valve-stage`. With S1's five on it: 287 of 287 view cases, `build.lobe.free` and `build.lobe.law` pass. Lint ok (662), no warning. **The whole tier of that step and the nightly cases are queued** |
 | `iec-valves-head.patch` (after the band and IE-H's THREE): the head from below on the pilot's stage | **Refiled 14:17** (it replaces 14525b2c) on `ieh-head-derived`, with the eight pictures blessed once, on the lead's word of 14:01 (below); under 10 mm is amber now, no stop. View cases pass, lint ok (659), no warning. A run in the application: below. **The whole tier and the nightly cases are queued** |
 
@@ -58,6 +61,8 @@ b3ca770718d0a3ed0a89b1b914074c383eeedafc18dfc28dc6a5cf00e94b891f  iec-lobe-short
 dda7b92819eb656285579b996a4d2d4c753928f9a1d479fb65237caa027e2d35  iec-valves-head.patch   (refiled 14:17 UTC; it replaces 14525b2c)
 960f8e3da4d2240d836a87608e7d80c35cd9ad047b34b5c159779b9b2b6bf8a1  iec-second-lobe.patch
 37ea2fd68b5b0582fd9b5808b3a793104860d51e29a7e2ef19d0cde6d1c2dcdd  iec-free-valve-stage.patch
+38d936a314313c51b486bdbf0bf44ed09cca1a4d984367a93fb46158d7a9602a  iec-shift-tab.patch
+16b6b8fa0ca3e1efb06f25e71a4fd2d111b8630fcf5fb883d2127968951bc0ca  iec-valves-short-free.patch
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
@@ -368,6 +373,12 @@ lift's scale, which fits the taller, follows. No other golden moves (every view 
 - **Not touched, for the lead:** on stage A a free valve's two durations, centreline and fatness do nothing either, today (S1, read), and the panel offers them.
 - **Tests:** `valves.free.page` (new), `valves.handles.moves` (free valves with stage B engaged, now on both stages of the view), `build.lobe.free` (both stages against the simulator; it fails without S1's fifth patch). Five breaks, each fails.
 - `valves.lab` was looked at after: only the faint free intake and the lift's scale differ.
+
+### Shift+Tab, and a short free valve (`iec-shift-tab.patch`, `iec-valves-short-free.patch`)
+
+- **Shift+Tab** (`valves.edit.keys`, in the frame): tried on IE-1's patch; from BENCH the keys came to the first handle, since the set gives any focus to its first, and the next Shift+Tab left the stage past five handles. Without the mend the case fails.
+- **The watch** was tried with a leak put in: `pointerUp` without `endGesture()` fails `valves.handles.scale` with the watch's own words.
+- **The short free valve** (`valves.edit.short`): S1 measured that it keeps its middle (400 to 460 with flanks of 40 is open from 389.5 to 470.5). Three breaks, each fails.
 
 ### For whoever changes the drag's arithmetic
 
