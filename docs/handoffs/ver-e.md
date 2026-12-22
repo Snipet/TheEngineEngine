@@ -14,6 +14,7 @@
 | `ie1-frame-cases.patch` | `59e547bc…` | **GO** |
 | `ie1-gesture-closed.patch` | `ef5dbe62…` | **GO** |
 | `ie1-shift-tab.patch` | `053b8d96…` | **GO** |
+| `ie2-burst-owner.patch` | `7408d238…` | **GO** |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -214,3 +215,27 @@ seconds, not half of one): caught, by the rows' own cases (`InspectTests.inc` 14
 | The six above | LOW | MEASURED as gaps in the tests. JUDGEMENT: the code as filed is right in each |
 | Tab in mid-drag, then Escape | cured | MEASURED on a stand-in handle in the frame (`frame.tab.drag`). On the real handle: VER-G's measurement, not mine; `ie2-tab-case` is next |
 | The watch passes on every call of FunkGui's `Panel` | | READ: it hides nothing from the cases under it |
+
+## 5. Whoever opened a gesture closes it: `ie2-burst-owner` (verdict 16:50 UTC)
+
+**GO.** No fault found in the code. Three breaks fail no test, each LOW.
+
+- **Applied** on the eight, IE-2's four and IE-1's four, no conflict; also with no conflict on the tip `bcee76df`, not built there. Paths outside IE-2's own: `ui/kit/widgets/Tables.{h,cpp}` and
+  `ui/kit/bind/Binding.cpp`, on the lead's word and with IE-1's consent.
+- **Run:** the chain of section 4 is this patch's, exactly as stacked here: 803 of 803, nightly 8 of 8, the application's tree 17 of 17, no warning. No changed `.cpp` is compiled only there.
+- **READ:** each owner ends its own gesture when it is destroyed. The table's own class does not: a workspace's source may go before its items, and the patch leaves that end to the owner whose
+  source outlives it. `abandonGesture()` in the middle of a drag leaves the gesture open in both documents, so the drag may go on.
+
+| Broken | Result |
+|---|---|
+| Destroyed and not closed: a handle's burst; a row's scrub; a row's burst; a map's burst and drag; an array's; a curve's point | caught, each: `HandleTests.inc` 418; `InspectTests.inc` 407, 447, 471 |
+| The keyboard lost: the row's burst, the table's, left open | caught, `InspectTests.inc` 404, 447 |
+| A handle brought back to its start: not taken back whole; one axis back counted as both | caught, `DragBackTests.cpp` 65, 66; `HandleTests.inc` 805 |
+| A handle pressed and not yet moved, then destroyed: its gesture left open | **NO TEST FAILS**, LOW |
+| A row dragged slowly, with Shift: "back at the start" ten times too wide, so that a small change made on purpose is taken back | **NO TEST FAILS**, LOW |
+| A row forgets, at every other move, that the drag has written something: brought back, it is then not taken back | **NO TEST FAILS**, LOW |
+| "Has written" not cleared at the handle's press | no test fails; READ: equivalent, an empty gesture taken back is nothing |
+
+**What it cures.** A drag out and back to the start left an undo step that changed nothing and dropped the redo steps (MEDIUM in section 1, for the handles and the rows): held on the real
+document by `build.dragback`, and seen to matter by a break. The cams' stage of today has drags of its own, which this does not touch.
+**Not run:** the patch without IE-1's four under it, except by IE-2; macOS, Windows, a real window.
