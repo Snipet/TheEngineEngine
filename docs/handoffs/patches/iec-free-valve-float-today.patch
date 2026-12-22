@@ -1,0 +1,169 @@
+From f1d29b9e92ea5920a91319493ac4386a4abb83ea Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 16:00:33 +0000
+Subject: [PATCH] ui/views/valves: a free valve does not float by the cam's
+ spring, and the page says so
+
+With `s1-free-valve-float` the simulator gives a free valve a float speed of 0. The springs' panel shows the speed of
+the kind that floats first, "EXHAUST FLOATS AT" when that is the exhaust's (`s1-valve-telemetry` gives it), and with
+both free "never", as neither has a cam to leave. The free valve's page says that its flanks are in crank degrees,
+not a time.
+
+To land in one step with S1's patches, after `iec-free-valve-stage-today` and `iec-never-float`. (For a branch without
+the pilot: `iec-free-valve-float` is the same over the pilot.) No golden moves.
+Tests: valves.free.float, valves.free.page.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
+---
+ tests/ui/views/ValvesFreeTests.cpp  | 44 +++++++++++++++++++++++++++++
+ ui/views/valves/ValvesModel.h       |  1 +
+ ui/views/valves/ValvesWorkspace.cpp | 13 ++++++---
+ 3 files changed, 54 insertions(+), 4 deletions(-)
+
+diff --git a/tests/ui/views/ValvesFreeTests.cpp b/tests/ui/views/ValvesFreeTests.cpp
+index 6c01495..4c5e6e2 100644
+--- a/tests/ui/views/ValvesFreeTests.cpp
++++ b/tests/ui/views/ValvesFreeTests.cpp
+@@ -4,6 +4,7 @@
+ //
+ //   valves.free.page   the panel's pages offer none of those, on either valve, say why in a line and answer a search for
+ //                      them, and offer them again for a cam; a page made again when a valve's actuation changes
++//   valves.free.float  the speed the other kind floats at; never, and why, with both free
+ //   valves.free.search in the frame, a search for one of them answers with the reason
+ #include "ViewKit.h"
+ 
+@@ -11,13 +12,20 @@
+ #include "app/ViewWorkspace.h"
+ 
+ #include "views/valves/ValvesDemo.h"
++#include "views/valves/ValvesModel.h"
+ #include "views/valves/ValvesWorkspace.h"
+ 
+ #include <algorithm>
+ 
++namespace tee::test::u2
++{
++    std::string textFaults(const funkgui::PrimList& prims, const funkgui::Rect& stage, const std::vector<funkgui::Rect>& panels);
++}
++
+ namespace
+ {
+     using namespace tee::test::views;
++    namespace vv = tee::ui::valves;
+ 
+     VIEW_TEST(testValvesFreePage, "valves.free.page")
+     {
+@@ -60,6 +68,7 @@ namespace
+                 CHECK_MSG((page("valve.intake").find("A free valve has its events, not a lobe") != std::string::npos) == freeIn, std::to_string(free));
+                 CHECK_MSG((page("valve.phasers").find("result \"\" \"Both valves are free") != std::string::npos) == (freeIn && freeEx), page("valve.phasers"));
+                 CHECK(page("valve.intake").find("color=yellow") == std::string::npos);
++                CHECK((page("valve.intake").find("crank") != std::string::npos) == freeIn);   // the flanks' unit, in words
+                 // a free valve's own events are on its page
+                 CHECK_MSG((page("valve.intake").find(" valve.freeInOpen ") != std::string::npos) == freeIn, std::to_string(free));
+                 // what still works stays: the actuation, to go back, and the lift
+@@ -111,4 +120,39 @@ namespace
+         frame.inspectorRows()->rows().setFilter("");
+         return 0;
+     }
++
++    // Float with free valves: one has no cam to leave, so the simulator says 0 of it and the other kind's speed is what the
++    // springs' panel shows; both free, never, and why.
++    VIEW_TEST(testValvesFreeFloat, "valves.free.float")
++    {
++        StageRig rig(tee::ui::makeValvesWorkspace, FrameSize::large, 1.0f);
++        rig.demo.doc.set(rig.demo.doc.find("valve.inCentre"), 125.0);
++        const auto say = [&](double in, double ex) {
++            rig.demo.engine.set("valve.floatSpeed", in * vv::kPi / 30.0);
++            rig.demo.engine.set("valve.floatSpeedEx", ex * vv::kPi / 30.0);
++            rig.demo.ctx.live.reset();
++            rig.host->tick(5);
++            const std::string why = tee::test::u2::textFaults(TEE_DRAW(*rig.host), rig.ws->stage(), tee::ui::valvesPanels(*rig.ws));
++            CHECK_MSG(why.empty(), std::to_string(in) + ", " + std::to_string(ex) + ": " + why);
++            return funkgui::fingerprint(TEE_DRAW(*rig.host)).text;
++        };
++        // the one that floats first is the one shown
++        const auto exhaust = say(9000.0, 8000.0);
++        CHECK(say(9500.0, 8000.0) == exhaust);          // the intake's is not
++        CHECK(say(0.0, 8000.0) == exhaust);             // nor a free intake's
++        CHECK(say(9000.0, 8100.0) != exhaust);
++        const auto intake = say(8000.0, 9000.0);
++        CHECK(intake != exhaust);                       // it says which
++        CHECK(say(8000.0, 0.0) == intake && say(8000.0, 9500.0) == intake);
++        // none of them: never, for the reason there is
++        for (const char* p : { "valve.inKind", "valve.exKind" })
++            rig.demo.doc.set(rig.demo.doc.find(p), 1.0);
++        const auto free = say(0.0, 0.0);
++        rig.demo.doc.set(rig.demo.doc.find("valve.springRate"), 0.0);
++        CHECK(say(0.0, 0.0) == free);                   // (both free is the reason, a spring or none)
++        for (const char* p : { "valve.inKind", "valve.exKind" })
++            rig.demo.doc.set(rig.demo.doc.find(p), 0.0);
++        CHECK(say(0.0, 0.0) != free);
++        return 0;
++    }
+ }
+diff --git a/ui/views/valves/ValvesModel.h b/ui/views/valves/ValvesModel.h
+index 1233d10..0fcd60a 100644
+--- a/ui/views/valves/ValvesModel.h
++++ b/ui/views/valves/ValvesModel.h
+@@ -125,6 +125,7 @@ namespace tee::ui::valves
+     std::string stageWaitWords(const Live& live, const Units& units);
+     inline constexpr const char* kTelLift = "valve.lift";             // the continuous lift's share now, 0..1
+     inline constexpr const char* kTelFloat = "valve.floatSpeed";      // rad/s: the speed the valves float at
++    inline constexpr const char* kTelFloatEx = "valve.floatSpeedEx";  // rad/s: the exhaust's, where the simulator gives it
+     inline constexpr const char* kTelFloating = "valve.floating";     // 1 while they float
+     inline constexpr const char* kTelActive = "valve.active";         // a bit a cylinder: those firing now
+     inline constexpr const char* kTelEvents[5] = { "valve.ivo", "valve.ivc", "valve.evo", "valve.evc", "valve.overlap" };
+diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
+index 7acffdf..73149f8 100644
+--- a/ui/views/valves/ValvesWorkspace.cpp
++++ b/ui/views/valves/ValvesWorkspace.cpp
+@@ -144,7 +144,7 @@ namespace tee::ui
+             const double a = crankAngle();
+             k.mix(std::isfinite(a) ? static_cast<std::int64_t>(std::lround(a * 2.0)) : -1);
+             for (const char* n : { en::kTelPurity, en::kTelDelivery, en::kTelTrapping, en::kTelPowerValve, en::kTelCrankcase,
+-                                   kTelInPhase, kTelExPhase, kTelInTarget, kTelExTarget, kTelStage, kTelLift, kTelFloat, kTelFloating,
++                                   kTelInPhase, kTelExPhase, kTelInTarget, kTelExTarget, kTelStage, kTelLift, kTelFloat, kTelFloatEx, kTelFloating,
+                                    kTelActive, en::kTelSpeed, kTelEvents[0], kTelEvents[1], kTelEvents[2], kTelEvents[3], kTelEvents[4] })
+                 k.mix(static_cast<float>(ctx_.live.get(n)));
+             k.mix(drag_).mix(hot_).mix(static_cast<float>(yMax_)).mix(two_).mix(scopeVersion_).mix(tab_);
+@@ -204,7 +204,7 @@ namespace tee::ui
+                                           : sec("FREE EXHAUST", { VF::exKind, VF::freeExOpen, VF::freeExClose, VF::freeFlank, VF::exLift,
+                                                                   VF::exDurSeat, VF::exDur1mm, VF::exCentre, VF::exFat }, own);
+                 s.after.push_back(pages::words("A free valve has its events, not a lobe: the cam's durations, centreline and fatness, on either "
+-                                               "stage, are kept in the build and do nothing."));
++                                               "stage, are kept in the build and do nothing. Its flanks are in crank degrees, not a time."));
+                 return s;
+             };
+             const pages::Section inA = partOf(true), exA = partOf(false);
+@@ -1229,6 +1229,8 @@ namespace tee::ui
+         // Why the valves never float (sim/valvetrain/float.fm, speedFor); "" when the build does not say.
+         const char* neverWords() const
+         {
++            if (valves::fieldValue(ctx_.doc, VF::inKind) >= 0.5 && valves::fieldValue(ctx_.doc, VF::exKind) >= 0.5)
++                return "FREE VALVES: NO CAM TO LEAVE";
+             if (fieldValue(ctx_.doc, VF::train) >= 3.5)
+                 return "AIR SPRINGS: NO FLOAT";
+             const double rate = fieldValue(ctx_.doc, VF::springRate);
+@@ -1249,13 +1251,16 @@ namespace tee::ui
+             const Rect in = content(live_);
+             const Units& u = ctx_.units;
+             // valve float: the speed it would float at, and how far below it the engine is
+-            const double fl = ctx_.live.get(kTelFloat), w = ctx_.live.get(en::kTelSpeed);
++            // (of the two kinds the one that floats first; one at 0 never does: a free valve has no cam to leave)
++            const double flIn = ctx_.live.get(kTelFloat), flEx = ctx_.live.get(kTelFloatEx), w = ctx_.live.get(en::kTelSpeed);
++            const bool byExhaust = std::isfinite(flEx) && flEx > 0.0 && !(flIn > 0.0 && flIn <= flEx);
++            const double fl = byExhaust ? flEx : flIn;
+             // (0 from the simulator: they never float, and there is no margin to it. The words take the margin's place)
+             const bool floating = ctx_.live.get(kTelFloating) >= 0.5;
+             const bool never = !floating && (std::isfinite(fl) ? fl <= 0.0 : *neverWords() != 0);
+             const double margin = std::isfinite(fl) && std::isfinite(w) && !never ? fl - w : en::kNaN;
+             const bool near = floating || (std::isfinite(margin) && margin < 500.0 * stage::kPi / 30.0);
+-            const float wa = stage::readout(c, p, in.x, in.y, "FLOATS AT", never ? "never" : std::isfinite(fl) ? u.number(Quantity::rotation, fl) : "-",
++            const float wa = stage::readout(c, p, in.x, in.y, byExhaust ? "EXHAUST FLOATS AT" : "FLOATS AT", never ? "never" : std::isfinite(fl) ? u.number(Quantity::rotation, fl) : "-",
+                                          never ? "" : u.unit(Quantity::rotation).name, lk::kNumberS);
+             const float xMargin = in.x + std::max(96.0f, wa + 24.0f);
+             if (never)
+-- 
+2.43.0
+
