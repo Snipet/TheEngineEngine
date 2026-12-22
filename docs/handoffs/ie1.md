@@ -162,6 +162,22 @@ At 18:50 UTC all three and the check applied in order on the tip, over IE-2's se
 - **The dropped number was worse than said.** It was **"2 m"**, and in that view (TUNNEL from TRACKSIDE, 1280x800) **the only number any ring had**. Now nothing is dropped: against LISTEN before both mends, 200 scenes, no word is gone, and "2 m" is new in five (from the DRIVER's seat, 1100x700).
 - No golden moves with either. The interface cases: 403 of 403 with TUNE's.
 
+## From VER-E's verdict on the overprints: three more, filed 22 Dec, 19:53 UTC, not landed; their whole tier is running
+
+In this order over `ie1-overprints`, `ie1-tune-lamp`, `ie1-overprints-2` ([ver-e.md](ver-e.md), sections 8 and 9):
+
+| `patches/` | What | sha256 |
+|---|---|---|
+| `ie1-over-cases.patch`, two commits | CAR's split keeps its "*" in the gearbox; the `over.*` cases ask that their words are there, by name, place and ink | `21cc9b6e0decb0d8d786808af9464bbc68fb2aefdafbaa5204d4b92b362a075d` |
+| `ie1-tune-lamp-2.patch` | TUNE's longest words are ones that fit the widest lamp | `d20e7bc7d14bbfad256a56f90c787d4e3daefb7e9c6b55a460d849be8070631f` |
+| `ie1-listen-bike.patch` | LISTEN: the listener's word takes a free place, whole on the plan; `build.listen.bike`, the real engine heard from each camera | `2f66626e9537a9e19938d984bbd95e4e1f23d90a35ed64cf830985669192b3d3` |
+
+- **The ten breaks that failed no case** (and an eleventh, the missing "*"): each put back, each fails its case now.
+- **My own fault, in `ie1-tune-lamp`:** "spark cut at 7000 rpm", "holding the launch speed" and "fuel off, lift" fit no lamp in any window (190 px at most), so that patch alone never shows them, nor the limiter's speed. The second gives "spark cut 7000", "holding the speed", "fuel off".
+- **LISTEN on a motorcycle, before and after:** 2100 views (six motorcycles, idling and at full throttle, every place, seven cameras, five sizes, the engine running): 64 with an overprint, `LISTENER, DRIVER` over `EXHAUST L` and, not on VER-E's list, `LISTENER, ENGINE BAY` over the engine's name;
+  24 with the listener's word cut by the plan's edge. After: none of either.
+- **`listen.garage`:** the reason in `ie1-overprints`' LISTEN commit is wrong, my error: I said the old picture held the fault and had not measured it. The name was 3.5 px clear of FRONT (VER-E); it moves because the rule keeps a margin. The message is put right when the patch goes on the tip.
+
 ## The check over the shipped builds: filed early, NOT TO LAND before VER-G's list is mended
 
 `ie1-text-over.patch`, over `ie1-overprints`, `ie1-tune-lamp` and `ie1-overprints-2`, in that order (refiled; `tests/ui/TextInk.h` went to the last), commit `7f1b879`, sha256 `de5037f8597742ebe48034d67014e855d712064f3d85dcde0cabae3d870192bd`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
