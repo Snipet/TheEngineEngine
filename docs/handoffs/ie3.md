@@ -1,36 +1,35 @@
 # IE-3: the cylinder in ENGINE, taken by hand (22 Dec 2026)
 
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
-Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
+The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 21:17 UTC)
+## State (22 Dec, 22:00 UTC)
+
+**All of it but the listening case is on the branch**: the thirteen in one push at 21:55, `82d3ab54..2855b76c`, on the lead's word. To try it: `--workspace engine --pilot engine`.
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
 | `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
 | `ie3-engine-overprints.patch` | No text over text: VER-G's T1, T6, T7, T8, T12, below | **ON THE BRANCH**, `8b0b37a8` (21:13, on the lead's word) |
 | `ie3-text-split.patch` | The overprints' case split: a quick one for each day, the whole sweep nightly (the lead's word, 18:41) | **ON THE BRANCH**, `918df76b` (21:13, on the lead's word) |
-| `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
-| `ie3-engine-inks.patch` (on the pilot; tests only; **VER-G: GO**, as for the next two) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
-| `ie3-gesture-watch.patch` (on the inks; tests only) | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | Filed, sha256 `8e8e3c5f2f93ab4507404889dc896337f6a09b9a08c010c6a08db5684c0c54d0` |
-| `ie3-reviewer-cases.patch` (on the watch; tests only) | VER-G's three other breaks: the unset stroke's own number, the piston speed in ft/min, the held picture let go of | Filed, sha256 `113bbf5a51316866f70083d9a632ac7632114272284301b0149292234ee19ade` |
-| `ie3-shift-tab-back.patch` (on the reviewer's cases; tests only) | F6 and then Shift+Tab goes back through the handles from the last. **Needs `ie2-shift-tab-in`**, whose mend it holds; no line of ENGINE's changes | Filed, sha256 `38b4996280bc09ada59f4cbe1aacbc56367ad3fac50a5cb5e86bdcb047952561` |
-| `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. Whole tier 879 of 879, nightly 5 of 5 |
-| `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | **Refiled** on the overprints, sha256 `ad5b52884099f4f33f4acab74d0b541f53076689e76c68e1a0d6891994ef9ba6`; it replaces `c2196532`: every added and removed line is the same, its context alone moved. The 138 quick cases below pass; whole tiers with it below. Its second remake of the pilot's eleven goldens is the lead's ruling (15:43) |
-| `ie3-section-cases.patch` (on the plug; tests only) | VER-G's six breaks of the two above that failed no case | Filed, sha256 `4bc0df6672fe6b0096a83fd46901db79b60089efaef6430dd72edb6de2354681`. Whole tier 889 of 889, below |
-| `ie3-pilot-overprint.patch` (after the section's cases) | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | Filed, sha256 `f08403833754f20042a4ceb9fbb78913c6ba310aafb89049b9dd1fe2cc8471ed`. Its case passes; Whole tier with it: 894 of 894, below |
-| `ie3-pilot-numbers.patch` | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | Filed, sha256 `8d4d2f97e5c413e1fcc42dce9660d107f79f2d9515daba949fe4987f6f998e29`. Whole tier with it: 894 of 894, below |
-| `ie3-pilot-revision.patch` | Both stages ask for the document's revision once a frame, once more to draw (the lead's word, 18:41) | Filed, sha256 `d2de1d82cdcefa604a705e8da167487ef67c96a3468e6ec3818a071a91b67c92`. The 433 quick `ui.` cases pass |
-| `ie3-text-cases.patch` (tests only) | VER-G's five breaks of the overprints' mends that failed no case | Filed, sha256 `ffea4920797516a1cb3895b22ca7350ea99b96aa5834c3d1bd6393836533e803`. Each fails now; both text cases pass; whole tier with it below |
-| `ie3-framedoc-cases.patch` (tests only) | VER-G's three breaks of the revision's wrapper that failed no case | Filed, sha256 `6056003869fc68f4ff7a211d20296ab1352ce9f8b5ba32c5b891a7a079b21d36`. Whole tier with it below |
+| `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **ON THE BRANCH**, `86318f71` |
+| `ie3-engine-inks.patch` | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | **ON THE BRANCH**, `27d28a01` |
+| `ie3-gesture-watch.patch` | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | **ON THE BRANCH**, `5a1b0134` |
+| `ie3-reviewer-cases.patch` | VER-G's three other breaks: the unset stroke's own number, the piston speed in ft/min, the held picture let go of | **ON THE BRANCH**, `b12afc1b` |
+| `ie3-shift-tab-back.patch` | F6 and then Shift+Tab goes back through the handles from the last. **Needs `ie2-shift-tab-in`**, whose mend it holds; no line of ENGINE's changes | **ON THE BRANCH**, `d5ee87d3` |
+| `ie3-section-valves.patch` | Both stages: the section draws the build's own valves, below | **ON THE BRANCH**, `22bda9d6` |
+| `ie3-section-plug.patch` | The section's spark plug stands in the gap between its two valves (VER-G's finding) | **ON THE BRANCH**, `68e03cfe` |
+| `ie3-section-cases.patch` | VER-G's six breaks of the two above that failed no case | **ON THE BRANCH**, `298a4020` |
+| `ie3-pilot-overprint.patch` | The pilot: GAS clear of EXHAUST over a narrow bore; the overprints' case looks at the pilot's stage too | **ON THE BRANCH**, `f934e8c8` |
+| `ie3-pilot-numbers.patch` | The pilot: the handles' numbers inside the panel; none over the gas's figure (VER-G saw both) | **ON THE BRANCH**, `a8524906` |
+| `ie3-pilot-revision.patch` | Both stages ask for the document's revision once a frame, once more to draw (the lead's word, 18:41) | **ON THE BRANCH**, `b1eee948` |
+| `ie3-text-cases.patch` | VER-G's five breaks of the overprints' mends that failed no case | **ON THE BRANCH**, `1f1f4596` |
+| `ie3-framedoc-cases.patch` | VER-G's three breaks of the revision's wrapper that failed no case | **ON THE BRANCH**, `2855b76c` |
 | `ie3-listen-case.patch` (last; tests only; **after N1's `n1-pipes-glide`**) | A size written into the running engine, listened to sample by sample, nightly (the lead's rule, 20:46) | Filed, sha256 `59c1f9004349d269b0083643709f5365e2ca00ff26913f33a7185d121f05d469`. Red without the glide, green with it |
-
-`ie3-pilot-overprint` and `ie3-pilot-numbers` are **refiled over the split** (they were `90ef8e8f` and `7dcbcaa8`): their test file's lines moved with it, no line of `ui/` differs.
 
 **Verdicts** ([ver-g.md](ver-g.md)): GO for every one. The pilot's condition, `ie1-shift-tab` landed first, is met. **The valves go in the same push as the plug, the split in the same push as the overprints.**
 
-**Order of what is left** (plain `git am`; all 17 tried so on `38e5304e`, the first push in it): the pilot, the inks, the watch, the
-reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the plug, the section's cases; the pilot's overprint, its numbers, its revision; the text cases, the wrapper's; and after N1's glide, the listening case.
+**What is left:** `ie3-listen-case` after N1's glide; the window test `shell.window.edit`, being written.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
@@ -46,7 +45,8 @@ reviewer's cases, Shift+Tab; IE-H's three; `iec-valves-head`; the valves, the pl
 | **All 19, on `128f5a7c`**, before the simulator window | **934 of 934** (1150 s) | **6 of 6** |
 | The first 17 of the order, on the tip fetched at 18:45 | **901 of 901** (1426 s) | **6 of 6**, the whole text sweep among them |
 | All 19, on `56f5bc32`: the new simulator, before its bake | 970 of 971: `host.sim.bakes`, the shipped tables not yet baked (`EngineTest.cpp:1399`, five times). **No case and no golden of ENGINE's moved** | **6 of 6** |
-| All 19, on the baked tip | running; ENGINE's 33 quick cases pass, no golden of its moved | not yet |
+| **All 19, on the baked tip `3395bd17`** | **971 of 971** (1996 s); no case and no golden of ENGINE's moved | **6 of 6** |
+| What was pushed, `2855b76c`, with IE-C's three | running | not yet |
 
 The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 
