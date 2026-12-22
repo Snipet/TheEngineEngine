@@ -1,0 +1,422 @@
+From 23e232d31a3d86967ca26dd55d9b9a296f976cdd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 17:30:07 +0000
+Subject: [PATCH 1/2] exhaust: TURBINES is said under the housing where the
+ converter's word would reach it
+
+On a small window, 14 twin-turbo builds had TURBINES printed over CONVERTER
+or HIGH-FLOW (VER-G's T4). Both words stand over the upper lane. The
+turbines' goes under it where the two, measured, would meet; elsewhere it
+stays, and no golden moves.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/OverprintTests.cpp     | 116 ++++++++++++++++++++++++++
+ ui/views/exhaust/ExhaustWorkspace.cpp |   8 +-
+ 2 files changed, 123 insertions(+), 1 deletion(-)
+ create mode 100644 tests/ui/build/OverprintTests.cpp
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+new file mode 100644
+index 0000000..2c02a98
+--- /dev/null
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -0,0 +1,116 @@
++// tests/ui/build/OverprintTests.cpp: no word over another on EXHAUST, on the shipped builds where one was (VER-G's T4,
++// docs/handoffs/ver-g.md section 10), at every size of the stage.
++//
++//   ui.build.overprint.exhaust   TURBINES and CONVERTER or HIGH-FLOW, over one lane
++//
++// Its rule: a glyph's ink is its quad less the seven texels of padding the atlas gives it a side; two glyphs share at most a
++// texel each, both ways at once.
++#include "build/BuildKit.h"
++
++#include "app/Demo.h"
++#include "app/Workspace.h"
++#include "views/exhaust/ExhaustWorkspace.h"
++
++#include <funkgui/canvas/Prim.h>
++#include <funkgui/text/FontAtlasSdf.h>
++
++#include <algorithm>
++#include <cmath>
++#include <memory>
++#include <string>
++#include <vector>
++
++namespace
++{
++    using tee::test::build::Rig;
++
++    struct Glyph
++    {
++        float x0, y0, x1, y1, texel;
++    };
++    std::vector<Glyph> inkOf(const funkgui::PrimList& frame)
++    {
++        std::vector<Glyph> out;
++        for (const funkgui::Prim& p : frame.prims)
++        {
++            if (static_cast<int>(p.d2[2] + 0.5f) != static_cast<int>(funkgui::PrimKind::text))
++                continue;
++            const float texel = (p.x1 - p.x0) / ((p.e0[0] - p.d0[0]) * funkgui::FontAtlasSdf::kAtlasW), pad = 7.0f * texel;
++            out.push_back({ p.x0 + pad, p.y0 + pad, p.x1 - pad, p.y1 - pad, texel });
++        }
++        // (a check that sees no glyph, or none with any ink in it, would pass on anything)
++        const auto seen = std::count_if(out.begin(), out.end(), [](const Glyph& g) { return g.x1 - g.x0 > 1.0f && g.y1 - g.y0 > 3.0f; });
++        CHECK_MSG(seen >= 100, std::to_string(seen) + " glyphs with ink, of " + std::to_string(out.size()));
++        return out;
++    }
++    // The most ink over ink, px, less what two edges may share (0 or less: none); where.
++    float mostOver(const std::vector<Glyph>& glyphs, std::string& where)
++    {
++        float most = -1.0f;
++        for (std::size_t i = 0; i < glyphs.size(); ++i)
++            for (std::size_t j = i + 1; j < glyphs.size(); ++j)
++            {
++                const Glyph &a = glyphs[i], &b = glyphs[j];
++                const float over = std::min(std::min(a.x1, b.x1) - std::max(a.x0, b.x0), std::min(a.y1, b.y1) - std::max(a.y0, b.y0)) - a.texel - b.texel;
++                if (over > most)
++                {
++                    most = over;
++                    where = std::to_string(over) + " px at " + std::to_string(static_cast<int>(a.x0)) + ", " + std::to_string(static_cast<int>(a.y0));
++                }
++            }
++        return most;
++    }
++
++    // A stage over the rig's build, its telemetry held where a case sets it.
++    struct Stage
++    {
++        tee::ui::DemoEngine engine;
++        tee::ui::Selection selection;
++        tee::AppServices app;
++        tee::ui::WorkspaceContext ctx;
++        std::unique_ptr<tee::ui::Workspace> ws;
++        std::unique_ptr<funkgui::HeadlessHost> host;
++        Stage(Rig& rig, std::unique_ptr<tee::ui::Workspace> (*make)(tee::ui::WorkspaceContext&))
++            : engine(rig.doc.get(), false), ctx{ *rig.doc, engine, engine, engine, rig.units, selection, app }
++        {
++            engine.setTime(4.6);
++            engine.hold(true);
++            ws = make(ctx);
++            host = std::make_unique<funkgui::HeadlessHost>(*ws, 0, 1.0f);
++        }
++        void size(int w, int h)
++        {
++            host->resize(w, h);
++            ws->place({ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h) });
++            host->tick(2);
++        }
++        std::vector<Glyph> ink() { return inkOf(TEE_DRAW(*host)); }
++    };
++
++    bool load(Rig& rig, const std::string& file)
++    {
++        std::vector<std::string> warnings;
++        std::string error;
++        const bool ok = rig.build->loadFile(std::filesystem::path(TEE_UI_BUILDS_DIR) / file, tee::BuildPart::Whole, warnings, error);
++        CHECK_MSG(ok, file + ": " + error);
++        return ok;
++    }
++
++    BUILD_TEST(testOverprintExhaust, "build.overprint.exhaust")
++    {
++        for (const char* file : { "archetypes/straight-six-twin-turbo-30.json", "archetypes/flat-plane-v8-39-twin-turbo.json" })
++        {
++            if (!load(rig, file))
++                continue;
++            Stage stage(rig, tee::ui::makeExhaustWorkspace);
++            for (const int h : { 520, 700 })
++                for (int w = 640; w <= 1700; w += 20)
++                {
++                    stage.size(w, h);
++                    std::string where;
++                    CHECK_MSG(mostOver(stage.ink(), where) <= 0.0f, std::string(file) + " at " + std::to_string(w) + " x " + std::to_string(h) + ": " + where);
++                }
++        }
++        return 0;
++    }
++}
+diff --git a/ui/views/exhaust/ExhaustWorkspace.cpp b/ui/views/exhaust/ExhaustWorkspace.cpp
+index 46a603a..a2cf92c 100644
+--- a/ui/views/exhaust/ExhaustWorkspace.cpp
++++ b/ui/views/exhaust/ExhaustWorkspace.cpp
+@@ -1028,7 +1028,13 @@ namespace tee::ui
+             if (!g.housings.empty())
+             {
+                 const Housing& h = g.housings.front();
+-                centred(c, g.housings.size() > 1 ? "TURBINES" : "TURBINE", h.x, b.sides == 2 && g.housings.size() == 1 ? h.y + h.r + 8.0f : h.y - h.r - 16.0f, look::kCaps, p.label);
++                const char* word = g.housings.size() > 1 ? "TURBINES" : "TURBINE";
++                // over it, but under it where the converter's word, over the same lane, would reach it (a small window)
++                const char* conv = b.conv[0] == 2 ? "HIGH-FLOW" : "CONVERTER";
++                const float reach = h.x + 0.5f * c.textWidth(word, look::kCaps) + 8.0f;
++                const bool met = b.sides == 2 && b.conv[0] != 0 && reach > (g.convX0 + g.convX1 - c.textWidth(conv, look::kCaps)) * 0.5f;
++                const bool under = met || (b.sides == 2 && g.housings.size() == 1);
++                centred(c, word, h.x, under ? h.y + h.r + 8.0f : h.y - h.r - 16.0f, look::kCaps, p.label);
+             }
+             for (int s = 0; s < b.sides; ++s)
+                 if (b.sideOn[static_cast<std::size_t>(s)] && g.endX > 0)
+-- 
+2.43.0
+
+
+From ca5fbfd45ba90b218fcb01e6219d5bcb0d68192d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 17:30:07 +0000
+Subject: [PATCH 2/2] air: the two compressors' names on the map keep clear of
+ every word and of both points
+
+The names 1 and 2 stood 8 px right of their points whatever was there: over
+one another where the two compressors work at one place (VER-G's T5, 11
+builds), over a speed line's number or CHOKE (T14). Each takes the first
+free place round its point now, to the right where that is free as before,
+so no golden moves. A point off the card has no name on it.
+
+ui.build.overprint.air sweeps the two points over the whole map, at three
+sizes, by VER-G's rule for ink over ink.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgNoxAdT4kpC9beX3QE
+---
+ tests/ui/build/OverprintTests.cpp | 70 ++++++++++++++++++++++++++++++-
+ ui/views/air/AirWorkspace.cpp     | 69 ++++++++++++++++++++++++++----
+ 2 files changed, 128 insertions(+), 11 deletions(-)
+
+diff --git a/tests/ui/build/OverprintTests.cpp b/tests/ui/build/OverprintTests.cpp
+index 2c02a98..bf8cc00 100644
+--- a/tests/ui/build/OverprintTests.cpp
++++ b/tests/ui/build/OverprintTests.cpp
+@@ -1,7 +1,8 @@
+-// tests/ui/build/OverprintTests.cpp: no word over another on EXHAUST, on the shipped builds where one was (VER-G's T4,
+-// docs/handoffs/ver-g.md section 10), at every size of the stage.
++// tests/ui/build/OverprintTests.cpp: no word over another on EXHAUST and AIR, on the shipped builds where one was (VER-G's
++// T4, T5 and T14, docs/handoffs/ver-g.md section 10), at every size of the stage and wherever the two compressors work.
+ //
+ //   ui.build.overprint.exhaust   TURBINES and CONVERTER or HIGH-FLOW, over one lane
++//   ui.build.overprint.air       the operating points' names on the compressor's map
+ //
+ // Its rule: a glyph's ink is its quad less the seven texels of padding the atlas gives it a side; two glyphs share at most a
+ // texel each, both ways at once.
+@@ -9,6 +10,7 @@
+ 
+ #include "app/Demo.h"
+ #include "app/Workspace.h"
++#include "views/air/AirWorkspace.h"
+ #include "views/exhaust/ExhaustWorkspace.h"
+ 
+ #include <funkgui/canvas/Prim.h>
+@@ -61,6 +63,28 @@ namespace
+         return most;
+     }
+ 
++    // The operating points' names, which follow their dots in the list: the most of a name's ink over a dot, px (-1: none).
++    float mostOnDots(const funkgui::PrimList& frame)
++    {
++        float most = -1.0f;
++        const auto kind = [](const funkgui::Prim& p) { return static_cast<funkgui::PrimKind>(static_cast<int>(p.d2[2] + 0.5f)); };
++        for (std::size_t i = 0; i < frame.prims.size(); ++i)
++        {
++            const funkgui::Prim& d = frame.prims[i];
++            const float r = 0.5f * (d.x1 - d.x0);   // (its antialiased edge in it, some 1.5 px)
++            if (kind(d) != funkgui::PrimKind::rrect || std::fabs(r - 0.5f * (d.y1 - d.y0)) > 0.1f || r < 5.0f || r > 9.0f)
++                continue;
++            for (std::size_t k = i + 1; k < std::min(i + 5, frame.prims.size()); ++k)
++                if (const funkgui::Prim& t = frame.prims[k]; kind(t) == funkgui::PrimKind::text)
++                {
++                    const float pad = 7.0f * (t.x1 - t.x0) / ((t.e0[0] - t.d0[0]) * funkgui::FontAtlasSdf::kAtlasW);
++                    most = std::max(most, std::min(std::min(d.x1 - 2.5f, t.x1 - pad) - std::max(d.x0 + 2.5f, t.x0 + pad),
++                                                   std::min(d.y1 - 2.5f, t.y1 - pad) - std::max(d.y0 + 2.5f, t.y0 + pad)));
++                }
++        }
++        return most;
++    }
++
+     // A stage over the rig's build, its telemetry held where a case sets it.
+     struct Stage
+     {
+@@ -113,4 +137,46 @@ namespace
+         }
+         return 0;
+     }
++
++    BUILD_TEST(testOverprintAir, "build.overprint.air")
++    {
++        for (const char* file : { "archetypes/twin-turbo-hot-vee-v8-40.json", "archetypes/rotary-twin-13.json" })
++        {
++            if (!load(rig, file))
++                continue;
++            Stage stage(rig, tee::ui::makeAirWorkspace);
++            for (const auto& [w, h] : { std::pair{ 700, 560 }, std::pair{ 1100, 700 }, std::pair{ 1500, 960 } })
++            {
++                stage.size(w, h);
++                const auto at = [&](double f1, double r1, double f2, double r2) {
++                    stage.engine.set("boost.flow[0]", f1);
++                    stage.engine.set("boost.ratio[0]", r1);
++                    stage.engine.set("boost.flow[1]", f2);
++                    stage.engine.set("boost.ratio[1]", r2);
++                    stage.host->tick(1);
++                    std::string where;
++                    CHECK_MSG(mostOver(stage.ink(), where) <= 0.0f, std::string(file) + " at " + std::to_string(w) + " x " + std::to_string(h) + ", working at "
++                                                                        + std::to_string(f1) + " kg/s, " + std::to_string(r1) + ": " + where);
++                    const float onDot = mostOnDots(TEE_DRAW(*stage.host));
++                    CHECK_MSG(onDot <= 0.5f, std::string(file) + ", working at " + std::to_string(f1) + " kg/s, " + std::to_string(r1) + ": a name "
++                                                 + std::to_string(onDot) + " px over a dot");
++                };
++                // a point off the card has no name on it, and the other keeps its own
++                at(0.1, 1.5, 0.12, 1.5);
++                const std::size_t both = stage.ink().size();
++                at(0.1, 1.5, 0.1, 9.0);
++                CHECK_MSG(stage.ink().size() == both - 1, std::to_string(stage.ink().size()) + " glyphs of " + std::to_string(both));
++                // over the whole map: the second at the first's place, beside it, and far from it
++                for (double f = 0.0; f <= 0.36; f += 0.02)
++                    for (double r = 1.0; r <= 3.6; r += 0.2)
++                    {
++                        at(f, r, f, r);
++                        at(f, r, f - 0.007, r);
++                        at(f, r, f, r + 0.06);
++                        at(f, r, 0.1, 1.5);
++                    }
++            }
++        }
++        return 0;
++    }
+ }
+diff --git a/ui/views/air/AirWorkspace.cpp b/ui/views/air/AirWorkspace.cpp
+index 69d6268..063bac7 100644
+--- a/ui/views/air/AirWorkspace.cpp
++++ b/ui/views/air/AirWorkspace.cpp
+@@ -13,6 +13,8 @@
+ #include <array>
+ #include <cmath>
+ #include <cstdio>
++#include <iterator>
++#include <optional>
+ #include <string>
+ #include <vector>
+ 
+@@ -50,6 +52,35 @@ namespace tee::ui
+         {
+             c.text(s.c_str(), x - c.textWidth(s.c_str(), st) * 0.5f, y, st, ink);
+         }
++        // Where the name of an operating point goes, one digit `w` wide in kNumberS (its text's top left): 8 px to the right of
++        // the point, or the first place round it, in rings going out, that is inside `card` and clear of every word and of both
++        // points. None: the point is off the card, or nothing near it is free.
++        constexpr float kDigitTop = 1.0f, kDigitH = 10.0f;   // a digit's ink in kNumberS, from its text's top
++        std::optional<Point> placeName(Point at, float w, const Rect& card, const std::vector<Rect>& words, const Point (&points)[2])
++        {
++            const auto over = [&](const Point& q, const Rect& r, float gap) {
++                return q.x < r.right() + gap && q.x + w > r.x - gap && q.y + kDigitTop < r.bottom() + gap && q.y + kDigitTop + kDigitH > r.y - gap;
++            };
++            const auto free = [&](const Point& q) {
++                return q.x > card.x + 2.0f && q.y > card.y + 2.0f && q.x + w < card.right() - 2.0f && q.y + kDigitTop + kDigitH < card.bottom() - 2.0f
++                    && std::none_of(words.begin(), words.end(), [&](const Rect& r) { return over(q, r, 1.0f); })
++                    && std::none_of(std::begin(points), std::end(points), [&](const Point& o) {
++                           return over(q, { o.x - 5.5f, o.y - 5.5f, 11.0f, 11.0f }, 0.0f);
++                       });
++            };
++            if (at.x < card.x || at.x > card.right() || at.y < card.y || at.y > card.bottom())
++                return std::nullopt;
++            for (float out = 8.0f; out < 128.0f; out += 6.0f)
++            {
++                const float l = at.x - out - w, mid = at.x - 0.5f * w, r = at.x + out;
++                const float up = at.y - out - kDigitTop - kDigitH, level = at.y - 6.0f, down = at.y + out - kDigitTop;
++                for (const Point& q : { Point{ r, level }, Point{ l, level }, Point{ mid, up }, Point{ mid, down }, Point{ r, up }, Point{ l, up },
++                                        Point{ r, down }, Point{ l, down } })
++                    if (free(q))
++                        return q;
++            }
++            return std::nullopt;
++        }
+         std::vector<Point> sBend(Point a, Point b, int n = 14)
+         {
+             std::vector<Point> out;
+@@ -1070,21 +1101,31 @@ namespace tee::ui
+             const auto X = [&](double f) { return plot.x + static_cast<float>(f / fMax) * plot.w; };
+             const auto Y = [&](double pr) { return plot.bottom() - static_cast<float>((pr - 1.0) / (prMax - 1.0)) * plot.h; };
+             c.pushClip({ mapR_.x, mapR_.y, mapR_.w, mapR_.h });
++            // every word on the plot, and where it is: the operating points' names keep clear of them
++            std::vector<Rect> taken{ { mapR_.x, mapR_.y, mapR_.w, in.y - mapR_.y },                  // the card's titles
++                                     { in.right() - colW - 4.0f, in.y, colW + 4.0f, in.h } };         // the column of numbers
++            const auto word = [&](const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink) {
++                c.text(s.c_str(), x, y, st, ink);
++                taken.push_back({ x, y, c.textWidth(s.c_str(), st), st.px + 3.0f });
++            };
++            const auto mid = [&](const std::string& s, float x, float y, const funkgui::TextStyle& st, Col ink) {
++                word(s, x - c.textWidth(s.c_str(), st) * 0.5f, y, st, ink);
++            };
+             // the grid and its numbers
+             const double fs = niceStep(fMax);
+             for (double f = 0; f <= fMax + 1e-9; f += fs)
+             {
+                 c.hairlineV(X(f), plot.y, plot.h, p.grid);
+-                centred(c, look::num(f, fs < 0.1 ? "%.2f" : "%.1f"), X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
++                mid(look::num(f, fs < 0.1 ? "%.2f" : "%.1f"), X(f), plot.bottom() + 4.0f, look::kUnit, p.label);
+             }
+             const double ps = prMax > 3.0 ? 0.5 : 0.25;
+             for (double r = 1.0; r <= prMax + 1e-9; r += ps)
+             {
+                 c.hairlineH(plot.x, Y(r), plot.w, p.grid);
+                 const std::string t = look::num(r, "%.2f");
+-                c.text(t.c_str(), plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f, look::kUnit, p.label);
++                word(t, plot.x - 6.0f - c.textWidth(t.c_str(), look::kUnit), Y(r) - 6.0f, look::kUnit, p.label);
+             }
+-            c.text("kg/s", plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f, look::kUnit, p.label);
++            word("kg/s", plot.right() - c.textWidth("kg/s", look::kUnit), plot.bottom() + 16.0f, look::kUnit, p.label);
+             // efficiency islands, innermost last
+             for (int v = MapLines::kLevels - 1; v >= 0; --v)
+             {
+@@ -1129,7 +1170,7 @@ namespace tee::ui
+                             top = q.y;
+                             tx = q.x;
+                         }
+-                    centred(c, look::num(lines_.islandEta[vi] * 100.0, "%.0f %%"), tx, top - 14.0f, look::kUnit, p.ok);
++                    mid(look::num(lines_.islandEta[vi] * 100.0, "%.0f %%"), tx, top - 14.0f, look::kUnit, p.ok);
+                 }
+             }
+             // the speed lines, numbered in thousands of rpm at their choke ends
+@@ -1141,7 +1182,7 @@ namespace tee::ui
+                     pts.push_back({ X(lines_.flow[li][static_cast<std::size_t>(i)]), Y(lines_.pr[li][static_cast<std::size_t>(i)]) });
+                 line(c, pts, 1.25f, p.dim);
+                 if (l % 2 == 1 || l == MapLines::kLines - 1)
+-                    c.text(look::num(lines_.speed[li] * 60.0 / kTwoPi / 1000.0, "%.0fk").c_str(), pts.back().x + 4.0f,
++                    word(look::num(lines_.speed[li] * 60.0 / kTwoPi / 1000.0, "%.0fk"), pts.back().x + 4.0f,
+                            pts.back().y - 6.0f, look::kUnit, p.label);
+             }
+             // the surge line (the knees) and the choke line (the lines' ends)
+@@ -1155,8 +1196,8 @@ namespace tee::ui
+                 }
+                 line(c, surge, 2.0f, p.warning);
+                 line(c, choke, 1.25f, p.label);
+-                c.text("SURGE", surge.back().x - 46.0f, surge.back().y - 4.0f, look::kCaps, p.warning);
+-                c.text("CHOKE", choke[2].x + 6.0f, choke[2].y + 4.0f, look::kCaps, p.label);
++                word("SURGE", surge.back().x - 46.0f, surge.back().y - 4.0f, look::kCaps, p.warning);
++                word("CHOKE", choke[2].x + 6.0f, choke[2].y + 4.0f, look::kCaps, p.label);
+             }
+             // the trail, fading with age, and the operating points
+             const std::vector<Point>& trail = scopeTrail_.empty() ? trail_ : scopeTrail_;
+@@ -1173,8 +1214,18 @@ namespace tee::ui
+             if (b.turbos > 1 && std::isfinite(f2) && std::isfinite(r2))
+             {
+                 c.disc(X(f2), Y(r2), 5.0f, p.panel, 2.0f, p.value);
+-                c.text("2", X(f2) + 8.0f, Y(r2) - 6.0f, look::kNumberS, p.value);
+-                c.text("1", X(f1) + 8.0f, Y(r1) - 6.0f, look::kNumberS, p.selected);
++                // their names: to the right of each, or the nearest place round it with no other word nor the other point
++                // in it (the two often work at one place)
++                const Point at[2] = { { X(f1), Y(r1) }, { X(f2), Y(r2) } };
++                const float w = c.textWidth("1", look::kNumberS);
++                const std::optional<Point> one = placeName(at[0], w, mapR_, taken, at);
++                if (one)
++                    taken.push_back({ one->x, one->y + kDigitTop, w, kDigitH });
++                const std::optional<Point> two = placeName(at[1], w, mapR_, taken, at);
++                if (two)
++                    c.text("2", two->x, two->y, look::kNumberS, p.value);
++                if (one)
++                    c.text("1", one->x, one->y, look::kNumberS, p.selected);
+             }
+             if (!std::isfinite(f1))
+                 centred(c, "no operating point yet", plot.centreX(), plot.y + 8.0f, look::kBody, p.dim);
+-- 
+2.43.0
+
