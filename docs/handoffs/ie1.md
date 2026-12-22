@@ -180,7 +180,9 @@ In this order over `ie1-overprints`, `ie1-tune-lamp`, `ie1-overprints-2` ([ver-e
 
 ## The check over the shipped builds: filed early, NOT TO LAND before VER-G's list is mended
 
-`ie1-text-over.patch`, over `ie1-overprints`, `ie1-tune-lamp` and `ie1-overprints-2`, in that order (refiled; `tests/ui/TextInk.h` went to the last), commit `7f1b879`, sha256 `de5037f8597742ebe48034d67014e855d712064f3d85dcde0cabae3d870192bd`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
+**Being reworked, refiled unfinished (`ebeb8c5`), over all six patches above:** VER-E's blind spots 1 to 3 are in, imperial units too; its first run is going, and the one notice that is meant to lie over the map is not named yet. The figures below are of the version before (`7f1b879`).
+
+`ie1-text-over.patch`, over `ie1-overprints`, `ie1-tune-lamp` and `ie1-overprints-2`, in that order (refiled; `tests/ui/TextInk.h` went to the last), commit `7f1b879`, sha256 `6e77f39426d217f672cde9e9545935f566c09f1f309e2c6cbbcdbb0436065363`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
 
 **Its first run (Linux, 22 Dec, 18:00 UTC, over the four mends):** all 306 builds, idling and at full throttle, 36,155 frames. **Six parts of 244 to 284 s each; 523 s together at -j4.** The quick one over four builds adds about 5 s to `ui.build`. (The full run was of the case before it
 printed a build's warnings; the filed one was built, and run as the quick case and over one build.)
