@@ -590,3 +590,9 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
   `windowkey` one off (`shell.window.fullscreen`); `open` in `tee-headless` (`shell.headless.says`).
 - **`m3-window-inert`,** tests only: F9 taken and nothing done fails `WindowStateTest.cpp:552`; F12 writing a field `:556`, `:557`; F4 showing SCOPE `:560`. Its case passed 3 of 3 idle and 3 of 3 with the process stopped 0.35 s in every 0.47;
   **but the old case passed that too, so my stall shows nothing.** That the old one fails under a stall rests on M3's and VER-G's measures.
+
+## 32. The independent count with the simulator's window and its bake
+
+- **On `33199514`** (the branch's tip at 21:44 UTC, 22 December; nothing waiting on it): **the whole default tier 964 of 964**, none failed, no warning, lint ok (685 sources).
+- The application's tree on the same commit: window, headless, probe, `shell.app.window` and `shell.app.commands`, the nightly ones too: **42 of 42**. The window's cases ran after the tier had ended, on a quiet machine.
+- **Not in this count:** what landed after it (ENGINE's pilot and section, and IE-X's), the rest of the nightly tier, Windows and macOS.
