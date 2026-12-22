@@ -13,6 +13,7 @@
 //   ui.engine.edit.frame        in the application's frame: no card over the drawing, the driver keeps the keys
 //   ui.engine.edit.said         every limit of the plan's row reached and said; the doubts
 //   ui.engine.edit.a11y         four sliders, named, that move
+//   ui.engine.edit.units        the piston speed in ft/min, number and unit
 //   ui.engine.edit.inks         each amber figure and each dim size by its ink, on both themes (a golden records no colour)
 //   ui.engine.edit.arithmetic   a listed engine's size: two fields, one step, read back as written (86 x 86 exactly)
 //   ui.engine.edit.limits       every stop is where the simulator would hold the size silently, and says why
@@ -291,6 +292,14 @@ namespace
         h.rig.host->tick(3);
         CHECK(h.at().scale == at.scale);
         h.take(kStroke, 0.0f, 10.0f * mm);
+        {
+            // let go, with nothing in the build moved, the stage asks to be drawn: its ghost goes and it fits again
+            Hand k(true);
+            k.take(kBore, 7.0f * mm, 0.0f);
+            const std::uint64_t held = k.rig.ws->drawKey(), rev = k.rig.doc.revision();
+            k.letGo();
+            CHECK_MSG(k.rig.doc.revision() == rev && k.rig.ws->drawKey() != held, "the held picture would stay");
+        }
         b = h.at();
         CHECK_NEAR(h.size().stroke, 0.096, 0.0);
         CHECK(still(b) && b.wallX == at.wallX);
@@ -467,6 +476,9 @@ namespace
         PRESS_KEYS(*h.rig.host, "shift+tab,shift+tab,shift+tab,delete");   // the bore given back to the dials, the stroke with it
         CHECK(h.set().focused() == kBore && en::sizeIn(h.rig.doc) == en::SizeIn::ownUnset && h.derived(kBore) && h.derived(kStroke));
         CHECK_NEAR(h.size().bore, 0.0874126, 1e-6);
+        // each of the two shows its own size (the dials' are 87.4 x 83.3)
+        CHECK_MSG(h.set().numberText(kBore) == "87.4 mm" && h.set().numberText(kStroke) == "83.3 mm",
+                  h.set().numberText(kBore) + " x " + h.set().numberText(kStroke));
         PRESS_KEYS(*h.rig.host, "right");                                  // and taken again: both are stated
         CHECK_NEAR(h.rig.get("engine.bore"), 0.088, 0.0);
         CHECK_NEAR(h.rig.get("engine.stroke"), 0.0832501, 1e-6);
@@ -706,6 +718,34 @@ namespace
                 && r.contains({ (p.x0 + p.x1) * 0.5f, (p.y0 + p.y1) * 0.5f }))
                 ++n;
         return n;
+    }
+
+    // The piston speed in the person's units: 9.0 m/s is 1772 ft/min where road speeds are in mph, number and unit both. Read
+    // by the letters of the number (the strong ink) and of the whole figure, which differ in length.
+    VIEW_TEST(testEngineEditUnits, "engine.edit.units")
+    {
+        EditRig rig(tee::ui::makeEnginePilotWorkspace, true, FrameSize::large);
+        rig.set("engine.redlineSpeed", 3140.0 / 9.5492966);   // 2 x 86 mm x 3140 / 60
+        rig.host->tick(2);
+        const funkgui::Rect panel = tee::ui::enginePanels(*rig.ws)[1];
+        const float w = (panel.w - 24.0f) * 0.25f;
+        const funkgui::Rect at{ panel.x + 12.0f + w * 2.8f, panel.bottom() - 50.0f, w * 1.2f + 12.0f, 30.0f };
+        const auto letters = [&](bool strongOnly) {
+            const funkgui::Col ink = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0)).value;
+            int n = 0;
+            for (const funkgui::Prim& p : TEE_DRAW(*rig.host).prims)
+                n += static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text)
+                          && at.contains({ (p.x0 + p.x1) * 0.5f, (p.y0 + p.y1) * 0.5f })
+                          && (!strongOnly || (p.c0 & 0xFFFFFFu) == (static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8 | static_cast<std::uint32_t>(ink.b) << 16))
+                    ? 1 : 0;
+            return n;
+        };
+        CHECK_MSG(letters(true) == 3 && letters(false) == 6, std::to_string(letters(false)) + " letters for 9.0 m/s");
+        CHECK(rig.demo.units.choose(Quantity::speed, "mph"));
+        rig.host->tick(2);
+        CHECK_MSG(letters(true) == 4 && letters(false) == 10, std::to_string(letters(true)) + " of " + std::to_string(letters(false)) + " letters for 1772 ft/min");
+        CHECK_MSG(rig.faults().empty(), rig.faults());
+        return 0;
     }
 
     // A golden records shapes and text and no colour, so what an ink says is held here, on graphite and on paper: a figure in
