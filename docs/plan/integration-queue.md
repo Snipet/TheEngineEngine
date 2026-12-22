@@ -3093,6 +3093,76 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 13:33 UTC (the lead, by `date -u`). FIVE SMALL FIXES FOR TODAY'S STAGES ARE ON THE BRANCH ABOVE THE HOST
+WINDOW (code tip 456fa9ce). CODE PUSHES ARE HELD until that tip's Linux, macOS and Windows jobs have STARTED.
+`sim/`, `host/`, `tools/` and the baked tables are frozen. `main` = 8ea7ca74.**
+
+- **Landed since the host window closed, each read back by the lead and identical, file for file, to what the lead
+  built, broke and ran:** IE-X's three at 13:17 (3faa3d47 a custom engine's own exhaust drawn, 4628e6f2 the
+  crossover behind turbines, d0183474 the title by the firing: `ui/views/exhaust` 1673cad7; VER-F's GO on each;
+  the lead's tier 786 of 786 and its breaks); IE-3's `ie3-derived-redline` as refiled at 13:30 (687322d1; VER-F's
+  GO; the lead's break, the redline followed only when it rises, fails `ui.engine.redline.followed`); IE-C's
+  `iec-valves-corners` at 13:30 (51c3f40e; VER-E's read; the lead's break, a free valve's 720 wrapped to 0, fails
+  `ui.valves.handles.corners`). No `[soak]` line among them; no frozen tree moved.
+- **HOW `main` MOVES NOW** (no single commit can carry both results while pushes come faster than runs: each push
+  replaces the waiting jobs of the one before, per platform): `main` goes to a tip T when (a) T's own Linux,
+  macOS and Windows jobs are green; (b) a long run is green on a commit under T whose `sim`, `content`, `host`,
+  `tools`, `app`, `shell` and `scripts` trees are T's own; (c) every commit between them is under `ui/` and
+  `tests/` with a reviewer's GO, the lead's build and break, and its nightly cases run by its reviewer. Today (b)
+  is e80292d7's long run, **in flight since 13:21:42** (`host` 4a5c03b6, `sim` 9be9960e, `content` d294b9bd,
+  `tools` b953fe4a, `app` 5ec979c5, `shell` 67b6f609, `scripts` 08f0ed66), and T is 456fa9ce unless a later push
+  comes first. `main`'s own push then gets its own three-platform run.
+- **CI.** The scheduled run 51034450396 ended 13:21:40, **red by #960 alone**, the stale nightly case, on
+  b37721e6, a commit without B's mend (the steward's read of its log: 235 of 236; the nightly window 9 of 9; the
+  combo line as the baked tip's); nothing to start again. 125db74e's macOS job was cancelled unacquired by
+  GitHub (no runner, no step): **the lead does not start it again**: its code is under the newer tips, whose own
+  macOS job covers it, and macOS runners are scarce today by GitHub's own note; the newest tip's is the one the
+  lead restarts if it meets the same. Runs on C's, H2's and IE-X's tips were replaced while waiting, as the
+  workflow does.
+- **THE THREE-ROTOR'S LITRES, RULED: 8.64 L, the makers' way** (chamber by rotors, as every shipped rotary is
+  worded, and what the simulator's chambers are: nine faces of 2.88 L). **A finding for the simulator**
+  (IE-X's X-079): `vTotal` stops at two rotors (`sim/engine.fm:458`: the plenum, the throttle and the friction
+  sized for two whatever the count). IE-X counts the shipped builds with three rotors or more; if none, it waits
+  for a window after the next.
+- **THE ENGINE NAMED AND COUNTED WRONGLY** (`iex-engine-named.md`): SCOPE and TUNE count eight cylinders on eight
+  shipped builds that are not eights (they read the custom engine's field whatever `engine.custom` says): SCOPE
+  on the V10 showed 563 Hz where the simulator fires at 703.2; TUNE had 8 knock bars on the V12; the truck's
+  engine brake at HIGH read MEDIUM with all six cylinders braking (each SEEN in the application by IE-X before
+  and after). **`iex-cylinder-count.patch` (7a3eabcf…)**: three lines (`Layout.h:66`, `TuneWorkspace.cpp:474`,
+  `Cockpit.cpp:183`) and three cases; its tier and VER-F's verdict to come. The top bar names 32 of the 306
+  wrongly and gives 9 the wrong litres; GARAGE's card says "16 cylinders" until opened, then "5.8 L V8
+  crossplane": the one function (IE-X) after the counts; the top bar's line after IE-1's seven, GARAGE's after
+  W's patch, the assistant's readers last.
+- **VERDICTS.** VER on `s1-soft-ramp` (127dcbc3…): GO (the series against the closed form from both sides of the
+  threshold; no shipped cam under k 0.6; four mutations caught, one narrowly, and S1 keeps the 3e-6 bound with
+  its reason). VER-F on `ie3-derived-redline` as refiled and on `ieh-head-below` (fed244b1…): GO each (779 of 779
+  in a stack; count, split and diameters right on all 130 shipped heads); for the head, five of nine breaks fail
+  no test and the amber words are held by no case: `ieh-head-cases.patch` asked of IE-H before a stage calls the
+  drawing. VER-E: the seven as first filed build in the application's tree, 17 of 17; verdicts by name asked on
+  the refile and on IE-2's four.
+- **READY ON THEIR AUTHORS' SIDE, waiting for a verdict and the lead's run:** IE-1's seven as refiled (a1ce298b…
+  and 527815e7… the two; the application's tree 17 of 17, dev 773 of 773, sixteen nightly cases); IE-2's four
+  (814 of 814 over the seven of 12:33; seven nightly cases); IE-C's pilot (828 of 828; two runs in the
+  application with `--pilot valves`: a drag past what the lobe can make stopped at 186 over 150 with its reason
+  and the engine ran on); IE-3's pilot rebuilt (ten checks in the application; its tier running); M3's three app
+  mends (1b90604f…, f7289254…, e57c57b5…: 769 of 769, the application's tree 17 of 17): **a new reviewer, VER-G
+  (session_01LFAGgR6nzbJuv5SkzfRwxy), reads them.** `iex-custom-cases` (aaabacea…) with `iex-air-custom-engine`
+  (9dacee1c…): 768 of 768, ten nightly cases; `iex-pilot-second` (8c54ea7b…). **The lead's own run of the whole
+  stack** (the seven, the four, the pilot, the band, the head and M3's three on the tip, 23 commits): the
+  application's tree builds (exit 0); its window tests and the dev tier are running.
+- **FOR THE NEXT SIMULATOR WINDOW, the list as it stands:** item 17's pair (G); N1's geometry in place (refiled
+  c3c352a6…; VER's findings 2 to 5 asked); `h2-spark-key` (3ab1ecb9…: 781 of 782, the one red the key itself; P
+  and C read it); S1's three (127dcbc3… GO, fb92f25a… and b2d13df2… with VER; 768 of 769, the one red the key;
+  hashes 0 of 306), and with the second, IE-C's `Lobe::build` taking the same branch
+  (`iec-lobe-short-ramp.patch`, asked); a cure for the two-stage float asked of S1 (measure the shipped two-stage
+  builds first; a shift above the owner's 3 % comes to the lead). **S1 on the cam handle's edge:** 186 over 150
+  at 8.6 mm floats at 4663 rpm today and 4718 with the cure (the lobe's own); half a degree further today's
+  simulator says 3779 against 4705: until the cure lands, a float figure just past the band's edge is some 900
+  rpm low. **After `m3-parameters-doc` lands, a push that changes a Spec field without making
+  `docs/parameters.md` again is red in the default tier.**
+- **FOR THE NEXT HOST WINDOW:** `p-place-skips-limited.patch` (872d9b3c…: limiter-marked points are no points for
+  the peak's place; 774 of 774; changes no row today); `h2-empty-gesture.patch` (7818e8ae…); C reads both.
+
 **22 Dec, 13:15 UTC (the lead, by `date -u`). THE HOST WINDOW IS COMPLETE ON THE BRANCH: code tip e80292d7 (13:14).
 `sim/`, `host/`, `tools/` AND THE BAKED TABLES ARE FROZEN AGAIN. The next push (IE-X's three for today's exhaust)
 is held until e80292d7's own Linux, macOS and Windows jobs have started. `main` = 8ea7ca74.**

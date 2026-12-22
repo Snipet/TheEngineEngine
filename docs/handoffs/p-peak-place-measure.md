@@ -424,3 +424,34 @@ The page itself is not committed. It is generated, and belongs with the window t
 - **M_PI:** Validation.cpp now uses a local `kPi`, as Dyno.cpp and Measures.cpp have it, so no file under host/src uses M_PI.
 - **Measured:** build clean, 0 warnings; lint ok; **the whole default tier "100% tests passed, 0 tests failed out of 755", 12m33s.**
 - The report.py commit is unchanged, so the page's run above stands.
+
+## (11) Limiter-marked points left out of the dyno measures: p-place-skips-limited.patch (22 Dec, 13:23 UTC)
+
+**It changes no shipped row.** Measured on 76ce2081's code, the host window as pushed:
+- **Fine grids:** every one has a single limiter point, at the top of the curve. Each reads the cut's negative torque (-39 to -235 N m), far outside 2 % of its peak.
+- **Stepped plans:** all 14 were run in full with `tee-dyno --steps`, with a LIMITED column added to the CSV in a scratch tree only, then reverted.
+  - Marked steps appear on four: diesel-20 (its top step, 25 % of peak power), the pickup diesel (top, 35 %), supercharged-v8-62 (top, 82 %) and the tractor (1895 and 1975 rpm).
+  - **None is within 2 % of its peak.**
+  - The nearest is the tractor's 1895 rpm step: 469.0 kW, **97.0 %** of its 483.6 kW peak at 1883 rpm, just under the floor of 473.9. Its rows are basis "set": shown, not counted.
+- **The maximum rows:** no marked step is the highest, so maxTorque and maxPower are unchanged too.
+
+**docs/handoffs/patches/p-place-skips-limited.patch**, sha256 `872d9b3cd6afb766e8b86a5f283f617e9907b9536094dcca60c86e8d9bf65245`. One commit on c8e3df5b, for the next host window, on C's read of readPlace and the lead's word of 12:56.
+- **`steadyPoint(PredictPoint)`:** the steady points now carry `PredictPoint::limited` into the validation's DynoCurve. They dropped it before.
+  - **Who else reads that mark:** nothing. The steady points' DynoCurve is local to runValidation, and in it only bestPoint and placeSeries read the mark.
+  - The DYNO view and the others that read `limited` (DynoWorkspace, HostSources, Bake.cpp, Predict.cpp) read their own curves, not this one.
+- **`bestPoint(points, power)`:** maxTorque and maxPower leave out marked points. When every point is marked, the row is "not measurable".
+- **`placeSeries(points, power, speeds, values)`:** a marked point's value is NaN, which peakPlace reads as no point. speedAtMaxTorque and speedAtMaxPower read through it.
+- **torqueAt** is as before, and does not read the mark. Its rows are single steps far below their cuts: the turbo four's at 1500 to 6200 rpm, the diesel's at 1750.
+
+**Cases** ([validation], no simulator):
+- A marked point inside the share, at 520, would widen the span from 480–510 to 480–520 and pass the band 515 to 545. Marked, the span stops at 510 and fails. Unmarked, the same curve passes.
+- The highest point leaves out a higher marked one, by torque and by power. With every point marked, there is none.
+- The steady point keeps the predictor's mark.
+
+**Broken by hand:**
+- placeSeries ignoring the mark fails ValidationTest.cpp:183, :188, :189;
+- bestPoint ignoring it fails :209, :210, :213;
+- steadyPoint dropping it fails :222;
+- restored: all pass (56 assertions).
+
+**Measured:** build clean, 0 warnings; lint ok (637 sources); **the whole default tier "100% tests passed, 0 tests failed out of 774"**, 22m18s.

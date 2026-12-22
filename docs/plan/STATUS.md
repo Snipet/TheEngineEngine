@@ -58,6 +58,14 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 13:33 UTC: FIVE FIXES FOR TODAY'S SCREENS ARE ON THE WORKING BRANCH**, above the host update: EXHAUST draws
+a custom engine's own pipes (28 shipped builds were drawn with another engine's), places a turbo engine's crossover
+where the simulator has it and names the engine by how it fires; ENGINE's piston speed follows the redline the
+engine really runs to; a VALVES drag keeps a free valve's closing at 720 degrees. `main` moves to that tip when
+its three platforms and the host update's two-hour run (started 13:21 UTC) are green. Found today and being
+mended: SCOPE and TUNE count eight cylinders on eight shipped builds that are not eights, and the truck's engine
+brake lamp reads MEDIUM at HIGH.
+
 **22 Dec 13:15 UTC: THE HOST UPDATE IS COMPLETE ON THE WORKING BRANCH** (five pushes by four sessions, each read back
 by the lead). It holds: the dyno's approach to the rev cut; an edit that fails leaves the build as it was; a
 peak's speed read as its place on a flat top, in one function every reader shares; the validation's generator and
