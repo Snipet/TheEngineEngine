@@ -3093,6 +3093,45 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 00:25 UTC (the lead, by `date -u`). RULED: how a speed at peak is read where the top is flat. Patches only, for
+the host window; nothing is pushed under `host/`, `tools/` or `ui/` for it now. The simulator window is still HELD
+AT STEP 1 for the owner's word; `main` = 1dbaddde.**
+
+- **The evidence** (`p-peak-place-measure.md`, 3c3f69c6; `c-peak-place-predictor.md`, a3a13433; both read by the
+  lead). Today's reading takes one point (tee-validate the highest; the page a three-point mean). On 102 curves, 9
+  of 68 rows change side when the grid moves 8 rpm. C's measure of a settled point against a 4 s hold, on the six
+  and the V12: 13 of 16 points within 0.7 %, but one in nine still drifting, in one direction, up to +2.97 % (the
+  V12 at 7963 rpm: a false bump in its power curve); the sweep's first point 2.4 % low. And GARAGE's cards and the
+  cockpit print "at N rpm" from the same single point (`GarageView.cpp:530`, `GarageWorkspace.cpp:713`,
+  `Cockpit.cpp:342`, `:355`).
+- **The ruling.**
+  1. **One place decides a peak's place** (C, `host/`): `peakPlace(curve, quantity, share)` returns the peak's
+     value, the highest point's speed, the span of the contiguous points within `share` of the peak (default twice
+     the settle tolerance: 2 %) and the span's centre. Every reader calls it. No number the predictor measures
+     changes.
+  2. **Validation's rule for a speed at peak, power and torque** (P): the plateau reaches into the band AND its
+     centre lies within the band widened by half the BAND's own width. The row prints the span, the centre, and
+     today's point beside them for information. The settle tolerance stays 0.01. On P's 34 rows: 14 misses (today
+     19), 4 unstable of 68 (today 8); three of the eight rows a bare plateau rule would newly pass still fail
+     (their plateaus 2.9 to 5.4 times their band); no row whose point passes today fails, but one (item 4).
+  3. **Before it lands** (P, documents): the narrow bands' sources re-read (400 rpm or less: big-bore-70,
+     big-block-74, pushrod-v6-38, vr6-28, the six; power and torque); where a source meant the peak's own place the
+     row stays on the point with a note. And the 28 boosted and diesel rows measured under the rule (fixed steps:
+     the steps within 2 % of the best), which nobody has done yet.
+  4. **The six's power row is a miss under the rule on all three grids, before and after the bake** (centre 7234
+     to 7395 rpm against 7400 to 8200): a real miss that the single point hid before the bake. It is N1's plan's,
+     not this window's, and the window's bake stands as rehearsed.
+  5. **What a person reads** (U1's wording, after C's function exists): "at 6600–7850 rpm" where the span is wider
+     than one grid step, else one speed; the peak's value as today. A golden that moves for it is named with this
+     reason.
+  6. **Not now:** C's drift test in the settle (it changes predicted numbers: a key version, a null over the
+     shipped builds, a window of its own). C measures it on the 17 NA archetypes first, as documents.
+- **Order for the host window, as it stands:** `c-dyno-cut-approach`, `c-build-journal-first`,
+  `c-endgesture-reserve` (refiled 00:22, b7d59567...: the lead's break of 23:51, `undo_.reserve` out of `change()`,
+  now fails `BuildTest.cpp:449`, `:450`, `:457`, the lead's run; C's breaks of the other three reserves in its
+  words), `b-absorb-name-notes-029`, then C's `peakPlace` and P's rule on it; the interface's wording after. The
+  lead's whole tier on the first three over the simulator window's 25 is running.
+
 **22 Dec, 00:09 UTC (the lead, by `date -u`). `main`'s OWN RUN ON 1dbaddde IS GREEN ON THREE (run 50925936028; the lead's
 read of the three logs: Linux 754 of 754 and the window step 17 of 17; macOS 753; Windows 744; no test line that did
 not pass). Its builds are the ones to try by hand. THE SIMULATOR WINDOW IS STILL HELD AT STEP 1 for the owner's word
