@@ -3093,6 +3093,66 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 12:20 UTC (the lead, by `date -u`). The host window's remaining pushes, each on the lead's word: B's
+`b-absorb-name-notes` (when P's Linux and Windows jobs have started); C's one push (the hunting fixture,
+`PeakPlace.h` at 540 rpm with `[soak]`, the restated limiter case); **H2's two commits (the undo guard and the odd
+names: GO from C and from the lead)** after its whole tier on the two alone. Nobody else pushes code. `main` =
+8ea7ca74; its own macOS job has a runner since 12:12:24.**
+
+- **CI.** C's 68d34b28 (run 51045308897): macOS GREEN, 765 of 765 (the steward's read); Linux and Windows still
+  running at 12:15. P's 76ce2081 (run 51050198741): macOS in progress since 12:14:07; Linux and Windows wait
+  behind C's; its long run waits behind the scheduled one. `main`'s run (attempt 2): macOS in progress since
+  12:12:24; Linux 760 and Windows 750 green.
+- **H2's two host patches: GO.** C read both line by line (12:15): `h2-undo-in-gesture` as filed, **`canUndo()`
+  and `canRedo()` unchanged** (C withdraws "they go false too": nothing derives "dirty" from `Build::canUndo`;
+  `BuildFile::dirty()` reads hash, name, notes and sources; the assistant asks `gestureOpen()` itself);
+  `h2-odd-names` GO (`unknown_` is not in `Build::hash`: no key moves; no shipped build has such a key). The
+  lead's build and break: the entry of 12:07. **Ruled: they ride this window; H2 pushes its own two on the lead's
+  word** (its brief's "no code pushed" lifted for these two commits alone), after a whole tier on the two alone.
+- **A gesture that leaks open** (C's word: the existing cases do not prove it cannot; the host cannot see a
+  frame's pointer; with the guard a leak means undo is dead for the session, which is louder and so better, but
+  needs a test). **Ruled: every scripted interaction in the frame's and the pilots' tests ends with the
+  document's `gestureOpen()` false, asserted in the rig** (IE-1, `ie1-gesture-closed.patch`, tests only). No host
+  timer: a knob held still for minutes is a real open gesture.
+- **The swallowed undo** (VER-E's read, MEDIUM, between IE-1's guard and IE-2's handle: Tab to a handle, an
+  arrow, Cmd+Z within the burst's half second: nothing; the same after the wheel over a grip; F6 too).
+  **Ruled: a burst is not a held drag.** IE-1's cure, accepted: `closeBursts()` in the frame before an undo or a
+  redo, before F6 and BEFORE EVERY PRESS OF THE POINTER (a wheel burst and then a drag of another control within
+  the half second were one undo step: IE-2's and the reviewer's second question), closing a burst on the rows,
+  the card, a table and any item of the stage, and leaving a drag held by the pointer alone. The joint case with
+  the real `HandleSet` is IE-2's. **IE-1's filed stack of seven is superseded and is not landed as filed;** IE-C's
+  pilot (1374a59a…) stands on the old six and is applied again when the new sums are in.
+- **The spark table's key and the cams: MEASURED BY H2, and ruled.** Two shipped builds with a baked spark table
+  and no phaser, full throttle, five speeds, the simulator's own knock count: **the supercharged V8 with the
+  intake's durations x 0.9 KNOCKS on its old table (48 in 38 cycles at 1050 rpm, 10 in 39 at 1850; on its own
+  table 0 and 0)**; the service says "baked" after every such edit. Durations or lift x 1.1 cost up to 1.2 % of
+  torque and no knock. **Ruled: the whole `spec.valve.` section goes into the spark table's key** (as the boost's
+  is), in `h2-spark-key.patch` for the next simulator window's bake. Until it lands, a person on `main` who
+  shortens a cam by hand on a boosted build with no phaser meets knock on the old table and no bake asked.
+  `h2-spark-key`'s tier as first filed: 768 of 769, the one red `host.sim.bakes` by the key.
+- **Something odd, given its own session: S1** (`session_01LFAGgRFLCqUWR2wQGFuR6o`, 12:20; documents and a patch
+  file only): the roadster with ONLY the intake's seat duration x 1.1 (264 degrees, the 1 mm duration left at
+  204) makes 5.5 N m at 5950 rpm against 170 (H2's measurement); with both x 1.1, 163. Reproduce, map, find the
+  cause in the lift law, say what a person should meet, and a cure as a patch file if it is a fault.
+- **N1's single change on ten engines** (its words): the base dips 42 to 58 % on every one; the patch holds the
+  level within 0.4 dB, misses "the lowest within 5 %" on four (the worst the three-cylinder turbo, -10.1 % against
+  a null of -8.0) and "settled under 1 s" on three; the rise comes first on all ten, the held bench moves within
+  its null: the idle loop answering a real 6 % step of air. **Ruled: stated as missed, not widened; the idle
+  loop's damping is its own later item; a hand's drag meets the ten-second figure (-2.5 % to +3.8 %).**
+- **IE-C's three for today's stage, as refiled** (1ef23990…, a8d34771…, 40a4bc07…): its whole tier 772 of 772
+  and the VALVES nightly cases pass; every one of VER-E's eight survivors now fails a case; the sideways drag
+  mended at its root (a drag writes what was there at the press plus the hand's travel). **Ready on its side;
+  they wait for VER-E's verdict and the lead's tier** (all 19 filed patches applied in order on 76ce2081 with no
+  conflict; no warning; lint ok, 656 sources; the whole tier running since 12:12:58).
+- **IE-X:** `iex-silencer-by-hand` 761 of 761 and `iex-custom-engine` 762 of 762, each with eight nightly cases
+  passing; **a fourth small patch granted and filed: `iex-crossover-turbo`** (24 builds by measurement, 26 with
+  two whose field says so: the crossover drawn after the main pipes, as the simulator puts it behind turbines);
+  `iex-pilot-to-scale` 768 of 768, nightly 8 of 8. **W:** `w-peak-words.patch` filed (five commits; 773 of 773
+  at 530; nothing differs at 540); it needs C's `PeakPlace.h` commit. **The width is 540 rpm**; P's widest fine
+  step is 175.5 rpm (the side-port rotary), so every fine grid gives two.
+- **The steward's clock notes:** three sessions stamped times ahead of the clock today (C by twenty minutes); each
+  is told to read `date -u` in the command before the message.
+
 **22 Dec, 12:07 UTC (the lead, by `date -u`). Unchanged for pushes: B's `b-absorb-name-notes` next (when P's Linux and
 Windows jobs have started; they wait behind C's), then C's one push (the hunting fixture, `PeakPlace.h` with
 `[soak]`, the restated limiter case), then H2's undo guard if C's read is GO. `main` = 8ea7ca74.**

@@ -254,8 +254,60 @@ No drive reaches state 0. The two-stroke bench does not hold its speed in either
   - The drive is restated as a monotone stream (181, 182, … 220); the bounds are unchanged.
 - **The two-stroke's pipe remade alone:** the drives sit on their null (−8.0 and −8.2 dB against −7.8), with no
   remake of the engine (`nMade` unchanged). There was no prediction (new).
-- **Not yet measured:** the energy account over a drag (D's 1 %), and V's ten engines for the single change. These
-  are the next runs.
+- **The single change on ten engines** (12:10 UTC).
+  - V's page does not name its ten, so I chose ten custom four-strokes across the range: the roadster, the economy
+    four, the V12, the flat-plane V8, the common-rail diesel, the high-rev six, the turbo five, the carburetted small
+    block, the air-cooled flat six, the three-cylinder turbo.
+  - Each idles, then takes one bore write of +3 % at 4.5 s. It is run on the base and on the patch, each against its
+    own null (the same write with the bore unchanged).
+  - The lowest and the highest speed are taken after the write, against the idle before. The level is in the
+    stated 1 s windows. Settled means each 0.1 s mean within 3 % of the new idle.
+
+| engine | base: lowest | patch: lowest / highest | null: lowest / highest | patch: level | settled after |
+|---|---|---|---|---|---|
+| air-cooled flat six | −49.8 % | −5.6 / +7.6 % | −0.8 / +2.1 % | +0.0 dB | 1.2 s |
+| common-rail diesel | −51.0 % | −3.5 / +6.8 % | −2.4 / +6.8 % | +0.3 dB | 0.5 s |
+| economy four | −44.0 % | −6.7 / +5.8 % | −2.8 / +0.6 % | −0.3 dB | 1.2 s |
+| flat-plane V8 | −42.6 % | −3.9 / +6.5 % | −0.1 / +1.3 % | −0.1 dB | 1.0 s |
+| turbo five | −44.9 % | −4.7 / +1.0 % | −3.7 / −0.2 % | −0.0 dB | 0.0 s |
+| carburetted small block | −58.4 % | −2.0 / +6.1 % | −0.0 / +2.0 % | +0.0 dB | 0.4 s |
+| high-rev six | −48.5 % | −0.8 / +5.4 % | +0.1 / +3.2 % | +0.3 dB | 0.0 s |
+| three-cylinder turbo | −57.3 % | −10.1 / +1.2 % | −8.0 / −1.3 % | −0.2 dB | 0.5 s |
+| roadster | −52.4 % | −3.8 / +3.7 % | −2.3 / +0.5 % | −0.2 dB | 0.4 s |
+| V12 | −44.4 % | −7.8 / +8.8 % | −0.2 / +1.3 % | −0.4 dB | 1.2 s |
+
+  - **The level: met** on all ten (within 0.4 dB; prediction 3 dB).
+  - **The lowest within 5 %: MISSED on four of ten:** the V12 −7.8 %, the economy four −6.7 %, the flat six
+    −5.6 %, the three-cylinder turbo −10.1 % (its null −8.0 %).
+  - **Settled under 1 s: MISSED on three** (1.2 s) even at 3 %, so at the stated 1 % too.
+  - **The cause, read from the traces:** the idle loop answering a real step in the engine. A bore 3 % larger
+    draws some 6 % more air a cycle, so the idle first rises (the V12 897 → 970 rpm), then the idle controller
+    takes it back past its target (827) and settles. The rise, the "highest" column, comes first in every one;
+    nothing of the in-place path dips the speed (the bench, where the speed is held, moves within its null).
+  - So the miss is the controller's step response to a 6 % change of the engine, not a defect of this item. The
+    base's −42 to −58 % on the same engines was the remake's. I state the prediction as missed, and do not widen it.
+  - Whether the idle loop should take a sudden 6 % without an 8 % undershoot is the ECU's question, its damping
+    (my 7.0 idle loop page of November), not this item's.
+  - **Ruled by the lead (12:12): its own item for a later window,** not added to this patch. The traces (patch,
+    single bore +3 % at 4.5 s, rpm every 0.1 s), to start it from:
+    - V12: 897 → 918, 961, 970 (+8.8 %), 952, 917, 886, 859, 839, 827 (−7.8 %), 836, 855, 880, 905, 921, then 901.
+    - Economy four: 760 → 779, 797 (+5.8 %), 784, 745, 737, 729, 717 (−6.7 %), then ±20 rpm about 750.
+    - Flat six: 846 → 869, 900 (+7.6 %), 887, 876, 850, 824, 802 (−5.6 %), 814, then about 849.
+    - Three-cylinder turbo: its null alone swings −8.0 %; the step adds 2.1 points.
+    - The renders and scenarios are in my scratch (`vd/ten`); I will hand them over with the item.
+- **Which figure the owner meets.** In a hand's drag the size arrives smoothed at the dials' rate, so what a user
+  hears is the drag's figure, not the single step's:
+  - **a drag** (the ten-second bore drag at idle below): lowest −2.5 %, highest +3.8 %, back within about 2 s;
+  - **a single step** of +3 % bore written at once (a typed value, or the assistant's one write): up to −7.8 % /
+    +8.8 % on the V12, back within 1.2 s, as tabled above.
+
+  Quote each for its own case.
+- **The energy account over a drag: NOT measured. An estimate, labelled as one.**
+  - There is no telemetry of it. The work the glide leaves unbooked is the gas's p dV over the geometry's own
+    change of volume.
+  - For a bore +3.6 % on the roadster that is under 40 cc a cylinder over about a second, at a mean cylinder
+    pressure near an atmosphere: a few joules a cylinder. Against some 4 kJ a second of fuel at idle, under 0.5 %.
+  - D's books case on a drag would measure it. I would ask D for that rather than build a new account.
 
 **The lead's ten-second drag at idle** (the pilot's point of done): bore 83 → 86 mm over 5 s and back over 5 s, 60
 writes a second.
