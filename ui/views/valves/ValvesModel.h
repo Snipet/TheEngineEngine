@@ -148,6 +148,8 @@ namespace tee::ui::valves
         void build();
         // The ramps asked for are not the ones made (cam.fm's `reached` 0, by its tolerance: 0.002 of the seat's duration).
         bool remade() const noexcept { return !free && std::isfinite(dur1mm) && std::isfinite(made1mm) && std::fabs(made1mm - dur1mm) >= 0.002 * durSeat; }
+        // A free valve asked to be shorter than its two flanks and a degree: the simulator runs `span`, about the same middle.
+        bool longer() const noexcept { return free && span >= durSeat + 0.5; }
         // The lift as a share of `lift` at the cycle's angle a (0 off the event).
         double lift01(double a) const;
         // The lift (m) at a; a share when `lift` is not known.

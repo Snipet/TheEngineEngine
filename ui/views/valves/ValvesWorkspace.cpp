@@ -1001,6 +1001,8 @@ namespace tee::ui
         // A lobe whose ramps cannot be the ones asked: what the engine runs in their place ("" : as asked).
         std::string remadeWords(const Lobe& l) const
         {
+            if (l.known() && l.longer())
+                return "runs " + deg(l.span) + " deg, not " + deg(l.durSeat) + ": its flanks need " + deg(l.flank) + " each";
             return l.known() && l.remade() ? "runs " + deg(l.made1mm) + " deg at 1 mm, not " + deg(l.dur1mm) : std::string();
         }
         // The page's amber lines, the pilot's: a valve that floats under the redline; a lobe made other than asked.
@@ -1018,6 +1020,12 @@ namespace tee::ui
                 if (l.known() && l.remade())
                     w.push_back(std::string(cam) + " RUNS " + deg(l.made1mm) + " DEG AT 1 MM, NOT " + deg(l.dur1mm));
             };
+            const auto freeOnes = [&](const char* cam, const Lobe& l) {
+                if (l.known() && l.longer())
+                    w.push_back(std::string(cam) + " RUNS " + deg(l.span) + " DEG, NOT " + deg(l.durSeat) + ": ITS FLANKS NEED " + deg(l.flank) + " EACH");
+            };
+            freeOnes("FREE INTAKE", t.in);
+            freeOnes("FREE EXHAUST", t.ex);
             lobes(t.stages ? "INTAKE A" : "INTAKE", t.in);
             lobes(t.stages ? "EXHAUST A" : "EXHAUST", t.ex);
             if (t.stages)

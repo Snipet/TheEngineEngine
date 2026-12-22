@@ -33,6 +33,7 @@
 //   .band      the ramps a lobe can have: a seat mark stops there; amber for a lobe made otherwise, and for float
 //   .band.more  the band on stage B's own lobe, after a new fatness; stage B's amber; the draw key; two doubts at once
 //   .ghost.was  the lobe as it was lies where it was, for every handle; Delete on a free valve's peak
+//   .short     a free valve run longer than asked, for its flanks: amber on the page and at its handles
 //   .undo      an undo right after a step undoes that step
 //   .card      a press on a handle opens no card of the frame's over the drawing
 //   .ghost     the lobe as it was, drawn while it moves and gone after
@@ -1119,6 +1120,34 @@ namespace
             rig.set("valve.inDur1mm", 200.0);
             CHECK(tee::ui::valvesWarnings(*rig.ws).empty());
         }
+        return 0;
+    }
+
+    // A free valve shorter than its two flanks and a degree: run longer, about the same middle (cam.fm, CamShape::build), and said.
+    VIEW_TEST(testValvesEditShort, "valves.edit.short")
+    {
+        EditRig rig(Kind::freeValves);
+        const auto said = [&] {
+            rig.host->tick(3);
+            std::string all;
+            for (const std::string& w : tee::ui::valvesWarnings(*rig.ws))
+                if (w.find("FREE") == 0)
+                    all += w + "|";
+            return all;
+        };
+        CHECK_MSG(said().empty(), said());
+        rig.set("valve.freeInOpen", 400.0);
+        rig.set("valve.freeInClose", 481.0);   // two flanks of 40 and a degree: as asked
+        CHECK_MSG(said().empty() && rig.set_.doubted(12).find("flanks") == std::string::npos, said());
+        rig.set("valve.freeInClose", 460.0);
+        CHECK_MSG(said() == "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH|", said());
+        CHECK_MSG(rig.set_.doubted(12).find("runs 81 deg, not 60: its flanks need 40 each") != std::string::npos, rig.set_.doubted(12));
+        CHECK_MSG(rig.set_.doubted(15).empty(), rig.set_.doubted(15));
+        rig.set("valve.freeExOpen", 200.0);
+        rig.set("valve.freeExClose", 230.0);
+        CHECK_MSG(said().find("FREE EXHAUST RUNS 81 DEG, NOT 30") != std::string::npos, said());
+        const std::string faults = tee::test::u2::textFaults(TEE_DRAW(*rig.host), rig.ws->stage(), tee::ui::valvesPanels(*rig.ws));
+        CHECK_MSG(faults.empty(), faults);
         return 0;
     }
 
