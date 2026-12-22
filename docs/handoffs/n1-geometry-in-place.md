@@ -632,8 +632,33 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
     I had predicted 0 of 306 and was wrong. The roadster, at scale 1, could not show it, and none of my cases ran an
     engine bigger than its layout's at rest.
   - **Refiled:** the targets are set after the scaling, and a case holds the 6.7 L diesel's pipes at rest to the bit
-    (it fails on the first filing, passes refiled). sha256
-    `3dc0b05ba874dae2bd45db253483d70e533ffb72e71bf0666b07cf5f3fea390d`, sim `e206eb4d`, tests `05fd091c`.
+    (it fails on the first filing, passes refiled). sha256 `3dc0b05b…`, sim `e206eb4d`, tests `05fd091c`.
+  - **Third version, tests only; the sim is unchanged** (`e206eb4d`). sha256
+    `261a0c4cc8ede05097ceb44f7b4cfb0fa92a2054386893e1d434a664433d3ddb`, tests `6e74575f`:
+    - **The landing cases' timing:** they listen over the start's own last second (start(0.5) + 0.997 s = 94 + 187
+      blocks = start(1.5)'s 281), so the drive's time is the one they had. The extra second I had added first pulled
+      running residues apart (`pgLast` and the end gas's ticks on my machine, `comb.one.outAir` 7e-12 on VER's); those
+      names are taken out again.
+    - **The rest case** compares the 6.7 diesel's, the big-bore V8's and the V10's pipes with the tip's 86.08, 69.92
+      and 61.09 mm, written as numbers (VER's caution).
+    - **The big block's bore written down** (nightly, VER-G).
+    - **The sample-to-sample step is printed, not bounded.** My prediction (under 1.5× on the roadster, first and the
+      turbo four) was wrong. The ratio after against before reads:
+
+      | case | mend | head |
+      |---|---|---|
+      | roadster, bore | ×2.1 | ×311 |
+      | roadster, stroke | ×1.2 | ×89 |
+      | first, bore | ×5.7 | ×253 |
+      | turbo four, bore | ×5.5 | ×195 |
+      | V10, bore | ×2.4 | ×80 |
+      | big-bore V8, bore | ×0.97 | ×9.5 |
+      | big block, bore down | ×2.7 | ×187 |
+
+      The mend's residue on first and the turbo four is VER-G's: small in level (0.0014) on a very smooth idle
+      (0.00024 before).
+    - **Census on this sim:** 0 of 306 differ from the head (found, not expected). All 14 geometry cases pass. On the
+      head, the click cases fail.
 
 ## (6) Order
 
