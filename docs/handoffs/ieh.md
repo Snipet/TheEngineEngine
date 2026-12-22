@@ -31,15 +31,26 @@ keep the valves apart and that canted ones have more room; no plug.
 
 ### The goldens (`tests/ui/views/golden/`), all new
 
-| Golden | Why |
-|---|---|
-| `valves.head.four` | The usual head, at the least size it is made for |
-| `valves.head.two` | Two valves on one line, at the simulator's own sizes |
-| `valves.head.five` | Three and two; density 1 |
-| `valves.head.touching` | Amber rims over one another, the doubt in words |
-| `valves.head.paper` | The light theme; a valve stated over the bore |
-| `valves.head.ghost` | The rims as they were when a hand took a valve |
-| `valves.head.none` | No head: the words alone |
+**Looked at by this session (IE-H, an agent), not by a person:** the software rasteriser's pictures, all seven as they are blessed, on 22 Dec at 11:27 UTC. All but
+`none` also say "Drawn evenly spaced: the simulator knows sizes, not places."
+
+| Golden | Why it is there | What the picture shows |
+|---|---|---|
+| `valves.head.four` | The usual head, at the least size it is made for | Bore 82.5 mm; two blue intakes of 33.8 mm at the left, two orange exhausts of 28.0 mm at the right, an even gap all round |
+| `valves.head.two` | Two valves on one line, at the simulator's own sizes | Bore 86.0 mm; 41.3 mm beside 33.5 mm |
+| `valves.head.five` | Three and two; density 1 | Bore 86.0 mm; three intakes of 27.5 mm round the left wall, two exhausts of 28.4 mm |
+| `valves.head.touching` | Rims over one another, the doubt in words | Bore 86.0 mm; 2 x 41.0 and 2 x 35.0 mm, every rim amber and whole where they cross; "Valves touch..." in amber |
+| `valves.head.paper` | The light theme; a valve stated over the bore | Bore 60.0 mm; the intake fills it, the 30.0 mm exhaust lies over it; "Intake stated 78.0 mm, used at the bore." |
+| `valves.head.ghost` | The rims as they were when a hand took a valve | `four`, with thin grey rims where the valves stood when the intakes were 30.0 mm |
+| `valves.head.none` | No head: the words alone | "The engine runs the cam dial, which uses no valve sizes." |
+
+What looking found, and what it did not: the sentences over the sizes (below) were found by looking. The rim that went backwards was found by a script, before any code.
+
+### The `[nightly]` cases
+
+**None runs this drawing, because nothing calls it yet.** Four cover the VALVES stage or the programs it is built into: `shell.workspace.valves` (the application's
+VALVES with the engine running), `ui.frame.pictures`, `ui.stages.help.pictures` and `ui.build.reverse`. They are queued to run after the tier; no result yet.
+When IE-C's stage calls the drawing, `shell.workspace.valves` still opens today's stage and not the pilot's, so it will not cover it either.
 
 ### Each check broken once in `HeadBelow.cpp`
 
