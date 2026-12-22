@@ -103,7 +103,7 @@
         r.host.press(302, 203);                          // off the grip's middle: taking hold moves nothing
         CHECK(r.taken == 1 && r.set->held() < 0);
         r.host.moveTo(304, 203);
-        CHECK(r.set->held() < 0 && r.doc.depth() == 0);  // 2 px: not yet a drag
+        CHECK(r.set->held() < 0 && r.doc.depth() == 1);  // 2 px: not yet a drag, its gesture open since the press
         r.host.moveTo(307, 203);
         CHECK(r.set->held() == r.bore && r.doc.depth() == 1);
         CHECK_NEAR(r.get("engine.bore"), 0.088, 0.0);    // 83.3 + 5, on the millimetre, to the bit
@@ -146,7 +146,215 @@
         e.x = 312;
         r.board.pointerDrag(e);
         CHECK_NEAR(r.get("engine.bore"), 0.0857, 0.0);
+        e.mods.shift = false;                            // let go of: what is there stays, and from there on whole ones
+        r.board.pointerDrag(e);
+        CHECK_NEAR(r.get("engine.bore"), 0.0857, 0.0);
+        e.x = 314;
+        r.board.pointerDrag(e);
+        CHECK_NEAR(r.get("engine.bore"), 0.088, 0.0);    // 85.7 + 2
         r.host.release();
+        return 0;
+    }
+
+    // The gesture opens at the press (the lead's ruling, 22 Dec 11:16: a Shift pressed then is the drag's, not the driver's
+    // clutch), closes empty when nothing moved and before the typing opens, and a Shift that came before the first move gears
+    // all of the travel.
+    TEST(testHandlePress, "handle.press")
+    {
+        HandleRig r;
+        r.put("engine.stroke", 0.090);
+        r.doc.undo();
+        const int steps = r.doc.steps();
+        r.host.press(300, 200);
+        CHECK(r.doc.gestureOpen() && r.doc.depth() == 1 && r.set->held() < 0);
+        r.host.release();
+        CHECK(!r.doc.gestureOpen() && r.set->typing());
+        CHECK(r.doc.steps() == steps && r.doc.canRedo());   // an empty gesture is no step, and drops no redo
+        r.host.press(300, 200);                          // on the grip while its number is typed: a drag may begin there too
+        CHECK(r.doc.depth() == 1 && !r.set->typing());
+        PRESS_KEYS(r.host, "escape");                    // let go of before it moved: nothing opens
+        CHECK(r.doc.depth() == 0);
+        r.host.moveTo(330, 200);
+        r.host.release();
+        CHECK(!r.set->typing() && r.doc.depth() == 0 && r.doc.steps() == steps && r.doc.canRedo());
+        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);
+        // press, Shift, then move: 10 px are a millimetre from the first of them
+        r.host.press(300, 200);
+        funkgui::PointerEvent e;
+        e.x = 310;
+        e.y = 200;
+        e.mods.shift = true;
+        r.board.pointerDrag(e);
+        CHECK_NEAR(r.get("engine.bore"), 0.0843, 0.0);
+        r.board.pointerUp(e);                            // (the host's own release is where its last move was)
+        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0);
+        // a handle that goes while it is pressed leaves no gesture open, and its release types nothing
+        r.host.press(300, 200);
+        tee::ui::HandlePlace gone;
+        gone.shown = false;
+        r.set->place(r.bore, gone);
+        r.host.tick(1);
+        CHECK(r.doc.depth() == 0);
+        r.host.release();
+        CHECK(!r.set->typing() && r.doc.depth() == 0);
+        return 0;
+    }
+
+    // Where the hand lets go is written, in the same step, though no move reported it; a press the window takes away
+    // (Board::closeGestures: an empty event at (0, 0)) is no place, and types nothing.
+    TEST(testHandleRelease, "handle.release")
+    {
+        HandleRig r;
+        const auto let = [&r](float x, float y, bool shift = false) {
+            funkgui::PointerEvent e;
+            e.x = x;
+            e.y = y;
+            e.mods.shift = shift;
+            r.board.pointerUp(e);
+        };
+        int steps = r.doc.steps();
+        r.host.press(300, 200);
+        r.host.moveTo(308, 200);
+        let(320, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.103, 0.0);    // 83.3 + 20
+        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0 && !r.set->typing());
+        r.put("engine.bore", 0.080);
+        steps = r.doc.steps();
+        r.host.press(300, 200);                          // and with no move at all
+        let(320, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.100, 0.0);
+        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0 && !r.set->typing());
+        r.put("engine.bore", 0.080);
+        steps = r.doc.steps();
+        r.host.press(300, 200);
+        r.host.moveTo(310, 200);
+        r.board.closeGestures();                         // the window lost the pointer: the last real move's value
+        CHECK_NEAR(r.get("engine.bore"), 0.090, 0.0);
+        CHECK(r.doc.steps() == steps + 1 && r.doc.depth() == 0 && r.set->held() < 0);
+        steps = r.doc.steps();
+        r.host.press(300, 200);
+        r.board.closeGestures();
+        CHECK_NEAR(r.get("engine.bore"), 0.090, 0.0);
+        CHECK(r.doc.steps() == steps && r.doc.depth() == 0 && !r.set->typing());
+        // a tenth found under Shift stays when Shift is let go before the hand
+        r.host.press(300, 200);
+        funkgui::PointerEvent e;
+        e.x = 307;
+        e.y = 200;
+        e.mods.shift = true;
+        r.board.pointerDrag(e);
+        CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
+        let(307, 200);
+        CHECK_NEAR(r.get("engine.bore"), 0.0907, 0.0);
+        return 0;
+    }
+
+    // busy(): the held handle, and the one a burst is open on until it rests: the view keeps its scale as long.
+    TEST(testHandleBusy, "handle.busy")
+    {
+        HandleRig r;
+        CHECK(r.set->busy() < 0);
+        r.host.press(300, 200);
+        r.host.moveTo(310, 200);
+        CHECK(r.set->busy() == r.bore);
+        r.host.release();
+        CHECK(r.set->busy() < 0);
+        r.host.wheel(300, 400, 1.0f);
+        CHECK(r.set->held() < 0 && r.set->busy() == r.runner);
+        r.host.tick(40);
+        CHECK(r.set->busy() < 0 && r.doc.depth() == 0);
+        r.doubt = "A wide one";
+        CHECK(r.set->doubted(r.bore) == "A wide one" && r.set->doubted(r.peak).empty() && r.set->doubted(-1).empty());
+        return 0;
+    }
+
+    // A pair whose limits hang on both numbers: judged together before anything is written, and written at once.
+    TEST(testHandlePair, "handle.pair")
+    {
+        HandleRig r;
+        double bore = 0.100, stroke = 0.0505;
+        int alone = 0, both = 0, stopsAsked = 0;
+        tee::ui::HandleDef d;
+        d.name = "Bore";
+        d.x = tee::ui::fieldValue(r.doc, "engine.bore");
+        d.x.get = [&] { return bore; };
+        d.x.set = [&](double v) { bore = v; ++alone; };
+        d.x.stops = [&] {                                // against the stroke as it is: right for a drag, wrong for a pair
+            ++stopsAsked;
+            return tee::ui::Stops{ 0.5 * stroke, 2.0 * stroke, "half the stroke", "twice the stroke" };
+        };
+        d.pair = tee::ui::fieldValue(r.doc, "engine.stroke");
+        d.pair->get = [&] { return stroke; };
+        d.pair->set = [&](double v) { stroke = v; ++alone; };
+        d.pairRefused = [](double b, double s) { return b > 2.0 * s ? std::string("Out of range: a bore over twice the stroke") : std::string(); };
+        d.setPair = [&](double b, double s) {
+            CHECK(r.doc.depth() == 1);                   // inside the set's gesture
+            bore = b;
+            stroke = s;
+            ++both;
+            return 0;
+        };
+        const int own = r.set->add(d);
+        tee::ui::HandlePlace p;
+        p.grip = { 650, 400 };
+        p.number = { 650, 440 };
+        r.set->place(own, p);
+        r.host.click(650, 400);
+        TYPE_TEXT(r.host, "103 x 52\n");                 // 1.98; against the old stroke it would be 2.04
+        CHECK_MSG(!r.set->typing(), r.set->said());
+        CHECK_NEAR(bore, 0.103, 0.0);
+        CHECK_NEAR(stroke, 0.052, 0.0);
+        CHECK(both == 1 && alone == 0 && stopsAsked == 0 && r.doc.depth() == 0);
+        r.host.click(650, 400);
+        TYPE_TEXT(r.host, "110 x 52\n");
+        CHECK_MSG(r.set->typing() && r.set->said() == "Out of range: a bore over twice the stroke", r.set->said());
+        CHECK(both == 1 && alone == 0 && r.doc.depth() == 0);
+        PRESS_KEYS(r.host, "escape");
+        r.host.click(650, 400);
+        TYPE_TEXT(r.host, "103 x 900\n");                // each number's own range still holds
+        CHECK(r.set->typing() && !r.set->said().empty() && both == 1);
+        PRESS_KEYS(r.host, "escape");
+        r.host.click(650, 400);
+        TYPE_TEXT(r.host, "110\n");                      // one number alone: its own stop
+        CHECK_MSG(r.set->typing() && r.set->said() == "Out of range: at most 104.0 mm: twice the stroke", r.set->said());
+        CHECK(alone == 0);
+        return 0;
+    }
+
+    // A fixed place: the dimension and the number are drawn, and nothing takes it.
+    TEST(testHandleFixed, "handle.fixed")
+    {
+        HandleRig r;
+        tee::ui::HandlePlace p;
+        p.grip = { 300, 200 };
+        p.xPerPx = 0.001;
+        p.number = { 230, 260 };
+        p.fixed = true;
+        r.set->place(r.bore, p);
+        const funkgui::Rect n = r.set->numberRect(r.bore);
+        CHECK(!n.isEmpty() && r.set->gripRect(r.bore).isEmpty());
+        CHECK(!r.set->contains({ 300, 200 }) && !r.set->contains({ n.centreX(), n.centreY() }));
+        r.host.drag(300, 200, 330, 200);
+        r.host.click(n.centreX(), n.centreY());
+        r.host.wheel(n.centreX(), n.centreY(), 1.0f);
+        CHECK(!r.set->typing() && r.doc.depth() == 0);
+        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);
+        PRESS_KEYS(r.host, "tab");
+        CHECK(r.set->focused() == r.peak);               // Tab goes past it
+        std::vector<funkgui::A11yItem> items;
+        r.board.accessibility(items);
+        CHECK(items.size() == 4 && items[0].role == funkgui::A11yRole::staticText && items[0].value == "83.3 mm");
+        r.board.a11yAction(items[0].id, funkgui::A11yAction::increment, 0);
+        CHECK_NEAR(r.get("engine.bore"), 0.0833, 0.0);
+        TEE_DRAW(r.host);
+        // it becomes fixed while the keys are on it (a listed engine chosen): they go back to the driver
+        r.place();
+        r.board.a11yAction(items[0].id, funkgui::A11yAction::focus, 0);
+        PRESS_KEYS(r.host, "right");
+        CHECK(r.set->takesAllKeys() && r.doc.depth() == 1);
+        r.set->place(r.bore, p);
+        r.host.tick(1);
+        CHECK(!r.set->takesAllKeys() && r.doc.depth() == 0);
         return 0;
     }
 

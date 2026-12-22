@@ -16,8 +16,10 @@
 //                    undo steps, Escape, Delete, the number and dimension line, words while it moves, accessibility.
 //
 // THE POINTER. A drag is relative: the value moves by the pointer's travel times what a pixel is worth, so taking hold never
-// moves the part. It lands on round steps of the unit shown (whole millimetres; 0.05 in); with Shift the travel is geared
-// ten to one and lands on a tenth of the step. One drag is one step of undo. Escape puts everything back, leaves no step, and
+// moves the part. Its gesture opens at the press (so that a Shift pressed before the first move is already the drag's, not
+// the driver's clutch; a press that changes nothing leaves no undo step). It lands on round steps of the unit shown (whole
+// millimetres; 0.05 in); with Shift the travel is geared ten to one and lands on a tenth of the step. The place where the hand
+// lets go counts, whether a move reported it or not. One drag is one step of undo. Escape puts everything back, leaves no step, and
 // the rest of that press does nothing. A press that does not move 3 px types the value, as does a press on the number. The wheel
 // over a grip or its number steps it; a burst is one undo step until it rests half a second.
 //
@@ -99,6 +101,12 @@ namespace tee::ui
         std::string name;                                 // "Bore": said while it moves, and to a screen reader
         HandleValue x, y;                                 // along the screen's x and y; one may be left empty
         std::optional<HandleValue> pair;                  // the second number of "86 x 86"; empty: y, when both are there
+        // For a typed pair whose limits hang on both numbers (a listed engine's bore over stroke), both optional. pairRefused:
+        // "" when the two may stand together, else why not; it is asked before anything is written and takes the place of the
+        // two values' own `stops` (their ranges and rules still hold). setPair: writes both at once, inside the set's gesture;
+        // empty: the two `set`s in turn.
+        std::function<std::string(double si, double pairSi)> pairRefused;
+        std::function<void(double si, double pairSi)> setPair;
         GripShape grip = GripShape::bar;
         // Another way to read the pointer, for a round or a geared drag (a crank pin about its circle; compression by the
         // clearance): the value (SI) for the pointer now, from the value and the pointer when it was taken. It drives x (y when
@@ -117,6 +125,8 @@ namespace tee::ui
         funkgui::Point grip{};
         double xPerPx = 0.0, yPerPx = 0.0;                // SI a px
         bool shown = true;
+        bool fixed = false;                               // its dimension and number are drawn and nothing takes it: no grip, no
+                                                          // press, no key, no Tab; read aloud as text
         bool lit = false;                                 // drawn in the accent though not touched (a selected part's)
         // The number's place (its box's centre); its box is as wide as its text. No number: numberShown false.
         funkgui::Point number{};
@@ -132,7 +142,7 @@ namespace tee::ui
     {
     public:
         static constexpr int kMost = 31;                  // two accessibility ids each, of an item's 64
-        static constexpr float kReach = 11.0f;            // px from a grip a press still takes it
+        static constexpr float kReach = 11.0f;            // px from a grip's edge a press still takes it
         static constexpr float kTakes = 3.0f;             // px the pointer moves before a press is a drag
 
         HandleSet(uint32_t id, FieldDoc& doc, const Units& units);
@@ -145,6 +155,8 @@ namespace tee::ui
         // ---- what a view draws by ------------------------------------------------------------------------------------------
         int held() const noexcept;                        // the handle a drag holds, -1: none. While there is one the view keeps
                                                           // its scale, whatever the values say
+        int busy() const noexcept;                        // held(), else the handle a burst of the wheel or the arrows is open on
+                                                          // (until its half second of rest), -1: none
         double before(int handle, bool y = false) const;  // the value (the size in use) when the drag began: the ghost's; NaN
                                                           // when it is not held
         int hot() const noexcept;                         // held, else under the pointer, else focused by the keyboard; -1
@@ -154,6 +166,7 @@ namespace tee::ui
         bool typing() const noexcept;
         const std::string& typed() const noexcept;
         std::string said() const;                         // the refusal or limit as it is said now, "" none
+        std::string doubted(int handle) const;            // its doubt as it is said now, "" none
         std::string numberText(int handle) const;         // "86.0 mm"; "33.0 mm" with derivedNow() when it is the simulator's
         bool derivedNow(int handle, bool y = false) const;
         funkgui::Rect gripRect(int handle) const;
@@ -174,7 +187,7 @@ namespace tee::ui
         bool wheel(const funkgui::WheelEvent& e, funkgui::GestureController& g, double now) override;
         bool key(const funkgui::KeyEvent& e, funkgui::GestureController& g) override;
         bool takesAllKeys() const override;               // typing, or a handle reached by Tab
-        void keysLost() override;                         // an open burst ends
+        void keysLost() override;                         // an open burst ends; a press's end after it is no hand's
         void focusChanged(bool focused) override;
         bool edit(EditCommand cmd, bool fine) override;   // a game controller's
         void accessibility(std::vector<funkgui::A11yItem>& out) const override;
@@ -200,6 +213,7 @@ namespace tee::ui
         const HandleValue& value(int handle, bool y) const;
         bool has(int handle, bool y) const;
         bool shownNow(int handle) const;
+        bool takes(int handle) const;                     // shown, and not fixed
         int at(funkgui::Point p, bool& onNumber) const;
         double inUse(int handle, bool y) const;           // the stored value, or the derived one while it is 0
         // `to` kept off the stops and on the document's rule; false: nothing to write (said why).
@@ -225,9 +239,11 @@ namespace tee::ui
         bool pressNumber_ = false;
         funkgui::Point taken_{};
         double from_[2]{};                                // what the drag began with, the size in use
+        double rest_[2]{};                                // where it stays within half a step: from_, or what Shift found
         double base_[2]{}, perPx_[2]{};                   // where the gearing was last changed (Shift), and a pixel's worth then
         funkgui::Point anchor_{};
         bool fine_ = false;
+        bool lost_ = false;                               // the pointer was taken away: the release to come has no place
         int burst_ = -1;
         float burstRest_ = 0.0f;
         ValueEdit edit_;

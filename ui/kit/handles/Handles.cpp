@@ -133,6 +133,7 @@ namespace tee::ui
         const Handle& h = handles_[static_cast<std::size_t>(handle)];
         return h.placed && h.at.shown;
     }
+    bool HandleSet::takes(int handle) const { return shownNow(handle) && !handles_[static_cast<std::size_t>(handle)].at.fixed; }
 
     double HandleSet::inUse(int handle, bool y) const
     {
@@ -233,6 +234,7 @@ namespace tee::ui
 
     // ---- where a point is ------------------------------------------------------------------------------------------------
     int HandleSet::held() const noexcept { return mode_ == Mode::held ? held_ : -1; }
+    int HandleSet::busy() const noexcept { return held() >= 0 ? held_ : burst_; }
     double HandleSet::before(int handle, bool y) const
     {
         return handle >= 0 && held() == handle && has(handle, y) ? from_[y ? 1 : 0] : kNaN;
@@ -245,6 +247,13 @@ namespace tee::ui
     bool HandleSet::typing() const noexcept { return typing_ >= 0; }
     const std::string& HandleSet::typed() const noexcept { return edit_.text(); }
     std::string HandleSet::said() const { return said_; }
+    std::string HandleSet::doubted(int handle) const
+    {
+        if (!shownNow(handle))
+            return {};
+        const HandleDef& d = handles_[static_cast<std::size_t>(handle)].def;
+        return d.doubt ? d.doubt() : std::string();
+    }
 
     std::string HandleSet::numberText(int handle) const
     {
@@ -261,7 +270,7 @@ namespace tee::ui
 
     Rect HandleSet::gripRect(int handle) const
     {
-        if (!shownNow(handle))
+        if (!takes(handle))
             return {};
         const Handle& h = handles_[static_cast<std::size_t>(handle)];
         const bool x = h.def.x.valid(), y = h.def.y.valid();
@@ -315,7 +324,7 @@ namespace tee::ui
         if (best >= 0)
             return best;
         for (int i = count() - 1; i >= 0; --i)
-            if (numberRect(i).contains(p))
+            if (takes(i) && numberRect(i).contains(p))
             {
                 onNumber = true;
                 return i;
@@ -330,7 +339,7 @@ namespace tee::ui
     }
     Point HandleSet::centre() const
     {
-        const int i = focus_ >= 0 && shownNow(focus_) ? focus_ : -1;
+        const int i = focus_ >= 0 && takes(focus_) ? focus_ : -1;
         return i >= 0 ? handles_[static_cast<std::size_t>(i)].at.grip : Widget::centre();
     }
 
@@ -360,6 +369,8 @@ namespace tee::ui
     void HandleSet::pointerDown(const funkgui::PointerEvent& e, funkgui::GestureController&, funkgui::HostServices&)
     {
         closeBurst();
+        if (mode_ == Mode::pressed || mode_ == Mode::held)
+            doc_.endGesture();                           // a press whose release never came
         const Point p{ e.x, e.y };
         const int i = at(p, pressNumber_);
         if (typing_ >= 0)
@@ -382,12 +393,14 @@ namespace tee::ui
             return;
         focus_ = held_ = i;
         mode_ = Mode::pressed;
+        lost_ = false;
+        doc_.beginGesture();                             // at the press: a Shift from now on is this drag's
         taken_ = p;
         Handle& h = handles_[static_cast<std::size_t>(i)];
         perPx_[0] = h.at.xPerPx;
         perPx_[1] = h.at.yPerPx;
         for (const bool y : { false, true })
-            from_[y ? 1 : 0] = base_[y ? 1 : 0] = has(i, y) ? inUse(i, y) : kNaN;
+            from_[y ? 1 : 0] = rest_[y ? 1 : 0] = base_[y ? 1 : 0] = has(i, y) ? inUse(i, y) : kNaN;
         anchor_ = p;
         fine_ = e.mods.shift;
         if (h.def.taken)
@@ -397,12 +410,13 @@ namespace tee::ui
     void HandleSet::pointerDrag(const funkgui::PointerEvent& e, funkgui::GestureController&)
     {
         const Point p{ e.x, e.y };
+        lost_ = false;
         if (mode_ == Mode::pressed)
         {
             if (std::fabs(p.x - taken_.x) < kTakes && std::fabs(p.y - taken_.y) < kTakes)
                 return;
-            doc_.beginGesture();
             mode_ = Mode::held;
+            fine_ = e.mods.shift;                        // pressed before the first move, it gears all of the travel
         }
         if (mode_ != Mode::held || held_ < 0)
             return;
@@ -420,6 +434,9 @@ namespace tee::ui
             const double y = has(held_, true) ? raw(true, fine_) : kNaN;
             base_[0] = x;
             base_[1] = y;
+            for (const bool v : { false, true })
+                if (has(held_, v))
+                    rest_[v ? 1 : 0] = inUse(held_, v);
             anchor_ = p;
             fine_ = e.mods.shift;
         }
@@ -430,9 +447,9 @@ namespace tee::ui
         {
             if (!has(held_, y) || (d.read && y && has(held_, false)))
                 continue;
-            const double to = raw(y, fine_), was = from_[y ? 1 : 0];
-            // taking hold never moves it: within half a step of where it was, it is where it was
-            write(held_, y, std::fabs(to - was) < 0.5 * stepOf(held_, fine_, y) ? was : onStep(held_, y, to, fine_));
+            const double to = raw(y, fine_), half = 0.5 * stepOf(held_, fine_, y), was = from_[y ? 1 : 0], at = rest_[y ? 1 : 0];
+            // taking hold never moves it: within half a step of where it was, it is where it was; nor does Shift let go of
+            write(held_, y, std::fabs(to - at) < half ? at : std::fabs(to - was) < half ? was : onStep(held_, y, to, fine_));
             if (!said_.empty())
             {
                 told = said_;
@@ -446,13 +463,16 @@ namespace tee::ui
         stoppedY_ = toldY;
     }
 
-    void HandleSet::pointerUp(const funkgui::PointerEvent&, funkgui::GestureController&)
+    void HandleSet::pointerUp(const funkgui::PointerEvent& e, funkgui::GestureController& g)
     {
+        const bool lost = lost_;                         // Board::closeGestures ends a press with an empty event, at (0, 0)
+        if (!lost)
+            pointerDrag(e, g);                           // where the hand let go, whether a move reported it or not
         const Mode was = std::exchange(mode_, Mode::rest);
         const int h = std::exchange(held_, -1);
-        if (was == Mode::held)
-            doc_.endGesture();
-        else if (was == Mode::pressed && shownNow(h))
+        if (was == Mode::pressed || was == Mode::held)
+            doc_.endGesture();                           // before the typing opens; empty, it leaves no step
+        if (was == Mode::pressed && !lost && takes(h))
         {
             // a press on the second value's part of the number types that one
             bool y = !has(h, false);
@@ -535,17 +555,19 @@ namespace tee::ui
         if (burst_ >= 0 && (burstRest_ += std::max(dt, 0.0f)) >= kBurstRest)
             closeBurst();
         // a handle that went while it was held or typed: what it did is kept
-        if (mode_ == Mode::held && !shownNow(held_))
+        if ((mode_ == Mode::pressed || mode_ == Mode::held) && !takes(held_))
         {
             doc_.endGesture();
             mode_ = Mode::spent;
         }
-        if (typing_ >= 0 && !shownNow(typing_))
+        if (burst_ >= 0 && !takes(burst_))
+            closeBurst();
+        if (typing_ >= 0 && !takes(typing_))
         {
             typing_ = -1;
             edit_.end();
         }
-        if (over_ >= 0 && !shownNow(over_))
+        if (over_ >= 0 && !takes(over_))
             over_ = -1;
     }
     bool HandleSet::settled() const { return Widget::settled() && burst_ < 0; }
@@ -613,15 +635,25 @@ namespace tee::ui
             return refused(why);
         if (!second.empty() && !readValue(other->info, second, units_, other->accepts, b, why))
             return refused((other->info.label.empty() ? std::string() : other->info.label + ": ") + why);
+        const bool joint = !second.empty() && !typingY_ && static_cast<bool>(d.pairRefused);
+        if (joint)
+            if (why = d.pairRefused(a, b); !why.empty())
+                return refused(why);                     // before anything is sent
         // Written in one gesture; a stop is asked with the other value in place, and one refused takes both back.
         if (second.empty())
             if (why = stopped(v, a); !why.empty())
                 return refused(why);                     // before anything is sent
         doc_.beginGesture();
-        v.set(a);
-        if (!second.empty())
+        if (!second.empty() && d.setPair)
+            d.setPair(a, b);
+        else
         {
-            other->set(b);
+            v.set(a);
+            if (!second.empty())
+                other->set(b);
+        }
+        if (!second.empty() && !joint)
+        {
             why = stopped(v, a);
             if (why.empty())
                 if (why = stopped(*other, b); !why.empty() && !other->info.label.empty())
@@ -634,13 +666,13 @@ namespace tee::ui
     }
 
     // ---- keys ----------------------------------------------------------------------------------------------------------------------
-    bool HandleSet::takesAllKeys() const { return typing_ >= 0 || (keyed_ && focus_ >= 0); }
+    bool HandleSet::takesAllKeys() const { return typing_ >= 0 || (keyed_ && focus_ >= 0 && takes(focus_)); }
 
     bool HandleSet::move(int dir)
     {
         closeBurst();
         for (int i = focus_ + dir; i >= 0 && i < count(); i += dir)
-            if (shownNow(i))
+            if (takes(i))
             {
                 focus_ = i;
                 keyed_ = true;
@@ -662,7 +694,7 @@ namespace tee::ui
             focus_ = -1;
             keyed_ = true;
             for (int i = 0; i < count() && focus_ < 0; ++i)
-                if (shownNow(i))
+                if (takes(i))
                     focus_ = i;
             return;
         }
@@ -677,12 +709,16 @@ namespace tee::ui
         keyed_ = false;
     }
 
-    void HandleSet::keysLost() { closeBurst(); }
+    void HandleSet::keysLost()
+    {
+        closeBurst();
+        lost_ = mode_ == Mode::pressed || mode_ == Mode::held;
+    }
 
     bool HandleSet::key(const funkgui::KeyEvent& e, funkgui::GestureController&)
     {
         using funkgui::Key;
-        if (mode_ == Mode::held)
+        if (mode_ == Mode::pressed || mode_ == Mode::held)
         {
             if (e.key != Key::escape)
                 return false;
@@ -728,7 +764,7 @@ namespace tee::ui
             saidOf_ = -1;
             return edit_.key(e);
         }
-        if (!keyed_ || focus_ < 0 || !shownNow(focus_))
+        if (!keyed_ || focus_ < 0 || !takes(focus_))
             return false;
         const bool chord = e.mods.cmd || e.mods.ctrl || e.mods.alt;
         switch (e.key)
@@ -773,7 +809,7 @@ namespace tee::ui
             edit_.end();
             return true;
         }
-        if (focus_ < 0 || !shownNow(focus_) || mode_ != Mode::rest)
+        if (focus_ < 0 || !takes(focus_) || mode_ != Mode::rest)
             return false;
         const auto steps = [&](int n) {
             const bool y = !has(focus_, false);
@@ -988,7 +1024,8 @@ namespace tee::ui
                 const HandleValue& v = value(i, y);
                 funkgui::A11yItem it;
                 it.id = id_ + static_cast<uint32_t>(2 * i + (y ? 1 : 0));
-                it.role = funkgui::A11yRole::slider;
+                const bool fixed = !takes(i);
+                it.role = fixed ? funkgui::A11yRole::staticText : funkgui::A11yRole::slider;
                 it.bounds = gripRect(i).isEmpty() ? numberRect(i) : gripRect(i);
                 it.title = has(i, !y) && !v.info.label.empty() ? d.name + ", " + v.info.label : d.name;
                 const std::string unit = valueUnit(v.info, units_);
@@ -998,6 +1035,11 @@ namespace tee::ui
                 if (d.doubt)
                     if (const std::string s = d.doubt(); !s.empty())
                         it.help += (it.help.empty() ? "" : " ") + s;
+                if (fixed)
+                {
+                    out.push_back(std::move(it));
+                    continue;
+                }
                 it.v = toUser(v.info, inUse(i, y), units_);
                 it.lo = toUser(v.info, v.info.min, units_);
                 it.hi = toUser(v.info, v.info.max, units_);
@@ -1011,7 +1053,7 @@ namespace tee::ui
         using funkgui::A11yAction;
         const int k = static_cast<int>(id) - static_cast<int>(id_), i = k / 2;
         const bool y = k % 2 != 0;
-        if (k < 0 || !has(i, y) || !shownNow(i) || mode_ != Mode::rest)
+        if (k < 0 || !has(i, y) || !takes(i) || mode_ != Mode::rest)
             return false;
         switch (a)
         {
@@ -1035,7 +1077,7 @@ namespace tee::ui
     bool HandleSet::help(std::string& title, std::string& body, Rect& anchor) const
     {
         const int i = hot();
-        if (!shownNow(i) || typing_ >= 0 || mode_ != Mode::rest)
+        if (!takes(i) || typing_ >= 0 || mode_ != Mode::rest)
             return false;
         const HandleValue& v = value(i, !has(i, false));
         title = handles_[static_cast<std::size_t>(i)].def.name;
@@ -1052,7 +1094,7 @@ namespace tee::ui
         k.mix(typing_).mix(typingY_).mix(edit_.text()).mix(edit_.line().caret).mix(edit_.line().allSelected);
         k.mix(said_).mix(saidOf_).mix(stopped_);
         for (const Handle& h : handles_)
-            k.mix(h.placed && h.at.shown).mix(h.at.lit).mix(h.at.grip).mix(h.at.number).mix(h.at.numberShown).mix(h.at.a).mix(h.at.b)
+            k.mix(h.placed && h.at.shown).mix(h.at.fixed).mix(h.at.lit).mix(h.at.grip).mix(h.at.number).mix(h.at.numberShown).mix(h.at.a).mix(h.at.b)
                 .mix(h.at.fromA).mix(h.at.fromB).mix(h.at.wordsSide);
         return k.h;
     }
