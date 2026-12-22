@@ -271,3 +271,18 @@ builds have no cited band. The curves are tee-dyno --predict --points 48, base s
 - the five top-point builds of §2.
 
 The full lines are in my scratch file (place48.txt), one per build and peak, with every span.
+
+## 8. X's refreshed rate as commit 6 (written 11:07 UTC by date -u)
+
+X refreshed x-060-rate onto 8ea7ca74: `patches/x-060-rate-8ea7ca74.patch`, sha256 c2a10ff4… (checked). It names X-060's
+point by its place in the grid (points[1], 8700 rpm) instead of the curve's last point. It replaces commit 6.
+- **The new commit 6:** 5d1c32ca. It applies after bc196556 with no conflict and touches tests/host/EngineTest.cpp only.
+- **The tip's trees:** sim 4e98a1f8 (unchanged), **tests 40386dd9**, ui 423416ae, scripts 2184115e, content 9dae35e7.
+- **The refiled whole stack:** `patches/item17-pair-stack-8ea7ca74.patch`, six commits, sha256 66dac7c44bb38b3f….
+- **Lint:** ok.
+
+Measured on it:
+- **X-060's nightly case:** passes, **18 of 153** nudges over the settle floor against its bound of 33.
+- **host.sim.cases:** fails on EngineTest.cpp:611 only, the boost-hunting fixture of §7.1. X-060's day case prints its draw
+  (standard error 2.090 against the floor 1.956) and passes.
+- **Not re-run:** the rest of the tier. Only tests/host changed since §4's run.
