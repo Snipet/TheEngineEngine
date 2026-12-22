@@ -559,6 +559,31 @@
             CHECK_MSG(is == was, "a two-finger scroll of the rows changed a value");
             CHECK_MSG(std::fabs(rig.col->scroll() - at - 300.0f) < 0.5f, std::to_string(rig.col->scroll() - at));
         }
+        // A real wheel is not held back by a trackpad's scroll just before it; and what is left over of a turn over one value
+        // is not carried to the next one.
+        {
+            InspectRig rig(tee::ui::FieldInspector::Style::rows);
+            const funkgui::Rect level = rig.valueBox("boost.level"), idle = rig.valueBox("engine.idleTrim");
+            CHECK(!level.isEmpty() && !idle.isEmpty());
+            const funkgui::Rect b = rig.col->bounds();
+            rig.host.wheel(b.x + 30.0f, level.centreY(), -1.0f / funkgui::scroll::kWheelPxPerUnit, true);   // over its name
+            rig.host.tick(1);
+            const funkgui::Rect v = rig.valueBox("boost.level");
+            const double was = rig.value("boost.level");
+            rig.host.wheel(v.centreX(), v.centreY(), funkgui::scroll::kWheelNotch, false);
+            CHECK_MSG(rig.value("boost.level") != was, "a notch right after a trackpad's scroll was ignored");
+            rig.host.tick(60);
+
+            const double at = rig.value("engine.idleTrim");
+            for (int i = 0; i < 9; ++i)
+                rig.host.wheel(rig.valueBox("boost.level").centreX(), rig.valueBox("boost.level").centreY(), 0.1f * funkgui::scroll::kWheelNotch, true);
+            for (int i = 0; i < 9; ++i)
+                rig.host.wheel(rig.valueBox("engine.idleTrim").centreX(), rig.valueBox("engine.idleTrim").centreY(), 0.1f * funkgui::scroll::kWheelNotch, true);
+            CHECK_MSG(rig.value("engine.idleTrim") == at, "nine tenths over one value counted for the next");
+            rig.host.wheel(rig.valueBox("engine.idleTrim").centreX(), rig.valueBox("engine.idleTrim").centreY(), 0.1f * funkgui::scroll::kWheelNotch, true);
+            CHECK(rig.value("engine.idleTrim") != at);
+            rig.host.tick(60);
+        }
         InspectRig rig(tee::ui::FieldInspector::Style::rows);
         rig.col->setPlace({ 20, 20, 340, 300 }, true);   // short: the rows overflow
         rig.host.tick(2);
