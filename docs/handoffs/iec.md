@@ -10,7 +10,12 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
-## State (22 Dec, 19:06 UTC)
+## State (22 Dec, 20:24 UTC)
+
+**THE SIMULATOR WINDOW IS ON THE BRANCH** with my four: `iec-lobe-short-ramp` `080d2b1`, `-pilot` `7f38b4c`, `iec-free-valve-stage` `2c532ad`, `iec-free-valve-float` `bc401c7` (the integrator's push).
+**On its tip (`56f5bc3`), my whole next wave:** `iec-window-cases`, `iec-valves-overprints`, `iec-overprints-cases`, IE-H's three, `iec-valves-head`, `iec-shift-tab`, `iec-valves-head-2`, `iec-valves-short-free`, `iec-valves-short-free-2`, `iec-valves-cases` apply in that order as filed; no warning, lint ok (675), 321 of 321 view cases, `build.lobe.free`, `build.lobe.law` and `build.valves.overprint` pass;
+the application's three drags pass every check (9, 5 and 9). **No golden or case of VALVES moved by the window beyond `valves.lab`,** as declared. Whole tier running.
+
 
 | Patch (`patches/`) | State |
 |---|---|
