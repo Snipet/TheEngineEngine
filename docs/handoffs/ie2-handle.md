@@ -2,7 +2,7 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 12:46 UTC)
+## State (22 Dec, 13:20 UTC)
 
 Not pushed as code. Five patches, a commit each for `git am`, in this order over IE-1's seven as refiled at 12:33:
 
@@ -18,8 +18,10 @@ Not pushed as code. Five patches, a commit each for `git am`, in this order over
 - **All three, on IE-1's mended patch: the whole default tier, 783 of 783**, 1345 s, Linux dev, no warning, no golden moved, lint ok.
 - **Nightly, on the same files: six of six:** `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`,
   `ui.build.tunenightly`, `ui.build.reverse`, `shell.app.cases.nightly`.
-- **`ie2-burst.patch`, over IE-1's seven and the three, on `1359ecaf`:** the handle's, the inspector's and the three `handle.frame.*` cases pass, lint ok.
-  **The whole tier and the nightly cases are running: no count yet.** Every file of these patches is compiled by the dev tree; none is the application's alone.
+- **The four (not the Tab case), over IE-1's seven of 12:33, on `1359ecaf`: the whole default tier, 814 of 814**, 1321 s, Linux dev, no warning, no
+  golden moved, lint ok. **Nightly, seven of seven:** the six above and `ui.frame.pictures`.
+- IE-1 has since refiled its sixth and seventh (`ac8a6f5f`: `app/` and a test's rig). All eleven still apply in order; not built again here.
+- Every file of these patches is compiled by the dev tree; none is the application's alone.
 - **Not run:** the first two patches without the third; macOS, Windows, a real window, a person's hand. The keyboard is tested alone (`handle.keys`: "86 x 86", arrows, Shift, Delete, both values, the next
   handle, Escape).
 - The pictures of `handle.picture` go to `out/ui/handles.png`; look at them, they are no golden.
