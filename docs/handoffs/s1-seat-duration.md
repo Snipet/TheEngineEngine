@@ -1,8 +1,9 @@
 # S1: a seat duration pulled out over the same 1 mm duration
 
-*22 Dec. An investigation: this page and three patch files; no code pushed. Measured on the branch at `ace4b86`, dev build, Linux.
-Three patches, in this order: [`s1-soft-ramp`](patches/s1-soft-ramp.patch), [`s1-short-ramp`](patches/s1-short-ramp.patch),
-[`s1-valve-telemetry`](patches/s1-valve-telemetry.patch).*
+*22 Dec. An investigation: this page and five patch files; no code pushed. Measured on the branch at `ace4b86`, dev build, Linux.
+Five patches, in this order: [`s1-soft-ramp`](patches/s1-soft-ramp.patch), [`s1-short-ramp`](patches/s1-short-ramp.patch),
+[`s1-valve-telemetry`](patches/s1-valve-telemetry.patch), [`s1-two-stage-float`](patches/s1-two-stage-float.patch),
+[`s1-free-valve-stage`](patches/s1-free-valve-stage.patch).*
 
 *Corrected the same day: the first version of section 4 gave the band's upper edge wrong (0.909 at 8.6 mm and a fatness of 0.5; the
 simulator makes up to 0.927), and section 3 called the cam made past that edge the nearest one. It is not.*
@@ -350,6 +351,7 @@ reached. Checked from the simulator's own `CamShape` over all 1224 lobes the 306
 **What moves in the contract.** Three fields are appended at the end of `tel.valve`: `floatSpeedEx`, `inDur1mm`, `exDur1mm`. No field is renamed, retyped
 or reordered. `tel.valve` grows by 12 bytes, so every section after it (`tel.intake` and on) starts 12 bytes later in the block.
 
+- `showIn1mm` and `showEx1mm` in `lab.fm` are the lab's own, not telemetry: the host reads them as `tel.valve.inDur1mm` and `exDur1mm`, which carry the attributes.
 - **The host (C to read):** it finds fields by name through the program's own schema, and takes the block's size and offset from it (`SimHost.cpp`). I read
   no fixed offset there. A live reload onto the new program passes the room check at `SimHost.cpp:689`: the buffer has twice the old block's size.
 - **The interface (IE-C, or whoever holds the Valves page):** nothing breaks. It reads `valve.floatSpeed` by name and can add the three.
@@ -368,24 +370,86 @@ intake's speed in the exhaust's place, the two durations crossed, one never writ
   first patch. The build gave no warning.
 - **The valvetrain's two nightly cases: 2 of 2.**
 
-## 6. For the valvetrain's owner: a two-stage engine floats by its first lobes alone (not mended)
+## 6. Two stages: the engine floated by its first lobes alone
 
-`lab.fm:399` to 401 works out both float speeds from the stage A cams, and 503 to 506 give the bounce to both stages' tables. So:
+**What was wrong (measured).** Both float speeds came from the stage A cams, and both stages' tables bounced by them.
 
-- **A wild stage B never floats on its own account.** On `two-stage-cam-20`, stage B given 240/224 at 12.65 mm floats at 8696 rpm by its own curve; the
-  simulator goes on saying 11193, which is stage A's.
-- **A sharp stage A floats a gentle stage B.** Stage A given 224/208 floats at 8065. At 8400 rpm the engine is on stage B, whose own speed is 12320, and
-  makes **104 N m against 198**, flagged as floating.
-- **No shipped two-stage archetype meets it:** both stages of `two-stage-cam-20` (redline 9000) and `turbo-four-20-gdi` (6800) float well above the redline.
-- The first two patches do not change this. A cure would take each valve's speed from the lobe in use.
+- **A sharp stage A floated a gentle stage B.** `two-stage-cam-20` with stage A at 224/208 (floats at 8065 rpm): at 8400 on stage B it made **104 N m against 198**.
+- **A wild stage B never floated.** Stage B at 240/224 and 12.65 mm floats at 8696 by its own curve; the simulator went on saying 11193.
+- **A second fault, found by the case for the first: a floating engine does not follow a dragged cam.** A cylinder moved to another table only where both
+  read no area at all, and a floating valve leaks where it should be shut. So an engine that floated on stage A stayed on it. And in a drag whose first
+  steps still float, the first step is never read, the table queue waits for good on the copy the cylinders were left on, and nothing after it is
+  worked out, not even the float speed. Measured, the roadster held at 6000 rpm, from 220/204 (floats at 4851):
 
-(Measured, but for each lobe's own speed, which is from my double-precision copy of the law. The other two-stage builds were not looked at.)
+| The hand | Today | Cured |
+|---|---|---|
+| Dragged out to 229, thirty steps a second | 16 N m, still floating | 176 N m, no float |
+| One edit straight to 232 | 164 N m: taken up | 164 N m |
+| One edit to 221, which floats too | the old lobe still in use | the new lobe in use |
+
+**No shipped figure is wrong today (measured, before and after, full throttle on stage B).** Eight of the 306 have two stages:
+
+| Build | Speeds (rpm) | Torque, today and cured (N m) | Stage A floats | Stage B floats | Redline |
+|---|---|---|---|---|---|
+| `archetypes/turbo-four-20-gdi`, `first` | 3500, 5050, 6600 | 351.5, 331.2, 284.3 | 8300 | 7918 | 6800 |
+| `parts/engines/turbo-four-20-gdi` | the same | 332.8, 318.1, 298.8 | 8300 | 7918 | 6800 |
+| `archetypes/two-stage-cam-20` | 6200, 7500, 8800 | 208.5, 194.5, 196.5 | 11193 | 12288 | 9000 |
+| `parts/engines/two-stage-cam-20` | the same | 190.5, 177.8, 175.3 | 11193 | 12288 | 9000 |
+| `cams/two-stage`, on the default V8 | 5650, 6075 | 381.4, 412.6 | never: no spring | never | |
+| `parts/cams/turbo-four-20-gdi`, on the same | the same | 344.9, 318.4 | 6608 | 6304 | |
+| `parts/cams/two-stage-cam-20`, on the same | the same | 337.8, 399.0 | 9454 | 10379 (at 6075; at 5650 it is on stage A) | |
+
+Every torque is the same to the printed figure on both trees. (At 6500 rpm the default V8 is in its limiter: no measure.)
+
+**The cure: the fourth patch, `s1-two-stage-float.patch`** (`float.fm`, `lab.fm`, `area.fm`):
+
+- Each of the four lobes has its own float speed and its own table's bounce.
+- **During the change-over** each cylinder moves to the new lobe while its valve is shut, as before, and floats or not by the lobe it is on. The flag
+  stays up while any cylinder is on a floating lobe. It takes one cycle to go round.
+- "Shut" is now no more open than the floating valve's own leak (at most 3 % of its most area), so the step at a change is no larger than that.
+- **How long the take-up of an edit is:** 0.38 of a cycle at most in the lab's case (8 cylinders, 9549 rpm, a cam that floats before and after). What bounds
+  it: a cylinder waits only while its own valve is open, plus one control tick (16 samples) for each table to rebuild. An edit that comes before the
+  last one has gone round waits for that first, so two cycles is the bound the cases hold.
+- `floatSpeed` and `floatSpeedEx` are of the lobe in use (cylinder 1's). So the figure on the page changes with the stage.
+- With it the sharp stage A above makes 197.9 at 8400, as shipped; the wild stage B is said to float at 8657 and at 8900 makes 131.6, not 198.6.
+- **Left alone:** a cylinder still enters or leaves deactivation only at no area at all, so not while it floats; the rule works at low speed.
+
+**The cases:** on the lab, both valves with the sharp lobe first and second, through the change; and "a cam dragged while the engine floats: each step is taken up
+within two turns of the cam". On the engine, the 8400 rpm figure; and **"a person drags a cam to cure the float they hear, and the float ends"**: gone within two
+cycles and a block of the hand resting. **Broken, one at a time, twelve ways; each fails:** the seat test at no area (both valves,
+and the exhaust alone), stage B never worked out, each valve's stage B speed taken from A's cam, the bounce by A's, the flag from cylinder 1 alone and the
+exhaust's from A's, each reported speed A's, continuous lift ignored, the tails remade on A's change alone.
+
+### The fifth patch: `s1-free-valve-stage.patch`
+
+**The older note on `lab.fm:170` is true.** With two stages a free valve turned into a cam at the stage's speed. **Ruled by the lead (13:50): a free valve has no
+second lobe and stays a free valve at every speed.** The case fails with either valve's line broken, and with B's lift in place of A's.
+
+- **None of the 306 has both a free valve and two stages.**
+- **The panel's fields that then do nothing on a free valve** (read, `ValvesWorkspace.cpp`): INTAKE, STAGE B (`inDurSeatB`, `inDur1mmB`, `inLiftB`, `inCentreB`) and EXHAUST, STAGE B (the same
+  four). With both valves free, `stages`, `stageSpeed` and `stageHyst` too. Already so today on stage A: the seat, the 1 mm duration, the centreline and the
+  fatness of a free valve. IE-C's, in the same step, with the pilot's drawing of B.
+- **The second exhaust event is a free valve in the simulator** (measured at four settings, within 1e-6 of the free law): it leaves the seat at `auxOpen`, lands `auxDur` later, over flanks of
+  the lesser of 0.4 x `auxDur` and `freeFlank`. The stage draws it as a cam: at the defaults 65.3 degrees for 60, and 0.78 mm for 0.36 at 7.5 degrees in.
+
+### The hashes and the tier of the five
+
+**One of the 306 moves with the fourth patch, none more with the fifth.** It is `parts/cams/turbo-four-20-gdi`, on the default V8, named before the run: its stage B
+floats at 6304 rpm there, under that engine's limiter. Full throttle, nine speeds from 2000 to 6400: the peaks are the same before and after, **494.1 N m
+at 2000 and 209.2 kW at 5300**; only 6400 rpm moves, 281.3 to 283.8 N m (+0.9 %).
+
+**With N1's patch** (`n1-geometry-in-place-029`, 7e08384b...): N1's first and then these five apply by `git am` on `513e3cf`, and the lint passes. Not built or run together
+here. Read: the spark N1 found reset is reset by the CAM and bore/stroke *dials* (`engine.fm`, `valves()`); the lab's cam fields go to `vt.apply`, which does not
+call it.
+
+**The whole fast tier on the five (on `ace4b86`): 771 of 772.** The red is `host.sim.bakes`, the same five cases at `EngineTest.cpp:1340`. **The valvetrain's two nightly cases: 2 of 2.** That tier
+ran before the two drag cases were written; the simulator's files have not changed since. With them in: `valvetrain.` 19 of 19. No warning in the build.
 
 **Not run:** macOS and Windows; the other nightly cases; the release preset; a listen.
 
 ## 7. Predictions against results
 
-Written before the runs (12:21, 12:37 and 12:46 UTC).
+Written before the runs (12:21, 12:37, 12:46, 13:31 and 13:40 UTC).
 
 - Right: a cliff, between 252 and 256; the false float speed as its cause; the exhaust the same past about 248; the lift sound; the
   1 mm duration made about 212.7 (212.6); 0 of 306.
@@ -396,3 +460,5 @@ Written before the runs (12:21, 12:37 and 12:46 UTC).
 - **Not predicted at all:** the second cliff (section 3), and the pushrod V8 hiding its fault above its redline.
 - **The second patch:** right that 240/223 would be made near 222.6 and float near 5000 to 5300 rpm (222.65, 5054), that the band would rise at a fatness of 0,
   and that nothing would change at a fatness of 1.
+- **The fourth and fifth:** right that no shipped figure is wrong today, that one named build at most would move, and that the fifth moves none.
+- **Wrong, and reported at 13:42:** that a floating engine never takes up an edited cam. One edit to a cam that does not float is taken up; a drag is not.
