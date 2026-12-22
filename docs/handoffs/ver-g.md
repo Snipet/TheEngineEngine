@@ -247,6 +247,9 @@ each small button on the stage pressed too, at two sizes: 19,048 frames. Then th
 Where they are drawn (READ): T1 `EngineWorkspace.cpp:833`, `:849`; T2 `ValvesModel.cpp:311`; T3 `CarWorkspace.cpp:979`, `:996`; T4 `ExhaustWorkspace.cpp:1031`, `:1077`; T6 `EngineWorkspace.cpp:586`; T7, T8 `:690`; T9 `Cockpit.cpp:116`; T10 `ListenWorkspace.cpp:594`;
 T11 `ScopeWorkspace.cpp:201`, `:209`; T12 `EngineWorkspace.cpp:918`; T13 `ValvesWorkspace.cpp:945`.
 
+**The probe itself:** `patches/verg-text-over.patch`, sha256 `11ea0e28...`, tests only, NOT TO LAND AS IT IS (it prints and fails nothing). Its rule for a word, a cover and an ink is in the head of `VgText.h`. The 306 builds took 6.5 to 8 minutes as three processes on this 4-core
+machine with other work beside them, 11.5 as two; most of that is the engines' own time (READ).
+
 **The pilots** add no row and cure none; T12 is wider with ENGINE's.
 
 **The trim is not what hid these (JUDGEMENT, from the figures).** All fourteen reach more than the 1 px that `textFaults` allows today. It passed because no case shows it these builds, these sizes or these states: the demo engine has no second axle, no W, no cold oil. A tighter trim alone would leave them
