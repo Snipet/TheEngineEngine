@@ -8,6 +8,8 @@
 #include "views/air/AirModel.h"
 #include "views/air/AirWorkspace.h"
 
+#include <funkgui/text/FontAtlasSdf.h>
+
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -344,6 +346,33 @@ namespace
     // The Scope's map, as card F's simulator sends it, is drawn in place of the mirror of its arithmetic: here a map
     // made from other sizes (a larger wheel), so the picture must differ from the mirror's; its trail is the
     // simulator's ring (newest at boostTrailAt - 1). Without the arrays, the mirror again.
+    // How far the ink of any word under the cards' top stands out of its card, px (0 or less: none does): a glyph's ink is its
+    // quad less the seven texels of padding the atlas gives it a side.
+    float inkOffCard(const funkgui::PrimList& frame, float w)
+    {
+        const auto is = [](const funkgui::Prim& p, funkgui::PrimKind k) { return static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(k); };
+        std::vector<const funkgui::Prim*> cards;
+        float top = 1e9f;
+        for (const funkgui::Prim& p : frame.prims)
+            if (is(p, funkgui::PrimKind::rrect) && p.x1 - p.x0 > 200.0f && p.x1 - p.x0 < w - 200.0f && p.y1 - p.y0 > 24.0f)
+            {
+                cards.push_back(&p);
+                top = std::min(top, p.y0);
+            }
+        CHECK_MSG(cards.size() == 2, std::to_string(cards.size()) + " cards seen");
+        float most = -1e9f;
+        for (const funkgui::Prim& t : frame.prims)
+            if (is(t, funkgui::PrimKind::text) && t.y0 > top)
+            {
+                const float pad = 7.0f * (t.x1 - t.x0) / ((t.e0[0] - t.d0[0]) * funkgui::FontAtlasSdf::kAtlasW);
+                float out = 1e9f;
+                for (const funkgui::Prim* c : cards)
+                    out = std::min(out, std::max({ c->x0 - t.x0 - pad, t.x1 - pad - c->x1, c->y0 - t.y0 - pad, t.y1 - pad - c->y1 }));
+                most = std::max(most, out);
+            }
+        return most;
+    }
+
     // Card N2's mismatch: the cooler, the gate's spring, the charge pipes and the compressor's size, each an amber outline on its part and a
     // line of words under the row (no bits: nothing); every text clear of every other at the frame's narrowest stage.
     VIEW_TEST(testAirMismatch, "air.mismatch")
@@ -364,6 +393,9 @@ namespace
         CHECK(rig.ws->drawKey() != k);
         const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
         CHECK_MSG(hits.empty(), hits);
+        // four lines of warnings leave the cards 230 px: every word on its card still
+        const float off = inkOffCard(TEE_DRAW(*rig.host), st.w);
+        CHECK_MSG(off <= 0.0f, "a word " + std::to_string(off) + " px off its card");
         golden("air.mismatch", *rig.host);
         // the bits cleared: the row as it was
         rig.demo.engine.set("boost.mismatch", 0.0);
@@ -371,6 +403,48 @@ namespace
         CHECK(rig.ws->drawKey() == k);
         // the values the stage shows are the demo's, not disturbed by the warnings' names (held from the start)
         CHECK(std::fabs(rig.ctx.live.get("boost.coolerHas") - 0.25) < 1e-9);
+        return 0;
+    }
+
+    // The same card at every height a window of the frame or of its own gives it, narrow and wide, with and without the warnings: no word
+    // off its card and none over another (the lamps' lines close up first, then the valves' card gives up its bars).
+    VIEW_TEST(testAirCards, "air.cards")
+    {
+        for (const int w : { 640, 696, 1000, 1240 })
+        {
+            AirRig rig("turbo4", w, 412, 1.0f);
+            for (const double bits : { 0.0, 3.0, 15.0, 159.0 })
+            {
+                rig.demo.engine.set("boost.mismatch", bits);
+                rig.demo.engine.set("boost.flags", bits == 3.0 ? 0.0 : 32.0);   // (the nitrous armed, the longer word; else on)
+                for (int h = 412; h <= 900; h += 12)
+                {
+                    rig.host->resize(w, h);
+                    rig.ws->place({ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h) });
+                    rig.host->tick(2);
+                    const float off = inkOffCard(TEE_DRAW(*rig.host), static_cast<float>(w));
+                    const std::string hits = tee::test::u3::textCollisions(TEE_DRAW(*rig.host));
+                    // (nor a word left out for it: the valves' card's titles, names and numbers are 92 signs at the least; with four
+                    // warnings and more on a low card some give way)
+                    const auto& prims = TEE_DRAW(*rig.host).prims;
+                    float left = 0.0f, top = 1e9f;
+                    for (const funkgui::Prim& q : prims)
+                        if (static_cast<int>(q.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::rrect) && q.x1 - q.x0 > 200.0f && q.x1 - q.x0 < static_cast<float>(w) - 200.0f
+                            && q.y1 - q.y0 > 24.0f && q.x0 > left)
+                        {
+                            left = q.x0;
+                            top = q.y0;
+                        }
+                    const auto signs = std::count_if(prims.begin(), prims.end(), [&](const funkgui::Prim& q) {
+                        return static_cast<int>(q.d2[2] + 0.5f) == static_cast<int>(funkgui::PrimKind::text) && q.x0 > left && q.y0 > top;
+                    });
+                    CHECK_MSG(signs >= 92 || (bits > 3.0 && h < 574), std::to_string(w) + " x " + std::to_string(h) + ", warnings " + std::to_string(static_cast<int>(bits)) + ": "
+                                                                          + std::to_string(signs) + " signs on the valves' card");
+                    CHECK_MSG(off <= 0.0f && hits.empty(), std::to_string(w) + " x " + std::to_string(h) + ", warnings " + std::to_string(static_cast<int>(bits)) + ": "
+                                                               + std::to_string(off) + " px off; " + hits);
+                }
+            }
+        }
         return 0;
     }
 

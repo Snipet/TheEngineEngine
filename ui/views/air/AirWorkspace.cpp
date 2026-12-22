@@ -427,11 +427,16 @@ namespace tee::ui
             boostBelow_ = colW - 12.0f - 190.0f - 18.0f < 90.0f;   // the boost's bars beside the valves, or under them
             float vh = 34.0f + (b.charger == Charger::none ? 20.0f : 96.0f + (boostBelow_ ? 52.0f : 0.0f)) + (extras ? 44.0f : 0.0f) + 12.0f
                      + (b.antiLag && b.nitrous && colW < 330.0f ? 34.0f : 0.0f);
-            // a card with no room for all of that, on a stage lower than the frame's lowest: the valves drawn, and a line of words for each of the rest; or lines alone
+            // a card with no room for all of that: the lamps' lines closed up (snug), if that is enough; else the valves drawn, and a line of words for each of the rest; or lines alone
             const int extra = (b.antiLag ? 1 : 0) + (b.nitrous ? 1 : 0), valves = (b.charger == Charger::turbo ? 1 : 0) + (b.blowOff != 0 ? 1 : 0);
             const float drawn = 30.0f + 78.0f + kLine * static_cast<float>(1 + extra) + 6.0f;
-            valveCard_ = b.charger == Charger::none || vh <= avail || s.h >= kFrameLow ? ValveCard::whole : drawn <= avail ? ValveCard::drawn : ValveCard::lines;
-            if (valveCard_ != ValveCard::whole)
+            const float snug = 34.0f + 96.0f + (boostBelow_ ? 52.0f : 0.0f) + 12.0f + kLampLine * static_cast<float>(extra - 1) + 14.0f;
+            valveCard_ = b.charger == Charger::none || vh <= avail ? ValveCard::whole : extra > 0 && snug <= avail ? ValveCard::snug
+                       : drawn <= avail ? ValveCard::drawn : ValveCard::lines;
+            const bool low = valveCard_ == ValveCard::drawn || valveCard_ == ValveCard::lines;
+            if (valveCard_ == ValveCard::snug)
+                vh = snug;
+            else if (low)
                 vh = valveCard_ == ValveCard::drawn ? drawn : 30.0f + kLine * static_cast<float>(valves + 1 + extra) + 6.0f;
             else if (boostTrace_ && b.charger != Charger::none && avail - vh >= traceH)
                 vh += traceH;
@@ -448,7 +453,7 @@ namespace tee::ui
             gateR_ = { valveR_.x + 12.0f, valveR_.y + 30.0f, 84.0f, 82.0f };
             bovR_ = { gateR_.right() + 10.0f, gateR_.y, 84.0f, 82.0f };
             Rect antiLagR{}, nitrousR{};
-            if (valveCard_ != ValveCard::whole)
+            if (low)
             {
                 Rect next{ valveR_.x + 12.0f, valveR_.y + (valveCard_ == ValveCard::drawn ? 108.0f : 30.0f), valveR_.w - 24.0f, kLine };
                 const auto take = [&next, this] {
@@ -471,7 +476,7 @@ namespace tee::ui
                 hits_.push_back({ gateR_, "boost.gate", b.externalGate ? "EXTERNAL WASTEGATE" : "WASTEGATE" });
             if (b.blowOff != 0)
                 hits_.push_back({ bovR_, "boost.blowOff", "BLOW-OFF VALVE" });
-            if (valveCard_ != ValveCard::whole)
+            if (low)
             {
                 if (antiLagR.w > 0.0f)
                     hits_.push_back({ antiLagR, "boost.antiLag", "ANTI-LAG" });
@@ -485,7 +490,7 @@ namespace tee::ui
             if (b.nitrous)
             {
                 const bool own = !b.antiLag || valveR_.w >= 330.0f;
-                const float nx = own && b.antiLag ? valveR_.x + 140.0f : valveR_.x + 10.0f, ny = own ? ly : ly + 34.0f;
+                const float nx = own && b.antiLag ? valveR_.x + 140.0f : valveR_.x + 10.0f, ny = own ? ly : ly + (valveCard_ == ValveCard::snug ? kLampLine : 34.0f);
                 hits_.push_back({ { nx, ny - 8.0f, std::min(150.0f, valveR_.right() - nx - 4.0f), 18.0f }, "boost.nitrous", "NITROUS" });
             }
         }
@@ -1534,7 +1539,7 @@ namespace tee::ui
         {
             const AirBuild& b = build_;
             const Rect in = look::region(c, p, valveR_, b.charger == Charger::none ? "EXTRAS" : "GATE AND BLOW-OFF");
-            if (valveCard_ != ValveCard::whole)
+            if (valveCard_ == ValveCard::drawn || valveCard_ == ValveCard::lines)
             {
                 valveLines(c, p);
                 return;
@@ -1570,7 +1575,7 @@ namespace tee::ui
                     look::readout(c, p, x, y + 48.0f, "TARGET", pres(target), {}, look::kNumberS);
                 const float ty = std::max(below + 24.0f, (b.antiLag || b.nitrous)
                                                              ? lampY() + (b.antiLag && b.nitrous && valveR_.w < 330.0f ? 68.0f : 34.0f) : 0.0f);
-                if (boostTrace_)
+                if (boostTrace_ && valveCard_ == ValveCard::whole)
                     trace(c, p, { in.x, ty, in.w, valveR_.bottom() - 12.0f - ty }, false, scale, target, p.hot,
                       "BOOST, THE TARGET DOTTED");
             }
@@ -1586,12 +1591,15 @@ namespace tee::ui
                 const double on = std::isfinite(fl) ? ((static_cast<int>(fl) & 32) != 0 ? 1.0 : 0.0) : std::nan("");
                 const bool own = !b.antiLag || valveR_.w >= 330.0f;
                 const float x = own && b.antiLag ? valveR_.x + 142.0f : valveR_.x + 12.0f;
-                const float nly = own ? ly : ly + 34.0f;
+                const bool snug = valveCard_ == ValveCard::snug;
+                const float nly = own ? ly : ly + (snug ? kLampLine : 34.0f);
                 const float w = look::lamp(c, p, x, nly, std::isfinite(on) && on > 0.5 ? "NITROUS ON" : "NITROUS ARMED",
                                            std::isfinite(on) && on > 0.5, p.cold);
                 char t[48];
                 std::snprintf(t, sizeof t, "A %s BOTTLE", ctx_.units.format(Quantity::mass, b.nitrousBottle).c_str());
-                c.text(t, x + 15.0f, nly + 9.0f, look::kUnit, p.label);
+                // (snug: beside its lamp's word, not under it, but where the other lamp has the line too)
+                const bool beside = snug && !(own && b.antiLag);
+                c.text(t, beside ? valveR_.right() - 12.0f - c.textWidth(t, look::kUnit) : x + 15.0f, beside ? nly - 5.0f : nly + 9.0f, look::kUnit, p.label);
                 (void)w;
             }
             if (!b.antiLag && !b.nitrous && b.charger == Charger::none)
@@ -1680,7 +1688,8 @@ namespace tee::ui
         static constexpr float kWarnLine = 16.0f;
         static constexpr float kFrameLow = 574.0f;   // the frame's lowest stage: only a detached window's is lower
         static constexpr float kLine = 13.0f;   // a line of a low card (columnLines, valveLines)
-        enum class ValveCard { whole, drawn, lines } valveCard_ = ValveCard::whole;
+        static constexpr float kLampLine = 16.0f;   // from one lamp to the next on a snug card
+        enum class ValveCard { whole, snug, drawn, lines } valveCard_ = ValveCard::whole;
         Rect boostLine_{}, antiLagLine_{}, nitrousLine_{};
         double redSeen_ = 0.0;   // the simulator's redline the build was resolved with (rpm; 0: none)
         // tel.engine.redline (rad/s) in rpm, 0 when absent
