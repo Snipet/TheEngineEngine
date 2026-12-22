@@ -1,0 +1,995 @@
+From 537c7a8881e0bec6b9c43449b4290ed136b73a02 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:24:43 +0000
+Subject: [PATCH] ui: the head from below: a head's valves drawn to scale
+ inside the bore, on no stage yet
+
+The plan's VALVES table asks for a drawing where a valve's size can be taken by its rim (docs/plan/interactive-editing.md
+section 4). This is the drawing and its geometry, as free functions a view calls; nothing calls them yet, so nothing a
+person sees changes.
+
+headOf reads the count, the bore and the diameters in use (a stated one wider than the bore is used at the bore, as the
+simulator uses it), or says why there is no head: the cam dial, a rotary, a two-stroke. The simulator has sizes and no
+places, so planOf lays the valves in a ring against the bore's wall, intakes then exhausts, with the widest equal gap, and
+the drawing says it is drawn evenly spaced. Valves no such ring keeps apart touch: amber, in words, never a stop. They then
+take the places of the largest pair of the same ratio that fits, so that a rim never goes back as its valve grows.
+placesOf gives the scale (from the bore alone) and the one valve of each kind that carries a grip; diameterAt gives the
+diameter whose rim is under a grip. The handles are the cam stage's.
+
+Six cases (valves.head and valves.head.fields, .ring, .packing, .rim, .words): two and four valves fit exactly when
+n1-packing.patch's geometry says so. Seven new goldens, valves.head.*, each named with its reason in the test file; no
+existing golden is touched.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQH5benoE2wyyRLKzX
+---
+ tests/ui/views/HeadBelowTests.cpp             | 371 ++++++++++++++++++
+ tests/ui/views/golden/valves.head.five.txt    |  11 +
+ tests/ui/views/golden/valves.head.four.txt    |  11 +
+ tests/ui/views/golden/valves.head.ghost.txt   |  11 +
+ tests/ui/views/golden/valves.head.none.txt    |  11 +
+ tests/ui/views/golden/valves.head.paper.txt   |  11 +
+ .../ui/views/golden/valves.head.touching.txt  |  11 +
+ tests/ui/views/golden/valves.head.two.txt     |  11 +
+ ui/views/valves/HeadBelow.cpp                 | 331 ++++++++++++++++
+ ui/views/valves/HeadBelow.h                   | 106 +++++
+ 10 files changed, 885 insertions(+)
+ create mode 100644 tests/ui/views/HeadBelowTests.cpp
+ create mode 100644 tests/ui/views/golden/valves.head.five.txt
+ create mode 100644 tests/ui/views/golden/valves.head.four.txt
+ create mode 100644 tests/ui/views/golden/valves.head.ghost.txt
+ create mode 100644 tests/ui/views/golden/valves.head.none.txt
+ create mode 100644 tests/ui/views/golden/valves.head.paper.txt
+ create mode 100644 tests/ui/views/golden/valves.head.touching.txt
+ create mode 100644 tests/ui/views/golden/valves.head.two.txt
+ create mode 100644 ui/views/valves/HeadBelow.cpp
+ create mode 100644 ui/views/valves/HeadBelow.h
+
+diff --git a/tests/ui/views/HeadBelowTests.cpp b/tests/ui/views/HeadBelowTests.cpp
+new file mode 100644
+index 0000000..45d7ca5
+--- /dev/null
++++ b/tests/ui/views/HeadBelowTests.cpp
+@@ -0,0 +1,371 @@
++// tests/ui/views/HeadBelowTests.cpp: the head from below (ui/views/valves/HeadBelow.h; docs/handoffs/ieh.md): what the build
++// says of a head, the ring its valves are drawn in, a rim under a grip and back, the words, and the pictures (the software
++// rasteriser's). The drawing is on no stage yet: HeadStage below holds it alone.
++//
++// Its goldens, each for what no other shows:
++//   valves.head.four       the usual head, at the least size it is made for (300 x 180), density 2
++//   valves.head.two        two valves on one line; the simulator's own sizes
++//   valves.head.five       three and two; density 1
++//   valves.head.touching   amber rims over one another, the doubt in words
++//   valves.head.paper      the light theme; a valve stated over the bore, drawn at it
++//   valves.head.ghost      the rims as they were when a hand took a valve
++//   valves.head.none       no head: the words alone
++#include "ViewKit.h"
++
++#include "app/Look.h"
++#include "views/valves/HeadBelow.h"
++#include "views/valves/ValvesDemo.h"
++
++#include <funkgui/canvas/Prim.h>
++
++#include <limits>
++#include <optional>
++
++namespace
++{
++    using namespace tee::test::views;
++    namespace vv = tee::ui::valves;
++    using tee::ui::FieldInfo;
++    using vv::HeadPlan;
++    using vv::HeadSizes;
++
++    constexpr int kIn[6] = { 0, 0, 1, 2, 2, 3 }, kEx[6] = { 0, 0, 1, 1, 2, 2 };   // by the count (area.fm)
++
++    HeadSizes head(int valves, double bore, double dIn, double dEx)
++    {
++        HeadSizes s;
++        s.bore = bore;
++        s.in = { kIn[valves], std::min(dIn, bore), dIn, 0.08 };
++        s.ex = { kEx[valves], std::min(dEx, bore), dEx, 0.07 };
++        return s;
++    }
++
++    FieldInfo field(const char* path, double value, double most)
++    {
++        FieldInfo f;
++        f.path = path;
++        f.min = 0.0;
++        f.max = most;
++        f.def = value;
++        return f;
++    }
++    // An engine of its own bore, with the lab's head.
++    std::vector<FieldInfo> build(double bore, double valves, double dIn, double dEx, double model = 1.0)
++    {
++        return { field("engine.custom", 1, 1),       field("engine.cylinders", 4, 16), field("engine.bore", bore, 0.2),
++                 field("engine.stroke", 0.09, 0.2),  field("valve.model", model, 1),   field("valve.valves", valves, 5),
++                 field("valve.dIn", dIn, 0.08),      field("valve.dEx", dEx, 0.07),    field("engine.rotors", 0, 4),
++                 field("engine.cycle", 0, 1),        field("engine.displacement", 0.002, 0.03) };
++    }
++    HeadSizes headOf(std::vector<FieldInfo> f) { return vv::headOf(tee::ui::MemoryDoc(std::move(f))); }
++
++    // The drawing alone, filling its stage; a demo document gives it a context, `sizes` what it draws.
++    std::optional<HeadSizes> g_now, g_before;
++    class HeadStage final : public tee::ui::Workspace
++    {
++    public:
++        explicit HeadStage(tee::ui::WorkspaceContext& c) : Workspace(c) {}
++        const char* id() const override { return "valves"; }
++        const char* title() const override { return "HEAD"; }
++        std::vector<std::string> sections() const override { return { "valve" }; }
++
++    protected:
++        void layout(const funkgui::Rect& s) override { at_ = s; }
++        void drawStage(funkgui::Canvas& c, const funkgui::Theme& th) const override
++        {
++            vv::drawHead(c, at_, *g_now, ctx_.units, tee::ui::look::Palette::of(th), g_before ? &*g_before : nullptr);
++        }
++
++    private:
++        funkgui::Rect at_{};
++    };
++    std::unique_ptr<tee::ui::Workspace> makeHeadStage(tee::ui::WorkspaceContext& c) { return std::make_unique<HeadStage>(c); }
++    StageRig shown(const HeadSizes& s, float dpi = 2.0f, int w = 300, int h = 180)
++    {
++        g_now = s;
++        g_before.reset();
++        return StageRig(makeHeadStage, w, h, dpi);
++    }
++
++    bool isKind(const funkgui::Prim& p, funkgui::PrimKind k) { return static_cast<int>(p.d2[2] + 0.5f) == static_cast<int>(k); }
++
++    // What the build says: the split by the count, the simulator's own sizes, a stated one, one over the bore; and why
++    // there is no head.
++    VIEW_TEST(testHeadFields, "valves.head.fields")
++    {
++        const double own[6][2] = { {}, {}, { 0.48, 0.39 }, { 0.37, 0.44 }, { 0.39, 0.33 }, { 0.32, 0.33 } };   // area.fm
++        for (int v = 2; v <= 5; ++v)
++        {
++            const HeadSizes s = headOf(build(0.086, v, 0, 0));
++            CHECK(s.known() && s.in.n == kIn[v] && s.ex.n == kEx[v]);
++            CHECK(s.in.derived() && s.ex.derived());
++            CHECK_NEAR(s.bore, 0.086, 1e-9);
++            CHECK_NEAR(s.in.d, own[v][0] * 0.086, 1e-9);
++            CHECK_NEAR(s.ex.d, own[v][1] * 0.086, 1e-9);
++        }
++        const HeadSizes stated = headOf(build(0.086, 4, 0.034, 0.028));
++        CHECK(!stated.in.derived() && !stated.held(stated.in));
++        CHECK_NEAR(stated.in.d, 0.034, 1e-12);
++        CHECK_NEAR(stated.ex.d, 0.028, 1e-12);
++        CHECK_NEAR(stated.in.most, 0.08, 1e-12);
++        CHECK_NEAR(stated.ex.most, 0.07, 1e-12);
++        // wider than a 60 mm bore: used at it, what was stated kept
++        const HeadSizes over = headOf(build(0.060, 2, 0.078, 0.065));
++        CHECK(over.held(over.in) && over.held(over.ex));
++        CHECK_NEAR(over.in.d, over.bore, 1e-12);
++        CHECK_NEAR(over.ex.d, over.bore, 1e-12);
++        CHECK_NEAR(over.in.stated, 0.078, 1e-12);
++
++        const auto why = [](std::vector<FieldInfo> f, const char* path, double value) {
++            for (FieldInfo& i : f)
++                if (i.path == path)
++                    i.def = value;
++            const HeadSizes s = headOf(std::move(f));
++            return s.known() ? std::string("a head") : s.none;
++        };
++        const std::vector<FieldInfo> b = build(0.086, 4, 0, 0);
++        CHECK(why(b, "valve.model", 1.0) == "a head");
++        CHECK(why(b, "valve.model", 0.0).find("cam dial") != std::string::npos);
++        CHECK(why(b, "engine.rotors", 1.0).find("rotary") != std::string::npos);
++        CHECK(why(b, "engine.cycle", 1.0).find("two-stroke") != std::string::npos);
++        CHECK(headOf({}).none.find("nothing of its valves") != std::string::npos);
++        CHECK(headOf({ field("valve.valves", 4, 5) }).none.find("no bore") != std::string::npos);
++        // with no head every call is safe and shows nothing
++        const HeadSizes none = headOf({});
++        const funkgui::Rect at{ 0, 0, 300, 180 };
++        CHECK(vv::planOf(none).n == 0 && !vv::placesOf(none, at).shown);
++        CHECK(std::isfinite(vv::diameterAt(none, at, true, { 40.0f, 40.0f })));
++        return 0;
++    }
++
++    // The ring: the gap is the same to the wall and between neighbours; nothing passes the bore; intakes left, exhausts right.
++    VIEW_TEST(testHeadRing, "valves.head.ring")
++    {
++        const double B = 0.086;
++        for (int v = 2; v <= 5; ++v)
++        {
++            for (const double di : { 0.10, 0.22, 0.30, 0.36, 0.48, 0.70, 1.00 })
++                for (const double de : { 0.10, 0.20, 0.33, 0.44, 0.80 })
++                {
++                    const HeadPlan p = vv::planOf(head(v, B, di * B, de * B));
++                    const std::string what = std::to_string(v) + " valves, " + std::to_string(di) + " and " + std::to_string(de);
++                    CHECK(p.n == v);
++                    double least = 1.0, inX = 0.0, exX = 0.0;
++                    bool any = false;
++                    for (int i = 0; i < v; ++i)
++                    {
++                        const HeadPlan::Valve& a = p.valve[static_cast<std::size_t>(i)];
++                        const double wall = 0.5 * B - std::hypot(a.x, a.y) - a.r;
++                        CHECK_MSG(wall > -1e-9, what + ": past the bore");
++                        CHECK_MSG(a.intake == (i < kIn[v]), what);
++                        CHECK_NEAR(a.r, 0.5 * (a.intake ? di : de) * B, 1e-12);
++                        CHECK_NEAR(wall, p.gap, 1e-9);
++                        (a.intake ? inX : exX) += a.x / (a.intake ? kIn[v] : kEx[v]);
++                        any = any || a.overlaps;
++                        for (int j = 0; j < i; ++j)
++                        {
++                            const HeadPlan::Valve& u = p.valve[static_cast<std::size_t>(j)];
++                            least = std::min(least, std::hypot(a.x - u.x, a.y - u.y) - a.r - u.r);
++                        }
++                    }
++                    CHECK_MSG(inX <= 1e-9 && exX >= -1e-9, what + ": a kind on the wrong side");
++                    CHECK_MSG(p.touching == any, what + ": touching, and no valve overlaps (or the other way)");
++                    CHECK_MSG(p.touching ? least < 0.0 : least > p.gap - 1e-7, what + ": nearest " + std::to_string(least * 1e3) + " mm");
++                    if (!p.touching && di > 0.2 && de > 0.19)
++                        CHECK_NEAR(least, p.gap, 1e-7);   // the widest: some pair is that near
++                }
++            // where equal valves stop fitting: the known packings of equal circles in a circle
++            const double equal[6] = { 0, 0, 0.5, 0.46410, 0.41421, 0.37019 };
++            CHECK_MSG(!vv::planOf(head(v, B, (equal[v] - 1e-4) * B, (equal[v] - 1e-4) * B)).touching, std::to_string(v));
++            CHECK_MSG(vv::planOf(head(v, B, (equal[v] + 1e-4) * B, (equal[v] + 1e-4) * B)).touching, std::to_string(v));
++        }
++        // shipped heads, by the study's own figures: the 2.0 turbo four's and the 7.0 V8's
++        CHECK_NEAR(vv::planOf(head(4, 0.0825, 0.0338, 0.028)).gap, 0.00218, 1e-5);
++        CHECK_NEAR(vv::planOf(head(2, 0.1048, 0.056, 0.041)).gap, 0.0026, 1e-8);
++        return 0;
++    }
++
++    // Two and four valves fit when N1's packing says so (docs/handoffs/patches/n1-packing.patch, written out here).
++    VIEW_TEST(testHeadPacking, "valves.head.packing")
++    {
++        const auto slack4 = [](double di, double de) {
++            const double ri = 0.5 * di, re = 0.5 * de, wi = (0.5 - ri) * (0.5 - ri) - ri * ri, we = (0.5 - re) * (0.5 - re) - re * re;
++            return wi < 0.0 || we < 0.0 ? -1.0 : std::sqrt(wi) + std::sqrt(we) - 2.0 * std::sqrt(ri * re);
++        };
++        int fit = 0, not4 = 0;
++        for (double di = 0.05; di < 1.0; di += 0.0237)
++            for (double de = 0.05; de < 1.0; de += 0.0231)
++            {
++                const std::string what = std::to_string(di) + " and " + std::to_string(de);
++                if (std::fabs(1.0 - di - de) > 1e-6)
++                    CHECK_MSG(vv::planOf(head(2, 1.0, di, de)).touching == (di + de > 1.0), what);
++                const double k = slack4(di, de);
++                if (std::fabs(k) > 1e-6)
++                    CHECK_MSG(vv::planOf(head(4, 1.0, di, de)).touching == (k < 0.0), what);
++                ++(k < 0.0 ? not4 : fit);
++            }
++        CHECK(fit > 100 && not4 > 100);
++        return 0;
++    }
++
++    // The scale is the bore's alone; the grip's rim always moves the way its valve grows, and gives its diameter back.
++    VIEW_TEST(testHeadRim, "valves.head.rim")
++    {
++        const funkgui::Rect at{ 40.0f, 25.0f, 300.0f, 180.0f };
++        const double B = 0.070;   // under both fields' ranges, so that each reaches the bore
++        for (int v = 2; v <= 5; ++v)
++            for (const bool intake : { true, false })
++                for (const double other : { 0.15, 0.33, 0.45, 0.80 })
++                {
++                    float last = 0.0f;
++                    for (int i = 10; i <= 100; i += 3)
++                    {
++                        const double d = 0.01 * i * B;
++                        const HeadSizes s = intake ? head(v, B, d, other * B) : head(v, B, other * B, d);
++                        const vv::HeadPlaces h = vv::placesOf(s, at);
++                        const vv::HeadPlaces::Grip& g = intake ? h.in : h.ex;
++                        const std::string what = std::to_string(v) + (intake ? " intake " : " exhaust ") + std::to_string(i)
++                                               + " % beside " + std::to_string(other);
++                        CHECK(h.shown);
++                        CHECK_NEAR(h.pxPerM * B, 2.0 * h.radius, 1e-3);
++                        CHECK_NEAR(h.radius, vv::placesOf(head(v, B, 0.02, 0.02), at).radius, 0.0);
++                        CHECK_NEAR(g.r, 0.5 * d * h.pxPerM, 1e-3);
++                        CHECK_NEAR(std::hypot(g.rim.x - g.centre.x, g.rim.y - g.centre.y), g.r, 2e-3);
++                        const float out = intake ? g.rim.x : -g.rim.x;
++                        CHECK_MSG(i == 10 || out > last, what + ": the rim went back");
++                        last = out;
++                        // from another size of the same valve, as a drag asks
++                        HeadSizes taken = s;
++                        (intake ? taken.in : taken.ex).d = 0.3 * B;
++                        CHECK_MSG(std::fabs(vv::diameterAt(taken, at, intake, g.rim) - d) < 2e-6,
++                                  what + ": back as " + std::to_string(vv::diameterAt(taken, at, intake, g.rim) / B));
++                    }
++                }
++        // the two grips of a two-valve head are apart: on one line they would be the gap's 2.6 mm from one another
++        const vv::HeadPlaces two = vv::placesOf(head(2, 0.1048, 0.056, 0.041), at);
++        CHECK(std::hypot(two.in.rim.x - two.ex.rim.x, two.in.rim.y - two.ex.rim.y) > 40.0f);
++        // past the bore it goes on, so that a handle meets its stop; it keeps to the field's range; never NaN
++        const HeadSizes s = head(2, B, 0.03, 0.03);
++        const float full = vv::placesOf(head(2, B, B, 0.03), at).in.rim.x;
++        const double past = vv::diameterAt(s, at, true, { full + 5.0f, 0.0f });
++        CHECK(past > B && past < s.in.most);
++        CHECK_NEAR(vv::diameterAt(s, at, true, { 5000.0f, 0.0f }), s.in.most, 1e-12);
++        CHECK_NEAR(vv::diameterAt(s, at, false, { -5000.0f, 0.0f }), s.ex.most, 1e-12);
++        CHECK_NEAR(vv::diameterAt(s, at, true, { -5000.0f, 0.0f }), 0.0, 1e-9);
++        CHECK_NEAR(vv::diameterAt(s, at, true, { std::numeric_limits<float>::quiet_NaN(), 0.0f }), 0.03, 1e-12);
++        CHECK(!vv::placesOf(s, {}).shown);
++        return 0;
++    }
++
++    // The words: sizes in the units chosen, the drawing's convention always, the doubt and the held size when there is one,
++    // the gap never; and in the least rect the drawing is made for, none of them leaves it, meets another or meets the bore.
++    VIEW_TEST(testHeadWords, "valves.head.words")
++    {
++        const auto said = [](const HeadSizes& s, const tee::ui::Units& u) {
++            std::string all;
++            for (const vv::HeadWord& w : vv::headWords(s, u))
++                all += (w.kind == vv::HeadWord::Kind::doubt ? "! " : "") + w.text + "\n";
++            return all;
++        };
++        tee::ui::Units mm, in;
++        CHECK(in.choose(tee::ui::Quantity::length, "in"));
++        const HeadSizes fits = head(4, 0.0825, 0.0338, 0.028), worst = head(4, 0.060, 0.078, 0.065);
++        CHECK_MSG(said(fits, mm) == "82.5 mm\n2 x 33.8 mm\n2 x 28.0 mm\nDrawn evenly spaced: the simulator knows sizes, not places.\n",
++                  said(fits, mm));
++        CHECK_MSG(said(fits, in).find("2 x 1.33") != std::string::npos, said(fits, in));
++        const std::string w = said(worst, mm);
++        CHECK_MSG(w.find("! Valves touch. Canted ones have more room than this flat view.") != std::string::npos, w);
++        CHECK_MSG(w.find("Stated 78.0 mm and 65.0 mm, used at the bore.") != std::string::npos, w);
++        const HeadSizes one = head(2, 0.060, 0.078, 0.030), other = head(2, 0.060, 0.030, 0.065);
++        CHECK_MSG(said(one, mm).find("Intake stated 78.0 mm, used at the bore.") != std::string::npos, said(one, mm));
++        CHECK_MSG(said(other, mm).find("Exhaust stated 65.0 mm, used at the bore.") != std::string::npos, said(other, mm));
++        CHECK_MSG(w.find("Drawn evenly spaced") != std::string::npos, w);
++
++        for (const bool inches : { false, true })
++        {
++            StageRig rig = shown(worst, 1.0f);
++            CHECK(rig.demo.units.choose(tee::ui::Quantity::length, inches ? "in" : "mm"));
++            rig.settle();
++            const vv::HeadPlaces h = vv::placesOf(worst, { 0, 0, 300, 180 });
++            const funkgui::PrimList& frame = TEE_DRAW(*rig.host);
++            std::vector<funkgui::Prim> glyphs;
++            for (const funkgui::Prim& p : frame.prims)
++                if (isKind(p, funkgui::PrimKind::text))
++                    glyphs.push_back(p);
++            CHECK(glyphs.size() > 100);
++            int clash = 0;
++            for (std::size_t i = 0; i < glyphs.size(); ++i)
++            {
++                const funkgui::Prim& a = glyphs[i];
++                CHECK_MSG(a.x0 > h.centre.x + h.radius && a.x1 < 301.0f && a.y0 > -1.0f && a.y1 < 181.0f,
++                          "a glyph at " + std::to_string(a.x0) + ", " + std::to_string(a.y0));
++                for (std::size_t j = 0; j < i; ++j)   // (a glyph's box has 1 to 2 px of apron; lines stand 13 px apart)
++                {
++                    const funkgui::Prim& b = glyphs[j];
++                    clash += std::min(a.x1, b.x1) - std::max(a.x0, b.x0) > 3.0f && std::min(a.y1, b.y1) - std::max(a.y0, b.y0) > 1.0f;
++                }
++            }
++            CHECK_MSG(clash == 0, std::to_string(clash) + " glyphs over others");
++        }
++        return 0;
++    }
++
++    // The pictures, and what only they can say: amber on the valves that overlap and nowhere else, the ghost's rims.
++    VIEW_TEST(testHeadPictures, "valves.head")
++    {
++        const auto rims = [](funkgui::HeadlessHost& host, funkgui::Col ink) {
++            const std::uint32_t want = static_cast<std::uint32_t>(ink.r) | static_cast<std::uint32_t>(ink.g) << 8
++                                     | static_cast<std::uint32_t>(ink.b) << 16 | 0xFF000000u;
++            int n = 0;
++            for (const funkgui::Prim& p : TEE_DRAW(host).prims)
++                n += isKind(p, funkgui::PrimKind::rrect) && p.c1 == want && p.d2[0] > 0.0f;
++            return n;
++        };
++        const tee::ui::look::Palette dark = tee::ui::look::Palette::of(funkgui::Theme::byIndex(0));
++        const HeadSizes four = head(4, 0.0825, 0.0338, 0.028);
++        {
++            StageRig rig = shown(four);
++            golden("valves.head.four", *rig.host);
++            CHECK(rims(*rig.host, dark.cold) == 2 && rims(*rig.host, dark.hot) == 2 && rims(*rig.host, dark.warning) == 0);
++            g_before = head(4, 0.0825, 0.030, 0.028);
++            CHECK(rims(*rig.host, dark.dim) == 4);
++            golden("valves.head.ghost", *rig.host);
++            g_before = head(2, 0.0825, 0.030, 0.028);   // another head's sizes are no ghost of this one
++            CHECK(rims(*rig.host, dark.dim) == 0);
++        }
++        {
++            StageRig rig = shown(headOf(build(0.086, 2, 0, 0)));
++            golden("valves.head.two", *rig.host);
++        }
++        {
++            StageRig rig = shown(headOf(build(0.086, 5, 0, 0)), 1.0f);
++            golden("valves.head.five", *rig.host);
++        }
++        {
++            StageRig rig = shown(head(4, 0.086, 0.041, 0.035));
++            golden("valves.head.touching", *rig.host);
++            CHECK(rims(*rig.host, dark.warning) == 4 && rims(*rig.host, dark.cold) == 0);
++            g_now = head(2, 0.060, 0.078, 0.030);
++            funkgui::HeadlessHost paper(*rig.ws, 1, 2.0f);
++            paper.resize(300, 180);
++            paper.tick(60);
++            golden("valves.head.paper", paper);
++        }
++        {
++            StageRig rig = shown(headOf(build(0.086, 4, 0, 0, 0.0)), 1.0f);
++            golden("valves.head.none", *rig.host);
++        }
++        {
++            // two intakes too wide for each other, the exhaust clear of neither: those that overlap are amber
++            const HeadSizes s = head(3, 0.086, 0.045, 0.010);
++            const HeadPlan p = vv::planOf(s);
++            int over = 0;
++            for (int i = 0; i < p.n; ++i)
++                over += p.valve[static_cast<std::size_t>(i)].overlaps;
++            StageRig rig = shown(s, 1.0f);
++            CHECK(p.touching && over == 2);
++            CHECK(rims(*rig.host, dark.warning) == over && rims(*rig.host, dark.hot) == 1);
++        }
++        return 0;
++    }
++}
+diff --git a/tests/ui/views/golden/valves.head.five.txt b/tests/ui/views/golden/valves.head.five.txt
+new file mode 100644
+index 0000000..6533c56
+--- /dev/null
++++ b/tests/ui/views/golden/valves.head.five.txt
+@@ -0,0 +1,11 @@
++geometry 4cb318ee781c611a
++text 73393931142d347e
++statics 102
++live 0
++texts 90
++rrects 12
++segments 0
++areas 0
++shaders 0
++images 0
++size 400 x 300
+diff --git a/tests/ui/views/golden/valves.head.four.txt b/tests/ui/views/golden/valves.head.four.txt
+new file mode 100644
+index 0000000..fe9c38a
+--- /dev/null
++++ b/tests/ui/views/golden/valves.head.four.txt
+@@ -0,0 +1,11 @@
++geometry c67b5d25454143b6
++text dadb26416c459122
++statics 100
++live 0
++texts 90
++rrects 10
++segments 0
++areas 0
++shaders 0
++images 0
++size 400 x 300
+diff --git a/tests/ui/views/golden/valves.head.ghost.txt b/tests/ui/views/golden/valves.head.ghost.txt
+new file mode 100644
+index 0000000..edfed36
+--- /dev/null
++++ b/tests/ui/views/golden/valves.head.ghost.txt
+@@ -0,0 +1,11 @@
++geometry a1a5a5f43e739f5a
++text dadb26416c459122
++statics 104
++live 0
++texts 90
++rrects 14
++segments 0
++areas 0
++shaders 0
++images 0
++size 400 x 300
+diff --git a/tests/ui/views/golden/valves.head.none.txt b/tests/ui/views/golden/valves.head.none.txt
+new file mode 100644
+index 0000000..0ef5a10
+--- /dev/null
++++ b/tests/ui/views/golden/valves.head.none.txt
+@@ -0,0 +1,11 @@
++geometry ee9630e638b4512e
++text 4de323c652aac4a7
++statics 47
++live 0
++texts 46
++rrects 1
++segments 0
++areas 0
++shaders 0
++images 0
++size 400 x 300
+diff --git a/tests/ui/views/golden/valves.head.paper.txt b/tests/ui/views/golden/valves.head.paper.txt
+new file mode 100644
+index 0000000..26497d1
+--- /dev/null
++++ b/tests/ui/views/golden/valves.head.paper.txt
+@@ -0,0 +1,11 @@
++geometry 784ea9eeb5fc5d76
++text 484134306ddbac5e
++statics 176
++live 0
++texts 170
++rrects 6
++segments 0
++areas 0
++shaders 0
++images 0
++size 400 x 300
+diff --git a/tests/ui/views/golden/valves.head.touching.txt b/tests/ui/views/golden/valves.head.touching.txt
+new file mode 100644
+index 0000000..aba1e1b
+--- /dev/null
++++ b/tests/ui/views/golden/valves.head.touching.txt
+@@ -0,0 +1,11 @@
++geometry 1866fb4557bd2dae
++text 11621bccc72e7194
++statics 151
++live 0
++texts 141
++rrects 10
++segments 0
++areas 0
++shaders 0
++images 0
++size 400 x 300
+diff --git a/tests/ui/views/golden/valves.head.two.txt b/tests/ui/views/golden/valves.head.two.txt
+new file mode 100644
+index 0000000..2ce5efb
+--- /dev/null
++++ b/tests/ui/views/golden/valves.head.two.txt
+@@ -0,0 +1,11 @@
++geometry 8a5852b3fc83c45e
++text 9fa1066ba2a73500
++statics 92
++live 0
++texts 86
++rrects 6
++segments 0
++areas 0
++shaders 0
++images 0
++size 400 x 300
+diff --git a/ui/views/valves/HeadBelow.cpp b/ui/views/valves/HeadBelow.cpp
+new file mode 100644
+index 0000000..46cc66a
+--- /dev/null
++++ b/ui/views/valves/HeadBelow.cpp
+@@ -0,0 +1,331 @@
++// ui/views/valves/HeadBelow.cpp: see HeadBelow.h.
++#include "views/valves/HeadBelow.h"
++
++#include "views/engine/EngineModel.h"
++#include "views/engine/StageDraw.h"
++#include "views/valves/ValvesModel.h"
++
++#include <algorithm>
++#include <cmath>
++#include <limits>
++
++namespace tee::ui::valves
++{
++    namespace
++    {
++        using funkgui::Canvas;
++        using funkgui::Col;
++        using funkgui::Point;
++        using funkgui::Rect;
++        namespace lk = look;
++
++        constexpr double kFull = 2.0 * kPi;
++        constexpr double kSlack = 1e-9;      // radians: a ring that just closes fits
++        constexpr double kInfinity = std::numeric_limits<double>::infinity();
++        constexpr float kEdge = 3.0f;        // px round the bore
++        constexpr float kBeside = 14.0f;     // px between the bore and its words
++
++        // The least angle at the bore's centre between two circles of radii a and b against the wall of a bore of radius R:
++        // infinite when no diameter of it holds the two.
++        double apart(double R, double a, double b)
++        {
++            if (a + b > R * (1.0 + 1e-12))
++                return kInfinity;
++            const double x = R - a, y = R - b;
++            const double k = (x * x + y * y - (a + b) * (a + b)) / (2.0 * x * y);
++            return std::acos(std::clamp(k, -1.0, 1.0));
++        }
++
++        // The ring's angles, valve k to the next, for a gap g: each valve g / 2 fatter, the bore g / 2 smaller all round.
++        struct Ring
++        {
++            std::array<double, 5> angle{};
++            bool fits = false;
++        };
++        Ring ringOf(const HeadSizes& s, double dIn, double dEx, double g)
++        {
++            Ring ring;
++            const int n = s.in.n + s.ex.n;
++            const double R = 0.5 * (s.bore - g);
++            const auto r = [&](int k) { return 0.5 * ((k % n < s.in.n ? dIn : dEx) + g); };
++            double sum = 0.0;
++            for (int k = 0; k < n; ++k)
++                sum += ring.angle[static_cast<std::size_t>(k)] = apart(R, r(k), r(k + 1));
++            // (three intakes must clear one another too, the first and the last with small exhausts between them)
++            ring.fits = sum <= kFull + kSlack && !(s.in.n == 3 && 3.0 * ring.angle[0] > kFull + kSlack);
++            return ring;
++        }
++
++        // The most t of [0, hi] that `ok` takes, given that it takes 0 and nothing after the first it refuses.
++        template <class Ok>
++        double most(double hi, Ok ok)
++        {
++            double lo = 0.0;
++            for (int i = 0; i < 50; ++i)
++            {
++                const double mid = 0.5 * (lo + hi);
++                (ok(mid) ? lo : hi) = mid;
++            }
++            return lo;
++        }
++
++        // The valve that carries a kind's grip: the first of a pair, the middle one of three.
++        int gripOf(const HeadSizes& s, bool intake) { return intake ? (s.in.n == 3 ? 1 : 0) : s.in.n; }
++
++        // Its rim point (m): on the side of the other kind. Two valves lie on one line, where the two points would meet: the
++        // intake's then stands above it and the exhaust's below.
++        struct RimPoint
++        {
++            double x = 0.0, y = 0.0;
++        };
++        RimPoint rimOf(const HeadSizes& s, const HeadPlan& p, bool intake)
++        {
++            const HeadPlan::Valve& v = p.valve[static_cast<std::size_t>(gripOf(s, intake))];
++            const double way = intake ? 1.0 : -1.0;
++            const double k = p.n == 2 ? std::sqrt(0.5) : 1.0;
++            return { v.x + way * k * v.r, p.n == 2 ? v.y + way * k * v.r : v.y };
++        }
++
++        // Words broken at spaces to a width.
++        std::vector<std::string> wrapped(const Canvas& c, const std::string& text, const funkgui::TextStyle& st, float w)
++        {
++            std::vector<std::string> out;
++            std::string line;
++            for (std::size_t i = 0; i < text.size();)
++            {
++                const std::size_t e = std::min(text.find(' ', i), text.size());
++                const std::string word = text.substr(i, e - i);
++                const std::string longer = line.empty() ? word : line + " " + word;
++                if (line.empty() || c.textWidth(longer.c_str(), st) <= w)
++                    line = longer;
++                else
++                {
++                    out.push_back(line);
++                    line = word;
++                }
++                i = e + 1;
++            }
++            if (!line.empty())
++                out.push_back(line);
++            return out;
++        }
++    }
++
++    HeadSizes headOf(const FieldDoc& doc)
++    {
++        HeadSizes s;
++        const engine::EngineSize size = engine::sizeOf(doc);
++        const double model = fieldValue(doc, VF::model);
++        if (size.kind == engine::SizeKind::rotary)
++            s.none = "A rotary breathes through ports: it has no valves.";
++        else if (size.kind == engine::SizeKind::twoStroke)
++            s.none = "A two-stroke breathes through ports: it has no valves.";
++        else if (!std::isfinite(fieldValue(doc, VF::valves)))
++            s.none = "This build says nothing of its valves.";
++        else if (std::isfinite(model) && model < 0.5)
++            s.none = "The engine runs the cam dial, which uses no valve sizes.";
++        else if (!(size.bore > 0.0))
++            s.none = "This build has no bore to draw valves in.";
++        if (!s.none.empty())
++            return s;
++        s.bore = size.bore;
++        // the split by the count and the simulator's own diameters: the flow bench's (area.fm, Head::setup)
++        const Bench b = benchOf(doc, s.bore);
++        const auto kind = [&](HeadSizes::Kind& k, int n, double inUse, VF f) {
++            k.n = n;
++            const double v = fieldValue(doc, f);
++            k.stated = std::isfinite(v) && v > 0.0 ? v : 0.0;
++            k.d = std::min(inUse, s.bore);
++            const int at = engine::findField(doc, path(f));
++            k.most = at >= 0 ? doc.info(at).max : s.bore;
++        };
++        kind(s.in, b.nIn, b.dIn, VF::dIn);
++        kind(s.ex, b.nEx, b.dEx, VF::dEx);
++        return s;
++    }
++
++    HeadPlan planOf(const HeadSizes& s)
++    {
++        HeadPlan p;
++        if (!s.known())
++            return p;
++        p.n = s.in.n + s.ex.n;
++        p.touching = !ringOf(s, s.in.d, s.ex.d, 0.0).fits;
++        double share = 1.0;
++        if (p.touching)
++            share = most(1.0, [&](double t) { return ringOf(s, t * s.in.d, t * s.ex.d, 0.0).fits; });
++        else
++            p.gap = most(s.bore, [&](double g) { return ringOf(s, s.in.d, s.ex.d, g).fits; });
++        Ring ring = ringOf(s, share * s.in.d, share * s.ex.d, p.gap);
++        // What the ring leaves over goes between the kinds, so that each kind's own stay together.
++        double over = kFull;
++        for (int k = 0; k < p.n; ++k)
++            over -= ring.angle[static_cast<std::size_t>(k)];
++        ring.angle[static_cast<std::size_t>(s.in.n - 1)] += 0.5 * over;
++        ring.angle[static_cast<std::size_t>(p.n - 1)] += 0.5 * over;
++        // The intakes' middle at the left, the ring anticlockwise from the upper left.
++        double a = kPi;
++        for (int k = 0; k + 1 < s.in.n; ++k)
++            a -= 0.5 * ring.angle[static_cast<std::size_t>(k)];
++        for (int k = 0; k < p.n; ++k)
++        {
++            HeadPlan::Valve& v = p.valve[static_cast<std::size_t>(k)];
++            v.intake = k < s.in.n;
++            v.r = 0.5 * (v.intake ? s.in.d : s.ex.d);
++            const double out = std::max(0.0, 0.5 * s.bore - p.gap - v.r);
++            v.x = out * std::cos(a);
++            v.y = out * std::sin(a);
++            a += ring.angle[static_cast<std::size_t>(k)];
++        }
++        for (int i = 0; i < p.n; ++i)
++            for (int j = 0; j < i; ++j)
++            {
++                HeadPlan::Valve &v = p.valve[static_cast<std::size_t>(i)], &u = p.valve[static_cast<std::size_t>(j)];
++                if (std::hypot(v.x - u.x, v.y - u.y) < v.r + u.r - 1e-7)
++                    v.overlaps = u.overlaps = true;
++            }
++        return p;
++    }
++
++    HeadPlaces placesOf(const HeadSizes& s, Rect at)
++    {
++        HeadPlaces h;
++        const float across = std::min(at.h, at.w * 0.57f) - 2.0f * kEdge;
++        if (!s.known() || !(across > 0.0f))
++            return h;
++        h.shown = true;
++        h.radius = 0.5f * across;
++        h.centre = { at.x + kEdge + h.radius, at.centreY() };
++        h.pxPerM = static_cast<double>(across) / s.bore;
++        const float wx = h.centre.x + h.radius + kBeside;
++        h.words = { wx, at.y, std::max(0.0f, at.right() - wx), at.h };
++        const HeadPlan p = planOf(s);
++        const auto px = [&](double x, double y) {
++            return Point{ h.centre.x + static_cast<float>(x * h.pxPerM), h.centre.y - static_cast<float>(y * h.pxPerM) };
++        };
++        const auto grip = [&](HeadPlaces::Grip& g, bool intake) {
++            const HeadPlan::Valve& v = p.valve[static_cast<std::size_t>(gripOf(s, intake))];
++            const RimPoint r = rimOf(s, p, intake);
++            g.centre = g.number = px(v.x, v.y);
++            g.rim = px(r.x, r.y);
++            g.r = static_cast<float>(v.r * h.pxPerM);
++        };
++        grip(h.in, true);
++        grip(h.ex, false);
++        return h;
++    }
++
++    double diameterAt(const HeadSizes& taken, Rect at, bool intake, Point grip)
++    {
++        const HeadSizes::Kind& k = intake ? taken.in : taken.ex;
++        const HeadPlaces h = placesOf(taken, at);
++        if (!h.shown || !std::isfinite(grip.x))
++            return std::isfinite(k.d) ? k.d : 0.0;
++        // how far the rim is from the bore's centre, the way this kind grows
++        const double way = intake ? 1.0 : -1.0;
++        const double want = way * static_cast<double>(grip.x - h.centre.x) / h.pxPerM;
++        HeadSizes t = taken;
++        double& d = intake ? t.in.d : t.ex.d;
++        const auto rim = [&](double x) {
++            d = x;
++            return way * rimOf(t, planOf(t), intake).x;
++        };
++        const double full = rim(taken.bore);
++        const double v = want >= full ? taken.bore + 2.0 * (want - full)
++                                      : most(taken.bore, [&](double x) { return rim(x) <= want; });
++        return std::clamp(v, 0.0, std::max(0.0, k.most));
++    }
++
++    std::vector<HeadWord> headWords(const HeadSizes& s, const Units& units)
++    {
++        using K = HeadWord::Kind;
++        if (!s.known())
++            return { { K::note, s.none } };
++        const auto mm = [&](double v) { return units.format(Quantity::length, v); };
++        const auto size = [&](const HeadSizes::Kind& k) {
++            return (k.n > 1 ? std::to_string(k.n) + " x " : std::string()) + mm(k.d);
++        };
++        std::vector<HeadWord> out{ { K::bore, mm(s.bore) }, { K::intake, size(s.in) }, { K::exhaust, size(s.ex) } };
++        // (the size stated is the one figure the drawing cannot show; both in one sentence, for the room)
++        const bool in = s.held(s.in), ex = s.held(s.ex);
++        if (in && ex)
++            out.push_back({ K::note, "Stated " + mm(s.in.stated) + " and " + mm(s.ex.stated) + ", used at the bore." });
++        else if (in || ex)
++            out.push_back({ K::note, (in ? "Intake stated " + mm(s.in.stated) : "Exhaust stated " + mm(s.ex.stated)) + ", used at the bore." });
++        if (planOf(s).touching)
++            out.push_back({ K::doubt, "Valves touch. Canted ones have more room than this flat view." });
++        out.push_back({ K::note, "Drawn evenly spaced: the simulator knows sizes, not places." });
++        return out;
++    }
++
++    void drawHead(Canvas& c, Rect at, const HeadSizes& s, const Units& units, const lk::Palette& p, const HeadSizes* before)
++    {
++        using K = HeadWord::Kind;
++        constexpr float kLine = 13.0f;
++        const std::vector<HeadWord> words = headWords(s, units);
++        const HeadPlaces h = placesOf(s, at);
++        if (!h.shown)
++        {
++            if (at.isEmpty() || s.none.empty())
++                return;
++            const std::vector<std::string> lines = wrapped(c, s.none, lk::kBody, at.w - 2.0f * lk::kPad);
++            float y = at.centreY() - 0.5f * kLine * static_cast<float>(lines.size() - 1);
++            for (const std::string& l : lines)
++            {
++                stage::putCentred(c, l, at.centreX(), y, lk::kBody, p.dim);
++                y += kLine;
++            }
++            return;
++        }
++        const HeadPlan plan = planOf(s);
++        const auto X = [&](double x) { return h.centre.x + static_cast<float>(x * h.pxPerM); };
++        const auto Y = [&](double y) { return h.centre.y - static_cast<float>(y * h.pxPerM); };
++        const auto R = [&](double r) { return static_cast<float>(r * h.pxPerM); };
++        const auto ink = [&](bool intake) { return intake ? p.cold : p.hot; };
++        c.disc(h.centre.x, h.centre.y, h.radius, p.ground, lk::kDiagram.wall, p.label);
++        // the faces first, then every rim, so that no valve hides another's
++        for (int i = 0; i < plan.n; ++i)
++        {
++            const HeadPlan::Valve& v = plan.valve[static_cast<std::size_t>(i)];
++            c.disc(X(v.x), Y(v.y), R(v.r), p.over(ink(v.intake), 0.14f));
++        }
++        if (before != nullptr && before->known() && before->bore == s.bore && before->in.n == s.in.n && before->ex.n == s.ex.n)
++        {
++            const HeadPlan was = planOf(*before);
++            for (int i = 0; i < was.n; ++i)
++            {
++                const HeadPlan::Valve& v = was.valve[static_cast<std::size_t>(i)];
++                c.disc(X(v.x), Y(v.y), R(v.r), lk::kClear, lk::kHair, p.dim);
++            }
++        }
++        for (int i = 0; i < plan.n; ++i)
++        {
++            const HeadPlan::Valve& v = plan.valve[static_cast<std::size_t>(i)];
++            c.disc(X(v.x), Y(v.y), R(v.r), lk::kClear, lk::kDiagram.wall, v.overlaps ? p.warning : ink(v.intake));
++        }
++        // the words: the three sizes from the top, the sentences from the bottom
++        const Rect& w = h.words;
++        float y = w.y + 2.0f;
++        float foot = w.bottom() - 2.0f;
++        for (const HeadWord& t : words)
++        {
++            if (t.kind != K::bore && t.kind != K::intake && t.kind != K::exhaust)
++                continue;
++            const char* name = t.kind == K::bore ? "BORE" : t.kind == K::intake ? "INTAKE" : "EXHAUST";
++            c.text(name, w.x, y, lk::kCaps, t.kind == K::bore ? p.label : ink(t.kind == K::intake));
++            stage::put(c, t.text, w.right(), y, lk::kUnit, p.value, funkgui::Align::right);
++            y += kLine + 1.0f;
++        }
++        for (auto t = words.rbegin(); t != words.rend(); ++t)
++        {
++            if (t->kind != K::note && t->kind != K::doubt)
++                continue;
++            const std::vector<std::string> lines = wrapped(c, t->text, lk::kUnit, w.w);
++            foot -= kLine * static_cast<float>(lines.size());
++            for (std::size_t i = 0; i < lines.size(); ++i)
++                c.text(lines[i].c_str(), w.x, foot + kLine * static_cast<float>(i), lk::kUnit,
++                       t->kind == K::doubt ? p.warning : p.label);
++            foot -= 4.0f;
++        }
++    }
++}
+diff --git a/ui/views/valves/HeadBelow.h b/ui/views/valves/HeadBelow.h
+new file mode 100644
+index 0000000..033d420
+--- /dev/null
++++ b/ui/views/valves/HeadBelow.h
+@@ -0,0 +1,106 @@
++// ui/views/valves/HeadBelow.h: a cylinder head seen from below: the bore, and each valve's rim inside it, to scale (package
++// IE-H; docs/handoffs/ieh.md). Free functions with no state: a view gives them a rect and the build.
++//
++//   headOf       what the build says of the head: the count, the bore, the diameters in use, or the words for why none
++//   planOf       where each valve is drawn, and whether they touch
++//   placesOf     the drawing's scale in a rect, and for each kind the one valve that carries a grip
++//   diameterAt   the diameter whose rim is under a grip: what a drag of it means
++//   drawHead     the drawing. No grip, no number on a valve and no focus mark: those are the handles' (kit/handles/)
++//
++// SIZES, NOT PLACES. The simulator has one count and two diameters for the whole engine (sim/valvetrain/area.fm,
++// Head::setup) and nowhere a valve's place, its cant, its seat or a plug. So the places are this drawing's convention, and
++// the drawing says so: seen from below, intakes at the left and exhausts at the right, in a ring against the bore's wall
++// with the widest equal gap g between neighbours and to the wall. Two valves lie side by side, three are a pair and one,
++// four two pairs, five three and two. No plug is drawn.
++//
++// TOUCHING. No g of 0 or more keeps them apart in that ring, flat in the bore's plane: a doubt and never a stop, as canted
++// valves have more room than a flat view shows. They are then drawn at the places of the largest pair of the same ratio that
++// fits, each at its full size against the wall, so that a rim always moves the way its valve grows.
++//
++// A STATED VALVE WIDER THAN THE BORE is used at the bore, as the simulator uses it (the owner's ruling of 21 Dec).
++#pragma once
++
++#include "app/Look.h"
++#include "kit/bind/Fields.h"
++#include "kit/bind/Units.h"
++
++#include <funkgui/canvas/Canvas.h>
++#include <funkgui/core/Geometry.h>
++
++#include <array>
++#include <cstdint>
++#include <string>
++#include <vector>
++
++namespace tee::ui::valves
++{
++    struct HeadSizes
++    {
++        struct Kind
++        {
++            int n = 0;                 // valves of this kind a cylinder
++            double d = 0.0;            // m, the diameter in use
++            double stated = 0.0;       // m, as the field says; 0: the simulator's own, from the bore
++            double most = 0.0;         // m, the field's own range
++            bool derived() const noexcept { return !(stated > 0.0); }
++        };
++        Kind in, ex;
++        double bore = 0.0;             // m
++        std::string none;              // why there is no head to draw ("" : there is one)
++        bool known() const noexcept { return none.empty() && bore > 0.0 && in.n > 0 && ex.n > 0 && in.d > 0.0 && ex.d > 0.0; }
++        bool held(const Kind& k) const noexcept { return k.stated > bore; }   // stated wider than the bore, used at it
++    };
++    HeadSizes headOf(const FieldDoc& doc);
++
++    struct HeadPlan
++    {
++        struct Valve
++        {
++            double x = 0.0, y = 0.0, r = 0.0;   // m, from the bore's centre: x right, y up
++            bool intake = false;
++            bool overlaps = false;              // another valve lies over it, as drawn
++        };
++        std::array<Valve, 5> valve{};           // the intakes, then the exhausts, round the ring from the upper left
++        int n = 0;
++        double gap = 0.0;                       // m: g above; 0 when they touch. The drawing's own: never shown as the engine's
++        bool touching = false;
++    };
++    HeadPlan planOf(const HeadSizes& s);        // n 0 when there is no head
++
++    struct HeadPlaces
++    {
++        // The one valve of a kind that carries the grip, in window px. Its rim point moves right as an intake grows and left
++        // as an exhaust does, always; it may drift up or down a little too, so a drag is read across.
++        struct Grip
++        {
++            funkgui::Point centre{}, rim{}, number{};
++            float r = 0.0f;
++        };
++        Grip in, ex;
++        funkgui::Point centre{};                // the bore's
++        float radius = 0.0f;
++        double pxPerM = 0.0;                    // from the bore alone: it does not change while a valve is dragged
++        funkgui::Rect words{};                  // beside the bore
++        bool shown = false;                     // false: no head, or no room; the rest is then zero
++    };
++    // Room for all its words from 300 x 180 px.
++    HeadPlaces placesOf(const HeadSizes& s, funkgui::Rect at);
++
++    // The diameter (m) of the intakes (or the exhausts) at which placesOf's rim point stands at `grip`, read across, the
++    // other kind's size held; within 0 and the field's range, never NaN. Past the bore, where the drawing has nothing more
++    // to give, it goes on at 2 m a metre, so that a handle finds its stop at the bore and says why.
++    double diameterAt(const HeadSizes& taken, funkgui::Rect at, bool intake, funkgui::Point grip);
++
++    // What the drawing says beside the bore, a line or a sentence each; `doubt` marks the amber ones.
++    struct HeadWord
++    {
++        enum class Kind : std::uint8_t { bore, intake, exhaust, note, doubt };
++        Kind kind = Kind::note;
++        std::string text;
++    };
++    std::vector<HeadWord> headWords(const HeadSizes& s, const Units& units);
++
++    // `before`: the sizes as they were when a hand took a valve, drawn as thin rims (nullptr, or another count or bore: none).
++    void drawHead(funkgui::Canvas& c, funkgui::Rect at, const HeadSizes& s, const Units& units, const look::Palette& p,
++                  const HeadSizes* before = nullptr);
++}
+-- 
+2.43.0
+

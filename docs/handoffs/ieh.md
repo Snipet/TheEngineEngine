@@ -1,0 +1,211 @@
+# IE-H: the head from below (22 Dec 2026)
+
+*Package IE-H, groundwork at risk: the drawing in the row "Valves in the head" of
+[interactive-editing.md](../plan/interactive-editing.md), section 4. The phases after the pilot are not approved, so
+nothing here changes what a person sees. The sketch is on a private page; the lead has the link.*
+
+## State (22 Dec, 11:25 UTC)
+
+| Patch (`patches/`) | State |
+|---|---|
+| `ieh-head-below.patch` (base `c2aab05`; three new files and seven new goldens) | Filed. Builds with no warning, lint ok (639 sources), its six cases pass, every break fails. **The whole default tier is running: no count yet.** |
+
+```
+fed244b1b49df9333776a55822f61cb7d47cc35b0d28013efdc4451fd965f0cb  ieh-head-below.patch
+```
+
+The lead's rulings (11:15): the ring is the layout rule, and the drawing says it is a convention; the gap is never a number; amber says the ring cannot
+keep the valves apart and that canted ones have more room; no plug.
+
+**For the manual:** *the head is drawn evenly spaced. The simulator knows how many valves there are and how wide they are, not where they sit.*
+
+### What was built
+
+- `headOf`, `planOf`, `placesOf`, `drawHead`, as agreed below, and `diameterAt`. One more, `headWords`, gives the drawing's words as text, so a test can read them.
+- **Nothing calls it yet.** No stage changes, so nothing a person sees does.
+- **Words beside the bore:** the three sizes; "Drawn evenly spaced: the simulator knows sizes, not places."; in amber "Valves touch. Canted ones
+  have more room than this flat view."; and for a valve over the bore "Intake stated 78.0 mm, used at the bore."
+- **Two valves:** on one line the two grips would be about 4 px apart. The intake's stands on its rim up and to the right, the exhaust's down and
+  to the left, more than 40 px apart. A drag is still read across only.
+- **Past the bore** `diameterAt` goes on growing (2 m a metre), so the handle meets its stop and can say why.
+
+### The goldens (`tests/ui/views/golden/`), all new
+
+**Looked at by this session (IE-H, an agent), not by a person:** the software rasteriser's pictures, all seven as they are blessed, on 22 Dec at 11:27 UTC. All but
+`none` also say "Drawn evenly spaced: the simulator knows sizes, not places."
+
+| Golden | Why it is there | What the picture shows |
+|---|---|---|
+| `valves.head.four` | The usual head, at the least size it is made for | Bore 82.5 mm; two blue intakes of 33.8 mm at the left, two orange exhausts of 28.0 mm at the right, an even gap all round |
+| `valves.head.two` | Two valves on one line, at the simulator's own sizes | Bore 86.0 mm; 41.3 mm beside 33.5 mm |
+| `valves.head.five` | Three and two; density 1 | Bore 86.0 mm; three intakes of 27.5 mm round the left wall, two exhausts of 28.4 mm |
+| `valves.head.touching` | Rims over one another, the doubt in words | Bore 86.0 mm; 2 x 41.0 and 2 x 35.0 mm, every rim amber and whole where they cross; "Valves touch..." in amber |
+| `valves.head.paper` | The light theme; a valve stated over the bore | Bore 60.0 mm; the intake fills it, the 30.0 mm exhaust lies over it; "Intake stated 78.0 mm, used at the bore." |
+| `valves.head.ghost` | The rims as they were when a hand took a valve | `four`, with thin grey rims where the valves stood when the intakes were 30.0 mm |
+| `valves.head.none` | No head: the words alone | "The engine runs the cam dial, which uses no valve sizes." |
+
+What looking found, and what it did not: the sentences over the sizes (below) were found by looking. The rim that went backwards was found by a script, before any code.
+
+### The `[nightly]` cases
+
+**None runs this drawing, because nothing calls it yet.** Four cover the VALVES stage or the programs it is built into: `shell.workspace.valves` (the application's
+VALVES with the engine running), `ui.frame.pictures`, `ui.stages.help.pictures` and `ui.build.reverse`. They are queued to run after the tier; no result yet.
+When IE-C's stage calls the drawing, `shell.workspace.valves` still opens today's stage and not the pilot's, so it will not cover it either.
+
+### Each check broken once in `HeadBelow.cpp`
+
+| Broken (line in the unbroken file) | Fails (`HeadBelowTests.cpp`, line) |
+|---|---|
+| 138, the bore cap dropped | `fields`, 115 |
+| 125, 119, 121, 127: the cam dial, a rotary, a two-stroke, no bore not seen | `fields`, 128, 129, 130, 132 |
+| 140, the wrong range | `fields`, 110 |
+| 158, the gap always 0 | `ring`, 175 |
+| 164, what is left over put on one side | `ring`, 171 |
+| 55, three intakes not kept apart | `ring`, 171 |
+| 175, a big valve drawn past the bore | `ring`, 159 |
+| 33, a pair too big for any diameter taken as fitting | `ring`, 162; `packing`, 201 |
+| 167, the sides swapped | `ring`, 171 |
+| 185, an overlap not marked on both valves | pictures, 347 |
+| 159, the places not taken from a pair that fits | `ring`, 159; `rim`, 235 |
+| 199, the scale from the valves too | `rim`, 230 |
+| 86, two valves' grips on one line | `rim`, 246 |
+| 226, the grip read up and down | `rim`, 241 |
+| 234, held at the bore past it | `rim`, 251 |
+| 236, the field's range not kept | `rim`, 252 |
+| 222, NaN let through | `rim`, 255 |
+| 257, 255, 251: the convention, the doubt, the held size not said | `words`, 274, 277, 278 |
+| 99, words not wrapped | `words`, 295 |
+| 304, every rim amber when any valve touches | pictures, 367 |
+| 292, a ghost of another head; no ghost | pictures, 334, 331 |
+| 269, no words when there is no head | golden `none` |
+
+**One fault the tests missed and the pictures showed:** with the most words there are, the sentences ran over the sizes. The words' check was too
+loose; tightened, it failed on that drawing (line 306 as it then was), and the words were cut.
+
+**Not tested:** any pointer or handle (IE-C's), the real GPU, macOS, Windows. Nobody has looked at it on a screen.
+
+## First report (22 Dec, 11:11 UTC): documents only, no code written
+
+**In short**
+- The simulator has a count and two diameters for the whole engine. It has no place for a valve, so any drawing needs a layout rule.
+- One rule draws two to five valves: a ring against the bore's wall, with the widest equal gap. For two, three and four
+  valves it accepts the same sizes as N1's packing. For five, N1's limit is stricter than the geometry.
+- **Stop:** the bore. **Amber:** the ring has no room to keep the valves apart. All 84 shipped builds that state a valve fit.
+- Three things to decide are at the end.
+
+### What the fields say (read)
+
+| Field | Range | What the simulator does with it |
+|---|---|---|
+| `valve.valves` | 2 to 5 | Splits into intake + exhaust: 1+1, 2+1, 2+2, 3+2 (`sim/valvetrain/area.fm:77-98`) |
+| `valve.dIn`, `valve.dEx` | 0 to 80 mm, 0 to 70 mm | The flow area (`areaOf`), and the valve's mass for its float speed (`lab.fm:398-399`) |
+| the same at 0 | | Chosen from the bore: intake 0.48, 0.37, 0.39, 0.32 of it for two to five valves; exhaust 0.39, 0.44, 0.33, 0.33 |
+| the same over the bore | | **Used at the bore** (`fminf(dInSpec, bore)` in `Head::setup`); the field keeps what was stated; `tel.valve.heldAtBore` is 1 for the intake, 2 for the exhaust |
+| `valve.portIn`, `valve.portEx` | 0.5 to 2 | A flow quality. It has no size to draw |
+
+- **One head for the engine.** Every cylinder has the same valves, and cam stages A and B share them. All intakes are one size, all exhausts one size.
+- **The bore cap is per valve.** Two intakes may each be as wide as the bore.
+- **No field or line of `sim/valvetrain/` says where a valve sits, how it is canted, how wide its seat is, or where the plug is.**
+- **The sizes are not used at all** with `valve.model` 0 (the cam dial), on a rotary, or on a two-stroke. The drawing must say so there.
+
+### The layout rule (judgement; the geometry is exact)
+
+Seen from below, intakes on the left and exhausts on the right, as the cam editor has them. The valves stand in a ring in
+the order intakes, then exhausts. The gap between neighbours and to the wall is one number, as wide as it can be.
+
+| Valves | What it gives |
+|---|---|
+| 2 | Side by side on a diameter |
+| 3 | Two intakes as a pair, the exhaust opposite |
+| 4 | Two pairs facing: a pent roof |
+| 5 | Three intakes round the wall, two exhausts |
+
+- **Too big to fit:** the valves take the places of the largest pair of the same ratio that fits, then stand against the wall at their full size,
+  so they overlap. They are never drawn past the bore. (Changed at 11:13 UTC. My first way shared the overlap among the neighbours; there a
+  paired valve wider than about half the bore could move its rim backwards as it grew.)
+- **The plug is not drawn.** The simulator has none. The ring leaves the middle open with four or five valves, but a plug
+  there would be a size nobody stated.
+
+### Is it N1's packing? (measured)
+
+`n1-packing.patch` (sha256 14cdafcf…, not landed, not ruled) was read for its geometry. I compared "fits" by both rules on 200,000
+random pairs of diameters for each count, in a scratch script, not kept:
+
+| Valves | Disagreements | Equal valves fit up to |
+|---|---|---|
+| 2 | 0 | 0.500 of the bore |
+| 3 | 0 | 0.464 |
+| 4 | 0 | 0.414 |
+| 5 | 12,179, all of them pairs the ring fits and N1's limit refuses | 0.370 |
+
+N1 holds each of five valves to 0.370 of the bore, a limit for equal valves, and says so. With exhausts of 0.32 the ring takes intakes of 0.400.
+**If the packing is ever ruled in, the five-valve limit and the drawing should be made one**, or the simulator would hold a head that is drawn with room.
+
+### Real heads (measured)
+
+The same script read every build under `content/builds` that states a valve: 84, of which 69 have four valves and 15 have two. The bore is
+worked out from each file as the simulator does; none was run.
+
+| | Fit | The equal gap: least, median, most |
+|---|---|---|
+| Four valves | 69 of 69 | 1.8, 3.7, 8.8 mm |
+| Two valves | 15 of 15 | 2.0, 3.0, 4.7 mm |
+
+The widest are 0.534 of the bore (two valves) and 0.420 (four), the same as the bore cap's own scan. The simulator's own sizes
+fit at every count, with a gap of 0.034 to 0.047 of the bore. So nothing shipped would open amber.
+
+### Stop and amber
+
+| | When | What the hand meets | Words |
+|---|---|---|---|
+| **Stop** | A valve reaches the bore | The handle stops | "A valve is used at the bore, 86.0 mm, at most" |
+| **Stop** | The field's range: 80 mm intake, 70 mm exhaust | The handle stops; on a larger bore it comes first | The range |
+| **Amber** | The ring cannot keep the valves apart | Nothing: the hand goes on, and the simulator runs what is stated | "Valves touch" |
+
+- **"Valves that touch" means:** in this order, flat in the bore's plane, no placing keeps them apart. It does not mean that a
+  given pair touches, because no place is known.
+- **Why it is only a doubt:** canted valves have more room than the flat view gives them, so some real heads may be amber.
+- **No amber for a thin gap.** A real head needs metal between its seats, but I have no figure for how much, and shipped builds go down to 1.8 mm.
+- **A file may still state a valve over the bore.** It is drawn at the bore, with the stated size beside it.
+
+### For the handle, later
+
+- The valve's centre moves as it grows: 0.67 mm for each mm of diameter on the 2.0 turbo four's four valves, 0.17 mm on the 7.0 V8's two
+  (measured in the script). The rim is therefore not worth a fixed amount a pixel. The handle uses `HandleDef::read` with
+  `diameterAt`, below.
+- The other valves shift a little as one grows. That is the rule keeping the gaps equal; it will be seen.
+- Dragged to 0, a diameter would jump to the simulator's own size. The handle needs a lowest stop above 0.
+
+### How a view calls it (agreed with IE-C by message, 22 Dec, 11:12 UTC; built as above)
+
+```cpp
+HeadSizes headOf(const FieldDoc& doc);                    // count, bore, sizes in use and as stated, derived or held; or the words for why there is no head
+HeadPlan planOf(const HeadSizes& s);                      // each valve's centre and radius (m, from the bore's centre), and `touching`
+HeadPlaces placesOf(const HeadSizes& s, Rect at);         // px a metre; for each kind the ONE valve that carries the grip: centre, rim point, the number's place
+void drawHead(Canvas& c, Rect at, const HeadSizes& s, const Units& u, const Palette& p, const HeadSizes* before = nullptr);   // before: a thin ghost
+```
+
+- `drawHead` uses `placesOf`, so the grip and the drawing cannot disagree. The scale comes from the bore alone, so dragging a valve keeps it.
+- The handles are IE-C's. This drawing has no grip, no number at the grip and no focus mark.
+- It is designed for 300 x 180 px at the least: about 170 px of circle, the words beside it.
+- **The rim follows the hand exactly** (IE-C's choice, 11:12): `double diameterAt(const HeadSizes& taken, Rect at, bool intake, Point grip)` solves for the
+  diameter whose rim is at the grip, the other valve's size held, kept in the field's range and never NaN. Its test: `placesOf`'s rim at a diameter, put back
+  through it, gives that diameter, for two to five valves.
+- **The rim that carries the grip** is the side facing the other kind: right for the intake, left for the exhaust. The drag is read across only.
+  Measured in the script (each count, both valves, 10 to 100 % of the bore against 18 sizes of the other): the rim always moves the way the valve grows,
+  0.32 to 1.76 mm a mm. The paired valves' rims also drift up or down by at most 0.50 mm a mm.
+- Where it goes on the stage is IE-C's plan, which it has not yet shown the lead. It would be a patch of its own after the cam lobes.
+
+### Found on the way (read, not run; IE-C's file)
+
+- `ui/views/valves/ValvesModel.cpp:207-208`, `benchOf`, does not apply the bore cap. The flow bench's "D/4" mark uses those diameters even when the
+  curves are the simulator's (`ValvesWorkspace.cpp:1046-1047`), so a valve stated over the bore gets its mark in the wrong place. No shipped build does.
+- `benchFlow` (`ValvesModel.cpp:186`) lacks the low-lift limit `areaOf` has. It shows only while the simulator's own bench is absent.
+
+### To decide (ruled at 11:15: yes, no, and the word given)
+
+1. **The layout rule above.** I would take it: one rule for every count, and it agrees with N1's.
+2. **Whether to show the gap as a number** ("2.2 mm apart at best"). I would not: a person could take it for the engine's own. The sketch shows it for you to judge.
+3. **The word for the drawing's code.** Nothing is written until you give it.
+
+**Not done:** no code, no test, no lint run. The container's first build was at step 103 of 1,111 at 11:10.

@@ -303,6 +303,21 @@ sets") is printed word for word by `main`'s run on 0.28.0: not a regression.
   sentence alone tonight, listed as a difference in `docs/handoffs/ui-p1-garage.md`; the other way is the View's
   own help on its overlay (about 40 lines a View), not taken.
 
+- **M-15 (the Canvas's text, small; from session V, 22 Dec; FunkGui `517c1de`; read in the source, no program run):**
+  text can only be drawn level. `Canvas::text` (`include/funkgui/canvas/Canvas.h` line 45) takes a point, a `TextStyle`
+  and an `Align`, and neither it nor `TextStyle` (`include/funkgui/text/TextStyle.h` lines 10 to 19) has an angle;
+  `Canvas::textRun`, which draws a loaded face, is private and has none either. `README.md` line 664 lists "vertical text"
+  under "Not there": documented, not a defect. Smallest case: a dimension down the side of a cylinder, "86.0 mm" along its
+  line. **Wanted:** a run drawn at a quarter turn. **Here:** nothing built; the plan for interactive editing
+  (`docs/plan/interactive-editing.md`, section 5) keeps every number level beside its line.
+- **M-16 (the Canvas's lines, small; from session V, 22 Dec; FunkGui `517c1de`; read in the source, no program run):**
+  no line can be dashed. `Canvas::segment` (`include/funkgui/canvas/Canvas.h` line 42), `polyline` (line 66), `arc` (line
+  136) and `cubic` (line 146) are solid; the broken forms are `dotted` (line 68: a level track of dots one device px wide)
+  and `arcDotted` (line 143: round dots along an arc). Only an SVG picture's stroke has a dash pattern
+  (`include/funkgui/media/Svg.h` line 64). Smallest case: the outline a part had before a drag, dashed behind the part as it is
+  now, or a dyno curve "before" dashed under the new one. **Wanted:** a dash length and a gap for `polyline` (and so for
+  `segment`). **Here:** nothing built; the plan would draw such ghosts as short segments of its own, or as dots.
+
 ## Read in FunkGui's files and not in the owner's brief (for the packages, not findings)
 - FG0's check of the owner's brief against FunkGui's files (17 Dec, a scratch clone at `b9690f4`): (a) the diff of
   `cmake/FunkGuiDeps.cmake` between the pins is comments only (six hunks; the bgfx.cmake tag, the submodule commits

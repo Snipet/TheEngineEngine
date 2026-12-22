@@ -58,6 +58,48 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 11:20 UTC: the two-hour run on the simulator update ended with one failure (235 of 236), and it is a
+test's own fault, older than the update:** a nightly GARAGE test was not updated when GARAGE's cards began to be
+made only while GARAGE is shown (a change already on `main`). Its author mends the test first; the host changes
+wait behind that. **macOS has a runner at last** (the job that GitHub never started is running since 11:19).
+
+**22 Dec 11:10 UTC: at the owner's word ("freedom to use as many agents as you need") seven more sessions are
+running.** For the editing pilot: ENGINE's cylinder (the goal), an independent reviewer; as groundwork at risk
+behind switches: the exhaust drawn to scale, the head from below. Owed mends: the recordings folder on Windows, the
+test driver's drop, `docs/parameters.md` kept in step; two host faults as patches for the next host window; a
+peak's speed said as its place in the interface's words. Found today in the cam editor on `main`: a click on a cam
+ring can change the engine; a small fix is being written. Nothing of this is pushed yet; `main` still waits for
+macOS and the long run.
+
+**22 Dec 10:28 UTC: the owner has approved the editing pilot ("Yes" to the plan's five recommended answers).** The
+cylinder in ENGINE is the goal, the cam handles first; the sound of a size is to follow the hand, which is the
+simulator fix for the drag stall (designed, being built for the next simulator update). Two packages have started
+(the gestures and the frame; the shared handle); the cams and the cylinder's stage follow. Today's ENGINE stays the
+default until the owner chooses the new one.
+
+**22 Dec 10:19 UTC: the simulator update is green on Linux (760 of 760, twice: GitHub's and the lead's own build);
+Windows and the two-hour run are in flight; GitHub gave macOS no runner twice this morning, so `main` waits for a
+macOS job.** The host changes queued behind it are prepared and go next (they bring the next macOS job). **The plan
+for editing the engine on its drawing is written and with the owner** (`docs/plan/interactive-editing.md`): 445
+values today; the pilot proposed is the cylinder in ENGINE, the cam handles first; five questions are the owner's;
+nothing is built before the answers. Two old faults were found on the way (a drag of rod length stalls the engine;
+a drag of bore in the panel stops after 3 px): the first has its owner and a design, for the next simulator
+update.
+
+**22 Dec 09:59 UTC: the owner allows the exhaust-valve fix to shift shipped figures ("Allow the shift", to "up to
+about 3%").** It goes into the next simulator window with its own re-bake, after the window now being judged and
+the host window. It is re-measured on all 83 shipped builds as it will land; a build that moves more than 3 % comes
+back to the owner by name first.
+
+**22 Dec 09:28 UTC: the simulator update is on the working branch (25 commits, one push by the integrator, on the
+owner's word); the stored tables are re-baked next, then it is judged on three platforms and the long run before
+`main` moves.** What it holds: valves and runners capped at the bore; the pipes' ends at the outside's pressure;
+overrun mends; a governed diesel's real top speed; six diesels' reference turbo; the direct injector's fuel cut;
+two cures for an old intake instability. The pushed code is the lead's rehearsed tree to the byte. **Also from the
+owner today:** engine editing is to move away from the right-side parameter editor toward editing on the drawing
+itself: a design study has started (documents and pictures only; the owner sees the plan before anything is
+built).
+
 **22 Dec 00:40 UTC: ruled, for the window after the simulator's: how "speed at peak power" (and torque) is read on an
 engine whose top is flat.** Today one point decides it, and on 9 of 68 checked rows that point changes side when
 the measuring grid moves 8 rpm; GARAGE's cards print "at N rpm" from the same point. The ruling: one function in

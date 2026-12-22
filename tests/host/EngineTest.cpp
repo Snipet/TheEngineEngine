@@ -871,6 +871,56 @@ TEST_CASE("the stepped dyno's held turbo step past the rev limiter is marked lim
     CHECK(p.limited);
 }
 
+// A step near the cut is approached as the predictor's top point is, from close below (VER, 21 Dec: at the redline less
+// 100 rpm a step reached by a big step up overshot into the cut and was held there by the limiter's hysteresis, on three
+// of five builds, where a rising sweep and the predictor's top point read it unlimited): the V12 at 8800 rpm, stepped
+// from the plan's `from` (the warm-up's 150 rad/s: the big step the overshoot needs), its redline 8900. The mark stays right where the cut holds a step (the turbo step past it, above).
+TEST_CASE("the stepped dyno's step near the cut, reached from far below, reads it unlimited as the predictor's top point "
+          "does: the V12 at 8800 rpm",
+          "[engine][sim][dyno]")
+{
+    if (!haveSim())
+        SKIP("sim/engine.fm is not there yet");
+    std::string error;
+    const auto sim = compiled(simDir(), {}, error);
+    REQUIRE(sim != nullptr);
+    Build build(sim->fields());
+    std::vector<std::string> warnings;
+    REQUIRE(build.loadFile(std::filesystem::path(TEE_SOURCE_DIR) / "content/builds/archetypes/v12-65.json",
+                           BuildPart::Whole, warnings, error));
+    constexpr double kRpm = 3.14159265358979 / 30.0;
+    DynoPlan plan;
+    plan.steps = {8800.0 * kRpm};
+    DynoCurve curve;
+    REQUIRE(runDyno(sim, build, plan, curve, error));
+    INFO(error);
+    REQUIRE(curve.points.size() == 1);
+    const DynoPoint& top = curve.points[0];
+    PredictOptions options;
+    options.speeds = {8800.0 * kRpm};
+    PredictCurve predicted;
+    REQUIRE(predictCurve(sim, build, options, predicted, error));
+    REQUIRE(predicted.points.size() == 1);
+    const PredictPoint& p = predicted.points[0];
+    CAPTURE(top.speed / kRpm, top.torque, top.limited, p.torque, p.limited);
+    REQUIRE_FALSE(p.limited);
+    CHECK_FALSE(top.limited);
+    CHECK(std::fabs(top.torque - p.torque) < 0.03 * p.torque);
+
+    // a step far from the cut is set as before the rule, bit for bit: 6000 rpm with the rule on and off
+    DynoPlan far;
+    far.steps = {6000.0 * kRpm};
+    DynoCurve on, off;
+    REQUIRE(runDyno(sim, build, far, on, error));
+    far.cutApproachRpm = 0.0;
+    REQUIRE(runDyno(sim, build, far, off, error));
+    REQUIRE(on.points.size() == 1);
+    REQUIRE(off.points.size() == 1);
+    CHECK(on.points[0].torque == off.points[0].torque);
+    CHECK(on.points[0].speed == off.points[0].speed);
+    CHECK(on.simulatedSeconds == off.simulatedSeconds);
+}
+
 TEST_CASE("the stepped dyno holds a turbo's step until its shaft settles: first.json at 1796 rpm, inside the boost's "
           "threshold, reads the long hold's 384 N m",
           "[engine][sim][dyno][nightly]")
