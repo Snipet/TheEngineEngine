@@ -308,3 +308,98 @@ Two files, so the lead can choose:
 - `patches/item17-pair-stack-ec89855c.patch`: all seven on ec89855c, in order (sha256 76b9344220eefda6…).
 
 **Not run on ec89855c:** the rest of the tier. §4 and §8 were on 8ea7ca74.
+
+## 10. The sound guards that flip (P's rehearsal; the lead's 18:41 asks), measured (written 18:58 UTC by date -u)
+
+Every figure here is tee-validate on the guards' own scenarios, on the stack's own build (wtN), with four sims:
+- **base:** 9be9960e;
+- **item 17 alone:** 51f304f1;
+- **the pair:** 4e98a1f8;
+- **the pair with valveSolve defaulted to Passes:** a scratch copy of the pair's sim with one default changed, never committed.
+
+Telemetry was read with scratch validation targets ("tel", "audio" rms or peak over windows). They are filed under
+`docs/handoffs/probes/item17-sound/`; run `tee-validate --sim <dir> <file>` from a tree at the stack.
+
+### 10.1 P's two flips, reproduced exactly
+
+| guard | base | item 17 alone | the pair | pair, valveSolve Passes |
+|---|---|---|---|---|
+| pickup-diesel-67 "idle is audible" (rms 8–14 s, ≥ −46 dB) | −42.66 | −42.65 | **−53.07** | −42.66 |
+| diesel-20 "free rev loud enough" (peak, ≥ 0.08) | 0.08014 | 0.07299 | **0.06247** | 0.08014 |
+
+**(c):** Passes gives the old values exactly, so the field is a clean switch.
+
+### 10.2 The pickup's idle: a compressor surge that starts or does not
+
+From p-idle-warm, on the pickup-diesel-67 archetype.
+
+**Level in half seconds.** Item 17 alone and the pair agree within 0.05 dB from 0 to 4.5 s, reaching about −53 dB at
+3.5–4.5 s. At 4.5 s item 17 alone jumps to about −43 dB and stays; the pair stays at about −53.
+
+**The hold:** it acts **once** in the run, one sample between 0.5 and 1.0 s (cranking), taking off 2.29 Pa. Its count is 1
+from 1.0 s to 14 s.
+
+**The sound's sources at 10 s** (item 17 alone / the pair, dB at the listener):
+
+| source | item 17 alone | the pair | note |
+|---|---|---|---|
+| exhaust radiation | −28.3 | −28.2 | the same |
+| exhaust source 0 | −47.6 | −47.5 | the same |
+| intake mouth | −53.8 | −60.5 | |
+| engine bay, open (turbo, starter, combustion) | −32.4 | −45.0 | **12.6 dB** |
+| mix level | −31.7 | −41.8 | |
+
+**The surge flag** (tel.boost.flags bit 1), mean over 8–14 s: base 0.217, item 17 alone 0.217, **the pair 0**. Over
+3–4.5 s it is 0 in all three.
+- Boost is about 9 kPa in all three.
+- Speed and manifold pressure agree within 0.1 % (78.5 rad/s mean).
+- So the loud idle is the turbo's compressor surging at warm idle, and the exhaust is unchanged.
+
+**The knife edge, on the base itself.** The build's stated air pressure was nudged in a scratch copy of content:
+
+| air pressure | base: rms 8–14, surge | the pair: rms 8–14, surge |
+|---|---|---|
+| 101305 Pa | −42.7, 0.21 | −42.7, 0.21 |
+| 101320 Pa | **−53.1, 0** | −42.7, 0.20 |
+| 101325 Pa (as built) | −42.7, 0.22 | **−53.1, 0** |
+| 101330 Pa | **−53.1, 0** | −42.7, 0.21 |
+| 101345 Pa | −42.6, 0.21 | −42.7, 0.21 |
+
+- Every run lands at about −42.7 or −53.1 dB, never between.
+- Over these five airs the pair surges at idle 4 times and the base 3.
+- **The pair does not make this idle quieter.** The base already flipped this coin on 5 Pa of air. The shipped guard figure
+  landed "surging".
+
+**Which is the right physics (read, not measured):** a light diesel's compressor surging steadily at warm idle, at a
+pressure ratio of about 1.09, is not what a pickup sounds like at idle. The non-surging idle reads as the truer one. The
+fault is that the idle's operating point sits on the surge line, a boost-model matter (N2's), not the valve's. **The
+idle guard on this build passes or fails by luck on either tree.**
+
+### 10.3 The free revs: a one-sample peak, not loudness
+
+From p-free-rev, pedal floored 5–9 s.
+
+| build | measure | base | item 17 alone | the pair |
+|---|---|---|---|---|
+| diesel-20 | rms 5–9 s | −38.17 dB | −38.18 | −38.19 |
+| diesel-20 | peak 5–9 s (the guard) | 0.0801 | 0.0730 | 0.0625 |
+| twin-turbo pickup | rms 5–9 s | −30.29 dB | −30.40 | −30.26 |
+| twin-turbo pickup | peak 5–9 s | 0.190 | 0.271 | 0.267 |
+
+- **Surge:** its mean over 5–9 s and 9–12 s is the same in all three on both builds.
+- **The twin-turbo pickup's +44 %** comes with item 17's solve alone, not the hold.
+- **One cause for both:** the converged flow changes the pulses' shape and phase. The crest of a single sample moves ±15
+  to 40 % while the energy stays within 0.15 dB.
+- **Not checked one by one:** the other 13 builds P lists over 3 %.
+
+### 10.4 What I would do (d)
+
+Neither mend the pair nor re-set the guards to the pair's figures:
+- **The idle:** the valve is not the fault (10.2). The pickup's idle guard passes on a surging compressor on the base and
+  would pass or fail by luck after a re-set. N2 should say whether the compressor should surge at warm idle with about 9 kPa
+  of boost. If not, that boost-model mend settles the idle's level for both trees.
+- **The free rev:** the guard reads a one-sample peak, which any change of pulse shape moves. The owner's "true levels" is
+  better served by a window's rms or a peak over a short mean; that is L's and P's to choose.
+- **What to put to the owner:** the pair does not change how loud these engines are. It flips a surge coin the base
+  already flips on 5 Pa of air, and it moves single-sample peaks at unchanged energy. The table in 10.2 is what I would put
+  to the owner.
