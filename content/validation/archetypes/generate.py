@@ -294,13 +294,17 @@ def targets(slug, b):
     # 30 dB under the reference mix, near silent, and no row caught it) --------------------------------------------
     # the level checks as guards from L's table of 29 Nov (a810e825 and 1ece2054, hand edits of the files, put back
     # here on 22 Dec: the files are the truth)
-    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="peak", range=[0.08, 1],
-        source="a guard set from L's table of 29 Nov (docs/measurements/sound/x065-archetype-levels.md): about 1 dB "
-               "under the quietest archetype's free-rev peak at its defaults (the three-cylinder 1.0 turbo, 0.091) "
-               "under true levels with one fixed staging and the owner's choice B; it guards against level lost by "
-               "accident and does not state how loud an engine should be. The lead's ruling of 20:11 (0.3 to 0.6 of "
-               "full scale) is withdrawn for levels (the lead, 29 Nov): it held only while the builds were levelled, "
-               "then while the limiter held the loud ones down")
+    # the free rev's level as its loudness over the floored seconds, not its largest sample (the lead, 22 Dec 19:06, on
+    # G's item17-pair-8ea7ca74.md 10.3: item 17's converged flow moved single-sample crests by -17 to +40 % at the same
+    # energy; the guard is for a level lost by accident, which the energy shows and a crest does not)
+    add(name="Sound: a free rev is loud enough", scenario=SC + "p-free-rev.json", audio="rms", during=[5, 9],
+        range=[-39.2, 0], unit="dB",
+        source="a guard against level lost by accident, not a statement of how loud an engine should be: the mean square "
+               "of the output over the floored seconds, 5 to 9 s, set about 1 dB under the quietest archetype on the shipped "
+               "simulator (9be9960e, content d294b9bd: the diesel 2.0 common rail, -38.17 dB). Until 22 Dec it read the "
+               "single largest sample (0.08 of full scale, from L's table of 29 Nov, "
+               "docs/measurements/sound/x065-archetype-levels.md), which item 17's converged exhaust flow moved by -17 to "
+               "+40 % at unchanged energy (docs/handoffs/item17-pair-8ea7ca74.md 10.3); the lead, 22 Dec 19:06")
     add(name="Sound: the limiter a guard on a floored free rev", scenario=SC + "p-free-rev.json", tel="sound.limiter",
         measure="mean", during=[5, 9], range=[-13.5, 0], unit="dB",
         source="the owner's choice B (29 Nov): at the Tailpipe camera the output limiter a guard, not the sound; a "
