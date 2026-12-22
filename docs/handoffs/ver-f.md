@@ -15,7 +15,10 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-custom-cases.patch` (`aaabacea…`) | **GO** |
 | `iex-air-custom-engine.patch` (`9dacee1c…`) | **GO** |
 | `iex-pilot-to-scale.patch` with `iex-pilot-second.patch` | **GO for the two together**; not the first alone |
-| `iex-cylinder-count.patch` (`7a3eabcf…`) | **NO-GO as filed**: one knock bar a rotor where the simulator has three; held by the lead |
+| `m3-parameters-doc.patch`, `m3-script-drop.patch`, `m3-recording-names.patch` | **GO** for each |
+| `w-peak-words.patch` (`d4a67ce5…`) | **GO** |
+| `ieh-head-cases.patch` (`fa3f7576…`) | **GO** |
+| `iex-cylinder-count.patch` | first filing (`7a3eabcf…`): **NO-GO**. Refiled (`65ea8d50…`): read, nothing against it; its tier is running |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -182,8 +185,52 @@ No finding left.
 - LOW, MEASURED: the narrowing said for twins and not for one turbo fails no test, and most of the 12 builds have one turbo. LOW, READ: "1 px = 1.2 mm" stays in millimetres when a person has chosen inches.
 - **Colour:** strong and faint are held (above). The pipes' heat tints are held by nothing here, as on today's stage; the temperatures are also written.
 
-## 10. `iex-cylinder-count.patch`: NO-GO as filed
+## 10. `iex-cylinder-count.patch`, first filing: NO-GO
 
 - **Read only, not built.** sha256 `7a3eabcf30b30183e8ae210d2da276230b061ddf74711d186ba63cc47f72b4b9`.
 - MEDIUM, READ: the simulator keeps knock per combustion face, three a rotor (`sim/engine.fm:2053`, `sim/ecu/knockctl.fm`, `sim/ecu/ecu.fm:415`). The patch gives TUNE a bar a rotor: 2 of a twin rotor's 6, where
   today shows all six and two empty. Its test has no rotary. The piston engines and the brake's lamp read right. Held by the lead; its author refiles.
+
+## 11. M3's three: GO for each
+
+- **Taken:** `m3-parameters-doc` `1b90604f835fa8872d7111f05bd363da098b9713136b4f6e82648b588c0ed5be`, `m3-script-drop` `f72892542f857bd743453ac6424ccc4015c8ca47427d798561352d138e61ad71`,
+  `m3-recording-names` `ea159c85d5d62cca63a647c29018ccd52e2aa3a78851369fddf35827b3435f9e`; clean.
+- **The stack of sections 11 to 13,** built and run together, not each alone: the branch as it was at 13:24 with `ie3-derived-redline`, `iex-custom-cases`, `iex-air-custom-engine`, `ieh-head-below`, `ieh-head-cases`,
+  these three and `w-peak-words`. No warning, lint ok (648), **the whole default tier 807 of 807**. Nightly: the garage library's curves, `shell.app.cases.nightly`, `shell.app.pilot.bake`,
+  `shell.workspace.garage` and `.dyno`, `ui.frame.pictures`, `ui.build.reverse`: 7 of 7.
+- **Only the application's tree compiles `app/Main.cpp` and `app/WindowCommands.cpp`.** Built as CI configures it, with M3's three and without `w-peak-words`: no warning of ours. The window tests: **17 of 17**, and `shell.app.window`.
+  *Said plainly:* the first run had 16; `shell.window.wake` failed because I had not built `tee-mcp`, the program it starts ("No such file" in its log). Built, it ran for the first time and passed.
+
+| My break | Fails |
+|---|---|
+| `drop app` keeps the word "app" as a file; or is taken for a drop on the window | `FilesTest.cpp:240`, `:245` (each) |
+| A file opened to append | `RecorderTest.cpp:84`, `:132`; `FilesTest.cpp:142`, `:176` |
+| The words name the file without its folder | `RecorderTest.cpp:139` |
+| `docs/parameters.md` with a line too many; with one letter wrong | `docs.parameters` (each) |
+| GARAGE's last card asked for kept by its bare file name | **NO TEST FAILS** in the shell's two programs; the application's own cases not run against it |
+
+- LOW: that last one, which its page says has no case. LOW, READ: a script's path with a space in it reads as two files; only a `--script` file meets it.
+- **Not run: Windows,** where alone mend 1 changes anything. Its two cases there have to be read from CI's Windows job on the push.
+- **For the lead:** from this landing a push that adds a Spec field without `docs/parameters.md` made again is red. That is the intent; packages with a field waiting should know.
+
+## 12. `w-peak-words.patch`: GO
+
+- **Taken:** sha256 `d4a67ce5054892679a02a93a456655f445b3aec99365f89b8964443d3fe08fa9`, five commits; clean. Section 11's stack, tier and nightly cases. The dev tree compiles every file; the application's tree was not built with it.
+- **Goldens: 34 moved, and they are exactly the 34 the page names,** compared name by name; no other.
+- **Seen, all 34 or their moved part:** the ribbon in its twenty frames says "@ 4750–5500" for power and "@ 4000" for torque; GARAGE's cards say the ranges of the page's table, the V12 still "top of the range"; DYNO's header
+  and its message say the same place. Nothing is cut and nothing overlaps.
+
+| My break | Fails |
+|---|---|
+| Power given torque's place: the ribbon; the folded ribbon; GARAGE; the pilot's card; DYNO's header | goldens; `PeakWordsTests.cpp:259`; `:208`; `:208`; `:226` |
+| Ends to the nearest 100 rpm; to the nearest 50 rad/s | goldens; `:161` |
+| No comma before two tops; one top said as two | `:149`, `:259`; `:178`, `:181` |
+| The ribbon's words, or the pilot card's, given more room than they have | **NO TEST FAILS** (each) |
+
+- LOW: those two. Two long tops could then run into the column beside them.
+- **Colour:** it says nothing by colour.
+
+## 13. `ieh-head-cases.patch`: GO
+
+- **Taken:** sha256 `fa3f7576ef3d06ed051382e7324e1c1e990e718e02314ad476e998e3f8736379`; clean; tests only; section 11's stack.
+- The five breaks of section 6 that failed no test each fail one now, run again: `HeadBelowTests.cpp:389`, `:255`, `:259`, `:359`, `:363`. The amber words and both kinds' inks are held by the drawn glyphs.
