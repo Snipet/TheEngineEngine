@@ -10,7 +10,11 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 
 *(The switch and the drags were run on Linux, with no window. The macOS line is from docs/checkpoints/M1.md and the switch's code; nobody has tried it there.)*
 
-## State (22 Dec, 20:24 UTC)
+## State (22 Dec, 21:16 UTC)
+
+**ELEVEN MORE ARE ON THE BRANCH** (on the lead's word of 21:01; push "7b54931..4f23504"): `iec-window-cases` `9c59a42`, `iec-valves-overprints` `36739b7`, `iec-overprints-cases` `26d6954`, `ieh-head-below` `2bffe17`, `ieh-head-cases` `001b567`, `ieh-head-derived` `aaf9226`, `iec-valves-head` `87008d0`, `iec-shift-tab` `4bd7311`, `iec-valves-head-2` `64fc01c`, `iec-valves-short-free` `6002705`, `iec-valves-short-free-2` `b03dcae`.
+Before the push, with the other sessions' code merged: 440 of 440 interface cases, no warning, lint ok (685). On the baked tip `48b856b`, these with the three below: **the whole tier 956 of 956, the nightly cases 5 of 5** (ended 21:14). The merged tree's own whole tier was not run here. Rows of the table below that still say "Filed" for these eleven are older than this.
+**Waiting:** `iec-valves-cases`, `iec-valves-softest`, `iec-valves-softest-2`: VER-G's verdict, then the lead's word.
 
 **THE SIMULATOR WINDOW IS ON THE BRANCH** with my four: `iec-lobe-short-ramp` `080d2b1`, `-pilot` `7f38b4c`, `iec-free-valve-stage` `2c532ad`, `iec-free-valve-float` `bc401c7` (the integrator's push).
 **On its tip (`56f5bc3`), my whole next wave:** `iec-window-cases`, `iec-valves-overprints`, `iec-overprints-cases`, IE-H's three, `iec-valves-head`, `iec-shift-tab`, `iec-valves-head-2`, `iec-valves-short-free`, `iec-valves-short-free-2`, `iec-valves-cases` apply in that order as filed; no warning, lint ok (675), 321 of 321 view cases, `build.lobe.free`, `build.lobe.law` and `build.valves.overprint` pass;
