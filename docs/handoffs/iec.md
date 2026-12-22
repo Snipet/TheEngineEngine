@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 12:39 UTC)
+## State (22 Dec, 12:52 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -12,6 +12,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-bench-cap.patch`: the flow bench holds a stated valve at the bore | **ON THE BRANCH**, `8f9242d0`. The three together: the whole tier 772 of 772, the nightly cases below pass |
 | `iec-valves-corners.patch` (base `f5525181`): the reviewer's LOW corners held; a free valve closing at 720 keeps its 720 | Filed. View tests' build without a warning, lint ok (637 sources), the VALVES cases pass, no golden moved, four breaks each fail. **The whole tier and the nightly cases are running** |
 | `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | As filed (1374a59a): **the whole tier 811 of 811, the nightly cases pass**, on IE-1's six as filed at `64a8d656`. **To be refiled**: in my tree it stands on the tip, IE-1's refiled seven and IE-2's three, with every view case passing; it waits for IE-2's refile |
+| `iec-valves-band.patch`: the ramps a lobe can have, on the pilot (the lead's word, 12:46) | **EARLY, SAVED HERE, NOT TO LAND YET**: it goes on the pilot as it will be refiled, so it does not apply to the one filed. In my tree: every view case passes, lint ok, eight breaks each fail |
 
 **The pilot's order** (`git am`, on `3a4db99`): my three above; `ie1-fielddoc-gesture`, `ie1-before-curve`, `ie1-handle-keys`, `ie1-undo-in-gesture`, `ie1-f6`, `ie1-shift-in-a-drag`, `ie1-card-on-handle`; `ie2-handle`,
 `ie2-handle-2` (7afa67c2); then the pilot. It needs `ie1-f6` (its keyboard case) and `ie1-card-on-handle` (`onHandle`); the rest of IE-1's are beneath it because they were filed in that order. **IE-1 is refiling its six** (12:17: an undo right after a step
@@ -36,6 +37,7 @@ a8d34771db7fdada86b8a7c978fcbfa0b6657f80daf9077b859e18e73bd5153c  iec-valves-tod
 40a4bc077bbaa69ecf38d22a95613f716e5137ca2a364520d620bb74084652bc  iec-valves-bench-cap.patch   (refiled 11:58 UTC; it replaces 43033276)
 1374a59ad999022423162de5efe7a17596b21db740f06d23aa1347c622a7ebe3  iec-valves-pilot.patch   (refiled 12:17 UTC; it replaces 3f9049d4)
 41b4e40a87b3767c22c440d2142351f175c6b1300b5ad71fa493eaf25347ecf9  iec-valves-corners.patch
+aac181e5dafc4c960f79b77e254df091c9bd7fbe66befe091c2f88cd045e83d2  iec-valves-band.patch   (early)
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
@@ -246,6 +248,20 @@ stages at 8 px. Exactly one on the other, the intake's opening wins; Tab reaches
 | An event not carried over the cycle's end | fails: 460 to 700 degrees moved on, its 240 kept |
 | A free valve's ring with stage B engaged writes B's lift | **no case, on purpose**: today's stage draws that state wrongly (fault 5), and a case would hold the fault. The pilot's `valves.handles.moves` holds the right one |
 | A free valve closing at 720 written as 0 by a drag straight up (read by the reviewer) | a fault, small; mended, and fails without the mend |
+
+### The ramps a lobe can have (`iec-valves-band.patch`)
+
+From [s1-seat-duration.md](s1-seat-duration.md): for a lift and a fatness a lobe's 1 mm duration can be only a least to a greatest **share** of its seat duration; asked for another, the simulator runs another cam.
+
+- **A hand on a seat mark does leave the band**, because the mark keeps the two durations' *difference*. 240/204 at 8.6 mm keeps 36 degrees, too gentle under a seat of 185.05; 240/222 keeps 18, too steep over 248.7
+  (from `rampBand`; the drag was run to both). So the mark stops at `r / (1 - least)` and `r / (1 - most)`, in whole degrees inside: 186 and 248.
+- **Dragged, stepped or typed** it stops there: "the gentlest ramps this lobe can have: 186 deg at the seat for 150 deg at 1 mm".
+- **A cam from outside the band** (a file's, or one the lift or the fatness carried out) is not taken further out, can be moved in, and is given back as it was.
+- **Amber on the page**, over the plot: "INTAKE A RUNS 213 DEG AT 1 MM, NOT 204", for each lobe; "INTAKE VALVES FLOAT FROM 5350 rpm, UNDER THE REDLINE", and the exhaust's when `tel.valve.floatSpeedEx` is there. What does not fit is counted ("+2 MORE"). Beside the
+  handle: "runs 213 deg at 1 mm, not 204". Until S1's cure lands the float line also shows the false float: it says what the engine does.
+- **`Lobe::build` against the simulator** (`valves.band`): S1's sixteen cams within 0.02 degree, its fifteen bands within 0.0012 at the most, and 0.0005 to 0.003 inside the table's at the least, as S1's page explains.
+- **My own cases that change with it**, on the pilot only: where a mark pulled in stopped at the field's 140 degrees it stops at 145 (142 on the exhaust), in `range`, `corners` and `edit.limits`; the case of the 1 mm duration's own end uses a full lobe, the only kind that can have ramps so steep.
+- **Not covered:** the 1 mm duration has no mark on the stage; typed in the panel it is not stopped, only said in amber.
 
 ### For whoever changes the drag's arithmetic
 
