@@ -242,7 +242,7 @@ namespace tee::ui
             const int h = handleAt(pt);
             if (h >= 0)
             {
-                drag_ = h;
+                take(h, pt);
                 ctx_.doc.beginGesture();
                 ctx_.selection.select(h >= kPortHandle ? "valve.ports" : h < exPeak ? "valve.intake" : "valve.exhaust");
                 return;
@@ -264,7 +264,7 @@ namespace tee::ui
         {
             if (drag_ >= 0)
             {
-                dragTo({ e.x, e.y });
+                dragTo({ e.x, e.y });   // where it is let go, though no move said so (nothing when it was only a press)
                 ctx_.doc.endGesture();
                 drag_ = -1;
             }
@@ -500,9 +500,15 @@ namespace tee::ui
             return stageB(t) ? (intake ? t.in : t.ex) : (intake ? t.inB : t.exB);
         }
 
+        // The lobe the handles stand on and write: the engaged stage's; while one is held, the stage it was taken on.
+        bool editsB(const Train& t) const { return drag_ >= 0 ? heldB_ && t.inB.known() && t.exB.known() : stageB(t); }
+        const Lobe& edited(const Train& t, bool intake) const
+        {
+            return editsB(t) ? (intake ? t.inB : t.exB) : (intake ? t.in : t.ex);
+        }
         Point handlePoint(int h, const Train& t) const
         {
-            const Lobe& l = lobe(t, h < exPeak);
+            const Lobe& l = edited(t, h < exPeak);
             const int k = h % 3;
             if (k == 0)
                 return { X(l.centre), Y(l.liftAt(l.centre)) };
@@ -552,53 +558,82 @@ namespace tee::ui
             if (i >= 0)
                 ctx_.doc.set(i, v);
         }
+        // How far the hand goes before a press is a drag: the panel's rows' and the shared handle's 3 px. From there the mark has
+        // gone all of the hand's way, those 3 px too.
+        static constexpr float kTakes = 3.0f;
+        // Handle h taken at pt: what the drag starts from. Each move writes the fields as they were then plus the hand's whole
+        // travel, so what the hand has not moved is written as it was, to the bit (the document then sees no change of it,
+        // and keeps the field's source), and a drag out and back gives back what it had.
+        void take(int h, Point pt)
+        {
+            const Train t = trainOf(ctx_.doc);
+            heldB_ = stageB(t);
+            taken_ = pt;
+            moved_ = false;
+            drag_ = h;   // from here edited() is the lobe this drag writes, whatever stage runs
+            for (int f = 0; f < static_cast<int>(VF::count); ++f)
+                kept_[static_cast<std::size_t>(f)] = valves::fieldValue(ctx_.doc, static_cast<VF>(f));
+            const engine::TwoStroke two = engine::twoStrokeOf(ctx_.doc);
+            const Lobe& l = edited(t, h < exPeak);
+            const int k = h % 3, port = h - kPortHandle;
+            keptPort_ = port < 0 ? en::kNaN : port < 2 ? two.exDur : two.trDur;
+            markAt_ = port >= 0 ? 180.0 + (port % 2 == 0 ? -0.5 : 0.5) * keptPort_
+                                : l.centre + (k == 0 ? 0.0 : k == 1 ? -0.5 : 0.5) * l.durSeat;
+            keptLift_ = metres(l);
+        }
+        double kept(VF f) const { return kept_[static_cast<std::size_t>(f)]; }
         void dragTo(Point pt)
         {
+            moved_ = moved_ || std::hypot(pt.x - taken_.x, pt.y - taken_.y) >= kTakes;
+            if (!moved_)
+                return;
+            // the hand's travel in degrees, through the pixels the marks are drawn at; the mark kept on the plot
+            const double across = pt.x == taken_.x ? 0.0 : angleAt(X(markAt_) + (pt.x - taken_.x)) - markAt_;
+            const double turned = std::clamp(across, std::min(kA0 - markAt_, 0.0), std::max(span() - markAt_, 0.0));
+            // a duration about its middle with one of its marks moved so; past the middle it grows again, the marks crossed
+            const auto lasting = [&](double dur, bool opening) { return std::fabs(dur + (opening ? -2.0 : 2.0) * turned); };
             if (drag_ >= kPortHandle)
             {
                 // a port's mark: its duration about bottom dead centre (the other mark moves with it)
-                const double a = std::clamp(angleAt(pt.x), 0.0, 360.0);
-                const int f = ctx_.doc.find(drag_ - kPortHandle < 2 ? "engine.tsExhaustDur" : "engine.tsTransferDur");
+                const int port = drag_ - kPortHandle, f = ctx_.doc.find(port < 2 ? "engine.tsExhaustDur" : "engine.tsTransferDur");
                 if (f >= 0)
-                    ctx_.doc.set(f, 2.0 * std::fabs(180.0 - a));
+                    ctx_.doc.set(f, lasting(keptPort_, port % 2 == 0));
                 return;
             }
-            const Train t = trainOf(ctx_.doc);
-            const bool intake = drag_ < exPeak, b = stageB(t);
-            const Lobe& l = lobe(t, intake);
-            const double a = std::clamp(angleAt(pt.x), kA0, span());
-            if (l.free)
+            const bool intake = drag_ < exPeak, b = editsB(trainOf(ctx_.doc));
+            const bool freeValve = kept(intake ? VF::inKind : VF::exKind) >= 0.5;
+            const int k = drag_ % 3;
+            if (k == 0 && keptLift_)
             {
-                // a free valve is where it opens and closes: the peak moves both, a seat mark its own; the lift as a cam's
+                const VF lift = intake ? (b && !freeValve ? VF::inLiftB : VF::inLift) : (b && !freeValve ? VF::exLiftB : VF::exLift);
+                write(lift, kept(lift) + static_cast<double>(taken_.y - pt.y) / static_cast<double>(plot_.h) * yMax_);
+            }
+            if (freeValve)
+            {
+                // a free valve is where it opens and closes: the peak moves both, a seat mark its own
                 const VF open = intake ? VF::freeInOpen : VF::freeExOpen, close = intake ? VF::freeInClose : VF::freeExClose;
-                if (drag_ % 3 == 0)
-                {
-                    const double shift = a - l.centre;
-                    write(open, en::wrap(l.seatOpen() + shift, 720.0));
-                    write(close, en::wrap(l.seatClose() + shift, 720.0));
-                    if (metres(l))
-                        write(intake ? VF::inLift : VF::exLift, liftAt(pt.y));
-                }
-                else
-                    write(drag_ % 3 == 1 ? open : close, en::wrap(a, 720.0));
-                return;
+                if (k != 2)
+                    write(open, en::wrap(kept(open) + turned, 720.0));
+                if (k != 1)
+                    write(close, en::wrap(kept(close) + turned, 720.0));
             }
-            if (drag_ % 3 == 0)
+            else if (k == 0)
             {
-                // the peak: across moves the centreline (a cam card's: after the overlap's top for the intake,
-                // before it for the exhaust), up and down the lift
-                write(intake ? (b ? VF::inCentreB : VF::inCentre) : (b ? VF::exCentreB : VF::exCentre), intake ? a - 360.0 : 360.0 - a);
-                if (metres(l))
-                    write(intake ? (b ? VF::inLiftB : VF::inLift) : (b ? VF::exLiftB : VF::exLift), liftAt(pt.y));
+                // the centreline as a cam card counts it: after the overlap's top for the intake, before it for the exhaust
+                const VF centre = intake ? (b ? VF::inCentreB : VF::inCentre) : (b ? VF::exCentreB : VF::exCentre);
+                write(centre, kept(centre) + (intake ? turned : -turned));
             }
             else
             {
-                // a seat event: the duration about the centreline; the 1 mm duration keeps its distance (the ramps)
-                const double dur = 2.0 * std::fabs(a - l.centre);
-                const double ramp = std::isfinite(l.dur1mm) ? l.durSeat - l.dur1mm : en::kNaN;
-                write(intake ? (b ? VF::inDurSeatB : VF::inDurSeat) : (b ? VF::exDurSeatB : VF::exDurSeat), dur);
-                if (std::isfinite(ramp))
-                    write(intake ? (b ? VF::inDur1mmB : VF::inDur1mm) : (b ? VF::exDur1mmB : VF::exDur1mm), dur - ramp);
+                // a seat event: the duration about the centreline, in its range; the 1 mm duration moves by as much (the ramps),
+                // so a drag past the range and back gives back both
+                const VF seat = intake ? (b ? VF::inDurSeatB : VF::inDurSeat) : (b ? VF::exDurSeatB : VF::exDurSeat);
+                const VF oneMm = intake ? (b ? VF::inDur1mmB : VF::inDur1mm) : (b ? VF::exDur1mmB : VF::exDur1mm);
+                const int f = en::findField(ctx_.doc, path(seat));
+                const double dur = f >= 0 ? clampTo(ctx_.doc.info(f), lasting(kept(seat), k == 1)) : lasting(kept(seat), k == 1);
+                write(seat, dur);
+                if (std::isfinite(kept(oneMm)))
+                    write(oneMm, kept(oneMm) + (dur - kept(seat)));
             }
         }
 
@@ -1565,6 +1600,12 @@ namespace tee::ui
         }
 
         int drag_ = -1, hot_ = -1;
+        // the drag's: the press, whether it has moved since; the stage it was taken on, where the mark stood (degrees) and
+        // the fields as they were
+        Point taken_{};
+        bool moved_ = false, heldB_ = false, keptLift_ = false;
+        double markAt_ = 0.0, keptPort_ = en::kNaN;
+        std::array<double, static_cast<std::size_t>(VF::count)> kept_{};
         double yMax_ = 0.015;
         Rect editor_{}, plot_{}, ring_{}, bench_{}, phasers_{}, live_{};
         bool compact_ = false, hasPhasers_ = false, hasLive_ = false, two_ = false;

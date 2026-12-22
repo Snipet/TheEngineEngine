@@ -7,6 +7,15 @@
 //                           step of the hand, not at its release; one step of undo, which puts every value back
 //   valves.handles.scale    the lift's scale stands still while a hand is on a handle, and refits after
 //   valves.handles.reach    the nearest handle takes the press, and only within its reach
+//   valves.handles.press    a press that does not move, on a handle's middle or off it, changes nothing and leaves no step;
+//                           nor does a press whose hand shakes by less than 3 px; from 3 px it is a drag, which moves by
+//                           the hand's travel from the press, with no jump
+//   valves.handles.release  what is written last is where the hand let go, whether or not a move said so
+//   valves.handles.axis     what the hand does not move is written to the bit as it was; back where it was taken, all of it
+//   valves.handles.closed   a drag the window takes away ends there, one step, and holds no later edit
+//   valves.handles.ports    a two-stroke's four port marks: the same press, the same travel
+//   valves.handles.range    a seat mark pulled past either end of its range and back: both durations as they were
+//   valves.handles.stage    the engine changes stage under the hand: the drag stays in the fields it was taken on
 //   valves.handles.pedals   in the frame: the driver's keys stay the driver's during and after a pointer drag
 //
 // A drag may land on round steps (the shared handle's do; the first ones wrote whatever the pixel gave), so an amount is
@@ -19,6 +28,11 @@
 #include "views/valves/ValvesWorkspace.h"
 
 #include <map>
+
+namespace tee::test::u2
+{
+    void makeTwoStroke(tee::ui::MemoryDoc& doc, int cylinders);
+}
 
 namespace
 {
@@ -226,6 +240,240 @@ namespace
                 CHECK_MSG(rig.selection.path() == (nearIntake ? "valve.intake" : "valve.exhaust"), s.name);
             }
         }
+        return 0;
+    }
+
+    VIEW_TEST(testValvesHandlesPress, "valves.handles.press")
+    {
+        for (const Stage& s : stages())
+            for (int h = inPeak; h <= exClose; ++h)
+                for (const float off : { 0.0f, 7.0f })
+                {
+                    const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + ", " + std::to_string(off) + " px off";
+                    Rig rig(s.make);
+                    const std::vector<double> before = rig.values();
+                    const funkgui::Point p = rig.at(h);
+                    rig.host->click(p.x + off, p.y - off);
+                    CHECK_MSG(rig.values() == before, where + ": a press changed the build");
+                    CHECK_MSG(rig.doc.steps() == rig.steps0 && rig.doc.depth() == 0, where + ": a press left a step of undo");
+                    // the same place, dragged: the mark goes as far as the hand, not to it
+                    Rig drag(s.make);
+                    drag.host->drag(p.x + off, p.y - off, p.x + off + 10.0f, p.y - off, 5);
+                    drag.host->tick(3);
+                    CHECK_MSG(std::fabs(drag.at(h).x - p.x - 10.0f) < 0.6f, where + ": the mark went " + std::to_string(drag.at(h).x - p.x) + " px for the hand's 10");
+                }
+        for (const Stage& s : stages())
+            for (int h = inPeak; h <= exClose; ++h)
+            {
+                const std::string where = std::string(s.name) + ", handle " + std::to_string(h);
+                // a hand that shakes: 1 px about, then just under 3, never a drag
+                Rig rig(s.make);
+                const std::vector<double> before = rig.values();
+                const funkgui::Point p = rig.at(h);
+                rig.host->press(p.x, p.y);
+                rig.host->moveTo(p.x + 1.0f, p.y);
+                rig.host->moveTo(p.x, p.y - 1.0f);
+                rig.host->moveTo(p.x - 2.9f, p.y);
+                CHECK_MSG(rig.values() == before, where + ": a shake under 3 px wrote");
+                rig.host->release();
+                CHECK_MSG(rig.values() == before && rig.doc.steps() == rig.steps0 && rig.doc.depth() == 0, where + ": a shake under 3 px left a step");
+                // 3 px: a drag, all of them counted; then back within them it is still a drag
+                rig.host->press(p.x, p.y);
+                rig.host->moveTo(p.x + 3.0f, p.y);
+                CHECK_MSG(std::fabs(rig.at(h).x - p.x - 3.0f) < 0.6f, where + ": the mark went " + std::to_string(rig.at(h).x - p.x) + " px for the hand's 3");
+                rig.host->moveTo(p.x + 1.0f, p.y);
+                CHECK_MSG(std::fabs(rig.at(h).x - p.x - 1.0f) < 0.6f, where + ": 1 px, in a drag, is " + std::to_string(rig.at(h).x - p.x));
+                rig.host->moveTo(p.x + 3.0f, p.y);
+                rig.host->release();
+                CHECK_MSG(rig.doc.steps() == rig.steps0 + 1, where);
+                // and after a drag a press is a press again
+                rig.host->tick(3);
+                const std::vector<double> dragged = rig.values();
+                const funkgui::Point q = rig.at(h);
+                rig.host->press(q.x + 7.0f, q.y - 7.0f);   // (the hand shaking as it does)
+                rig.host->moveTo(q.x + 9.0f, q.y - 6.0f);
+                rig.host->release();
+                CHECK_MSG(rig.values() == dragged && rig.doc.steps() == rig.steps0 + 1, where + ": a press after a drag wrote");
+            }
+        return 0;
+    }
+
+    // What the hand does not move is written as it was, to the bit: the build then counts it unchanged, and keeps its noted
+    // source (tee::Build::change). A peak across is the centreline alone, up and down the lift alone; and back where it was
+    // taken, every value is what it was.
+    VIEW_TEST(testValvesHandlesAxis, "valves.handles.axis")
+    {
+        for (const Stage& s : stages())
+            for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves })
+                for (const int h : { inPeak, exPeak })
+                    for (const bool across : { true, false })
+                    {
+                        const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + (across ? ", across" : ", up")
+                                                + (k == Kind::stageA ? ", A" : k == Kind::stageB ? ", B" : ", free");
+                        Rig rig(s.make, k);
+                        // figures no pixel falls on
+                        for (const char* c : { "valve.inCentre", "valve.exCentre", "valve.inCentreB", "valve.exCentreB" })
+                            rig.set(c, rig.get(c) + 0.3);
+                        for (const char* c : { "valve.inLift", "valve.exLift", "valve.inLiftB", "valve.exLiftB" })
+                            rig.set(c, rig.get(c) + 0.000013);
+                        rig.host->tick(3);
+                        const std::vector<double> before = rig.values();
+                        const funkgui::Point p = rig.at(h);
+                        rig.host->press(p.x + 4.0f, p.y + 3.0f);
+                        rig.host->moveTo(p.x + 4.0f + (across ? 21.0f : 0.0f), p.y + 3.0f - (across ? 0.0f : 21.0f), 3);
+                        int moved = 0;
+                        for (int i = 0; i < rig.doc.count(); ++i)
+                            if (rig.doc.get(i) != before[static_cast<std::size_t>(i)])
+                            {
+                                ++moved;
+                                CHECK_MSG((rig.doc.info(i).path.find("Lift") == std::string::npos) == across, where + ": wrote " + rig.doc.info(i).path);
+                            }
+                        CHECK_MSG(moved == (across && k == Kind::freeValves ? 2 : 1), where + ": " + std::to_string(moved) + " fields");
+                        rig.host->moveTo(p.x + 4.0f, p.y + 3.0f, 3);
+                        CHECK_MSG(rig.values() == before, where + ": not given back");
+                        rig.host->release();
+                        CHECK_MSG(rig.values() == before && rig.doc.depth() == 0, where);
+                    }
+        return 0;
+    }
+
+    // The window takes the pointer away in a drag (Panel::closeGestures): the gesture ends there with what was done, and the
+    // next edit is a step of its own.
+    VIEW_TEST(testValvesHandlesClosed, "valves.handles.closed")
+    {
+        for (const Stage& s : stages())
+        {
+            Rig rig(s.make);
+            const funkgui::Point p = rig.at(inPeak);
+            rig.host->press(p.x, p.y);
+            rig.host->moveTo(p.x + 20.0f, p.y, 4);
+            const std::vector<double> then = rig.values();
+            rig.ws->closeGestures();
+            CHECK_MSG(rig.doc.depth() == 0 && rig.doc.steps() == rig.steps0 + 1 && rig.values() == then, s.name);
+            rig.set("valve.inFat", 0.7);
+            CHECK_MSG(rig.doc.steps() == rig.steps0 + 2, std::string(s.name) + ": the next edit joined the drag's step");
+            rig.host->moveTo(p.x + 45.0f, p.y, 4);   // the button still down, then let go at last: nothing more
+            rig.host->release();
+            CHECK_MSG(rig.get("valve.inCentre") == then[static_cast<std::size_t>(rig.doc.find("valve.inCentre"))] && rig.doc.steps() == rig.steps0 + 2, s.name);
+        }
+        return 0;
+    }
+
+    // A two-stroke's port marks share the press and the travel: the exhaust's opening and closing, the transfers'.
+    VIEW_TEST(testValvesHandlesPorts, "valves.handles.ports")
+    {
+        for (const Stage& s : stages())
+            for (int port = 0; port < 4; ++port)
+                for (const float off : { 0.0f, 6.0f })
+                {
+                    const std::string where = std::string(s.name) + ", port mark " + std::to_string(port) + ", " + std::to_string(off) + " px off";
+                    tee::ui::DemoRig demo;
+                    tee::test::u2::makeTwoStroke(demo.doc, 1);
+                    auto ws = s.make(demo.ctx);
+                    funkgui::HeadlessHost host(*ws, 0, 1.0f);
+                    host.resize(1128, 874);
+                    ws->place({ 0, 0, 1128, 874 });
+                    host.tick(10);
+                    const auto at = [&] { return tee::ui::valvesHandle(*ws, 100 + port); };
+                    const int f = demo.doc.find(port < 2 ? "engine.tsExhaustDur" : "engine.tsTransferDur"), steps = demo.doc.steps();
+                    const double was = demo.doc.get(f);
+                    const funkgui::Point p = at();
+                    CHECK_MSG(p.x > 0.0f, where);
+                    host.click(p.x + off, p.y - 3.0f);
+                    CHECK_MSG(demo.doc.get(f) == was && demo.doc.steps() == steps && demo.doc.depth() == 0, where + ": a press wrote");
+                    const float out = port % 2 == 0 ? 10.0f : -10.0f;   // towards the bottom: a shorter duration
+                    host.press(p.x + off, p.y - 3.0f);
+                    host.moveTo(p.x + off + out, p.y - 3.0f, 5);
+                    CHECK_MSG(std::fabs(at().x - p.x - out) < 0.1f, where + ": the mark went " + std::to_string(at().x - p.x) + " px for the hand's " + std::to_string(out));
+                    CHECK_MSG(demo.doc.get(f) < was - 1.0, where);
+                    host.moveTo(p.x + off, p.y - 3.0f, 5);
+                    host.release();
+                    CHECK_MSG(demo.doc.get(f) == was && demo.doc.depth() == 0, where + ": not given back");
+                }
+        return 0;
+    }
+
+    // A window may give the release at a place no move reported: that place is the one written, in the same step.
+    VIEW_TEST(testValvesHandlesRelease, "valves.handles.release")
+    {
+        for (const Stage& s : stages())
+            for (int h = inPeak; h <= exClose; ++h)
+                for (const bool moved : { true, false })   // after a move; and with none at all, the release far from the press
+                {
+                    const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + (moved ? "" : ", no move");
+                    Rig rig(s.make);
+                    const funkgui::Point p = rig.at(h);
+                    funkgui::PointerEvent e;
+                    e.x = p.x;
+                    e.y = p.y;
+                    rig.ws->pointerMove(e);
+                    rig.ws->pointerDown(e);
+                    if (moved)
+                    {
+                        e.x = p.x + 8.0f;
+                        rig.ws->pointerDrag(e);
+                    }
+                    e.x = p.x + 20.0f;
+                    rig.ws->pointerUp(e);
+                    CHECK_MSG(std::fabs(rig.at(h).x - p.x - 20.0f) < 0.6f, where + ": let go at 20 px, the mark at " + std::to_string(rig.at(h).x - p.x));
+                    CHECK_MSG(rig.doc.steps() == rig.steps0 + 1 && rig.doc.depth() == 0, where);
+                }
+        return 0;
+    }
+
+    VIEW_TEST(testValvesHandlesRange, "valves.handles.range")
+    {
+        for (const Stage& s : stages())
+            for (const int h : { inOpen, inClose, exOpen, exClose })
+                for (const float out : { 200.0f, -140.0f })   // past the longest duration, and past the shortest
+                    for (const double ramps : { 24.0, 8.0, 60.0 })   // the demo's; and where the 1 mm duration ends first
+                    {
+                        const std::string cam = h < exPeak ? "valve.in" : "valve.ex";
+                        Rig rig(s.make);
+                        const std::string where = std::string(s.name) + ", handle " + std::to_string(h) + ", " + std::to_string(out) + " px, ramps of " + std::to_string(ramps);
+                        const double seat = rig.get(cam + "DurSeat"), ramp = ramps;
+                        rig.set((cam + "Dur1mm").c_str(), seat - ramps);
+                        rig.host->tick(2);
+                        const funkgui::Point p = rig.at(h);
+                        rig.host->press(p.x, p.y);
+                        rig.host->moveTo(p.x + (h % 3 == 1 ? -out : out), p.y, 20);
+                        if (ramps == 24.0)
+                        {
+                            CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - (out > 0.0f ? 360.0 : 140.0)) < 1e-9, where);
+                            CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - rig.get(cam + "Dur1mm") - ramp) < 1e-9, where + ": the ramps squeezed at the end");
+                        }
+                        rig.host->moveTo(p.x, p.y, 20);
+                        rig.host->release();
+                        CHECK_MSG(rig.get(cam + "DurSeat") == seat && rig.get(cam + "Dur1mm") == seat - ramps, where + ": not given back");
+                        CHECK_MSG(std::fabs(rig.get(cam + "DurSeat") - rig.get(cam + "Dur1mm") - ramp) < 1e-9, where + ": the ramps not given back");
+                    }
+        return 0;
+    }
+
+    VIEW_TEST(testValvesHandlesStage, "valves.handles.stage")
+    {
+        for (const Stage& s : stages())
+            for (const bool fromB : { false, true })
+                for (int h = inPeak; h <= exClose; ++h)
+                {
+                    const std::string where = std::string(s.name) + (fromB ? ", B to A" : ", A to B") + ", handle " + std::to_string(h);
+                    Rig rig(s.make, fromB ? Kind::stageB : Kind::stageA);
+                    const std::vector<double> before = rig.values();
+                    const funkgui::Point p = rig.at(h);
+                    rig.host->press(p.x, p.y);
+                    rig.host->moveTo(p.x + 6.0f, p.y, 2);
+                    rig.engine.set("valve.stage", fromB ? 0.0 : 1.0);
+                    rig.ctx.live.reset();
+                    rig.host->tick(3);
+                    const std::vector<double> then = rig.values();
+                    rig.host->moveTo(p.x + 20.0f, p.y, 4);
+                    rig.host->release();
+                    CHECK_MSG(rig.values() != then, where + ": the drag went dead");
+                    for (int i = 0; i < rig.doc.count(); ++i)
+                        if (rig.values()[static_cast<std::size_t>(i)] != before[static_cast<std::size_t>(i)])
+                            CHECK_MSG((rig.doc.info(i).path.back() == 'B') == fromB, where + ": the drag moved " + rig.doc.info(i).path);
+                    CHECK_MSG(rig.doc.steps() == rig.steps0 + 1, where);
+                }
         return 0;
     }
 
