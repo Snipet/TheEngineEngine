@@ -46,8 +46,12 @@ namespace tee::app
     //   build: "Economy four" file=.../economy-four-15.json unsaved=no models: valve=1/1 intake=1/1 ...
     std::string launchReadBack(files::BuildFile& document, player::SimAdapter* sim);
 
+    // A file's name as the command line gives it (the narrow code page) as the UTF-8 text that WindowCommands and
+    // files::pathOf take. A name that is not text stays as it was given: it opens nothing, and is said.
+    std::string givenAsText(const std::string& given);
+
     // A script's `open FILE`: the whole build opened over the document (BuildFile::open, as GARAGE and Ctrl+O), said
-    // on the console.
+    // on the console. A script's text is UTF-8: a name that is not opens nothing.
     void openInScript(files::BuildFile* document, const ScriptEvent& e);
 
     // A Spec field ("valve.stages", "spec." optional) as the host was sent it; false while the engine is not ready or

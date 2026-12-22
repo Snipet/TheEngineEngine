@@ -19,6 +19,13 @@ namespace tee::app
         }
     }
 
+    std::filesystem::path workspacePicture(const std::filesystem::path& shot, const std::string& id)
+    {
+        std::filesystem::path name = shot.stem();
+        name += "-" + id + ".png";
+        return shot.parent_path() / name;
+    }
+
     bool parseOptions(int argc, char** argv, Options& o, std::string& why)
     {
         for (int i = 1; i < argc; ++i)

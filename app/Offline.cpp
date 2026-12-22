@@ -747,7 +747,7 @@ namespace tee::app
             for (const ScriptEvent* e : after)
             {
                 if (e->kind == ScriptEvent::Kind::shot)
-                    shoot(e->name);
+                    shoot(files::pathOf(e->name));     // (a script's text is UTF-8)
                 else if (e->kind == ScriptEvent::Kind::await)
                 {
                     // (the window's: its clock is real time; here every frame is the same length, so a check's time is
@@ -816,9 +816,7 @@ namespace tee::app
                     engine.frame();
                     host.tick(1, dt);
                 }
-                std::filesystem::path name = base.stem();
-                name += "-" + ids[i] + ".png";
-                shoot(base.parent_path() / name);
+                shoot(workspacePicture(base, ids[i]));
             }
             std::printf("workspaces: %zu pictured\n", ids.size());
         }

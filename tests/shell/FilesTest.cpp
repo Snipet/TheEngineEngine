@@ -384,3 +384,14 @@ TEST_CASE("shell: a bare path is the build to open, and options that would do no
     CHECK(why.find("--resize-quick") != std::string::npos);
     CHECK(parse({ "--resize-sweep", "out/r", "--resize-quick" }, why).first);
 }
+
+// --workspace all's pictures (app/Offline.cpp): the name stays a path. Before, it went through path::string(), which
+// throws on this one where the code page is not UTF-8 (a Windows runner's to show).
+TEST_CASE("app: each workspace's picture is named after --shot's, whatever its letters", "[shell][app]")
+{
+    namespace fs = std::filesystem;
+    const fs::path dir(u8"out/Jos\u00E9");
+    CHECK(app::workspacePicture(dir / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1.png"), "garage")
+          == dir / fs::path(u8"\u0394\u03AD\u03BB\u03C4\u03B1-garage.png"));
+    CHECK(app::workspacePicture("frame.png", "dyno") == fs::path("frame-dyno.png"));
+}

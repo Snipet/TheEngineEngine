@@ -651,7 +651,7 @@ namespace
                 std::printf("file: %s\n", launch.what);
             // a build file given as a bare path ("Open With" on Windows and Linux): over the launch's, as a drop opens one
             if (!o.open.empty())
-                commands.openDropped({ o.open });
+                commands.openDropped({ app::givenAsText(o.open) });
         }
         funkgui::Panel* const panel = shown.panel.get();
         const std::uint32_t frames = static_cast<std::uint32_t>(o.frames >= 0 ? o.frames : 120);
