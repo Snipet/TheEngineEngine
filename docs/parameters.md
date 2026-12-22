@@ -45,7 +45,7 @@
 | `portExDur` | Rotary: exhaust port open for | number | 0 to 720 | 0 | deg | A rotary's exhaust port: how long it is open, in degrees of the eccentric shaft |
 | `portInOpen` | Rotary: intake port opens | number | 0 to 1080 | 0 | deg | A rotary's intake port: where it opens, in degrees of the eccentric shaft |
 | `portInDur` | Rotary: intake port open for | number | 0 to 720 | 0 | deg | A rotary's intake port: how long it is open, in degrees of the eccentric shaft; bridge and peripheral ports are longer |
-| `cycle` | Cycle | choice: Four-stroke, Two-stroke | 0 to 1 | Four-stroke |  | Four-stroke: valves and a cam; two-stroke: ports in the cylinder wall and the crankcase as the pump |
+| `cycle` | Cycle | choice: Four-stroke, Two-stroke | 0 to 1 | Four-stroke |  | Four-stroke: valves and a cam; two-stroke: ports in the cylinder wall and the crankcase as the pump (a custom piston engine only: a rotary, or the layout dial's table, stays four-stroke) |
 | `tsCylinders` | Cylinders | integer | 1 to 4 | 1 | cyl | How many cylinders the two-stroke has |
 | `tsFiring` | Firing | choice: Even, Together | 0 to 1 | Even |  | Even: one every 360 / cylinders degrees (a 180-degree twin, a 120-degree triple); together: all at once. |
 | `tsExhaustDur` | Exhaust port open | number | 140 to 220 | 192 | deg | How many crank degrees the exhaust port is uncovered; longer gives power higher up |
@@ -86,7 +86,7 @@
 | `tsSilencer` | Silencer | choice: None, Packed | 0 to 1 | None |  | After the stinger: a perforated core wrapped in fibre (its bore near the stinger's: straight through) or a can (a wide bore), its outlet then a short tube of the stinger's bore. |
 | `tsSilencerLen` | Silencer's length | number | 0.1 to 0.6 | 0.4 | length | The silencer's length after the stinger |
 | `tsSilencerDiam` | Silencer's bore | number | 0.012 to 0.12 | 0.026 | length | The silencer's inside diameter |
-| `tsSilencerPack` | Silencer's packing | number | 0 to 30 | 6 | dB | What a pass through the silencer takes from the sound (the steady flow passes whole). |
+| `tsSilencerPack` | Silencer's packing | number | 0 to 30 | 6 | dB | What a pass through the silencer takes from the sound above some 400 Hz; half as much again above 2 kHz (the steady flow passes whole). |
 | `wallHeat` | Wall heat | choice: Reference, Woschni | 0 to 1 | Reference |  | Off means the reference: its fixed share of heat lost. Woschni: the heat to the walls from the gas's speed and temperature |
 
 ## `spec.valve`
@@ -104,7 +104,7 @@
 | `inDurSeat` | Intake duration at the seat | number | 140 to 360 | 231 | angle | degrees open at 0.006 in (0.15 mm) |
 | `inDur1mm` | Intake duration at 1 mm | number | 100 to 340 | 212 | angle | How many crank degrees the intake valve is open more than 1 mm: the figure cams are compared by |
 | `inLift` | Intake lift | number | 0.002 to 0.02 | 0.01 | length | How far the intake valve opens at the top of its lobe |
-| `inCentre` | Intake centreline | number | 60 to 160 | 110 | angle | degrees after the overlap's top dead centre |
+| `inCentre` | Intake centreline | number | 60 to 160 | 110 | angle | degrees after the overlap's top dead centre. With an intake phaser this is where it parks: its late end, the least overlap, where it cranks and idles; the phaser advances it from here under load |
 | `inFat` | Intake lobe fatness | number | 0 to 1 | 0.5 | fraction | The intake lobe's shape: higher holds the valve near full lift for longer |
 | `exKind` | Exhaust actuation | choice: Cam, Free valve | 0 to 1 | Cam |  | A cam opens the exhaust valve, or a free valve opens it at any angle |
 | `exDurSeat` | Exhaust duration at the seat | number | 140 to 360 | 231 | angle | How many crank degrees the exhaust valve is off its seat at all |
@@ -112,7 +112,7 @@
 | `exLift` | Exhaust lift | number | 0.002 to 0.02 | 0.01 | length | How far the exhaust valve opens at the top of its lobe |
 | `exCentre` | Exhaust centreline | number | 60 to 160 | 110 | angle | degrees before the overlap's top dead centre |
 | `exFat` | Exhaust lobe fatness | number | 0 to 1 | 0.5 | fraction | The exhaust lobe's shape: higher holds the valve near full lift for longer |
-| `freeInOpen` | Free intake opens | number | 0 to 720 | 350 | angle | A free intake valve opens here, in degrees of the cycle |
+| `freeInOpen` | Free intake opens | number | 0 to 720 | 350 | angle | A free intake valve opens here, in degrees of the cycle. On a rotary (with the lab) the side intake port's opening, in four-stroke-equivalent degrees: 1.5 times this in degrees of the eccentric shaft |
 | `freeInClose` | Free intake closes | number | 0 to 720 | 590 | angle | A free intake valve closes here, in degrees of the cycle |
 | `freeExOpen` | Free exhaust opens | number | 0 to 720 | 130 | angle | A free exhaust valve opens here, in degrees of the cycle |
 | `freeExClose` | Free exhaust closes | number | 0 to 720 | 370 | angle | A free exhaust valve closes here, in degrees of the cycle |
@@ -121,7 +121,7 @@
 | `auxOpen` | Second event opens | number | 0 to 720 | 680 | angle | Where the second exhaust event opens, in degrees of the cycle |
 | `auxDur` | Second event duration | number | 20 to 200 | 60 | angle | How many degrees the second exhaust event lasts |
 | `auxLift` | Second event lift | number | 0.0005 to 0.01 | 0.002 | length | How far the valve opens for the second event |
-| `inPhaseRange` | Intake phaser range | number | 0 to 80 | 0 | angle | crank degrees of advance; 0: no phaser |
+| `inPhaseRange` | Intake phaser range | number | 0 to 80 | 0 | angle | crank degrees of advance from the parked centreline (the late end); 0: no phaser |
 | `exPhaseRange` | Exhaust phaser range | number | 0 to 80 | 0 | angle | crank degrees of retard; 0: no phaser |
 | `phaseRate` | Phaser speed | number | 20 to 1000 | 200 | deg/s | How fast the cam phasers move, in crank degrees a second (slower with cold oil) |
 | `stages` | Two-stage cams | choice: Off, On | 0 to 1 | Off |  | On: a second, wilder cam profile a valve, switched in above the stage speed |
@@ -157,12 +157,13 @@
 | `trumpets` | Trumpets open to | choice: The air box, The air | 0 to 1 | The air box |  | Where individual throttle bodies' trumpets draw from: a shared air box, or the open air |
 | `plenumVolume` | Plenum volume | number | 0 to 0.03 | 0 | volume | 0: 0.8 of the displacement, as the reference |
 | `runnerLength` | Runner length | number | 0 to 1.2 | 0 | length | 0: the reference's 0.30 m (a bike's 0.16) |
-| `runnerBore` | Runner bore | number | 0 to 0.08 | 0 | length | 0: from the bore, as the reference |
+| `runnerBore` | Runner bore | number | 0 to 0.08 | 0 | length | 0: derived (from the bore, as the reference); otherwise at least 8 mm (a smaller value is raised to it) |
 | `runnerLength2` | Second runner length | number | 0 to 1.2 | 0 | length | 0: one length |
 | `runnerSwitch` | Second length from | number | 0 to 1100 | 0 | rotation | Above this speed the runners switch to their second length |
 | `boxVolume` | Air box volume | number | 0 to 0.05 | 0 | volume | 0: twice the displacement |
 | `snorkelLength` | Snorkel length | number | 0 to 1.5 | 0 | length | 0: for the reference's 90 Hz |
-| `snorkelBore` | Snorkel bore | number | 0 to 0.15 | 0 | length | 0: 1.3 times the throttle's |
+| `snorkelBore` | Snorkel bore | number | 0 to 0.15 | 0 | length | 0: derived (1.3 times the throttle's); otherwise at least 10 mm (a smaller value is raised to it) |
+| `heatSettle` (hidden) | Settle the intake's heat | integer | 0 to 1000000 | 0 | presses | Counts requests: at each increase the charge's heating in the manifold and ports is put at where the present flow would hold it |
 
 ## `spec.boost`
 
@@ -212,6 +213,11 @@
 | `nitrousShot` | Nitrous shot | number | 0 to 300000 | 0 | power | The extra power the nitrous oxide is jetted for |
 | `nitrousBottle` | Nitrous bottle | number | 0.5 to 10 | 4.5 | mass | How much nitrous oxide the bottle holds |
 | `seqFlow` | Second turbo joins at | number | 0 to 1 | 0 | flow | 0: 40 % of the engine's flow at the redline. |
+| `backPressure` | Back-pressure limit | number | 1 to 4 | 1.4 | ratio | Variable vanes: the most pressure before the turbine over the boost, absolute; past it the vanes open whatever the boost asks (an engine brake on the vanes is not limited) |
+| `designShare` | Turbo matched at | number | 0.2 to 1 | 0.85 | fraction | The share of the redline the matched turbo is sized for: 0.85 a classic match; a modern downsized petrol engine's small turbo, far lower |
+| `heatSettle` (hidden) | Settle the intercooler's heat | integer | 0 to 1000000 | 0 | presses | Counts requests: at each increase the intercooler's core is put where the present flow and the air through it would hold it (for a tool: a dyno's sweep without waiting for the core) |
+| `peakRpm` | Torque peak from | number | 0 to 20000 | 0 | rpm | A governed diesel's compressor is sized to hold its boost clear of surge from this speed up; 0: the full-load fuel curve's plateau start, else 0.6 of rated |
+| `seqRpm` | Second turbo joins above | number | 0 to 20000 | 0 | rpm | A sequential pair's changeover speed; 0: the speed at which the engine passes the join flow at the design boost |
 
 ## `spec.exhaust`
 
@@ -224,26 +230,26 @@
 | `model` | Exhaust model | choice: Reference, Builder | 0 to 1 | Reference |  | Reference: the original four dials. Builder: every pipe, collector, crossover, resonator and muffler as drawn |
 | `primaryTo` | Primary joins | array: Layout's, Open stack, Collector 1, Collector 2, Collector 3, Collector 4, Collector 5, Collector 6, Collector 7, Collector 8 | -2 to 7 | -2 |  | Which collector each port's primary joins: -2 the layout's, -1 an open stack |
 | `primLen` | Primary length | array | 0 to 3 | 0 | length | 0: the layout's |
-| `primD` | Primary bore | array | 0 to 0.12 | 0 | length | 0: the layout's, 0.46 of the cylinder's bore |
+| `primD` | Primary bore | array | 0 to 0.12 | 0 | length | 0: derived (the layout's, 0.46 of the cylinder's bore); otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
 | `primSpread` | Primary differences | number | 0 to 0.3 | 0.06 | fraction | How much the primaries' lengths differ, as built (the reference's 6 %) |
 | `primStepAt` | Step at | number | 0 to 0.9 | 0 | fraction | Where a stepped primary widens, along it; 0: no step |
 | `primStepD` | Step | number | 1 to 1.5 | 1.1 | ratio | The bore after the step over the bore before it |
 | `collectorTo` | Collector joins | array: Layout's, Side 1, Side 2, Collector 1, Collector 2, Collector 3, Collector 4, Collector 5, Collector 6, Collector 7, Collector 8 | -1 to 9 | -1 |  | -1 the layout's; 0 or 1: that side; 2 to 9: the collector (2 less) its pipe merges into |
 | `colLen` | Collector pipe length | array | 0 to 1.5 | 0 | length | The length of the pipe after a collector |
-| `colD` | Collector pipe bore | array | 0 to 0.15 | 0 | length | The bore of the pipe after a collector |
+| `colD` | Collector pipe bore | array | 0 to 0.15 | 0 | length | The bore of the pipe after a collector. 0: derived; otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
 | `colVol` | Collector volume | array | 0 to 0.004 | 0 | volume | Above 0: a log manifold's chamber at the collector |
 | `sides` | Sides | choice: Layout's, Single, Dual | 0 to 2 | Layout's |  | 0: the layout's; 1 single; 2 dual |
 | `mainLen` | Main pipe length | array | 0 to 5 | 0 | length | The length of each side's main pipe |
-| `mainD` | Main pipe bore | array | 0 to 0.13 | 0 | length | The bore of each side's main pipe |
+| `mainD` | Main pipe bore | array | 0 to 0.13 | 0 | length | The bore of each side's main pipe. 0: derived; otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
 | `converter` | Converter | array: None, Standard, High-flow | 0 to 2 | 1 |  | Each side's catalytic converter: none, a standard one, or a high-flow one |
 | `crossKind` | Crossover kind | choice: None, H, X | 0 to 2 | H |  | A crossover between the two sides: none, an H-pipe (a deeper note) or an X-pipe (a smoother, higher one) |
 | `crossAt` | Crossover at | choice: Head, After main pipe | 0 to 1 | Head |  | Where the crossover joins: near the heads or after the main pipes |
-| `crossD` | Crossover bore | number | 0 to 0.13 | 0 | length | 0: the Crossover dial's area |
+| `crossD` | Crossover bore | number | 0 to 0.13 | 0 | length | 0: derived (the Crossover dial's area); otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
 | `crossLen` | H pipe length | number | 0.05 to 1 | 0.25 | length | The length of an H-pipe's crossing tube |
 | `postLen` | Pipe after crossover | number | 0.1 to 2 | 0.4 | length | The pipe after the crossover |
 | `resonator` | Resonator | array: None, Quarter-wave, Helmholtz, Packed bottle | 0 to 3 | 0 |  | A resonator on each side that cancels a drone: a quarter-wave stub, a Helmholtz bottle, or a packed bottle |
 | `resHz` | Resonator note | array | 40 to 2000 | 200 | frequency | The note a resonator is tuned to cancel |
-| `resD` | Resonator bore | array | 0 to 0.13 | 0 | length | A stub's or a neck's; 0: the pipe's (a neck: half of it) |
+| `resD` | Resonator bore | array | 0 to 0.13 | 0 | length | A stub's or a neck's. 0: derived (the pipe's; a neck: half of it); otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
 | `resVol` | Chamber volume | array | 0.0002 to 0.02 | 0.003 | volume | A Helmholtz resonator's chamber volume |
 | `resLen` | Bottle length | array | 0.1 to 1 | 0.4 | length | A packed bottle's length |
 | `linkLen` | Pipe after resonator | number | 0.1 to 2 | 0.4 | length | The pipe after the resonator |
@@ -251,16 +257,24 @@
 | `mufSize` | Muffler size | array | -1 to 1 | -1 | fraction | -1: the Muffler dial's |
 | `mufLen` | Muffler chamber | array | 0 to 1 | 0 | length | Its first chamber's length; 0: the layout's |
 | `bypass` | Bypass valve | array: None, Shut, Open, By speed and load, By the ECU | 0 to 4 | 0 |  | A valve around the muffler: none, always shut, always open, opened by speed and load, or by the ECU |
-| `bypassD` | Bypass bore | number | 0 to 0.13 | 0 | length | 0: the main pipe's |
+| `bypassD` | Bypass bore | number | 0 to 0.13 | 0 | length | 0: derived (the main pipe's); otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
 | `bypassRpm` | Valve opens above | number | 1000 to 9000 | 3500 | rpm | The bypass valve opens above this speed |
 | `bypassLoad` | and above load | number | 0 to 1 | 0.5 | fraction | ... and above this load |
 | `bypassTime` | Valve travel | number | 0.05 to 2 | 0.3 | time | How long the bypass valve takes to open or shut |
 | `tailLen` | Tailpipe length | array | 0 to 2 | 0 | length | Each tailpipe's length |
-| `tailD` | Tailpipe bore | array | 0 to 0.13 | 0 | length | Each tailpipe's bore |
+| `tailD` | Tailpipe bore | array | 0 to 0.13 | 0 | length | Each tailpipe's bore. 0: derived; otherwise at least 10 mm: a person's input under it is refused, a value written while running is raised to it |
 | `tips` | Tips | array | 1 to 2 | 1 | tips | One tip or two at each tailpipe |
 | `gateLen` | Wastegate pipe length | number | 0.05 to 1 | 0.3 | length | An external wastegate's own pipe, to the air |
 | `gateD` | Wastegate pipe bore | number | 0.015 to 0.08 | 0.038 | length | An external wastegate's pipe bore |
 | `exitAt` | Exits | array: The layout's, Rear centre, Rear left, Rear right, Side left, Side right, Front, Up | -1 to 6 | -1 |  | Where the tailpipes leave the car; it sets where the sound comes from |
+| `heatSettle` (hidden) | Settle the exhaust's heat | integer | 0 to 1000000 | 0 | presses | Counts requests: at each increase the gas at the ports and every wall of the exhaust are put at where the present flow would hold them (for a tool: a dyno's sweep without waiting minutes) |
+| `flapKind` | Exhaust flap | choice: None, Butterfly | 0 to 1 | None |  | A butterfly at the head of each main pipe, behind the turbine: a diesel's exhaust brake. The ECU's brake shuts it (spec.ecu.exhaustBrake) |
+| `flapOrifice` | Flap shut | number | 0.005 to 0.3 | 0.03 | fraction | The area it leaves shut (a hole in the plate, the gap round it), over the pipe's |
+| `flapRelief` | Flap relief | number | 50000 to 600000 | 350000 | pressure | Over the air: above it the flap's spring lets the plate blow open |
+| `flapTime` | Flap travel | number | 0.02 to 1 | 0.15 | time | Open to shut |
+| `portHeat` | Port cooling | choice: None, Caton and Heywood | 0 to 1 | Caton and Heywood |  | The exhaust port's water-cooled walls take heat from the gas before the headers (the builder; Caton and Heywood's correlation). None: the reference's |
+| `flowClose` (hidden) | Valve flow closed | choice: None, Closed | 0 to 1 | Closed |  | On (the builder): the pipes are given what the exhaust valves let out, on the mean (the valve's wave gain keeps the pulse's shape). Off: the reference's valve flow, 5 to 20 % more than the valves let out; it exists for the comparison with the reference and for listening before and after |
+| `bang` | Bangs | choice: Carved, Burned in the pipe | 0 to 1 | Burned in the pipe |  | How the pops and bangs in the pipe are made (the builder only). Burned in the pipe (the default): the unburned fuel's heat released in the collector's gas over its own burn, the pipes making the sound. Only a charge that left its cylinder with its own air bangs (a spark cut, a misfire, a fuelled overrun burned late): a fuel-cut limiter and a stock lift-off make none; it needs ECU model Maps, the reference ECU's pops stay Carved. Carved: the reference's pulse and crackle |
 
 ## `spec.fuel`
 
@@ -268,7 +282,7 @@
 |---|---|---|---|---|---|---|
 | `kind` | Fuel | choice: Gasoline, Diesel | 0 to 1 | Gasoline |  | Petrol (spark ignition) or diesel (compression ignition) |
 | `model` | Combustion model | choice: Reference, Fuels | 0 to 1 | Reference |  | Reference: the original burn. Fuels: each fuel's heat, octane, burn speed and knock |
-| `grade` | Fuel | choice: Regular (87), Midgrade (89), Premium (91), Race, E85, Methanol, Diesel, Propane (untested), Hydrogen (untested) | 0 to 8 | Regular (87) |  | The fuel: its octane decides how much advance and boost it takes before knocking |
+| `grade` | Fuel | choice: Regular (87), Midgrade (89), Premium (91), Race, E85, Methanol, Diesel, Propane (untested), Hydrogen (untested), Premium (93) | 0 to 9 | Regular (87) |  | The fuel: its octane decides how much advance and boost it takes before knocking |
 | `direct` | Direct injection | number | 0 to 1 | 0 | fraction | 0: port injection; 1: direct; between, a share of each |
 | `knockDelay` | Knock delay | number | 0.25 to 8 | 3 | ratio | Douaud and Eyzat's ignition delay times this (3: the reference's V8 on regular at its knock edge) |
 | `injector` | Injector size | number | 0.0001 to 0.02 | 0.0037 | kg/s | Each injector's flow wide open (3.7e-3 kg/s: some 300 cc/min of gasoline) |
@@ -276,6 +290,7 @@
 | `pilot` | Pilot injection | number | 0 to 0.1 | 0 | fraction | The share of a diesel's fuel injected early as a pilot: it softens the clatter |
 | `rail` | Rail pressure | number | 200 to 3000 | 1000 | bar | A common-rail diesel's injection pressure: higher atomises the fuel finer |
 | `overFuel` | Over-fuel | number | 0 to 0.4 | 0 | fraction | Fuel past the smoke limit: more torque, black smoke |
+| `octane` | Octane | number | 0 to 120 | 0 | AKI | The pump number, (R+M)/2 (AKI); 0: the grade's own. It moves the knock and nothing else, read as the research octane by the grade's own sensitivity (RON = AKI + (RON - MON) / 2). The knock law is Douaud and Eyzat's fit over octanes 80 to 100: a number giving a RON past them (about AKI 75 to 95 on pump gasoline) is extrapolated, as race fuel and E85 already are. A diesel ignores it |
 
 ## `spec.ecu`
 
@@ -328,12 +343,16 @@
 | `maps.pedalAuto` | Pedal: formula | switch |  | 1 |  | On: the throttle follows the pedal one to one; off: the map as drawn |
 | `maps.lift` | Lift command | map |  |  | rotation by ratio | The continuous-lift command by speed and load |
 | `maps.liftAuto` | Lift: formula | switch |  | 1 |  | On: full lift always; off: the map as drawn |
+| `maps.knockLimit` | Knock limit | map |  |  | rotation by ratio | Degrees taken from the best-torque spark by speed and load: the knock control's settled retard there plus a 2 degree margin, baked by a dyno sweep |
+| `maps.knockLimitAuto` | Knock limit: not baked | switch |  | 1 |  | On: no table (best-torque spark; the knock control does the work); off: the baked table |
+| `maps.knockLimitKey` (hidden) | Knock limit's bake key | integer | -2.14748365e+09 to 2.14748365e+09 | 0 | hash | The hash of the fields the table was baked from (the host's: a changed one makes it stale) |
+| `maps.camInKey` (hidden) | Intake cam's bake key | integer | -2.14748365e+09 to 2.14748365e+09 | 0 | hash | The hash of the fields the intake cam map was baked from (the host's: a changed one makes it stale) |
 | `governor` | Diesel governor | choice: Reference, Mechanical, Electronic | 0 to 2 | Reference |  | Mechanical: flyweights and a rack (all-speed, it hunts at idle); Electronic: the pedal asks for fuel, a PI idle |
 | `droop` | Governor droop | number | 0.01 to 0.15 | 0.06 | fraction | The speed the governor gives up from no load to full, over the rated speed |
 | `highIdle` | High idle | number | 0 to 2100 | 0 | rotation | 0: the rated speed (the redline) times 1 + droop |
 | `ratedSpeed` | Rated speed | number | 0 to 2100 | 0 | rotation | Full rack up to here, then the droop line; 0: the redline |
 | `fuelBoost` | Pump set for boost | number | 0 to 400000 | 150000 | pressure | Full rack is an equivalence ratio of 0.75 at this boost (over the air) |
-| `afc` | Smoke limiter | number | 0 to 1.2 | 0.8 | ratio | The boost compensator: the most equivalence ratio of the air there; 0: removed (it smokes while the turbo spools) |
+| `afc` | Smoke limiter | number | 0 to 1.2 | 0.77 | ratio | The boost compensator: the most equivalence ratio of the air there; 0: removed (it smokes while the turbo spools) |
 | `engineBrake` | Engine brake | choice: None, Compression release | 0 to 1 | None |  | Opens the exhaust valve near the top of compression, fuel off: its lobe is the second exhaust event's |
 | `brakeSwitch` | Engine brake switch | choice: Off, Low, Medium, High | 0 to 3 | Off |  | A third, two thirds or all of the cylinders; it acts with the pedal up and the clutch in |
 | `brakeValve` | Brake valve diameter | number | 0 to 0.08 | 0 | length | Each of the two exhaust valves it opens; 0: 0.3 of the bore |
@@ -342,6 +361,11 @@
 | `exBrakeSwitch` | Exhaust brake switch | choice: Off, On | 0 to 1 | Off |  | The dash switch that arms the exhaust brake: on, it works whenever the pedal is up |
 | `exBrakeLimit` | Exhaust brake pressure | number | 50000 to 500000 | 300000 | pressure | The most back pressure its spring lets the flap hold, over the air |
 | `exBrakeLeak` | Exhaust brake leak | number | 0.005 to 0.5 | 0.03 | fraction | The closed flap's open area over the pipe's |
+| `fuelCurveRpm` | Full-load fuel: speed | array | 0 to 6000 | 0 | rpm | The curve's speeds, rising |
+| `fuelCurveMg` | Full-load fuel: a stroke | array | 0 to 2000 | 0 | mg | Fuel a stroke at full rack at each speed, a cylinder; empty: the flat line set by Pump set for boost |
+| `torqueMax` | Torque ceiling | number | 0 to 10000 | 0 | torque | The electronic governor's rated torque: the full-load fuel is held so the engine's torque stays under it. 0: none |
+| `powerMax` | Power ceiling | number | 0 to 2000000 | 0 | power | The electronic governor's rated power: above the speed where the torque ceiling meets it, the torque is held to it over the speed. 0: none |
+| `overBoost` | Over-boost cut | number | -1 to 400000 | 0 | pressure | The fuel is cut while the boost stays over this for 1 s, until it falls under 85 % of it (over the air). 0: the boost machine's own over-boost level, 1.3 times its target or spring (turbos); -1: never |
 
 ## `spec.car`
 
@@ -364,7 +388,7 @@
 | `brakeDecel` | Brakes | number | 0.3 to 2.5 | 1.2 | g | The deceleration a full pedal asks for, before the tyres' grip |
 | `brakeBias` | Brake bias to the front | number | 0.3 to 0.9 | 0.65 | fraction | The share of the braking done by the front wheels |
 | `abs` | ABS | switch |  | 1 |  | On: the brakes are released before a wheel locks |
-| `gearbox` | Gearbox | choice: Manual, Sequential, Dual clutch, Automatic, CVT | 0 to 4 | Manual |  | Manual (H-pattern and clutch), sequential (a dog box), dual clutch, automatic (torque converter) or CVT |
+| `gearbox` | Gearbox | choice: Manual, Sequential, Dual clutch, Automatic, CVT, Eighteen-speed | 0 to 5 | Manual |  | Manual (H-pattern and clutch), sequential (a dog box), dual clutch, automatic (torque converter), CVT, or a truck's eighteen-speed (range and splitter, no synchromesh) |
 | `gears` | Forward gears | integer | 1 to 18 | 6 | gears | How many forward gears |
 | `autoGearing` | Gear it for the engine | switch |  | 1 |  | The reference's rule: the ratios and final drive chosen for the engine's power and redline |
 | `ratio` | Ratios | array | 0.3 to 20 | 1 | ratio | Each gear's ratio, first gear first: crank turns to the output's one |
@@ -415,6 +439,7 @@
 | `wheelieControl` | Wheelie control | choice: Off, By the throttle, By the clutch | 0 to 2 | By the throttle |  | What holds the front up at the angle below: a rider or an anti-wheelie control easing the throttle, or a rider slipping the clutch |
 | `wheelieAngle` | Wheelie held at | number | 0 to 40 | 4 | deg | The wheelie control holds the front wheel at about this angle |
 | `clutchDry` | Dry clutch | switch |  | 0 |  | Off: a wet multi-plate clutch in oil (it drags a little when open); on: a dry one (no drag; it rattles at idle) |
+| `truckAir` | Air system | switch |  | 0 |  | A truck's air brakes heard: the compressor's governor and the dryer's purge, the brakes' release, the spring brakes (with the listener, sound.model 1) |
 
 ## `spec.env`
 
@@ -442,10 +467,11 @@
 | `enginePlace` | Engine place | choice: Front, Mid, Rear | 0 to 2 | Front |  | Where the engine sits in the car; it sets the paths its sound takes to each camera |
 | `windows` | Windows | number | 0 to 1 | 0 | fraction | How far open: shut, the cabin hears the outside through its floor, firewall and glass |
 | `ground` | Ground | choice: Asphalt, Grass, None | 0 to 2 | Asphalt |  | What the ground reflects: the comb outdoor sound has |
-| `listenerX` | Listener across | number | -60 to 60 | 3 | length |  |
-| `listenerY` | Listener along | number | -60 to 60 | 2.2 | length |  |
-| `listenerZ` | Listener height | number | 0.1 to 10 | 1.5 | length |  |
+| `listenerX` | Listener across | number | -60 to 60 | 3 | length | Camera Free: how far right of the car's middle the listener stands (negative: left) |
+| `listenerY` | Listener along | number | -60 to 60 | 2.2 | length | Camera Free: how far forward of the rear bumper the listener stands (negative: behind the car) |
+| `listenerZ` | Listener height | number | 0.1 to 10 | 1.5 | length | Camera Free: the listener's height above the road |
 | `facing` | Listener facing | number | -180 to 180 | -90 | deg | From the car's forward, toward its right: -90 faces the car from its right side |
+| `autoLevel` | Auto level | choice: True levels, Auto | 0 to 1 | True levels |  | Auto: like a camera's exposure, the level follows what is heard over seconds, so a far camera, the cabin or a quiet engine are as loud as a near one; the balance within a moment stays true. True levels (the default): every camera and engine at its own level, one fixed staging for all |
 
 ## `spec.voices`
 
@@ -463,7 +489,7 @@
 | `belt` | Accessory belt | number | -60 to 12 | 0 | dB | The alternator's whine, the water and steering pumps, the belt |
 | `blowerDrive` | Supercharger drive | choice: Belt, Gears | 0 to 1 | Belt |  | Heard only with a supercharger; its own whine is the boost's |
 | `fan` | Cooling fan | choice: None, Viscous clutch, Electric | 0 to 2 | Electric |  | The engine's cooling fan: none, viscous (turning with the engine) or electric |
-| `fanOn` | Fan comes in at | number | 300 to 400 | 368 | temperature | The coolant's temperature: an electric fan's switch, a viscous clutch's full lock |
+| `fanOn` | Fan comes in at | number | 300 to 400 | 373 | temperature | The coolant's temperature: an electric fan's switch (off 5 K below), a viscous clutch's full lock |
 | `fanBlades` | Fan blades | integer | 2 to 12 | 7 | blades | The fan's blades; their count sets its tone |
 | `fanLevel` | Fan level | number | -60 to 12 | 0 | dB | The fan's level |
 | `injection` | Injection | choice: Port, Direct | 0 to 1 | Port |  | Direct: the injectors' sharp tick and the high-pressure pump on the cam (a gasoline engine's; a diesel keeps the reference's) |
