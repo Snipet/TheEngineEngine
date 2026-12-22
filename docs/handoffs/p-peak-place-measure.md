@@ -232,7 +232,7 @@ rule:
 | Row | Band | Under the point (M1) | Under the rule |
 |---|---|---|---|
 | big-bore-70, power | 6200 to 6400 | out on all | out on all |
-| big-bore-70, torque | 4600 to 5000 | out on all | out on all |
+| big-bore-70, torque | 4600 to 5000 | out on all | out on all on "every point"; **in on all, at the band's edge**, bridging two (see (9)) |
 | big-block-74, power | 4000 to 4400 | out on all | out on all |
 | **big-block-74, torque** | 2800 to 3200 | **in / in / out** (both states) | in on all |
 | **pushrod-v6-38, power** | 5000 to 5400 | **out on all** (4680, 320 rpm under) | **in on all**: plateau 4388 to 5263, 2.2 x the band, centre 4826 |
@@ -343,3 +343,17 @@ and lands in the trough between them, where the curve is more than 2 % below its
 the highest point is in the upper hump; on H it is in the lower one. So bridging two reads a different hump on H. The
 row is out on all three either way, so it is stable for the gate. But its printed span moves by 1600 rpm between
 grids, and the row's text should not be read as a change in the engine.
+
+**After the lead's reading (00:42).** Under the rule as ruled (bridging two), the rows to watch on the 34 NA rows:
+
+| Row | Band | Bridging two, V / G / H (both states the same) | Note |
+|---|---|---|---|
+| four-cam-v8-50, power | 6500 to 7200 | out (7206 to 7353) / in (7199 to 7346) / out (7214 to 7361) | unstable: the span starts 1 to 14 rpm either side of the band's top |
+| two-stage-cam-20, power | 8000 to 8600 | out (8653 to 8827) / out (8819) / in (8487 to 8834) | unstable |
+| big-bore-70-pushrod-v8, torque | 4600 to 5000 | in (4979 to 5268) / in (4974 to 5118) / in (4985 to 5129) | **at the band's edge:** 15 to 26 rpm of overlap. On V the span is 289 rpm, 0.7 of the band, so it does not pass by width. It stays on the rule |
+
+The two unstable rows, counted before and after, are the four in (7)'s count.
+
+**Two tops within the share** (hot-hatch-16-16v's torque): C's `peakPlace` returns every span within the share, the
+highest point's span first. The row judges the first span and prints the others as "two tops: ...". A span that moves
+1600 rpm between grids then reads as a second top changing places, not as a change in the engine.
