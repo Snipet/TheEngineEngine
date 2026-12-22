@@ -92,6 +92,45 @@ TEST_CASE("a field the program does not know survives a load and a save, with on
     CHECK(c.get("engine.idle") == 90);
 }
 
+// An unknown field whose own name holds '.', '[' or a backslash (X's find, 10 Dec: dropped, not a word said) is kept as
+// any other is: the loader joins the names into dotted paths and could not find such a one again. A path given flat
+// ("engine.idle" as one name) is such a field too: no value of the program's, kept and said.
+TEST_CASE("an unknown field with a dot, a bracket or a backslash in its name is kept and named as any other",
+          "[build][json]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    std::vector<std::string> warnings;
+    std::string error;
+    const char* odd = R"({"format": "tee-build", "version": 1, "name": "odd names",
+        "spec": {"engine.idle": 95,
+                 "engine": {"idle": 90, "a.b": 1, "x[2]": 2, "[": 3, "back\\slash": 4, "a": {"b": 5},
+                            "deep.er": {"in[ner]": [6, 7]}, "rows.": [{"q.r": 8}]}}})";
+    REQUIRE(b.load(odd, BuildPart::Whole, warnings, error));
+    CHECK(b.get("engine.idle") == 90);   // the field's own, never the flat name's
+    REQUIRE(warnings.size() == 1);
+    CHECK(warnings[0].find("8 fields this program does not know, kept and written back: ") == 0);
+    CHECK(warnings[0].find("spec.engine.a\\.b") != std::string::npos);
+    CHECK(warnings[0].find("spec.engine\\.idle") != std::string::npos);
+    CHECK(b.unknown().size() == 8);
+    const std::string text = b.save();
+    CHECK(text.find("\"engine.idle\": 95") != std::string::npos);
+    CHECK(text.find("\"a.b\": 1") != std::string::npos);
+    CHECK(text.find("\"x[2]\": 2") != std::string::npos);
+    CHECK(text.find("\"[\": 3") != std::string::npos);
+    CHECK(text.find("\"back\\\\slash\": 4") != std::string::npos);
+    CHECK(text.find("\"b\": 5") != std::string::npos);
+    CHECK(text.find("\"deep.er\"") != std::string::npos);
+    CHECK(text.find("\"in[ner]\"") != std::string::npos);
+    CHECK(text.find("\"rows.\"") != std::string::npos);
+    CHECK(text.find("\"q.r\": 8") != std::string::npos);
+    Build c(sim->fields());
+    std::vector<std::string> again;
+    REQUIRE(c.load(text, BuildPart::Whole, again, error));
+    CHECK(c.unknown() == b.unknown());
+    CHECK(c.save() == text);
+}
+
 TEST_CASE("a part saved alone and loaded alone touches only its sections", "[build][json]")
 {
     const auto sim = standinSim();
@@ -338,6 +377,62 @@ TEST_CASE("an abandoned gesture is taken back with no step and no redo of it; th
         CHECK_FALSE(b.abandonGesture());            // an empty gesture made no step to take back
         unchanged("after an empty gesture's end");
         CHECK_FALSE(b.abandonGesture());            // and with no gesture at all
+    }
+}
+
+// Undo and redo while a knob is held (IE-1's find, 22 Dec: the interface's own document refuses them, this one did not):
+// refused, nothing moved. The step under the drag holds the values the drag set out from, so taking it back in the
+// middle left the drag's step going back to a value the document no longer had, and abandonGesture without the redo
+// steps it promises back.
+TEST_CASE("undo and redo are refused while a gesture is open, and go on after it", "[build][undo]")
+{
+    const auto sim = standinSim();
+    Build b(sim->fields());
+    b.set("engine.idle", 90);
+    const std::uint64_t first = b.undoStep();
+    b.set("engine.redline", 700);
+    REQUIRE(b.undo());                    // a redo to keep: the 700
+    const std::uint64_t toRedo = b.redoStep();
+    const double redline = b.get("engine.redline");
+
+    b.beginGesture();                     // the knob pressed, not moved yet
+    CHECK_FALSE(b.undo());
+    CHECK_FALSE(b.redo());
+    CHECK(b.get("engine.idle") == 90);
+    CHECK(b.get("engine.redline") == redline);
+    CHECK(b.undoStep() == first);
+    CHECK(b.redoStep() == toRedo);
+    b.set("engine.idle", 95);
+    b.beginGesture();                     // a nested one: still open at its end
+    CHECK_FALSE(b.undo());
+    b.endGesture();
+    CHECK_FALSE(b.undo());
+    CHECK(b.get("engine.idle") == 95);
+    CHECK(b.undoStep() == first);
+
+    SECTION("ended: the drag is one step, from where it set out")
+    {
+        b.set("engine.idle", 99);
+        b.endGesture();
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == 90);
+        CHECK(b.undoStep() == first);
+        REQUIRE(b.undo());
+        CHECK(b.get("engine.idle") == 80);
+        REQUIRE(b.redo());
+        REQUIRE(b.redo());
+        CHECK(b.get("engine.idle") == 99);
+    }
+    SECTION("abandoned: the steps and the redo as they were before it")
+    {
+        REQUIRE(b.abandonGesture());
+        CHECK_FALSE(b.redo());            // (taken back, and still open)
+        b.endGesture();
+        CHECK(b.get("engine.idle") == 90);
+        CHECK(b.undoStep() == first);
+        CHECK(b.redoStep() == toRedo);
+        REQUIRE(b.redo());
+        CHECK(b.get("engine.redline") == 700);
     }
 }
 

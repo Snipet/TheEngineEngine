@@ -8,8 +8,10 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 |---|---|
 | `iex-silencer-by-hand.patch` | **GO** (landed since: `413ce13`) |
 | `iex-custom-engine.patch` | **GO**; two cases to add to its test, which may follow |
-| `iex-crossover-turbo.patch` | read, broken, agrees with the simulator; its tier is running |
-| `iex-title-by-firing.patch` | read, broken, every name right; its tier is running |
+| `iex-crossover-turbo.patch` | **GO** |
+| `iex-title-by-firing.patch` | **GO** |
+| `ie3-derived-redline.patch` (as refiled) | **GO** |
+| `ieh-head-below.patch` | **GO** |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -63,3 +65,71 @@ Findings 1 and 2 are answered in `iex-title-by-firing.patch`: the packing is ask
    `w12` ("010101010101") in `ui.exhaust.custom`. It may follow the landing.
 2. MEDIUM, MEASURED: four builds kept the wrong listed name (three even-firing fours "Crossplane I4", a 180-degree twin "Twin 270"). Older than the patch; cured by `iex-title-by-firing.patch`.
 3. LOW, READ: `ExhaustBuild::fire` and `cycle` are worked out for a custom engine and read by nothing but the demo.
+
+## 3. `iex-crossover-turbo.patch`: GO
+
+- **Taken:** sha256 `3a5a2c464ca6e25b90dca58b420d51b43ac6e214c5f319747ef63d82b432a8f1`, over the two above on `76ce208`; clean. `ui/views/exhaust` and its test: the dev tree compiles both.
+- **Built and run as one stack with section 4's patch, not alone:** no warning, lint ok (637), **the whole default tier 772 of 772**, no golden moved. Nightly, the eight the page names and
+  `ui.stages.help.pictures`: 9 of 9.
+- **Against the running simulator (MEASURED):** a crossover drawn after the main pipes exactly where the engine has a pipe there: **300 of 300**.
+- **Breaks:** the field ignored fails `ExhaustCustomTests.cpp:183` and older cases. **NO TEST FAILS** for "only a turbo a bank counts" or for "a supercharger counts too". LOW: the author has both and is adding cases.
+- **Colour:** it says nothing by colour alone.
+
+## 4. `iex-title-by-firing.patch`: GO
+
+- **Taken:** sha256 `9ef6fc5951ba81e659f3901874c46241627ab6f71046946fd2d4029054604270`. Same stack, tier and nightly cases as section 3.
+- **Read (MEASURED):** the names it gives all 124 custom engines that run, beside their firing and banks: **every one right**. The four wrong names of section 2 are gone; two refused geometries keep the dial's.
+- **It also answers section 1:** the silencer's packing is asked for, and the test turns the row to fit it and to take it off.
+
+| My break | Result |
+|---|---|
+| The banks not compared | `ExhaustCustomTests.cpp:117`, `:145` |
+| A gap 40 degrees off taken as the same; only one way round; the first cylinder fixed | **NO TEST FAILS** (each). MEASURED: none changes a shipped name |
+| A custom twin rotor called "2 rotors"; a crossplane four not found under another layout's dial | **NO TEST FAILS** (each) |
+
+- LOW: those five. The author has the list and is adding cases.
+
+## Seen on the way: more places that name a custom engine by the dial
+
+MEASURED: the frame's top bar calls the V16 "V8 crossplane, 5.8 L". `AppFrame::engineSentence()` (`ui/app/AppFrame.cpp:2038`) reads `engine.layout` and `engine.displacement` whatever
+`engine.custom` says, so the litres may be another engine's as well. READ, not run: GARAGE's sentence and its sort by layout take the same field (`Describe.cpp:99` and `:115`, `Listing.cpp:81`).
+
+## 5. `ie3-derived-redline.patch`: GO
+
+- **Taken:** sha256 `83793c55231b9208bf5aaacfb1fe1063f509e5b45eac5ca8c521f420b3c45f97`, the REFILING. The first filing (`68774a10…`) I read and broke only.
+- **Applied** clean over sections 1 to 4 on `76ce208`, and run as one stack with section 6's patch: no warning, lint ok (640), **the whole default tier 779 of 779**, no golden moved.
+- **Nightly:** `shell.workspace.engine`, `shell.workspace.valves`, `ui.frame.pictures`, `ui.build.reverse`, `ui.build.inspect.pictures`, `ui.stages.help.pictures`: 6 of 6.
+- **Compiled by the dev tree:** all three files. **Colour:** it adds nothing said by colour.
+
+| My break | First filing | Refiled (`EngineTests.cpp`) |
+|---|---|---|
+| Only a higher redline followed (a longer stroke lowers it) | no test failed | `:800`, `:804` |
+| Telemetry that arrives late not waited for | no test failed | `:805` |
+| The numbers worked out again at every look | no test failed | `:813` |
+| Telemetry followed though the document has a limiter of its own | no test failed | `:822` |
+| Only the first redline remembered | - | `:813` |
+| The drawing key moves with telemetry though the document has its own limiter | - | `:822` |
+
+No finding left.
+
+## 6. `ieh-head-below.patch`: GO
+
+- **Taken:** sha256 `fed244b1b49df9333776a55822f61cb7d47cc35b0d28013efdc4451fd965f0cb`; clean; the same stack, tier and nightly cases as section 5. New files only, and nothing calls them, so no nightly case runs the drawing.
+- **Against the running simulator (MEASURED):** the count, the split and both diameters agree on **all 130 shipped builds that have a head**; the drawing would call none of them touching.
+- **VER-E's part,** by its own script and not repeated here: no wider gap accepted after a refused one, and no rim that goes backwards, by sampling.
+- **Seen, all seven new goldens:** four, two and five valves evenly spaced inside the bore; the touching four amber and whole where they cross; on paper the 60 mm intake filling the bore, with "Intake stated
+  78.0 mm, used at the bore."; the ghost's thin rims; the cam dial's sentence alone. Each is what its page says.
+
+| My break | Result |
+|---|---|
+| 20 m a metre past the bore, not 2 | `HeadBelowTests.cpp:251` |
+| The exhausts' range read from the intake's field; the bore's cap dropped | `:111`; `:115`, `:116` |
+| What is left over put between the intakes; the wall's gap doubled | `:171` and more; `:162` and more |
+| A ghost of another bore drawn | **NO TEST FAILS** |
+| A two-valve head's grips turned upside down | **NO TEST FAILS** |
+| Three intakes gripped by the first and not the middle one | **NO TEST FAILS** |
+| INTAKE and EXHAUST in each other's ink | **NO TEST FAILS** |
+| The doubt's sentence not amber | **NO TEST FAILS** |
+
+- LOW, MEASURED: those five. None is reachable by a person until a stage calls the drawing; they should be held before one does.
+- **Colour:** the amber rims are held by a fact (`rims()`, the pictures' case). The amber words and the two kinds' inks beside the sizes are held by nothing.

@@ -1,8 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Five patches; the first is on the branch.
-State at 12:44 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Nine patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
+State at 13:27 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -14,17 +14,25 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | `iex-custom-engine.patch` | `055176c` | `42cc622964e859e8c8b5a7ece7b53b752b7293a1abb69d5c5a0be46f9fc9385c` |
 | `iex-crossover-turbo.patch` | `iex-custom-engine` on `055176c` | `3a5a2c464ca6e25b90dca58b420d51b43ac6e214c5f319747ef63d82b432a8f1` |
 | `iex-title-by-firing.patch` | the three above | `9ef6fc5951ba81e659f3901874c46241627ab6f71046946fd2d4029054604270` |
+| `iex-cylinder-count.patch` | `b31d2ba` (the branch with the four above); stands alone | `7a3eabcf30b30183e8ae210d2da276230b061ddf74711d186ba63cc47f72b4b9` |
+| `iex-custom-cases.patch` | the four above | `aaabacea56989b36d72a27695982e37253c7be1260a4ba0ac2db608cfea2eb17` |
+| `iex-air-custom-engine.patch` | the five above | `9dacee1cb7b379aa2c827b0d67bebcde183eb848c8b373f802ddc99b7abd83cb` |
 | `iex-pilot-to-scale.patch` | `iex-custom-engine` on `055176c` | `a5bf4606d457a7c5148154d3c2a777e5faf8c2db198128476a95ce843f017db8` |
+| `iex-pilot-second.patch` | the pilot (made over the seven above) | `8c54ea7b649225ad0e6c8a97209333436f4342286db91844f08ef134a83b02bb` |
 
 | Patch | What a person sees | Whole default tier | Nightly |
 |---|---|---|---|
 | silencer | A two-stroke's silencer can be fitted by hand. **On the branch: `413ce13`, 12:36 UTC** | **761 of 761**, its one test among them | **8 of 8** |
-| custom engine | 28 builds drawn as the engine they are: an intended correction (fault 1) | **762 of 762**, its two among them | **8 of 8** |
-| crossover | 24 turbo builds have their crossover after the main pipes: an intended correction | **763 of 763**, its own and the custom engine's among them | **8 of 8** |
-| title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction | running | after its tier |
+| custom engine | 28 builds drawn as the engine they are: an intended correction. **On the branch: `3faa3d4`, 13:17 UTC** (fault 1) | **762 of 762**, its two among them | **8 of 8** |
+| crossover | 24 turbo builds have their crossover after the main pipes: an intended correction. **On the branch: `4628e6f`, 13:17 UTC** | **763 of 763**, its own and the custom engine's among them | **8 of 8** |
+| title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction. **On the branch: `d018347`, 13:17 UTC** | **765 of 765** | **8 of 8** |
+| custom cases | Nothing: the reviewer's breaks, each held; two questions the title asked for nothing are gone | with AIR's: **768 of 768** | **10 of 10** |
+| cylinder count | SCOPE, TUNE and the engine brake's lamp right on eight shipped builds: an intended correction | waiting for its turn | after its tier |
+| AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
+| pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | after AIR's, all eight together | after its tier |
 
-No existing golden moved in the four with a count; the title's `exhaust` goldens stand. Those four as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
+No existing golden moved in the five with a count. Silencer, custom engine, crossover and pilot as one stack on `5e0b83a`: no warning, **777 of 777**, nightly 8 of 8 (before the title's patch, and before the cams' and the silencer's pushes). The nightly cases that open EXHAUST: `shell.workspace.exhaust`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.build.reverse`,
 `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `ui.build.rows.focus.pictures`; `shell.pilot.none` with them for the switch.
 
 All build with no warning; lint ok.
@@ -136,8 +144,86 @@ anew for a bank of cylinders with twin turbos; a refused geometry left to the di
 **The title** (`iex-title-by-firing.patch`; VER-F found the four builds). `bike-i4-600`, `bike-i4-screamer` and `bike-supersport-600` fire evenly and were titled "Crossplane I4"; `bike-twin-180` was "Twin 270".
 The line under the title now compares how the engine fires, gaps and banks in order: the dial's name where they agree, else the listed one-bank engine it fires as, else its count.
 - **Read on all 126 custom four-strokes:** 29 have a title other than the dial's, none a wrong one. A V whose dial is another V's is "6 cylinders": the list has no name for it.
-- **Test:** `ui.exhaust.custom.title`, nine engines. Taken out one at a time in `ExhaustModel.cpp`, each failing at `ExhaustCustomTests.cpp:117`: the comparison at 164, its banks at 128, the other listed engines at 167, a V-twin's banks at 145.
+- **Tests, with `iex-custom-cases`:** `ui.exhaust.custom.title`, twenty engines, none of them one the simulator refuses (the title patch's own crossplane eight was, so it proved nothing: replaced). Each of
+  these fails at `ExhaustCustomTests.cpp:151`: another first cylinder; the banks named the other way round; a gap 40 degrees off taken as the same; the banks not compared; a custom twin rotor called "2 rotors"; the
+  crossplane four not looked for; the straight six's table banks taken for its own.
+- **Two questions of the title's are taken out,** which way round the engine runs and whether it has one bank. The first can change no name: every listed layout backwards is itself (VER-F worked all sixteen).
+  The second can, for the better (VER-F's find): an in-line four with every cylinder on bank 1 was "4 cylinders" and is "Inline 4". Its "dual" is the simulator's too (read: any odd bank makes two pipes,
+  `sim/engine.fm:678` and 705). The titles of all 126 custom four-strokes are as they were.
+- **Left, LOW (VER-F), before and after the same:** a 90-degree V4 on banks 0 and 2 is titled "Inline 4". The name folds the banks by two as the pipes do, and there two real banks become one. No shipped
+  build shows it (only `w12` and `w16` use banks 2 and 3). It is for the one function of [iex-engine-named.md](iex-engine-named.md): banks as they stand for the name, folded for the pipes.
 - **With it, for the silencer** (VER-F's two LOW items): the packing on the silencer's own page (`ExhaustTests.cpp:799`), and its row turned by the wheel and not the field written (`:800`).
+
+**What the reviewer's eight breaks of `customPorts()` fail now** (`iex-custom-cases.patch`, `ExhaustCustomTests.cpp`; what is expected was read out of the running simulator):
+
+| Break (line of `ExhaustModel.cpp`) | Case | Fails at |
+|---|---|---|
+| Two banks on a one-pipe layout stay one pipe (197) | `ui.exhaust.custom`, `bike-cruiser` | :211, :212 |
+| Banks 2 and 3 not folded (189) | the same, `w12` | :211, :213 |
+| An unevenly firing even count splits (87) | the same, an uneven four with twin turbos | :228 |
+| Four turbos do not split (194) | the same, a four with four turbos | :224 |
+| An odd count splits (195) | the same, a five with twin turbos | :231 |
+| The firing left mirrored (191) | `ui.exhaust.custom.firing`, a four | :183 |
+| A rotor by its cylinder's index (190) | the same, `rotary-3` | :183 |
+| A rotary's cycle left at 720 (184) | the same, `rotary-3` | :181 |
+
+The crossover's two: "only a turbo a bank counts" and "a supercharger counts too" each fail `ui.exhaust.crossover.turbo` at :288.
+
+## SCOPE, TUNE and the engine brake: eight cylinders on engines that are not eights (`iex-cylinder-count.patch`)
+
+On the lead's word, for three lines: `ui/views/scope/Layout.h:68`, `ui/views/tune/TuneWorkspace.cpp:475`, `ui/app/Cockpit.cpp:186`. Each read `engine.cylinders`, a custom engine's field that stands at 8 in every other
+build; each now asks `engine::sizeOf(doc).count`. Seen in the application first, then with the patch, beside the running simulator:
+
+| Build | Page | Before | After | The simulator |
+|---|---|---|---|---|
+| `v10`, 8,440 rpm | SCOPE | Firing 563 Hz, 8 knock figures | 703 Hz, 10 | `engine.firing` 703.2 Hz |
+| `diesel-marine-v12` | TUNE | 8 knock bars | 12 | 12 |
+| `truck-15l-six`, switch at High | DRIVE and the bar at the foot | MEDIUM, two of three | HIGH, three | `ecu.brakeCylinders` 6 of 6 |
+
+- **Tests** (`tests/ui/build/CylinderCountTests.cpp`, on the real Spec and the shipped builds): `ui.build.cylinders.scope`, `.tune`, `.brake`. Each old line put back fails its own case and no other.
+- **Goldens:** none moves (239 view cases). Nightly cases that open the three: `ui.scope.pictures`, `ui.frame.pictures`, `ui.stages.help.pictures`, `ui.build.tunenightly`, `ui.build.reverse`,
+  `ui.build.inspect.pictures`, `ui.build.rows.pictures`, `shell.workspace.scope`, `.tune`, `.drive`, `shell.headless.drive`.
+- **Left:** a custom rotary's firing in SCOPE is still half (it asks the dial's name whether it is a rotary): with the one function. `Cockpit.h:114`'s comment still names the old field: its owner's file.
+
+## AIR: a custom engine drawn with another's runners (`iex-air-custom-engine.patch`)
+
+Found by VER-F; mine by the lead's word, for this cure alone. `resolveAir()` read `engine.layout` and never `engine.custom`.
+
+- **Seen:** `v16-45` in the application with eight runners, "V8 crossplane 5.8 L"; with the patch sixteen, "16 cylinders 5.8 L" (on the private page).
+- **Measured on all 306 builds, the interface's own code against the running simulator:** before, the count of runners differs on 18 (17 four-strokes and `x025`), a runner's area on 51, the litres on 6. After: none
+  differs, in count, area, length or litres.
+- **The second half of the fault:** the area came from a share of the dial's litres and the dial's bore over stroke, not from the cylinder. It is what RAM NEAR is worked out from. RAM NEAR moves by 50 rpm or more on
+  48 builds: a rotary's from 8,828 to 5,066, a sports bike's by some 6 %. **The three listed rotaries and a few listed engines at the simulator's size limits change too**, custom or not: the same line cures both.
+- **Left:** a two-stroke keeps the dial's count (it breathes through its ports, and agrees on all five shipped). The compressor's map follows the litres, so it moves only where they did.
+- **Tests:** `ui.air.custom`, `ui.air.custom.stage` (the lines counted at the head, at both stages). Taken out one at a time in `AirModel.cpp`, each failing in `AirCustomTests.cpp`: the count at 240 (:127, :177), a refused
+  geometry at 240 (:137 on), rotors at 241, the name at 242 (:130), the litres at 244 (:129), a rotary's bore at 236 and the cylinder's own at 303 (:128), a two-stroke at 237 (:143).
+- **Goldens:** no `air`, `exhaust` or `frame` one moves (the demo has no `engine.custom`). The nightly cases that open AIR: `shell.workspace.air`, `ui.stages.help.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`.
+
+## What a colour says, and the case that holds it
+
+A golden here records no colour (VER-F). What the pilot says by ink, and what holds it:
+
+| Said by ink | Also in words | Held by |
+|---|---|---|
+| Strong: stated; faint: derived, or a default nobody changed | The line at the header says which is which | `ui.exhaust.scale.numbers` and `.layouts` (which is which, for each size); `ui.exhaust.scale.ink`: the drawn glyphs' own ink, every text, both themes |
+| A primary built otherwise than stated | "built 564" | `ui.exhaust.scale.numbers` (the words) |
+| Heat, by tint | The temperatures as numbers | nothing holds the tint, as on today's stage |
+
+The pilot uses no amber.
+
+**The reviewer's three MEDIUMs and seven silent breaks on the pilot** (`iex-pilot-second.patch`). The H's 250 mm, and the post pipe's, the link's and the packed bottle's 400 mm, are the fields' defaults: faint now
+until another length is stated. The 24 collectors' pipes of the 12 builds with an older-model turbo: the notes say "The collectors' pipes run narrower than drawn: this boost model's turbine.", there only.
+A golden of the pilot's own (`exhaust.scale.tt-v8-x`, on no branch yet) has that line. Each break taken once, failing in `ExhaustScaleTests.cpp`:
+
+| Break | Case | Fails at |
+|---|---|---|
+| A stated bore under 10 mm not raised (`ExhaustSizes.cpp:27`) | `.layouts` | :312 |
+| A rotary's bore 0.06 for 0.09 (80); a V6's pipe for the table's (19); no motorcycles (23) | `.layouts`: the seventeen against the simulator's own sizes | :295 |
+| A default called stated, or a stated one a default (36); each of the four lengths alone (130, 147, 149, 191) | `.layouts`, `.numbers` | :330, :332, :465, :467 |
+| The narrowing never said; said for the machine's model; said with no turbo (114) | `.numbers` | :472, :477, :479 |
+| The gas always 700 K (`ExhaustWorkspace.cpp:426`) | `.live`: a stub longer on a hotter pipe | :374 |
+| A change of units not seen while open (160) | `.live` | :353 |
+| Strong and faint swapped (`ExhaustScale.cpp:793`) | `.ink`; no golden | :539 |
 
 ## The H-pipe nobody opened: a question for the exhaust's owner and content's
 

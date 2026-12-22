@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 12:56 UTC)
+## State (22 Dec, 13:15 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -11,11 +11,12 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-today.patch`: faults 1 to 3 mended in today's stage, and what the hand has not moved left untouched | **ON THE BRANCH**, `e46ecb64` |
 | `iec-valves-bench-cap.patch`: the flow bench holds a stated valve at the bore | **ON THE BRANCH**, `8f9242d0`. The three together: the whole tier 772 of 772, the nightly cases below pass |
 | `iec-valves-corners.patch` (base `f5525181`): the reviewer's LOW corners held; a free valve closing at 720 keeps its 720 | Filed. View tests' build without a warning, lint ok (637 sources), the VALVES cases pass, no golden moved, four breaks each fail. **The whole tier: 780 of 780; the nightly cases that open or drive VALVES pass.** Ready from my side |
-| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled** on IE-1's seven (12:33) and IE-2's four (12:46). New since 1374a59a: an undo right after a step undoes that step. Since 5f27a744 only this: my own lines that selected the part as Tab comes in are out, the shared handle does it now. **258 of 258 view cases pass with the band patch on it**, lint ok, no existing golden moved. **The whole tier and the nightly cases are queued; the application is run again when IE-1 refiles its two `app/` lines.** As filed before (1374a59a): 811 of 811, the nightly cases pass |
+| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled** on IE-1's seven (12:33) and IE-2's four (12:46). New since 1374a59a: an undo right after a step undoes that step. Since 5f27a744 only this: my own lines that selected the part as Tab comes in are out, the shared handle does it now. **258 of 258 view cases pass with the band patch on it**, lint ok, no existing golden moved. **The whole tier: 828 of 828.** Nightly cases: running. The application: run on IE-1's refiled two, below. As filed before (1374a59a): 811 of 811, the nightly cases pass |
 | `iec-valves-band.patch` (on the pilot): the ramps a lobe can have (the lead's word, 12:46) | **Filed.** The same cases pass with it, eight breaks each fail, two new goldens (`valves.edit.small.amber`, `.large.amber`: the amber lines). Its own whole tier after the pilot's |
 
 **The pilot's order** (`git am`, on the branch's tip): `iec-valves-corners`; IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst` (5132f1ad); then `iec-valves-pilot`; then `iec-valves-band`. It needs
-`ie1-f6` and `ie1-card-on-handle` of IE-1's. IE-1 will refile `ie1-shift-in-a-drag` and `ie1-card-on-handle` once more for a line in `app/`; nothing here depends on it but the application's run.
+`ie1-f6` and `ie1-card-on-handle` of IE-1's. `ie1-shift-in-a-drag` and `ie1-card-on-handle` as refiled at `ac8a6f5f` (a1ce298b, 527815e7); the pilot's tier ran on them as
+filed before, which differ by a line in `app/` only; the VALVES, handle, card and F6 cases (52 of 52) and the application's runs are on the new ones.
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
@@ -223,6 +224,12 @@ the intake's peak dragged from 4.0 to 5.5 s, 20 px to the left and 26 down, in n
 | Level, each quarter-second from 3.5 to 7.5 s | -37.2 to -36.3 dB | -37.2 to -36.3 dB |
 
 All nine checks of the script held; no fault, no stop. The two sounds are the same to the sample until 4.214 s, 0.2 s into the drag, and differ from there: the sound follows the hand. Nobody has listened to it.
+
+**Run again on the final stack** (13:15 UTC, the branch's tip with all fourteen patches): the same nine checks held, the same rpm, the sounds apart from the same sample.
+
+**A drag past what the lobe can make**, the same way, on the 1.8 L roadster (240 over 204 at 8.6 mm): the intake's closing mark pulled 60 px in over a second at idle, where the hand asks for some 113 degrees. The simulator was sent 186 and 150
+and nothing past it; the handle stood at its hatched edge with "the gentlest ramps this lobe can have: 186 deg at the seat for 150 deg at 1 mm" (seen in the picture). The engine ran on: 828 to 894 rpm in the drag, 831 to 858 after it, 869 to
+892 before. The page also said in amber that the intake's valves float from 4663 rpm there. **Whether that float is the cam's or the rounding S1 found, I did not look into**; S1's cure is not in this tree.
 
 ### Two marks close together
 

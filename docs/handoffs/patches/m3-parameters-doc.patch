@@ -1,0 +1,92 @@
+From 1ae6e5c19d2ede943ff19c75d2ecaf5a7f78fb00 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 11:47:04 +0000
+Subject: [PATCH] tests/shell: docs/parameters.md is made again and compared,
+ so it cannot fall behind
+
+The file is generated (tee-schema --markdown) and committed, and nothing noticed when a field was added without it: on
+22 Dec it was 20 fields behind. docs.parameters runs the documented command into a file under out/ and fails with the
+differing lines and the command that mends it. It never writes the committed file. One compile of sim/, in the default
+tier; nothing under tools/ changes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgQDtMyRjUmsTgoevNt
+---
+ tests/shell/CMakeLists.txt      | 10 ++++++++
+ tests/shell/ParametersDoc.cmake | 43 +++++++++++++++++++++++++++++++++
+ 2 files changed, 53 insertions(+)
+ create mode 100644 tests/shell/ParametersDoc.cmake
+
+diff --git a/tests/shell/CMakeLists.txt b/tests/shell/CMakeLists.txt
+index f3dc809..3870b2c 100644
+--- a/tests/shell/CMakeLists.txt
++++ b/tests/shell/CMakeLists.txt
+@@ -23,6 +23,16 @@ add_test(NAME shell.tickhook.guard
+   COMMAND "${CMAKE_COMMAND}" "-DPANEL=${FunkGui_SOURCE_DIR}/include/funkgui/panel/Panel.h"
+           "-DHOOK=${PROJECT_SOURCE_DIR}/app/TickHook.h" -P "${CMAKE_CURRENT_SOURCE_DIR}/TickHookGuard.cmake")
+ set_tests_properties(shell.tickhook.guard PROPERTIES LABELS shell TIMEOUT 30)
++# docs/parameters.md is generated and committed: made again here and compared, so that a field added without it fails
++# (tests/shell/ParametersDoc.cmake; one compile of sim/, in the tool's own process).
++if(TARGET tee-schema)
++  find_package(Git QUIET)      # (to print the differing lines; without it the test still judges, and names the file)
++  add_test(NAME docs.parameters
++    COMMAND "${CMAKE_COMMAND}" "-DSCHEMA=$<TARGET_FILE:tee-schema>" "-DSIM=${PROJECT_SOURCE_DIR}/sim"
++            "-DDOC=${PROJECT_SOURCE_DIR}/docs/parameters.md" "-DOUT=${PROJECT_SOURCE_DIR}/out/docs/parameters.md"
++            "-DGIT=${GIT_EXECUTABLE}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ParametersDoc.cmake")
++  set_tests_properties(docs.parameters PROPERTIES LABELS docs TIMEOUT 300)
++endif()
+ add_test(NAME shell.sim.cases COMMAND tee-shell-tests "[sharedsim]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+ set_tests_properties(shell.sim.cases PROPERTIES TIMEOUT 600 LABELS shell ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+ # (the cases that compile the program again, a QUALITY change's two: the soak tier's, one process of their own; the
+diff --git a/tests/shell/ParametersDoc.cmake b/tests/shell/ParametersDoc.cmake
+new file mode 100644
+index 0000000..4135dd4
+--- /dev/null
++++ b/tests/shell/ParametersDoc.cmake
+@@ -0,0 +1,43 @@
++# tests/shell/ParametersDoc.cmake: docs/parameters.md is what the program says now (docs.parameters, a ctest entry of
++# tests/shell/CMakeLists.txt). The file is generated and committed, and nothing noticed when a field was added without
++# it: on 22 Dec it was 20 fields behind. This makes it again with the documented command, into a file of the test's own,
++# and fails with the differing lines when the committed one is not the same.
++#
++#   cmake -DSCHEMA=<tee-schema> -DSIM=<sim/> -DDOC=<docs/parameters.md> -DOUT=<file to make> [-DGIT=<git>]
++#         -P ParametersDoc.cmake
++#
++# The committed file is never written here. To bring it up to date: tee-schema --markdown --out docs/parameters.md
++foreach(_need SCHEMA SIM DOC OUT)
++  if(NOT DEFINED ${_need} OR "${${_need}}" STREQUAL "")
++    message(FATAL_ERROR "parameters: -D${_need}=... is needed")
++  endif()
++endforeach()
++if(NOT EXISTS "${DOC}")
++  message(FATAL_ERROR "parameters: there is no ${DOC}")
++endif()
++
++# (the last run's file away first: a tool that wrote nothing must not be compared by what it wrote before)
++file(REMOVE "${OUT}")
++cmake_path(GET OUT PARENT_PATH _folder)
++file(MAKE_DIRECTORY "${_folder}")
++execute_process(COMMAND "${SCHEMA}" --sim "${SIM}" --markdown --out "${OUT}" RESULT_VARIABLE _made)
++if(NOT _made EQUAL 0 OR NOT EXISTS "${OUT}")
++  message(FATAL_ERROR "parameters: tee-schema --markdown did not make the file (${_made})")
++endif()
++
++# the bytes, but for a line's end (.gitattributes keeps LF in every checkout; an editor may not)
++execute_process(COMMAND "${CMAKE_COMMAND}" -E compare_files --ignore-eol "${DOC}" "${OUT}"
++                RESULT_VARIABLE _same OUTPUT_QUIET ERROR_QUIET)
++if(_same EQUAL 0)
++  message(STATUS "parameters: docs/parameters.md is what the program says")
++  return()
++endif()
++
++if(GIT)
++  # (git is only a differ here: --no-index reads two files, of no repository; it answers 1 when they differ)
++  execute_process(COMMAND "${GIT}" --no-pager diff --no-index --no-color --no-ext-diff --ignore-cr-at-eol --unified=0
++                          -- "${DOC}" "${OUT}")
++endif()
++message(FATAL_ERROR "parameters: docs/parameters.md is not what the program says (above: '-' the committed file's lines, "
++                    "'+' the program's; the program's whole file is ${OUT}).\n"
++                    "Make it again and commit it:  tee-schema --markdown --out docs/parameters.md")
+-- 
+2.43.0
+

@@ -37,14 +37,35 @@ namespace tee
             return f.path.rfind("spec.", 0) == 0 ? f.path.substr(5) : f.path;
         }
 
+        // A name of a file's own as a path holds it: a backslash before each '.', '[' and backslash in it, which split()
+        // passes over and indexes() takes off, so a path always finds its name again ("a.b" -> "a\.b"). The program's
+        // fields have none.
+        std::string escaped(const std::string& key)
+        {
+            std::string out;
+            for (const char c : key)
+            {
+                if (c == '.' || c == '[' || c == '\\')
+                    out += '\\';
+                out += c;
+            }
+            return out;
+        }
+
         // "engine.torqueShape" -> {"engine", "torqueShape"}; "boost.turbo[1].size" -> {"boost", "turbo[1]", "size"}
         std::vector<std::string> split(std::string_view path)
         {
             std::vector<std::string> parts;
             std::string part;
-            for (const char c : path)
+            for (std::size_t i = 0; i < path.size(); ++i)
             {
-                if (c == '.')
+                const char c = path[i];
+                if (c == '\\' && i + 1 < path.size())
+                {
+                    part += c;
+                    part += path[++i];
+                }
+                else if (c == '.')
                 {
                     parts.push_back(part);
                     part.clear();
@@ -59,10 +80,15 @@ namespace tee
         // "turbo[1][2]" -> name "turbo", indexes {1, 2}
         void indexes(const std::string& token, std::string& name, std::vector<std::size_t>& out)
         {
-            const std::size_t b = token.find('[');
-            name = token.substr(0, b);
+            name.clear();
             out.clear();
-            std::size_t at = b;
+            std::size_t at = 0;
+            for (; at < token.size() && token[at] != '['; ++at)
+            {
+                if (token[at] == '\\' && at + 1 < token.size())
+                    ++at;   // (escaped(): the character after it is the name's own)
+                name += token[at];
+            }
             while (at != std::string::npos && at < token.size())
             {
                 const std::size_t e = token.find(']', at);
@@ -146,13 +172,14 @@ namespace tee
             return n;
         }
 
-        // Every leaf path of a JSON object, dotted (arrays of objects as name[i]); arrays of numbers are leaves.
+        // Every leaf path of a JSON object, dotted (arrays of objects as name[i]), each name escaped(); arrays of numbers
+        // are leaves.
         void leavesOf(const ordered_json& node, const std::string& prefix, std::vector<std::string>& out)
         {
             if (node.is_object())
             {
                 for (auto it = node.begin(); it != node.end(); ++it)
-                    leavesOf(it.value(), prefix.empty() ? it.key() : prefix + "." + it.key(), out);
+                    leavesOf(it.value(), prefix.empty() ? escaped(it.key()) : prefix + "." + escaped(it.key()), out);
                 return;
             }
             if (node.is_array() && !node.empty() && node.front().is_object())
@@ -606,7 +633,7 @@ namespace tee
 
     bool Build::undo()
     {
-        if (undo_.empty())
+        if (gestureDepth_ > 0 || undo_.empty())
             return false;
         forgetEnded();
         std::vector<Change> step = std::move(undo_.back());
@@ -620,7 +647,7 @@ namespace tee
 
     bool Build::redo()
     {
-        if (redo_.empty())
+        if (gestureDepth_ > 0 || redo_.empty())
             return false;
         forgetEnded();
         std::vector<Change> step = std::move(redo_.back());

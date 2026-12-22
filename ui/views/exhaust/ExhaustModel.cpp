@@ -3,10 +3,14 @@
 // the two side by side.
 #include "ExhaustModel.h"
 
+#include "views/engine/EngineModel.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace tee::ui::exhaust
 {
@@ -71,6 +75,132 @@ namespace tee::ui::exhaust
             if (info.kind != FieldKind::choice || k < 0 || k >= static_cast<int>(info.choices.size()))
                 return {};
             return info.choices[static_cast<std::size_t>(k)];
+        }
+
+        // sim/engine.fm splitEvenly(): a one-bank engine's cylinders into two headers that each fire evenly, every other
+        // one in firing order to each; false (nothing changed) where the firing is not even.
+        bool splitEvenly(const engine::Layout& l, std::array<int, kPorts>& bank)
+        {
+            const double step = 2.0 * l.cyc / l.n;
+            const auto at = [&](int i) { return l.fire[static_cast<std::size_t>(l.order[static_cast<std::size_t>(i % l.n)])]; };
+            for (int i = 0; i < l.n; ++i)
+                if (std::fabs(at(i + 2) + (i + 2 >= l.n ? l.cyc : 0.0) - at(i) - step) > 0.5)
+                    return false;
+            for (int i = 0; i < l.n; ++i)
+                bank[static_cast<std::size_t>(l.order[static_cast<std::size_t>(i)])] = i % 2;
+            return true;
+        }
+
+        // How an engine fires, for its name: each firing's bank and the degrees to the next, in order.
+        struct Firing
+        {
+            std::vector<std::pair<double, int>> beats;
+
+            Firing(const double* fire, const int* bank, int n, double cycle)
+            {
+                std::vector<int> order(static_cast<std::size_t>(n));
+                for (int i = 0; i < n; ++i)
+                    order[static_cast<std::size_t>(i)] = i;
+                std::stable_sort(order.begin(), order.end(), [&](int a, int c) { return fire[a] < fire[c]; });
+                for (int i = 0; i < n; ++i)
+                {
+                    const int now = order[static_cast<std::size_t>(i)], next = order[static_cast<std::size_t>((i + 1) % n)];
+                    beats.push_back({ fire[next] - fire[now] + (i + 1 == n ? cycle : 0.0), bank[now] });
+                }
+            }
+            // The same engine whichever cylinder is called the first, whichever bank the left, and run either way round (the
+            // layouts' tables run their orders the other way: sim/engine.fm customLayout()).
+            bool same(const Firing& o) const
+            {
+                const std::size_t n = beats.size();
+                if (n != o.beats.size())
+                    return false;
+                for (std::size_t from = 0; from < n; ++from)
+                    for (const int swap : { 0, 1 })
+                        for (const bool back : { false, true })
+                        {
+                            bool all = true;
+                            for (std::size_t i = 0; i < n && all; ++i)
+                            {
+                                // (backwards, a firing's gap to the next is the gap that led to it)
+                                const std::size_t j = back ? (from + n - i) % n : (from + i) % n;
+                                all = std::fabs(beats[i].first - o.beats[back ? (j + n - 1) % n : j].first) < 1.0
+                                   && beats[i].second == (o.beats[j].second ^ swap);
+                            }
+                            if (all)
+                                return true;
+                        }
+                return false;
+            }
+        };
+        // A listed layout's; its banks as the cylinders stand (the table's of a straight six are its headers', and a
+        // V-twin's it does not say).
+        Firing firingOf(int layout)
+        {
+            double fire[12]{};
+            int bank[12]{};
+            for (int i = 0; i < kCyl[layout]; ++i)
+            {
+                fire[i] = kFire[layout][i];
+                bank[i] = layout == 10 ? 0 : layout == 3 ? i : kBank[layout][i];
+            }
+            return { fire, bank, kCyl[layout], 720.0 };
+        }
+
+        // What a custom engine is called: the dial's name where it fires as that layout does; else, one bank, the listed
+        // engine it does fire as; else its count.
+        std::string nameOf(const engine::Layout& l, int dial)
+        {
+            if (l.rotors > 0)
+                return l.rotors == 2 ? kLayoutNames[16] : std::to_string(l.rotors) + (l.rotors == 1 ? " rotor" : " rotors");
+            int bank[kPorts]{};
+            bool oneBank = true;
+            for (int c = 0; c < l.n; ++c)
+            {
+                bank[c] = l.bank[static_cast<std::size_t>(c)] % 2;
+                oneBank = oneBank && bank[c] == 0;
+            }
+            const Firing own(l.fire.data(), bank, l.n, l.cyc);
+            if (dial != 16 && own.same(firingOf(dial)))
+                return kLayoutNames[dial];
+            for (const int k : { 0, 1, 2, 4, 5, 7, 8, 10 })
+                if (oneBank && own.same(firingOf(k)))
+                    return kLayoutNames[k];
+            return std::to_string(l.n) + (l.n == 1 ? " cylinder" : " cylinders");
+        }
+
+        // A custom engine's ports, banks and firing over the layout dial's (sim/engine.fm customLayout(), in its order);
+        // the pipes' sizes stay the dial's. One the simulator refuses (two cylinders firing together, a bank with no angle)
+        // runs the dial's engine, so nothing changes. Returns the exhaust's topology: 0 one collector, 1 two into one
+        // pipe, 2 two pipes.
+        int customPorts(const FieldDoc& doc, ExhaustBuild& b, int topo)
+        {
+            const engine::Layout l = engine::layoutOf(doc, false);
+            if (!l.custom || !l.ok)
+                return topo;
+            b.name = nameOf(l, b.layout);
+            const int dialCylinders = kCyl[b.layout];
+            const bool rotary = l.rotors > 0;
+            bool twoBanks = false;
+            for (int c = 0; c < l.n && !rotary; ++c)
+                twoBanks = twoBanks || l.bank[static_cast<std::size_t>(c)] % 2 != 0;
+            // (one bank, its table's cylinder count and its table's split: the split is kept)
+            const bool keepSplit = !twoBanks && !rotary && l.n == dialCylinders && topo == 1;
+            b.ports = rotary ? l.rotors : l.n;
+            b.cycle = rotary ? 1080.0f : 720.0f;
+            for (int i = 0; i < kPorts; ++i)
+            {
+                const auto k = static_cast<std::size_t>(i);
+                if (!keepSplit)
+                    b.bank[k] = !rotary && i < l.n ? l.bank[k] % 2 : 0;
+                const double f = i < b.ports ? l.fire[static_cast<std::size_t>(rotary ? 3 * i : i)] : 0.0;
+                b.fire[k] = f > 0.0 ? static_cast<float>(l.cyc - f) : 0.0f;
+            }
+            const bool twins = fieldOr(doc, ExhaustPaths::boostModel, -1, 0.0) > 0.5
+                            && (b.turbos == Turbos::perBank || b.turbos == Turbos::fourPerBank);
+            const bool split = !keepSplit && !twoBanks && !rotary && l.n >= 4 && l.n % 2 == 0 && (topo == 1 || twins)
+                            && splitEvenly(l, b.bank);
+            return keepSplit || split ? 1 : twoBanks ? (topo == 0 ? 2 : topo) : 0;
         }
 
         int clampi(double v, int lo, int hi) { return std::clamp(static_cast<int>(std::lround(v)), lo, hi); }
@@ -156,7 +286,7 @@ namespace tee::ui::exhaust
             t += ts.silencer ? ", silenced" : ", open stingers";
             return t;
         }
-        std::string s = layoutName(layout);
+        std::string s = name.empty() ? layoutName(layout) : name;
         int first = 0, merges = 0;
         bool log = false;
         for (int c = 0; c < kCollectors; ++c)
@@ -294,7 +424,7 @@ namespace tee::ui::exhaust
         if (rotary)   // a rotor's port: its first face's
             b.fire = { 0.0f, 180.0f };
         b.cycle = rotary ? 1080.0f : 720.0f;
-        const int topo = kTopo[layout];
+        int topo = kTopo[layout];
         const bool bike = kBike[layout];
 
         // the aspiration: by label where it is a choice (the demo's and the real names differ), else the index
@@ -313,6 +443,8 @@ namespace tee::ui::exhaust
                          : arr == 4 ? Turbos::compound : arr == 5 ? Turbos::fourPerBank
                          : k == 1 ? Turbos::one : k == 2 ? Turbos::perBank : Turbos::fourPerBank;
         }
+
+        topo = customPorts(doc, b, topo);
 
         // the dials (numbers only: the demo's "exhaust.headers" is a choice of its own)
         const auto dial = [&](const char* path) {
@@ -404,7 +536,9 @@ namespace tee::ui::exhaust
             b.sideOn = { true, true };
         if (b.cross != 0 && !b.sideOn[0])
             b.cross = 0;
-        b.crossAt = fieldOr(doc, P::crossAt, -1, 0.0) > 0.5 ? 1 : 0;
+        // (behind a machine's turbines a crossover sits after the main pipes, whatever the field says: slots.fm build())
+        const bool machine = b.turbos != Turbos::none && fieldOr(doc, P::boostModel, -1, 0.0) > 0.5;
+        b.crossAt = machine || fieldOr(doc, P::crossAt, -1, 0.0) > 0.5 ? 1 : 0;
 
         for (int s = 0; s < kSides; ++s)
         {

@@ -5,6 +5,8 @@
 
 #include "app/AppFrame.h"
 #include "app/Look.h"
+#include "kit/bind/Binding.h"
+#include "kit/inspect/FieldInspector.h"
 #include "views/exhaust/ExhaustDemo.h"
 #include "views/exhaust/ExhaustModel.h"
 #include "views/exhaust/ExhaustStage.h"
@@ -191,10 +193,23 @@ namespace
 
     // The demo with the exhaust builder's fields (ExhaustDemo.h) and one of its builds; the workspace alone in a
     // headless host, its stage the whole window.
+    // The demo's fields and the silencer's packing, which it lacks.
+    std::vector<tee::ui::FieldInfo> rigFields()
+    {
+        std::vector<tee::ui::FieldInfo> out = ex::exhaustDemoFields();
+        tee::ui::FieldInfo pack;
+        pack.path = "engine.tsSilencerPack";
+        pack.label = "Silencer's packing";
+        pack.max = 30.0;
+        pack.def = 6.0;
+        out.push_back(pack);
+        return out;
+    }
+
     struct ExRig
     {
         tee::ui::DemoRig demo;
-        tee::ui::MemoryDoc doc{ ex::exhaustDemoFields() };
+        tee::ui::MemoryDoc doc{ rigFields() };
         TwoStrokeScope scope{ demo.engine, doc };
         tee::ui::WorkspaceContext ctx{ doc, demo.engine, scope, demo.engine, demo.units, demo.selection, demo.app };
         std::unique_ptr<tee::ui::Workspace> ws;
@@ -739,7 +754,6 @@ namespace
         {
             const std::string pipe = chamber ? "chamber: " : "straight pipe: ";
             ExRig rig("ts-125", 1100, 700, 1.0f);
-            const int fitted = rig.doc.find("engine.tsSilencer");
             rig.doc.set(rig.doc.find("engine.tsChamber"), chamber ? 1.0 : 0.0);
             rig.host->tick(2);
             // presses along the pipe until one selects `part`: its page ("" : no press reaches it)
@@ -757,16 +771,34 @@ namespace
             const auto has = [](const std::string& page, const char* field) {
                 return page.find(std::string(field) + " ") != std::string::npos;
             };
+            // the wheel over the silencer's own row of a page, as the frame's column makes it: up to Packed, down to None
+            const auto turn = [&](const std::string& page, float dy) {
+                tee::ui::Board board{ 380, 900 };
+                funkgui::HeadlessHost host{ board, 0, 1.0f };
+                auto& column = board.make<tee::ui::FieldInspector>(rig.doc, rig.demo.units, tee::ui::FieldInspector::Style::rows);
+                column.setOutline(tee::ui::outlineOf(rig.doc, tee::ui::fieldsOfGui(rig.doc, page)));
+                column.setPlace({ 20, 20, 340, 820 }, true);
+                host.tick(10);
+                funkgui::Rect row, value;
+                const bool there = column.fieldRect(rig.doc.find("engine.tsSilencer"), row, value);
+                if (there)
+                    host.wheel(value.centreX(), value.centreY(), dy);
+                host.tick(60);
+                rig.host->tick(2);
+                return there;
+            };
+            const auto fitted = [&] { return rig.doc.get(rig.doc.find("engine.tsSilencer")) > 0.5; };
             const char* const from = chamber ? "engine.tsStinger" : "engine.tsHeader";
             const std::string open = pageOf(from);
             CHECK_MSG(has(open, "engine.tsSilencer"), pipe + from + "'s page has no silencer to fit: " + open);
             CHECK_MSG(!has(open, "engine.tsSilencerLen"), pipe + "a silencer that is not fitted has its sizes on a page");
             CHECK_MSG(pageOf("engine.tsSilencer").empty(), pipe + "a silencer on the stage before it is fitted");
-            rig.doc.set(fitted, 1.0);
-            rig.host->tick(2);
+            CHECK_MSG(turn(open, 1.0f) && fitted(), pipe + "the row does not fit it");
             const std::string page = pageOf("engine.tsSilencer");
             CHECK_MSG(has(page, "engine.tsSilencerLen") && has(page, "engine.tsSilencerDiam"), pipe + "no sizes: " + page);
-            CHECK_MSG(has(page, "engine.tsSilencer"), pipe + "it cannot be taken off");
+            CHECK_MSG(has(page, "engine.tsSilencerPack"), pipe + "no packing: " + page);
+            CHECK_MSG(turn(page, -1.0f) && !fitted(), pipe + "it cannot be taken off");
+            CHECK_MSG(pageOf("engine.tsSilencer").empty(), pipe + "taken off, it still stands on the stage");
         }
         return 0;
     }

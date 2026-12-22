@@ -263,6 +263,8 @@ duration and k were the same to every figure printed (0.01 degree, 0.001 in k):
 
 Round a stop's figure *into* the band.
 
+- **Near the lower edge today's float speed is wrong before the cam stops being made as asked.** 186/150 at 8.6 mm: 4663 rpm today, 4718 cured, 4720 by its
+  own curve. 186.5/150: **3779 today**, 4705 cured. Until `s1-soft-ramp` lands, a stop right at the edge can show a figure some 900 rpm too low.
 - **Made is not the same as sound at the upper edge.** With this roadster's spring the float speed there is 5230 rpm at 8.6 mm and a
   fatness of 0.5, and 364 at a fatness of 1. So the float speed needs its own amber.
 - **The band moves with the lift and the fatness:** those two controls can carry a sound pair out of it.
@@ -324,7 +326,9 @@ reached. Checked from the simulator's own `CamShape` over all 1224 lobes the 306
 - The two `[nightly]` cases that cover the valvetrain, 2 of 2: `valvetrain.integrated.nightly`, and combo's "every choice and switch of
   spec.valve stepped while the V8 revs".
 - `scripts/lint.sh`: ok, 636 sources. The patch applies with `git am` on the branch's tip `4afca01`; not built there.
-- <!--TIER-->The rest of the fast tier (733 cases) is running as this is pushed; its count will be added here.
+- The rest of the fast tier: 732 of 733, so 767 of 768 in all. **The one red is `host.sim.bakes`**, 5 of its 17 cases, each at
+  `REQUIRE(knockLimitCurrent(...))`, `EngineTest.cpp:1340`: the baked tables' key follows any change under `sim/`. Predicted; the window's bake should
+  clear it (no bake was run here).
 
 ### The second patch: `s1-short-ramp.patch`
 
@@ -358,9 +362,11 @@ intake's speed in the exhaust's place, the two durations crossed, one never writ
 
 ### The three together
 
-- **The 306 builds' hashes:** running as this is pushed, for the first two and for all three.
+- **The 306 builds' hashes:** 306, **0 differ**, with the first two and with all three.
 - They apply in order with `git am` on `25ee507`.
-- The whole fast tier on the three, and the valvetrain's nightly cases: queued as this is pushed. Until then: lint ok, and the cases above.
+- **The whole fast tier on the three (on `ace4b86`): 768 of 769**, core 20 of 20 and valvetrain 16 of 16 in it. The red is `host.sim.bakes`, as with the
+  first patch. The build gave no warning.
+- **The valvetrain's two nightly cases: 2 of 2.**
 
 ## 6. For the valvetrain's owner: a two-stage engine floats by its first lobes alone (not mended)
 

@@ -1,7 +1,8 @@
 # IE-1: the interface under the handles (22 Dec 2026)
 
-**ALL SEVEN REFILED, 22 Dec, 12:33 UTC: MENDED.** They replace every earlier filing. Apply in this order with `git am`; **they land together, in one
-push:** none of them was built or tested without those after it. Base `a9f28d6`; they applied in order on the tip `4c265d6d`.
+**ALL SEVEN: MENDED, 22 Dec, 13:12 UTC.** `ie1-shift-in-a-drag` and `ie1-card-on-handle` are refiled with new sums; the other five are as filed at `62bae864`.
+Apply in this order with `git am`; **they land together, in one
+push:** none of them was built or tested without those after it. Base `a9f28d6`; they applied in order on the tip `512be608`.
 
 | # | `patches/` | What | sha256 |
 |---|---|---|---|
@@ -10,15 +11,26 @@ push:** none of them was built or tested without those after it. Base `a9f28d6`;
 | 3 | `ie1-handle-keys.patch` | Test cases only: who has the keyboard at a handle | `4c466981527c83003ff4cb2a6764b3efc25cf65a737a6a94f0fb04210f19d5a2` |
 | 4 | `ie1-undo-in-gesture.patch` | Undo and redo do nothing while a control is held; a burst of steps is closed first | `c43b46faeb3e3f334171aa7741a1fec79abca845f7a5c21f547a05dd3a2c6b47` |
 | 5 | `ie1-f6.patch` | F6 moves the keyboard between the inspector and the stage | `ca3523b7da543c3014113adf5a7dc26762ff8c2ac0bae801d7c51eeae6eabefb` |
-| 6 | `ie1-shift-in-a-drag.patch` | A Shift pressed in a drag is the drag's, not the clutch's (`app/`, on the lead's word) | `74d1f597bb5ff7e36fc03c0d7cb71ac956f2a37c8183b1e06df768ce98aea5d7` |
-| 7 | `ie1-card-on-handle.patch` | A press that a handle takes opens no card (`Workspace::onHandle`) | `2f2ec54dce5018166b6931df5b7a888688177360f119cd0e1a612ece83552a27` |
+| 6 | `ie1-shift-in-a-drag.patch` | A Shift pressed in a drag is the drag's, not the clutch's (`app/`, on the lead's word) | `a1ce298bb23662be2c34903b272314ec08547a47b615ca3b37a122d26ba56fcd` |
+| 7 | `ie1-card-on-handle.patch` | A press that a handle takes opens no card (`Workspace::onHandle`) | `527815e72c85bcc3ed4fd6cfef6f15afbacb88c1a3c0e8f12f1ee3dabf632830` |
 
-**Whole default tier of the seven (Linux, dev): 773 of 773, 923 s; `host.sim.bakes` and `shell.app.window` passed; no golden moved; no warning; lint
-ok.** It ran on `753f7f3`; the filed ones differ from it by one comment in `tests/ui/build/GestureTests.cpp`. **Not run:** macOS, Windows, a real window; the seven built on today's tip.
+### What was built and run, on `ed4d00f` (the seven, exactly as filed; Linux)
 
-**Nightly cases that cover this, RUNNING, no count yet:** `ui.frame.pictures`; `ui.dyno.sheet.pictures`, `.framestages.pictures`; `ui.build.reverse`, `.inspect.pictures`,
-`.rows.pictures`, `.rows.focus.pictures`, `.dyno.unsteady.pictures`, `ui.build.tunenightly`; `shell.app.cases.nightly`, `shell.app.pilot.bake`; `shell.workspace.engine`,
-`.valves`, `.dyno`, `.drive`, `.scope`.
+| Build | What ran | Result |
+|---|---|---|
+| The application's tree: `build-app`, the dev preset with `TEE_BUILD_APP=ON`; targets TheEngineEngine, tee-headless, tee-shell-window-tests, tee-mcp | Its window tests on Xvfb with software Vulkan: `ctest --test-dir build-app -R '^shell\.(window\|probe)\.' -LE '^nightly$'` | **17 of 17**, 142 s |
+| `build-dev`, the dev preset | The whole default tier | **773 of 773**, 1066 s; `host.sim.bakes` and `shell.app.window` passed; no golden moved; no warning in our sources; lint ok |
+| `build-dev` | Sixteen nightly cases, on `753f7f3` (the same but for the shared wiring in `app/` and a comment) | **16 of 16**, 539 s |
+
+**Which build compiled each changed file.** `app/Main.cpp`: **the application's tree only.** The other sources and headers in `app/` and `ui/`: both. The test files: `build-dev`
+only (their targets were not built in the application's tree). **The dev preset never compiles the application**, so no dev tier says anything of `app/Main.cpp`; my earlier filings did
+not say so. Also compiled only there: `app/WindowCommands.cpp`, `app/InputProbe.cpp`, `tests/shell/app/WindowPostTest.cpp`.
+
+**Not run:** a Shift held in a pointer's drag in the running window (no window test drags; the rule is held by `app::frameParts`, which `app/Main.cpp` and `KeysTypingTest.cpp` share);
+macOS; Windows; the seven built on today's tip.
+
+The nightly cases: `ui.frame.pictures`; `ui.dyno.sheet.pictures`, `.framestages.pictures`; `ui.build.reverse`, `.inspect.pictures`, `.rows.pictures`,
+`.rows.focus.pictures`, `.dyno.unsteady.pictures`, `.tunenightly`; `shell.app.cases.nightly`, `shell.app.pilot.bake`; `shell.workspace.engine`, `.valves`, `.dyno`, `.drive`, `.scope`.
 
 **What changed since the filing of 12:09:** a burst of steps (the wheel, the arrows, a controller; a gesture until half a second of rest) swallowed an undo or
 an F6 that came right after it (the reviewer's finding, with IE-2's handle). `AppFrame::closeBursts()` closes it before an undo, a redo, F6, and every press of the
@@ -30,6 +42,8 @@ test, `fielddoc.abandon.after`, and no code. It does not reach a stage in a wind
 
 ## Not filed yet
 
+- `ie1-frame-cases` (tests only): the reviewer's six breaks of the seven that failed no case (13:00), five of them held by new cases; the right Shift left out of the
+  Shift rule cannot be seen while nothing is bound to that key. Not yet proved.
 - `ie1-gesture-closed` (tests only): no script in a test leaves a gesture open (`tests/ui/GestureWatch.h`). Written, not compiled.
 - Shift+Tab back through the stage's stops, and Tab in a drag does nothing. Written, not compiled.
 - `ie1-page-held`: **not to land before the simulator's cure for the stall.** Its own test passes and its break fails; its whole tier is still to run.
@@ -50,7 +64,8 @@ test, `fielddoc.abandon.after`, and no code. It does not reach a stage in a wind
 | `MemoryDoc::redo()` leaves "just ended" set | nothing, rightly: a gesture that made a step empties the redo stack, so `redo()` returns before that line (the reviewer agrees) |
 | `AppFrame::key`: F6 does nothing; moves in a drag; repeats while held; writes a value | `frame.f6` (each) |
 | `AppFrame::dragOpen`: without the gesture; without the pointer | `frame.dragopen` (each) |
-| `WindowEvents::handle`: without its Shift clause | "keys: a Shift pressed in a drag..." |
+| `WindowEvents::handle`: without its Shift clause; `app::frameParts`: without `dragOpen` | "keys: a Shift pressed in a drag..." (each) |
+| `MemoryDoc::setMap`, `setCurve`: past `write()` | `fielddoc.abandon.after` |
 | `AppFrame::pointerDown`: the workspace is not asked | `frame.card.handle` |
 | `AppFrame::tick`: the open gesture is not asked (the held page) | `build.page.held`: Bore stops following at 6 px |
 
