@@ -604,6 +604,12 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
 - **A finding of its own, not mended:** the layout stream's remakes (under the fade, not this path) read 0.109 against
   0.032 before, on the head and with the mend alike. That case prints its listener rather than bounding it. Whether
   the old simulator did the same is not measured.
+- **Ruled low, the next window's (VER, 22 Dec): the V10's zipper.**
+  - **What:** with the glide, one bore write on `v10-52` leaves 7.35× in the high band (VER's measure: the first
+    difference's energy in 10 ms frames) for some tens of milliseconds, with no rise in the peak.
+  - **Cause:** the 80 ms glide sets the ducts again every 16 samples, so each re-set is a small step in a pipe's size.
+  - **Next:** a per-sample or slower change of the ducts' sizes, with VER's high-band measure as its case. The click
+    case now also prints the largest sample-to-sample step, before and after (see the case's output).
 - **Not done here:** the throttle's area and the plenum stay one-step. On the roadster they do not click. The 29-build
   table (bore ±5/10/20 %, stroke −10/+10/+20 %, head against mend) answers it for the rest, and follows.
 - **The patch:** `patches/n1-pipes-glide.patch` on the branch head `b0141095`. It is under `sim/`, so every bake
