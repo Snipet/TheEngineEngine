@@ -1,7 +1,7 @@
 // app/Script.h: a script of inputs for a run with no person at it: what the keyboard, the pointer and the dials do,
 // when, with pictures to take and things that must be true on the way. tee-headless runs one (and the window does,
 // with --script, in its own real time). A line an event: seconds from the start, a verb, its arguments; `#` starts
-// a comment.
+// a comment. A name with a space in it is written in quotes ("my build.json"), else it is two words.
 //
 //   0.20  key return down          a key by Keys.h's name (w, s, up, down, e, q, n, space, return, lshift, 1 to 6)
 //   0.50  key return up

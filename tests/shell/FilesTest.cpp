@@ -244,6 +244,16 @@ TEST_CASE("shell: a script is read by time, and a line that is none is refused w
     CHECK((s.events[0].files == std::vector<std::string>{ "out/a.json", "b.txt" } && s.events[0].a == 0.0));
     CHECK((s.events[1].files == std::vector<std::string>{ "c.txt", "out/d.json", "e.txt" } && s.events[1].a == 1.0));
     CHECK_FALSE(app::parseScript("0.5 drop app\n", s, why));
+    // a name with a space is one word in quotes, for every verb that takes a file; a # inside them is the name's
+    REQUIRE(app::parseScript("0.5 drop \"my build #2.json\" b.txt # said\n0.6 open \"a b.json\"\r\n0.7 drop app \"c d.json\"#x\n",
+                             s, why));
+    REQUIRE(s.events.size() == 3);
+    CHECK(s.events[0].files == std::vector<std::string>{ "my build #2.json", "b.txt" });
+    CHECK(s.events[1].name == "a b.json");
+    CHECK((s.events[2].files == std::vector<std::string>{ "c d.json" } && s.events[2].a == 1.0));
+    CHECK_FALSE(app::parseScript("0.5 key w down\n0.6 drop \"my build.json\n", s, why));
+    CHECK(why.find("line 2") != std::string::npos);
+    CHECK_FALSE(app::parseScript("0.6 drop \"my\"build.json\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 drop\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 drop window out/a.json\n", s, why));
     CHECK_FALSE(app::parseScript("0.5 key w down\n1.0 dance\n", s, why));

@@ -23,6 +23,37 @@ namespace tee::app
         {
             return op == ">" || op == "<" || op == ">=" || op == "<=" || op == "==" || op == "!=";
         }
+
+        // A row's words, up to its comment: apart at blanks, or from a quote to the next one ("my build.json": one word,
+        // its blanks and any # in it kept). False for a quote left open, or with more of a word after it.
+        bool wordsOf(const std::string& row, std::vector<std::string>& out)
+        {
+            const char* const blanks = " \t\r\v\f";
+            for (std::size_t i = row.find_first_not_of(blanks); i != std::string::npos && row[i] != '#';
+                 i = row.find_first_not_of(blanks, i))
+            {
+                std::size_t end = 0;
+                if (row[i] == '"')
+                {
+                    end = row.find('"', i + 1);
+                    if (end == std::string::npos)
+                        return false;
+                    out.push_back(row.substr(i + 1, end - i - 1));
+                    ++end;
+                    if (end < row.size() && row[end] != '#' && std::string(blanks).find(row[end]) == std::string::npos)
+                        return false;
+                }
+                else
+                {
+                    end = std::min(row.find_first_of(std::string(blanks) + "#", i), row.size());
+                    out.push_back(row.substr(i, end - i));
+                }
+                i = end;
+                if (i >= row.size())
+                    break;
+            }
+            return true;
+        }
     }
 
     bool parseScript(const std::string& text, Script& out, std::string& why)
@@ -40,13 +71,9 @@ namespace tee::app
         while (std::getline(in, row))
         {
             ++lineNo;
-            const std::size_t hash = row.find('#');
-            if (hash != std::string::npos)
-                row.resize(hash);
-            std::istringstream words(row);
             std::vector<std::string> w;
-            for (std::string word; words >> word;)
-                w.push_back(word);
+            if (!wordsOf(row, w))
+                return fail("a quote that is not closed, or closed inside a word");
             if (w.empty())
                 continue;
             ScriptEvent e;
