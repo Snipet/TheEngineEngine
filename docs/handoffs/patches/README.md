@@ -1,4 +1,6 @@
-s1-float-speed-exhaust.patch: S1's telemetry field for the exhaust valves' float speed (`tel.valve.floatSpeedEx`, appended; `sim/spec/telemetry.fm`, `sim/valvetrain/valvetrain.fm`, one case in IntegratedTest.cpp), one commit (format-patch); applies alone or after s1-soft-ramp.patch. For the same simulator window, for N1's reading. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+s1-short-ramp.patch: S1's second, on s1-soft-ramp.patch: a cam asked for ramps too short for its lobe gets the nearest one, not a step (`sim/valvetrain/cam.fm`, two cases), one commit. `Lobe::build` in the interface needs the same branch in the same step. Page: docs/handoffs/s1-seat-duration.md. Not applied.
+
+s1-valve-telemetry.patch: S1's third and last, on s1-short-ramp.patch: `tel.valve.floatSpeedEx`, `inDur1mm`, `exDur1mm`, appended (two cases), one commit; the telemetry contract grows, for C's reading. It replaces s1-float-speed-exhaust.patch, which is gone. Page as above. Not applied.
 
 s1-soft-ramp.patch: S1's cure for the false valve float of a cam with long ramps (`sim/valvetrain/cam.fm`, the ramp's factor from its series under k = 0.5; one case in ValvetrainLabTest.cpp), one commit (format-patch) made on ace4b86. For the next simulator window, for N1's reading. 306 of 306 shipped builds bit-identical. Page: docs/handoffs/s1-seat-duration.md. Not applied.
 

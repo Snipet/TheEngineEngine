@@ -1,0 +1,117 @@
+From 0a83a41b9ee04ce0f74a33eb62b341c3e5eadf81 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 12:49:55 +0000
+Subject: [PATCH 3/3] telemetry: the exhaust valves' float speed, and each
+ lobe's 1 mm duration as made
+
+Appended at the end of tel.valve, no field moved: floatSpeedEx (the float
+rule works both valves and the flag goes up for either, but floatSpeed is
+the intake's alone), inDur1mm and exDur1mm (a lobe asked for a 1 mm duration
+no ramp of it can make runs another, and nothing said so: the roadster's
+264/204 runs 264/212.6). Nothing the engine does reads them.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFAGgRFLCqUWR2wQGFuR6o
+---
+ sim/spec/telemetry.fm                   |  3 +++
+ sim/valvetrain/lab.fm                   |  4 +++
+ sim/valvetrain/valvetrain.fm            |  3 +++
+ tests/sim/valvetrain/IntegratedTest.cpp | 36 +++++++++++++++++++++++++
+ 4 files changed, 46 insertions(+)
+
+diff --git a/sim/spec/telemetry.fm b/sim/spec/telemetry.fm
+index ae5aecf..fd0f5a9 100644
+--- a/sim/spec/telemetry.fm
++++ b/sim/spec/telemetry.fm
+@@ -344,6 +344,9 @@ module ValveTel
+     float benchIntake [[ui::label("Intake flow at 28 in")]] [[ui::quantity("flow")]] [16];
+     float benchExhaust [[ui::label("Exhaust flow at 28 in")]] [[ui::quantity("flow")]] [16];
+     int heldAtBore [[ui::label("Valves held at the bore")]] [[ui::help("Stated valves wider than the cylinder's bore, used at the bore: 1 the intake's, 2 the exhaust's; 0 none")]];
++    float floatSpeedEx [[ui::label("Exhaust float speed")]] [[ui::quantity("rotation")]] [[ui::help("Where the exhaust valves begin to float; 0: never. The intake's is floatSpeed; the flag, floating, is either's")]];
++    float inDur1mm [[ui::label("Intake duration at 1 mm, made")]] [[ui::quantity("angle")]] [[ui::help("The intake lobe in use, cylinder 1's: how long it is above 1 mm. It differs from the duration asked for when no ramp of the lobe can make that")]];
++    float exDur1mm [[ui::label("Exhaust duration at 1 mm, made")]] [[ui::quantity("angle")]] [[ui::help("The same of the exhaust's lobe")]];
+ };
+ 
+ // tel.intake: card E's induction
+diff --git a/sim/valvetrain/lab.fm b/sim/valvetrain/lab.fm
+index 333f76a..b080d00 100644
+--- a/sim/valvetrain/lab.fm
++++ b/sim/valvetrain/lab.fm
+@@ -107,6 +107,8 @@ module ValveLab
+     float showEvo;
+     float showEvc;
+     float overlap1mm;   // degrees both valves are above 1 mm
++    float showIn1mm;    // degrees each valve's own lobe is above 1 mm, as made (cylinder 0's)
++    float showEx1mm;
+     int activeMask;     // a bit a cylinder: firing
+ 
+     // In init: the engine's bore (m), its cylinders and its cycle's degrees
+@@ -529,5 +531,7 @@ module ValveLab
+         if (ov < -360.0f)
+             ov += cyc;
+         overlap1mm = fmaxf(ov, 0.0f);
++        showIn1mm = ti->span * (1.0f - 2.0f * ci->rise1 / ci->span);
++        showEx1mm = ce->span - 2.0f * ce->rise1;
+     }
+ };
+diff --git a/sim/valvetrain/valvetrain.fm b/sim/valvetrain/valvetrain.fm
+index afba335..6565bab 100644
+--- a/sim/valvetrain/valvetrain.fm
++++ b/sim/valvetrain/valvetrain.fm
+@@ -330,6 +330,9 @@ module Valvetrain
+         t->active = lab.activeMask;
+         t->floating = lab.floating;
+         t->floatSpeed = lab.flt.omegaIn;
++        t->floatSpeedEx = lab.flt.omegaEx;
++        t->inDur1mm = lab.showIn1mm;
++        t->exDur1mm = lab.showEx1mm;
+         t->ivo = lab.showIvo;
+         t->ivc = lab.showIvc;
+         t->evo = lab.showEvo;
+diff --git a/tests/sim/valvetrain/IntegratedTest.cpp b/tests/sim/valvetrain/IntegratedTest.cpp
+index bfbe9d3..91d7704 100644
+--- a/tests/sim/valvetrain/IntegratedTest.cpp
++++ b/tests/sim/valvetrain/IntegratedTest.cpp
+@@ -449,3 +449,39 @@ TEST_CASE("a cam asked for ramps too short for its lobe still runs the engine",
+         CHECK(past[i] == Catch::Approx(can[i]).epsilon(0.03));
+     }
+ }
++
++TEST_CASE("float: the exhaust's speed is reported beside the intake's, and is the one the flag goes up at", "[valvetrain][integrated][part-3]")
++{
++    // A short exhaust cam beside a long intake's: its valves float first, and before floatSpeedEx nothing said
++    // where (docs/handoffs/s1-seat-duration.md)
++    const char* build = "engines/ref-05-inline-4";
++    const double rpm = 30.0 / 3.14159265358979;
++    const Fields cams = {{"valve.model", 1.0},       {"valve.train", 0.0},     {"valve.springRate", 30000.0},
++                         {"valve.springPreload", 250.0}, {"valve.valveMass", 0.10}, {"valve.inDurSeat", 270.0},
++                         {"valve.inDur1mm", 238.0},  {"valve.exDurSeat", 200.0},    {"valve.exDur1mm", 176.0}};
++    Rig r(build, cams);
++    r.start(0.3);
++    const double in = r.tel("valve.floatSpeed") * rpm;
++    const double ex = r.tel("valve.floatSpeedEx") * rpm;
++    std::printf("[e] float: the intake's at %.0f rpm, the exhaust's at %.0f\n", in, ex);
++    REQUIRE(ex > 1500.0);
++    REQUIRE(ex < 0.9 * in);
++    r.torqueAt(0.95 * ex, 1.0, 1.0, 0.5);
++    CHECK(r.tel("valve.floating") == 0.0);
++    r.torqueAt(1.05 * ex, 1.0, 1.0, 0.5);
++    CHECK(r.tel("valve.floating") == 1.0);
++}
++
++TEST_CASE("the 1 mm durations as made are reported: as asked, and where no ramp of the lobe can make it", "[valvetrain][integrated][part-3]")
++{
++    // The roadster's intake as shipped (240/204) and with its seat pulled out (264/204, made at 212.6); its exhaust 236/200
++    const char* build = "archetypes/twin-cam-roadster-18";
++    for (const auto& [seat, made] : {std::pair{240.0, 204.0}, std::pair{264.0, 212.6}})
++    {
++        Rig r(build, {{"valve.inDurSeat", seat}});
++        r.start(0.3);
++        INFO("the seat at " << seat);
++        CHECK(r.tel("valve.inDur1mm") == Catch::Approx(made).margin(0.1));
++        CHECK(r.tel("valve.exDur1mm") == Catch::Approx(200.0).margin(0.1));
++    }
++}
+-- 
+2.43.0
+
