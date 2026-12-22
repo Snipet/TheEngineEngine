@@ -611,6 +611,17 @@ namespace
         for (int n = 0; n < 40 && !first->takesAllKeys(); ++n)
             PRESS_KEYS(keys, "tab");
         CHECK_MSG(first->takesAllKeys() && first->focused() == kBore && fresh.keysToText(), "F6 and Tab do not reach the bore");
+        // out past the last and back in from behind: F6 and Shift+Tab is the last handle, and on back to the first
+        for (int n = 0; n < 4; ++n)
+            PRESS_KEYS(keys, "tab");
+        CHECK(!first->takesAllKeys() && fresh.key(f6));
+        for (const int h : { kCompression, kRod, kStroke, kBore })
+        {
+            PRESS_KEYS(keys, "shift+tab");
+            CHECK_MSG(first->takesAllKeys() && first->focused() == h, std::string(kHandleNames[h]) + " is not next, going back");
+        }
+        PRESS_KEYS(keys, "shift+tab,tab");   // a button before them, and forward again to the first
+        CHECK_MSG(first->takesAllKeys() && first->focused() == kBore, "forward again is the bore");
         const double at = bare.doc.get(bore);
         PRESS_KEYS(keys, "right");
         CHECK(bare.doc.get(bore) > at);
