@@ -297,6 +297,7 @@ namespace
         CHECK_MSG(doc.get(first) >= 0.010 - 1e-9 && doc.get(first) < 0.012, std::to_string(doc.get(first)));
         std::printf("  exhaust.primD[0] nudged down from 12 mm: stops at %.2f mm, \"%s\"\n", doc.get(first) * 1e3,
                     table->refusal().c_str());
+        host.tick(60);   // the burst of nudges rests: its gesture closed
         return 0;
     }
 

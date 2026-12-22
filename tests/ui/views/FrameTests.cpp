@@ -57,7 +57,9 @@ namespace
         int fullScreens = 0;    // FrameServices::toggleFullScreen's calls (FG4: F11)
         bool full = false;
         std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
         std::unique_ptr<funkgui::HeadlessHost> host;
+        tee::test::GestureWatch::End end;
 
         // `own`: the frame over U1's own slots: every workspace but DRIVE a placeholder under an id no package registers
         // ("own-air"), so these tests and goldens do not move when another package's stage lands or changes. Not own:
@@ -144,7 +146,9 @@ namespace
                 sl.id = idOf(sl.id);
             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(s), &demo.engine, &demo.engine,
                                                std::move(slots), w, h);
-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, dpi);
+            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, dpi);
+            end.of(*watch);
             host->tick(60);
         }
         void showWorkspace(const std::string& id)
@@ -1754,6 +1758,49 @@ namespace
         return 0;
     }
 
+    // A burst on a row still resting when the chat opens over its page with no press of the pointer (the keyboard, an
+    // accessibility press), and when the window loses the keyboard (minimised, it ticks no more): closed at once, and undo
+    // takes the step back. A drag held as the keyboard goes stays the pointer's.
+    // Fails under: AppFrame::openChat without its closeInspectorBursts(); AppFrame::keysLost without its closeBursts().
+    VIEW_TEST(testBurstChatWindow, "frame.burst.gone")
+    {
+        for (const bool chat : { true, false })
+        {
+            FrameRig rig(1280, 800, 2.0f, 4.6, true, true);
+            AppFrame& f = *rig.frame;
+            f.mountChat(std::make_unique<TypingChat>(f.nextId()));
+            rig.showWorkspace("air");
+            f.showInspectorPage(1);
+            rig.host->tick(5);
+            const double was = rig.value("boost.level");
+            const funkgui::Rect v = f.inspectorValueRect("boost.level");
+            CHECK(!v.isEmpty());
+            rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+            CHECK(rig.demo.doc.gestureOpen() && rig.value("boost.level") != was);
+            if (chat)
+                f.openChat(true);
+            else
+                f.keysLost();
+            CHECK_MSG(!rig.demo.doc.gestureOpen(), std::string(chat ? "the chat opened" : "the keyboard lost") + ": the burst is still open");
+            PRESS_KEYS(*rig.host, "cmd+z");
+            CHECK_MSG(rig.value("boost.level") == was, std::string(chat ? "the chat opened" : "the keyboard lost") + ", then undo: nothing");
+        }
+        FrameRig rig(1280, 800, 2.0f, 4.6, true, true);
+        AppFrame& f = *rig.frame;
+        rig.showWorkspace("air");
+        f.showInspectorPage(1);
+        rig.host->tick(5);
+        const funkgui::Rect v = f.inspectorValueRect("boost.level");
+        rig.host->press(v.centreX(), v.centreY());
+        rig.host->moveTo(v.centreX() + 30.0f, v.centreY(), 3);
+        CHECK(rig.demo.doc.gestureOpen());
+        f.keysLost();
+        CHECK_MSG(rig.demo.doc.gestureOpen(), "a drag ended with the keyboard's loss");
+        rig.host->release();
+        CHECK(!rig.demo.doc.gestureOpen() && rig.demo.doc.steps() == 1);
+        return 0;
+    }
+
     // A value box under the rows' pinned band (the search, the count, a pinned heading) is not in view, though it lies in
     // the inspector's rectangle: openInspectorValue brings it out before it presses, and inspectorValueRect gives no
     // rectangle for it (U2, 10 Dec: a press at its centre landed on the search band, nothing focused). The page is
@@ -2200,7 +2247,9 @@ namespace
     {
         tee::ui::DemoRig demo{ 4.6, false };
         std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
         std::unique_ptr<funkgui::HeadlessHost> host;
+        tee::test::GestureWatch::End end;
         SeamRig()
         {
             demo.engine.hold(true);
@@ -2216,7 +2265,9 @@ namespace
             std::vector<tee::ui::WorkspaceSlot> slots{ engine, car };
             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, tee::ui::FrameServices{}, &demo.engine,
                                                &demo.engine, std::move(slots), 1280, 800);
-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
+            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
+            end.of(*watch);
             frame->show(frame->find("engine"));
             host->tick(10);
         }

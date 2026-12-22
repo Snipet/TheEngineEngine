@@ -559,6 +559,7 @@ int main(int argc, char** argv)
             const int before = fails();
             std::printf("ui.%s\n", t.first.c_str());
             t.second(rig);
+            rig.watch->finish();   // the case's scripts left no gesture open
             std::printf("  %s\n", fails() == before ? "ok" : "FAILED");
         }
     if (!found)

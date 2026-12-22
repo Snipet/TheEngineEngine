@@ -10,6 +10,7 @@
 #pragma once
 
 #include "Frames.h"
+#include "GestureWatch.h"
 #include "HostKeys.h"
 #include "Png.h"
 
@@ -38,6 +39,8 @@ namespace tee::test::views
     bool blessing();
     void failAt(const char* file, int line, const std::string& what);
 
+// What a rig gives its GestureWatch: a leak fails the running case.
+#define TEE_GESTURE_FAIL [](const std::string& why_) { ::tee::test::views::failAt(__FILE__, __LINE__, why_); }
     using Test = std::function<int()>;
     struct Add
     {
@@ -79,7 +82,9 @@ namespace tee::test::views
     {
         tee::ui::DemoRig demo;
         std::unique_ptr<tee::ui::Workspace> ws;
+        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
         std::unique_ptr<funkgui::HeadlessHost> host;
+        tee::test::GestureWatch::End end;
 
         StageRig(tee::ui::WorkspaceFactory make, int w = 1100, int h = 700, float dpi = 2.0f, double t = 4.6,
                  const tee::ui::DemoHooks& hooks = true)
@@ -112,7 +117,9 @@ namespace tee::test::views
         void open(tee::ui::WorkspaceFactory make, int w, int h, const funkgui::Rect& stage, float dpi)
         {
             ws = make(demo.ctx);
-            host = std::make_unique<funkgui::HeadlessHost>(*ws, 0, dpi);
+            watch = std::make_unique<tee::test::GestureWatch>(*ws, demo.doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, dpi);
+            end.of(*watch);
             host->resize(w, h);
             ws->place(stage);
             settle();

@@ -144,23 +144,27 @@ namespace
     {
         tee::ui::DemoRig demo{ 4.6, false };
         std::unique_ptr<AppFrame> frame;
+        std::unique_ptr<tee::test::GestureWatch> watch;   // no script leaves a gesture open (GestureWatch.h)
         std::unique_ptr<funkgui::HeadlessHost> host;
+        tee::test::GestureWatch::End end;
         int comp = demo.doc.find("engine.compression");
         int undos = 0, redos = 0;   // the services' calls (a MemoryDoc refuses in a gesture by itself; tee::Build does not)
 
-        HandleRig()
+        explicit HandleRig(tee::ui::WorkspaceFactory make = &makeHandles)
         {
             demo.engine.hold(true);
             std::vector<tee::ui::WorkspaceSlot> slots = tee::ui::defaultSlots();
             for (tee::ui::WorkspaceSlot& s : slots)
                 if (s.id == "engine")
-                    s.make = &makeHandles;
+                    s.make = make;
             tee::ui::FrameServices services;
             services.undo = [this] { ++undos; demo.doc.undo(); };
             services.redo = [this] { ++redos; demo.doc.redo(); };
             frame = std::make_unique<AppFrame>(demo.doc, demo.units, demo.engine, std::move(services), &demo.engine,
                                                &demo.engine, std::move(slots), 1280, 800);
-            host = std::make_unique<funkgui::HeadlessHost>(*frame, 0, 2.0f);
+            watch = std::make_unique<tee::test::GestureWatch>(*frame, demo.doc, TEE_GESTURE_FAIL);
+            host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
+            end.of(*watch);
             frame->show(frame->find("engine"));
             host->tick(10);
         }
@@ -172,11 +176,11 @@ namespace
             e.x = handle->centre().x + dx;
             e.y = handle->centre().y;
             if (what == 'd')
-                frame->pointerMove(e), frame->pointerDown(e);
+                watch->pointerMove(e), watch->pointerDown(e);
             else if (what == 'm')
-                frame->pointerDrag(e);
+                watch->pointerDrag(e);
             else
-                frame->pointerUp(e);
+                watch->pointerUp(e);
             host->tick(1);
         }
     };
@@ -375,12 +379,12 @@ namespace
         funkgui::PointerEvent e;
         e.x = v.centreX();
         e.y = v.centreY();
-        f.pointerMove(e);
-        f.pointerDown(e);
+        rig.watch->pointerMove(e);
+        rig.watch->pointerDown(e);
         e.x += 10.0f;
-        f.pointerDrag(e);
+        rig.watch->pointerDrag(e);
         CHECK_MSG(f.dragOpen(), "a row's drag is not called one");
-        f.pointerUp(e);
+        rig.watch->pointerUp(e);
         CHECK(!f.dragOpen());
         rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
         rig.host->tick(1);
@@ -559,16 +563,267 @@ namespace
         funkgui::PointerEvent e;
         e.x = v.centreX();
         e.y = v.centreY();
-        f.pointerMove(e);
-        f.pointerDown(e);
+        rig.watch->pointerMove(e);
+        rig.watch->pointerDown(e);
         e.x += 30.0f;
-        f.pointerDrag(e);
+        rig.watch->pointerDrag(e);
         CHECK(rig.demo.doc.get(fly) != other);
-        f.pointerUp(e);
+        rig.watch->pointerUp(e);
         rig.host->tick(1);
         CHECK_MSG(rig.demo.doc.steps() == 2, "the burst and the drag are " + std::to_string(rig.demo.doc.steps()) + " steps");
         PRESS_KEYS(*rig.host, "cmd+z");
         CHECK_MSG(rig.demo.doc.get(fly) == other && rig.value() == was + 1.0, "undoing the drag took the burst with it");
+        return 0;
+    }
+
+    // The card's own burst (the wheel over a value on it), then undo: closed and undone (the card is the frame's own item,
+    // which the stage's closeGestures() does not reach). And a press that is no left press asks for no handle: the card
+    // opens as it always did. Fails under: AppFrame::closeBursts without its card line; AppFrame::pointerDown asking
+    // onHandle of any press.
+    VIEW_TEST(testCardBurst, "frame.card.burst")
+    {
+        HandleRig rig(&makePart);
+        AppFrame& f = *rig.frame;
+        cardHandles = true;
+        const double was = rig.value();
+        rig.host->click(handle->centre().x + 60.0f, handle->centre().y);   // the part, beside its handle
+        rig.host->tick(30);
+        CHECK(f.partCard().isOpen());
+        funkgui::Rect row, value;
+        CHECK(f.partCardItem().fieldRect(rig.comp, row, value));
+        rig.host->wheel(value.centreX(), value.centreY(), 1.0f);
+        CHECK_MSG(rig.demo.doc.gestureOpen() && rig.value() != was, "the wheel over the card's value made no burst");
+        PRESS_KEYS(*rig.host, "cmd+z");
+        CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.value() == was, "the card's burst was not the step undone");
+
+        for (const bool popup : { true, false })
+        {
+            rig.host->click(f.stageRect().x + 8.0f, f.stageRect().bottom() - 8.0f);
+            f.select({});
+            rig.host->tick(5);
+            CHECK(!f.partCard().isOpen());
+            funkgui::PointerEvent e;
+            e.x = handle->centre().x;
+            e.y = handle->centre().y;
+            e.popup = popup;
+            e.button = popup ? funkgui::Button::left : funkgui::Button::right;
+            f.pointerDown(e);
+            f.pointerUp(e);
+            rig.host->tick(5);
+            CHECK_MSG(f.partCard().isOpen(), std::string(popup ? "a popup's press" : "a right press") + " on a handle was taken for a handle's");
+            PRESS_KEYS(*rig.host, "escape");
+            PRESS_KEYS(*rig.host, "escape");
+        }
+        return 0;
+    }
+
+    // Outside a drag: Cmd-Y and Cmd-Shift-Z put back, Cmd-Z undoes. F6 with Cmd, Ctrl or Alt is not the frame's F6.
+    // Fails under: AppFrame::key's Cmd-Y calling undoRedo(false); its F6 not looking at the modifiers.
+    VIEW_TEST(testChords, "frame.chords")
+    {
+        HandleRig rig;
+        AppFrame& f = *rig.frame;
+        const double was = rig.value();
+        for (const double v : { was + 1.0, was + 2.0 })
+            rig.demo.doc.set(rig.comp, v);
+        for (const char* redo : { "cmd+y", "ctrl+y", "cmd+shift+z" })
+        {
+            PRESS_KEYS(*rig.host, "cmd+z");
+            CHECK(rig.value() == was + 1.0);
+            PRESS_KEYS(*rig.host, redo);
+            CHECK_MSG(rig.value() == was + 2.0, std::string(redo) + " did not put the step back");
+        }
+        rig.host->click(f.stageRect().x + 8.0f, f.stageRect().bottom() - 8.0f);
+        PRESS_KEYS(*rig.host, "tab");
+        CHECK(handle->takesAllKeys() && f.keysToText());
+        for (int m = 0; m < 3; ++m)
+        {
+            funkgui::KeyEvent k;
+            k.key = funkgui::Key::f6;
+            (m == 0 ? k.mods.cmd : m == 1 ? k.mods.ctrl : k.mods.alt) = true;
+            CHECK_MSG(!f.key(k) && f.keysToText(), "F6 with a modifier moved the keys");
+        }
+        return 0;
+    }
+
+    // The watch itself (tests/ui/GestureWatch.h): a control that never closes its gesture is found, wherever it leaks, and
+    // named with the input it began at; a drag held, and a burst within its half second, are not.
+    VIEW_TEST(testGestureWatch, "gesture.watch")
+    {
+        struct Leaky final : funkgui::Panel
+        {
+            tee::ui::MemoryDoc doc{ tee::ui::demoFields(false) };
+            bool lets = true;   // whether the release and closeGestures() end what the press began
+            void attach(funkgui::HostServices&) override {}
+            int width() const override { return 400; }
+            int height() const override { return 300; }
+            void tick(float) override {}
+            void draw(funkgui::Canvas&, const funkgui::Theme&) override {}
+            bool wantsFullRate() const override { return false; }
+            void accessibility(std::vector<funkgui::A11yItem>&) const override {}
+            uint32_t a11yRevision() const override { return 1; }
+            void a11yAction(uint32_t, funkgui::A11yAction, double) override {}
+            void pointerDown(const funkgui::PointerEvent&) override { doc.beginGesture(); }
+            void pointerUp(const funkgui::PointerEvent&) override { end(); }
+            void closeGestures() override { end(); }
+            void end()
+            {
+                if (lets)
+                    while (doc.gestureOpen())
+                        doc.endGesture();
+            }
+        };
+        std::vector<std::string> said;
+        const auto script = [&](bool lets, auto&& body) {
+            said.clear();
+            Leaky panel;
+            tee::test::GestureWatch watch(panel, panel.doc, [&](const std::string& w) { said.push_back(w); });
+            funkgui::HeadlessHost host(watch, 0, 1.0f);
+            tee::test::GestureWatch::End end;
+            end.of(watch);
+            panel.lets = lets;
+            body(host, panel);
+        };
+        script(true, [](funkgui::HeadlessHost& h, Leaky&) { h.press(10, 10); h.tick(120); h.release(); h.tick(120); });
+        CHECK_MSG(said.empty(), said.empty() ? "" : said.front());
+        script(false, [](funkgui::HeadlessHost& h, Leaky&) { h.click(10, 10); h.keys("a"); h.tick(120); });
+        CHECK(said.size() == 1 && said.front().find("0.75 s after the last input") != std::string::npos);
+        CHECK_MSG(said.size() == 1 && said.front().find("at or after a press") != std::string::npos, said.empty() ? "" : said.front());
+        script(false, [](funkgui::HeadlessHost& h, Leaky&) { h.click(10, 10); });
+        CHECK(said.size() == 1 && said.front().find("at the end of the case") != std::string::npos);
+        script(false, [&](funkgui::HeadlessHost& h, Leaky& p) {
+            h.press(10, 10);
+            h.tick(2);
+            p.lets = false;
+            h.press(20, 20);   // held as the host goes: closeGestures() must close it
+        });
+        CHECK(said.size() == 1 && said.front().find("after closeGestures()") != std::string::npos);
+        return 0;
+    }
+
+    // What takes a control away in the middle of a drag closes its gesture, or its release does: another workspace, another
+    // page's selection, the settings, the chat's place, the window's focus lost. On the stage's handle and on a row of the
+    // inspector. (The release still comes, as the system sends it.) The rig's watch is the judge at each end.
+    VIEW_TEST(testGestureClosed, "frame.gesture.closed")
+    {
+        const std::vector<std::pair<const char*, std::function<void(HandleRig&)>>> takes = {
+            { "nothing", [](HandleRig&) {} },
+            { "another workspace", [](HandleRig& r) { r.frame->show(r.frame->find("valves")); } },
+            { "a selection", [](HandleRig& r) { r.frame->select("engine.flywheel"); } },
+            { "the settings", [](HandleRig& r) { r.frame->showUnits(true); } },
+            { "another page", [](HandleRig& r) { r.frame->showInspectorPage(1); } },
+            { "the units", [](HandleRig& r) { r.demo.units.choose(tee::ui::Quantity::length, "in"); } },
+            { "the window's focus", [](HandleRig& r) { r.watch->closeGestures(); } },
+        };
+        for (const bool row : { false, true })
+            for (const auto& [what, take] : takes)
+            {
+                HandleRig rig;
+                funkgui::PointerEvent e;
+                const funkgui::Rect v = rig.frame->inspectorValueRect("engine.compression");
+                e.x = row ? v.centreX() : handle->centre().x;
+                e.y = row ? v.centreY() : handle->centre().y;
+                rig.watch->pointerMove(e);
+                rig.watch->pointerDown(e);
+                e.x += 12.0f;
+                rig.watch->pointerDrag(e);
+                CHECK(rig.demo.doc.gestureOpen());
+                take(rig);
+                rig.host->tick(3);
+                rig.watch->pointerUp(e);
+                rig.host->tick(60);
+                CHECK_MSG(!rig.demo.doc.gestureOpen(), std::string(row ? "a row" : "a handle") + " dragged, taken away by " + what
+                                                           + ": its gesture is left open");
+                const int undos = rig.undos;
+                PRESS_KEYS(*rig.host, "cmd+z");
+                CHECK_MSG(rig.undos == undos + 1, std::string("after ") + what + ", undo is dead");
+            }
+        // A wheel's burst on a row, left to rest: closed by itself, one step.
+        HandleRig rig;
+        const funkgui::Rect v = rig.frame->inspectorValueRect("engine.compression");
+        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+        rig.host->wheel(v.centreX(), v.centreY(), 1.0f);
+        CHECK(rig.demo.doc.gestureOpen());
+        rig.host->tick(60);
+        CHECK_MSG(!rig.demo.doc.gestureOpen() && rig.demo.doc.steps() == 1, "a wheel's burst that has rested is still open");
+        return 0;
+    }
+
+    // Three handles in a row, a Tab stop each.
+    std::vector<StandInHandle*> three;
+    class ThreeWorkspace final : public tee::ui::Workspace
+    {
+    public:
+        explicit ThreeWorkspace(tee::ui::WorkspaceContext& c) : Workspace(c)
+        {
+            three.clear();
+            for (int i = 0; i < 3; ++i)
+                three.push_back(&make<StandInHandle>(c.doc, c.doc.find("engine.compression")));
+        }
+        const char* id() const override { return "engine"; }
+        const char* title() const override { return "ENGINE"; }
+        std::vector<std::string> sections() const override { return { "engine" }; }
+
+    protected:
+        void layout(const funkgui::Rect& s) override
+        {
+            for (std::size_t i = 0; i < three.size(); ++i)
+                three[i]->place = { s.x + 100.0f + 60.0f * static_cast<float>(i), s.centreY(), 40.0f, 40.0f };
+        }
+    };
+    std::unique_ptr<tee::ui::Workspace> makeThree(tee::ui::WorkspaceContext& c) { return std::make_unique<ThreeWorkspace>(c); }
+
+    // Shift+Tab goes back from handle to handle on the stage; past the first it leaves for the frame's buttons, as it did,
+    // and the handle lets go of the driver's keys. Fails under: AppFrame::key without its Shift+Tab lines, or without
+    // giving the stage its keys again there (Tab then goes to the inspector).
+    VIEW_TEST(testShiftTab, "frame.shifttab")
+    {
+        HandleRig rig(&makeThree);
+        AppFrame& f = *rig.frame;
+        const auto at = [&] {
+            for (std::size_t i = 0; i < three.size(); ++i)
+                if (three[i]->takesAllKeys())
+                    return static_cast<int>(i);
+            return -1;
+        };
+        rig.host->click(f.stageRect().right() - 8.0f, f.stageRect().bottom() - 8.0f);
+        PRESS_KEYS(*rig.host, "tab,tab,tab");
+        CHECK(at() == 2);
+        PRESS_KEYS(*rig.host, "shift+tab");
+        CHECK_MSG(at() == 1 && f.focus() < 0, "Shift+Tab from the third handle is at " + std::to_string(at()));
+        PRESS_KEYS(*rig.host, "shift+tab");
+        CHECK(at() == 0 && f.keysToText());
+        PRESS_KEYS(*rig.host, "tab");
+        CHECK(at() == 1);
+        PRESS_KEYS(*rig.host, "shift+tab,shift+tab");
+        CHECK_MSG(at() == -1 && f.focus() >= 0, "past the first handle, Shift+Tab did not go on to the frame's buttons");
+        CHECK_MSG(!f.keysToText(), "off the stage, and a handle still has the driver's keys");
+        PRESS_KEYS(*rig.host, "tab");
+        CHECK_MSG(at() == 0, "Tab after it does not come back to the stage's first handle");
+        return 0;
+    }
+
+    // Tab, Shift+Tab in a drag: the handle keeps the focus, and Escape still takes the drag back. After it Tab goes on as ever.
+    // Fails under: AppFrame::key without its Tab-in-a-drag lines.
+    VIEW_TEST(testTabInDrag, "frame.tab.drag")
+    {
+        for (const char* tab : { "tab", "shift+tab" })
+        {
+            HandleRig rig(&makeThree);
+            handle = three[1];
+            const double was = rig.value();
+            rig.pointer('d', 0.0f);
+            rig.pointer('m', 10.0f);
+            CHECK(rig.value() != was);
+            PRESS_KEYS(*rig.host, tab);
+            CHECK_MSG(!rig.frame->keysToText(), std::string(tab) + " in a drag gave a handle the driver's keys");
+            PRESS_KEYS(*rig.host, "escape");
+            CHECK_MSG(rig.value() == was, std::string(tab) + " in a drag, then Escape: the drag was not taken back");
+            rig.pointer('u', 10.0f);
+            CHECK(rig.demo.doc.steps() == 0 && !rig.demo.doc.gestureOpen());
+            PRESS_KEYS(*rig.host, "tab");
+            CHECK(three[2]->takesAllKeys());
+        }
         return 0;
     }
 }

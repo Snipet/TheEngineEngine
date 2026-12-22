@@ -1,7 +1,10 @@
 # IE-1: the interface under the handles (22 Dec 2026)
 
 **THE EIGHT ARE ON THE BRANCH since 22 Dec, 14:40 UTC** (`3db2867e..d606f5e4`, on the lead's word): `3ad82bdd`, `bebff816`, `344f2d16`, `23f388c1`, `1e128b50`, `17c3ce97`, `12ff884a`, `36d58d8f`, in the
-order of the table. Sixteen nightly cases on the eight exactly as filed before the push: **16 of 16**. The four after them are filed, not landed.
+order of the table. Sixteen nightly cases on the eight exactly as filed before the push: **16 of 16**.
+
+**THE FOUR AFTER THEM ARE ON THE BRANCH since 22 Dec, 16:42 UTC** (`ae3fe1fb..4b708a1a`, on the lead's word): `0eb51abf`, `d5d9b88a`, `78cc1ae6`, `be7e550e`, in the order of their table. Built once more on the merged tree
+(`865935b5`; only documents between it and the push): no warning, `ui.*` 378 of 378. The whole tier, the application's tree and the nightly cases were not run on that merged tree.
 
 **ALL EIGHT ARE THROUGH, 22 Dec, 14:08 UTC: whole dev tier 773 of 773, the application's window tests 17 of 17.** The eighth, `ie1-table-left`, is as filed at `e8efd614`. The seven are as filed at `ac8a6f5f` (MENDED). Apply in this order with `git am`;
 **all eight land in one push** (the lead's ruling, 13:49): none of them was built or tested without those after it. Base `a9f28d6`; all eight applied in order on the tip `246e663d`.
@@ -64,11 +67,11 @@ test, `fielddoc.abandon.after`, and no code. It does not reach a stage in a wind
 *Package IE-1 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 5 and 6): `ui/kit/bind`,
 `ui/app` and their tests. Patches only; no code pushed.*
 
-## After the eight: four more, filed 22 Dec, 14:25 UTC
+## After the eight: four more, filed 22 Dec, 14:25 UTC, landed 16:42
 
 In this order over the eight. **Whole dev tier 780 of 780**, 888 s (Linux; `26f5ab2`, exactly as filed; no golden moved; no warning; lint ok). All twelve, then IE-2's six, applied in order on
 the tip `822784c0`, not built there. On `26f5ab2`: **the application's tree built,
-its window tests 17 of 17**, 150 s; **the sixteen nightly cases 16 of 16**, 487 s. They land in a push of their own, after VER-E's read and the lead's build.
+its window tests 17 of 17**, 150 s; **the sixteen nightly cases 16 of 16**, 487 s. They landed in a push of their own, after VER-E's read (GO on each) and the lead's build.
 
 **On the moved tip (15:54 UTC), Linux, both trees built with no warning in our sources, lint ok, the four's changes the same as filed:**
 
@@ -102,6 +105,21 @@ watch = std::make_unique<tee::test::GestureWatch>(*panel, doc, TEE_GESTURE_FAIL)
 host = std::make_unique<funkgui::HeadlessHost>(*watch, 0, 2.0f);
 end.of(*watch);
 ```
+
+## The reviewer's last gaps: tests only, filed 22 Dec, 16:49 UTC, not landed
+
+`ie1-frame-cases-2.patch`, over the four, commit `f51aeaf`, sha256 `e75ca90be80d16d058e73fa1261613f7da6b3a28cd029914a148742fd0190e6d`. One file, `tests/ui/views/HandleKeysTests.cpp`; no code changed. Its whole dev tier is running.
+
+| Case | Fails when (each broken once) |
+|---|---|
+| `frame.card.asked` | the stage is asked for a handle on a press on the open card, or on any press |
+| `frame.burst.stage` | the keyboard's loss is told to the stage by neither `closeBursts()` nor `panes_->keysLost()` |
+| `frame.tab.burst` | Tab does nothing within the half second after a wheel's step |
+| `frame.shifttab.elsewhere` | Shift+Tab goes back through the stage's stops from the inspector; from a button of the frame; with the stage in a window of its own (each) |
+| `gesture.watch.keyup` | the watch keeps a key's release to itself |
+
+- **The keyboard's loss** (VER-E's "inspector's bursts only"): that break still fails no case, rightly. `AppFrame::keysLost` reaches the stage by two lines, and with either one gone the burst still closes.
+- **A stage in a window of its own:** the rule matters only for a key that comes before the frame's next tick; after it `Panes::set` has taken the stage's keys away. The case presses at that moment.
 
 ## Filed, NOT TO LAND before the simulator's cure for the stall
 
