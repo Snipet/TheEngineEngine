@@ -12,7 +12,8 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-second-lobe.patch` | **GO** |
 | `iec-valves-head-2.patch`, `iec-valves-short-free.patch`, `iec-shift-tab.patch`, `iec-bench-words.patch`, `ie3-shift-tab-back.patch` | **GO** |
 | `ie3-section-valves.patch` | **GO WITH** `ie3-section-plug.patch` in the same push: without it the plug stands over the intake's edge |
-| `ie3-section-plug.patch`, `ie3-section-cases.patch` | No fault left; **no verdict before their whole tier ends** (section 8) |
+| `ie3-section-plug.patch`, `ie3-section-cases.patch` | **GO** |
+| `iec-never-float.patch` (today's stage, a fault on `main`) | No fault found; the whole tier and the window tests with it are running (section 9) |
 | `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
 
 ## The three stacks
@@ -178,7 +179,7 @@ MEASURED: the authors filed tests-only patches, and I made my own 19 surviving b
 
 **Stack four** (dev and application trees): IE-2's nine, IE-1's four, the pilots with their tests, IE-H's three, the head, the second lobe, then `iec-shift-tab` `aa42219c`, `iec-valves-short-free` `14b527bc`, `iec-valves-head-2` `36543801`,
 `ie3-section-valves` `79496e3f`, `iec-bench-words` `6f64b2ad`, `ie3-shift-tab-back` `38b49962`, on the tip that held IE-1's eight, W's five and M3's three. No warning from our code; **tier 894 of 894; window tests 17 of 17; nightly 6 of 6.**
-**Stack five:** the same, `ie3-section-plug` `c2196532` and `ie3-section-cases` `4bc0df66`, the dev tree. No warning, lint ok (676 sources); **tier running; nightly running.** The VALVES and ENGINE view cases pass on both, 90 of 90; the breaks were run over those.
+**Stack five:** the same, `ie3-section-plug` `c2196532` and `ie3-section-cases` `4bc0df66`, the dev tree. No warning, lint ok (676 sources); **tier 894 of 894; nightly 6 of 6** (no application tree of its own: the two patches it adds are compiled by the dev tree). The VALVES and ENGINE view cases pass on both, 90 of 90; the breaks were run over those.
 
 | Patch | Read, and seen | My breaks |
 |---|---|---|
@@ -192,7 +193,31 @@ MEASURED: the authors filed tests-only patches, and I made my own 19 surviving b
 **The five below and the word SPARK are held since by `ie3-section-cases`:** I made the six again and each fails (`engine.section.sizes` 123, 126, 149; `.drawn` 279, 296, 320). The five of `ie3-section-valves`, all LOW: the spread with another gap (`SectionValves.cpp:31`); an exhaust held at the bore not said so (:45; the line still says OVERLAPPING in amber); the cam dial's words where a document names no valves (:38); the names' room by the old sizes
 (`EngineWorkspace.cpp:976`); the line's guard for a two-stroke (:1138).
 
-## 9. Not shown
+## 9. `iec-never-float.patch` (today's stage)
+
+- **Taken:** `4b4519fc`, on the branch's tip `c0b796bb`.
+- **The claim against the running simulator (MEASURED),** a probe of mine over every file under `content/builds` that loads as a build, parts included: of 292 four-strokes, 195 state no spring rate and read a float speed of 0; 97 state one and read a speed, never 0.
+  Among whole builds, counted from the files: 136 of 204 four-strokes state none (IE-C counts 123 of 169, by another list).
+- **0 is "never" (MEASURED on seven, READ for the rest):** seven of the 0s revved to their limiters, up to 16,032 rpm, without floating; an eighth, a large diesel, did not start in my probe. `float.fm`, `speedFor` and `severity`: no rate or air springs gives 0, and 0 never floats.
+- **There is a third way to 0 (READ):** under the cam dial the simulator returns before it writes the speed (`valvetrain.fm`, `telemetry`). 162 of the 195 are such. "never" is true there. The reason said, "SPRING RATE 0", is not the whole of it, and with a rate stated under the dial the
+  page says "never" and no reason. LOW: no shipped build does that.
+- **In the application (MEASURED, seen):** `bike-adventure-twin` at idle, before: "0 rpm", "NEAR FLOAT -1387" in amber, the reason printed over CYLINDERS; after: "never", "SPRING RATE 0: NO FLOAT", nothing amber. The 1.8 L roadster with its own spring: 7651 rpm and a margin. With its spring at
+  0.88: "NEAR FLOAT 213" **in amber**; at 0.70: "FLOATING NOW -546" **in amber**.
+
+| My break (`ValvesWorkspace.cpp`; the 92 VALVES, ENGINE and frame cases) | Result |
+|---|---|
+| 1221, the reason in amber; 1214, valves that float said "never" | `valves.neverfloat` 786; 795 |
+| 1221, **the reason back over CYLINDERS** | **NO TEST FAILS** |
+| 1225, **a real near-float never amber** | **NO TEST FAILS** |
+| 1214, **any speed up to 3820 rpm said "never"** | **NO TEST FAILS** |
+| 1216, near from 100 rpm, not 500; 1192, air springs given the rate's reason; 1218, "never rpm"; 1214, a rate of 0 not said without telemetry | **NO TEST FAILS** (each) |
+
+MEDIUM: the three in bold on the left. The code is right in all seven. The cases may follow the landing.
+
+**For every stage (READ): `textFaults` does not see a small overprint.** It trims each glyph by 1.5 px a side and wants more than 1 px of overlap left (`tests/ui/views/EngineTests.cpp:274`, `:305`), so two lines up to about 4 px into one another pass. That is why this fault was
+never caught, and why its own new case does not hold it.
+
+## 10. Not shown
 
 macOS and Windows; a real window with a real pointer dragging a pilot's handle (no window test does); a person's eye or ear; the bore, the stroke or the rod dragged with the engine running; each patch without the others.
 
