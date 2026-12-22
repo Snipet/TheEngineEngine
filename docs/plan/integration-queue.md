@@ -3093,6 +3093,37 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 11:45 UTC (the lead, by `date -u`). `main` = 8ea7ca74: THE SIMULATOR WINDOW AND ITS BAKE ARE ON `main`
+(moved 11:44:53, a fast-forward from 1dbaddde, never forced). The host window goes on: C's four are on the branch
+(68d34b28); P has the next word when C's Linux and Windows jobs have started. Nobody else pushes code.**
+
+- **macOS on 8ea7ca74: GREEN.** Job 157599565571 (run 51027313604, attempt 2: the one job GitHub had cancelled
+  unacquired, started again by the standing rule at 11:19:21), 11:19:27 to 11:43:33. The lead read its log: it
+  fetched 8ea7ca748401…; every step succeeded (the application built, packed, run and uploaded; the extension
+  checked); **"100% tests passed out of 759"**, 973 s; no failed line.
+- **THE RULING THAT MOVES `main`.** On 8ea7ca74 itself: Linux 760 of 760 with the window step 17 of 17 and lint
+  ok; Windows 750 of 750; macOS 759 of 759. The lead's own whole tier on it: 760 of 760. X's read: the 384 with 0
+  failed, its cases and the four nightly fuzz tests. **The long run: 235 of 236. Its one red, #960, is a nightly
+  case that cannot pass on any tip since 65f55df5 (it never says `wanted`), and 65f55df5 was in `main` already:**
+  the move adds no stale case to `main` and takes nothing green away. That it is the case's fault is measured
+  twice on the same `app/` code (`app` 5ec979c5): B's mended case passes (15.3 s) and the lead's run of it passes
+  (15.74 s), and with the mend taken out the lead's run fails after 75.63 s as the long run did. The mend
+  (a418911a) is on the branch above 8ea7ca74 and reaches `main` at the next checkpoint. The long run was not
+  re-run. The steward saw no reason against (11:20).
+- **What `main` now holds** (26 code commits above 1dbaddde: the window's 25 and the bake): valves and runners
+  capped at the bore (the owner's ruling of 21 Dec); item 15 stage 2 (the pipes at the outside's pressure); the
+  overrun mends; item 19 (a governed diesel's real top speed) and its mends; item 20 (six diesels' reference
+  turbo); the direct injector's fuel cut; the diesel's droop flag; the intake bound and the ITB books; X-089
+  cured; every baked table re-keyed, values moved in the high-rev straight six's two tables only.
+- **`main`'s own run 51049067851 on 8ea7ca74** (11:44:59; the fast tier on three platforms for the owner's
+  artefacts, no long run): Linux and Windows started 11:45; macOS waits for a runner. If GitHub cancels it
+  unacquired with no step run, the standing rule lets the lead start it again when the run has ended.
+- **Why C's long run has not started:** a SCHEDULED run (51034450396, event `schedule`, created 10:29:46) had its
+  long run waiting in the same group and took the runner at 11:15:16, the moment the baked tip's long run ended.
+  It will carry #960's red again if it checked the branch out before B's mend (11:23): read as the same stale
+  case, the steward's note of 11:20. C's long run starts when it ends (about 12:40); nobody cancels a run.
+- **C's push's macOS job (run 51045308897) has a runner:** in progress since 11:43:36.
+
 **22 Dec, 11:41 UTC (the lead, by `date -u`). C's FOUR ARE ON THE BRANCH: tip (code) 68d34b28, pushed 11:25 with `[soak]`.
 P has the next word when C's Linux and Windows jobs have started (they wait behind B's push's). Nobody else pushes
 code. macOS on 8ea7ca74 is running (attempt 2, since 11:19:27). `main` = 1dbaddde.**
