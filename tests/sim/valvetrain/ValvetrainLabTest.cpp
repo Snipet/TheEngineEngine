@@ -1485,3 +1485,59 @@ TEST_CASE("float: far past its speed a valve comes back to its cam as soon as it
     run(300.0f, 82);
     CHECK(v.lab.get("floating") == 0.0);
 }
+
+TEST_CASE("float: a free valve is not floated whatever train the other valves have", "[valvetrain][float]")
+{
+    Obj flt(labProgram(), "ValveFloat");
+    auto* speedFor = flt.fn<float(void*, void*, float, float, float, int)>("speedFor");
+    Obj cam(labProgram(), "CamShape");
+    for (int train = 0; train <= 4; ++train)
+    {
+        INFO("train " << train);
+        cam.call<void>("requestFree", 350.0f, 590.0f, 0.0086f, 40.0f);
+        cam.call<void>("build");
+        CHECK(speedFor(flt.data(), cam.data(), 25900.0f, 162.0f, 0.1f, train) == 0.0f);
+        cam.call<void>("request", 240.0f, 204.0f, 0.0086f, 470.0f, 0.5f);
+        cam.call<void>("build");
+        CHECK((speedFor(flt.data(), cam.data(), 25900.0f, 162.0f, 0.1f, train) > 0.0f) == (train != 4));   // (4: pneumatic)
+    }
+}
+
+TEST_CASE("a free valve put back on a cam that states the same numbers is a cam", "[valvetrain][cam]")
+{
+    // The free valve leaves its length in both durations and a fatness of 1: a cam asked for with those differs by its kind alone
+    Obj cam(labProgram(), "CamShape");
+    cam.call<void>("requestFree", 350.0f, 590.0f, 0.0086f, 40.0f);
+    cam.call<void>("build");
+    cam.call<void>("request", 240.0f, 240.0f, 0.0086f, 470.0f, 1.0f);
+    CHECK(cam.get("changed") == 1.0);
+    CHECK(cam.get("kind") == 0.0);
+}
+
+TEST_CASE("a floating valve's lift on the second stage is by that stage's own lobe", "[valvetrain][float][stages]")
+{
+    Turning t;
+    t.lobe("in", "B", true);
+    t.v.spec.set("inLiftB", 0.0130);
+    t.v.start();
+    t.run(620.0f, 400);
+    REQUIRE(t.v.lab.get("flt.sevIn") > 0.1);
+    const int table = static_cast<int>(t.v.lab.get("useIn[0]"));
+    REQUIRE(table % 10 == 1);
+    Obj head(labProgram(), "Head");
+    head.call<void>("setup", 2, 0.1016f, 0.0f, 0.0f, static_cast<float>(t.v.spec.get("portIn")), static_cast<float>(t.v.spec.get("portEx")));
+    auto* headArea = head.fn<float(void*, float)>("areaIn");
+    auto* lift = t.v.lab.fn<float(void*, int, float)>("liftAt");
+    auto* area = t.v.lab.fn<float(void*, int, float)>("areaIn");
+    const std::string tab = "tab[" + std::to_string(table) + "]";
+    const double end = t.v.lab.get(tab + ".openNow") + t.v.lab.get(tab + ".span");
+    const double tail = t.v.lab.get(tab + ".tailDeg");
+    REQUIRE(tail > 20.0);
+    for (double s = 1.0; s < tail; s += 1.0)
+    {
+        const float a = static_cast<float>(std::fmod(end + s, 720.0));
+        INFO(s << " degrees after the event");
+        CHECK(headArea(head.data(), lift(t.v.lab.data(), table, a)) ==
+              Catch::Approx(area(t.v.lab.data(), 0, a)).epsilon(0.0005).margin(1e-5 * t.v.lab.get(tab + ".peak")));
+    }
+}

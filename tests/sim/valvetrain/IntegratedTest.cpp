@@ -612,3 +612,25 @@ TEST_CASE("the Scope's lift: a floating valve is seen to land late and bounce", 
         }
     }
 }
+
+TEST_CASE("the Scope's lift: where the second exhaust event meets the main one, the higher of the two", "[valvetrain][integrated][part-3]")
+{
+    // The main event shuts at 376; the second is 6 mm from 300 to 400, on an 11 mm stage B's scale
+    Rig r("v8", {{"valve.model", 1.0}, {"valve.auxOpen", 300.0}, {"valve.auxDur", 100.0}, {"valve.auxLift", 0.006}});
+    r.start(0.3);
+    r.torqueAt(2000.0, 1.0, 0.3, 0.1);
+    const auto main = scopeLift(r, "Exhaust");
+    r.set("valve.auxOn", 1.0);
+    r.play(0.3);
+    const auto both = scopeLift(r, "Exhaust");
+    int seconds = 0;
+    for (int d = 0; d < 720; ++d)
+    {
+        const auto i = static_cast<std::size_t>(d);
+        INFO(d << " degrees: main " << main[i] << ", both " << both[i]);
+        CHECK(both[i] >= main[i] - 0.01);
+        CHECK(both[i] <= std::max(main[i], 0.006 / 0.011) + 0.01);      // (0.01: a sample is not always at the same place in its degree)
+        seconds += both[i] > main[i] + 0.02 ? 1 : 0;
+    }
+    CHECK(seconds > 30);
+}
