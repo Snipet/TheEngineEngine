@@ -1,0 +1,11 @@
+geometry a1a5a5f43e739f5a
+text dadb26416c459122
+statics 104
+live 0
+texts 90
+rrects 14
+segments 0
+areas 0
+shaders 0
+images 0
+size 400 x 300
