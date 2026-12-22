@@ -58,6 +58,12 @@ the D-3 gate taken out fails `shell.window.wake` with "(49, then 55)"). FG0's in
 642 of 642 at the pin (its two new tests), no golden touched. The soak for the nightly window tests is called by the
 lead once, at the end of phase 1, on the combined tip.
 
+**22 Dec 16:41 UTC: `main` HAS THE UNDO FAULT'S CURE** (d606f5e4, fast-forwarded at 16:29; three platforms green and
+its own two-hour run of 236 of 236). The owner's Mac and Windows builds of the commit before it exist; this
+commit's are building. Known on `main` and mended on the working branch or about to be: VALVES says "FLOATS AT 0
+rpm" on engines that never float (the mend has its word). On the working branch above `main`: a peak said as its
+place, three app mends, the shared drag handle, Claude's load tool reporting only its own undo step.
+
 **22 Dec 15:05 UTC: `main` HAS THE HOST UPDATE AND FIVE FIXES FOR TODAY'S SCREENS** (456fa9ce, fast-forwarded at
 15:05; three platforms green and a two-hour run of 236 of 236 on the host update). `main` still has the undo fault
 (one wheel notch over the panel's CYLINDERS or DISPLACEMENT row: Undo then does nothing). On the working branch
