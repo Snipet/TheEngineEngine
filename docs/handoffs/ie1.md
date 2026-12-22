@@ -149,8 +149,29 @@ Beside the others' filed patches: `iex-cylinder-count`, `iex-scope-events` and `
 
 ## The check over the shipped builds: filed early, NOT TO LAND before VER-G's list is mended
 
-`ie1-text-over.patch`, over `ie1-overprints`, commit `5b7a873`, sha256 `048d4926d06293ab9e2624eb2d94031e5d6dbfdbd0e4ac6ab074a8272a0d208f`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok. Refiled to print a build's warnings (lint's rule); that line is not compiled yet. The first
-run over all the builds is going, and its time and list come here after it.
+`ie1-text-over.patch`, over `ie1-overprints`, commit `5b7a873`, sha256 `048d4926d06293ab9e2624eb2d94031e5d6dbfdbd0e4ac6ab074a8272a0d208f`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
+
+**Its first run (Linux, 22 Dec, 18:00 UTC, over the four mends):** all 306 builds, idling and at full throttle, 36,155 frames. **Six parts of 244 to 284 s each; 523 s together at -j4.** The quick one over four builds adds about 5 s to `ui.build`. (The full run was of the case before it
+printed a build's warnings; the filed one was built, and run as the quick case and over one build.)
+
+**What it finds:** ten of VER-G's rows, each still open, and none of T3, T9, T10, T11. **One is new.**
+
+| Row | Page | Words | Worst | Sizes |
+|---|---|---|---|---|
+| T1 | ENGINE | "2 S N, at 10500 rpm (redline)" over "the build's ratio" | 2.95 px | 1920x1080 |
+| T2 | VALVES | the two phasers' COLD OIL | 3.48 px | 1100x700 |
+| T4 | EXHAUST | TURBINES over CONVERTER, or over HIGH-FLOW | 3.12 px | 1100x700, 1280x800 |
+| T5 | AIR | "2" over "1" | 4.59 px | all five |
+| T6 | ENGINE | "1" over "2" | 3.41 px | all five |
+| T7, T8 | ENGINE | the banks' names and angles, seven pairs of words | 3.17 px | all five |
+| T12 | ENGINE | INTAKE over EXHAUST | 1.50 px | all but 1920x1080 |
+| T13 | VALVES | EXHAUST over INTAKE | 3.33 px | all five |
+| T14 | AIR | CHOKE over "1" | 1.61 px | 1100x700 |
+| **new** | **TUNE** | **LIMITER over "spark cut at 7000 rpm"**, `inline-five-turbo-rally` at full throttle on its limiter | 0.79 px | 1440x900 |
+
+The new one came again in each of three runs. READ: `TuneWorkspace.cpp:1673`: the lamp's words when on are chosen to fit, but not this longest one. Not mended: TUNE is not mine.
+
+**Not looked at by it:** the demo engine's stages (the four `over.*` cases do CAR's, LISTEN's, SCOPE's and the cockpit's), the pilots, a card open, a handle held.
 
 ## Filed, NOT TO LAND before the simulator's cure for the stall
 
