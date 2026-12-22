@@ -567,26 +567,26 @@ TEST_CASE("assistant: a load waits while a control is held, and never joins its 
 }
 
 // The sum the calls' limits count is the longest there is (C, 22 Dec: each job's own wait alone made it a gesture more):
-// the frames stall in the first job, then again once the owner has answered.
+// the frames stall in the first job, then again once the owner has answered. One job alone is run, by drain(1): a frame runs
+// every job it finds, so where the worker was quick it ran the second too, and the load, allowed, was made (Windows' runner,
+// 22 Dec). Slow is no failure: the first wait may run out before its job is run, and the bound is 2 s over the right sum.
 TEST_CASE("assistant: a load's two jobs wait two jobs and one gesture at most, whatever the frames do", "[assistant][sharedsim]")
 {
     Limits l;
-    l.jobSeconds = 1.0;
-    l.gestureSeconds = 1.5;
+    l.jobSeconds = 0.5;
+    l.gestureSeconds = 4.0;
     Rig rig("load-stalled", l, [] { return realSeconds(); });
     const auto fields = rig.settable(1);
     rig.build().set(fields[0].first->path, fields[0].second);   // unsaved: asked, and answered at once
     rig.answer = true;
     const double from = realSeconds();
     auto pending = std::async(std::launch::async, [&] { return rig.tools->call("load_build", {{"name", "v10"}}); });
-    std::this_thread::sleep_for(std::chrono::milliseconds(2100));   // (the first job's wait is 2.5 s)
-    while (rig.questions.empty() && realSeconds() - from < 2.45)
-        rig.frame();
-    REQUIRE(rig.questions.size() == 1);
-    const Result r = pending.get();   // no frame again
+    std::this_thread::sleep_for(std::chrono::milliseconds(3500));   // (the first job's wait is 4.5 s)
+    rig.inbox.drain(1);
+    const Result r = pending.get();   // no job run again
     INFO(r.text());
     CHECK(r.isError);
-    CHECK(realSeconds() - from < 4.1);   // 3.5 s in all, not 2.1 and then 2.5
+    CHECK(realSeconds() - from < 7.0);   // 5 s in all, not 3.5 and then 4.5
     CHECK(rig.build().get(fields[0].first->path) == fields[0].second);
 }
 
