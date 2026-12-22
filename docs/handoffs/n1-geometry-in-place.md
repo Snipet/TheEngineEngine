@@ -657,6 +657,17 @@ writes a second. The gas work is ∫ gas torque · ω over 4.5–6.5 s, minus th
 
       The mend's residue on first and the turbo four is VER-G's: small in level (0.0014) on a very smooth idle
       (0.00024 before).
+  - **Fourth version, tests only; the sim is unchanged** (`e206eb4d`). sha256
+    `6bdb86c9df80dab62bdd65c02181704bc30aaa195a767b8fd78e3e52c4ac2ac4`, tests `d6435d4a`. VER's machine read version 3's
+    nightly stroke/rod landing apart on `comb.gas[2].ticks` (488 against 489) and `comb.one.mix.coolCyl`/`coolPort`.
+    VER's own print shows those one ulp apart (8.5714283 against 8.57142925), with the same lambda asked (1.0), the
+    same oxygen share and ECU state; the last charges differ by about 0.4 % of air, the snapshot's phase. The case's
+    message had printed the fresh value as "8.", read as 8.00. Changes:
+    - those four fields, and `outAir`, are named by kind: the last charge's quantities, recomputed every charge;
+    - the case's message prints full digits.
+
+    Nothing else changed. Named by kind rather than compared within a few ulp, because a tolerance would loosen every
+    field of the instance. Geometry 14 of 14 on this tree (0 unexplained on every landing).
     - **Census on this sim:** 0 of 306 differ from the head (found, not expected). All 14 geometry cases pass. On the
       head, the click cases fail.
 
