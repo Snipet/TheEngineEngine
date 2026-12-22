@@ -3,18 +3,18 @@
 The ruling's point 5 (the queue, "how a speed at peak is read on a flat top"), on the lead's word of 11:26 and 11:28 UTC.
 "Measured" means I ran it, "read" means the source only, "judgement" is marked.
 
-**State (13:40 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits over C's `f58bfcf4` (`tee/PeakPlace.h`), by `git am`; sha256
-`b9605bb462cef51141a704a00f1926628121f6acdf4579706ac0dc7e8fecb122`. **Not called ready yet: three checks are running.**
+**State (14:04 UTC by `date -u`):** filed as `patches/w-peak-words.patch`, five commits over C's `f58bfcf4` (`tee/PeakPlace.h`), by `git am`; sha256
+`b9605bb462cef51141a704a00f1926628121f6acdf4579706ac0dc7e8fecb122`. **Ready, for the lead's word.**
 
 | Measured | Result |
 |---|---|
 | The whole default tier over C's real header, on the branch's code of `a2c8a9a2` | "100% tests passed, 0 tests failed out of 788"; build no warning, lint ok (642 sources) |
-| The nightly cases that cover a curve's peak: `GarageLibraryTest.cpp:216`; `shell.app.cases.nightly` (with `GarageCurveTest.cpp:209`, `:223`); `shell.app.pilot.bake` | passed over my copy of the header; **running over the real one** |
-| The application's tree (`TEE_BUILD_APP=ON`) | **running** |
-| The patch on the branch's newest tip: the interface's, the assistant's and the peak's cases | applies with no conflict; **running** |
+| The nightly cases that cover a curve's peak: `GarageLibraryTest.cpp:216`; `shell.app.cases.nightly` (with `GarageCurveTest.cpp:209`, `:223`); `shell.app.pilot.bake` | 3 entries of 3 pass over the real header |
+| The application's tree (`TEE_BUILD_APP=ON`, release, Linux) | builds, 1,609 steps; 71 warnings, all bgfx's, none in our code. Not started in a window |
+| The patch on the branch's newest tip: the interface's, the assistant's and the peak's cases | on `25ab839f`: applies with no conflict, build no warning, lint ok (643 sources), 398 of 398. The whole tier was not run again there |
 
 Earlier, over a local copy of the header: 773 of 773 at 530 rpm, 774 of 774 at 540; nothing differs between the two widths, neither the 84 curves' words nor
-the 34 goldens; each of the five commits alone builds with no warning and passes its own cases.
+the 34 goldens; before the refiling each of the five commits alone builds with no warning and passes its own cases.
 
 The commits: the shared function; GARAGE; DYNO; the ribbon; the assistant. Each moves only its own goldens.
 
@@ -179,7 +179,7 @@ fingerprint and count move; in DYNO's five the geometry does too, because the ro
 **The dev preset compiles every file of the patch.** None is built only with `TEE_BUILD_APP=ON`:
 - `ui/app/PeakWords.*`, `ui/app/Cockpit.cpp`, `ui/views/garage/*`, `ui/views/dyno/*`: in `tee_ui_app`, so in the dev build and in the application's.
 - `assistant/src/Tools.cpp` and its header: in `tee_assistant`, in both.
-- `ui/CMakeLists.txt`: its include path reaches the application's targets too, so the application's tree is being built with the patch as well.
+- `ui/CMakeLists.txt`: its include path reaches the application's targets too, so the application's tree was built with the patch as well: no warning in our code.
 - The tests: the dev build only.
 
 | Change | Held by a fact (a case) | Held by a picture alone |
