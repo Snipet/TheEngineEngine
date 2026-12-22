@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 15:10 UTC)
+## State (22 Dec, 15:19 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -16,12 +16,13 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-lobe-short-ramp.patch` (on today's stage, and as it is after the pilot and the band) | Filed, **not to land alone**: in the same step as S1's `s1-short-ramp`, on the lead's word. 232 of 232 view cases on today's stage, no golden moved |
 | `iec-lobe-short-ramp-pilot.patch` (after the one above, only where the band is on the branch) | Filed: one case's figures, S1's own |
 | `iec-second-lobe.patch` (on the branch's tip, or after the band): the second exhaust lobe drawn as the free valve it is | Filed at 14:07. `build.lobe.free` passes and fails at each of four breaks; 240 of 241 view cases pass as they were, the one other is `valves.lab`, **whose golden this patch moves, named below before it moved**. Lint ok (640), no warning. **The whole tier 789 of 789, the nightly cases 5 of 5** |
-| `iec-shift-tab.patch` (after the second lobe; needs IE-1's `ie1-shift-tab` and `ie1-gesture-closed`) | Filed 14:41. Shift+Tab from the stage's first button goes to the LAST handle (it went to the first, and then left the stage); the rigs of `ValvesHandleTests.cpp` have IE-1's watch, and none of my scripts leaves a gesture open |
+| `iec-shift-tab.patch` (after the second lobe; needs IE-1's `ie1-shift-tab` and `ie1-gesture-closed` and IE-2's `ie2-shift-tab-in`) | **Refiled 15:19**: IE-2's patch mends it in the shared set, so my loop is gone and one argument stands in its place, `focusByKey(..., step)`. Without it `valves.edit.keys` fails. The case, and IE-1's watch in my rigs, stay |
+| `iec-valves-head-2.patch` (after that) | Filed 15:19. VER-G's three LOWs on the head: a branch that did nothing is dropped, two breaks held by cases |
 | `iec-valves-short-free.patch` (after that) | Filed 14:41. Amber, no stop: "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH", for a free valve shorter than its two flanks and a degree, on S1's suggestion |
 | `iec-valves-band-2.patch` (on the band; tests only) | Filed 15:10. VER-G's breaks that failed no test, held: below |
 | `iec-valves-inks.patch` (on that; tests only) | Filed 15:10. What is amber, strong and faint, by the ink, both themes: below |
-| `iec-bench-words.patch` (on the branch's tip, today's stage; also last in the stack) | Filed 15:10. The flow bench's two "D/4" words stand apart when the valves are nearly of a size; **no golden moved**. `valves.benchwords`; three breaks fail it. 255 of 255 view cases. **Its whole tier on the tip is running** |
-| **The whole stack** | On `d606f5e` (IE-1's eight landed): IE-1's four after them, IE-2's six, the pilot, the band, band-2, the inks, IE-H's three, the head, the second lobe, Shift+Tab, the short free valve, the bench's words. View cases all pass, lint ok, no warning, no golden moved but `valves.lab`. **Whole tier and nightly cases queued** |
+| `iec-bench-words.patch` (on the branch's tip, today's stage; also last in the stack) | Filed 15:10. The flow bench's two "D/4" words stand apart when the valves are nearly of a size; **no golden moved**. `valves.benchwords`; three breaks fail it. 255 of 255 view cases. **The whole tier 803 of 803 on `d606f5e`, the nightly cases 5 of 5** |
+| **The whole stack** | On `327926c`: IE-2's first five, IE-1's four, IE-2's other four, the pilot, the band, band-2, the inks, IE-H's three, the head, the second lobe, Shift+Tab, head-2, the short free valve, the bench's words. 305 of 305 view cases, lint ok (668), no warning, no golden moved but `valves.lab`. **Whole tier running, the nightly cases after it, then the simulator window's step on top** |
 | `iec-free-valve-stage.patch` (last of mine, after the short-ramp two) | **Refiled 15:10** (it replaces 37ea2fd6): stage A's fields that do nothing are out too, on the lead's word of 14:40. **Not to land alone**: in one step with S1's `s1-free-valve-stage`. On the whole stack with S1's five: 301 of 301 view cases, `build.lobe.free` and `build.lobe.law` pass. **Whole tier and nightly cases queued** |
 | `iec-valves-head.patch` (after the band and IE-H's THREE): the head from below on the pilot's stage | **Refiled 14:17** (it replaces 14525b2c) on `ieh-head-derived`, with the eight pictures blessed once, on the lead's word of 14:01 (below); under 10 mm is amber now, no stop. **The whole tier 852 of 852 (with IE-1's eighth in the stack), the nightly cases 5 of 5.** A run in the application: below |
 
@@ -64,11 +65,12 @@ b3ca770718d0a3ed0a89b1b914074c383eeedafc18dfc28dc6a5cf00e94b891f  iec-lobe-short
 dda7b92819eb656285579b996a4d2d4c753928f9a1d479fb65237caa027e2d35  iec-valves-head.patch   (refiled 14:17 UTC; it replaces 14525b2c)
 960f8e3da4d2240d836a87608e7d80c35cd9ad047b34b5c159779b9b2b6bf8a1  iec-second-lobe.patch
 624e7b4618e1ee5b87e442a8de3757fec3b7eb5a8070da930b814d7a7453bfc0  iec-free-valve-stage.patch   (refiled 15:10 UTC)
-38d936a314313c51b486bdbf0bf44ed09cca1a4d984367a93fb46158d7a9602a  iec-shift-tab.patch
+aa42219c22620a2bc641291dc9f239ad7076673b1462968df0d241822b9e5bc3  iec-shift-tab.patch   (refiled 15:19 UTC; it replaces 38d936a3)
 14b527bc61398e2fad39b20003b6ab6e66c422980fb2671219b1b56f683e17c8  iec-valves-short-free.patch   (refiled 15:10 UTC)
 023da6db9ec363385817765b9a10837230a538daddb15116dd363278641186f0  iec-valves-band-2.patch
 7b7b4b9393485ef5b90f0e06781865aa7fdf9bd54839e9bd5936d6736479ac66  iec-valves-inks.patch
 6f64b2adb74a949b7250bef29507709fc63aa7dc55d0f93937f9cfae3ca78059  iec-bench-words.patch
+3654380136713b56c19825df9791f55fff680b9ff46a4f685637cfd4e5b27f3f  iec-valves-head-2.patch
 ```
 
 ## The reviewer's survivors, and what fails now (the lead's word, 11:52)
@@ -408,6 +410,13 @@ stage B's faint, the ghost in the ink of the cam in the hand and none in the oth
 - **The search** answers for each by its name with the reason, on the part's page and with nothing selected (`valves.free.search`, in the frame).
 - **The assistant's field list finds them, without the reason** (read: `assistant/src/Tools.cpp` lists the build's own fields and knows nothing of what a workspace leaves out). Not mine to change: a finding for the lead.
 - **Read on the way, `host/src/Bake.cpp:242-253, 333`:** the bake of the intake phaser's curve moves `valve.inCentre`. On a free intake that field does nothing, so I would expect it to sweep nothing there. Not run.
+
+### VER-G's three on the head (`iec-valves-head-2.patch`), and S1's two on the free valve
+
+- **A rim under the pointer** lights the head and no cam: `valves.edit.head.place`. **The hatched edge's side**, right of an intake's rim and left of an exhaust's at the most: `valves.edit.head.stops`. **The branch for the field's range on a big bore** was dead, as VER-G measured: the handle stops there by itself, with its own words. Dropped.
+- **Not changed:** while a rim is held its words cover much of the other kind's valves (VER-G saw it too). On the other side they would cover the valve in the hand.
+- **The flank is in crank degrees** (S1), 1.1 ms at 6000 rpm for the default 40. The panel shows "deg" beside it already.
+- **To come:** a free valve no longer floats by the cam's spring (ruled; `s1-free-valve-float`, not filed yet). My float lines for a free valve go in the same step.
 
 ### For whoever changes the drag's arithmetic
 
