@@ -1,4 +1,4 @@
-From c70d1bb40b9ade15fa1a2ff02b14ad5e13351d1c Mon Sep 17 00:00:00 2001
+From 5acffcf318c2133b86ba1274b86bb4f9a39082cf Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 14:00:16 +0000
 Subject: [PATCH] host: a gesture held by its owner's lifetime (GestureScope),
@@ -19,25 +19,28 @@ held for minutes a real one); these let the callers make a leak impossible, find
 - gestureDepth(): the open levels, 0 at rest: for tests, so a scripted interaction that leaks one fails where it is made.
 - closeAllGestures(): every open level ended (one step, if the gesture changed something), the count returned: 0 at
   rest, anything else a begin whose end never came, for the frame to name. For the frame's safe moments (IE-1 wires them).
+  Its outermost end failing for memory falls back as the scope's does (H2, 22 Dec): taken back whole, every level
+  closed and counted, nothing thrown.
 Cases [build][undo]: a row destroyed mid-drag (the gesture ends, one step, undone whole); ended once (end() then the
 scope's end; a moved-from scope; inside a bare caller's outer gesture); assigned over an open one (one level left, the new one's); closed over its head, then a new gesture (the old scope's
 end leaves it open); outer ended first (still open, undo refused; the inner's end makes one step); closeAllGestures on
-three leaked levels (3, one step) and at rest (0); the scope's end with its step's allocation failing (taken back, depth
+three leaked levels (3, one step) and at rest (0); closeAllGestures with the step's room failing (2 closed, depth 0,
+taken back, nothing thrown); the scope's end with its step's allocation failing (taken back, depth
 0). Broken by hand: no destructor end fails BuildTest.cpp:789, :790, :792; a move that keeps the source live :784, :793,
 :794, :804, :812; no count :864; no take-back :888 to :890. An end that ignores its number (ends the innermost
 anyway) fails :832; one that ends the innermost level, not its own, :823, :848, :850, :851; a move-assign that keeps the
-old number :823. On h2-empty-gesture (the window's order).
+old number :823; closeAllGestures rethrowing :919 to :923. On h2-empty-gesture (the window's order).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgSy2V7eFxcA5Jr8M6s
 ---
- host/include/tee/Build.h |  48 +++++++++++++++
- host/src/Build.cpp       |  60 ++++++++++++++++++-
- tests/host/BuildTest.cpp | 125 +++++++++++++++++++++++++++++++++++++++
- 3 files changed, 232 insertions(+), 1 deletion(-)
+ host/include/tee/Build.h |  49 ++++++++++++
+ host/src/Build.cpp       |  72 +++++++++++++++++-
+ tests/host/BuildTest.cpp | 158 +++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 278 insertions(+), 1 deletion(-)
 
 diff --git a/host/include/tee/Build.h b/host/include/tee/Build.h
-index e93a6cf7..9d7b0599 100644
+index e93a6cf7..bb821142 100644
 --- a/host/include/tee/Build.h
 +++ b/host/include/tee/Build.h
 @@ -58,6 +58,41 @@ namespace tee
@@ -82,7 +85,7 @@ index e93a6cf7..9d7b0599 100644
      class Build
      {
      public:
-@@ -116,6 +151,16 @@ namespace tee
+@@ -116,6 +151,17 @@ namespace tee
          std::uint64_t redoStep() const noexcept { return redoIds_.empty() ? 0 : redoIds_.back(); }
          // A gesture is open (beginGesture without its endGesture yet: a knob held): a change made now joins it.
          bool gestureOpen() const noexcept { return gestureDepth_ > 0; }
@@ -94,12 +97,13 @@ index e93a6cf7..9d7b0599 100644
 +        // how many it closed: 0 at rest. For the frame's known safe moments (a document switched, a file loaded, the
 +        // window losing the focus with no button down): anything but 0 there is a begin whose end never came, a bug to
 +        // name (the caller logs it). Never called by Build itself: a gesture held for minutes is a real one, and a begin
-+        // while one is open is a nested gesture, not a leak.
++        // while one is open is a nested gesture, not a leak. Should the outermost end fail for memory, the gesture is
++        // taken back whole and closed, as GestureScope's end does, and counted: no level is left open.
 +        int closeAllGestures();
          // Take a gesture back as if it had never begun: a batch that failed part-way (the assistant's set_fields, a load
          // that threw). Every value and source it changed is put back (and sent), NO step is made or kept, nothing goes
          // on the redo stack, and the redo stack is put back as it was before the gesture began (its first change had
-@@ -238,6 +283,9 @@ namespace tee
+@@ -238,6 +284,9 @@ namespace tee
          std::uint64_t nextStep_ = 1;
          std::vector<Change> gesture_;
          int gestureDepth_ = 0;
@@ -110,7 +114,7 @@ index e93a6cf7..9d7b0599 100644
          std::vector<std::vector<Change>> heldRedo_;
          std::vector<std::uint64_t> heldRedoIds_;
 diff --git a/host/src/Build.cpp b/host/src/Build.cpp
-index efb5c821..7d0bb9f8 100644
+index efb5c821..e8be47c9 100644
 --- a/host/src/Build.cpp
 +++ b/host/src/Build.cpp
 @@ -530,6 +530,7 @@ namespace tee
@@ -132,7 +136,7 @@ index efb5c821..7d0bb9f8 100644
              return;
          if (!gesture_.empty())
          {
-@@ -584,6 +587,61 @@ namespace tee
+@@ -584,6 +587,73 @@ namespace tee
          });
      }
  
@@ -147,7 +151,17 @@ index efb5c821..7d0bb9f8 100644
 +        int closed = 0;
 +        while (gestureDepth_ > 0)
 +        {
-+            endGesture();
++            try
++            {
++                endGesture();
++            }
++            catch (...)
++            {
++                // (as GestureScope::end: the outermost level's end failed for memory, the gesture still open with all
++                // it holds; taken back whole and closed, so no level is left open behind the count)
++                abandonGesture();
++                endGesture();
++            }
 +            ++closed;
 +        }
 +        return closed;
@@ -184,8 +198,10 @@ index efb5c821..7d0bb9f8 100644
 +        }
 +        catch (...)
 +        {
-+            // (only the step's room can fail: the gesture is still open, with all it holds; taken back whole, it is
-+            // empty, and its end then allocates nothing)
++            // (the step's room, or a source put back (dropUnchanged), failed: the gesture is still open, with all it
++            // holds; taken back whole, it is empty, and its end then allocates nothing. Should the take-back's own
++            // put-back fail too, memory gone for good, the throw leaves this noexcept end and ends the application:
++            // accepted (H2, 22 Dec), as with any allocation the frame cannot do without)
 +            build->abandonGesture();
 +            build->endGesture();
 +        }
@@ -195,7 +211,7 @@ index efb5c821..7d0bb9f8 100644
      {
          if (gestureDepth_ > 0)
 diff --git a/tests/host/BuildTest.cpp b/tests/host/BuildTest.cpp
-index ae88e0d3..9dac97c3 100644
+index ae88e0d3..d6e17582 100644
 --- a/tests/host/BuildTest.cpp
 +++ b/tests/host/BuildTest.cpp
 @@ -4,6 +4,8 @@
@@ -207,7 +223,7 @@ index ae88e0d3..9dac97c3 100644
  using namespace tee;
  using namespace tee::test;
  
-@@ -766,6 +768,129 @@ TEST_CASE("an allocation that fails in an edit joining the gesture's change of i
+@@ -766,6 +768,162 @@ TEST_CASE("an allocation that fails in an edit joining the gesture's change of i
      }
  }
  
@@ -329,6 +345,39 @@ index ae88e0d3..9dac97c3 100644
 +        tee::test::AllocationCounter::failThisThreadAfter(0);
 +    }
 +    CHECK(b.gestureDepth() == 0);          // no level left open behind it
++    CHECK(b.get("engine.idle") == idle);   // taken back whole
++    CHECK(b.save() == saved);
++    CHECK_FALSE(b.canUndo());
++}
++
++TEST_CASE("closeAllGestures that cannot make the step for memory takes the gesture back whole, closes every level, counts "
++          "them",
++          "[build][undo]")
++{
++    if (!tee::test::AllocationCounter::available())
++        SKIP("the failing operator new is not built here (Windows, ThreadSanitizer)");
++    const auto sim = standinSim();
++    Build b(sim->fields());   // a new build: the step's room is an allocation
++    const double idle = b.get("engine.idle");
++    const std::string saved = b.save();
++    b.beginGesture();
++    b.beginGesture();
++    b.set("spec.engine.idle", idle + 10);
++    int closed = -1;
++    bool threw = false;
++    tee::test::AllocationCounter::failThisThreadAfter(1);
++    try
++    {
++        closed = b.closeAllGestures();
++    }
++    catch (const std::bad_alloc&)
++    {
++        threw = true;
++    }
++    tee::test::AllocationCounter::failThisThreadAfter(0);
++    CHECK_FALSE(threw);
++    CHECK(closed == 2);
++    CHECK(b.gestureDepth() == 0);
 +    CHECK(b.get("engine.idle") == idle);   // taken back whole
 +    CHECK(b.save() == saved);
 +    CHECK_FALSE(b.canUndo());

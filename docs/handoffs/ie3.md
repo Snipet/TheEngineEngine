@@ -3,26 +3,28 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 15:08 UTC)
+## State (22 Dec, 15:37 UTC)
 
 | Patch (`patches/`) | What | State |
 |---|---|---|
 | `ie3-derived-redline.patch` | Today's stage: the piston speed follows the redline the engine runs to | **ON THE BRANCH**, `687322d1` (13:29, on the lead's word). Alone: 768 of 768, nightly 5 of 5 |
 | `ie3-engine-pilot.patch` | The four handles, behind `--pilot engine` | **Refiled**, sha256 `8e7d5f6f8f0aa11c6437343cc718baa9278ac42d306cabf88eb2416b96e96fff`. It replaces `590ca05c` |
-| `ie3-engine-inks.patch` (on the pilot; tests only) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
+| `ie3-engine-inks.patch` (on the pilot; tests only; **VER-G: GO**, as for the next two) | Each amber figure and each dim size held by its ink, on graphite and on paper (VER-G's finding) | Filed, sha256 `8250e34fdc7b4b086039910ec531b7230fd2bf06c894abba29f7580903c3df68` |
 | `ie3-gesture-watch.patch` (on the inks; tests only) | No script leaves a gesture open; Escape after a Tab in a drag; the wheel in the frame. **Needs `ie1-gesture-closed` and `ie1-shift-tab`** | Filed, sha256 `8e8e3c5f2f93ab4507404889dc896337f6a09b9a08c010c6a08db5684c0c54d0` |
 | `ie3-reviewer-cases.patch` (on the watch; tests only) | VER-G's three other breaks: the unset stroke's own number, the piston speed in ft/min, the held picture let go of | Filed, sha256 `113bbf5a51316866f70083d9a632ac7632114272284301b0149292234ee19ade` |
 | `ie3-shift-tab-back.patch` (on the reviewer's cases; tests only) | F6 and then Shift+Tab goes back through the handles from the last. **Needs `ie2-shift-tab-in`**, whose mend it holds; no line of ENGINE's changes | Filed, sha256 `38b4996280bc09ada59f4cbe1aacbc56367ad3fac50a5cb5e86bdcb047952561` |
-| `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. **Its whole tier is running** |
+| `ie3-section-valves.patch` (last, after IE-H's three) | Both stages: the section draws the build's own valves, below | Filed, sha256 `79496e3f6ec6d4b2d0bd078bd04c14b7fbea72452edb1adf10f1e1d9f221ae1c`. Whole tier 879 of 879, nightly 5 of 5. No verdict yet |
+| `ie3-section-plug.patch` (on the valves) | The section's spark plug stands in the gap between its two valves (VER-G's finding) | Filed, sha256 `c21965321ef84a00f67de50825e47e5de2ebd52ac896e27684fc5e1539b3273d`. The 138 quick cases below pass; **in no whole tier yet** |
 
 **Order** (`git am`): IE-1's eight are on the branch. Then IE-1's four; IE-2's nine; `iec-valves-pilot`, `iec-valves-band`; the pilot, the inks, the watch, the reviewer's cases, Shift+Tab; IE-H's three (with IE-C's
-stage, when it is filed); the valves.
+stage, when it is filed); the valves, the plug.
 
 | Whole combinations, Linux, dev tree | Default tier | Nightly |
 |---|---|---|
 | 23 patches: to the inks and the watch, IE-2's first six | **862 of 862** (1475 s) | **5 of 5** |
-| The reviewer's cases, IE-H's three and the valves too, IE-2's first six | running, no count | not yet |
-| The whole order above | building, no count | not yet |
+| The reviewer's cases, IE-H's three and the valves too, IE-2's first six | **879 of 879** (1198 s) | **5 of 5** |
+| The whole order above, but for the plug | running, no count | not yet |
+| The whole order above | queued | not yet |
 
 The five nightly cases are those named below. Lint ok on the whole order. No golden of the branch moved in the first; of the second, the 137 quick view cases of ENGINE, the frame, the stages, FLOW and VALVES pass. What follows is the pilot's own filing.
 
@@ -138,6 +140,8 @@ The section drew every engine's valves at 0.40 and 0.34 of the bore. Both stages
 - **Sizes, places and the overlap are IE-H's** (`headOf`, `planOf` in `HeadBelow.h`), so the two drawings agree. The simulator knows no valve's place.
 - **The section is a cut and may differ from the head's plan.** Two valves that stand clear of each other in the head can cross in one flat cut; there the section spreads them evenly. And four valves can overlap in
   the head yet stand clear in the cut: the line still says OVERLAPPING.
+- **The plug** stood on the bore's axis, and the wider intake crosses it, so the plug was drawn over the intake's edge. `ie3-section-plug` puts it, and its spark, midway between the two heads. The gap is often no wider
+  than the plug, which then touches both. With no size known it stays on the axis. The pilot's eleven goldens move once more for that alone; none on the branch.
 - **Against the running simulator:** `ui.build.engine.valves` reads the diameters the simulator uses: 130 shipped builds with the lab, 46 of them with a size of the simulator's own, all to a micron; the other 162 are
   under the cam dial. The engine is on the starter when they are read: a build that turns the lab on without changing the engine's size has no head in the simulator until the crank turns (it reads 0 until then).
 - **Goldens:** the pilot's eleven are remade, for one reason: their document has the valve sizes at 0, so the section draws the simulator's own, with the line. Today's on the branch do not move: their documents say
@@ -158,6 +162,8 @@ The section drew every engine's valves at 0.40 and 0.34 of the bore. Both stages
 | The line over another line; the drawing not lowered for it | EW 896; 1133 | `drawn` |
 | The simulator's own size plain on the stage; the doubt not amber | EW 897 | `drawn` |
 | The person's unit not followed | EW 398 | `drawn` |
+| The plug on the axis, or as far to the wrong side | SV 42 | `sizes`, `drawn` |
+| The stage draws the plug on the axis; its spark there (two breaks) | EW 984; 993, 994 | the eleven goldens; `drawn` |
 
 Compiled by the dev tree: every file it changes. Linux only; nobody but me has looked at its picture.
 
