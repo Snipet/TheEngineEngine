@@ -142,7 +142,8 @@ namespace tee
                       std::string& error);
         std::string save(BuildPart part = BuildPart::Whole) const;
         bool saveFile(const std::filesystem::path& file, BuildPart part, std::string& error) const;
-        // What the build holds that the program does not know: dotted paths under "spec", each with its JSON.
+        // What the build holds that the program does not know: dotted paths under "spec", each with its JSON (a '.', a '['
+        // or a backslash in a name itself has a backslash before it: "engine.a\.b" is engine's field "a.b").
         const std::map<std::string, std::string>& unknown() const noexcept { return unknown_; }
 
         // ---- each field's source (docs/formats.md, "sources"; docs/handoffs/c-build-sources.md) -------------------
