@@ -492,7 +492,7 @@ counted to 1. Eleven such breaks were made again here: each fails now. **Two pas
 bounce's lift (within 0.05 %).
 
 **And `s1-cases-last.patch`, tests only, the eleventh:** VER-S's four last breaks, each failing now: a free valve spared only on pushrods; a cam that states a free valve's own numbers taken for no change; the bounce's
-lift on stage B by A's lobe; the second exhaust event added to the main one in the Scope. `valvetrain.` with it: 35 of 35. The whole tier was not run again, since only two test files change.
+lift on stage B by A's lobe; the second exhaust event added to the main one in the Scope. `valvetrain.` with it: 35 of 35. **The whole tier on the eleven: 787 of 788**, the bakes' key as before. VER-S: GO (16:13). It is not in the window's stack: it lands after it, on the lead's word.
 
 **VER-S's verdict (16:04, `ver-s.md`): GO for 4 to 10**, 4 with 8, 5 with 9, 6 with `iex-scope-events`. Its own tier on the ten: 806 of 807 (the bakes' key), nightly 2 of 2.
 
@@ -546,3 +546,14 @@ Written before the runs (12:21, 12:37, 12:46, 13:31 and 13:40 UTC).
 - **Wrong:** that the mended fourth and what follows it would move one build. Three move.
 - **Wrong:** that a cylinder's area never steps by more than the leak.
 - **Wrong:** 5.5 % as the most a cylinder's area steps; it is my case's figure (VER-S: 7.8 %).
+
+## 8. For a later window (known, not mended)
+
+What each would take is my estimate from the code; none of it was tried.
+
+| What | What it would take |
+|---|---|
+| **The bounce's small steps are per tick of 16 samples** (`kVtSevStep`, `lab.fm`), so at twice the sample rate a bounce grows twice as fast in time | One line: a rate a second times `d16`, which `control` already has (75 a second is today's step at 96 kHz). A case at two rates. The three parts' hashes could move again by rounding |
+| **`tel.valve.inDur1mm` runs long under continuous lift** below full lift (158 for 150 at half the command, 104 for 60 at the least) | The full lobe asked where it reaches 1 mm over the live lift's share (`riseDeg`), when the command moves and not each tick. `tel.valve.overlap` leans on the same estimate and would change with it. Telemetry only, so no hash should move |
+| **A free valve's own limit is in degrees** (`freeFlank`), so the valve gets quicker with the engine | A time for the actuator, a field for it, the flank made again as the speed moves, and a source for the milliseconds |
+| **A cylinder does not enter or leave deactivation while it floats** (`powerStroke`, `lab.fm`, asks for no area at all) | The same `shut` test as the change of lobes, and a case. The rule works at low speed, where few engines float |

@@ -3093,6 +3093,60 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 16:41 UTC (the lead, by `date -u`). `main` = d606f5e4 SINCE 16:29:45 (fast-forward from 456fa9ce, the push's
+own line `456fa9ce..d606f5e4  d606f5e4 -> main`): THE UNDO FAULT'S CURE IS ON `main`. THE BRANCH'S CODE TIP IS
+3b24d364; three pushes have the lead's word at this moment (IE-1's four more, H2's `h2-load-waits` with
+`[soak]`, IE-C's `iec-never-float`). `sim/`, `host/`, `tools/` and the baked tables are frozen.**
+
+- **THE CHECKPOINT, each condition read by the lead:** run 51085156902 on d606f5e4: completed success, its four
+  jobs success on that one commit (the steward's counts: Linux 802, macOS 801, Windows 792); its long run (job
+  157740350015) ended 16:28:58: from its log: **"100% tests passed, 0 tests failed out of 236"** (5187 s) and the
+  nightly window "0 tests failed out of 9" (the steward: combo 2626 ok + 120 ok-known; silent 145/251; gauge
+  646.19 s on a Xeon 6975P-C, in its band); `main` to d606f5e4: eight commits, 26 files, IE-1's eight and nothing
+  else. `main`'s own run: 51110068440. **`main`'s run on 456fa9ce before it (51090682097) ended green on three
+  after the lead restarted its unacquired macOS job (788 of 788): the owner's Mac and Windows builds of that
+  commit exist** (`TheEngineEngine-macos-arm64` 55.6 MB, `-windows-x64` 49.6 MB).
+- **THE NEXT LONG RUN: 96b86de0's, started 16:29:00:** W's five, M3's three, IE-2's four, IE-C's second lobe and
+  H2's load step together. The next checkpoint: a tip whose own three jobs are green and whose frozen trees,
+  `app`, `shell` and `assistant` are 96b86de0's, when it is green. H2's second `[soak]` push queues its own long
+  run behind it. The newest tip's macOS job (f1cba446) was cancelled unacquired: the lead restarts it when that
+  run has ended.
+- **WORDS GIVEN (16:36 to 16:40):** (1) **IE-1's four more** (62894959…, 59e547bc…, ef5dbe62…, 053b8d96…): VER-E:
+  GO on each (803 of 803 in its chain, eight nightly, 17 window tests; green since 15:33 and not told until
+  16:30, its own fault, said by it); IE-1: 839 of 839 over IE-2's four, 17 window tests, sixteen nightly; the
+  lead: 377 of 377 interface cases, three breaks each caught (`ui.frame.tab.drag`, `ui.frame.burst.gone`,
+  `ui.frame.shifttab`), the application's tree 17 of 17, **the whole tier 839 of 839**. With them in, the pilot
+  stages are free to land. (2) **`h2-load-waits`** (bbaa518f…: a load waits for a held control as `set_fields`
+  does; the two jobs wait two jobs and one gesture at most; the long case in three): C: GO; H2: 832 of 832; the
+  lead: 54 of 54 `assistant.` entries; break: the load never seeing the hand fails `assistant.sim`. (3)
+  **`iec-never-float`** (4b4519fc): VER-G: GO (834 of 834; on the running simulator all 195 four-strokes with no
+  spring rate read 0 and all 97 with one read a speed; seven revved to their limiters with nothing floating);
+  the lead: 372 of 372 interface cases; break: a 0 taken as a speed again fails `ui.valves.neverfloat`.
+- **ANOTHER TEST THAT PASSED WITH A CHECK NEVER MADE (M3, read from CI's logs on all three platforms):**
+  `shell.headless.tone` makes 6 of its 7 checks at any speed: tee-headless drops the checks written at the same
+  time as the script's `end`; made now, the seventh passes. **M3's audit of the window tests: on 456fa9ce's and
+  f47c2a0f's Linux window steps and e80292d7's nightly step every script with checks ran all of them** (9 of 9,
+  2 of 2, 3 of 3, 3 of 3, 1; 46 of 46, 7 of 7, 24 of 24); the keys-only scripts give no witness. `m3-script-whole`
+  written (both programs: a run fails for each line never run; every verdict says lines and checks run); its
+  tier running. `assistant.sim` over the 90 s rule (H2: 100 to 132 s): covered by `m3-entries-90s` (eee7b943…),
+  whose five shards hold with H2's waits case in (the largest 47 s).
+- **THE SIMULATOR WINDOW:** P's rebuilt trial stack of 16 (the pair, N1's four, S1's ten, the spark key): no
+  collision; hashes stage by stage: N1's four 0; S1 4 moves two cam parts; S1 8 moves a third and one again; **3
+  of 306 against the pair, S1's three named parts**; its build and tier running; the rehearsal follows unless
+  VER says NOT YET. **VER, interim on N1's walls and headers-gas: no blocker** (its seven variants on the null,
+  `tUse[0]` never falling by 30 K in a frame; rod and piston-mass drags on their nulls; four mutations caught);
+  its tier and the books to come. VER-S: GO on S1's eleventh (tests only; after the window). The integrator has a
+  heads-up. **IE-C's free-valve patches of the same step exist in two lists** (with the pilot: 624e7b46,
+  b90dac7f; without: `-today` cae4f4a9, 4ef22c77), `iec-never-float` first in either.
+- **FOR THE NEXT HOST WINDOW (C), ruled in:** `c-gesture-scope` (010383b7…: H2's GO); `tee/Unread.h` ("this
+  field does nothing on this build, and why", with a host test that each listed field moved alone gives a
+  bit-identical predicted point) and the phaser's bake refusing on a free intake by the same rule (C measured:
+  with a range it ran six bit-identical curves and then said "fails the idle gate", the wrong reason).
+- **VER-G, FOR EVERY STAGE:** the shared "no text over text" check (`textFaults`) passes two lines up to about 4
+  px into one another: it measures a tightened check stage by stage and lists what goes red; the tightened check
+  lands when the list is empty. Its GOs: `ie3-section-plug` (c2196532) and `ie3-section-cases` (4bc0df66).
+  IE-3's whole landing order (24 patches): 889 of 889.
+
 **22 Dec, 16:09 UTC (the lead, by `date -u`). `main` = 456fa9ce (its Linux and Windows builds green; its macOS job
 running on attempt 2). THE BRANCH'S CODE TIP IS 3b24d364. NEXT MOVE OF `main`: d606f5e4 when its long run (since
 14:56:30) is green. THE SIMULATOR WINDOW IS NOT OPEN: its stack of 16 has every verdict but one (VER on N1's last

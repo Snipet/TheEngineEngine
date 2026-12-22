@@ -13,7 +13,7 @@ not list. MEASURED: run here. READ: in the code. JUDGEMENT: mine. Linux containe
 | `iec-valves-head-2.patch`, `iec-valves-short-free.patch`, `iec-shift-tab.patch`, `iec-bench-words.patch`, `ie3-shift-tab-back.patch` | **GO** |
 | `ie3-section-valves.patch` | **GO WITH** `ie3-section-plug.patch` in the same push: without it the plug stands over the intake's edge |
 | `ie3-section-plug.patch`, `ie3-section-cases.patch` | **GO** |
-| `iec-never-float.patch` (today's stage, a fault on `main`) | No fault found; the whole tier and the window tests with it are running (section 9) |
+| `iec-never-float.patch` (today's stage, a fault on `main`) | **GO**; three cases asked for (MEDIUM), which may follow (section 9) |
 | `iec-valves-band-2.patch`, `iec-valves-inks.patch`, `ie3-engine-inks.patch`, `ie3-gesture-watch.patch`, `ie3-reviewer-cases.patch` (tests only) | **GO**: each of my breaks they are for fails with them, and they pass on the code unchanged |
 
 ## The three stacks
@@ -196,6 +196,8 @@ MEASURED: the authors filed tests-only patches, and I made my own 19 surviving b
 ## 9. `iec-never-float.patch` (today's stage)
 
 - **Taken:** `4b4519fc`, on the branch's tip `c0b796bb`.
+- **Run:** no warning from our code in either tree, lint ok (659 sources); **the whole default tier 834 of 834; window tests 17 of 17; nightly 5 of 5** (`shell.workspace.engine`, `.valves`, `ui.build.reverse`, `ui.frame.pictures`,
+  `ui.stages.help.pictures`). No golden moved. Compiled by both trees.
 - **The claim against the running simulator (MEASURED),** a probe of mine over every file under `content/builds` that loads as a build, parts included: of 292 four-strokes, 195 state no spring rate and read a float speed of 0; 97 state one and read a speed, never 0.
   Among whole builds, counted from the files: 136 of 204 four-strokes state none (IE-C counts 123 of 169, by another list).
 - **0 is "never" (MEASURED on seven, READ for the rest):** seven of the 0s revved to their limiters, up to 16,032 rpm, without floating; an eighth, a large diesel, did not start in my probe. `float.fm`, `speedFor` and `severity`: no rate or air springs gives 0, and 0 never floats.
@@ -214,8 +216,8 @@ MEASURED: the authors filed tests-only patches, and I made my own 19 surviving b
 
 MEDIUM: the three in bold on the left. The code is right in all seven. The cases may follow the landing.
 
-**For every stage (READ): `textFaults` does not see a small overprint.** It trims each glyph by 1.5 px a side and wants more than 1 px of overlap left (`tests/ui/views/EngineTests.cpp:274`, `:305`), so two lines up to about 4 px into one another pass. That is why this fault was
-never caught, and why its own new case does not hold it.
+**For every stage: `textFaults` does not see a small overprint** (corrected at 16:41; I first wrote "about 4 px", reading the glyphs' quads as ink). A quad carries 7 texels of the atlas's padding a side, some 1.5 px on the 10 px type, which its trim of 1.5 px takes off; what it then
+forgives is the 1 px of overlap it allows (`tests/ui/views/EngineTests.cpp:274`, `:305`; READ). On larger type the trim is less than the padding. This fault's overprint passes it (MEASURED: my break puts it back and the case stays green).
 
 ## 10. Not shown
 

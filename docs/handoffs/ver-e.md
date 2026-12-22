@@ -10,6 +10,10 @@
 | `iec-valves-bench-cap.patch` | `40a4bc07…` | **GO** |
 | IE-1's eight, `ie1-fielddoc-gesture` to `ie1-table-left` | section 2 | **GO**, together |
 | IE-2's four, `ie2-handle` to `ie2-burst` | section 3 | **GO**, together; no stage handed to a person before `ie1-shift-tab` has landed |
+| `ie1-bursts-chat-window.patch` | `62894959…` | **GO** |
+| `ie1-frame-cases.patch` | `59e547bc…` | **GO** |
+| `ie1-gesture-closed.patch` | `ef5dbe62…` | **GO** |
+| `ie1-shift-tab.patch` | `053b8d96…` | **GO** |
 
 ## 1. Today's cam stage: IE-C's three (verdict 12:24 UTC)
 
@@ -170,3 +174,43 @@ Five of the fourth:
 | A wheel's step and the drag after it, elsewhere, were one undo step | cured in the frame | MEASURED: two steps, `handle.frame.apart`. On a bare board, without the frame, still one |
 | A wheel's notch that makes the page again leaves the undo step open | not theirs | MEASURED: these four do not cure it. IE-1's eighth does, and is on the branch |
 | A handle destroyed while it holds a gesture | open here | READ: `ie2-burst-owner` is for it, judged on its own |
+
+## 4. IE-1's four after the eight (verdicts 16:30 UTC)
+
+**GO for each of the four.** No fault found in the code. Six breaks fail no test, each LOW.
+
+### Applied and run
+
+- `git am` in the page's order on the eight and IE-2's four: no conflict; the sums are the page's.
+- **The whole chain ran with `ie2-burst-owner` on top of them, never without it:** no warning, lint ok (653), no golden changed; the default tier 803 of 803, `host.timing` last and
+  alone; nightly 8 of 8 (`ui.build.reverse`, `.inspect.pictures`, `.rows.pictures`, `.rows.focus.pictures`, `.tunenightly`; `shell.app.cases.nightly`, `shell.workspace.engine`, `.valves`);
+  the application's tree no warning, window and probe cases 17 of 17. None of the four changes a file that only that tree compiles.
+- **On the eight alone, with nothing of IE-2's:** 85 interface cases, the burst's and the rows' groups on the real document, and `[keys]`: all pass.
+- **Not run:** the default tier on just the eight and the four; the four on today's tip (IE-1 and the lead did); macOS, Windows; a real window minimised or losing the keyboard.
+- The chain was green at 15:33. I told the lead at 16:30: my script spoke only once the breaks had ended.
+
+### Broken by me
+
+| | Result |
+|---|---|
+| The card's burst not closed before an undo; a table's not; Cmd+Y undoes; F6 taken with Cmd, Ctrl or Alt; a right press asked of the handle (the five no test failed in section 2) | caught, each: `HandleKeysTests.cpp` 597; `BurstTests.cpp` 37; `HandleKeysTests.cpp` 634, 644, 613 |
+| The keyboard lost ends a drag the pointer holds | caught, `FrameTests.cpp` 1798 |
+| The burst closed when the chat closes, not when it opens | caught, `FrameTests.cpp` 1784 |
+| Tab still in a drag, Shift+Tab not | caught, `HandleKeysTests.cpp` 819, 821 |
+| The watch never finds a gesture left open at rest | caught, `HandleKeysTests.cpp` 690 |
+| The handle asked also for a press off the stage or on the open card | **NO TEST FAILS** (as in section 2) |
+| The keyboard lost closes the inspector's bursts only, not the stage's | **NO TEST FAILS** |
+| Tab does nothing also within the half second after a wheel's step | **NO TEST FAILS** |
+| Shift+Tab goes back in whichever pane has the keys; with a button of the frame focused; with the stage in a window of its own | **NO TEST FAILS**, each of the three |
+
+The last three, run after the verdicts: a watch that takes the pointer as still held after its release: caught, `HandleKeysTests.cpp` 165. A leak put into the rows (a burst that rests five
+seconds, not half of one): caught, by the rows' own cases (`InspectTests.inc` 141, 145) and by the watch, which names it (`HandleKeysTests.cpp` 165: "opened at or after the wheel"). A watch that does not pass on a key's release:
+**NO TEST FAILS**, LOW, a gap of the test kit alone. Of the 18: 11 caught, 7 not.
+
+### Findings
+
+| | Weight | |
+|---|---|---|
+| The six above | LOW | MEASURED as gaps in the tests. JUDGEMENT: the code as filed is right in each |
+| Tab in mid-drag, then Escape | cured | MEASURED on a stand-in handle in the frame (`frame.tab.drag`). On the real handle: VER-G's measurement, not mine; `ie2-tab-case` is next |
+| The watch passes on every call of FunkGui's `Panel` | | READ: it hides nothing from the cases under it |

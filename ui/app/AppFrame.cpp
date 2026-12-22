@@ -1393,6 +1393,7 @@ namespace tee::ui
     {
         if (chat_ == nullptr || on == chatOpen_)
             return;
+        closeInspectorBursts();   // (the page under the chat is not ticked: a burst on it would not rest until it closes)
         chatOpen_ = on;
         if (on)
             card_->close();
@@ -2287,6 +2288,7 @@ namespace tee::ui
 
     void AppFrame::keysLost()
     {
+        closeBursts();   // (a window minimised does not tick: a burst would not rest until it is back)
         Board::keysLost();
         for (Page& page : pages_)
             if (page.panel)
@@ -2390,6 +2392,11 @@ namespace tee::ui
                 keysToNextPane(e.mods.shift);
             return true;
         }
+        // Tab in a drag goes nowhere: the control being dragged must keep the focus, or Escape no longer reaches it to take
+        // the drag back (it cannot ask for Tab itself: only an item that takes every key is offered it, and a drag leaves
+        // the driver's keys alone).
+        if (e.key == funkgui::Key::tab && dragOpen())
+            return true;
         if (focus() >= 0 && item(focus()).takesAllKeys() && Board::key(e))
             return true;
         if (e.key == funkgui::Key::escape && card_->isOpen())
@@ -2459,6 +2466,15 @@ namespace tee::ui
             }
             else if (focus() >= 0)
                 bringSettingsIn(item(focus()));
+        }
+        // Shift+Tab while the stage has the keys (IE-1): back through the stage's own stops first, as Tab goes forward
+        // through them (Board::key gives the inner Panel no Tab with Shift: from a handle it went to the frame's last
+        // button). Past the stage's first stop it goes on as it did, and the stage is still where the keys come back to.
+        if (e.key == funkgui::Key::tab && e.mods.shift && focus() < 0 && !detachedShown() && panes_->hasKeys(&current()))
+        {
+            if (panes_->key(e))
+                return true;
+            panes_->giveKeys(&current());
         }
         // Tab past the inspector page's last stop (the owner's report, 29 Nov, 4.4: it went to the top bar's SETTINGS):
         // the next stop is the inspector's own, the shown page's tab, else its header's ALL, else the rows' first again;
