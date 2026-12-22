@@ -162,7 +162,9 @@ At 18:50 UTC all three and the check applied in order on the tip, over IE-2's se
 - **The dropped number was worse than said.** It was **"2 m"**, and in that view (TUNNEL from TRACKSIDE, 1280x800) **the only number any ring had**. Now nothing is dropped: against LISTEN before both mends, 200 scenes, no word is gone, and "2 m" is new in five (from the DRIVER's seat, 1100x700).
 - No golden moves with either. The interface cases: 403 of 403 with TUNE's.
 
-## From VER-E's verdict on the overprints: three more, filed 22 Dec, 19:53 UTC, not landed; their whole tier is running
+## From VER-E's verdict on the overprints: three more, filed 22 Dec, 19:53 UTC, not landed
+
+**All six together (Linux, `3da78cf`, exactly as filed): whole dev tier 880 of 880**, 771 s; the application's tree built, window tests **17 of 17**; sixteen nightly cases **16 of 16**; no warning, lint ok.
 
 In this order over `ie1-overprints`, `ie1-tune-lamp`, `ie1-overprints-2` ([ver-e.md](ver-e.md), sections 8 and 9):
 
@@ -180,9 +182,12 @@ In this order over `ie1-overprints`, `ie1-tune-lamp`, `ie1-overprints-2` ([ver-e
 
 ## The check over the shipped builds: filed early, NOT TO LAND before VER-G's list is mended
 
-**Being reworked, refiled unfinished (`ebeb8c5`), over all six patches above:** VER-E's blind spots 1 to 3 are in, imperial units too; its first run is going, and the one notice that is meant to lie over the map is not named yet. The figures below are of the version before (`7f1b879`).
+**Reworked on VER-E's section 9, filed (`87064e5`), over all six patches above.** Words hidden by something opaque count now; two texts of one style at the seam; LISTEN from seven cameras, the engine heard from each; imperial units; files that are no build are counted (two).
+**Named at its head as not looked at:** a word that is gone; hot oil and coolant, a moving car, a gear in, a launch, a slipping wheel, a stopped engine; an open card, the chat, a tooltip, a held handle; the inspector's other pages; widths between the five; the demo engine's stages; the pilots.
+**Its first whole run (`3da78cf`, before the one exemption):** 306 builds, 47,171 frames; six parts of 320 to 433 s, 761 s together at -j4. It gave the open rows below (T14's was not met: its point moves), nothing in LISTEN, nothing that only imperial units show, and one covered thing: TUNE's notice over a map not baked, opaque, on
+purpose. That is exempt by its words, and only where it does hide the numbers. **CAR's CENTRE box over REAR put back: the check names it.** The figures under this are of the version before (`7f1b879`).
 
-`ie1-text-over.patch`, over `ie1-overprints`, `ie1-tune-lamp` and `ie1-overprints-2`, in that order (refiled; `tests/ui/TextInk.h` went to the last), commit `7f1b879`, sha256 `6e77f39426d217f672cde9e9545935f566c09f1f309e2c6cbbcdbb0436065363`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
+`ie1-text-over.patch`, over `ie1-overprints`, `ie1-tune-lamp` and `ie1-overprints-2`, in that order (refiled; `tests/ui/TextInk.h` went to the last), commit `7f1b879`, sha256 `353cfcd40d3998a6576ea839183f0460c1d0edc03332c0a0bc759aec4fb1ecc0`. Nightly `ui.frame.text.over.1.pictures` to `.6.pictures`; quick `frame.text.over` in `ui.build`. It is red until every open row is mended. Lint ok, built with no warning.
 
 **Its first run (Linux, 22 Dec, 18:00 UTC, over the four mends):** all 306 builds, idling and at full throttle, 36,155 frames. **Six parts of 244 to 284 s each; 523 s together at -j4.** The quick one over four builds adds about 5 s to `ui.build`. (The full run was of the case before it
 printed a build's warnings; the filed one was built, and run as the quick case and over one build.)
