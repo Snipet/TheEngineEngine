@@ -3093,6 +3093,39 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 13:15 UTC (the lead, by `date -u`). THE HOST WINDOW IS COMPLETE ON THE BRANCH: code tip e80292d7 (13:14).
+`sim/`, `host/`, `tools/` AND THE BAKED TABLES ARE FROZEN AGAIN. The next push (IE-X's three for today's exhaust)
+is held until e80292d7's own Linux, macOS and Windows jobs have started. `main` = 8ea7ca74.**
+
+- **What the window holds, in the order it landed:** C's four (68d34b28: the dyno's approach to the cut, the
+  journal first, endGesture's room, `peakPlace`); P's seven and the page (76ce2081: the validation's generator,
+  lint's rule 13, the peak read as its place); B's nightly case mended (a418911a) and `b-absorb-name-notes`
+  (246330ad); C's three (13:12: 519df8db the hunting fixture at 2100 rpm, f58bfcf4 `tee/PeakPlace.h` with the
+  540 rpm width and `peakBridge()`, 125db74e the limiter case restated); H2's two (13:14: fecf6ce0 `Build::undo`
+  and `redo` refused while a gesture is open, e80292d7 an unknown field with a dot, a bracket or a backslash kept
+  and named). Between them, not of the window: IE-C's three for today's cam stage and IE-X's silencer (`ui/views`
+  and their tests).
+- **C's three, read back by the lead:** seven files (`host/include/tee/PeakPlace.h` new, `Predict.h`,
+  `host/src/Predict.cpp` 60 lines out, `tests/host/CMakeLists.txt`, `EngineTest.cpp`,
+  `tests/host/alone/PeakPlaceAlone.cpp` new, `tests/ui/build/DynoLimiterTests.cpp`); the header as pushed:
+  `kPeakBridgeRpm = 540.0`, `peakBridge()` the width over the median step in rpm, less one, held to
+  0..`kPeakBridge`; only standard headers; one `[soak]` line. C's tier on the three over 1359ecaf: 775 of 775.
+  The lead had no rehearsed tree for these three (they were never patch files): its own build of the tip follows.
+- **H2's two, read back by the lead:** `host/include/tee/Build.h`, `host/src/Build.cpp`,
+  `tests/host/BuildTest.cpp`, `docs/formats.md`: **each identical to the file the lead built and broke**; one
+  `[soak]` line; `sim` 9be9960e, `content` d294b9bd, `tools` b953fe4a unchanged, so no bake key moves. `host`
+  4a5c03b6, `tests` 452602de.
+- **CI.** Run 51066730226 on e80292d7: its long run is the one waiting now (it replaced C's and P's waiting ones:
+  **one long run judges the whole host window**, when the scheduled run 51034450396 lets the group go: in
+  progress since 11:15:16, two hours at this entry; watched, not touched). Its Linux and macOS wait to start;
+  its Windows waits behind the silencer tip's (04061591: Linux and macOS green, Windows running since 13:03:33).
+- **`main`'s next move:** to e80292d7 when its three platforms and its long run are green (the host window's
+  checkpoint); that is why the next push waits for its jobs to start.
+- **Waiting behind it, each with its verdict and the lead's build:** IE-X's `iex-custom-engine`,
+  `iex-crossover-turbo`, `iex-title-by-firing` (one push); IE-C's `iec-valves-corners` (the lead's tier with it
+  running); IE-3's `ie3-derived-redline` as refiled (VER-F's tier running). Then the pilots' stack when IE-1's
+  two refiled patches are in.
+
 **22 Dec, 13:05 UTC (the lead, by `date -u`). EVERY OTHER CODE PUSH IS HELD until C's three are in (its fresh tier on the
 merged tip has been running since 12:47); then H2's two; then IE-X's three for today's exhaust (all GO). `main` =
 8ea7ca74.**
