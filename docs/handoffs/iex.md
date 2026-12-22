@@ -54,7 +54,7 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue of ten on `3294ec2`: **914 of 914** | **19 of 19** |
 | AIR, small, second | In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | **19 of 19** |
 | AIR, mismatch | In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red was mine, `ui.build.overprint.near.pictures`, mended by `iex-overprint-foot`, below |
-| AIR, vanes | VANES and its opening said at the frame's smallest size: an intended correction, four goldens made again | the whole queue on the baked tip: to run after the one above | after it |
+| AIR, vanes | VANES and its opening said at the frame's smallest size: an intended correction, four goldens made again | the whole queue on the baked tip: **952 of 952** | running; it has the case `iex-overprint-foot` mends, without the mend |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
 
@@ -303,6 +303,8 @@ The two left above, ruled in by the lead. Seen before and after at 640 x 440 wit
 |---|---|---|
 | `ui.build` | 64 s, 37 cases | 48 s, 32 cases |
 | `ui.build.overprint` | none | 23 s, 5 cases |
+
+**The next push, on `e4000f7`** (overprints, small, small-2, group, foot, mismatch): lint 0, no warning; view cases 332 of 332; `ui.build` 50 s, `.engine` 20, `.tune` 31, `.overprint` 20 and `.overprint.near.pictures` 36, three at a time: all pass.
 
 ### VANES said (`iex-air-vanes.patch`)
 
