@@ -811,6 +811,9 @@ module Engine
         mech.jBase = fuelUse != 0 ? 2.0f * lay.inertia * expf(1.2f * logf(scale)) : lay.inertia * expf(0.6f * logf(scale));
         ex.setClatter(fuelUse, swept);
         showRed = ecu.redRpm;
+        // (the headers' gas the reference's pipes are timed by: running state, kept across the builder's build below)
+        const float tHeaders = exh.tUse[0];
+        const int rebuilt = landed != 0 && exh.model == 0 ? 1 : 0;
         if (landed != 0)
         {
             // (landed, the rest of what a fresh start makes at this size: the builder's network, which exhaust model 0
@@ -823,6 +826,11 @@ module Engine
                     intk.run[i].lWall = -1.0f;  // (the length key forces the remaking; only a wall keyed on its bore)
         }
         pipes();
+        // (the build sets tUse[0] to the builder's cold reference, 394 K against a warm idle's 507 on the small four:
+        // on model 0 that is the running reference's gas, and it timed every pipe colder for a second after a dial's
+        // landing, the idle dipping to -26 % against its null's -13 % (VER, 22 Dec). Its own value is put back)
+        if (rebuilt != 0)
+            exh.tUse[0] = tHeaders;
         work.setup(lay.n, swept, lay.cyc);
         massesInPlace();
         boost.designSpeed(fuelUse != 0 ? (spec.ecu.ratedSpeed > 0.0f ? spec.ecu.ratedSpeed * 9.5492966f : ecu.redRef) : -1.0f);

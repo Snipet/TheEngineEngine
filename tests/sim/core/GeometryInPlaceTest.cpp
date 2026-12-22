@@ -57,8 +57,13 @@ const char* differsByDesign(const std::string& p)
     // (made from the gas's temperature at the moment they were made: a fresh start makes them at its key, the engine in
     // place at its landing; each holds still between, and moves with the gas over seconds)
     if ((starts("exh.") && (has(".di") || has(".bdi"))) || has(".sb0[") || has(".sb1[") || has(".sa1[") || has(".cWall")
-        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || starts("exh.b.eng.") || starts("exh.b.tickPass"))
+        || has(".rF") || has(".ageF") || has(".dPrevF") || has(".pgIn[") || starts("exh.b.tickPass"))
         return "the pipes' delays and wall losses from the gas's temperature when they were made";
+    // (the builder's copy of the engine's running state, taken at its last build: its sizes, bore, pipeD, tailD, hdr,
+    // topo and the rest, are compared; VER's nit (iii))
+    if (starts("exh.b.eng.tPort") || starts("exh.b.eng.mdotSlow") || starts("exh.b.eng.rpm") || starts("exh.b.eng.load")
+        || starts("exh.b.eng.vAir") || starts("exh.b.eng.tAmb") || starts("exh.b.eng.ecuValve"))
+        return "the builder's copy of the engine's running state at its last build";
     // (the compressor's choke flow now, from the inlet's air at its last sizing: VER's (c))
     if (starts("boost.mach.comp[") && has(".mc"))
         return "the compressor's choke flow at its last sizing";
@@ -239,6 +244,68 @@ TEST_CASE("geometry in place: a mass or rod written keeps the walls' state at ea
         CHECK(kept >= 3);
         b.play(0.5);
     }
+}
+
+// A listed engine's dial dragged at idle (VER's finding of 22 Dec): at the landing the builder's network is built again,
+// as a fresh start builds it, and that build set exhaust model 0's running headers' gas, tUse[0], to the builder's cold
+// reference, timing every pipe colder for a second. The headers' gas now carries across the landing.
+// The drive is VER's to the write: a fresh small four, its dial's own value written, the dial 1.6 to 1.8 L in 90 writes
+// at 60 a second from 4 s after the start, the lowest over the drag and 2 s after, against the mean of the second before;
+// its null the same with the dial written at 1.6 L three times at 2 a second. Without the mend this case reads -30.6 %
+// against the null's -13.6 % (tUse[0] down to 295 K; VER's own run of it -25.6 %, its 3 s played as 2 and 1), with it
+// VER's run reads -12.7 %. (A first drive of mine, 30 writes from 3 s, read -13.0 %
+// unmended: the small four's idle hunts widely by itself, and the colder pipes deepen it only at some phases of the hunt;
+// the 0.5 s drag from 4 s read -32.0 %.) Stated before the run, as VER's two: the drive's lowest within 5 % of its null's,
+// and tUse[0] never below 450 K (its warm idle's 499; 295 unmended)
+namespace
+{
+struct DialDrive
+{
+    double dip;
+    double tUseMin;
+};
+DialDrive dialDrive(double to, double rate)
+{
+    Bench b("combo/small-four", true);
+    b.start(1.5);
+    std::string error;
+    REQUIRE(b.player().setSpec("engine.displacement", 0.0016, error));
+    b.play(3.0);
+    double before = 0.0;
+    int n = 0;
+    b.play(1.0, [&] {
+        before += b.tel("engine.speed");
+        n += 1;
+    });
+    before /= n;
+    double lowest = 1.0e9;
+    double tUseMin = 1.0e9;
+    const auto watch = [&] { lowest = std::fmin(lowest, b.tel("engine.speed")); };
+    const int writes = int(std::lround(rate * 1.5));
+    for (int i = 1; i <= writes; ++i)
+    {
+        REQUIRE(b.player().setSpec("engine.displacement", 0.0016 + (to - 0.0016) * i / writes, error));
+        b.play(1.0 / rate, watch);
+        tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
+    }
+    for (int i = 0; i < 120; ++i)
+    {
+        b.play(1.0 / 60.0, watch);
+        tUseMin = std::fmin(tUseMin, b.field("exh.tUse[0]"));
+    }
+    return {lowest / before - 1.0, tUseMin};
+}
+}
+
+TEST_CASE("geometry in place: a listed engine's dial dragged at idle keeps the headers' gas and its idle", "[core][geometry]")
+{
+    const DialDrive null = dialDrive(0.0016, 2.0);
+    const DialDrive drag = dialDrive(0.0018, 60.0);
+    INFO("idle's lowest: the drag " << 100.0 * drag.dip << " %, the null " << 100.0 * null.dip
+                                     << " %; the headers' gas's lowest " << drag.tUseMin << " K (the null's "
+                                     << null.tUseMin << ")");
+    CHECK(drag.tUseMin > 450.0);
+    CHECK(drag.dip > null.dip - 0.05);
 }
 
 // A layout's fields (counts, banks, pins, firing) are still remade, but not at every write: 0.15 s after the last change,
