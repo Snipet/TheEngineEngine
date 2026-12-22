@@ -3093,6 +3093,28 @@ between about noon and 14:00 UTC, not on 03:23.
 
 ## FREEZE STATE (the lead keeps this the last section; read it before every push)
 
+**22 Dec, 02:13 UTC (the lead, by `date -u`). THE HOST WINDOW'S STACK IS ASSEMBLED AND MEASURED over the simulator
+window's 25: 766 of 767 in the lead's run, the one red the key's. One gap found in the last patch's test, back
+with P. Patches only; the simulator window is still HELD AT STEP 1; `main` = 1dbaddde.**
+
+- **The stack, in order** (all by `git am`, no conflict, on the window's 25 over e22b5cff): C's
+  `c-dyno-cut-approach` (40405db6), `c-build-journal-first` (96731b8b), `c-endgesture-reserve` (b7d59567),
+  `c-peak-place` (e1b347d6); P's `p-validation-generator` (ba10c55b, four commits), `p-peak-place-page`
+  (005523cf), `p-peak-place-row` (17b88bcb, two commits: tee-validate reads a speed at peak as its place;
+  report.py's parse). Not in this run: B's `b-absorb-name-notes-029` (tests only). **The lead's whole tier: 766 of
+  767** (899 s), the one red `host.sim.bakes`; build no warning; lint ok (636).
+- **`p-peak-place-row`, the lead's read and break.** `placePasses` is the rule as ruled: the span reaches the band
+  and its centre lies within the band widened by half its width. **The lead's break, that slack made a whole
+  band: all 89 assertions of `[validation]` still pass. The size of the slack is held by no line**: a gap in the
+  test, back with P for a case at the edge on each side, refiled. P's own breaks, in its words: no centre test
+  `ValidationTest.cpp:101`; the highest point read as before `:51`, `:52`, `:100`, `:101`, `:117`, `:118`, `:133`;
+  no reach test `:134`.
+- **The page end to end, P's run** (20 min): 31 archetypes, 878 targets, 108 missed (the shipped page: 110 of
+  847; the 31 more targets are the limiter guards put back). NA speed rows 16 of 34 (the rule's 15 and
+  pushrod-v6-38's power held to the point). Speed rows that leave the misses: big-bore-70's torque (at its
+  band's edge), boxer-four-turbo's torque, small-block-57's power, flat-plane-v8-45's torque; that joins: the
+  six's power. The generated page is not committed; it goes with the window.
+
 **22 Dec, 01:27 UTC (the lead, by `date -u`). C's `peakPlace` as refiled is measured: the host window's four patches
 over the simulator window's 25 pass 765 of 766 in the lead's run, the one red the key's. Patches only; the
 simulator window is still HELD AT STEP 1; `main` = 1dbaddde.**
