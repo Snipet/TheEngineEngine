@@ -97,11 +97,17 @@ EngineNamed engineNamed(const FieldDoc& doc);
 ## Ruled by the lead, 13:17, and what follows
 
 1. **The counts first:** `iex-cylinder-count.patch` ([iex.md](iex.md)). The lamp is now seen: MEDIUM at High on the truck, HIGH with the patch.
-2. **What the simulator runs, not a figure by choice. For a three-rotor the simulator has two answers, a finding:**
-   - Its `vTotal` is **5.76 L whatever the rotors** (`sim/engine.fm:458`: two chambers). The plenum, throttle, friction, idle torque and the reference turbo are sized by it. So a one-rotor and a four-rotor have the same.
-   - Its cylinders are nine faces of 2.88 L, and it takes BMEP over 17.28 L (`work.vBmep`: `sim/core/work.fm:78`), two chambers a rotor. Both are held against the running engine by `ui.build.engine.displacement`. In the makers' way that is
-     three rotors of one chamber: **8.64 L**.
-   - **The shipped builds' own words follow the makers' way:** "a twin-rotor Wankel, 2 x 654 cc" states 1.308 L, one chamber a rotor. No shipped build of three or four rotors states litres.
-   - On two rotors, the only listed kind, the two agree. **I would say 8.64:** it is what turns, and the convention of the builds; 5.76 is a sizing figure left at two rotors (X-079, known). The simulator's side is its owners'.
+2. **A three-rotor is 8.64 L, ruled 13:30:** chamber by rotors, as makers count. It is how the shipped rotaries are worded ("2 x 654 cc", stated as 1.308 L), and what the simulator's chambers are: nine faces of 2.88 L.
+   **A finding for the simulator (X-079): its total volume stops at two rotors.** `sim/engine.fm:458` takes two chambers whatever the count. Read from the running simulator, all four on a dial of 5.76 L:
+
+   | Rotors | Faces, `lay.n` | `vTotal` | Plenum | Throttle | BMEP's volume | Makers' litres |
+   |---|---|---|---|---|---|---|
+   | 1 (`x029`) | 3 | 5.76 L | 4.61 L | 47.5 cm2 | 5.76 L | 2.88 |
+   | 2 (`ref-16-rotary-2`) | 6 | 5.76 L | 4.61 L | 47.5 cm2 | 11.52 L | 5.76 |
+   | 3 (`rotary-3`) | 9 | 5.76 L | 4.61 L | 47.5 cm2 | 17.28 L | 8.64 |
+   | 4 (`rotary-4`) | 12 | 5.76 L | 4.61 L | 47.5 cm2 | 23.04 L | 11.52 |
+
+   So four rotors breathe through a two-rotor's throttle and plenum. The friction and the reference turbo take `vTotal` too (read). **Two shipped builds have three rotors or more:** `engines/rotary-3` "Rotary, three rotors" and
+   `engines/rotary-4` "Rotary, four rotors", both of the layout references, neither a car or an archetype. The two fixtures with one rotor (`x025`, `x029`) have it the other way: twice their size.
 3. **A custom two-stroke triple keeps "Inline 3".**
 4. **Whose:** the function, SCOPE, TUNE, AIR and EXHAUST are mine; the top bar's line after IE-1's seven; GARAGE's after W's patch; the assistant's readers (the two in the table above) last, on the lead's word.

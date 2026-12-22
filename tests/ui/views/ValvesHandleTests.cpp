@@ -12,6 +12,7 @@
 //                           the hand's travel from the press, with no jump
 //   valves.handles.release  what is written last is where the hand let go, whether or not a move said so
 //   valves.handles.axis     what the hand does not move is written to the bit as it was; back where it was taken, all of it
+//   valves.handles.corners  the ends of the cycle and of a lobe: stopped, carried over, or grown again
 //   valves.handles.closed   a drag the window takes away ends there, one step, and holds no later edit
 //   valves.handles.ports    a two-stroke's four port marks: the same press, the same travel
 //   valves.handles.range    a seat mark pulled past either end of its range and back: both durations as they were
@@ -334,6 +335,62 @@ namespace
                         rig.host->release();
                         CHECK_MSG(rig.values() == before && rig.doc.depth() == 0, where);
                     }
+        return 0;
+    }
+
+    // The ends of the cycle and of a lobe, where a drag has somewhere odd to go.
+    VIEW_TEST(testValvesHandlesCorners, "valves.handles.corners")
+    {
+        const auto cycleApart = [](double a, double b) { return std::fabs(std::remainder(a - b, 720.0)); };
+        for (const Stage& s : stages())
+        {
+            // a free valve's closing pulled far off the plot's end stops at the end, and does not come in again at the start
+            {
+                Rig rig(s.make, Kind::freeValves);
+                const funkgui::Point p = rig.at(inClose);
+                rig.host->press(p.x, p.y);
+                rig.host->moveTo(p.x + 420.0f, p.y, 20);
+                CHECK_MSG(cycleApart(rig.get("valve.freeInClose"), 720.0) < 1e-3, std::string(s.name) + ": closes at " + std::to_string(rig.get("valve.freeInClose")));
+                CHECK_MSG(rig.get("valve.freeInOpen") == 350.0, s.name);
+                rig.host->release();
+            }
+            // an event moved over the cycle's end goes on at its start: its length is kept
+            {
+                Rig rig(s.make, Kind::freeValves);
+                rig.set("valve.freeInOpen", 460.0);
+                rig.set("valve.freeInClose", 700.0);
+                rig.host->tick(3);
+                const funkgui::Point p = rig.at(inPeak);
+                rig.host->drag(p.x, p.y, p.x + 40.0f, p.y, 5);
+                const double open = rig.get("valve.freeInOpen"), close = rig.get("valve.freeInClose");
+                CHECK_MSG(open > 490.0 && close > 10.0 && close < 40.0, std::string(s.name) + ": " + std::to_string(open) + " to " + std::to_string(close));
+                CHECK_MSG(std::fabs(close + 720.0 - open - 240.0) < 1e-6, s.name);
+            }
+            // stated to close at 720 itself: a drag straight up leaves the 720
+            {
+                Rig rig(s.make, Kind::freeValves);
+                rig.set("valve.freeInOpen", 480.0);
+                rig.set("valve.freeInClose", 720.0);
+                rig.host->tick(3);
+                const funkgui::Point p = rig.at(inPeak);
+                rig.host->drag(p.x, p.y, p.x, p.y - 20.0f, 4);
+                CHECK_MSG(rig.get("valve.freeInClose") == 720.0 && rig.get("valve.freeInOpen") == 480.0, std::string(s.name) + ": " + std::to_string(rig.get("valve.freeInClose")));
+                CHECK_MSG(rig.get("valve.inLift") > 0.0124 + 0.0001, s.name);
+            }
+            // a cam's closing mark pushed in: the shortest duration; on past the lobe's middle the marks have crossed, and the
+            // duration grows again with the hand
+            {
+                Rig rig(s.make);
+                const funkgui::Point p = rig.at(inClose);
+                const double perPx = 268.0 / static_cast<double>(p.x - rig.at(inOpen).x);
+                rig.host->press(p.x, p.y);
+                rig.host->moveTo(p.x - static_cast<float>(134.0 / perPx), p.y, 10);   // on the middle
+                CHECK_MSG(rig.get("valve.inDurSeat") == 140.0, s.name);
+                rig.host->moveTo(p.x - static_cast<float>(230.0 / perPx), p.y, 10);   // 96 degrees past it
+                CHECK_MSG(std::fabs(rig.get("valve.inDurSeat") - 192.0) <= kHalfDegree, std::string(s.name) + ": " + std::to_string(rig.get("valve.inDurSeat")));
+                rig.host->release();
+            }
+        }
         return 0;
     }
 

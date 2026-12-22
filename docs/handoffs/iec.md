@@ -3,15 +3,15 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 13:15 UTC)
+## State (22 Dec, 13:31 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `iec-valves-handles-pinned.patch` | **ON THE BRANCH**, `f04ec12d` (12:35, on the lead's word) |
 | `iec-valves-today.patch`: faults 1 to 3 mended in today's stage, and what the hand has not moved left untouched | **ON THE BRANCH**, `e46ecb64` |
 | `iec-valves-bench-cap.patch`: the flow bench holds a stated valve at the bore | **ON THE BRANCH**, `8f9242d0`. The three together: the whole tier 772 of 772, the nightly cases below pass |
-| `iec-valves-corners.patch` (base `f5525181`): the reviewer's LOW corners held; a free valve closing at 720 keeps its 720 | Filed. View tests' build without a warning, lint ok (637 sources), the VALVES cases pass, no golden moved, four breaks each fail. **The whole tier: 780 of 780; the nightly cases that open or drive VALVES pass.** Ready from my side |
-| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled** on IE-1's seven (12:33) and IE-2's four (12:46). New since 1374a59a: an undo right after a step undoes that step. Since 5f27a744 only this: my own lines that selected the part as Tab comes in are out, the shared handle does it now. **258 of 258 view cases pass with the band patch on it**, lint ok, no existing golden moved. **The whole tier: 828 of 828.** Nightly cases: running. The application: run on IE-1's refiled two, below. As filed before (1374a59a): 811 of 811, the nightly cases pass |
+| `iec-valves-corners.patch`: the reviewer's LOW corners held; a free valve closing at 720 keeps its 720 | **ON THE BRANCH**, `51c3f40e` (13:30, on the lead's word). The whole tier 780 of 780, the nightly cases pass |
+| `iec-valves-pilot.patch` (order below): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled** on IE-1's seven (12:33) and IE-2's four (12:46). New since 1374a59a: an undo right after a step undoes that step. Since 5f27a744 only this: my own lines that selected the part as Tab comes in are out, the shared handle does it now. **258 of 258 view cases pass with the band patch on it**, lint ok, no existing golden moved. **The whole tier: 828 of 828.** The nightly cases that open or drive VALVES pass. The application: run on IE-1's refiled two, below. As filed before (1374a59a): 811 of 811, the nightly cases pass |
 | `iec-valves-band.patch` (on the pilot): the ramps a lobe can have (the lead's word, 12:46) | **Filed.** The same cases pass with it, eight breaks each fail, two new goldens (`valves.edit.small.amber`, `.large.amber`: the amber lines). Its own whole tier after the pilot's |
 
 **The pilot's order** (`git am`, on the branch's tip): `iec-valves-corners`; IE-1's seven in IE-1's order; `ie2-handle`, `ie2-handle-2`, `ie2-rows-press`, `ie2-burst` (5132f1ad); then `iec-valves-pilot`; then `iec-valves-band`. It needs

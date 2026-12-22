@@ -150,6 +150,10 @@ The line under the title now compares how the engine fires, gaps and banks in or
 - **Two questions of the title's are taken out,** which way round the engine runs and whether it has one bank. The first can change no name: every listed layout backwards is itself (VER-F worked all sixteen).
   The second can, for the better (VER-F's find): an in-line four with every cylinder on bank 1 was "4 cylinders" and is "Inline 4". Its "dual" is the simulator's too (read: any odd bank makes two pipes,
   `sim/engine.fm:678` and 705). The titles of all 126 custom four-strokes are as they were.
+- **What `iex-custom-cases` changes in the program** is that and no more, all in `ExhaustModel.cpp`: `Firing::same()` (now lines 114 to 132: the loop over "backwards" gone) and `nameOf()` (150 to 164: `oneBank` gone).
+  **No line of `customPorts()` changed.** Measured: today's stage drawn for each of the 306 builds at 1128 x 660, before the patch and after: geometry and text the same on all 306 (91 different drawings among them), and every title.
+- **As it happened:** the title patch's test had a crossplane V8 whose geometry the simulator refuses, so it carried the dial's name for free and proved nothing. The reviewer's breaks showed it. It is on the branch with that patch;
+  `iex-custom-cases` replaces it, and asserts that no engine of the case is refused.
 - **Left, LOW (VER-F), before and after the same:** a 90-degree V4 on banks 0 and 2 is titled "Inline 4". The name folds the banks by two as the pipes do, and there two real banks become one. No shipped
   build shows it (only `w12` and `w16` use banks 2 and 3). It is for the one function of [iex-engine-named.md](iex-engine-named.md): banks as they stand for the name, folded for the pipes.
 - **With it, for the silencer** (VER-F's two LOW items): the packing on the silencer's own page (`ExhaustTests.cpp:799`), and its row turned by the wheel and not the field written (`:800`).

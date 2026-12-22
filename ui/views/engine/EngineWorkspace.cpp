@@ -116,6 +116,7 @@ namespace tee::ui
         bool compact() const noexcept { return compact_; }
         // The layout the block shows (the dial's while a custom one is refused).
         std::string runningLayout() const { return model().layout.name; }
+        int modelsMade() const noexcept { return modelsMade_; }
         // The lifts the Scope's shares are scaled to (m): the intake's, the exhaust's.
         std::pair<double, double> fullLifts() const { return { model().liftIn, model().liftEx }; }
 
@@ -138,6 +139,8 @@ namespace tee::ui
             }
             const double reason = ctx_.live.get(kTelLayoutReason);
             k.mix(std::isfinite(reason) ? static_cast<std::int64_t>(std::lround(reason)) : -1);
+            if (model(); limiterFromTelemetry_)
+                k.mix(static_cast<float>(ctx_.live.get(kTelRedline)));
             k.mix(static_cast<float>(ctx_.live.get(kTelSpeed)));
             k.mix(static_cast<float>(ctx_.live.get(kTelIvo))).mix(static_cast<float>(ctx_.live.get(kTelEvo)));
             for (const char* n : { kTelPowerValve, kTelCrankcase, kTelReed })
@@ -339,14 +342,18 @@ namespace tee::ui
         const Model& model() const
         {
             const bool refused = ctx_.live.get(kTelLayoutRefused) >= 0.5;
+            const auto moved = [](double a, double b) { return !(a == b || (std::isnan(a) && std::isnan(b))); };
+            const double redlineNow = ctx_.live.get(kTelRedline);
             const double reasonNow = refused ? ctx_.live.get(kTelLayoutReason) : 0.0;
             if (modelRevision_ != ctx_.doc.revision() || !modelMade_ || refused != model_.refused
-                || !(reasonNow == reasonSeen_ || (std::isnan(reasonNow) && std::isnan(reasonSeen_))))
+                || moved(reasonNow, reasonSeen_) || (limiterFromTelemetry_ && moved(redlineNow, redlineSeen_)))
             {
                 modelMade_ = true;
+                ++modelsMade_;
                 modelRevision_ = ctx_.doc.revision();
                 model_.refused = refused;
                 reasonSeen_ = reasonNow;
+                redlineSeen_ = redlineNow;
                 model_.asked = layoutOf(ctx_.doc);
                 const double code = ctx_.live.get(kTelLayoutReason);
                 const int reason = refused && std::isfinite(code) ? static_cast<int>(std::lround(code)) : 0;
@@ -379,7 +386,7 @@ namespace tee::ui
                 if (!std::isfinite(lim) || lim <= 0.0)
                 {
                     lim = ctx_.live.get(kTelRedline);
-                    limiterFromTelemetry_ = std::isfinite(lim);
+                    limiterFromTelemetry_ = true;
                 }
                 model_.derived = derive(model_.layout, model_.cyl, lim);
                 model_.size = sizeOf(ctx_.doc);
@@ -1491,7 +1498,9 @@ namespace tee::ui
         mutable Model model_;
         mutable std::uint64_t modelRevision_ = 0;
         mutable bool modelMade_ = false, limiterFromTelemetry_ = false;
+        mutable int modelsMade_ = 0;
         mutable double reasonSeen_ = 0.0;   // D's refusal reason the model was made with
+        mutable double redlineSeen_ = 0.0;  // telemetry's redline then: the engine answers a new stroke after the document
     };
 
     std::unique_ptr<Workspace> makeEngineWorkspace(WorkspaceContext& c) { return std::make_unique<EngineWorkspace>(c); }
@@ -1510,6 +1519,11 @@ namespace tee::ui
     {
         const auto* e = dynamic_cast<const EngineWorkspace*>(&w);
         return e != nullptr ? e->fullLifts() : std::pair<double, double>{ kNaN, kNaN };
+    }
+    int engineModelsMade(const Workspace& w)
+    {
+        const auto* e = dynamic_cast<const EngineWorkspace*>(&w);
+        return e != nullptr ? e->modelsMade() : 0;
     }
     std::string engineRunningLayout(const Workspace& w)
     {

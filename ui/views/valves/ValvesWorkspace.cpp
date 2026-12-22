@@ -612,10 +612,12 @@ namespace tee::ui
             {
                 // a free valve is where it opens and closes: the peak moves both, a seat mark its own
                 const VF open = intake ? VF::freeInOpen : VF::freeExOpen, close = intake ? VF::freeInClose : VF::freeExClose;
+                // (not moved: as it was, a 720 too, which wrapped would be the same place under another number)
+                const auto turnedOn = [&](double event) { return turned == 0.0 ? event : en::wrap(event + turned, 720.0); };
                 if (k != 2)
-                    write(open, en::wrap(kept(open) + turned, 720.0));
+                    write(open, turnedOn(kept(open)));
                 if (k != 1)
-                    write(close, en::wrap(kept(close) + turned, 720.0));
+                    write(close, turnedOn(kept(close)));
             }
             else if (k == 0)
             {
