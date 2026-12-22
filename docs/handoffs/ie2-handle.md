@@ -55,23 +55,21 @@ handles->place(bore, { .grip = { wallX, y }, .xPerPx = 2.0 / k, .number = below,
 1. **`FieldDoc`, the names I build on:** `virtual bool abandonGesture()` and `virtual bool gestureOpen() const`, meaning what
    `tee::Build`'s do. After an abandon in an open gesture the gesture stays open and still owes its `endGesture()`. `MemoryDoc` needs both, with the redo steps
    put back: my tests run on it.
-2. **The keys need nothing new from the frame, as far as I read.** A handle reached by Tab answers `takesAllKeys()`, and
-   `keysToTextIn` already asks the workspace's focused item that. One thing to show in a test: Escape reaches the stage's item
-   while a pointer drag is held.
+2. **The keys: agreed with IE-1, 22 Dec.** The handle is an `Item` on a `Board`, never an element of a `funkgui::ui::View`. It holds the
+   keys (`takesAllKeys()`) while it types and while the focus came by Tab, never because of a drag. `key()` takes Tab while there is another
+   handle to go to and leaves it past the last. IE-1 tests that Escape reaches the stage's item while a drag is held.
 3. **Undo while a gesture is open** (read, not run): `Build::undo()` has no guard for it (`host/src/Build.cpp:567`), where
    `MemoryDoc::undo()` does nothing (`Fields.cpp:168`). Cmd+Z in mid-drag would take back the step before, and the open drag would then
    record values from under it. I would have the frame ignore undo and redo while `gestureOpen()`.
 4. Fault 2's cure and the "before" curve as in the plan; nothing in the handle depends on them.
 
-## What I need outside my paths
+## Outside my paths, in my patch
 
-One line in `ui/CMakeLists.txt`: the kit's sources are globbed by directory, and `kit/handles/` is not in the list. After the `kit/inspect` line:
+- `ui/CMakeLists.txt`: the one line that globs `kit/handles/` (the lead's word, 22 Dec 10:31).
+- `tests/ui/Tests.cpp`: one `#include "kit/handles/Handles.h"`, because the test files are included inside its namespace.
+- `tests/ui/CMakeLists.txt`: the tests' names and the new test file's.
 
-```cmake
-"${TEE_UI_DIR}/kit/handles/*.cpp" "${TEE_UI_DIR}/kit/handles/*.h"
-```
-
-## Decided here, to object to now
+## Decided
 
 - **A press on a handle does not take the driver's keys; a Tab to it does.** So a person can drag the bore and rev the engine, and a
   person without a mouse can still edit. Escape gives the keys back.
@@ -80,9 +78,29 @@ One line in `ui/CMakeLists.txt`: the kit's sources are globbed by directory, and
 - **Two values at most on a handle**, one along each axis, plus one paired by typing.
 - **At most 31 handles a stage**, two accessibility ids each of an item's 64.
 
+## To show the owner and ask to try, at the pilot's look
+
+Each is a choice a person could want the other way.
+
+- A mouse drag leaves the pedals and gears to the keyboard, so you can rev while you drag. Only Tab to a handle, or typing, takes them.
+- After a click on a handle, Tab leaves the drawing's handles instead of going to the next one.
+- A plain drag lands on whole millimetres; Shift gives tenths. A size that was 83.3 stays 83.3 until you have moved half a step.
+- With Shift the hand travels ten times as far.
+- A click without moving opens the number for typing.
+- A typed number past a limit is refused with the reason; a dragged one stops at the limit.
+- A refused number is dropped if you click elsewhere.
+- Escape in a drag puts everything back, and the rest of that drag does nothing.
+- The wheel over a handle or its number changes it.
+- Delete gives the default, or the simulator's own size where there is one.
+- The words while you drag stand beside the handle, over the drawing.
+- A size the simulator works out is written dim, with the word "derived".
+
 ## Left out of the first build
 
 - The ring on a part the assistant has changed: the document does not say who wrote a value.
+- A screen reader's "press" opens the typing without moving the keyboard to it (the inspector's rows do the same). It needs the
+  board to give the focus; nothing on the desktop calls it yet.
+- "86 x 900": the pair is judged with both values in place, so the simulator may see the first for a moment before both are taken back.
 - Numbers along a vertical line, and dashed ghosts: FunkGui's M-15 and M-16.
 
 ## The headers
