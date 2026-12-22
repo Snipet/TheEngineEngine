@@ -3,7 +3,7 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 16:28 UTC)
+## State (22 Dec, 16:48 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
@@ -22,6 +22,7 @@ and its tests. Patches only; no code pushed. The handle it will call: [ie2-handl
 | `iec-valves-short-free.patch` (after that) | Filed 14:41. Amber, no stop: "FREE INTAKE RUNS 81 DEG, NOT 60: ITS FLANKS NEED 40 EACH", for a free valve shorter than its two flanks and a degree, on S1's suggestion |
 | `iec-valves-band-2.patch` (on the band; tests only) | Filed 15:10. VER-G's breaks that failed no test, held: below |
 | `iec-valves-inks.patch` (on that; tests only) | Filed 15:10. What is amber, strong and faint, by the ink, both themes: below |
+| `iec-never-float-2.patch` (after it) | Filed 16:48, on VER-G's reading: its seven breaks held by a case, `valves.neverfloat.words`, and the reason under the cam dial. 266 of 266 view cases, lint ok, no warning, no golden moved. **Whole tier queued** |
 | `iec-bench-words.patch`: the flow bench's two "D/4" words stand apart | **ON THE BRANCH**, `3b24d36` (16:06, on the lead's word; push "53f3c84..f1cba44"). The whole tier 803 of 803, the nightly cases 5 of 5; VER-G: GO. **The marks do not move with their words**: measured with and without the patch, five pairs of sizes, the same places |
 | `iec-bench-words-2.patch` (on the tip) | Filed 16:11. VER-G's two: a case holds each mark at a quarter of its diameter; the guard at the plot's end could never act (the fields stop at 80 and 70 mm), so it is dropped. View cases pass, no golden moved. Whole tier not run |
 | `iec-valves-short-free-2.patch` (after `iec-valves-short-free`; tests only) | Filed 16:11. VER-G's third: one degree over is said |
@@ -37,7 +38,7 @@ filed before, which differ by a line in `app/` only; the VALVES, handle, card an
 **With IE-1's eighth** (`ie1-table-left`, 1022e911): checked at 14:07 on `c36f9af`. IE-1's eight, IE-2's four, the pilot, the band, the second lobe, IE-H's two, the head's stage and the two for short ramps apply in that order with `git am`, and build.
 284 of the 286 view cases pass; the two others are the head's, for the pilot's own pictures (below). `build.lobe.law` fails there, as it must on today's simulator. The whole tier has not been run with the eighth.
 
-**FOR THE INTEGRATOR, the simulator window's one push: my files in it.** `iec-never-float` (4b4519fc) must be on the branch before; if it is not, it goes first. Then ONE of these two lists, by whether `iec-valves-pilot` is on the branch. All lines are patch files under `docs/handoffs/patches/`, applied with `git am` in this order; they touch only `ui/views/valves/` and `tests/ui/`, so they may go before or after S1's ten.
+**FOR THE INTEGRATOR, the simulator window's one push: my files in it.** `iec-never-float` (4b4519fc) must be on the branch before; if it is not, it goes first. `iec-never-float-2` and `iec-bench-words-2` may be there or not: both lists apply either way. Then ONE of these two lists, by whether `iec-valves-pilot` is on the branch. All lines are patch files under `docs/handoffs/patches/`, applied with `git am` in this order; they touch only `ui/views/valves/` and `tests/ui/`, so they may go before or after S1's ten.
 
 | | THE PILOT IS NOT ON THE BRANCH | THE PILOT, THE BAND AND THE REST OF ITS ORDER ARE |
 |---|---|---|
@@ -97,6 +98,7 @@ aa42219c22620a2bc641291dc9f239ad7076673b1462968df0d241822b9e5bc3  iec-shift-tab.
 6f64b2adb74a949b7250bef29507709fc63aa7dc55d0f93937f9cfae3ca78059  iec-bench-words.patch
 3654380136713b56c19825df9791f55fff680b9ff46a4f685637cfd4e5b27f3f  iec-valves-head-2.patch
 4b4519fc98e67fbc075486aca0dc53feb0f40a4ba8118f89dbb8c3f2a84a984d  iec-never-float.patch
+6df6c889c4e3f6114bae3e51ae3c79893980ac94ac3369643d47b624a3939152  iec-never-float-2.patch
 b90dac7f0bea286baf5aa20b7337d045b580009607aeb362a986f2c098e8a4f2  iec-free-valve-float.patch
 89d5187e3c37e0c07faf33af2ee7d985b3867f3dee7a6f5581dd2477a1b2d98e  iec-bench-words-2.patch
 640a748c9e2222c0a00e2b27f43f7ed8bcd52d377617f22d4169db29a2db1896  iec-valves-short-free-2.patch
@@ -452,7 +454,7 @@ stage B's faint, the ghost in the ink of the cam in the hand and none in the oth
 ### Valves that never float (`iec-never-float.patch`), a fault in today's stage
 
 The simulator gives a float speed of 0 for valves that never float: no spring stated, or air springs. The springs' panel read it as a speed. **Seen in the application**, `bike-adventure-twin.json` at idle: "FLOATS AT 0 rpm", "NEAR FLOAT -1257 rpm" in amber, and
-the line that says why ("SPRING RATE 0: NO FLOAT") lying over "CYLINDERS". 123 of the 169 whole builds under `content/builds` state no spring rate (counted by text, rotaries left out). Now "never", and why, in the margin's place; nothing amber. Seen again in the application after.
+the line that says why ("SPRING RATE 0: NO FLOAT") lying over "CYLINDERS". I counted 123 of 169 whole builds without a spring rate, by text and roughly; **VER-G's count is the one to use:** 195 four-strokes that state none, all read 0 on the running simulator, and 97 that state one, all a speed. Now "never", and why, in the margin's place; nothing amber. Seen again in the application after.
 `valves.neverfloat`, on both frame sizes; three breaks fail it. If the simulator says the valves float all the same, the page says so.
 
 **Where the simulator says 0** (`sim/valvetrain/float.fm:56-81`, `speedFor`; read and measured by calling it):
@@ -463,7 +465,7 @@ the line that says why ("SPRING RATE 0: NO FLOAT") lying over "CYLINDERS". 123 o
 | The roadster's cam and spring (25,900 N/m) | 7651 rpm | the speed |
 | The same cam, the stiffest the fields allow (400,000 N/m, 2000 N) | 28,739 rpm | the speed, though no engine reaches it |
 | A spring that would float only past 95,493 rpm | 0, line 80 (`best < 1.0e8f`) | "never", with no reason beside it: 10 of 180,000 settings tried, all at the fields' far ends |
-| The reference's cam dial (`valve.model` 0) | nothing: the telemetry returns before it is written (`valvetrain.fm:306-318`) | "never" from the start. **Read, not run:** an engine switched from Lab to the reference while it runs may keep the Lab's last speed. The simulator's, for its owner |
+| The reference's cam dial (`valve.model` 0), "THE CAM DIAL: NO FLOAT" since `iec-never-float-2` | nothing: the telemetry returns before it is written (`valvetrain.fm:306-318`) | "never" from the start. **Read, not run:** an engine switched from Lab to the reference while it runs may keep the Lab's last speed. The simulator's, for its owner |
 
 ### Float with a free valve (`iec-free-valve-float.patch`)
 
