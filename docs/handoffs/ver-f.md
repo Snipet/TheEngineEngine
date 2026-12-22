@@ -30,9 +30,12 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `iex-pilot-third`, `-gesture`, `-names` (`a8fc3d8e…`, `0b4dab48…`, `7aa14934…`) | **GO**; `-names` whenever the pilot and `iex-engine-named` are both in |
 | `m3-script-whole.patch` (`40a0ffb9…`) with `m3-script-held.patch` (`78214d18…`) | **GO** for the two together; `-held` after `m3-names-rest` |
 | `m3-testing-doc.patch` (refiled `ad206ed9…`) | **GO** |
-| H2's load's waits as `7cd4c0b4…` (then `h2-load-waits-2`; its author has it now as `-3`, `7b7e74f1…`) | **GO** for what I ran; `-3` to be compared |
-| `h2-load-waits-2.patch` as landed (`5ecde629…`, `e446c99b`) | after the fact, not read yet |
-| `iex-overprints.patch` | first filing (`03c3e3ea…`): **GO withdrawn**, it is replaced and had a fault I missed (section 26). `b3997f07…`: not read yet |
+| `h2-load-waits-3.patch` (`7b7e74f1…`; run as `7cd4c0b4…`, one comment apart) | **GO** |
+| `h2-load-waits-2.patch` (`5ecde629…`) and `c-dyno-wait.patch` (`6c647132…`), landed before I read them | nothing wrong in either (section 27) |
+| `h2-assistant-waits.patch` (`53ef9910…`) | **GO** |
+| `h2-assistant-waits-2.patch` | `e4564c0e…`: held back, it lost two checks. As refiled, `625f8adf…`: **GO** |
+| `m3-clock-waits.patch` (`583c61df…`) | **GO** |
+| `iex-overprints.patch` | first filing (`03c3e3ea…`): GO withdrawn. As it is now, `5d15ed24…`: **GO** (section 26) |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -477,10 +480,22 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
   - A margin that only a pause somewhere else would cross is not found by this.
 - LOW, READ: in the rig, `get_status` reads the frame's plain `clock` on the worker while the frame's thread writes it. The app's clock is real.
 
-## 26. `iex-overprints.patch`, its first filing: the GO withdrawn
+## 26. `iex-overprints.patch`: the first filing's GO withdrawn; GO for `5d15ed24…`
 
-- **A fault I missed:** each compressor's name took its place anew every frame, so at full throttle it jumped, about 100 times in ten seconds (the lead's figure). I swept still points and never a moving one. The filing `b3997f07…` cures it;
-  what follows is of the first.
+- **A fault I missed:** each compressor's name took its place anew every frame, so at full throttle it jumped, about 100 times in ten seconds (the lead's figure). I swept still points and never a moving one.
+- **Then a finding of mine that was wrong.** On the second filing (`b3997f07…`) I reported names standing up to 125 px from their points. My rig had given the page no map from the simulator, so it drew its own sketch, which the application shows only
+  while the engine gives none. On the simulator's map no name was over 17 px off. Withdrawn the same hour; IE-X's question found it.
+- **The filing of now, `5d15ed24…`:** a name takes one of the eight places by its point, or is not shown. MEASURED: all ten two-compressor builds that are no part file, driven 24 s each by the running simulator on its own map: never a point
+  on the map without its name, never over 20 px off. Ink over ink: none that was not there before the patch, on 73 boosted builds and 11826 frames.
+
+| My break of `5d15ed24…` | Fails (`OverprintTests.cpp`) |
+|---|---|
+| A place never kept; both driven the same way | `:234` (each) |
+| Four places for eight; the right alone | `:375`; `:172`, `:233`, `:234`, `:373`, `:375` |
+| A name 24 px off | `:372` |
+
+**What follows is of the first filing;** what it says of EXHAUST, and of AIR in small windows, holds for this one.
+
 
 - **Taken:** sha256 `03c3e3ea…`, two commits, clean over the 21. The tier of section 25. Nightly 7 of 7: `shell.workspace.air`, `.exhaust` and `.garage`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`,
   `ui.build.reverse`. No golden moves.
@@ -504,3 +519,24 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 | Left before right; 1 and 2 exchanged | AIR's goldens (each) |
 
 - **Colour:** neither commit changes an ink.
+
+## 27. The waits a machine's pace could turn: H2's, C's and M3's
+
+- **`h2-load-waits-2` as landed (after the fact):** 9 of 9 under the pauses of section 25 and beside my tier. The second job given everything again fails `:589`. LOW: it no longer asks that the owner was asked.
+- **`c-dyno-wait` as landed (after the fact):** 12 of 12 beside my tier. An older curve handed back fails `DynoTest.cpp:211`, `:212`; a cache that never answers, `:174`, `:204`.
+- **`h2-assistant-waits`:** the two cases I found and the rig's clock. All 117 of the assistant's cases, each in a process of its own beside a whole tier: **0 failed** with 20 ms in the drain, 0 with 20 ms before each post, 0 with 60 and 30.
+
+| My break in `Tools.cpp` | Fails (`ToolsTest.cpp`) |
+|---|---|
+| A minimised window waited on like any other; the wait never ended by its seconds; `waited` said a tenth long | `:1530`; `:1521` to `:1523`; `:1509`, `:1523`, `:1532` |
+| The load's second job given less than it may have; its first wait not cancellable (my two LOWs) | `:653`; `:510` |
+
+- **`h2-assistant-waits-2`, first filing `e4564c0e…`: held back.** MEDIUM, MEASURED: with minutes given to its tickets, no case saw a `get_status` or a `set_fields` given a plain job's 2 s. In the application a wait of 10 s would then end as a
+  timeout after 2. The cases before it did see it. **Refiled `625f8adf…`:** the seconds given are asked for, and the two breaks fail `:1894`, `:1906`; and `:482`. GO.
+  - Its socket case fails when a call is answered before it is ended (`McpTest.cpp:1027`), and the wake called under the inbox's lock fails `InboxTest.cpp:168`.
+- **`m3-clock-waits`:** beside my tier and the sweep the wake's case failed 0 of 40, the audio's 0 of 10. `settle()` I only read; it is right.
+
+| My break | Fails |
+|---|---|
+| A timer each time it is asked; at once; after 40 ms; never | `AssistantWakeTest.cpp:122`; `:116`, `:119`; `:119`; `:117` |
+| The frames counted 500 times | `AudioDeviceTest.cpp:76` |

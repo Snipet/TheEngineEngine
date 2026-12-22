@@ -1,8 +1,8 @@
 # IE-X: the exhaust drawn to scale (22 Dec 2026)
 
 *Groundwork at risk for the phase after the editing pilot ([interactive-editing.md](../plan/interactive-editing.md)): `ui/views/exhaust`
-and its tests. Sixteen patches; the first four are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
-State at 18:49 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
+and its tests. Sixteen patches; the first four, the custom cases and AIR are on the branch. What names an engine by the dial: [iex-engine-named.md](iex-engine-named.md).
+State at 18:50 UTC, 22 Dec. The pictures are on a private page; the lead has its link.*
 
 ## Patches (`patches/`)
 
@@ -33,12 +33,12 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | custom engine | 28 builds drawn as the engine they are: an intended correction. **On the branch: `3faa3d4`, 13:17 UTC** (fault 1) | **762 of 762**, its two among them | **8 of 8** |
 | crossover | 24 turbo builds have their crossover after the main pipes: an intended correction. **On the branch: `4628e6f`, 13:17 UTC** | **763 of 763**, its own and the custom engine's among them | **8 of 8** |
 | title | Four bikes named as the engine that fires ("Inline 4", "2 cylinders"): an intended correction. **On the branch: `d018347`, 13:17 UTC** | **765 of 765** | **8 of 8** |
-| custom cases | Nothing: the reviewer's breaks, each held; two questions the title asked for nothing are gone | with AIR's: **768 of 768** | **10 of 10** |
+| custom cases | **On the branch: `7599239`, 18:50 UTC.** Nothing: the reviewer's breaks, each held; two questions the title asked for nothing are gone | with AIR's: **768 of 768** | **10 of 10** |
 | cylinder count | SCOPE, TUNE and the engine brake's lamp right on eight shipped builds: an intended correction | **787 of 787** alone; with the one function's | **15 of 15** |
-| AIR | 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
+| AIR | **On the branch: `e435dd0`, 18:50 UTC.** 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | AIR's two-strokes | Nothing: the five held beside the simulator | with the one function's | with the one function's |
 | the one function | 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | **837 of 837** on `67e76cf` (816 of 816 on `f47c2a0`): the five waiting patches as filed (count, cases, AIR, two-strokes, this) | **18 of 18** |
-| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one with the five, on `7c67c08`: **864 of 865**, the same red. The filing as it stands: running | the second's **18 of 18** |
+| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one with the five, on `7c67c08`: **864 of 865**, the same red. The filing as it stands, with the five, on `1479e36`: **876 of 876** | **19 of 19** |
 | SCOPE's valve marks | Nothing today; right marks once the Scope records a second event | over S1's six: **839 of 840**, the red is `host.sim.bakes`, five cases at `EngineTest.cpp:1344`: S1's own, expected until the tables are baked again (same without this patch: s1-seat-duration.md, ver-s.md) | **5 of 5** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
