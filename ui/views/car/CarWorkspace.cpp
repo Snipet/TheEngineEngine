@@ -965,7 +965,14 @@ namespace tee::ui
             if (l.compact || c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 10.0f)
                 gsub = inGear;
             if (d == Drive::all && l.centre.isEmpty())
-                gsub = look::num(field(fCentreSplit) * 100.0) + " % FRONT";
+            {
+                // The centre's split, starred as in a box of its own where the build does not say it; closer where that is tight.
+                bool fromS = true;
+                const std::string split = look::num(field(fCentreSplit, &fromS) * 100.0);
+                gsub = split + (fromS ? "" : "*") + " % FRONT";
+                if (c.textWidth(gsub.c_str(), look::kUnit) > l.gearbox.w - 6.0f)
+                    gsub = split + (fromS ? "" : "*") + "% FRONT";
+            }
             box(l.gearbox, l.bike ? "GEARBOX" : gbx >= 0 ? upper(gb) : "GEARBOX", gsub, ctx_.selection.is("car.gearbox"));
             const bool dsel = ctx_.selection.is("car.diffs");
             // The torque reaching each axle: the sum of its wheels' drive torque.
