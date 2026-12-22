@@ -1,4 +1,4 @@
-From affa7be255155fbffb0add2b97445e1e62fa4404 Mon Sep 17 00:00:00 2001
+From edb4b2e686c0f0eb693c4be3740a792c4755fa41 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:49:11 +0000
 Subject: [PATCH] engine: the cylinder taken by hand, behind --pilot engine:
@@ -1019,15 +1019,15 @@ index 0000000..9c0d869
 +}
 diff --git a/tests/ui/views/golden/engine.edit.held.bore.txt b/tests/ui/views/golden/engine.edit.held.bore.txt
 new file mode 100644
-index 0000000..1780109
+index 0000000..cbcf678
 --- /dev/null
 +++ b/tests/ui/views/golden/engine.edit.held.bore.txt
 @@ -0,0 +1,11 @@
 +geometry cdc3c7a2744f871b
-+text b3dcb97fd99dba65
-+statics 1799
++text 89346707620e1608
++statics 1798
 +live 0
-+texts 707
++texts 706
 +rrects 72
 +segments 1020
 +areas 0
@@ -1544,7 +1544,7 @@ index 0000000..46fdc56
 +    double runsTo(const FieldDoc& doc, double fallback);
 +}
 diff --git a/ui/views/engine/EngineWorkspace.cpp b/ui/views/engine/EngineWorkspace.cpp
-index 83af814..1c0afa1 100644
+index 83af814..8f7290a 100644
 --- a/ui/views/engine/EngineWorkspace.cpp
 +++ b/ui/views/engine/EngineWorkspace.cpp
 @@ -6,6 +6,7 @@
@@ -1743,7 +1743,7 @@ index 83af814..1c0afa1 100644
 +            {
 +                if (holding_)
 +                    drawGhost(c, p, fit);
-+                if (const Rect n = handles_->numberRect(compH_); !n.isEmpty() && handles_->hot() != compH_)
++                if (const Rect n = handles_->numberRect(compH_); !n.isEmpty() && handles_->hot() != compH_ && n.right() + 18.0f <= in.right())
 +                    put(c, ": 1", n.right() + 2.0f, c.capCentreTop(n.centreY(), lk::kUnit), lk::kUnit, p.label);
 +                c.popClip();   // (the dimensions, their numbers and the grips are the handles', drawn over the stage)
 +            }

@@ -3,12 +3,12 @@
 *Package IE-3 of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), section 4's row "Cylinder size", section 6).
 Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 12:27 UTC)
+## State (22 Dec, 12:29 UTC)
 
 | Patch (`patches/`) | What | sha256 |
 |---|---|---|
 | `ie3-derived-redline.patch` (on the branch alone) | Today's stage: the piston speed follows the redline the engine runs to | `68774a10b9ad5132ec8293a83c949c369dac7f3de72a0b489ffec071b526f826` |
-| `ie3-engine-pilot.patch` (last in the order below) | The four handles, behind `--pilot engine` | `e6a6045549adf98064aa85afd37731a0a23d7767a86439d941423a7041dcf51d` |
+| `ie3-engine-pilot.patch` (last in the order below) | The four handles, behind `--pilot engine` | `be056f11fe189cf8f4aa9afa30b0731d788d6a44f2d491ca776704ac4f9d433b` |
 
 `ie3-engine-pilot-stage.patch` (dimensions, no handles; whole tier 766 of 766) is folded into the second and gone.
 
@@ -17,6 +17,8 @@ Patches only; no code pushed. The handle it calls: [ie2-handle.md](ie2-handle.md
 **Run, Linux, on that whole stack** (IE-C's pilot as `705136ae`):
 
 - No warning; lint ok (650 sources). **The whole default tier: 817 of 817.**
+- **One line changed after that tier and the breaks:** the compression's ": 1" is left off where a held bore leaves it no room (it was cut). After it: the full build and lint clean, all 362 `ui.` cases of the
+  default tier pass, and only `engine.edit.held.bore` was made again. The rest of the tier and the nightly cases were not run again.
 - **Nightly cases that open or drive ENGINE, 5 of 5:** `shell.workspace.engine`, `ui.build.reverse`, `ui.frame.pictures`, `ui.build.inspect.pictures`, `ui.stages.help.pictures`.
 - The redline patch had ENGINE's own cases alone; its whole tier is this stack's.
 - **IE-C has refiled its four since.** Mine still applies on them and on the branch at 12:26; that newer stack is **not built or run**. IE-C's pilot now also needs IE-1's
