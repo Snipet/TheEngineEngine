@@ -2,15 +2,15 @@
 
 *`ui/kit/handles/`, for the cams' package, IE-3 and IE-1. The plan is [interactive-editing.md](../plan/interactive-editing.md), section 3.*
 
-## State (22 Dec, 11:35 UTC)
+## State (22 Dec, 11:43 UTC)
 
-Not pushed as code. Three patches, applied in this order, over IE-1's mended `patches/ie1-fielddoc-gesture.patch`; base `d1e3566c`:
+Not pushed as code. Three patches, a commit each for `git am` (which gives exactly the tree tested here), in this order, over IE-1's mended `patches/ie1-fielddoc-gesture.patch`; base `d1e3566c`:
 
 | Patch (`patches/`) | What | sha256 |
 |---|---|---|
 | `ie2-handle.patch` | The handle; unchanged since it was filed | `1d43eec2a38a2a5e35999fb2cbf4f86cddf1d028875b2e109a83685d21072d00` |
-| `ie2-handle-2.patch` | The gesture opens at the press; the place let go of is written; what IE-C and IE-3 asked for | `1040fb577666719c9ef7e2f36a326137af510b52676e30150c1c083e6b9080b2` |
-| `ie2-rows-press.patch` | The inspector's rows open theirs at the press too, and Shift in mid-scrub gears what follows; taken by the lead, 11:29 | `9bcc1c6deb2506feabdcb51e924bede763b31e74e7bb0974293769c16625a008` |
+| `ie2-handle-2.patch` | The gesture opens at the press; the place let go of is written; what IE-C and IE-3 asked for | `7afa67c2b45c53cd179c9019c40c4d423a610426a5e01ebd13b6416afd4df1e9` |
+| `ie2-rows-press.patch` | The inspector's rows open theirs at the press too, Shift in mid-scrub gears what follows, and the place let go of is written | `094b1322be51be44c616835b7868ed415a0499a544844c12aeb7f7b975fcc392` |
 
 - **The first patch:** the whole default tier, 771 of 771, at `f789f6c1` with a stand-in for IE-1's part.
 - **All three, on IE-1's mended patch:** the sixteen `handle.*` cases and `inspect.scrub` pass, lint ok. **The whole tier is running: no count yet.**
@@ -38,7 +38,8 @@ Everything is additive: a stage written against the first builds unchanged.
 - **`HandlePlace::fixed`:** the dimension and number are drawn and nothing takes them: no press, wheel, Tab or key. A screen reader gets text.
 
 **The rows** (`ie2-rows-press.patch`): the press on a number opens the gesture, the release closes it before the typing. Shift pressed or let go
-in mid-scrub gears what follows, and the value there stays. Not changed: a row still ignores where the hand let go, as the handle did.
+in mid-scrub gears what follows, and the value there stays. Where the hand lets go is
+written, as a handle does; a press the window takes away keeps the last real move's value.
 
 ## In short
 
@@ -201,9 +202,11 @@ Broken after the refiling (line numbers of the refiled patches; those above are 
 | `closeGestures`' (0, 0) is written as a place | `Handles.cpp` 715 | `handle.release` 232 |
 | A press the window takes away types | `Handles.cpp` 475 | `handle.release` 238 |
 | Shift let go of rounds what is there | `Handles.cpp` 452 | `handle.shift` 151, `handle.release` 248 |
-| Rows: Shift in mid-scrub jumps | `FieldInspector.cpp` 1135 | `inspect.scrub` 173 |
-| Rows: Shift gears nothing | `FieldInspector.cpp` 1131 | `inspect.scrub` 173 |
-| Rows: an early Shift is late | `FieldInspector.cpp` 1129 | `inspect.scrub` 181 |
+| Rows: the place let go of is not written | `FieldInspector.cpp` 1157 | `inspect.scrub` 206 |
+| Rows: (0, 0) is written as a place | `FieldInspector.cpp` 1143 | `inspect.scrub` 214 |
+| Rows: Shift in mid-scrub jumps | `FieldInspector.cpp` 1137 | `inspect.scrub` 173 |
+| Rows: Shift gears nothing | `FieldInspector.cpp` 1133 | `inspect.scrub` 173 |
+| Rows: an early Shift is late | `FieldInspector.cpp` 1131 | `inspect.scrub` 184 |
 
 ## The headers
 

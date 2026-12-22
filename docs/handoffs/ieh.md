@@ -4,11 +4,11 @@
 [interactive-editing.md](../plan/interactive-editing.md), section 4. The phases after the pilot are not approved, so
 nothing here changes what a person sees. The sketch is on a private page; the lead has the link.*
 
-## State (22 Dec, 11:25 UTC)
+## State (22 Dec, 11:41 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
-| `ieh-head-below.patch` (base `c2aab05`; three new files and seven new goldens) | Filed. Builds with no warning, lint ok (639 sources), its six cases pass, every break fails. **The whole default tier is running: no count yet.** |
+| `ieh-head-below.patch` (base `c2aab05`; three new files and seven new goldens) | Filed. Builds with no warning, lint ok (639 sources), its six cases pass, every break fails. **The whole default tier: 766 of 766, no failure, no skip; no golden moved.** Four nightly cases: 4 of 4 |
 
 ```
 fed244b1b49df9333776a55822f61cb7d47cc35b0d28013efdc4451fd965f0cb  ieh-head-below.patch
@@ -49,7 +49,7 @@ What looking found, and what it did not: the sentences over the sizes (below) we
 ### The `[nightly]` cases
 
 **None runs this drawing, because nothing calls it yet.** Four cover the VALVES stage or the programs it is built into: `shell.workspace.valves` (the application's
-VALVES with the engine running), `ui.frame.pictures`, `ui.stages.help.pictures` and `ui.build.reverse`. They are queued to run after the tier; no result yet.
+VALVES with the engine running), `ui.frame.pictures`, `ui.stages.help.pictures` and `ui.build.reverse`. Run after the tier: 4 of 4 pass.
 When IE-C's stage calls the drawing, `shell.workspace.valves` still opens today's stage and not the pilot's, so it will not cover it either.
 
 ### Each check broken once in `HeadBelow.cpp`

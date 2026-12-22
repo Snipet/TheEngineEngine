@@ -1,4 +1,4 @@
-From 5b82f98cea374f2940c50c8f2a7036bcdad82ff8 Mon Sep 17 00:00:00 2001
+From ccb087ee08221aa3337f135759e5ee31501dc6e2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Tue, 22 Dec 2026 11:31:15 +0000
 Subject: [PATCH] ui/views/valves: the cam lobes on the shared handle, behind
@@ -29,7 +29,7 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
 ---
  app/Options.cpp                               |   2 +-
- tests/ui/views/ValvesHandleTests.cpp          | 423 +++++++++++++++++-
+ tests/ui/views/ValvesHandleTests.cpp          | 443 +++++++++++++++++-
  tests/ui/views/golden/valves.edit.large.b.txt |  11 +
  .../views/golden/valves.edit.large.held.txt   |  11 +
  tests/ui/views/golden/valves.edit.large.txt   |  11 +
@@ -38,10 +38,10 @@ Claude-Session: https://claude.ai/code/session_01LFAGgT8UWvhw9kMpThwstL
  tests/ui/views/golden/valves.edit.small.txt   |  11 +
  ui/views/valves/ValvesModel.cpp               |  10 +-
  ui/views/valves/ValvesModel.h                 |   4 +-
- ui/views/valves/ValvesWorkspace.cpp           | 384 +++++++++++++---
- ui/views/valves/ValvesWorkspace.h             |   8 +
+ ui/views/valves/ValvesWorkspace.cpp           | 376 +++++++++++++--
+ ui/views/valves/ValvesWorkspace.h             |   6 +
  ui/views/valves/pilot.h                       |   1 +
- 13 files changed, 833 insertions(+), 65 deletions(-)
+ 13 files changed, 843 insertions(+), 65 deletions(-)
  create mode 100644 tests/ui/views/golden/valves.edit.large.b.txt
  create mode 100644 tests/ui/views/golden/valves.edit.large.held.txt
  create mode 100644 tests/ui/views/golden/valves.edit.large.txt
@@ -64,10 +64,10 @@ index 5ef4849..6368118 100644
               "  --sim DIR              the folder that holds engine.fm and ref/ (default: sim/ beside the executable)\n"
               "  --preset NAME|FILE     a preset of content/ref/presets (the simulator: a build of content/builds),\n"
 diff --git a/tests/ui/views/ValvesHandleTests.cpp b/tests/ui/views/ValvesHandleTests.cpp
-index f175f87..edfc920 100644
+index f175f87..5591356 100644
 --- a/tests/ui/views/ValvesHandleTests.cpp
 +++ b/tests/ui/views/ValvesHandleTests.cpp
-@@ -15,10 +15,26 @@
+@@ -15,10 +15,27 @@
  //   valves.handles.stage    the engine changes stage under the hand: the drag stays in the fields it was taken on
  //   valves.handles.pedals   in the frame: the driver's keys stay the driver's during and after a pointer drag
  //
@@ -77,6 +77,7 @@ index f175f87..edfc920 100644
 +//   .typed     every handle's number typed in place, one step of undo each; out of range refused with the range
 +//   .shift     a drag lands on whole degrees and tenths of a millimetre, with Shift on tenths of those
 +//   .escape    a drag taken back: every value, no step, redo kept, the rest of the press does nothing
++//   .wheel     a turn of the wheel over a ring steps it, the lift's scale still until it rests
 +//   .keys      Tab through the six, the arrows, Enter and digits, with no pointer; in the frame they hold the driver's
 +//              keys until Escape
 +//   .limits    a seat mark stops at its range and says why, its ramps kept; the piston's room said under 1 mm and passed
@@ -94,7 +95,7 @@ index f175f87..edfc920 100644
  #include "views/engine/EngineModel.h"
  #include "views/valves/ValvesDemo.h"
  #include "views/valves/ValvesModel.h"
-@@ -26,6 +42,11 @@
+@@ -26,6 +43,11 @@
  
  #include <map>
  
@@ -106,7 +107,7 @@ index f175f87..edfc920 100644
  namespace
  {
      using namespace tee::test::views;
-@@ -35,16 +56,18 @@ namespace
+@@ -35,16 +57,18 @@ namespace
      {
          const char* name;
          tee::ui::WorkspaceFactory make;
@@ -127,7 +128,7 @@ index f175f87..edfc920 100644
  
      // The demo's build with the valvetrain lab's fields, alone on a stage of its own; time stands still.
      struct Rig
-@@ -70,8 +93,8 @@ namespace
+@@ -70,8 +94,8 @@ namespace
          explicit Rig(tee::ui::WorkspaceFactory make, Kind kind = Kind::stageA) : doc(fields()), engine(&doc, true)
          {
              engine.setTime(4.6);
@@ -138,7 +139,7 @@ index f175f87..edfc920 100644
              {
                  set("valve.inKind", 1.0);
                  set("valve.exKind", 1.0);
-@@ -101,10 +124,10 @@ namespace
+@@ -101,10 +125,10 @@ namespace
          for (int h = inPeak; h <= exClose; ++h)
          {
              Rig rig(stage.make, kind);
@@ -151,7 +152,7 @@ index f175f87..edfc920 100644
              const std::string freeOpen = intake ? "valve.freeInOpen" : "valve.freeExOpen", freeClose = intake ? "valve.freeInClose" : "valve.freeExClose";
              // the scales, from where the marks stand: the seat marks are the duration apart, the peak its lift above them
              const funkgui::Point open = rig.at(intake ? inOpen : exOpen), close = rig.at(intake ? inClose : exClose), peak = rig.at(intake ? inPeak : exPeak);
-@@ -172,6 +195,7 @@ namespace
+@@ -172,6 +196,7 @@ namespace
          for (const Stage& s : stages())
              for (const Kind k : { Kind::stageA, Kind::stageB, Kind::freeValves })
                  dragEach(s, k);
@@ -159,7 +160,7 @@ index f175f87..edfc920 100644
          return 0;
      }
  
-@@ -207,9 +231,9 @@ namespace
+@@ -207,9 +232,9 @@ namespace
                  return rig.doc.steps() != rig.steps0;
              };
              CHECK_MSG(moved(0.0f, -9.0f, inPeak), s.name);
@@ -171,7 +172,7 @@ index f175f87..edfc920 100644
              // the exhaust's closing brought to 8 px after the intake's opening: a press between them is the nearer's
              for (const bool nearIntake : { true, false })
              {
-@@ -398,3 +422,386 @@ namespace
+@@ -398,3 +423,405 @@ namespace
          return 0;
      }
  }
@@ -321,6 +322,25 @@ index f175f87..edfc920 100644
 +        return 0;
 +    }
 +
++    // The wheel over a ring: a burst, through which the lift's scale stands still as it does in a drag.
++    VIEW_TEST(testValvesEditWheel, "valves.edit.wheel")
++    {
++        EditRig rig;
++        const std::vector<double> before = rig.values();
++        const funkgui::Point p = rig.at(inPeak), other = rig.at(exPeak);
++        for (int n = 0; n < 4; ++n)
++        {
++            rig.set("valve.inLiftB", 0.0140 + 0.0005 * n);   // (stage B's lift sets the scale: moved here to show it kept)
++            rig.host->wheel(p.x, p.y, 1.0f);
++            rig.host->tick(4);
++            CHECK(rig.at(exPeak).y == other.y);
++        }
++        CHECK(rig.values() != before);
++        rig.host->tick(60);
++        CHECK(rig.at(exPeak).y != other.y);
++        return 0;
++    }
++
 +    // The keyboard alone: no pointer event is ever sent.
 +    VIEW_TEST(testValvesEditKeys, "valves.edit.keys")
 +    {
@@ -424,7 +444,7 @@ index f175f87..edfc920 100644
 +        // the piston's room: amber words under 1 mm, and the hand goes on
 +        {
 +            EditRig rig;
-+            const auto words = [&] { return tee::ui::valvesRoomDoubt(*rig.ws, true); };
++            const auto words = [&] { rig.host->tick(1); return rig.set_.doubted(rig.grip(inPeak)); };
 +            rig.set("valve.inCentre", 130.0);
 +            rig.host->tick(2);
 +            CHECK_MSG(words().empty(), words());
@@ -714,7 +734,7 @@ index 647568b..a43bead 100644
      // The events as a cam card quotes them (degrees): IVO before top, IVC after bottom, EVO before bottom, EVC after top;
      // the overlap at the seat; the lobe separation.
 diff --git a/ui/views/valves/ValvesWorkspace.cpp b/ui/views/valves/ValvesWorkspace.cpp
-index 3ebe525..a4d9fca 100644
+index 3ebe525..054581c 100644
 --- a/ui/views/valves/ValvesWorkspace.cpp
 +++ b/ui/views/valves/ValvesWorkspace.cpp
 @@ -6,6 +6,8 @@
@@ -833,7 +853,7 @@ index 3ebe525..a4d9fca 100644
              }
              // the lift axis: the larger lobe and a quarter, held still while a handle is dragged
 -            if (drag_ < 0)
-+            if (drag_ < 0 && (handles_ == nullptr || handles_->held() < 0))
++            if (drag_ < 0 && (handles_ == nullptr || (handles_->held() < 0 && handles_->busy() < 0)))
              {
 -                const Train t = trainOf(ctx_.doc);
 +                const Train t = train();
@@ -909,7 +929,7 @@ index 3ebe525..a4d9fca 100644
                  return -1;
              int best = -1;
              float bestD = 11.0f * 11.0f;
-@@ -552,6 +576,264 @@ namespace tee::ui
+@@ -552,6 +576,262 @@ namespace tee::ui
              return best;
          }
  
@@ -1115,7 +1135,6 @@ index 3ebe525..a4d9fca 100644
 +            return { X(k == 1 ? l.centre - 0.5 * l.durSeat : l.centre + 0.5 * l.durSeat), plot_.bottom() };
 +        }
 +
-+    public:
 +        // Amber words: under 1 mm between the valve and the piston, as the engine runs now. It never stops the hand.
 +        std::string roomDoubt(bool intake) const
 +        {
@@ -1127,7 +1146,6 @@ index 3ebe525..a4d9fca 100644
 +            return least <= 0.0 ? std::string("the valve meets the piston") : ctx_.units.format(Quantity::length, least) + " to the piston";
 +        }
 +
-+    private:
 +        // What else the drag changes, under the handle's own words.
 +        std::vector<std::pair<std::string, std::string>> follows() const
 +        {
@@ -1174,7 +1192,7 @@ index 3ebe525..a4d9fca 100644
          void write(VF f, double v)
          {
              const int i = en::findField(ctx_.doc, path(f));
-@@ -564,7 +846,7 @@ namespace tee::ui
+@@ -564,7 +844,7 @@ namespace tee::ui
          // Handle h taken at pt: where on it the hand is, and what the drag must keep of the lobe it began on.
          void take(int h, Point pt)
          {
@@ -1183,7 +1201,7 @@ index 3ebe525..a4d9fca 100644
              heldB_ = stageB(t);
              const Point q = h >= kPortHandle ? portHandle(h - kPortHandle, engine::twoStrokeOf(ctx_.doc)) : handlePoint(h, t);
              grab_ = { q.x - pt.x, q.y - pt.y };
-@@ -589,7 +871,7 @@ namespace tee::ui
+@@ -589,7 +869,7 @@ namespace tee::ui
                      ctx_.doc.set(f, 2.0 * std::fabs(180.0 - a));
                  return;
              }
@@ -1192,7 +1210,7 @@ index 3ebe525..a4d9fca 100644
              const bool intake = drag_ < exPeak, b = editsB(t);
              const Lobe& l = edited(t, intake);
              const double a = std::clamp(angleAt(pt.x), kA0, span());
-@@ -649,7 +931,7 @@ namespace tee::ui
+@@ -649,7 +929,7 @@ namespace tee::ui
              if (plot_.contains(pt))
              {
                  // the nearer lobe under the pointer
@@ -1201,7 +1219,7 @@ index 3ebe525..a4d9fca 100644
                  const double a = angleAt(pt.x);
                  return t.in.lift01(a) >= t.ex.lift01(a) ? (t.in.lift01(a) > 0.0 ? "valve.intake" : "") : "valve.exhaust";
              }
-@@ -705,35 +987,13 @@ namespace tee::ui
+@@ -705,35 +985,13 @@ namespace tee::ui
              // the cams as they run now: each phaser's shift, and the overlap that makes (the simulator's when it says)
              const double inPh = ctx_.live.get(kTelInPhase), exPh = ctx_.live.get(kTelExPhase);
              const double inShift = phaseShift(true, inPh), exShift = phaseShift(false, exPh);
@@ -1243,7 +1261,7 @@ index 3ebe525..a4d9fca 100644
              const auto len = [&](double m) { return std::isfinite(m) ? u.number(Quantity::length, m) : std::string("-"); };
              const std::string lu = u.unit(Quantity::length).name;
              // the numbers that matter at a glance, over the plot, as many as fit
-@@ -766,7 +1026,7 @@ namespace tee::ui
+@@ -766,7 +1024,7 @@ namespace tee::ui
              // what drives it, in words, on the title's line at the right
              const char* note = t.reference ? "THE REFERENCE'S CAM DIAL"
                               : t.labOff    ? "LAB OFF: THE ENGINE RUNS THE DIAL"
@@ -1252,7 +1270,7 @@ index 3ebe525..a4d9fca 100644
                                             : "";
              put(c, note, editor_.right() - lk::kPad, editor_.y + 9.0f, lk::kCaps, t.labOff ? p.warning : p.label, Align::right);
  
-@@ -843,6 +1103,9 @@ namespace tee::ui
+@@ -843,6 +1101,9 @@ namespace tee::ui
                  curve(c, ge, 0.0, p.over(p.hot, 0.5f), kClear, 1.25f);
  
              }
@@ -1262,7 +1280,7 @@ index 3ebe525..a4d9fca 100644
              // the lobes parked, ghosted when a phaser has moved them; then as they run now
              if (inShift != 0.0)
                  curve(c, li, 0.0, p.over(p.cold, 0.4f), kClear, 1.0f);
-@@ -887,6 +1150,12 @@ namespace tee::ui
+@@ -887,6 +1148,12 @@ namespace tee::ui
              // each lobe's name over its peak; beside it where a peak stands so tall the name would meet the phaser's band
              const auto lobeName = [&](const std::string& name, double centre, double peakLift, Col ink) {
                  const float px = X(centre), py = Y(peakLift);
@@ -1275,7 +1293,7 @@ index 3ebe525..a4d9fca 100644
                  if (py - 24.0f < plot_.y + 22.0f)
                      put(c, name, px + 12.0f, py + 4.0f, lk::kCaps, ink, Align::left);
                  else
-@@ -945,7 +1214,7 @@ namespace tee::ui
+@@ -945,7 +1212,7 @@ namespace tee::ui
                  c.disc(X(a), plot_.y, 3.5f, p.value);
              }
              // the handles: a ring at each peak, a tab at each seat event
@@ -1284,7 +1302,7 @@ index 3ebe525..a4d9fca 100644
                  for (int h = 0; h < handleCount; ++h)
                  {
                      const Point q = handlePoint(h, t);
-@@ -1608,6 +1877,8 @@ namespace tee::ui
+@@ -1608,6 +1875,8 @@ namespace tee::ui
          std::uint32_t scopeVersion_ = 0;
          int tab_ = 0;
          Button* tabs_[3] = {};
@@ -1293,7 +1311,7 @@ index 3ebe525..a4d9fca 100644
  
      public:
          std::vector<Rect> panels() const { return { editor_, ring_, bench_, phasers_, live_ }; }
-@@ -1617,13 +1888,26 @@ namespace tee::ui
+@@ -1617,13 +1886,20 @@ namespace tee::ui
              if (two_)
                  return h >= kPortHandle && h < kPortHandle + 4 ? portHandle(h - kPortHandle, engine::twoStrokeOf(ctx_.doc))
                                                                : Point{ -1.0f, -1.0f };
@@ -1312,20 +1330,14 @@ index 3ebe525..a4d9fca 100644
 +        const auto* v = dynamic_cast<const ValvesWorkspace*>(&w);
 +        return v != nullptr ? v->handles() : nullptr;
 +    }
-+
-+    std::string valvesRoomDoubt(const Workspace& w, bool intake)
-+    {
-+        const auto* v = dynamic_cast<const ValvesWorkspace*>(&w);
-+        return v != nullptr ? v->roomDoubt(intake) : std::string();
-+    }
  
      std::string valvesPageWords(const Workspace& w, int which)
      {
 diff --git a/ui/views/valves/ValvesWorkspace.h b/ui/views/valves/ValvesWorkspace.h
-index aeac93b..f6a4447 100644
+index aeac93b..e94c82b 100644
 --- a/ui/views/valves/ValvesWorkspace.h
 +++ b/ui/views/valves/ValvesWorkspace.h
-@@ -10,7 +10,15 @@
+@@ -10,7 +10,13 @@
  
  namespace tee::ui
  {
@@ -1336,8 +1348,6 @@ index aeac93b..f6a4447 100644
 +    std::unique_ptr<Workspace> makeValvesPilotWorkspace(WorkspaceContext& c);
 +    // For tests: the pilot's handles; nullptr on the stage without them.
 +    HandleSet* valvesHandles(const Workspace& w);
-+    // For tests: the amber words at a cam's handle now ("0.6 mm to the piston"; "" none).
-+    std::string valvesRoomDoubt(const Workspace& w, bool intake);
      // For tests: the panels drawn now (no text may cross one's edge).
      std::vector<funkgui::Rect> valvesPanels(const Workspace& w);
      // For tests: where a cam's handle is now (0..2 the intake's peak, opening, closing; 3..5 the exhaust's), in window

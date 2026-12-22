@@ -164,7 +164,7 @@ small set of controls beside the part, clear of the drawing, in place of today's
 
 | Group | Sort | What you grab, and what moves | Limit shown | Hears |
 |---|---|---|---|---|
-| Cylinder size | A | The bore's wall (both walls move); the stroke's BDC mark (the crank follows); the crank's centre for the rod; the deck for compression, geared four to one because the gap is 9 mm | 30 cc to 5 L a cylinder, and rod 1.1 to 3 strokes, both clamped silently today; amber: piston speed, stroke / bore, short rod | on release; compression at once |
+| Cylinder size | A | The bore's wall (both walls move); the stroke's BDC mark (the crank follows); the crank's centre for the rod, on an engine of your own only; the deck for compression, geared four to one because the gap is 9 mm | 30 cc to 5 L a cylinder; bore over stroke 0.5 to 2 on a listed engine, 0.3 to 3 on your own; rod 1.1 to 3 strokes: all three clamped silently today; amber: piston speed, stroke / bore, short rod | on release; compression at once |
 | Banks and crank | A | A bank swung about the crank; a pin turned round its circle, snapping to even firing; a cylinder dragged to another bank | Two cylinders firing together: the pin turns amber and says which | on release |
 | Idle and redline | A | The edge of the red zone and an idle mark, on the rev bar in every workspace | The idle floor; a diesel's governor | at once |
 | Rotary ports | A | The ends of each port's arc on a timing ring drawn for a rotary (new) | 1080 degrees | on release |
@@ -172,6 +172,9 @@ small set of controls beside the part, clear of the drawing, in place of today's
 | Moving masses | B | Press the piston, rod or flywheel: its mass in grams, with "by the bore" as its default | amber: a piston twice a real one's | flywheel dial and balance shafts at once, others on release |
 | Friction and load | C | The sheet | | at once |
 | Mechanical voices | C | The sheet, as a mixer page in LISTEN | | at once |
+
+**A listed engine's rod has no handle** (ruled 22 Dec, found by IE-3). The simulator reads a rod's length only on an engine of your own
+(`sim/engine.fm:480`); a listed one always runs at 3.3 crank radii. Its rod is drawn dim, with its number and the reason.
 
 ### VALVES
 
@@ -270,7 +273,7 @@ as findings, "missing pieces":
 
 **What it covers.** Bore, stroke, rod and compression on a four-stroke piston engine, whether your own or from the
 layout list. An engine from the list has no bore or stroke fields in use: it has a displacement and a ratio, so taking its
-wall writes those two in one step. Rotaries and two-strokes keep today's stage in the pilot.
+wall writes those two in one step. Its rod is drawn dim with no handle, and says why (section 4): the rod's handle is for an engine of your own. Rotaries and two-strokes keep today's stage in the pilot.
 
 **The packages** (paths do not overlap)
 
@@ -297,9 +300,10 @@ simulator window with the bake after it. The interface's packages stay as they a
 window's, and N1's to estimate; I have no figure for it. So I would not make the pilot wait.
 
 **Done means:**
-1. 86.0 x 86.0 reached three ways (typed, dragged with Shift, keyboard only), and the build holds exactly 0.086.
+1. 86.0 x 86.0 reached three ways (typed, dragged with Shift, keyboard only), and an engine of your own
+   holds exactly 0.086. A listed engine holds a displacement and a ratio, so there the stage reads back exactly 86.0.
 2. Each drag is one undo step; Escape leaves none and restores redo.
-3. The engine runs through a ten-second drag of each of the four, in the application, and is heard changed after it.
+3. The engine runs through a ten-second drag of each of the four (the rod on an engine of your own), in the application, and is heard changed after it.
 4. Every limit in section 4's row is reached and said.
 5. The panel shows the same values during and after, and still edits them.
 6. At rest the stage draws no frame.
