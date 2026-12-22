@@ -44,16 +44,16 @@ Apply in this order with `git am`; each also stands on its own base. The reviewe
 | AIR | **On the branch: `e435dd0`, 18:50 UTC.** 18 builds with their own engine's runners; RAM NEAR by the cylinder's own bore on 48: an intended correction | **768 of 768**, the custom cases under it | **10 of 10** |
 | AIR's two-strokes | **On the branch: `bed4059`, 21:03 UTC.** Nothing: the five held beside the simulator | with the one function's | with the one function's |
 | the one function | **On the branch: `73bed25`, 21:03 UTC.** 32 builds' words ([the list](iex-engine-named.md)); SCOPE's firing rate on a custom rotary: intended corrections | **837 of 837** on `67e76cf` (816 of 816 on `f47c2a0`): the five waiting patches as filed (count, cases, AIR, two-strokes, this) | **18 of 18** |
-| overprints | No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one with the five, on `7c67c08`: **864 of 865**, the same red. The filing as it stands, with the five, on `1479e36`: **876 of 876** | **19 of 19** |
+| overprints | **On the branch: `2f992be`, `7cc78d9`.** No word over another at VER-G's T4, T5 and T14: an intended correction | the first filing with the five waiting, on `c5f14d1`: **864 of 865**; the red is `assistant.sim`, below. This one with the five, on `7c67c08`: **864 of 865**, the same red. The filing as it stands, with the five, on `1479e36`: **876 of 876** | **19 of 19** |
 | SCOPE's valve marks | Nothing today; right marks once the Scope records a second event | over S1's six: **839 of 840**, the red is `host.sim.bakes`, five cases at `EngineTest.cpp:1344`: S1's own, expected until the tables are baked again (same without this patch: s1-seat-duration.md, ver-s.md) | **5 of 5** |
 | pilot | Nothing without `--pilot exhaust` | **768 of 768**, its six among them (without the crossover's patch under it) | **8 of 8** |
 | pilot, second | Nothing without the switch. A default length is faint; the older boost model's narrowing is said | **796 of 796**, all eight of the first filing together | **10 of 10** |
 | pilot, third | Nothing without the switch. The drawing's scale in the unit chosen | its exhaust cases only | not run |
 | pilot, gesture | Nothing: a case fails that leaves a gesture open | the pilot's four on the tip of 14:45, over IE-1's three: **816 of 816** | **10 of 10** |
 | pilot, names | Nothing without the switch: the pilot's golden of the V16 with its new name | the pilot's five over the five waiting patches and IE-1's three, on `c7e9839`: **851 of 851** | **10 of 10** |
-| AIR, small | In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue of ten on `3294ec2`: **914 of 914** | **19 of 19** |
-| AIR, small, second | In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | **19 of 19** |
-| AIR, mismatch | In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red was mine, `ui.build.overprint.near.pictures`, mended by `iex-overprint-foot`, below |
+| AIR, small | **On the branch: `d3f85a8`.** In a small window of its own, the map's words no longer over one another: an intended correction | the whole queue of ten on `3294ec2`: **914 of 914** | **19 of 19** |
+| AIR, small, second | **On the branch: `c3f8ef7`.** In a window lower than the frame allows, AIR's numbers stay on their cards; a temperature no longer under the blow-off valve: an intended correction | over the ten, on the same tip, with this patch's first filing (the same drawing): **914 of 914** | **19 of 19** |
+| AIR, mismatch | **On the branch: `0025594`.** In the frame at 1100 x 700 with four warnings, the nitrous bottle back on its card: an intended correction, one golden made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red was mine, `ui.build.overprint.near.pictures`, mended by `iex-overprint-foot`, below |
 | AIR, vanes | VANES and its opening said at the frame's smallest size: an intended correction, four goldens made again | the whole queue on the baked tip: **952 of 952** | **18 of 19**: the red is the same case and frame, without `iex-overprint-foot` in that tree |
 
 The queue without `iex-air-small`, nine patches on `83f504a`: **885 of 885**; nightly **19 of 19**.
@@ -304,7 +304,7 @@ The two left above, ruled in by the lead. Seen before and after at 640 x 440 wit
 | `ui.build` | 64 s, 37 cases | 48 s, 32 cases |
 | `ui.build.overprint` | none | 23 s, 5 cases |
 
-**The next push, on `e4000f7`** (overprints, small, small-2, group, foot, mismatch): lint 0, no warning; view cases 332 of 332; `ui.build` 50 s, `.engine` 20, `.tune` 31, `.overprint` 20 and `.overprint.near.pictures` 36, three at a time: all pass.
+**Pushed together, `782c6d8..0025594`, 22 Dec, 22:04 UTC** (overprints, small, small-2, the group `aea0610`, the foot `0b83dc2`, mismatch), on the lead's word and VER-F's. Before it, on that tip's code: lint 0, no warning; view cases 350 of 350; `ui.build` 58 s, `.engine` 24, `.tune` 41, `.overprint` 25, `.overprint.near.pictures` 47, three at a time: all pass.
 
 ### VANES said (`iex-air-vanes.patch`)
 
