@@ -2,6 +2,7 @@
 // the simulator's pipe by pipe, every pipe it draws is on its drawing's one scale, and it says what it does not know.
 #include "ViewKit.h"
 
+#include "app/Look.h"
 #include "app/ViewWorkspace.h"
 #include "views/exhaust/ExhaustDemo.h"
 #include "views/exhaust/ExhaustModel.h"
@@ -258,6 +259,122 @@ namespace
         return 0;
     }
 
+    // The seventeen listed layouts at 5.76 L with nothing stated: the simulator's own sizes (content/builds/engines/ref-00 to
+    // ref-16, read out of the running program; the V-twin's by the layout alone, for ref-03 has two pipes):
+    // cylinder 1's primary, its collector's pipe, the main pipe, the tail.
+    VIEW_TEST(testScaleLayouts, "exhaust.scale.layouts")
+    {
+        const double sim[17][8] = {
+            { 0.56400, 0.08525, 0.25000, 0.11684, 0.45000, 0.11684, 0.10000, 0.10386 },
+            { 0.51700, 0.07093, 0.25000, 0.10375, 0.45000, 0.10375, 0.10000, 0.09222 },
+            { 0.51700, 0.07093, 0.25000, 0.10375, 0.45000, 0.10375, 0.10000, 0.09222 },
+            { 0.89300, 0.07093, 0.25000, 0.07595, 0.35000, 0.07595, 0.10000, 0.07595 },
+            { 0.51700, 0.06197, 0.38000, 0.09899, 1.80000, 0.09899, 0.40000, 0.08799 },
+            { 0.56400, 0.05630, 0.38000, 0.08370, 2.20000, 0.08370, 0.40000, 0.08048 },
+            { 0.42300, 0.05630, 0.38000, 0.07651, 2.10000, 0.08298, 0.40000, 0.08735 },
+            { 0.47000, 0.05630, 0.25000, 0.10994, 0.40000, 0.10994, 0.10000, 0.10994 },
+            { 0.61100, 0.05227, 0.38000, 0.08298, 2.30000, 0.08298, 0.40000, 0.08007 },
+            { 0.51700, 0.04918, 0.38000, 0.06361, 2.40000, 0.06900, 0.40000, 0.06900 },
+            { 0.51700, 0.04918, 0.38000, 0.07419, 2.40000, 0.08047, 0.40000, 0.08047 },
+            { 0.56400, 0.04918, 0.38000, 0.06493, 1.60000, 0.07043, 0.40000, 0.06795 },
+            { 0.70500, 0.04469, 0.38000, 0.05901, 2.60000, 0.06400, 0.40000, 0.06400 },
+            { 0.65800, 0.04469, 0.38000, 0.06518, 2.20000, 0.07070, 0.40000, 0.07070 },
+            { 0.61100, 0.04148, 0.38000, 0.05895, 2.30000, 0.06394, 0.40000, 0.06394 },
+            { 0.61100, 0.03904, 0.38000, 0.05532, 2.40000, 0.06000, 0.40000, 0.06000 },
+            { 0.42300, 0.04140, 0.38000, 0.11691, 2.10000, 0.11691, 0.40000, 0.12471 },
+        };
+        for (int k = 0; k < 17; ++k)
+        {
+            tee::ui::MemoryDoc doc{ fields() };
+            setAll(doc, { { "engine.layout", k }, { "boost.kind", 0 } });
+            const ex::ExhaustSizes z = ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0);
+            const ex::SideSize& side = z.side[0];
+            const double own[8] = { z.prim[0].built, z.prim[0].bore.v, z.colLen[0].v, z.colBore[0].v, side.chain.front().length.v,
+                                    side.chain.front().bore.v, side.chain.back().length.v, side.chain.back().bore.v };
+            for (int i = 0; i < 8; ++i)
+                CHECK_MSG(std::fabs(own[i] / sim[k][i] - 1.0) < 0.001, std::string(ex::layoutName(k)) + "'s size " + std::to_string(i) + " is " + std::to_string(own[i]));
+        }
+        // and a motorcycle's can has the shorter tube in it (slots.fm 1361)
+        tee::ui::MemoryDoc doc{ fields() };
+        setAll(doc, { { "engine.layout", 7 }, { "boost.kind", 0 } });
+        const auto tube = [&] {
+            for (const ex::ChainPipe& q : ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0).side[0].chain)
+                if (q.slot == 6)
+                    return q.length.v;
+            return 0.0;
+        };
+        CHECK_NEAR(tube(), 0.12, 1e-6);
+        setAll(doc, { { "engine.layout", 5 } });
+        CHECK_NEAR(tube(), 0.20, 1e-6);
+        // a bore stated under 10 mm is raised to it (slots.fm pipeBore())
+        setAll(doc, { { "exhaust.primD[0]", 0.004 }, { "exhaust.mainD[0]", 0.006 } });
+        const ex::ExhaustSizes thin = ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0);
+        CHECK(thin.prim[0].bore.v == 0.010 && thin.side[0].chain.front().bore.v == 0.010 && !thin.prim[0].bore.derived);
+        // The lengths that are never 0: at the field's default nobody's word, at any other the build's
+        setAll(doc, { { "engine.layout", 12 }, { "exhaust.crossKind", 2 }, { "exhaust.crossAt", 1 }, { "exhaust.resonator[0]", 1 }, { "exhaust.resonator[1]", 3 } });
+        struct Given
+        {
+            const char* path;
+            int slot;   // its pipe's (sim/exhaust/slots.fm)
+            int side;
+            double def;
+        };
+        for (const Given& g : { Given{ "exhaust.postLen", 1, 0, 0.4 }, { "exhaust.linkLen", 4, 0, 0.4 }, { "exhaust.resLen[1]", 4, 1, 0.4 } })
+        {
+            const auto now = [&] {
+                for (const ex::ChainPipe& q : ex::sizesOf(doc, ex::resolveExhaust(doc), 700.0).side[static_cast<std::size_t>(g.side)].chain)
+                    if (q.slot == g.slot)
+                        return q.length;
+                return ex::Size{};
+            };
+            CHECK_MSG(std::fabs(now().v - g.def) < 1e-6 && now().derived, g.path);
+            setAll(doc, { { g.path, 0.7 } });
+            CHECK_MSG(std::fabs(now().v - 0.7) < 1e-6 && !now().derived, g.path);
+        }
+        return 0;
+    }
+
+    // While the stage is open: a change of units redraws its numbers, and the gas warming in the main pipe lengthens a stub.
+    VIEW_TEST(testScaleLive, "exhaust.scale.live")
+    {
+        const auto glyphs = [](Rig& rig) {
+            std::vector<float> out;   // where each glyph of the drawing's texts stands: other digits, other places
+            for (const funkgui::Prim& q : TEE_DRAW(*rig.host).prims)
+                if (static_cast<int>(q.d2[2]) == static_cast<int>(funkgui::PrimKind::text))
+                    out.insert(out.end(), { q.x0, q.d0[0], q.d0[1] });
+            return out;
+        };
+        Rig rig(nullptr, kStubs);
+        const auto drawnAs = [&](Rig& other) { return glyphs(rig) == glyphs(other); };
+        Rig same(nullptr, kStubs);
+        CHECK(drawnAs(same));
+        rig.demo.units.choose(tee::ui::Quantity::length, "in");
+        rig.host->tick(2);
+        CHECK_MSG(!drawnAs(same), "the numbers keep the old unit");
+        rig.demo.units.choose(tee::ui::Quantity::length, "mm");
+        rig.host->tick(2);
+        CHECK(drawnAs(same));
+        const auto stubEnd = [](Rig& on) {
+            for (float x = 1100.0f; x > 600.0f; x -= 1.0f)
+                for (float y = 470.0f; y < 640.0f; y += 6.0f)
+                {
+                    on.demo.selection.select("");
+                    on.host->click(x, y);
+                    if (on.demo.selection.path() == "exhaust.resonator[0]")
+                        return x;
+                }
+            return 0.0f;
+        };
+        rig.demo.engine.set("exhaust.gasTemperature[3]", 500.0);
+        rig.host->tick(2);
+        const float cool = stubEnd(rig);
+        rig.demo.engine.set("exhaust.gasTemperature[3]", 1000.0);
+        rig.host->tick(2);
+        const float hot = stubEnd(rig);
+        CHECK_MSG(cool > 0.0f && hot > cool + 10.0f, "the stub ends at " + std::to_string(cool) + ", and hot at " + std::to_string(hot));
+        return 0;
+    }
+
     // Every pipe of each drawing on that drawing's one scale, length and bore; the way of the pulses as long as the pipes in it;
     // everything on the stage and no two texts on each other, at the frame's two stages.
     VIEW_TEST(testScaleTrue, "exhaust.scale.true")
@@ -338,10 +455,29 @@ namespace
         // an H nobody opened (the Crossover dial at 0): its 2 mm said and drawn as thin as it is
         Rig dual(nullptr, { { "engine.layout", 12 }, { "boost.kind", 0 } });
         CHECK_MSG(texts(dual.scale()).find("H-PIPE 250 x 2.0") != std::string::npos, texts(dual.scale()));
+        // (its 250 is the field's default, nobody's word: faint until it is another)
+        const auto hInk = [&] {
+            for (const ex::ScaleText& t : dual.scale().texts)
+                if (t.pieces.front().s == "H-PIPE ")
+                    return t.pieces.at(1).ink;
+            return Ink::word;
+        };
+        CHECK(hInk() == Ink::derived);
+        setAll(dual.doc, { { "exhaust.crossLen", 0.3 } });
+        CHECK(hInk() == Ink::stated);
+        setAll(dual.doc, { { "exhaust.crossLen", 0.25 } });
         // what it cannot know, in words
         CHECK(texts(dual.scale()).find("Not drawn: bends, the car.") != std::string::npos);
         setAll(dual.doc, { { "exhaust.mufKind[0]", 1 }, { "exhaust.mufKind[1]", 3 } });
         CHECK_MSG(texts(dual.scale()).find("A packed shell's size is not known. A three-pass is shown unfolded.") != std::string::npos, texts(dual.scale()));
+        // a turbo of the older boost model stands as a narrowing the drawing does not have: said, and only then
+        const char* const narrow = "The collectors' pipes run narrower than drawn";
+        CHECK(texts(dual.scale()).find(narrow) == std::string::npos);
+        setAll(dual.doc, { { "boost.kind", 2 } });
+        CHECK_MSG(texts(dual.scale()).find(narrow) != std::string::npos, texts(dual.scale()));
+        setAll(dual.doc, { { "boost.model", 1 } });
+        CHECK(texts(dual.scale()).find(narrow) == std::string::npos);
+        setAll(dual.doc, { { "boost.kind", 0 }, { "boost.model", 0 } });
         // behind a machine's turbines the crossover stands after the main pipes, whatever the field says (slots.fm 544)
         const auto post = [](const ex::ScaleGeo& s) {
             for (const ex::ScalePipe& q : s.pipes)
@@ -354,6 +490,60 @@ namespace
         CHECK(!post(dual.scale()));
         setAll(dual.doc, { { "boost.model", 1 }, { "boost.gate", 1 } });
         CHECK(post(dual.scale()) && texts(dual.scale()).find("the wastegate's pipe") != std::string::npos);
+        return 0;
+    }
+
+    // Strong for a stated size and faint for a derived one, as it reaches the screen (a golden does not see colour): the glyphs'
+    // own ink, piece by piece, of every text the drawing has, in both themes; and the three inks are three.
+    VIEW_TEST(testScaleInk, "exhaust.scale.ink")
+    {
+        using Ink = ex::ScaleText::Ink;
+        for (const int theme : { 0, 1 })
+        {
+            Rig rig(nullptr, { { "engine.layout", 5 }, { "engine.displacement", 0.0018 }, { "boost.kind", 0 }, { "exhaust.primLen[0]", 0.6 },
+                               { "exhaust.primD[2]", 0.041 }, { "exhaust.mainD[0]", 0.06 } }, 1128, 874, 1.0f, theme);
+            const tee::ui::look::Palette p = tee::ui::look::Palette::of(funkgui::Theme::byIndex(theme));
+            const auto packed = [&](Ink ink) {
+                const funkgui::Col c = ink == Ink::stated ? p.value : ink == Ink::derived ? p.label : p.text;
+                return static_cast<std::uint32_t>(c.r) | static_cast<std::uint32_t>(c.g) << 8 | static_cast<std::uint32_t>(c.b) << 16 | 0xFF000000u;
+            };
+            CHECK(packed(Ink::stated) != packed(Ink::derived) && packed(Ink::derived) != packed(Ink::word) && packed(Ink::stated) != packed(Ink::word));
+            const std::vector<funkgui::Prim> prims = TEE_DRAW(*rig.host).prims;
+            int stated = 0, derived = 0;
+            for (const ex::ScaleText& t : rig.scale().texts)
+            {
+                // the inks its glyphs should have, in their order (a space has no glyph)
+                std::vector<std::uint32_t> want;
+                for (const ex::ScaleText::Piece& q : t.pieces)
+                    for (const char ch : q.s)
+                        if (ch != ' ')
+                        {
+                            want.push_back(packed(q.ink));
+                            stated += q.ink == Ink::stated ? 1 : 0;
+                            derived += q.ink == Ink::derived ? 1 : 0;
+                        }
+                // the run of glyphs drawn on its line, one after the other, that has as many and those inks
+                bool found = false;
+                for (std::size_t i = 0; i + want.size() <= prims.size() && !found; ++i)
+                {
+                    bool all = true;
+                    for (std::size_t j = 0; j < want.size() && all; ++j)
+                    {
+                        const funkgui::Prim& q = prims[i + j];
+                        const float x = t.align < 0 ? t.x : t.align > 0 ? t.x - 7.0f * static_cast<float>(t.text().size()) : t.x - 3.5f * static_cast<float>(t.text().size());
+                        all = static_cast<int>(q.d2[2]) == static_cast<int>(funkgui::PrimKind::text) && q.c0 == want[j] && q.y0 > t.y - 4.0f
+                           && q.y1 < t.y + 18.0f && q.x0 > x - 8.0f && q.x0 < x + 7.0f * static_cast<float>(t.text().size()) + 8.0f;
+                    }
+                    found = all;
+                }
+                CHECK_MSG(found, "theme " + std::to_string(theme) + ": not in its ink: " + t.text());
+            }
+            CHECK(stated > 10 && derived > 20);
+            bool told = false;   // and what the two mean stands on the drawing
+            for (const ex::ScaleText& t : rig.scale().texts)
+                told = told || t.text().find("Strong sizes are stated, faint ones derived") != std::string::npos;
+            CHECK(told);
+        }
         return 0;
     }
 

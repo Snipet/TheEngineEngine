@@ -640,7 +640,7 @@ namespace tee::ui::exhaust
                 }
             }
 
-            // What the drawing leaves out or cannot know, in words: a line, or two where one is too long.
+            // What the drawing leaves out or cannot know, in words: a line, or as many as it takes.
             std::vector<std::string> notes(float width) const
             {
                 std::string t = "Not drawn: bends, the car";
@@ -659,14 +659,20 @@ namespace tee::ui::exhaust
                 if (cats)
                     t += ", converters";
                 t += ".";
-                std::string more = core ? "A packed shell's size is not known." : "";
+                std::vector<std::string> says{ t };
+                if (z.narrowed)
+                    says.push_back("The collectors' pipes run narrower than drawn: this boost model's turbine.");
+                if (core)
+                    says.push_back("A packed shell's size is not known.");
                 if (pass)
-                    more += std::string(more.empty() ? "" : " ") + "A three-pass is shown unfolded.";
-                if (more.empty())
-                    return { t };
-                if (6.4f * static_cast<float>(t.size() + 1 + more.size()) <= width)
-                    return { t + " " + more };
-                return { t, more };
+                    says.push_back("A three-pass is shown unfolded.");
+                std::vector<std::string> lines;
+                for (const std::string& one : says)
+                    if (!lines.empty() && 6.4f * static_cast<float>(lines.back().size() + 1 + one.size()) <= width)
+                        lines.back() += " " + one;
+                    else
+                        lines.push_back(one);
+                return lines;
             }
 
             // Cylinder 1's way to its tail, for the pressure that rides it: each pipe its own length, the joints none.

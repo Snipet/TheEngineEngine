@@ -54,6 +54,8 @@ namespace tee::ui::exhaust
         std::array<SideSize, kSides> side{};
         Size crossLen, crossBore;         // an H's
         int crossAt = 0;                  // 0 at the head, 1 after the main pipes (always, behind a machine's turbines)
+        bool narrowed = false;            // a turbo of the older boost model: it stands as a narrowing of the collectors'
+                                          // pipes (slots.fm 1141 to 1154), which are given here at their own bore
         bool gate = false;                // an external wastegate, with a pipe of its own
         bool sound = false;               // a length here hangs on the gas's temperature (a stub's, a neck's)
     };

@@ -28,6 +28,14 @@ namespace tee::ui::exhaust
         }
         Size length(double stated, double derived) { return stated > 0.0 ? Size{ stated, false } : Size{ derived, true }; }
 
+        // A size that is never 0, with a default of its own: stated once it is another than that (a default is nobody's word).
+        Size given(const FieldDoc& doc, const char* path, int i, double fallback)
+        {
+            const int f = doc.find(i >= 0 ? std::string(path) + "[" + std::to_string(i) + "]" : std::string(path));
+            const double v = f >= 0 ? doc.get(f) : fallback;
+            return { v, std::fabs(v - (f >= 0 ? doc.info(f).def : fallback)) < 1e-6 };
+        }
+
         // One of the reference's dials, 0..1 (the demo's fields of these names are other things: then `fallback`).
         double dial(const FieldDoc& doc, const char* path, double fallback)
         {
@@ -103,6 +111,7 @@ namespace tee::ui::exhaust
         // each side's chain
         const bool machine = fieldOr(doc, "boost.model", -1, 0.0) > 0.5 && b.turbos != Turbos::none;
         z.crossAt = b.cross != 0 && machine ? 1 : b.crossAt;   // 544: behind a turbine a crossover sits after the main pipes
+        z.narrowed = b.turbos != Turbos::none && !machine;
         z.gate = machine && fieldOr(doc, "boost.gate", -1, 0.0) > 0.5;
         const double c = std::sqrt(1.35 * 287.0 * (std::isfinite(gasK) && gasK > 0.0 ? gasK : 700.0));   // heat2.fm cOf()
         for (int s = 0; s < b.sides; ++s)
@@ -113,13 +122,12 @@ namespace tee::ui::exhaust
             SideSize& side = z.side[k];
             const auto at = [&](const char* path, double def) { return fieldOr(doc, path, s, def); };
             const auto add = [&](K kind, int slot, Size len, Size d) { side.chain.push_back({ kind, slot, len, d }); };
-            const auto stated = [](double v) { return Size{ v, false }; };
             const auto own = [](double v) { return Size{ v, true }; };
             const Size d = bore(at("exhaust.mainD", 0.0), pipeBore);
             const Size same = own(d.v);   // a pipe whose bore is the main pipe's
             add(K::main, 0, length(at(P::mainLen, 0.0), b.mainLen[k]), d);
             if (b.cross != 0 && z.crossAt == 1)
-                add(K::post, 1, stated(fieldOr(doc, "exhaust.postLen", -1, 0.4)), same);
+                add(K::post, 1, given(doc, "exhaust.postLen", -1, 0.4), same);
             const double hz = std::max(1.0, at("exhaust.resHz", 200.0));
             if (b.res[k] == 1)        // 1263 to 1274
             {
@@ -136,9 +144,9 @@ namespace tee::ui::exhaust
             }
             z.sound = z.sound || side.stub.v > 0.0;
             if (b.res[k] == 1 || b.res[k] == 2)
-                add(K::link, 4, stated(fieldOr(doc, "exhaust.linkLen", -1, 0.4)), same);
+                add(K::link, 4, given(doc, "exhaust.linkLen", -1, 0.4), same);
             else if (b.res[k] == 3)
-                add(K::bottle, 4, stated(at("exhaust.resLen", 0.4)), same);
+                add(K::bottle, 4, given(doc, "exhaust.resLen", s, 0.4), same);
             // the muffler (1314 to 1470)
             const double size = at("exhaust.mufSize", -1.0), mu = size >= 0.0 ? size : dial(doc, "exhaust.muffler", 0.5);
             const Size m = length(at(P::mufLen, 0.0), b.mufLen[k]);
@@ -180,7 +188,7 @@ namespace tee::ui::exhaust
         // an H (1572 to 1582): its bore against the first side's main pipe
         if (b.cross == 1 && !z.side[0].chain.empty())
         {
-            z.crossLen = { fieldOr(doc, "exhaust.crossLen", -1, 0.25), false };
+            z.crossLen = given(doc, "exhaust.crossLen", -1, 0.25);
             const double share = std::max(dial(doc, P::crossover, 0.0), 0.001);
             z.crossBore = bore(fieldOr(doc, "exhaust.crossD", -1, 0.0), z.side[0].chain.front().bore.v * std::sqrt(share));
         }
