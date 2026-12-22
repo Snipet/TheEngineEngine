@@ -2,7 +2,7 @@
 #
 #   tee-tests-assistant   Catch2. The inbox, the names and the drivers alone (discovered, a process each: no simulator);
 #                         the tools on a real simulator, document and library, on a simulated clock of 60 frames a
-#                         second as tee-headless runs (tagged [sharedsim]: one ctest entry, one process, one compile,
+#                         second as tee-headless runs (tagged [sharedsim]: assistant.sim.1 to .5, one compile a process,
 #                         tests/shell/support/SharedSim.h).
 if(TARGET tee-tests-assistant)
   return()
@@ -24,8 +24,15 @@ endif()
 if(TARGET CURL::libcurl AND NOT WIN32)   # the real transport, tested against a loopback server
   target_compile_definitions(tee-tests-assistant PRIVATE TEE_TEST_CURL=1)
 endif()
-add_test(NAME assistant.sim COMMAND tee-tests-assistant "[sharedsim]~[nightly]" -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-set_tests_properties(assistant.sim PROPERTIES TIMEOUT 600 LABELS assistant)
+# (five entries: together they took 107 to 133 s on CI's runners, over the 90 s a grouped entry may take
+# (docs/plan/01-rules.md 3). Catch2's own shards of the list in the order declared, so that each case is in exactly one
+# (it shuffles by default, each process its own way); each compiles the simulator once, some 7 s)
+foreach(_shard RANGE 1 5)
+  math(EXPR _index "${_shard} - 1")
+  add_test(NAME assistant.sim.${_shard} COMMAND tee-tests-assistant "[sharedsim]~[nightly]" --order decl
+           --shard-count 5 --shard-index ${_index} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+  set_tests_properties(assistant.sim.${_shard} PROPERTIES TIMEOUT 600 LABELS assistant)
+endforeach()
 catch_discover_tests(tee-tests-assistant DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS TEST_SPEC "~[sharedsim]"
   TEST_PREFIX "assistant." PROPERTIES TIMEOUT 120)
 

@@ -142,36 +142,49 @@ if(TARGET tee_ui_build AND NOT TEE_PLACEHOLDER_PANEL AND COMMAND tee_app_gui)
   target_compile_definitions(tee-shell-app-tests PRIVATE TEE_TEST_WINDOW_COMMANDS=1)
   target_compile_definitions(tee-shell-app-tests PRIVATE
     "TEE_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"" "TEE_SOURCE_SIM_DIR=\"${PROJECT_SOURCE_DIR}/sim\"")
-  # Six entries by tag, each well under the 90 s a grouped entry may take (the lead, 18 and 21 Dec): the assistant's
-  # cases (shell.app.assistant), GARAGE's (shell.app.garage), the bake's clean mark (shell.app.bake), the window's
-  # (shell.app.window) and its commands (shell.app.commands), and the rest (shell.app.cases). The [nightly] cases, the whole
-  # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly). Each entry has its own
-  # settings and user folders, as ctest -j may run them side by side.
-  function(tee_shell_app_entry test spec folder labels)
-    add_test(NAME ${test} COMMAND tee-shell-app-tests "${spec}" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-    set_tests_properties(${test} PROPERTIES TIMEOUT 600 LABELS "${labels}"
-      ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${folder};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${folder}")
+  # Groups by tag: the assistant's cases (shell.app.assistant), GARAGE's (shell.app.garage), its Undo past a bake
+  # (shell.app.undo), the bake's clean mark (shell.app.bake), the window's (shell.app.window) and its commands
+  # (shell.app.commands), GARAGE's pilot (shell.app.pilot), and the rest (shell.app.cases). The [nightly] cases, the whole
+  # walks a quick default case stands for, are the soak tier's (shell.app.cases.nightly).
+  # A grouped entry may take 90 s on a CI runner (docs/plan/01-rules.md 3), and most cases here take 10 to 35 s, each
+  # with an engine of its own, so a group is several entries: `shards` of them, <name>.1, <name>.2 ..., Catch2's own
+  # shards of the group's list, in the order declared: each case is then in exactly one, whatever is added (Catch2 shuffles
+  # by default, each process its own way, and shards of different orders lose some cases and run others twice). More
+  # cases, more shards: a shard near 60 s on this list's machine is near 90 s on CI's slowest.
+  # Each entry has its own settings and user folders, as ctest -j runs them side by side.
+  function(tee_shell_app_entry test spec folder labels shards)
+    foreach(_shard RANGE 1 ${shards})
+      set(_name ${test})
+      set(_own "${folder}")
+      set(_args "")
+      if(shards GREATER 1)
+        math(EXPR _index "${_shard} - 1")
+        set(_name ${test}.${_shard})
+        set(_own "${folder}-${_shard}")
+        set(_args --order decl --shard-count ${shards} --shard-index ${_index})
+      endif()
+      add_test(NAME ${_name} COMMAND tee-shell-app-tests "${spec}" ${_args} -d yes WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+      set_tests_properties(${_name} PROPERTIES TIMEOUT 600 LABELS "${labels}"
+        ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-settings${_own};TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-user${_own}")
+    endforeach()
   endfunction()
-  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" "" "shell;app")
-  # (the window's own cases: its title, its close, a drop; their own entry since the merge with the trial put the rest
-  # at 89.7 s under -j4, the lead's measure of 21 Dec)
-  tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app")
-  # (the window's commands: its drops and its recorder)
-  tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app")
-  tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app")
-  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot],[garage][bake][undo]~[nightly]~[pilot]" "-garage"
-                      "shell;app")
-  # (the bake's clean mark: each case waits out a real bake, some 17 s; an entry of its own, B's b-bake-clean)
-  tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app")
-  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly")
+  tee_shell_app_entry(shell.app.cases "~[garage]~[assistant]~[window-state]~[window-commands]~[nightly]~[pilot]" ""
+                      "shell;app" 5)
+  tee_shell_app_entry(shell.app.window "[window-state]~[nightly]~[pilot]" "-window" "shell;app" 4)
+  tee_shell_app_entry(shell.app.commands "[window-commands]~[nightly]~[pilot]" "-commands" "shell;app" 1)
+  tee_shell_app_entry(shell.app.assistant "[assistant]~[nightly]~[pilot]" "-assistant" "shell;app" 4)
+  tee_shell_app_entry(shell.app.garage "[garage]~[bake]~[nightly]~[pilot]" "-garage" "shell;app" 2)
+  # (the owner's Undo past a bake: one case, half a minute)
+  tee_shell_app_entry(shell.app.undo "[garage][bake][undo]~[nightly]~[pilot]" "-undo" "shell;app" 1)
+  # (the bake's clean mark: each case waits out a real bake, some 17 s. They write one file, out/shell/app-bake-stale.json,
+  # so its entries never run side by side)
+  tee_shell_app_entry(shell.app.bake "[garage][bake]~[undo]~[nightly]~[pilot]" "-bake" "shell;app" 3)
+  set_tests_properties(shell.app.bake.1 shell.app.bake.2 shell.app.bake.3 PROPERTIES RESOURCE_LOCK app-bake-stale)
+  tee_shell_app_entry(shell.app.cases.nightly "[nightly]~[pilot]" "-nightly" "shell;app;nightly" 1)
   # The same garage and keys cases with GARAGE's pilot in its slot (card UI-P1: the GarageView, --pilot garage), in an
   # entry of their own so that the present cases' entry keeps its time; the bake's (a minute) in the soak tier.
-  add_test(NAME shell.app.pilot COMMAND tee-shell-app-tests "[pilot]~[nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-  add_test(NAME shell.app.pilot.bake COMMAND tee-shell-app-tests "[pilot][nightly]" WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
-  set_tests_properties(shell.app.pilot shell.app.pilot.bake PROPERTIES TIMEOUT 600
-    ENVIRONMENT "SDL_AUDIODRIVER=dummy;TEE_CONTENT_DIR=${PROJECT_SOURCE_DIR}/content;TEE_SETTINGS_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-pilot-settings;TEE_USER_DIR=${PROJECT_SOURCE_DIR}/out/shell/app-pilot-user")
-  set_tests_properties(shell.app.pilot PROPERTIES LABELS "shell;app")
-  set_tests_properties(shell.app.pilot.bake PROPERTIES LABELS "shell;app;nightly")
+  tee_shell_app_entry(shell.app.pilot "[pilot]~[nightly]" "-pilot" "shell;app" 3)
+  tee_shell_app_entry(shell.app.pilot.bake "[pilot][nightly]" "-pilot-bake" "shell;app;nightly" 1)
 endif()
 
 # The assistant's wake over a real App window (tests/shell/app/WindowPostTest.cpp, shell.window.post below): a program
