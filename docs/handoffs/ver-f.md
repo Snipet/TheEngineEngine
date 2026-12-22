@@ -36,6 +36,12 @@ Linux container, 4 cores, dev build. No window, no macOS, no Windows.*
 | `h2-assistant-waits-2.patch` | `e4564c0e…`: held back, it lost two checks. As refiled, `625f8adf…`: **GO** |
 | `m3-clock-waits.patch` (`583c61df…`) | **GO** |
 | `iex-overprints.patch` | first filing (`03c3e3ea…`): GO withdrawn. As it is now, `5d15ed24…`: **GO** (section 26) |
+| `iex-air-small.patch` (`5ed88890…`) with `iex-air-small-2.patch` (`1b79cf0f…`) | **GO** for the two together |
+| `iex-air-mismatch.patch` (`b168e84b…`), `iex-air-vanes.patch` (`d3dabf39…`) | **GO**; their goldens move rightly |
+| `iex-overprint-foot.patch` (`8ffb737b…`), `iex-overprint-group.patch` (`b0fbe177…`) | **GO** |
+| `ie1-over-cases.patch` (`21cc9b6e…`), `ie1-over-cases-2.patch` (`59956773…`) | **GO** |
+| `ie1-listen-bike.patch`, first filing (`2f66626e…`) | my GO was **wrong**: VER-E found a source's name lost (section 30) |
+| `m3-script-says.patch` (`243fc09c…`), `m3-window-inert.patch` (`8957ee58…`) | **GO** |
 
 **Across all of them: a golden here does not see colour** (MEASURED). `funkgui::fingerprint` hashes the geometry and the glyphs and leaves every colour out. So what these
 drawings say by ink alone (strong for stated and faint for derived, amber for a doubt) is held by no golden. It needs a check of its own.
@@ -548,3 +554,39 @@ The lead's question, from section 15's failure: the load, or the patches? `shell
 - **Nightly, 13 of 13:** `shell.workspace.` `scope`, `tune`, `air`, `exhaust`, `valves` and `garage`; `shell.app.cases.nightly`; `ui.scope.pictures`, `ui.frame.pictures`, `ui.exhaust.sheet.pictures`, `ui.stages.help.pictures`,
   `ui.build.reverse`, and the new `ui.build.overprint.near.pictures`.
 - **Not run on this tree:** the application's tree and its window tests (last run in section 24, on M3's seven as they are now), Windows, macOS.
+
+## 29. AIR in a small window, and the overprints' group: GO
+
+- **Run:** `iex-air-small`, `-small-2`, `-mismatch`, IE-1's five and `m3-script-says` as first filed, over what waited on `b225fe10` (before the simulator's window): **the whole default tier 930 of 930**, nightly 12 of 12, no warning, lint ok.
+  `iex-overprint-foot`, `-group`, `iex-air-vanes`, `ie1-over-cases-2` and M3's two as filed now: clean on `33199514`, their own cases and goldens only.
+- **Words over words, MEASURED:** 45 boosted builds, the page's sketch and the simulator's map, 64 sizes, 5760 frames: 1069 before, **0** after `iex-air-small`. With `-small-2`, and with no, two and all six warnings: 0 of 7560.
+- **It changes the main window too,** which its first message did not say: at 1100 x 700 with all six warnings the map's column of numbers is short lines. Better: the old one ran under the cockpit's bar. The message says it now.
+- **A case that asks only that nothing meets is satisfied by deleting the word** (the lead's question, after VER-E). In `iex-overprints` and `iex-air-small` seven of my eight deletions failed nothing: CHOKE, the speeds' numbers, the
+  efficiency, "A SKETCH", kg/s, the ratio's numbers, TURBINES. With `-small-2` **all eight fail** (`OverprintTests.cpp:255`, `:503`, `:536`, `:538`).
+- **`iex-air-mismatch`: the old golden held the fault.** "NITROUS ON" cut by the card's edge, the bottle's line outside it. The two pictures differ on that card's lower part alone. One shipped build is touched, `inline-five-turbo-rally`.
+- **`iex-air-vanes`:** the four goldens differ, pixel for pixel, in one box each: VANES and its number beside DRIVE. `air.frame.small` does not change at all.
+- **`iex-overprint-foot`:** 0.9 hides nothing I could make: a name lost low on the map, between 0.9 and 1, or high, fails (`:623`, `:625`), and so do four places for eight.
+- **`iex-overprint-group`, counted:** 59 default cases, each in exactly one default entry; none dropped, none twice. Why it was asked for: `ui.build` took 68 s alone here, near 100 s at CI's pace.
+
+| My break that **NO TEST FAILS** | |
+|---|---|
+| A press on NITROUS answered where its lamp used to be (`-mismatch`) | LOW |
+| A name lost on a point that is on the map while the other point is under its foot (`-foot`) | LOW, so before |
+
+- Caught, among others: VANES not said, its closing said for its opening, said of every turbo, or on the wrong line; the sketch's sentence never shortened; every number of an axis kept; NITROUS ON said ARMED; the bottle left where it was.
+
+## 30. IE-1's words: GO for the cases; a miss of mine on LISTEN
+
+- **`ie1-over-cases`** asks for its words by name. Caught: LIMITER not said, or SHIFT said for it, where the scale's unit leaves no room (`TextOverTests.cpp:98`); the split without its star (`:144`); an axle's titles gone; one wall alone with its
+  word (`:190`); PEAK by its first place only (`:224`). Two gaps I found are held by **`ie1-over-cases-2`**: the axles' titles exchanged (`:142`), and a stated split starred, in the gearbox or in its own box (`:203`).
+- **My GO on `ie1-listen-bike` as `2f66626e…` was wrong.** It lost a source's name on `bike-naked-twin`, and VER-E found it. I had broken its cases and never compared which names stand on the page before and after, as I had for AIR. IE-1 has
+  refiled it (`c7c17295…`); VER-E reads that one. From here that comparison is part of every drawing patch I read.
+
+## 31. `m3-script-says.patch` and `m3-window-inert.patch`: GO
+
+- **`m3-script-says`:** the application's tree, window, headless, probe and `shell.app.window` and `.commands`, nightly ones too: 43 of 43 (as first filed; the code is the same). Nothing that CI, ctest or `docs/controls.md` runs relied on a
+  silent line, and every key that page names is known. After a failed line the later checks read the true state.
+- In its first filing no test held the window's `quality` with no simulator, nor its `open` that fails. Refiled: each of the three breaks fails `shell.window.await.minimised`. Caught already: a parameter nothing has and `pointer` in the window; a
+  `windowkey` one off (`shell.window.fullscreen`); `open` in `tee-headless` (`shell.headless.says`).
+- **`m3-window-inert`,** tests only: F9 taken and nothing done fails `WindowStateTest.cpp:552`; F12 writing a field `:556`, `:557`; F4 showing SCOPE `:560`. Its case passed 3 of 3 idle and 3 of 3 with the process stopped 0.35 s in every 0.47;
+  **but the old case passed that too, so my stall shows nothing.** That the old one fails under a stall rests on M3's and VER-G's measures.
