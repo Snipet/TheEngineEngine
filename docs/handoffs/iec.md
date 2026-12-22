@@ -3,14 +3,14 @@
 *Package IE-C of the editing pilot ([interactive-editing.md](../plan/interactive-editing.md), sections 3, 4 and 6): `ui/views/valves`
 and its tests. Patches only; no code pushed. The handle it will call: [ie2-handle.md](ie2-handle.md).*
 
-## State (22 Dec, 11:36 UTC)
+## State (22 Dec, 11:38 UTC)
 
 | Patch (`patches/`) | State |
 |---|---|
 | `iec-valves-handles-pinned.patch` (base `3a4db99`; one new test file) | Filed. Builds with no warning, lint ok, its four cases pass, every break fails. **The whole default tier: 764 of 764.** |
 | `iec-valves-today.patch` (on the one above): faults 1 to 3 mended in today's stage (the lead's word, 11:00) | **Refiled** on the lead's read. Builds with no warning, lint ok; the 21 VALVES cases and the sheet pass, goldens unmoved; every break fails. (The first filing: 219 of 219 view cases, the 17 goldens among them.) **The whole default tier, with the pinned patch beneath it: 768 of 768.** |
 | `iec-valves-bench-cap.patch` (on the two above): the flow bench holds a stated valve at the bore (the lead's word, 11:15) | Filed. Builds with no warning, lint ok, **222 of 222 view cases** pass, no golden moved; its case fails without it. The whole tier on it: not run |
-| `iec-valves-pilot.patch` (on the three above, then `ie1-fielddoc-gesture.patch`, then `ie2-handle.patch`): the cam lobes on the shared handle, behind `--pilot valves` | **First filing, not ready to land.** Builds with no warning, lint ok (645 sources). **233 of 234 view cases pass; the one that fails is `valves.handles.release` on the pilot**, a gap in the shared handle (below) that waits for IE-2. No existing golden moved. The whole tier: not run |
+| `iec-valves-pilot.patch` (on the three above, then `ie1-fielddoc-gesture.patch` e5a290f5, `ie2-handle.patch` 1d43eec2, `ie2-handle-2.patch` 1040fb57): the cam lobes on the shared handle, behind `--pilot valves` | **Refiled**, on IE-2's mended handle. Builds with no warning, lint ok (645 sources), **235 of 235 view cases pass**, no existing golden moved. The whole tier, the nightly cases and the application itself: not run yet, queued |
 
 **The nightly cases that open or drive VALVES** (the lead's rule of 11:20; found by searching the tests for the stage, its model and its files):
 
@@ -29,7 +29,7 @@ The filed patches' sha256 (a refiled one changes its line here):
 fe99bf21e437530b6dcfcc1707bdf0ff58f1527597d85063b6a86be7e62554ea  iec-valves-handles-pinned.patch
 94e601b73fad61c8e43b93449149803b5309d684ddeed5d6ad7b050809faeb5c  iec-valves-today.patch   (refiled 11:17 UTC; it replaces c34fc528)
 4303327697141ef6f7d68c5a7d6a4664fbb3d3d4a158bc74ef34f42edf70c6b6  iec-valves-bench-cap.patch
-c4654c2f66fb82218a7de51c22da66eb5400bfb42bf7a3e77d23bb096c6802ae  iec-valves-pilot.patch   (first filing; will be refiled)
+705136ae3b44f8fcf88dee93b206ea6390462daf6d206fb2d85c17dcd9a4c2d7  iec-valves-pilot.patch   (refiled 11:38 UTC; it replaces c4654c2f)
 ```
 
 ## What today's handles do (`tests/ui/views/ValvesHandleTests.cpp`)
@@ -172,16 +172,17 @@ some 16 px from its middle, where today's takes 11 from the middle; so the press
 | `.shift` | Whole degrees and tenths of a millimetre; tenths and hundredths with Shift |
 | `.escape` | All six: every value back, no step, redo kept, the rest of the press dead |
 | `.keys` | No pointer at all: Tab, arrows, Shift, Enter, digits, Delete; in the frame, the arrows are the handle's until Escape |
+| `.wheel` | A turn of the wheel over a ring steps it; the lift's scale stands still until it rests |
 | `.limits` | Both ends said, the ramps kept; the 1 mm duration's end said when it comes first; the piston said in amber and passed |
 | `.stage`, `.ghost`, `.a11y`, `.rest`, `.look` | The stage changing in a drag; the old lobe; eight sliders; no frame at rest; the pictures, no text over text |
 
-Fifteen breaks of `ValvesWorkspace.cpp`, each failing its case: the stops, the lift's step, a held mark kept shown, the ghost, the doubt (its words and its threshold), the ramp written, the
-scale held, the selection, the focus let go, stage B as a cam, a free valve's two ends, the redraw, the number hidden while held, Delete's second duration. Two of them got through at first
+Sixteen breaks of `ValvesWorkspace.cpp`, each failing its case: the stops, the lift's step, a held mark kept shown, the ghost, the doubt (its words and its threshold), the ramp written, the
+scale held, the selection, the focus let go, stage B as a cam, a free valve's two ends, the redraw, the number hidden while held, Delete's second duration, the scale kept through the wheel. Two of them got through at first
 (the lift's step, the redraw) until the cases were sharpened.
 
 ### Found on the way
 
-1. **The shared handle does not write the release** (`Handles.cpp:449`): let go at a place no move reported, the mark stays where the last move was. Told IE-2. My case stays red until it is mended there. The same on `ie2-handle-2.patch` (measured), on which the pilot already stands in my tree.
+1. **The shared handle did not write the release**: let go at a place no move reported, the mark stayed where the last move was. IE-2 has mended it (`ie2-handle-2.patch`, 1040fb57), and `valves.handles.release` passes on the pilot unchanged.
 2. **The keyboard alone cannot reach any stage in the frame** (measured on the pilot: 200 Tabs and 200 Shift-Tabs from the start, none on a handle). The frame's Tab begins in the inspector and goes round its own
    stops. After any press on the stage, Tab goes to the handles. This is the frame's (IE-1's), and older than the pilot: I read it as true of today's stages too.
 3. **Two faults of my own, mended**: the part under the pointer was not lit on the first move (a case caught it); the words over a drag said the overlap at the seat (72 degrees) where the editor's
