@@ -221,7 +221,7 @@ For the simulator window's step, with S1's `s1-scope-lift`. SCOPE's `events()` k
 
 - **Today's simulator:** 96 curves (both valves, 48 shipped builds, at full throttle): one stretch each, and both rules give the same marks. No golden moves. 
 - **Over S1's six as filed at 15:33** (`s1-scope-lift` 8bd5c3de…): 96 curves of the same builds, one stretch each and the same marks. In the running engine, a V8's second event at 560: old marks 567/654, now 136/365; a four at 1.08 of its float
-  speed: old 596/626, now 356/585. The compression brake's setting does not start an engine, so for it there is S1's recorded curve only.
+  speed: old 596/626, now 356/585. The shipped brake's event, switched on at 2,000 rpm (with it on an engine does not start; S1's way): old 696/365, now 136/365.
 - **Test:** `ui.scope.events`, S1's degrees, a bounce in two parts, an event before the lobe and a lobe over the cycle's end. Broken once each (`ScopeWorkspace.cpp:93`, 93, 91): the last stretch taken, the first taken, the cycle's end not crossed: each fails it.
 
 ## AIR: a custom engine drawn with another's runners (`iex-air-custom-engine.patch`)
